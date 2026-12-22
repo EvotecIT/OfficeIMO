@@ -16,8 +16,15 @@ public sealed class ArchiveExtractionOptions : ArchiveReaderOptions {
     public ArchiveExtractionLink Links { get; set; }
     /// <summary>Optional file selection predicate receiving a normalized authored relative path.
     /// MSI aliases invoke it once with their deterministic logical target.
-    /// All member names remain subject to safety, collision and payload-consistency checks.</summary>
+    /// Under the default <see cref="UnsupportedMembers"/> policy all member names remain subject to collision and portable name
+    /// checks; under the others an excluded member does not reserve its name. Unsafe paths always fail.</summary>
     public Func<string, bool>? IncludeFile { get; set; }
+    /// <summary>What to do with selected members the destination cannot hold as authored: repeated names, names that differ only
+    /// by case, names the platform does not allow, and device records. Defaults to <see cref="ArchiveUnsupportedMember.Fail"/>.
+    /// The other policies report every change in <see cref="ArchiveExtractionResult.AdjustedMembers"/>. Links to a renamed
+    /// member follow it, and links to a member that is left out are left out too. Windows Installer packages always use
+    /// <see cref="ArchiveUnsupportedMember.Fail"/>.</summary>
+    public ArchiveUnsupportedMember UnsupportedMembers { get; set; }
     /// <summary>What to do when the destination already holds files. Defaults to <see cref="ArchiveExtractionConflict.Fail"/>.
     /// The merging policies verify and stage the whole archive first, then move each file into place; a file and a folder
     /// with the same path are never replaced by one another. This is the folder counterpart of

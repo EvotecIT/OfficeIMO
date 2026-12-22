@@ -5,7 +5,8 @@ internal sealed partial class Rar5Archive {
     internal const int MaxVolumeCount = 256;
     private readonly ArchiveLimits _limits;
     private readonly ArchiveBlockBudget _budget;
-    private readonly ArchivePaths _paths;
+    // Null when extraction chooses the names after reading.
+    private readonly ArchivePaths? _paths;
     private readonly List<Member> _members = new();
     private readonly Dictionary<string, Member> _fileSources = new(StringComparer.Ordinal);
     private string? _comment;
@@ -16,7 +17,7 @@ internal sealed partial class Rar5Archive {
     private Rar5Archive(ArchiveLimits limits) {
         _limits = limits;
         _budget = new ArchiveBlockBudget(limits);
-        _paths = new ArchivePaths(limits, limits.Metadata);
+        if (limits.UnsupportedMembers == ArchiveUnsupportedMember.Fail) _paths = new ArchivePaths(limits, limits.Metadata);
     }
 
     internal static Rar5Archive Open(Stream source, ArchiveLimits limits, CancellationToken token) =>

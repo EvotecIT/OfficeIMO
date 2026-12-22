@@ -8,7 +8,7 @@ internal static class YamlWorkloadCheck {
             string[] inputs = YamlWorkloads.Get(workload);
             long bytes = inputs.Distinct(StringComparer.Ordinal).Sum(input => (long)input.Length);
             Console.WriteLine(workload + ": " + inputs.Length + " input(s), " + bytes.ToString("N0", System.Globalization.CultureInfo.InvariantCulture) + " distinct characters");
-            foreach (IYamlReferenceLibrary library in new[] { YamlReferenceLibraries.YamlDotNet, YamlReferenceLibraries.SharpYaml }) {
+            foreach (IYamlReferenceLibrary library in new[] { YamlReferenceLibraries.YamlDotNet, YamlReferenceLibraries.SharpYaml, MeziantouYamlLibrary.Instance }) {
                 failures += Check(library.Name + " parse", () => YamlWorkloadValidation.ValidateParse(library, workload, inputs));
                 failures += Check(library.Name + " load", () => YamlWorkloadValidation.ValidateLoad(library, workload, inputs));
                 failures += Check(library.Name + " load-and-save", () => YamlWorkloadValidation.ValidateLoadAndSave(library, workload, inputs));

@@ -23,7 +23,7 @@
     <None Update="SavedAssemblyReferences.targets"
           CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
-    <PackageReference Include="ExcelReader.NET" Version="7.4.1" ExcludeAssets="analyzers" />
+    <PackageReference Include="ExcelReader.NET" Version="7.6.0" ExcludeAssets="analyzers" />
     <PackageReference Include="Sylvan.Data" Version="0.2.17" />
     <PackageReference Include="Sylvan.Data.Excel" Version="0.5.8" />
     <PackageReference Include="ExcelDataReader" Version="3.9.0" Aliases="ExcelDataReaderPackage" />
@@ -56,7 +56,7 @@
   </ItemGroup>
   <ItemGroup Condition="'$(OfficeIMOBenchmarkCsv)' == 'true'">
     <PackageReference Include="Sylvan.Data.Csv" Version="1.4.4" />
-    <PackageReference Include="Sep" Version="0.17.1" />
+    <PackageReference Include="Sep" Version="0.19.0" />
     <ProjectReference Include="../../OfficeIMO.Csv/OfficeIMO.Csv.csproj"
                       Condition="'$(OfficeIMOBenchmarkPackageVersion)' == '' and '$(OfficeIMOBenchmarkAssemblyDirectory)' == ''" />
     <PackageReference Include="OfficeIMO.Csv" Version="$(OfficeIMOBenchmarkPackageVersion)"
@@ -66,7 +66,7 @@
     </Reference>
   </ItemGroup>
   <ItemGroup Condition="'$(OfficeIMOBenchmarkArrow)' == 'true'">
-    <PackageReference Include="ExcelReader.Arrow" Version="7.4.1" />
+    <PackageReference Include="ExcelReader.Arrow" Version="7.6.0" />
     <ProjectReference Include="../../OfficeIMO.Data.Arrow/OfficeIMO.Data.Arrow.csproj"
                       Condition="'$(OfficeIMOBenchmarkPackageVersion)' == '' and '$(OfficeIMOBenchmarkAssemblyDirectory)' == ''" />
     <PackageReference Include="OfficeIMO.Data.Arrow" Version="$(OfficeIMOBenchmarkPackageVersion)"

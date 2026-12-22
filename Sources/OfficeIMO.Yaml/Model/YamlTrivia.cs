@@ -215,7 +215,7 @@ internal static class YamlTrivia {
 
     public static int CollectionGapStart(YamlNode collection, out bool documentStart) {
         documentStart = false;
-        if (!collection.IsTransparentBlock) return collection is YamlMapping m ? m._contentStart : ((YamlSequence)collection)._contentStart;
+        if (!collection.IsTransparentBlock) return collection._contentStart;
         // The first entry of a sequence item starts after the item's dash, even on a later line.
         if (collection._parent is YamlSequence { _style: YamlStyle.Block }) return DashPosition(collection.Document!._source, collection._start) + 1;
         return GapStart(collection, out documentStart);

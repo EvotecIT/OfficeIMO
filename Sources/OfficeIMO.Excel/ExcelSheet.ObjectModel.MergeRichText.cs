@@ -210,9 +210,8 @@ namespace OfficeIMO.Excel {
             }
 
             OfficeXmlNode table = ExcelPartRef.Workbook(_excelDocument).WorkbookSharedStrings.Root;
-            foreach (OfficeXmlNode item in table.Children(OfficeXmlNamespaces.SpreadsheetML, "si")) {
-                if (sharedStringIndex-- == 0) return ReadInlineRichText(item, decode: true);
-            }
+            OfficeXmlNode item = _excelDocument.SharedStringItemAt(table, sharedStringIndex);
+            if (item.Exists) return ReadInlineRichText(item, decode: true);
             return Array.Empty<ExcelRichTextRun>();
         }
 

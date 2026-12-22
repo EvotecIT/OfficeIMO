@@ -1,3 +1,4 @@
+using System.Buffers;
 using static OfficeIMO.Email.Store.PstAllocationMapLayout;
 
 namespace OfficeIMO.Email.Store;
@@ -10,11 +11,13 @@ internal sealed class PstWriterFile : IDisposable {
     private const int MaximumBlockPayload = 8176;
     private const long FirstDataOffset = FirstPmapOffset + PageSize;
 
-    private readonly FileStream _stream;
+    private readonly PstWriterOutputFile _output;
     private readonly PstWriterBlockJournal _blocks;
     private readonly PstWriterAllocationMap _allocationMap;
     private readonly string _indexPrefix;
     private readonly uint[] _maximumSubnodeNidIndexes = new uint[32];
+    private readonly byte[] _allocation = new byte[MaximumBlockPayload + BlockTrailerLength];
+    private readonly byte[] _page = new byte[PageSize];
     private long _nextOffset = FirstDataOffset;
     // Derived cursors are reconstructed once from the allocation horizon on resume.
     private long _nextAmapOffset = FirstAmapOffset;
@@ -32,20 +35,18 @@ internal sealed class PstWriterFile : IDisposable {
     internal PstWriterFile(string path, PstWriterFileCheckpoint? checkpoint) {
         bool resume = checkpoint.HasValue;
         _indexPrefix = path;
-        _stream = new FileStream(path, resume ? FileMode.Open : FileMode.CreateNew,
-            FileAccess.ReadWrite, FileShare.Read,
-            128 * 1024, FileOptions.SequentialScan);
+        _output = new PstWriterOutputFile(path, resume);
         _blocks = new PstWriterBlockJournal(string.Concat(_indexPrefix, ".blocks"),
             resume, checkpoint?.BlockCount ?? 0);
         string allocationMapPath = string.Concat(_indexPrefix, ".amap");
-        if (resume) TryDelete(allocationMapPath);
+        if (resume) PstWriterWorkingFile.TryDelete(allocationMapPath);
         _allocationMap = new PstWriterAllocationMap(allocationMapPath);
         if (checkpoint.HasValue) {
             PstWriterFileCheckpoint state = checkpoint.Value;
-            if (_stream.Length < state.StreamLength || state.NextOffset < FirstDataOffset) {
+            if (_output.Length < state.StreamLength || state.NextOffset < FirstDataOffset) {
                 throw new InvalidDataException("The checkpointed PST working file is truncated.");
             }
-            _stream.SetLength(state.StreamLength);
+            _output.SetLength(state.StreamLength);
             _nextOffset = state.NextOffset;
             _nextBlockBid = state.NextBlockBid;
             _nextPageBid = state.NextPageBid;
@@ -65,7 +66,7 @@ internal sealed class PstWriterFile : IDisposable {
             }
             if (rebuildReferenceCounts) _blocks.CompleteLegacyReferenceCountMigration();
         } else {
-            _stream.SetLength(FirstDataOffset);
+            _output.SetLength(FirstDataOffset);
             RegisterMapPagesThrough(FirstDataOffset);
         }
     }
@@ -74,7 +75,7 @@ internal sealed class PstWriterFile : IDisposable {
 
     internal ulong NextPageBid => _nextPageBid;
 
-    internal long Length => _stream.Length;
+    internal long Length => _output.Length;
 
     /// <summary>Where the next block or page is allocated, the end of the data written so far.</summary>
     internal long DataEnd => _nextOffset;
@@ -89,7 +90,7 @@ internal sealed class PstWriterFile : IDisposable {
         if (_rollbackBlockCount.HasValue) throw new InvalidOperationException("A PST rollback point is already open.");
         _rollbackBlockCount = _blocks.Count;
         _rollbackReferences.Clear();
-        return new PstWriterRollbackPoint(_stream.Length, _nextOffset, _nextAmapOffset, _nextPmapOffset,
+        return new PstWriterRollbackPoint(_output.Length, _nextOffset, _nextAmapOffset, _nextPmapOffset,
             _nextFmapOffset, _nextFpmapOffset, _nextBlockBid, _nextPageBid, _blocks.Count,
             (uint[])_maximumSubnodeNidIndexes.Clone());
     }
@@ -108,7 +109,7 @@ internal sealed class PstWriterFile : IDisposable {
         }
         _blocks.Truncate(point.BlockCount);
         _allocationMap.ClearFrom(point.NextOffset);
-        _stream.SetLength(point.StreamLength);
+        _output.SetLength(point.StreamLength);
         _nextOffset = point.NextOffset;
         _nextAmapOffset = point.NextAmapOffset;
         _nextPmapOffset = point.NextPmapOffset;
@@ -123,10 +124,14 @@ internal sealed class PstWriterFile : IDisposable {
     internal string CreateTemporaryIndexPath(string kind) => string.Concat(
         _indexPrefix, ".", kind, ".", Guid.NewGuid().ToString("N"));
 
+    /// <summary>Creates a short-lived working file next to the store; the caller disposes it.</summary>
+    internal PstWriterWorkingFile CreateTemporary(string kind) =>
+        PstWriterWorkingFile.CreateTemporary(string.Concat(_indexPrefix, ".", kind));
+
     internal PstWriterFileCheckpoint CaptureCheckpoint() {
         _blocks.Flush(durable: true);
-        _stream.Flush(flushToDisk: true);
-        return new PstWriterFileCheckpoint(_stream.Length, _nextOffset,
+        _output.FlushToDisk();
+        return new PstWriterFileCheckpoint(_output.Length, _nextOffset,
             _nextBlockBid, _nextPageBid, _blocks.Count, (uint[])_maximumSubnodeNidIndexes.Clone());
     }
 
@@ -162,151 +167,117 @@ internal sealed class PstWriterFile : IDisposable {
 
     internal ulong WriteDataTree(byte[] bytes) {
         ArgumentNullException.ThrowIfNull(bytes);
-        if (bytes.Length <= MaximumBlockPayload) return WriteBlock(bytes, isInternal: false).Bid;
-        using (var input = new MemoryStream(bytes, writable: false)) return WriteDataTree(input, bytes.LongLength);
+        return WriteDataTree(bytes, bytes.Length);
     }
 
-    internal ulong WriteDataTree(Stream input, long length) {
-        ArgumentNullException.ThrowIfNull(input);
-        if (!input.CanRead) throw new ArgumentException("The PST data source must be readable.", nameof(input));
-        if (length < 0 || length > uint.MaxValue) {
-            throw new NotSupportedException("One PST data tree cannot exceed 4 GiB.");
-        }
-        PstWriterDataTreeJournal leaves = NewDataTreeJournal();
-        try {
-        long remaining = length;
-        if (remaining == 0) return WriteBlock(Array.Empty<byte>(), isInternal: false).Bid;
-        var buffer = new byte[MaximumBlockPayload];
-        while (remaining > 0) {
-            int required = checked((int)Math.Min(buffer.Length, remaining));
-            int total = 0;
-            while (total < required) {
-                int read = input.Read(buffer, total, required - total);
-                if (read == 0) throw new EndOfStreamException("The PST data source ended before its declared length.");
-                total += read;
+    /// <summary>Writes the first <paramref name="count"/> bytes.</summary>
+    internal ulong WriteDataTree(byte[] bytes, int count) {
+        if (count <= MaximumBlockPayload) return WriteBlock(bytes, 0, count, isInternal: false);
+        using (PstWriterDataTreeJournal leaves = NewDataTreeJournal()) {
+            for (int offset = 0; offset < count; offset += MaximumBlockPayload) {
+                int length = Math.Min(MaximumBlockPayload, count - offset);
+                leaves.Add(WriteBlock(bytes, offset, length, isInternal: false), (uint)length);
             }
-            var payload = new byte[total];
-            Buffer.BlockCopy(buffer, 0, payload, 0, total);
-            leaves.Add(WriteBlock(payload, isInternal: false).Bid, checked((uint)payload.Length));
-            remaining -= total;
-        }
-        return WriteDataTreeIndex(leaves);
-        } finally {
-            leaves.Dispose();
+            return WriteDataTreeIndex(leaves);
         }
     }
 
+    /// <summary>Writes the rest of a stream and returns how long it was.</summary>
     internal ulong WriteDataTree(Stream input, out long length) {
         ArgumentNullException.ThrowIfNull(input);
         if (!input.CanRead) throw new ArgumentException("The PST data source must be readable.", nameof(input));
-        PstWriterDataTreeJournal leaves = NewDataTreeJournal();
+        length = 0;
+        byte[] payload = ArrayPool<byte>.Shared.Rent(MaximumBlockPayload);
         try {
-        var buffer = new byte[MaximumBlockPayload];
-        long totalLength = 0;
-        while (true) {
-            int total = 0;
-            while (total < buffer.Length) {
-                int read = input.Read(buffer, total, buffer.Length - total);
-                if (read == 0) break;
-                total += read;
+            int count = ReadBlock(input, payload);
+            // A value that fits one block has no index, so it needs no journal.
+            if (count < MaximumBlockPayload) {
+                length = count;
+                return WriteBlock(payload, 0, count, isInternal: false);
             }
-            if (total == 0) break;
-            totalLength = checked(totalLength + total);
-            if (totalLength > uint.MaxValue) {
-                throw new NotSupportedException("One PST data tree cannot exceed 4 GiB.");
+            using (PstWriterDataTreeJournal leaves = NewDataTreeJournal()) {
+                while (count > 0) {
+                    length = checked(length + count);
+                    if (length > uint.MaxValue) {
+                        throw new NotSupportedException("One PST data tree cannot exceed 4 GiB.");
+                    }
+                    leaves.Add(WriteBlock(payload, 0, count, isInternal: false), (uint)count);
+                    count = count < MaximumBlockPayload ? 0 : ReadBlock(input, payload);
+                }
+                return WriteDataTreeIndex(leaves);
             }
-            var payload = new byte[total];
-            Buffer.BlockCopy(buffer, 0, payload, 0, total);
-            leaves.Add(WriteBlock(payload, isInternal: false).Bid, checked((uint)total));
-            if (total < buffer.Length) break;
-        }
-        length = totalLength;
-        if (leaves.Count == 0) return WriteBlock(Array.Empty<byte>(), isInternal: false).Bid;
-        return WriteDataTreeIndex(leaves);
         } finally {
-            leaves.Dispose();
+            ArrayPool<byte>.Shared.Return(payload);
         }
+    }
+
+    private static int ReadBlock(Stream input, byte[] payload) {
+        int total = 0;
+        while (total < MaximumBlockPayload) {
+            int read = input.Read(payload, total, MaximumBlockPayload - total);
+            if (read == 0) break;
+            total += read;
+        }
+        return total;
     }
 
     internal ulong WriteDataTreeBlocks(IReadOnlyList<byte[]> blocks) {
         ArgumentNullException.ThrowIfNull(blocks);
-        if (blocks.Count == 0) return WriteBlock(Array.Empty<byte>(), isInternal: false).Bid;
-        if (blocks.Count == 1) {
-            byte[] payload = blocks[0] ??
-                throw new ArgumentException("A PST data-tree block cannot be null.", nameof(blocks));
-            return WriteBlock(payload, isInternal: false).Bid;
-        }
-        PstWriterDataTreeJournal leaves = NewDataTreeJournal();
-        try {
-        ulong total = 0;
-        foreach (byte[] payload in blocks) {
-            if (payload == null) throw new ArgumentException("A PST data-tree block cannot be null.", nameof(blocks));
-            if (payload.Length > MaximumBlockPayload) {
-                throw new ArgumentOutOfRangeException(nameof(blocks), "A PST data-tree block exceeds 8176 bytes.");
+        if (blocks.Count == 1) return WriteBlock(blocks[0], 0, blocks[0].Length, isInternal: false);
+        using (PstWriterDataTreeJournal leaves = NewDataTreeJournal()) {
+            ulong total = 0;
+            foreach (byte[] payload in blocks) {
+                total = checked(total + (uint)payload.Length);
+                if (total > uint.MaxValue) throw new NotSupportedException("One PST data tree cannot exceed 4 GiB.");
+                leaves.Add(WriteBlock(payload, 0, payload.Length, isInternal: false), checked((uint)payload.Length));
             }
-            total = checked(total + (uint)payload.Length);
-            if (total > uint.MaxValue) throw new NotSupportedException("One PST data tree cannot exceed 4 GiB.");
-            leaves.Add(WriteBlock(payload, isInternal: false).Bid, checked((uint)payload.Length));
-        }
-        return WriteDataTreeIndex(leaves);
-        } finally {
-            leaves.Dispose();
+            return WriteDataTreeIndex(leaves);
         }
     }
 
     private ulong WriteDataTreeIndex(PstWriterDataTreeJournal leaves) {
-        if (leaves.Count == 1) return leaves.ReadSingle().Bid;
-
         const int childrenPerBlock = (MaximumBlockPayload - 8) / 8;
         PstWriterDataTreeJournal current = leaves;
         try {
-            int level = 1;
-            while (current.Count > 1) {
+            for (int level = 1; current.Count > 1; level++) {
                 if (level > 2) throw new NotSupportedException("The PST data tree exceeds the Unicode XBLOCK depth.");
                 PstWriterDataTreeJournal parents = NewDataTreeJournal();
                 try {
-                    var children = new List<PstWriterDataTreeReference>(childrenPerBlock);
-                    foreach (PstWriterDataTreeReference child in current.ReadAll()) {
-                        children.Add(child);
-                        if (children.Count < childrenPerBlock) continue;
-                        WriteDataTreeParent(parents, children, level);
-                        children.Clear();
+                    for (int first = 0; first < current.Count; first += childrenPerBlock) {
+                        WriteDataTreeParent(parents, current, first,
+                            Math.Min(childrenPerBlock, current.Count - first), level);
                     }
-                    if (children.Count > 0) WriteDataTreeParent(parents, children, level);
                 } catch {
                     parents.Dispose();
                     throw;
                 }
                 if (!ReferenceEquals(current, leaves)) current.Dispose();
                 current = parents;
-                level++;
             }
-            return current.ReadSingle().Bid;
+            return current.Read(0).Bid;
         } finally {
             if (!ReferenceEquals(current, leaves)) current.Dispose();
         }
     }
 
     private void WriteDataTreeParent(PstWriterDataTreeJournal parents,
-        IReadOnlyList<PstWriterDataTreeReference> children, int level) {
-                int count = children.Count;
-                var payload = new byte[8 + count * 8];
-                payload[0] = 0x01;
-                payload[1] = checked((byte)level);
-                PstBinary.WriteUInt16(payload, 2, count);
-                uint childLength = 0;
-                for (int index = 0; index < count; index++) {
-                    childLength = checked(childLength + children[index].Length);
-                }
-                PstBinary.WriteUInt32(payload, 4, childLength);
-                for (int index = 0; index < count; index++) {
-                    PstBinary.WriteUInt64(payload, 8 + index * 8, children[index].Bid);
-                    AddBlockReference(children[index].Bid);
-                }
-                parents.Add(WriteBlock(payload, isInternal: true).Bid, childLength);
+        PstWriterDataTreeJournal children, int first, int count, int level) {
+        var payload = new byte[8 + count * 8];
+        payload[0] = 0x01;
+        payload[1] = checked((byte)level);
+        PstBinary.WriteUInt16(payload, 2, count);
+        uint childLength = 0;
+        for (int index = 0; index < count; index++) {
+            PstWriterDataTreeReference child = children.Read(first + index);
+            childLength = checked(childLength + child.Length);
+            PstBinary.WriteUInt64(payload, 8 + index * 8, child.Bid);
+            AddBlockReference(child.Bid);
+        }
+        PstBinary.WriteUInt32(payload, 4, childLength);
+        parents.Add(WriteInternalBlock(payload), childLength);
     }
 
-    internal ulong WriteInternalBlock(byte[] payload) => WriteBlock(payload, isInternal: true).Bid;
+    internal ulong WriteInternalBlock(byte[] payload) => WriteBlock(payload, 0, payload.Length, isInternal: true);
 
     internal void AddBlockReference(ulong bid) {
         if (bid == 0) return;
@@ -317,72 +288,11 @@ internal sealed class PstWriterFile : IDisposable {
         }
     }
 
-    internal long GetContextDataLength(ulong dataBid, ulong subnodeBid) =>
-        checked(GetDataTreeLength(dataBid) + GetSubnodeDataLength(subnodeBid));
-
-    private long GetDataTreeLength(ulong bid) {
-        if (bid == 0) return 0;
-        PstWriterBlock block = _blocks.Get(bid);
-        if ((block.Bid & 0x02UL) == 0) return block.Length;
-        byte[] payload = ReadBlockPayload(block);
-        if (payload.Length < 8 || payload[0] != 0x01 ||
-            (payload[1] != 0x01 && payload[1] != 0x02)) {
-            throw new InvalidDataException("The PST data-tree root block is invalid.");
-        }
-        return PstBinary.UInt32(payload, 4);
-    }
-
-    private long GetSubnodeDataLength(ulong bid) {
-        if (bid == 0) return 0;
-        PstWriterBlock block = _blocks.Get(bid);
-        byte[] payload = ReadBlockPayload(block);
-        if ((block.Bid & 0x02UL) == 0 || payload.Length < 8 || payload[0] != 0x02) {
-            throw new InvalidDataException("The PST subnode-tree block is invalid.");
-        }
-        int count = PstBinary.UInt16(payload, 2);
-        if (payload[1] == 0) {
-            if (payload.Length < 8 + checked(count * 24)) {
-                throw new InvalidDataException("The PST subnode leaf entries are truncated.");
-            }
-            long length = 0;
-            for (int index = 0; index < count; index++) {
-                int offset = 8 + index * 24;
-                length = checked(length + GetContextDataLength(
-                    PstBinary.UInt64(payload, offset + 8),
-                    PstBinary.UInt64(payload, offset + 16)));
-            }
-            return length;
-        }
-        if (payload[1] == 1) {
-            if (payload.Length < 8 + checked(count * 16)) {
-                throw new InvalidDataException("The PST subnode index entries are truncated.");
-            }
-            long length = 0;
-            for (int index = 0; index < count; index++) {
-                length = checked(length + GetSubnodeDataLength(
-                    PstBinary.UInt64(payload, 8 + index * 16 + 8)));
-            }
-            return length;
-        }
-        throw new InvalidDataException("The PST subnode-tree level is unsupported.");
-    }
-
-    private byte[] ReadBlockPayload(PstWriterBlock block) {
-        var payload = new byte[block.Length];
-        _stream.Position = block.Offset;
-        int total = 0;
-        while (total < payload.Length) {
-            int read = _stream.Read(payload, total, payload.Length - total);
-            if (read == 0) throw new EndOfStreamException("The PST block payload is truncated.");
-            total += read;
-        }
-        return payload;
-    }
-
     private void RebuildInternalBlockState(bool rebuildReferenceCounts, bool rebuildNidIndexes) {
         foreach (PstWriterBlock block in _blocks.ReadAll()) {
             if ((block.Bid & 0x02UL) == 0 || block.Length == 0) continue;
-            byte[] payload = ReadBlockPayload(block);
+            var payload = new byte[block.Length];
+            _output.Read(block.Offset, payload);
             switch (payload[0]) {
                 case 0x01:
                     if (rebuildReferenceCounts) RebuildDataTreeReferences(payload);
@@ -467,12 +377,12 @@ internal sealed class PstWriterFile : IDisposable {
         long dataPosition = Math.Max(_nextOffset, FirstDataOffset);
         long coverageIndex = (dataPosition - 1 - FirstAmapOffset) / AmapInterval;
         long finalLength = checked(FirstAmapOffset + (coverageIndex + 1) * AmapInterval);
-        _stream.SetLength(finalLength);
+        _output.SetLength(finalLength);
         RegisterMapPagesThrough(finalLength);
         long freeBytes = WriteAllocationMaps(finalLength);
         WriteDensityListPage();
         WriteHeader(finalLength, freeBytes, nbt, bbt, maximumNidIndexes);
-        _stream.Flush(flushToDisk: true);
+        _output.FlushToDisk();
         _finalized = true;
     }
 
@@ -491,30 +401,29 @@ internal sealed class PstWriterFile : IDisposable {
     }
 
     public void Dispose() {
-        _stream.Dispose();
+        _output.Dispose();
         _blocks.Dispose();
         _allocationMap.Dispose();
     }
 
-    private PstWriterBlock WriteBlock(byte[] payload, bool isInternal) {
-        if (payload.Length > MaximumBlockPayload) {
-            throw new ArgumentOutOfRangeException(nameof(payload), "A PST block payload exceeds 8176 bytes.");
+    private ulong WriteBlock(byte[] source, int start, int length, bool isInternal) {
+        if (length > MaximumBlockPayload) {
+            throw new ArgumentOutOfRangeException(nameof(length), "A PST block payload exceeds 8176 bytes.");
         }
-        int allocationLength = PstBinary.Align(payload.Length + BlockTrailerLength, 64);
+        int allocationLength = PstBinary.Align(length + BlockTrailerLength, 64);
         long offset = Allocate(allocationLength, alignment: 64);
         ulong bid = _nextBlockBid | (isInternal ? 0x02UL : 0UL);
         _nextBlockBid = checked(_nextBlockBid + 4);
-        var allocation = new byte[allocationLength];
-        Buffer.BlockCopy(payload, 0, allocation, 0, payload.Length);
         int trailerOffset = allocationLength - BlockTrailerLength;
-        PstBinary.WriteUInt16(allocation, trailerOffset, payload.Length);
-        PstBinary.WriteUInt16(allocation, trailerOffset + 2, PstSignature.Compute(offset, bid));
-        PstBinary.WriteUInt32(allocation, trailerOffset + 4, PstCrc32.Compute(payload));
-        PstBinary.WriteUInt64(allocation, trailerOffset + 8, bid);
-        WriteAt(offset, allocation);
-        var block = new PstWriterBlock(bid, offset, payload.Length, referenceCount: 1);
-        _blocks.Add(block);
-        return block;
+        Buffer.BlockCopy(source, start, _allocation, 0, length);
+        Array.Clear(_allocation, length, trailerOffset - length);
+        PstBinary.WriteUInt16(_allocation, trailerOffset, length);
+        PstBinary.WriteUInt16(_allocation, trailerOffset + 2, PstSignature.Compute(offset, bid));
+        PstBinary.WriteUInt32(_allocation, trailerOffset + 4, PstCrc32.Compute(source, start, length));
+        PstBinary.WriteUInt64(_allocation, trailerOffset + 8, bid);
+        _output.Write(offset, _allocation, allocationLength);
+        _blocks.Add(new PstWriterBlock(bid, offset, length, referenceCount: 1));
+        return bid;
     }
 
     private PstWriterTreeRoot WriteBTree<T>(IEnumerable<T> source, int itemCount,
@@ -523,45 +432,44 @@ internal sealed class PstWriterFile : IDisposable {
         PstWriterPageReferenceJournal current = NewPageReferenceJournal();
         try {
             using (IEnumerator<T> items = source.GetEnumerator()) {
-                if (itemCount == 0) {
-                    current.Add(WriteBTreeLeafPage(Array.Empty<T>(), leafEntrySize,
-                        pageType, writeLeafEntry));
-                } else {
-                    int remaining = itemCount;
-                    while (remaining > 0) {
-                        int count = Math.Min(leafCapacity, remaining);
-                        var leaf = new List<T>(count);
-                        for (int index = 0; index < count; index++) {
-                            if (!items.MoveNext()) {
-                                throw new InvalidDataException("The PST index source ended before its declared count.");
-                            }
-                            leaf.Add(items.Current);
+                int remaining = itemCount;
+                // An empty tree still has one leaf.
+                do {
+                    int count = Math.Min(leafCapacity, remaining);
+                    byte[] page = ClearedPage();
+                    ulong firstKey = 0;
+                    for (int index = 0; index < count; index++) {
+                        if (!items.MoveNext()) {
+                            throw new InvalidDataException("The PST index source ended before its declared count.");
                         }
-                        current.Add(WriteBTreeLeafPage(leaf, leafEntrySize,
-                            pageType, writeLeafEntry));
-                        remaining -= count;
+                        ulong key = writeLeafEntry(page, index * leafEntrySize, items.Current);
+                        if (index == 0) firstKey = key;
                     }
-                    if (items.MoveNext()) {
-                        throw new InvalidDataException("The PST index source exceeded its declared count.");
-                    }
+                    current.Add(WriteBTreePage(page, firstKey, count, 0, leafEntrySize, pageType));
+                    remaining -= count;
+                } while (remaining > 0);
+                if (items.MoveNext()) {
+                    throw new InvalidDataException("The PST index source exceeded its declared count.");
                 }
             }
 
-            int pageLevel = 1;
             const int indexEntrySize = 24;
-            int indexCapacity = PageDataLength / indexEntrySize;
-            while (current.Count > 1) {
+            const int indexCapacity = PageDataLength / indexEntrySize;
+            for (int level = 1; current.Count > 1; level++) {
                 PstWriterPageReferenceJournal next = NewPageReferenceJournal();
                 try {
-                    var children = new List<PstWriterPageReference>(indexCapacity);
-                    foreach (PstWriterPageReference child in current.ReadAll()) {
-                        children.Add(child);
-                        if (children.Count < indexCapacity) continue;
-                        next.Add(WriteBTreeIndexPage(children, pageLevel, pageType));
-                        children.Clear();
-                    }
-                    if (children.Count > 0) {
-                        next.Add(WriteBTreeIndexPage(children, pageLevel, pageType));
+                    for (int first = 0; first < current.Count; first += indexCapacity) {
+                        int count = Math.Min(indexCapacity, current.Count - first);
+                        byte[] page = ClearedPage();
+                        for (int index = 0; index < count; index++) {
+                            PstWriterPageReference child = current.Read(first + index);
+                            int offset = index * indexEntrySize;
+                            PstBinary.WriteUInt64(page, offset, child.Key);
+                            PstBinary.WriteUInt64(page, offset + 8, child.Bid);
+                            PstBinary.WriteUInt64(page, offset + 16, checked((ulong)child.Offset));
+                        }
+                        next.Add(WriteBTreePage(page, PstBinary.UInt64(page, 0), count, level,
+                            indexEntrySize, pageType));
                     }
                 } catch {
                     next.Dispose();
@@ -569,41 +477,18 @@ internal sealed class PstWriterFile : IDisposable {
                 }
                 current.Dispose();
                 current = next;
-                pageLevel++;
             }
-            PstWriterPageReference root = current.ReadSingle();
+            PstWriterPageReference root = current.Read(0);
             return new PstWriterTreeRoot(root.Bid, root.Offset);
         } finally {
             current.Dispose();
         }
     }
 
-    private PstWriterPageReference WriteBTreeLeafPage<T>(IReadOnlyList<T> values,
-        int entrySize, byte pageType, Func<byte[], int, T, ulong> writeEntry) {
-        var page = new byte[PageSize];
-        ulong firstKey = 0;
-        for (int index = 0; index < values.Count; index++) {
-            int offset = index * entrySize;
-            ulong key = writeEntry(page, offset, values[index]);
-            if (index == 0) firstKey = key;
-        }
-        return WriteBTreePage(page, firstKey, values.Count, 0, entrySize, pageType);
-    }
-
-    private PstWriterPageReference WriteBTreeIndexPage(
-        IReadOnlyList<PstWriterPageReference> children, int level, byte pageType) {
-        const int entrySize = 24;
-        var page = new byte[PageSize];
-        ulong firstKey = 0;
-        for (int index = 0; index < children.Count; index++) {
-            PstWriterPageReference child = children[index];
-            int offset = index * entrySize;
-            PstBinary.WriteUInt64(page, offset, child.Key);
-            PstBinary.WriteUInt64(page, offset + 8, child.Bid);
-            PstBinary.WriteUInt64(page, offset + 16, checked((ulong)child.Offset));
-            if (index == 0) firstKey = child.Key;
-        }
-        return WriteBTreePage(page, firstKey, children.Count, level, entrySize, pageType);
+    /// <summary>The shared page buffer, emptied. It is written before the next page is built.</summary>
+    private byte[] ClearedPage() {
+        Array.Clear(_page, 0, _page.Length);
+        return _page;
     }
 
     private PstWriterPageReference WriteBTreePage(byte[] page, ulong firstKey,
@@ -620,13 +505,9 @@ internal sealed class PstWriterFile : IDisposable {
         return new PstWriterPageReference(firstKey, pageBid, pageOffset);
     }
 
-    private PstWriterPageReferenceJournal NewPageReferenceJournal() =>
-        new PstWriterPageReferenceJournal(string.Concat(_indexPrefix, ".btree.",
-            Guid.NewGuid().ToString("N")));
+    private PstWriterPageReferenceJournal NewPageReferenceJournal() => new PstWriterPageReferenceJournal(CreateTemporary("btree"));
 
-    private PstWriterDataTreeJournal NewDataTreeJournal() =>
-        new PstWriterDataTreeJournal(string.Concat(_indexPrefix, ".datatree.",
-            Guid.NewGuid().ToString("N")));
+    private PstWriterDataTreeJournal NewDataTreeJournal() => new PstWriterDataTreeJournal(CreateTemporary("datatree"));
 
     private long Allocate(int length, int alignment) {
         long candidate = (_nextOffset + alignment - 1) & ~(alignment - 1L);
@@ -636,7 +517,6 @@ internal sealed class PstWriterFile : IDisposable {
             candidate = (reserved.Value + PageSize + alignment - 1) & ~(alignment - 1L);
         }
         _nextOffset = checked(candidate + length);
-        if (_stream.Length < _nextOffset) _stream.SetLength(_nextOffset);
         RegisterAllocation(candidate, length);
         RegisterMapPagesThrough(_nextOffset);
         return candidate;
@@ -683,13 +563,11 @@ internal sealed class PstWriterFile : IDisposable {
         long freeBytes = 0;
         long amapIndex = 0;
         for (long amap = FirstAmapOffset; amap < finalLength; amap += AmapInterval, amapIndex++) {
-            var page = new byte[PageSize];
-            byte[] payload = _allocationMap.Read(amapIndex);
-            Buffer.BlockCopy(payload, 0, page, 0, payload.Length);
-            int allocated = CountBits(page, PageDataLength);
+            _allocationMap.Read(amapIndex, _page);
+            int allocated = CountBits(_page, PageDataLength);
             freeBytes = checked(freeBytes + (PageDataLength * 8L - allocated) * 64L);
-            WritePageTrailer(page, 0x84, amap, checked((ulong)amap), 0);
-            WriteAt(amap, page);
+            WritePageTrailer(_page, 0x84, amap, checked((ulong)amap), 0);
+            WriteAt(amap, _page);
         }
         WriteDeprecatedMapPages(FirstPmapOffset, PmapInterval, finalLength, 0x83);
         WriteDeprecatedMapPages(FirstFmapOffset, FmapInterval, finalLength, 0x82);
@@ -774,15 +652,5 @@ internal sealed class PstWriterFile : IDisposable {
         PstBinary.WriteUInt64(page, 504, bid);
     }
 
-    private void WriteAt(long offset, byte[] bytes) {
-        _stream.Position = offset;
-        _stream.Write(bytes, 0, bytes.Length);
-    }
-
-    private static void TryDelete(string path) {
-        try { if (File.Exists(path)) File.Delete(path); }
-        catch (IOException) { }
-        catch (UnauthorizedAccessException) { }
-    }
-
+    private void WriteAt(long offset, byte[] bytes) => _output.Write(offset, bytes, bytes.Length);
 }

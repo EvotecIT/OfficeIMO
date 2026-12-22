@@ -9,12 +9,12 @@
 
     <LangVersion>Latest</LangVersion>
     <IsPackable>false</IsPackable>
-    <ExcelReaderBenchmarkVersion>7.5.0</ExcelReaderBenchmarkVersion>
+    <ExcelReaderBenchmarkVersion>7.6.0</ExcelReaderBenchmarkVersion>
     <!-- Opt-in competitor watch: -p:OfficeImoLatestCompetitors=true floats the compared libraries to their newest
          stable NuGet versions. Restore it into its own packages and artifacts folders. -->
     <ExcelReaderBenchmarkVersion Condition="'$(OfficeImoLatestCompetitors)' == 'true'">*</ExcelReaderBenchmarkVersion>
     <CsvHelperBenchmarkVersion>33.1.0</CsvHelperBenchmarkVersion>
-    <SepBenchmarkVersion>0.17.1</SepBenchmarkVersion>
+    <SepBenchmarkVersion>0.19.0</SepBenchmarkVersion>
     <SylvanCsvBenchmarkVersion>1.4.4</SylvanCsvBenchmarkVersion>
     <!-- CsvHelper 34 replaced the APIs these lanes use; it floats in OfficeIMO.Csv.Benchmarks.Modern instead. -->
     <CsvHelperBenchmarkVersion Condition="'$(OfficeImoLatestCompetitors)' == 'true'">33.*</CsvHelperBenchmarkVersion>

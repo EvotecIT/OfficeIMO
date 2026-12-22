@@ -65,13 +65,12 @@ internal static partial class ZipArchiveContent {
                     if (payload.Read(new byte[1], 0, 1) != 0) throw ArchiveCorruption.Create("A ZIP directory member has invalid empty content: " + name);
                     payload.Finish();
                 }
-                string directoryPath = paths.AddDirectory(name.Substring(0, name.Length - 1));
-                if (limits.Select(directoryPath, ArchiveEntryKind.Directory)) directory?.Invoke(directoryPath, record);
+                if (paths.Select(name.Substring(0, name.Length - 1), ArchiveEntryKind.Directory) is { } directoryPath)
+                    directory?.Invoke(directoryPath, record);
                 continue;
             }
-            string path = paths.Add(name);
             limits.CheckEntry(length);
-            if (!limits.Select(path)) continue;
+            if (paths.Select(name, IsSymbolicLink(record) ? ArchiveEntryKind.SymbolicLink : ArchiveEntryKind.File) is not { } path) continue;
             // Declared lengths are binding: WriteStream never writes more than them and rejects short members.
             ArchiveLimits.Add(ref declared, length, limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
             selected.Add((record, path));

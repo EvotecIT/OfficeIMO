@@ -31,37 +31,37 @@ internal static partial class ArchiveExtractor {
     private static void ExtractSevenZip(Stream source, string staging, ArchiveLimits limits, List<ExtractedArchiveFile> files,
         ref long total, CancellationToken token) {
         long stagedBytes = total;
-        using var archive = SevenZipArchive.Open(source, limits, token);
+        using var archive = SevenZipArchive.Open(source, limits, token,
+            validatePaths: limits.UnsupportedMembers == ArchiveUnsupportedMember.Fail);
+        IReadOnlyList<SevenZipArchiveEntry> members = archive.List();
+        string?[] targets = ArchivePaths.Select(limits, members.Count,
+            ordinal => (members[ordinal].Name, members[ordinal].RelativePath, members[ordinal].Kind), token);
         var selected = new List<SevenZipArchiveEntry>();
-        Func<SevenZipArchiveEntry, bool>? select = null;
+        Func<SevenZipArchiveEntry, bool> select = entry => targets[entry.Ordinal] != null;
         if (limits.Links != ArchiveExtractionLink.Refuse) {
             // Links leave the file selection; their targets are the member content, read separately.
-            var links = archive.List().Where(entry => entry.Kind == ArchiveEntryKind.SymbolicLink && limits.Select(entry.RelativePath))
-                .ToDictionary(entry => entry.RelativePath, StringComparer.Ordinal);
-            select = entry => entry.Kind != ArchiveEntryKind.SymbolicLink && limits.Select(entry.RelativePath);
+            var links = members.Where(entry => entry.Kind == ArchiveEntryKind.SymbolicLink && targets[entry.Ordinal] != null).ToList();
+            select = entry => entry.Kind != ArchiveEntryKind.SymbolicLink && targets[entry.Ordinal] != null;
             if (links.Count != 0) {
-                archive.Read((path, bytes, offset, length) => {
-                    ArchiveLimits.Check(length, 4L * limits.PathLength, nameof(ArchiveExtractionOptions.MaxPathLength));
-                    limits.LinkPlan.Add(limits.Links, path, ArchiveEntryKind.SymbolicLink,
-                        System.Text.Encoding.UTF8.GetString(bytes, offset, length), "7z");
-                }, token, entry => links.ContainsKey(entry.RelativePath), allowSymbolicLinks: true);
+                foreach (SevenZipArchiveEntry link in links)
+                    ArchiveLimits.Check(link.Length, 4L * limits.PathLength, nameof(ArchiveExtractionOptions.MaxPathLength));
+                archive.Read((entry, target) => limits.LinkPlan.Add(limits.Links, targets[entry.Ordinal]!, ArchiveEntryKind.SymbolicLink,
+                    System.Text.Encoding.UTF8.GetString(target), "7z"), token,
+                    entry => entry.Kind == ArchiveEntryKind.SymbolicLink && targets[entry.Ordinal] != null, allowSymbolicLinks: true);
             }
         }
         archive.ExtractTo(entry => {
             ArchiveLimits.Add(ref stagedBytes, entry.Length, limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
-            Record(files, new ExtractedArchiveFile(entry.RelativePath, entry.Length), limits);
+            Record(files, new ExtractedArchiveFile(targets[entry.Ordinal]!, entry.Length), limits);
             selected.Add(entry);
-            return OpenStagedArchiveFile(staging, entry.RelativePath);
+            return OpenStagedArchiveFile(staging, targets[entry.Ordinal]!);
         }, token, select);
         foreach (SevenZipArchiveEntry entry in selected) {
             token.ThrowIfCancellationRequested();
-            ApplyFileMetadata(staging, entry.RelativePath, entry.LastWriteTime, entry.UnixMode, limits);
+            ApplyFileMetadata(staging, targets[entry.Ordinal]!, entry.LastWriteTime, entry.UnixMode, limits);
         }
-        if (limits.Include == null) {
-            var directories = archive.List().Where(entry => entry.Kind == ArchiveEntryKind.Directory)
-                .Select(entry => (entry.RelativePath, entry.LastWriteTime)).ToList();
-            PublishDirectories(staging, directories, token);
-        }
+        PublishDirectories(staging, members.Where(entry => entry.Kind == ArchiveEntryKind.Directory && targets[entry.Ordinal] != null)
+            .Select(entry => (targets[entry.Ordinal]!, entry.LastWriteTime)).ToList(), token);
         total = stagedBytes;
     }
 }

@@ -16,6 +16,9 @@ internal sealed class EmailBoundedWriteStream : Stream {
 
     internal long BytesWritten => _maximumPosition;
 
+    /// <summary>Makes room in an in-memory destination for output whose length is known.</summary>
+    internal void Reserve(long count) => (_destination as EmailBoundedMemoryStream)?.Reserve(count);
+
     public override bool CanRead => false;
     public override bool CanSeek => _destination.CanSeek;
     public override bool CanWrite => true;

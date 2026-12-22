@@ -1,0 +1,9 @@
+{
+  "kind": "added",
+  "pr": 4602,
+  "packages": [
+    "OfficeIMO.Archives",
+    "OfficeIMO.Reader.Archives"
+  ],
+  "description": "`TarLegacyCodePage` opens TAR archives whose names are not UTF-8, such as Latin-1 archives from older systems."
+}

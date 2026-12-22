@@ -200,6 +200,8 @@ public sealed partial class EmailDocument : IOfficeDocument {
         }
     }
 
+    private const string EmlxMessageCountDiagnosticCode = "EMAIL_EMLX_MESSAGE_COUNT";
+
     private static EmailDocument CompleteEmlx(EmailStoreReadResult result, EmailLoadOptions options, string? filePath,
         EmailStoreReadResources? resources) {
         EmailDocument[] documents = result.Store.Folders.SelectMany(static folder => folder.Items).Select(static item => item.Document).ToArray();
@@ -208,13 +210,14 @@ public sealed partial class EmailDocument : IOfficeDocument {
             diagnostic.ByteOffset, diagnostic.LimitName, diagnostic.ActualValue, diagnostic.MaximumValue,
             diagnostic.Disposition, diagnostic.DataLossRisk, diagnostic.SuggestedAction, diagnostic.IsRetryable)));
         if (documents.Length != 1) {
-            diagnostics.Add(new EmailDiagnostic("EMAIL_EMLX_MESSAGE_COUNT",
+            diagnostics.Add(new EmailDiagnostic(EmlxMessageCountDiagnosticCode,
                 $"The EMLX artifact contained {documents.Length} messages; exactly one was expected.", OfficeDiagnosticSeverity.Error));
         }
         EmailDocument document = documents.Length == 1
             ? documents[0]
             : new EmailDocument { OutlookItemKind = OutlookItemKind.Unknown };
-        document.Format = EmailFileFormat.Emlx;
+        // An entry without a readable message keeps its unknown format, so the load is refused.
+        if (HoldsMessage(document)) document.Format = EmailFileFormat.Emlx;
         if (document.RawSource != null) {
             document.RawSourceModelFingerprint = EmailDocumentStateFingerprint.TryCompute(document);
             diagnostics.RemoveAll(static diagnostic => diagnostic.Code == "EMAIL_STREAMING_RAW_SOURCE_NOT_RETAINED");
@@ -427,11 +430,34 @@ public sealed partial class EmailDocument : IOfficeDocument {
     }
 
     private static EmailDocument GetDocumentOrThrow(EmailReadResult result, string? filePath = null) {
-        if (!result.HasErrors) {
+        if (!result.HasErrors || HoldsMessage(result)) {
             if (filePath != null) result.Document.FilePath = Path.GetFullPath(filePath);
             return result.Document;
         }
         throw CreateDiagnosticException("The email artifact could not be loaded", result.Diagnostics);
+    }
+
+    // A damaged part is reported and the rest of the message stays usable. Only an artifact without a message is refused.
+    private static bool HoldsMessage(EmailReadResult result) {
+        // A diagnostic with a limit name means that reading stopped early to protect the host.
+        if (result.Diagnostics.Any(static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error &&
+                (diagnostic.LimitName != null || diagnostic.Code == EmlxMessageCountDiagnosticCode))) return false;
+        return HoldsMessage(result.Document);
+    }
+
+    internal static bool HoldsMessage(EmailDocument document) {
+        switch (document.Format) {
+            case EmailFileFormat.Unknown:
+            case EmailFileFormat.Mbox:
+                return false;
+            case EmailFileFormat.OutlookMsg:
+            case EmailFileFormat.OutlookTemplate:
+                return document.MapiProperties.Count > 0 || document.Attachments.Count > 0;
+            case EmailFileFormat.Tnef:
+                return document.TnefAttributes.Count > 0 || document.MapiProperties.Count > 0 || document.Attachments.Count > 0;
+            default:
+                return true;
+        }
     }
 
     private static InvalidDataException CreateDiagnosticException(string message,

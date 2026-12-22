@@ -329,6 +329,7 @@ internal static partial class ArchiveReaderAdapter {
             OperationBudget = source.OperationBudget,
             Password = source.Password,
             ZipLegacyCodePage = source.ZipLegacyCodePage,
+            TarLegacyCodePage = source.TarLegacyCodePage,
             MaxInputBytes = Math.Max(1, source.MaxInputBytes),
             MaxEntryCount = Math.Max(1, source.MaxEntryCount)
         };
@@ -377,7 +378,7 @@ internal static partial class ArchiveReaderAdapter {
     }
 
     private static ArchiveReaderOptions InspectionOptions(ReaderArchiveOptions options, ArchiveOperationBudget budget) => new() {
-        OperationBudget = budget, ZipLegacyCodePage = options.ZipLegacyCodePage, Password = options.Password,
+        OperationBudget = budget, ZipLegacyCodePage = options.ZipLegacyCodePage, TarLegacyCodePage = options.TarLegacyCodePage, Password = options.Password,
         MaxInputBytes = options.MaxInputBytes, MaxEntryCount = options.MaxEntryCount,
         // Inventory preserves oversized entries so ingestion policy can skip them with a warning.
         MaxEntryBytes = long.MaxValue, MaxExpandedBytes = long.MaxValue,

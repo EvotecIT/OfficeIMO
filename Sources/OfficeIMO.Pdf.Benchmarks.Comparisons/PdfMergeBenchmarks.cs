@@ -39,6 +39,7 @@ public class PdfMergeBenchmarks {
         Validate(nameof(PdfSharp), PdfSharp());
 #if NET10_0_OR_GREATER
         Validate(nameof(OnePdf), OnePdf());
+        Validate(nameof(Meziantou), Meziantou());
 #endif
 #if !NETFRAMEWORK
         Validate(nameof(MiPdf), MiPdf());
@@ -61,6 +62,10 @@ public class PdfMergeBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:OnePDF", "case:Default")]
     public byte[] OnePdf() => PdfManipulationEngines.MergeWithOnePdf(_sources);
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Pdf", "case:Default")]
+    public byte[] Meziantou() => MeziantouPdfComparisonEngines.Merge(_sources);
 #endif
 
 #if !NETFRAMEWORK

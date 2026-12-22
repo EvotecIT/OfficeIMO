@@ -188,7 +188,8 @@ internal static partial class IcsCalendarCodec {
         string? description = Unescape(GetValue(properties, "DESCRIPTION"));
         string? uid = Unescape(GetValue(properties, "UID"));
         document.MimeSemanticSourceHasTextBody |= !string.IsNullOrWhiteSpace(description);
-        if (!string.IsNullOrWhiteSpace(summary)) document.Subject = summary;
+        // The message's own subject wins, for example "Accepted: Planning" over the event's "Planning".
+        if (!string.IsNullOrWhiteSpace(summary) && string.IsNullOrWhiteSpace(document.Subject)) document.Subject = summary;
         if (!string.IsNullOrWhiteSpace(description)) {
             if (document.Body.Text == null) document.Body.Text = description;
             else if (!string.Equals(document.Body.Text, description, StringComparison.Ordinal)) {

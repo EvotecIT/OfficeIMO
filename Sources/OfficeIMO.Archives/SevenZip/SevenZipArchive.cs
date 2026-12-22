@@ -150,8 +150,32 @@ internal sealed partial class SevenZipArchive : IDisposable {
         folder.MinimumReadWork(_budget, plannedKeys);
     public void Dispose() => _budget.ClearSevenZipKeys();
 
-    internal byte[] DecodeFolder(int ordinal, long maximum, CancellationToken token, string subject) =>
-        _folders[ordinal].Decode(_source, maximum, nameof(ArchiveReaderOptions.MaxExpandedBytes), _budget, token, subject);
+    /// <summary>Checks the whole folder and returns the content of the selected members by ordinal. Only those members are
+    /// held in memory.</summary>
+    internal Dictionary<int, byte[]> ReadFolderMembers(int folder, IEnumerable<int> ordinals, long maximum, CancellationToken token) {
+        var extents = new Dictionary<int, Member>();
+        string? subject = null;
+        foreach (int ordinal in ordinals) {
+            Member member = _members[ordinal];
+            ArchiveLimits.Check(member.Entry.Length, int.MaxValue, nameof(ArchiveReaderOptions.MaxEntryBytes));
+            extents.Add(member.Extent, member);
+            subject ??= member.Entry.Name;
+        }
+        var contents = new Dictionary<int, byte[]>(extents.Count);
+        try {
+            _folders[folder].DecodeTo(_source, maximum, _budget, extent => {
+                if (!extents.TryGetValue(extent, out Member member)) return null;
+                var content = new byte[(int)member.Entry.Length];
+                contents.Add(member.Entry.Ordinal, content);
+                return new MemoryStream(content, writable: true);
+            }, leaveOutputOpen: false, token, subject!);
+            return contents;
+        } catch {
+            if (_folders[folder].IsEncrypted)
+                foreach (byte[] content in contents.Values) Array.Clear(content, 0, content.Length);
+            throw;
+        }
+    }
 
     /// <summary>Checks the whole folder and copies one member to private staging owned by the caller.</summary>
     internal void CopyVerifiedMemberTo(int ordinal, Stream privateSink, long maximum, CancellationToken token) {
@@ -202,30 +226,23 @@ internal sealed partial class SevenZipArchive : IDisposable {
         return folder.HasFolderChecksum || member.HasChecksum;
     }
 
-    internal int MemberOffset(int ordinal) => checked((int)_members[ordinal].Offset);
-
     internal IReadOnlyList<SevenZipArchiveEntry> List() =>
         Array.AsReadOnly(_members.Select(member => member.Entry).ToArray());
 
-    internal void Read(Action<string, byte[], int, int> consume, CancellationToken token, Func<SevenZipArchiveEntry, bool>? select = null,
+    /// <summary>Hands the content of each selected member to <paramref name="consume"/>, which then owns the array.</summary>
+    internal void Read(Action<SevenZipArchiveEntry, byte[]> consume, CancellationToken token, Func<SevenZipArchiveEntry, bool>? select = null,
         bool allowSymbolicLinks = false) {
         var (groups, empty) = SelectMembers(select, token, allowSymbolicLinks);
         foreach (Member member in empty) {
             token.ThrowIfCancellationRequested();
-            consume(member.Entry.RelativePath, Array.Empty<byte>(), 0, 0);
+            consume(member.Entry, Array.Empty<byte>());
         }
         for (int i = 0; i < groups.Length; i++) {
             if (groups[i] is not { } group) continue;
-            var folder = _folders[i];
-            byte[] decoded = folder.Decode(_source, _limits.Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes),
-                _budget, token, group[0].Entry.Name);
-            try {
-                foreach (Member member in group) {
-                    token.ThrowIfCancellationRequested();
-                    consume(member.Entry.RelativePath, decoded, (int)member.Offset, (int)member.Entry.Length);
-                }
-            } finally {
-                if (folder.IsEncrypted) Array.Clear(decoded, 0, decoded.Length);
+            var contents = ReadFolderMembers(i, group.Select(member => member.Entry.Ordinal), _limits.Expanded, token);
+            foreach (Member member in group) {
+                token.ThrowIfCancellationRequested();
+                consume(member.Entry, contents[member.Entry.Ordinal]);
             }
         }
         token.ThrowIfCancellationRequested();

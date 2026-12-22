@@ -44,7 +44,7 @@ internal sealed partial class PstWriterHeap {
         }
 
         _spill.Position = 0;
-        return file.WriteDataTree(_spill, _spill.Length);
+        return file.WriteDataTree(_spill, out _);
     }
 
     private void WriteSpillBlock(int index, byte[] block) {

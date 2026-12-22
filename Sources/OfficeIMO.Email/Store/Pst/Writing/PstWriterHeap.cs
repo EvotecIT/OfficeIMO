@@ -33,6 +33,9 @@ internal sealed partial class PstWriterHeap : IDisposable {
             ((uint)(allocationIndex + 1) << 5));
     }
 
+    /// <summary>Length of the heap once it is written: every block but the last is padded.</summary>
+    internal long SerializedLength => (long)_current.Index * MaximumBlockPayload + _current.UsedLength;
+
     internal IReadOnlyList<byte[]> Build(uint userRoot) {
         if (_spill != null) throw new InvalidOperationException("Write the spilled PST heap directly to a PST file.");
         var result = new byte[_completedBlocks.Count + 1][];
@@ -137,6 +140,8 @@ internal sealed partial class PstWriterHeap : IDisposable {
         internal int HeaderSize { get; }
         internal int DataLength { get; private set; }
         internal List<byte[]> Allocations { get; } = new List<byte[]>();
+        /// <summary>Length of the block without padding: its data and its page map.</summary>
+        internal int UsedLength => ((DataLength + 1) & ~1) + 4 + (Allocations.Count + 1) * 2;
 
         internal bool CanAdd(int length) {
             // Leave room for padding allocations if the page reaches its allocation
