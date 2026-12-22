@@ -16,21 +16,20 @@ internal static partial class PdfTaggedPageOrganizer {
         var ordered = pageNumbers.Select(page => document.Pages[page - 1].ObjectNumber).ToArray();
         var retained = new HashSet<int>(ordered);
         var removed = new HashSet<int>(document.Pages.Select(page => page.ObjectNumber).Where(page => !retained.Contains(page)));
-        // Compound extraction sessions reuse their source reader. Mutate a separately parsed graph for each output.
-        return PdfDocumentObjectGraphRewriter.Rewrite(source, options, outputEncryption: null,
+        // Compound extraction sessions reuse their source reader, so each output edits its own fork of the parsed graph.
+        return PdfDocumentObjectGraphRewriter.Rewrite(source, document, options, outputEncryption: null, forkSource: true,
             mutateObjectGraph: (objects, security) => {
                 var catalog = (PdfDictionary)objects[security.RootObjectNumber!.Value].Value;
                 if (catalog.Items.TryGetValue("AcroForm", out var formValue) && PdfObjectLookup.Resolve(objects, formValue) is PdfDictionary form && form.Items.ContainsKey("XFA"))
                     throw new InvalidOperationException("Tagged page organization cannot update XFA page ownership.");
-                var state = PdfPageExtractor.ExtractCatalogRewriteState(objects, document.TrailerRaw, document, token);
-                var pruned = PdfPageExtractor.PruneCatalogStateForPages(objects, state, retained, ordered, cancellationToken: token);
+                var state = document.GetCatalogRewriteState(token);
+                var pageLabels = PdfPageExtractor.BuildPageLabelsForPages(document.Objects, state, ordered, token);
                 var removedNames = CollectRemovedDestinationNames(objects, catalog, removed, token);
-                var overrides = PdfPageExtractor.BuildPageOverridesWithFilteredDestinationLinks(objects, ordered, null, pruned, retained,
+                var overrides = PdfPageExtractor.BuildPageOverridesWithFilteredDestinationLinks(objects, ordered, null, state, retained,
                     removedNames, report, token);
                 var removedAnnotations = new HashSet<int>();
                 foreach (int page in removed) {
-                    var dictionary = (PdfDictionary)objects[page].Value;
-                    foreach (int annotation in AnnotationNumbers(objects, dictionary)) removedAnnotations.Add(annotation);
+                    foreach (int annotation in AnnotationNumbers(objects, (PdfDictionary)objects[page].ReadOnlyValue)) removedAnnotations.Add(annotation);
                 }
                 foreach (int page in ordered) {
                     token.ThrowIfCancellationRequested();
@@ -44,7 +43,7 @@ internal static partial class PdfTaggedPageOrganizer {
                     }
                 }
                 ordered = CopyRepeatedPages(objects, catalog, ordered, token);
-                ApplyNavigation(objects, catalog, pruned, removed, removedNames, removedAnnotations, report, token);
+                ApplyNavigation(objects, catalog, pageLabels, document.GetPageActionOwners(token), removed, removedNames, removedAnnotations, report, token);
                 RemoveFieldsForAnnotations(objects, catalog, removedAnnotations, token);
                 if (catalog.Items.ContainsKey("StructTreeRoot")) PruneStructure(objects, catalog, removed, removedAnnotations, token);
                 int pagesObject = -1; while (objects.ContainsKey(pagesObject)) pagesObject--;
@@ -66,7 +65,7 @@ internal static partial class PdfTaggedPageOrganizer {
     }
 
     private static IEnumerable<int> AnnotationNumbers(Dictionary<int, PdfIndirectObject> objects, PdfDictionary page) {
-        if (page.Items.TryGetValue("Annots", out var value) && PdfObjectLookup.Resolve(objects, value) is PdfArray annotations)
+        if (page.Items.TryGetValue("Annots", out var value) && PdfObjectLookup.ResolveReadOnly(objects, value) is PdfArray annotations)
             foreach (var annotation in annotations.Items) if (annotation is PdfReference reference) yield return reference.ObjectNumber;
     }
 
@@ -76,7 +75,7 @@ internal static partial class PdfTaggedPageOrganizer {
             while (visited.Add(current)) {
                 token.ThrowIfCancellationRequested();
                 if (current.Items.TryGetValue(key, out var value)) { page.Items[key] = value; break; }
-                if (!current.Items.TryGetValue("Parent", out var parent) || PdfObjectLookup.Resolve(objects, parent) is not PdfDictionary ancestor) break;
+                if (!current.Items.TryGetValue("Parent", out var parent) || PdfObjectLookup.ResolveReadOnly(objects, parent) is not PdfDictionary ancestor) break;
                 current = ancestor;
             }
         }
@@ -87,20 +86,23 @@ internal static partial class PdfTaggedPageOrganizer {
         if (removedAnnotations.Count == 0 || !catalog.Items.TryGetValue("AcroForm", out var value) ||
             PdfObjectLookup.Resolve(objects, value) is not PdfDictionary form) return;
         if (form.Items.ContainsKey("XFA")) throw new InvalidOperationException("Tagged page organization cannot update XFA field ownership.");
-        var removedFields = new HashSet<int>(); var visited = new HashSet<PdfDictionary>();
+        var removedFields = new HashSet<int>(); var visited = new HashSet<PdfDictionary>(); var visitedNumbers = new HashSet<int>();
         if (form.Items.TryGetValue("Fields", out var fields) && PdfObjectLookup.Resolve(objects, fields) is PdfArray roots) PruneFields(roots);
         if (form.Items.TryGetValue("CO", out var order) && PdfObjectLookup.Resolve(objects, order) is PdfArray calculations)
             calculations.Items.RemoveAll(item => item is PdfReference reference && removedFields.Contains(reference.ObjectNumber));
         void PruneFields(PdfArray array) {
             for (int index = array.Items.Count - 1; index >= 0; index--) {
                 token.ThrowIfCancellationRequested(); var item = array.Items[index];
-                if (PdfObjectLookup.Resolve(objects, item) is not PdfDictionary field || !visited.Add(field))
+                var reference = item as PdfReference;
+                if (PdfObjectLookup.ResolveReadOnly(objects, item) is not PdfDictionary field || !(reference is null ? visited.Add(field) : visitedNumbers.Add(reference.ObjectNumber)))
                     throw new InvalidOperationException("Tagged page organization requires an unambiguous AcroForm field tree.");
-                bool remove = item is PdfReference reference && removedAnnotations.Contains(reference.ObjectNumber);
-                if (field.Items.TryGetValue("Kids", out var kids) && PdfObjectLookup.Resolve(objects, kids) is PdfArray children) {
+                bool remove = reference is not null && removedAnnotations.Contains(reference.ObjectNumber);
+                // Only a field with kids can change; the others are kept or dropped as they are.
+                if (field.Items.ContainsKey("Kids") && PdfObjectLookup.Resolve(objects, item) is PdfDictionary parent &&
+                    parent.Items.TryGetValue("Kids", out var kids) && PdfObjectLookup.Resolve(objects, kids) is PdfArray children) {
                     PruneFields(children); remove |= children.Items.Count == 0;
                 }
-                if (remove) { if (item is PdfReference deleted) removedFields.Add(deleted.ObjectNumber); array.Items.RemoveAt(index); }
+                if (remove) { if (reference is not null) removedFields.Add(reference.ObjectNumber); array.Items.RemoveAt(index); }
             }
         }
     }

@@ -2,6 +2,7 @@ namespace OfficeIMO.Pdf;
 
 internal sealed partial class PdfReadDocument {
     private PdfPageExtractor.CatalogRewriteState? _catalogRewriteState;
+    private HashSet<int>? _pageActionOwners;
     private RewriteGraphValidation? _rewriteGraphValidation;
 
     /// <summary>
@@ -22,6 +23,29 @@ internal sealed partial class PdfReadDocument {
         state = PdfPageExtractor.ExtractCatalogRewriteState(_objects, _trailerRaw, cancellationToken, CancellationToken.None);
         state.SourceFileForm = PdfRewriteFileForm.Read(this);
         return Interlocked.CompareExchange(ref _catalogRewriteState, state, null) ?? state;
+    }
+
+    /// <summary>
+    /// Returns the objects whose actions can depend on which pages an output keeps: those with a go-to action, an action
+    /// chain, a destination on a page, or additional actions. Outputs with fewer pages look at these only.
+    /// </summary>
+    internal HashSet<int> GetPageActionOwners(CancellationToken cancellationToken) {
+        HashSet<int>? owners = Volatile.Read(ref _pageActionOwners);
+        if (owners is not null) return owners;
+        owners = new HashSet<int>();
+        foreach (PdfIndirectObject indirect in _objects.Values) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (indirect.Value is PdfDictionary dictionary &&
+                (dictionary.Items.ContainsKey("AA") || DependsOnPages("A") || DependsOnPages("OpenAction"))) owners.Add(indirect.ObjectNumber);
+
+            bool DependsOnPages(string key) => dictionary.Items.TryGetValue(key, out PdfObject? action) &&
+                PdfObjectLookup.Resolve(_objects, action) switch {
+                    PdfDictionary target => target.Items.ContainsKey("Next") || target.Get<PdfName>("S")?.Name == "GoTo",
+                    PdfArray destination => destination.Items.Count > 0 && destination.Items[0] is PdfReference,
+                    _ => false
+                };
+        }
+        return Interlocked.CompareExchange(ref _pageActionOwners, owners, null) ?? owners;
     }
 
     /// <summary>
