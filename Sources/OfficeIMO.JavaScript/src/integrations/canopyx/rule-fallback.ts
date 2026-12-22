@@ -9,7 +9,10 @@ import type { CanopyTones } from "./tones.js";
 import type { CanopyCapture, CanopyDiagnostic, CanopyExportCell, CanopyExportRow, CanopySourceOptions } from "./types.js";
 
 /** @internal Fixed presentation of one record: the row tint goes under the cell's own tone, everything else over it. */
-export interface CanopyCellPaint { readonly row?: CellPresentation; readonly cell?: CellPresentation; readonly cued?: boolean; }
+export interface CanopyCellPaint { readonly row?: CellPresentation; readonly cell?: CellPresentation; readonly cued?: boolean;
+  /** Parts of the cell's own tone that a rule's tone replaces without a value of its own. */
+  readonly replaced?: readonly (typeof toneFields)[number][]; }
+const toneFields = ["background", "color", "bold", "italic"] as const;
 /** Number formats the cell already has: one no tone replaces, the cell tone's own, and the one a row rule's tone may replace. */
 export interface CanopyCellFormats { readonly fixed?: string | undefined; readonly own?: string | undefined; readonly base?: string | undefined; }
 export type CanopyRowPaint = (row: CanopyExportRow) => (index: number, cell: CanopyExportCell, formats: CanopyCellFormats, value: CellValue) => CanopyCellPaint;
@@ -36,15 +39,18 @@ export function canopyRulePainter(plan: CanopyRulePlan, request: CanopyCapture["
     }
     const tint = row.format?.tone === undefined ? undefined : tonePresentation(tones.style(row.format.tone, true), undefined, false);
     return (index, cell, formats, value) => {
-      const format = cell.format, rowPaint: CanopyCellPaint = tint && !format?.scale && paintsRow(index, unreadable) ? { row: tint } : {};
+      const format = cell.format, unread = unreadable.size > 0 && !!cellReads.get(index)?.some(([column]) => unreadable.has(column));
+      const mapped = format?.tone === undefined ? undefined : tones.style(format.tone, true);
+      const look = tonePresentation(mapped, format?.emphasis, !!(format?.bar ?? format?.scale));
+      const rowPaint: CanopyCellPaint = { ...(tint && !format?.scale && (unread || paintsRow(index, unreadable)) ? { row: tint } : {}),
+        ...(mapped && cell.tone !== undefined ? { replaced: toneFields.filter(name => look[name] === undefined) } : {}) };
       if (tint && !rowPaint.row && cell.tone !== undefined && format?.tone === undefined && !format?.scale && tones.style(cell.tone)) once("RULE_ROW_TONE_OVER_CELL_TONE", columns[index]!.id);
-      const unread = unreadable.size > 0 && !!cellReads.get(index)?.some(([column]) => unreadable.has(column)), fixed = plan.fixedCells.has(index) || unread;
+      const fixed = plan.fixedCells.has(index) || unread;
       const scale = format?.scale, from = scale && (unread || plan.fixedScales.has(index)) ? tones.scale(scale.from) : undefined, to = scale && tones.scale(scale.to);
       // A bounded number of shades keeps large reports within the workbook's style budget.
       const shade: CellPresentation = scale && from && to ? { background: mixColors(from, to, Math.round(Math.min(1, Math.max(0, scale.fraction)) * 16) / 16) } : {};
       const cues = joinCues([index === 0 ? row.format?.icon : undefined, format?.icon], index === 0 ? [row.format?.badge, row.format?.cue, format?.badge, format?.cue] : [format?.badge, format?.cue]);
-      const id = columns[index]!.id, cued = !!(cues.before || cues.after), mapped = format?.tone === undefined ? undefined : tones.style(format.tone, true);
-      const look = tonePresentation(mapped, format?.emphasis, !!(format?.bar ?? scale));
+      const id = columns[index]!.id, cued = !!(cues.before || cues.after);
       const base = formats.fixed ?? look.numberFormat ?? formats.own ?? rowPaint.row?.numberFormat ?? formats.base, long = cued && typeof value === "string" && value.length > decoratedTextLimit(base, cues);
       // Whatever Excel cannot show is reported here for live rules too, because it depends on each cell.
       if (cued && value === null) once("RULE_CUE_ON_BLANK_CELL", id);

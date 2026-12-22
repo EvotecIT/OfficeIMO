@@ -122,7 +122,8 @@ test("literal formulas and thresholds escape XML while preserving formula semant
     { type: "cellIs", range: "B2", operator: "between", values: [-1, 1], style: highlight.style }
   ] }).addRows([["_x0041_ Łódź 🧪", 0.5]]);
   const xml = (await readZip(await book.toBlob())).get("xl/worksheets/sheet1.xml").content;
-  assert.match(xml, /AND\(A2=&quot;_x0041_ Łódź 🧪&quot;,B2&lt;5\)/);
+  // Excel decodes _x0041_ in a rule's formula, so the underscore carries its own escape.
+  assert.match(xml, /AND\(A2=&quot;_x005F_x0041_ Łódź 🧪&quot;,B2&lt;5\)/);
   assert.match(xml, /type="formula" val="IF\(A2=&quot;_x005F_x0041_ Łódź 🧪_x0009__x000D__x000A_&quot;,100,200\)"/);
   assert.match(xml, /type="formula" val="&apos;Rate_x005F_x0041_&apos;!B2"/);
   assert.match(xml, /<formula>-1<\/formula><formula>1<\/formula>/);
@@ -144,7 +145,7 @@ test("live text equality uses final grouped data ranges and quoted literals alon
     let blob; if (streamed) { await book.finish(); blob = new Blob(chunks); } else blob = await book.toBlob();
     const xml = (await readZip(blob)).get("xl/worksheets/sheet1.xml").content;
     assert.match(xml, /sqref="A5:A6"><cfRule[^>]*operator="equal"><formula>&quot;Offline&quot;<\/formula>/);
-    const literal = '&quot;=IF(A1=&quot;&quot;&lt;/formula&gt;&lt;evil&gt;&amp;&quot;&quot;,1,0) _x0041_ Łódź 🧪&quot;';
+    const literal = '&quot;=IF(A1=&quot;&quot;&lt;/formula&gt;&lt;evil&gt;&amp;&quot;&quot;,1,0) _x005F_x0041_ Łódź 🧪&quot;';
     assert.ok(xml.includes('operator="notEqual"><formula>' + literal + '</formula>'));
     assert.match(xml, /sqref="B5:B6"><cfRule[^>]*operator="greaterThan"><formula>10<\/formula>/);
     assert.match(xml, /r="B6"[^>]*><v>12.5<\/v>/);

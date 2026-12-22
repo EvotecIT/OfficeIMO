@@ -82,12 +82,13 @@ const unlikeExcel = /[\u0130\u019b\u023f\u0240\u0250-\u02af\u0370-\u03ff\u0514-\
 const rareCapitals: readonly (readonly [letter: string, capital: string])[] = [["k", "\u212a"], ["\u00e5", "\u212b"], ["\u00df", "\u1e9e"]];
 const substitute = (expression: string, from: string, to: string): string => "SUBSTITUTE(" + expression + ',"' + from + '","' + to + '")';
 /** The cell's text in the case CanopyX compares, as far as the folded literal can tell. */
-function foldedCell(cell: string, literal: string): string {
+function foldedCell(cell: string, literal: string, pattern = false): string {
   if (unlikeExcel.test(literal)) return unsupported("UNSUPPORTED_RULE_TEXT_CASE");
   let expression = cell;
   for (const [letter, capital] of rareCapitals) if (literal.includes(letter)) expression = substitute(expression, capital, letter);
-  // CanopyX keeps the dotted capital I apart from i; Excel would lower it to i.
-  if (literal.includes("i")) expression = substitute(expression, "\u0130", ["_", "|", "~", "^"].find(mark => !literal.includes(mark)) ?? unsupported("UNSUPPORTED_RULE_TEXT_CASE"));
+  // CanopyX keeps the dotted capital I apart from i, except in patterns, which see i and a combining dot. Excel would lower it to i.
+  if (pattern) { if (/[i\u0307]/.test(literal)) expression = substitute(expression, "\u0130", "i\u0307"); }
+  else if (literal.includes("i")) expression = substitute(expression, "\u0130", ["_", "|", "~", "^"].find(mark => !literal.includes(mark)) ?? unsupported("UNSUPPORTED_RULE_TEXT_CASE"));
   return "LOWER(" + expression + ")";
 }
 function textLiteral(text: string): string {
@@ -148,7 +149,7 @@ export function canopyPredicate(context: RuleContext, root: CanopyRulePredicate)
     const scalar = (value: string | number | boolean): number => kind === "date" ? date(value) : numeric(value);
     // A culture matters only where text is parsed or compared by its rules.
     if (filter.culture !== undefined && (!typed || values.some(value => typeof value === "string"))) return unsupported("UNSUPPORTED_RULE_CULTURE");
-    const exact = filter.caseSensitive === true, folded = (value: string): string => exact ? cell : foldedCell(cell, fold(value));
+    const exact = filter.caseSensitive === true, folded = (value: string, pattern?: boolean): string => exact ? cell : foldedCell(cell, fold(value), pattern);
     const literal = (value: string): string => textLiteral(exact ? value : fold(value));
     /** Text tests over two text expressions; every caller has already established that both sides are text. */
     const textTest = (operation: string, left: string, right: string, ...lengths: readonly string[]): string | undefined => {
@@ -228,7 +229,7 @@ export function canopyPredicate(context: RuleContext, root: CanopyRulePredicate)
       if (/[*?]/.test(body)) return unsupported("UNSUPPORTED_RULE_PATTERN");
       operation = leading && trailing ? "contains" : leading ? "endsWith" : trailing ? "startsWith" : "eq"; value = body;
     }
-    const test = textTest(operation, folded(value), literal(value), String(value.length), String([...value].length));
+    const test = textTest(operation, folded(value, operator === "like" || operator === "notLike"), literal(value), String(value.length), String([...value].length));
     if (!test) return unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
     operand(index, "text");
     return "AND(" + isText(cell) + "," + (operator === "notLike" ? "NOT(" + test + ")" : test) + ")";

@@ -3650,6 +3650,8 @@ function formula(value) {
     cleanXml(text, "reject");
     return text;
 }
+/** Excel decodes _x0041_ in a conditional formula as it does in cell text, so a literal underscore there needs its own escape. */
+const formulaXml = (text) => escapeXml(text.replace(/_(?=x[0-9a-f]{4}_)/gi, "_x005F_"), "reject");
 function threshold(value, position) {
     fields(value, value.type === "min" || value.type === "max" ? ["type"] : ["type", "value"], "conditional threshold");
     if (value.type === "min" || value.type === "max") {
@@ -3718,7 +3720,7 @@ function prepareConditionalFormats(rules, columns, policy) {
             if (rule.type === "expression")
                 whole = relativeRow(rule.formula);
             if (rule.type === "expression")
-                body = '<formula>' + escapeXml(formula(rule.formula), "reject") + '</formula>';
+                body = '<formula>' + formulaXml(formula(rule.formula)) + '</formula>';
             else {
                 const pair = rule.operator === "between" || rule.operator === "notBetween";
                 if (!["equal", "notEqual", "greaterThan", "greaterThanOrEqual", "lessThan", "lessThanOrEqual", "between", "notBetween"].includes(rule.operator))
@@ -3733,7 +3735,7 @@ function prepareConditionalFormats(rules, columns, policy) {
                 else {
                     if ("values" in rule || !("value" in rule))
                         throw new TypeError("A conditional comparison requires one value.");
-                    body = '<formula>' + escapeXml(comparisonValue(rule.value, rule.operator), "reject") + '</formula>';
+                    body = '<formula>' + formulaXml(comparisonValue(rule.value, rule.operator)) + '</formula>';
                 }
                 attributes += ' operator="' + rule.operator + '"';
             }
@@ -12486,8 +12488,10 @@ function prepareCanopyExport(capture, format, options = {}) {
                     const summary = format === "pdf" && pivot && (row.summary || row.grandTotal);
                     const cellStyle = tone(cell.tone, row.id, spec.id), fixedFormat = (format === "pdf" || (format === "xlsx" && pivot)) && values === "raw" ? nativeFormat : undefined;
                     const paint = paintCell?.(index, cell, { fixed: fixedFormat, own: cellStyle?.numberFormat, base: rowStyle?.numberFormat ?? spec.column.format }, value);
+                    // A rule's tone takes the place of the cell's own, so a fill it does not set must not stay behind.
+                    const ownStyle = cellStyle && paint?.replaced?.length ? Object.fromEntries(Object.entries(cellStyle).filter(([name]) => !paint.replaced.includes(name))) : cellStyle;
                     const presentation = rowStyle || cellStyle || nativeFormat || summary || paint?.row || paint?.cell ? {
-                        ...rowStyle, ...paint?.row, ...(summary ? { bold: true } : {}), ...cellStyle, ...paint?.cell,
+                        ...rowStyle, ...paint?.row, ...(summary ? { bold: true } : {}), ...ownStyle, ...paint?.cell,
                         ...(fixedFormat !== undefined && !paint?.cued ? { numberFormat: fixedFormat } : {})
                     } : undefined;
                     // CSV has no presentation or link metadata: emit its selected scalar directly.
@@ -12654,15 +12658,19 @@ const unlikeExcel = /[\u0130\u019b\u023f\u0240\u0250-\u02af\u0370-\u03ff\u0514-\
 const rareCapitals = [["k", "\u212a"], ["\u00e5", "\u212b"], ["\u00df", "\u1e9e"]];
 const substitute = (expression, from, to) => "SUBSTITUTE(" + expression + ',"' + from + '","' + to + '")';
 /** The cell's text in the case CanopyX compares, as far as the folded literal can tell. */
-function foldedCell(cell, literal) {
+function foldedCell(cell, literal, pattern = false) {
     if (unlikeExcel.test(literal))
         return unsupported("UNSUPPORTED_RULE_TEXT_CASE");
     let expression = cell;
     for (const [letter, capital] of rareCapitals)
         if (literal.includes(letter))
             expression = substitute(expression, capital, letter);
-    // CanopyX keeps the dotted capital I apart from i; Excel would lower it to i.
-    if (literal.includes("i"))
+    // CanopyX keeps the dotted capital I apart from i, except in patterns, which see i and a combining dot. Excel would lower it to i.
+    if (pattern) {
+        if (/[i\u0307]/.test(literal))
+            expression = substitute(expression, "\u0130", "i\u0307");
+    }
+    else if (literal.includes("i"))
         expression = substitute(expression, "\u0130", ["_", "|", "~", "^"].find(mark => !literal.includes(mark)) ?? unsupported("UNSUPPORTED_RULE_TEXT_CASE"));
     return "LOWER(" + expression + ")";
 }
@@ -12749,7 +12757,7 @@ function canopyPredicate(context, root) {
         // A culture matters only where text is parsed or compared by its rules.
         if (filter.culture !== undefined && (!typed || values.some(value => typeof value === "string")))
             return unsupported("UNSUPPORTED_RULE_CULTURE");
-        const exact = filter.caseSensitive === true, folded = (value) => exact ? cell : foldedCell(cell, fold(value));
+        const exact = filter.caseSensitive === true, folded = (value, pattern) => exact ? cell : foldedCell(cell, fold(value), pattern);
         const literal = (value) => textLiteral(exact ? value : fold(value));
         /** Text tests over two text expressions; every caller has already established that both sides are text. */
         const textTest = (operation, left, right, ...lengths) => {
@@ -12847,7 +12855,7 @@ function canopyPredicate(context, root) {
             operation = leading && trailing ? "contains" : leading ? "endsWith" : trailing ? "startsWith" : "eq";
             value = body;
         }
-        const test = textTest(operation, folded(value), literal(value), String(value.length), String([...value].length));
+        const test = textTest(operation, folded(value, operator === "like" || operator === "notLike"), literal(value), String(value.length), String([...value].length));
         if (!test)
             return unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
         operand(index, "text");
@@ -12992,6 +13000,8 @@ return _exports;
 })();
 
 const _m103 = (() => {
+const { differentialXml } = _m36;
+
 const { captureRules } = _m104;
 
 const { UnsupportedRule, canopyPredicate, checkFormula, joinTerms, operandGuards, ruleColumn, ruleReference, unsupported } = _m105;
@@ -13137,7 +13147,8 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
                 : stop.type === "min" || stop.type === "max" ? { type: stop.type } : { type: stop.type, value: stop.value };
             return [{ threshold, color: color(stop.tone, "scale") }];
         });
-        if (stops.length < 2)
+        const resolved = stops.length;
+        if (resolved < 2)
             return undefined;
         // CanopyX orders the resolved bounds; the range's own ends come first and last.
         const rank = ({ threshold }) => threshold.type === "min" ? -Infinity : threshold.type === "max" ? Infinity : threshold.value;
@@ -13145,6 +13156,18 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
         if (new Set(stops.flatMap(({ threshold: { type } }) => type === "min" || type === "max" ? [] : [type])).size > 1)
             return unsupported("UNSUPPORTED_SCALE_STOPS");
         stops.sort((a, b) => rank(a) === rank(b) ? 0 : rank(a) - rank(b));
+        // At equal stops CanopyX gives the number itself the second stop's tone, and larger numbers the last one.
+        const tied = (at) => at + 1 < stops.length && rank(stops[at]) === rank(stops[at + 1]);
+        if ((tied(0) || tied(1)) && stops.some(stop => stop.threshold.type !== "number"))
+            return unsupported("UNSUPPORTED_SCALE_STOPS");
+        if (tied(0) && stops.length === 3)
+            stops.shift();
+        if (tied(stops.length - 2)) {
+            const last = stops.length - 1, at = rank(stops[last]);
+            if (stops.length === 2 && resolved === 2)
+                stops[0] = stops[1];
+            stops[last] = { ...stops[last], threshold: { type: "number", value: at + Math.max(Math.abs(at), 1) * 1e-12 } };
+        }
         if (stops.slice(1).some(stop => stop.threshold.type === "min") || stops.slice(0, -1).some(stop => stop.threshold.type === "max"))
             return unsupported("UNSUPPORTED_SCALE_STOPS");
         return { type: "colorScale", range: { column: id }, stops: stops };
@@ -13307,22 +13330,27 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
         fixedRows = true;
     else if (rowNodes.length) {
         // Row tones skip columns that paint them with their own cell rules or as fixed styles.
+        // A cell painted for a value its own rules cannot read takes the tint as a fixed style too, under its colours.
         const runs = [];
         let open;
         columns.forEach((column, index) => {
-            if (fixedCells.has(index) || rowInCell.has(index) || tonedColumns.has(index))
+            if (fixedCells.has(index) || rowInCell.has(index) || tonedColumns.has(index)) {
                 open = undefined;
-            else if (open)
+                return;
+            }
+            // A number column holds nothing but numbers, so only dates and text need the test.
+            const guards = operandGuards(new Map([...cellOperands.get(index) ?? []].filter(([, kind]) => kind !== "number")), context.reference);
+            if (open && open.guards.join() === guards.join())
                 open.last = column.id;
             else
-                runs.push(open = { first: column.id, last: column.id });
+                runs.push(open = { first: column.id, last: column.id, guards });
         });
         rowOperands = operands(conditions(rowNodes));
         const failure = emit(rowNodes, rowOperands, (order, formula, paint) => {
             const style = conditionalStyle(tonePresentation(tones.style(paint.rowTone, true), undefined, false));
             if (style)
                 for (const run of runs)
-                    rows.push({ order, format: { type: "expression", range: { column: run.first, through: run.last }, formula, style } });
+                    rows.push({ order, format: { type: "expression", range: { column: run.first, through: run.last }, formula: run.guards.length ? checkFormula(and([...formula === "TRUE" ? [] : [formula], ...run.guards])) : formula, style } });
         });
         if (failure) {
             reject(failure, undefined);
@@ -13333,7 +13361,8 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
     const byOrder = (a, b) => a.order - b.order;
     // CanopyX paints cell formatting over the row tint, so cell rules come first in native priority.
     const formats = [...plain, ...cells.sort(byOrder), ...rows.sort(byOrder)].map(entry => entry.format);
-    const styles = new Set([...own, ...formats].flatMap(format => "style" in format && format.style ? [JSON.stringify(format.style)] : [])).size;
+    // The workbook writer shares one style between equal declarations, whatever their property order or colour notation.
+    const styles = new Set([...own, ...formats].flatMap(format => "style" in format && format.style ? [differentialXml(format.style, "strip", () => 164)] : [])).size;
     if (formats.length + gated.length > maximum || styles > maximumStyles) {
         reject(formats.length + gated.length > maximum ? "NATIVE_RULE_LIMIT:" + maximum : "NATIVE_RULE_STYLE_LIMIT:" + maximumStyles, undefined);
         const all = new Set(columns.keys());
@@ -13375,6 +13404,7 @@ const { decorateNumberFormat, decoratedTextLimit, joinCues, tonePresentation } =
 
 const { mixColors } = _m102;
 
+const toneFields = ["background", "color", "bold", "italic"];
 /** Paint captured rule results where no native rule covers the cell: whole columns, and single cells whose raw type a rule cannot read. */
 function canopyRulePainter(plan, request, tones, options, report) {
     const columns = request.columns, clock = options.xlsx?.dateMode ?? request.timeZone, mode = options.datetime ?? "preserve";
@@ -13401,16 +13431,19 @@ function canopyRulePainter(plan, request, tones, options, report) {
         }
         const tint = row.format?.tone === undefined ? undefined : tonePresentation(tones.style(row.format.tone, true), undefined, false);
         return (index, cell, formats, value) => {
-            const format = cell.format, rowPaint = tint && !format?.scale && paintsRow(index, unreadable) ? { row: tint } : {};
+            const format = cell.format, unread = unreadable.size > 0 && !!cellReads.get(index)?.some(([column]) => unreadable.has(column));
+            const mapped = format?.tone === undefined ? undefined : tones.style(format.tone, true);
+            const look = tonePresentation(mapped, format?.emphasis, !!(format?.bar ?? format?.scale));
+            const rowPaint = { ...(tint && !format?.scale && (unread || paintsRow(index, unreadable)) ? { row: tint } : {}),
+                ...(mapped && cell.tone !== undefined ? { replaced: toneFields.filter(name => look[name] === undefined) } : {}) };
             if (tint && !rowPaint.row && cell.tone !== undefined && format?.tone === undefined && !format?.scale && tones.style(cell.tone))
                 once("RULE_ROW_TONE_OVER_CELL_TONE", columns[index].id);
-            const unread = unreadable.size > 0 && !!cellReads.get(index)?.some(([column]) => unreadable.has(column)), fixed = plan.fixedCells.has(index) || unread;
+            const fixed = plan.fixedCells.has(index) || unread;
             const scale = format?.scale, from = scale && (unread || plan.fixedScales.has(index)) ? tones.scale(scale.from) : undefined, to = scale && tones.scale(scale.to);
             // A bounded number of shades keeps large reports within the workbook's style budget.
             const shade = scale && from && to ? { background: mixColors(from, to, Math.round(Math.min(1, Math.max(0, scale.fraction)) * 16) / 16) } : {};
             const cues = joinCues([index === 0 ? row.format?.icon : undefined, format?.icon], index === 0 ? [row.format?.badge, row.format?.cue, format?.badge, format?.cue] : [format?.badge, format?.cue]);
-            const id = columns[index].id, cued = !!(cues.before || cues.after), mapped = format?.tone === undefined ? undefined : tones.style(format.tone, true);
-            const look = tonePresentation(mapped, format?.emphasis, !!(format?.bar ?? scale));
+            const id = columns[index].id, cued = !!(cues.before || cues.after);
             const base = formats.fixed ?? look.numberFormat ?? formats.own ?? rowPaint.row?.numberFormat ?? formats.base, long = cued && typeof value === "string" && value.length > decoratedTextLimit(base, cues);
             // Whatever Excel cannot show is reported here for live rules too, because it depends on each cell.
             if (cued && value === null)

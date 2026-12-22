@@ -1,5 +1,6 @@
 import type { CellPresentation } from "../../core/index.js";
 import type { ConditionalColorStop, ConditionalFormat, ConditionalThreshold } from "../../xlsx/index.js";
+import { differentialXml } from "../../xlsx/differential-styles.js";
 import { captureRules } from "./rule-model.js";
 import type { CapturedRule } from "./rule-model.js";
 import { UnsupportedRule, canopyPredicate, checkFormula, joinTerms, operandGuards, ruleColumn, ruleReference, unsupported } from "./rule-predicates.js";
@@ -142,12 +143,22 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
         : stop.type === "min" || stop.type === "max" ? { type: stop.type } : { type: stop.type as "number" | "percent" | "percentile", value: stop.value! };
       return [{ threshold, color: color(stop.tone, "scale") }];
     });
-    if (stops.length < 2) return undefined;
+    const resolved = stops.length;
+    if (resolved < 2) return undefined;
     // CanopyX orders the resolved bounds; the range's own ends come first and last.
     const rank = ({ threshold }: ConditionalColorStop): number => threshold.type === "min" ? -Infinity : threshold.type === "max" ? Infinity : (threshold as { value: number }).value;
     // Numbers and percentages have no common order until the range is known.
     if (new Set(stops.flatMap(({ threshold: { type } }) => type === "min" || type === "max" ? [] : [type])).size > 1) return unsupported("UNSUPPORTED_SCALE_STOPS");
     stops.sort((a, b) => rank(a) === rank(b) ? 0 : rank(a) - rank(b));
+    // At equal stops CanopyX gives the number itself the second stop's tone, and larger numbers the last one.
+    const tied = (at: number): boolean => at + 1 < stops.length && rank(stops[at]!) === rank(stops[at + 1]!);
+    if ((tied(0) || tied(1)) && stops.some(stop => stop.threshold.type !== "number")) return unsupported("UNSUPPORTED_SCALE_STOPS");
+    if (tied(0) && stops.length === 3) stops.shift();
+    if (tied(stops.length - 2)) {
+      const last = stops.length - 1, at = rank(stops[last]!);
+      if (stops.length === 2 && resolved === 2) stops[0] = stops[1]!;
+      stops[last] = { ...stops[last]!, threshold: { type: "number", value: at + Math.max(Math.abs(at), 1) * 1e-12 } };
+    }
     if (stops.slice(1).some(stop => stop.threshold.type === "min") || stops.slice(0, -1).some(stop => stop.threshold.type === "max")) return unsupported("UNSUPPORTED_SCALE_STOPS");
     return { type: "colorScale", range: { column: id }, stops: stops as [ConditionalColorStop, ConditionalColorStop] };
   };
@@ -269,24 +280,28 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
   if (!rowNodes) fixedRows = true;
   else if (rowNodes.length) {
     // Row tones skip columns that paint them with their own cell rules or as fixed styles.
-    const runs: { first: string; last: string }[] = [];
-    let open: { first: string; last: string } | undefined;
+    // A cell painted for a value its own rules cannot read takes the tint as a fixed style too, under its colours.
+    const runs: { first: string; last: string; guards: readonly string[] }[] = [];
+    let open: (typeof runs)[number] | undefined;
     columns.forEach((column, index) => {
-      if (fixedCells.has(index) || rowInCell.has(index) || tonedColumns.has(index)) open = undefined;
-      else if (open) open.last = column.id;
-      else runs.push(open = { first: column.id, last: column.id });
+      if (fixedCells.has(index) || rowInCell.has(index) || tonedColumns.has(index)) { open = undefined; return; }
+      // A number column holds nothing but numbers, so only dates and text need the test.
+      const guards = operandGuards(new Map([...cellOperands.get(index) ?? []].filter(([, kind]) => kind !== "number")), context.reference);
+      if (open && open.guards.join() === guards.join()) open.last = column.id;
+      else runs.push(open = { first: column.id, last: column.id, guards });
     });
     rowOperands = operands(conditions(rowNodes));
     const failure = emit(rowNodes, rowOperands, (order, formula, paint) => {
       const style = conditionalStyle(tonePresentation(tones.style(paint.rowTone!, true), undefined, false));
-      if (style) for (const run of runs) rows.push({ order, format: { type: "expression", range: { column: run.first, through: run.last }, formula, style } });
+      if (style) for (const run of runs) rows.push({ order, format: { type: "expression", range: { column: run.first, through: run.last }, formula: run.guards.length ? checkFormula(and([...formula === "TRUE" ? [] : [formula], ...run.guards])) : formula, style } });
     });
     if (failure) { reject(failure, undefined); fixedRows = true; rows.length = 0; }
   }
   const byOrder = (a: { order: number }, b: { order: number }): number => a.order - b.order;
   // CanopyX paints cell formatting over the row tint, so cell rules come first in native priority.
   const formats = [...plain, ...cells.sort(byOrder), ...rows.sort(byOrder)].map(entry => entry.format);
-  const styles = new Set([...own, ...formats].flatMap(format => "style" in format && format.style ? [JSON.stringify(format.style)] : [])).size;
+  // The workbook writer shares one style between equal declarations, whatever their property order or colour notation.
+  const styles = new Set([...own, ...formats].flatMap(format => "style" in format && format.style ? [differentialXml(format.style, "strip", () => 164)] : [])).size;
   if (formats.length + gated.length > maximum || styles > maximumStyles) {
     reject(formats.length + gated.length > maximum ? "NATIVE_RULE_LIMIT:" + maximum : "NATIVE_RULE_STYLE_LIMIT:" + maximumStyles, undefined);
     const all = new Set(columns.keys());

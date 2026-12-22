@@ -2917,6 +2917,8 @@ function formula(value) {
     cleanXml(text, "reject");
     return text;
 }
+/** Excel decodes _x0041_ in a conditional formula as it does in cell text, so a literal underscore there needs its own escape. */
+const formulaXml = (text) => escapeXml(text.replace(/_(?=x[0-9a-f]{4}_)/gi, "_x005F_"), "reject");
 function threshold(value, position) {
     fields(value, value.type === "min" || value.type === "max" ? ["type"] : ["type", "value"], "conditional threshold");
     if (value.type === "min" || value.type === "max") {
@@ -2985,7 +2987,7 @@ function prepareConditionalFormats(rules, columns, policy) {
             if (rule.type === "expression")
                 whole = relativeRow(rule.formula);
             if (rule.type === "expression")
-                body = '<formula>' + escapeXml(formula(rule.formula), "reject") + '</formula>';
+                body = '<formula>' + formulaXml(formula(rule.formula)) + '</formula>';
             else {
                 const pair = rule.operator === "between" || rule.operator === "notBetween";
                 if (!["equal", "notEqual", "greaterThan", "greaterThanOrEqual", "lessThan", "lessThanOrEqual", "between", "notBetween"].includes(rule.operator))
@@ -3000,7 +3002,7 @@ function prepareConditionalFormats(rules, columns, policy) {
                 else {
                     if ("values" in rule || !("value" in rule))
                         throw new TypeError("A conditional comparison requires one value.");
-                    body = '<formula>' + escapeXml(comparisonValue(rule.value, rule.operator), "reject") + '</formula>';
+                    body = '<formula>' + formulaXml(comparisonValue(rule.value, rule.operator)) + '</formula>';
                 }
                 attributes += ' operator="' + rule.operator + '"';
             }

@@ -360,3 +360,56 @@ test("Cancelling a Canopy export with rules stops reading records and writes not
   await assert.rejects(exportCanopy(input, "xlsx", { signal: controller.signal, unsupportedPresentation: "text" }), { name: "AbortError" });
   assert.ok(read < 10);
 });
+
+test("Canopy row tones leave a cell painted for a value its rule cannot read", async () => {
+  const columns = [column("due", "datetime"), column("name"), column("load", "number")], late = { tone: "success" }, tint = { tone: "danger" };
+  const rules = [rule("late", "name", all(where("due", "gt", "2026-01-01")), { tone: "success", icon: "none" }), { id: "row", target: "row", style: { tone: "danger", icon: "none" } }];
+  const rows = [row("a", { due: "2026-03-01T00:00:00.1234567Z", name: { value: "a", text: "a", format: late }, load: 1 }, { format: tint }),
+    row("b", { due: "2025-03-01T00:00:00.1234567Z", name: "b", load: 1 }, { format: tint }), row("c", { due: "2026-03-01T00:00:00Z", name: { value: "c", text: "c", format: late }, load: 1 }, { format: tint }),
+    row("d", { due: "2025-03-01T00:00:00Z", name: "d", load: 1 }, { format: tint })];
+  const { view: cells } = await view(capture(columns, rows, rules));
+  assert.deepEqual(["B2", "B3", "B4", "B5", "A2", "C2"].map(at => cells.get(at).fill), ["E2F0D9", "FFC7CE", "E2F0D9", "FFC7CE", "FFC7CE", "FFC7CE"]);
+  // A scale paints its own column, so an unread row takes its tint there as a fixed style.
+  const scale = rule("shade", "load", all(where("due", "gt", "2026-01-01")), { scale: { stops: [{ type: "number", value: 0, tone: "success" }, { type: "number", value: 9, tone: "danger" }] } });
+  assert.equal((await view(capture(columns, rows, [scale, rules[1]]))).view.get("C3").fill, "FFC7CE");
+});
+
+test("Canopy patterns see the Turkish capital as i and a dot", async () => {
+  const values = ["\u0130stanbul", "istanbul", "Izmir", "Oslo"], input = when => capture([column("c")], values.map((value, index) => row("r" + index, { c: value })), [rule("only", "c", when, { tone: "danger", icon: "none" })]);
+  for (const [operator, value, expected] of [["like", "i*", [0, 1, 2]], ["notLike", "I*", [3]], ["like", "i\u0307*", [0]], ["like", "istanbul", [1]], ["like", "*stanbul", [0, 1]], ["startsWith", "i", [1, 2]]]) {
+    const { view: cells, codes } = await view(input(all(where("c", operator, value))));
+    assert.deepEqual(codes, []); assert.deepEqual(values.map((_, index) => index).filter(index => cells.get("A" + (index + 2)).fill === "FFC7CE"), expected, operator + " " + value);
+  }
+  const escaped = await view(capture([column("c")], [row("a", { c: "_x0041_" }), row("b", { c: "A" })], [rule("only", "c", all(where("c", "eq", "_x0041_")), { tone: "danger", icon: "none" })]));
+  assert.deepEqual(["A2", "A3"].map(at => escaped.view.get(at).fill), ["FFC7CE", undefined]);
+});
+
+test("Canopy colour scales give equal stops the colour the grid shows", async () => {
+  const stop = (type, tone, value) => ({ type, tone, ...(value === undefined ? {} : { value }) }), low = stop("min", "success"), high = stop("max", "danger");
+  const stops = async (list, minimum, maximum) => {
+    const { rules, codes } = await view(capture([column("n", "number")], [row("a", { n: maximum ?? 5 })], [rule("shade", "n", undefined, { scale: { stops: list } })], { formatContext: { bounds: minimum === undefined ? {} : { n: { minimum, maximum } } } }));
+    return codes.length ? codes : [...rules[0].body.matchAll(/val="([^"]+)"/g)].map(match => Math.round(match[1] * 1e6) / 1e6).concat([...rules[0].body.matchAll(/rgb="FF(\w+)"/g)].map(match => match[1]));
+  };
+  // The number itself takes the second stop's tone.
+  assert.deepEqual(await stops([low, stop("percent", "warning", 50), high], 5, 5), [5, 5, "FFEB84", "F8696B"]);
+  assert.deepEqual(await stops([low, high], 5, 5), [5, 5, "F8696B", "F8696B"]);
+  assert.deepEqual(await stops([low, stop("number", "warning", 90), high], 1, 90), [1, 90, 90, "63BE7B", "FFEB84", "F8696B"]);
+  assert.deepEqual(await stops([low, stop("number", "warning", 1), high], 1, 90), [1, 90, "FFEB84", "F8696B"]);
+  const last = await view(capture([column("n", "number")], [row("a", { n: 90 })], [rule("shade", "n", undefined, { scale: { stops: [low, stop("number", "warning", 90), high] } })], { formatContext: { bounds: { n: { minimum: 1, maximum: 90 } } } }));
+  const [, middle, top] = [...last.rules[0].body.matchAll(/val="([^"]+)"/g)].map(match => +match[1]); assert.ok(middle === 90 && top > 90);
+  assert.deepEqual(await stops([stop("percent", "success", 50), stop("percent", "danger", 50)]), ["UNSUPPORTED_SCALE_STOPS:shade"]);
+});
+
+test("Canopy rule tones replace the fill a cell has of its own", async () => {
+  for (const when of [undefined, all(where("c", "matches", "."))]) for (const [style, expected] of [[{ tone: "muted" }, [undefined, "595959"]], [{ tone: "danger", emphasis: "text" }, [undefined, "9C0006"]], [{ tone: "info" }, ["DDEBF7", "1F4E78"]]]) {
+    const cells = (await view(capture([column("c")], [row("a", { c: { value: "a", text: "a", tone: "success", format: style } }), row("b", { c: { value: null, text: "", tone: "success" } })], [rule("only", "c", when, { ...style, icon: "none" })]))).view;
+    assert.deepEqual([cells.get("A2").fill, cells.get("A2").color], expected);
+    if (when) assert.equal(cells.get("A3").fill, "E2F0D9");
+  }
+});
+
+test("Canopy style limits count equal styles once, however they are written", async () => {
+  const own = { type: "expression", range: { column: "a" }, formula: "ISNUMBER(INDEX($A:$A,ROW()))", style: { font: { color: "#9c0006" }, fill: { color: "FFFFC7CE" } } };
+  const { codes, rules } = await view(capture([column("a", "number")], [row("1", { a: 5 })], [rule("tone", "a", undefined, { tone: "danger", icon: "none" })]), { xlsx: { limits: { maxDifferentialStyles: 1 }, sheet: { conditionalFormats: [own] } } });
+  assert.deepEqual([codes, rules.length], [[], 2]);
+});

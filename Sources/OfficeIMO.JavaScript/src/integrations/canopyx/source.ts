@@ -173,8 +173,10 @@ export function prepareCanopyExport(capture: CanopyCapture, format: CanopyFormat
         const summary = format === "pdf" && pivot && (row.summary || row.grandTotal);
         const cellStyle = tone(cell.tone, row.id, spec.id), fixedFormat = (format === "pdf" || (format === "xlsx" && pivot)) && values === "raw" ? nativeFormat : undefined;
         const paint = paintCell?.(index, cell, { fixed: fixedFormat, own: cellStyle?.numberFormat, base: rowStyle?.numberFormat ?? spec.column.format }, value);
+        // A rule's tone takes the place of the cell's own, so a fill it does not set must not stay behind.
+        const ownStyle = cellStyle && paint?.replaced?.length ? Object.fromEntries(Object.entries(cellStyle).filter(([name]) => !(paint.replaced as readonly string[]).includes(name))) : cellStyle;
         const presentation = rowStyle || cellStyle || nativeFormat || summary || paint?.row || paint?.cell ? {
-          ...rowStyle, ...paint?.row, ...(summary ? { bold: true } : {}), ...cellStyle, ...paint?.cell,
+          ...rowStyle, ...paint?.row, ...(summary ? { bold: true } : {}), ...ownStyle, ...paint?.cell,
           ...(fixedFormat !== undefined && !paint?.cued ? { numberFormat: fixedFormat } : {}) } : undefined;
         // CSV has no presentation or link metadata: emit its selected scalar directly.
         // This also avoids a frozen wrapper for every cell in large CSV captures.

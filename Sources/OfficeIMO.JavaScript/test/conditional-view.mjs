@@ -2,6 +2,8 @@
 import { readZip } from "./zip-reader.mjs";
 
 const unescape = text => text.replace(/&(?:amp|lt|gt|quot|apos|#(\d+));/g, (entity, code) => code ? String.fromCharCode(code) : ({ "&amp;": "&", "&lt;": "<", "&gt;": ">", "&quot;": '"', "&apos;": "'" })[entity]);
+/** Excel reads _x0041_ as a character in cell text and in the formulas of conditional formatting. */
+const decode = text => unescape(text).replace(/_x([0-9a-f]{4})_/gi, (_, code) => String.fromCharCode(Number.parseInt(code, 16)));
 const failure = Symbol("error");
 const functions = {
   AND: args => args.every(value => value === true), OR: args => args.some(value => value === true), NOT: ([value]) => !value,
@@ -56,11 +58,11 @@ export async function conditionalView(blob) {
   const cells = new Map(), view = new Map();
   for (const [, attributes, body] of xml.matchAll(/<c ([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g)) {
     const reference = /r="([A-Z]+\d+)"/.exec(attributes)[1], type = /\bt="(\w+)"/.exec(attributes)?.[1], raw = /<v>([^<]*)<\/v>/.exec(body ?? "")?.[1];
-    cells.set(reference, type === "inlineStr" ? unescape([...body.matchAll(/<t[^>]*>([^<]*)<\/t>/g)].map(match => match[1]).join("")) : raw === undefined ? null : type === "b" ? raw === "1" : Number(raw));
+    cells.set(reference, type === "inlineStr" ? [...body.matchAll(/<t[^>]*>([^<]*)<\/t>/g)].map(match => decode(match[1])).join("") : raw === undefined ? null : type === "b" ? raw === "1" : Number(raw));
     view.set(reference, { value: cells.get(reference), ...own[+(/\bs="(\d+)"/.exec(attributes)?.[1] ?? 0)] });
   }
   const rules = [...xml.matchAll(/<conditionalFormatting sqref="([^"]+)">([\s\S]*?)<\/conditionalFormatting>/g)].map(([, range, body]) => ({ range, body,
-    type: /type="(\w+)"/.exec(body)[1], priority: +/priority="(\d+)"/.exec(body)[1], stop: /stopIfTrue="1"/.test(body), style: dxfs[+/dxfId="(\d+)"/.exec(body)?.[1]], formula: unescape(/<formula>([\s\S]*?)<\/formula>/.exec(body)?.[1] ?? "") }))
+    type: /type="(\w+)"/.exec(body)[1], priority: +/priority="(\d+)"/.exec(body)[1], stop: /stopIfTrue="1"/.test(body), style: dxfs[+/dxfId="(\d+)"/.exec(body)?.[1]], formula: decode(/<formula>([\s\S]*?)<\/formula>/.exec(body)?.[1] ?? "") }))
     .sort((a, b) => a.priority - b.priority);
   for (const [reference, cell] of view) {
     const native = {};

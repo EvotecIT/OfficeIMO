@@ -50,6 +50,8 @@ function formula(value: string): string {
   // Stripping invalid characters could change a calculation; reject them even under the text-strip policy.
   cleanXml(text, "reject"); return text;
 }
+/** Excel decodes _x0041_ in a conditional formula as it does in cell text, so a literal underscore there needs its own escape. */
+const formulaXml = (text: string): string => escapeXml(text.replace(/_(?=x[0-9a-f]{4}_)/gi, "_x005F_"), "reject");
 function threshold(value: ConditionalThreshold, position: "first" | "middle" | "last"): string {
   fields(value, value.type === "min" || value.type === "max" ? ["type"] : ["type", "value"], "conditional threshold");
   if (value.type === "min" || value.type === "max") {
@@ -102,7 +104,7 @@ export function prepareConditionalFormats(rules: readonly ConditionalFormat[] | 
         ...(rule.style.border ? { border: Object.fromEntries(Object.entries(rule.style.border).filter(([, edge]) => edge !== undefined).map(([side, edge]) => [side, { ...edge }])) } : {}) };
       if (rule.stopIfTrue !== undefined) attributes += ' stopIfTrue="' + (rule.stopIfTrue ? 1 : 0) + '"';
       if (rule.type === "expression") whole = relativeRow(rule.formula);
-      if (rule.type === "expression") body = '<formula>' + escapeXml(formula(rule.formula), "reject") + '</formula>';
+      if (rule.type === "expression") body = '<formula>' + formulaXml(formula(rule.formula)) + '</formula>';
       else {
         const pair = rule.operator === "between" || rule.operator === "notBetween";
         if (!["equal", "notEqual", "greaterThan", "greaterThanOrEqual", "lessThan", "lessThanOrEqual", "between", "notBetween"].includes(rule.operator)) throw new TypeError("Unsupported conditional comparison operator.");
@@ -112,7 +114,7 @@ export function prepareConditionalFormats(rules: readonly ConditionalFormat[] | 
           if (rule.values[0] > rule.values[1]) throw new RangeError("Conditional comparison bounds must be ordered.");
         } else {
           if ("values" in rule || !("value" in rule)) throw new TypeError("A conditional comparison requires one value.");
-          body = '<formula>' + escapeXml(comparisonValue(rule.value, rule.operator), "reject") + '</formula>';
+          body = '<formula>' + formulaXml(comparisonValue(rule.value, rule.operator)) + '</formula>';
         }
         attributes += ' operator="' + rule.operator + '"';
       }
