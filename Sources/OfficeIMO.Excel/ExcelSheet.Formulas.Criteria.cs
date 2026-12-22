@@ -81,7 +81,9 @@ namespace OfficeIMO.Excel {
                 int count = 0, numeric = 0;
                 double sum = 0;
                 FormulaArgumentValue firstError = default;
-                for (int rowIndex = 0; rowIndex < walk.Count; rowIndex++) {
+                FormulaCandidateRows rows = FindCandidateRows(sets, walk.Count);
+                while (rows.MoveNext()) {
+                    int rowIndex = rows.Current;
                     if (!MatchesAllCriteria(sets, rowIndex)) continue;
                     count += walk.Weight(rowIndex);
                     if (countOnly) continue;
@@ -108,8 +110,9 @@ namespace OfficeIMO.Excel {
 
             var matched = new List<FormulaArgumentValue>();
             // The rows after the last stored one are equal, so one of them stands for all in a minimum or maximum.
-            for (int rowIndex = 0; rowIndex < walk.Count; rowIndex++) {
-                if (MatchesAllCriteria(sets, rowIndex)) matched.Add(aggregateValues![rowIndex]);
+            FormulaCandidateRows candidates = FindCandidateRows(sets, walk.Count);
+            while (candidates.MoveNext()) {
+                if (MatchesAllCriteria(sets, candidates.Current)) matched.Add(aggregateValues![candidates.Current]);
             }
 
             error = matched.FirstOrDefault(value => value.IsError);
@@ -129,8 +132,9 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static bool ContainsUnresolvedFormula(IReadOnlyList<FormulaArgumentValue> values) {
+        private bool ContainsUnresolvedFormula(IReadOnlyList<FormulaArgumentValue> values) {
             values = GetStoredValues(values);
+            if (TryGetValueIndex(values, out _)) return false;
             for (int index = 0; index < values.Count; index++) {
                 if (values[index].IsUnresolvedFormula) return true;
             }
