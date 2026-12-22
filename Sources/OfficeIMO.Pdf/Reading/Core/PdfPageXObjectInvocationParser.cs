@@ -105,7 +105,8 @@ internal static partial class PdfPageXObjectInvocationParser {
         string? initialFillResourceName = null,
         string? initialStrokeResourceName = null,
         Action<string>? formColorSpaceVisitor = null,
-        Action<string>? hiddenXObjectVisitor = null) {
+        Action<string>? hiddenXObjectVisitor = null,
+        Func<string, PdfFontResource?>? clipFontResolver = null) {
         if (content.IsNullOrEmpty) {
             return Array.Empty<PdfPageXObjectInvocation>();
         }
@@ -115,6 +116,7 @@ internal static partial class PdfPageXObjectInvocationParser {
         parser.InitializeResourceDiscovery(initialFillResourceName, initialStrokeResourceName, formColorSpaceVisitor, hiddenXObjectVisitor);
         parser.OperatorVisitor = operatorVisitor;
         parser.StopRequested = stopRequested;
+        parser.ClipFontResolver = clipFontResolver;
         parser.CollectInvocations = collectInvocations;
         return parser.Parse();
     }
@@ -543,7 +545,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                 (ordinaryTextPaintChannels != PdfType3PaintChannels.None || ordinaryTextAddsClip)) {
                 _ordinaryTextPaintVisitor?.Invoke(ordinaryTextPaintChannels, _patternState.Fill, _patternState.Stroke, ordinaryTextAddsClip);
             }
-            if (isVisible && !usesType3GlyphProgram) ApplyTextClippingPath(advance.X);
+            if (isVisible && !usesType3GlyphProgram) ApplyTextClippingPath(bytes, advance.X);
             _textMatrix = Matrix2D.Multiply(_textMatrix, Matrix2D.Translation(advance.X, advance.Y));
         }
 
@@ -664,7 +666,7 @@ internal static partial class PdfPageXObjectInvocationParser {
                     if (measureOrdinaryText && !ordinaryTextAffectsOutput) {
                         ordinaryTextAffectsOutput = IsOrdinaryTextFrameVisible(advance.X);
                     }
-                    if (isVisible && !usesType3GlyphProgram) ApplyTextClippingPath(advance.X);
+                    if (isVisible && !usesType3GlyphProgram) ApplyTextClippingPath(bytes, advance.X);
                     _textMatrix = Matrix2D.Multiply(_textMatrix, Matrix2D.Translation(advance.X, advance.Y));
                 } else if (TryGetArrayNumber(items, typed, i, out double kerning)) {
                     double delta = -kerning / 1000D * _textSize * _textHScale;
@@ -776,8 +778,25 @@ internal static partial class PdfPageXObjectInvocationParser {
             return advance * _textHScale;
         }
 
-        private void ApplyTextClippingPath(double advance) {
-            if (!AddsTextToClippingPath(_textRenderingMode) || _textSize <= 0D || Math.Abs(advance) <= 0.000001D) {
+        /// <summary>Looks up the font of a clipping run for callers that read no text and pass no fonts.</summary>
+        internal Func<string, PdfFontResource?>? ClipFontResolver { get; set; }
+
+        // A run of spaces in a simple font has no outline to add to the clipping path, unless the font draws code 32.
+        private bool IsBlankRun(byte[] bytes) {
+            for (int i = 0; i < bytes.Length; i++) {
+                if (bytes[i] != 32) return false;
+            }
+            PdfFontResource? font = null;
+            if (_fonts?.TryGetValue(_textFont, out font) != true) font = ClipFontResolver?.Invoke(_textFont);
+            if (font == null) return true;
+            if (string.Equals(font.FontSubtype, "Type0", StringComparison.Ordinal)) return false;
+            if (font.DrawingProgram is PdfDrawingFontProgram program) return program.IsEmptyGlyph(program.GlyphForCode(32));
+            return font.Differences == null || !font.Differences.TryGetValue(32, out string? glyph) || string.IsNullOrWhiteSpace(glyph);
+        }
+
+        private void ApplyTextClippingPath(byte[] bytes, double advance) {
+            if (_textClippingBudget.ClipsToGlyphOutlines ||
+                !AddsTextToClippingPath(_textRenderingMode) || _textSize <= 0D || Math.Abs(advance) <= 0.000001D || IsBlankRun(bytes)) {
                 return;
             }
 

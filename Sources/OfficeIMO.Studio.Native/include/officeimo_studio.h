@@ -23,7 +23,7 @@
 extern "C" {
 #endif
 
-#define OFFICEIMO_ABI_VERSION 3
+#define OFFICEIMO_ABI_VERSION 4
 
 typedef enum officeimo_status {
     OFFICEIMO_OK = 0,
@@ -206,19 +206,29 @@ int32_t officeimo_document_fill_form_json(officeimo_document document, const cha
                                           char **error);
 
 /*
- * The document formats that convert to PDF, as JSON: { "abiVersion", "sources": [ { "route", "name", "extensions": [ ] } ] },
- * such as Word, Excel and PowerPoint files, with the file extensions each is read from, ".docx" and so on.
+ * The document formats that convert and what each converts to, as JSON:
+ * { "abiVersion", "sources": [ { "extension", "name", "targets": [ { "route", "name", "extension" } ] } ] }, one source per
+ * file extension, ".docx" and so on, with the most useful target first.
  */
 int32_t officeimo_conversion_sources_json(char **json, char **error);
 
 /*
- * Converts the document at input_path to a PDF at output_path, replacing what is there, through the route its extension
- * names in officeimo_conversion_sources_json. json receives { "abiVersion", "route", "source", "outputBytes",
- * "notes": [ { "severity", "message" } ] }: the converter's warnings about content the PDF shows differently. A format
- * with no route fails with OFFICEIMO_UNSUPPORTED; a document the converter can't read fails with its reason.
+ * Receives the stage officeimo_convert_json has reached, with the context given to that call: "validate", "execute",
+ * "validate-output", "publish" or "complete". The text is valid only during the call. It runs on an engine thread.
  */
-int32_t officeimo_convert_to_pdf_json(const char *input_path, const char *output_path, officeimo_cancellation cancellation,
-                                      char **json, char **error);
+typedef void (*officeimo_conversion_progress)(void *context, const char *stage);
+
+/*
+ * Converts the document at input_path to output_path, replacing what is there. The two extensions choose the conversion,
+ * one that officeimo_conversion_sources_json lists. password opens a protected document and may be NULL, as may progress.
+ * json receives { "abiVersion", "route", "source", "outputBytes", "notes": [ { "severity", "message", "code" } ] }: the
+ * converter's warnings about content the result shows differently. Formats without a conversion fail with
+ * OFFICEIMO_UNSUPPORTED, a protected document with OFFICEIMO_PASSWORD_REQUIRED or OFFICEIMO_INVALID_PASSWORD, and a
+ * document the converter can't read with its reason. A cancelled conversion leaves no output.
+ */
+int32_t officeimo_convert_json(const char *input_path, const char *output_path, const char *password,
+                               officeimo_conversion_progress progress, void *context, officeimo_cancellation cancellation,
+                               char **json, char **error);
 
 /*
  * Recognizes a page's text for officeimo_document_make_searchable_json. It receives the context given to that call, the

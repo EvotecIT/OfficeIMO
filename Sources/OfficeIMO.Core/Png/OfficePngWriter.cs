@@ -469,23 +469,25 @@ internal static partial class OfficePngWriter {
         b = adler >> 16;
     }
 
-    private static void WriteChunk(Stream stream, string type, byte[] data) {
+    private static void WriteChunk(Stream stream, string type, byte[] data) => WriteChunk(stream, type, data, data.Length);
+
+    private static void WriteChunk(Stream stream, string type, byte[] data, int count) {
         byte[] typeBytes = Encoding.ASCII.GetBytes(type);
         byte[] length = new byte[4];
-        WriteBigEndianInt32(length, 0, data.Length);
+        WriteBigEndianInt32(length, 0, count);
         stream.Write(length, 0, length.Length);
         stream.Write(typeBytes, 0, typeBytes.Length);
-        stream.Write(data, 0, data.Length);
+        stream.Write(data, 0, count);
 
-        uint crc = Crc32(typeBytes, data);
+        uint crc = Crc32(typeBytes, data, count);
         byte[] crcBytes = new byte[4];
         WriteBigEndianInt32(crcBytes, 0, unchecked((int)crc));
         stream.Write(crcBytes, 0, crcBytes.Length);
     }
 
-    private static uint Crc32(byte[] type, byte[] data) {
+    private static uint Crc32(byte[] type, byte[] data, int count) {
         uint crc = OfficeCrc32.Append(OfficeCrc32.Begin(), type, 0, type.Length);
-        crc = OfficeCrc32.Append(crc, data, 0, data.Length);
+        crc = OfficeCrc32.Append(crc, data, 0, count);
         return OfficeCrc32.Complete(crc);
     }
 

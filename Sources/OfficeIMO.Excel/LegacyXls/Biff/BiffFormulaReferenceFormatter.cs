@@ -6,6 +6,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
     internal static class BiffFormulaReferenceFormatter {
         internal const string MissingProjectedSheetReference = "#REF";
 
+        /// <summary>The sheet index an EXTERNSHEET entry holds once its sheet was deleted ([MS-XLS] 2.5.339, XTI).</summary>
+        private const short DeletedSheetIndex = -1;
+
         internal static bool TryRead3dReference(
             byte[] formulaBytes,
             int offset,
@@ -89,7 +92,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return false;
             }
 
-            reference = sheetQualifier + "!#REF!";
+            reference = sheetQualifier == MissingProjectedSheetReference ? "#REF!" : sheetQualifier + "!#REF!";
             return true;
         }
 
@@ -225,6 +228,12 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return true;
             }
 
+            if ((firstSheetIndex == DeletedSheetIndex || lastSheetIndex == DeletedSheetIndex)
+                && IsOwnWorkbook(externSheet, externalReferences)) {
+                sheetQualifier = MissingProjectedSheetReference;
+                return true;
+            }
+
             if (firstSheetIndex < 0
                 || lastSheetIndex < firstSheetIndex
                 || lastSheetIndex >= sheetNames.Count) {
@@ -241,6 +250,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 : sheetNames[firstSheetIndex] + ":" + sheetNames[lastSheetIndex];
             sheetQualifier = QuoteSheetReference(sheetReference);
             return true;
+        }
+
+        private static bool IsOwnWorkbook(BiffExternSheetReference externSheet, IReadOnlyList<LegacyXlsExternalReference> externalReferences) {
+            return externSheet.SupBookIndex >= externalReferences.Count
+                || externalReferences[externSheet.SupBookIndex].Kind is LegacyXlsExternalReferenceKind.Self or LegacyXlsExternalReferenceKind.SameSheet;
         }
 
         private static string FormatExternalNameReference(LegacyXlsExternalReference externalReference, LegacyXlsExternalName name) {

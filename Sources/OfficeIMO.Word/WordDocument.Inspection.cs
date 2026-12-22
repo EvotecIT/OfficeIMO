@@ -31,7 +31,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Creates the Reader snapshot with authored hierarchy and nested table content.
-        /// Text-only structure skips formatting, tab stops, images and statistics.
+        /// It has no statistics; text-only structure also skips formatting, tab stops and images.
         /// </summary>
         internal WordDocumentInfo InspectForReader(bool textStructureOnly, CancellationToken cancellationToken) =>
             Inspect(includeImageBytes: !textStructureOnly, textStructureOnly, forReader: true, cancellationToken);
@@ -51,8 +51,8 @@ namespace OfficeIMO.Word {
                 Subject = Properties?.Subject,
                 Keywords = Properties?.Keywords,
             };
-            // Statistics walk the whole document several times; the text-structure snapshot stays internal and never reads them.
-            if (!textStructureOnly) snapshot.Statistics = new WordDocumentStatisticsInfo(Statistics);
+            // Statistics walk the whole document several times; the text-structure and Reader snapshots stay internal and never read them.
+            if (!textStructureOnly && !forReader) snapshot.Statistics = new WordDocumentStatisticsInfo(Statistics);
             var expansionContext = new InspectionExpansionContext(BuildParagraphStyleNameLookup(),
                 WordDocumentTraversal.BuildResolvedListMarkers(this, cancellationToken)) {
                 IncludeImageBytes = includeImageBytes,
@@ -104,11 +104,16 @@ namespace OfficeIMO.Word {
                 };
 
                 int order = 0;
-                foreach (OfficeXmlNode block in WordInlineCollections.SectionBlocks(section, this)) {
+                IEnumerable<OfficeXmlNode> blocks = WordInlineCollections.SectionBlocks(section, this);
+                if (blocks is IReadOnlyCollection<OfficeXmlNode> known) sectionSnapshot.ReserveElements(known.Count);
+                foreach (OfficeXmlNode block in blocks) {
                     if (!block.IsModelElement()) continue;
-                    if (block.Is(W, "p") && !WordSection.IsPureSectionBreakParagraph(block) &&
-                        this.ConvertParagraphNodeToWordParagraphs(block, cancellationToken).Count != 0) {
-                        var paragraphSnapshot = BuildParagraphSnapshot(WordParagraph.Wrap(this, block), expansionContext);
+                    if (block.Is(W, "p")) {
+                        if (WordSection.IsPureSectionBreakParagraph(block)) continue;
+                        // A paragraph of plain runs always has content for the model; others are projected to find out.
+                        bool plainRuns = WordOwnedText.HoldsOnlyPlainRuns(block);
+                        if (!plainRuns && this.ConvertParagraphNodeToWordParagraphs(block, cancellationToken).Count == 0) continue;
+                        var paragraphSnapshot = BuildParagraphSnapshot(block, expansionContext, plainRuns);
                         paragraphSnapshot.Order = order++;
                         sectionSnapshot.AddElement(paragraphSnapshot);
                     } else if (block.Is(W, "tbl")) {
@@ -179,7 +184,7 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode child in headerFooter.StoryRoot.Children()) {
                 if (!child.IsModelElement()) continue;
                 if (child.Is(W, "p")) {
-                    var paragraph = BuildParagraphSnapshot(WordParagraph.Wrap(this, child), expansionContext);
+                    var paragraph = BuildParagraphSnapshot(child, expansionContext);
                     paragraph.Order = order++;
                     snapshot.AddElement(paragraph);
                 } else if (child.Is(W, "tbl")) {
@@ -192,36 +197,46 @@ namespace OfficeIMO.Word {
             return snapshot;
         }
 
-        private WordParagraphInfo BuildParagraphSnapshot(WordParagraph paragraph, InspectionExpansionContext expansionContext) {
+        private WordParagraphInfo BuildParagraphSnapshot(OfficeXmlNode paragraphNode, InspectionExpansionContext expansionContext) =>
+            BuildParagraphSnapshot(paragraphNode, expansionContext, WordOwnedText.HoldsOnlyPlainRuns(paragraphNode));
+
+        private WordParagraphInfo BuildParagraphSnapshot(OfficeXmlNode paragraphNode, InspectionExpansionContext expansionContext, bool plainRuns) {
             expansionContext.CancellationToken.ThrowIfCancellationRequested();
-            var bookmark = paragraph.Bookmark;
-            OfficeXmlNode bookmarkStart = paragraph.ParagraphNode.ModelChildren("bookmarkStart").FirstOrDefault();
-            bool hasListMarker = expansionContext.ListMarkers.TryGetValue(paragraph, out WordDocumentTraversal.ResolvedListMarker listMarker);
+            OfficeXmlNode bookmarkStart = paragraphNode.ModelChild("bookmarkStart");
             var snapshot = new WordParagraphInfo {
-                Text = string.Concat(paragraph.GetRuns().Select(run => run.Text)),
-                StyleId = paragraph.StyleId,
-                StyleName = ResolveParagraphStyleName(paragraph, expansionContext.ParagraphStyleNames),
-                IsListItem = paragraph.IsListItem,
-                IsOrderedList = ResolveOrderedList(paragraph),
-                ListLevel = paragraph.ListItemLevel,
-                CounterFormat = hasListMarker
-                    ? WordDocumentTraversal.EffectiveCounterFormat(listMarker.Info.NumberFormat, listMarker.Info.LegalNumbering)
-                    : null,
-                CounterPattern = hasListMarker ? listMarker.Info.LevelText : null,
-                CounterSeparator = hasListMarker ? listMarker.Info.LevelSuffix : null,
-                ListMarker = hasListMarker ? listMarker.Marker : null,
-                ListIndex = hasListMarker && listMarker.Info.Ordered ? listMarker.Index : null,
-                ListStyleName = expansionContext.ListStyleNameFor(paragraph),
-                BookmarkName = bookmark?.Name ?? bookmarkStart.WAttr("name"),
-                BookmarkId = bookmark != null
-                    ? bookmark.Id
-                    : bookmarkStart.WInt32("id"),
+                StyleId = paragraphNode.Child(W, "pPr").Child(W, "pStyle").WVal(),
+                BookmarkName = bookmarkStart.WAttr("name"),
+                BookmarkId = bookmarkStart.WInt32("id"),
             };
-            if (expansionContext.ReaderStyles is { } styles
-                && ResolveAuthoredParagraphRole(paragraph.ParagraphNode, styles) is ThemeTextRole role
-                && role >= ThemeTextRole.Heading1 && role <= ThemeTextRole.Heading9) {
-                snapshot.AuthoredHeadingLevel = (int)role;
+            snapshot.StyleName = ResolveParagraphStyleName(paragraphNode, snapshot.StyleId, expansionContext);
+            if (WordListNumberingResolver.TryResolve(paragraphNode, this, out WordListNumberingResolver.ResolvedNumbering numbering)) {
+                WordParagraph listParagraph = WordParagraph.Wrap(this, paragraphNode);
+                snapshot.IsListItem = true;
+                snapshot.IsOrderedList = WordDocumentTraversal.GetListInfo(listParagraph)?.Ordered;
+                snapshot.ListLevel = numbering.Level;
+                snapshot.ListStyleName = expansionContext.ListStyleNameFor(listParagraph);
+                if (expansionContext.ListMarkers.TryGetValue(listParagraph, out WordDocumentTraversal.ResolvedListMarker listMarker)) {
+                    snapshot.CounterFormat = WordDocumentTraversal.EffectiveCounterFormat(listMarker.Info.NumberFormat, listMarker.Info.LegalNumbering);
+                    snapshot.CounterPattern = listMarker.Info.LevelText;
+                    snapshot.CounterSeparator = listMarker.Info.LevelSuffix;
+                    snapshot.ListMarker = listMarker.Marker;
+                    snapshot.ListIndex = listMarker.Info.Ordered ? listMarker.Index : null;
+                }
             }
+            if (expansionContext.ReaderStyles is { } styles) {
+                snapshot.AuthoredHeadingLevel = expansionContext.HeadingLevelFor(paragraphNode, snapshot.StyleId, styles);
+            }
+            if (plainRuns && expansionContext.TextStructureOnly && TryReadPlainRuns(paragraphNode, snapshot, listRuns: !expansionContext.ReaderStyles.HasValue)) {
+                return snapshot;
+            }
+            AddParagraphContent(snapshot, paragraphNode, expansionContext);
+            return snapshot;
+        }
+
+        /// <summary>Reads the paragraph's formatting, runs, fields and tab stops through the paragraph model.</summary>
+        private void AddParagraphContent(WordParagraphInfo snapshot, OfficeXmlNode paragraphNode, InspectionExpansionContext expansionContext) {
+            WordParagraph paragraph = WordParagraph.Wrap(this, paragraphNode);
+            snapshot.Text = string.Concat(paragraph.GetRuns().Select(run => run.Text));
             if (!expansionContext.TextStructureOnly) {
                 // A border view reads the paragraph's live properties, so one view serves all sixteen reads.
                 WordParagraphBorders borders = paragraph.Borders;
@@ -270,7 +285,6 @@ namespace OfficeIMO.Word {
             // same run sequence that is stored in the inspection snapshot.
             int runIndex = 0;
             var fieldVisibility = WordComplexFieldRunVisibility.ForParagraph(paragraph.ParagraphNode);
-            OfficeXmlNode paragraphNode = paragraph.ParagraphNode;
             foreach (OfficeXmlNode item in EnumerateInspectionInlineItems(paragraphNode, expansionContext.ContentControls)) {
                 OfficeXmlNode containingLink = item.Ancestor(W, "hyperlink");
                 if (item.Is(W, "fldSimple")) {
@@ -366,7 +380,7 @@ namespace OfficeIMO.Word {
                 });
             }
 
-            if (expansionContext.TextStructureOnly) return snapshot;
+            if (expansionContext.TextStructureOnly) return;
 
             foreach (var tabStop in paragraph.TabStops) {
                 snapshot.AddTabStop(new WordTabStopInfo {
@@ -375,8 +389,29 @@ namespace OfficeIMO.Word {
                     Position = tabStop.Position,
                 });
             }
+        }
 
-            return snapshot;
+        /// <summary>
+        /// Reads a paragraph that <see cref="WordOwnedText.HoldsOnlyPlainRuns"/> from its XML, without a paragraph object for each run. A Reader
+        /// snapshot leaves such runs out, because the Reader takes only links, notes and formatting from runs.
+        /// </summary>
+        /// <returns>False when an open field hides the paragraph's text or a run needs the full run walk.</returns>
+        private static bool TryReadPlainRuns(OfficeXmlNode paragraph, WordParagraphInfo snapshot, bool listRuns) {
+            if (WordComplexFieldRunVisibility.StateBefore(paragraph) is { HiddenCount: > 0 }) return false;
+            string? single = null;
+            System.Text.StringBuilder? joined = null;
+            foreach (OfficeXmlNode run in paragraph.Children(W, "r")) {
+                if (!WordOwnedText.TryRead(run.Tree!, run.Node, out string text)) return false;
+                if (single == null) single = text;
+                else if (text.Length > 0) (joined ??= new System.Text.StringBuilder(single)).Append(text);
+            }
+            snapshot.Text = joined?.ToString() ?? single ?? string.Empty;
+            if (!listRuns) return true;
+            foreach (OfficeXmlNode run in paragraph.Children(W, "r")) {
+                WordOwnedText.TryRead(run.Tree!, run.Node, out string text);
+                snapshot.AddRun(new WordRunInfo { Text = text });
+            }
+            return true;
         }
 
         private static IEnumerable<OfficeXmlNode> EnumerateInspectionInlineItems(OfficeXmlNode container, WordContentControlExpansion contentControls) {
@@ -431,16 +466,18 @@ namespace OfficeIMO.Word {
             return lookup;
         }
 
-        private static string? ResolveParagraphStyleName(
-            WordParagraph paragraph,
-            IReadOnlyDictionary<string, string?> paragraphStyleNames) {
-            WordParagraphStyle? style = paragraph.Style;
-            if (style != WordParagraphStyle.Custom) return style?.ToString();
-            string? styleId = paragraph.StyleId;
-            if (string.IsNullOrWhiteSpace(styleId)) return style?.ToString();
-            return paragraphStyleNames.TryGetValue(styleId!, out string? styleName)
-                ? styleName ?? style?.ToString()
-                : style?.ToString();
+        private string? ResolveParagraphStyleName(OfficeXmlNode paragraph, string? styleId, InspectionExpansionContext expansionContext) {
+            // The name depends on the style identifier only, so each identifier is resolved once.
+            if (styleId == null) return null;
+            if (!expansionContext.ResolvedStyleNames.TryGetValue(styleId, out string? name)) {
+                WordParagraphStyle? style = WordParagraph.Wrap(this, paragraph).Style;
+                name = style == WordParagraphStyle.Custom && !string.IsNullOrWhiteSpace(styleId)
+                    && expansionContext.ParagraphStyleNames.TryGetValue(styleId, out string? authored)
+                        ? authored ?? style?.ToString()
+                        : style?.ToString();
+                expansionContext.ResolvedStyleNames.Add(styleId, name);
+            }
+            return name;
         }
 
         private WordTableInfo BuildTableSnapshot(WordTable table, InspectionExpansionContext expansionContext, int depth = 1) {
@@ -536,7 +573,7 @@ namespace OfficeIMO.Word {
             InspectionExpansionContext expansionContext, int depth) {
             if (!expansionContext.ReaderStyles.HasValue) {
                 foreach (WordParagraph paragraph in GroupParagraphs(cell.Paragraphs))
-                    snapshot.AddParagraph(BuildParagraphSnapshot(paragraph, expansionContext));
+                    snapshot.AddParagraph(BuildParagraphSnapshot(paragraph.ParagraphNode, expansionContext));
                 return;
             }
 
@@ -544,7 +581,7 @@ namespace OfficeIMO.Word {
             foreach (WordElement element in cell.Elements) {
                 if (element is WordParagraph paragraph && paragraph.ParagraphNode != previous) {
                     previous = paragraph.ParagraphNode;
-                    snapshot.AddParagraph(BuildParagraphSnapshot(WordParagraph.Wrap(this, previous), expansionContext));
+                    snapshot.AddParagraph(BuildParagraphSnapshot(previous, expansionContext));
                 } else if (element is WordTable nested) {
                     if (depth >= MaximumReaderTableDepth)
                         throw OfficeInspectionLimit.Exceeded("word", nameof(MaximumReaderTableDepth), MaximumReaderTableDepth);
@@ -577,7 +614,7 @@ namespace OfficeIMO.Word {
 
                 foreach (var paragraphGroup in GroupParagraphs(paragraphs).Where(paragraph =>
                     !paragraph.GetRuns().Any() || paragraph.GetRuns().Any(run => run.Footnote == null))) {
-                    snapshot.AddParagraph(BuildParagraphSnapshot(paragraphGroup, expansionContext));
+                    snapshot.AddParagraph(BuildParagraphSnapshot(paragraphGroup.ParagraphNode, expansionContext));
                 }
 
                 return snapshot.Paragraphs.Count > 0 ? snapshot : null;
@@ -610,7 +647,7 @@ namespace OfficeIMO.Word {
 
                 foreach (var paragraphGroup in GroupParagraphs(paragraphs).Where(paragraph =>
                     !paragraph.GetRuns().Any() || paragraph.GetRuns().Any(run => run.Endnote == null))) {
-                    snapshot.AddParagraph(BuildParagraphSnapshot(paragraphGroup, expansionContext));
+                    snapshot.AddParagraph(BuildParagraphSnapshot(paragraphGroup.ParagraphNode, expansionContext));
                 }
 
                 return snapshot.Paragraphs.Count > 0 ? snapshot : null;
@@ -676,14 +713,6 @@ namespace OfficeIMO.Word {
             return format == OfficeIMO.OfficeImageFormat.Unknown
                 ? null
                 : OfficeIMO.OfficeImageInfo.GetContentType(format);
-        }
-
-        private static bool? ResolveOrderedList(WordParagraph paragraph) {
-            if (paragraph == null || !paragraph.IsListItem) {
-                return null;
-            }
-
-            return WordDocumentTraversal.GetListInfo(paragraph)?.Ordered;
         }
 
         private static string? NormalizeInspectionToken(string? value) => string.IsNullOrWhiteSpace(value)

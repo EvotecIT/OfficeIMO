@@ -31,7 +31,10 @@ internal static partial class OfficeDocumentModelTraversal {
             // Without page blocks there is nothing to reconcile, and building lookup keys would only allocate.
             if (_locations.Count == 0 && _identityLocations.Count == 0) return block.Location;
             if (_locations.TryGetValue(block, out ReaderLocation? location)) return location;
-            if (!IsComplete) return block.Location;
+            return IsComplete ? ResolveIdentityLocation(block) : block.Location;
+        }
+
+        private ReaderLocation? ResolveIdentityLocation(OfficeDocumentBlock block) {
             if (_identityLocations.TryGetValue(BuildBlockProjectionKey(block), out var matches)) {
                 // Missing container information must not select an arbitrary page that reused an anchor.
                 var compatible = matches.Where(candidate => block.Location == null || SameContainerWhenKnown(block.Location, candidate))
@@ -48,13 +51,20 @@ internal static partial class OfficeDocumentModelTraversal {
             // establishes that page blocks are fragments replacing this aggregate observation.
             if (_identityLocations.Count == 0 || !IsComplete || string.IsNullOrWhiteSpace(block.Id) || _locations.ContainsKey(block)
                 || !_identityLocations.TryGetValue(BuildBlockProjectionKey(block), out var matches)) return false;
-            return matches.Where(candidate => block.Location == null || SameContainerWhenKnown(block.Location, candidate))
-                .Select(candidate => BuildBlockIdentity(block, candidate)).Distinct(StringComparer.Ordinal).Take(2).Count() > 1;
+            return SpansContainers(block, matches);
         }
+
+        private static bool SpansContainers(OfficeDocumentBlock block, List<ReaderLocation> matches) =>
+            matches.Where(candidate => block.Location == null || SameContainerWhenKnown(block.Location, candidate))
+                .Select(candidate => BuildBlockIdentity(block, candidate)).Distinct(StringComparer.Ordinal).Take(2).Count() > 1;
 
         internal OfficeDocumentRegion? ResolveRegion(OfficeDocumentBlock block) {
             if (block.Region != null || !IsComplete || _identityLocations.Count == 0
                 || !_identityLocations.TryGetValue(BuildBlockProjectionKey(block), out var matches)) return block.Region;
+            return ResolveIdentityRegion(block, matches);
+        }
+
+        private OfficeDocumentRegion? ResolveIdentityRegion(OfficeDocumentBlock block, List<ReaderLocation> matches) {
             var compatible = matches.Where(candidate => block.Location == null || SameContainerWhenKnown(block.Location, candidate))
                 .GroupBy(candidate => BuildBlockIdentity(block, candidate), StringComparer.Ordinal).Take(2).ToArray();
             if (compatible.Length != 1) return null;

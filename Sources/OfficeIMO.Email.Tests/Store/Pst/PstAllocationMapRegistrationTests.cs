@@ -12,7 +12,7 @@ public sealed class PstAllocationMapRegistrationTests {
     [Fact]
     public void RepeatedOrLowerHorizonsDoNotRewriteRegisteredPages() {
         WithWriterFile(file => {
-            PstAllocationMapTestSupport.CountingFileStream counted = PstAllocationMapTestSupport.CountMapWrites(file);
+            PstAllocationMapTestSupport.CountingMapPages counted = PstAllocationMapTestSupport.CountMapWrites(file);
 
             PstAllocationMapTestSupport.RegisterThrough(file, file.Length);
             PstAllocationMapTestSupport.RegisterThrough(file, FirstAmapOffset);
@@ -25,7 +25,7 @@ public sealed class PstAllocationMapRegistrationTests {
     [Fact]
     public void GrowthRegistersEachNewAmapAndPmapPageOnce() {
         WithWriterFile(file => {
-            PstAllocationMapTestSupport.CountingFileStream counted = PstAllocationMapTestSupport.CountMapWrites(file);
+            PstAllocationMapTestSupport.CountingMapPages counted = PstAllocationMapTestSupport.CountMapWrites(file);
             long end = FirstAmapOffset + AmapInterval * 9 + 1;
 
             PstAllocationMapTestSupport.RegisterThrough(file, end);
@@ -53,7 +53,7 @@ public sealed class PstAllocationMapRegistrationTests {
     public void MapPageIsRegisteredOnlyWhenTheHorizonPassesItsOffset(long pageOffset) {
         WithWriterFile(file => {
             PstAllocationMapTestSupport.RegisterThrough(file, pageOffset);
-            PstAllocationMapTestSupport.CountingFileStream counted = PstAllocationMapTestSupport.CountMapWrites(file);
+            PstAllocationMapTestSupport.CountingMapPages counted = PstAllocationMapTestSupport.CountMapWrites(file);
 
             PstAllocationMapTestSupport.RegisterThrough(file, pageOffset);
             Assert.Equal(0, counted.WriteCalls);
@@ -105,7 +105,7 @@ public sealed class PstAllocationMapRegistrationTests {
             using (EmailStorePstWriter resumed = EmailStorePstWriter.Resume(checkpoint, out byte[]? state)) {
                 Assert.Equal(expectedState, state);
                 PstWriterFile file = PstAllocationMapTestSupport.WriterFile(resumed);
-                PstAllocationMapTestSupport.CountingFileStream counted = PstAllocationMapTestSupport.CountMapWrites(file);
+                PstAllocationMapTestSupport.CountingMapPages counted = PstAllocationMapTestSupport.CountMapWrites(file);
                 PstAllocationMapTestSupport.RegisterThrough(file,
                     PstAllocationMapTestSupport.Field<long>(file, "_nextOffset"));
                 Assert.Equal(0, counted.WriteCalls);

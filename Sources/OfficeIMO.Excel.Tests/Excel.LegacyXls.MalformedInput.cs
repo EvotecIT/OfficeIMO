@@ -44,7 +44,10 @@ public class ExcelLegacyXlsMalformedInputTests {
         using ExcelDocument document = ExcelDocument.Load(Fixture("xls-wide-column-ranges.xls.gz"));
         IReadOnlyList<ExcelColumnInfo> columns = document.Sheets.SelectMany(sheet => sheet.GetColumnDefinitions()).ToList();
 
-        Assert.All(columns, column => Assert.InRange(column.StartIndex, 1, column.EndIndex));
-        Assert.Contains(columns, column => column.EndIndex - column.StartIndex >= 1000);
+        Assert.All(columns, column => {
+            Assert.InRange(column.StartIndex, 1, column.EndIndex);
+            Assert.InRange(column.EndIndex, 1, 256);
+        });
+        Assert.Contains(columns, column => column.EndIndex - column.StartIndex >= 100);
     }
 }

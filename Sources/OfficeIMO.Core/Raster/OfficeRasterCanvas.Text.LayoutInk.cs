@@ -6,6 +6,16 @@ internal sealed partial class OfficeRasterCanvas {
     private Action<IReadOnlyList<List<OfficePoint>>?>? _textInkObserver;
     private Action<int>? _textInkLayoutWork;
 
+    /// <summary>
+    /// Reports the glyph contours that <paramref name="paint"/> would fill, in canvas units, instead of painting them.
+    /// The observer receives null for a run without a font outline.
+    /// </summary>
+    internal void CaptureTextOutlines(Action paint, Action<IReadOnlyList<List<OfficePoint>>?> observer) {
+        var previous = _textInkObserver;
+        _textInkObserver = observer;
+        try { paint(); } finally { _textInkObserver = previous; }
+    }
+
     // Decorations retain the inspection contract's conservative stroke envelope.
     private bool InspectTextDecoration(double x, double width, double y, double fontHeight,
         OfficeTextDecorationStyle style, double rotationRadians, double rotationCenterX, double rotationCenterY,

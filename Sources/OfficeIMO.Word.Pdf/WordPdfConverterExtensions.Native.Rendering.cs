@@ -626,7 +626,7 @@ namespace OfficeIMO.Word.Pdf {
                         yield return image;
                 }
                 if (textBoxDepth >= 8) continue;
-                IEnumerable<OfficeXmlNode> visibleChildren = imageRun.VisibleRunSourceChildNodes() ?? run.Elements();
+                IEnumerable<OfficeXmlNode> visibleChildren = imageRun.VisibleRunSourceChildNodes() ?? (IEnumerable<OfficeXmlNode>)run.Elements();
                 foreach (OfficeXmlNode content in visibleChildren.SelectMany(child => child.DescendantElements(WordXml.W, "txbxContent"))
                     .Where(content => content.Ancestor(WordXml.W, "txbxContent") == currentTextBox)) {
                     foreach (OfficeXmlNode inner in content.ModelDescendants("p")

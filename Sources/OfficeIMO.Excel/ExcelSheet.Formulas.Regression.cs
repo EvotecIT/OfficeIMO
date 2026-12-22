@@ -97,7 +97,7 @@ namespace OfficeIMO.Excel {
             x = new double[0, 0];
             rowOriented = false;
             error = null;
-            int n = knownY.Values.Length;
+            int n = knownY.Length;
             y = new double[n];
             for (int index = 0; index < n; index++) {
                 if (!TryReadMatrixNumber(knownY.Values[index], out y[index], out error)) return false;
@@ -308,8 +308,8 @@ namespace OfficeIMO.Excel {
             } else if (k == 1) {
                 rows = newX.Rows;
                 columns = newX.Columns;
-                points = new double[newX.Values.Length, 1];
-                for (int index = 0; index < newX.Values.Length; index++) {
+                points = new double[newX.Length, 1];
+                for (int index = 0; index < newX.Length; index++) {
                     if (!TryReadMatrixNumber(newX.Values[index], out points[index, 0], out string? error)) {
                         array = error == null ? null! : ArrayError(error);
                         return error != null;
@@ -435,7 +435,7 @@ namespace OfficeIMO.Excel {
             if (error.IsError) { array = ArrayError(error.ErrorCode!); return true; }
             size = Math.Truncate(size);
             if (size < 1) { array = ArrayError("#VALUE!"); return true; }
-            if (size * size > MaxResolvedFormulaRangeCells) return false;
+            if (size * size > MaxFormulaArrayCells) return false;
             int dimension = (int)size;
             var values = new FormulaArgumentValue[dimension * dimension];
             for (int index = 0; index < values.Length; index++)

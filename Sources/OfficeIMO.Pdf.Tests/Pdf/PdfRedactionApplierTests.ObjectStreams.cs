@@ -39,7 +39,7 @@ public partial class PdfRedactionApplierTests {
 
     public static IEnumerable<object[]> CompressedRedactionCases() {
         foreach (PdfRedactionTextSelection selection in new[] { PdfRedactionTextSelection.MatchedGlyphs, PdfRedactionTextSelection.LogicalBlocks })
-            foreach (string variant in new[] { "TextChoice", "EscapedTypes", "HarmlessNames", "EscapedTypesDuplicate", "CompactStreamDelimiter", "XrefOnly", "NoMatch", "NamesOnly", "DuplicateContainer", "ExcludedPage", "UnindexedSecret", "ByteRange", "Sig", "SigFlags", "DocMDP", "UR3", "XFA", "AA", "NamesJavaScript", "OpenAction", "Name", "Extends", "WinningRevision", "TruncatedClassicTable", "MalformedHistoryTrailer", "MissingCompressedPredecessor", "WordHybrid", "WordReferenceCollision", "ReferenceMissing", "ReferenceFree", "ReferenceNull", "ReferenceLive", "ReferenceNoMatch", "RetainedContainer", "ReferenceGenerationMismatch" })
+            foreach (string variant in new[] { "TextChoice", "EscapedTypes", "HarmlessNames", "EscapedTypesDuplicate", "CompactStreamDelimiter", "XrefOnly", "NoMatch", "NamesOnly", "DuplicateContainer", "ExcludedPage", "UnindexedSecret", "ByteRange", "Sig", "SigFlags", "DocMDP", "UR3", "XFA", "AA", "NamesJavaScript", "OpenAction", "Name", "Extends", "WinningRevision", "TruncatedClassicTable", "MalformedHistoryTrailer", "TableAfterXrefStream", "WordHybrid", "WordReferenceCollision", "ReferenceMissing", "ReferenceFree", "ReferenceNull", "ReferenceLive", "ReferenceNoMatch", "RetainedContainer", "ReferenceGenerationMismatch" })
                 yield return new object[] { selection, variant };
     }
 
@@ -47,18 +47,13 @@ public partial class PdfRedactionApplierTests {
     [MemberData(nameof(CompressedRedactionCases))]
     public void SearchNormalizesProvenCompressedObjectsAndRefusesUnprovenSources(PdfRedactionTextSelection selection, string variant) {
         byte[] input = BuildCompressedRedactionFixture(variant);
-        if (variant == "MissingCompressedPredecessor") {
-            // The catalog and the pages sit in the object stream that can no longer be read.
-            Assert.Throws<OfficeInvalidFileException>(() => PdfDocument.Load(input));
-            return;
-        }
         PdfDocument source = PdfDocument.Load(input);
         if (variant.StartsWith("Word", StringComparison.Ordinal)) AssertWordHybridOffsets(input);
         if (variant == "Extends") Assert.Equal("plain", source.Reader.FormFields().Single(static field => field.Name == "Text").Value);
         var options = new PdfRedactionSearchOptions { TextSelection = selection }.AddLiteral("secret");
         if (variant == "ExcludedPage") options.PageSelector = OfficePageSelector.From(1);
         PdfRedactionPlan plan = source.Redactions.Search(options);
-        bool accepted = variant is "TextChoice" or "EscapedTypes" or "HarmlessNames" or "CompactStreamDelimiter" or "XrefOnly" or "NoMatch" or "NamesOnly" or "ExcludedPage" or "Extends" or "WinningRevision" or "WordHybrid" or "WordReferenceCollision" or "ReferenceMissing" or "ReferenceFree" or "ReferenceNull" or "ReferenceLive" or "ReferenceNoMatch";
+        bool accepted = variant is "TextChoice" or "EscapedTypes" or "HarmlessNames" or "CompactStreamDelimiter" or "XrefOnly" or "NoMatch" or "NamesOnly" or "ExcludedPage" or "Extends" or "WinningRevision" or "WordHybrid" or "WordReferenceCollision" or "ReferenceMissing" or "ReferenceFree" or "ReferenceNull" or "ReferenceLive" or "ReferenceNoMatch" or "TableAfterXrefStream";
         if (!accepted) {
             if (variant is "ByteRange" or "Sig" or "SigFlags" or "DocMDP" or "UR3" or "AA" or "NamesJavaScript" or "OpenAction") {
                 PdfMutationPlan gate = PdfMutationPlanner.Plan(input, PdfMutationOperation.Redact);
@@ -228,7 +223,7 @@ public partial class PdfRedactionApplierTests {
             output.Append("trailer junk << /Root 1 0 R /Size ").Append(xref + 1).Append(" /Prev ").Append(offsets[xref])
                 .Append(" >>\nstartxref\n").Append(tableOffset).Append("\n%%EOF\n");
         }
-        if (variant == "MissingCompressedPredecessor") output.Append("xref\n0 1\n0000000000 65535 f \ntrailer\n<< /Root 1 0 R /Size ")
+        if (variant == "TableAfterXrefStream") output.Append("xref\n0 1\n0000000000 65535 f \ntrailer\n<< /Root 1 0 R /Size ")
             .Append(xref + 1).Append(" /Prev ").Append(offsets[xref]).Append(" >>\nstartxref\n")
             .Append(output.ToString().LastIndexOf("xref\n0", StringComparison.Ordinal)).Append("\n%%EOF\n");
         return Encoding.ASCII.GetBytes(output.ToString());

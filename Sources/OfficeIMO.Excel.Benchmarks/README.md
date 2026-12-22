@@ -64,7 +64,7 @@ This .NET 10 entry point runs the same complete 50,000-row writer workload,
 validates before and after sampling, and avoids benchmark report generation in
 the traced process. I use BenchmarkDotNet for timings and allocations.
 
-The .NET 10 lanes use the published MIT ExcelReader.NET 7.4.1 package. The .NET 8
+The .NET 10 lanes use the published MIT ExcelReader.NET 7.6.0 package. The .NET 8
 comparisons retain their last compatible pin and are a separate version cohort.
 These generated lanes run on .NET 10:
 
@@ -96,7 +96,7 @@ profiler. `--profile-xlbench-shape <scenario> <iterations> --cpu-only` leaves
 allocation observation disabled during CPU profiling.
 
 `MarkPflug65KXlsxBenchmarks` consumes the same fourteen typed sales columns for
-each library, including the XLibur 0.800.0 loaded-workbook lane. Separate methods
+each library, including the XLibur 0.960.0 loaded-workbook lane. Separate methods
 measure loaded OfficeIMO documents, memory inputs, prefetch and string interning;
 their names identify the options used. Every method validates the row count and
 the checksum over all typed values.
@@ -123,7 +123,7 @@ extracted rows are not reused between operations. `--validate-hypelab-reader`
 checks the complete observation once on either .NET target without timings.
 
 The XLSX, XLSB and XLS sales comparisons and `ExcelDataReaderWriteBenchmarks`
-include OneDocument 1.0.0 (`RecursiveAI.OneDocument.Spreadsheets`, MIT or
+include OneDocument 1.0.1 (`RecursiveAI.OneDocument.Spreadsheets`, MIT or
 Apache-2.0). The package targets only .NET 10, so these lanes compile only for
 `net10.0`. The read lanes use its forward-only cursors (`XlsxStreamReader`,
 `XlsbStreamReader`, `XlsStreamReader`) and consume all fourteen typed columns,

@@ -19,7 +19,7 @@ internal sealed partial class PdfAConverter {
         ToUnicodeCMap? cmap = resource.CMap;
 
         if (composite && use.CompositeStrings.Count > 0) {
-            if (cmap is not null && use.CompositeStrings.All(text => cmap.TryMapBytes(text, 4096, out string mapped) && IsValidUnicode(mapped))) return;
+            if (cmap is not null && use.CompositeStrings.All(item => cmap.TryMapBytes(item.Text, 4096, out string mapped) && IsValidUnicode(mapped))) return;
             PdfDictionary? descendant = Resolve(font.Items.TryGetValue("DescendantFonts", out PdfObject? descendants) ? descendants : null) is PdfArray array &&
                 array.Items.Count > 0 ? ResolveDictionary(array.Items[0]) : null;
             PdfDictionary? systemInfo = descendant is null ? null : ResolveDictionary(descendant.Items.TryGetValue("CIDSystemInfo", out PdfObject? info) ? info : null);

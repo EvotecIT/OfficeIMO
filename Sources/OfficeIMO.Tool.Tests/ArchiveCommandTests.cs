@@ -43,6 +43,20 @@ public sealed class ArchiveCommandTests : IDisposable {
     }
 
     [Fact]
+    public async Task ExtractReportsMembersItHadToRename() {
+        string archive = Path.Combine(_directory, "repeated.zip");
+        using (ZipArchive zip = ZipFile.Open(archive, ZipArchiveMode.Create)) {
+            zip.CreateEntry("a.txt");
+            zip.CreateEntry("a.txt");
+        }
+        using JsonDocument extraction = await Run(["archive", "extract", archive, "--output-directory",
+            Path.Combine(_directory, "renamed"), "--unsupported-members", "rename"]);
+        JsonElement member = Assert.Single(extraction.RootElement.GetProperty("adjustedMembers").EnumerateArray());
+        Assert.Equal("a.txt", member.GetProperty("name").GetString());
+        Assert.Equal("a (2).txt", member.GetProperty("path").GetString());
+    }
+
+    [Fact]
     public async Task ZipPrefixOptInReachesInspectionAndExtraction() {
         string archive = Path.Combine(AppContext.BaseDirectory, "Fixtures", "Archive", "decoy-prefix.zip");
         using var rejectedOutput = new MemoryStream();

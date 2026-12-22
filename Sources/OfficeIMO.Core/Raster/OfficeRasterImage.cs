@@ -16,7 +16,7 @@ namespace OfficeIMO.Drawing;
 /// Pixel writes outside the canvas are clipped; pixel reads require in-bounds coordinates.</para>
 /// </remarks>
 public sealed partial class OfficeRasterImage {
-    private readonly byte[] _pixels;
+    private byte[] _pixels;
 
     internal byte[] PixelBuffer => _pixels;
 

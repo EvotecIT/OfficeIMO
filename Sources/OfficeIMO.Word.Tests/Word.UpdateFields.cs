@@ -53,6 +53,27 @@ namespace OfficeIMO.Tests {
             }
         }
 
+        // The section after a break starts as the next w:sectPr says, not as the w:sectPr that ends the section before it.
+        [Theory]
+        [InlineData("continuous", null, "2")]
+        [InlineData(null, "continuous", "1")]
+        [InlineData("continuous", "nextPage", "2")]
+        [InlineData(null, "nextColumn", "1")]
+        public void Test_UpdateFieldsTakesSectionBreakPagesFromTheFollowingSection(
+            string? endingSectionType, string? followingSectionType, string expectedPage) {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("First section");
+            AddSectionBreakParagraph(document, endingSectionType);
+            document.AddParagraph("Page: ").AddField(WordFieldType.Page);
+            document.AddParagraph("Pages: ").AddField(WordFieldType.NumPages);
+            SetFinalSectionType(document, followingSectionType);
+
+            WordFieldUpdateReport report = document.UpdateFields();
+
+            Assert.Equal(expectedPage, Assert.Single(report.Results, _ => _.FieldType == WordFieldType.Page).ResultText);
+            Assert.Equal(expectedPage, Assert.Single(report.Results, _ => _.FieldType == WordFieldType.NumPages).ResultText);
+        }
+
         [Fact]
         public void Test_UpdateFieldsPreservesSettingWhenTocPresent() {
             string filePath = Path.Combine(_directoryWithFiles, "UpdateFieldsToc.docx");

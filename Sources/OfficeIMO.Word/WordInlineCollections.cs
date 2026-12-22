@@ -35,10 +35,10 @@ internal static class WordInlineCollections {
         int ordinal = sections.IndexOf(section);
         if (ordinal < 0) throw new InvalidOperationException("The section is not attached to the document.");
         OfficeXmlNode body = Body(document);
-        if (document.GetBodySectionSnapshot(body) is { } snapshot) {
-            foreach (OfficeXmlNode child in snapshot[ordinal]) yield return child;
-            yield break;
-        }
+        return document.GetBodySectionSnapshot(body) is { } snapshot ? snapshot[ordinal] : SectionBlocks(body, ordinal, sections);
+    }
+
+    private static IEnumerable<OfficeXmlNode> SectionBlocks(OfficeXmlNode body, int ordinal, List<WordSection> sections) {
         int current = 0;
         foreach (OfficeXmlNode child in body.Elements()) {
             if (current == ordinal) yield return child;

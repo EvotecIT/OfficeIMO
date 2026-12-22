@@ -245,7 +245,10 @@ public sealed partial class TableBlock : MarkdownBlock, IMarkdownBlock, ISyntaxM
     string IMarkdownBlock.RenderMarkdown() {
         static void AppendRow(StringBuilder builder, IReadOnlyList<string> cells) {
             builder.Append("| ");
-            builder.Append(string.Join(" | ", cells));
+            for (int i = 0; i < cells.Count; i++) {
+                if (i > 0) builder.Append(" | ");
+                builder.Append(cells[i]);
+            }
             builder.Append(" |\n");
         }
 

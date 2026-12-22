@@ -11,11 +11,14 @@ public sealed partial class PdfReadPage {
         internal OfficeDrawing Drawing { get; }
     }
 
-    /// <summary>Replays closed path-only replacement scopes in their original paint order.</summary>
-    private void ReplayDrawingElements(OfficeDrawing drawing, List<PdfPageDrawingElement> elements,
-        List<TextContentParser.DrawingActualTextScope> scopes,
+    /// <summary>Replays paint in its original order, inside its closed path-only replacement scopes and its text clips.</summary>
+    private void ReplayDrawingElements(OfficeDrawing drawing, double pageHeight, List<PdfPageDrawingElement> elements,
+        List<TextContentParser.DrawingScope> drawingScopes, PageContentBudget pageContentBudget,
         Action<OfficeDrawing, PdfPageDrawingElement> paint, CancellationToken cancellationToken) {
-        if (scopes.Count == 0 || elements.Any(static element => element.ContentOrderKey == null)) {
+        if (drawingScopes.Count == 0 || elements.Any(static element => element.ContentOrderKey == null)) {
+            if (drawingScopes.OfType<TextContentParser.DrawingTextClipScope>().Any()) {
+                pageContentBudget.RecordRenderDegradation(PdfRenderCapabilities.TextClippingId, "paint without a source position");
+            }
             foreach (PdfPageDrawingElement element in elements) {
                 cancellationToken.ThrowIfCancellationRequested();
                 paint(drawing, element);
@@ -23,6 +26,10 @@ public sealed partial class PdfReadPage {
             return;
         }
 
+        List<TextContentParser.DrawingActualTextScope> scopes = drawingScopes.OfType<TextContentParser.DrawingActualTextScope>().ToList();
+        TextContentParser.DrawingTextClipScope[] clipScopes = drawingScopes.OfType<TextContentParser.DrawingTextClipScope>().ToArray();
+        TextClipReplay? textClips = clipScopes.Length == 0 ? null
+            : new TextClipReplay(drawing, pageHeight, elements, clipScopes, pageContentBudget);
         scopes.Sort(static (left, right) => {
             int order = left.Start.CompareTo(right.Start);
             return order != 0 ? order : right.End.CompareTo(left.End);
@@ -45,12 +52,16 @@ public sealed partial class PdfReadPage {
                 child.Fonts.AddRange(parent.Fonts);
                 stack.Push(new ActualTextReplayFrame(scope, child));
             }
-            paint(stack.Count > 0 ? stack.Peek().Drawing : drawing, element);
+            OfficeDrawing destination = stack.Count > 0 ? stack.Peek().Drawing : drawing;
+            if (textClips == null) paint(destination, element);
+            else textClips.Paint(destination, element, paint);
         }
         while (stack.Count > 0) CloseScope();
+        textClips?.Flush();
 
         void CloseScope() {
             cancellationToken.ThrowIfCancellationRequested();
+            textClips?.Flush();
             ActualTextReplayFrame frame = stack.Pop();
             OfficeDrawing parent = stack.Count > 0 ? stack.Peek().Drawing : drawing;
             if (frame.Drawing.Elements.Count == 0) return;

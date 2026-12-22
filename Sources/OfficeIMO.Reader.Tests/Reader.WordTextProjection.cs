@@ -253,6 +253,26 @@ public sealed class ReaderWordTextProjectionTests {
         Assert.Contains(StreamedCapability, text.CapabilitiesUsed);
     }
 
+    // A paragraph of plain runs still belongs to the field an earlier paragraph opened: instruction text stays hidden
+    // and result text stays visible.
+    [Theory]
+    [InlineData(ReaderProjection.Full)]
+    [InlineData(ReaderProjection.TextAndMetadata)]
+    [InlineData(ReaderProjection.Text)]
+    public void PlainParagraphsInsideAFieldFollowTheFieldTheyBelongTo(ReaderProjection projection) {
+        byte[] package = CreateDocumentWithParagraph(
+            "<w:p><w:r><w:t>Intro</w:t></w:r><w:r><w:fldChar w:fldCharType=\"begin\"/></w:r></w:p>"
+            + "<w:p><w:r><w:t>Hidden instruction</w:t></w:r></w:p>"
+            + "<w:p><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r></w:p>"
+            + "<w:p><w:r><w:t xml:space=\"preserve\">Visible </w:t></w:r><w:r><w:t>result</w:t></w:r></w:p>"
+            + "<w:p><w:r><w:fldChar w:fldCharType=\"end\"/></w:r><w:r><w:t>Outro</w:t></w:r></w:p>");
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
+
+        string text = reader.ReadDocument(package, "field.docx", new ReaderOptions { Projection = projection }).GetText();
+
+        Assert.Equal(new[] { "Intro", "Visible result", "Outro" }, text.Split(new[] { Environment.NewLine }, StringSplitOptions.None));
+    }
+
     // Replaces the paragraph that holds "Marker" with raw markup, so comments and instructions stay where they are.
     private static byte[] CreateDocumentWithParagraph(string paragraph) {
         using var stream = new MemoryStream();

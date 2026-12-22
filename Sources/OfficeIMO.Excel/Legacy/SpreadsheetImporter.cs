@@ -91,7 +91,9 @@ internal static class SpreadsheetImporter {
             bool defaultFontImported = false;
             foreach (LegacySpreadsheetSheet sourceSheet in model.Sheets) {
                 cancellationToken.ThrowIfCancellationRequested();
-                ExcelSheet target = document.AddSheet(sourceSheet.Name, model.PreserveSheetNames ? ExcelSheetNameValidationMode.Strict : ExcelSheetNameValidationMode.Sanitize);
+                ExcelSheet target = model.PreserveSheetNames
+                    ? document.AddImportedSheet(sourceSheet.Name, ExcelSheetNameValidationMode.Strict)
+                    : document.AddSheet(sourceSheet.Name, ExcelSheetNameValidationMode.Sanitize);
                 var comments = new List<(int Row, int Column, string Text)>();
                 if (!defaultFontImported && sourceSheet.StyleWorkbook?.Fonts.Count > 0) {
                     target.SetImportedDefaultFont(sourceSheet.StyleWorkbook);

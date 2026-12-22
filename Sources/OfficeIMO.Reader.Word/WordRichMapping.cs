@@ -15,7 +15,7 @@ internal static class WordRichMapping {
         result.Source.Subject = snapshot.Subject;
         result.Source.Keywords = snapshot.Keywords;
 
-        var blocks = new List<OfficeDocumentBlock>();
+        var blocks = new List<OfficeDocumentBlock>(snapshot.Sections.Sum(static section => section.Elements.Count));
         var tables = new List<ReaderTable>();
         var links = new List<OfficeDocumentLink>();
         var diagnostics = new List<OfficeDocumentDiagnostic>();
@@ -249,9 +249,10 @@ internal static class WordRichMapping {
         ref int sourceBlockIndex,
         ref int tableIndex,
         ref int linkIndex) {
+        string anchorPrefix = "word-" + owner + "-block-";
         for (int elementIndex = 0; elementIndex < elements.Count; elementIndex++) {
             WordBlockInfo element = elements[elementIndex];
-            string anchor = "word-" + owner + "-block-" + elementIndex.ToString("D4", CultureInfo.InvariantCulture);
+            string anchor = DocumentReaderEngine.BuildNumberedId(anchorPrefix, elementIndex);
             ReaderLocation location = new ReaderLocation {
                 Path = sourcePath,
                 SourceBlockIndex = sourceBlockIndex,

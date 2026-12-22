@@ -451,7 +451,8 @@ internal static partial class HtmlPdfRenderedConverter {
     }
 
     private static bool ContainsColorGlyph(IOfficeFontProgram program, string text) {
-        if (program is not IOfficeColorFontProgram colorProgram) return false;
+        if (program is not IOfficeColorFontProgram colorProgram
+            || program is OfficeTrueTypeFont { HasPaintedColorGlyphs: false }) return false;
         for (int index = 0; index < text.Length;) {
             int scalar;
             char first = text[index++];

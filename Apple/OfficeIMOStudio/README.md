@@ -1,6 +1,6 @@
 # OfficeIMO Studio for macOS, iPadOS and iOS
 
-The native Swift app for the Mac, iPad and iPhone, built on the shared C# engine through its C interface. It opens PDFs as system documents with the Read, Markup and Pages tasks: search, text selection and markup, page organization, form filling, handwritten and certificate signatures, password protection, on-device text recognition, scanning, conversion to PDF, printing, sharing and Shortcuts actions. Pages render as the engine's pixel rectangles in the system's zooming scroll view, and layouts follow the width, so the same scene serves the Mac, iPad, iPhone and a folding iPhone. The [feature table on the Studio page](https://officeimo.com/studio/#features), from [`Website/data/studio_features.json`](../../Website/data/studio_features.json), compares the app with Studio on Windows and Linux. The [native Apple apps design](../../Docs/officeimo.studio-apple-native-design.md) describes the interface and the boundary between the app and the engine.
+The native Swift app for the Mac, iPad and iPhone, built on the shared C# engine through its C interface. It opens PDFs as system documents with the Read, Markup and Pages tasks: search, text selection and markup, page organization, form filling, handwritten and certificate signatures, password protection, on-device text recognition, scanning, conversion between document formats, printing, sharing and Shortcuts actions. Pages render as the engine's pixel rectangles in the system's zooming scroll view, and layouts follow the width, so the same scene serves the Mac, iPad, iPhone and a folding iPhone. The [feature table on the Studio page](https://officeimo.com/studio/#features), from [`Website/data/studio_features.json`](../../Website/data/studio_features.json), compares the app with Studio on Windows and Linux. The [native Apple apps design](../../Docs/officeimo.studio-apple-native-design.md) describes the interface and the boundary between the app and the engine.
 
 ## Build
 
@@ -24,7 +24,8 @@ The `Shared` folder is synchronized with both targets, so new files need no proj
 | `Shared/Document` | `StudioDocument`, the system document over a private working copy that the engine edits, and `DocumentSession`, a window's state: the open engine document, facts, task, page, zoom, selection and undo registration. |
 | `Shared/Canvas` | The page view: the page layout in PDF points, the tile renderer, and its hosts in `UIScrollView` and `NSScrollView`. |
 | `Shared/Views` | The document window, toolbar, page list, Pages task and inspector. |
-| `Shared/Conversion` | Converting Word, Excel, PowerPoint and other documents to PDF with the engine, from the launch screen, the File menu and Shortcuts. |
+| `Shared/Tools` | `StudioTool`, the one list of tools the start screens, the tools gallery and the Tools menus share, and passing a tool to the document chosen for it. |
+| `Shared/Conversion` | Convert: choosing what a document should become among the engine's conversions, with progress, Cancel and saving or sharing the result, from the start screen and the File menu; conversion to PDF for Shortcuts; and combining files. `Shared/State/ConversionFormats.swift` reads the engine's list of conversions. |
 | `Shared/Viewer` | Viewing Word, Excel, PowerPoint, RTF, Markdown and OpenDocument files that Files, Finder or the document browser open in the app: a read-only window of their PDF conversion, with Edit as PDF and Save as PDF. `Shared/State/ViewerFormats.swift` lists the types both Info.plists declare with the Viewer role. |
 | `Shared/Forms` | Filling form fields in the Read task: the engine's fields per page, the text, check box, radio and choice editors over the page in UIKit and AppKit, and each value as one undoable change. |
 | `Shared/Signatures` | Handwritten signatures kept on the device, the pad for drawing one, and placing one on a page as ink. |
@@ -69,6 +70,6 @@ Debug builds for iPad and iPhone accept `-OfficeIMOOpen <file>`, which opens `Do
 xcrun simctl launch booted com.evotec.officeimo.studio -OfficeIMOOpen sample.pdf
 ```
 
-Copy the PDF into the container first; `xcrun simctl get_app_container booted com.evotec.officeimo.studio data` prints its folder. The harness shows the same window as a system document but saves nothing back.
+Copy the PDF into the container first; `xcrun simctl get_app_container booted com.evotec.officeimo.studio data` prints its folder. The harness shows the same window as a system document but saves nothing back. `-OfficeIMOConvert <file>` shows **Convert** for the file instead.
 
-`-OfficeIMOScanFromPhotos` shows **New PDF…**'s **New PDF from Photos** action on its own and opens the scan it makes in the same kind of window. Add a photo of a printed page with `xcrun simctl addmedia booted <image>` first; the simulator has no document camera.
+`-OfficeIMOScanFromPhotos` shows the **PDF from Images** tool's photo picker on its own and opens the scan it makes in the same kind of window. Add a photo of a printed page with `xcrun simctl addmedia booted <image>` first; the simulator has no document camera.

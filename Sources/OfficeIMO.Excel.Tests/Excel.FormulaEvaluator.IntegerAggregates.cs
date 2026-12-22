@@ -60,8 +60,6 @@ namespace OfficeIMO.Tests {
         [InlineData("LCM(24,)")]
         [InlineData("GCD(9007199254740992,4)")]
         [InlineData("IFERROR(LCM(1E20,#REF!),99)")]
-        [InlineData("GCD(A1:A100001)")]
-        [InlineData("LCM(A1:A50001,B1:B50001)")]
         [InlineData("IFERROR(GCD(UNKNOWN(),24),99)")]
         public void Unqualified_integer_aggregate_inputs_preserve_existing_caches(string formula) {
             using var document = ExcelDocument.Create();

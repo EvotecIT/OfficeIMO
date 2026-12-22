@@ -89,15 +89,29 @@ internal static partial class SpreadsheetNumberFormatDisplay {
 
     private static IFormatProvider ResolveTemporalProvider(SpreadsheetNumberFormatSyntax syntax, IFormatProvider provider) {
         foreach (var token in syntax.Tokens) {
-            if (!int.TryParse(token.LocaleCode, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int locale)) continue;
+            // [$-409] names a locale by its identifier and [$-en-US] by its name.
+            // System directives such as [$-x-sysdate] keep the caller's culture.
+            string? code = token.LocaleCode;
+            if (string.IsNullOrEmpty(code) || code!.StartsWith("x-", StringComparison.OrdinalIgnoreCase)) continue;
+            bool numeric = int.TryParse(code, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int locale);
+            if (!numeric && code.IndexOf('-') < 0) continue;
             try {
-                provider = CultureInfo.GetCultureInfo(locale);
+                provider = numeric ? CultureInfo.GetCultureInfo(locale) : CultureInfo.GetCultureInfo(code);
             } catch (CultureNotFoundException) {
                 // Preserve the caller's culture for unsupported system/calendar directives.
             }
         }
         return provider;
     }
+
+    /// <summary>The month and day names a date section shows: those of its own locale, otherwise the caller's.</summary>
+    internal static DateTimeFormatInfo GetTemporalFormat(string section, IFormatProvider provider) =>
+        DateTimeFormatInfo.GetInstance(ResolveTemporalProvider(SpreadsheetNumberFormatSyntax.Parse(section), provider));
+
+    /// <summary>Rounds a date to the fractional seconds a section shows, which can carry into the next day.</summary>
+    internal static DateTime RoundToDisplayedTime(DateTime date, string section) =>
+        TryRoundTemporalTicks(date.Ticks, SpreadsheetNumberFormatSyntax.Parse(section).Tokens, out long ticks)
+            && ticks <= DateTime.MaxValue.Ticks ? new DateTime(ticks, date.Kind) : date;
 
     /// <summary>Recognizes actual elapsed directives, excluding quoted or escaped bracket text.</summary>
     internal static bool HasElapsedTimeToken(string formatCode) {
@@ -138,8 +152,11 @@ internal static partial class SpreadsheetNumberFormatDisplay {
                     "D" + token.Value.Length.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture));
             } else if (token.Kind == SpreadsheetNumberFormatTokenKind.DateTimeSymbol) {
                 char unit = char.ToLowerInvariant(token.Text[0]);
-                int component;
-                if (unit == 'h' && token.Text.Length <= 2) component = duration.Hours;
+                long component;
+                long unitTicks = unit == 'h' ? TimeSpan.TicksPerHour : unit == 'm' ? TimeSpan.TicksPerMinute : TimeSpan.TicksPerSecond;
+                // A unit the section counts in full, as in [h]:mm "of" h, shows its whole count wherever it appears.
+                if (token.Text.Length <= 2 && syntax.Tokens.Any(other => ElapsedUnit(other) == unit)) component = duration.Ticks / unitTicks;
+                else if (unit == 'h' && token.Text.Length <= 2) component = duration.Hours;
                 else if (unit == 'm' && token.Text.Length <= 2 && IsTemporalMinute(syntax.Tokens, index)) component = duration.Minutes;
                 else if (unit == 's' && token.Text.Length <= 2) component = duration.Seconds;
                 else return false;
@@ -163,7 +180,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         return unit is 'h' or 'm' or 's' && token.Value.All(ch => char.ToLowerInvariant(ch) == unit) ? unit : '\0';
     }
 
-    private static bool IsTemporalMinute(IReadOnlyList<SpreadsheetNumberFormatToken> tokens, int index) =>
+    internal static bool IsTemporalMinute(IReadOnlyList<SpreadsheetNumberFormatToken> tokens, int index) =>
         AdjacentTemporalUnit(tokens, index, -1) == 'h' || AdjacentTemporalUnit(tokens, index, 1) == 's';
 
     private static char AdjacentTemporalUnit(IReadOnlyList<SpreadsheetNumberFormatToken> tokens, int index, int direction) {

@@ -1,13 +1,39 @@
 #if os(iOS)
 import UIKit
+import UniformTypeIdentifiers
 
-/// The launch screen's actions that start from something other than a blank page. A NewDocumentButton makes a default
-/// document without running its prepare action on iOS 27, so these buttons make the PDF themselves, keep it with the
-/// app's documents and open it through the document browser, as if the user had picked it there.
+/// Starting the start screen's tools. A NewDocumentButton makes a default document without running its prepare action on
+/// iOS 27, so a tool that makes a PDF keeps it with the app's documents and opens it through the document browser, as if
+/// the user had picked it there.
 @MainActor
 enum LaunchDocuments {
     /// What the next document window tells the user about the file it opens.
     static var pendingNotice: String?
+
+    static func start(_ tool: StudioTool) {
+        switch tool {
+        case .convert: ConversionSources.convert()
+        case .combine: open { try await ConversionSources.newDocumentFromFiles() }
+        case .scan: open { try await ScanSources.newDocumentFromCamera() }
+        case .images: open { try await ScanSources.newDocumentFromPhotos() }
+        case .blank: open { try ScanSources.newBlankDocument() }
+        case .sample: open { SampleDocument.url }
+        case .projectSchedules: ProjectWorkbench.present()
+        default: openFromFiles(for: tool)
+        }
+    }
+
+    /// Opens a file the user picks where it is, with a tool for a PDF when one is given.
+    static func openFromFiles(for tool: StudioTool? = nil) {
+        Task {
+            let types = tool == nil ? [.pdf] + ViewerFormats.identifiers.map { UTType(importedAs: $0) } : [UTType.pdf]
+            guard let url = await DocumentPickerSession(types: types, allowsMultiple: false, asCopy: false).run().first,
+                  let browser = documentBrowser() else { return }
+            await waitUntilUncovered(browser)
+            if let tool { ToolRequest.shared.set(tool, for: url) } else { ToolRequest.shared.cancel(for: url) }
+            browser.delegate?.documentBrowser?(browser, didPickDocumentsAt: [url])
+        }
+    }
 
     static func open(_ prepare: @escaping @MainActor () async throws -> URL?) {
         Task {
@@ -15,11 +41,7 @@ enum LaunchDocuments {
                 guard let output = try await prepare() else { return }
                 defer { StudioTemporaryFiles.removeGeneratedPDF(output) }
                 guard let browser = documentBrowser() else { throw CocoaError(.featureUnsupported) }
-                // A document window that is closing, such as a viewed document's after Edit as PDF, must be gone
-                // before the browser opens the next one.
-                for _ in 0..<30 where browser.presentedViewController != nil {
-                    try await Task.sleep(for: .milliseconds(100))
-                }
+                await waitUntilUncovered(browser)
                 let kept = try keep(output)
                 let saved = String(localized: "Saved to OfficeIMO Studio in Files.")
                 // Still covered after the wait: the PDF stays in Files rather than opening under another window.
@@ -36,6 +58,14 @@ enum LaunchDocuments {
                 alert.addAction(UIAlertAction(title: String(localized: "OK"), style: .default))
                 _ = await ScanSources.present(alert)
             }
+        }
+    }
+
+    /// A picker, or a document window that is closing, such as a viewed document's after Edit as PDF, must be gone before
+    /// the browser opens the next document.
+    private static func waitUntilUncovered(_ browser: UIDocumentBrowserViewController) async {
+        for _ in 0..<30 where browser.presentedViewController != nil {
+            try? await Task.sleep(for: .milliseconds(100))
         }
     }
 

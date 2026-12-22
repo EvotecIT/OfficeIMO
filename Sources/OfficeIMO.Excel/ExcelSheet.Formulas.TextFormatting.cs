@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel {
 
             bool dollar = function == "DOLLAR";
             if (tokens.Count > (dollar ? 2 : 3)) return false;
-            if (!TryFinancialScalar(tokens[0], out double number, out result, allowBoolean: false)) return false;
+            if (!TryFinancialScalar(tokens[0], out double number, out result, allowBoolean: false, leaveNumberText: true)) return false;
             if (result.IsError) return true;
             double decimals = 2;
             if (tokens.Count > 1 && !string.IsNullOrWhiteSpace(tokens[1])) {

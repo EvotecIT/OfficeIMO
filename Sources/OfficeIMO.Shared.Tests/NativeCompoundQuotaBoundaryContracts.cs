@@ -148,6 +148,18 @@ public sealed class NativeCompoundQuotaBoundaryContracts {
         Assert.Throws<InvalidDataException>(() => LegacyPptDocument.Load(malformed));
     }
 
+    // Compound names ignore case, and one name cannot be both a storage and a stream.
+    [Theory]
+    [InlineData("Storage/Item", "Storage/ITEM")]
+    [InlineData("Storage/Item", "STORAGE/item")]
+    [InlineData("Storage/Item", "storage")]
+    [InlineData("Storage", "Storage/Item")]
+    public void CompoundWriterRejectsConflictingPaths(string first, string second) {
+        OfficeCompoundStream[] streams = { new(first, new byte[] { 1 }), new(second, new byte[] { 2 }) };
+
+        Assert.Throws<ArgumentException>(() => OfficeCompoundFileWriter.Write(streams));
+    }
+
     [Fact]
     public void OrdinaryFullNativeLegacyLoadsKeepReadableContent() {
         using (WordDocument source = WordDocument.Create()) {

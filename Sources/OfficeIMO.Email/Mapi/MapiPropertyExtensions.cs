@@ -6,14 +6,14 @@ public static class MapiPropertyExtensions {
     public static MapiProperty? GetMapiProperty(this IEnumerable<MapiProperty> properties, MapiPropertyKey key) {
         ArgumentNullException.ThrowIfNull(properties);
         ArgumentNullException.ThrowIfNull(key);
-        return properties.LastOrDefault(key.Matches);
+        return FindLast(properties, key, requireAcceptedType: true);
     }
 
     /// <summary>Finds the last property matching a typed key's identity without checking its wire type.</summary>
     public static MapiProperty? GetRawMapiProperty(this IEnumerable<MapiProperty> properties, MapiPropertyKey key) {
         ArgumentNullException.ThrowIfNull(properties);
         ArgumentNullException.ThrowIfNull(key);
-        return properties.LastOrDefault(key.MatchesIdentity);
+        return FindLast(properties, key, requireAcceptedType: false);
     }
 
     /// <summary>Attempts to read a property using a typed key.</summary>
@@ -41,7 +41,35 @@ public static class MapiPropertyExtensions {
     /// <summary>Finds the last standard property with the specified property identifier.</summary>
     public static MapiProperty? GetMapiProperty(this IEnumerable<MapiProperty> properties, ushort propertyId) {
         ArgumentNullException.ThrowIfNull(properties);
-        return properties.LastOrDefault(property => property.Name == null && property.PropertyId == propertyId);
+        if (properties is IReadOnlyList<MapiProperty> list) {
+            for (int index = list.Count - 1; index >= 0; index--) {
+                MapiProperty property = list[index];
+                if (property.Name == null && property.PropertyId == propertyId) return property;
+            }
+            return null;
+        }
+        MapiProperty? last = null;
+        foreach (MapiProperty property in properties) {
+            if (property.Name == null && property.PropertyId == propertyId) last = property;
+        }
+        return last;
+    }
+
+    // Projections look up dozens of properties per message, so a list is searched without a delegate per lookup.
+    private static MapiProperty? FindLast(IEnumerable<MapiProperty> properties, MapiPropertyKey key,
+        bool requireAcceptedType) {
+        if (properties is IReadOnlyList<MapiProperty> list) {
+            for (int index = list.Count - 1; index >= 0; index--) {
+                MapiProperty property = list[index];
+                if (requireAcceptedType ? key.Matches(property) : key.MatchesIdentity(property)) return property;
+            }
+            return null;
+        }
+        MapiProperty? last = null;
+        foreach (MapiProperty property in properties) {
+            if (requireAcceptedType ? key.Matches(property) : key.MatchesIdentity(property)) last = property;
+        }
+        return last;
     }
 
     /// <summary>Finds the last numeric named property with the specified canonical identity.</summary>

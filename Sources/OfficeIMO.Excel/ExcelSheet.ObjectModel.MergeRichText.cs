@@ -200,19 +200,26 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal IReadOnlyList<ExcelRichTextRun> GetRichText(int row, int column) {
             using Locking.ReadScope read = EnterCellReadLock();
-            var cell = TryGetExistingCell(row, column);
-            if (cell == null) return Array.Empty<ExcelRichTextRun>();
-            if (cell.InlineString.Exists) return ReadInlineRichText(cell.InlineString, decode: true);
+            // A compact cell is read where it is, so a read leaves the row as compact and fast to search as it was.
+            ExcelGridCell? cell = ProbeCell(row, column, out ExcelGridRow? storedRow, out ExcelStoredCell stored);
+            string? sharedStringText;
+            if (storedRow != null) {
+                if (stored.Type != ExcelStoredCellType.SharedString) return Array.Empty<ExcelRichTextRun>();
+                sharedStringText = stored.Value;
+            } else {
+                if (cell == null) return Array.Empty<ExcelRichTextRun>();
+                if (cell.InlineString.Exists) return ReadInlineRichText(cell.InlineString, decode: true);
+                if (cell.ValueType != ExcelCellValueType.SharedString) return Array.Empty<ExcelRichTextRun>();
+                sharedStringText = cell.ValueText;
+            }
 
-            if (cell.ValueType != ExcelCellValueType.SharedString
-                || !int.TryParse(cell.ValueText, NumberStyles.None, CultureInfo.InvariantCulture, out int sharedStringIndex)) {
+            if (!int.TryParse(sharedStringText, NumberStyles.None, CultureInfo.InvariantCulture, out int sharedStringIndex)) {
                 return Array.Empty<ExcelRichTextRun>();
             }
 
             OfficeXmlNode table = ExcelPartRef.Workbook(_excelDocument).WorkbookSharedStrings.Root;
-            foreach (OfficeXmlNode item in table.Children(OfficeXmlNamespaces.SpreadsheetML, "si")) {
-                if (sharedStringIndex-- == 0) return ReadInlineRichText(item, decode: true);
-            }
+            OfficeXmlNode item = _excelDocument.SharedStringItemAt(table, sharedStringIndex);
+            if (item.Exists) return ReadInlineRichText(item, decode: true);
             return Array.Empty<ExcelRichTextRun>();
         }
 

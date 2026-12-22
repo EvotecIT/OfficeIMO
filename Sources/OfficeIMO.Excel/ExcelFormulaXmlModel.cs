@@ -18,15 +18,15 @@ namespace OfficeIMO.Excel {
     /// <see cref="ExcelXmlFormulaCellRecord"/> that reads and writes its entry.
     /// </summary>
     internal struct ExcelXmlFormulaCellData {
-        private const ushort CanonicalFlag = 1, StyleFlag = 2, ValueMetaFlag = 4, CellMetaFlag = 8, CellMetaPresentFlag = 16,
+        private const ushort NumberFlag = 1, StyleFlag = 2, ValueMetaFlag = 4, CellMetaFlag = 8, CellMetaPresentFlag = 16,
             InlineFlag = 32, FormulaFlag = 64, ChildrenFlag = 128, SharedFlag = 256, TypeFlag = 512, CalculateFlag = 1024,
             CalculateValueFlag = 2048;
 
         internal int Row;
         internal int Column;
-        // A canonical reference is made again from the position when asked for; any other is kept as written.
-        internal string? WrittenReference;
-        internal string? Value;
+        // A number whose text is its invariant spelling is kept as the number and spelled when asked for.
+        private double _number;
+        private string? _value;
         private string? _inlineValue;
         internal string? FormulaValue;
         internal string? FormulaRange;
@@ -35,7 +35,14 @@ namespace OfficeIMO.Excel {
         private ExcelCellValueType _type;
         internal ExcelFormulaKind Kind;
 
-        internal bool CanonicalReference { get => Has(CanonicalFlag); set => Set(CanonicalFlag, value); }
+        internal string? Value {
+            get => Has(NumberFlag) ? InvariantNumberText.Get(_number) : _value;
+            set {
+                Set(NumberFlag, false);
+                _value = value;
+            }
+        }
+        internal bool HasValue => Has(NumberFlag) || _value != null;
         internal bool CellMetaPresent { get => Has(CellMetaPresentFlag); set => Set(CellMetaPresentFlag, value); }
         internal bool Inline { get => Has(InlineFlag); set => Set(InlineFlag, value); }
         internal bool Formula { get => Has(FormulaFlag); set => Set(FormulaFlag, value); }
@@ -52,6 +59,23 @@ namespace OfficeIMO.Excel {
                 Set(TypeFlag, value.HasValue);
                 _type = value.GetValueOrDefault();
             }
+        }
+
+        /// <summary>Gets the number behind <see cref="Value"/> when the value is kept as one.</summary>
+        internal bool TryGetNumber(out double number) {
+            number = _number;
+            return Has(NumberFlag);
+        }
+
+        /// <summary>Sets the value to a number written as its shortest text.</summary>
+        internal void SetNumber(double number) {
+            if (double.IsNaN(number) || double.IsInfinity(number) || BitConverter.DoubleToInt64Bits(number) == long.MinValue) {
+                Value = number.ToString("R", CultureInfo.InvariantCulture);
+                return;
+            }
+            Set(NumberFlag, true);
+            _number = number;
+            _value = null;
         }
 
         internal bool? Calculate {
@@ -80,6 +104,9 @@ namespace OfficeIMO.Excel {
     internal sealed class ExcelXmlFormulaCellRecord : ExcelFormulaCellRecord {
         private readonly ExcelXmlFormulaSheetModel _model;
         private readonly int _index;
+        // Every cell the model reads has the canonical reference of its position.
+        private string? _reference;
+        private string? _shapeFormula, _shape;
 
         internal ExcelXmlFormulaCellRecord(ExcelXmlFormulaSheetModel model, int index) {
             _model = model;
@@ -104,10 +131,11 @@ namespace OfficeIMO.Excel {
         internal override string? Reference {
             get {
                 ref ExcelXmlFormulaCellData data = ref Data;
-                return data.CanonicalReference ? data.WrittenReference ??= ExcelA1.CellReference(data.Row, data.Column) : data.WrittenReference;
+                return _reference ??= ExcelA1.CellReference(data.Row, data.Column);
             }
         }
         internal override string? ValueText => Data.Value;
+        internal override bool HasValue => Data.HasValue;
         internal override ExcelCellValueType? ValueType => Data.Type;
         internal override uint? ValueMetaIndex => Data.ValueMeta;
         internal override uint? CellMetaIndex => Data.CellMeta;
@@ -118,7 +146,7 @@ namespace OfficeIMO.Excel {
         internal override bool HasChildren {
             get {
                 ref ExcelXmlFormulaCellData data = ref Data;
-                return data.Children || data.Formula || data.Value != null || data.Inline;
+                return data.Children || data.Formula || data.HasValue || data.Inline;
             }
         }
 
@@ -143,6 +171,32 @@ namespace OfficeIMO.Excel {
             data.Value = text;
             data.Type = type;
             _model.Record(this, ExcelXmlFormulaChange.Value);
+        }
+
+        internal override void SetNumber(double number) {
+            // Negative zero is stored as zero.
+            if (number == 0D) number = 0D;
+            ref ExcelXmlFormulaCellData data = ref Data;
+            if (data.Type == ExcelCellValueType.Number && data.HasValue) {
+                if (data.TryGetNumber(out double current)) {
+                    if (BitConverter.DoubleToInt64Bits(current) == BitConverter.DoubleToInt64Bits(number)) return;
+                } else if (string.Equals(data.Value, InvariantNumberText.Get(number), StringComparison.Ordinal)) {
+                    // The stored text is this number's spelling, so the next pass compares the number.
+                    data.SetNumber(number);
+                    return;
+                }
+            }
+            data.SetNumber(number);
+            data.Type = ExcelCellValueType.Number;
+            _model.Record(this, ExcelXmlFormulaChange.Value);
+        }
+
+        /// <summary>The relative shape of the cell's formula, encoded once: the cell keeps its place while the record lives.</summary>
+        internal string GetShape(ExcelFormulaSyntaxCache syntaxCache, string formula, int row, int column) {
+            if (ReferenceEquals(_shapeFormula, formula)) return _shape!;
+            _shape = syntaxCache.GetShape(formula, row, column);
+            _shapeFormula = formula;
+            return _shape;
         }
 
         internal override void ClearInlineString() {
@@ -214,6 +268,15 @@ namespace OfficeIMO.Excel {
 
         private static long Key(int row, int column) => ((long)row << 15) | (uint)column;
 
+        /// <summary>Whether every recorded change is applied already, so <see cref="TrySync"/> has nothing to do; needs no lock.</summary>
+        internal bool IsSynced {
+            get {
+                int applied = Volatile.Read(ref _applied);
+                ExcelDeferredCellStore? store = _entry.Cells;
+                return ReferenceEquals(store, _appliedStore) && (store == null || applied == store.Count);
+            }
+        }
+
         /// <summary>Applies the changes recorded since the last call; false when the sheet must be read again.</summary>
         internal bool TrySync() {
             ExcelDeferredCellStore? store = _entry.Cells;
@@ -227,7 +290,7 @@ namespace OfficeIMO.Excel {
                 _applied = 0;
             }
             if (store.Count < _applied) return false;
-            for (; _applied < store.Count; _applied++) Apply(store[_applied]);
+            for (; _applied < store.Count; Volatile.Write(ref _applied, _applied + 1)) Apply(store[_applied]);
             return true;
         }
 
@@ -245,11 +308,12 @@ namespace OfficeIMO.Excel {
                     break;
                 case ExcelDeferredCellKind.Number:
                     cell.Type = ExcelCellValueType.Number;
-                    cell.Value = edit.Number.ToString("R", CultureInfo.InvariantCulture);
+                    cell.SetNumber(edit.Number);
                     break;
                 case ExcelDeferredCellKind.Integer:
                     cell.Type = ExcelCellValueType.Number;
-                    cell.Value = ((long)edit.Number).ToString(CultureInfo.InvariantCulture);
+                    if (Math.Abs(edit.Number) < 1E15) cell.SetNumber((long)edit.Number);
+                    else cell.Value = ((long)edit.Number).ToString(CultureInfo.InvariantCulture);
                     break;
                 case ExcelDeferredCellKind.Decimal:
                     cell.Type = ExcelCellValueType.Number;
@@ -261,7 +325,7 @@ namespace OfficeIMO.Excel {
                     break;
                 case ExcelDeferredCellKind.Date:
                     cell.Type = ExcelCellValueType.Number;
-                    cell.Value = ExcelDateSystemConverter.ToSerial(edit.Date, _document.DateSystem).ToString("R", CultureInfo.InvariantCulture);
+                    cell.SetNumber(ExcelDateSystemConverter.ToSerial(edit.Date, _document.DateSystem));
                     break;
                 case ExcelDeferredCellKind.FormulaResult:
                     cell.Type = edit.FormulaResultType;
@@ -276,7 +340,7 @@ namespace OfficeIMO.Excel {
         private int GetOrCreateIndex(int row, int column) {
             long key = Key(row, column);
             if (!_cells.TryGetValue(key, out int index)) {
-                index = AddCell(new ExcelXmlFormulaCellData { Row = row, Column = column, CanonicalReference = true });
+                index = AddCell(new ExcelXmlFormulaCellData { Row = row, Column = column });
                 _cells.Add(key, index);
                 _coordinates = null;
             }
@@ -366,21 +430,24 @@ namespace OfficeIMO.Excel {
         internal override ExcelCellData ReadValue(int row, int column) =>
             ExcelFormulaValues.Read(Find(row, column), _workbook.SharedString);
 
-        internal override bool TryReadPlainValue(int row, int column, out double? number, out string? text) {
-            number = null;
-            text = null;
+        internal override bool TryReadPlainValue(int row, int column, out ExcelSheet.FormulaArgumentValue value) {
+            value = default;
             if (!_cells.TryGetValue(Key(row, column), out int cellIndex)) return false;
             ref ExcelXmlFormulaCellData cell = ref _data[cellIndex];
             if (cell.Formula || cell.Inline) return false;
             if (cell.Type is null or ExcelCellValueType.Number) {
-                if (!OfficeRoundTripText.TryParse(cell.Value, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed)) return false;
-                number = parsed;
-                text = cell.Value;
+                if (cell.TryGetNumber(out double number)) {
+                    value = ExcelSheet.FormulaArgumentValue.FromNumber(number, sourceCellKind: ExcelCellDataKind.Number);
+                    return true;
+                }
+                string? text = cell.Value;
+                if (!OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed)) return false;
+                value = new ExcelSheet.FormulaArgumentValue(parsed, text, sourceCellKind: ExcelCellDataKind.Number);
                 return true;
             }
-            if (cell.Type != ExcelCellValueType.SharedString || string.IsNullOrEmpty(cell.Value)
-                || !int.TryParse(cell.Value, NumberStyles.None, CultureInfo.InvariantCulture, out int index)) return false;
-            text = _workbook.SharedString(index) ?? string.Empty;
+            if (cell.Type != ExcelCellValueType.SharedString || cell.Value is not { Length: > 0 } shared
+                || !int.TryParse(shared, NumberStyles.None, CultureInfo.InvariantCulture, out int index)) return false;
+            value = new ExcelSheet.FormulaArgumentValue(null, _workbook.SharedString(index) ?? string.Empty, sourceCellKind: ExcelCellDataKind.Text);
             return true;
         }
 
@@ -470,7 +537,6 @@ namespace OfficeIMO.Excel {
                 }
                 int column = previousColumn + 1;
                 int row = rowNumber;
-                string? reference = null;
                 bool canonical = false;
                 uint? style = null, cellMeta = null, valueMeta = null;
                 ExcelCellValueType? type = null;
@@ -518,7 +584,7 @@ namespace OfficeIMO.Excel {
                 }
                 int cellIndex = AddCell(new ExcelXmlFormulaCellData {
                     Row = row, Column = column,
-                    WrittenReference = reference, CanonicalReference = canonical, Style = style, Type = type,
+                    Style = style, Type = type,
                     CellMeta = cellMeta, CellMetaPresent = cellMetaPresent, ValueMeta = valueMeta
                 });
                 if (!reader.IsEmptyElement) ParseCellChildren(reader, ref _data[cellIndex]);
@@ -552,8 +618,7 @@ namespace OfficeIMO.Excel {
                     if (reader.TryGetAttribute(OfficeXmlNamespaces.None, "ca", out string calculate)) cell.Calculate = ParseBoolean(calculate);
                     cell.FormulaValue = ReadElementText(reader);
                 } else if (reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "v")) {
-                    string text = ReadElementText(reader);
-                    if (cell.Value == null) cell.Value = text;
+                    ReadValue(reader, ref cell);
                 } else if (reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "is")) {
                     cell.Inline = true;
                     cell.InlineValue = ReadInlineText(reader);
@@ -562,6 +627,21 @@ namespace OfficeIMO.Excel {
                     reader.SkipElement();
                 }
             }
+        }
+
+        // The first value counts. A plain number that fills the element is read from its bytes and kept as the number.
+        private void ReadValue(OfficeXmlPullReader reader, ref ExcelXmlFormulaCellData cell) {
+            if (!reader.IsEmptyElement && !cell.HasValue) {
+                ReadOnlySpan<byte> content = reader.Remaining;
+                if (ExcelCanonicalNumber.TryReadPrefix(content, 0, out double number, out int end)
+                    && end + 1 < content.Length && content[end] == (byte)'<' && content[end + 1] == (byte)'/') {
+                    cell.SetNumber(number);
+                    reader.SkipElement();
+                    return;
+                }
+            }
+            string text = ReadElementText(reader);
+            if (!cell.HasValue) cell.Value = text;
         }
 
         private string ReadElementText(OfficeXmlPullReader reader) {
@@ -748,12 +828,14 @@ namespace OfficeIMO.Excel {
             string? part = package.GetRelatedPartName(_workbook.WorkbookPartName, SharedStringsRelationshipType);
             if (part == null || !package.PartExists(part)) return SharedStringCache.Empty(new ExcelReaderOptions());
             OfficePooledBytes bytes = package.ReadPart(part);
+            int length = bytes.Length;
             byte[] copy;
             using (bytes) {
-                copy = new byte[bytes.Length];
-                Buffer.BlockCopy(bytes.Array, 0, copy, 0, bytes.Length);
+                copy = System.Buffers.ArrayPool<byte>.Shared.Rent(length);
+                Buffer.BlockCopy(bytes.Array, 0, copy, 0, length);
             }
-            return SharedStringCache.BuildKeepingUnmarkedWhitespace(() => new MemoryStream(copy, writable: false), new ExcelReaderOptions());
+            // A plain ASCII table is indexed in place and decodes only the strings the formulas read.
+            return SharedStringCache.BuildKeepingUnmarkedWhitespace(() => new OpenXmlPooledPartStream(copy, length), new ExcelReaderOptions());
         }
 
         internal bool HasPivotTables(ExcelDeferredSheet sheet) {

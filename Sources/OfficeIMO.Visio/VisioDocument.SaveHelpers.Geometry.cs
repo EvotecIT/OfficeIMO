@@ -12,14 +12,14 @@ namespace OfficeIMO.Visio {
             WriteXForm(writer, ns, shape.PinXInches, shape.PinYInches, width, height, shape.LocPinXInches, shape.LocPinYInches, shape.Angle);
         }
 
-        private static void WriteXForm(XmlWriter writer, string ns, double pinX, double pinY, double width, double height, double locPinX, double locPinY, double angle) {
-            WriteCell(writer, ns, "PinX", pinX);
-            WriteCell(writer, ns, "PinY", pinY);
-            WriteCell(writer, ns, "Width", width);
-            WriteCell(writer, ns, "Height", height);
-            WriteCell(writer, ns, "LocPinX", locPinX);
-            WriteCell(writer, ns, "LocPinY", locPinY);
-            WriteCell(writer, ns, "Angle", angle);
+        private static void WriteXForm(XmlWriter writer, string ns, double pinX, double pinY, double width, double height, double locPinX, double locPinY, double angle, IReadOnlyDictionary<string, XElement>? nativeCells = null) {
+            WriteFrameCell(writer, ns, nativeCells, "PinX", pinX);
+            WriteFrameCell(writer, ns, nativeCells, "PinY", pinY);
+            WriteFrameCell(writer, ns, nativeCells, "Width", width);
+            WriteFrameCell(writer, ns, nativeCells, "Height", height);
+            WriteFrameCell(writer, ns, nativeCells, "LocPinX", locPinX);
+            WriteFrameCell(writer, ns, nativeCells, "LocPinY", locPinY);
+            WriteFrameCell(writer, ns, nativeCells, "Angle", angle);
         }
 
         private static void WriteXForm1D(XmlWriter writer, string ns, double beginX, double beginY, double endX, double endY) {

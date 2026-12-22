@@ -86,7 +86,7 @@ namespace OfficeIMO.Excel {
                 if (node.IsCircular || !_formulaCalculationContext.IsWorkbookPass && !string.Equals(Name, node.SheetName, StringComparison.OrdinalIgnoreCase)
                     || !TryGetFormulaReferenceSheet(node.SheetName, out ExcelSheet sheet)
                     || !TryParseCellReference(node.CellReference, out int row, out int column)
-                    || (long)(dependents.Count + 2) * options.MaximumIterations > MaxResolvedFormulaRangeCells) return false;
+                    || (long)(dependents.Count + 2) * options.MaximumIterations > MaxFormulaArrayCells) return false;
                 ExcelFormulaCell cell = sheet.GetFormulaCell(row, column);
                 if (!cell.HasFormula || cell.FormulaKind == ExcelFormulaKind.Array) return false;
                 FormulaArgumentValue seed = sheet.ResolveFormulaArgumentSnapshot(row, column,
@@ -105,7 +105,7 @@ namespace OfficeIMO.Excel {
             FormulaCalculationContext context = _formulaCalculationContext!;
             var preview = new Dictionary<long, (FormulaArgumentValue? Value, int? Depth)>();
             context.IterationPreview = preview;
-            context.Ranges.Clear();
+            context.ForgetRanges();
             context.RememberPreviewCacheEntry(iterativeKey);
             context.Cache[iterativeKey] = result;
             context.DepthCache[iterativeKey] = 1;
@@ -149,7 +149,7 @@ namespace OfficeIMO.Excel {
                     if (entry.Value.Depth is int depth) context.DepthCache[entry.Key] = depth;
                     else context.DepthCache.Remove(entry.Key);
                 }
-                context.Ranges.Clear();
+                context.ForgetRanges();
             }
         }
 
@@ -159,7 +159,7 @@ namespace OfficeIMO.Excel {
                 if (properties.BooleanAttribute("iterate") != true) return null;
                 uint count = properties.UInt32Attribute("iterateCount") ?? 100;
                 double delta = properties.DoubleAttribute("iterateDelta") ?? 0.001;
-                return count > 0 && count <= MaxResolvedFormulaRangeCells && delta >= 0 && IsFinite(delta)
+                return count > 0 && count <= MaxFormulaArrayCells && delta >= 0 && IsFinite(delta)
                     ? new FormulaIterationOptions((int)count, delta) : null;
             });
     }

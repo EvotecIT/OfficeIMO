@@ -29,7 +29,7 @@ public class MarkdownParseBenchmarks {
             CorpusName,
             "ParseSemantic_CommonMark",
             OfficeIMO_ParseSemantic_CommonMark().ToHtml(MarkdownBenchmarkValidation.CreateOfficeCommonMarkHtmlOptions()),
-            Markdig_ParseSemanticComparison_CommonMark().ToHtml(MarkdigCommonMarkPipeline));
+            ("Markdig", Markdig_ParseSemanticComparison_CommonMark().ToHtml(MarkdigCommonMarkPipeline)));
     }
 
     private static readonly MarkdownPipeline MarkdigCommonMarkPipeline = new MarkdownPipelineBuilder().Build();
@@ -82,7 +82,14 @@ public class MarkdownHtmlBenchmarks {
         _commonMarkHtmlOptions = MarkdownBenchmarkValidation.CreateOfficeCommonMarkHtmlOptions();
         _markdown = MarkdownBenchmarkCorpus.Get(CorpusName);
         MarkdownBenchmarkValidation.AssertCommonMarkEquivalent(CorpusName, _markdown, _commonMarkOptions, _commonMarkHtmlOptions);
-        MarkdownBenchmarkValidation.ValidateMeasuredLanes(CorpusName, "ToHtml_CommonMark", OfficeIMO_ToHtml_CommonMark(), Markdig_ToHtml_CommonMark());
+        MarkdownBenchmarkValidation.ValidateMeasuredLanes(
+            CorpusName,
+            "ToHtml_CommonMark",
+            OfficeIMO_ToHtml_CommonMark(),
+#if NET10_0_OR_GREATER
+            ("Meziantou.Framework.Markdown", Meziantou_ToHtml_CommonMark()),
+#endif
+            ("Markdig", Markdig_ToHtml_CommonMark()));
     }
 
     [Benchmark(Baseline = true, Description = "OfficeIMO source-backed")]
@@ -96,6 +103,12 @@ public class MarkdownHtmlBenchmarks {
     [Benchmark(Description = "Markdig")]
     [BenchmarkCategory("library:Markdig", "case:ToHtml_CommonMark")]
     public string Markdig_ToHtml_CommonMark() => Markdig.Markdown.ToHtml(_markdown, MarkdigCommonMarkPipeline);
+
+#if NET10_0_OR_GREATER
+    [Benchmark(Description = "Meziantou")]
+    [BenchmarkCategory("library:Meziantou.Framework.Markdown", "case:ToHtml_CommonMark")]
+    public string Meziantou_ToHtml_CommonMark() => Meziantou.Framework.Markdown.MarkdownConverter.ToHtml(_markdown);
+#endif
 
     [Benchmark(Description = "OfficeIMO default")]
     public string OfficeIMO_ToHtml_Default() => MarkdownDocument.Parse(_markdown).ToHtml();

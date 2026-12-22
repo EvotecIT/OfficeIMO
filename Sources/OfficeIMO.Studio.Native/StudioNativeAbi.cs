@@ -10,7 +10,7 @@ namespace OfficeIMO.Studio.Native;
 /// <summary>Version, status codes and memory rules of the C interface declared in <c>include/officeimo_studio.h</c>.</summary>
 internal static class StudioNativeAbi {
     /// <summary>Raised whenever an entry point's signature or a JSON payload changes incompatibly.</summary>
-    internal const int Version = 3;
+    internal const int Version = 4;
 
     internal const int Ok = 0;
     internal const int Failed = 1;
@@ -110,6 +110,6 @@ internal sealed record StudioNativeImportResult(int AbiVersion, int Imported, lo
 
 internal sealed record StudioNativeImportPassword(int AbiVersion, int Source, string Name);
 
-internal sealed record StudioNativeConversionSources(int AbiVersion, IReadOnlyList<PdfConversionSource> Sources);
+internal sealed record StudioNativeConversionSources(int AbiVersion, IReadOnlyList<ConversionSource> Sources);
 
-internal sealed record StudioNativeConversionResult(int AbiVersion, string Route, string Source, long OutputBytes, IReadOnlyList<PdfConversionNote> Notes);
+internal sealed record StudioNativeConversionResult(int AbiVersion, string Route, string Source, long OutputBytes, IReadOnlyList<ConversionNote> Notes);

@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4605,
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "PDF/A conversion gives button fields the appearance state dictionary PDF/A requires, files embedded font programs under the entry for their format, removes PFB headers, and gives symbolic TrueType fonts and nonstandard glyph names compliant encodings. It now refuses sources it used to report as converted when a font program is empty, unreadable or of a format the font cannot use, when drawn codes have no glyph, or when a button has no usable appearance. Fonts selected through a graphics state are checked too."
+}

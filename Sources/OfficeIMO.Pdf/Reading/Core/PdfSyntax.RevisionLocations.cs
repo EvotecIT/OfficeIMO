@@ -12,6 +12,7 @@ internal static partial class PdfSyntax {
         while (visited.Add(current) && newestFirst.Count < limits.MaxRevisions) {
             cancellationToken.ThrowIfCancellationRequested();
             ThrowIfParsingTimeExceeded(timer, limits);
+            current = SkipXrefPadding(text, current);
             int? previous;
             if (TryParseClassicXrefTable(text, current, out _, out previous, out _, out _, cancellationToken)) {
                 // A hybrid /XRefStm describes the same update; only /Prev changes its owner.
@@ -29,7 +30,7 @@ internal static partial class PdfSyntax {
             if (!previous.HasValue) { newestFirst.Reverse(); return newestFirst.ToArray(); }
             // Incremental updates append their cross-reference data. Invalid cycles or order
             // have no trustworthy chronological projection, even when repair can read objects.
-            if (previous.Value >= current) return Array.Empty<int>();
+            if (previous.Value < 0 || previous.Value >= current) return Array.Empty<int>();
             current = previous.Value;
         }
         return Array.Empty<int>();
@@ -61,7 +62,7 @@ internal static partial class PdfSyntax {
             position = SkipRevisionTrivia(position);
             int first = position;
             while (position < text.Length && text[position] >= '0' && text[position] <= '9') position++;
-            if (!TryParseXrefInteger(text, first, position - first, out int target) || target != offsets[index])
+            if (!TryParseXrefInteger(text, first, position - first, out int target) || SkipXrefPadding(text, target) != offsets[index])
                 throw new InvalidDataException("An earlier PDF update's terminal pointer does not match its cross-reference section.");
             position = SkipRevisionTrivia(position);
             if (position + 5 > text.Length || !MatchesAt(text, position, "%%EOF"))

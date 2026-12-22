@@ -18,6 +18,7 @@ namespace OfficeIMO.Excel {
         private readonly Dictionary<string, string[]> _arguments = new(StringComparer.Ordinal);
         private readonly Dictionary<string, string[]> _argumentsWithEmpty = new(StringComparer.Ordinal);
         private readonly Dictionary<string, object?> _scalars = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, object?> _arrays = new(StringComparer.Ordinal);
         private readonly Dictionary<string, ExcelSheet.FormulaReferenceSyntax> _references = new(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _shapes = new(StringComparer.Ordinal);
         private char[] _shapeBuffer = new char[256];
@@ -57,6 +58,14 @@ namespace OfficeIMO.Excel {
             _scalars[text] = compiled;
         }
 
+        /// <summary>Expressions compiled for array evaluation, which also accept array constants as operands.</summary>
+        internal bool TryGetArray(string text, out object? compiled) => _arrays.TryGetValue(text, out compiled);
+
+        internal void AddArray(string text, object? compiled) {
+            Reserve(text);
+            _arrays[text] = compiled;
+        }
+
         internal bool TryGetReference(string text, out ExcelSheet.FormulaReferenceSyntax syntax) => _references.TryGetValue(text, out syntax);
 
         internal void AddReference(string text, ExcelSheet.FormulaReferenceSyntax syntax) {
@@ -89,6 +98,7 @@ namespace OfficeIMO.Excel {
                 _arguments.Clear();
                 _argumentsWithEmpty.Clear();
                 _scalars.Clear();
+                _arrays.Clear();
                 _references.Clear();
                 _shapes.Clear();
                 _entries = 0;

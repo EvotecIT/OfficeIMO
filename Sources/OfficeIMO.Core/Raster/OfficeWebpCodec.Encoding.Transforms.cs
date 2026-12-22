@@ -22,6 +22,25 @@ internal static partial class OfficeWebpCodec {
         return PredictVp8l(mode, pixels[position - 1], pixels[position - width], pixels[position - width - 1], topRight);
     }
 
+    /// <summary>Writes the residuals of part of one row under one mode.</summary>
+    internal static void WriteVp8lResiduals(uint[] pixels, int width, int y, int startX, int endX, int mode,
+        bool subtractGreen, uint[] residuals, int destination) {
+        int x = startX;
+        int offset = destination - startX;
+        int row = y * width;
+        while (x < endX) {
+#if NET8_0_OR_GREATER
+            if (y > 0 && x > 0) {
+                x += SubtractVp8lPredictionVector(pixels, row + x, width, endX - x, mode, subtractGreen, residuals, offset + x);
+                if (x == endX) return;
+            }
+#endif
+            uint residual = SubtractArgb(pixels[row + x], PredictVp8lPixel(pixels, width, x, y, mode));
+            residuals[offset + x] = subtractGreen ? SubtractGreenFromResidual(residual) : residual;
+            x++;
+        }
+    }
+
     private static uint SubtractGreenFromResidual(uint value) {
         uint green = (value >> 8) & 255U;
         return (value & 0xFF00FF00U) | (((value & 0x00FF00FFU) + 0x01000100U - green * 0x00010001U) & 0x00FF00FFU);
@@ -64,22 +83,21 @@ internal static partial class OfficeWebpCodec {
         var costs = new float[4 * 256];
         int accumulatedCount = 0;
         UpdateVp8lResidualCosts(accumulated, accumulatedCount, costs);
-        var scores = new float[14];
+        var tileResiduals = new uint[size];
         for (int tileY = 0; tileY < rows; tileY++) {
             cancellationToken.ThrowIfCancellationRequested();
             int startY = tileY * size, endY = Math.Min(startY + size, height);
             for (int tileX = 0; tileX < columns; tileX++) {
                 int startX = tileX * size, endX = Math.Min(startX + size, width);
-                foreach (int mode in modes) {
-                    scores[mode] = ScoreVp8lPredictor(pixels, width, startX, endX, startY, endY, mode, subtractGreen, costs);
-                }
                 int best = modes[0];
                 // Keeping the neighbours' mode makes the predictor map cheaper; it wins small ties.
                 uint leftMode = tileX > 0 ? (map[tileY * columns + tileX - 1] >> 8) & 255U : uint.MaxValue;
                 uint topMode = tileY > 0 ? (map[(tileY - 1) * columns + tileX] >> 8) & 255U : uint.MaxValue;
                 float bestScore = float.MaxValue;
                 foreach (int mode in modes) {
-                    float score = scores[mode] * (mode == leftMode || mode == topMode ? 0.99f : 1f);
+                    float weight = mode == leftMode || mode == topMode ? 0.99f : 1f;
+                    float score = ScoreVp8lPredictor(pixels, width, startX, endX, startY, endY, mode, subtractGreen, costs,
+                        tileResiduals, weight, bestScore);
                     if (score < bestScore) {
                         bestScore = score;
                         best = mode;
@@ -87,11 +105,10 @@ internal static partial class OfficeWebpCodec {
                 }
                 map[tileY * columns + tileX] = 0xFF000000U | (uint)best << 8;
                 for (int y = startY; y < endY; y++) {
-                    for (int x = startX; x < endX; x++) {
-                        int position = y * width + x;
-                        uint residual = SubtractArgb(pixels[position], PredictVp8lPixel(pixels, width, x, y, best));
-                        if (subtractGreen) residual = SubtractGreenFromResidual(residual);
-                        residuals[position] = residual;
+                    int row = y * width;
+                    WriteVp8lResiduals(pixels, width, y, startX, endX, best, subtractGreen, residuals, row + startX);
+                    for (int position = row + startX; position < row + endX; position++) {
+                        uint residual = residuals[position];
                         accumulated[residual & 255]++;
                         accumulated[256 + ((residual >> 8) & 255)]++;
                         accumulated[512 + ((residual >> 16) & 255)]++;
@@ -106,23 +123,22 @@ internal static partial class OfficeWebpCodec {
     }
 
     // Bits of one tile's residuals under one mode. Rows and columns zero are predicted the same way by
-    // every mode, so they are left out; the mode is fixed for the whole loop, so its branch is predictable.
+    // every mode, so they are left out. Costs are never negative, so a mode is dropped after the row that
+    // takes its weighted score to the limit.
     private static float ScoreVp8lPredictor(uint[] pixels, int width, int startX, int endX, int startY, int endY, int mode,
-        bool subtractGreen, float[] costs) {
+        bool subtractGreen, float[] costs, uint[] residuals, float weight, float limit) {
         float score = 0;
+        int firstX = Math.Max(1, startX), count = endX - firstX;
         for (int y = Math.Max(1, startY); y < endY; y++) {
-            int row = y * width;
-            for (int x = Math.Max(1, startX); x < endX; x++) {
-                int position = row + x;
-                uint topRight = x + 1 < width ? pixels[position - width + 1] : pixels[row];
-                uint residual = SubtractArgb(pixels[position],
-                    PredictVp8l(mode, pixels[position - 1], pixels[position - width], pixels[position - width - 1], topRight));
-                if (subtractGreen) residual = SubtractGreenFromResidual(residual);
+            WriteVp8lResiduals(pixels, width, y, firstX, endX, mode, subtractGreen, residuals, 0);
+            for (int index = 0; index < count; index++) {
+                uint residual = residuals[index];
                 score += costs[residual & 255] + costs[256 + ((residual >> 8) & 255)] +
                     costs[512 + ((residual >> 16) & 255)] + costs[768 + (residual >> 24)];
             }
+            if (score * weight >= limit) break;
         }
-        return score;
+        return score * weight;
     }
 
     /// <summary>Predicts every pixel with one mode and returns the matching (uniform) predictor map.</summary>
@@ -130,11 +146,7 @@ internal static partial class OfficeWebpCodec {
         int mode, bool subtractGreen, CancellationToken cancellationToken) {
         for (int y = 0; y < height; y++) {
             cancellationToken.ThrowIfCancellationRequested();
-            for (int x = 0; x < width; x++) {
-                int position = y * width + x;
-                uint residual = SubtractArgb(pixels[position], PredictVp8lPixel(pixels, width, x, y, mode));
-                residuals[position] = subtractGreen ? SubtractGreenFromResidual(residual) : residual;
-            }
+            WriteVp8lResiduals(pixels, width, y, 0, width, mode, subtractGreen, residuals, y * width);
         }
         var map = new uint[DivideRoundUp(width, 1 << bits) * DivideRoundUp(height, 1 << bits)];
         for (int index = 0; index < map.Length; index++) map[index] = 0xFF000000U | (uint)mode << 8;

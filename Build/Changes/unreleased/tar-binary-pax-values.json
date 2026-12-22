@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4602,
+  "packages": [
+    "OfficeIMO.Archives"
+  ],
+  "description": "TAR archives with binary extended attributes, as macOS and container tools write them, open again. `ArchiveEditor.Update` and `ArchiveRecovery` keep those attributes. Old GNU sparse members are read too."
+}

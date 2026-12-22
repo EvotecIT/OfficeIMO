@@ -467,7 +467,7 @@ namespace OfficeIMO.Excel {
             const int ns = OfficeXmlNamespaces.SpreadsheetML;
             ExcelPartRef workbook = ExcelPartRef.Workbook(this);
             foreach (OfficeXmlNode sheet in workbook.Root.Child(ns, "sheets").Children(ns, "sheet")) {
-                string? id = sheet.Attribute(OfficeXmlNamespaces.Relationships, "id");
+                string? id = ReadSheetRelationshipId(sheet);
                 if (id == null) continue;
                 ExcelPartRef part = workbook.GetRequiredPartById(id);
                 if (part.Kind == ExcelPartKind.Worksheet) yield return (sheet.Attribute("name") ?? string.Empty, part);

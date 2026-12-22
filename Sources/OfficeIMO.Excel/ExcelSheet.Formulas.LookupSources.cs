@@ -15,11 +15,12 @@ namespace OfficeIMO.Excel {
             private readonly int _top;
             private readonly int _left;
             private readonly bool _constant;
+            private readonly int _storedRows;
             // Most sources carry no error, so one is kept boxed rather than widening every source.
             private readonly object? _error;
 
             private FormulaLookupSource(int rows, int columns, FormulaArgumentValue[]? values, int offset, int stride,
-                ExcelSheet? owner, ExcelSheet? sheet, int top, int left, bool constant, FormulaArgumentValue error) {
+                ExcelSheet? owner, ExcelSheet? sheet, int top, int left, bool constant, FormulaArgumentValue error, int storedRows) {
                 Rows = rows;
                 Columns = columns;
                 _values = values;
@@ -30,28 +31,32 @@ namespace OfficeIMO.Excel {
                 _top = top;
                 _left = left;
                 _constant = constant;
+                _storedRows = storedRows;
                 _error = error.IsError ? error : null;
             }
 
             /// <summary>Reads row-major values; <paramref name="stride"/> is the width of the stored rows.</summary>
             internal static FormulaLookupSource FromValues(int rows, int columns, FormulaArgumentValue[] values, int stride,
                 FormulaArgumentValue error = default) =>
-                new(rows, columns, values, 0, stride, null, null, 0, 0, false, error);
+                new(rows, columns, values, 0, stride, null, null, 0, 0, false, error, values.Length / stride);
 
             /// <summary>Resolves cells of <paramref name="sheet"/> from <paramref name="top"/>, <paramref name="left"/> as the owner's dependencies.</summary>
-            internal static FormulaLookupSource FromReference(ExcelSheet owner, ExcelSheet sheet, int rows, int columns, int top, int left) =>
-                new(rows, columns, null, 0, 0, owner, sheet, top, left, false, default);
+            internal static FormulaLookupSource FromReference(ExcelSheet owner, ExcelSheet sheet, int rows, int columns, int top, int left, int storedRows) =>
+                new(rows, columns, null, 0, 0, owner, sheet, top, left, false, default, storedRows);
 
             internal static FormulaLookupSource FromConstant(FormulaArgumentValue value, FormulaArgumentValue error) =>
-                new(1, 1, new[] { value }, 0, 0, null, null, 0, 0, true, error);
+                new(1, 1, new[] { value }, 0, 0, null, null, 0, 0, true, error, 1);
 
             internal int Rows { get; }
             internal int Columns { get; }
+            /// <summary>The rows that can differ: every later one equals the last of them.</summary>
+            internal int StoredRows => _storedRows;
             internal FormulaArgumentValue Error => _error is FormulaArgumentValue error ? error : default;
             public int Count => Rows * Columns;
             public FormulaArgumentValue this[int index] => At(index / Columns, index % Columns);
 
             internal FormulaArgumentValue At(int row, int column) {
+                if (row >= _storedRows) row = _storedRows - 1;
                 if (_values != null) return _values[_constant ? 0 : _offset + row * _stride + column];
                 return _owner!.ResolveFormulaDependency(_sheet!, _top + row, _left + column);
             }
@@ -59,11 +64,18 @@ namespace OfficeIMO.Excel {
             internal FormulaLookupSource Column(int column) => Slice(0, column, Rows, 1);
             internal FormulaLookupSource Row(int row) => Slice(row, 0, 1, Columns);
             internal FormulaLookupSource Slice(int row, int column, int rows, int columns) {
+                if (row >= _storedRows) row = _storedRows - 1;
+                int storedRows = Math.Min(rows, _storedRows - row);
                 if (_owner != null)
-                    return new(rows, columns, null, 0, 0, _owner, _sheet, _top + row, _left + column, false, default);
-                if (_constant) return new(rows, columns, _values, 0, 0, null, null, 0, 0, true, default);
-                return new(rows, columns, _values, _offset + row * _stride + column, _stride, null, null, 0, 0, false, default);
+                    return new(rows, columns, null, 0, 0, _owner, _sheet, _top + row, _left + column, false, default, storedRows);
+                if (_constant) return new(rows, columns, _values, 0, 0, null, null, 0, 0, true, default, 1);
+                return new(rows, columns, _values, _offset + row * _stride + column, _stride, null, null, 0, 0, false, default, storedRows);
             }
+
+            /// <summary>Reads a vector of plain cells once for the pass, for lookups that search the same one.</summary>
+            internal FormulaLookupSource WithPlainValues() =>
+                _owner != null && _owner.TryGetPlainCalculatedRange(_sheet!, _top, _left, _top + _storedRows - 1, _left + Columns - 1,
+                    out FormulaArgumentValue[] plain) ? FromValues(Rows, Columns, plain, Columns) : this;
 
             public IEnumerator<FormulaArgumentValue> GetEnumerator() {
                 for (int index = 0; index < Count; index++) yield return this[index];
@@ -76,14 +88,9 @@ namespace OfficeIMO.Excel {
             source = null!;
             if (TryResolveFormulaRangeReferenceWithError(token, out ExcelSheet sheet,
                 out int r1, out int c1, out int r2, out int c2, out FormulaArgumentValue referenceError)) {
-                if (!TryGetFormulaRangeCellCount(r1, c1, r2, c2, out int count) || count > budget) return false;
-                budget -= count;
-                int columns = c2 - c1 + 1;
-                if (TryGetPlainCalculatedRange(sheet, r1, c1, r2, c2, out FormulaArgumentValue[] plain)) {
-                    source = FormulaLookupSource.FromValues(r2 - r1 + 1, columns, plain, columns);
-                    return true;
-                }
-                source = FormulaLookupSource.FromReference(this, sheet, r2 - r1 + 1, columns, r1, c1);
+                // Lookups read only the cells they visit, so a reference of any size leaves the budget to arrays.
+                if (!TryCreateReferenceSource(sheet, r1, c1, r2, c2, out source)) return false;
+                if ((long)source.StoredRows * source.Columns <= MaxFormulaArrayCells) source = source.WithPlainValues();
                 return true;
             }
             if (referenceError.IsError) {
@@ -91,11 +98,20 @@ namespace OfficeIMO.Excel {
                 return true;
             }
             if (!TryEvaluateArrayValue(token, arrayDepth, out FormulaArrayValue array, preserveScalarValue)
-                || array.Values.Length > budget) return false;
-            budget -= array.Values.Length;
-            FormulaArgumentValue error = array.Values.Length == 1 && array.Values[0].IsError
-                && !token.TrimStart().StartsWith("{", StringComparison.Ordinal) ? array.Values[0] : default;
-            source = FormulaLookupSource.FromValues(array.Rows, array.Columns, array.Values, array.Columns, error);
+                || array.StoredValues.Length > budget) return false;
+            budget -= array.StoredValues.Length;
+            FormulaArgumentValue error = array.Length == 1 && array.First.IsError
+                && !token.TrimStart().StartsWith("{", StringComparison.Ordinal) ? array.First : default;
+            source = FormulaLookupSource.FromValues(array.Rows, array.Columns, array.StoredValues, array.Columns, error);
+            return true;
+        }
+
+        private bool TryCreateReferenceSource(ExcelSheet sheet, int r1, int c1, int r2, int c2, out FormulaLookupSource source) {
+            source = null!;
+            int rows = r2 - r1 + 1, columns = c2 - c1 + 1;
+            if (rows <= 0 || columns <= 0 || (long)rows * columns > int.MaxValue) return false;
+            source = FormulaLookupSource.FromReference(this, sheet, rows, columns, r1, c1,
+                GetStoredRangeBottom(sheet, r1, c1, r2, c2) - r1 + 1);
             return true;
         }
 
@@ -113,7 +129,8 @@ namespace OfficeIMO.Excel {
                 return true;
             }
             if (context.LazyRanges.Contains(key)) return false;
-            if (_excelDocument.HasCellMetadataPart
+            if (((long)r2 - r1 + 1) * ((long)c2 - c1 + 1) > MaxResolvedFormulaRangeCells
+                || _excelDocument.HasCellMetadataPart
                 || sheet._formulaEvaluationCache == null
                 || sheet.GetFixedArraySheetIndex().Owners.Count != 0) {
                 context.LazyRanges.Add(key);
@@ -136,7 +153,7 @@ namespace OfficeIMO.Excel {
                     resolved[index++] = value;
                 }
             }
-            context.Ranges[key] = (resolved, 0);
+            if (!context.RememberRange(key, resolved, 0)) context.LazyRanges.Add(key);
             values = resolved;
             return true;
         }
@@ -146,7 +163,8 @@ namespace OfficeIMO.Excel {
 
         private static bool TryMaterializeLookupArray(FormulaLookupSource source, out FormulaArrayValue array) {
             array = null!;
-            var values = new FormulaArgumentValue[source.Count];
+            if (source.Count > MaxResolvedFormulaRangeCells) return false;
+            var values = new FormulaArgumentValue[source.StoredRows * source.Columns];
             for (int index = 0; index < values.Length; index++) {
                 // Range consumers retain empty references; output-cell publication applies zero coercion.
                 values[index] = source[index];

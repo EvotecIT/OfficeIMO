@@ -56,6 +56,27 @@ public sealed class SevenZipArchiveWriterTests {
 #endif
     }
 
+    /// <summary>libarchive and SharpCompress reject a header without SubStreamsInfo, although the format marks it as optional.</summary>
+    [Fact]
+    public void IndependentFoldersStoreTheirDigestsInSubStreamsInfoAsSevenZipDoes() {
+        byte[] encoded = Write(new[] { ArchiveWriteEntry.File("a", new byte[] { 65 }), ArchiveWriteEntry.File("b", new byte[] { 66 }) }, new());
+        byte[] streams = {
+            0x01, 0x04, // Header, MainStreamsInfo
+            0x06, 0, 2, 0x09, 1, 1, 0, // PackInfo: two one-byte streams
+            0x07, 0x0b, 2, 0, 1, 1, 0, 1, 1, 0, 0x0c, 1, 1, 0, // UnPackInfo: two Copy folders without digests
+            0x08, 0x0a, 1, 0x8b, 0x9e, 0xd9, 0xd3, 0x31, 0xcf, 0xd0, 0x4a, 0, // SubStreamsInfo: both CRC-32 values
+            0
+        };
+        Assert.Equal(streams, encoded.Skip(32 + 2).Take(streams.Length));
+    }
+
+    [Fact]
+    public void AnArchiveWithoutEntriesIsOnlyASignatureHeader() {
+        byte[] encoded = Write(Array.Empty<ArchiveWriteEntry>(), new());
+        Assert.Equal(32, encoded.Length);
+        Assert.Empty(ArchiveFormatReader.ReadSevenZip(encoded));
+    }
+
     [Fact]
     public void Lzma2WriterUsesCompressedAndStoredChunksWithDeterministicBytes() {
         byte[] plain = new byte[3 * 65536 + 333];
@@ -113,6 +134,23 @@ public sealed class SevenZipArchiveWriterTests {
         var members = ArchiveFormatReader.ReadSevenZip(coded);
         Assert.Equal(200, members.Count);
         Assert.Equal(Encoding.ASCII.GetBytes("r57"), members.Single(member => member.RelativePath == "reports/2026/quarterly/region-057.txt").Data);
+    }
+
+    [Fact]
+    public void StoredContentStopsAtTheOutputLimitWhenItIsAdded() {
+        var content = new byte[4096];
+        using ArchiveWriter stored = ArchiveWriter.Create(new MemoryStream(), ArchiveFormat.SevenZip,
+            new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Stored, MaxOutputBytes = 1024 });
+        Assert.Equal(nameof(OfficeOutputOptions.MaxOutputBytes), Assert.Throws<OfficeLimitExceededException>(() =>
+            stored.Add(ArchiveWriteEntry.File("large.bin", content))).LimitName);
+
+        // Only the coded size counts when the content is compressed.
+        using var output = new MemoryStream();
+        using (ArchiveWriter coded = ArchiveWriter.Create(output, ArchiveFormat.SevenZip,
+                   new SevenZipArchiveWriterOptions { Compression = ArchiveCompression.Lzma2, MaxOutputBytes = 1024, LeaveOpen = true }))
+            coded.Add(ArchiveWriteEntry.File("large.bin", content));
+        using ArchiveReader reader = ArchiveReader.Open(output);
+        Assert.Equal(content.Length, Assert.Single(reader.Entries).Length);
     }
 
     private static byte[] Write(ArchiveWriteEntry[] entries, SevenZipArchiveWriterOptions options) {

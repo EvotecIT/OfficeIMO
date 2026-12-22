@@ -62,6 +62,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                 fontName = DefaultFontName;
             }
 
+            fontName = _themeColors?.ResolveFontName(fontName, ExcelStylesheet.StyleCollection(font, "scheme").Attribute("val")) ?? fontName;
             if (fontName.Length > byte.MaxValue) {
                 reason = richText ? "rich-text comment font names longer than 255 characters" : "cell font names longer than 255 characters";
                 return false;
@@ -306,6 +307,7 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
 
             var names = new HashSet<string>(StringComparer.Ordinal);
             string? duplicate = null;
+            bool hasName = !string.IsNullOrWhiteSpace(ExcelStylesheet.StyleCollection(font, richText ? "rFont" : "name").Attribute("val"));
             foreach (OfficeXmlNode child in ExcelStylesheet.EffectiveStyleChildren(font)) {
                 string name = child.LocalName;
                 string? description = name switch {
@@ -313,6 +315,8 @@ namespace OfficeIMO.Excel.LegacyXls.Write {
                     "b" => "bold", "i" => "italic", "u" => "underline", "strike" => "strike",
                     "outline" => "outline", "shadow" => "shadow", "condense" => "condense", "extend" => "extend",
                     "vertAlign" => "vertical text alignment", "family" => "font family", "charset" => "font character set",
+                    // BIFF8 gets the typeface the theme resolves to, without the link to the theme.
+                    "scheme" when child.Attribute("val") is "major" or "minor" or "none" && hasName => "font scheme",
                     _ => null
                 };
                 if (description == null || !child.Is(FontNamespace, name)) {

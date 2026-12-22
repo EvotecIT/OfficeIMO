@@ -26,9 +26,11 @@ struct EngineError: LocalizedError, Sendable {
 /// Process-wide engine calls. Every call blocks, so each runs on a background queue.
 enum Engine {
     private static let queue = DispatchQueue(label: "OfficeIMO.Engine", qos: .userInitiated)
+    /// A conversion can take minutes and stops only between its steps, so it never holds up other calls or conversions.
+    private static let conversionQueue = DispatchQueue(label: "OfficeIMO.Conversion", qos: .userInitiated, attributes: .concurrent)
 
     /// The ABI required by this host's JSON requests, independent of a previously built framework's header.
-    static let expectedAbiVersion: Int32 = 3
+    static let expectedAbiVersion: Int32 = 4
 
     /// Reads the library's ABI version; the first call into the library also starts its runtime.
     static func abiVersion() async -> Int32 {
@@ -77,30 +79,36 @@ enum Engine {
         return try JSONDecoder().decode(ScanSummary.self, from: Data(summary.utf8))
     }
 
-    /// The document formats that convert to PDF.
-    static func conversionSources() async throws -> [ConversionSource] {
+    /// The document formats that convert and what each converts to.
+    static func conversionSources() async throws -> ConversionSourceList {
         let json: String = try await run {
             var result: UnsafeMutablePointer<CChar>?
             var error: UnsafeMutablePointer<CChar>?
             try check(officeimo_conversion_sources_json(&result, &error), error)
             return takeString(result) ?? "{}"
         }
-        return try JSONDecoder().decode(ConversionSourceList.self, from: Data(json.utf8)).sources
+        return try JSONDecoder().decode(ConversionSourceList.self, from: Data(json.utf8))
     }
 
-    /// Converts the document at input to a PDF at output, through the route its extension names.
-    static func convertToPDF(_ input: URL, at output: URL) async throws -> ConversionResult {
+    /// Converts the document at input to the format output's extension names.
+    static func convert(_ input: URL, to output: URL, password: String? = nil,
+                        progress: (@MainActor @Sendable (ConversionStage) -> Void)? = nil) async throws -> ConversionResult {
         let inputPath = input.path
         let outputPath = output.path
-        // A conversion can take a while, so it runs on the engine's queue rather than Swift's shared threads.
         let cancellation = officeimo_cancellation_create()
         defer { officeimo_cancellation_free(cancellation) }
         let json: String = try await withTaskCancellationHandler {
-            try await run {
+            try await run(on: conversionQueue) {
+                let reporter = ConversionReporter(report: progress)
                 var result: UnsafeMutablePointer<CChar>?
                 var error: UnsafeMutablePointer<CChar>?
-                let status = inputPath.withCString { source in
-                    outputPath.withCString { officeimo_convert_to_pdf_json(source, $0, cancellation, &result, &error) }
+                let status = withExtendedLifetime(reporter) {
+                    withOptionalCString(password) { password in
+                        officeimo_convert_json(inputPath, outputPath, password, { context, stage in
+                            guard let context, let stage, let stage = ConversionStage(rawValue: String(cString: stage)) else { return }
+                            Unmanaged<ConversionReporter>.fromOpaque(context).takeUnretainedValue().send(stage)
+                        }, Unmanaged.passUnretained(reporter).toOpaque(), cancellation, &result, &error)
+                    }
                 }
                 try check(status, error)
                 return takeString(result) ?? "{}"
@@ -111,7 +119,7 @@ enum Engine {
         return try JSONDecoder().decode(ConversionResult.self, from: Data(json.utf8))
     }
 
-    static func run<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async throws -> T {
+    static func run<T: Sendable>(on queue: DispatchQueue = queue, _ work: @escaping @Sendable () throws -> T) async throws -> T {
         try await withCheckedThrowingContinuation { continuation in
             queue.async { continuation.resume(with: Result { try work() }) }
         }
@@ -122,6 +130,25 @@ enum Engine {
             queue.async { continuation.resume(returning: work()) }
         }
     }
+}
+
+/// Carries a conversion's stages from the engine's thread to the main one, in order.
+private final class ConversionReporter: Sendable {
+    let report: (@MainActor @Sendable (ConversionStage) -> Void)?
+
+    init(report: (@MainActor @Sendable (ConversionStage) -> Void)?) {
+        self.report = report
+    }
+
+    func send(_ stage: ConversionStage) {
+        guard let report else { return }
+        DispatchQueue.main.async { MainActor.assumeIsolated { report(stage) } }
+    }
+}
+
+private func withOptionalCString<T>(_ text: String?, _ body: (UnsafePointer<CChar>?) -> T) -> T {
+    guard let text else { return body(nil) }
+    return text.withCString(body)
 }
 
 /// Turns a status and message from the engine into a thrown error. The message is released either way.

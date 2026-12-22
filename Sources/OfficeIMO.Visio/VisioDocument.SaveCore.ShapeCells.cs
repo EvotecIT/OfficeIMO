@@ -27,6 +27,35 @@ namespace OfficeIMO.Visio {
             }
         }
 
+        // A master definition is saved without the master its shapes came from, so there it also writes what they inherited.
+        private bool _writingMasterDefinition;
+
+        private bool WritesLineOrFillCell(bool isLocal) => isLocal || _writingMasterDefinition;
+
+        // Inherited line and fill values stay inherited: a local copy would override the master,
+        // style and theme with the values the loader resolved.
+        private void WriteLineAndFillCells(XmlWriter writer, string ns, VisioShape shape) {
+            if (WritesLineOrFillCell(shape.HasExplicitLineWeight)) {
+                WriteCell(writer, ns, "LineWeight", shape.LineWeight);
+            }
+
+            if (WritesLineOrFillCell(shape.HasExplicitLinePattern)) {
+                WriteCell(writer, ns, "LinePattern", shape.LinePattern);
+            }
+
+            if (WritesLineOrFillCell(shape.HasExplicitLineColor)) {
+                WriteCellValue(writer, ns, "LineColor", shape.LineColor.ToVisioHex());
+            }
+
+            if (WritesLineOrFillCell(shape.HasExplicitFillPattern)) {
+                WriteCell(writer, ns, "FillPattern", shape.FillPattern);
+            }
+
+            if (WritesLineOrFillCell(shape.HasExplicitFillColor)) {
+                WriteCellValue(writer, ns, "FillForegnd", shape.FillColor.ToVisioHex());
+            }
+        }
+
         private static void WriteShapeLayoutCells(XmlWriter writer, string ns, VisioShape shape) {
             if (shape.PlacementStyle.HasValue) {
                 WriteCell(writer, ns, "ShapePlaceStyle", (int)shape.PlacementStyle.Value);
@@ -75,40 +104,50 @@ namespace OfficeIMO.Visio {
             IReadOnlyDictionary<string, int> layerIndexes) {
             switch (cellName) {
                 case "PinX":
-                    WriteCell(writer, ns, "PinX", shape.PinXInches);
+                    WriteFrameCell(writer, ns, shape.NativeFrameCells, "PinX", shape.PinXInches);
                     return true;
                 case "PinY":
-                    WriteCell(writer, ns, "PinY", shape.PinYInches);
+                    WriteFrameCell(writer, ns, shape.NativeFrameCells, "PinY", shape.PinYInches);
                     return true;
                 case "Width":
-                    WriteCell(writer, ns, "Width", width);
+                    WriteFrameCell(writer, ns, shape.NativeFrameCells, "Width", width);
                     return true;
                 case "Height":
-                    WriteCell(writer, ns, "Height", height);
+                    WriteFrameCell(writer, ns, shape.NativeFrameCells, "Height", height);
                     return true;
                 case "LocPinX":
-                    WriteCell(writer, ns, "LocPinX", locPinX);
+                    WriteFrameCell(writer, ns, shape.NativeFrameCells, "LocPinX", locPinX);
                     return true;
                 case "LocPinY":
-                    WriteCell(writer, ns, "LocPinY", locPinY);
+                    WriteFrameCell(writer, ns, shape.NativeFrameCells, "LocPinY", locPinY);
                     return true;
                 case "Angle":
-                    WriteCell(writer, ns, "Angle", shape.Angle);
+                    WriteFrameCell(writer, ns, shape.NativeFrameCells, "Angle", shape.Angle);
                     return true;
                 case "LineWeight":
-                    WriteCell(writer, ns, "LineWeight", shape.LineWeight);
+                    if (WritesLineOrFillCell(shape.HasExplicitLineWeight)) {
+                        WriteCell(writer, ns, "LineWeight", shape.LineWeight);
+                    }
                     return true;
                 case "LinePattern":
-                    WriteCell(writer, ns, "LinePattern", shape.LinePattern);
+                    if (WritesLineOrFillCell(shape.HasExplicitLinePattern)) {
+                        WriteCell(writer, ns, "LinePattern", shape.LinePattern);
+                    }
                     return true;
                 case "LineColor":
-                    WriteCellValue(writer, ns, "LineColor", shape.LineColor.ToVisioHex());
+                    if (WritesLineOrFillCell(shape.HasExplicitLineColor)) {
+                        WriteCellValue(writer, ns, "LineColor", shape.LineColor.ToVisioHex());
+                    }
                     return true;
                 case "FillPattern":
-                    WriteCell(writer, ns, "FillPattern", shape.FillPattern);
+                    if (WritesLineOrFillCell(shape.HasExplicitFillPattern)) {
+                        WriteCell(writer, ns, "FillPattern", shape.FillPattern);
+                    }
                     return true;
                 case "FillForegnd":
-                    WriteCellValue(writer, ns, "FillForegnd", shape.FillColor.ToVisioHex());
+                    if (WritesLineOrFillCell(shape.HasExplicitFillColor)) {
+                        WriteCellValue(writer, ns, "FillForegnd", shape.FillColor.ToVisioHex());
+                    }
                     return true;
                 case "ObjType":
                     if (!isGroup) {
@@ -148,37 +187,37 @@ namespace OfficeIMO.Visio {
                     return true;
                 case "TxtPinX":
                     if (shape.TextStyle?.TextPinXInches.HasValue == true) {
-                        WriteCell(writer, ns, "TxtPinX", shape.TextStyle.TextPinXInches.Value);
+                        WriteFrameCell(writer, ns, shape.NativeFrameCells, "TxtPinX", shape.TextStyle.TextPinXInches.Value);
                     }
                     return true;
                 case "TxtPinY":
                     if (shape.TextStyle?.TextPinYInches.HasValue == true) {
-                        WriteCell(writer, ns, "TxtPinY", shape.TextStyle.TextPinYInches.Value);
+                        WriteFrameCell(writer, ns, shape.NativeFrameCells, "TxtPinY", shape.TextStyle.TextPinYInches.Value);
                     }
                     return true;
                 case "TxtWidth":
                     if (shape.TextStyle?.TextWidthInches.HasValue == true) {
-                        WriteCell(writer, ns, "TxtWidth", shape.TextStyle.TextWidthInches.Value);
+                        WriteFrameCell(writer, ns, shape.NativeFrameCells, "TxtWidth", shape.TextStyle.TextWidthInches.Value);
                     }
                     return true;
                 case "TxtHeight":
                     if (shape.TextStyle?.TextHeightInches.HasValue == true) {
-                        WriteCell(writer, ns, "TxtHeight", shape.TextStyle.TextHeightInches.Value);
+                        WriteFrameCell(writer, ns, shape.NativeFrameCells, "TxtHeight", shape.TextStyle.TextHeightInches.Value);
                     }
                     return true;
                 case "TxtLocPinX":
                     if (shape.TextStyle?.TextLocPinXInches.HasValue == true) {
-                        WriteCell(writer, ns, "TxtLocPinX", shape.TextStyle.TextLocPinXInches.Value);
+                        WriteFrameCell(writer, ns, shape.NativeFrameCells, "TxtLocPinX", shape.TextStyle.TextLocPinXInches.Value);
                     }
                     return true;
                 case "TxtLocPinY":
                     if (shape.TextStyle?.TextLocPinYInches.HasValue == true) {
-                        WriteCell(writer, ns, "TxtLocPinY", shape.TextStyle.TextLocPinYInches.Value);
+                        WriteFrameCell(writer, ns, shape.NativeFrameCells, "TxtLocPinY", shape.TextStyle.TextLocPinYInches.Value);
                     }
                     return true;
                 case "TxtAngle":
                     if (shape.TextStyle?.TextAngle.HasValue == true) {
-                        WriteCell(writer, ns, "TxtAngle", shape.TextStyle.TextAngle.Value);
+                        WriteFrameCell(writer, ns, shape.NativeFrameCells, "TxtAngle", shape.TextStyle.TextAngle.Value);
                     }
                     return true;
                 case "LayerMember":

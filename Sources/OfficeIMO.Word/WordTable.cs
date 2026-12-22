@@ -1,4 +1,5 @@
 using System.Globalization;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using static OfficeIMO.Word.OpenXml.WordXml;
@@ -204,14 +205,14 @@ namespace OfficeIMO.Word {
         /// </summary>
         public IReadOnlyList<WordTableRow> Rows {
             get {
-                // Loops that index Rows would otherwise rebuild the list on every access. The list is kept until the
-                // table's tree changes, and it is read-only because callers share it.
+                // Loops that index Rows would otherwise rebuild the list on every access. The list is kept until rows
+                // are added, removed or moved, and it is read-only because callers share it.
                 OfficeXmlNode table = TableNode;
-                int version = table.Tree?.Version ?? 0;
                 RowsSnapshot? snapshot = _rows;
-                if (snapshot != null && snapshot.Table == table && snapshot.Version == version) return snapshot.Rows;
-                snapshot = new RowsSnapshot(table, version,
-                    new System.Collections.ObjectModel.ReadOnlyCollection<WordTableRow>(EnumerateRows().ToArray()));
+                if (snapshot != null && snapshot.IsCurrent(table)) return snapshot.Rows;
+                // What the list is read from is noted before reading it, so edits made while reading are checked later.
+                snapshot = new RowsSnapshot(table);
+                snapshot.Rows = new System.Collections.ObjectModel.ReadOnlyCollection<WordTableRow>(EnumerateRows().ToArray());
                 _rows = snapshot;
                 return snapshot.Rows;
             }
@@ -219,15 +220,63 @@ namespace OfficeIMO.Word {
 
         private RowsSnapshot? _rows;
 
+        /// <summary>
+        /// A row list and the state of the tree it was read from. Cell text and formatting, nested tables and edits
+        /// elsewhere in the part leave it current: the rows change only when the table, or a content control or custom
+        /// XML element that holds rows, gains or loses a child, or when the table moves.
+        /// </summary>
         private sealed class RowsSnapshot {
-            internal RowsSnapshot(OfficeXmlNode table, int version, IReadOnlyList<WordTableRow> rows) {
-                Table = table;
-                Version = version;
-                Rows = rows;
+            private readonly OfficeXmlNode _table;
+            // Whether a row is a model element depends on the table's ancestors, so a table that moves reads its rows again.
+            private readonly int[] _ancestors;
+            private int _version;
+            private int _childListVersion;
+
+            internal RowsSnapshot(OfficeXmlNode table) {
+                _table = table;
+                _version = table.Tree?.Version ?? 0;
+                _childListVersion = table.Tree?.ChildListVersion ?? 0;
+                var ancestors = new List<int>();
+                for (OfficeXmlNode current = table.Parent; current.Exists; current = current.Parent) ancestors.Add(current.Node);
+                _ancestors = ancestors.ToArray();
             }
-            internal OfficeXmlNode Table { get; }
-            internal int Version { get; }
-            internal IReadOnlyList<WordTableRow> Rows { get; }
+
+            internal IReadOnlyList<WordTableRow> Rows { get; set; } = Array.Empty<WordTableRow>();
+
+            internal bool IsCurrent(OfficeXmlNode table) {
+                if (table != _table) return false;
+                OfficeXmlTree? tree = table.Tree;
+                if (tree == null || tree.Version == _version) return true;
+                if (!HasSameAncestors(table)) return false;
+                // The tree remembers which elements recent insertions and removals changed; once it has forgotten one,
+                // the rows are read again.
+                int changes = tree.ChildListVersion - _childListVersion;
+                for (int offset = 1; offset <= changes; offset++) {
+                    int parent = tree.ChildListChangedAt(_childListVersion + offset);
+                    if (parent == OfficeXmlTree.NoNode || HoldsRows(table, new OfficeXmlNode(tree, parent))) return false;
+                }
+                _version = tree.Version;
+                _childListVersion = tree.ChildListVersion;
+                return true;
+            }
+
+            private bool HasSameAncestors(OfficeXmlNode table) {
+                int index = 0;
+                for (OfficeXmlNode current = table.Parent; current.Exists; current = current.Parent) {
+                    if (index == _ancestors.Length || _ancestors[index++] != current.Node) return false;
+                }
+                return index == _ancestors.Length;
+            }
+
+            // The table's children, and those of a content control or custom XML element between the table and its
+            // rows, decide the rows. Elements inside a row or cell, such as paragraphs and nested tables, don't.
+            private static bool HoldsRows(OfficeXmlNode table, OfficeXmlNode element) {
+                for (OfficeXmlNode current = element; current.Exists; current = current.Parent) {
+                    if (current == table) return true;
+                    if (!current.Is(W, "sdt") && !current.Is(W, "sdtContent") && !current.Is(W, "customXml")) return false;
+                }
+                return false;
+            }
         }
 
 

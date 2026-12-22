@@ -29,7 +29,7 @@ namespace OfficeIMO.Word.Html {
         /// </summary>
         private static bool HasOwnTextBesideDrawing(WordParagraph run, OfficeXmlNode runNode, IReadOnlyList<OfficeXmlNode>? visibleChildren) {
             if (runNode.IsNone) return false;
-            IEnumerable<OfficeXmlNode> children = visibleChildren ?? runNode.Elements();
+            IEnumerable<OfficeXmlNode> children = visibleChildren ?? (IEnumerable<OfficeXmlNode>)runNode.Elements();
             bool hasText = false, hasGraphic = false;
             foreach (OfficeXmlNode child in children) {
                 if (child.IsW("t") || child.IsW("tab") || child.IsW("ptab") || child.IsW("sym") || child.IsW("br") || child.IsW("cr") ||

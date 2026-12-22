@@ -17,7 +17,13 @@ public partial class ExcelSheet {
     internal ExcelStyleOperation? BorderStyle(ExcelCellBorders borders, ExcelBorderStyle style, OfficeColor? color) {
         if ((borders & ~ExcelCellBorders.All) != 0) throw new ArgumentOutOfRangeException(nameof(borders));
         if (borders == ExcelCellBorders.None) return null;
-        ExcelStyleColor? nativeColor = color.HasValue ? ExcelStyleColor.From(color.Value, _excelDocument.EffectiveCreationTheme) : null;
-        return ExcelStyleOperation.Border(borders, style, nativeColor, color);
+        OfficeTheme theme = _excelDocument.EffectiveCreationTheme;
+        var key = (borders, style, color);
+        _borderStyles ??= new ExcelRecentStyleOperations<(ExcelCellBorders, ExcelBorderStyle, OfficeColor?)>();
+        if (_borderStyles.TryGet(key, theme, out ExcelStyleOperation? known)) return known;
+        ExcelStyleColor? nativeColor = color.HasValue ? ExcelStyleColor.From(color.Value, theme) : null;
+        return _borderStyles.Keep(key, theme, ExcelStyleOperation.Border(borders, style, nativeColor, color));
     }
+
+    private ExcelRecentStyleOperations<(ExcelCellBorders, ExcelBorderStyle, OfficeColor?)>? _borderStyles;
 }

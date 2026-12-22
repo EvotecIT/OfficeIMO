@@ -56,40 +56,64 @@ internal static class WordXml {
     // ---- Navigation -----------------------------------------------------------------------------------------------
 
     /// <summary>The child elements, in document order.</summary>
-    internal static IEnumerable<OfficeXmlNode> Elements(this OfficeXmlNode element) {
-        for (OfficeXmlNode child = element.FirstChild; !child.IsNone; child = child.NextSibling) yield return child;
-    }
+    internal static WordChildSequence Elements(this OfficeXmlNode element) => new(element);
 
     /// <summary>Immediate content, with matching compatibility branches flattened and extension lists skipped.</summary>
-    internal static IEnumerable<OfficeXmlNode> SelectedChildren(this OfficeXmlNode element) {
-        OfficeXmlNode child = element.FirstChild;
-        while (!child.IsNone) {
-            if (child.Is(Mc, "AlternateContent")) {
-                OfficeXmlNode selected = WordAlternateContentResolver.SelectBranch(child).FirstChild;
-                if (!selected.IsNone) {
-                    child = selected;
-                    continue;
+    internal static SelectedChildSequence SelectedChildren(this OfficeXmlNode element) => new(element);
+
+    /// <summary>The children <see cref="SelectedChildren"/> reads, enumerated by <c>foreach</c> without an allocation.</summary>
+    internal readonly struct SelectedChildSequence(OfficeXmlNode element) : IEnumerable<OfficeXmlNode> {
+        private readonly OfficeXmlNode _element = element;
+
+        public Enumerator GetEnumerator() => new(_element);
+        IEnumerator<OfficeXmlNode> IEnumerable<OfficeXmlNode>.GetEnumerator() => GetEnumerator();
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+
+        internal struct Enumerator(OfficeXmlNode element) : IEnumerator<OfficeXmlNode> {
+            private bool _started;
+
+            public OfficeXmlNode Current { get; private set; }
+            readonly object System.Collections.IEnumerator.Current => Current;
+
+            public bool MoveNext() {
+                if (_started && Current.IsNone) return false;
+                OfficeXmlNode child = _started ? Next(Current) : element.FirstChild;
+                _started = true;
+                while (!child.IsNone) {
+                    if (child.Is(Mc, "AlternateContent")) {
+                        OfficeXmlNode selected = WordAlternateContentResolver.SelectBranch(child).FirstChild;
+                        if (!selected.IsNone) {
+                            child = selected;
+                            continue;
+                        }
+                    } else if (child.LocalName != "extLst") {
+                        Current = child;
+                        return true;
+                    }
+                    child = Next(child);
                 }
-            } else if (child.LocalName != "extLst") {
-                yield return child;
+                Current = default;
+                return false;
             }
 
-            while (child.NextSibling.IsNone && child.Parent != element) {
-                OfficeXmlNode branch = child.Parent;
-                if (branch.IsNone) yield break;
-                child = branch.Parent;
-                if (child.IsNone) yield break;
+            private readonly OfficeXmlNode Next(OfficeXmlNode child) {
+                while (child.NextSibling.IsNone && child.Parent != element) {
+                    OfficeXmlNode branch = child.Parent;
+                    if (branch.IsNone) return default;
+                    child = branch.Parent;
+                    if (child.IsNone) return default;
+                }
+                return child.NextSibling;
             }
-            child = child.NextSibling;
+
+            public readonly void Reset() => throw new NotSupportedException();
+            public readonly void Dispose() { }
         }
     }
 
     /// <summary>The child elements with this name, in document order.</summary>
-    internal static IEnumerable<OfficeXmlNode> Elements(this OfficeXmlNode element, int namespaceId, string localName) {
-        for (OfficeXmlNode child = element.FirstChild; !child.IsNone; child = child.NextSibling) {
-            if (child.Is(namespaceId, localName)) yield return child;
-        }
-    }
+    internal static WordChildSequence Elements(this OfficeXmlNode element, int namespaceId, string localName) =>
+        new(element, namespaceId, localName);
 
     /// <summary>The child elements with this name in a namespace outside the fixed ones.</summary>
     internal static IEnumerable<OfficeXmlNode> Elements(this OfficeXmlNode element, string namespaceUri, string localName) {
@@ -99,7 +123,7 @@ internal static class WordXml {
     }
 
     /// <summary>The <c>w:</c> child elements with this name.</summary>
-    internal static IEnumerable<OfficeXmlNode> WElements(this OfficeXmlNode element, string localName) => element.Elements(W, localName);
+    internal static WordChildSequence WElements(this OfficeXmlNode element, string localName) => element.Elements(W, localName);
 
     /// <summary>The first <c>w:</c> child with this name, or <see cref="OfficeXmlNode.None"/>.</summary>
     internal static OfficeXmlNode WChild(this OfficeXmlNode element, string localName) {
@@ -136,28 +160,11 @@ internal static class WordXml {
     }
 
     /// <summary>Every element below this one, depth first in document order.</summary>
-    internal static IEnumerable<OfficeXmlNode> DescendantElements(this OfficeXmlNode element) =>
-        DescendantElements(element, excludeUnknownContent: false);
+    internal static WordDescendantSequence DescendantElements(this OfficeXmlNode element) => new(element, excludeUnknownContent: false);
 
     /// <summary>Walks the elements in document order, optionally stopping at opaque story markup.</summary>
-    internal static IEnumerable<OfficeXmlNode> DescendantElements(this OfficeXmlNode element, bool excludeUnknownContent) {
-        if (element.IsNone) yield break;
-        OfficeXmlNode node = element.FirstChild;
-        while (!node.IsNone) {
-            bool skip = excludeUnknownContent && (node.LocalName == "extLst" || !IsWordStoryMarkup(node));
-            if (!skip) yield return node;
-            OfficeXmlNode next = skip ? default : node.FirstChild;
-            if (next.IsNone) {
-                while (!node.IsNone && !node.Equals(element)) {
-                    next = node.NextSibling;
-                    if (!next.IsNone) break;
-                    node = node.Parent;
-                }
-                if (node.IsNone || node.Equals(element)) yield break;
-            }
-            node = next;
-        }
-    }
+    internal static WordDescendantSequence DescendantElements(this OfficeXmlNode element, bool excludeUnknownContent) =>
+        new(element, excludeUnknownContent);
 
     // With compatibility processing disabled, known content in both branches counts as story markup. Processed packages
     // reach this walk with only the selected content. An unknown wrapper keeps its descendants opaque in either case.
@@ -269,9 +276,7 @@ internal static class WordXml {
         !element.FirstDescendantSkippingExtLst(namespaceId, localName).IsNone;
 
     /// <summary>The ancestors, nearest first, without the element itself.</summary>
-    internal static IEnumerable<OfficeXmlNode> Ancestors(this OfficeXmlNode element) {
-        for (OfficeXmlNode node = element.IsNone ? default : element.Parent; !node.IsNone; node = node.Parent) yield return node;
-    }
+    internal static WordAncestorSequence Ancestors(this OfficeXmlNode element) => new(element);
 
     /// <summary>The following sibling elements, nearest first.</summary>
     internal static IEnumerable<OfficeXmlNode> ElementsAfter(this OfficeXmlNode element) {

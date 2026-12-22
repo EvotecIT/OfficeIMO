@@ -43,10 +43,10 @@ internal static partial class HtmlConversionInputGuard {
                     if (string.Equals(element.LocalName, "style", StringComparison.OrdinalIgnoreCase)) {
                         cssBudget.ReserveOrThrow(HtmlStyleElementText.Read(element) ?? string.Empty);
                     }
-                    string? inlineStyle = element.GetAttribute("style");
+                    string? inlineStyle = element.GetLowerCaseNamedAttribute("style");
                     if (!string.IsNullOrEmpty(inlineStyle)) cssBudget.ReserveOrThrow(inlineStyle!);
                     if (srcDocDepth < MaxSrcDocDepth) {
-                        string? source = element.GetAttribute("srcdoc");
+                        string? source = element.GetLowerCaseNamedAttribute("srcdoc");
                         if (!string.IsNullOrWhiteSpace(source)) {
                             ValidateSource(source!, limits);
                             IHtmlDocument nested = HtmlDocumentParser.ParseDocument(source!, cancellationToken);

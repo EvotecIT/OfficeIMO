@@ -1,17 +1,6 @@
 import Foundation
 import UniformTypeIdentifiers
 
-/// A format that converts to PDF, from officeimo_conversion_sources_json.
-struct ConversionSource: Decodable, Sendable {
-    let route: String
-    let name: String
-    let extensions: [String]
-}
-
-struct ConversionSourceList: Decodable, Sendable {
-    let sources: [ConversionSource]
-}
-
 /// A finished conversion and the converter's notes about content the PDF shows differently.
 struct ConversionResult: Decodable, Sendable {
     struct Note: Decodable, Sendable {
@@ -25,37 +14,36 @@ struct ConversionResult: Decodable, Sendable {
     let notes: [Note]
 }
 
-/// Converting Word, Excel, PowerPoint and other documents to PDF with the engine, as OfficeIMO Studio's Convert does
-/// on every platform. The result is a new PDF beside the app's other temporary documents.
+/// Converting documents with the engine, as OfficeIMO Studio's Convert does on every platform. The result is a new file
+/// beside the app's other temporary documents.
 enum DocumentConversion {
     /// The file types the engine converts, for the system's file pickers.
     static func contentTypes() async throws -> [UTType] {
-        types(for: try await extensions())
-    }
-
-    /// The file extensions the engine converts, lowercased and without the dot. A picker filtering by type also offers
-    /// types that conform to these, such as CSV as plain text, so a picker that can, checks the extension too.
-    static func extensions() async throws -> Set<String> {
-        Set(try await Engine.conversionSources().flatMap(\.extensions).map { String($0.drop { $0 == "." }).lowercased() })
+        types(for: Set(try await Engine.conversionSources().sources.map { String($0.extension.drop { $0 == "." }) }))
     }
 
     static func types(for extensions: Set<String>) -> [UTType] {
         var seen = Set<String>()
-        return extensions.sorted().compactMap { suffix in
-            guard let extensionName = suffix.split(separator: ".").last else { return nil as UTType? }
-            return UTType(filenameExtension: String(extensionName))
+        return extensions.sorted().flatMap { suffix -> [UTType] in
+            guard let last = suffix.split(separator: ".").last.map(String.init) else { return [] }
+            // Pages, Numbers and Keynote each have one type for files and another for folders. A format no app declares, such
+            // as Jupyter notebooks, only has the type the system makes up for its files, which types(tag:) doesn't return.
+            return UTType.types(tag: last, tagClass: .filenameExtension, conformingTo: nil) + [UTType(filenameExtension: last)].compactMap { $0 }
         }.filter { seen.insert($0.identifier).inserted }
     }
 
-    /// Converts a document to a new PDF named after it.
-    static func convert(_ input: URL) async throws -> (url: URL, result: ConversionResult) {
+    /// Converts a document to a new file named after it, a PDF unless another format is given.
+    static func convert(_ input: URL, to fileExtension: String = "pdf", password: String? = nil,
+                        progress: (@MainActor @Sendable (ConversionStage) -> Void)? = nil) async throws -> (url: URL, result: ConversionResult) {
         let folder = StudioTemporaryFiles.root.appending(path: "Converted/\(UUID().uuidString)", directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let output = folder.appending(path: input.deletingPathExtension().lastPathComponent + ".pdf")
         let accessing = input.startAccessingSecurityScopedResource()
         defer { if accessing { input.stopAccessingSecurityScopedResource() } }
         do {
-            let result = try await Engine.convertToPDF(input, at: output)
+            let name = try await Engine.conversionSources().baseName(ofFileNamed: input.lastPathComponent)
+            let output = folder.appending(path: name + "." + fileExtension)
+            let result = try await Engine.convert(input, to: output, password: password, progress: progress)
+            try Task.checkCancellation()
             return (output, result)
         } catch {
             try? FileManager.default.removeItem(at: folder)

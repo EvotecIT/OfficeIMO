@@ -209,11 +209,10 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            string text = InvariantNumberText.Get(value);
-            if (TryStoreNumberText(row, column, text)) return;
+            if (TryStoreNumber(row, column, value)) return;
             var cell = GetWritableValueCell(row, column);
             ClearCellValueMetadata(cell);
-            ExcelWorksheetScan.SetValueText(cell, text);
+            ExcelWorksheetScan.SetValueText(cell, InvariantNumberText.Get(value));
             cell.ValueType = ExcelCellValueType.Number;
             CompleteCellValueMutation(row, column);
         }
@@ -573,6 +572,23 @@ namespace OfficeIMO.Excel {
                     ExcelPartRef.WorksheetForMetadata(this).Uri,
                     ExcelA1.CellReference(r1, c1),
                     retainedCachedValue: retainsCachedValue);
+            });
+        }
+
+        /// <summary>Marks the first cell of an imported data table as its owner. Every cell keeps the result it was saved with.</summary>
+        internal void SetImportedDataTable(LegacyXls.Model.LegacyXlsDataTable dataTable) {
+            WriteLock(() => {
+                GetCell(dataTable.FirstRow, dataTable.FirstColumn).CellFormula = new ExcelGridFormula {
+                    FormulaType = ExcelFormulaKind.DataTable,
+                    Reference = dataTable.Range,
+                    CalculateCell = dataTable.AlwaysCalculate ? true : null,
+                    DataTable2D = dataTable.TwoInputs,
+                    DataTableRow = dataTable.TwoInputs || dataTable.RowInput,
+                    R1 = dataTable.Input1,
+                    Input1Deleted = dataTable.Input1 == null ? true : null,
+                    R2 = dataTable.Input2,
+                    Input2Deleted = dataTable.TwoInputs && dataTable.Input2 == null ? true : null
+                };
             });
         }
 

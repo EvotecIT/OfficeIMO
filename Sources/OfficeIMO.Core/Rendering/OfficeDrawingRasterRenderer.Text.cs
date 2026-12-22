@@ -50,7 +50,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             new OfficeImageExportOptions { MaxRasterPixels = Math.Min(maximumRasterPixels, MaximumSingleTransformedTextIntermediatePixels), RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw });
         canvas.ChargeTransformedTextIntermediatePixels(
             checked((long)pixelWidth * (long)pixelHeight), maximumRasterPixels);
-        OfficeRasterImage layer = new OfficeRasterImage((int)pixelWidth, (int)pixelHeight);
+        OfficeRasterImage layer = OfficeRasterImage.CreateTransient((int)pixelWidth, (int)pixelHeight, background: null);
         var local = new OfficeRasterCanvas(layer, font: canvas.OutlineFont, fonts: canvas.Fonts,
             textShapingProvider: canvas.TextShapingProvider, textShapingLanguage: canvas.TextShapingLanguage,
             diagnosticSink: canvas.DiagnosticSink, diagnosticSource: canvas.DiagnosticSource, cancellationToken: canvas.CancellationToken);
@@ -62,6 +62,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         local.PreservePaintedGlyphOrder = canvas.PreservePaintedGlyphOrder;
         RenderPositionedTextLines(local, text, scale, -left, -top, text.Width * scale, text.Height * scale);
         canvas.DrawAffineImage(layer, transform, 1D, OfficeBlendMode.Normal, interpolate: true);
+        layer.ReleaseTransientPixels();
     }
 
     private static void RenderPositionedTextLines(OfficeRasterCanvas canvas, OfficeDrawingText text, double scale,
@@ -132,7 +133,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             });
         long layerPixels = checked((long)pixelWidth * (long)pixelHeight);
         canvas.ChargeTransformedTextIntermediatePixels(layerPixels, maximumRasterPixels);
-        OfficeRasterImage layer = new OfficeRasterImage((int)pixelWidth, (int)pixelHeight);
+        OfficeRasterImage layer = OfficeRasterImage.CreateTransient((int)pixelWidth, (int)pixelHeight, background: null);
         var local = new OfficeRasterCanvas(layer, font: canvas.OutlineFont, fonts: canvas.Fonts,
             textShapingProvider: canvas.TextShapingProvider, textShapingLanguage: canvas.TextShapingLanguage,
             diagnosticSink: canvas.DiagnosticSink, diagnosticSource: canvas.DiagnosticSource,
@@ -165,6 +166,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         }
 
         canvas.DrawAffineImage(layer, transform, 1D, OfficeBlendMode.Normal, interpolate: true);
+        layer.ReleaseTransientPixels();
         return true;
     }
 

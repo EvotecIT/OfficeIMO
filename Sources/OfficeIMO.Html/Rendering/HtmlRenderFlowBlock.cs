@@ -45,6 +45,14 @@ internal sealed partial class HtmlRenderFlowBlock {
         IEnumerable<HtmlRenderAvoidBreakRange>? avoidBreakRanges = null,
         double? pagedPaintExtent = null,
         IEnumerable<HtmlRenderBreakRange>? safeBreakRanges = null) {
+        avoidBreakRanges = HtmlRenderSequences.NullIfEmpty(avoidBreakRanges);
+        forcedBreaks = HtmlRenderSequences.NullIfEmpty(forcedBreaks);
+        lineBreakOffsets = HtmlRenderSequences.NullIfEmpty(lineBreakOffsets);
+        lineBreakGroups = HtmlRenderSequences.NullIfEmpty(lineBreakGroups);
+        continuationGroups = HtmlRenderSequences.NullIfEmpty(continuationGroups);
+        trailingGroups = HtmlRenderSequences.NullIfEmpty(trailingGroups);
+        runningStringAssignments = HtmlRenderSequences.NullIfEmpty(runningStringAssignments);
+        inlineBreakProgress = HtmlRenderSequences.NullIfEmpty(inlineBreakProgress);
         Width = width;
         Height = height;
         PagedPaintExtent = pagedPaintExtent.HasValue && !double.IsNaN(pagedPaintExtent.Value) && !double.IsInfinity(pagedPaintExtent.Value)
@@ -100,12 +108,12 @@ internal sealed partial class HtmlRenderFlowBlock {
         IReadOnlyList<double> resolvedLineOffsets = lineOffsets == null ? Array.Empty<double>() : SortDistinct(lineOffsets);
         int resolvedOrphans = Math.Max(1, orphans);
         int resolvedWidows = Math.Max(1, widows);
-        var groups = lineBreakGroups == null ? new List<HtmlRenderLineBreakGroup>() : new List<HtmlRenderLineBreakGroup>(lineBreakGroups);
-        if (groups.Count == 0 && resolvedLineOffsets.Count > 0) groups.Add(new HtmlRenderLineBreakGroup(
+        var groups = lineBreakGroups == null ? null : new List<HtmlRenderLineBreakGroup>(lineBreakGroups);
+        if ((groups == null || groups.Count == 0) && resolvedLineOffsets.Count > 0) (groups ??= new List<HtmlRenderLineBreakGroup>(1)).Add(new HtmlRenderLineBreakGroup(
             resolvedLineOffsets, resolvedOrphans, resolvedWidows, hasImplicitFinalLine,
             start: 0D,
             end: hasImplicitFinalLine ? PagedPaintExtent : resolvedLineOffsets[resolvedLineOffsets.Count - 1]));
-        LineBreakGroups = groups.Count == 0 ? Array.Empty<HtmlRenderLineBreakGroup>() : groups.AsReadOnly();
+        LineBreakGroups = groups == null || groups.Count == 0 ? Array.Empty<HtmlRenderLineBreakGroup>() : groups.AsReadOnly();
         double repeatedHeight = Math.Max(0D, continuationHeight);
         double repeatedStartsAfter = Math.Max(0D, continuationStartsAfter);
         var repeatedGroups = continuationGroups == null ? null : new List<HtmlRenderContinuationGroup>(continuationGroups);
@@ -289,8 +297,8 @@ internal sealed partial class HtmlRenderFlowBlock {
             Source,
             BreakOffsets,
             lineBreakGroups: LineBreakGroups,
-            continuationGroups: ContinuationGroups.Select(group => group.TranslatePaint(offsetX, offsetY)),
-            trailingGroups: TrailingGroups.Select(group => group.TranslatePaint(offsetX, offsetY)),
+            continuationGroups: ContinuationGroups.Project(group => group.TranslatePaint(offsetX, offsetY)),
+            trailingGroups: TrailingGroups.Project(group => group.TranslatePaint(offsetX, offsetY)),
             pageName: PageName,
             stackingZIndex: StackingZIndex,
             stackingSourceOrder: StackingSourceOrder,
@@ -373,7 +381,7 @@ internal sealed partial class HtmlRenderFlowBlock {
                     .Concat(new[] { pagedBreakTranslation })
                 : BreakOffsets,
             lineBreakGroups: pagedBreakTranslation > 0D
-                ? LineBreakGroups.Select(group => group.Translate(pagedBreakTranslation))
+                ? LineBreakGroups.Project(group => group.Translate(pagedBreakTranslation))
                 : LineBreakGroups,
             continuationGroups: continuationGroups ?? ContinuationGroups,
             trailingGroups: trailingGroups ?? TrailingGroups,
@@ -397,11 +405,11 @@ internal sealed partial class HtmlRenderFlowBlock {
             collapsibleMarginTopGroup: CollapsibleMarginTopGroup,
             collapsibleMarginBottomGroup: CollapsibleMarginBottomGroup,
             avoidBreakRanges: pagedBreakTranslation > 0D
-                ? AvoidBreakRanges.Select(range => range.Translate(pagedBreakTranslation))
+                ? AvoidBreakRanges.Project(range => range.Translate(pagedBreakTranslation))
                 : AvoidBreakRanges,
             pagedPaintExtent: pagedPaintExtent ?? PagedPaintExtent,
             safeBreakRanges: pagedBreakTranslation > 0D
-                ? SafeBreakRanges.Select(range => range.Translate(pagedBreakTranslation))
+                ? SafeBreakRanges.Project(range => range.Translate(pagedBreakTranslation))
                 : SafeBreakRanges));
 
     internal HtmlRenderFlowBlock ForPagination() {
@@ -457,9 +465,9 @@ internal sealed partial class HtmlRenderFlowBlock {
             AvoidBreakInside,
             Source,
             BreakOffsets.Select(offset => offset - adjustment),
-            lineBreakGroups: LineBreakGroups.Select(group => group.Translate(-adjustment)),
-            continuationGroups: ContinuationGroups.Select(group => group.Translate(0D, -adjustment)),
-            trailingGroups: TrailingGroups.Select(group => group.Translate(0D, -adjustment)),
+            lineBreakGroups: LineBreakGroups.Project(group => group.Translate(-adjustment)),
+            continuationGroups: ContinuationGroups.Project(group => group.Translate(0D, -adjustment)),
+            trailingGroups: TrailingGroups.Project(group => group.Translate(0D, -adjustment)),
             pageName: PageName,
             stackingZIndex: StackingZIndex,
             stackingSourceOrder: StackingSourceOrder,
@@ -469,20 +477,20 @@ internal sealed partial class HtmlRenderFlowBlock {
             ownerElement: OwnerElement,
             collapsesThrough: CollapsesThrough,
             unclampedHeight: adjustedUnclampedHeight,
-            runningStringAssignments: RunningStringAssignments.Select(assignment => assignment.Translate(-adjustment)),
-            inlineBreakProgress: InlineBreakProgress.Select(progress => new HtmlInlineBreakProgress(progress.Offset - adjustment, progress.LogicalCharacters, progress.OwnerElement, progress.IsBlockEntry, progress.PageStartDiscardableMargin, progress.IsBlockExit, progress.IsFlexGap)),
+            runningStringAssignments: RunningStringAssignments.Project(assignment => assignment.Translate(-adjustment)),
+            inlineBreakProgress: InlineBreakProgress.Project(progress => new HtmlInlineBreakProgress(progress.Offset - adjustment, progress.LogicalCharacters, progress.OwnerElement, progress.IsBlockEntry, progress.PageStartDiscardableMargin, progress.IsBlockExit, progress.IsFlexGap)),
             inlineContinuationStart: InlineContinuationStart,
             supportsInlineContinuationReflow: SupportsInlineContinuationReflow,
-            forcedBreaks: ForcedBreaks.Select(item => item.Translate(-adjustment)),
+            forcedBreaks: ForcedBreaks.Project(item => item.Translate(-adjustment)),
             layoutViewportWidth: LayoutViewportWidth,
             layoutViewportHeight: LayoutViewportHeight,
             leadingFlowAdjustment: LeadingFlowAdjustment + adjustment,
             collapsibleMarginTopGroup: CollapsibleMarginTopGroup,
             collapsibleMarginBottomGroup: CollapsibleMarginBottomGroup,
-            avoidBreakRanges: AvoidBreakRanges.Select(range =>
+            avoidBreakRanges: AvoidBreakRanges.Project(range =>
                 new HtmlRenderAvoidBreakRange(Math.Max(0D, range.Start - adjustment), range.End - adjustment, range.Soft, range.Scope)),
             pagedPaintExtent: adjustedPaintExtent,
-            safeBreakRanges: SafeBreakRanges.Select(range => range.Translate(-adjustment))), -adjustment,
+            safeBreakRanges: SafeBreakRanges.Project(range => range.Translate(-adjustment))), -adjustment,
             columnOverflowLeadingAdjustment: adjustment);
     }
 
@@ -499,7 +507,7 @@ internal sealed partial class HtmlRenderFlowBlock {
             AvoidBreakInside,
             Source,
             BreakOffsets,
-            lineBreakGroups: LineBreakGroups.Select(group => bottom > 0.0001D
+            lineBreakGroups: LineBreakGroups.Project(group => bottom > 0.0001D
                 && Math.Abs(group.End - (Height - bottom)) <= 0.0001D
                     ? group.WithFinalLineMarginBreak() : group),
             continuationGroups: ContinuationGroups,
@@ -604,7 +612,7 @@ internal sealed partial class HtmlRenderFlowBlock {
             leadingFlowAdjustment: LeadingFlowAdjustment,
             collapsibleMarginTopGroup: CollapsibleMarginTopGroup,
             collapsibleMarginBottomGroup: CollapsibleMarginBottomGroup,
-            avoidBreakRanges: AvoidBreakRanges.Select(range => range.WithEnd(Math.Min(range.End, adjustedPaintExtent))),
+            avoidBreakRanges: AvoidBreakRanges.Project(range => range.WithEnd(Math.Min(range.End, adjustedPaintExtent))),
             pagedPaintExtent: adjustedPaintExtent,
             safeBreakRanges: SafeBreakRanges), -adjustment);
     }

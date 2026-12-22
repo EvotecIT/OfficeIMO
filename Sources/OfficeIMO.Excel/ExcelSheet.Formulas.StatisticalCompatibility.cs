@@ -18,7 +18,7 @@ namespace OfficeIMO.Excel {
             if (!TryEvaluateArrayValue(tokens[dataIndex], 0, out FormulaArrayValue data, preserveScalarValue: true)) return false;
             if (function == "FORECAST")
                 return TryEvaluateCompatibilityForecast(tokens[2], number, data, numberError, out result, out error);
-            var numbers = new List<double>(data.Values.Length);
+            var numbers = new List<double>(data.Length);
             if (!TryCollectCompatibilityNumbers(data.Values, numbers, out FormulaArgumentValue dataError)) return false;
 
             double selector = function == "PERCENTRANK" ? 3 : 0;
@@ -89,13 +89,13 @@ namespace OfficeIMO.Excel {
             result = 0;
             error = default;
             if (!TryEvaluateArrayValue(xArgument, 0, out FormulaArrayValue predictors, preserveScalarValue: true)
-                || data.Values.Length + predictors.Values.Length > MaxResolvedFormulaRangeCells) return false;
+                || data.Length + predictors.Length > MaxFormulaArrayCells) return false;
             if (numberError.IsError) { error = numberError; return false; }
-            if (data.Values.Length != predictors.Values.Length) return CompatibilityStatisticError("#N/A", out error);
+            if (data.Length != predictors.Length) return CompatibilityStatisticError("#N/A", out error);
             FormulaArgumentValue pendingError = default;
-            var knownX = new List<double>(data.Values.Length);
-            var knownY = new List<double>(data.Values.Length);
-            for (int i = 0; i < data.Values.Length; i++) {
+            var knownX = new List<double>(data.Length);
+            var knownY = new List<double>(data.Length);
+            for (int i = 0; i < data.Length; i++) {
                 FormulaArgumentValue yValue = data.Values[i], xValue = predictors.Values[i];
                 if (yValue.IsUnresolvedFormula || xValue.IsUnresolvedFormula || yValue.IsUnevaluatedFormulaCache
                     || xValue.IsUnevaluatedFormulaCache) return false;

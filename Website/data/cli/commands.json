@@ -76,7 +76,7 @@
           ],
           "summary": "Extract verified files into an absent or empty directory.",
           "usage": [
-            "officeimo archive extract <path> --output-directory <directory> [--volume <path>]... [--max-zip-prefix-bytes <bytes>] [--password-env <name>] [--entry <path>]..."
+            "officeimo archive extract <path> --output-directory <directory> [--volume <path>]... [--max-zip-prefix-bytes <bytes>] [--password-env <name>] [--entry <path>]... [--unsupported-members <fail|skip|rename>]"
           ],
           "options": [
             {
@@ -98,6 +98,10 @@
             {
               "name": "--entry",
               "value": "<path>"
+            },
+            {
+              "name": "--unsupported-members",
+              "value": "<fail|skip|rename>"
             }
           ]
         }

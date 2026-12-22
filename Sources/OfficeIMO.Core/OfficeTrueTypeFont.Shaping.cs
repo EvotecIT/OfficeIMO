@@ -287,16 +287,8 @@ public sealed partial class OfficeTrueTypeFont {
                     PositionedGlyph glyph = _glyphs[index];
                     double glyphX = x + (glyph.OffsetX * scale);
                     double glyphBaseline = cursorY - (glyph.OffsetY * scale);
-                    List<List<OfficePoint>> glyphContours = _font.ReadGlyphContours(
-                        glyph.GlyphId,
-                        new FontTransform(scale, 0D, 0D, -scale, glyphX, glyphBaseline),
-                        0,
-                        variationWorkBudget,
-                        maximumPointCount,
-                        ref verticalPointCount,
-                        cancellationToken,
-                        attachmentPoints: null);
-                    contours.AddRange(glyphContours);
+                    _font.AppendGlyphContours(contours, glyph.GlyphId, new FontTransform(scale, 0D, 0D, -scale, glyphX, glyphBaseline),
+                        variationWorkBudget, maximumPointCount, ref verticalPointCount, cancellationToken);
                     cursorY -= glyph.AdvanceHeight * scale;
                 }
                 return contours;
@@ -315,16 +307,8 @@ public sealed partial class OfficeTrueTypeFont {
                 }
                 double glyphX = cursor + (glyph.OffsetX * scale);
                 double glyphBaseline = baseline - (glyph.OffsetY * scale);
-                List<List<OfficePoint>> glyphContours = _font.ReadGlyphContours(
-                    glyph.GlyphId,
-                    new FontTransform(scale, 0D, 0D, -scale, glyphX, glyphBaseline),
-                    0,
-                    variationWorkBudget,
-                    maximumPointCount,
-                    ref pointCount,
-                    cancellationToken,
-                    attachmentPoints: null);
-                contours.AddRange(glyphContours);
+                _font.AppendGlyphContours(contours, glyph.GlyphId, new FontTransform(scale, 0D, 0D, -scale, glyphX, glyphBaseline),
+                    variationWorkBudget, maximumPointCount, ref pointCount, cancellationToken);
                 if (!negativeDirection) {
                     cursor += glyph.AdvanceWidth * scale + (glyph.TrackingBoundary ? tracking : 0D);
                 }

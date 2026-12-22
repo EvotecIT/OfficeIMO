@@ -7,7 +7,8 @@ namespace OfficeIMO.Html;
 /// One continuous or paged HTML render surface in CSS-pixel coordinates.
 /// </summary>
 public sealed partial class HtmlRenderPage {
-    private readonly ReadOnlyCollection<HtmlRenderVisual> _visuals;
+    // Flattened when first read: pagination and page margins rebuild a page before anyone reads its leaves.
+    private ReadOnlyCollection<HtmlRenderVisual>? _visuals;
     private readonly ReadOnlyCollection<HtmlRenderVisual> _scene;
     private readonly OfficeFontFaceCollection _fonts;
     private readonly HtmlCssRunningStringPageContext? _runningStrings;
@@ -38,9 +39,6 @@ public sealed partial class HtmlRenderPage {
             .OrderBy(item => item.PaintOrder)
             .ToList()
             .AsReadOnly();
-        var flattened = new List<HtmlRenderVisual>(_scene.Count);
-        FlattenSemanticGroups(_scene, flattened);
-        _visuals = flattened.AsReadOnly();
         // The renderer passes one operation-scoped snapshot to every page. Public access still clones it.
         _fonts = fonts ?? new OfficeFontFaceCollection();
         _runningStrings = runningStrings;
@@ -65,7 +63,7 @@ public sealed partial class HtmlRenderPage {
     public HtmlRenderPrintProductionSettings? PrintProduction { get; }
 
     /// <summary>Ordered backend-neutral visuals on this page.</summary>
-    public IReadOnlyList<HtmlRenderVisual> Visuals => _visuals;
+    public IReadOnlyList<HtmlRenderVisual> Visuals => Volatile.Read(ref _visuals) ?? FlattenScene();
 
     /// <summary>Ordered backend-neutral scene including paint-neutral semantic ownership groups.</summary>
     public IReadOnlyList<HtmlRenderVisual> Scene => _scene;
@@ -90,6 +88,13 @@ public sealed partial class HtmlRenderPage {
 
         cancellationToken.ThrowIfCancellationRequested();
         return drawing;
+    }
+
+    private ReadOnlyCollection<HtmlRenderVisual> FlattenScene() {
+        var flattened = new List<HtmlRenderVisual>(_scene.Count);
+        FlattenSemanticGroups(_scene, flattened);
+        ReadOnlyCollection<HtmlRenderVisual> visuals = flattened.AsReadOnly();
+        return Interlocked.CompareExchange(ref _visuals, visuals, null) ?? visuals;
     }
 
     // Appends leaves directly, so a table page needs no nested iterator per row and cell.

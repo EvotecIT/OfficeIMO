@@ -41,6 +41,7 @@ internal static class MsgPropertyReader {
 
         encoding = MapiStringEncodingContext.Resolve(propertyStream, headerLength, inheritedEncoding);
         int count = remainder / 16;
+        result.Capacity = Math.Min(count, state.Options.MaxMapiPropertyCount);
         for (int index = 0; index < count; index++) {
             state.ThrowIfCancellationRequested();
             int offset = headerLength + index * 16;
@@ -48,13 +49,17 @@ internal static class MsgPropertyReader {
             uint flags = MsgBinary.ReadUInt32(propertyStream, offset + 4);
             ushort propertyId = unchecked((ushort)(tag >> 16));
             MapiPropertyType type = (MapiPropertyType)unchecked((ushort)tag);
-            string valueName = string.Concat("__substg1.0_", tag.ToString("X8", CultureInfo.InvariantCulture));
-            string valuePath = MsgBinary.CombinePath(prefix, valueName);
+            // Fixed values are stored in the property stream; only the others have a stream of their own to name.
+            bool hasStream = IsVariable(type) || IsMultiple(type);
+            string valueName = hasStream
+                ? string.Concat("__substg1.0_", tag.ToString("X8", CultureInfo.InvariantCulture))
+                : string.Empty;
+            string valuePath = hasStream ? MsgBinary.CombinePath(prefix, valueName) : string.Empty;
             object? value = null;
             byte[]? raw = null;
 
             try {
-                if (IsVariable(type) || IsMultiple(type)) {
+                if (hasStream) {
                     if (type == MapiPropertyType.Object) {
                         raw = null;
                     } else if (compound.Streams.TryGetValue(valuePath, out byte[]? streamBytes)) {
@@ -74,7 +79,9 @@ internal static class MsgPropertyReader {
             } catch (Exception ex) when (ex is InvalidDataException || ex is ArgumentException || ex is OverflowException) {
                 state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_PROPERTY_INVALID",
                     string.Concat("Property 0x", tag.ToString("X8", CultureInfo.InvariantCulture), " could not be decoded: ", ex.Message),
-                    OfficeDiagnosticSeverity.Warning, valuePath, OfficeConversionLossKind.Omission));
+                    OfficeDiagnosticSeverity.Warning, hasStream ? valuePath : MsgBinary.CombinePath(prefix,
+                        string.Concat("__substg1.0_", tag.ToString("X8", CultureInfo.InvariantCulture))),
+                    OfficeConversionLossKind.Omission));
             }
 
             bool attachmentPayload = MapiKnownProperties.PidTag.AttachData.MatchesIdentity(propertyId) &&
@@ -121,7 +128,7 @@ internal static class MsgPropertyReader {
             case MapiPropertyType.String8:
                 return encoding.Decode(bytes, state.Diagnostics, location).TrimEnd('\0');
             case MapiPropertyType.Unicode:
-                return Encoding.Unicode.GetString(bytes, 0, bytes.Length - bytes.Length % 2).TrimEnd('\0');
+                return MsgBinary.ReadUnicode(bytes);
             case MapiPropertyType.Time:
                 return DecodeFileTime(MsgBinary.ReadInt64(bytes, 0));
             case MapiPropertyType.Guid:

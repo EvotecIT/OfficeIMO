@@ -207,23 +207,26 @@ public sealed partial class YamlReader {
                 ref YamlToken token = ref scanner.Peek();
                 if (token.Kind == YamlTokenKind.Value) {
                     Consume(ref scanner, ref token);
-                    if (_c.TokenCount == 0 && !_c.StreamEndProduced && scanner.TryFetchMappingValue(out YamlToken value)) {
-                        TakeScalar(ref ev, in value);
-                        _state = YamlParserState.BlockMappingKey;
-                        return;
-                    }
-                    ref YamlToken next = ref scanner.Peek();
-                    if (next.Kind is YamlTokenKind.Key or YamlTokenKind.Value or YamlTokenKind.BlockEnd) {
-                        _state = YamlParserState.BlockMappingKey;
-                        EmptyScalar(ref ev);
-                        return;
-                    }
-                    Push(YamlParserState.BlockMappingKey);
-                    ParseNode(ref scanner, ref ev, block: true, indentless: true);
-                    return;
+                    goto case YamlParserState.BlockMappingValueContent;
                 }
                 _state = YamlParserState.BlockMappingKey;
                 EmptyScalar(ref ev);
+                return;
+            }
+            case YamlParserState.BlockMappingValueContent: {
+                if (_c.TokenCount == 0 && !_c.StreamEndProduced && scanner.TryFetchMappingValue(out YamlToken value)) {
+                    TakeScalar(ref ev, in value);
+                    _state = YamlParserState.BlockMappingKey;
+                    return;
+                }
+                ref YamlToken next = ref scanner.Peek();
+                if (next.Kind is YamlTokenKind.Key or YamlTokenKind.Value or YamlTokenKind.BlockEnd) {
+                    _state = YamlParserState.BlockMappingKey;
+                    EmptyScalar(ref ev);
+                    return;
+                }
+                Push(YamlParserState.BlockMappingKey);
+                ParseNode(ref scanner, ref ev, block: true, indentless: true);
                 return;
             }
             case YamlParserState.FlowSequenceFirstEntry:
@@ -234,6 +237,11 @@ public sealed partial class YamlReader {
                     if (!first) {
                         if (token.Kind != YamlTokenKind.FlowEntry) throw ParseError(YamlErrorCodes.UnexpectedToken, "Expected ',' or ']' in a flow sequence.", in token);
                         Consume(ref scanner, ref token);
+                        // Behind the ',' the collection reads as at its start, so an empty queue lets the direct path take over.
+                        if (_c.TokenCount == 0) {
+                            _state = YamlParserState.FlowSequenceFirstEntry;
+                            if (TryReadDirect()) return;
+                        }
                         token = ref scanner.Peek();
                     }
                     if (token.Kind == YamlTokenKind.Key) {
@@ -312,6 +320,11 @@ public sealed partial class YamlReader {
                     if (!first) {
                         if (token.Kind != YamlTokenKind.FlowEntry) throw ParseError(YamlErrorCodes.UnexpectedToken, "Expected ',' or '}' in a flow mapping.", in token);
                         Consume(ref scanner, ref token);
+                        // Behind the ',' the collection reads as at its start, so an empty queue lets the direct path take over.
+                        if (_c.TokenCount == 0) {
+                            _state = YamlParserState.FlowMappingFirstKey;
+                            if (TryReadDirect()) return;
+                        }
                         token = ref scanner.Peek();
                     }
                     if (token.Kind == YamlTokenKind.Key) {
@@ -356,23 +369,26 @@ public sealed partial class YamlReader {
                 ref YamlToken token = ref scanner.Peek();
                 if (token.Kind == YamlTokenKind.Value) {
                     Consume(ref scanner, ref token);
-                    if (_c.TokenCount == 0 && !_c.StreamEndProduced && scanner.TryFetchMappingValue(out YamlToken value)) {
-                        TakeScalar(ref ev, in value);
-                        _state = YamlParserState.FlowMappingKey;
-                        return;
-                    }
-                    ref YamlToken next = ref scanner.Peek();
-                    if (next.Kind is YamlTokenKind.FlowEntry or YamlTokenKind.FlowMappingEnd) {
-                        _state = YamlParserState.FlowMappingKey;
-                        EmptyScalar(ref ev);
-                        return;
-                    }
-                    Push(YamlParserState.FlowMappingKey);
-                    ParseNode(ref scanner, ref ev, block: false, indentless: false);
-                    return;
+                    goto case YamlParserState.FlowMappingValueContent;
                 }
                 _state = YamlParserState.FlowMappingKey;
                 EmptyScalar(ref ev);
+                return;
+            }
+            case YamlParserState.FlowMappingValueContent: {
+                if (_c.TokenCount == 0 && !_c.StreamEndProduced && scanner.TryFetchMappingValue(out YamlToken value)) {
+                    TakeScalar(ref ev, in value);
+                    _state = YamlParserState.FlowMappingKey;
+                    return;
+                }
+                ref YamlToken next = ref scanner.Peek();
+                if (next.Kind is YamlTokenKind.FlowEntry or YamlTokenKind.FlowMappingEnd) {
+                    _state = YamlParserState.FlowMappingKey;
+                    EmptyScalar(ref ev);
+                    return;
+                }
+                Push(YamlParserState.FlowMappingKey);
+                ParseNode(ref scanner, ref ev, block: false, indentless: false);
                 return;
             }
             default:

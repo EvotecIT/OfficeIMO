@@ -141,7 +141,7 @@ public static partial class WordPdfConverterExtensions {
             CreateNativeBottomBorderRuleStyle(paragraph, style) != null) return false;
         foreach (WordParagraph run in GetNativeRunningContentRuns(paragraph, nativeDefaults.RunningContentContext)) {
             if (IsNativeHiddenTextRun(run, paragraph)) continue;
-            IEnumerable<OfficeXmlNode> children = run.VisibleRunSourceChildNodes() ?? run.RunNode().Elements();
+            IEnumerable<OfficeXmlNode> children = run.VisibleRunSourceChildNodes() ?? (IEnumerable<OfficeXmlNode>)run.RunNode().Elements();
             if (children.Any(boundary => boundary.IsW("br") && boundary.WAttr("type") is "page" or "column")) return false;
         }
         return true;

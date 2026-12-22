@@ -231,9 +231,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     internal HtmlRenderDocument Render() =>
-        HtmlExecutionStack.TryRun(RenderOnCurrentStack, HtmlExecutionStack.StackBytesFor(_options.MaxLayoutDepth), out HtmlRenderDocument rendered)
+        HtmlExecutionStack.TryRun(RenderWithReadyViews, HtmlExecutionStack.StackBytesFor(_options.MaxLayoutDepth), out HtmlRenderDocument rendered)
             ? rendered
-            : RenderOnCurrentStack();
+            : RenderWithReadyViews();
+
+    // Headings and flattened pages are built when read. Reading them here walks a deeply nested
+    // scene on this stack rather than on the caller's.
+    private HtmlRenderDocument RenderWithReadyViews() {
+        HtmlRenderDocument rendered = RenderOnCurrentStack();
+        _ = rendered.Headings;
+        foreach (HtmlRenderPage page in rendered.Pages) _ = page.Visuals;
+        return rendered;
+    }
 
     private HtmlRenderDocument RenderOnCurrentStack() {
         HtmlRenderDocument rendered = RenderCore();

@@ -16,12 +16,17 @@ namespace OfficeIMO.Excel {
     /// formulas reads markup, so every markup lookup (<see cref="MarkupCells"/>, <see cref="FindMarkupCell(int)"/>,
     /// <see cref="FindCompactCell"/>, <see cref="Cells"/>) first turns the stored formulas it would pass into markup.
     /// Only readers that handle stored formulas themselves use <see cref="MarkupCellsBesideStoredFormulas"/> and
-    /// <see cref="FindStoredCell"/>.
+    /// <see cref="FindStoredCell(int)"/>.
     /// </remarks>
     internal sealed class ExcelGridRow {
         private const int Spreadsheet = OfficeXmlNamespaces.SpreadsheetML;
         private ExcelStoredCell[] _compact = Array.Empty<ExcelStoredCell>();
         private List<ExcelGridCell>? _markupCells;
+        // Counts changes to the markup cells and their references. It is odd while a read places a promoted cell, which
+        // other readers can meet, so a search that overlaps one is repeated. _markupOrder holds the count the cells were last
+        // checked at, shifted left, with the low bit set when they were in column order.
+        private int _markupVersion;
+        private int _markupOrder = -1;
         private int _storedFormulas;
         private OfficeXmlNode _markup;
         // The row number of a row that has no markup yet; zero once it has.
@@ -238,16 +243,40 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Returns a compact cell index, stored formulas included, or the complement of its insertion position.</summary>
-        internal int FindStoredCell(int column) {
-            int count = CompactCount;
-            if (count > 0 && _compact[count - 1].Column <= column) {
-                return _compact[count - 1].Column == column ? count - 1 : ~count;
+        internal int FindStoredCell(int column) => FindStoredCell(_compact, CompactCount, column);
+
+        /// <summary>
+        /// Copies the compact cell in a column. Another reader can turn compact cells into markup meanwhile, which moves
+        /// the cells after them, so an index is not safe to hold across a read; a copy that overlaps one is taken again.
+        /// </summary>
+        internal bool TryReadStoredCell(int column, out ExcelStoredCell cell) {
+            int version = Volatile.Read(ref _markupVersion);
+            if ((version & 1) == 0) {
+                bool found = CopyStoredCell(column, out cell);
+                Interlocked.MemoryBarrier();
+                if (Volatile.Read(ref _markupVersion) == version) return found;
+            }
+            using ExcelWorksheetGrid.LazyMarkupScope scope = EnterLazyMarkupChange();
+            return CopyStoredCell(column, out cell);
+        }
+
+        private bool CopyStoredCell(int column, out ExcelStoredCell cell) {
+            // The array and its count change one after the other, so the count is held to the array that was read.
+            ExcelStoredCell[] cells = Volatile.Read(ref _compact);
+            int index = FindStoredCell(cells, Math.Min(CompactCount, cells.Length), column);
+            cell = index >= 0 ? cells[index] : default;
+            return index >= 0;
+        }
+
+        private static int FindStoredCell(ExcelStoredCell[] cells, int count, int column) {
+            if (count > 0 && cells[count - 1].Column <= column) {
+                return cells[count - 1].Column == column ? count - 1 : ~count;
             }
 
             int low = 0, high = count - 1;
             while (low <= high) {
                 int middle = low + ((high - low) >> 1);
-                int candidate = _compact[middle].Column;
+                int candidate = cells[middle].Column;
                 if (candidate == column) return middle;
                 if (candidate < column) low = middle + 1;
                 else high = middle - 1;
@@ -271,6 +300,7 @@ namespace OfficeIMO.Excel {
             List<ExcelGridCell> cells = _markupCells ??= new List<ExcelGridCell>();
             if (before == null) cells.Add(cell);
             else cells.Insert(cells.IndexOf(before), cell);
+            MarkupCellsChanged();
             return cell;
         }
 
@@ -302,10 +332,25 @@ namespace OfficeIMO.Excel {
         internal ExcelGridCell? FindFollowingMarkupCell(int column) => FindMarkupCell(column, following: true);
 
         private ExcelGridCell? FindMarkupCell(int column, bool following) {
+            int version = Volatile.Read(ref _markupVersion);
+            if ((version & 1) == 0) {
+                ExcelGridCell? found = SearchMarkupCells(column, following);
+                Interlocked.MemoryBarrier();
+                if (Volatile.Read(ref _markupVersion) == version) return found;
+            }
+            using ExcelWorksheetGrid.LazyMarkupScope scope = EnterLazyMarkupChange();
+            return SearchMarkupCells(column, following);
+        }
+
+        private ExcelGridCell? SearchMarkupCells(int column, bool following) {
             if (_markupCells == null) return null;
+            if (MarkupCellsInColumnOrder() && TrySearchMarkupCells(column, following, out ExcelGridCell? found)) return found;
             int nextImplicit = 1;
             int visitedCompact = 0;
-            foreach (ExcelGridCell cell in _markupCells) {
+            // Indexed, as another reader can add a cell meanwhile; FindMarkupCell then repeats the search. A list that
+            // grows holds no cell at the new place until it is filled, here and in the searches below.
+            for (int index = 0; index < _markupCells.Count; index++) {
+                if (_markupCells[index] is not { } cell) continue;
                 if (!HasOrderedCells && cell.CompactBefore > visitedCompact) {
                     visitedCompact = Math.Min(cell.CompactBefore, CompactCount);
                     if (visitedCompact != 0) nextImplicit = _compact[visitedCompact - 1].Column + 1;
@@ -314,6 +359,59 @@ namespace OfficeIMO.Excel {
                 if (following ? current > column : current == column) return cell;
             }
             return null;
+        }
+
+        /// <summary>Records a change to the markup cells or to one of their references.</summary>
+        internal void MarkupCellsChanged() => Volatile.Write(ref _markupVersion, _markupVersion + 2);
+
+        /// <summary>
+        /// True when every markup cell has a column of its own and the cells are in column order, which a row read in
+        /// order keeps unless cells are moved out of it. The answer is kept until the cells or their references change.
+        /// </summary>
+        private bool MarkupCellsInColumnOrder() {
+            int checkedAt = (Volatile.Read(ref _markupVersion) & 0x3FFFFFFF) << 1;
+            int order = Volatile.Read(ref _markupOrder);
+            if ((order & ~1) == checkedAt) return (order & 1) != 0;
+
+            List<ExcelGridCell> cells = _markupCells!;
+            bool ordered = true;
+            int previous = 0;
+            for (int index = 0; index < cells.Count && ordered; index++) {
+                int column = ExcelA1.ParseColumnIndexFromCellReferenceFast(cells[index]?.Reference);
+                ordered = column > 0 && column >= previous;
+                previous = column;
+            }
+            Volatile.Write(ref _markupOrder, checkedAt | (ordered ? 1 : 0));
+            return ordered;
+        }
+
+        /// <summary>
+        /// Finds what the walk in <see cref="FindMarkupCell(int, bool)"/> finds, by binary search over cells in column
+        /// order, returning the first of cells that share a column as the walk does. Returns false when a cell it
+        /// reads has no column of its own, as while another reader adds a cell.
+        /// </summary>
+        private bool TrySearchMarkupCells(int column, bool following, out ExcelGridCell? found) {
+            List<ExcelGridCell> cells = _markupCells!;
+            int low = 0, high = cells.Count, highColumn = 0;
+            ExcelGridCell? highCell = null;
+            while (low < high) {
+                int middle = low + ((high - low) >> 1);
+                ExcelGridCell cell = cells[middle];
+                int candidate = ExcelA1.ParseColumnIndexFromCellReferenceFast(cell?.Reference);
+                if (candidate <= 0) {
+                    found = null;
+                    return false;
+                }
+                if (candidate < column || (following && candidate == column)) {
+                    low = middle + 1;
+                } else {
+                    high = middle;
+                    highColumn = candidate;
+                    highCell = cell;
+                }
+            }
+            found = following || highColumn == column ? highCell : null;
+            return true;
         }
 
         internal int CompactsBefore(ExcelGridCell cell) {
@@ -326,6 +424,7 @@ namespace OfficeIMO.Excel {
         internal ExcelGridCell AdoptMarkupCell(OfficeXmlNode node) {
             var cell = new ExcelGridCell(node) { Row = this };
             (_markupCells ??= new List<ExcelGridCell>()).Add(cell);
+            MarkupCellsChanged();
             return cell;
         }
 
@@ -339,6 +438,7 @@ namespace OfficeIMO.Excel {
             cell.Markup = Markup.InsertBefore(cell.Markup, reference);
             cell.Row = this;
             cells.Insert(position, cell);
+            MarkupCellsChanged();
         }
 
         internal void InsertAfter(ExcelGridCell cell, ExcelGridCell after) {
@@ -355,6 +455,11 @@ namespace OfficeIMO.Excel {
         internal IReadOnlyList<ExcelGridCell> Cells() {
             if (CompactCount == 0) return _markupCells ?? (IReadOnlyList<ExcelGridCell>)Array.Empty<ExcelGridCell>();
 
+            using ExcelWorksheetGrid.LazyMarkupScope scope = EnterLazyMarkupChange();
+            if (CompactCount == 0) return _markupCells ?? (IReadOnlyList<ExcelGridCell>)Array.Empty<ExcelGridCell>();
+            // Odd until the compact cells have moved, so a lookup meanwhile waits for the scope instead of missing one.
+            Volatile.Write(ref _markupVersion, _markupVersion + 1);
+            Interlocked.MemoryBarrier();
             int rowIndex = CurrentRowIndex;
             ExcelGridCellList markupCells = MarkupCellsBesideStoredFormulas;
             var cells = new List<ExcelGridCell>(CompactCount + markupCells.Count);
@@ -371,9 +476,12 @@ namespace OfficeIMO.Excel {
             while (index < CompactCount) {
                 cells.Add(InsertCompactMarkup(_compact[index++], rowIndex, terminal));
             }
+            // The markup cells come first: a reader that sees no compact cells sees the markup cells they became.
+            Volatile.Write(ref _markupCells, cells);
+            Interlocked.MemoryBarrier();
             ClearCompactCells();
-            _markupCells = cells;
-            return _markupCells;
+            Volatile.Write(ref _markupVersion, _markupVersion + 1);
+            return cells;
         }
 
         internal void ClearCompactCells() => TakeCompactCells(Array.Empty<ExcelStoredCell>(), 0);
@@ -426,6 +534,7 @@ namespace OfficeIMO.Excel {
 
         internal void RemoveMarkupCell(ExcelGridCell cell) {
             if (_markupCells == null || !_markupCells.Remove(cell)) return;
+            MarkupCellsChanged();
             cell.Markup.Remove();
             cell.Row = null;
         }
@@ -441,6 +550,8 @@ namespace OfficeIMO.Excel {
             }
             ExcelGridCell attached = InsertCompactMarkup(value, rowIndex, before?.Markup ?? ExcelGridMarkup.TerminalExtension(Markup));
             List<ExcelGridCell> cells = _markupCells ??= new List<ExcelGridCell>();
+            Volatile.Write(ref _markupVersion, _markupVersion + 1);
+            Interlocked.MemoryBarrier();
             cells.Insert(before == null ? cells.Count : cells.IndexOf(before), attached);
             if (!HasOrderedCells) {
                 attached.CompactBefore = index;
@@ -453,6 +564,7 @@ namespace OfficeIMO.Excel {
             _compact[CompactCount] = default;
             // Published last: a reader that sees no stored formulas sees the markup cells they became.
             if (value.HasFormula) Volatile.Write(ref _storedFormulas, _storedFormulas - 1);
+            Volatile.Write(ref _markupVersion, _markupVersion + 1);
             return attached;
         }
 
@@ -508,6 +620,7 @@ namespace OfficeIMO.Excel {
             Array.Clear(_compact, kept, count - kept);
             CompactCount = kept;
             _markupCells = cells;
+            MarkupCellsChanged();
 
             void Place(int index, OfficeXmlNode before) {
                 if (!selected[index]) {

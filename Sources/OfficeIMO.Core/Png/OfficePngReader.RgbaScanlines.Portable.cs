@@ -14,16 +14,16 @@ internal static partial class OfficePngReader {
             case 0:
                 return;
             case 1:
-                UnfilterRgbaSubPortable(current, cancellationToken);
+                UnfilterSubPortable(current, 4, cancellationToken);
                 return;
             case 2:
-                UnfilterRgbaUpPortable(current, previous, cancellationToken);
+                UnfilterUpPortable(current, previous, cancellationToken);
                 return;
             case 3:
                 UnfilterRgbaAveragePortable(current, previous, cancellationToken);
                 return;
             case 4:
-                UnfilterRgbaPaethPortable(current, previous, cancellationToken);
+                UnfilterPaethPortable(current, previous, 4, cancellationToken);
                 return;
             default:
                 throw new InvalidDataException("Unsupported PNG filter.");
@@ -35,17 +35,14 @@ internal static partial class OfficePngReader {
     private static uint AddBytes(uint left, uint right) =>
         ((left & 0x7F7F7F7FU) + (right & 0x7F7F7F7FU)) ^ ((left ^ right) & 0x80808080U);
 
-    private static void UnfilterRgbaSubPortable(Span<byte> current, CancellationToken cancellationToken) {
-        Span<uint> pixels = MemoryMarshal.Cast<byte, uint>(current);
-        uint left = 0;
-        for (int index = 0; index < pixels.Length; index++) {
-            if ((index & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
-            left = AddBytes(pixels[index], left);
-            pixels[index] = left;
+    private static void UnfilterSubPortable(Span<byte> current, int pixelBytes, CancellationToken cancellationToken) {
+        for (int start = pixelBytes; start < current.Length; start += 4096) {
+            cancellationToken.ThrowIfCancellationRequested();
+            OfficeRowPrediction.AddLeft(current, start, Math.Min(current.Length, start + 4096), pixelBytes);
         }
     }
 
-    private static void UnfilterRgbaUpPortable(Span<byte> current, ReadOnlySpan<byte> previous,
+    private static void UnfilterUpPortable(Span<byte> current, ReadOnlySpan<byte> previous,
         CancellationToken cancellationToken) {
         ref byte data = ref MemoryMarshal.GetReference(current);
         ref byte above = ref MemoryMarshal.GetReference(previous);
@@ -75,31 +72,50 @@ internal static partial class OfficePngReader {
         }
     }
 
-    private static void UnfilterRgbaPaethPortable(Span<byte> current, ReadOnlySpan<byte> previous,
+    // Each pixel occupies the low byte of four 16-bit lanes, so reconstructed bytes stay in the
+    // register that predicts the next pixel. Pixels are three or four bytes; both spans hold whole pixels.
+    [MethodImpl(MethodImplOptions.AggressiveOptimization)]
+    private static void UnfilterPaethPortable(Span<byte> current, ReadOnlySpan<byte> previous, int pixelBytes,
         CancellationToken cancellationToken) {
-        Span<uint> pixels = MemoryMarshal.Cast<byte, uint>(current);
-        ReadOnlySpan<uint> abovePixels = MemoryMarshal.Cast<byte, uint>(previous);
+        ref byte data = ref MemoryMarshal.GetReference(current);
+        ref byte aboveData = ref MemoryMarshal.GetReference(previous);
         var left = Vector128<short>.Zero;
         var upperLeft = Vector128<short>.Zero;
-        for (int index = 0; index < pixels.Length; index++) {
-            if ((index & 1023) == 0) cancellationToken.ThrowIfCancellationRequested();
-            var above = WidenPixel(abovePixels[index]);
-            // Same selection as the SSE path: high below the low threshold, low above
-            // the high threshold, the diagonal between them, with PNG's tie order.
-            var low = Vector128.Min(left, above);
-            var high = Vector128.Max(left, above);
-            var threshold = upperLeft + upperLeft + upperLeft - (left + above);
-            var aboveLow = Vector128.GreaterThan(threshold, low);
-            var belowHigh = Vector128.GreaterThan(high, threshold);
-            var prediction = Vector128.ConditionalSelect(belowHigh,
-                Vector128.ConditionalSelect(aboveLow, upperLeft, high), low);
-            uint predicted = Vector128.Narrow(prediction, prediction).AsUInt32().ToScalar();
-            uint value = AddBytes(pixels[index], predicted);
-            pixels[index] = value;
-            left = WidenPixel(value);
-            upperLeft = above;
+        for (int start = 0; start < current.Length;) {
+            cancellationToken.ThrowIfCancellationRequested();
+            int end = start + Math.Min(1024 * pixelBytes, current.Length - start);
+            for (int index = start; index < end; index += pixelBytes) {
+                var above = WidenPixel(ReadPixel(ref Unsafe.Add(ref aboveData, index), pixelBytes));
+                var residual = WidenPixel(ReadPixel(ref Unsafe.Add(ref data, index), pixelBytes));
+                // Same selection as the SSE path: high below the low threshold, low above
+                // the high threshold, the diagonal between them, with PNG's tie order.
+                var low = Vector128.Min(left, above);
+                var high = Vector128.Max(left, above);
+                var threshold = upperLeft + upperLeft + upperLeft - above - left;
+                var aboveLow = Vector128.GreaterThan(threshold, low);
+                var belowHigh = Vector128.GreaterThan(high, threshold);
+                var prediction = Vector128.ConditionalSelect(belowHigh,
+                    Vector128.ConditionalSelect(aboveLow, upperLeft, high), low);
+                // Both high bytes are zero, so a bytewise sum is the low byte modulo 256.
+                left = (residual.AsByte() + prediction.AsByte()).AsInt16();
+                upperLeft = above;
+                uint value = Vector128.Narrow(left, left).AsUInt32().ToScalar();
+                ref byte target = ref Unsafe.Add(ref data, index);
+                if (pixelBytes == 4) {
+                    Unsafe.WriteUnaligned(ref target, value);
+                } else {
+                    Unsafe.WriteUnaligned(ref target, (ushort)value);
+                    Unsafe.Add(ref target, 2) = (byte)(value >> 16);
+                }
+            }
+            start = end;
         }
     }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static uint ReadPixel(ref byte pixel, int pixelBytes) => pixelBytes == 4
+        ? Unsafe.ReadUnaligned<uint>(ref pixel)
+        : Unsafe.ReadUnaligned<ushort>(ref pixel) | ((uint)Unsafe.Add(ref pixel, 2) << 16);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Vector128<short> WidenPixel(uint pixel) =>

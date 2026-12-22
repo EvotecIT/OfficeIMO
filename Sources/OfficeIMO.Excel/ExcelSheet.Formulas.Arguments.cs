@@ -10,11 +10,12 @@ namespace OfficeIMO.Excel {
             int remainingCellBudget = MaxResolvedFormulaRangeCells;
             foreach (string token in tokens) {
                 if (TryResolveFormulaRange(token, out var rangeValues, ref remainingCellBudget, out bool isReference)) {
-                    foreach (var rangeValue in rangeValues) {
+                    foreach (var rangeValue in GetStoredValues(rangeValues)) {
                         if (rangeValue.IsUnresolvedFormula) { values.Clear(); return false; }
                         if (rangeValue.IsError) { errorCode ??= rangeValue.ErrorCode; continue; }
                         values.Add(FormulaValueToText(rangeValue));
                     }
+                    if (rangeValues is FormulaSparseRange sparse) AddRepeatedRowTexts(sparse, values);
                     continue;
                 }
                 if (isReference) { values.Clear(); return false; }
@@ -26,6 +27,16 @@ namespace OfficeIMO.Excel {
                 values.Add(FormulaValueToText(value));
             }
             return true;
+        }
+
+        // The equal rows after the last stored one. More texts than a cell holds characters give the same result whether they are
+        // empty or not: too long with a delimiter or text, and nothing without.
+        private static void AddRepeatedRowTexts(FormulaSparseRange range, List<string> values) {
+            string[] row = range.Stored.Skip(range.Stored.Count - range.Columns).Where(value => !value.IsError).Select(FormulaValueToText).ToArray();
+            if (row.Length == 0) return;
+            int filled = row.Count(text => text.Length > 0);
+            int needed = filled == 0 ? 32768 / row.Length + 1 : 32768;
+            for (int repeat = Math.Min(range.Rows - range.StoredRows, needed); repeat > 0; repeat--) values.AddRange(row);
         }
 
         private bool TryResolveTextArgument(string token, out string text) {
@@ -97,13 +108,11 @@ namespace OfficeIMO.Excel {
                     return true;
                 }
                 value = lexical.Scalar;
-                return lexical.Array == null || lexical.Array.Values.Length == 1;
+                return lexical.Array == null || lexical.Array.Length == 1;
             }
             // A built-in call is no literal, name or reference unless it selects one.
             if (ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(trimmed, out ExcelFormulaFunctionCallSyntax? call)
-                && !call!.Name.Equals("OFFSET", StringComparison.OrdinalIgnoreCase)
-                && !call.Name.Equals("INDIRECT", StringComparison.OrdinalIgnoreCase)
-                && !call.Name.Equals("INDEX", StringComparison.OrdinalIgnoreCase)) {
+                && !call!.CanReturnReference) {
                 return TryEvaluateFormulaValue(trimmed, out value, allowScalarExpression: false);
             }
             if (ExcelFormulaExpressionParser.TryParseTextLiteral(trimmed, out string literalText)) {
@@ -164,16 +173,19 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryResolveFormulaArguments(string args, out List<FormulaArgumentValue> values,
-            bool skipBlankScalarReferences = false, bool coerceScalarValues = true, bool allowThreeDimensionalRanges = false) =>
-            TryResolveFormulaArguments(args, out values, out _, allowThreeDimensionalRanges, skipBlankScalarReferences, coerceScalarValues);
+            bool skipBlankScalarReferences = false, bool coerceScalarValues = true, bool allowThreeDimensionalRanges = false,
+            bool keepBlankPositions = false) =>
+            TryResolveFormulaArguments(args, out values, out _, allowThreeDimensionalRanges, skipBlankScalarReferences, coerceScalarValues,
+                keepBlankPositions);
 
         private bool TryResolveFormulaArguments(string args, out List<FormulaArgumentValue> values,
             out bool usedThreeDimensionalRange, bool allowThreeDimensionalRanges,
-            bool skipBlankScalarReferences = false, bool coerceScalarValues = true) {
+            bool skipBlankScalarReferences = false, bool coerceScalarValues = true, bool keepBlankPositions = false) {
             usedThreeDimensionalRange = false;
             IReadOnlyList<string> tokens = SplitFormulaArguments(args);
             values = new List<FormulaArgumentValue>(tokens.Count);
             int remainingCellBudget = MaxResolvedFormulaRangeCells;
+            long rangePositions = 0;
             for (int tokenIndex = 0; tokenIndex < tokens.Count; tokenIndex++) {
                 string trimmed = tokens[tokenIndex];
                 bool directSheetSpan = allowThreeDimensionalRanges && MayBeDirectFormulaSheetSpan(trimmed);
@@ -194,7 +206,14 @@ namespace OfficeIMO.Excel {
                         && !rangeValues[0].HasValue && !rangeValues[0].IsUnresolvedFormula
                         && !rangeValues[0].IsUnevaluatedFormulaCache
                         && TryParseQualifiedFormulaCellReference(trimmed, out _, out _, out _)) continue;
-                    values.AddRange(rangeValues);
+                    if (keepBlankPositions) {
+                        // The caller counts positions, so the blank rows an aggregate skips stay in the list.
+                        rangePositions += rangeValues is FormulaSparseRange sparse ? (long)sparse.Rows * sparse.Columns : rangeValues.Count;
+                        if (rangePositions > MaxResolvedFormulaRangeCells) { values.Clear(); return false; }
+                        values.AddRange(rangeValues);
+                    } else {
+                        values.AddRange(GetAggregateValues(rangeValues));
+                    }
                     continue;
                 }
                 // A recognized reference that exceeds the shared budget must

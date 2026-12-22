@@ -43,9 +43,11 @@ public sealed class PngRgbaScanlineTests {
         Assert.Equal(expected, decoded!.GetPixels());
     }
 
-    [Fact]
-    public void RgbAveragePreservesFirstRowPreviousRowAndPixelBlockTail() {
-        const int width = 1025, height = 3, stride = width * 3;
+    [Theory]
+    [MemberData(nameof(FiltersAndWidths))]
+    public void EveryRgbFilterPreservesFirstRowPreviousRowAndPixelBlockTail(int filter, int width) {
+        const int height = 3;
+        int stride = width * 3;
         var rgb = new byte[stride * height];
         new Random(195147).NextBytes(rgb);
         var expected = new byte[width * height * 4];
@@ -53,12 +55,20 @@ public sealed class PngRgbaScanlineTests {
         for (int row = 0; row < height; row++) {
             int offset = row * stride;
             int target = row * (stride + 1);
-            scanlines[target++] = 3;
+            scanlines[target++] = (byte)filter;
             for (int index = 0; index < stride; index++) {
                 int left = index >= 3 ? rgb[offset + index - 3] : 0;
                 int above = row != 0 ? rgb[offset - stride + index] : 0;
+                int diagonal = row != 0 && index >= 3 ? rgb[offset - stride + index - 3] : 0;
+                int prediction = filter switch {
+                    0 => 0,
+                    1 => left,
+                    2 => above,
+                    3 => (left + above) / 2,
+                    _ => Paeth(left, above, diagonal)
+                };
                 byte value = rgb[offset + index];
-                scanlines[target + index] = unchecked((byte)(value - (left + above) / 2));
+                scanlines[target + index] = unchecked((byte)(value - prediction));
                 expected[row * width * 4 + index / 3 * 4 + index % 3] = value;
             }
             for (int x = 0; x < width; x++) expected[(row * width + x) * 4 + 3] = 255;

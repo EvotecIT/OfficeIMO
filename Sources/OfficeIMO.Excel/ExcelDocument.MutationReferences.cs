@@ -163,7 +163,7 @@ namespace OfficeIMO.Excel {
             ExcelPartRef workbookPart = ExcelPartRef.Workbook(this);
             workbookPart.SaveRoot();
             foreach (OfficeXmlNode sheetElement in sheets) {
-                if (sheetElement.Attribute(OfficeXmlNamespaces.Relationships, "id") is not string relationshipId) continue;
+                if (ReadSheetRelationshipId(sheetElement) is not string relationshipId) continue;
                 ExcelPartRef worksheetPart = workbookPart.GetRequiredPartById(relationshipId);
                 if (worksheetPart.Kind != ExcelPartKind.Worksheet) continue;
                 bool ownerIsEdited = string.Equals(sheetElement.Attribute("name"), editedSheet.Name, StringComparison.OrdinalIgnoreCase);

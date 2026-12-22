@@ -31,7 +31,7 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
         if (raw.Length < 8 || BiffRecordReader.ReadUInt16(raw, 0) != 0x0809 || BiffRecordReader.ReadUInt16(raw, 4) != 0x0600)
             throw new NotSupportedException("Native record preservation requires BIFF8.");
         var diagnostics = new List<XlsImportDiagnostic>();
-        _records = BiffRecordReader.ReadRecords(_compound.Streams[_streamName], diagnostics, cancellationToken);
+        _records = WithoutZeroPadding(raw, BiffRecordReader.ReadRecords(raw, diagnostics, cancellationToken), diagnostics);
         if (diagnostics.Count != 0 || _records.Count == 0 || _records[0].Type != 0x0809 || BiffRecordReader.ReadUInt16(_records[0].Payload, 0) != 0x0600)
             throw new NotSupportedException("Native record preservation requires a complete BIFF8 workbook stream.");
         _sstIndex = -1; _extSstIndex = -1; _sstEnd = -1;
@@ -87,6 +87,24 @@ internal sealed partial class LegacyXlsPreservingWorkbook {
                 }
             }
         }
+    }
+
+    /// <summary>
+    /// Drops the zeros some writers add after the last substream to fill the compound stream. They hold no content, and
+    /// their length often ends inside a record header.
+    /// </summary>
+    private static IReadOnlyList<BiffRecord> WithoutZeroPadding(byte[] stream, IReadOnlyList<BiffRecord> records, List<XlsImportDiagnostic> diagnostics) {
+        int depth = 0, count = 0;
+        for (int index = 0; index < records.Count; index++) {
+            if (records[index].Type == 0x0809) depth++;
+            else if (records[index].Type == 0x000a && --depth == 0) count = index + 1;
+        }
+        if (count == 0 || depth != 0) return records;
+        for (int offset = records[count - 1].Offset + 4 + records[count - 1].Payload.Length; offset < stream.Length; offset++) {
+            if (stream[offset] != 0) return records;
+        }
+        diagnostics.Clear();
+        return records.Take(count).ToArray();
     }
 
     private void AddCell(string sheet, int index, int column, int valueOffset, string kind) {

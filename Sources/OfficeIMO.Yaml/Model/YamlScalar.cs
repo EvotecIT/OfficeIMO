@@ -10,10 +10,10 @@ namespace OfficeIMO.Yaml;
 /// represent it, and otherwise takes the most conservative style that does.
 /// </remarks>
 public sealed class YamlScalar : YamlNode {
-    internal int _valueStart;
-    internal int _valueEnd;
-    internal YamlChomping _chomping;
-    internal YamlTokenFlags _flags;
+    internal readonly int _valueStart;
+    /// <summary>The token flags, with the chomping indicator above them. Most nodes of a document are scalars, so theirs are packed.</summary>
+    private readonly byte _encoding;
+    private const int ChompingShift = 5;
     /// <summary>
     /// The value as a string once it was read or set, or, for the few scalars with an anchor, tag, comment edit or block
     /// indentation, the properties that also hold it. Most nodes of a document are scalars, so they share one field.
@@ -48,14 +48,22 @@ public sealed class YamlScalar : YamlNode {
         }
     }
 
-    internal YamlScalar(YamlDocumentPart part, YamlNode? parent, YamlStyle style, int start, int end, int valueStart, int valueEnd, int indent, YamlChomping chomping, YamlTokenFlags flags)
+    internal YamlScalar(YamlDocumentPart part, YamlNode? parent, YamlStyle style, int start, int end, int valueStart, int indent, YamlChomping chomping, YamlTokenFlags flags)
         : base(part, parent, style, start, end) {
         _valueStart = valueStart;
-        _valueEnd = valueEnd;
+        _encoding = (byte)((int)flags | (int)chomping << ChompingShift);
         if (style is YamlStyle.Literal or YamlStyle.Folded) _indent = indent;
-        _chomping = chomping;
-        _flags = flags;
     }
+
+    internal YamlTokenFlags _flags => (YamlTokenFlags)(_encoding & ((1 << ChompingShift) - 1));
+
+    private YamlChomping _chomping => (YamlChomping)(_encoding >> ChompingShift);
+
+    /// <summary>
+    /// Where the value's text ends in the source: a scalar's span ends with its value, or with the closing quote behind it.
+    /// Only a scalar that still reads from the source asks for it.
+    /// </summary>
+    internal int _valueEnd => _end - (_style is YamlStyle.SingleQuoted or YamlStyle.DoubleQuoted ? 1 : 0);
 
     /// <summary>
     /// Creates a string scalar, or a null scalar (<c>null</c>) when <paramref name="value"/> is <see langword="null"/>.

@@ -14,7 +14,7 @@ internal static partial class HtmlAccessibilitySemantics {
 
     /// <summary>Returns whether an element declares the requested ARIA role.</summary>
     internal static bool HasRole(IElement element, string role) =>
-        element != null && ContainsToken(element.GetAttribute("role"), role);
+        element != null && ContainsToken(element.GetLowerCaseNamedAttribute("role"), role);
 
     /// <summary>
     /// Uses a native table span when present, then its ARIA equivalent for role-based cells.
@@ -79,10 +79,11 @@ internal static partial class HtmlAccessibilitySemantics {
     internal static bool HasEpubType(IElement element, string semanticType) {
         if (element == null || string.IsNullOrWhiteSpace(semanticType)) return false;
 
-        string? value = element.GetAttribute("epub:type");
+        // Read by index: enumerating the attribute map allocates for every element checked.
+        INamedNodeMap attributes = element.Attributes;
+        if (attributes.Length == 0) return false;
+        string? value = element.GetLowerCaseNamedAttribute("epub:type");
         if (string.IsNullOrWhiteSpace(value)) {
-            // Read by index: enumerating the attribute map allocates for every element checked.
-            INamedNodeMap attributes = element.Attributes;
             for (int index = 0; index < attributes.Length; index++) {
                 IAttr attribute = attributes[index]!;
                 if (attribute.Name.Equals("epub:type", StringComparison.OrdinalIgnoreCase)) {

@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Workflows"],
+  "description": "Excel to CSV conversion works in Studio, the command line and workflows instead of failing with a missing output validator, and reports when a workbook has worksheets the CSV leaves out.",
+  "pr": 4611
+}

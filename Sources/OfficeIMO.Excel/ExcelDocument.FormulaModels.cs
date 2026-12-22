@@ -31,6 +31,9 @@ namespace OfficeIMO.Excel {
         /// <summary>The sheet as formulas see it.</summary>
         internal ExcelFormulaSheetModel GetFormulaSheetModel(ExcelSheet sheet) {
             if (sheet.DeferredEntry is { } entry && TryGetXmlFormulaWorkbook() is { } workbook) {
+                // Every formula operand asks for the model, so the usual answer takes no lock.
+                if (entry.FormulaModel is ExcelXmlFormulaSheetModel current && ReferenceEquals(current.PackageBytes, workbook.PackageBytes)
+                    && current.IsSynced) return current;
                 lock (entry) {
                     if (entry.FormulaModel is ExcelXmlFormulaSheetModel model && ReferenceEquals(model.PackageBytes, workbook.PackageBytes)
                         && model.TrySync()) {

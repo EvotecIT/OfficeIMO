@@ -69,6 +69,31 @@ public sealed class ExcelWorksheetGridLoaderTests {
     }
 
     [Fact]
+    public void Number_text_keeps_its_spelling_when_the_grid_is_rewritten_and_calculated() {
+        string[] spellings = {
+            "12.5", "-0.25", "1.50", "007", "1E3", "-0", "0.00001", "0.0001", "123456789012345", "1234567890123456",
+            "0.30000000000000004", "100000000000000000000", "+4", "5.", ".5"
+        };
+        string row = string.Concat(spellings.Select((text, index) =>
+            "<row r=\"" + (index + 1) + "\"><c r=\"A" + (index + 1) + "\"><v>" + text + "</v></c><c r=\"B" + (index + 1) + "\"><f>A" + (index + 1) + "*2</f></c></row>"));
+        byte[] package = CreatePackage(Worksheet(string.Empty, "xmlns=\"" + MainNamespace + "\"", "<sheetData>" + row + "</sheetData>"));
+
+        using var output = new MemoryStream();
+        using (var document = ExcelDocument.Load(new MemoryStream(package))) {
+            document.Sheets[0].InsertColumns(1, 1);
+            document.Calculate();
+            document.Save(output);
+        }
+
+        output.Position = 0;
+        using var saved = SpreadsheetDocument.Open(output, false);
+        Row[] rows = saved.WorkbookPart!.WorksheetParts.Single().Worksheet!.Descendants<Row>().ToArray();
+        Assert.Equal(spellings, rows.Select(item => item.Elements<Cell>().First().CellValue!.Text));
+        Assert.Equal(spellings.Select(text => double.Parse(text, System.Globalization.CultureInfo.InvariantCulture) * 2D),
+            rows.Select(item => double.Parse(item.Elements<Cell>().Last().CellValue!.Text, System.Globalization.CultureInfo.InvariantCulture)));
+    }
+
+    [Fact]
     public void Loaded_value_and_formula_cells_keep_column_order_through_edits_and_column_insert() {
         string grid = "<sheetData><row r=\"1\" spans=\"1:4\">"
             + "<c r=\"A1\" s=\"0\"><v>2</v></c>"

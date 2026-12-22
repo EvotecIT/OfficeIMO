@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using System.Xml;
 using OfficeIMO.Core.Internal.OpenXml;
 
@@ -153,17 +154,79 @@ internal sealed partial class ExcelStylesheet {
 
     internal OfficeXmlNode CellFormat(uint index) => StyleEntry(Root, "cellXfs", "xf", index);
 
-    internal static OfficeXmlNode StyleEntry(OfficeXmlNode stylesheet, string collection, string name, uint index) =>
-        EntryAt(StyleCollection(stylesheet, collection), name, index);
+    internal static OfficeXmlNode StyleEntry(OfficeXmlNode stylesheet, string collection, string name, uint index) {
+        if (stylesheet.IsNone) return default;
+        List<OfficeXmlNode> entries = Lookup(stylesheet).Entries(collection, name);
+        if (index < (uint)entries.Count) return entries[(int)index];
+        return default;
+    }
 
     internal static OfficeXmlNode IndexedPalette(OfficeXmlNode stylesheet) =>
         StyleCollection(StyleCollection(stylesheet, "colors"), "indexedColors");
 
     internal static string? NumberFormatCode(OfficeXmlNode stylesheet, uint id) {
-        foreach (OfficeXmlNode entry in StyleChildren(StyleCollection(stylesheet, "numFmts"), "numFmt")) {
-            if (entry.UInt32Attribute("numFmtId") == id && entry.Attribute("formatCode") is string code) return code;
-        }
+        if (stylesheet.Exists && Lookup(stylesheet).NumberFormatCodes().TryGetValue(id, out string? code)) return code;
         return ExcelBuiltInNumberFormats.GetCode(id);
+    }
+
+    // Entries and number format codes listed from a stylesheet tree, kept until the tree is edited. Walking the
+    // entries for every cell made reading formatted text or rendering a sheet slow in proportion to its styles.
+    private static readonly ConditionalWeakTable<OfficeXmlTree, StrongBox<StyleLookup?>> StyleLookups = new();
+
+    private static StyleLookup Lookup(OfficeXmlNode stylesheet) {
+        OfficeXmlTree tree = stylesheet.Tree!;
+        StrongBox<StyleLookup?> slot = StyleLookups.GetValue(tree, static _ => new StrongBox<StyleLookup?>());
+        StyleLookup? lookup = Volatile.Read(ref slot.Value);
+        // The compatibility version picks which alternate content counts as an entry, and is set apart from edits.
+        OfficeOpenXmlFileFormatVersion compatibility = CompatibilityVersion(stylesheet);
+        if (lookup == null || lookup.Stylesheet != stylesheet || lookup.Version != tree.Version
+            || lookup.Compatibility != compatibility) {
+            lookup = new StyleLookup(stylesheet, tree.Version, compatibility);
+            Volatile.Write(ref slot.Value, lookup);
+        }
+        return lookup;
+    }
+
+    private sealed class StyleLookup {
+        private readonly Dictionary<(string, string), List<OfficeXmlNode>> _entries = new();
+        private Dictionary<uint, string>? _numberFormatCodes;
+
+        internal StyleLookup(OfficeXmlNode stylesheet, int version, OfficeOpenXmlFileFormatVersion compatibility) {
+            Stylesheet = stylesheet;
+            Version = version;
+            Compatibility = compatibility;
+        }
+
+        internal OfficeXmlNode Stylesheet { get; }
+        internal int Version { get; }
+        internal OfficeOpenXmlFileFormatVersion Compatibility { get; }
+
+        internal List<OfficeXmlNode> Entries(string collection, string name) {
+            lock (_entries) {
+                if (!_entries.TryGetValue((collection, name), out List<OfficeXmlNode>? entries)) {
+                    entries = StyleChildren(StyleCollection(Stylesheet, collection), name).ToList();
+                    _entries.Add((collection, name), entries);
+                }
+                return entries;
+            }
+        }
+
+        internal Dictionary<uint, string> NumberFormatCodes() {
+            lock (_entries) {
+                if (_numberFormatCodes == null) {
+                    var codes = new Dictionary<uint, string>();
+                    foreach (OfficeXmlNode entry in StyleChildren(StyleCollection(Stylesheet, "numFmts"), "numFmt")) {
+                        // The first entry with a code wins, as it did for a scan from the start.
+                        if (entry.UInt32Attribute("numFmtId") is uint id && entry.Attribute("formatCode") is string code
+                            && !codes.ContainsKey(id)) {
+                            codes.Add(id, code);
+                        }
+                    }
+                    _numberFormatCodes = codes;
+                }
+                return _numberFormatCodes;
+            }
+        }
     }
 
     internal uint DeriveCellFormat(uint baseStyle, Action<OfficeXmlNode> edit) {
@@ -434,7 +497,7 @@ internal sealed partial class ExcelStylesheet {
 
         // The root of a detached fragment can carry raw gaps; use its element-only form, as for attached entries.
         OfficeXmlTree copy = OfficeXmlTree.CopyElement(tree, entry.Node);
-        return Encoding.UTF8.GetString(copy.WriteElement(copy.Root));
+        return copy.WriteElementText(copy.Root);
     }
 
     private sealed class StyleEntries {
