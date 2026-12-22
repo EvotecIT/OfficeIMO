@@ -262,10 +262,21 @@ test("Canopy bars and scales leave unreadable rows to the captured result", asyn
   assert.deepEqual((await view(capture(columns, rows, [{ id: "mixed", column: "load", style: mixed }]))).codes.filter(code => code.includes("mixed")), ["UNSUPPORTED_SCALE_STOPS:mixed"]);
 });
 
-test("Canopy cues keep the number format a cell's tone supplies", async () => {
+test("Canopy bars stay where one branch of a condition matches beside an unreadable one", async () => {
+  const columns = [column("load", "number"), column("label")], when = operator => ({ operator, filters: [where("load", operator === "or" ? "gt" : "lt", 0), where("label", "contains", "x")] });
+  for (const [operator, bar] of [["or", "DDEBF7"], ["none", undefined]]) {
+    const cells = (await view(capture(columns, [row("a", { load: 50, label: true })], [rule("bar", "load", when(operator), { bar: { minimum: 0, maximum: 100 } })]))).view;
+    assert.equal(!!cells.get("A2").bar, !!bar, operator);
+  }
+});
+
+test("Canopy cues keep the number format a tone or a pivot supplies", async () => {
+  const columns = [column("name"), column("cost", "number")], up = { id: "up", column: "cost", style: { icon: "up" } }, tones = { money: { numberFormat: '"$"0.00' } };
+  const byRow = capture(columns, [row("a", { name: "a", cost: { value: 1.5, text: "1.5", format: { icon: "↑" } } }, { format: { tone: "money" } })], [{ id: "row", target: "row", style: { tone: "money", icon: "none" } }, up]);
+  assert.ok((await view(byRow, { tones })).view.get("B2").format.startsWith('"↑ ""$"0.00'));
   const input = capture([column("name"), column("cost", "number")], [row("a", { name: "a", cost: { value: 1.2345, text: "1.2345", tone: "money", format: { icon: "↑" } } })], [{ id: "up", column: "cost", style: { icon: "up" } }]);
   const { view: cells, codes } = await view(input, { tones: { money: { numberFormat: '"$"0.00' } } });
-  assert.deepEqual(codes, ["RULE_CUE_OVER_TONE_FORMAT"]); assert.ok(cells.get("B2").format.startsWith('"↑ ""$"0.00'), cells.get("B2").format);
+  assert.deepEqual(codes, ["RULE_CUE_OVER_CELL_FORMAT"]); assert.ok(cells.get("B2").format.startsWith('"↑ ""$"0.00'), cells.get("B2").format);
 });
 
 test("Cancelling a Canopy export with rules stops reading records and writes nothing", async () => {

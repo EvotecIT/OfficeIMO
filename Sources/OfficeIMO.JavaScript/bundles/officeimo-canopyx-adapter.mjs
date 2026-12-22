@@ -524,10 +524,11 @@ function prepareCanopyExport(capture, format, options = {}) {
                     const capturedFormat = pivot && spec.kind === "number" && cell.value !== null ? pivotNumberFormat(cell) : undefined;
                     const nativeFormat = spec.nativeFormatOverride === "" ? "General" : spec.nativeFormatOverride ?? capturedFormat;
                     const summary = format === "pdf" && pivot && (row.summary || row.grandTotal);
-                    const cellStyle = tone(cell.tone, row.id, spec.id), paint = paintCell?.(index, cell, cellStyle?.numberFormat ?? rowStyle?.numberFormat ?? spec.column.format);
+                    const cellStyle = tone(cell.tone, row.id, spec.id), fixedFormat = (format === "pdf" || (format === "xlsx" && pivot)) && values === "raw" ? nativeFormat : undefined;
+                    const paint = paintCell?.(index, cell, { fixed: fixedFormat, own: cellStyle?.numberFormat, base: rowStyle?.numberFormat ?? spec.column.format });
                     const presentation = rowStyle || cellStyle || nativeFormat || summary || paint?.row || paint?.cell ? {
                         ...rowStyle, ...paint?.row, ...(summary ? { bold: true } : {}), ...cellStyle, ...paint?.cell,
-                        ...((format === "pdf" || (format === "xlsx" && pivot)) && values === "raw" && nativeFormat !== undefined ? { numberFormat: nativeFormat } : {})
+                        ...(fixedFormat !== undefined && !paint?.cued ? { numberFormat: fixedFormat } : {})
                     } : undefined;
                     // CSV has no presentation or link metadata: emit its selected scalar directly.
                     // This also avoids a frozen wrapper for every cell in large CSV captures.
@@ -633,6 +634,7 @@ const maximumRuleText = 4096, day = 86400000, formulaLimit = 8192, literalLimit 
 const isDate = (cell) => "ISNUMBER(" + cell + ")," + cell + ">=0," + cell + "<2958466";
 /** Excel keeps 15 digits of a constant, too few for a day number with milliseconds, so dates are compared as whole milliseconds. */
 const milliseconds = (cell) => "ROUND(" + cell + "*86400000,0)";
+const isText = (cell) => "ISTEXT(" + cell + "),LEN(" + cell + ")<=" + maximumRuleText;
 function ruleReference(grouped) {
     return column => { const letter = columnName(column + 1 + (grouped ? 1 : 0)); return "INDEX($" + letter + ":$" + letter + ",ROW())"; };
 }
@@ -640,11 +642,11 @@ function ruleOperandMatches(value, kind) {
     return value == null || (kind === "number" ? typeof value === "number" && Number.isFinite(value)
         : kind === "date" ? value instanceof Date && Number.isFinite(value.getTime()) : typeof value === "string" && value.length <= maximumRuleText);
 }
-/** Keep a condition false for a cell it cannot read; the export paints such cells itself. */
+/** Keep a negated condition false for a cell it cannot read; the export paints such cells itself. */
 function operandGuards(operands, reference) {
     return [...operands].flatMap(([column, kind]) => {
         const cell = reference(column);
-        return kind === undefined ? [] : ["OR(ISBLANK(" + cell + ")," + (kind === "text" ? "AND(ISTEXT(" + cell + "),LEN(" + cell + ")<=" + maximumRuleText + ")" : kind === "date" ? "AND(" + isDate(cell) + ")" : "ISNUMBER(" + cell + ")") + ")"];
+        return kind === undefined ? [] : ["OR(ISBLANK(" + cell + ")," + (kind === "text" ? "AND(" + isText(cell) + ")" : kind === "date" ? "AND(" + isDate(cell) + ")" : "ISNUMBER(" + cell + ")") + ")"];
     });
 }
 /** A column whose exported cell holds the raw value the grid's rules read. */
@@ -713,13 +715,14 @@ function textLiteral(text) {
 /** Compile only comparisons whose raw types and native encodings have a faithful bounded mapping. */
 function canopyPredicate(context, root) {
     const { request, options, reference } = context, operands = new Map();
-    let groups = 0, predicates = 0, coerced = false;
+    /** The operands of the whole condition, and of each `none` group being compiled. */
+    const scopes = [operands];
+    let groups = 0, predicates = 0;
     const clock = options.xlsx?.dateMode ?? request.timeZone;
     const operand = (index, kind) => {
-        if (kind !== undefined || !operands.has(index))
-            operands.set(index, kind);
-        if (kind === "text")
-            coerced = true;
+        for (const scope of scopes)
+            if (kind !== undefined || !scope.has(index))
+                scope.set(index, kind);
     };
     /** A date as the milliseconds of its Excel day number. */
     const instant = (time) => {
@@ -828,7 +831,7 @@ function canopyPredicate(context, root) {
             if (!exact)
                 return unsupported("UNSUPPORTED_RULE_TEXT_CASE");
             const test = textTest(operator, cell, right, "LEN(" + right + ")");
-            return test ? "AND(ISTEXT(" + cell + "),ISTEXT(" + right + ")," + test + ")" : unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
+            return test ? "AND(" + isText(cell) + "," + isText(right) + "," + test + ")" : unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
         }
         if (typed) {
             const compare = (operation, value) => (kind === "date" ? milliseconds(cell) : cell) + operation + String(scalar(value));
@@ -856,6 +859,8 @@ function canopyPredicate(context, root) {
             const test = typeof value === "string" ? "ISTEXT" : typeof value === "boolean" ? "ISLOGICAL" : "ISNUMBER", sameType = test + "(" + cell + ")";
             const comparison = typeof value === "string" ? textTest(same ? "eq" : "ne", folded(value), literal(value), "")
                 : cell + (same ? "=" : "<>") + (typeof value === "boolean" ? value ? "TRUE" : "FALSE" : String(numeric(value)));
+            if (kind === "text")
+                return "AND(" + isText(cell) + "," + comparison + ")";
             return same ? "AND(" + present + "," + sameType + "," + comparison + ")" : "AND(" + present + ",OR(NOT(" + sameType + ")," + comparison + "))";
         };
         if (operator === "eq" || operator === "ne") {
@@ -883,7 +888,7 @@ function canopyPredicate(context, root) {
         if (!test)
             return unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
         operand(index, "text");
-        return "AND(ISTEXT(" + cell + ")," + (operator === "notLike" ? "NOT(" + test + ")" : test) + ")";
+        return "AND(" + isText(cell) + "," + (operator === "notLike" ? "NOT(" + test + ")" : test) + ")";
     };
     const typedLeaf = (filter) => {
         const formula = leaf(filter), index = request.columns.findIndex(column => column.id === filter.column);
@@ -900,18 +905,21 @@ function canopyPredicate(context, root) {
         const filters = captured.filters ?? [], nested = captured.groups ?? [];
         if (!Array.isArray(filters) || !Array.isArray(nested))
             throw new TypeError("Canopy predicate filters and groups must be arrays.");
+        const scope = captured.operator === "none" ? new Map() : undefined;
+        if (scope)
+            scopes.push(scope);
         const tests = [...filters.map(typedLeaf), ...nested.map(group => visit(group, depth + 1))], terms = tests.map(test => test.formula);
         if (!terms.length)
             return unsupported("EMPTY_RULE_PREDICATE");
-        if (captured.operator === "none") {
-            coerced = true;
-            return { formula: "NOT(OR(" + terms.join(",") + "))", numbers: new Set() };
+        if (scope) {
+            scopes.pop();
+            return { formula: joinTerms("AND", [...operandGuards(scope, reference), "NOT(OR(" + terms.join(",") + "))"]), numbers: new Set() };
         }
         return { formula: captured.operator.toUpperCase() + "(" + terms.join(",") + ")",
             numbers: new Set(captured.operator === "and" || tests.length === 1 ? tests.flatMap(test => [...test.numbers]) : []) };
     };
     const { formula, numbers } = visit(root, 1);
-    return { formula: checkFormula(formula), operands, numbers, coerced };
+    return { formula: checkFormula(formula), operands, numbers };
 }
 const _exports = Object.freeze({ UnsupportedRule: UnsupportedRule, unsupported: unsupported, ruleReference: ruleReference, ruleOperandMatches: ruleOperandMatches, operandGuards: operandGuards, ruleColumn: ruleColumn, joinTerms: joinTerms, checkFormula: checkFormula, canopyPredicate: canopyPredicate });
 return _exports;
@@ -1190,7 +1198,8 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
                     const conditions = [...condition ? [condition] : [], ...before];
                     if (!conditions.length)
                         return { format };
-                    const guards = before.length || condition?.coerced ? operandGuards(operands(conditions), context.reference) : [];
+                    // A condition guards its own negations; the stops are negated here.
+                    const guards = operandGuards(operands(before), context.reference);
                     const shown = and([...guards, ...condition ? [condition.formula] : [], ...before.length ? ["NOT(OR(" + before.map(stop => stop.formula).join(",") + "))"] : []]);
                     const formula = checkFormula("NOT(" + shown + ")");
                     if (gate !== undefined && gate !== formula)
@@ -1260,9 +1269,9 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
         const leaves = combinations(nodes);
         if (!leaves)
             return "RULE_COMBINATION_LIMIT";
-        const coerced = nodes.some(node => node.condition?.coerced), guards = operandGuards(reads, context.reference);
+        const guards = operandGuards(reads, context.reference);
         const result = attempt(() => leaves.map(leaf => {
-            const terms = [...leaf.matched, ...(leaf.unmatched.length ? ["NOT(OR(" + leaf.unmatched.join(",") + "))"] : []), ...(coerced || leaf.unmatched.length ? guards : [])];
+            const terms = [...leaf.matched, ...(leaf.unmatched.length ? ["NOT(OR(" + leaf.unmatched.join(",") + "))"] : []), ...(leaf.unmatched.length ? guards : [])];
             return checkFormula(terms.length ? and(terms) : "TRUE");
         }));
         if (typeof result === "string")
@@ -1271,7 +1280,8 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
         return undefined;
     };
     const conditions = (nodes) => nodes.map(node => node.condition);
-    const toneFormats = Object.values(options.tones ?? {}).some(style => style?.numberFormat !== undefined);
+    // A tone, or a pivot, can give single cells a number format of their own.
+    const cellFormats = request.pivot !== undefined || Object.values(options.tones ?? {}).some(style => style?.numberFormat !== undefined);
     columns.forEach((column, index) => {
         const rowTone = rowInCell.has(index), cues = index === 0 && rowCues;
         const nodes = channel(rule => rule.row ? rowTone || cues ? definedOutcome(rowPaint(rule, cues)) : [] : rule.targets.includes(column.id) ? cellOutcomes(rule, context, numericColumn) : [], column.id);
@@ -1291,15 +1301,15 @@ function canopyRules(request, format, grouped, tones, report, options = {}, numb
             const numberFormat = text.before || text.after ? decorateNumberFormat(look.numberFormat ?? numberFormats[index], text, column.kind === "datetime") : look.numberFormat;
             if (numberFormat === undefined && (text.before || text.after))
                 undrawn = true;
-            if ((text.before || text.after) && look.numberFormat === undefined && toneFormats)
+            if ((text.before || text.after) && look.numberFormat === undefined && cellFormats)
                 replaced = true;
             const style = conditionalStyle({ ...look, ...(numberFormat === undefined ? {} : { numberFormat }) });
             if (style)
                 own.push({ order, format: { type: "expression", range: { column: column.id }, formula, style } });
         });
-        // One rule has one number format, which would replace the format a tone gives some of the cells.
+        // One rule has one number format, which would replace the format some of the cells have.
         if (failure || replaced)
-            return fix(failure ?? "RULE_CUE_OVER_TONE_FORMAT");
+            return fix(failure ?? "RULE_CUE_OVER_CELL_FORMAT");
         if (undrawn)
             reject("UNSUPPORTED_RULE_CUE_FORMAT", undefined, column.id);
         cells.push(...own);
@@ -1403,7 +1413,7 @@ function canopyRulePainter(plan, request, tones, options, report) {
             once("UNSUPPORTED_NATIVE_RULE_CELL_TYPE:" + kind, id);
         }
         const tint = row.format?.tone === undefined ? undefined : tonePresentation(tones.style(row.format.tone, true), undefined, false);
-        return (index, cell, numberFormat) => {
+        return (index, cell, formats) => {
             const format = cell.format, rowPaint = tint && !format?.scale && paintsRow(index, unreadable) ? { row: tint } : {};
             const unread = unreadable.size > 0 && !!cellReads.get(index)?.some(([column]) => unreadable.has(column)), fixed = plan.fixedCells.has(index) || unread;
             const scale = format?.scale, from = scale && (unread || plan.fixedScales.has(index)) ? tones.scale(scale.from) : undefined, to = scale && tones.scale(scale.to);
@@ -1413,11 +1423,11 @@ function canopyRulePainter(plan, request, tones, options, report) {
                 return from ? { ...rowPaint, cell: shade } : rowPaint;
             const cues = joinCues([index === 0 ? row.format?.icon : undefined, format?.icon], index === 0 ? [row.format?.badge, row.format?.cue, format?.badge, format?.cue] : [format?.badge, format?.cue]);
             const look = format?.tone === undefined ? {} : tonePresentation(tones.style(format.tone, true), format.emphasis, !!(format.bar ?? scale));
-            const written = cues.before || cues.after ? decorateNumberFormat(look.numberFormat ?? numberFormat, cues, columns[index].kind === "datetime") : undefined;
+            const written = cues.before || cues.after ? decorateNumberFormat(formats.fixed ?? look.numberFormat ?? formats.own ?? rowPaint.row?.numberFormat ?? formats.base, cues, columns[index].kind === "datetime") : undefined;
             if ((cues.before || cues.after) && written === undefined)
                 once("UNSUPPORTED_RULE_CUE_FORMAT", columns[index].id);
             const paint = { ...shade, ...look, ...(written === undefined ? {} : { numberFormat: written }) };
-            return Object.keys(paint).length ? { ...rowPaint, cell: paint } : rowPaint;
+            return Object.keys(paint).length ? { ...rowPaint, cell: paint, cued: written !== undefined } : rowPaint;
         };
     };
 }

@@ -293,4 +293,12 @@ test("generic worksheet column ranges work without widths, capture caller settin
     await assert.rejects(writeXlsx([[1, 2, 3]], { columns, sheet: { columnOutlines } }), /outline/i);
 });
 
-
+test("pivot cells keep their number format under a rule's icon", async () => {
+  const snapshot = structuredClone(fixture.percent), format = { icon: "\u2191" };
+  snapshot.rows[0].cells.v0_0 = { value: .186, text: "18.6%", mode: "percentGrandTotal", numberFormat: "0.00%", format };
+  for (const when of [undefined, { operator: "and", filters: [{ column: "v0_0", operator: "matches", values: ["1"] }] }]) {
+    const input = capture(snapshot); input.request.formatRules = [{ id: "up", column: "v0_0", ...(when ? { when } : {}), style: { icon: "up" } }];
+    const styles = (await readZip(await exportCanopy(input, "xlsx", { unsupportedPresentation: "text" }))).get("xl/styles.xml").content;
+    assert.match(styles, /formatCode="&quot;\u2191 &quot;0\.00%;/); assert.doesNotMatch(styles, /<dxf>/);
+  }
+});

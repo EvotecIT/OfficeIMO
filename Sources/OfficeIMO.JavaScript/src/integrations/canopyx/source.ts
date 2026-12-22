@@ -171,10 +171,11 @@ export function prepareCanopyExport(capture: CanopyCapture, format: CanopyFormat
         const capturedFormat = pivot && spec.kind === "number" && cell.value !== null ? pivotNumberFormat(cell) : undefined;
         const nativeFormat = spec.nativeFormatOverride === "" ? "General" : spec.nativeFormatOverride ?? capturedFormat;
         const summary = format === "pdf" && pivot && (row.summary || row.grandTotal);
-        const cellStyle = tone(cell.tone, row.id, spec.id), paint = paintCell?.(index, cell, cellStyle?.numberFormat ?? rowStyle?.numberFormat ?? spec.column.format);
+        const cellStyle = tone(cell.tone, row.id, spec.id), fixedFormat = (format === "pdf" || (format === "xlsx" && pivot)) && values === "raw" ? nativeFormat : undefined;
+        const paint = paintCell?.(index, cell, { fixed: fixedFormat, own: cellStyle?.numberFormat, base: rowStyle?.numberFormat ?? spec.column.format });
         const presentation = rowStyle || cellStyle || nativeFormat || summary || paint?.row || paint?.cell ? {
           ...rowStyle, ...paint?.row, ...(summary ? { bold: true } : {}), ...cellStyle, ...paint?.cell,
-          ...((format === "pdf" || (format === "xlsx" && pivot)) && values === "raw" && nativeFormat !== undefined ? { numberFormat: nativeFormat } : {}) } : undefined;
+          ...(fixedFormat !== undefined && !paint?.cued ? { numberFormat: fixedFormat } : {}) } : undefined;
         // CSV has no presentation or link metadata: emit its selected scalar directly.
         // This also avoids a frozen wrapper for every cell in large CSV captures.
         if (format === "csv") result.push(value);

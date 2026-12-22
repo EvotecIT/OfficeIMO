@@ -9,8 +9,10 @@ import type { CanopyTones } from "./tones.js";
 import type { CanopyCapture, CanopyDiagnostic, CanopyExportCell, CanopyExportRow, CanopySourceOptions } from "./types.js";
 
 /** @internal Fixed presentation of one record: the row tint goes under the cell's own tone, everything else over it. */
-export interface CanopyCellPaint { readonly row?: CellPresentation; readonly cell?: CellPresentation; }
-export type CanopyRowPaint = (row: CanopyExportRow) => (index: number, cell: CanopyExportCell, numberFormat: string | undefined) => CanopyCellPaint;
+export interface CanopyCellPaint { readonly row?: CellPresentation; readonly cell?: CellPresentation; readonly cued?: boolean; }
+/** Number formats the cell already has: one no tone replaces, the cell tone's own, and the one a row rule's tone may replace. */
+export interface CanopyCellFormats { readonly fixed?: string | undefined; readonly own?: string | undefined; readonly base?: string | undefined; }
+export type CanopyRowPaint = (row: CanopyExportRow) => (index: number, cell: CanopyExportCell, formats: CanopyCellFormats) => CanopyCellPaint;
 
 /** Paint captured rule results where no native rule covers the cell: whole columns, and single cells whose raw type a rule cannot read. */
 export function canopyRulePainter(plan: CanopyRulePlan, request: CanopyCapture["request"], tones: CanopyTones,
@@ -33,8 +35,8 @@ export function canopyRulePainter(plan: CanopyRulePlan, request: CanopyCapture["
       unreadable.add(index); once("UNSUPPORTED_NATIVE_RULE_CELL_TYPE:" + kind, id);
     }
     const tint = row.format?.tone === undefined ? undefined : tonePresentation(tones.style(row.format.tone, true), undefined, false);
-    return (index, cell, numberFormat) => {
-      const format = cell.format, rowPaint = tint && !format?.scale && paintsRow(index, unreadable) ? { row: tint } : {};
+    return (index, cell, formats) => {
+      const format = cell.format, rowPaint: CanopyCellPaint = tint && !format?.scale && paintsRow(index, unreadable) ? { row: tint } : {};
       const unread = unreadable.size > 0 && !!cellReads.get(index)?.some(([column]) => unreadable.has(column)), fixed = plan.fixedCells.has(index) || unread;
       const scale = format?.scale, from = scale && (unread || plan.fixedScales.has(index)) ? tones.scale(scale.from) : undefined, to = scale && tones.scale(scale.to);
       // A bounded number of shades keeps large reports within the workbook's style budget.
@@ -42,10 +44,10 @@ export function canopyRulePainter(plan: CanopyRulePlan, request: CanopyCapture["
       if (!fixed) return from ? { ...rowPaint, cell: shade } : rowPaint;
       const cues = joinCues([index === 0 ? row.format?.icon : undefined, format?.icon], index === 0 ? [row.format?.badge, row.format?.cue, format?.badge, format?.cue] : [format?.badge, format?.cue]);
       const look = format?.tone === undefined ? {} : tonePresentation(tones.style(format.tone, true), format.emphasis, !!(format.bar ?? scale));
-      const written = cues.before || cues.after ? decorateNumberFormat(look.numberFormat ?? numberFormat, cues, columns[index]!.kind === "datetime") : undefined;
+      const written = cues.before || cues.after ? decorateNumberFormat(formats.fixed ?? look.numberFormat ?? formats.own ?? rowPaint.row?.numberFormat ?? formats.base, cues, columns[index]!.kind === "datetime") : undefined;
       if ((cues.before || cues.after) && written === undefined) once("UNSUPPORTED_RULE_CUE_FORMAT", columns[index]!.id);
       const paint = { ...shade, ...look, ...(written === undefined ? {} : { numberFormat: written }) };
-      return Object.keys(paint).length ? { ...rowPaint, cell: paint } : rowPaint;
+      return Object.keys(paint).length ? { ...rowPaint, cell: paint, cued: written !== undefined } : rowPaint;
     };
   };
 }

@@ -11,8 +11,6 @@ export interface RuleCondition {
   readonly operands: ReadonlyMap<number, OperandKind | undefined>;
   /** Columns that must hold a number or date for the formula to be true. */
   readonly numbers: ReadonlySet<number>;
-  /** True when a cell of an unexpected type could satisfy the formula, so its emitter must add `operandGuards`. */
-  readonly coerced: boolean;
 }
 type Test = Pick<RuleCondition, "formula" | "numbers">;
 export interface RuleContext {
@@ -31,6 +29,7 @@ const maximumRuleText = 4096, day = 86400000, formulaLimit = 8192, literalLimit 
 const isDate = (cell: string): string => "ISNUMBER(" + cell + ")," + cell + ">=0," + cell + "<2958466";
 /** Excel keeps 15 digits of a constant, too few for a day number with milliseconds, so dates are compared as whole milliseconds. */
 const milliseconds = (cell: string): string => "ROUND(" + cell + "*86400000,0)";
+const isText = (cell: string): string => "ISTEXT(" + cell + "),LEN(" + cell + ")<=" + maximumRuleText;
 export function ruleReference(grouped: boolean): (column: number) => string {
   return column => { const letter = columnName(column + 1 + (grouped ? 1 : 0)); return "INDEX($" + letter + ":$" + letter + ",ROW())"; };
 }
@@ -38,11 +37,11 @@ export function ruleOperandMatches(value: unknown, kind: OperandKind): boolean {
   return value == null || (kind === "number" ? typeof value === "number" && Number.isFinite(value)
     : kind === "date" ? value instanceof Date && Number.isFinite(value.getTime()) : typeof value === "string" && value.length <= maximumRuleText);
 }
-/** Keep a condition false for a cell it cannot read; the export paints such cells itself. */
+/** Keep a negated condition false for a cell it cannot read; the export paints such cells itself. */
 export function operandGuards(operands: ReadonlyMap<number, OperandKind | undefined>, reference: (column: number) => string): readonly string[] {
   return [...operands].flatMap(([column, kind]) => {
     const cell = reference(column);
-    return kind === undefined ? [] : ["OR(ISBLANK(" + cell + ")," + (kind === "text" ? "AND(ISTEXT(" + cell + "),LEN(" + cell + ")<=" + maximumRuleText + ")" : kind === "date" ? "AND(" + isDate(cell) + ")" : "ISNUMBER(" + cell + ")") + ")"];
+    return kind === undefined ? [] : ["OR(ISBLANK(" + cell + ")," + (kind === "text" ? "AND(" + isText(cell) + ")" : kind === "date" ? "AND(" + isDate(cell) + ")" : "ISNUMBER(" + cell + ")") + ")"];
   });
 }
 /** A column whose exported cell holds the raw value the grid's rules read. */
@@ -99,11 +98,12 @@ function textLiteral(text: string): string {
 /** Compile only comparisons whose raw types and native encodings have a faithful bounded mapping. */
 export function canopyPredicate(context: RuleContext, root: CanopyRulePredicate): RuleCondition {
   const { request, options, reference } = context, operands = new Map<number, OperandKind | undefined>();
-  let groups = 0, predicates = 0, coerced = false;
+  /** The operands of the whole condition, and of each `none` group being compiled. */
+  const scopes = [operands];
+  let groups = 0, predicates = 0;
   const clock = options.xlsx?.dateMode ?? request.timeZone;
   const operand = (index: number, kind: OperandKind | undefined): void => {
-    if (kind !== undefined || !operands.has(index)) operands.set(index, kind);
-    if (kind === "text") coerced = true;
+    for (const scope of scopes) if (kind !== undefined || !scope.has(index)) scope.set(index, kind);
   };
   /** A date as the milliseconds of its Excel day number. */
   const instant = (time: number): number => {
@@ -183,7 +183,7 @@ export function canopyPredicate(context: RuleContext, root: CanopyRulePredicate)
       // Excel cannot say whether two cells hold only letters it folds as CanopyX does.
       if (!exact) return unsupported("UNSUPPORTED_RULE_TEXT_CASE");
       const test = textTest(operator, cell, right, "LEN(" + right + ")");
-      return test ? "AND(ISTEXT(" + cell + "),ISTEXT(" + right + ")," + test + ")" : unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
+      return test ? "AND(" + isText(cell) + "," + isText(right) + "," + test + ")" : unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
     }
     if (typed) {
       const compare = (operation: string, value: string | number | boolean): string => (kind === "date" ? milliseconds(cell) : cell) + operation + String(scalar(value));
@@ -208,6 +208,7 @@ export function canopyPredicate(context: RuleContext, root: CanopyRulePredicate)
       const test = typeof value === "string" ? "ISTEXT" : typeof value === "boolean" ? "ISLOGICAL" : "ISNUMBER", sameType = test + "(" + cell + ")";
       const comparison = typeof value === "string" ? textTest(same ? "eq" : "ne", folded(value), literal(value), "")!
         : cell + (same ? "=" : "<>") + (typeof value === "boolean" ? value ? "TRUE" : "FALSE" : String(numeric(value)));
+      if (kind === "text") return "AND(" + isText(cell) + "," + comparison + ")";
       return same ? "AND(" + present + "," + sameType + "," + comparison + ")" : "AND(" + present + ",OR(NOT(" + sameType + ")," + comparison + "))";
     };
     if (operator === "eq" || operator === "ne") { expect(1); return equality(values[0]!, operator === "eq"); }
@@ -227,7 +228,7 @@ export function canopyPredicate(context: RuleContext, root: CanopyRulePredicate)
     const test = textTest(operation, folded(value), literal(value), String(value.length));
     if (!test) return unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
     operand(index, "text");
-    return "AND(ISTEXT(" + cell + ")," + (operator === "notLike" ? "NOT(" + test + ")" : test) + ")";
+    return "AND(" + isText(cell) + "," + (operator === "notLike" ? "NOT(" + test + ")" : test) + ")";
   };
   const typedLeaf = (filter: CanopyRuleFilter): Test => {
     const formula = leaf(filter), index = request.columns.findIndex(column => column.id === filter.column);
@@ -240,12 +241,17 @@ export function canopyPredicate(context: RuleContext, root: CanopyRulePredicate)
     if (captured.operator !== "and" && captured.operator !== "or" && captured.operator !== "none") return unsupported("UNSUPPORTED_RULE_BOOLEAN:" + captured.operator);
     const filters: readonly CanopyRuleFilter[] = captured.filters ?? [], nested: readonly CanopyRulePredicate[] = captured.groups ?? [];
     if (!Array.isArray(filters) || !Array.isArray(nested)) throw new TypeError("Canopy predicate filters and groups must be arrays.");
+    const scope = captured.operator === "none" ? new Map<number, OperandKind | undefined>() : undefined;
+    if (scope) scopes.push(scope);
     const tests = [...filters.map(typedLeaf), ...nested.map(group => visit(group, depth + 1))], terms = tests.map(test => test.formula);
     if (!terms.length) return unsupported("EMPTY_RULE_PREDICATE");
-    if (captured.operator === "none") { coerced = true; return { formula: "NOT(OR(" + terms.join(",") + "))", numbers: new Set() }; }
+    if (scope) {
+      scopes.pop();
+      return { formula: joinTerms("AND", [...operandGuards(scope, reference), "NOT(OR(" + terms.join(",") + "))"]), numbers: new Set() };
+    }
     return { formula: captured.operator.toUpperCase() + "(" + terms.join(",") + ")",
       numbers: new Set(captured.operator === "and" || tests.length === 1 ? tests.flatMap(test => [...test.numbers]) : []) };
   };
   const { formula, numbers } = visit(root, 1);
-  return { formula: checkFormula(formula), operands, numbers, coerced };
+  return { formula: checkFormula(formula), operands, numbers };
 }

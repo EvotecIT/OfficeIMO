@@ -158,7 +158,8 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
           if (drawn.has(kind)) return unsupported("UNSUPPORTED_RULE_SEQUENCE");
           const conditions = [...condition ? [condition] : [], ...before as RuleCondition[]];
           if (!conditions.length) return { format };
-          const guards = before.length || condition?.coerced ? operandGuards(operands(conditions), context.reference) : [];
+          // A condition guards its own negations; the stops are negated here.
+          const guards = operandGuards(operands(before), context.reference);
           const shown = and([...guards, ...condition ? [condition.formula] : [], ...before.length ? ["NOT(OR(" + before.map(stop => stop!.formula).join(",") + "))"] : []]);
           const formula = checkFormula("NOT(" + shown + ")");
           if (gate !== undefined && gate !== formula) return unsupported("UNSUPPORTED_RULE_SEQUENCE");
@@ -206,9 +207,9 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
   const emit = (nodes: readonly Node[], reads: Operands, add: (order: number, formula: string, paint: RulePaint) => void): string | undefined => {
     const leaves = combinations(nodes);
     if (!leaves) return "RULE_COMBINATION_LIMIT";
-    const coerced = nodes.some(node => node.condition?.coerced), guards = operandGuards(reads, context.reference);
+    const guards = operandGuards(reads, context.reference);
     const result = attempt(() => leaves.map(leaf => {
-      const terms = [...leaf.matched, ...(leaf.unmatched.length ? ["NOT(OR(" + leaf.unmatched.join(",") + "))"] : []), ...(coerced || leaf.unmatched.length ? guards : [])];
+      const terms = [...leaf.matched, ...(leaf.unmatched.length ? ["NOT(OR(" + leaf.unmatched.join(",") + "))"] : []), ...(leaf.unmatched.length ? guards : [])];
       return checkFormula(terms.length ? and(terms) : "TRUE");
     }));
     if (typeof result === "string") return result;
@@ -217,7 +218,8 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
   };
   const conditions = (nodes: readonly Node[]): readonly (RuleCondition | undefined)[] => nodes.map(node => node.condition);
 
-  const toneFormats = Object.values(options.tones ?? {}).some(style => style?.numberFormat !== undefined);
+  // A tone, or a pivot, can give single cells a number format of their own.
+  const cellFormats = request.pivot !== undefined || Object.values(options.tones ?? {}).some(style => style?.numberFormat !== undefined);
   columns.forEach((column, index) => {
     const rowTone = rowInCell.has(index), cues = index === 0 && rowCues;
     const nodes = channel(rule => rule.row ? rowTone || cues ? definedOutcome(rowPaint(rule, cues)) : [] : rule.targets.includes(column.id) ? cellOutcomes(rule, context, numericColumn) : [], column.id);
@@ -233,12 +235,12 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
       const look: CellPresentation = { ...row, ...cell };
       const numberFormat = text.before || text.after ? decorateNumberFormat(look.numberFormat ?? numberFormats[index], text, column.kind === "datetime") : look.numberFormat;
       if (numberFormat === undefined && (text.before || text.after)) undrawn = true;
-      if ((text.before || text.after) && look.numberFormat === undefined && toneFormats) replaced = true;
+      if ((text.before || text.after) && look.numberFormat === undefined && cellFormats) replaced = true;
       const style = conditionalStyle({ ...look, ...(numberFormat === undefined ? {} : { numberFormat }) });
       if (style) own.push({ order, format: { type: "expression", range: { column: column.id }, formula, style } });
     });
-    // One rule has one number format, which would replace the format a tone gives some of the cells.
-    if (failure || replaced) return fix(failure ?? "RULE_CUE_OVER_TONE_FORMAT");
+    // One rule has one number format, which would replace the format some of the cells have.
+    if (failure || replaced) return fix(failure ?? "RULE_CUE_OVER_CELL_FORMAT");
     if (undrawn) reject("UNSUPPORTED_RULE_CUE_FORMAT", undefined, column.id);
     cells.push(...own);
     cellOperands.set(index, operands([{ operands: cellOperands.get(index) ?? new Map() }, { operands: reads }]));
