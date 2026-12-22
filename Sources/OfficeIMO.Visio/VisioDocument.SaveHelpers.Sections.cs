@@ -141,7 +141,7 @@ namespace OfficeIMO.Visio {
             writer.WriteAttributeString("N", "Connection");
             for (int i = 0; i < points.Count; i++) {
                 VisioConnectionPoint cp = points[i];
-                if (cp.SourceRow != null && cp.SourceShape == shape) {
+                if (cp.HasSourceRowFor(shape)) {
                     WriteLoadedConnectionRow(writer, cp, pointIndices[cp]);
                     continue;
                 }

@@ -144,7 +144,10 @@ public sealed class VisioLoadedCellFormulaTests {
         VisioPage page = document.Pages[0];
         VisioShape circle = page.Shapes.Single(_ => _.Id == "3");
         VisioMaster other = page.Shapes.First(_ => _.Master != null && _.Master != circle.Master && _.Children.Count == 0).Master!;
+        VisioConnectionPoint removed = circle.ConnectionPoints[0];
+        circle.RemoveConnectionPoint(removed);
         page.ReplaceMaster(circle, other, resizeToMaster: false);
+        circle.AddConnectionPoint(removed, 0);
 
         XElement written = FindShape(ReadPage(document.ToBytes()), "3");
 
@@ -152,10 +155,12 @@ public sealed class VisioLoadedCellFormulaTests {
         Assert.DoesNotContain(ConnectionRows(written).Elements(V + "Cell"), _ => (string?)_.Attribute("F") == "Inh");
     }
 
-    [Fact]
-    public void ResizeDropsAnUnchangedCellsFormulaThatUsesTheNewSize() {
+    [Theory]
+    [InlineData("Width*2")]
+    [InlineData("LocPinX*2")]
+    public void ResizeDropsAnUnchangedCellsFormulaThatUsesAResizedCell(string formula) {
         using MemoryStream package = EditPage("VisioAdvancedRoadmap.vsdx", page => {
-            Cell(FindShape(page, "4"), "PinX").SetAttributeValue("F", "Width*2");
+            Cell(FindShape(page, "4"), "PinX").SetAttributeValue("F", formula);
             Cell(FindShape(page, "4"), "PinY").SetAttributeValue("F", "Sheet.1!Width*2");
         });
         VisioDocument document = VisioDocument.Load(package);

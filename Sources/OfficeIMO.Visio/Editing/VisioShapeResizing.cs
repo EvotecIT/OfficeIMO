@@ -81,7 +81,7 @@ internal static partial class VisioShapeResizing {
 
     private static void Apply(Node node) {
         VisioShape shape = node.Source, target = node.Candidate;
-        DropFormulasOfResizedCells(shape, shape.WidthInches != target.WidthInches, shape.HeightInches != target.HeightInches);
+        DropFormulasOfResizedCells(shape, target);
         shape.PinXInches = target.PinXInches; shape.PinYInches = target.PinYInches;
         shape.WidthInches = target.WidthInches; shape.HeightInches = target.HeightInches;
         shape.LocPinXInches = target.LocPinXInches; shape.LocPinYInches = target.LocPinYInches;
@@ -111,18 +111,26 @@ internal static partial class VisioShapeResizing {
         shape.NativeCellMetadata = target.NativeCellMetadata;
     }
 
-    // A cell can keep its value while its formula uses the new size, such as a pin at Width*2 or a height at Width*0.5.
-    // Visio would recalculate that formula and undo the frame set here.
-    private static void DropFormulasOfResizedCells(VisioShape shape, bool width, bool height) {
+    // A cell can keep its value while its formula uses a cell that changed, such as a pin at Width*2, a height at
+    // Width*0.5 or a pin at LocPinX*2. Visio would recalculate that formula and undo the frame set here.
+    private static void DropFormulasOfResizedCells(VisioShape shape, VisioShape target) {
         if (shape.NativeFrameCells is not { } cells) return;
-        shape.NativeFrameCells = cells.Where(pair => (string?)pair.Value.Attribute("F") is not { } formula ||
-                !(width && UsesOwnCell(formula, "Width") || height && UsesOwnCell(formula, "Height")))
+        string[] changed = FrameCells(shape).Zip(FrameCells(target), (before, after) => (before.Name, Changed: before.Value != after.Value))
+            .Where(cell => cell.Changed).Select(cell => cell.Name).ToArray();
+        if (changed.Length == 0) return;
+        // Sheet.5!Width belongs to another shape and TxtWidth is another cell.
+        var usesChanged = new Regex(@"(?<![\w!.])(?:" + string.Join("|", changed) + @")(?![\w.])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+        shape.NativeFrameCells = cells.Where(pair => (string?)pair.Value.Attribute("F") is not { } formula || !usesChanged.IsMatch(formula))
             .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
     }
 
-    // Sheet.5!Width belongs to another shape and TxtWidth is another cell.
-    private static bool UsesOwnCell(string formula, string cell) =>
-        Regex.IsMatch(formula, @"(?<![\w!.])" + cell + @"(?![\w.])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+    private static (string Name, double? Value)[] FrameCells(VisioShape shape) => new (string, double?)[] {
+        ("PinX", shape.PinXInches), ("PinY", shape.PinYInches), ("Width", shape.WidthInches), ("Height", shape.HeightInches),
+        ("LocPinX", shape.LocPinXInches), ("LocPinY", shape.LocPinYInches),
+        ("TxtPinX", shape.TextStyle?.TextPinXInches), ("TxtPinY", shape.TextStyle?.TextPinYInches),
+        ("TxtWidth", shape.TextStyle?.TextWidthInches), ("TxtHeight", shape.TextStyle?.TextHeightInches),
+        ("TxtLocPinX", shape.TextStyle?.TextLocPinXInches), ("TxtLocPinY", shape.TextStyle?.TextLocPinYInches)
+    };
 
     private static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
 

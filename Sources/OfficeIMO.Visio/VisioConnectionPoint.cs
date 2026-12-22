@@ -42,6 +42,11 @@ namespace OfficeIMO.Visio {
 
         internal VisioShape? SourceShape { get; set; }
 
+        internal int SourceMasterChanges { get; set; }
+
+        internal bool HasSourceRowFor(VisioShape shape) =>
+            SourceRow != null && SourceShape == shape && SourceMasterChanges == shape.MasterChanges;
+
         /// <summary>
         /// Gets or sets the X coordinate of the connection point relative to the shape.
         /// </summary>

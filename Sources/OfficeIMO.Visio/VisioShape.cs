@@ -115,13 +115,17 @@ namespace OfficeIMO.Visio {
                 if (_master != null && !ReferenceEquals(_master, value)) {
                     // Loaded cells may inherit from the old master ("Inh"), so they are written from the model instead.
                     NativeFrameCells = null;
-                    foreach (VisioConnectionPoint point in _connectionPoints) if (point.SourceShape == this) point.SourceRow = null;
+                    MasterChanges++;
                 }
                 _master = value;
             }
         }
 
         private VisioMaster? _master;
+
+        // Counts replaced masters. A connection row loaded before the last one is not written back, even after its point
+        // was removed and added again.
+        internal int MasterChanges { get; private set; }
 
         /// <summary>
         /// Gets the identifier of the referenced master shape when <see cref="Master"/> is defined.
