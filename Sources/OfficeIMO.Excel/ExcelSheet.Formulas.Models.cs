@@ -31,8 +31,8 @@ namespace OfficeIMO.Excel {
             /// A calculated number whose text is its invariant spelling, the same value as
             /// <c>new FormulaArgumentValue(number, InvariantNumberText.Get(number))</c> without formatting it up front.
             /// </summary>
-            internal static FormulaArgumentValue FromNumber(double number, bool isBoolean = false) =>
-                new FormulaArgumentValue(number, null, true, false, false, null, isBoolean, false);
+            internal static FormulaArgumentValue FromNumber(double number, bool isBoolean = false, ExcelCellDataKind? sourceCellKind = null) =>
+                new FormulaArgumentValue(number, null, true, false, false, sourceCellKind, isBoolean, false);
 
             internal static FormulaArgumentValue FromExcelTextSlice(string text, bool preserveCodeUnits) =>
                 new FormulaArgumentValue(null, text, false, false, false, null, false, false, preserveCodeUnits);

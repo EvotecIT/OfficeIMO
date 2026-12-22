@@ -54,7 +54,11 @@ namespace OfficeIMO.Excel {
             return Cache.TryGetValue(key, out known) ? known : operation;
         }
 
-        internal static ExcelStyleOperation Flagged(ExcelStyleOperationKind kind, bool flag) => Get(kind, flag);
+        // On and off changes have no other argument, so each is found by its position.
+        private static readonly ExcelStyleOperation?[] FlagChanges = new ExcelStyleOperation?[((int)ExcelStyleOperationKind.FormulaHidden + 1) * 2];
+
+        internal static ExcelStyleOperation Flagged(ExcelStyleOperationKind kind, bool flag) =>
+            FlagChanges[(int)kind * 2 + (flag ? 1 : 0)] ??= Get(kind, flag);
 
         internal static ExcelStyleOperation Underline(bool underline) => Get(ExcelStyleOperationKind.Underline, text: underline ? string.Empty : null, source: underline);
 
@@ -68,7 +72,12 @@ namespace OfficeIMO.Excel {
 
         internal static ExcelStyleOperation FontName(string fontName) => Get(ExcelStyleOperationKind.FontName, text: fontName);
 
-        internal static ExcelStyleOperation FontSize(OfficeLength size) => Get(ExcelStyleOperationKind.FontSize, number: size.ToPoints(), source: size);
+        private static readonly ExcelRecentStyleOperations<OfficeLength> FontSizes = new();
+
+        internal static ExcelStyleOperation FontSize(OfficeLength size) {
+            if (FontSizes.TryGet(size, null, out ExcelStyleOperation? known)) return known!;
+            return FontSizes.Keep(size, null, Get(ExcelStyleOperationKind.FontSize, number: size.ToPoints(), source: size));
+        }
 
         internal static ExcelStyleOperation FontColor(ExcelStyleColor color, OfficeColor source) => Get(ExcelStyleOperationKind.FontColor, color: color, source: source);
 

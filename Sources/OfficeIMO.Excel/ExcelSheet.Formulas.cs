@@ -238,7 +238,7 @@ namespace OfficeIMO.Excel {
                 cell,
                 sharedFormulaDefinitions ?? _formulaEvaluationSharedDefinitions));
 
-            string? reference = NormalizeFormulaCellReference(cell.Reference);
+            string? reference = GetNormalizedReference(cell);
             string? previousCellReference = _formulaEvaluationCellReference;
             // Expression nesting belongs to a single formula. Dependency cells have
             // their own nesting budget and are bounded by MaxDependencyDepth.
@@ -266,7 +266,7 @@ namespace OfficeIMO.Excel {
                     return supported;
                 }
 
-                long cacheKey = GetFormulaEvaluationCacheKey(reference);
+                long cacheKey = GetFormulaEvaluationCacheKey(cell, reference);
                 if (_formulaEvaluationCache.TryGetValue(cacheKey, out FormulaArgumentValue cachedResult)) {
                     if (_formulaCalculationContext?.CircularSweepInputs is { } inputs && !inputs.Contains(cacheKey)
                         || !_formulaEvaluationDepthCache.TryGetValue(cacheKey, out int cachedDepth)
@@ -390,7 +390,8 @@ namespace OfficeIMO.Excel {
             if (cell.HasCellMetaIndex
                 || ExcelFormulaSyntaxCache.Current is not ExcelFormulaSyntaxCache syntaxCache
                 || !ExcelA1.TryParseCellReferenceFast(reference, out int row, out int column)) return formula;
-            string shape = syntaxCache.GetShape(formula, row, column);
+            string shape = cell.Record is ExcelXmlFormulaCellRecord record
+                ? record.GetShape(syntaxCache, formula, row, column) : syntaxCache.GetShape(formula, row, column);
             if (!ReferenceEquals(shape, formula)) {
                 _formulaShapeRow = row;
                 _formulaShapeColumn = column;
@@ -454,30 +455,36 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            formula = NormalizeSupportedFunctionPrefix(formula);
-            string literal = formula.Trim().TrimStart('=').Trim();
-            if (literal.Equals("TRUE", StringComparison.OrdinalIgnoreCase) || literal.Equals("FALSE", StringComparison.OrdinalIgnoreCase)) {
-                result = FormulaArgumentValue.Boolean(literal.Equals("TRUE", StringComparison.OrdinalIgnoreCase));
-                return true;
+            // The whole text is one call by its own name: it needs no prefix rewriting and is no literal or spill operand.
+            if (!ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(formula, out ExcelFormulaFunctionCallSyntax? functionCall)
+                || !functionCall!.IsStoredByOwnName) {
+                formula = NormalizeSupportedFunctionPrefix(formula);
+                string literal = formula.Trim().TrimStart('=').Trim();
+                if (literal.Equals("TRUE", StringComparison.OrdinalIgnoreCase) || literal.Equals("FALSE", StringComparison.OrdinalIgnoreCase)) {
+                    result = FormulaArgumentValue.Boolean(literal.Equals("TRUE", StringComparison.OrdinalIgnoreCase));
+                    return true;
+                }
+                if (TryGetSpillAnchorOperand(literal, out string spillAnchor)) {
+                    if (!TryResolveSpillReference(spillAnchor, out _, out DynamicArrayPlan plan, out result))
+                        return result.IsError;
+                    if (plan.Array!.Length != 1) return false;
+                    result = plan.Array.First.AsReferencedValue();
+                    return true;
+                }
+                ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(formula, out functionCall);
             }
-            if (TryGetSpillAnchorOperand(literal, out string spillAnchor)) {
-                if (!TryResolveSpillReference(spillAnchor, out _, out DynamicArrayPlan plan, out result))
-                    return result.IsError;
-                if (plan.Array!.Length != 1) return false;
-                result = plan.Array.First.AsReferencedValue();
-                return true;
-            }
-            ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(formula, out ExcelFormulaFunctionCallSyntax? functionCall);
             if (functionCall != null) {
                     string function = functionCall.UpperName;
                     string args = functionCall.Arguments;
                     if (t_formulaArrayMode == FormulaArrayMode.Ordinary) {
-                        if (GetArgumentArrayMode(function) is FormulaArrayMode argumentMode and not FormulaArrayMode.Ordinary) {
+                        if (GetArgumentArrayMode(functionCall) is FormulaArrayMode argumentMode and not FormulaArrayMode.Ordinary) {
                             using var argumentScope = new FormulaArrayModeScope(argumentMode);
                             return TryEvaluateFormulaValueCore(formula, out result);
                         }
                     }
                     if (HasUnsettledArrayArgument(function, args)) return false;
+                    if (functionCall.IsNumericCoreCall) goto NumericCore;
+                    if (function == "IF") return TryEvaluateIfValue(args, out result);
                     if (function == "MATCH" || function == "XMATCH") return TryEvaluateMatchValue(function, args, out result);
                     if (IsRegexTextFunction(function)) return TryEvaluateRegexTextScalar(function, args, out result);
                     if (function is "INT" or "MOD" or "SQRT" or "SIGN" or "TRUNC" or "ROUNDUP" or "ROUNDDOWN" or "EXP" or "LN" or "LOG" or "LOG10" or "CEILING" or "FLOOR" or "EVEN" or "ODD" or "FACT" or "COMBIN")
@@ -563,7 +570,6 @@ namespace OfficeIMO.Excel {
                     if (function == "IFNA") return TryEvaluateIfNaValue(args, out result);
 
                     if (function == "XOR") return TryEvaluateExclusiveOr(args, out result);
-                    if (function == "IF") return TryEvaluateIfValue(args, out result);
                     if (function == "IFS") return TryEvaluateIfsValue(args, out result);
                     if (function == "SWITCH") return TryEvaluateSwitchValue(args, out result);
                     if (function == "CHOOSE") return TryEvaluateChooseValue(args, out result);
@@ -605,6 +611,7 @@ namespace OfficeIMO.Excel {
                         result = array.First;
                         return !result.IsUnresolvedFormula;
                     }
+                    functionCall.IsNumericCoreCall = true;
                 }
 
             if (functionCall == null && formula.IndexOf('(') >= 0
@@ -623,6 +630,7 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
+            NumericCore:
             if (TryEvaluateFormulaCore(formula, out double numeric, out FormulaArgumentValue error)) {
                 bool isBoolean = functionCall != null && (functionCall.Name.Equals("AND", StringComparison.OrdinalIgnoreCase)
                     || functionCall.Name.Equals("OR", StringComparison.OrdinalIgnoreCase) || functionCall.Name.Equals("NOT", StringComparison.OrdinalIgnoreCase));
