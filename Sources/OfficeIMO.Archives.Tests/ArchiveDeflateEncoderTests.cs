@@ -53,6 +53,22 @@ public sealed class ArchiveDeflateEncoderTests {
             Assert.Equal(expected, Encode(input, chunk, level));
     }
 
+    [Theory]
+    [MemberData(nameof(Levels))]
+    public void ARestartedEncoderWritesWhatANewOneWrites(ArchiveCompressionLevel level) {
+        using var output = new MemoryStream();
+        var encoder = new ArchiveDeflateEncoder(output, level);
+        encoder.Finish();
+        foreach (string shape in new[] { "mixed", "text", "empty", "one", "text", "random", "high" }) {
+            byte[] input = Sample(shape);
+            output.SetLength(0);
+            encoder.Restart(output);
+            encoder.Write(input, 0, input.Length);
+            encoder.Finish();
+            Assert.Equal(Encode(input, Math.Max(1, input.Length), level), output.ToArray());
+        }
+    }
+
     [Fact]
     public void SmallestSeparatesIncompressibleAndLowEntropyRegions() {
         byte[] input = SplitSample();

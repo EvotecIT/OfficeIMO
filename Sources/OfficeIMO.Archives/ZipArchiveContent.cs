@@ -178,8 +178,12 @@ internal static partial class ZipArchiveContent {
                 throw ArchiveCorruption.Create("ZIP member checksum does not match: " + name);
             return;
         }
+        if (record.UncompressedSize <= DirectCopyBytes && ReadDirect(source, record, token) is { } direct) {
+            destination.Write(direct, 0, direct.Length);
+            return;
+        }
         using var payload = OpenMember(source, record, limits, name, ref work, token);
-        var buffer = new byte[65536];
+        var buffer = new byte[(int)Math.Min(65536, record.UncompressedSize + 1)];
         while (true) {
             token.ThrowIfCancellationRequested();
             int read = payload.Read(buffer, 0, buffer.Length);
@@ -189,9 +193,13 @@ internal static partial class ZipArchiveContent {
         payload.Finish();
     }
 
+    // Larger members are copied in blocks rather than held whole.
+    private const int DirectCopyBytes = 256 * 1024;
+
     internal static byte[] ReadVerified(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record, ArchiveLimits limits, string name,
         ref long work, CancellationToken token, bool fromStrictReader = false) {
         if (record.UncompressedSize > int.MaxValue) throw ArchiveLimits.Exceeded("MaxEntryBytes", int.MaxValue);
+        if (ReadDirect(source, record, token) is { } direct) return direct;
         bool smallMember = record.UncompressedSize <= ArchiveDecompressionOptions.DefaultMaxEntryBytes;
         if (IsFramedMethod(record.CompressionMethod) && (record.Flags & 1) == 0) {
             if (smallMember) {
