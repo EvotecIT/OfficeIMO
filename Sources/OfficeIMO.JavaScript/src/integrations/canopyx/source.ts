@@ -172,7 +172,7 @@ export function prepareCanopyExport(capture: CanopyCapture, format: CanopyFormat
         const nativeFormat = spec.nativeFormatOverride === "" ? "General" : spec.nativeFormatOverride ?? capturedFormat;
         const summary = format === "pdf" && pivot && (row.summary || row.grandTotal);
         const cellStyle = tone(cell.tone, row.id, spec.id), fixedFormat = (format === "pdf" || (format === "xlsx" && pivot)) && values === "raw" ? nativeFormat : undefined;
-        const paint = paintCell?.(index, cell, { fixed: fixedFormat, own: cellStyle?.numberFormat, base: rowStyle?.numberFormat ?? spec.column.format });
+        const paint = paintCell?.(index, cell, { fixed: fixedFormat, own: cellStyle?.numberFormat, base: rowStyle?.numberFormat ?? spec.column.format }, value === null);
         const presentation = rowStyle || cellStyle || nativeFormat || summary || paint?.row || paint?.cell ? {
           ...rowStyle, ...paint?.row, ...(summary ? { bold: true } : {}), ...cellStyle, ...paint?.cell,
           ...(fixedFormat !== undefined && !paint?.cued ? { numberFormat: fixedFormat } : {}) } : undefined;

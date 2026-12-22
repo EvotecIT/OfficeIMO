@@ -12,7 +12,7 @@ import type { CanopyCapture, CanopyDiagnostic, CanopyExportCell, CanopyExportRow
 export interface CanopyCellPaint { readonly row?: CellPresentation; readonly cell?: CellPresentation; readonly cued?: boolean; }
 /** Number formats the cell already has: one no tone replaces, the cell tone's own, and the one a row rule's tone may replace. */
 export interface CanopyCellFormats { readonly fixed?: string | undefined; readonly own?: string | undefined; readonly base?: string | undefined; }
-export type CanopyRowPaint = (row: CanopyExportRow) => (index: number, cell: CanopyExportCell, formats: CanopyCellFormats) => CanopyCellPaint;
+export type CanopyRowPaint = (row: CanopyExportRow) => (index: number, cell: CanopyExportCell, formats: CanopyCellFormats, blank: boolean) => CanopyCellPaint;
 
 /** Paint captured rule results where no native rule covers the cell: whole columns, and single cells whose raw type a rule cannot read. */
 export function canopyRulePainter(plan: CanopyRulePlan, request: CanopyCapture["request"], tones: CanopyTones,
@@ -35,14 +35,17 @@ export function canopyRulePainter(plan: CanopyRulePlan, request: CanopyCapture["
       unreadable.add(index); once("UNSUPPORTED_NATIVE_RULE_CELL_TYPE:" + kind, id);
     }
     const tint = row.format?.tone === undefined ? undefined : tonePresentation(tones.style(row.format.tone, true), undefined, false);
-    return (index, cell, formats) => {
+    return (index, cell, formats, blank) => {
       const format = cell.format, rowPaint: CanopyCellPaint = tint && !format?.scale && paintsRow(index, unreadable) ? { row: tint } : {};
       const unread = unreadable.size > 0 && !!cellReads.get(index)?.some(([column]) => unreadable.has(column)), fixed = plan.fixedCells.has(index) || unread;
       const scale = format?.scale, from = scale && (unread || plan.fixedScales.has(index)) ? tones.scale(scale.from) : undefined, to = scale && tones.scale(scale.to);
       // A bounded number of shades keeps large reports within the workbook's style budget.
       const shade: CellPresentation = scale && from && to ? { background: mixColors(from, to, Math.round(Math.min(1, Math.max(0, scale.fraction)) * 16) / 16) } : {};
-      if (!fixed) return from ? { ...rowPaint, cell: shade } : rowPaint;
+      if (!fixed && !blank) return from ? { ...rowPaint, cell: shade } : rowPaint;
       const cues = joinCues([index === 0 ? row.format?.icon : undefined, format?.icon], index === 0 ? [row.format?.badge, row.format?.cue, format?.badge, format?.cue] : [format?.badge, format?.cue]);
+      // Excel draws nothing a number format adds to a cell without a value.
+      if (blank && (cues.before || cues.after)) once("RULE_CUE_ON_BLANK_CELL", columns[index]!.id);
+      if (!fixed) return from ? { ...rowPaint, cell: shade } : rowPaint;
       const look = format?.tone === undefined ? {} : tonePresentation(tones.style(format.tone, true), format.emphasis, !!(format.bar ?? scale));
       const written = cues.before || cues.after ? decorateNumberFormat(formats.fixed ?? look.numberFormat ?? formats.own ?? rowPaint.row?.numberFormat ?? formats.base, cues, columns[index]!.kind === "datetime") : undefined;
       if ((cues.before || cues.after) && written === undefined) once("UNSUPPORTED_RULE_CUE_FORMAT", columns[index]!.id);

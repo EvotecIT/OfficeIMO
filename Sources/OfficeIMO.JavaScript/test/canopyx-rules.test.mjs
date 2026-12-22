@@ -216,6 +216,19 @@ test("Canopy text conditions fold letters as the grid does, or say they cannot",
   assert.deepEqual((await view(input(all({ ...where("c", "eq"), valueColumn: "c" })))).codes, ["UNSUPPORTED_RULE_TEXT_CASE:only"]);
 });
 
+test("Canopy cues on empty cells are reported, because Excel draws none there", async () => {
+  const columns = [column("name"), column("load", "number")], missing = { value: null, text: "", format: { icon: "\u2191", badge: "Missing" } };
+  const marked = rule("missing", "load", undefined, { icon: "up", badge: "Missing" }), tinted = rule("tint", "load", undefined, { tone: "danger", icon: "none" });
+  const rows = load => [row("a", { name: "a", load })];
+  assert.deepEqual((await view(capture(columns, rows(missing), [marked]))).codes, ["RULE_CUE_ON_BLANK_CELL"]);
+  await assert.rejects(exportCanopy(capture(columns, rows(missing), [marked]), "xlsx"), /RULE_CUE_ON_BLANK_CELL/);
+  assert.deepEqual((await view(capture(columns, rows({ ...missing, value: 5 }), [marked]))).codes, []);
+  assert.deepEqual((await view(capture(columns, rows({ value: null, text: "", format: { tone: "danger" } }), [tinted]))).codes, []);
+  // A row's badge sits in the first column.
+  const row1 = [row("a", { name: null, load: 5 }, { format: { badge: "New" } })], badge = { id: "new", target: "row", style: { badge: "New" } };
+  assert.deepEqual((await view(capture(columns, row1, [badge]))).codes, ["RULE_CUE_ON_BLANK_CELL"]);
+});
+
 test("Canopy date conditions compare whole milliseconds and large numbers fall back", async () => {
   const values = ["2026-12-15T09:59:59.999Z", "2026-12-15T10:00:00Z", "2026-12-15T10:00:00.001Z"];
   const input = when => capture([column("c", "datetime")], values.map((value, index) => row("r" + index, { c: value })), [rule("only", "c", when, { tone: "danger", icon: "none" })], { formatContext: { now: Date.parse("2026-12-22T10:00:00Z") } });

@@ -12405,7 +12405,7 @@ _modules.set("01e09c0e0b6e295c4ee2436a5e3278c4a19c402d051f1ccb0f2d99025638de83",
 return _exports;
 })();
 
-const _m98 = _modules.get("591f5bc6118f4bac6b39071f697fb2177b0b6fcf60687a1c1cbfd4efdfb4b910") ?? (() => {
+const _m98 = _modules.get("d3d465599af50cd9691a44ddc51e1c7c94fe9e8c7279b8526121fcd7718560dd") ?? (() => {
 const { ExportCell, checkAbort, inputRows } = _m1;
 
 const { canopyPivot, pivotNumberFormat } = _m99;
@@ -12592,7 +12592,7 @@ function prepareCanopyExport(capture, format, options = {}) {
                     const nativeFormat = spec.nativeFormatOverride === "" ? "General" : spec.nativeFormatOverride ?? capturedFormat;
                     const summary = format === "pdf" && pivot && (row.summary || row.grandTotal);
                     const cellStyle = tone(cell.tone, row.id, spec.id), fixedFormat = (format === "pdf" || (format === "xlsx" && pivot)) && values === "raw" ? nativeFormat : undefined;
-                    const paint = paintCell?.(index, cell, { fixed: fixedFormat, own: cellStyle?.numberFormat, base: rowStyle?.numberFormat ?? spec.column.format });
+                    const paint = paintCell?.(index, cell, { fixed: fixedFormat, own: cellStyle?.numberFormat, base: rowStyle?.numberFormat ?? spec.column.format }, value === null);
                     const presentation = rowStyle || cellStyle || nativeFormat || summary || paint?.row || paint?.cell ? {
                         ...rowStyle, ...paint?.row, ...(summary ? { bold: true } : {}), ...cellStyle, ...paint?.cell,
                         ...(fixedFormat !== undefined && !paint?.cued ? { numberFormat: fixedFormat } : {})
@@ -12622,7 +12622,7 @@ function prepareCanopyExport(capture, format, options = {}) {
     return Object.freeze({ source, request: Object.freeze({ ...request, columns: Object.freeze(specs.map(spec => spec.input)) }), report, tones, pivot, ruleOperands, rulePaint });
 }
 const _exports = Object.freeze({ canopyBadgeSplit: canopyBadgeSplit, canopyIdentityValue: canopyIdentityValue, createCanopyExport: createCanopyExport, prepareCanopyExport: prepareCanopyExport });
-_modules.set("591f5bc6118f4bac6b39071f697fb2177b0b6fcf60687a1c1cbfd4efdfb4b910", _exports);
+_modules.set("d3d465599af50cd9691a44ddc51e1c7c94fe9e8c7279b8526121fcd7718560dd", _exports);
 return _exports;
 })();
 
@@ -13451,7 +13451,7 @@ _modules.set("f785c9bf4e4b1294002273d790880bebdcd78dccd189305f2cbda1658432b586",
 return _exports;
 })();
 
-const _m107 = _modules.get("9b3fb5693284ee91dcec64f88943bdb1adb7f6bb9954cc069d2abb6df1428bd4") ?? (() => {
+const _m107 = _modules.get("4c9ccb273fe24237842390ce6c29217e41d5caa21cdf30a33b4e72181712d0ed") ?? (() => {
 const { datetime } = _m100;
 
 const { ruleOperandMatches } = _m105;
@@ -13485,15 +13485,20 @@ function canopyRulePainter(plan, request, tones, options, report) {
             once("UNSUPPORTED_NATIVE_RULE_CELL_TYPE:" + kind, id);
         }
         const tint = row.format?.tone === undefined ? undefined : tonePresentation(tones.style(row.format.tone, true), undefined, false);
-        return (index, cell, formats) => {
+        return (index, cell, formats, blank) => {
             const format = cell.format, rowPaint = tint && !format?.scale && paintsRow(index, unreadable) ? { row: tint } : {};
             const unread = unreadable.size > 0 && !!cellReads.get(index)?.some(([column]) => unreadable.has(column)), fixed = plan.fixedCells.has(index) || unread;
             const scale = format?.scale, from = scale && (unread || plan.fixedScales.has(index)) ? tones.scale(scale.from) : undefined, to = scale && tones.scale(scale.to);
             // A bounded number of shades keeps large reports within the workbook's style budget.
             const shade = scale && from && to ? { background: mixColors(from, to, Math.round(Math.min(1, Math.max(0, scale.fraction)) * 16) / 16) } : {};
-            if (!fixed)
+            if (!fixed && !blank)
                 return from ? { ...rowPaint, cell: shade } : rowPaint;
             const cues = joinCues([index === 0 ? row.format?.icon : undefined, format?.icon], index === 0 ? [row.format?.badge, row.format?.cue, format?.badge, format?.cue] : [format?.badge, format?.cue]);
+            // Excel draws nothing a number format adds to a cell without a value.
+            if (blank && (cues.before || cues.after))
+                once("RULE_CUE_ON_BLANK_CELL", columns[index].id);
+            if (!fixed)
+                return from ? { ...rowPaint, cell: shade } : rowPaint;
             const look = format?.tone === undefined ? {} : tonePresentation(tones.style(format.tone, true), format.emphasis, !!(format.bar ?? scale));
             const written = cues.before || cues.after ? decorateNumberFormat(formats.fixed ?? look.numberFormat ?? formats.own ?? rowPaint.row?.numberFormat ?? formats.base, cues, columns[index].kind === "datetime") : undefined;
             if ((cues.before || cues.after) && written === undefined)
@@ -13504,11 +13509,11 @@ function canopyRulePainter(plan, request, tones, options, report) {
     };
 }
 const _exports = Object.freeze({ canopyRulePainter: canopyRulePainter });
-_modules.set("9b3fb5693284ee91dcec64f88943bdb1adb7f6bb9954cc069d2abb6df1428bd4", _exports);
+_modules.set("4c9ccb273fe24237842390ce6c29217e41d5caa21cdf30a33b4e72181712d0ed", _exports);
 return _exports;
 })();
 
-const _m108 = _modules.get("97530e0ae47fa56fa5b98ec718aff9d53f7cc44cb3ab1f142c41ebaf32937721") ?? (() => {
+const _m108 = _modules.get("7210d5812750dc7abd02bfb875d7386456b2742a1e7c00a3dd24ca0aaeeaa8e4") ?? (() => {
 const { createGroupedReport } = _m8;
 
 const { checkAbort } = _m4;
@@ -13743,7 +13748,7 @@ function canopyGrouped(source, request, options, limits, report, format) {
         } };
 }
 const _exports = Object.freeze({ canopyGrouped: canopyGrouped });
-_modules.set("97530e0ae47fa56fa5b98ec718aff9d53f7cc44cb3ab1f142c41ebaf32937721", _exports);
+_modules.set("7210d5812750dc7abd02bfb875d7386456b2742a1e7c00a3dd24ca0aaeeaa8e4", _exports);
 return _exports;
 })();
 
@@ -13867,7 +13872,7 @@ _modules.set("92e0109f82b6e18d75443a3846b08d8a2d9b227ed8c83640031be038bedad46c",
 return _exports;
 })();
 
-const _m112 = _modules.get("0b02fbbbfc892d8edab9ddb67ef2f28c5996b585e12f45d95ec92f5693eb0cfb") ?? (() => {
+const _m112 = _modules.get("34f8d243e077878ce58723a1ee4969bd0f6de4172bf78d90795665dec371d854") ?? (() => {
 const { ExportCell } = _m1;
 
 const { canopyBadgeSplit } = _m98;
@@ -13992,11 +13997,11 @@ function canopyPdfNumbers(sample, columns) {
     });
 }
 const _exports = Object.freeze({ canopyPdfNumbers: canopyPdfNumbers });
-_modules.set("0b02fbbbfc892d8edab9ddb67ef2f28c5996b585e12f45d95ec92f5693eb0cfb", _exports);
+_modules.set("34f8d243e077878ce58723a1ee4969bd0f6de4172bf78d90795665dec371d854", _exports);
 return _exports;
 })();
 
-const _m111 = _modules.get("c6e4124b911f7b5be42beedcce648a8cc8025a3c8ebc234592a59dd2e5a14118") ?? (() => {
+const _m111 = _modules.get("47df000277bb8f0923fdc944906510cfa5d72a4f389d1268085fb7fa043b6d20") ?? (() => {
 const { ExportCell, NotSupportedError, OfficeIMOError } = _m1;
 
 const { inputRows, checkAbort, pause, taskYieldDue } = _m4;
@@ -14101,11 +14106,11 @@ async function withCanopyPdfLayout(source, captured, options, write) {
     }
 }
 const _exports = Object.freeze({ withCanopyPdfLayout: withCanopyPdfLayout });
-_modules.set("c6e4124b911f7b5be42beedcce648a8cc8025a3c8ebc234592a59dd2e5a14118", _exports);
+_modules.set("47df000277bb8f0923fdc944906510cfa5d72a4f389d1268085fb7fa043b6d20", _exports);
 return _exports;
 })();
 
-const _m0 = _modules.get("880378ed81d83a3ca8e7e3524868be666e4a7496fb380a1789329ee997c856a2") ?? (() => {
+const _m0 = _modules.get("8abe5edce4acf2282fadf582f8fe8638b73bcf36037efdcc0ba9cae9392dc03c") ?? (() => {
 const { BlobByteSink } = _m1;
 
 const { notifyProgress, notifySynchronously } = _m14;
@@ -14255,7 +14260,7 @@ async function exportCanopy(capture, format, options = {}) {
     }
 }
 const _exports = Object.freeze({ createCanopyExport: _m98.createCanopyExport, ExportCell: _m5.ExportCell, PdfFont: _m66.PdfFont, writeCanopyTo: writeCanopyTo, exportCanopy: exportCanopy });
-_modules.set("880378ed81d83a3ca8e7e3524868be666e4a7496fb380a1789329ee997c856a2", _exports);
+_modules.set("8abe5edce4acf2282fadf582f8fe8638b73bcf36037efdcc0ba9cae9392dc03c", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

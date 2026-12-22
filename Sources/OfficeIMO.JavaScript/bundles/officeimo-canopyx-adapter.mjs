@@ -525,7 +525,7 @@ function prepareCanopyExport(capture, format, options = {}) {
                     const nativeFormat = spec.nativeFormatOverride === "" ? "General" : spec.nativeFormatOverride ?? capturedFormat;
                     const summary = format === "pdf" && pivot && (row.summary || row.grandTotal);
                     const cellStyle = tone(cell.tone, row.id, spec.id), fixedFormat = (format === "pdf" || (format === "xlsx" && pivot)) && values === "raw" ? nativeFormat : undefined;
-                    const paint = paintCell?.(index, cell, { fixed: fixedFormat, own: cellStyle?.numberFormat, base: rowStyle?.numberFormat ?? spec.column.format });
+                    const paint = paintCell?.(index, cell, { fixed: fixedFormat, own: cellStyle?.numberFormat, base: rowStyle?.numberFormat ?? spec.column.format }, value === null);
                     const presentation = rowStyle || cellStyle || nativeFormat || summary || paint?.row || paint?.cell ? {
                         ...rowStyle, ...paint?.row, ...(summary ? { bold: true } : {}), ...cellStyle, ...paint?.cell,
                         ...(fixedFormat !== undefined && !paint?.cued ? { numberFormat: fixedFormat } : {})
@@ -1413,15 +1413,20 @@ function canopyRulePainter(plan, request, tones, options, report) {
             once("UNSUPPORTED_NATIVE_RULE_CELL_TYPE:" + kind, id);
         }
         const tint = row.format?.tone === undefined ? undefined : tonePresentation(tones.style(row.format.tone, true), undefined, false);
-        return (index, cell, formats) => {
+        return (index, cell, formats, blank) => {
             const format = cell.format, rowPaint = tint && !format?.scale && paintsRow(index, unreadable) ? { row: tint } : {};
             const unread = unreadable.size > 0 && !!cellReads.get(index)?.some(([column]) => unreadable.has(column)), fixed = plan.fixedCells.has(index) || unread;
             const scale = format?.scale, from = scale && (unread || plan.fixedScales.has(index)) ? tones.scale(scale.from) : undefined, to = scale && tones.scale(scale.to);
             // A bounded number of shades keeps large reports within the workbook's style budget.
             const shade = scale && from && to ? { background: mixColors(from, to, Math.round(Math.min(1, Math.max(0, scale.fraction)) * 16) / 16) } : {};
-            if (!fixed)
+            if (!fixed && !blank)
                 return from ? { ...rowPaint, cell: shade } : rowPaint;
             const cues = joinCues([index === 0 ? row.format?.icon : undefined, format?.icon], index === 0 ? [row.format?.badge, row.format?.cue, format?.badge, format?.cue] : [format?.badge, format?.cue]);
+            // Excel draws nothing a number format adds to a cell without a value.
+            if (blank && (cues.before || cues.after))
+                once("RULE_CUE_ON_BLANK_CELL", columns[index].id);
+            if (!fixed)
+                return from ? { ...rowPaint, cell: shade } : rowPaint;
             const look = format?.tone === undefined ? {} : tonePresentation(tones.style(format.tone, true), format.emphasis, !!(format.bar ?? scale));
             const written = cues.before || cues.after ? decorateNumberFormat(formats.fixed ?? look.numberFormat ?? formats.own ?? rowPaint.row?.numberFormat ?? formats.base, cues, columns[index].kind === "datetime") : undefined;
             if ((cues.before || cues.after) && written === undefined)
