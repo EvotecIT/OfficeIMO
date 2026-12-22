@@ -1472,8 +1472,8 @@ namespace OfficeIMO.Tests {
             Assert.Equal((ushort)0x0003, xfExtension.Properties[3].ColorType);
             Assert.Equal("Theme", xfExtension.Properties[3].ColorTypeName);
             Assert.Equal((short)0, xfExtension.Properties[3].ColorTintShade);
-            Assert.Equal(0x00000000U, xfExtension.Properties[3].ColorValue);
-            Assert.Equal("0x00000000", xfExtension.Properties[3].ColorValueHex);
+            Assert.Equal(0x00000001U, xfExtension.Properties[3].ColorValue);
+            Assert.Equal("0x00000001", xfExtension.Properties[3].ColorValueHex);
             Assert.Equal((ushort)0x0004, xfExtension.Properties[4].PropertyType);
             Assert.Equal("FillForegroundColor", xfExtension.Properties[4].PropertyTypeName);
             Assert.Equal(16, xfExtension.Properties[4].DataByteCount);
@@ -1513,7 +1513,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal("TextColor", styleExtension.Properties[3].PropertyTypeName);
             Assert.Equal((ushort)0x0003, styleExtension.Properties[3].ColorType);
             Assert.Equal("Theme", styleExtension.Properties[3].ColorTypeName);
-            Assert.Equal(0x00000000U, styleExtension.Properties[3].ColorValue);
+            Assert.Equal(0x00000001U, styleExtension.Properties[3].ColorValue);
             Assert.Equal((ushort)0x0006, styleExtension.Properties[4].PropertyType);
             Assert.Equal("TopBorder", styleExtension.Properties[4].PropertyTypeName);
             Assert.Equal((ushort)0x0002, styleExtension.Properties[4].ColorType);
@@ -1653,7 +1653,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(1, reportResult.ImportReport.CellStyleExtensionPropertiesByColorType["TopBorder:Rgb"]);
             Assert.Equal(2, reportResult.ImportReport.CellStyleExtensionPropertiesByColorTintShade["TextColor:TintShade:0"]);
             Assert.Equal(2, reportResult.ImportReport.CellStyleExtensionPropertiesByColorTintShade["FillForegroundColor:TintShade:13106"]);
-            Assert.Equal(2, reportResult.ImportReport.CellStyleExtensionPropertiesByColorValue["TextColor:0x00000000"]);
+            Assert.Equal(2, reportResult.ImportReport.CellStyleExtensionPropertiesByColorValue["TextColor:0x00000001"]);
             Assert.Equal(2, reportResult.ImportReport.CellStyleExtensionPropertiesByColorValue["FillForegroundColor:0x00000004"]);
             Assert.Equal(1, reportResult.ImportReport.CellStyleExtensionPropertiesByColorValue["FillBackgroundColor:0xFF00AA00"]);
             Assert.Equal(1, reportResult.ImportReport.CellStyleExtensionPropertiesByColorValue["TopBorder:0xFF0066FF"]);
@@ -1902,7 +1902,8 @@ namespace OfficeIMO.Tests {
 
             ExcelWorkbookThemeInfo projectedTheme = result.Document.GetWorkbookTheme(includeXml: true);
             Assert.True(projectedTheme.HasTheme);
-            Assert.False(string.IsNullOrWhiteSpace(projectedTheme.Xml));
+            // The marker names the Office 2007 theme, whose first accent is this blue.
+            Assert.Contains("4F81BD", projectedTheme.Xml);
         }
 
         [Fact]
@@ -2718,14 +2719,14 @@ namespace OfficeIMO.Tests {
                     BuildXfExtProperty(0x000e, 0x0001),
                     BuildXfExtByteProperty(0x000e, 0x02),
                     BuildXfExtProperty(0x000f, 0x0003),
-                    BuildXfExtFullColorProperty(0x000d, colorType: 0x0003, tintShade: 0, colorValue: 0x00000000),
+                    BuildXfExtFullColorProperty(0x000d, colorType: 0x0003, tintShade: 0, colorValue: 0x00000001),
                     BuildXfExtFullColorProperty(0x0004, colorType: 0x0003, tintShade: 13106, colorValue: 0x00000004)));
                 WriteRecord(stream, 0x0892, BuildStyleExtPayload(
                     "OfficeIMO Accent",
                     BuildStyleXfPropByteProperty(0x0000, 0x01),
                     BuildStyleXfPropColorProperty(0x0001, colorType: 0x0003, indexedOrThemeValue: 0x04, tintShade: 13106, colorValue: 0),
                     BuildStyleXfPropColorProperty(0x0002, colorType: 0x0002, indexedOrThemeValue: 0xff, tintShade: 0, colorValue: 0xff00aa00),
-                    BuildStyleXfPropColorProperty(0x0005, colorType: 0x0003, indexedOrThemeValue: 0x00, tintShade: 0, colorValue: 0),
+                    BuildStyleXfPropColorProperty(0x0005, colorType: 0x0003, indexedOrThemeValue: 0x01, tintShade: 0, colorValue: 0),
                     BuildStyleXfPropBorderProperty(0x0006, colorType: 0x0002, indexedOrThemeValue: 0xff, tintShade: 0, colorValue: 0xff0066ff, borderStyle: 1),
                     BuildStyleXfPropByteProperty(0x0025, 0x02)));
                 WriteRecord(stream, 0x000a, Array.Empty<byte>());

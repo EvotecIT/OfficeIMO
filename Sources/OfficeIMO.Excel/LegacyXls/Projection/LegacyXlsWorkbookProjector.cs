@@ -155,7 +155,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 cancellationToken.ThrowIfCancellationRequested();
                 return themeRecord.IsDefaultThemeMarker;
             })) {
-                document.EnsureWorkbookThemeAndStyles();
+                document.ApplyOffice2007Theme();
             }
         }
 
