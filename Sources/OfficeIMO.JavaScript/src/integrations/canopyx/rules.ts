@@ -1,137 +1,288 @@
 import type { CellPresentation } from "../../core/index.js";
-import type { ConditionalFormat, ConditionalStyle, ConditionalThreshold, ConditionalColorStop } from "../../xlsx/index.js";
-import { captureFields } from "../../internal/capture.js";
-import { canopyPredicate } from "./rule-predicates.js";
-import { canopyDefaultTones, canopyTonePalette as palette } from "./tones.js";
-import type { CanopyCapture, CanopyDiagnostic, CanopyFormat, CanopyFormatRule, CanopySourceOptions } from "./types.js";
+import type { ConditionalColorStop, ConditionalFormat, ConditionalThreshold } from "../../xlsx/index.js";
+import { captureRules } from "./rule-model.js";
+import type { CapturedRule } from "./rule-model.js";
+import { UnsupportedRule, canopyPredicate, checkFormula, joinTerms, operandGuards, ruleColumn, ruleReference, unsupported } from "./rule-predicates.js";
+import type { OperandKind, RuleCondition, RuleContext } from "./rule-predicates.js";
+import { conditionalStyle, decorateNumberFormat, paintCues, tonePresentation } from "./rule-styles.js";
+import type { RulePaint } from "./rule-styles.js";
+import type { CanopyTones } from "./tones.js";
+import type { CanopyCapture, CanopyDiagnostic, CanopyFormat, CanopySourceOptions } from "./types.js";
 
-class UnsupportedRule extends Error {}
-const unsupported = (message: string): never => { throw new UnsupportedRule(message); };
+type Operands = ReadonlyMap<number, OperandKind | undefined>;
+/** @internal The native rules of one worksheet, and what the row writer must paint itself. */
+export interface CanopyRulePlan {
+  /** Rules before the caller's own conditional formats, then bars and scales whose stop rules would end the caller's too. */
+  readonly formats: readonly ConditionalFormat[];
+  readonly gated: readonly ConditionalFormat[];
+  /** Columns whose cell formatting is written as fixed styles, and columns whose colour scale is. */
+  readonly fixedCells: ReadonlySet<number>;
+  readonly fixedScales: ReadonlySet<number>;
+  /** True when row tones are written as fixed styles. */
+  readonly fixedRows: boolean;
+  /** Cells each column's native rules read, and those the native row tones read. */
+  readonly cellOperands: ReadonlyMap<number, Operands>;
+  readonly rowOperands: Operands;
+  readonly active: boolean;
+}
+/** `number` names the column whose value alone decides the guard. */
+interface Outcome { readonly guard?: string; readonly number?: number; readonly paint: RulePaint; }
+interface Node { readonly order: number; readonly rule: CapturedRule; readonly condition: RuleCondition | undefined; readonly stop: boolean; readonly outcomes: readonly Outcome[]; }
+interface Leaf { readonly order: number; readonly matched: readonly string[]; readonly unmatched: readonly string[]; readonly paint: RulePaint; }
 
-/** Compile declarations in source order, then emit native target/aspect priorities.
+const maximumLeaves = 64;
+const and = (terms: readonly string[]): string => joinTerms("AND", terms);
+const adds = (outcome: Outcome, paint: RulePaint): boolean => Object.keys(outcome.paint).some(key => !Object.hasOwn(paint, key));
+
+/** Walk the rules in priority order, once for each way they can match. The results exclude each other, so Excel's
+ * property-by-property precedence cannot mix two of them. Undefined means more combinations than one column may use. */
+function combinations(nodes: readonly Node[]): readonly Leaf[] | undefined {
+  const leaves: Leaf[] = [];
+  let steps = 0;
+  /** `numbers` are the columns this branch knows to hold a number (true) or not (false), which rules out impossible combinations. */
+  const walk = (start: number, matched: readonly string[], unmatched: readonly string[], paint: RulePaint, order: number, numbers: ReadonlyMap<number, boolean>): boolean => {
+    if (++steps > 512) return false;
+    let index = start;
+    const useful = (at: number): boolean => nodes[at]!.outcomes.some(outcome => adds(outcome, paint)) ||
+      nodes[at]!.stop && nodes.slice(at + 1).some(node => node.outcomes.some(outcome => adds(outcome, paint)));
+    while (index < nodes.length && !useful(index)) index++;
+    const node = nodes[index];
+    if (!node) { if (Object.keys(paint).length) leaves.push({ order, matched, unmatched, paint }); return leaves.length <= maximumLeaves; }
+    const when = node.condition ? [node.condition.formula] : [], next = node.stop ? nodes.length : index + 1, first = order < 0 ? node.order : order;
+    const needed = [...node.condition?.numbers ?? []], possible = !needed.some(column => numbers.get(column) === false);
+    const known = new Map([...numbers, ...needed.map(column => [column, true] as const)]);
+    const outcomes = node.outcomes.filter(outcome => outcome.number === undefined || known.get(outcome.number) !== false)
+      .map(outcome => outcome.number !== undefined && known.get(outcome.number) ? { paint: outcome.paint } : outcome);
+    const guards = outcomes.flatMap(outcome => outcome.guard ? [outcome.guard] : []), guarded = guards.length === outcomes.length, any = guards.length ? joinTerms("OR", guards) : "";
+    const missing = outcomes.length === 1 && outcomes[0]!.number !== undefined ? outcomes[0]!.number : undefined;
+    const without = (from: ReadonlyMap<number, boolean>): ReadonlyMap<number, boolean> => missing === undefined ? from : new Map([...from, [missing, false]]);
+    if (possible) {
+      for (const outcome of outcomes)
+        if (!walk(next, [...matched, ...when, ...(outcome.guard ? [outcome.guard] : [])], unmatched, { ...outcome.paint, ...paint }, first,
+          outcome.number === undefined ? known : new Map([...known, [outcome.number, true]]))) return false;
+      // A matched rule still stops the row when its bar, scale or band has no number to paint.
+      if (node.stop && guarded && !walk(nodes.length, [...matched, ...when], any ? [...unmatched, any] : unmatched, paint, order, without(known))) return false;
+    }
+    if (!possible || !outcomes.length && !node.stop) return walk(index + 1, matched, unmatched, paint, order, numbers);
+    if (node.stop || !guarded) return !when.length || walk(index + 1, matched, [...unmatched, ...when], paint, order, numbers);
+    return walk(index + 1, matched, [...unmatched, and([...when, any])], paint, order, when.length ? numbers : without(numbers));
+  };
+  return walk(0, [], [], {}, -1, new Map()) ? leaves : undefined;
+}
+
+/** Compile declarations into native rules. Whatever Excel cannot express is reported and left to fixed cell styles.
  * Data-column selectors let grouped writers exclude generated headings, subtotals and grand totals. */
-export function canopyRules(request: CanopyCapture["request"], format: CanopyFormat, grouped: boolean,
-  tones: ReadonlyMap<string, Readonly<CellPresentation>>, report: (diagnostic: CanopyDiagnostic) => void,
-  options: CanopySourceOptions = {}, cellTypes?: Map<number, "number" | "date">, operands?: Set<string>): readonly ConditionalFormat[] {
-  if (request.formatRules === undefined || format === "csv") return [];
-  if (!Array.isArray(request.formatRules) || request.formatRules.length > 1000) throw new TypeError("Canopy formatRules must be a bounded array of at most 1,000 declarations.");
-  const visuals: ConditionalFormat[] = [], cells: ConditionalFormat[] = [], rows: ConditionalFormat[] = [], ids = new Set<string>(), columns = request.columns;
-  const inputs: readonly CanopyFormatRule[] = request.formatRules;
-  const declarations = inputs.map(input => {
-    if (!input || typeof input !== "object") throw new TypeError("Canopy rule declarations must be objects.");
-    const rule = captureFields(input, ["id", "enabled", "stopIfTrue", "column", "when", "target", "style"]);
-    if (typeof rule.id !== "string" || !rule.id || ids.has(rule.id)) throw new TypeError("Canopy rule IDs must be unique nonempty strings.");
-    ids.add(rule.id);
-    if (rule.enabled !== undefined && typeof rule.enabled !== "boolean" || rule.stopIfTrue !== undefined && typeof rule.stopIfTrue !== "boolean") throw new TypeError("Canopy rule flags must be boolean.");
-    const style = rule.style && typeof rule.style === "object" ? captureFields(rule.style, ["tone", "bar", "scale"]) : rule.style;
-    return { ...rule, style };
-  });
-  if (format === "pdf") {
-    for (const rule of declarations) if (rule.enabled !== false) report({ code: "PDF_NATIVE_RULE_NOT_RENDERED:" + rule.id });
-    return [];
-  }
-  const hasStops = declarations.some(rule => rule.enabled !== false && rule.stopIfTrue);
-  if (hasStops && declarations.some(rule => rule.enabled !== false && (rule.style?.bar !== undefined || rule.style?.scale !== undefined))) {
-    report({ code: "UNSUPPORTED_GLOBAL_STOP_WITH_NATIVE_VISUALS" }); return [];
-  }
-  const barColumns = new Set(declarations.filter(rule => rule.enabled !== false && rule.style?.bar !== undefined).map(rule => rule.column));
-  const barTone = declarations.find(rule => rule.enabled !== false && rule.target !== "row" && rule.style?.tone !== undefined && rule.column !== undefined && barColumns.has(rule.column));
-  if (barTone) {
-    // Canopy suppresses a cell tone's fill only where its bar resolves. A single native tone patch cannot express both cases.
-    report({ code: "UNSUPPORTED_CELL_TONE_WITH_DATA_BAR", columnId: barTone.column! }); return [];
-  }
-  const priorStops: string[] = [];
-  const priorRows: string[] = [], priorCells = new Map<string, string[]>();
-  const requiredCells = new Map<number, "number" | "date">(), emittedOperands = new Set<string>();
-  const column = (id: string): number => {
-    const index = columns.findIndex(column => column.id === id);
-    if (index < 0) return unsupported("RULE_COLUMN_NOT_EXPORTED:" + id);
-    return index;
+export function canopyRules(request: CanopyCapture["request"], format: CanopyFormat, grouped: boolean, tones: CanopyTones,
+  report: (diagnostic: CanopyDiagnostic) => void, options: CanopySourceOptions = {}, numberFormats: readonly (string | undefined)[] = [], maximum = 1000): CanopyRulePlan {
+  const none: CanopyRulePlan = { formats: [], gated: [], fixedCells: new Set(), fixedScales: new Set(), fixedRows: false, cellOperands: new Map(), rowOperands: new Map(), active: false };
+  if (format === "csv") return none;
+  const rules = captureRules(request), columns = request.columns;
+  if (format === "pdf") for (const rule of rules) report({ code: "PDF_NATIVE_RULE_NOT_RENDERED:" + rule.id });
+  if (format === "pdf" || !rules.length) return none;
+
+  const context: RuleContext = { request, options, reference: ruleReference(grouped) }, reported = new Set<string>();
+  const reject = (code: string, rule: CapturedRule | undefined, columnId = rule?.column): void => {
+    const full = rule ? code + ":" + rule.id : code, key = full + "\n" + (rule ? "" : columnId ?? "");
+    if (!reported.has(key)) { reported.add(key); report({ code: full, ...(columnId === undefined ? {} : { columnId }) }); }
   };
-  const numeric = (id: string): void => {
-    if (columns[column(id)]!.kind !== "number") unsupported("RULE_COLUMN_NOT_NUMERIC:" + id);
+  const attempt = <T>(work: () => T): T | string => {
+    try { return work(); } catch (error) { if (!(error instanceof UnsupportedRule)) throw error; return error.message; }
   };
-  const color = (name: string): string => {
-    const mapping = tones.get(name), value = mapping?.background ?? mapping?.color ?? palette[name]?.color;
-    if (value === undefined) return unsupported("UNMAPPED_RULE_TONE:" + name);
-    return value;
+  const compiled = rules.map(rule => attempt(() => {
+    if (request.values !== "raw") return unsupported("NATIVE_RULE_REQUIRES_RAW_VALUES");
+    return rule.when === undefined ? undefined : canopyPredicate(context, rule.when);
+  }));
+  const numericColumn = (id: string): number => {
+    const index = ruleColumn(context, id);
+    return columns[index]!.kind === "number" ? index : unsupported("RULE_COLUMN_NOT_NUMERIC:" + id);
   };
-  const style = (name: string): ConditionalStyle => {
-    const mapping: Readonly<CellPresentation> | undefined = tones.get(name) ?? canopyDefaultTones.get(name);
-    if (!mapping) return unsupported("UNMAPPED_RULE_TONE:" + name);
-    if ("alignment" in mapping || "wrapText" in mapping) return unsupported("UNSUPPORTED_RULE_TONE_STYLE:" + name);
-    return {
-      ...("background" in mapping && mapping.background !== undefined ? { fill: { color: mapping.background } } : {}),
-      font: { ...(mapping.color === undefined ? {} : { color: mapping.color }),
-        ...("bold" in mapping && mapping.bold !== undefined ? { bold: mapping.bold } : {}),
-        ...("italic" in mapping && mapping.italic !== undefined ? { italic: mapping.italic } : {}) },
-      ...("numberFormat" in mapping && mapping.numberFormat !== undefined ? { numberFormat: mapping.numberFormat } : {})
-    };
+  const operands = (conditions: readonly (Pick<RuleCondition, "operands"> | undefined)[], extra: readonly number[] = []): Operands => {
+    const result = new Map<number, OperandKind | undefined>(extra.map(index => [index, "number"]));
+    for (const condition of conditions) for (const [index, kind] of condition?.operands ?? []) if (kind !== undefined || !result.has(index)) result.set(index, kind);
+    return result;
   };
-  for (const rule of declarations) {
-    if (rule.enabled === false) continue;
-    try {
-      if (request.values !== "raw") unsupported("NATIVE_RULE_REQUIRES_RAW_VALUES");
-      if (rule.target === "columns" || "columns" in rule && rule.columns !== undefined) unsupported("UNSUPPORTED_RULE_COLUMNS_TARGET");
-      if (!rule.style || typeof rule.style !== "object" || Array.isArray(rule.style)) throw new TypeError("Canopy rule style must be an object.");
-      const styleInput = captureFields(rule.style, ["tone", "bar", "scale"]);
-      if (Object.keys(styleInput).some(key => !["tone", "bar", "scale"].includes(key))) unsupported("UNSUPPORTED_RULE_STYLE");
-      const supplied = [styleInput.bar, styleInput.scale, styleInput.tone].filter(value => value !== undefined);
-      if (supplied.length !== 1) unsupported("UNSUPPORTED_RULE_STYLE_COMBINATION");
-      if (styleInput.bar !== undefined) {
-        if (rule.column === undefined || rule.when !== undefined || rule.target === "row") unsupported("UNSUPPORTED_BAR_TARGET");
-        numeric(rule.column!);
-        if (rule.stopIfTrue) unsupported("UNSUPPORTED_BAR_STOP");
-        const { minimum, maximum, tone = "info", showValue } = captureFields(styleInput.bar, ["minimum", "maximum", "tone", "showValue"]);
-        if (minimum === undefined || maximum === undefined) return unsupported("UNBOUNDED_CANOPY_BAR");
-        if (!Number.isFinite(minimum) || !Number.isFinite(maximum) || maximum <= minimum) throw new TypeError("Canopy bar bounds must be finite and increasing.");
-        visuals.push({ type: "dataBar", range: { column: rule.column! }, color: color(tone),
-          minimum: { type: "number", value: minimum }, maximum: { type: "number", value: maximum }, ...(showValue === undefined ? {} : { showValue }) });
-        requiredCells.set(column(rule.column!), "number");
-      } else if (styleInput.scale !== undefined) {
-        if (rule.stopIfTrue) unsupported("UNSUPPORTED_SCALE_STOP");
-        if (rule.column === undefined || rule.when !== undefined || rule.target === "row") unsupported("UNSUPPORTED_SCALE_TARGET");
-        numeric(rule.column!);
-        const { stops } = captureFields(styleInput.scale, ["stops"]);
-        if (!Array.isArray(stops) || stops.length < 2 || stops.length > 3) unsupported("UNSUPPORTED_SCALE_STOPS");
-        const mapped = stops.map((input: NonNullable<CanopyFormatRule["style"]["scale"]>["stops"][number]) => {
-          const stop = captureFields(input, ["type", "value", "tone"]);
-          if (!["min", "max", "number", "percent", "percentile"].includes(stop.type)) unsupported("UNSUPPORTED_SCALE_THRESHOLD:" + stop.type);
-          const threshold: ConditionalThreshold = stop.type === "min" || stop.type === "max" ? { type: stop.type }
-            : { type: stop.type as "number" | "percent" | "percentile", value: stop.value! };
-          return { threshold, color: color(stop.tone) };
-        });
-        visuals.push({ type: "colorScale", range: { column: rule.column! },
-          stops: mapped as [ConditionalColorStop, ConditionalColorStop] | [ConditionalColorStop, ConditionalColorStop, ConditionalColorStop] });
-        requiredCells.set(column(rule.column!), "number");
-      } else {
-        if (rule.when === undefined || styleInput.tone === undefined || rule.target !== "row" && rule.column === undefined) unsupported("UNSUPPORTED_HIGHLIGHT_TARGET");
-        if (rule.target !== undefined && rule.target !== "row" && rule.target !== "cell") unsupported("UNSUPPORTED_RULE_TARGET");
-        const range = rule.target === "row" ? { column: columns[0]!.id, through: columns.at(-1)!.id } : { column: rule.column! };
-        if (rule.column !== undefined) column(rule.column);
-        const ruleCells = new Map<number, "number" | "date">(), ruleOperands = new Set<string>();
-        const ownPredicate = canopyPredicate(request, grouped, options, rule.when!, unsupported, ruleCells, ruleOperands);
-        const reachable = priorStops.length ? "AND(" + ownPredicate + ",NOT(OR(" + priorStops.join(",") + ")))" : ownPredicate;
-        const previous = rule.target === "row" ? priorRows : priorCells.get(rule.column!) ?? [];
-        const formula = previous.length ? "AND(" + reachable + ",NOT(OR(" + previous.join(",") + ")))" : reachable;
-        if (formula.length > 8192) unsupported("RULE_FORMULA_LIMIT");
-        (rule.target === "row" ? rows : cells).push({ type: "expression", range, formula, style: style(styleInput.tone!) });
-        previous.push(ownPredicate);
-        if (rule.target !== "row") priorCells.set(rule.column!, previous);
-        for (const [column, type] of ruleCells) requiredCells.set(column, type);
-        for (const id of ruleOperands) emittedOperands.add(id);
-        // A matched declaration still stops the row when an earlier tone on that target already won.
-        if (rule.stopIfTrue) priorStops.push(ownPredicate);
-      }
-    } catch (error) {
-      if (!(error instanceof UnsupportedRule)) throw error;
-      report({ code: error.message + ":" + rule.id, ...(rule.column === undefined ? {} : { columnId: rule.column }) });
-      if (hasStops) return []; // A partial sequence cannot claim to preserve its row-global stopping behavior.
+  for (const rule of rules) {
+    if (rule.style.className !== undefined || rule.style.css !== undefined) reject("UNSUPPORTED_RULE_STYLE", rule);
+    const names = [rule.style.bar ? undefined : rule.style.tone, ...rule.style.bands?.map(band => band.tone) ?? []];
+    for (const name of new Set(names)) if (name !== undefined) {
+      const style = tones.style(name, true);
+      if (!style) reject("UNMAPPED_RULE_TONE:" + name, rule);
+      else if ("alignment" in style || "wrapText" in style) reject("UNSUPPORTED_RULE_TONE_STYLE:" + name, rule);
     }
   }
-  for (const [column, type] of requiredCells) cellTypes?.set(column, type);
-  // Only emitted rules read raw cells; a rejected comparison leaves its column free to carry badge labels.
-  for (const id of emittedOperands) operands?.add(id);
-  // Canopy paints cell visuals/tones over the row tint. Build masks before changing native priority order.
-  return Object.freeze([...visuals, ...cells, ...rows]);
+
+  // ---- bars and scales: at most one stop condition per column, because a native stop ends every rule after it ----
+  const plain: { order: number; format: ConditionalFormat }[] = [], gated: ConditionalFormat[] = [];
+  const fixedCells = new Set<number>(), fixedScales = new Set<number>(), rowInCell = new Set<number>(), cellOperands = new Map<number, Operands>();
+  const color = (name: string, kind: "bar" | "scale"): string => tones[kind](name) ?? unsupported("UNMAPPED_RULE_TONE:" + name);
+  const visual = (rule: CapturedRule, index: number): ConditionalFormat | undefined => {
+    const id = columns[index]!.id, bounds = request.formatContext?.bounds, known = bounds !== undefined && Object.hasOwn(bounds, id) ? bounds[id] : undefined;
+    if (rule.style.bar) {
+      const { minimum = known === undefined ? undefined : Math.min(0, known?.minimum ?? 0), maximum: highest = known === undefined ? undefined : known?.maximum, tone = rule.style.tone ?? "info", showValue } = rule.style.bar;
+      if (minimum === undefined || highest === undefined) return known === null ? undefined : unsupported("UNBOUNDED_CANOPY_BAR");
+      if (highest <= minimum) return undefined; // The grid draws no bar for an empty range either.
+      return { type: "dataBar", range: { column: id }, color: color(tone, "bar"), minimum: { type: "number", value: minimum }, maximum: { type: "number", value: highest },
+        gradient: false, minimumLength: 0, maximumLength: 100, ...(showValue === undefined ? {} : { showValue }) };
+    }
+    const stops = rule.style.scale!.stops.flatMap((stop): ConditionalColorStop[] => {
+      if (!["min", "max", "number", "percent"].includes(stop.type) && !(stop.type === "percentile" && known === undefined)) return unsupported("UNSUPPORTED_SCALE_THRESHOLD:" + stop.type);
+      const relative = stop.type === "min" ? 0 : stop.type === "max" ? 1 : stop.type === "percent" ? stop.value! / 100 : undefined;
+      if (known === null && relative !== undefined) return [];
+      const threshold: ConditionalThreshold = known && relative !== undefined ? { type: "number", value: known.minimum + (known.maximum - known.minimum) * relative }
+        : stop.type === "min" || stop.type === "max" ? { type: stop.type } : { type: stop.type as "number" | "percent" | "percentile", value: stop.value! };
+      return [{ threshold, color: color(stop.tone, "scale") }];
+    });
+    if (stops.length < 2) return undefined;
+    // CanopyX orders the resolved bounds; the range's own ends come first and last.
+    const rank = ({ threshold }: ConditionalColorStop): number => threshold.type === "min" ? -Infinity : threshold.type === "max" ? Infinity : (threshold as { value: number }).value;
+    stops.sort((a, b) => rank(a) === rank(b) ? 0 : rank(a) - rank(b));
+    if (stops.slice(1).some(stop => stop.threshold.type === "min") || stops.slice(0, -1).some(stop => stop.threshold.type === "max")) return unsupported("UNSUPPORTED_SCALE_STOPS");
+    return { type: "colorScale", range: { column: id }, stops: stops as [ConditionalColorStop, ConditionalColorStop] };
+  };
+  columns.forEach((column, index) => {
+    let gate: string | undefined;
+    const drawn = new Map<"bar" | "scale", boolean>(), stops: (RuleCondition | undefined | string)[] = [];
+    rules.forEach((rule, order) => {
+      const kind = rule.style.bar ? "bar" as const : rule.style.scale ? "scale" as const : undefined, condition = compiled[order];
+      if (kind && rule.targets.includes(column.id) && drawn.get(kind) !== true) {
+        const result = attempt(() => {
+          if (typeof condition === "string") return unsupported(condition);
+          const failed = stops.find((stop): stop is string => typeof stop === "string");
+          if (failed !== undefined) return unsupported("RULE_AFTER_UNSUPPORTED_STOP");
+          if (numericColumn(rule.column!) !== index) return unsupported("UNSUPPORTED_VISUAL_SOURCE:" + rule.column);
+          const format = visual(rule, index), before = stops as (RuleCondition | undefined)[];
+          if (!format) return undefined;
+          if (before.some(stop => stop === undefined)) return undefined; // An unconditional stop came first.
+          if (drawn.has(kind)) return unsupported("UNSUPPORTED_RULE_SEQUENCE");
+          const conditions = [...condition ? [condition] : [], ...before as RuleCondition[]];
+          if (!conditions.length) return { format };
+          const shown = and([...condition ? [condition.formula] : [], ...before.length ? ["NOT(OR(" + before.map(stop => stop!.formula).join(",") + "))"] : []]);
+          const formula = checkFormula("NOT(" + shown + ")");
+          if (gate !== undefined && gate !== formula) return unsupported("UNSUPPORTED_RULE_SEQUENCE");
+          return { format, formula, conditions };
+        });
+        if (typeof result === "string") { reject(result, rule, column.id); if (kind === "scale") { fixedScales.add(index); rowInCell.add(index); } drawn.set(kind, drawn.get(kind) ?? false); }
+        else if (result) {
+          drawn.set(kind, !result.formula);
+          cellOperands.set(index, operands([{ operands: cellOperands.get(index) ?? new Map() }, ...result.conditions ?? []], [index]));
+          // Row text colours are for the row tint; the shades of a scale need their own, and a stopped scale comes after the tint.
+          if (kind === "scale") rowInCell.add(index);
+          if (!result.formula) plain.push({ order, format: result.format });
+          else {
+            if (gate === undefined) gated.push({ type: "expression", range: { column: column.id }, formula: gate = result.formula, stopIfTrue: true });
+            gated.push(result.format);
+          }
+        }
+      }
+      if (rule.stop) stops.push(condition);
+    });
+  });
+  plain.sort((a, b) => a.order - b.order);
+
+  // ---- tones, icons and text: one native rule for each way a cell's rules combine ----
+  const rowCues = rules.some(rule => rule.row && (paintCues(rowPaint(rule, true)).before !== "" || rule.style.badge !== undefined || rule.style.cue !== undefined));
+  const cells: { order: number; format: ConditionalFormat }[] = [], rows: { order: number; format: ConditionalFormat }[] = [];
+  /** The rules that decide one target, with the reason they cannot all be native. */
+  const channel = (outcomes: (rule: CapturedRule) => readonly Outcome[], columnId?: string): readonly Node[] | undefined => {
+    const nodes: Node[] = [];
+    let failed = false;
+    rules.forEach((rule, order) => {
+      const condition = compiled[order], painted = attempt(() => outcomes(rule));
+      if (typeof painted === "string") { reject(painted, rule); failed = true; return; }
+      if (painted.length || rule.stop) nodes.push({ order, rule, condition: typeof condition === "string" ? undefined : condition, stop: rule.stop, outcomes: painted });
+    });
+    while (nodes.length && !nodes.at(-1)!.outcomes.length) nodes.pop();
+    // A bar or scale alone decides nothing else.
+    if (!nodes.some(node => node.outcomes.some(outcome => Object.keys(outcome.paint).some(key => key !== "bar" && key !== "scale")))) return failed ? undefined : [];
+    for (const node of nodes) {
+      const code = compiled[node.order];
+      if (typeof code === "string") { reject(code, node.rule, node.rule.column ?? columnId); failed = true; }
+    }
+    return failed ? undefined : nodes;
+  };
+  const emit = (nodes: readonly Node[], reads: Operands, add: (order: number, formula: string, paint: RulePaint) => void): string | undefined => {
+    const leaves = combinations(nodes);
+    if (!leaves) return "RULE_COMBINATION_LIMIT";
+    const negated = nodes.some(node => node.condition?.negated), guards = operandGuards(reads, context.reference);
+    const result = attempt(() => leaves.map(leaf => {
+      const terms = [...leaf.matched, ...(leaf.unmatched.length ? ["NOT(OR(" + leaf.unmatched.join(",") + "))"] : []), ...(negated || leaf.unmatched.length ? guards : [])];
+      return checkFormula(terms.length ? and(terms) : "TRUE");
+    }));
+    if (typeof result === "string") return result;
+    leaves.forEach((leaf, index) => add(leaf.order, result[index]!, leaf.paint));
+    return undefined;
+  };
+  const conditions = (nodes: readonly Node[]): readonly (RuleCondition | undefined)[] => nodes.map(node => node.condition);
+
+  columns.forEach((column, index) => {
+    const rowTone = rowInCell.has(index), cues = index === 0 && rowCues;
+    const nodes = channel(rule => rule.row ? rowTone || cues ? definedOutcome(rowPaint(rule, cues)) : [] : rule.targets.includes(column.id) ? cellOutcomes(rule, context, numericColumn) : [], column.id);
+    const fix = (code?: string): void => { if (code) reject(code, undefined, column.id); fixedCells.add(index); };
+    if (!nodes) return fix();
+    if (!nodes.length) return;
+    const visuals = nodes.flatMap(node => node.outcomes.some(outcome => outcome.guard) ? [numericColumn(node.rule.column!)] : []), reads = operands(conditions(nodes), visuals);
+    let undrawn = false;
+    const own: typeof cells = [];
+    const failure = emit(nodes, reads, (order, formula, paint) => {
+      const over = !!(paint.bar ?? paint.scale), cell = paint.tone === undefined ? {} : tonePresentation(tones.style(paint.tone, true), paint.emphasis, over);
+      const row = rowTone && paint.rowTone !== undefined && !paint.scale ? tonePresentation(tones.style(paint.rowTone, true), undefined, false) : {}, text = paintCues(paint);
+      const look: CellPresentation = { ...row, ...cell };
+      const numberFormat = text.before || text.after ? decorateNumberFormat(look.numberFormat ?? numberFormats[index], text) : look.numberFormat;
+      if (numberFormat === undefined && (text.before || text.after)) undrawn = true;
+      const style = conditionalStyle({ ...look, ...(numberFormat === undefined ? {} : { numberFormat }) });
+      if (style) own.push({ order, format: { type: "expression", range: { column: column.id }, formula, style } });
+    });
+    if (failure) return fix(failure);
+    if (undrawn) reject("UNSUPPORTED_RULE_CUE_FORMAT", undefined, column.id);
+    cells.push(...own);
+    cellOperands.set(index, operands([{ operands: cellOperands.get(index) ?? new Map() }, { operands: reads }]));
+  });
+  let fixedRows = false, rowOperands: Operands = new Map();
+  const rowNodes = channel(rule => rule.row && rule.style.tone !== undefined ? [{ paint: { rowTone: rule.style.tone } }] : []);
+  if (!rowNodes) fixedRows = true;
+  else if (rowNodes.length) {
+    // Row tones skip columns that paint them with their own cell rules or as fixed styles.
+    const runs: { first: string; last: string }[] = [];
+    let open: { first: string; last: string } | undefined;
+    columns.forEach((column, index) => {
+      if (fixedCells.has(index) || rowInCell.has(index)) open = undefined;
+      else if (open) open.last = column.id;
+      else runs.push(open = { first: column.id, last: column.id });
+    });
+    rowOperands = operands(conditions(rowNodes));
+    const failure = emit(rowNodes, rowOperands, (order, formula, paint) => {
+      const style = conditionalStyle(tonePresentation(tones.style(paint.rowTone!, true), undefined, false));
+      if (style) for (const run of runs) rows.push({ order, format: { type: "expression", range: { column: run.first, through: run.last }, formula, style } });
+    });
+    if (failure) { reject(failure, undefined); fixedRows = true; rows.length = 0; }
+  }
+  const byOrder = (a: { order: number }, b: { order: number }): number => a.order - b.order;
+  // CanopyX paints cell formatting over the row tint, so cell rules come first in native priority.
+  const formats = [...plain, ...cells.sort(byOrder), ...rows.sort(byOrder)].map(entry => entry.format);
+  if (formats.length + gated.length > maximum) {
+    reject("NATIVE_RULE_LIMIT:" + maximum, undefined);
+    const all = new Set(columns.keys());
+    return { ...none, fixedCells: all, fixedScales: all, fixedRows: true, active: true };
+  }
+  return { formats, gated, fixedCells, fixedScales, fixedRows, cellOperands, rowOperands, active: true };
+}
+
+const defined = (paint: Record<keyof RulePaint, unknown> | Partial<Record<keyof RulePaint, unknown>>): RulePaint =>
+  Object.fromEntries(Object.entries(paint).filter(([, value]) => value !== undefined)) as RulePaint;
+const definedOutcome = (paint: RulePaint): readonly Outcome[] => Object.keys(paint).length ? [{ paint }] : [];
+function rowPaint({ style }: CapturedRule, cues: boolean): RulePaint {
+  return defined({ rowTone: style.tone, ...(cues ? { rowIcon: style.icon, rowBadge: style.badge, rowCue: style.cue } : {}) });
+}
+/** The ways one matched rule can paint its cell: a bar, scale or band needs a number to paint at all. */
+function cellOutcomes({ style, column }: CapturedRule, context: RuleContext, numericColumn: (id: string) => number): readonly Outcome[] {
+  const { emphasis, icon, badge, cue } = style, text = { emphasis, badge, cue };
+  if (!style.bar && !style.scale && !style.bands) return definedOutcome(defined({ tone: style.tone, icon, ...text }));
+  const cell = context.reference(numericColumn(column!)), number = "ISNUMBER(" + cell + ")", source = numericColumn(column!);
+  if (!style.bands) return [{ guard: number, number: source, paint: defined({ icon, ...text, [style.bar ? "bar" : "scale"]: true }) }];
+  let above = "";
+  return style.bands.map(band => {
+    const guard = "AND(" + number + above + (band.upperBound === undefined ? "" : "," + cell + "<=" + band.upperBound) + ")";
+    if (band.upperBound !== undefined) above = "," + cell + ">" + band.upperBound;
+    return { guard: guard === "AND(" + number + ")" ? number : guard, ...(guard === "AND(" + number + ")" ? { number: source } : {}), paint: defined({ tone: band.tone, icon: band.icon ?? icon, ...text }) };
+  });
 }

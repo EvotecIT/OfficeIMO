@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "pr": 4663,
+  "packages": ["OfficeIMO.Excel"],
+  "description": "JavaScript workbooks from CanopyX grids keep the grid's formatting rules as native Excel conditional formatting: conditions, icons and labels, data bars, color scales and bands. Rules Excel cannot express become fixed cell styles. The JavaScript Excel writer also draws solid data bars with length limits and accepts rules that only stop later ones."
+}

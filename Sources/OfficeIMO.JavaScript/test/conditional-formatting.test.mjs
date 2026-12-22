@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Workbook } from "../dist/xlsx/index.js";
 import { StyleRegistry } from "../dist/xlsx/styles.js";
+import { ConditionalFormats, prepareConditionalFormats } from "../dist/xlsx/conditional-formatting.js";
 import { readZip } from "./zip-reader.mjs";
 
 const columns = [{ header: "Name", key: "name", groups: ["Report"] }, { header: "Amount", key: "amount", type: "number", format: "0.00", groups: ["Report"] }];
@@ -171,4 +172,33 @@ test("text comparisons reject other operators, XML changes and encoded formulas 
   await edge.addWorksheet("Bound", { columns, conditionalFormats: [{ ...base, value: '"'.repeat(4095) }, { ...base, operator: "notEqual", value: "" }] }).addRows([["value"]]);
   const xml = (await readZip(await edge.toBlob())).get("xl/worksheets/sheet1.xml").content;
   assert.match(xml, /operator="notEqual"><formula>&quot;&quot;<\/formula>/);
+});
+
+test("solid data bars write matching plain and Excel 2010 forms, and a style-less rule only stops", async () => {
+  const book = new Workbook(), bar = { type: "dataBar", range: { column: "amount" }, color: "9DC3E6", minimum: { type: "number", value: 0 }, maximum: { type: "formula", value: "MAX($B$2:$B$3)&\"\"" }, gradient: false, minimumLength: 0, maximumLength: 100, showValue: false };
+  await book.addWorksheet("Bars", { columns, table: {}, conditionalFormats: [{ type: "expression", range: { column: "amount" }, formula: "$B3<0", stopIfTrue: true }, bar] }).addRows([["a", 1], ["b", 2]]);
+  const xml = (await readZip(await book.toBlob())).get("xl/worksheets/sheet1.xml").content;
+  assert.match(xml, /<cfRule type="expression" priority="1" stopIfTrue="1"><formula>\$B3&lt;0<\/formula><\/cfRule>/);
+  const plain = /<cfRule type="dataBar" priority="2"><dataBar minLength="0" maxLength="100" showValue="0">.*?<x14:id>(\{[^}]+\})<\/x14:id>/.exec(xml);
+  const extended = /<x14:cfRule type="dataBar" id="(\{[^}]+\})"><x14:dataBar minLength="0" maxLength="100" showValue="0" gradient="0" [^>]*>(.*?)<\/x14:dataBar><\/x14:cfRule><xm:sqref>(.*?)<\/xm:sqref>/.exec(xml);
+  assert.equal(extended[1], plain[1]); assert.equal(extended[3], "B3:B4");
+  assert.match(extended[2], /<xm:f>0<\/xm:f>.*type="formula"><xm:f>MAX\(\$B\$2:\$B\$3\)&amp;&quot;&quot;<\/xm:f>/);
+  assert.ok(xml.indexOf("<tableParts") < xml.indexOf('uri="{78C0D931-6437-407d-A8EE-F0AAD7539E65}"'), "The worksheet's extension list comes last");
+  for (const change of [{ minimumLength: 50, maximumLength: 50 }, { maximumLength: 101 }, { gradient: 1 }, { minimumLength: .5 }])
+    assert.throws(() => new Workbook().addWorksheet("Invalid", { columns, conditionalFormats: [{ ...bar, ...change }] }), /Data bar|gradient/);
+  assert.throws(() => new Workbook().addWorksheet("Invalid", { columns, conditionalFormats: [{ type: "expression", range: "A1", formula: "TRUE" }] }), /stopIfTrue: true/);
+});
+
+test("rules over many separate detail runs continue in further blocks unless they read the whole range", () => {
+  const runs = Array.from({ length: 5000 }, (_, index) => ({ firstRow: index * 3 + 2, lastRow: index * 3 + 3 })), scale = (...types) => ({ type: "colorScale", range: { column: 2 },
+    stops: types.map((type, index) => ({ threshold: type === "number" ? { type, value: index } : { type }, color: "FFFFFF" })) });
+  const write = rules => [...new ConditionalFormats(prepareConditionalFormats(rules, columns, "strip"), new StyleRegistry()).xml(1, 15000, 15001, runs)];
+  const blocks = write([highlight, scale("number", "number")]);
+  assert.deepEqual(blocks.map(block => Number(/priority="(\d+)"/.exec(block)[1])), blocks.map((_, index) => index + 1));
+  for (const type of ["cellIs", "colorScale"]) {
+    const references = blocks.filter(block => block.includes('type="' + type + '"')).map(block => /sqref="([^"]+)"/.exec(block)[1]);
+    assert.ok(references.length > 1 && references.every(reference => reference.length <= 32767));
+    assert.deepEqual(references.join(" ").split(" "), runs.map(run => "B" + run.firstRow + ":B" + run.lastRow));
+  }
+  assert.throws(() => write([scale("min", "max")]), { code: "RESOURCE_LIMIT" });
 });

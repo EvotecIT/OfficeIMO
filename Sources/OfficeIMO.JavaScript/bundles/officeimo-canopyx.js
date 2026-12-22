@@ -3584,7 +3584,7 @@ _modules.set("6b2a33ade0545c9518242198278c203426c65984cb581d9e800dca75b6a31a53",
 return _exports;
 })();
 
-const _m48 = _modules.get("faa527f22ae38db61de80a9d25679e3d6cf5d2de223f4d21abcdb0b8ed8ac898") ?? (() => {
+const _m48 = _modules.get("be3105f0f4fe3831d1ecd8b9fe13a805836bfd580900967c91a9484f4f262bdd") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { columnName } = _m37;
@@ -3608,30 +3608,42 @@ function dataRowCount(worksheet, headerRows, serializedRows) {
     }
     return rows;
 }
-/** @internal Native editing rules share one finite, bounded space-separated reference. */
-function dataRowReference(firstColumn, lastColumn, headerRows, dataRows, ranges) {
+const maximumReference = 32767;
+/** @internal Every data-row reference, each within the 32,767 characters one native rule may list. */
+function dataRowReferences(firstColumn, lastColumn, headerRows, dataRows, ranges) {
     if (ranges === undefined)
-        return dataRows ? columnName(firstColumn) + (headerRows + 1) + ":" + columnName(lastColumn) + (headerRows + dataRows) : undefined;
-    const first = columnName(firstColumn), last = columnName(lastColumn);
+        return dataRows ? [columnName(firstColumn) + (headerRows + 1) + ":" + columnName(lastColumn) + (headerRows + dataRows)] : [];
+    const first = columnName(firstColumn), last = columnName(lastColumn), references = [];
     let reference = "", previous = headerRows;
     for (const range of ranges) {
         if (!Number.isSafeInteger(range.firstRow) || !Number.isSafeInteger(range.lastRow) || range.firstRow <= previous ||
             range.lastRow < range.firstRow || range.lastRow > headerRows + dataRows)
             throw new RangeError("Detail editing ranges must be ordered within serialized worksheet rows.");
         const next = first + range.firstRow + ":" + last + range.lastRow;
-        if (reference.length + (reference ? 1 : 0) + next.length > 32767)
-            throw new OfficeIMOError("RESOURCE_LIMIT", "Detail editing references exceed 32,767 UTF-16 characters; split the worksheet.");
+        if (reference && reference.length + 1 + next.length > maximumReference) {
+            references.push(reference);
+            reference = "";
+        }
         reference += (reference ? " " : "") + next;
         previous = range.lastRow;
     }
-    return reference || undefined;
+    if (reference)
+        references.push(reference);
+    return references;
 }
-const _exports = Object.freeze({ retainDataRowRanges: retainDataRowRanges, dataRowRanges: dataRowRanges, dataRowCount: dataRowCount, dataRowReference: dataRowReference });
-_modules.set("faa527f22ae38db61de80a9d25679e3d6cf5d2de223f4d21abcdb0b8ed8ac898", _exports);
+/** @internal Native editing rules share one finite, bounded space-separated reference. */
+function dataRowReference(firstColumn, lastColumn, headerRows, dataRows, ranges) {
+    const references = dataRowReferences(firstColumn, lastColumn, headerRows, dataRows, ranges);
+    if (references.length > 1)
+        throw new OfficeIMOError("RESOURCE_LIMIT", "Detail editing references exceed 32,767 UTF-16 characters; split the worksheet.");
+    return references[0];
+}
+const _exports = Object.freeze({ retainDataRowRanges: retainDataRowRanges, dataRowRanges: dataRowRanges, dataRowCount: dataRowCount, dataRowReferences: dataRowReferences, dataRowReference: dataRowReference });
+_modules.set("be3105f0f4fe3831d1ecd8b9fe13a805836bfd580900967c91a9484f4f262bdd", _exports);
 return _exports;
 })();
 
-const _m46 = _modules.get("195b912815b0626547ec962b724f7f9e9e3ad308a542c51a8eb46eb8371f2f2f") ?? (() => {
+const _m46 = _modules.get("842939e1a682b6facf800f6fa49eb868280f7454023ecab7c58df0b9c8a64000") ?? (() => {
 const { cleanXml, escapeXml, escapeOoxmlAttribute } = _m28;
 
 const { cellPosition } = _m41;
@@ -3642,7 +3654,7 @@ const { fields, optionalBoolean, differentialXml } = _m36;
 
 const { resolveDataColumn } = _m47;
 
-const { dataRowReference } = _m48;
+const { dataRowReference, dataRowReferences } = _m48;
 
 function target(range, columns) {
     if (typeof range === "string") {
@@ -3706,6 +3718,20 @@ function threshold(value, position) {
         throw new RangeError("Conditional percent/percentile thresholds must be from 0 through 100.");
     return '<cfvo type="' + (value.type === "number" ? "num" : value.type) + '" val="' + number + '"/>';
 }
+function extendedThreshold(value) {
+    if (!("value" in value))
+        return '<x14:cfvo type="' + value.type + '"/>';
+    const text = value.type === "formula" ? escapeXml(formula(value.value), "reject") : finite(value.value);
+    return '<x14:cfvo type="' + (value.type === "number" ? "num" : value.type) + '"><xm:f>' + text + '</xm:f></x14:cfvo>';
+}
+function barLength(value, fallback, name) {
+    if (value === undefined)
+        return fallback;
+    if (!Number.isInteger(value) || value < 0 || value > 100)
+        throw new RangeError("Data bar " + name + " must be an integer from 0 through 100.");
+    return value;
+}
+const rangeThreshold = (value) => value.type !== "number" && value.type !== "formula";
 function ordered(values) {
     for (let i = 1; i < values.length; i++) {
         const before = values[i - 1], after = values[i];
@@ -3721,14 +3747,18 @@ function prepareConditionalFormats(rules, columns, policy) {
         throw new TypeError("conditionalFormats must be an array.");
     return rules.map(rule => {
         const common = ["type", "range"], highlighting = ["style", "stopIfTrue"];
-        fields(rule, [...common, ...(rule?.type === "cellIs" ? [...highlighting, "operator", "value", "values"] : rule?.type === "expression" ? [...highlighting, "formula"] : rule?.type === "colorScale" ? ["stops"] : rule?.type === "dataBar" ? ["color", "minimum", "maximum", "showValue"] : [])], "conditional rule");
+        fields(rule, [...common, ...(rule?.type === "cellIs" ? [...highlighting, "operator", "value", "values"] : rule?.type === "expression" ? [...highlighting, "formula"] : rule?.type === "colorScale" ? ["stops"] : rule?.type === "dataBar" ? ["color", "minimum", "maximum", "showValue", "gradient", "minimumLength", "maximumLength"] : [])], "conditional rule");
         const selected = target(rule.range, columns);
-        let attributes = "", body = "", style;
+        let attributes = "", body = "", style, extension, whole = false;
         if (rule.type === "cellIs" || rule.type === "expression") {
             optionalBoolean(rule.stopIfTrue, "stopIfTrue");
-            differentialXml(rule.style, policy, () => 164);
-            style = { ...rule.style, ...(rule.style.font ? { font: { ...rule.style.font } } : {}), ...(rule.style.fill ? { fill: { ...rule.style.fill } } : {}),
-                ...(rule.style.border ? { border: Object.fromEntries(Object.entries(rule.style.border).filter(([, edge]) => edge !== undefined).map(([side, edge]) => [side, { ...edge }])) } : {}) };
+            if (rule.style === undefined && rule.stopIfTrue !== true)
+                throw new TypeError("A conditional rule without a style requires stopIfTrue: true.");
+            if (rule.style !== undefined)
+                differentialXml(rule.style, policy, () => 164);
+            if (rule.style !== undefined)
+                style = { ...rule.style, ...(rule.style.font ? { font: { ...rule.style.font } } : {}), ...(rule.style.fill ? { fill: { ...rule.style.fill } } : {}),
+                    ...(rule.style.border ? { border: Object.fromEntries(Object.entries(rule.style.border).filter(([, edge]) => edge !== undefined).map(([side, edge]) => [side, { ...edge }])) } : {}) };
             if (rule.stopIfTrue !== undefined)
                 attributes += ' stopIfTrue="' + (rule.stopIfTrue ? 1 : 0) + '"';
             if (rule.type === "expression")
@@ -3763,45 +3793,82 @@ function prepareConditionalFormats(rules, columns, policy) {
                 return threshold(stop.threshold, i === 0 ? "first" : i === rule.stops.length - 1 ? "last" : "middle");
             }).join("") + colors.map(color => '<color rgb="' + color + '"/>').join("") + '</colorScale>';
             ordered(thresholds);
+            whole = thresholds.some(rangeThreshold);
         }
         else if (rule.type === "dataBar") {
             optionalBoolean(rule.showValue, "showValue");
             const lower = rule.minimum === undefined ? { type: "min" } : rule.minimum, upper = rule.maximum === undefined ? { type: "max" } : rule.maximum;
-            body = '<dataBar showValue="' + (rule.showValue === false ? 0 : 1) + '">' + threshold(lower, "first") + threshold(upper, "last") + '<color rgb="' + colorArgb(rule.color) + '"/></dataBar>';
+            optionalBoolean(rule.gradient, "gradient");
+            const extended = rule.gradient !== undefined || rule.minimumLength !== undefined || rule.maximumLength !== undefined;
+            const shortest = barLength(rule.minimumLength, 10, "minimumLength"), longest = barLength(rule.maximumLength, 90, "maximumLength");
+            if (longest <= shortest)
+                throw new RangeError("Data bar maximumLength must exceed minimumLength.");
+            const lengths = extended ? ' minLength="' + shortest + '" maxLength="' + longest + '"' : "", shown = ' showValue="' + (rule.showValue === false ? 0 : 1) + '"';
+            body = '<dataBar' + lengths + shown + '>' + threshold(lower, "first") + threshold(upper, "last") + '<color rgb="' + colorArgb(rule.color) + '"/></dataBar>';
             ordered([lower, upper]);
+            whole = rangeThreshold(lower) || rangeThreshold(upper);
+            if (extended)
+                extension = '<x14:dataBar' + lengths + shown + ' gradient="' + (rule.gradient === false ? 0 : 1) +
+                    '" negativeBarColorSameAsPositive="1" axisPosition="none">' + extendedThreshold(lower) + extendedThreshold(upper) + '</x14:dataBar>';
         }
         else
             throw new TypeError("Unsupported conditional rule type.");
-        return { target: selected, type: rule.type, attributes, body, ...(style ? { style } : {}) };
+        return { target: selected, type: rule.type, attributes, body, ...(style ? { style } : {}), ...(extension === undefined ? {} : { extension }), ...(whole ? { whole } : {}) };
     });
 }
+const extensionNamespace = "http://schemas.microsoft.com/office/spreadsheetml/2009/9/main", formulaNamespace = "http://schemas.microsoft.com/office/excel/2006/main";
+const barIdentity = (priority) => "{4F494D4F-0000-4000-8000-" + priority.toString(16).toUpperCase().padStart(12, "0") + "}";
 /** @internal Immutable worksheet-owned rule metadata; no cells or rows are retained. */
 class ConditionalFormats {
     rules;
+    extended = [];
     constructor(prepared, styles) {
         const differential = styles.addDifferentials(prepared.flatMap(rule => rule.style ? [rule.style] : []));
         let styleIndex = 0;
-        this.rules = prepared.map((rule, i) => ({ target: rule.target,
-            xml: '<cfRule type="' + rule.type + '" priority="' + (i + 1) + '"' + (rule.style ? ' dxfId="' + differential[styleIndex++] + '"' : "") + rule.attributes + '>' + rule.body + '</cfRule>' }));
+        this.rules = prepared.map(rule => ({ target: rule.target, type: rule.type, body: rule.body,
+            attributes: (rule.style ? ' dxfId="' + differential[styleIndex++] + '"' : "") + rule.attributes,
+            ...(rule.extension === undefined ? {} : { extension: rule.extension }), ...(rule.whole ? { whole: true } : {}) }));
     }
     get count() { return this.rules.length; }
     *xml(headerRows, dataRows, totalRows, ranges) {
+        let priority = 0;
+        this.extended.length = 0;
         for (const rule of this.rules) {
             if (rule.target.bottom !== undefined && rule.target.bottom > totalRows)
                 throw new RangeError("Conditional ranges must stay within exported rows.");
-            const reference = rule.target.reference ?? dataRowReference(rule.target.first, rule.target.last, headerRows, dataRows, ranges);
-            if (!reference)
-                continue;
-            yield '<conditionalFormatting sqref="' + reference + '">' + rule.xml + '</conditionalFormatting>';
+            const { first, last, reference } = rule.target;
+            // Grouped reports can hold more detail runs than one reference may list. Rules that judge each cell alone continue in further blocks.
+            const references = reference !== undefined ? [reference] : rule.whole
+                ? [dataRowReference(first, last, headerRows, dataRows, ranges)] : dataRowReferences(first, last, headerRows, dataRows, ranges);
+            // An empty data range still consumes its priority, so the remaining rules keep the numbers their declaration order gives them.
+            if (!references.some(Boolean))
+                priority++;
+            for (const range of references) {
+                if (!range)
+                    continue;
+                priority++;
+                const identity = rule.extension === undefined ? "" : barIdentity(priority);
+                yield '<conditionalFormatting sqref="' + range + '"><cfRule type="' + rule.type + '" priority="' + priority + '"' + rule.attributes + '>' + rule.body +
+                    (identity ? '<extLst><ext xmlns:x14="' + extensionNamespace + '" uri="{B025F937-C7B1-47D3-B67F-A62EFF666E3E}"><x14:id>' + identity + '</x14:id></ext></extLst>' : "") +
+                    '</cfRule></conditionalFormatting>';
+                if (identity)
+                    this.extended.push('<x14:conditionalFormatting xmlns:xm="' + formulaNamespace + '"><x14:cfRule type="dataBar" id="' + identity + '">' +
+                        rule.extension + '</x14:cfRule><xm:sqref>' + range + '</xm:sqref></x14:conditionalFormatting>');
+            }
         }
+    }
+    /** The Excel 2010 bars of the rules `xml` just wrote, as the worksheet's closing extension list. */
+    extensionXml() {
+        return this.extended.length ? '<extLst><ext xmlns:x14="' + extensionNamespace + '" uri="{78C0D931-6437-407d-A8EE-F0AAD7539E65}"><x14:conditionalFormattings>' +
+            this.extended.join("") + '</x14:conditionalFormattings></ext></extLst>' : "";
     }
 }
 const _exports = Object.freeze({ prepareConditionalFormats: prepareConditionalFormats, ConditionalFormats: ConditionalFormats });
-_modules.set("195b912815b0626547ec962b724f7f9e9e3ad308a542c51a8eb46eb8371f2f2f", _exports);
+_modules.set("842939e1a682b6facf800f6fa49eb868280f7454023ecab7c58df0b9c8a64000", _exports);
 return _exports;
 })();
 
-const _m49 = _modules.get("d9a062a7dec74bd0b10d0d3f69cfc93a24a4e9849b3dc223ebc5a7d7e876c73e") ?? (() => {
+const _m49 = _modules.get("9b22b490776664fd007d7689260c73cdf79268bb3d7ef0a81050bfebeeeda26e") ?? (() => {
 const { OfficeIMOError } = _m2;
 
 const { checkAbort } = _m4;
@@ -3901,11 +3968,11 @@ function* dataValidationsXml(prepared, headerRows, dataRows, ranges) {
     yield '</dataValidations>';
 }
 const _exports = Object.freeze({ prepareDataValidations: prepareDataValidations, dataValidationsXml: dataValidationsXml });
-_modules.set("d9a062a7dec74bd0b10d0d3f69cfc93a24a4e9849b3dc223ebc5a7d7e876c73e", _exports);
+_modules.set("9b22b490776664fd007d7689260c73cdf79268bb3d7ef0a81050bfebeeeda26e", _exports);
 return _exports;
 })();
 
-const _m40 = _modules.get("6e35bf36b58e5403ae5b49376319776866c5bd559caee0c62047779c601eb18f") ?? (() => {
+const _m40 = _modules.get("606779a1b889f04b8f2d56d538fd36e749179d3caa5b462dbc5bff916d93d9ea") ?? (() => {
 const { checkAbort, consumeRows, inputRows, pause, taskYieldDue } = _m4;
 
 const { ChunkedTextSink, BlobByteSink } = _m3;
@@ -4678,6 +4745,7 @@ class Worksheet {
                     await this.buffer.write('<drawing r:id="drawing"/>');
                 if (this.tableDefinition)
                     await this.buffer.write('<tableParts count="1"><tablePart r:id="table"/></tableParts>');
+                await this.buffer.write(this.conditional.extensionXml());
                 await this.buffer.write('</worksheet>');
                 await this.buffer.close();
                 const info = await this.entry.close();
@@ -4697,7 +4765,7 @@ class Worksheet {
     async discard(error) { this.failed = true; this.error = error; this.pending = []; this.pendingCharacters = 0; this.prepared = undefined; this.buffer = undefined; this.nativeCharts.length = 0; this.chartSources.length = 0; this.output.discard(); await this.entry?.discard(error); }
 }
 const _exports = Object.freeze({ Worksheet: Worksheet });
-_modules.set("6e35bf36b58e5403ae5b49376319776866c5bd559caee0c62047779c601eb18f", _exports);
+_modules.set("606779a1b889f04b8f2d56d538fd36e749179d3caa5b462dbc5bff916d93d9ea", _exports);
 return _exports;
 })();
 
@@ -5119,7 +5187,7 @@ _modules.set("a3ad9ca9df8d3510db18470e899cf09535a83b99aa0f8378d8a69f58a2af1188",
 return _exports;
 })();
 
-const _m24 = _modules.get("5cd1115838cd37d9742c3fb9402c177810ec936ba3250434feaa55aee1f2047b") ?? (() => {
+const _m24 = _modules.get("7537421f5d3c30c500a4ced809674d93b25bf7aa202b779b4b6f3850500a23b3") ?? (() => {
 const { beginTask, checkAbort, pause, taskYieldDue } = _m4;
 
 const { OfficeIMOError } = _m2;
@@ -5617,7 +5685,7 @@ class Workbook {
     }
 }
 const _exports = Object.freeze({ Workbook: Workbook });
-_modules.set("5cd1115838cd37d9742c3fb9402c177810ec936ba3250434feaa55aee1f2047b", _exports);
+_modules.set("7537421f5d3c30c500a4ced809674d93b25bf7aa202b779b4b6f3850500a23b3", _exports);
 return _exports;
 })();
 
@@ -5674,7 +5742,7 @@ _modules.set("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2",
 return _exports;
 })();
 
-const _m54 = _modules.get("40e83968eda07b0609fa46ef061d8f8c2b792d69e19d1c8349d6cefe95ed318b") ?? (() => {
+const _m54 = _modules.get("8cda1a433ff576563dd6d894bd479e93e24b62ca368975c470e93dc157d65bd7") ?? (() => {
 const { withDestination } = _m3;
 
 const { copyColumns } = _m11;
@@ -5729,11 +5797,11 @@ async function writeXlsxTo(rows, destination, configuration) {
     });
 }
 const _exports = Object.freeze({ writeXlsx: writeXlsx, writeXlsxTo: writeXlsxTo });
-_modules.set("40e83968eda07b0609fa46ef061d8f8c2b792d69e19d1c8349d6cefe95ed318b", _exports);
+_modules.set("8cda1a433ff576563dd6d894bd479e93e24b62ca368975c470e93dc157d65bd7", _exports);
 return _exports;
 })();
 
-const _m57 = _modules.get("e75ac77eedd96de60855f8db2282cbdfa1dcf5fb88363d52e6e793f69ebfb423") ?? (() => {
+const _m57 = _modules.get("7c5979812d1ac8b77c54515f1ef7231bb826ba4ccb58c050c8861d542ff1a170") ?? (() => {
 const { assertGroupedReportSource } = _m8;
 
 const { captureFields } = _m10;
@@ -5764,7 +5832,7 @@ function conditionalRules(report, rules, maximum) {
     if (rules.length > maximum)
         throw new OfficeIMOError("RESOURCE_LIMIT", "maxConditionalFormats exceeded.");
     return rules.map(input => {
-        const rule = captureFields(input, ["type", "range", "style", "stopIfTrue", "operator", "value", "values", "formula", "stops", "color", "minimum", "maximum", "showValue"]);
+        const rule = captureFields(input, ["type", "range", "style", "stopIfTrue", "operator", "value", "values", "formula", "stops", "color", "minimum", "maximum", "showValue", "gradient", "minimumLength", "maximumLength"]);
         const inputRange = rule.range;
         if (typeof inputRange === "string")
             throw new TypeError("Grouped conditional formats require detail-column selectors rather than A1 or generated-row ranges.");
@@ -5822,11 +5890,11 @@ function prepareGroupedSheet(report, configuration, maxConditionalFormats = 1000
         ...(options.grandTotalStyle ? { grandTotalStyle: copyStylePatch(options.grandTotalStyle) } : {}) };
 }
 const _exports = Object.freeze({ groupedOptionFields: groupedOptionFields, prepareGroupedSheet: prepareGroupedSheet });
-_modules.set("e75ac77eedd96de60855f8db2282cbdfa1dcf5fb88363d52e6e793f69ebfb423", _exports);
+_modules.set("7c5979812d1ac8b77c54515f1ef7231bb826ba4ccb58c050c8861d542ff1a170", _exports);
 return _exports;
 })();
 
-const _m56 = _modules.get("ef034605fb34857651e63362d251ab26351350408339f2f2b47cdf3af91c4d4f") ?? (() => {
+const _m56 = _modules.get("25f884e2dc7d47db9914bf6dab224b80e639a888b90a49f73324a1d4202ed060") ?? (() => {
 const { groupedReportOperation } = _m8;
 
 const { checkAbort, withAbort } = _m4;
@@ -5999,14 +6067,14 @@ async function writeGroupedXlsxTo(report, destination, options) {
     return withDestination(destination, async (sink) => (await write(report, prepared, sink)).result);
 }
 const _exports = Object.freeze({ addGroupedXlsx: addGroupedXlsx, writeGroupedXlsx: writeGroupedXlsx, writeGroupedXlsxTo: writeGroupedXlsxTo });
-_modules.set("ef034605fb34857651e63362d251ab26351350408339f2f2b47cdf3af91c4d4f", _exports);
+_modules.set("25f884e2dc7d47db9914bf6dab224b80e639a888b90a49f73324a1d4202ed060", _exports);
 return _exports;
 })();
 
-const _m23 = _modules.get("79fc6a5a082e11acbe40b1b9681a2e82bfc35daf5d849016e5ec852b8ffd0b2f") ?? (() => {
+const _m23 = _modules.get("9393889ede45ce39a24d1c3b806ea92d99a9711bb8b3c389ce1088760a3e2aca") ?? (() => {
 
 const _exports = Object.freeze({ Workbook: _m24.Workbook, writeXlsx: _m54.writeXlsx, writeXlsxTo: _m54.writeXlsxTo, writeGroupedXlsx: _m56.writeGroupedXlsx, writeGroupedXlsxTo: _m56.writeGroupedXlsxTo, addGroupedXlsx: _m56.addGroupedXlsx, createGroupedReport: _m8.createGroupedReport, Worksheet: _m40.Worksheet, Cell: _m37.Cell, FormulaCell: _m38.FormulaCell, StyleRegistry: _m34.StyleRegistry, NumberFormats: _m34.NumberFormats, saveBlob: _m1.saveBlob, ExportCell: _m5.ExportCell });
-_modules.set("79fc6a5a082e11acbe40b1b9681a2e82bfc35daf5d849016e5ec852b8ffd0b2f", _exports);
+_modules.set("9393889ede45ce39a24d1c3b806ea92d99a9711bb8b3c389ce1088760a3e2aca", _exports);
 return _exports;
 })();
 
@@ -12211,7 +12279,7 @@ _modules.set("fe38163996e847864d0590cf56ab630b867a10a96a54cde93b0d94347d4fabe0",
 return _exports;
 })();
 
-const _m101 = _modules.get("040752afe195985e6f2e91f8c62fc13464c455fc44034b8cef4828851e05b83d") ?? (() => {
+const _m101 = _modules.get("21435589953ffa81fd389fca4cf445a30baa585fc172f853a9f38739b5ae7a33") ?? (() => {
 /** Calibri 11, 96-DPI CSS pixels, seven-pixel maximum digit and five-pixel cell padding.
  * Quantize to native 1/256-character units; this is a reproducible profile, not pixel-identical rendering. */
 function canopyXlsxWidth(pixels) {
@@ -12220,6 +12288,8 @@ function canopyXlsxWidth(pixels) {
         throw new RangeError("Captured width exceeds the Calibri-11 XLSX width profile.");
     return width;
 }
+/** Literal text inside a native number format. */
+function quoteNumberFormat(value) { return value ? '"' + value.replace(/"/g, '"\\""') + '"' : ""; }
 /** Escape literal prefixes/suffixes; no browser formatter or CSS becomes workbook code. */
 function canopyNumberFormat(input, report, id) {
     if (!input || typeof input !== "object" || Array.isArray(input))
@@ -12232,8 +12302,7 @@ function canopyNumberFormat(input, report, id) {
     if (!Number.isInteger(minimum) || !Number.isInteger(maximum) || minimum < 0 || maximum < minimum || maximum > 10 ||
         typeof prefix !== "string" || typeof suffix !== "string" || prefix.length > 16 || suffix.length > 16)
         throw new TypeError("Canopy numeric fraction bounds must be ordered integers from zero through ten, with literal affixes of at most sixteen characters.");
-    const literal = (value) => value ? '"' + value.replace(/"/g, '"\\""') + '"' : "";
-    return literal(prefix) + "0" + (maximum ? "." + "0".repeat(minimum) + "#".repeat(maximum - minimum) : "") + literal(suffix);
+    return quoteNumberFormat(prefix) + "0" + (maximum ? "." + "0".repeat(minimum) + "#".repeat(maximum - minimum) : "") + quoteNumberFormat(suffix);
 }
 /** Only a contiguous leading left pin can be represented by an Excel freeze pane. */
 function canopyPins(columns, report) {
@@ -12252,30 +12321,79 @@ function canopyPins(columns, report) {
     }
     return leading;
 }
-const _exports = Object.freeze({ canopyXlsxWidth: canopyXlsxWidth, canopyNumberFormat: canopyNumberFormat, canopyPins: canopyPins });
-_modules.set("040752afe195985e6f2e91f8c62fc13464c455fc44034b8cef4828851e05b83d", _exports);
+const _exports = Object.freeze({ canopyXlsxWidth: canopyXlsxWidth, quoteNumberFormat: quoteNumberFormat, canopyNumberFormat: canopyNumberFormat, canopyPins: canopyPins });
+_modules.set("21435589953ffa81fd389fca4cf445a30baa585fc172f853a9f38739b5ae7a33", _exports);
 return _exports;
 })();
 
-const _m102 = _modules.get("09d56e54463cbff00a2b225e10a62b06c881933290525c614bb5e276167e9eac") ?? (() => {
-/** Stable document palette for CanopyX's standard tones. Browser CSS variables and resolved cell.format are never interpreted.
+const _m102 = _modules.get("01e09c0e0b6e295c4ee2436a5e3278c4a19c402d051f1ccb0f2d99025638de83") ?? (() => {
+const { copyCellPresentation } = _m5;
+
+const { colorArgb } = _m35;
+
+/** Stable document palette for CanopyX's standard tones. Browser CSS variables are never interpreted.
  * Each foreground keeps at least a 4.5:1 contrast ratio on its background. */
-const canopyTonePalette = Object.freeze({
-    info: Object.freeze({ color: "4472C4", background: "DDEBF7", foreground: "1F4E78" }),
-    success: Object.freeze({ color: "70AD47", background: "E2F0D9", foreground: "375623" }),
-    warning: Object.freeze({ color: "FFC000", background: "FFF2CC", foreground: "7F5000" }),
-    danger: Object.freeze({ color: "C00000", background: "FFC7CE", foreground: "9C0006" }),
+const palette = new Map(Object.entries({
+    info: { background: "DDEBF7", foreground: "1F4E78", bar: "9DC3E6", scale: "9DC3E6" },
+    success: { background: "E2F0D9", foreground: "375623", bar: "A9D18E", scale: "63BE7B" },
+    warning: { background: "FFF2CC", foreground: "7F5000", bar: "FFD966", scale: "FFEB84" },
+    danger: { background: "FFC7CE", foreground: "9C0006", bar: "F4A7A7", scale: "F8696B" },
     // Muted tones dim the text rather than painting the cell.
-    muted: Object.freeze({ color: "A6A6A6", foreground: "595959" })
-});
-/** Default cell presentation for a standard tone; `neutral` and unknown tones have none. */
-const canopyDefaultTones = new Map(Object.entries(canopyTonePalette).map(([name, tone]) => [name, Object.freeze({ ...(tone.background === undefined ? {} : { background: tone.background }), color: tone.foreground })]));
-const _exports = Object.freeze({ canopyTonePalette: canopyTonePalette, canopyDefaultTones: canopyDefaultTones });
-_modules.set("09d56e54463cbff00a2b225e10a62b06c881933290525c614bb5e276167e9eac", _exports);
+    muted: { foreground: "595959", bar: "D0CECE", scale: "D9D9D9" }
+}));
+// Only formatting rules paint a neutral tone; a neutral cell or row keeps its ordinary style.
+const neutral = { background: "F2F2F2", foreground: "404040", bar: "BFBFBF", scale: "E7E6E6" };
+const channels = (hex) => [0, 2, 4].map(at => Number.parseInt(hex.slice(at, at + 2), 16));
+const hex = (values) => values.map(value => Math.round(value).toString(16).toUpperCase().padStart(2, "0")).join("");
+/** The colour `fraction` of the way from one hex colour to another. */
+function mixColors(from, to, fraction) {
+    const end = channels(to);
+    return hex(channels(from).map((value, index) => value + (end[index] - value) * fraction));
+}
+function luminance(color) {
+    const [red, green, blue] = channels(color).map(value => { const part = value / 255; return part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4; });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+/** A host tone supplies one colour. Its tint, readable text and visual colours follow from it. */
+function derive(color) {
+    const background = mixColors(color, "FFFFFF", 0.82), light = luminance(background) + 0.05;
+    let foreground = color;
+    for (let step = 1; step <= 20 && light / (luminance(foreground) + 0.05) < 4.5; step++)
+        foreground = mixColors(color, "000000", step / 20);
+    return { background, foreground, bar: mixColors(color, "FFFFFF", 0.45), scale: mixColors(color, "FFFFFF", 0.45) };
+}
+function canopyTones(mappings, colors) {
+    const explicit = new Map(Object.entries(mappings ?? {}).map(([name, style]) => {
+        if (!style || typeof style !== "object" || Array.isArray(style))
+            throw new TypeError("Tone mappings must be portable presentation objects.");
+        return [name, copyCellPresentation(style)];
+    }));
+    // colorArgb validates; spreadsheets paint opaque cells, so an alpha channel is dropped.
+    const host = new Map(Object.entries(colors ?? {}).map(([name, color]) => [name, derive(colorArgb(color).slice(2))]));
+    const resolve = (name) => palette.get(name) ?? host.get(name) ?? (name === "neutral" ? neutral : undefined);
+    const visual = (name, kind) => {
+        const mapping = explicit.get(name), color = mapping?.background ?? mapping?.color;
+        return color === undefined ? resolve(name)?.[kind] : colorArgb(color).slice(2);
+    };
+    return Object.freeze({
+        style(name, rule = false) {
+            const mapping = explicit.get(name);
+            if (mapping)
+                return mapping;
+            const tone = resolve(name);
+            return !tone || tone === neutral && !rule ? undefined
+                : Object.freeze({ ...(tone.background === undefined ? {} : { background: tone.background }), color: tone.foreground });
+        },
+        bar: (name) => visual(name, "bar"),
+        scale: (name) => visual(name, "scale")
+    });
+}
+const _exports = Object.freeze({ mixColors: mixColors, canopyTones: canopyTones });
+_modules.set("01e09c0e0b6e295c4ee2436a5e3278c4a19c402d051f1ccb0f2d99025638de83", _exports);
 return _exports;
 })();
 
-const _m98 = _modules.get("efeeb8cbc92d68bf045833c59f989aeb32d2ff7626bb363070cd97f8a9973c34") ?? (() => {
+const _m98 = _modules.get("b1dfe5842799e0b18c9d09ff070af7ef4a82b6efa2be4c36d0db61df7ddd6965") ?? (() => {
 const { ExportCell, checkAbort, inputRows } = _m1;
 
 const { canopyPivot, pivotNumberFormat } = _m99;
@@ -12286,13 +12404,11 @@ const { captureFields } = _m10;
 
 const { copyColumns } = _m11;
 
-const { copyCellPresentation } = _m5;
-
 const { canopyDiagnostics } = _m97;
 
 const { canopyNumberFormat, canopyXlsxWidth } = _m101;
 
-const { canopyDefaultTones } = _m102;
+const { canopyTones } = _m102;
 
 const columnFields = ["width", "format", "wrapText", "alignment", "rowHeader", "groups"];
 // Captured presentations whose cell text already carries the readable content (badge labels are appended below).
@@ -12343,12 +12459,12 @@ function createCanopyExport(capture, format, options = {}) {
 }
 /** @internal Capture the input once before full-writer metadata mapping and asynchronous enumeration. */
 function prepareCanopyExport(capture, format, options = {}) {
-    options = captureFields(options, ["tones", "columnOptions", "unsupportedPresentation", "datetime", "xlsx", "signal", "onDiagnostic"]);
+    options = captureFields(options, ["tones", "toneColors", "columnOptions", "unsupportedPresentation", "datetime", "xlsx", "signal", "onDiagnostic"]);
     if (format !== "xlsx" && format !== "csv" && format !== "pdf")
         throw new TypeError("Canopy export format must be xlsx, csv or pdf.");
     if (!capture || typeof capture.rows !== "function" || !capture.request)
         throw new TypeError("A portable CanopyX capture with request and rows() is required.");
-    const request = captureFields(capture.request, ["columns", "recordCount", "values", "presentation", "timeZone", "revision", "scope", "total", "matched", "selection", "query", "generatedAt", "grouping", "pivot", "formatRules"]);
+    const request = captureFields(capture.request, ["columns", "recordCount", "values", "presentation", "timeZone", "revision", "scope", "total", "matched", "selection", "query", "generatedAt", "grouping", "pivot", "formatRules", "formatContext"]);
     const pivot = canopyPivot(request);
     const signal = options.signal, values = request.values;
     if (!Array.isArray(request.columns) || !request.columns.length || (request.recordCount !== null && (!Number.isSafeInteger(request.recordCount) || request.recordCount < 0)) ||
@@ -12376,26 +12492,22 @@ function prepareCanopyExport(capture, format, options = {}) {
     };
     if (request.presentation !== "text" && request.presentation !== "semantic")
         throw new TypeError("Canopy captures must declare text or semantic presentation.");
-    const tones = new Map(Object.entries(options.tones ?? {}).map(([name, style]) => {
-        if (!style || typeof style !== "object" || Array.isArray(style))
-            throw new TypeError("Tone mappings must be portable presentation objects.");
-        return [name, copyCellPresentation(style)];
-    }));
+    const tones = canopyTones(options.tones, options.toneColors);
     const tone = (name, rowId, columnId) => {
         if (name === undefined)
             return undefined;
         if (typeof name !== "string")
             throw new TypeError("Canopy tones must be strings.");
-        const style = tones.get(name) ?? canopyDefaultTones.get(name);
+        const style = tones.style(name);
         if (!style && name !== "neutral")
             fallback({ code: "UNMAPPED_TONE:" + name, rowId, ...(columnId === undefined ? {} : { columnId }) });
         return style;
     };
     // The full writer fills this with columns read by the native rules it emits, before any row is enumerated.
-    const ruleOperands = new Set();
+    const ruleOperands = new Set(), rulePaint = {};
     const ids = new Set();
     const specs = (pivot?.columns ?? request.columns).map(input => {
-        const fields = captureFields(input, ["id", "title", "kind", "width", "pinned", "format", "wrap", "alignment", "diagnostics"]);
+        const fields = captureFields(input, ["id", "title", "kind", "width", "pinned", "format", "wrap", "alignment", "export", "diagnostics"]);
         const column = Object.freeze({ ...fields,
             ...(fields.width === undefined ? {} : { width: Object.freeze(captureFields(fields.width, ["unit", "preferred", "minimum", "maximum"])) }),
             ...(fields.format === undefined ? {} : { format: Object.freeze(captureFields(fields.format, ["minimumFractionDigits", "maximumFractionDigits", "prefix", "suffix"])) }) });
@@ -12439,8 +12551,8 @@ function prepareCanopyExport(capture, format, options = {}) {
                     throw new TypeError("Invalid Canopy export record.");
                 pivot?.observe(row);
                 diagnostics(row.diagnostics, row.id);
-                const rowStyle = tone(row.tone, row.id), result = [];
-                for (const spec of specs) {
+                const rowStyle = tone(row.tone, row.id), paintCell = rulePaint.row?.(row), result = [];
+                for (const [index, spec] of specs.entries()) {
                     if (!Object.hasOwn(row.cells, spec.id))
                         throw new TypeError("Canopy record is missing column " + spec.id + ".");
                     const cell = row.cells[spec.id];
@@ -12467,8 +12579,9 @@ function prepareCanopyExport(capture, format, options = {}) {
                     const capturedFormat = pivot && spec.kind === "number" && cell.value !== null ? pivotNumberFormat(cell) : undefined;
                     const nativeFormat = spec.nativeFormatOverride === "" ? "General" : spec.nativeFormatOverride ?? capturedFormat;
                     const summary = format === "pdf" && pivot && (row.summary || row.grandTotal);
-                    const cellStyle = tone(cell.tone, row.id, spec.id), presentation = rowStyle || cellStyle || nativeFormat || summary ? {
-                        ...rowStyle, ...(summary ? { bold: true } : {}), ...cellStyle,
+                    const paint = paintCell?.(index, cell, spec.column.format);
+                    const cellStyle = tone(cell.tone, row.id, spec.id), presentation = rowStyle || cellStyle || nativeFormat || summary || paint?.row || paint?.cell ? {
+                        ...rowStyle, ...paint?.row, ...(summary ? { bold: true } : {}), ...cellStyle, ...paint?.cell,
                         ...((format === "pdf" || (format === "xlsx" && pivot)) && values === "raw" && nativeFormat !== undefined ? { numberFormat: nativeFormat } : {})
                     } : undefined;
                     // CSV has no presentation or link metadata: emit its selected scalar directly.
@@ -12493,317 +12606,821 @@ function prepareCanopyExport(capture, format, options = {}) {
             if (rowCount !== null && count !== rowCount)
                 throw new TypeError("Canopy capture did not produce its declared recordCount.");
         } });
-    return Object.freeze({ source, request: Object.freeze({ ...request, columns: Object.freeze(specs.map(spec => spec.input)) }), report, tones, pivot, ruleOperands });
+    return Object.freeze({ source, request: Object.freeze({ ...request, columns: Object.freeze(specs.map(spec => spec.input)) }), report, tones, pivot, ruleOperands, rulePaint });
 }
 const _exports = Object.freeze({ canopyBadgeSplit: canopyBadgeSplit, canopyIdentityValue: canopyIdentityValue, createCanopyExport: createCanopyExport, prepareCanopyExport: prepareCanopyExport });
-_modules.set("efeeb8cbc92d68bf045833c59f989aeb32d2ff7626bb363070cd97f8a9973c34", _exports);
+_modules.set("b1dfe5842799e0b18c9d09ff070af7ef4a82b6efa2be4c36d0db61df7ddd6965", _exports);
 return _exports;
 })();
 
-const _m104 = _modules.get("9580d53ac20414e80bd0ada323c30cc23a354535acfb14a90fa015d4d30e66c7") ?? (() => {
+const _m104 = _modules.get("e5b64ba051f2a30c3fd924df19038c93ed88e4c86e84efee9b67a123e6c1586a") ?? (() => {
+const { captureFields } = _m10;
+
+const styleFields = ["tone", "emphasis", "icon", "badge", "cue", "bar", "scale", "bands", "className", "css"];
+function captureStyle(input, id) {
+    if (!input || typeof input !== "object" || Array.isArray(input))
+        throw new TypeError("Canopy rule style must be an object.");
+    const style = captureFields(input, styleFields);
+    for (const name of ["tone", "emphasis", "icon", "badge", "cue"])
+        if (style[name] !== undefined && typeof style[name] !== "string")
+            throw new TypeError("Canopy rule " + name + " must be text: " + id);
+    if ([style.bar, style.scale, style.bands].filter(value => value !== undefined).length > 1)
+        throw new TypeError("A Canopy rule draws one bar, scale or set of bands: " + id);
+    const bar = style.bar && captureFields(style.bar, ["minimum", "maximum", "tone", "showValue"]);
+    if (bar && ([bar.minimum, bar.maximum].some(value => value !== undefined && !Number.isFinite(value)) || bar.minimum !== undefined && bar.maximum !== undefined && bar.maximum <= bar.minimum))
+        throw new TypeError("Canopy bar bounds must be finite and increasing.");
+    const stops = style.scale && captureFields(style.scale, ["stops"]).stops;
+    if (stops !== undefined && (!Array.isArray(stops) || stops.length < 2 || stops.length > 3))
+        throw new TypeError("Canopy colour scales need two or three stops.");
+    if (style.bands !== undefined && (!Array.isArray(style.bands) || !style.bands.length || style.bands.length > 16))
+        throw new TypeError("Canopy threshold bands must be a list of 1 through 16 bands.");
+    const bands = style.bands?.map(band => captureFields(band, ["upperBound", "tone", "label", "icon"]));
+    if (bands?.some((band, index) => typeof band.tone !== "string" || band.upperBound === undefined ? index !== bands.length - 1 || typeof band.tone !== "string"
+        : !Number.isFinite(band.upperBound) || index > 0 && bands[index - 1].upperBound >= band.upperBound))
+        throw new TypeError("Canopy threshold bands must rise, and only the last may be open.");
+    return { ...style, ...(bar ? { bar } : {}), ...(stops ? { scale: { stops: stops.map(stop => captureFields(stop, ["type", "value", "tone"])) } } : {}), ...(bands ? { bands } : {}) };
+}
+/** Capture and validate declarations before any asynchronous work. Disabled rules are dropped. */
+function captureRules(request) {
+    const inputs = request.formatRules;
+    if (inputs === undefined)
+        return [];
+    if (!Array.isArray(inputs) || inputs.length > 1000)
+        throw new TypeError("Canopy formatRules must be a bounded array of at most 1,000 declarations.");
+    const ids = new Set();
+    return inputs.map(input => {
+        if (!input || typeof input !== "object")
+            throw new TypeError("Canopy rule declarations must be objects.");
+        const rule = captureFields(input, ["id", "enabled", "stopIfTrue", "column", "when", "target", "columns", "style"]);
+        if (typeof rule.id !== "string" || !rule.id || ids.has(rule.id))
+            throw new TypeError("Canopy rule IDs must be unique nonempty strings.");
+        ids.add(rule.id);
+        if (rule.enabled !== undefined && typeof rule.enabled !== "boolean" || rule.stopIfTrue !== undefined && typeof rule.stopIfTrue !== "boolean")
+            throw new TypeError("Canopy rule flags must be boolean.");
+        const target = rule.target ?? "cell";
+        if (!["cell", "row", "columns"].includes(target))
+            throw new TypeError("Canopy rule targets are cell, row or columns: " + rule.id);
+        if (target === "cell" && typeof rule.column !== "string" || target === "columns" && (!Array.isArray(rule.columns) || rule.columns.some(id => typeof id !== "string")))
+            throw new TypeError("A Canopy rule names the columns it paints: " + rule.id);
+        const style = captureStyle(rule.style, rule.id);
+        if ((style.bar ?? style.scale ?? style.bands) !== undefined && (target === "row" || typeof rule.column !== "string"))
+            throw new TypeError("Canopy bars, scales and bands read a column and paint cells: " + rule.id);
+        return { enabled: rule.enabled !== false, id: rule.id, stop: rule.stopIfTrue === true, row: target === "row", column: rule.column,
+            targets: target === "row" ? [] : target === "cell" ? [rule.column] : rule.columns, when: rule.when, style };
+    }).filter(rule => rule.enabled);
+}
+const _exports = Object.freeze({ captureRules: captureRules });
+_modules.set("e5b64ba051f2a30c3fd924df19038c93ed88e4c86e84efee9b67a123e6c1586a", _exports);
+return _exports;
+})();
+
+const _m105 = _modules.get("ca4695a940e0cd48ef4b8b2f1b9b77b750313544f2d8be0978b03af2b2487be0") ?? (() => {
 const { columnName, excelDate } = _m37;
 
 const { captureFields } = _m10;
 
 const { datetime } = _m100;
 
+class UnsupportedRule extends Error {
+}
+const unsupported = (code) => { throw new UnsupportedRule(code); };
+/** Rule and pattern text beyond this length is compared only by CanopyX. */
+const maximumRuleText = 4096, day = 86400000, formulaLimit = 8192, literalLimit = 255, argumentLimit = 250;
+function ruleReference(grouped) {
+    return column => { const letter = columnName(column + 1 + (grouped ? 1 : 0)); return "INDEX($" + letter + ":$" + letter + ",ROW())"; };
+}
+function ruleOperandMatches(value, kind) {
+    return value == null || (kind === "number" ? typeof value === "number" && Number.isFinite(value)
+        : kind === "date" ? value instanceof Date && Number.isFinite(value.getTime()) : typeof value === "string" && value.length <= maximumRuleText);
+}
+/** Keep a negated condition false for a cell it cannot read; the export paints such cells itself. */
+function operandGuards(operands, reference) {
+    return [...operands].flatMap(([column, kind]) => {
+        const cell = reference(column);
+        return kind === undefined ? [] : ["OR(ISBLANK(" + cell + ")," + (kind === "text" ? "AND(ISTEXT(" + cell + "),LEN(" + cell + ")<=" + maximumRuleText + ")" : "ISNUMBER(" + cell + ")") + ")"];
+    });
+}
+/** A column whose exported cell holds the raw value the grid's rules read. */
+function ruleColumn({ request }, id) {
+    const index = request.columns.findIndex(column => column.id === id);
+    if (index < 0)
+        return unsupported("RULE_COLUMN_NOT_EXPORTED:" + id);
+    if (request.columns[index].export === "text" || request.formatContext?.labelled?.includes(id))
+        return unsupported("RULE_COLUMN_EXPORTS_LABELS:" + id);
+    return index;
+}
+function joinTerms(name, terms) {
+    if (terms.length === 1)
+        return terms[0];
+    if (terms.length <= argumentLimit)
+        return name + "(" + terms.join(",") + ")";
+    const groups = [];
+    for (let index = 0; index < terms.length; index += argumentLimit)
+        groups.push(joinTerms(name, terms.slice(index, index + argumentLimit)));
+    return joinTerms(name, groups);
+}
+function checkFormula(formula) { return formula.length > formulaLimit ? unsupported("RULE_FORMULA_LIMIT") : formula; }
+const comparisons = { eq: "=", ne: "<>", gt: ">", ge: ">=", lt: "<", le: "<=" };
+function numeric(value) {
+    const number = typeof value === "number" ? value : Number(value);
+    // Use platform decimal conversion; separator/culture profiles need a diagnostic, not a second parser.
+    if (typeof value === "string") {
+        const text = value.trim().toLowerCase();
+        if (Number.parseFloat(value) !== number || ["0x", "0b", "0o"].some(prefix => text.startsWith(prefix)))
+            return unsupported("UNSUPPORTED_NUMERIC_RULE_LITERAL");
+    }
+    if (!Number.isFinite(number) || Math.abs(number) > Number.MAX_SAFE_INTEGER)
+        throw new TypeError("Canopy rule comparison values must be finite safe-range numbers.");
+    return number;
+}
+/** CanopyX folds one UTF-16 unit at a time; a unit whose lower case needs more than one stays as it is. */
+const fold = (text) => text.split("").map(unit => { const lower = unit.toLowerCase(); return lower.length === 1 ? lower : unit; }).join("");
+function textLiteral(text) {
+    if (text.length > literalLimit)
+        return unsupported("RULE_TEXT_LIMIT");
+    if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/.test(text))
+        return unsupported("UNSUPPORTED_RULE_TEXT");
+    return '"' + text.replace(/"/g, '""') + '"';
+}
 /** Compile only comparisons whose raw types and native encodings have a faithful bounded mapping. */
-function canopyPredicate(request, grouped, options, root, unsupported, cellTypes, operands) {
-    let nodes = 0;
-    const operations = { eq: "=", ne: "<>", gt: ">", ge: ">=", lt: "<", le: "<=" };
-    const numeric = (value) => {
-        const number = typeof value === "boolean" ? Number(value) : typeof value === "string" ? Number(value) : value;
-        // Use platform decimal conversion; separator/culture profiles need a diagnostic, not a second parser.
-        if (typeof value === "string") {
-            const text = value.trim().toLowerCase();
-            if (Number.parseFloat(value) !== number || ["0x", "0b", "0o"].some(prefix => text.startsWith(prefix)))
-                return unsupported("UNSUPPORTED_NUMERIC_RULE_LITERAL");
-        }
-        if (!Number.isFinite(number) || Math.abs(number) > Number.MAX_SAFE_INTEGER)
-            throw new TypeError("Canopy rule comparison values must be finite safe-range numbers.");
-        return number;
-    };
-    const date = (value) => {
-        if (options.datetime !== "typed" || (options.xlsx?.dateMode ?? request.timeZone) !== "utc")
-            return unsupported("DATETIME_RULE_REQUIRES_TYPED_UTC");
-        if (typeof value === "boolean")
-            return unsupported("UNSUPPORTED_DATETIME_RULE_LITERAL");
-        if (typeof value === "number" && !Number.isSafeInteger(value))
-            return unsupported("UNSUPPORTED_DATETIME_RULE_LITERAL");
+function canopyPredicate(context, root) {
+    const { request, options, reference } = context, operands = new Map();
+    let groups = 0, predicates = 0, negated = false;
+    const clock = options.xlsx?.dateMode ?? request.timeZone;
+    const operand = (index, kind) => { if (kind !== undefined || !operands.has(index))
+        operands.set(index, kind); };
+    const instant = (time) => {
         try {
-            const literal = typeof value === "number" ? new Date(value).toISOString() : value;
-            const captured = datetime(literal, "typed", "utc");
-            if (!(captured instanceof Date))
-                return unsupported("UNSUPPORTED_DATETIME_RULE_LITERAL");
-            const serial = excelDate(captured, "utc");
-            if (serial === null)
-                return unsupported("UNSUPPORTED_DATETIME_RULE_LITERAL");
-            return serial;
+            return excelDate(new Date(time), clock) ?? unsupported("UNSUPPORTED_DATETIME_RULE_LITERAL");
         }
         catch (error) {
-            if (!(error instanceof TypeError) && !(error instanceof RangeError))
+            if (!(error instanceof RangeError))
                 throw error;
             return unsupported("UNSUPPORTED_DATETIME_RULE_LITERAL");
         }
     };
+    const date = (value) => {
+        if (typeof value === "boolean" || typeof value === "number" && !Number.isSafeInteger(value))
+            return unsupported("UNSUPPORTED_DATETIME_RULE_LITERAL");
+        if (typeof value === "number")
+            return instant(value);
+        // CanopyX reads ISO dates and times without a zone as UTC.
+        const zoned = /^\d{4}-\d\d-\d\d$/.test(value) ? value + "T00:00Z" : /T[\d:.]+$/.test(value) ? value + "Z" : value;
+        try {
+            const captured = datetime(zoned, "typed", clock);
+            return captured instanceof Date ? instant(captured.getTime()) : unsupported("UNSUPPORTED_DATETIME_RULE_LITERAL");
+        }
+        catch (error) {
+            if (!(error instanceof TypeError))
+                throw error;
+            return unsupported("UNSUPPORTED_DATETIME_RULE_LITERAL");
+        }
+    };
+    const kindOf = (index, type) => {
+        const kind = request.columns[index].kind, natural = kind === "datetime" ? "date" : kind === "number" ? "number" : undefined;
+        if (type !== undefined && type !== natural && !(type === "text" && natural === undefined))
+            return unsupported("UNSUPPORTED_RULE_TYPE:" + type);
+        if (natural === "date" && options.datetime === "text")
+            return unsupported("DATETIME_RULE_REQUIRES_TYPED_DATES");
+        return natural ?? (type === "text" ? "text" : undefined);
+    };
     const leaf = (input) => {
-        if (++nodes > 64)
+        if (++predicates > 64)
             return unsupported("RULE_PREDICATE_LIMIT");
-        const filter = captureFields(input, ["column", "operator", "values"]), operation = operations[filter.operator];
-        if (Object.keys(filter).some(key => !["column", "operator", "values"].includes(key)))
+        const fields = ["column", "operator", "values", "valueColumn", "type", "caseSensitive", "culture"], filter = captureFields(input, fields);
+        if (Object.keys(filter).some(key => !fields.includes(key)))
             return unsupported("UNSUPPORTED_RULE_FILTER_OPTIONS");
-        const index = request.columns.findIndex(column => column.id === filter.column);
-        if (index < 0)
-            return unsupported("RULE_COLUMN_NOT_EXPORTED:" + filter.column);
-        operands?.add(filter.column);
-        const column = request.columns[index], letter = columnName(index + 1 + (grouped ? 1 : 0));
-        const reference = "INDEX($" + letter + ":$" + letter + ",ROW())", present = "NOT(ISBLANK(" + reference + "))";
-        if (column.kind === "number")
-            cellTypes.set(index, "number");
-        if (column.kind === "datetime") {
-            if (options.datetime !== "typed" || (options.xlsx?.dateMode ?? request.timeZone) !== "utc")
-                return unsupported("DATETIME_RULE_REQUIRES_TYPED_UTC");
-            cellTypes.set(index, "date");
-        }
-        if (filter.operator === "isNull" || filter.operator === "isNotNull") {
-            if (filter.values !== undefined && filter.values.length)
-                return unsupported("UNSUPPORTED_NULL_RULE_OPERANDS");
-            return filter.operator === "isNull" ? "ISBLANK(" + reference + ")" : present;
-        }
-        if (!operation || !Array.isArray(filter.values) || filter.values.length !== 1)
-            return unsupported("UNSUPPORTED_RULE_FILTER:" + filter.operator);
-        const value = filter.values[0];
-        if (typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean")
+        const { operator } = filter, index = ruleColumn(context, filter.column), cell = reference(index), present = "NOT(ISBLANK(" + cell + "))";
+        const kind = kindOf(index, filter.type), typed = kind === "number" || kind === "date";
+        operand(index, kind);
+        const values = filter.values ?? [];
+        if (!Array.isArray(values) || values.length > 1000)
+            throw new TypeError("Canopy rule values must be a bounded array.");
+        if (values.some(value => typeof value !== "string" && typeof value !== "number" && typeof value !== "boolean"))
             throw new TypeError("Canopy rule values must be portable scalars.");
-        if (column.kind === "number" || column.kind === "datetime") {
-            const operand = column.kind === "number" ? numeric(value) : date(value);
-            return "AND(" + present + ",ISNUMBER(" + reference + ")," + reference + operation + String(operand) + ")";
+        if (operator === "isNull" || operator === "isNotNull") {
+            if (values.length || filter.valueColumn !== undefined)
+                return unsupported("UNSUPPORTED_NULL_RULE_OPERANDS");
+            return operator === "isNull" ? "ISBLANK(" + cell + ")" : present;
         }
-        if (filter.operator !== "eq" && filter.operator !== "ne")
+        const expect = (count) => { if (values.length !== count)
+            unsupported("UNSUPPORTED_RULE_FILTER:" + operator); };
+        const scalar = (value) => kind === "date" ? date(value) : numeric(value);
+        // A culture matters only where text is parsed or compared by its rules.
+        if (filter.culture !== undefined && (!typed || values.some(value => typeof value === "string")))
+            return unsupported("UNSUPPORTED_RULE_CULTURE");
+        const exact = filter.caseSensitive === true, folded = (expression) => exact ? expression : "LOWER(" + expression + ")";
+        const literal = (value) => textLiteral(exact ? value : fold(value));
+        /** Text tests over two text expressions; every caller has already established that both sides are text. */
+        const textTest = (operation, left, right, length) => {
+            switch (operation) {
+                case "eq": return "EXACT(" + left + "," + right + ")";
+                case "ne": return "NOT(EXACT(" + left + "," + right + "))";
+                case "contains": return "ISNUMBER(FIND(" + right + "," + left + "))";
+                case "notContains": return "ISERROR(FIND(" + right + "," + left + "))";
+                case "startsWith": return "EXACT(LEFT(" + left + "," + length + ")," + right + ")";
+                case "endsWith": return "EXACT(RIGHT(" + left + "," + length + ")," + right + ")";
+                default: return undefined;
+            }
+        };
+        if (operator === "olderThan" || operator === "withinLast") {
+            expect(1);
+            if (kind !== "date")
+                return unsupported("UNSUPPORTED_RELATIVE_RULE_COLUMN");
+            const now = request.formatContext?.now, days = values[0];
+            if (now === undefined)
+                return unsupported("RELATIVE_RULE_REQUIRES_NOW");
+            if (!Number.isFinite(now) || typeof days !== "number" || !(days >= 0))
+                throw new TypeError("Canopy relative dates need a captured instant and a number of days.");
+            // Dates have whole milliseconds, so rounding the boundary up keeps both comparisons exact.
+            const start = Math.ceil(now - days * day), bound = String(start < Date.UTC(1900, 0, 2) ? 0 : instant(start));
+            return "AND(" + present + ",ISNUMBER(" + cell + ")," + (operator === "olderThan" ? cell + "<" + bound : cell + ">=" + bound + "," + cell + "<=" + String(instant(Math.floor(now)))) + ")";
+        }
+        if (filter.valueColumn !== undefined) {
+            expect(0);
+            const other = ruleColumn(context, filter.valueColumn), right = reference(other), otherKind = kindOf(other, filter.type);
+            if (kind !== otherKind)
+                return unsupported("UNSUPPORTED_RULE_COLUMN_COMPARISON");
+            operand(other, typed ? otherKind : "text");
+            if (!typed)
+                operand(index, "text");
+            if (typed) {
+                const operation = comparisons[operator];
+                return operation ? "AND(ISNUMBER(" + cell + "),ISNUMBER(" + right + ")," + cell + operation + right + ")" : unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
+            }
+            const test = textTest(operator, folded(cell), folded(right), "LEN(" + right + ")");
+            return test ? "AND(ISTEXT(" + cell + "),ISTEXT(" + right + ")," + test + ")" : unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
+        }
+        if (typed) {
+            const compare = (operation, value) => cell + operation + String(scalar(value));
+            const guarded = (test) => "AND(" + present + ",ISNUMBER(" + cell + ")," + test + ")";
+            if (operator === "between" || operator === "betweenExclusive") {
+                expect(2);
+                const strict = operator === "betweenExclusive";
+                return guarded(compare(strict ? ">" : ">=", values[0]) + "," + compare(strict ? "<" : "<=", values[1]));
+            }
+            if (operator === "in" || operator === "notIn") {
+                if (!values.length)
+                    expect(1);
+                return guarded(operator === "in" ? joinTerms("OR", values.map(value => compare("=", value))) : joinTerms("AND", values.map(value => compare("<>", value))));
+            }
+            const operation = comparisons[operator];
+            if (!operation)
+                return unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
+            expect(1);
+            return guarded(compare(operation, values[0]));
+        }
+        /** Equality in a text column also compares the raw type, as CanopyX does. */
+        const equality = (value, same) => {
+            if (kind === "text")
+                value = String(value);
+            const test = typeof value === "string" ? "ISTEXT" : typeof value === "boolean" ? "ISLOGICAL" : "ISNUMBER", sameType = test + "(" + cell + ")";
+            const comparison = typeof value === "string" ? textTest(same ? "eq" : "ne", folded(cell), literal(value), "")
+                : cell + (same ? "=" : "<>") + (typeof value === "boolean" ? value ? "TRUE" : "FALSE" : String(numeric(value)));
+            return same ? "AND(" + present + "," + sameType + "," + comparison + ")" : "AND(" + present + ",OR(NOT(" + sameType + ")," + comparison + "))";
+        };
+        if (operator === "eq" || operator === "ne") {
+            expect(1);
+            return equality(values[0], operator === "eq");
+        }
+        if (operator === "in" || operator === "notIn") {
+            if (!values.length)
+                expect(1);
+            return operator === "in" ? joinTerms("OR", values.map(value => equality(value, true))) : joinTerms("AND", values.map(value => equality(value, false)));
+        }
+        if (comparisons[operator] || operator === "between" || operator === "betweenExclusive")
             return unsupported("UNSUPPORTED_TEXT_RULE_COMPARISON");
-        // Canopy's Unicode text folding is not the native workbook's comparison contract.
-        if (typeof value === "string")
-            return unsupported("UNQUALIFIED_NATIVE_TEXT_COMPARISON");
-        const kind = typeof value === "boolean" ? "ISLOGICAL" : "ISNUMBER";
-        const literal = typeof value === "boolean" ? value ? "TRUE" : "FALSE" : String(numeric(value));
-        const sameType = kind + "(" + reference + ")", comparison = reference + operation + literal;
-        return filter.operator === "eq" ? "AND(" + present + "," + sameType + "," + comparison + ")"
-            : "AND(" + present + ",OR(NOT(" + sameType + ")," + comparison + "))";
+        expect(1);
+        let operation = operator, value = String(values[0]);
+        if (operator === "like" || operator === "notLike") {
+            // A pattern with stars only at its ends is a plain text test; Excel has no case-exact wildcard for the rest.
+            const body = value.replace(/^\*+/, "").replace(/\*+$/, ""), leading = value.startsWith("*"), trailing = value.endsWith("*");
+            if (/[*?]/.test(body))
+                return unsupported("UNSUPPORTED_RULE_PATTERN");
+            operation = leading && trailing ? "contains" : leading ? "endsWith" : trailing ? "startsWith" : "eq";
+            value = body;
+        }
+        const test = textTest(operation, folded(cell), literal(value), String(value.length));
+        if (!test)
+            return unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
+        operand(index, "text");
+        return "AND(ISTEXT(" + cell + ")," + (operator === "notLike" ? "NOT(" + test + ")" : test) + ")";
+    };
+    const typedLeaf = (filter) => {
+        const formula = leaf(filter), index = request.columns.findIndex(column => column.id === filter.column);
+        return { formula, numbers: new Set(filter.operator !== "isNull" && filter.operator !== "isNotNull" && request.columns[index].kind !== "text" ? [index] : []) };
     };
     const visit = (input, depth) => {
-        if (depth > 4 || ++nodes > 64)
+        if (depth > 8 || ++groups > 64)
             return unsupported("RULE_PREDICATE_LIMIT");
         if (!input || typeof input !== "object")
             throw new TypeError("Canopy rule predicate must be an object.");
         const captured = captureFields(input, ["operator", "filters", "groups"]);
-        if (captured.operator !== "and" && captured.operator !== "or")
+        if (captured.operator !== "and" && captured.operator !== "or" && captured.operator !== "none")
             return unsupported("UNSUPPORTED_RULE_BOOLEAN:" + captured.operator);
-        const filters = captured.filters ?? [], groups = captured.groups ?? [];
-        if (!Array.isArray(filters) || !Array.isArray(groups))
+        const filters = captured.filters ?? [], nested = captured.groups ?? [];
+        if (!Array.isArray(filters) || !Array.isArray(nested))
             throw new TypeError("Canopy predicate filters and groups must be arrays.");
-        const terms = [];
-        for (const filter of filters)
-            terms.push(leaf(filter));
-        for (const group of groups)
-            terms.push(visit(group, depth + 1));
+        const tests = [...filters.map(typedLeaf), ...nested.map(group => visit(group, depth + 1))], terms = tests.map(test => test.formula);
         if (!terms.length)
             return unsupported("EMPTY_RULE_PREDICATE");
-        return captured.operator.toUpperCase() + "(" + terms.join(",") + ")";
+        if (captured.operator === "none") {
+            negated = true;
+            return { formula: "NOT(OR(" + terms.join(",") + "))", numbers: new Set() };
+        }
+        return { formula: captured.operator.toUpperCase() + "(" + terms.join(",") + ")",
+            numbers: new Set(captured.operator === "and" || tests.length === 1 ? tests.flatMap(test => [...test.numbers]) : []) };
     };
-    const formula = visit(root, 1);
-    if (formula.length > 8192)
-        return unsupported("RULE_FORMULA_LIMIT");
-    return formula;
+    const { formula, numbers } = visit(root, 1);
+    return { formula: checkFormula(formula), operands, numbers, negated };
 }
-const _exports = Object.freeze({ canopyPredicate: canopyPredicate });
-_modules.set("9580d53ac20414e80bd0ada323c30cc23a354535acfb14a90fa015d4d30e66c7", _exports);
+const _exports = Object.freeze({ UnsupportedRule: UnsupportedRule, unsupported: unsupported, ruleReference: ruleReference, ruleOperandMatches: ruleOperandMatches, operandGuards: operandGuards, ruleColumn: ruleColumn, joinTerms: joinTerms, checkFormula: checkFormula, canopyPredicate: canopyPredicate });
+_modules.set("ca4695a940e0cd48ef4b8b2f1b9b77b750313544f2d8be0978b03af2b2487be0", _exports);
 return _exports;
 })();
 
-const _m103 = _modules.get("11ac9b3fa7a7569bcd35eff9f5eb7e776b4c92dfc9b40ad75349a72bb84f757a") ?? (() => {
-const { captureFields } = _m10;
+const _m106 = _modules.get("0cd237467b43dbb630219f5637e1bf60274404f1be5ebe8424de1fd990d88f1d") ?? (() => {
+const { quoteNumberFormat } = _m101;
 
-const { canopyPredicate } = _m104;
-
-const { canopyDefaultTones, canopyTonePalette: palette } = _m102;
-
-class UnsupportedRule extends Error {
+const icons = new Map(Object.entries({ up: "↑", down: "↓", check: "✓", cross: "✕", warning: "⚠", info: "ⓘ",
+    dot: "●", circle: "○", triangle: "▲", square: "■", diamond: "◆", flag: "⚑", star: "★", minus: "−", plus: "+", clock: "◷" }));
+const toneIcons = new Map(Object.entries({ danger: "cross", warning: "warning", success: "check", info: "info" }));
+/** CanopyX gives a rule that only colours its tone's shape, so meaning never depends on colour alone. */
+function glyph(icon, tone, labelled) {
+    const name = icon === undefined && tone !== undefined && !labelled || icon === "auto" ? toneIcons.get(tone ?? "") ?? "dot" : icon;
+    return name === undefined || name === "none" ? undefined : icons.get(name) ?? name;
 }
-const unsupported = (message) => { throw new UnsupportedRule(message); };
-/** Compile declarations in source order, then emit native target/aspect priorities.
+const separator = " · ";
+/** Excel draws a text variation selector as an empty box. */
+const drawn = (glyph) => glyph.replaceAll("\ufe0e", "");
+function joinCues(glyphs, labels) {
+    return { before: glyphs.map(value => value === undefined ? "" : drawn(value) + " ").join(""), after: labels.map(value => value === undefined ? "" : separator + value).join("") };
+}
+function paintCues(paint) {
+    return joinCues([glyph(paint.rowIcon, paint.rowTone, !!(paint.rowBadge ?? paint.rowCue)),
+        glyph(paint.icon, paint.tone, !!(paint.badge ?? paint.cue ?? paint.bar ?? paint.scale))], [paint.rowBadge, paint.rowCue, paint.badge, paint.cue]);
+}
+/** Split native format sections outside quotes and escapes. Conditional sections have no place for the sign or text this adds. */
+function sections(format) {
+    const result = [];
+    let start = 0;
+    for (let index = 0; index < format.length; index++) {
+        const character = format[index];
+        if (character === '"') {
+            const end = format.indexOf('"', index + 1);
+            if (end < 0)
+                return undefined;
+            index = end;
+        }
+        else if (character === "\\" || character === "_" || character === "*")
+            index++;
+        else if (character === "[" && !/^\[(?:h+|m+|s+)\]/i.test(format.slice(index)))
+            return undefined;
+        else if (character === ";") {
+            result.push(format.slice(start, index));
+            start = index + 1;
+        }
+    }
+    result.push(format.slice(start));
+    return result.length > 4 ? undefined : result;
+}
+/** Draw text around a value through its number format, so the cell keeps its typed value. */
+function decorateNumberFormat(format, cues) {
+    const parts = sections(format || "General");
+    if (!parts)
+        return undefined;
+    const before = quoteNumberFormat(cues.before), after = quoteNumberFormat(cues.after), wrap = (value) => before + value + after;
+    const text = parts.length === 1 && parts[0].trim() === "@";
+    const [positive, negative, zero, label = "@"] = text ? ["General", undefined, undefined, "@"] : parts;
+    // One section shows a negative number's sign before everything else; a section of its own puts it back beside the number.
+    const result = [wrap(positive), wrap(negative ?? '"-"' + positive), wrap(zero ?? positive), wrap(label)].join(";");
+    return result.length > 255 ? undefined : result;
+}
+/** Tone colours for one cell. Over a bar or a scale a tone colours only the text. */
+function tonePresentation(style, emphasis, visual) {
+    if (!style)
+        return {};
+    const { alignment: _alignment, wrapText: _wrapText, background, ...text } = style;
+    return { ...text, ...(background === undefined || visual || emphasis === "text" ? {} : { background }),
+        ...(emphasis === "strong" && !visual ? { bold: true } : {}) };
+}
+function conditionalStyle(style) {
+    const { background, color, bold, italic, numberFormat } = style;
+    const font = { ...(color === undefined ? {} : { color }), ...(bold === undefined ? {} : { bold }), ...(italic === undefined ? {} : { italic }) };
+    const result = { ...(background === undefined ? {} : { fill: { color: background } }), ...(Object.keys(font).length ? { font } : {}),
+        ...(numberFormat === undefined ? {} : { numberFormat }) };
+    return Object.keys(result).length ? result : undefined;
+}
+const _exports = Object.freeze({ joinCues: joinCues, paintCues: paintCues, decorateNumberFormat: decorateNumberFormat, tonePresentation: tonePresentation, conditionalStyle: conditionalStyle });
+_modules.set("0cd237467b43dbb630219f5637e1bf60274404f1be5ebe8424de1fd990d88f1d", _exports);
+return _exports;
+})();
+
+const _m103 = _modules.get("8e5d4c9cf1fcb72acbd486c69df958bdb7f9836136927e8a2af1186eb5859136") ?? (() => {
+const { captureRules } = _m104;
+
+const { UnsupportedRule, canopyPredicate, checkFormula, joinTerms, operandGuards, ruleColumn, ruleReference, unsupported } = _m105;
+
+const { conditionalStyle, decorateNumberFormat, paintCues, tonePresentation } = _m106;
+
+const maximumLeaves = 64;
+const and = (terms) => joinTerms("AND", terms);
+const adds = (outcome, paint) => Object.keys(outcome.paint).some(key => !Object.hasOwn(paint, key));
+/** Walk the rules in priority order, once for each way they can match. The results exclude each other, so Excel's
+ * property-by-property precedence cannot mix two of them. Undefined means more combinations than one column may use. */
+function combinations(nodes) {
+    const leaves = [];
+    let steps = 0;
+    /** `numbers` are the columns this branch knows to hold a number (true) or not (false), which rules out impossible combinations. */
+    const walk = (start, matched, unmatched, paint, order, numbers) => {
+        if (++steps > 512)
+            return false;
+        let index = start;
+        const useful = (at) => nodes[at].outcomes.some(outcome => adds(outcome, paint)) ||
+            nodes[at].stop && nodes.slice(at + 1).some(node => node.outcomes.some(outcome => adds(outcome, paint)));
+        while (index < nodes.length && !useful(index))
+            index++;
+        const node = nodes[index];
+        if (!node) {
+            if (Object.keys(paint).length)
+                leaves.push({ order, matched, unmatched, paint });
+            return leaves.length <= maximumLeaves;
+        }
+        const when = node.condition ? [node.condition.formula] : [], next = node.stop ? nodes.length : index + 1, first = order < 0 ? node.order : order;
+        const needed = [...node.condition?.numbers ?? []], possible = !needed.some(column => numbers.get(column) === false);
+        const known = new Map([...numbers, ...needed.map(column => [column, true])]);
+        const outcomes = node.outcomes.filter(outcome => outcome.number === undefined || known.get(outcome.number) !== false)
+            .map(outcome => outcome.number !== undefined && known.get(outcome.number) ? { paint: outcome.paint } : outcome);
+        const guards = outcomes.flatMap(outcome => outcome.guard ? [outcome.guard] : []), guarded = guards.length === outcomes.length, any = guards.length ? joinTerms("OR", guards) : "";
+        const missing = outcomes.length === 1 && outcomes[0].number !== undefined ? outcomes[0].number : undefined;
+        const without = (from) => missing === undefined ? from : new Map([...from, [missing, false]]);
+        if (possible) {
+            for (const outcome of outcomes)
+                if (!walk(next, [...matched, ...when, ...(outcome.guard ? [outcome.guard] : [])], unmatched, { ...outcome.paint, ...paint }, first, outcome.number === undefined ? known : new Map([...known, [outcome.number, true]])))
+                    return false;
+            // A matched rule still stops the row when its bar, scale or band has no number to paint.
+            if (node.stop && guarded && !walk(nodes.length, [...matched, ...when], any ? [...unmatched, any] : unmatched, paint, order, without(known)))
+                return false;
+        }
+        if (!possible || !outcomes.length && !node.stop)
+            return walk(index + 1, matched, unmatched, paint, order, numbers);
+        if (node.stop || !guarded)
+            return !when.length || walk(index + 1, matched, [...unmatched, ...when], paint, order, numbers);
+        return walk(index + 1, matched, [...unmatched, and([...when, any])], paint, order, when.length ? numbers : without(numbers));
+    };
+    return walk(0, [], [], {}, -1, new Map()) ? leaves : undefined;
+}
+/** Compile declarations into native rules. Whatever Excel cannot express is reported and left to fixed cell styles.
  * Data-column selectors let grouped writers exclude generated headings, subtotals and grand totals. */
-function canopyRules(request, format, grouped, tones, report, options = {}, cellTypes, operands) {
-    if (request.formatRules === undefined || format === "csv")
-        return [];
-    if (!Array.isArray(request.formatRules) || request.formatRules.length > 1000)
-        throw new TypeError("Canopy formatRules must be a bounded array of at most 1,000 declarations.");
-    const visuals = [], cells = [], rows = [], ids = new Set(), columns = request.columns;
-    const inputs = request.formatRules;
-    const declarations = inputs.map(input => {
-        if (!input || typeof input !== "object")
-            throw new TypeError("Canopy rule declarations must be objects.");
-        const rule = captureFields(input, ["id", "enabled", "stopIfTrue", "column", "when", "target", "style"]);
-        if (typeof rule.id !== "string" || !rule.id || ids.has(rule.id))
-            throw new TypeError("Canopy rule IDs must be unique nonempty strings.");
-        ids.add(rule.id);
-        if (rule.enabled !== undefined && typeof rule.enabled !== "boolean" || rule.stopIfTrue !== undefined && typeof rule.stopIfTrue !== "boolean")
-            throw new TypeError("Canopy rule flags must be boolean.");
-        const style = rule.style && typeof rule.style === "object" ? captureFields(rule.style, ["tone", "bar", "scale"]) : rule.style;
-        return { ...rule, style };
-    });
-    if (format === "pdf") {
-        for (const rule of declarations)
-            if (rule.enabled !== false)
-                report({ code: "PDF_NATIVE_RULE_NOT_RENDERED:" + rule.id });
-        return [];
-    }
-    const hasStops = declarations.some(rule => rule.enabled !== false && rule.stopIfTrue);
-    if (hasStops && declarations.some(rule => rule.enabled !== false && (rule.style?.bar !== undefined || rule.style?.scale !== undefined))) {
-        report({ code: "UNSUPPORTED_GLOBAL_STOP_WITH_NATIVE_VISUALS" });
-        return [];
-    }
-    const barColumns = new Set(declarations.filter(rule => rule.enabled !== false && rule.style?.bar !== undefined).map(rule => rule.column));
-    const barTone = declarations.find(rule => rule.enabled !== false && rule.target !== "row" && rule.style?.tone !== undefined && rule.column !== undefined && barColumns.has(rule.column));
-    if (barTone) {
-        // Canopy suppresses a cell tone's fill only where its bar resolves. A single native tone patch cannot express both cases.
-        report({ code: "UNSUPPORTED_CELL_TONE_WITH_DATA_BAR", columnId: barTone.column });
-        return [];
-    }
-    const priorStops = [];
-    const priorRows = [], priorCells = new Map();
-    const requiredCells = new Map(), emittedOperands = new Set();
-    const column = (id) => {
-        const index = columns.findIndex(column => column.id === id);
-        if (index < 0)
-            return unsupported("RULE_COLUMN_NOT_EXPORTED:" + id);
-        return index;
+function canopyRules(request, format, grouped, tones, report, options = {}, numberFormats = [], maximum = 1000) {
+    const none = { formats: [], gated: [], fixedCells: new Set(), fixedScales: new Set(), fixedRows: false, cellOperands: new Map(), rowOperands: new Map(), active: false };
+    if (format === "csv")
+        return none;
+    const rules = captureRules(request), columns = request.columns;
+    if (format === "pdf")
+        for (const rule of rules)
+            report({ code: "PDF_NATIVE_RULE_NOT_RENDERED:" + rule.id });
+    if (format === "pdf" || !rules.length)
+        return none;
+    const context = { request, options, reference: ruleReference(grouped) }, reported = new Set();
+    const reject = (code, rule, columnId = rule?.column) => {
+        const full = rule ? code + ":" + rule.id : code, key = full + "\n" + (rule ? "" : columnId ?? "");
+        if (!reported.has(key)) {
+            reported.add(key);
+            report({ code: full, ...(columnId === undefined ? {} : { columnId }) });
+        }
     };
-    const numeric = (id) => {
-        if (columns[column(id)].kind !== "number")
-            unsupported("RULE_COLUMN_NOT_NUMERIC:" + id);
-    };
-    const color = (name) => {
-        const mapping = tones.get(name), value = mapping?.background ?? mapping?.color ?? palette[name]?.color;
-        if (value === undefined)
-            return unsupported("UNMAPPED_RULE_TONE:" + name);
-        return value;
-    };
-    const style = (name) => {
-        const mapping = tones.get(name) ?? canopyDefaultTones.get(name);
-        if (!mapping)
-            return unsupported("UNMAPPED_RULE_TONE:" + name);
-        if ("alignment" in mapping || "wrapText" in mapping)
-            return unsupported("UNSUPPORTED_RULE_TONE_STYLE:" + name);
-        return {
-            ...("background" in mapping && mapping.background !== undefined ? { fill: { color: mapping.background } } : {}),
-            font: { ...(mapping.color === undefined ? {} : { color: mapping.color }),
-                ...("bold" in mapping && mapping.bold !== undefined ? { bold: mapping.bold } : {}),
-                ...("italic" in mapping && mapping.italic !== undefined ? { italic: mapping.italic } : {}) },
-            ...("numberFormat" in mapping && mapping.numberFormat !== undefined ? { numberFormat: mapping.numberFormat } : {})
-        };
-    };
-    for (const rule of declarations) {
-        if (rule.enabled === false)
-            continue;
+    const attempt = (work) => {
         try {
-            if (request.values !== "raw")
-                unsupported("NATIVE_RULE_REQUIRES_RAW_VALUES");
-            if (rule.target === "columns" || "columns" in rule && rule.columns !== undefined)
-                unsupported("UNSUPPORTED_RULE_COLUMNS_TARGET");
-            if (!rule.style || typeof rule.style !== "object" || Array.isArray(rule.style))
-                throw new TypeError("Canopy rule style must be an object.");
-            const styleInput = captureFields(rule.style, ["tone", "bar", "scale"]);
-            if (Object.keys(styleInput).some(key => !["tone", "bar", "scale"].includes(key)))
-                unsupported("UNSUPPORTED_RULE_STYLE");
-            const supplied = [styleInput.bar, styleInput.scale, styleInput.tone].filter(value => value !== undefined);
-            if (supplied.length !== 1)
-                unsupported("UNSUPPORTED_RULE_STYLE_COMBINATION");
-            if (styleInput.bar !== undefined) {
-                if (rule.column === undefined || rule.when !== undefined || rule.target === "row")
-                    unsupported("UNSUPPORTED_BAR_TARGET");
-                numeric(rule.column);
-                if (rule.stopIfTrue)
-                    unsupported("UNSUPPORTED_BAR_STOP");
-                const { minimum, maximum, tone = "info", showValue } = captureFields(styleInput.bar, ["minimum", "maximum", "tone", "showValue"]);
-                if (minimum === undefined || maximum === undefined)
-                    return unsupported("UNBOUNDED_CANOPY_BAR");
-                if (!Number.isFinite(minimum) || !Number.isFinite(maximum) || maximum <= minimum)
-                    throw new TypeError("Canopy bar bounds must be finite and increasing.");
-                visuals.push({ type: "dataBar", range: { column: rule.column }, color: color(tone),
-                    minimum: { type: "number", value: minimum }, maximum: { type: "number", value: maximum }, ...(showValue === undefined ? {} : { showValue }) });
-                requiredCells.set(column(rule.column), "number");
-            }
-            else if (styleInput.scale !== undefined) {
-                if (rule.stopIfTrue)
-                    unsupported("UNSUPPORTED_SCALE_STOP");
-                if (rule.column === undefined || rule.when !== undefined || rule.target === "row")
-                    unsupported("UNSUPPORTED_SCALE_TARGET");
-                numeric(rule.column);
-                const { stops } = captureFields(styleInput.scale, ["stops"]);
-                if (!Array.isArray(stops) || stops.length < 2 || stops.length > 3)
-                    unsupported("UNSUPPORTED_SCALE_STOPS");
-                const mapped = stops.map((input) => {
-                    const stop = captureFields(input, ["type", "value", "tone"]);
-                    if (!["min", "max", "number", "percent", "percentile"].includes(stop.type))
-                        unsupported("UNSUPPORTED_SCALE_THRESHOLD:" + stop.type);
-                    const threshold = stop.type === "min" || stop.type === "max" ? { type: stop.type }
-                        : { type: stop.type, value: stop.value };
-                    return { threshold, color: color(stop.tone) };
-                });
-                visuals.push({ type: "colorScale", range: { column: rule.column },
-                    stops: mapped });
-                requiredCells.set(column(rule.column), "number");
-            }
-            else {
-                if (rule.when === undefined || styleInput.tone === undefined || rule.target !== "row" && rule.column === undefined)
-                    unsupported("UNSUPPORTED_HIGHLIGHT_TARGET");
-                if (rule.target !== undefined && rule.target !== "row" && rule.target !== "cell")
-                    unsupported("UNSUPPORTED_RULE_TARGET");
-                const range = rule.target === "row" ? { column: columns[0].id, through: columns.at(-1).id } : { column: rule.column };
-                if (rule.column !== undefined)
-                    column(rule.column);
-                const ruleCells = new Map(), ruleOperands = new Set();
-                const ownPredicate = canopyPredicate(request, grouped, options, rule.when, unsupported, ruleCells, ruleOperands);
-                const reachable = priorStops.length ? "AND(" + ownPredicate + ",NOT(OR(" + priorStops.join(",") + ")))" : ownPredicate;
-                const previous = rule.target === "row" ? priorRows : priorCells.get(rule.column) ?? [];
-                const formula = previous.length ? "AND(" + reachable + ",NOT(OR(" + previous.join(",") + ")))" : reachable;
-                if (formula.length > 8192)
-                    unsupported("RULE_FORMULA_LIMIT");
-                (rule.target === "row" ? rows : cells).push({ type: "expression", range, formula, style: style(styleInput.tone) });
-                previous.push(ownPredicate);
-                if (rule.target !== "row")
-                    priorCells.set(rule.column, previous);
-                for (const [column, type] of ruleCells)
-                    requiredCells.set(column, type);
-                for (const id of ruleOperands)
-                    emittedOperands.add(id);
-                // A matched declaration still stops the row when an earlier tone on that target already won.
-                if (rule.stopIfTrue)
-                    priorStops.push(ownPredicate);
-            }
+            return work();
         }
         catch (error) {
             if (!(error instanceof UnsupportedRule))
                 throw error;
-            report({ code: error.message + ":" + rule.id, ...(rule.column === undefined ? {} : { columnId: rule.column }) });
-            if (hasStops)
-                return []; // A partial sequence cannot claim to preserve its row-global stopping behavior.
+            return error.message;
+        }
+    };
+    const compiled = rules.map(rule => attempt(() => {
+        if (request.values !== "raw")
+            return unsupported("NATIVE_RULE_REQUIRES_RAW_VALUES");
+        return rule.when === undefined ? undefined : canopyPredicate(context, rule.when);
+    }));
+    const numericColumn = (id) => {
+        const index = ruleColumn(context, id);
+        return columns[index].kind === "number" ? index : unsupported("RULE_COLUMN_NOT_NUMERIC:" + id);
+    };
+    const operands = (conditions, extra = []) => {
+        const result = new Map(extra.map(index => [index, "number"]));
+        for (const condition of conditions)
+            for (const [index, kind] of condition?.operands ?? [])
+                if (kind !== undefined || !result.has(index))
+                    result.set(index, kind);
+        return result;
+    };
+    for (const rule of rules) {
+        if (rule.style.className !== undefined || rule.style.css !== undefined)
+            reject("UNSUPPORTED_RULE_STYLE", rule);
+        const names = [rule.style.bar ? undefined : rule.style.tone, ...rule.style.bands?.map(band => band.tone) ?? []];
+        for (const name of new Set(names))
+            if (name !== undefined) {
+                const style = tones.style(name, true);
+                if (!style)
+                    reject("UNMAPPED_RULE_TONE:" + name, rule);
+                else if ("alignment" in style || "wrapText" in style)
+                    reject("UNSUPPORTED_RULE_TONE_STYLE:" + name, rule);
+            }
+    }
+    // ---- bars and scales: at most one stop condition per column, because a native stop ends every rule after it ----
+    const plain = [], gated = [];
+    const fixedCells = new Set(), fixedScales = new Set(), rowInCell = new Set(), cellOperands = new Map();
+    const color = (name, kind) => tones[kind](name) ?? unsupported("UNMAPPED_RULE_TONE:" + name);
+    const visual = (rule, index) => {
+        const id = columns[index].id, bounds = request.formatContext?.bounds, known = bounds !== undefined && Object.hasOwn(bounds, id) ? bounds[id] : undefined;
+        if (rule.style.bar) {
+            const { minimum = known === undefined ? undefined : Math.min(0, known?.minimum ?? 0), maximum: highest = known === undefined ? undefined : known?.maximum, tone = rule.style.tone ?? "info", showValue } = rule.style.bar;
+            if (minimum === undefined || highest === undefined)
+                return known === null ? undefined : unsupported("UNBOUNDED_CANOPY_BAR");
+            if (highest <= minimum)
+                return undefined; // The grid draws no bar for an empty range either.
+            return { type: "dataBar", range: { column: id }, color: color(tone, "bar"), minimum: { type: "number", value: minimum }, maximum: { type: "number", value: highest },
+                gradient: false, minimumLength: 0, maximumLength: 100, ...(showValue === undefined ? {} : { showValue }) };
+        }
+        const stops = rule.style.scale.stops.flatMap((stop) => {
+            if (!["min", "max", "number", "percent"].includes(stop.type) && !(stop.type === "percentile" && known === undefined))
+                return unsupported("UNSUPPORTED_SCALE_THRESHOLD:" + stop.type);
+            const relative = stop.type === "min" ? 0 : stop.type === "max" ? 1 : stop.type === "percent" ? stop.value / 100 : undefined;
+            if (known === null && relative !== undefined)
+                return [];
+            const threshold = known && relative !== undefined ? { type: "number", value: known.minimum + (known.maximum - known.minimum) * relative }
+                : stop.type === "min" || stop.type === "max" ? { type: stop.type } : { type: stop.type, value: stop.value };
+            return [{ threshold, color: color(stop.tone, "scale") }];
+        });
+        if (stops.length < 2)
+            return undefined;
+        // CanopyX orders the resolved bounds; the range's own ends come first and last.
+        const rank = ({ threshold }) => threshold.type === "min" ? -Infinity : threshold.type === "max" ? Infinity : threshold.value;
+        stops.sort((a, b) => rank(a) === rank(b) ? 0 : rank(a) - rank(b));
+        if (stops.slice(1).some(stop => stop.threshold.type === "min") || stops.slice(0, -1).some(stop => stop.threshold.type === "max"))
+            return unsupported("UNSUPPORTED_SCALE_STOPS");
+        return { type: "colorScale", range: { column: id }, stops: stops };
+    };
+    columns.forEach((column, index) => {
+        let gate;
+        const drawn = new Map(), stops = [];
+        rules.forEach((rule, order) => {
+            const kind = rule.style.bar ? "bar" : rule.style.scale ? "scale" : undefined, condition = compiled[order];
+            if (kind && rule.targets.includes(column.id) && drawn.get(kind) !== true) {
+                const result = attempt(() => {
+                    if (typeof condition === "string")
+                        return unsupported(condition);
+                    const failed = stops.find((stop) => typeof stop === "string");
+                    if (failed !== undefined)
+                        return unsupported("RULE_AFTER_UNSUPPORTED_STOP");
+                    if (numericColumn(rule.column) !== index)
+                        return unsupported("UNSUPPORTED_VISUAL_SOURCE:" + rule.column);
+                    const format = visual(rule, index), before = stops;
+                    if (!format)
+                        return undefined;
+                    if (before.some(stop => stop === undefined))
+                        return undefined; // An unconditional stop came first.
+                    if (drawn.has(kind))
+                        return unsupported("UNSUPPORTED_RULE_SEQUENCE");
+                    const conditions = [...condition ? [condition] : [], ...before];
+                    if (!conditions.length)
+                        return { format };
+                    const shown = and([...condition ? [condition.formula] : [], ...before.length ? ["NOT(OR(" + before.map(stop => stop.formula).join(",") + "))"] : []]);
+                    const formula = checkFormula("NOT(" + shown + ")");
+                    if (gate !== undefined && gate !== formula)
+                        return unsupported("UNSUPPORTED_RULE_SEQUENCE");
+                    return { format, formula, conditions };
+                });
+                if (typeof result === "string") {
+                    reject(result, rule, column.id);
+                    if (kind === "scale") {
+                        fixedScales.add(index);
+                        rowInCell.add(index);
+                    }
+                    drawn.set(kind, drawn.get(kind) ?? false);
+                }
+                else if (result) {
+                    drawn.set(kind, !result.formula);
+                    cellOperands.set(index, operands([{ operands: cellOperands.get(index) ?? new Map() }, ...result.conditions ?? []], [index]));
+                    // Row text colours are for the row tint; the shades of a scale need their own, and a stopped scale comes after the tint.
+                    if (kind === "scale")
+                        rowInCell.add(index);
+                    if (!result.formula)
+                        plain.push({ order, format: result.format });
+                    else {
+                        if (gate === undefined)
+                            gated.push({ type: "expression", range: { column: column.id }, formula: gate = result.formula, stopIfTrue: true });
+                        gated.push(result.format);
+                    }
+                }
+            }
+            if (rule.stop)
+                stops.push(condition);
+        });
+    });
+    plain.sort((a, b) => a.order - b.order);
+    // ---- tones, icons and text: one native rule for each way a cell's rules combine ----
+    const rowCues = rules.some(rule => rule.row && (paintCues(rowPaint(rule, true)).before !== "" || rule.style.badge !== undefined || rule.style.cue !== undefined));
+    const cells = [], rows = [];
+    /** The rules that decide one target, with the reason they cannot all be native. */
+    const channel = (outcomes, columnId) => {
+        const nodes = [];
+        let failed = false;
+        rules.forEach((rule, order) => {
+            const condition = compiled[order], painted = attempt(() => outcomes(rule));
+            if (typeof painted === "string") {
+                reject(painted, rule);
+                failed = true;
+                return;
+            }
+            if (painted.length || rule.stop)
+                nodes.push({ order, rule, condition: typeof condition === "string" ? undefined : condition, stop: rule.stop, outcomes: painted });
+        });
+        while (nodes.length && !nodes.at(-1).outcomes.length)
+            nodes.pop();
+        // A bar or scale alone decides nothing else.
+        if (!nodes.some(node => node.outcomes.some(outcome => Object.keys(outcome.paint).some(key => key !== "bar" && key !== "scale"))))
+            return failed ? undefined : [];
+        for (const node of nodes) {
+            const code = compiled[node.order];
+            if (typeof code === "string") {
+                reject(code, node.rule, node.rule.column ?? columnId);
+                failed = true;
+            }
+        }
+        return failed ? undefined : nodes;
+    };
+    const emit = (nodes, reads, add) => {
+        const leaves = combinations(nodes);
+        if (!leaves)
+            return "RULE_COMBINATION_LIMIT";
+        const negated = nodes.some(node => node.condition?.negated), guards = operandGuards(reads, context.reference);
+        const result = attempt(() => leaves.map(leaf => {
+            const terms = [...leaf.matched, ...(leaf.unmatched.length ? ["NOT(OR(" + leaf.unmatched.join(",") + "))"] : []), ...(negated || leaf.unmatched.length ? guards : [])];
+            return checkFormula(terms.length ? and(terms) : "TRUE");
+        }));
+        if (typeof result === "string")
+            return result;
+        leaves.forEach((leaf, index) => add(leaf.order, result[index], leaf.paint));
+        return undefined;
+    };
+    const conditions = (nodes) => nodes.map(node => node.condition);
+    columns.forEach((column, index) => {
+        const rowTone = rowInCell.has(index), cues = index === 0 && rowCues;
+        const nodes = channel(rule => rule.row ? rowTone || cues ? definedOutcome(rowPaint(rule, cues)) : [] : rule.targets.includes(column.id) ? cellOutcomes(rule, context, numericColumn) : [], column.id);
+        const fix = (code) => { if (code)
+            reject(code, undefined, column.id); fixedCells.add(index); };
+        if (!nodes)
+            return fix();
+        if (!nodes.length)
+            return;
+        const visuals = nodes.flatMap(node => node.outcomes.some(outcome => outcome.guard) ? [numericColumn(node.rule.column)] : []), reads = operands(conditions(nodes), visuals);
+        let undrawn = false;
+        const own = [];
+        const failure = emit(nodes, reads, (order, formula, paint) => {
+            const over = !!(paint.bar ?? paint.scale), cell = paint.tone === undefined ? {} : tonePresentation(tones.style(paint.tone, true), paint.emphasis, over);
+            const row = rowTone && paint.rowTone !== undefined && !paint.scale ? tonePresentation(tones.style(paint.rowTone, true), undefined, false) : {}, text = paintCues(paint);
+            const look = { ...row, ...cell };
+            const numberFormat = text.before || text.after ? decorateNumberFormat(look.numberFormat ?? numberFormats[index], text) : look.numberFormat;
+            if (numberFormat === undefined && (text.before || text.after))
+                undrawn = true;
+            const style = conditionalStyle({ ...look, ...(numberFormat === undefined ? {} : { numberFormat }) });
+            if (style)
+                own.push({ order, format: { type: "expression", range: { column: column.id }, formula, style } });
+        });
+        if (failure)
+            return fix(failure);
+        if (undrawn)
+            reject("UNSUPPORTED_RULE_CUE_FORMAT", undefined, column.id);
+        cells.push(...own);
+        cellOperands.set(index, operands([{ operands: cellOperands.get(index) ?? new Map() }, { operands: reads }]));
+    });
+    let fixedRows = false, rowOperands = new Map();
+    const rowNodes = channel(rule => rule.row && rule.style.tone !== undefined ? [{ paint: { rowTone: rule.style.tone } }] : []);
+    if (!rowNodes)
+        fixedRows = true;
+    else if (rowNodes.length) {
+        // Row tones skip columns that paint them with their own cell rules or as fixed styles.
+        const runs = [];
+        let open;
+        columns.forEach((column, index) => {
+            if (fixedCells.has(index) || rowInCell.has(index))
+                open = undefined;
+            else if (open)
+                open.last = column.id;
+            else
+                runs.push(open = { first: column.id, last: column.id });
+        });
+        rowOperands = operands(conditions(rowNodes));
+        const failure = emit(rowNodes, rowOperands, (order, formula, paint) => {
+            const style = conditionalStyle(tonePresentation(tones.style(paint.rowTone, true), undefined, false));
+            if (style)
+                for (const run of runs)
+                    rows.push({ order, format: { type: "expression", range: { column: run.first, through: run.last }, formula, style } });
+        });
+        if (failure) {
+            reject(failure, undefined);
+            fixedRows = true;
+            rows.length = 0;
         }
     }
-    for (const [column, type] of requiredCells)
-        cellTypes?.set(column, type);
-    // Only emitted rules read raw cells; a rejected comparison leaves its column free to carry badge labels.
-    for (const id of emittedOperands)
-        operands?.add(id);
-    // Canopy paints cell visuals/tones over the row tint. Build masks before changing native priority order.
-    return Object.freeze([...visuals, ...cells, ...rows]);
+    const byOrder = (a, b) => a.order - b.order;
+    // CanopyX paints cell formatting over the row tint, so cell rules come first in native priority.
+    const formats = [...plain, ...cells.sort(byOrder), ...rows.sort(byOrder)].map(entry => entry.format);
+    if (formats.length + gated.length > maximum) {
+        reject("NATIVE_RULE_LIMIT:" + maximum, undefined);
+        const all = new Set(columns.keys());
+        return { ...none, fixedCells: all, fixedScales: all, fixedRows: true, active: true };
+    }
+    return { formats, gated, fixedCells, fixedScales, fixedRows, cellOperands, rowOperands, active: true };
+}
+const defined = (paint) => Object.fromEntries(Object.entries(paint).filter(([, value]) => value !== undefined));
+const definedOutcome = (paint) => Object.keys(paint).length ? [{ paint }] : [];
+function rowPaint({ style }, cues) {
+    return defined({ rowTone: style.tone, ...(cues ? { rowIcon: style.icon, rowBadge: style.badge, rowCue: style.cue } : {}) });
+}
+/** The ways one matched rule can paint its cell: a bar, scale or band needs a number to paint at all. */
+function cellOutcomes({ style, column }, context, numericColumn) {
+    const { emphasis, icon, badge, cue } = style, text = { emphasis, badge, cue };
+    if (!style.bar && !style.scale && !style.bands)
+        return definedOutcome(defined({ tone: style.tone, icon, ...text }));
+    const cell = context.reference(numericColumn(column)), number = "ISNUMBER(" + cell + ")", source = numericColumn(column);
+    if (!style.bands)
+        return [{ guard: number, number: source, paint: defined({ icon, ...text, [style.bar ? "bar" : "scale"]: true }) }];
+    let above = "";
+    return style.bands.map(band => {
+        const guard = "AND(" + number + above + (band.upperBound === undefined ? "" : "," + cell + "<=" + band.upperBound) + ")";
+        if (band.upperBound !== undefined)
+            above = "," + cell + ">" + band.upperBound;
+        return { guard: guard === "AND(" + number + ")" ? number : guard, ...(guard === "AND(" + number + ")" ? { number: source } : {}), paint: defined({ tone: band.tone, icon: band.icon ?? icon, ...text }) };
+    });
 }
 const _exports = Object.freeze({ canopyRules: canopyRules });
-_modules.set("11ac9b3fa7a7569bcd35eff9f5eb7e776b4c92dfc9b40ad75349a72bb84f757a", _exports);
+_modules.set("8e5d4c9cf1fcb72acbd486c69df958bdb7f9836136927e8a2af1186eb5859136", _exports);
 return _exports;
 })();
 
-const _m105 = _modules.get("8a6a6274bd545119b3e187e552fccc34e055b29cf24a75963a7b66d447639e88") ?? (() => {
+const _m107 = _modules.get("61fb3663e9f491e5793a58fa5b7dae5b3db6beaa68dafd86f81d62f5151d7c02") ?? (() => {
+const { datetime } = _m100;
+
+const { ruleOperandMatches } = _m105;
+
+const { decorateNumberFormat, joinCues, tonePresentation } = _m106;
+
+const { mixColors } = _m102;
+
+/** Paint captured rule results where no native rule covers the cell: whole columns, and single cells whose raw type a rule cannot read. */
+function canopyRulePainter(plan, request, tones, options, report) {
+    const columns = request.columns, clock = options.xlsx?.dateMode ?? request.timeZone, mode = options.datetime ?? "preserve";
+    const reported = new Set();
+    const once = (code, columnId) => {
+        const key = code + "\n" + columnId;
+        if (!reported.has(key)) {
+            reported.add(key);
+            report({ code, columnId });
+        }
+    };
+    const typed = (operands) => [...operands].flatMap(([index, kind]) => kind === undefined ? [] : [[index, kind]]);
+    const cellReads = new Map([...plan.cellOperands].map(([index, operands]) => [index, typed(operands)])), rowReads = typed(plan.rowOperands);
+    const reads = new Map([...cellReads.values(), rowReads].flat());
+    const paintsRow = (index, unreadable) => plan.fixedRows || plan.fixedCells.has(index) || unreadable.size > 0 && rowReads.some(([column]) => unreadable.has(column));
+    return row => {
+        const unreadable = new Set();
+        for (const [index, kind] of reads) {
+            const id = columns[index].id, raw = row.cells[id]?.value, value = kind === "date" && typeof raw === "string" ? datetime(raw, mode, clock) : raw;
+            if (ruleOperandMatches(value, kind))
+                continue;
+            unreadable.add(index);
+            once("UNSUPPORTED_NATIVE_RULE_CELL_TYPE:" + kind, id);
+        }
+        const tint = row.format?.tone === undefined ? undefined : tonePresentation(tones.style(row.format.tone, true), undefined, false);
+        return (index, cell, numberFormat) => {
+            const format = cell.format, rowPaint = tint && !format?.scale && paintsRow(index, unreadable) ? { row: tint } : {};
+            const fixed = plan.fixedCells.has(index) || unreadable.size > 0 && !!cellReads.get(index)?.some(([column]) => unreadable.has(column));
+            const scale = format?.scale, from = scale && plan.fixedScales.has(index) ? tones.scale(scale.from) : undefined, to = scale && tones.scale(scale.to);
+            // A bounded number of shades keeps large reports within the workbook's style budget.
+            const shade = scale && from && to ? { background: mixColors(from, to, Math.round(Math.min(1, Math.max(0, scale.fraction)) * 16) / 16) } : {};
+            if (!fixed)
+                return from ? { ...rowPaint, cell: shade } : rowPaint;
+            const cues = joinCues([index === 0 ? row.format?.icon : undefined, format?.icon], index === 0 ? [row.format?.badge, row.format?.cue, format?.badge, format?.cue] : [format?.badge, format?.cue]);
+            const look = format?.tone === undefined ? {} : tonePresentation(tones.style(format.tone, true), format.emphasis, !!(format.bar ?? scale));
+            const written = cues.before || cues.after ? decorateNumberFormat(look.numberFormat ?? numberFormat, cues) : undefined;
+            if ((cues.before || cues.after) && written === undefined)
+                once("UNSUPPORTED_RULE_CUE_FORMAT", columns[index].id);
+            const paint = { ...shade, ...look, ...(written === undefined ? {} : { numberFormat: written }) };
+            return Object.keys(paint).length ? { ...rowPaint, cell: paint } : rowPaint;
+        };
+    };
+}
+const _exports = Object.freeze({ canopyRulePainter: canopyRulePainter });
+_modules.set("61fb3663e9f491e5793a58fa5b7dae5b3db6beaa68dafd86f81d62f5151d7c02", _exports);
+return _exports;
+})();
+
+const _m108 = _modules.get("7898a691ba954d02a5f5beb2d3aa19a953ffc6b6af1f539f4771d5d79fd3b9f9") ?? (() => {
 const { createGroupedReport } = _m8;
 
 const { checkAbort } = _m4;
@@ -13037,11 +13654,11 @@ function canopyGrouped(source, request, options, limits, report, format) {
         } };
 }
 const _exports = Object.freeze({ canopyGrouped: canopyGrouped });
-_modules.set("8a6a6274bd545119b3e187e552fccc34e055b29cf24a75963a7b66d447639e88", _exports);
+_modules.set("7898a691ba954d02a5f5beb2d3aa19a953ffc6b6af1f539f4771d5d79fd3b9f9", _exports);
 return _exports;
 })();
 
-const _m106 = _modules.get("f8238738a4dc0e989d8f8950cf85a8b027e764f2f4f40976473bfd31eef04de6") ?? (() => {
+const _m109 = _modules.get("f8238738a4dc0e989d8f8950cf85a8b027e764f2f4f40976473bfd31eef04de6") ?? (() => {
 const { cellText } = _m37;
 
 const { cleanXml } = _m28;
@@ -13100,7 +13717,7 @@ _modules.set("f8238738a4dc0e989d8f8950cf85a8b027e764f2f4f40976473bfd31eef04de6",
 return _exports;
 })();
 
-const _m107 = _modules.get("08aa38ee981422378b8e892dfb452c234246d92953257484842e63136d886837") ?? (() => {
+const _m110 = _modules.get("5df59ff294c0dc0b822aac4cb1ce41f7a35d85277cda8c08e7d7307e026f389d") ?? (() => {
 const { Workbook, addGroupedXlsx } = _m23;
 
 const { portableWorkbook } = _m55;
@@ -13157,11 +13774,11 @@ async function writeCanopyWorkbook(source, grouped, destination, options, labels
     });
 }
 const _exports = Object.freeze({ writeCanopyWorkbook: writeCanopyWorkbook });
-_modules.set("08aa38ee981422378b8e892dfb452c234246d92953257484842e63136d886837", _exports);
+_modules.set("5df59ff294c0dc0b822aac4cb1ce41f7a35d85277cda8c08e7d7307e026f389d", _exports);
 return _exports;
 })();
 
-const _m109 = _modules.get("6cd27513907d1131ec50c51273ab08744c2d3947f1dcc1258fb147fb8067e96a") ?? (() => {
+const _m112 = _modules.get("d72f73978391f801a70015ae26f28e961d70c56d4942c595a04249315deee972") ?? (() => {
 const { ExportCell } = _m1;
 
 const { canopyBadgeSplit } = _m98;
@@ -13286,11 +13903,11 @@ function canopyPdfNumbers(sample, columns) {
     });
 }
 const _exports = Object.freeze({ canopyPdfNumbers: canopyPdfNumbers });
-_modules.set("6cd27513907d1131ec50c51273ab08744c2d3947f1dcc1258fb147fb8067e96a", _exports);
+_modules.set("d72f73978391f801a70015ae26f28e961d70c56d4942c595a04249315deee972", _exports);
 return _exports;
 })();
 
-const _m108 = _modules.get("faa387e1a638deca2bdb6e31c871f635ae97a607c44618386e0ccbf54b944418") ?? (() => {
+const _m111 = _modules.get("a99e98cc3ac0e9eb7624cb7ba9d064c208f03a566e4adc9632eef9a428b67e05") ?? (() => {
 const { ExportCell, NotSupportedError, OfficeIMOError } = _m1;
 
 const { inputRows, checkAbort, pause, taskYieldDue } = _m4;
@@ -13301,7 +13918,7 @@ const { resolveScalar, selectFont, validateFonts } = _m70;
 
 const { settings } = _m17;
 
-const { canopyPdfNumbers } = _m109;
+const { canopyPdfNumbers } = _m112;
 
 /** A bounded lookahead is replayed once; no second capture, full-dataset copy or smaller font is needed. */
 async function withCanopyPdfLayout(source, captured, options, write) {
@@ -13395,12 +14012,12 @@ async function withCanopyPdfLayout(source, captured, options, write) {
     }
 }
 const _exports = Object.freeze({ withCanopyPdfLayout: withCanopyPdfLayout });
-_modules.set("faa387e1a638deca2bdb6e31c871f635ae97a607c44618386e0ccbf54b944418", _exports);
+_modules.set("a99e98cc3ac0e9eb7624cb7ba9d064c208f03a566e4adc9632eef9a428b67e05", _exports);
 return _exports;
 })();
 
-const _m0 = _modules.get("dda1f8f675cdafec0ab4a63545dd96fada4878c77d356e65041cab29cc0a1583") ?? (() => {
-const { BlobByteSink, ExportCell } = _m1;
+const _m0 = _modules.get("86dc597ce05899d0a5b945fa51c36cef37cd15d47007c601c1d7d7e1e84bac85") ?? (() => {
+const { BlobByteSink } = _m1;
 
 const { notifyProgress, notifySynchronously } = _m14;
 
@@ -13424,13 +14041,15 @@ const { canopyPins } = _m101;
 
 const { canopyRules } = _m103;
 
-const { canopyGrouped } = _m105;
+const { canopyRulePainter } = _m107;
 
-const { canopyAbout } = _m106;
+const { canopyGrouped } = _m108;
 
-const { writeCanopyWorkbook } = _m107;
+const { canopyAbout } = _m109;
 
-const { withCanopyPdfLayout } = _m108;
+const { writeCanopyWorkbook } = _m110;
+
+const { withCanopyPdfLayout } = _m111;
 
 
 
@@ -13441,7 +14060,7 @@ const { withCanopyPdfLayout } = _m108;
 const canopyHeaderFill = "E7EDF5", canopyHeaderBorder = Object.freeze({ bottom: Object.freeze({ style: "thin", color: "A6B4C8" }) });
 /** Write a captured CanopyX grid to a caller-owned destination; partial bytes remain caller-owned on failure. */
 async function writeCanopyTo(capture, format, destination, options = {}) {
-    const selected = captureFields(options, ["tones", "columnOptions", "unsupportedPresentation", "datetime", "xlsx", "csv", "pdf", "signal", "onDiagnostic", "limits", "onProgress", "grouped", "about"]);
+    const selected = captureFields(options, ["tones", "toneColors", "columnOptions", "unsupportedPresentation", "datetime", "xlsx", "csv", "pdf", "signal", "onDiagnostic", "limits", "onProgress", "grouped", "about"]);
     const { signal, onProgress } = selected, limits = captureCommonLimits(selected.limits);
     const xlsx = captureXlsxOptions(format === "xlsx" ? selected.xlsx : undefined);
     const csv = captureCsvOptions(format === "csv" ? selected.csv : undefined);
@@ -13452,19 +14071,9 @@ async function writeCanopyTo(capture, format, destination, options = {}) {
     const labels = selected.grouped === undefined ? undefined : captureFields(selected.grouped, ["labelColumn", "subtotalLabel", "grandTotalLabel", "includeGrandTotal", "continuationLabel", "groupHeadingLevel"]);
     const capturedLabels = labels && { ...labels, ...(labels.labelColumn === undefined ? {} : { labelColumn: Object.freeze({ header: labels.labelColumn.header }) }) };
     const about = format === "xlsx" && selected.about ? canopyAbout(request, xlsx) : undefined;
-    const ruleCellTypes = new Map();
     let consumed = 0;
     const source = Object.freeze({ ...prepared.source, async *rows() {
             for await (const row of prepared.source.rows()) {
-                for (const [column, type] of ruleCellTypes) {
-                    const cell = row[column], raw = cell instanceof ExportCell ? cell.value : cell;
-                    if (raw == null || type === "number" && typeof raw === "number" && Number.isFinite(raw) || type === "date" && raw instanceof Date && Number.isFinite(raw.getTime()))
-                        continue;
-                    const code = "UNSUPPORTED_NATIVE_RULE_CELL_TYPE:" + type;
-                    report({ code, columnId: source.columns[column].key });
-                    // Text fallback cannot retract an already captured native declaration after streaming starts.
-                    throw new TypeError("Unsupported Canopy presentation: " + code + " (" + source.columns[column].key + ")");
-                }
                 consumed++;
                 yield row;
             }
@@ -13478,7 +14087,15 @@ async function writeCanopyTo(capture, format, destination, options = {}) {
     const stream = { ...(signal ? { signal } : {}), ...progress };
     if (format === "xlsx") {
         const formatLimits = mergeAdapterLimits(xlsx.limits, limits), grouped = pivot ? undefined : canopyGrouped(source, request, { ...selected, xlsx }, formatLimits, report, format);
-        const pinned = canopyPins(request.columns, report), rules = canopyRules(request, format, grouped !== undefined, tones, report, { ...selected, xlsx }, ruleCellTypes, prepared.ruleOperands);
+        const pinned = canopyPins(request.columns, report), ruleOptions = { ...selected, xlsx }, own = xlsx.sheet?.conditionalFormats ?? [];
+        const { maxConditionalFormats = 1000, maxDifferentialStyles = 1000 } = formatLimits ?? {};
+        const rules = canopyRules(request, format, grouped !== undefined, tones, report, ruleOptions, source.columns.map(column => column.format), Math.max(0, Math.min(maxConditionalFormats, maxDifferentialStyles) - own.length));
+        if (rules.active)
+            prepared.rulePaint.row = canopyRulePainter(rules, request, tones, ruleOptions, report);
+        // A text column that a native rule reads keeps the raw value the rule compares.
+        for (const operands of [...rules.cellOperands.values(), rules.rowOperands])
+            for (const index of operands.keys())
+                prepared.ruleOperands.add(request.columns[index].id);
         if (pivot && (xlsx.sheet?.rowOutline !== undefined || xlsx.sheet?.columnOutlines !== undefined || xlsx.sheet?.maxOutlineLevel !== undefined ||
             xlsx.sheet?.outlineSummaryBelow !== undefined || xlsx.sheet?.outlineSummaryRight !== undefined || xlsx.sheet?.table !== undefined || xlsx.sheet?.footer !== undefined))
             throw new TypeError("Captured pivot metadata owns outlines and totals; worksheet overrides cannot regroup or recalculate it.");
@@ -13488,7 +14105,7 @@ async function writeCanopyTo(capture, format, destination, options = {}) {
         const sheet = { headerFill: canopyHeaderFill, headerBorder: canopyHeaderBorder, headerWrap: true, ...xlsx.sheet, ...(pivot?.sheet ?? {}), ...(pivot ? { autoFilter: false } : {}),
             freezeHeader: xlsx.sheet?.freezeHeader ?? (xlsx.sheet?.includeHeader !== false),
             freezeColumns: xlsx.sheet?.freezeColumns ?? (pinned ? pinned + (grouped ? 1 : 0) : 0),
-            conditionalFormats: [...rules, ...(xlsx.sheet?.conditionalFormats ?? [])] };
+            conditionalFormats: [...rules.formats, ...own, ...rules.gated] };
         // Data-cell links past Excel's per-worksheet limit keep their label; the worksheet reserves every link it cannot drop.
         const linkFallback = canopyDiagnostics(format, { ...selected, unsupportedPresentation: "text" }), onHyperlinkOverflow = xlsx.onHyperlinkOverflow;
         const settings = { ...xlsx, ...stream, columns: source.columns, sheet, dateMode: xlsx.dateMode ?? request.timeZone, limits: formatLimits,
@@ -13549,7 +14166,7 @@ async function exportCanopy(capture, format, options = {}) {
     }
 }
 const _exports = Object.freeze({ createCanopyExport: _m98.createCanopyExport, ExportCell: _m5.ExportCell, PdfFont: _m66.PdfFont, writeCanopyTo: writeCanopyTo, exportCanopy: exportCanopy });
-_modules.set("dda1f8f675cdafec0ab4a63545dd96fada4878c77d356e65041cab29cc0a1583", _exports);
+_modules.set("86dc597ce05899d0a5b945fa51c36cef37cd15d47007c601c1d7d7e1e84bac85", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

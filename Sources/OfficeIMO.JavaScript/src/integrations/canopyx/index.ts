@@ -1,4 +1,4 @@
-import { BlobByteSink, ExportCell } from "../../core/index.js";
+import { BlobByteSink } from "../../core/index.js";
 import type { OutputDestination, ExportResult, ExportProgress } from "../../core/index.js";
 import { notifyProgress, notifySynchronously } from "../../core/progress.js";
 import { captureFields } from "../../internal/capture.js";
@@ -11,6 +11,7 @@ import { canopyDiagnostics } from "./diagnostics.js";
 import { prepareCanopyExport } from "./source.js";
 import { canopyPins } from "./presentation.js";
 import { canopyRules } from "./rules.js";
+import { canopyRulePainter } from "./rule-fallback.js";
 import { canopyGrouped } from "./grouping.js";
 import { canopyAbout } from "./metadata.js";
 import { writeCanopyWorkbook } from "./workbook.js";
@@ -20,13 +21,13 @@ export { createCanopyExport } from "./source.js";
 export { ExportCell } from "../../core/presentation.js";
 export { PdfFont } from "../../pdf/font.js";
 export type { CanopyCapture, CanopyExportCell, CanopyExportColumn, CanopyExportRow, CanopyExport, CanopyFormat, CanopyDiagnostic, CanopySourceOptions, CanopyWriteOptions,
-  CanopyPivotAxisPresentation, CanopyPivotAxis, CanopyPivotColumnGroup, CanopyPivotDescriptor, CanopyNumberFormat, CanopyExportGroup, CanopyExportGrouping, CanopyRuleFilter, CanopyRulePredicate, CanopyFormatRule } from "./types.js";
+  CanopyPivotAxisPresentation, CanopyPivotAxis, CanopyPivotColumnGroup, CanopyPivotDescriptor, CanopyNumberFormat, CanopyExportGroup, CanopyExportGrouping, CanopyRuleFilter, CanopyRulePredicate, CanopyFormatRule, CanopyFormatContext, CanopyExportFormat } from "./types.js";
 
 const canopyHeaderFill = "E7EDF5", canopyHeaderBorder = Object.freeze({ bottom: Object.freeze({ style: "thin" as const, color: "A6B4C8" }) });
 
 /** Write a captured CanopyX grid to a caller-owned destination; partial bytes remain caller-owned on failure. */
 export async function writeCanopyTo(capture: CanopyCapture, format: CanopyFormat, destination: OutputDestination, options: CanopyWriteOptions = {}): Promise<ExportResult> {
-  const selected = captureFields(options, ["tones", "columnOptions", "unsupportedPresentation", "datetime", "xlsx", "csv", "pdf", "signal", "onDiagnostic", "limits", "onProgress", "grouped", "about"]);
+  const selected = captureFields(options, ["tones", "toneColors", "columnOptions", "unsupportedPresentation", "datetime", "xlsx", "csv", "pdf", "signal", "onDiagnostic", "limits", "onProgress", "grouped", "about"]);
   const { signal, onProgress } = selected, limits = captureCommonLimits(selected.limits);
   const xlsx = captureXlsxOptions(format === "xlsx" ? selected.xlsx : undefined);
   const csv = captureCsvOptions(format === "csv" ? selected.csv : undefined);
@@ -36,18 +37,9 @@ export async function writeCanopyTo(capture: CanopyCapture, format: CanopyFormat
   const labels = selected.grouped === undefined ? undefined : captureFields(selected.grouped, ["labelColumn", "subtotalLabel", "grandTotalLabel", "includeGrandTotal", "continuationLabel", "groupHeadingLevel"]);
   const capturedLabels = labels && { ...labels, ...(labels.labelColumn === undefined ? {} : { labelColumn: Object.freeze({ header: labels.labelColumn.header }) }) };
   const about = format === "xlsx" && selected.about ? canopyAbout(request, xlsx) : undefined;
-  const ruleCellTypes = new Map<number, "number" | "date">();
   let consumed = 0;
   const source: CanopyExport = Object.freeze({ ...prepared.source, async *rows() {
     for await (const row of prepared.source.rows()) {
-      for (const [column, type] of ruleCellTypes) {
-        const cell = row[column], raw = cell instanceof ExportCell ? cell.value : cell;
-        if (raw == null || type === "number" && typeof raw === "number" && Number.isFinite(raw) || type === "date" && raw instanceof Date && Number.isFinite(raw.getTime())) continue;
-        const code = "UNSUPPORTED_NATIVE_RULE_CELL_TYPE:" + type;
-        report({ code, columnId: source.columns[column]!.key });
-        // Text fallback cannot retract an already captured native declaration after streaming starts.
-        throw new TypeError("Unsupported Canopy presentation: " + code + " (" + source.columns[column]!.key + ")");
-      }
       consumed++; yield row;
     }
   } });
@@ -60,7 +52,13 @@ export async function writeCanopyTo(capture: CanopyCapture, format: CanopyFormat
   const stream = { ...(signal ? { signal } : {}), ...progress };
   if (format === "xlsx") {
     const formatLimits = mergeAdapterLimits(xlsx.limits, limits), grouped = pivot ? undefined : canopyGrouped(source, request, { ...selected, xlsx }, formatLimits, report, format);
-    const pinned = canopyPins(request.columns, report), rules = canopyRules(request, format, grouped !== undefined, tones, report, { ...selected, xlsx }, ruleCellTypes, prepared.ruleOperands);
+    const pinned = canopyPins(request.columns, report), ruleOptions = { ...selected, xlsx }, own = xlsx.sheet?.conditionalFormats ?? [];
+    const { maxConditionalFormats = 1000, maxDifferentialStyles = 1000 } = formatLimits ?? {};
+    const rules = canopyRules(request, format, grouped !== undefined, tones, report, ruleOptions, source.columns.map(column => column.format),
+      Math.max(0, Math.min(maxConditionalFormats, maxDifferentialStyles) - own.length));
+    if (rules.active) prepared.rulePaint.row = canopyRulePainter(rules, request, tones, ruleOptions, report);
+    // A text column that a native rule reads keeps the raw value the rule compares.
+    for (const operands of [...rules.cellOperands.values(), rules.rowOperands]) for (const index of operands.keys()) prepared.ruleOperands.add(request.columns[index]!.id);
     if (pivot && (xlsx.sheet?.rowOutline !== undefined || xlsx.sheet?.columnOutlines !== undefined || xlsx.sheet?.maxOutlineLevel !== undefined ||
       xlsx.sheet?.outlineSummaryBelow !== undefined || xlsx.sheet?.outlineSummaryRight !== undefined || xlsx.sheet?.table !== undefined || xlsx.sheet?.footer !== undefined))
       throw new TypeError("Captured pivot metadata owns outlines and totals; worksheet overrides cannot regroup or recalculate it.");
@@ -70,7 +68,7 @@ export async function writeCanopyTo(capture: CanopyCapture, format: CanopyFormat
     const sheet = { headerFill: canopyHeaderFill, headerBorder: canopyHeaderBorder, headerWrap: true, ...xlsx.sheet, ...(pivot?.sheet ?? {}), ...(pivot ? { autoFilter: false } : {}),
       freezeHeader: xlsx.sheet?.freezeHeader ?? (xlsx.sheet?.includeHeader !== false),
       freezeColumns: xlsx.sheet?.freezeColumns ?? (pinned ? pinned + (grouped ? 1 : 0) : 0),
-      conditionalFormats: [...rules, ...(xlsx.sheet?.conditionalFormats ?? [])] };
+      conditionalFormats: [...rules.formats, ...own, ...rules.gated] };
     // Data-cell links past Excel's per-worksheet limit keep their label; the worksheet reserves every link it cannot drop.
     const linkFallback = canopyDiagnostics(format, { ...selected, unsupportedPresentation: "text" }), onHyperlinkOverflow = xlsx.onHyperlinkOverflow;
     const settings = { ...xlsx, ...stream, columns: source.columns, sheet, dateMode: xlsx.dateMode ?? request.timeZone, limits: formatLimits,

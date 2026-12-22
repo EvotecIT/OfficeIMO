@@ -300,11 +300,12 @@ test("Canopy relative-link cells read by an emitted native rule keep their raw s
 
 test("Canopy badges stay on text columns read only by rejected native rules", async () => {
   const input = capture([{ id: "r", cells: { Status: cell("Ready", "Ready", { badges: ["Active"], diagnostics: ["badges"] }) } }], [column("Status")]);
-  // Native text comparisons are not emitted, so the cell keeps its badge label.
+  // The capture says these cells hold labels, so no native rule reads them and the cell keeps its badge label.
+  input.request.formatContext = { labelled: ["Status"] };
   input.request.formatRules = [{ id: "ready", column: "Status", target: "cell", when: { operator: "and", filters: [{ column: "Status", operator: "eq", values: ["Ready"] }], groups: [] }, style: { tone: "success" } }];
   const diagnostics = [];
   const book = await workbook(await exportCanopy(input, "xlsx", { unsupportedPresentation: "text", onDiagnostic: item => diagnostics.push(item.code) }));
-  assert.ok(diagnostics.includes("UNQUALIFIED_NATIVE_TEXT_COMPARISON:ready"), diagnostics.join("|"));
+  assert.ok(diagnostics.includes("RULE_COLUMN_EXPORTS_LABELS:Status:ready"), diagnostics.join("|"));
   assert.doesNotMatch(book.sheet, /conditionalFormatting/);
   assert.equal(book.style("A2").text, "Ready · Active");
 });

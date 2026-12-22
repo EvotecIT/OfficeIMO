@@ -4,6 +4,18 @@ import type { CsvOptions } from "../../csv/index.js";
 import type { XlsxOptions } from "../../xlsx/index.js";
 import type { PdfOptions, GroupedPdfOptions } from "../../pdf/index.js";
 
+/** The result of the grid's formatting rules for one cell or row, painted where Excel has no rule of its own. */
+export interface CanopyExportFormat {
+  readonly tone?: string;
+  readonly emphasis?: string;
+  /** The icon as its character, already resolved from the rule or the tone. */
+  readonly icon?: string;
+  readonly badge?: string;
+  readonly cue?: string;
+  readonly bar?: { readonly fraction: number; readonly tone: string };
+  /** The two tones a colour scale mixes for this cell, and how far the value is from the first to the second. */
+  readonly scale?: { readonly from: string; readonly to: string; readonly fraction: number };
+}
 /** Structural portable capture. CanopyX owns queries, selection, presenters and revision validation. */
 export interface CanopyExportCell {
   readonly value: string | number | boolean | null;
@@ -16,6 +28,7 @@ export interface CanopyExportCell {
   /** Badge labels drawn beside the cell. Exports append them to the text, for example `Alice · Disabled · Stale`. */
   readonly badges?: readonly (string | { readonly text: string; readonly tone?: string; readonly title?: string })[];
   readonly link?: ExportLink;
+  readonly format?: CanopyExportFormat;
   readonly diagnostics?: readonly string[];
 }
 /** CanopyX's declarative numeric intent; this is never parsed as native Excel syntax. */
@@ -31,15 +44,20 @@ export interface CanopyExportColumn extends Partial<CanopyPivotAxisPresentation>
   readonly kind: "text" | "number" | "datetime";
   readonly width?: { readonly unit: "css-px"; readonly preferred: number; readonly minimum: number; readonly maximum?: number };
   readonly pinned?: "left" | "right" | null;
-  readonly format?: CanopyNumberFormat;
+  /** A number format, or the name of one of CanopyX's date formats, which describe screen text only. */
+  readonly format?: CanopyNumberFormat | string;
   readonly wrap?: boolean;
   readonly alignment?: "left" | "right";
+  /** A column exported as its display text; formatting rules read a raw value its cells do not hold. */
+  readonly export?: string;
   readonly diagnostics?: readonly string[];
 }
 export interface CanopyExportRow extends Partial<CanopyPivotAxisPresentation> {
   readonly id: string;
   readonly cells: Readonly<Record<string, CanopyExportCell>>;
   readonly tone?: string;
+  /** The result of rules that format the whole row. */
+  readonly format?: CanopyExportFormat;
   readonly diagnostics?: readonly string[];
 }
 /** Opaque accepted-axis identity and frozen presentation; titles never determine identity. */
@@ -95,11 +113,18 @@ export interface CanopyExportGrouping {
 }
 export interface CanopyRuleFilter {
   readonly column: string;
-  /** Native numeric/typed-UTC-date comparisons and null tests are bounded; unrepresentable type/culture profiles need explicit text fallback. */
+  /** Comparisons, ranges, lists, text tests, null tests and relative dates become native formulas. Regular expressions, inner
+   * wildcards, culture-specific text and text ordering have no faithful native form; those cells get fixed styles instead. */
   readonly operator: string;
   readonly values?: readonly (string | number | boolean)[];
+  /** Compare with another exported column instead of `values`. */
+  readonly valueColumn?: string;
+  readonly type?: string;
+  readonly caseSensitive?: boolean;
+  readonly culture?: string;
 }
 export interface CanopyRulePredicate {
+  /** `and`, `or` or `none`. */
   readonly operator: string;
   readonly filters?: readonly CanopyRuleFilter[];
   readonly groups?: readonly CanopyRulePredicate[];
@@ -109,13 +134,33 @@ export interface CanopyFormatRule {
   readonly enabled?: boolean;
   readonly stopIfTrue?: boolean;
   readonly column?: string;
+  /** Without a condition the rule matches every row. */
   readonly when?: CanopyRulePredicate;
   readonly target?: "row" | "cell" | "columns";
+  /** The columns a `columns` rule paints. */
+  readonly columns?: readonly string[];
   readonly style: {
     readonly tone?: string;
+    readonly emphasis?: string;
+    readonly icon?: string;
+    readonly badge?: string;
+    readonly cue?: string;
     readonly bar?: { readonly minimum?: number; readonly maximum?: number; readonly tone?: string; readonly showValue?: boolean };
     readonly scale?: { readonly stops: readonly { readonly type: string; readonly value?: number; readonly tone: string }[] };
+    readonly bands?: readonly { readonly upperBound?: number; readonly tone: string; readonly label?: string; readonly icon?: string }[];
+    /** Browser styling, which a workbook cannot carry. */
+    readonly className?: string;
+    readonly css?: Readonly<Record<string, string>>;
   };
+}
+/** What the grid knew when the export started and a rule needs to give the same result in the workbook. */
+export interface CanopyFormatContext {
+  /** The instant relative dates count from, in milliseconds since 1970. */
+  readonly now?: number;
+  /** The numeric range of each column a bar or scale reads; null when it holds no numbers. */
+  readonly bounds?: Readonly<Record<string, { readonly minimum: number; readonly maximum: number } | null>>;
+  /** Text columns whose exported cells hold a label, such as a value with its badges, rather than the raw value. */
+  readonly labelled?: readonly string[];
 }
 export interface CanopyCapture {
   readonly request: {
@@ -137,6 +182,7 @@ export interface CanopyCapture {
     /** Explicit pre-aggregated projection; never interpreted as ordinary grouped records. */
     readonly pivot?: CanopyPivotDescriptor;
     readonly formatRules?: readonly CanopyFormatRule[];
+    readonly formatContext?: CanopyFormatContext;
   };
   /** Fresh serial enumeration. The signal must reach the source's in-flight page requests. */
   rows(options?: { readonly signal?: AbortSignal }): AsyncIterable<CanopyExportRow>;
@@ -151,6 +197,9 @@ export interface CanopySourceOptions {
   /** Override semantic tone presentation. info, success, warning, danger and muted default to the document palette;
    * neutral defaults to no override. An entry here replaces that tone's default. Cell tone overrides row tone. */
   readonly tones?: Readonly<Record<string, CellPresentation>>;
+  /** One hex colour for each tone name the host's theme defines. The tint, a readable text colour and the bar and scale colours
+   * are derived from it. The standard tones keep the document palette; `tones` takes precedence. */
+  readonly toneColors?: Readonly<Record<string, string>>;
   /** Selected-column overrides. Unselected IDs are ignored. Native format overrides remain literal Excel syntax. */
   readonly columnOptions?: Readonly<Record<string, Omit<Partial<ColumnSettings>, "header" | "type">>>;
   /** Genuine unsupported effects reject by default in XLSX/PDF; text accepts them with diagnostics. */

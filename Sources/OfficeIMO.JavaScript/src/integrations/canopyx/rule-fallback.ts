@@ -1,0 +1,51 @@
+import type { CellPresentation } from "../../core/index.js";
+import { datetime } from "./dates.js";
+import { ruleOperandMatches } from "./rule-predicates.js";
+import type { OperandKind } from "./rule-predicates.js";
+import { decorateNumberFormat, joinCues, tonePresentation } from "./rule-styles.js";
+import type { CanopyRulePlan } from "./rules.js";
+import { mixColors } from "./tones.js";
+import type { CanopyTones } from "./tones.js";
+import type { CanopyCapture, CanopyDiagnostic, CanopyExportCell, CanopyExportRow, CanopySourceOptions } from "./types.js";
+
+/** @internal Fixed presentation of one record: the row tint goes under the cell's own tone, everything else over it. */
+export interface CanopyCellPaint { readonly row?: CellPresentation; readonly cell?: CellPresentation; }
+export type CanopyRowPaint = (row: CanopyExportRow) => (index: number, cell: CanopyExportCell, numberFormat: string | undefined) => CanopyCellPaint;
+
+/** Paint captured rule results where no native rule covers the cell: whole columns, and single cells whose raw type a rule cannot read. */
+export function canopyRulePainter(plan: CanopyRulePlan, request: CanopyCapture["request"], tones: CanopyTones,
+  options: CanopySourceOptions, report: (diagnostic: CanopyDiagnostic) => void): CanopyRowPaint {
+  const columns = request.columns, clock = options.xlsx?.dateMode ?? request.timeZone, mode = options.datetime ?? "preserve";
+  const reported = new Set<string>();
+  const once = (code: string, columnId: string): void => {
+    const key = code + "\n" + columnId;
+    if (!reported.has(key)) { reported.add(key); report({ code, columnId }); }
+  };
+  const typed = (operands: ReadonlyMap<number, OperandKind | undefined>): [number, OperandKind][] => [...operands].flatMap(([index, kind]) => kind === undefined ? [] : [[index, kind] as [number, OperandKind]]);
+  const cellReads = new Map([...plan.cellOperands].map(([index, operands]) => [index, typed(operands)])), rowReads = typed(plan.rowOperands);
+  const reads = new Map([...cellReads.values(), rowReads].flat());
+  const paintsRow = (index: number, unreadable: ReadonlySet<number>): boolean => plan.fixedRows || plan.fixedCells.has(index) || unreadable.size > 0 && rowReads.some(([column]) => unreadable.has(column));
+  return row => {
+    const unreadable = new Set<number>();
+    for (const [index, kind] of reads) {
+      const id = columns[index]!.id, raw = row.cells[id]?.value, value = kind === "date" && typeof raw === "string" ? datetime(raw, mode, clock) : raw;
+      if (ruleOperandMatches(value, kind)) continue;
+      unreadable.add(index); once("UNSUPPORTED_NATIVE_RULE_CELL_TYPE:" + kind, id);
+    }
+    const tint = row.format?.tone === undefined ? undefined : tonePresentation(tones.style(row.format.tone, true), undefined, false);
+    return (index, cell, numberFormat) => {
+      const format = cell.format, rowPaint = tint && !format?.scale && paintsRow(index, unreadable) ? { row: tint } : {};
+      const fixed = plan.fixedCells.has(index) || unreadable.size > 0 && !!cellReads.get(index)?.some(([column]) => unreadable.has(column));
+      const scale = format?.scale, from = scale && plan.fixedScales.has(index) ? tones.scale(scale.from) : undefined, to = scale && tones.scale(scale.to);
+      // A bounded number of shades keeps large reports within the workbook's style budget.
+      const shade: CellPresentation = scale && from && to ? { background: mixColors(from, to, Math.round(Math.min(1, Math.max(0, scale.fraction)) * 16) / 16) } : {};
+      if (!fixed) return from ? { ...rowPaint, cell: shade } : rowPaint;
+      const cues = joinCues([index === 0 ? row.format?.icon : undefined, format?.icon], index === 0 ? [row.format?.badge, row.format?.cue, format?.badge, format?.cue] : [format?.badge, format?.cue]);
+      const look = format?.tone === undefined ? {} : tonePresentation(tones.style(format.tone, true), format.emphasis, !!(format.bar ?? scale));
+      const written = cues.before || cues.after ? decorateNumberFormat(look.numberFormat ?? numberFormat, cues) : undefined;
+      if ((cues.before || cues.after) && written === undefined) once("UNSUPPORTED_RULE_CUE_FORMAT", columns[index]!.id);
+      const paint = { ...shade, ...look, ...(written === undefined ? {} : { numberFormat: written }) };
+      return Object.keys(paint).length ? { ...rowPaint, cell: paint } : rowPaint;
+    };
+  };
+}
