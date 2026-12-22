@@ -71,6 +71,13 @@ public sealed class SevenZipArchiveWriterTests {
     }
 
     [Fact]
+    public void AnArchiveWithoutEntriesIsOnlyASignatureHeader() {
+        byte[] encoded = Write(Array.Empty<ArchiveWriteEntry>(), new());
+        Assert.Equal(32, encoded.Length);
+        Assert.Empty(ArchiveFormatReader.ReadSevenZip(encoded));
+    }
+
+    [Fact]
     public void Lzma2WriterUsesCompressedAndStoredChunksWithDeterministicBytes() {
         byte[] plain = new byte[3 * 65536 + 333];
         var noise = new Random(463);

@@ -15,12 +15,14 @@ internal static class SevenZipWriterHeader {
     internal static MemoryStream Create(IReadOnlyList<Member> members, SevenZipCompressionMethod method,
         SevenZip.LzmaArchiveEncoder? encoder, SolidFolder? solidFolder, ArchiveBranchFilter filter, CancellationToken token) {
         var output = new MemoryStream();
+        // An archive without entries has no header, as 7-Zip writes it; libarchive rejects an empty one.
+        if (members.Count == 0) return output;
         try {
             using var writer = new BinaryWriter(output, System.Text.Encoding.UTF8, leaveOpen: true);
             writer.Write((byte)0x01); // Header
             Member[] packed = members.Where(member => member.Size != 0).ToArray();
             if (packed.Length != 0) WriteStreams(writer, packed, method, encoder, solidFolder, filter, token);
-            if (members.Count != 0) WriteFiles(writer, members, token);
+            WriteFiles(writer, members, token);
             writer.Write((byte)0); // End
             return output;
         } catch {
