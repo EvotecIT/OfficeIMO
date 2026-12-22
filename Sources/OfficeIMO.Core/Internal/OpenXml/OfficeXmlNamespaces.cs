@@ -222,6 +222,24 @@ internal static class OfficeXmlNamespaces {
         // Any index or -1 is valid here, so a lost update only costs a longer search.
         private int _lastKnown = -1;
 
+        // Set while the name and URI arrays belong to more than one table; the first registration copies them.
+        private bool _sharesNames;
+        private bool _sharesUris;
+
+        internal Table() { }
+
+        private Table(Table source) {
+            _xmlNames = source._xmlNames;
+            _dynamicUris = source._dynamicUris;
+            _sharesNames = _sharesUris = true;
+        }
+
+        /// <summary>
+        /// A table with the same ids that registers new names and URIs on its own. The source must not register anything
+        /// from the first copy on; any number of threads may copy it at once.
+        /// </summary>
+        internal Table Copy() => new(this);
+
         // Only trees intern qualified names; streaming readers of small parts never allocate these.
         private QualifiedNames _xmlNames = QualifiedNames.Empty;
         private DynamicUris _dynamicUris = new(8);
@@ -291,8 +309,10 @@ internal static class OfficeXmlNamespaces {
                 QualifiedNames names = _xmlNames;
                 int id = FindName(names, hash, localName, prefix, namespaceId, uriId, out int slot);
                 if (id >= 0) return id;
-                if (names.Count == names.Names.Length) {
-                    names = GrowNames(names);
+                if (_sharesNames || names.Count == names.Names.Length) {
+                    // Keep room for a few names, so a small document copies the shared ones once.
+                    names = GrowNames(names, names.Count + 32 > names.Names.Length ? names.Names.Length * 2 : names.Names.Length);
+                    _sharesNames = false;
                     FindName(names, hash, localName, prefix, namespaceId, uriId, out slot);
                 }
                 id = names.Count++;
@@ -304,10 +324,14 @@ internal static class OfficeXmlNamespaces {
             }
         }
 
-        private static QualifiedNames GrowNames(QualifiedNames names) {
-            var grown = new QualifiedNames(System.Math.Max(64, names.Names.Length * 2)) { Count = names.Count };
+        private static QualifiedNames GrowNames(QualifiedNames names, int capacity) {
+            var grown = new QualifiedNames(System.Math.Max(64, capacity)) { Count = names.Count };
             Array.Copy(names.Names, grown.Names, names.Count);
             Array.Copy(names.Utf8, grown.Utf8, names.Count);
+            if (grown.Slots.Length == names.Slots.Length) {
+                Array.Copy(names.Slots, grown.Slots, names.Slots.Length);
+                return grown;
+            }
             int mask = grown.Slots.Length - 1;
             for (int id = 0; id < names.Count; id++) {
                 ref OfficeXmlName name = ref grown.Names[id];
@@ -370,8 +394,9 @@ internal static class OfficeXmlNamespaces {
                 DynamicUris uris = _dynamicUris;
                 int index = FindDynamicUri(uris, hash, data, start, length, out int slot);
                 if (index >= 0) return index;
-                if (uris.Count == uris.Uris.Length) {
+                if (_sharesUris || uris.Count == uris.Uris.Length) {
                     uris = GrowDynamicUris(uris);
+                    _sharesUris = false;
                     FindDynamicUri(uris, hash, data, start, length, out slot);
                 }
                 var uri = new byte[length];

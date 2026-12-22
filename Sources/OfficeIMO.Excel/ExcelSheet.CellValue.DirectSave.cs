@@ -86,13 +86,28 @@ namespace OfficeIMO.Excel {
                 return TrySetPendingDirectCellLocked(row, column, ExcelBufferedCell.Text(CoerceValueHelper.FormatDateTimeOffsetText(textDateTimeOffset)));
             }
 
-            bool prepareDateTimeOffset = cell.Reference is DateTimeOffset;
-            if (!CanAcceptPendingDirectCell()
-                || (!prepareDateTimeOffset && !CanBufferDirectCell(cell))) {
-                return false;
+            if (!CanAcceptPendingDirectCell()) return false;
+            if (cell.Reference is DateTimeOffset dateTimeOffset) {
+                SetConvertedDateTimeOffset(row, column, dateTimeOffset);
+                return true;
             }
 
-            return TrySetPendingDirectCellCore(row, column, cell, prepareDateTimeOffset);
+            return CanBufferDirectCell(cell) && TrySetPendingDirectCellCore(row, column, cell);
+        }
+
+        // The conversion is the caller's code: it may read, write or save this sheet, which changes the buffer or ends it.
+        // So it runs once, before the buffer is looked at, and its result goes to wherever the cells are afterwards.
+        private void SetConvertedDateTimeOffset(int row, int column, DateTimeOffset value) {
+            EnsureDynamicArrayCellWritable(row, column);
+            if (TryPrepareDateTimeOffsetPendingDirectCellValue(value, out DateTime converted)
+                && CanAcceptPendingDirectCell()
+                && TrySetPendingDirectCellCore(row, column, ExcelBufferedCell.DateTimeCell(converted))) {
+                return;
+            }
+
+            MaterializeDeferredDataSetImportKeepingPendingCells();
+            MaterializePendingDirectCellValues();
+            CellDateTimeOffsetValueCore(row, column, value, converted);
         }
 
         private bool TrySetPendingDirectCellFormula(int row, int column, string formula) {
@@ -128,7 +143,7 @@ namespace OfficeIMO.Excel {
             return TrySetPendingDirectCellCore(row, column, ExcelBufferedCell.FromValue(directValue));
         }
 
-        private bool TrySetPendingDirectCellCore(int row, int column, in ExcelBufferedCell cell, bool prepareDateTimeOffset = false) {
+        private bool TrySetPendingDirectCellCore(int row, int column, in ExcelBufferedCell cell) {
             EnsureDynamicArrayCellWritable(row, column);
             if (!_excelDocument.TryReservePendingDirectCellValueSheet(this)) {
                 return false;
@@ -144,42 +159,35 @@ namespace OfficeIMO.Excel {
             }
 
             var buffer = _pendingCellValueDirectSaveBuffer ??= new ExcelCellValueBuffer();
-            // Establish coordinate, sequence and thread admission before a
-            // user conversion callback. A rejected buffer write uses the DOM
-            // path, which must invoke that callback only once.
             bool appends = buffer.CanAdd(row, column);
             int existingCell = appends ? -1 : buffer.FindCell(row, column);
-            if (!appends && (existingCell < 0
-                || ExcelPartRef.WorksheetForMetadata(this).FirstPartOfKind(ExcelPartKind.Table).Exists
-                || FormulaWouldReplaceCachedValue(buffer.GetCell(existingCell), cell))) {
+            // A cell the worksheet holds on its own, such as an array formula set between buffered cells, is edited there.
+            if (!appends && (HasTableDefinitions
+                || (existingCell < 0
+                    ? !buffer.CanAddLate(row, column) || TryGetExistingCell(row, column) != null
+                    : FormulaWouldReplaceCachedValue(buffer.GetCell(existingCell), cell)))) {
                 MaterializePendingDirectCellValues();
                 return false;
             }
 
-            ExcelBufferedCell bufferedCell = cell;
-            if (prepareDateTimeOffset && cell.Reference is DateTimeOffset dateTimeOffset) {
-                if (!TryPrepareDateTimeOffsetPendingDirectCellValue(dateTimeOffset, out DateTime converted)) {
-                    MaterializePendingDirectCellValues();
-                    CellDateTimeOffsetValueCore(row, column, dateTimeOffset, converted);
-                    return true;
-                }
-                bufferedCell = ExcelBufferedCell.DateTimeCell(converted);
-            }
-
             if (appends) {
-                buffer.Add(row, column, bufferedCell);
-                if (bufferedCell.HasLineBreak) {
-                    SetBufferedAutomaticStyle(buffer, buffer.CellCount - 1, 0U, bufferedCell);
+                buffer.Add(row, column, cell);
+                if (cell.HasLineBreak) {
+                    SetBufferedAutomaticStyle(buffer, buffer.FindCell(row, column), 0U, cell);
                 }
 
                 if (MirrorPendingDirectCellValueBufferToWorksheet || buffer.CellCount < PendingDirectCellValueMinimumCellCount) {
-                    ApplyPendingDirectCellValueToDom(row, column, bufferedCell);
+                    ApplyPendingDirectCellValueToDom(row, column, cell);
                 }
+            } else if (existingCell >= 0) {
+                ReplaceBufferedCell(buffer, existingCell, row, column, cell);
             } else {
-                ReplaceBufferedCell(buffer, existingCell, row, column, bufferedCell);
+                int lateCell = buffer.AddLate(row, column, cell);
+                if (cell.HasLineBreak) SetBufferedAutomaticStyle(buffer, lateCell, 0U, cell);
+                if (buffer.IsMirrored(lateCell)) ApplyPendingDirectCellValueToDom(row, column, cell);
             }
 
-            if (bufferedCell.Reference is not DirectFormulaCellValue) {
+            if (cell.Reference is not DirectFormulaCellValue) {
                 _excelDocument.MarkFormulaInputMutation();
             }
 
@@ -201,7 +209,7 @@ namespace OfficeIMO.Excel {
         private void ReplaceBufferedCell(ExcelCellValueBuffer buffer, int cellIndex, int row, int column, in ExcelBufferedCell cell) {
             uint baseStyle = GetEffectiveBufferedStyle(buffer, cellIndex);
             buffer.Replace(cellIndex, cell);
-            if (IsMirroredBufferedCell(cellIndex)) {
+            if (buffer.IsMirrored(cellIndex)) {
                 ApplyPendingDirectCellValueToDom(row, column, cell);
                 buffer.SetStyle(cellIndex, GetCell(row, column).StyleIndex ?? 0U);
                 return;
@@ -210,10 +218,6 @@ namespace OfficeIMO.Excel {
             buffer.SetStyle(cellIndex, baseStyle);
             SetBufferedAutomaticStyle(buffer, cellIndex, baseStyle, cell);
         }
-
-        internal int MirroredCellCount => PendingDirectCellValueMinimumCellCount - 1;
-
-        private bool IsMirroredBufferedCell(int cellIndex) => cellIndex < MirroredCellCount;
 
         // Date and time cells without a format take the automatic one when written, on top of the style a new cell
         // inherits from its row or column.
@@ -346,10 +350,10 @@ namespace OfficeIMO.Excel {
                 }
 
                 buffer = _pendingCellValueDirectSaveBuffer!;
-                cellIndex = buffer.CellCount - 1;
+                cellIndex = buffer.FindCell(row, column);
             }
 
-            if (IsMirroredBufferedCell(cellIndex)) {
+            if (buffer!.IsMirrored(cellIndex)) {
                 ExcelGridCell cell = GetCell(row, column);
                 apply(this, cell, state);
                 buffer!.SetStyle(cellIndex, cell.StyleIndex ?? 0U);
@@ -422,6 +426,7 @@ namespace OfficeIMO.Excel {
         private void ApplyPendingDirectCellValueToDom(int row, int column, object? value) {
             if (value is DirectFormulaCellValue formula) {
                 CellFormulaCore(row, column, formula.Formula);
+                if (formula.CalculateCell && ExcelWorksheetScan.FindFormula(GetCell(row, column)) is { } written) written.CalculateCell = true;
                 return;
             }
 
@@ -491,7 +496,7 @@ namespace OfficeIMO.Excel {
             _materializingPendingCellValueDirectSaveBuffer = true;
             try {
                 // The first cells were mirrored as they arrived and may since have been edited in place.
-                ApplyCellValueBufferToWorksheet(buffer, MirroredCellCount, cancellationToken);
+                ApplyCellValueBufferToWorksheet(buffer, buffer.MirroredCellCount, cancellationToken);
                 if (ReferenceEquals(_pendingCellValueDirectSaveBuffer, buffer)) {
                     _pendingCellValueDirectSaveBuffer = null;
                     _excelDocument.ClearPendingDirectCellValueSheet(this);
