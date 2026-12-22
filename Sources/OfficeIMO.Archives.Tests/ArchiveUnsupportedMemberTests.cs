@@ -146,68 +146,112 @@ public sealed class ArchiveUnsupportedMemberTests {
         Assert.Equal(("dev/null", ArchiveEntryKind.Special, null), (device.Name, device.Kind, device.RelativePath));
     }
 
-    [Fact]
-    public void LinksToLinksThatAreLeftOutAreLeftOutToo() {
-        // "second" comes before the link it needs, and "third" is a hard link to it.
-        byte[] archive = TarArchiveTests.Build(
-            (TarArchiveTests.TarHeader("third", '1', 0, "second"), null),
-            (TarArchiveTests.TarHeader("second", '2', 0, "first"), null),
-            (TarArchiveTests.TarHeader("first", '2', 0, "dev"), null),
-            (TarArchiveTests.TarHeader("dev", '3', 0), null));
-        using var fixture = new ArchiveFixtures();
-        ArchiveExtractionResult result = Extract(fixture.Package(archive), fixture.Destination, ArchiveUnsupportedMember.Skip);
-        Assert.Empty(result.Links);
-        Assert.Equal(new[] { "dev", "first", "second", "third" }, result.AdjustedMembers.Select(member => member.Name));
-    }
-
-    [Fact]
-    public void ALinkGoesOnlyWhenThePathItNamesWasLeftOut() {
-        // "a" is left out and "A" is not: they are different members where names are exact, even when a merge compares
-        // the links it creates without case.
-        var result = Choose(ArchiveUnsupportedMember.Skip, ArchivePaths.NameRules.Exact, ("A", ArchiveEntryKind.File, null),
-            ("dev", ArchiveEntryKind.Special, null), ("a", ArchiveEntryKind.SymbolicLink, "dev"),
-            ("hard", ArchiveEntryKind.HardLink, "A"), ("soft", ArchiveEntryKind.SymbolicLink, "A"));
-        Assert.Equal(new[] { "dev", "a" }, result.LeftOut);
-        Assert.Equal(2, result.Links);
-    }
-
-    [Fact]
-    public void LinksFindTheFileWhoseNameALinkThatWasLeftOutHeld() {
-        (string, ArchiveEntryKind, string?)[] members = {
-            ("dev", ArchiveEntryKind.Special, null), ("early", ArchiveEntryKind.HardLink, "x"), ("chain", ArchiveEntryKind.SymbolicLink, "y"),
-            ("x", ArchiveEntryKind.SymbolicLink, "dev"), ("x", ArchiveEntryKind.File, null),
-            ("y", ArchiveEntryKind.SymbolicLink, "gone"), ("y", ArchiveEntryKind.SymbolicLink, "dev"), ("y", ArchiveEntryKind.File, null),
-            ("gone", ArchiveEntryKind.HardLink, "dev"), ("hard", ArchiveEntryKind.HardLink, "x"),
-            ("soft", ArchiveEntryKind.SymbolicLink, "x"), ("through", ArchiveEntryKind.SymbolicLink, "x/../early")
-        };
-        var result = Choose(ArchiveUnsupportedMember.Rename, ArchivePaths.NameRules.Exact, members);
-        Assert.Equal(new[] { "x (2)", "y (3)", "x (2)", "x (2)" }, result.Targets);
-        Assert.Equal(new[] { "dev", "gone", "through", "x", "y", "y" }, result.LeftOut.OrderBy(name => name, StringComparer.Ordinal));
-
-        // Skip left the files out as well, so nothing is there to link to.
-        Assert.Equal(0, Choose(ArchiveUnsupportedMember.Skip, ArchivePaths.NameRules.Exact, members).Links);
-    }
-
-    [Fact]
-    public void AFolderAnswersForALinkThatWasLeftOutOnlyToSymbolicLinks() {
-        var result = Choose(ArchiveUnsupportedMember.Rename, ArchivePaths.NameRules.Exact, ("dev", ArchiveEntryKind.Special, null),
-            ("x", ArchiveEntryKind.SymbolicLink, "dev"), ("x/one", ArchiveEntryKind.File, null),
-            ("soft", ArchiveEntryKind.SymbolicLink, "x"), ("hard", ArchiveEntryKind.HardLink, "x"));
-        Assert.Equal(new[] { "x (2)" }, result.Targets);
-        Assert.Equal(new[] { "dev", "x", "hard" }, result.LeftOut);
+    // "x" and "a?x" stand for the name under test; Windows rules make "a?x" unusable and turn it into "a_x". Members are
+    // files ("x"), folders ("x/in"), links ("x>target") and a device ("dev!").
+    // The expected columns are: a hard link and a symbolic link to the name, the same two to "in" below it, and a symbolic
+    // link that passes the name and comes back, "name/../one". "out" is left out and "refused" fails the extraction.
+    //
+    // The rule: a path means the first member extracted for it, where only symbolic links can mean a folder. A path the
+    // archive lists means that member whatever is above it. Any other target that runs through a link follows the link:
+    // refused when that is created, left out when it is not. Files, folders and missing names on the way do not matter.
+    [Theory]
+    // One member with the name: kept, renamed or left out.
+    [InlineData("Rename", "", "x", "refused | x | refused | x/in | x/../one")]
+    [InlineData("Rename", "", "a?x", "out | out | out | out | one")]
+    [InlineData("Rename", "x", "x", "x | x | refused | x/in | x/../one")]
+    [InlineData("Rename", "a?x", "a?x", "a_x | a_x | out | out | one")]
+    [InlineData("Skip", "a?x", "a?x", "out | out | out | out | one")]
+    [InlineData("Rename", "x/in", "x", "refused | x | x/in | x/in | x/../one")]
+    [InlineData("Rename", "a?x/in", "a?x", "refused | a_x | a_x/in | a_x/in | one")]
+    [InlineData("Skip", "a?x/in", "a?x", "out | out | out | out | one")]
+    [InlineData("Rename", "x>one", "x", "refused | refused | refused | refused | refused")]
+    [InlineData("Rename", "a?x>one", "a?x", "refused | refused | refused | refused | refused")]
+    [InlineData("Skip", "a?x>one", "a?x", "out | out | out | out | out")]
+    [InlineData("Rename", "x>dev", "x", "out | out | out | out | out")]
+    [InlineData("Rename", "a?x>dev", "a?x", "out | out | out | out | out")]
+    [InlineData("Rename", "x>y y>z z>dev", "x", "out | out | out | out | out")]
+    // A file or folder behind a link that is created.
+    [InlineData("Rename", "x>one x", "x", "refused | refused | refused | refused | refused")]
+    [InlineData("Rename", "x>one x/in", "x", "refused | refused | x (2)/in | x (2)/in | refused")]
+    [InlineData("Skip", "x>one x/in", "x", "refused | refused | out | out | refused")]
+    // A file or folder behind a link that is left out.
+    [InlineData("Rename", "x>dev x", "x", "x (2) | x (2) | out | out | out")]
+    [InlineData("Rename", "x>dev x/in", "x", "out | x (2) | x (2)/in | x (2)/in | out")]
+    [InlineData("Rename", "a?x>dev a?x/in", "a?x", "out | a_x (2) | a_x (2)/in | a_x (2)/in | out")]
+    [InlineData("Rename", "x>dev x x/in", "x", "x (2) | x (2) | x (3)/in | x (3)/in | out")]
+    [InlineData("Rename", "x>dev x/in x", "x", "x (3) | x (2) | x (2)/in | x (2)/in | out")]
+    [InlineData("Rename", "x>y x>dev x y>dev", "x", "x (3) | x (3) | out | out | out")]
+    [InlineData("Skip", "x>dev x", "x", "out | out | out | out | out")]
+    [InlineData("Skip", "x>dev x/in", "x", "out | out | out | out | out")]
+    // A folder or file that comes first keeps the name.
+    [InlineData("Rename", "x/in x", "x", "x (2) | x | x/in | x/in | x/../one")]
+    [InlineData("Rename", "a?x/in a?x", "a?x", "a_x (2) | a_x | a_x/in | a_x/in | one")]
+    [InlineData("Skip", "x/in x", "x", "out | x | x/in | x/in | x/../one")]
+    [InlineData("Rename", "x/in x>one", "x", "refused | x | x/in | x/in | x/../one")]
+    [InlineData("Rename", "a?x/in a?x>one", "a?x", "refused | a_x | a_x/in | a_x/in | one")]
+    [InlineData("Rename", "x/in x>dev", "x", "out | x | x/in | x/in | x/../one")]
+    [InlineData("Rename", "x x/in", "x", "x | x | x (2)/in | x (2)/in | x/../one")]
+    [InlineData("Skip", "x x/in", "x", "x | x | out | out | x/../one")]
+    [InlineData("Rename", "x x>dev", "x", "x | x | refused | x/in | x/../one")]
+    // A device never has the name.
+    [InlineData("Rename", "x! x", "x", "x | x | refused | x/in | x/../one")]
+    [InlineData("Rename", "x! x/in", "x", "out | x | x/in | x/in | x/../one")]
+    [InlineData("Rename", "x! x>one", "x", "refused | refused | refused | refused | refused")]
+    public void LinksMeanTheFirstMemberExtractedForTheirTarget(string policy, string members, string name, string expected) {
+        string[] targets = { name, name, name + "/in", name + "/in", name + "/../one" }, outcomes = expected.Split('|');
+        string[] all = members.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries).Concat(new[] { "one", "dev!" }).ToArray();
+        for (int column = 0; column < targets.Length; column++) {
+            var reference = ("ref", column is 0 or 2 ? ArchiveEntryKind.HardLink : ArchiveEntryKind.SymbolicLink, (string?)targets[column]);
+            // The place of the link in the archive does not matter.
+            for (int position = 0; position <= all.Length; position++)
+                Assert.Equal((column, position, outcomes[column].Trim()), (column, position, Outcome(policy, ArchivePaths.NameRules.Windows,
+                    all.Take(position).Select(Member).Append(reference).Concat(all.Skip(position).Select(Member)).ToArray())));
+        }
     }
 
     [Theory]
-    [InlineData(ArchiveUnsupportedMember.Skip)]
-    [InlineData(ArchiveUnsupportedMember.Rename)]
-    public void ATargetThatRunsThroughAnAdjustedLinkIsNotRedirected(ArchiveUnsupportedMember policy) {
-        // "li:k/../one" is a file next to the folder the link leads to, not "one" itself.
-        (string, ArchiveEntryKind, string?)[] members = {
-            ("one", ArchiveEntryKind.File, null), ("sub/deep/two", ArchiveEntryKind.File, null),
-            ("li:k", ArchiveEntryKind.SymbolicLink, "sub/deep"), ("through", ArchiveEntryKind.SymbolicLink, "li:k/../one")
-        };
-        if (policy == ArchiveUnsupportedMember.Rename) Assert.Throws<IOException>(() => Choose(policy, ArchivePaths.NameRules.Windows, members));
-        else Assert.Equal(new[] { "li:k", "through" }, Choose(policy, ArchivePaths.NameRules.Windows, members).LeftOut);
+    // A link starts from the folder it is in, even when another link has that folder's name.
+    [InlineData("Windows", "Rename", "x>dev x/in", "x/ref>../one", "../one")]
+    [InlineData("Windows", "Rename", "x>one x/in", "x/ref>../one", "../one")]
+    [InlineData("Windows", "Rename", "x>one x/in", "x/ref>in", "in")]
+    [InlineData("Windows", "Rename", "x>one x/in", "x/ref>../x/in", "in")]
+    [InlineData("Windows", "Rename", "x>dev x/in", "x/ref>../x/../one", "out")]
+    [InlineData("Windows", "Rename", "x>dev x/in", "ref>x/../x/in", "out")]
+    // A name that only a renamed member has is not one the archive knows.
+    [InlineData("Windows", "Rename", "x x", "ref>x (2)", "out")]
+    [InlineData("Windows", "Rename", "x x/in", "ref>x (2)/in", "out")]
+    [InlineData("Windows", "Rename", "x x", "ref=x (2)", "out")]
+    [InlineData("Windows", "Rename", "x x x (2)", "ref>x (2)", "x (2) (2)")]
+    // Case matters only where names are exact.
+    [InlineData("Exact", "Skip", "X x>dev", "ref=X", "X")]
+    [InlineData("Exact", "Skip", "X x>dev", "ref>X", "X")]
+    [InlineData("Exact", "Skip", "X/in x>dev", "ref>X/../one", "X/../one")]
+    [InlineData("Folding", "Rename", "x>dev", "ref>X", "out")]
+    [InlineData("Folding", "Rename", "x>dev", "ref>X/../one", "out")]
+    [InlineData("Folding", "Rename", "x>one", "ref>X/../one", "refused")]
+    [InlineData("Windows", "Rename", "a?x>dev", "ref>A?X/../one", "out")]
+    public void LinksMeanWhatTheArchiveNames(string rules, string policy, string members, string reference, string expected) {
+        (string, ArchiveEntryKind, string?)[] all = members.Replace(" (", "~(").Split(' ').Select(text => Member(text.Replace('~', ' ')))
+            .Concat(new[] { Member("one"), Member("dev!") }).ToArray();
+        var kind = (ArchivePaths.NameRules)Enum.Parse(typeof(ArchivePaths.NameRules), rules);
+        Assert.Equal(expected, Outcome(policy, kind, all.Append(Member(reference)).ToArray()));
+        // A link in a folder also makes that folder, so only a separate one can come first.
+        if (reference.StartsWith("ref", StringComparison.Ordinal)) Assert.Equal(expected, Outcome(policy, kind, all.Prepend(Member(reference)).ToArray()));
+    }
+
+    private static (string Name, ArchiveEntryKind Kind, string? Target) Member(string text) {
+        int mark = text.IndexOfAny(new[] { '>', '=' });
+        if (mark > 0) return (text.Substring(0, mark), text[mark] == '>' ? ArchiveEntryKind.SymbolicLink : ArchiveEntryKind.HardLink, text.Substring(mark + 1));
+        return text.EndsWith("!", StringComparison.Ordinal) ? (text.TrimEnd('!'), ArchiveEntryKind.Special, null) : (text, ArchiveEntryKind.File, null);
+    }
+
+    /// <summary>The target the link named "ref" is created with, "out" or "refused".</summary>
+    private static string Outcome(string policy, ArchivePaths.NameRules rules, (string Name, ArchiveEntryKind Kind, string? Target)[] members) {
+        try {
+            var result = Choose((ArchiveUnsupportedMember)Enum.Parse(typeof(ArchiveUnsupportedMember), policy), rules, members);
+            string path = result.Paths[Array.FindIndex(members, member => member.Name.EndsWith("ref", StringComparison.Ordinal))]!;
+            return result.Links.TryGetValue(path, out string? target) ? target : "out";
+        } catch (IOException) { return "refused"; }
     }
 
     [Theory]
@@ -233,17 +277,17 @@ public sealed class ArchiveUnsupportedMemberTests {
             ("around", ArchiveEntryKind.SymbolicLink, "a?b/../a_b/one")
         };
         var result = Choose(ArchiveUnsupportedMember.Rename, ArchivePaths.NameRules.Windows, members);
-        Assert.Equal(new[] { "a_b (2)/one", "../a_b/one", "a_b (2)/deep", "a_b/one" }, result.Targets);
+        Assert.Equal(new[] { "a_b (2)/one", "../a_b/one", "a_b (2)/deep", "a_b/one" }, result.Links.Values);
         // No member has the last name, so there is nothing a usable name could stand for.
         Assert.Equal(new[] { "missing" }, result.LeftOut);
 
         result = Choose(ArchiveUnsupportedMember.Skip, ArchivePaths.NameRules.Windows, members);
-        Assert.Equal(new[] { "a_b/one" }, result.Targets);
+        Assert.Equal(new[] { "a_b/one" }, result.Links.Values);
         Assert.Equal(new[] { "a?b/one", "a?b/deep/two", "a?b/up", "hard", "folder", "missing" }, result.LeftOut);
     }
 
     /// <summary>Chooses paths and links under another platform's rules, as a merge into an existing folder does.</summary>
-    private static (string?[] Paths, string[] LeftOut, int Links, string[] Targets) Choose(ArchiveUnsupportedMember policy, ArchivePaths.NameRules rules,
+    private static (string?[] Paths, string[] LeftOut, Dictionary<string, string> Links) Choose(ArchiveUnsupportedMember policy, ArchivePaths.NameRules rules,
         params (string Name, ArchiveEntryKind Kind, string? Target)[] members) {
         var limits = new ArchiveLimits(new ArchiveExtractionOptions { UnsupportedMembers = policy, Links = ArchiveExtractionLink.Create });
         var paths = new ArchivePaths(limits, rules: rules);
@@ -257,7 +301,7 @@ public sealed class ArchiveUnsupportedMemberTests {
         }
         limits.LinkPlan.Validate(files, distinctNames: false);
         return (chosen, limits.Adjusted.Where(member => member.RelativePath == null).Select(member => member.Name).ToArray(),
-            limits.LinkPlan.Count, limits.LinkPlan.Targets.ToArray());
+            limits.LinkPlan.Targets.ToDictionary(link => link.Path, link => link.Target));
     }
 
     [Fact]
@@ -272,9 +316,12 @@ public sealed class ArchiveUnsupportedMemberTests {
         Plan(("DATA", "data")).Validate(files, distinctNames: true);
         Assert.Throws<IOException>(() => Plan(("DATA", "data")).Validate(files, distinctNames: false));
 
-        if (!FoldsCase || Windows) return;
-        // A folding volume, as a case-sensitive system can also mount: "A" would leave through "d", which is "D".
+        if (Windows) return;
         using var fixture = new ArchiveFixtures();
+        // The volume decides here, not the system: macOS can use case-sensitive ones and Linux can mount folding ones.
+        File.WriteAllText(Path.Combine(fixture.Root, "case"), string.Empty);
+        if (!File.Exists(Path.Combine(fixture.Root, "CASE"))) return;
+        // "A" would leave through "d", which is "D".
         Directory.CreateDirectory(fixture.Destination);
         ArchiveLinkPlan escaping = Plan(("A", "d/../out"), ("D", "."));
         escaping.Validate(Array.Empty<ExtractedArchiveFile>(), distinctNames: true);

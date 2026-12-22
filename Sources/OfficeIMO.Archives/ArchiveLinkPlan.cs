@@ -26,8 +26,8 @@ internal sealed class ArchiveLinkPlan {
 
     internal int Count => _links.Count;
 
-    /// <summary>The target text of each recorded link.</summary>
-    internal IEnumerable<string> Targets => _links.Select(link => link.Target);
+    /// <summary>Each recorded link with its target text.</summary>
+    internal IEnumerable<(string Path, string Target)> Targets => _links.Select(link => (link.Path, link.Target));
 
     /// <summary>The names chosen for this extraction, when members can be renamed or left out.</summary>
     internal ArchivePaths? Names { get; set; }
@@ -126,33 +126,47 @@ internal sealed class ArchiveLinkPlan {
         }
     }
 
-    /// <summary>One link with its target at the extracted path, or null when nothing was extracted there.</summary>
+    /// <summary>One link with its target at the extracted path, or null when what it names was left out.</summary>
+    /// <remarks>A path the archive lists means that member, whatever is above it. Any other target that runs through a link
+    /// goes where that link leads, so its text is never rewritten: Validate refuses it when the link on the way is created,
+    /// and it goes with a link that is not. Files, folders and missing names on the way do not matter.</remarks>
     private static Link? Resolve(ArchivePaths names, Link link, HashSet<string> links) {
-        string? target;
-        if (link.Hard) {
-            target = names.Locate(link.Resolved, hardLink: true, out _);
-            return target == null ? null : target == link.Resolved ? link : new Link(link.Path, true, target, target, target);
+        string authored = link.Hard ? link.Path : names.AuthoredPath(link.Path);
+        string walk = link.Hard ? link.Walk : Join(authored, link.Target, link.Path), resolved = Normalize(walk, link.Path);
+        // A symbolic link starts in the folder it was extracted to, so that part of the walk passes nothing.
+        int own = link.Hard ? 0 : authored.Count(character => character == '/');
+        bool unchanged = link.Hard || Parent(authored) == Parent(link.Path);
+        foreach (string step in Passed(walk, own, listed: names.Lists(resolved))) {
+            string? at = names.Locate(step, hardLink: false);
+            if (at != null && links.Contains(names.Key(at))) return link with { Walk = at, Resolved = at };
+            if (names.IsLink(step)) return null;
+            // The text also changes when it only passes a folder that moved, as in "moved/../file".
+            unchanged &= at == step;
         }
-        string walk = Join(names.AuthoredPath(link.Path), link.Target, link.Path), resolved = Normalize(walk, link.Path);
-        string[] steps = Steps(walk).ToArray();
-        // The text also changes when it only passes a folder that moved, as in "moved/../file".
-        bool unchanged = true;
-        int passed = steps.Length != 0 && steps[steps.Length - 1] == resolved ? steps.Length - 1 : steps.Length;
-        for (int index = 0; index < passed; index++) {
-            string? step = names.Locate(steps[index], hardLink: false, out bool folder);
-            unchanged &= step == steps[index];
-            if (folder) continue;
-            // Past a link the rest of the text leads somewhere else, so a new text would change what the link means. Validate
-            // refuses the step when the link is created.
-            if (step != null && links.Contains(names.Key(step))) return link with { Walk = step };
-            if (names.IsLink(steps[index])) return null;
-        }
-        target = names.Locate(resolved, hardLink: false, out _);
+        string? target = names.Locate(resolved, link.Hard);
         if (target == null) return null;
         if (unchanged && target == link.Resolved) return link;
+        if (link.Hard) return new Link(link.Path, true, target, target, target);
         string relative = Relative(link.Path, target);
         return new Link(link.Path, false, relative, target, Join(link.Path, relative, link.Path));
     }
+
+    /// <summary>The paths a walk goes through before its end, after its first <paramref name="own"/> names. For a target the
+    /// archive lists, only those it comes back from.</summary>
+    private static IEnumerable<string> Passed(string walk, int own, bool listed) {
+        var walked = new List<string>();
+        foreach (string part in walk.Split('/')) {
+            if (part.Length == 0 || part == ".") continue;
+            if (part != "..") { walked.Add(part); continue; }
+            if (walked.Count > own) yield return string.Join("/", walked);
+            walked.RemoveAt(walked.Count - 1);
+            own = Math.Min(own, walked.Count);
+        }
+        if (listed) yield break;
+        for (int count = own + 1; count < walked.Count; count++) yield return string.Join("/", walked.Take(count));
+    }
+
+    private static string Parent(string path) => path.Substring(0, Math.Max(path.LastIndexOf('/'), 0));
 
     /// <summary>The target text that leads from a link's folder to a path in the destination.</summary>
     private static string Relative(string linkPath, string target) {

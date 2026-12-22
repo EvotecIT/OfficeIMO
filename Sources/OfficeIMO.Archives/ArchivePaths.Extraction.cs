@@ -21,16 +21,24 @@ internal sealed partial class ArchivePaths {
     internal StringComparer Names { get; }
 
     // Every claimed path, the folder behind each authored folder name and why that changed, the last number given to a
-    // repeated name, and, when links are created, where each authored member path is (null when left out).
+    // repeated name, and the authored path of each member and folder that moved, by its key.
     private readonly HashSet<string> _claimed;
     private readonly Dictionary<string, (string Path, string? Reason)> _folders;
     private readonly Dictionary<string, int> _numbers;
-    private readonly Dictionary<string, string?> _members = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, string> _authored = new(StringComparer.Ordinal);
-    // The authored paths of links, the file extracted for a path that a link has, and the paths whose link was dropped.
-    private HashSet<string>? _links;
-    private Dictionary<string, string>? _filesBehindLinks;
-    private HashSet<string>? _dropped;
+    private readonly Dictionary<string, string> _authored;
+    // Only when links are created: what each authored path names, by exact name, and the paths of links by key.
+    private readonly Dictionary<string, Holder> _holders = new(StringComparer.Ordinal);
+    private readonly HashSet<string> _links;
+
+    /// <summary>One thing an archive path names, with the next one in archive order. A path has at most one holder of each
+    /// kind, and hard and symbolic links count as one kind.</summary>
+    private sealed class Holder {
+        internal Holder(ArchiveEntryKind kind, string? path) { Kind = kind; Path = path; }
+        internal ArchiveEntryKind Kind { get; }
+        /// <summary>Where it was extracted, or null when it was left out.</summary>
+        internal string? Path { get; set; }
+        internal Holder? Next { get; set; }
+    }
 
     /// <summary>The path one member is extracted to, or null when it is not selected or is left out. Unless the policy is
     /// <see cref="ArchiveUnsupportedMember.Fail"/>, a member that is not selected does not reserve its name.</summary>
@@ -55,9 +63,9 @@ internal sealed partial class ArchivePaths {
 
         string? reason = null;
         int slash = path.LastIndexOf('/');
-        string? target = slash < 0 ? string.Empty : Folder(path.Substring(0, slash), ref reason);
-        if (target != null) target = kind == ArchiveEntryKind.Directory
-            ? Folder(target, path.Substring(slash + 1), ref reason) : Claim(target, path.Substring(slash + 1), folder: false, ref reason);
+        string? target = kind == ArchiveEntryKind.Directory ? Folder(path, ref reason)
+            : slash < 0 ? string.Empty : Folder(path.Substring(0, slash), ref reason);
+        if (target != null && kind != ArchiveEntryKind.Directory) target = Claim(target, path.Substring(slash + 1), folder: false, ref reason);
         if (target != null) CheckLimits(target);
         Place(path, kind, target);
         return string.Equals(target, path, StringComparison.Ordinal) ? path : Adjust(path, kind, target, reason ?? "The name differs from an earlier folder only by case or Unicode normalization.");
@@ -78,61 +86,65 @@ internal sealed partial class ArchivePaths {
     }
 
     /// <summary>The path authored for a member extracted to <paramref name="path"/>.</summary>
-    internal string AuthoredPath(string path) => _authored.TryGetValue(path, out string? authored) ? authored : path;
+    internal string AuthoredPath(string path) => _authored.TryGetValue(Key(path), out string? authored) ? authored : path;
 
-    /// <summary>Where an authored path is after extraction, or null when its member was left out. Paths that name no member
-    /// follow their folder, but one with a name this platform does not allow leads nowhere.</summary>
-    /// <param name="authored">The path as the archive names it.</param>
-    /// <param name="hardLink">Whether a hard link names it. A hard link never means a folder.</param>
-    /// <param name="folder">Whether the result is a folder that was extracted.</param>
-    internal string? Locate(string authored, bool hardLink, out bool folder) {
-        string current = string.Empty;
-        folder = authored.Length == 0;
-        if (folder) return current;
-        bool usable = true;
-        foreach (string part in authored.Split('/')) {
-            string path = Join(current, part);
-            folder = _folders.TryGetValue(Key(path), out var known);
-            usable &= folder || Portable(part, _windows) == part;
-            current = folder ? known.Path : path;
-        }
-        if (!_members.TryGetValue(authored, out string? member)) return usable ? current : null;
-        // One path can name both a file and a folder. A symbolic link keeps meaning the one that has the path, or the folder
-        // when the other was a link that was dropped.
-        folder &= !hardLink && (current == authored ? member != authored : member == null && _dropped?.Contains(authored) == true);
-        return folder ? current : member;
-    }
-
-    /// <summary>Whether the archive has a link at an authored path.</summary>
-    internal bool IsLink(string authored) => _links?.Contains(Key(authored)) == true;
-
-    /// <summary>Forgets a link that is not created after all, so its path means the file extracted for it, if any.</summary>
-    internal void Drop(string path) {
-        string authored = AuthoredPath(path);
-        if (!_members.TryGetValue(authored, out string? member) || member != path) return;
-        string? file = null;
-        _filesBehindLinks?.TryGetValue(authored, out file);
-        _members[authored] = file;
-        if (file == null) (_dropped ??= new HashSet<string>(StringComparer.Ordinal)).Add(authored);
-    }
-
-    /// <summary>Remembers where a member went for the links that name it. The first member with a path keeps it, except
-    /// that a member that was left out gives way to one that was not.</summary>
-    private void Place(string authored, ArchiveEntryKind kind, string? target) {
-        if (_limits.Links != ArchiveExtractionLink.Create || kind == ArchiveEntryKind.Directory && target != null) return;
-        bool link = kind is ArchiveEntryKind.SymbolicLink or ArchiveEntryKind.HardLink;
-        if (link && (_links ??= new HashSet<string>(Names)).Add(Key(authored))) ChargeIndex(authored, 0);
-        if (_members.TryGetValue(authored, out string? earlier)) {
-            if (target == null) return;
-            if (earlier != null) {
-                if (kind == ArchiveEntryKind.File && IsLink(authored) && !(_filesBehindLinks ??= new Dictionary<string, string>(StringComparer.Ordinal)).ContainsKey(authored)) {
-                    ChargeIndex(authored, 0);
-                    _filesBehindLinks.Add(authored, target);
-                }
-                return;
+    /// <summary>Where an authored path is after extraction, or null when what it names was left out. It means the first
+    /// member or folder extracted for it, but a hard link means a folder only when nothing else has the path. A path that
+    /// the archive does not list follows its folder, and leads nowhere when its name is not allowed or went to a member
+    /// that moved.</summary>
+    internal string? Locate(string authored, bool hardLink) {
+        if (_holders.TryGetValue(authored, out Holder? holder)) {
+            if (hardLink && (holder.Kind != ArchiveEntryKind.Directory || holder.Next != null)) {
+                while (holder != null && (holder.Path == null || holder.Kind == ArchiveEntryKind.Directory)) holder = holder.Next;
+                return holder?.Path;
             }
-        } else ChargeIndex(authored, 0);
-        _members[authored] = target;
+            while (holder.Path == null && holder.Next != null) holder = holder.Next;
+            return holder.Path;
+        }
+        string current = string.Empty;
+        if (authored.Length == 0) return current;
+        bool usable = true;
+        int end = 0;
+        foreach (string part in authored.Split('/')) {
+            end += part.Length;
+            string path = Join(current, part);
+            bool folder = _folders.TryGetValue(Key(path), out var known);
+            usable &= folder || Portable(part, _windows) == part
+                && (!_authored.TryGetValue(Key(path), out string? moved) || Names.Equals(Key(moved), Key(authored.Substring(0, end))));
+            current = folder ? known.Path : path;
+            end++;
+        }
+        return usable ? current : null;
+    }
+
+    /// <summary>Whether the archive lists an authored path, itself or as the folder of a member.</summary>
+    internal bool Lists(string authored) => _holders.ContainsKey(authored);
+
+    /// <summary>Whether an authored path means a link, created or not, rather than a file or folder that came first.</summary>
+    internal bool IsLink(string authored) {
+        if (!_holders.TryGetValue(authored, out Holder? holder)) return _links.Contains(Key(authored));
+        while (holder.Path == null && holder.Kind != ArchiveEntryKind.SymbolicLink && holder.Next != null) holder = holder.Next;
+        return holder.Kind == ArchiveEntryKind.SymbolicLink;
+    }
+
+    /// <summary>Forgets a link that is not created after all.</summary>
+    internal void Drop(string path) {
+        if (!_holders.TryGetValue(AuthoredPath(path), out Holder? holder)) return;
+        for (; holder != null; holder = holder.Next) if (holder.Path == path) holder.Path = null;
+    }
+
+    /// <summary>Remembers where a member or folder went for the links that name it.</summary>
+    private void Place(string authored, ArchiveEntryKind kind, string? target) {
+        if (_limits.Links != ArchiveExtractionLink.Create) return;
+        if (kind == ArchiveEntryKind.HardLink) kind = ArchiveEntryKind.SymbolicLink;
+        if (kind == ArchiveEntryKind.SymbolicLink && _links.Add(Key(authored))) ChargeIndex(authored, 0);
+        if (!_holders.TryGetValue(authored, out Holder? holder)) _holders.Add(authored, new Holder(kind, target));
+        else {
+            while (holder.Kind != kind && holder.Next != null) holder = holder.Next;
+            if (holder.Kind == kind) return;
+            holder.Next = new Holder(kind, target);
+        }
+        ChargeIndex(authored, 0);
     }
 
     internal void ReportLeftOut(string path, ArchiveEntryKind kind, string reason) =>
@@ -140,7 +152,7 @@ internal sealed partial class ArchivePaths {
 
     private string? Adjust(string authored, ArchiveEntryKind kind, string? target, string reason) {
         ChargeIndex(authored, target?.Length ?? 0);
-        if (target != null) _authored[target] = authored;
+        if (target != null) _authored[Key(target)] = authored;
         _limits.Adjusted.Add(new ArchiveExtractionAdjustment(authored, kind, target, reason));
         return target;
     }
@@ -148,16 +160,19 @@ internal sealed partial class ArchivePaths {
     /// <summary>The folder for an authored folder path, claimed on first use, or null when it cannot be created.</summary>
     private string? Folder(string authored, ref string? reason) {
         string? current = string.Empty;
-        foreach (string part in authored.Split('/')) {
-            current = Folder(current, part, ref reason);
-            if (current == null) return null;
+        for (int start = 0, end; start <= authored.Length; start = end + 1) {
+            end = authored.IndexOf('/', start);
+            if (end < 0) end = authored.Length;
+            if (current != null) current = Folder(current, authored, start, end, ref reason);
+            // What is below a folder that was left out is left out too.
+            if (current == null) Place(authored.Substring(0, end), ArchiveEntryKind.Directory, null);
         }
         return current;
     }
 
-    private string? Folder(string parent, string name, ref string? reason) {
-        string portable = Portable(name, _windows);
-        if (portable != name) {
+    private string? Folder(string parent, string authored, int start, int end, ref string? reason) {
+        string name = authored.Substring(start, end - start);
+        if (Portable(name, _windows) != name) {
             reason = Unsupported(name);
             if (_limits.UnsupportedMembers == ArchiveUnsupportedMember.Skip) return null;
         }
@@ -173,6 +188,14 @@ internal sealed partial class ArchivePaths {
             ChargeIndex(key, path.Length);
             folder = (path, changed);
             _folders.Add(key, folder);
+            if (_limits.Links == ArchiveExtractionLink.Create) {
+                string full = authored.Substring(0, end);
+                Place(full, ArchiveEntryKind.Directory, path);
+                if (path != full) {
+                    ChargeIndex(path, 0);
+                    _authored[Key(path)] = full;
+                }
+            }
         }
         reason ??= folder.Reason;
         return folder.Path;

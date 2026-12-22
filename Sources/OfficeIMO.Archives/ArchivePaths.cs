@@ -27,6 +27,8 @@ internal sealed partial class ArchivePaths {
         _claimed = new HashSet<string>(Names);
         _folders = new Dictionary<string, (string Path, string? Reason)>(Names);
         _numbers = new Dictionary<string, int>(Names);
+        _authored = new Dictionary<string, string>(Names);
+        _links = new HashSet<string>(Names);
     }
     internal string Add(string authored) {
         string path = Validate(authored);
