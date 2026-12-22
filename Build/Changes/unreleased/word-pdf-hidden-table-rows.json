@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4668,
   "packages": ["OfficeIMO.Word.Pdf"],
   "description": "Word to PDF export leaves out the table rows that Word hides: rows marked hidden with no visible text or paragraph mark."
 }
