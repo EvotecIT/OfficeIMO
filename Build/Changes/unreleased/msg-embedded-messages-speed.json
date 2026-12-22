@@ -1,0 +1,7 @@
+{
+  "kind": "performance",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "MSG files with many attached messages load much faster. Each attached message read the whole file directory to find its recipients, its attachments and its size, so 2,000 attached messages took about 2 seconds to load; they now take about a third of a second."
+}
