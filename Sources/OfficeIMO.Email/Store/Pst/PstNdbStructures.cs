@@ -1,6 +1,6 @@
 namespace OfficeIMO.Email.Store;
 
-internal sealed class PstBlockReference {
+internal readonly struct PstBlockReference {
     internal PstBlockReference(ulong bid, long offset, int dataLength, int decodedLength) {
         Bid = bid;
         Offset = offset;

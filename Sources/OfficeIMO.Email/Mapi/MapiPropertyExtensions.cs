@@ -58,6 +58,15 @@ public static class MapiPropertyExtensions {
     // Projections look up dozens of properties per message, so a list is searched without a delegate per lookup.
     private static MapiProperty? FindLast(IEnumerable<MapiProperty> properties, MapiPropertyKey key,
         bool requireAcceptedType) {
+        if (properties is List<MapiProperty> known) {
+            ushort? standardId = key.PropertyId;
+            for (int index = known.Count - 1; index >= 0; index--) {
+                MapiProperty property = known[index];
+                if (standardId.HasValue && property != null && property.PropertyId != standardId.GetValueOrDefault()) continue;
+                if (requireAcceptedType ? key.Matches(property!) : key.MatchesIdentity(property!)) return property;
+            }
+            return null;
+        }
         if (properties is IReadOnlyList<MapiProperty> list) {
             for (int index = list.Count - 1; index >= 0; index--) {
                 MapiProperty property = list[index];

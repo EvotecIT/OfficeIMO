@@ -113,9 +113,11 @@ internal static class EmailCompoundReadPolicy {
         if (attachmentStart < 0) return null;
         int attachmentEnd = path.IndexOf('/', attachmentStart);
         if (attachmentEnd < 0) return null;
-        string relative = path.Substring(attachmentEnd + 1);
-        if (!string.Equals(relative, binaryPayload, StringComparison.OrdinalIgnoreCase) &&
-            !relative.StartsWith(objectPayload, StringComparison.OrdinalIgnoreCase)) {
+        int relative = attachmentEnd + 1;
+        bool isBinary = path.Length - relative == binaryPayload.Length &&
+            string.Compare(path, relative, binaryPayload, 0, binaryPayload.Length, StringComparison.OrdinalIgnoreCase) == 0;
+        if (!isBinary &&
+            string.Compare(path, relative, objectPayload, 0, objectPayload.Length, StringComparison.OrdinalIgnoreCase) != 0) {
             return null;
         }
         return path.Substring(0, attachmentEnd);

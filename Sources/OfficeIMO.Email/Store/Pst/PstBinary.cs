@@ -43,19 +43,30 @@ internal static class PstBinary {
         WriteUInt32(bytes, offset + 4, (uint)(value >> 32));
     }
 
-    internal static byte[] ReadAt(Stream stream, long offset, int count) {
-        if (offset < 0 || count < 0 || offset > stream.Length - count) {
+    internal static byte[] ReadAt(Stream stream, long offset, int count) =>
+        ReadAt(stream, stream.Length, offset, count);
+
+    /// <summary>Reads from a stream whose length the caller keeps, because a file asks the system for it every time.</summary>
+    internal static byte[] ReadAt(Stream stream, long length, long offset, int count) {
+        if (offset < 0 || count < 0 || offset > length - count) {
+            throw new InvalidDataException("A PST structure points outside the source stream.");
+        }
+        var bytes = new byte[count];
+        ReadInto(stream, length, offset, bytes, count);
+        return bytes;
+    }
+
+    internal static void ReadInto(Stream stream, long length, long offset, byte[] buffer, int count) {
+        if (offset < 0 || count < 0 || offset > length - count) {
             throw new InvalidDataException("A PST structure points outside the source stream.");
         }
         stream.Position = offset;
-        var bytes = new byte[count];
         int total = 0;
         while (total < count) {
-            int read = stream.Read(bytes, total, count - total);
+            int read = stream.Read(buffer, total, count - total);
             if (read == 0) throw new EndOfStreamException();
             total += read;
         }
-        return bytes;
     }
 
     internal static void Ensure(byte[] bytes, int offset, int count) {

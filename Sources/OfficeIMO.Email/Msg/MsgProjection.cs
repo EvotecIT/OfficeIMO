@@ -14,7 +14,7 @@ internal static class MsgProjection {
     internal static readonly Guid PsetidReactions = MapiPropertySets.Reactions;
 
     internal static void Apply(EmailDocument document, MsgParserState state, string location,
-        MapiStringEncodingContext encoding) {
+        MapiStringEncodingContext encoding, bool includePropertyValues = true) {
         MapiPropertyBag mapi = document.Mapi;
         IList<MapiProperty> properties = mapi.Properties;
         document.MessageClass = mapi.GetValueOrDefault(MapiKnownProperties.PidTag.MessageClass) ?? "IPM.Note";
@@ -73,6 +73,13 @@ internal static class MsgProjection {
             document.MessageId = document.MessageId ?? TrimAngle(MimeHeaderParser.GetValue(parsedHeaders, "Message-ID"));
         }
 
+        if (includePropertyValues) AddPropertyValues(document, properties);
+
+        ApplyReplyTo(document, mapi);
+        ApplyTyped(document);
+    }
+
+    private static void AddPropertyValues(EmailDocument document, IList<MapiProperty> properties) {
 #if NET8_0_OR_GREATER
         document.EnsurePropertyCapacity(properties.Count);
 #endif
@@ -82,12 +89,31 @@ internal static class MsgProjection {
                 : string.Concat("Mapi:", property.Name.ToString(), ":", property.PropertyType.ToString());
             document.Properties[key] = property.Value;
         }
+    }
 
-        ApplyReplyTo(document, mapi);
-        ApplyTyped(document);
+    // Messages repeat the same few dozen tags. A slot holds the last key it was asked for, so input cannot grow the table.
+    private static readonly TagKey?[] TagKeys = new TagKey?[1024];
+
+    private sealed class TagKey {
+        internal TagKey(uint tag, string text) {
+            Tag = tag;
+            Text = text;
+        }
+
+        internal uint Tag { get; }
+        internal string Text { get; }
     }
 
     private static string GetTagKey(uint tag) {
+        int slot = (int)(unchecked(tag * 0x9E3779B1U) >> 22);
+        TagKey? known = Volatile.Read(ref TagKeys[slot]);
+        if (known?.Tag == tag) return known.Text;
+        string text = FormatTagKey(tag);
+        Volatile.Write(ref TagKeys[slot], new TagKey(tag, text));
+        return text;
+    }
+
+    private static string FormatTagKey(uint tag) {
 #if NET8_0_OR_GREATER
         return string.Create(CultureInfo.InvariantCulture, stackalloc char[16], $"Mapi:0x{tag:X8}");
 #else

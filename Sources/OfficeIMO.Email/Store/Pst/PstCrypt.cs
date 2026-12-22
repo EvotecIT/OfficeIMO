@@ -75,10 +75,13 @@ internal static class PstCrypt {
 
     private static readonly byte[] Forward = CreateForwardPermutation();
 
-    internal static void Decode(byte[] data, byte method, ulong bid = 0) {
+    internal static void Decode(byte[] data, byte method, ulong bid = 0) => Decode(data, data.Length, method, bid);
+
+    internal static void Decode(byte[] data, int count, byte method, ulong bid) {
         if (method == 0) return;
         if (method == 1) {
-            for (int index = 0; index < data.Length; index++) data[index] = Inverse[data[index]];
+            byte[] inverse = Inverse;
+            for (int index = 0; index < count; index++) data[index] = inverse[data[index]];
             return;
         }
         if (method != 2) {
@@ -87,7 +90,7 @@ internal static class PstCrypt {
         }
 
         ushort key = unchecked((ushort)((uint)bid ^ ((uint)bid >> 16)));
-        for (int index = 0; index < data.Length; index++) {
+        for (int index = 0; index < count; index++) {
             byte low = (byte)key;
             byte high = (byte)(key >> 8);
             byte value = unchecked((byte)(data[index] + low));
