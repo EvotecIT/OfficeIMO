@@ -41,7 +41,7 @@ internal static class MsgPropertyReader {
 
         encoding = MapiStringEncodingContext.Resolve(propertyStream, headerLength, inheritedEncoding);
         int count = remainder / 16;
-        result.Capacity = count;
+        result.Capacity = Math.Min(count, state.Options.MaxMapiPropertyCount);
         for (int index = 0; index < count; index++) {
             state.ThrowIfCancellationRequested();
             int offset = headerLength + index * 16;
