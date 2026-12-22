@@ -502,6 +502,8 @@ public sealed partial class DrawingRasterEncodingTests {
         Assert.True(budget.TryReserveBytes(OfficeRasterGuards.MaxDecodedBytes - 128L));
         Assert.True(budget.TryReserveArray(16, sizeof(uint)));
         Assert.False(budget.TryReserveArray(16, sizeof(uint)));
+        budget.ReleaseBytes(16 * sizeof(uint) + 24L);
+        Assert.True(budget.TryReserveArray(16, sizeof(uint)));
     }
 
     [Fact]

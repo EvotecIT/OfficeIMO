@@ -77,6 +77,10 @@ internal static partial class OfficePngReader {
     [MethodImpl(MethodImplOptions.AggressiveOptimization)]
     private static void UnfilterPaethPortable(Span<byte> current, ReadOnlySpan<byte> previous, int pixelBytes,
         CancellationToken cancellationToken) {
+        if (System.Runtime.Intrinsics.Arm.AdvSimd.Arm64.IsSupported) {
+            UnfilterPaethArm(current, previous, pixelBytes, cancellationToken);
+            return;
+        }
         ref byte data = ref MemoryMarshal.GetReference(current);
         ref byte aboveData = ref MemoryMarshal.GetReference(previous);
         var left = Vector128<short>.Zero;
