@@ -62,8 +62,12 @@ internal static class PdfByteSearch {
         if (Vector128.IsHardwareAccelerated) {
             ref byte first = ref MemoryMarshal.GetReference(bytes);
             for (int last = Math.Min(end, bytes.Length - 1) - 64; index <= last; index += 64) {
-                if ((NameStarts(ref first, index) | NameStarts(ref first, index + 16) |
-                    NameStarts(ref first, index + 32) | NameStarts(ref first, index + 48)) != Vector128<byte>.Zero) break;
+                Vector128<byte> one = NameStarts(ref first, index), two = NameStarts(ref first, index + 16);
+                Vector128<byte> three = NameStarts(ref first, index + 32), four = NameStarts(ref first, index + 48);
+                if ((one | two | three | four) == Vector128<byte>.Zero) continue;
+                ulong found = one.ExtractMostSignificantBits() | (ulong)two.ExtractMostSignificantBits() << 16 |
+                    (ulong)three.ExtractMostSignificantBits() << 32 | (ulong)four.ExtractMostSignificantBits() << 48;
+                return index + System.Numerics.BitOperations.TrailingZeroCount(found);
             }
         }
 #endif
