@@ -13,6 +13,11 @@ internal static class ExcelFormulaContract {
         CheckNameScope();
         CheckTableFields();
         CheckArrayMembers();
+        CheckNamesInFormulas();
+        CheckSheetNames();
+        CheckExcludedPrecedents();
+        CheckDynamicReferences();
+        CheckDataTableInputs();
         foreach (string engine in ExcelFormulaEngines.Available) {
             CheckLostFormulas(engine);
             CheckDataTableMembers(engine);
@@ -133,6 +138,89 @@ internal static class ExcelFormulaContract {
         Require(evidence.Causes is [{ Roots: 1, Formulas: 2 }], "a failed array was not followed through its second cell: " + JsonSerializer.Serialize(evidence.Causes, CorpusJson.Options));
     }
 
+    // Rate and A are the clock, N1 starts a chain of twenty names that ends in it, and Loop and Pool name each other. A variable
+    // of LET, a parameter of LAMBDA and the column letter of a cell are not those names.
+    private static void CheckNamesInFormulas() {
+        string names = """<definedName name="Rate">NOW()</definedName><definedName name="A">NOW()</definedName><definedName name="Loop">Pool+1</definedName><definedName name="Pool">Loop+1</definedName>"""
+            + string.Concat(Enumerable.Range(1, 20).Select(link => $"<definedName name=\"Chain_{link}\">{(link == 20 ? "NOW()" : $"Chain_{link + 1}")}</definedName>"));
+        string?[] reasons = Reasons(names, null,
+            "_xlfn.LET(Rate,0.5,Rate*2)", "_xlfn.LAMBDA(Rate,Rate*2)(1)", "_xlfn.LET(f,_xlfn.LAMBDA(x,x*2),f(2))", "$A$20+A$20+$A20", "Loop",
+            "_xlfn.LET(x,Rate,x*2)", "_xlfn.LET(Rate,0.5,Rate*2)+Rate", "A+1", "Chain_1", "Chain_5");
+        Require(reasons.Take(5).All(reason => reason == null), "a variable or a cell was taken for a defined name: " + Describe(reasons));
+        Require(reasons.Skip(5).All(reason => reason == ExcelFormulaAnalysis.VolatileFunction), "a defined name was not followed to the clock: " + Describe(reasons));
+    }
+
+    private static void CheckSheetNames() {
+        string?[] reasons = Reasons(null, "Budget.xls", "'Budget.xls'!B1+1", "Budget.xls!B1+1", "SUM('Sheet1:Budget.xls'!B1)", "'Other.xls'!B1+1", @"'C:\folder\Budget.xls'!Rate", "[1]Sheet1!B1");
+        Require(reasons.Take(3).All(reason => reason == null), "a sheet of the workbook was taken for another workbook: " + Describe(reasons));
+        Require(reasons.Skip(3).All(reason => reason == ExcelFormulaAnalysis.ExternalWorkbook), "another workbook was not recognized: " + Describe(reasons));
+    }
+
+    // The clock in A1 and the sum in A3 were saved without a value. Only the clock makes its reader depend on more than the file.
+    private static void CheckExcludedPrecedents() {
+        const string cells = """
+            <c r="A1"><f>NOW()</f></c>
+            <c r="A2"><f>A1+1</f><v>2</v></c>
+            <c r="A3"><f>1+1</f></c>
+            <c r="A4"><f>A3+1</f><v>3</v></c>
+            """;
+        string?[] reasons = Reasons(Workbook(cells, "Microsoft Excel", string.Empty));
+        Require(reasons is [ExcelFormulaAnalysis.NoSavedValue, ExcelFormulaAnalysis.DependentPrefix + ExcelFormulaAnalysis.VolatileFunction, ExcelFormulaAnalysis.NoSavedValue, null],
+            "formulas without a saved value were not told apart: " + Describe(reasons));
+    }
+
+    // B1 is the clock and B2 a constant; C1 holds the text B1 and C2 the number 1.
+    private static void CheckDynamicReferences() {
+        const string clock = """<c r="B1"><f>NOW()</f><v>1</v></c><c r="C1" t="str"><v>B1</v></c>""", constant = """<c r="B2"><v>1</v></c><c r="C2"><v>1</v></c>""";
+        const string names = """<definedName name="Moving">OFFSET(Sheet1!$B$2,-Sheet1!$C$2,0)</definedName><definedName name="Clock">Sheet1!$B$1</definedName>""";
+        string[] reach = {
+            "INDIRECT(\"B1\")", "INDIRECT(\"Sheet1!B\"&C2)", "INDIRECT(C1)", "INDIRECT(\"R1C2\",FALSE)", "INDIRECT(\"R[-4]C[1]\",0)", "INDIRECT(\"Clock\")", "OFFSET(B2,-1,0)", "SUM(OFFSET(B2,0,0,-2,1))", "SUM(Moving)"
+        };
+        string[] miss = { "INDIRECT(\"B2\")", "INDIRECT(\"B\"&C2+1)", "OFFSET(B2,1,0)", "INDIRECT(\"R2C2\",FALSE)" };
+        string[] unknown = { "INDIRECT(LOWER(C1))", "OFFSET(B2,ABS(C2),0)" };
+        string?[] reasons = Reasons(names, null, reach.Concat(miss).Concat(unknown).ToArray(), clock, constant);
+        Require(reasons.Take(reach.Length).All(reason => reason == ExcelFormulaAnalysis.DependentPrefix + ExcelFormulaAnalysis.VolatileFunction), "a dynamic reference was not followed to the clock: " + Describe(reasons));
+        Require(reasons.Skip(reach.Length).Take(miss.Length).All(reason => reason == null), "a dynamic reference to a constant was left out: " + Describe(reasons));
+        Require(reasons.Skip(reach.Length + miss.Length).All(reason => reason == ExcelFormulaAnalysis.UnresolvedReference), "a dynamic reference that may reach the clock was measured: " + Describe(reasons));
+        Require(Reasons(names, null, unknown, "", constant).All(reason => reason == null), "a dynamic reference was left out of a workbook without excluded cells");
+        Require(Reasons(null, null, "INDIRECT(\"[Other.xls]Sheet1!B1\")") is [ExcelFormulaAnalysis.ExternalWorkbook], "an indirect reference to another workbook was measured");
+    }
+
+    // F2:F3 is a table with one input whose formula, above it, is the clock. In the second workbook the clock is in the corner,
+    // which only a table with two inputs reads.
+    private static void CheckDataTableInputs() {
+        string Table(string corner, string above, int twoInputs) => $"""
+            <c r="A1"><v>2</v></c><c r="E1">{corner}</c><c r="F1">{above}</c>
+            <c r="E2"><v>3</v></c><c r="F2"><f t="dataTable" ref="F2:F3" dt2D="{twoInputs}" dtr="0" r1="A1" r2="B1"/><v>6</v></c>
+            <c r="E3"><v>4</v></c><c r="F3"><v>8</v></c><c r="G3"><f>F3+1</f><v>9</v></c>
+            """;
+        const string clock = "<f>NOW()</f><v>1</v>", constant = "<v>1</v>", spread = ExcelFormulaAnalysis.DependentPrefix + ExcelFormulaAnalysis.VolatileFunction;
+        string?[] above = Reasons(Workbook(Table(constant, clock, 0), "Microsoft Excel", string.Empty)), corner = Reasons(Workbook(Table(clock, constant, 1), "Microsoft Excel", string.Empty)),
+            beside = Reasons(Workbook(Table(clock, constant, 0), "Microsoft Excel", string.Empty));
+        Require(above is [_, spread, spread] && corner is [_, spread, spread], "a data table was not followed to its formula: " + Describe(above) + "; " + Describe(corner));
+        Require(beside is [_, null, null], "a data table with one input was taken to read its corner: " + Describe(beside));
+    }
+
+    /// <summary>Why each of these formulas, placed in column A one below the other, is not testable.</summary>
+    private static string?[] Reasons(string? names, string? secondSheetName, params string[] formulas) => Reasons(names, secondSheetName, formulas, string.Empty, string.Empty);
+
+    private static string?[] Reasons(string? names, string? secondSheetName, string[] formulas, string firstRowCells, string secondRowCells) {
+        string cells = string.Join('\n', formulas.Select((formula, index) =>
+            $"<c r=\"A{index + 1}\"><f>{System.Security.SecurityElement.Escape(formula)}</f><v>1</v></c>" + (index == 0 ? firstRowCells : index == 1 ? secondRowCells : null)));
+        byte[] content = Workbook(cells, "Microsoft Excel", string.Empty, names, secondSheetName == null ? null : """<c r="B1"><v>1</v></c>""", secondSheetName ?? "Sheet2");
+        return Reasons(content, formula => formula.Column == 1);
+    }
+
+    private static string?[] Reasons(byte[] content, Func<ExcelSavedFormula, bool>? include = null) {
+        ExcelSavedWorkbook saved = ExcelSavedFormulas.Read(content) ?? throw new InvalidOperationException("The results were not read.");
+        using ExcelDocument document = OfficeImoFormulaEngine.Open(content);
+        string?[] reasons = new ExcelFormulaAnalysis(saved, ExcelFormulaAnalysis.ReadFacts(document)).Reasons;
+        return saved.Formulas.Select((formula, index) => (formula, reason: reasons[index])).Where(item => include?.Invoke(item.formula) != false)
+            .OrderBy(item => item.formula.Row).ThenBy(item => item.formula.Column).Select(item => item.reason).ToArray();
+    }
+
+    private static string Describe(string?[] reasons) => string.Join(", ", reasons.Select(reason => reason ?? "testable"));
+
     // The engine loads a workbook where A2, A3 and A4 hold only the results of the formulas the file has: a formula, and an
     // array of two cells. What reads them must not find those results.
     private static void CheckLostFormulas(string engineName) {
@@ -230,7 +318,7 @@ internal static class ExcelFormulaContract {
     }
 
     // Without calculation settings the workbook also has no external link: neither can be saved as XLS.
-    private static byte[] Workbook(string cells, string application, string? calculation, string? names = null, string? secondSheet = null) {
+    private static byte[] Workbook(string cells, string application, string? calculation, string? names = null, string? secondSheet = null, string secondSheetName = "Sheet2") {
         const string main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main", office = "http://schemas.openxmlformats.org/officeDocument/2006/relationships",
             package = "http://schemas.openxmlformats.org/package/2006", type = "application/vnd.openxmlformats-officedocument.";
         using var stream = new MemoryStream();
@@ -238,7 +326,7 @@ internal static class ExcelFormulaContract {
             Add("[Content_Types].xml", $"""<Types xmlns="{package}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Override PartName="/xl/workbook.xml" ContentType="{type}spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="{type}spreadsheetml.worksheet+xml"/>{(secondSheet == null ? null : $"<Override PartName=\"/xl/worksheets/sheet2.xml\" ContentType=\"{type}spreadsheetml.worksheet+xml\"/>")}{(calculation == null ? null : $"<Override PartName=\"/xl/externalLinks/externalLink1.xml\" ContentType=\"{type}spreadsheetml.externalLink+xml\"/>")}<Override PartName="/docProps/app.xml" ContentType="{type}extended-properties+xml"/></Types>""");
             Add("_rels/.rels", $"""<Relationships xmlns="{package}/relationships"><Relationship Id="rId1" Type="{office}/officeDocument" Target="xl/workbook.xml"/><Relationship Id="rId2" Type="{office}/extended-properties" Target="docProps/app.xml"/></Relationships>""");
             Add("docProps/app.xml", $"""<Properties xmlns="http://schemas.openxmlformats.org/officeDocument/2006/extended-properties"><Application>{application}</Application></Properties>""");
-            Add("xl/workbook.xml", $"""<workbook xmlns="{main}" xmlns:r="{office}"><fileVersion appName="xl"/><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/>{(secondSheet == null ? null : "<sheet name=\"Sheet2\" sheetId=\"2\" r:id=\"rId3\"/>")}</sheets>{(calculation == null ? null : "<externalReferences><externalReference r:id=\"rId2\"/></externalReferences>")}{(names == null ? null : $"<definedNames>{names}</definedNames>")}{(calculation == null ? null : $"<calcPr calcId=\"191029\" {calculation}/>")}</workbook>""");
+            Add("xl/workbook.xml", $"""<workbook xmlns="{main}" xmlns:r="{office}"><fileVersion appName="xl"/><sheets><sheet name="Sheet1" sheetId="1" r:id="rId1"/>{(secondSheet == null ? null : $"<sheet name=\"{secondSheetName}\" sheetId=\"2\" r:id=\"rId3\"/>")}</sheets>{(calculation == null ? null : "<externalReferences><externalReference r:id=\"rId2\"/></externalReferences>")}{(names == null ? null : $"<definedNames>{names}</definedNames>")}{(calculation == null ? null : $"<calcPr calcId=\"191029\" {calculation}/>")}</workbook>""");
             Add("xl/_rels/workbook.xml.rels", $"""<Relationships xmlns="{package}/relationships"><Relationship Id="rId1" Type="{office}/worksheet" Target="worksheets/sheet1.xml"/>{(secondSheet == null ? null : $"<Relationship Id=\"rId3\" Type=\"{office}/worksheet\" Target=\"worksheets/sheet2.xml\"/>")}{(calculation == null ? null : $"<Relationship Id=\"rId2\" Type=\"{office}/externalLink\" Target=\"externalLinks/externalLink1.xml\"/>")}</Relationships>""");
             if (calculation != null) {
                 Add("xl/externalLinks/externalLink1.xml", $"""<externalLink xmlns="{main}"><externalBook xmlns:r="{office}" r:id="rId1"><sheetNames><sheetName val="Sheet1"/></sheetNames></externalBook></externalLink>""");

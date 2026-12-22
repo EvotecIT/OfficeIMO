@@ -10,6 +10,8 @@ namespace OfficeIMO.RealWorldCorpus;
 internal sealed record ExcelSavedFormula(string Sheet, int Row, int Column, ExcelFormulaValue Value, bool IsArray, bool IsDataTable, bool HasRichValue) {
     /// <summary>Why the stored formula tokens cannot be recalculated from the file alone, for a formula whose text no engine gave.</summary>
     internal string? NotTestableTokens { get; init; }
+    /// <summary>For a data table, the cells around it that hold its formulas and input values.</summary>
+    internal ExcelCellArea[] DataTableReads { get; init; } = Array.Empty<ExcelCellArea>();
 }
 
 /// <summary>A cell filled by the array formula or data table in the owner cell of the same sheet.</summary>
@@ -128,6 +130,7 @@ internal static class ExcelSavedFormulas {
         bool richValue = xml.GetAttribute("vm") != null;
         bool formula = false, array = false, dataTable = false;
         string? value = null;
+        ExcelCellArea[] tableReads = Array.Empty<ExcelCellArea>();
         if (!xml.IsEmptyElement) {
             int depth = xml.Depth;
             bool advance = true;
@@ -138,7 +141,10 @@ internal static class ExcelSavedFormulas {
                     string? kind = xml.GetAttribute("t");
                     array = kind == "array";
                     dataTable = kind == "dataTable";
-                    if ((array || dataTable) && xml.GetAttribute("ref") is { } range && ExcelCellArea.TryParse(range, out ExcelCellArea area) && !area.IsSingleCell) areas.Add((area, row, column));
+                    if ((array || dataTable) && xml.GetAttribute("ref") is { } range && ExcelCellArea.TryParse(range, out ExcelCellArea area)) {
+                        if (!area.IsSingleCell) areas.Add((area, row, column));
+                        if (dataTable) tableReads = AroundDataTable(area, Flag(xml.GetAttribute("dt2D"), false));
+                    }
                     // Excel leaves an empty formula in some cells an array fills; only the array's first cell has one of its own.
                     formula = xml.ReadElementContentAsString().Length > 0 || dataTable || kind == "shared";
                     advance = false;
@@ -152,7 +158,15 @@ internal static class ExcelSavedFormulas {
             if (value != null) plainCells.Add((row, column));
             return;
         }
-        workbook.Formulas.Add(new ExcelSavedFormula(sheet, row, column, ParseValue(type, value), array, dataTable, richValue));
+        workbook.Formulas.Add(new ExcelSavedFormula(sheet, row, column, ParseValue(type, value), array, dataTable, richValue) { DataTableReads = tableReads });
+    }
+
+    // A data table with one input has its formulas on one side and its input values on the other. With two inputs both sides
+    // hold values, and the one formula is in the corner.
+    private static ExcelCellArea[] AroundDataTable(ExcelCellArea table, bool twoInputs) {
+        if (table.Top == 1 || table.Left == 1) return Array.Empty<ExcelCellArea>();
+        var above = new ExcelCellArea(table.Top - 1, twoInputs ? table.Left - 1 : table.Left, table.Top - 1, table.Right);
+        return new[] { above, new ExcelCellArea(table.Top, table.Left - 1, table.Bottom, table.Left - 1) };
     }
 
     private static ExcelFormulaValue ParseValue(string? type, string? value) {
@@ -278,7 +292,7 @@ internal static class ExcelSavedFormulas {
     private static void ReadBiffWorksheet(ExcelSavedWorkbook workbook, byte[] stream, string sheet, int offset, bool biff8, Encoding ansi, List<string?> links,
         ref bool manual, ref bool calculateOnSave, ref bool uncalculated) {
         List<BiffRecord> records = Records(stream, offset).ToList();
-        var areas = new List<(ExcelCellArea Area, bool DataTable)>();
+        var areas = new List<(ExcelCellArea Area, bool DataTable, bool TwoInputs)>();
         foreach (BiffRecord record in records) {
             ReadOnlySpan<byte> data = stream.AsSpan(record.Offset, record.Length);
             switch (record.Type) {
@@ -286,9 +300,9 @@ internal static class ExcelSavedFormulas {
                 case CalcMode when data.Length >= 2: manual = BinaryPrimitives.ReadInt16LittleEndian(data) == 0; break;
                 case SaveRecalc when data.Length >= 2: calculateOnSave = data[0] != 0; break;
                 case Iteration when data.Length >= 2: workbook.Iterates |= data[0] != 0; break;
-                case ArrayBiff8 or TableBiff8 when data.Length >= 6:
+                case ArrayBiff8 or TableBiff8 when data.Length >= 8:
                     areas.Add((new ExcelCellArea(BinaryPrimitives.ReadUInt16LittleEndian(data) + 1, data[4] + 1,
-                        BinaryPrimitives.ReadUInt16LittleEndian(data[2..]) + 1, data[5] + 1), record.Type == TableBiff8));
+                        BinaryPrimitives.ReadUInt16LittleEndian(data[2..]) + 1, data[5] + 1), record.Type == TableBiff8, record.Type == TableBiff8 && (data[6] & 0x08) != 0));
                     break;
             }
         }
@@ -299,16 +313,19 @@ internal static class ExcelSavedFormulas {
             int row = BinaryPrimitives.ReadUInt16LittleEndian(data) + 1, column = BinaryPrimitives.ReadUInt16LittleEndian(data[2..]) + 1;
             bool array = false, dataTable = false;
             ExcelSavedMember? member = null;
-            foreach ((ExcelCellArea area, bool isTable) in areas) {
+            ExcelCellArea[] tableReads = Array.Empty<ExcelCellArea>();
+            foreach ((ExcelCellArea area, bool isTable, bool twoInputs) in areas) {
                 if (!area.Contains(row, column)) continue;
                 array = !isTable;
                 dataTable = isTable;
+                if (isTable) tableReads = AroundDataTable(area, twoInputs);
                 if (area.Top != row || area.Left != column) member = new ExcelSavedMember(sheet, row, column, area.Top, area.Left);
                 break;
             }
             if (member != null) workbook.Members.Add(member);
             else workbook.Formulas.Add(new ExcelSavedFormula(sheet, row, column, ReadBiffResult(stream, records, index, data.Slice(6, 8), biff8, ansi), array, dataTable, false) {
-                NotTestableTokens = biff8 ? TokenReason(stream, records, index, data[20..], links, sharedReasons) : null
+                NotTestableTokens = biff8 ? TokenReason(stream, records, index, data[20..], links, sharedReasons) : null,
+                DataTableReads = tableReads
             });
         }
     }

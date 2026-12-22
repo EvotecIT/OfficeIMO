@@ -9,7 +9,9 @@ internal sealed class ExcelFormulaFacts {
     internal string[] Functions { get; init; } = Array.Empty<string>();
     internal string? NotTestableReason { get; init; }
     internal string[] Features { get; init; } = Array.Empty<string>();
-    internal List<(string Sheet, ExcelCellArea Area)> Dependencies { get; } = new();
+    internal HashSet<(string Sheet, ExcelCellArea Area)> Dependencies { get; } = new();
+    /// <summary>Sheets on which INDIRECT, OFFSET or a name reads cells the file does not tell; an empty name is any sheet.</summary>
+    internal IReadOnlyCollection<string> UnresolvedSheets { get; init; } = Array.Empty<string>();
 }
 
 /// <summary>
@@ -26,6 +28,7 @@ internal sealed partial class ExcelFormulaAnalysis {
     internal const string IterativeCircular = "iterative-circular-reference";
     internal const string NewerFunction = "function-newer-than-saving-excel";
     internal const string RichValue = "rich-value-error";
+    internal const string UnresolvedReference = "reference-that-may-reach-excluded-cell";
     internal const string DependentPrefix = "depends-on-";
     private const int MaxEdges = 40_000_000;
 
@@ -49,13 +52,16 @@ internal sealed partial class ExcelFormulaAnalysis {
         Depths = MeasureDepths(out HashSet<int> circular);
         for (int index = 0; index < _formulas.Count; index++) {
             Reasons[index] = workbook.NotTestableReason
-                ?? (_formulas[index].Value.Kind == ExcelFormulaValueKind.None ? NoSavedValue : null)
                 ?? (_formulas[index].HasRichValue && _formulas[index].Value.Kind == ExcelFormulaValueKind.Error ? RichValue : null)
                 ?? (_formulas[index].Value is { Kind: ExcelFormulaValueKind.Error, Text: "#NAME?" } && Facts[index]?.Text.Contains("_xlfn.", StringComparison.OrdinalIgnoreCase) == true ? NewerFunction : null)
                 ?? (Facts[index] is { } inspected ? inspected.NotTestableReason : _formulas[index].NotTestableTokens)
                 ?? (workbook.Iterates && circular.Contains(index) ? IterativeCircular : null);
         }
-        if (workbook.NotTestableReason == null) SpreadToDependents();
+        if (workbook.NotTestableReason != null) return;
+        SpreadToDependents();
+        // A missing saved value alone says nothing about the formulas that read the cell, so it is set after the others spread:
+        // what reads a clock cell without a saved value still depends on the clock.
+        for (int index = 0; index < _formulas.Count; index++) if (_formulas[index].Value.Kind == ExcelFormulaValueKind.None) Reasons[index] = NoSavedValue;
     }
 
     internal ExcelFormulaFacts?[] Facts { get; }
@@ -119,9 +125,9 @@ internal sealed partial class ExcelFormulaAnalysis {
         var linkedBy = new int[_formulas.Count];
         int edges = 0, read = 0;
         for (int index = 0; index < _formulas.Count; index++) {
-            if (Facts[index] is not { } facts) continue;
-            foreach ((string sheet, ExcelCellArea area) in facts.Dependencies) {
-                if (!bySheet.TryGetValue(SheetKey(sheet), out var columns)) continue;
+            string own = SheetKey(_formulas[index].Sheet);
+            foreach ((string sheet, ExcelCellArea area) in (Facts[index]?.Dependencies ?? Enumerable.Empty<(string, ExcelCellArea)>()).Concat(_formulas[index].DataTableReads.Select(area => (own, area)))) {
+                if (!bySheet.TryGetValue(sheet, out var columns)) continue;
                 read++;
                 foreach ((int column, List<(int Row, int Index)> rows) in columns) {
                     if (column < area.Left) continue;
@@ -173,26 +179,35 @@ internal sealed partial class ExcelFormulaAnalysis {
 
     private void SpreadToDependents() {
         var pending = new Queue<int>();
+        // Formulas that read cells the file does not tell wait for an excluded cell on a sheet they may read.
+        var unresolved = new Dictionary<string, List<int>>(StringComparer.Ordinal);
         for (int index = 0; index < Reasons.Length; index++) {
-            // A formula Excel saved without a value says nothing about the formulas that read it.
-            if (Reasons[index] is { } reason && reason != NoSavedValue) pending.Enqueue(index);
+            if (Reasons[index] != null) pending.Enqueue(index);
+            foreach (string sheet in Facts[index]?.UnresolvedSheets ?? Array.Empty<string>()) {
+                if (!unresolved.TryGetValue(sheet, out List<int>? waiting)) unresolved.Add(sheet, waiting = new List<int>());
+                waiting.Add(index);
+            }
         }
         while (pending.TryDequeue(out int index)) {
             string reason = Reasons[index]!;
-            foreach (int dependent in _dependents[index]) {
-                if (Reasons[dependent] != null) continue;
-                Reasons[dependent] = reason.StartsWith(DependentPrefix, StringComparison.Ordinal) ? reason : DependentPrefix + reason;
-                pending.Enqueue(dependent);
+            foreach (int dependent in _dependents[index]) Exclude(dependent, reason.StartsWith(DependentPrefix, StringComparison.Ordinal) ? reason : DependentPrefix + reason);
+            if (unresolved.Count == 0) continue;
+            foreach (string sheet in new[] { ExcelFormulaReads.AnySheet, SheetKey(_formulas[index].Sheet) }) {
+                if (unresolved.Remove(sheet, out List<int>? waiting)) foreach (int reader in waiting) Exclude(reader, UnresolvedReference);
             }
+        }
+
+        void Exclude(int index, string reason) {
+            if (Reasons[index] != null) return;
+            Reasons[index] = reason;
+            pending.Enqueue(index);
         }
     }
 
     /// <summary>Reads every formula's text and direct dependencies through OfficeIMO.</summary>
     internal static Dictionary<(string Sheet, int Row, int Column), ExcelFormulaFacts> ReadFacts(ExcelDocument document) {
-        // Names are followed as text: a name can hold a volatile function, an external reference or another such name.
-        var names = new ExcelNameScopes(document.GetNamedRanges());
+        var reader = new ExcelFormulaReader(document);
         var supported = new HashSet<string>(ExcelFormulaCapabilities.Current.SupportedFunctions, StringComparer.OrdinalIgnoreCase);
-        var nameReasons = new Dictionary<ExcelNamedRangeInfo, string?>();
 
         var facts = new Dictionary<(string, int, int), ExcelFormulaFacts>();
         foreach (ExcelSheet sheet in document.Sheets) {
@@ -201,79 +216,30 @@ internal sealed partial class ExcelFormulaAnalysis {
                 if (!ExcelCellArea.TryParse(cell.CellReference, out ExcelCellArea position)) continue;
                 string searchable = StringLiteral().Replace(cell.Formula, "\"\"");
                 string[] functions = cell.Functions.Select(ExcelFormulaFunctions.Normalize).Distinct(StringComparer.Ordinal).ToArray();
+                ExcelFormulaReads reads = reader.Read(cell.Formula, sheet.Name, position.Top, position.Left);
                 var entry = new ExcelFormulaFacts {
                     Text = cell.Formula,
                     Functions = functions,
-                    NotTestableReason = ReasonFor(searchable, WithoutNamedLambdas(functions, names, scope)) ?? ReasonFromNames(searchable, names, scope, nameReasons, 0),
+                    NotTestableReason = reads.Reason,
+                    UnresolvedSheets = reads.Unresolved,
                     Features = Features(searchable, cell, functions, supported)
                 };
                 foreach (string dependency in cell.Dependencies) {
                     int separator = dependency.LastIndexOf('!');
                     string target = separator < 0 ? sheet.Name : dependency[..separator].Trim('\'').Replace("''", "'");
-                    if (ExcelCellArea.TryParse(dependency[(separator + 1)..], out ExcelCellArea area)) entry.Dependencies.Add((target, area));
+                    if (ExcelCellArea.TryParse(dependency[(separator + 1)..], out ExcelCellArea area)) entry.Dependencies.Add((SheetKey(target), area));
                 }
+                entry.Dependencies.UnionWith(reads.Areas);
                 facts[(scope, position.Top, position.Left)] = entry;
             }
         }
         return facts;
     }
 
-    internal static string? ReasonFor(string formulaWithoutText, IReadOnlyCollection<string> functions) {
-        if (ExternalReference().IsMatch(formulaWithoutText)) return ExternalWorkbook;
-        if (functions.Any(ExcelFormulaFunctions.Volatile.Contains)) return VolatileFunction;
-        if (functions.Any(ExcelFormulaFunctions.ExternalData.Contains)) return ExternalData;
-        return functions.Any(function => !ExcelFormulaFunctions.IsDocumented(function)) ? UserFunction : null;
-    }
-
-    // A name that holds a LAMBDA is called like a function, and its code is in the workbook.
-    private static string[] WithoutNamedLambdas(string[] functions, ExcelNameScopes names, string? scope) =>
-        functions.Where(function => names.Find(function, scope)?.Reference.Contains("LAMBDA(", StringComparison.OrdinalIgnoreCase) != true).ToArray();
-
-    private static string? ReasonFromNames(string searchable, ExcelNameScopes names, string? scope, Dictionary<ExcelNamedRangeInfo, string?> known, int depth) {
-        if (names.IsEmpty || depth > 16) return null;
-        foreach (Match token in NameToken().Matches(WithoutTableFields(searchable))) {
-            // Sheet1!Rate is the name as Sheet1 sees it. A sheet name before a cell is not a name.
-            if (!token.Groups["name"].Success) continue;
-            string? from = token.Groups["sheet"] is { Success: true } sheet ? SheetKey(sheet.Value.Replace("''", "'")) : scope;
-            if (names.Find(token.Groups["name"].Value, from) is not { } name) continue;
-            if (!known.TryGetValue(name, out string? reason)) {
-                known[name] = null;
-                string text = StringLiteral().Replace(name.Reference, "\"\"");
-                string? within = name.SheetName == null ? null : SheetKey(name.SheetName);
-                string[] functions = ExcelFormulaSyntaxTree.Parse(name.Reference).Nodes.OfType<ExcelFormulaFunctionSyntax>()
-                    .Select(function => ExcelFormulaFunctions.Normalize(function.Name)).ToArray();
-                known[name] = reason = ReasonFor(text, WithoutNamedLambdas(functions, names, within)) ?? ReasonFromNames(text, names, within, known, depth + 1);
-            }
-            if (reason != null) return reason;
-        }
-        return null;
-    }
-
-    // Amount in Table1[Amount] and Table1[[#This Row],[Amount]] is a column, whatever the workbook's names are.
-    private static string WithoutTableFields(string searchable) {
-        while (searchable.Contains('[')) {
-            string masked = BracketedName().Replace(searchable, string.Empty);
-            if (masked.Length == searchable.Length) break;
-            searchable = masked;
-        }
-        return searchable;
-    }
-
-    /// <summary>Defined names as a formula sees them: a name of its own sheet hides the workbook's name of the same spelling.</summary>
-    private sealed class ExcelNameScopes {
-        private readonly Dictionary<(string? Sheet, string Name), ExcelNamedRangeInfo> _names = new();
-
-        internal ExcelNameScopes(IEnumerable<ExcelNamedRangeInfo> names) {
-            foreach (ExcelNamedRangeInfo name in names) _names.TryAdd((name.SheetName == null ? null : SheetKey(name.SheetName), name.Name.ToUpperInvariant()), name);
-        }
-
-        internal bool IsEmpty => _names.Count == 0;
-
-        internal ExcelNamedRangeInfo? Find(string name, string? sheet) {
-            name = name.ToUpperInvariant();
-            return sheet != null && _names.TryGetValue((sheet, name), out ExcelNamedRangeInfo? local) ? local : _names.GetValueOrDefault((null, name));
-        }
-    }
+    internal static string? ReasonFor(IReadOnlyCollection<string> functions) =>
+        functions.Any(ExcelFormulaFunctions.Volatile.Contains) ? VolatileFunction
+        : functions.Any(ExcelFormulaFunctions.ExternalData.Contains) ? ExternalData
+        : functions.Any(function => !ExcelFormulaFunctions.IsDocumented(function)) ? UserFunction : null;
 
     private static string[] Features(string searchable, ExcelFormulaCellInfo cell, string[] functions, HashSet<string> supported) {
         var features = new List<string>();
@@ -291,17 +257,8 @@ internal sealed partial class ExcelFormulaAnalysis {
     [GeneratedRegex("\"(?:[^\"]|\"\")*\"")]
     private static partial Regex StringLiteral();
 
-    // [1]Sheet!A1, '[Book.xlsx]Sheet 1'!A1, 'C:\folder\[Book.xls]Sheet'!A1, [1]!Name and 'C:\folder\Book.xls'!Name.
-    // A structured reference such as Table1[Amount] has no sheet separator after its bracket.
-    [GeneratedRegex(@"'[^']*(?:\[[^\]]+\]|\\|\.xl\w+)[^']*'!|\[[^\[\]]+\][\p{L}\p{N}_. ]*!|\.xl\w+!", RegexOptions.IgnoreCase)]
-    private static partial Regex ExternalReference();
-
     [GeneratedRegex(@"\[[^\[\]]*\]")]
     private static partial Regex BracketedName();
-
-    // Rate, Sheet1!Rate and 'My sheet'!Rate; the name group is empty for Sheet1!$A$1.
-    [GeneratedRegex(@"(?:'(?<sheet>(?:[^']|'')+)'|(?<sheet>[\p{L}_][\p{L}\p{N}_.]*))!(?<name>[\p{L}_\\][\p{L}\p{N}_.\\?]*)?|(?<name>[\p{L}_\\][\p{L}\p{N}_.\\?]*)")]
-    private static partial Regex NameToken();
 
     [GeneratedRegex(@"(?<![\p{L}\p{N}_$.])(?:\$?[A-Za-z]{1,3}:\$?[A-Za-z]{1,3}|\$?[0-9]{1,7}:\$?[0-9]{1,7})(?![\p{L}\p{N}_(.])")]
     private static partial Regex WholeColumnOrRow();
