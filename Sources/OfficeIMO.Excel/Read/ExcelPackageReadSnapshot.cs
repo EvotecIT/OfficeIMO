@@ -55,7 +55,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static ExcelPackageReadSnapshot? TryOpen(object identity, OpenXmlPackagePartBufferReader? parts, IDisposable? ownedFile, StylesCache? styles) {
+        internal static ExcelPackageReadSnapshot? TryOpen(object identity, OpenXmlPackagePartBufferReader? parts, IDisposable? ownedFile, StylesCache? styles) {
             if (parts == null) return null;
             try {
                 return new ExcelPackageReadSnapshot(identity, ExcelReaderPackage.Open(parts), ownedFile, styles);
