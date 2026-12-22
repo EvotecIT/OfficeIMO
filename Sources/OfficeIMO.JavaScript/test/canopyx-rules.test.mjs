@@ -53,12 +53,12 @@ test("Canopy rule text reaches cells through number formats and leaves values ty
     rule("low", "cost", all(where("cost", "lt", 0)), { tone: "info", emphasis: "text", icon: "down", cue: "say \"check\"" }),
     { id: "row", target: "row", when: all(where("cost", "gt", 90)), style: { tone: "warning", badge: "Hot" } }
   ]));
-  assert.deepEqual(paint(cells.get("B2")), { fill: "FFC7CE", color: "9C0006", bold: true, format: '"✕ ""$ "0.00;"✕ ""-""$ "0.00;"✕ ""$ "0.00;"✕ "@' });
+  assert.deepEqual(paint(cells.get("B2")), { fill: "FFC7CE", color: "9C0006", bold: true, format: '"✕ ""$ "0.00;"✕ ""-""$ "0.00;"✕ "@' });
   const suffix = '" · say "\\""check"\\""';
   assert.equal(cells.get("B3").fill, undefined); assert.equal(cells.get("B3").color, "1F4E78");
   assert.ok(cells.get("B3").format.startsWith('"↓ ""$ "0.00' + suffix), cells.get("B3").format);
   // A row rule tints every cell; its text cues appear once, in the first exported column.
-  assert.deepEqual(paint(cells.get("A2")), { fill: "FFF2CC", color: "7F5000", format: 'General" · Hot";"-"General" · Hot";General" · Hot";@" · Hot"' });
+  assert.deepEqual(paint(cells.get("A2")), { fill: "FFF2CC", color: "7F5000", format: 'General" · Hot";@" · Hot"' });
   assert.match(xml, /<c r="B2"[^>]*><v>95<\/v>/); assert.deepEqual([cells.get("A2").value, cells.get("B3").value, cells.get("B4").fill], ["Web", -4, undefined]);
 });
 
@@ -122,7 +122,7 @@ test("Canopy rules Excel cannot express become fixed styles only where they appl
   assert.deepEqual(mixed.codes, ["UNSUPPORTED_RULE_FILTER:matches:match"]);
   assert.deepEqual(mixed.rules.map(item => item.range), ["B2:B3", "B2:C3"], "Only the unsupported column leaves the native ranges");
   assert.deepEqual([mixed.view.get("A2").fill, mixed.view.get("B2").fill, mixed.view.get("C2").fill], ["FFC7CE", "DDEBF7", "FFF2CC"]);
-  assert.equal(mixed.view.get("A2").format.split(";")[3], '"✕ "@" · Row · odd"'); assert.equal(mixed.view.get("A2").value, "srv-1");
+  assert.equal(mixed.view.get("A2").format.split(";").at(-1), '"✕ "@" · Row · odd"'); assert.equal(mixed.view.get("A2").value, "srv-1");
 
   // Every rule reads a column the export leaves out, or display text: the same look, without native rules.
   for (const [options, code] of [[{ columns: columns.slice(0, 2) }, "RULE_COLUMN_NOT_EXPORTED:state"], [{ values: "display" }, "NATIVE_RULE_REQUIRES_RAW_VALUES"]]) {
@@ -201,6 +201,50 @@ test("Canopy local date rules stay native except beside a clock change", async (
     for (const [value, codes] of [["2026-11-01T06:15:00Z", ["LOCAL_DATETIME_RULE_AT_CLOCK_CHANGE:only"]], ["2026-07-01T00:00:00Z", []]])
       assert.deepEqual((await view(capture([column("c", "datetime"), column("other", "number")], [], [rule("only", "other", all(where("c", "lt", value)), { tone: "danger" })], { timeZone: "local" }))).codes, codes);
   } finally { Date.prototype.getTimezoneOffset = offset; }
+});
+
+test("Canopy text conditions fold letters as the grid does, or say they cannot", async () => {
+  const values = ["\u0130stanbul", "istanbul", "ISTANBUL", "\u212aiwi", "KIWI", "STRA\u1e9eE", "stra\u00dfe", "STRASSE", "_stanbul"], input = when => capture([column("c")], values.map((value, index) => row("r" + index, { c: value })), [rule("only", "c", when, { tone: "danger", icon: "none" })]);
+  for (const [operator, value, expected] of [["eq", "Istanbul", [1, 2]], ["ne", "Istanbul", [0, 3, 4, 5, 6, 7, 8]], ["eq", "kiwi", [3, 4]], ["contains", "aße", [5, 6]], ["startsWith", "i", [1, 2]]]) {
+    const { view: cells, codes } = await view(input(all(where("c", operator, value))));
+    assert.deepEqual(codes, []); assert.deepEqual(values.map((_, index) => index).filter(index => cells.get("A" + (index + 2)).fill === "FFC7CE"), expected, operator + " " + value);
+  }
+  for (const value of ["\u039d\u0399\u039a\u039f\u03a3", "\u0130stanbul", "\u10a0", "\u2160"]) {
+    assert.deepEqual((await view(input(all(where("c", "eq", value))))).codes, ["UNSUPPORTED_RULE_TEXT_CASE:only"]);
+    assert.deepEqual((await view(input(all({ ...where("c", "eq", value), caseSensitive: true })))).codes, []);
+  }
+  assert.deepEqual((await view(input(all({ ...where("c", "eq"), valueColumn: "c" })))).codes, ["UNSUPPORTED_RULE_TEXT_CASE:only"]);
+});
+
+test("Canopy date conditions compare whole milliseconds and large numbers fall back", async () => {
+  const values = ["2026-12-15T09:59:59.999Z", "2026-12-15T10:00:00Z", "2026-12-15T10:00:00.001Z"];
+  const input = when => capture([column("c", "datetime")], values.map((value, index) => row("r" + index, { c: value })), [rule("only", "c", when, { tone: "danger", icon: "none" })], { formatContext: { now: Date.parse("2026-12-22T10:00:00Z") } });
+  for (const [when, expected] of [[where("c", "eq", values[1]), [1]], [where("c", "ne", values[1]), [0, 2]], [where("c", "le", values[1]), [0, 1]], [where("c", "gt", values[1]), [2]], [where("c", "olderThan", 7), [0]], [where("c", "withinLast", 7), [1, 2]]]) {
+    const { view: cells, rules } = await view(input(all(when)));
+    // Excel keeps 15 digits of a constant.
+    for (const [number] of rules[0].formula.matchAll(/\d[\d.]*/g)) assert.ok(number.replace(".", "").length <= 15, number);
+    assert.deepEqual(values.map((_, index) => index).filter(index => cells.get("A" + (index + 2)).fill === "FFC7CE"), expected, when.operator);
+  }
+  const { view: cells, codes } = await view(capture([column("n", "number")], [row("a", { n: { value: 5, text: "5", format: { tone: "danger", icon: "✕" } } })], [rule("large", "n", all(where("n", "lt", 1e16)), { tone: "danger" })]));
+  assert.deepEqual(codes, ["UNSUPPORTED_NUMERIC_RULE_LITERAL:large"]); assert.equal(cells.get("A2").fill, "FFC7CE");
+});
+
+test("Canopy labels stay within the number formats Excel opens", async () => {
+  // The longest badges Excel 16 opens for each shape. The estimate may stop a little earlier, never later.
+  for (const [kind, style, opens] of [["number", {}, 59], ["number", { icon: "up" }, 34], ["datetime", {}, 55], ["text", {}, 59]]) {
+    const attempt = async (length, fixed) => {
+      const format = { tone: "danger", badge: "x".repeat(length), ...(style.icon ? { icon: "↑" } : {}) };
+      const value = kind === "datetime" ? "2026-12-15T10:00:00Z" : kind === "text" ? "a" : 5;
+      const when = fixed ? all(where("missing", "eq", 1)) : undefined;
+      const result = await view(capture([column("c", kind)], [row("a", { c: { value, text: String(value), format } })], [rule("only", "c", when, { tone: "danger", badge: format.badge, ...style })]));
+      assert.equal(result.view.get("A2").fill, "FFC7CE");
+      return result.codes.includes("UNSUPPORTED_RULE_CUE_FORMAT") ? undefined : result.view.get("A2").format;
+    };
+    for (const fixed of [false, true]) {
+      let longest = 0; while (await attempt(longest + 1, fixed)) longest++;
+      assert.ok(longest >= opens - 12 && longest <= opens, kind + " " + longest);
+    }
+  }
 });
 
 test("Canopy bars and scales leave unreadable rows to the captured result", async () => {

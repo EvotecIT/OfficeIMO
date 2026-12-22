@@ -42,7 +42,7 @@ export function canopyRulePainter(plan: CanopyRulePlan, request: CanopyCapture["
       if (!fixed) return from ? { ...rowPaint, cell: shade } : rowPaint;
       const cues = joinCues([index === 0 ? row.format?.icon : undefined, format?.icon], index === 0 ? [row.format?.badge, row.format?.cue, format?.badge, format?.cue] : [format?.badge, format?.cue]);
       const look = format?.tone === undefined ? {} : tonePresentation(tones.style(format.tone, true), format.emphasis, !!(format.bar ?? scale));
-      const written = cues.before || cues.after ? decorateNumberFormat(look.numberFormat ?? numberFormat, cues) : undefined;
+      const written = cues.before || cues.after ? decorateNumberFormat(look.numberFormat ?? numberFormat, cues, columns[index]!.kind === "datetime") : undefined;
       if ((cues.before || cues.after) && written === undefined) once("UNSUPPORTED_RULE_CUE_FORMAT", columns[index]!.id);
       const paint = { ...shade, ...look, ...(written === undefined ? {} : { numberFormat: written }) };
       return Object.keys(paint).length ? { ...rowPaint, cell: paint } : rowPaint;

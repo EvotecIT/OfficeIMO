@@ -231,7 +231,7 @@ export function canopyRules(request: CanopyCapture["request"], format: CanopyFor
       const over = !!(paint.bar ?? paint.scale), cell = paint.tone === undefined ? {} : tonePresentation(tones.style(paint.tone, true), paint.emphasis, over);
       const row = rowTone && paint.rowTone !== undefined && !paint.scale ? tonePresentation(tones.style(paint.rowTone, true), undefined, false) : {}, text = paintCues(cues ? paint : { ...paint, rowTone: undefined });
       const look: CellPresentation = { ...row, ...cell };
-      const numberFormat = text.before || text.after ? decorateNumberFormat(look.numberFormat ?? numberFormats[index], text) : look.numberFormat;
+      const numberFormat = text.before || text.after ? decorateNumberFormat(look.numberFormat ?? numberFormats[index], text, column.kind === "datetime") : look.numberFormat;
       if (numberFormat === undefined && (text.before || text.after)) undrawn = true;
       if ((text.before || text.after) && look.numberFormat === undefined && toneFormats) replaced = true;
       const style = conditionalStyle({ ...look, ...(numberFormat === undefined ? {} : { numberFormat }) });

@@ -43,16 +43,31 @@ function sections(format: string): readonly string[] | undefined {
   result.push(format.slice(start));
   return result.length > 4 ? undefined : result;
 }
-/** Draw text around a value through its number format, so the cell keeps its typed value. */
-export function decorateNumberFormat(format: string | undefined, cues: RuleCues): string | undefined {
+/** Excel refuses a workbook whose number format is too large once compiled, long before 255 characters. These costs are upper
+ * bounds measured in Excel 16: text takes two bytes a character, and every date part, placeholder run or symbol is one token. */
+function fitsExcel(format: string): boolean {
+  let size = 0, tokens = 0;
+  for (const [part] of format.matchAll(/"[^"]*"|\\[\s\S]|General|([A-Za-z0#?])\1*|[\s\S]/gi)) {
+    if (part.startsWith('"')) size += 2 * part.length - 2;
+    else if (part === ";") size += 2;
+    else if (part.startsWith("\\") || " -:/,.()".includes(part)) size += 3;
+    else { size += /[ymdhs]/i.test(part) ? 2 : 8; tokens++; }
+  }
+  return size <= 246 && tokens <= 28 && format.length <= 255;
+}
+/** Draw text around a value through its number format, so the cell keeps its typed value. Sections that would repeat another are left out. */
+export function decorateNumberFormat(format: string | undefined, cues: RuleCues, dates = false): string | undefined {
   const parts = sections(format || "General");
   if (!parts) return undefined;
   const before = quoteNumberFormat(cues.before), after = quoteNumberFormat(cues.after), wrap = (value: string): string => before + value + after;
   const text = parts.length === 1 && parts[0]!.trim() === "@";
-  const [positive, negative, zero, label = "@"] = text ? ["General", undefined, undefined, "@"] : parts;
+  // Excel reads a last section with @ as the text section, wherever it comes.
+  const labelled = parts.length === 4 || parts.length > 1 && parts.at(-1)!.replace(/"[^"]*"/g, "").includes("@");
+  const numbers = text ? ["General"] : parts.slice(0, labelled ? -1 : undefined);
   // One section shows a negative number's sign before everything else; a section of its own puts it back beside the number.
-  const result = [wrap(positive!), wrap(negative ?? '"-"' + positive), wrap(zero ?? positive!), wrap(label)].join(";");
-  return result.length > 255 ? undefined : result;
+  if (numbers.length === 1 && before && !dates) numbers.push('"-"' + numbers[0]);
+  const result = [...numbers, labelled ? parts.at(-1)! : "@"].map(wrap).join(";");
+  return fitsExcel(result) ? result : undefined;
 }
 /** Tone colours for one cell. Over a bar or a scale a tone colours only the text. */
 export function tonePresentation(style: Readonly<CellPresentation> | undefined, emphasis: string | undefined, visual: boolean): CellPresentation {

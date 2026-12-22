@@ -55,7 +55,7 @@ test("native predicates preserve null guards, numeric operand kinds and typed UT
   assert.ok(rules[0].formula.includes("INDEX($A:$A,ROW())<>1"));
   assert.ok(rules[1].formula.includes("INDEX($A:$A,ROW())=1"));
   assert.ok(!rules[1].formula.includes('"1.0"'), "The numeric column's operand must not remain a text literal");
-  assert.ok(rules[2].formula.includes("INDEX($B:$B,ROW())=46327.375"));
+  assert.ok(rules[2].formula.includes("ROUND(INDEX($B:$B,ROW())*86400000,0)=4002685200000"));
   assert.ok(!rules[2].formula.includes("2026-11-01"), "Typed native date values need a serial operand");
   for (const address of ["B3", "B4"]) assert.match(xml, new RegExp('<c r="' + address + '"[^>]*><v>46327\\.375<\\/v>'));
   assert.ok(rules[3].formula.includes("ISLOGICAL(INDEX($C:$C,ROW()))"));
@@ -124,6 +124,7 @@ function groupedCapture(values, operation, expected) {
 test("producer-wire aggregates are verified exactly while native caches retain their own arithmetic", async () => {
   for (const scenario of [
     { operation: "sum", values: [0.1, 0.2, 0.3], expected: 0.6, native: 0.6000000000000001 },
+    { operation: "sum", values: [1e15, 0.1, -1e15], expected: 0.1, native: 1e15 + 0.1 - 1e15 },
     { operation: "average", values: [0.1, 0.2, 0.3], expected: 0.6 / 3, native: 0.2 },
     { operation: "sum", values: [null, null], expected: null, native: 0 },
     { operation: "count", values: [null, 2, 1, null], expected: 2, native: 2 },

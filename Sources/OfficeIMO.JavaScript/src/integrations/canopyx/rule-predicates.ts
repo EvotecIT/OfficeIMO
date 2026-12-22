@@ -29,6 +29,8 @@ const maximumRuleText = 4096, day = 86400000, formulaLimit = 8192, literalLimit 
 
 /** Excel's day numbers run from 0 to the end of the year 9999. Raw epoch milliseconds in a date column lie outside them. */
 const isDate = (cell: string): string => "ISNUMBER(" + cell + ")," + cell + ">=0," + cell + "<2958466";
+/** Excel keeps 15 digits of a constant, too few for a day number with milliseconds, so dates are compared as whole milliseconds. */
+const milliseconds = (cell: string): string => "ROUND(" + cell + "*86400000,0)";
 export function ruleReference(grouped: boolean): (column: number) => string {
   return column => { const letter = columnName(column + 1 + (grouped ? 1 : 0)); return "INDEX($" + letter + ":$" + letter + ",ROW())"; };
 }
@@ -67,11 +69,27 @@ function numeric(value: string | number | boolean): number {
     const text = value.trim().toLowerCase();
     if (Number.parseFloat(value) !== number || ["0x", "0b", "0o"].some(prefix => text.startsWith(prefix))) return unsupported("UNSUPPORTED_NUMERIC_RULE_LITERAL");
   }
-  if (!Number.isFinite(number) || Math.abs(number) > Number.MAX_SAFE_INTEGER) throw new TypeError("Canopy rule comparison values must be finite safe-range numbers.");
+  if (!Number.isFinite(number)) throw new TypeError("Canopy rule comparison values must be finite numbers.");
+  if (Math.abs(number) > Number.MAX_SAFE_INTEGER) return unsupported("UNSUPPORTED_NUMERIC_RULE_LITERAL");
   return number;
 }
 /** CanopyX folds one UTF-16 unit at a time; a unit whose lower case needs more than one stays as it is. */
 const fold = (text: string): string => text.split("").map(unit => { const lower = unit.toLowerCase(); return lower.length === 1 ? lower : unit; }).join("");
+/** Excel's LOWER leaves many capitals alone (Greek with accents, Georgian, Cherokee, Roman numerals), turns others into a different letter
+ * and picks the final sigma by position. Text with letters from these blocks is compared only by CanopyX. */
+const unlikeExcel = /[\u0130\u019b\u023f\u0240\u0250-\u02af\u0370-\u03ff\u0514-\u052f\u10a0-\u10ff\u13a0-\u13ff\u1c80-\u1cbf\u1d00-\u1dbf\u1e9e\u1efa-\u1fff\u2100-\u218f\u2c00-\u2dff\ua640-\ua7ff\uab30-\uabbf\ud801-\ud83a]/;
+/** Rare capitals that belong to ordinary letters: the Kelvin and Angstrom signs and the capital sharp s fold in CanopyX, but not in Excel. */
+const rareCapitals: readonly (readonly [letter: string, capital: string])[] = [["k", "\u212a"], ["\u00e5", "\u212b"], ["\u00df", "\u1e9e"]];
+const substitute = (expression: string, from: string, to: string): string => "SUBSTITUTE(" + expression + ',"' + from + '","' + to + '")';
+/** The cell's text in the case CanopyX compares, as far as the folded literal can tell. */
+function foldedCell(cell: string, literal: string): string {
+  if (unlikeExcel.test(literal)) return unsupported("UNSUPPORTED_RULE_TEXT_CASE");
+  let expression = cell;
+  for (const [letter, capital] of rareCapitals) if (literal.includes(letter)) expression = substitute(expression, capital, letter);
+  // CanopyX keeps the dotted capital I apart from i; Excel would lower it to i.
+  if (literal.includes("i")) expression = substitute(expression, "\u0130", ["_", "|", "~", "^"].find(mark => !literal.includes(mark)) ?? unsupported("UNSUPPORTED_RULE_TEXT_CASE"));
+  return "LOWER(" + expression + ")";
+}
 function textLiteral(text: string): string {
   if (text.length > literalLimit) return unsupported("RULE_TEXT_LIMIT");
   if (/[\u0000-\u0008\u000b\u000c\u000e-\u001f\ufffe\uffff]/.test(text)) return unsupported("UNSUPPORTED_RULE_TEXT");
@@ -87,11 +105,12 @@ export function canopyPredicate(context: RuleContext, root: CanopyRulePredicate)
     if (kind !== undefined || !operands.has(index)) operands.set(index, kind);
     if (kind === "text") coerced = true;
   };
+  /** A date as the milliseconds of its Excel day number. */
   const instant = (time: number): number => {
     // Local cells hold wall times, which repeat when the clock goes back; around a change they no longer order as instants do.
     if (clock === "local" && [-day, day].some(step => new Date(time + step).getTimezoneOffset() !== new Date(time).getTimezoneOffset()))
       return unsupported("LOCAL_DATETIME_RULE_AT_CLOCK_CHANGE");
-    try { return excelDate(new Date(time), clock) ?? unsupported("UNSUPPORTED_DATETIME_RULE_LITERAL"); }
+    try { return Math.round((excelDate(new Date(time), clock) ?? unsupported("UNSUPPORTED_DATETIME_RULE_LITERAL")) * day); }
     catch (error) { if (!(error instanceof RangeError)) throw error; return unsupported("UNSUPPORTED_DATETIME_RULE_LITERAL"); }
   };
   const date = (value: string | number | boolean): number => {
@@ -128,7 +147,7 @@ export function canopyPredicate(context: RuleContext, root: CanopyRulePredicate)
     const scalar = (value: string | number | boolean): number => kind === "date" ? date(value) : numeric(value);
     // A culture matters only where text is parsed or compared by its rules.
     if (filter.culture !== undefined && (!typed || values.some(value => typeof value === "string"))) return unsupported("UNSUPPORTED_RULE_CULTURE");
-    const exact = filter.caseSensitive === true, folded = (expression: string): string => exact ? expression : "LOWER(" + expression + ")";
+    const exact = filter.caseSensitive === true, folded = (value: string): string => exact ? cell : foldedCell(cell, fold(value));
     const literal = (value: string): string => textLiteral(exact ? value : fold(value));
     /** Text tests over two text expressions; every caller has already established that both sides are text. */
     const textTest = (operation: string, left: string, right: string, length: string): string | undefined => {
@@ -150,7 +169,7 @@ export function canopyPredicate(context: RuleContext, root: CanopyRulePredicate)
       if (!Number.isFinite(now) || typeof days !== "number" || !(days >= 0)) throw new TypeError("Canopy relative dates need a captured instant and a number of days.");
       // Dates have whole milliseconds, so rounding the boundary up keeps both comparisons exact.
       const start = Math.ceil(now - days * day), bound = String((clock === "utc" ? new Date(start).getUTCFullYear() : new Date(start).getFullYear()) < 1900 ? 0 : instant(start));
-      return "AND(" + present + "," + isDate(cell) + "," + (operator === "olderThan" ? cell + "<" + bound : cell + ">=" + bound + "," + cell + "<=" + String(instant(Math.floor(now)))) + ")";
+      return "AND(" + present + "," + isDate(cell) + "," + (operator === "olderThan" ? milliseconds(cell) + "<" + bound : milliseconds(cell) + ">=" + bound + "," + milliseconds(cell) + "<=" + String(instant(Math.floor(now)))) + ")";
     }
     if (filter.valueColumn !== undefined) {
       expect(0);
@@ -159,13 +178,15 @@ export function canopyPredicate(context: RuleContext, root: CanopyRulePredicate)
       operand(other, typed ? otherKind : "text"); if (!typed) operand(index, "text");
       if (typed) {
         const operation = comparisons[operator];
-        return operation ? "AND(" + (kind === "date" ? isDate(cell) + "," + isDate(right) : "ISNUMBER(" + cell + "),ISNUMBER(" + right + ")") + "," + cell + operation + right + ")" : unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
+        return operation ? "AND(" + (kind === "date" ? isDate(cell) + "," + isDate(right) : "ISNUMBER(" + cell + "),ISNUMBER(" + right + ")") + "," + (kind === "date" ? milliseconds(cell) + operation + milliseconds(right) : cell + operation + right) + ")" : unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
       }
-      const test = textTest(operator, folded(cell), folded(right), "LEN(" + right + ")");
+      // Excel cannot say whether two cells hold only letters it folds as CanopyX does.
+      if (!exact) return unsupported("UNSUPPORTED_RULE_TEXT_CASE");
+      const test = textTest(operator, cell, right, "LEN(" + right + ")");
       return test ? "AND(ISTEXT(" + cell + "),ISTEXT(" + right + ")," + test + ")" : unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
     }
     if (typed) {
-      const compare = (operation: string, value: string | number | boolean): string => cell + operation + String(scalar(value));
+      const compare = (operation: string, value: string | number | boolean): string => (kind === "date" ? milliseconds(cell) : cell) + operation + String(scalar(value));
       const guarded = (test: string): string => "AND(" + present + "," + (kind === "date" ? isDate(cell) : "ISNUMBER(" + cell + ")") + "," + test + ")";
       if (operator === "between" || operator === "betweenExclusive") {
         expect(2);
@@ -185,7 +206,7 @@ export function canopyPredicate(context: RuleContext, root: CanopyRulePredicate)
     const equality = (value: string | number | boolean, same: boolean): string => {
       if (kind === "text") value = String(value);
       const test = typeof value === "string" ? "ISTEXT" : typeof value === "boolean" ? "ISLOGICAL" : "ISNUMBER", sameType = test + "(" + cell + ")";
-      const comparison = typeof value === "string" ? textTest(same ? "eq" : "ne", folded(cell), literal(value), "")!
+      const comparison = typeof value === "string" ? textTest(same ? "eq" : "ne", folded(value), literal(value), "")!
         : cell + (same ? "=" : "<>") + (typeof value === "boolean" ? value ? "TRUE" : "FALSE" : String(numeric(value)));
       return same ? "AND(" + present + "," + sameType + "," + comparison + ")" : "AND(" + present + ",OR(NOT(" + sameType + ")," + comparison + "))";
     };
@@ -203,7 +224,7 @@ export function canopyPredicate(context: RuleContext, root: CanopyRulePredicate)
       if (/[*?]/.test(body)) return unsupported("UNSUPPORTED_RULE_PATTERN");
       operation = leading && trailing ? "contains" : leading ? "endsWith" : trailing ? "startsWith" : "eq"; value = body;
     }
-    const test = textTest(operation, folded(cell), literal(value), String(value.length));
+    const test = textTest(operation, folded(value), literal(value), String(value.length));
     if (!test) return unsupported("UNSUPPORTED_RULE_FILTER:" + operator);
     operand(index, "text");
     return "AND(ISTEXT(" + cell + ")," + (operator === "notLike" ? "NOT(" + test + ")" : test) + ")";

@@ -7,11 +7,12 @@ const functions = {
   AND: args => args.every(value => value === true), OR: args => args.some(value => value === true), NOT: ([value]) => !value,
   ISBLANK: ([value]) => value === null, ISNUMBER: ([value]) => typeof value === "number", ISTEXT: ([value]) => typeof value === "string",
   ISLOGICAL: ([value]) => typeof value === "boolean", ISERROR: ([value]) => value === failure, EXACT: ([a, b]) => String(a ?? "") === String(b ?? ""),
+  ROUND: ([value]) => Math.round(value), SUBSTITUTE: ([value, from, to]) => String(value ?? "").replaceAll(from, to),
   LOWER: ([value]) => String(value ?? "").toLowerCase(), LEN: ([value]) => String(value ?? "").length, LEFT: ([value, count]) => String(value ?? "").slice(0, count),
   RIGHT: ([value, count]) => count ? String(value ?? "").slice(-count) : "", FIND: ([part, value]) => { const at = String(value ?? "").indexOf(part); return at < 0 ? failure : at + 1; }
 };
 export function evaluate(formula, row, cells) {
-  const tokens = formula.match(/"(?:[^"]|"")*"|INDEX\(\$[A-Z]+:\$[A-Z]+,ROW\(\)\)|[A-Z]+\(|-?\d+(?:\.\d+)?(?:e[+-]?\d+)?|TRUE|FALSE|<=|>=|<>|[=<>(),]/gi);
+  const tokens = formula.match(/"(?:[^"]|"")*"|INDEX\(\$[A-Z]+:\$[A-Z]+,ROW\(\)\)|[A-Z]+\(|-?\d+(?:\.\d+)?(?:e[+-]?\d+)?|TRUE|FALSE|<=|>=|<>|[=<>(),*]/gi);
   if (tokens.join("") !== formula) throw new Error("Unsupported formula: " + formula);
   let at = 0;
   const term = () => {
@@ -26,10 +27,11 @@ export function evaluate(formula, row, cells) {
     if (!functions[token.slice(0, -1)]) throw new Error("Unsupported function: " + token);
     return functions[token.slice(0, -1)](args);
   };
+  const product = () => { let value = term(); while (tokens[at] === "*") { at++; value *= term(); } return value; };
   const expression = () => {
-    const left = term(), operator = tokens[at];
+    const left = product(), operator = tokens[at];
     if (!["=", "<>", "<", ">", "<=", ">="].includes(operator)) return left;
-    at++; const right = term();
+    at++; const right = product();
     return operator === "=" ? left === right : operator === "<>" ? left !== right : operator === "<" ? left < right : operator === ">" ? left > right : operator === "<=" ? left <= right : left >= right;
   };
   return expression();

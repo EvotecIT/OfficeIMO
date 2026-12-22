@@ -112,14 +112,15 @@ export function canopyGrouped(source: CanopyExport, request: CanopyCapture["requ
           if (operation !== "sum" && operation !== "average") { ordinary[index]!.accept(value); continue; }
           if (typeof value !== "number" || !Number.isFinite(value)) continue;
           counts[index] = counts[index]! + 1;
-          const next = value - corrections[index]!, total = sums[index]! + next;
-          corrections[index] = total - sums[index]! - next; sums[index] = total;
+          // The larger operand decides which rounding error is kept, exactly as the grid adds, so equal rows give an equal total.
+          const sum = sums[index]!, total = sum + value;
+          corrections[index]! += Math.abs(sum) >= Math.abs(value) ? sum - total + value : value - total + sum; sums[index] = total;
         }
       },
       value(index: number): number | null {
         const operation = totals[source.columns[index]!.key];
         return operation === "sum" || operation === "average" ? !counts[index] ? null
-          : operation === "sum" ? sums[index]! : sums[index]! / counts[index]! : ordinary[index]!.value();
+          : operation === "sum" ? sums[index]! + corrections[index]! : (sums[index]! + corrections[index]!) / counts[index]! : ordinary[index]!.value();
       }
     };
   };
