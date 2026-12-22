@@ -96,7 +96,6 @@ public static partial class WordTemplate {
         (string Id, string Name, double Width, double Height) AddImagePart(Stream input, string fileName, double? w, double? h) =>
             WordImage.WithEmbeddableImage(input, fileName, (content, embeddedName, characteristics) => {
                 (double actualWidth, double actualHeight) = ResolveDimensions(w, h, characteristics.Width, characteristics.Height);
-                content.Position = 0;
                 string id = part.AddImagePart(OfficeImageInfo.GetContentType(characteristics.Type), content);
                 return (id, Path.GetFileNameWithoutExtension(embeddedName)!, actualWidth, actualHeight);
             });

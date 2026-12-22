@@ -922,6 +922,46 @@
         }
       }
     },
+    "A form to fill in, sign and mark up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ein Formular zum Ausfüllen, Signieren und Markieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un formulario para rellenar, firmar y marcar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un formulaire à remplir, signer et annoter"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Un modulo da compilare, firmare e annotare"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formularz do wypełnienia, podpisania i oznaczenia"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Um formulário para preencher, assinar e marcar"
+          }
+        }
+      }
+    },
     "A recovery copy contains changes from the last session. Restore them or discard the copy to keep the saved document." : {
       "localizations" : {
         "de" : {
@@ -1842,6 +1882,46 @@
         }
       }
     },
+    "Add page numbers, dates and titles" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seitenzahlen, Datum und Titel hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Añade números de página, fechas y títulos"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter des numéros de page, des dates et des titres"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aggiungi numeri di pagina, date e titoli"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dodaj numery stron, daty i tytuły"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Adicione números de página, datas e títulos"
+          }
+        }
+      }
+    },
     "Address" : {
       "localizations" : {
         "de" : {
@@ -1958,6 +2038,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Todas as páginas (%lld)"
+          }
+        }
+      }
+    },
+    "All Tools" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Alle Werkzeuge"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas las herramientas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les outils"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tutti gli strumenti"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wszystkie narzędzia"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Todas as ferramentas"
           }
         }
       }
@@ -2398,6 +2518,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Como está"
+          }
+        }
+      }
+    },
+    "Ask for a password to open the PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zum Öffnen der PDF ein Passwort verlangen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pide una contraseña para abrir el PDF"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Demander un mot de passe pour ouvrir le PDF"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Richiedi una password per aprire il PDF"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wymagaj hasła do otwarcia pliku PDF"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Exija uma senha para abrir o PDF"
           }
         }
       }
@@ -3522,6 +3682,46 @@
         }
       }
     },
+    "Change the paper size, such as US Letter to A4" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Papierformat ändern, etwa von US Letter zu A4"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia el tamaño del papel, por ejemplo de Carta a A4"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Changer le format du papier, par exemple de Lettre US à A4"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cambia il formato della carta, ad esempio da US Letter ad A4"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmień rozmiar papieru, na przykład z US Letter na A4"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mude o tamanho do papel, por exemplo de Carta para A4"
+          }
+        }
+      }
+    },
     "Changes, Comments and Form Filling" : {
       "localizations" : {
         "de" : {
@@ -3722,6 +3922,46 @@
         }
       }
     },
+    "Check for PDF/A, PDF/UA and PDF/X" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auf PDF/A, PDF/UA und PDF/X prüfen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comprueba PDF/A, PDF/UA y PDF/X"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifier la conformité PDF/A, PDF/UA et PDF/X"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifica PDF/A, PDF/UA e PDF/X"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprawdź zgodność z PDF/A, PDF/UA i PDF/X"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifique PDF/A, PDF/UA e PDF/X"
+          }
+        }
+      }
+    },
     "Choice" : {
       "localizations" : {
         "de" : {
@@ -3802,6 +4042,46 @@
         }
       }
     },
+    "Choose a PDF for “%@”." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle eine PDF für „%@“."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige un PDF para «%@»."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un PDF pour « %@ »."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un PDF per “%@”."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz plik PDF dla narzędzia „%@”."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha um PDF para “%@”."
+          }
+        }
+      }
+    },
     "Choose a document to convert to PDF." : {
       "localizations" : {
         "de" : {
@@ -3838,6 +4118,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Escolha um documento para converter em PDF."
+          }
+        }
+      }
+    },
+    "Choose a field to fill it in." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wähle ein Feld aus, um es auszufüllen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elige un campo para rellenarlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez un champ pour le remplir."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scegli un campo per compilarlo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wybierz pole, aby je wypełnić."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escolha um campo para preenchê-lo."
           }
         }
       }
@@ -4962,6 +5282,46 @@
         }
       }
     },
+    "Convert PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF konvertieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convertir PDF"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Convertir un PDF"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Converti PDF"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Konwertuj PDF"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Converter PDF"
+          }
+        }
+      }
+    },
     "Convert to PDF" : {
       "localizations" : {
         "de" : {
@@ -5518,6 +5878,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Criar PDF"
+          }
+        }
+      }
+    },
+    "Create and Convert" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erstellen und konvertieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crear y convertir"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer et convertir"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea e converti"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tworzenie i konwersja"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Criar e converter"
           }
         }
       }
@@ -7082,6 +7482,86 @@
         }
       }
     },
+    "Draw your signature and place it on a page" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Unterschrift zeichnen und auf einer Seite platzieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dibuja tu firma y colócala en una página"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dessiner votre signature et la placer sur une page"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disegna la tua firma e posizionala su una pagina"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Narysuj swój podpis i umieść go na stronie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desenhe sua assinatura e coloque-a em uma página"
+          }
+        }
+      }
+    },
+    "Draw, highlight and add notes" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeichnen, hervorheben und Notizen hinzufügen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dibuja, resalta y añade notas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dessiner, surligner et ajouter des notes"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Disegna, evidenzia e aggiungi note"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rysuj, wyróżniaj i dodawaj notatki"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Desenhe, destaque e adicione notas"
+          }
+        }
+      }
+    },
     "Drawing" : {
       "localizations" : {
         "de" : {
@@ -8602,6 +9082,46 @@
         }
       }
     },
+    "Fill in the fields of a PDF form" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Felder eines PDF-Formulars ausfüllen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rellena los campos de un formulario PDF"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remplir les champs d’un formulaire PDF"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compila i campi di un modulo PDF"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wypełnij pola formularza PDF"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preencha os campos de um formulário PDF"
+          }
+        }
+      }
+    },
     "Fill the Page" : {
       "localizations" : {
         "de" : {
@@ -8638,6 +9158,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Preencher a página"
+          }
+        }
+      }
+    },
+    "Fill, Sign and Mark Up" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ausfüllen, signieren und markieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rellenar, firmar y marcar"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remplir, signer et annoter"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Compila, firma e annota"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Wypełnianie, podpisy i oznaczenia"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Preencher, assinar e marcar"
           }
         }
       }
@@ -8878,6 +9438,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Encontrar blocos de texto inteiros"
+          }
+        }
+      }
+    },
+    "Find and repair problems in a PDF" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Probleme in einer PDF finden und beheben"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encuentra y repara problemas en un PDF"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trouver et réparer les problèmes d’un PDF"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trova e ripara i problemi di un PDF"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Znajdź i napraw problemy w pliku PDF"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Encontre e corrija problemas em um PDF"
           }
         }
       }
@@ -10882,6 +11482,86 @@
         }
       }
     },
+    "Make a PDF smaller to send or store" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "PDF zum Senden oder Speichern verkleinern"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reduce un PDF para enviarlo o guardarlo"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réduire un PDF pour l’envoyer ou le stocker"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riduci un PDF per inviarlo o archiviarlo"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmniejsz plik PDF do wysłania lub przechowania"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reduza um PDF para enviar ou guardar"
+          }
+        }
+      }
+    },
+    "Make forms and markup part of the page" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Formulare und Markierungen fest in die Seite übernehmen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Integra formularios y marcas en la página"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intégrer les formulaires et annotations à la page"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rendi moduli e annotazioni parte della pagina"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utrwal formularze i oznaczenia na stronie"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Torne formulários e marcações parte da página"
+          }
+        }
+      }
+    },
     "Make from Headings" : {
       "localizations" : {
         "de" : {
@@ -10918,6 +11598,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Criar a partir dos títulos"
+          }
+        }
+      }
+    },
+    "Make several PDFs from one" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aus einer PDF mehrere machen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea varios PDF a partir de uno"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Créer plusieurs PDF à partir d’un seul"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crea più PDF da uno solo"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Utwórz kilka plików PDF z jednego"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Crie vários PDFs a partir de um"
           }
         }
       }
@@ -12002,46 +12722,6 @@
         }
       }
     },
-    "New PDF…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Neue PDF …"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nuevo PDF…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nouveau PDF…"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nuovo PDF…"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Nowy PDF…"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Novo PDF…"
-          }
-        }
-      }
-    },
     "New Signature" : {
       "localizations" : {
         "de" : {
@@ -13042,6 +13722,46 @@
         }
       }
     },
+    "Number the pages of legal documents" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seiten juristischer Dokumente nummerieren"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numera las páginas de documentos legales"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numéroter les pages de documents juridiques"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numera le pagine di documenti legali"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numeruj strony dokumentów prawnych"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numere as páginas de documentos jurídicos"
+          }
+        }
+      }
+    },
     "OK" : {
       "localizations" : {
         "de" : {
@@ -13282,6 +14002,46 @@
         }
       }
     },
+    "One page for each photo or image" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Eine Seite für jedes Foto oder Bild"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una página por cada foto o imagen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Une page par photo ou image"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Una pagina per ogni foto o immagine"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Jedna strona na każde zdjęcie lub obraz"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uma página para cada foto ou imagem"
+          }
+        }
+      }
+    },
     "Opacity" : {
       "localizations" : {
         "de" : {
@@ -13362,47 +14122,7 @@
         }
       }
     },
-    "Open a PDF…" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "PDF öffnen …"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir un PDF…"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir un PDF…"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Apri un PDF…"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Otwórz PDF…"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Abrir um PDF…"
-          }
-        }
-      }
-    },
-    "Open schedule" : {
+    "Open Schedule" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -13438,6 +14158,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Abrir cronograma"
+          }
+        }
+      }
+    },
+    "Open…" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Öffnen…"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir…"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir…"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apri…"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Otwórz…"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Abrir…"
           }
         }
       }
@@ -15454,7 +16214,7 @@
         }
       }
     },
-    "Project schedules" : {
+    "Project Schedules" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
@@ -15734,6 +16494,46 @@
         }
       }
     },
+    "Put text such as DRAFT across pages" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text wie ENTWURF über die Seiten legen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coloca texto como BORRADOR sobre las páginas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Placer un texte tel que BROUILLON sur les pages"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Applica alle pagine un testo come BOZZA"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Umieść na stronach tekst, na przykład WERSJA ROBOCZA"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Coloque um texto como RASCUNHO sobre as páginas"
+          }
+        }
+      }
+    },
     "Puts PDFs, images and Word, Excel, PowerPoint and other documents together into one PDF, in the order given." : {
       "localizations" : {
         "de" : {
@@ -15930,86 +16730,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Somente leitura"
-          }
-        }
-      }
-    },
-    "Read, edit, convert and sign documents on your Mac." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dokumente auf dem Mac lesen, bearbeiten, konvertieren und signieren."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lee, edita, convierte y firma documentos en tu Mac."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lisez, modifiez, convertissez et signez des documents sur votre Mac."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leggi, modifica, converti e firma documenti sul Mac."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Czytaj, edytuj, konwertuj i podpisuj dokumenty na Macu."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leia, edite, converta e assine documentos no seu Mac."
-          }
-        }
-      }
-    },
-    "Read, edit, convert and sign documents on your device." : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dokumente auf deinem Gerät lesen, bearbeiten, konvertieren und signieren."
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lee, edita, convierte y firma documentos en tu dispositivo."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lisez, modifiez, convertissez et signez des documents sur votre appareil."
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leggi, modifica, converti e firma documenti sul dispositivo."
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Czytaj, edytuj, konwertuj i podpisuj dokumenty na urządzeniu."
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Leia, edite, converta e assine documentos no seu dispositivo."
           }
         }
       }
@@ -16250,6 +16970,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recentes"
+          }
+        }
+      }
+    },
+    "Recognize the text in scanned pages" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text auf gescannten Seiten erkennen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconoce el texto de las páginas escaneadas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconnaître le texte des pages numérisées"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riconosci il testo nelle pagine scansionate"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rozpoznaj tekst na zeskanowanych stronach"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reconheça o texto de páginas digitalizadas"
           }
         }
       }
@@ -16894,6 +17654,46 @@
         }
       }
     },
+    "Remove text and areas permanently" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Text und Bereiche endgültig entfernen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Elimina texto y zonas de forma permanente"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Supprimer définitivement du texte et des zones"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rimuovi definitivamente testo e aree"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Trwale usuń tekst i obszary"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Remova texto e áreas permanentemente"
+          }
+        }
+      }
+    },
     "Removes the document’s properties, attachments, scripts and comments too." : {
       "localizations" : {
         "de" : {
@@ -17130,6 +17930,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Reabrir comentário"
+          }
+        }
+      }
+    },
+    "Reorder, rotate, add and delete pages" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seiten neu anordnen, drehen, hinzufügen und löschen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reordena, gira, añade y elimina páginas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réorganiser, faire pivoter, ajouter et supprimer des pages"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Riordina, ruota, aggiungi ed elimina pagine"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zmieniaj kolejność, obracaj, dodawaj i usuwaj strony"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reordene, gire, adicione e apague páginas"
           }
         }
       }
@@ -18494,6 +19334,46 @@
         }
       }
     },
+    "Scan" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scannen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Escanear"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Numériser"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scansiona"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Skanuj"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Digitalizar"
+          }
+        }
+      }
+    },
     "Scan %@" : {
       "localizations" : {
         "de" : {
@@ -18730,6 +19610,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Texto seguro"
+          }
+        }
+      }
+    },
+    "See who signed a PDF and whether it changed" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sehen, wer eine PDF signiert hat und ob sie geändert wurde"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mira quién firmó un PDF y si ha cambiado"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Voir qui a signé un PDF et s’il a été modifié"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Scopri chi ha firmato un PDF e se è cambiato"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprawdź, kto podpisał plik PDF i czy został zmieniony"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veja quem assinou um PDF e se ele mudou"
           }
         }
       }
@@ -19130,6 +20050,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mostrar na página"
+          }
+        }
+      }
+    },
+    "Show who signed and that nothing changed since" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zeigen, wer signiert hat und dass seither nichts geändert wurde"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Muestra quién firmó y que nada ha cambiado desde entonces"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Montrer qui a signé et que rien n’a changé depuis"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostra chi ha firmato e che da allora nulla è cambiato"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pokaż, kto podpisał i że od tego czasu nic się nie zmieniło"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mostre quem assinou e que nada mudou desde então"
           }
         }
       }
@@ -20170,6 +21130,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Começar em"
+          }
+        }
+      }
+    },
+    "Start with an empty page" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mit einer leeren Seite beginnen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Empieza con una página en blanco"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Commencer avec une page vide"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Inizia con una pagina vuota"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Zacznij od pustej strony"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Comece com uma página em branco"
           }
         }
       }
@@ -21980,6 +22980,86 @@
         }
       }
     },
+    "This PDF has areas marked for redaction. Choose Redact or Cancel for them first, then fill in the form." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In dieser PDF sind Bereiche zum Schwärzen markiert. Wähle dafür zuerst „Schwärzen“ oder „Abbrechen“ und fülle dann das Formular aus."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este PDF tiene áreas marcadas para censurar. Elige primero Censurar o Cancelar y luego rellena el formulario."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce PDF contient des zones marquées à caviarder. Choisissez d’abord Caviarder ou Annuler, puis remplissez le formulaire."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo PDF contiene aree contrassegnate da oscurare. Scegli prima Oscura o Annulla, poi compila il modulo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten plik PDF ma obszary zaznaczone do utajnienia. Najpierw wybierz Utajnij lub Anuluj, a potem wypełnij formularz."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este PDF tem áreas marcadas para ocultar. Primeiro escolha Ocultar ou Cancelar e depois preencha o formulário."
+          }
+        }
+      }
+    },
+    "This PDF has no form fields that can be filled in." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Diese PDF enthält keine ausfüllbaren Formularfelder."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este PDF no tiene campos de formulario que se puedan rellenar."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ce PDF ne contient aucun champ de formulaire à remplir."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo PDF non contiene campi modulo compilabili."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten plik PDF nie ma pól formularza, które można wypełnić."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Este PDF não tem campos de formulário que possam ser preenchidos."
+          }
+        }
+      }
+    },
     "This PDF is already as small as it can be with this setting." : {
       "localizations" : {
         "de" : {
@@ -22460,6 +23540,46 @@
         }
       }
     },
+    "This tool can’t be used on this PDF. The PDF may be protected or signed, or it has content OfficeIMO can’t rewrite safely." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dieses Werkzeug kann für diese PDF nicht verwendet werden. Die PDF ist möglicherweise geschützt oder signiert, oder sie enthält Inhalte, die OfficeIMO nicht sicher neu schreiben kann."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta herramienta no se puede usar en este PDF. Es posible que el PDF esté protegido o firmado, o que tenga contenido que OfficeIMO no puede reescribir de forma segura."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cet outil ne peut pas être utilisé sur ce PDF. Le PDF est peut-être protégé ou signé, ou son contenu ne peut pas être réécrit en toute sécurité par OfficeIMO."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Questo strumento non può essere usato su questo PDF. Il PDF potrebbe essere protetto o firmato, oppure avere contenuti che OfficeIMO non può riscrivere in modo sicuro."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tego narzędzia nie można użyć z tym plikiem PDF. Plik może być chroniony lub podpisany albo zawierać treść, której OfficeIMO nie może bezpiecznie zapisać ponownie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Esta ferramenta não pode ser usada neste PDF. O PDF pode estar protegido ou assinado, ou ter conteúdo que o OfficeIMO não consegue regravar com segurança."
+          }
+        }
+      }
+    },
     "Thumbnails" : {
       "localizations" : {
         "de" : {
@@ -22536,6 +23656,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Título"
+          }
+        }
+      }
+    },
+    "To Word, Excel, PowerPoint, images and more" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Word, Excel, PowerPoint, Bilder und mehr"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "A Word, Excel, PowerPoint, imágenes y más"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vers Word, Excel, PowerPoint, des images et plus"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "In Word, Excel, PowerPoint, immagini e altro"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Do formatów Word, Excel, PowerPoint, obrazów i innych"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Para Word, Excel, PowerPoint, imagens e mais"
           }
         }
       }
@@ -22656,6 +23816,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Ferramentas"
+          }
+        }
+      }
+    },
+    "Tools that work on a PDF ask you to choose one first." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Werkzeuge, die eine PDF benötigen, lassen dich zuerst eine auswählen."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Las herramientas que trabajan con un PDF te piden que elijas uno primero."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Les outils qui s’appliquent à un PDF vous demandent d’abord d’en choisir un."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gli strumenti che lavorano su un PDF ti chiedono prima di sceglierne uno."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Narzędzia działające na pliku PDF najpierw proszą o jego wybranie."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "As ferramentas que usam um PDF pedem que você escolha um primeiro."
           }
         }
       }
@@ -22860,6 +24060,46 @@
         }
       }
     },
+    "Trim the edges of pages" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seitenränder beschneiden"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Recorta los bordes de las páginas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Rogner les bords des pages"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ritaglia i bordi delle pagine"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przytnij krawędzie stron"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Apare as bordas das páginas"
+          }
+        }
+      }
+    },
     "Try a Sample PDF" : {
       "localizations" : {
         "de" : {
@@ -22896,46 +24136,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Testar um PDF de exemplo"
-          }
-        }
-      }
-    },
-    "Try it on a sample form" : {
-      "localizations" : {
-        "de" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Probiere es mit einem Beispielformular aus"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pruébalo con un formulario de ejemplo"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Essayez sur un formulaire d’exemple"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Provalo su un modulo di esempio"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Wypróbuj na przykładowym formularzu"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Experimente em um formulário de exemplo"
           }
         }
       }
@@ -23460,6 +24660,46 @@
         }
       }
     },
+    "Verify Signatures" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Signaturen prüfen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verificar firmas"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vérifier les signatures"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verifica firme"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Sprawdź podpisy"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verificar assinaturas"
+          }
+        }
+      }
+    },
     "Verify Signatures…" : {
       "localizations" : {
         "de" : {
@@ -23496,6 +24736,46 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Verificar assinaturas…"
+          }
+        }
+      }
+    },
+    "View and rename tasks in Microsoft Project files" : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Vorgänge in Microsoft Project-Dateien anzeigen und umbenennen"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Consulta y cambia el nombre de tareas en archivos de Microsoft Project"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher et renommer les tâches de fichiers Microsoft Project"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visualizza e rinomina le attività nei file di Microsoft Project"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Przeglądaj i zmieniaj nazwy zadań w plikach Microsoft Project"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Veja e renomeie tarefas em arquivos do Microsoft Project"
           }
         }
       }
@@ -23700,42 +24980,42 @@
         }
       }
     },
-    "Welcome" : {
+    "What would you like to do?" : {
       "localizations" : {
         "de" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Willkommen"
+            "value" : "Was möchtest du tun?"
           }
         },
         "es" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bienvenido"
+            "value" : "¿Qué quieres hacer?"
           }
         },
         "fr" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bienvenue"
+            "value" : "Que souhaitez-vous faire ?"
           }
         },
         "it" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Benvenuto"
+            "value" : "Che cosa vuoi fare?"
           }
         },
         "pl" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Witaj"
+            "value" : "Co chcesz zrobić?"
           }
         },
         "pt-BR" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Bem-vindo"
+            "value" : "O que você gostaria de fazer?"
           }
         }
       }
