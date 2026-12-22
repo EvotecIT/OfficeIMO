@@ -700,7 +700,7 @@ public sealed partial class PdfDocument {
                 continue;
             }
 
-            if (PdfMathAlphanumericFallback.TrySplit(sourceRun, options, defaultFont) is { } parts) {
+            if (PdfCharacterFallback.TrySplit(sourceRun, options, defaultFont) is { } parts) {
                 foreach (PdfTextRun part in parts) AddResolvedRunTextShapingDiagnostics(part, options, defaultFont, source);
             } else {
                 AddResolvedRunTextShapingDiagnostics(sourceRun, options, defaultFont, source);

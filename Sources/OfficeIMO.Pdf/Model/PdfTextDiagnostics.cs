@@ -234,7 +234,7 @@ internal static partial class PdfTextDiagnostics {
                 continue;
             }
 
-            if (PdfMathAlphanumericFallback.TrySplit(sourceRun, options, font) is { } parts) {
+            if (PdfCharacterFallback.TrySplit(sourceRun, options, font) is { } parts) {
                 foreach (PdfTextRun part in parts) AnalyzeResolvedRuns(part);
             } else {
                 AnalyzeResolvedRuns(sourceRun);
