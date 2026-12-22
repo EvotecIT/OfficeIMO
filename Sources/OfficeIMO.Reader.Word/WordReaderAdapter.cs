@@ -127,10 +127,12 @@ internal static class WordReaderAdapter {
             pageSnapshots = document.CreateVisualSnapshots(layoutOptions, cancellationToken);
         }
         IReadOnlyList<string>? legacyWarnings = Combine(sourceWarnings, BuildSourceWarnings(document));
-        var chunks = new List<ReaderChunk>();
+        var chunks = new List<ReaderChunk>(snapshot.Sections.Sum(static section => section.Elements.Count));
         IReadOnlyList<OfficeDocumentAsset> assets = lean ? Array.Empty<OfficeDocumentAsset>() : WordImageAssets.Collect(
             document, sourceName, readerOptions, options.IncludeFootnotes, cancellationToken);
         string chunkIdPrefix = "word:" + Path.GetFileName(sourceName) + ":";
+        string blockIdPrefix = chunkIdPrefix + "b";
+        var representations = new List<ParagraphRepresentation>();
         int blockIndex = 0;
         int tableIndex = 0;
         int imageIndex = 0;
@@ -147,16 +149,19 @@ internal static class WordReaderAdapter {
                     if (paragraph.AuthoredHeadingLevel is int level)
                         headings.Enter(level, paragraph.Text);
                     IReadOnlyList<string>? projectionWarnings = null;
-                    IReadOnlyList<ParagraphRepresentation> representations = lean ? BuildPlainParagraphRepresentations(paragraph, readerOptions.MaxChars) : BuildParagraphRepresentations(
+                    representations.Clear();
+                    if (lean) BuildPlainParagraphRepresentations(paragraph, readerOptions.MaxChars, representations);
+                    else BuildParagraphRepresentations(
                         paragraph,
                         options.IncludeFootnotes,
                         ref imageIndex,
                         readerOptions.MaxChars,
+                        representations,
                         out projectionWarnings);
                     int representationIndex = 0;
                     foreach (ParagraphRepresentation representation in representations) {
                         chunks.Add(new ReaderChunk {
-                            Id = chunkIdPrefix + "b" + blockIndex.ToString("D4", CultureInfo.InvariantCulture),
+                            Id = DocumentReaderEngine.BuildNumberedId(blockIdPrefix, blockIndex),
                             Kind = ReaderInputKind.Word,
                             Location = new ReaderLocation {
                                 Path = sourceName,
@@ -210,10 +215,9 @@ internal static class WordReaderAdapter {
                 }
             }
         }
-        OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
-            chunks,
+        OfficeDocumentReadResult result = DocumentReaderEngine.CreateResultToEnrich(
+            chunks.ToArray(),
             ReaderInputKind.Word,
-            source: null,
             capabilities: new[] { capabilityId },
             assets: assets);
         if (chunks.Count == 0 && legacyWarnings is { Count: > 0 }) {
@@ -226,25 +230,26 @@ internal static class WordReaderAdapter {
         return WordInspectionProjection.Apply(document, readerOptions, result, cancellationToken);
     }
 
-    private static IReadOnlyList<ParagraphRepresentation> BuildPlainParagraphRepresentations(WordParagraphInfo paragraph, int maxChars) {
+    private static void BuildPlainParagraphRepresentations(WordParagraphInfo paragraph, int maxChars, List<ParagraphRepresentation> result) {
         string text = paragraph.Text ?? string.Empty;
         int limit = Math.Max(256, maxChars);
-        if (text.Length == 0) return Array.Empty<ParagraphRepresentation>();
-        if (text.Length <= limit) return new[] { new ParagraphRepresentation(text, string.Empty) };
-        var result = new List<ParagraphRepresentation>();
+        if (text.Length <= limit) {
+            if (text.Length > 0) result.Add(new ParagraphRepresentation(text, string.Empty));
+            return;
+        }
         for (int offset = 0; offset < text.Length;) {
             int length = GetUnicodeSafeLength(text, offset, Math.Min(limit, text.Length - offset));
             result.Add(new ParagraphRepresentation(text.Substring(offset, length), string.Empty));
             offset += length;
         }
-        return result;
     }
 
-    private static IReadOnlyList<ParagraphRepresentation> BuildParagraphRepresentations(
+    private static void BuildParagraphRepresentations(
         WordParagraphInfo paragraph,
         bool includeFootnotes,
         ref int imageIndex,
         int maxChars,
+        List<ParagraphRepresentation> result,
         out IReadOnlyList<string>? warnings) {
         int limit = Math.Max(256, maxChars);
         var fragments = new List<ParagraphRepresentation>();
@@ -333,7 +338,7 @@ internal static class WordReaderAdapter {
 
         if (prefix.Length > 0) AddAtomicMarkdownFragment(fragments, prefix, limit, warningList);
         warnings = warningList.Count == 0 ? null : warningList.Distinct(StringComparer.Ordinal).ToArray();
-        return CombineParagraphFragments(fragments, limit);
+        CombineParagraphFragments(fragments, limit, result);
     }
 
     private static string RenderRunText(WordRunInfo run, string sourceText, bool renderHyperlink) {
@@ -344,8 +349,15 @@ internal static class WordReaderAdapter {
         return markdown;
     }
 
+    /// <summary>The length <see cref="RenderRunText"/> gives nonempty text of this length.</summary>
+    private static int RenderedRunTextLength(WordRunInfo run, int sourceLength, bool renderHyperlink) =>
+        sourceLength + (renderHyperlink ? run.HyperlinkUri!.Length + 4 : 0) + (run.Bold ? 4 : 0) + (run.Italic ? 2 : 0);
+
     private static int FindRunSourceLength(WordRunInfo run, string value, int offset, int markdownPrefixLength, int limit, bool renderHyperlink) {
         int maximum = Math.Min(limit, value.Length - offset);
+        // The rest of the run usually fits whole.
+        if (markdownPrefixLength + RenderedRunTextLength(run, maximum, renderHyperlink) <= limit
+            && GetUnicodeSafeLength(value, offset, maximum) == maximum) return maximum;
         int low = 1;
         int high = maximum;
         int best = 0;
@@ -356,7 +368,7 @@ internal static class WordReaderAdapter {
                 low = midpoint + 1;
                 continue;
             }
-            int renderedLength = markdownPrefixLength + RenderRunText(run, value.Substring(offset, candidate), renderHyperlink).Length;
+            int renderedLength = markdownPrefixLength + RenderedRunTextLength(run, candidate, renderHyperlink);
             if (renderedLength <= limit) {
                 best = candidate;
                 low = midpoint + 1;
@@ -409,11 +421,12 @@ internal static class WordReaderAdapter {
         fragments[lastIndex] = new ParagraphRepresentation(source.Text, combinedMarkdown);
     }
 
-    private static IReadOnlyList<ParagraphRepresentation> CombineParagraphFragments(
-        IReadOnlyList<ParagraphRepresentation> fragments,
-        int limit) {
-        if (fragments.Count == 0) return Array.Empty<ParagraphRepresentation>();
-        var combined = new List<ParagraphRepresentation>();
+    private static void CombineParagraphFragments(List<ParagraphRepresentation> fragments, int limit, List<ParagraphRepresentation> combined) {
+        if (fragments.Count == 0) return;
+        if (fragments.Count == 1) {
+            if (fragments[0].Text.Length > 0 || fragments[0].Markdown.Length > 0) combined.Add(fragments[0]);
+            return;
+        }
         var text = new StringBuilder();
         var markdown = new StringBuilder();
         foreach (ParagraphRepresentation fragment in fragments) {
@@ -433,7 +446,6 @@ internal static class WordReaderAdapter {
         if (text.Length > 0 || markdown.Length > 0) {
             combined.Add(new ParagraphRepresentation(text.ToString(), markdown.ToString()));
         }
-        return combined;
     }
 
     private static ReaderTable MapTable(
@@ -498,7 +510,7 @@ internal static class WordReaderAdapter {
         return warnings;
     }
 
-    private sealed class ParagraphRepresentation {
+    private readonly struct ParagraphRepresentation {
         internal ParagraphRepresentation(string text, string markdown) {
             Text = text;
             Markdown = markdown;

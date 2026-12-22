@@ -1,5 +1,6 @@
 using System.Threading;
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public partial class WordDocument {
@@ -20,6 +21,27 @@ namespace OfficeIMO.Word {
             internal CancellationToken CancellationToken { get; set; }
             internal IReadOnlyDictionary<string, string?> ParagraphStyleNames { get; }
             internal IReadOnlyDictionary<WordParagraph, WordDocumentTraversal.ResolvedListMarker> ListMarkers { get; }
+            /// <summary>The style name each paragraph style identifier reads as.</summary>
+            internal Dictionary<string, string?> ResolvedStyleNames { get; } = new(StringComparer.Ordinal);
+            private Dictionary<string, int?> HeadingLevels { get; } = new(StringComparer.Ordinal);
+
+            /// <summary>
+            /// The heading level a paragraph's outline level or style gives it. Styles don't change during the
+            /// inspection, so the level of each style is resolved once.
+            /// </summary>
+            internal int? HeadingLevelFor(OfficeXmlNode paragraph, string? styleId, OfficeXmlNode styles) {
+                if (paragraph.WChild("pPr").WChild("outlineLvl").Exists) return HeadingLevel(ResolveAuthoredParagraphRole(paragraph, styles));
+                string key = styleId ?? string.Empty;
+                if (!HeadingLevels.TryGetValue(key, out int? level)) {
+                    level = HeadingLevel(ResolveAuthoredParagraphRole(paragraph, styles));
+                    HeadingLevels.Add(key, level);
+                }
+                return level;
+            }
+
+            private static int? HeadingLevel(ThemeTextRole? role) =>
+                role >= ThemeTextRole.Heading1 && role <= ThemeTextRole.Heading9 ? (int)role.Value : null;
+
             private Dictionary<(string? CharacterStyleId, string? ParagraphStyleId, bool? Caps, bool? SmallCaps), WordCapsStyle> CapsStyles { get; } = new();
 
             /// <summary>Reuses resolved caps only within this read-only inspection; later inspections observe source edits.</summary>

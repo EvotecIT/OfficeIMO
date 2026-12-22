@@ -46,7 +46,7 @@ internal static class PowerPointStreamingTextReader {
             }
 
             string[] capabilities = { OfficeDocumentReaderBuilderPowerPointExtensions.HandlerId, Capability };
-            OfficeDocumentReadResult result = DocumentReaderEngine.CreateStreamedTextResult(chunks, ReaderInputKind.PowerPoint, capabilities);
+            OfficeDocumentReadResult result = DocumentReaderEngine.CreateResultToEnrich(chunks, ReaderInputKind.PowerPoint, capabilities);
             return PowerPointRichMapping.CompleteStreamed(result, reader.ReadProperties(), projection, capabilities);
         } catch (OperationCanceledException) {
             throw;

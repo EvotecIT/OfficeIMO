@@ -51,14 +51,17 @@ namespace OfficeIMO.Word {
             return new ConversionScope(previous);
         }
 
-        internal static WordComplexFieldRunVisibility ForParagraph(OfficeXmlNode paragraph) {
+        internal static WordComplexFieldRunVisibility ForParagraph(OfficeXmlNode paragraph) => new(StateBefore(paragraph));
+
+        /// <summary>The fields open in the paragraph's story where the paragraph starts, or null when none is.</summary>
+        internal static FieldState? StateBefore(OfficeXmlNode paragraph) {
             if (IdentityOwner(paragraph) is { } owner && FragmentPrefixes.TryGetValue(owner, out var fragments) &&
                 fragments.TryGetValue(paragraph, out FragmentPrefix? prefix))
-                return new WordComplexFieldRunVisibility(prefix.State);
+                return prefix.State;
 
-            OfficeXmlNode textBox = paragraph.Ancestors().FirstOrDefault(node => node.Is(W, "txbxContent"));
-            OfficeXmlNode story = textBox;
-            if (story.IsNone) {
+            OfficeXmlNode story = paragraph.Ancestor(W, "txbxContent");
+            bool isTextBoxStory = !story.IsNone;
+            if (!isTextBoxStory) {
                 story = paragraph;
                 foreach (OfficeXmlNode ancestor in paragraph.Ancestors()) {
                     story = ancestor;
@@ -66,33 +69,30 @@ namespace OfficeIMO.Word {
                         break;
                 }
             }
-            bool isTextBoxStory = !textBox.IsNone;
             Dictionary<OfficeXmlNode, Dictionary<OfficeXmlNode, FieldState>>? cache = ConversionPrefixes.Value;
             if (cache != null) {
                 if (!cache.TryGetValue(story, out Dictionary<OfficeXmlNode, FieldState>? prefixes)) {
                     prefixes = BuildStoryPrefixes(story, isTextBoxStory);
                     cache.Add(story, prefixes);
                 }
-                return prefixes.TryGetValue(paragraph, out FieldState? state)
-                    ? new WordComplexFieldRunVisibility(state) : new WordComplexFieldRunVisibility();
+                return prefixes.TryGetValue(paragraph, out FieldState? state) ? state : null;
             }
 
-            if (StoryIndex.TryGetPrefix(story, isTextBoxStory, paragraph, out FieldState? indexedPrefix))
-                return new WordComplexFieldRunVisibility(indexedPrefix);
+            if (StoryIndex.TryGetPrefix(story, isTextBoxStory, paragraph, out FieldState? indexedPrefix)) return indexedPrefix;
 
             var visibility = new WordComplexFieldRunVisibility();
             foreach (OfficeXmlNode earlier in EnumerateStoryParagraphs(story, isTextBoxStory)) {
                 if (earlier == paragraph) break;
                 visibility.ObserveParagraphMarkers(earlier);
             }
-            return visibility;
+            return visibility.CurrentState;
         }
 
         private static object? IdentityOwner(OfficeXmlNode node) => node.Tree;
 
         private static IEnumerable<OfficeXmlNode> EnumerateStoryParagraphs(OfficeXmlNode story, bool isTextBoxStory) {
             foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(story)) {
-                if (WordParagraph.IsStoryParagraph(node) && (isTextBoxStory || !node.Ancestors().Any(parent => parent.Is(W, "txbxContent"))))
+                if (WordParagraph.IsStoryParagraph(node) && (isTextBoxStory || node.Ancestor(W, "txbxContent").IsNone))
                     yield return node;
             }
         }
@@ -236,14 +236,14 @@ namespace OfficeIMO.Word {
         internal static void InsertOpenFieldResultRuns(WordDocument document, OfficeXmlNode paragraph,
             IEnumerable<OfficeXmlNode> sourceRuns, IReadOnlyList<int> positions, List<WordParagraph> paragraphs) {
             WordComplexFieldRunVisibility visibility = ForParagraph(paragraph);
-            using var content = WordFieldInventory.EnumerateFieldContent(paragraph).GetEnumerator();
+            var content = WordFieldInventory.EnumerateFieldContent(paragraph).GetEnumerator();
             var results = new List<WordParagraph>();
             int start = positions[0];
             int cursor = start;
             int index = 0;
             foreach (OfficeXmlNode source in sourceRuns) {
                 int position = positions[index++];
-                if (!visibility.AdvanceToRun(paragraph, source, content)) break;
+                if (!visibility.AdvanceToRun(paragraph, source, ref content)) break;
                 // The story cursor observes this run's markers as it advances to the next source.
                 var runVisibility = new WordComplexFieldRunVisibility(visibility.CurrentState);
                 OfficeXmlNode visible = runVisibility.GetVisibleRun(source, out var sourceChildren);
@@ -295,12 +295,12 @@ namespace OfficeIMO.Word {
 
         internal static WordComplexFieldRunVisibility BeforeRun(OfficeXmlNode paragraph, OfficeXmlNode run) {
             WordComplexFieldRunVisibility visibility = ForParagraph(paragraph);
-            using var content = WordFieldInventory.EnumerateFieldContent(paragraph).GetEnumerator();
-            visibility.AdvanceToRun(paragraph, run, content);
+            var content = WordFieldInventory.EnumerateFieldContent(paragraph).GetEnumerator();
+            visibility.AdvanceToRun(paragraph, run, ref content);
             return visibility;
         }
 
-        private bool AdvanceToRun(OfficeXmlNode paragraph, OfficeXmlNode run, IEnumerator<OfficeXmlNode> content) {
+        private bool AdvanceToRun(OfficeXmlNode paragraph, OfficeXmlNode run, ref WordFieldInventory.FieldContentSequence.Enumerator content) {
             while (content.MoveNext()) {
                 OfficeXmlNode preceding = content.Current;
                 if (preceding == run) return true;

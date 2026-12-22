@@ -2,7 +2,7 @@ namespace OfficeIMO.Reader;
 
 internal static partial class OfficeDocumentModelTraversal {
     /// <summary>Matches text-bearing chunk tables to canonical projections using the existing occurrence assignment.</summary>
-    internal static HashSet<ReaderTable> TablesCoveredByTextChunks(IEnumerable<ReaderChunk> emittedChunks, IReadOnlyList<OfficeDocumentContentItem> content) {
+    internal static HashSet<ReaderTable> TablesCoveredByTextChunks(IEnumerable<ReaderChunk> emittedChunks, IReadOnlyList<ContentEntry> content) {
         var canonical = content.Where(item => item.Table != null).Select(item => item.Table!).ToArray();
         var textTables = emittedChunks.Where(chunk => !string.IsNullOrEmpty(chunk.Text))
             .Distinct(ReferenceIdentityComparer<ReaderChunk>.Instance)
