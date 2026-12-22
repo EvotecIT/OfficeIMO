@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4639,
   "packages": ["OfficeIMO.Word"],
   "description": "Refreshing a table of contents, index or caption list writes the same document every time it runs on the same input. The glossary placeholder that keeps the text for an empty table is named `OfficeIMO_TocPlaceholder_1`, `_2` and so on, the first name the glossary doesn't use, instead of a new random name on every refresh, and a glossary part added for it takes the next free relationship id instead of a random one."
 }
