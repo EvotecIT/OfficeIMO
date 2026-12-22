@@ -97,7 +97,7 @@ internal static partial class OfficeWebpCodec {
             rgba = OfficeRasterGuards.AllocateRgba32Uninitialized(width, height, "WebP decoded pixels exceed the managed limit.");
         }
 #endif
-        if (!header.TryDecodePixels(reader, packed, cancellationToken) ||
+        if (!header.TryDecodePixels(reader, packed, allocationBudget, cancellationToken) ||
             // The transforms read nothing more from the stream, so reject trailing data before restoring pixels.
             !reader.HasOnlyZeroPadding(cancellationToken)) {
             rgba = null;
@@ -124,7 +124,7 @@ internal static partial class OfficeWebpCodec {
         if (!TryReadVp8lImageHeader(reader, width, height, allowMetaCodes, depth, allocationBudget, cancellationToken,
                 out Vp8lImageHeader header) ||
             !header.TryAllocatePixels(allocationBudget, cancellationToken, out uint[] decoded) ||
-            !header.TryDecodePixels(reader, decoded, cancellationToken)) return false;
+            !header.TryDecodePixels(reader, decoded, allocationBudget, cancellationToken)) return false;
         pixels = decoded;
         return true;
     }
@@ -231,17 +231,21 @@ internal static partial class OfficeWebpCodec {
             return true;
         }
 
-        internal bool TryDecodePixels(LsbBitReader reader, Vp8lPixels pixels, CancellationToken cancellationToken) {
+        internal bool TryDecodePixels(LsbBitReader reader, Vp8lPixels pixels, Vp8lAllocationBudget allocationBudget,
+            CancellationToken cancellationToken) {
             if (pixels.Length != _pixelCount) return false;
             cancellationToken.ThrowIfCancellationRequested();
             uint[] cache = _cacheBits == 0 ? Array.Empty<uint>() : new uint[1 << _cacheBits];
             int joinedLength = JoinedLength;
+            long joinedBytes = (long)joinedLength * sizeof(ulong);
+            // The joined table only saves time, so an image that leaves no room for it decodes with the separate codes.
+            if (joinedLength != 0 && !allocationBudget.TryReserveBytes(joinedBytes)) joinedLength = 0;
 #if NET8_0_OR_GREATER
             ulong[] joined = joinedLength == 0 ? Array.Empty<ulong>() : System.Buffers.ArrayPool<ulong>.Shared.Rent(joinedLength);
             try {
 #else
             ulong[] joined = joinedLength == 0 ? Array.Empty<ulong>() : new ulong[joinedLength];
-            {
+            try {
 #endif
                 for (int group = 0; group < _groups.Length && joinedLength != 0; group++) {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -250,11 +254,14 @@ internal static partial class OfficeWebpCodec {
                 return TryDecodeVp8lPixels(reader, pixels, _width, _groups, _prefixImage, _prefixBits, _prefixWidth,
                     cache, _cacheBits, joined, cancellationToken);
             }
-#if NET8_0_OR_GREATER
             finally {
-                if (joinedLength != 0) System.Buffers.ArrayPool<ulong>.Shared.Return(joined);
-            }
+                if (joinedLength != 0) {
+#if NET8_0_OR_GREATER
+                    System.Buffers.ArrayPool<ulong>.Shared.Return(joined);
 #endif
+                    allocationBudget.ReleaseBytes(joinedBytes);
+                }
+            }
         }
     }
 
@@ -603,6 +610,9 @@ internal static partial class OfficeWebpCodec {
             _reservedBytes += bytes;
             return true;
         }
+
+        /// <summary>Gives back the reservation of a buffer that is no longer in use.</summary>
+        internal void ReleaseBytes(long bytes) => _reservedBytes -= bytes;
 
         // Green alphabets reach 280 + 2048 symbols with the largest color cache.
         private const int MaximumAlphabet = 280 + 2048;

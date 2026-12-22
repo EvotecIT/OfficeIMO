@@ -103,7 +103,8 @@ internal static partial class OfficePngReader {
                 cancellationToken.ThrowIfCancellationRequested();
                 nextCheck = index + 4096;
             }
-            index = UnfilterPaethLevelRun(ref data, ref above, index, current.Length, pixelBytes);
+            // A level run stops at the next check, so one long row still observes cancellation.
+            index = UnfilterPaethLevelRun(ref data, ref above, index, Math.Min(current.Length, nextCheck + 16), pixelBytes);
             if (index > current.Length - 16) break;
             Vector64<short> left = WidenPixel(ReadPixel(ref Unsafe.Add(ref data, index - pixelBytes), pixelBytes)).GetLower();
             do {
