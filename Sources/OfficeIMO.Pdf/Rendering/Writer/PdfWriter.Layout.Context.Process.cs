@@ -109,6 +109,7 @@ internal static partial class PdfWriter {
                     continue;
                 }
                 if (block is PageBreakBlock pageBreak) {
+                    pageBreakMark = pageBreak.Mark;
                     pendingFloatingBookmarks.Clear();
                     // A paragraph's page-break-before already holds on a fresh
                     // first column. Running stories alone must not emit a blank

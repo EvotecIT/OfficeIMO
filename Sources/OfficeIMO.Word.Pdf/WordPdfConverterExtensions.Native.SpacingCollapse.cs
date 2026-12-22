@@ -68,8 +68,8 @@ namespace OfficeIMO.Word.Pdf {
                 PreserveNextSpacingBefore(previousSpacingAfter);
             }
 
-            public void PageBreak(bool preserveEmptyPage = false) {
-                _inner.PageBreak(preserveEmptyPage);
+            public void PageBreak(bool preserveEmptyPage = false, PdfCore.PdfPageBreakMark mark = default) {
+                _inner.PageBreak(preserveEmptyPage, mark);
                 ResetSpacingCollapse();
             }
 

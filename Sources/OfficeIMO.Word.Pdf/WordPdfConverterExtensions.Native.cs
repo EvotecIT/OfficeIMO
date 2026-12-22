@@ -58,7 +58,7 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfFootnoteDefinition DefineFootnote(Action<PdfCore.PdfContentBuilder> build, PdfCore.PdfFootnoteOptions options);
             bool SupportsPositionedTables { get; }
             global::OfficeIMO.OfficePageSize PageSize { get; }
-            void PageBreak(bool preserveEmptyPage = false);
+            void PageBreak(bool preserveEmptyPage = false, PdfCore.PdfPageBreakMark mark = default);
             void ColumnBreak();
             void Spacer(double height);
             void EmptyLine(double height, bool suppressLineNumber);
@@ -101,7 +101,7 @@ namespace OfficeIMO.Word.Pdf {
 
             public global::OfficeIMO.OfficePageSize PageSize { get; }
 
-            public void PageBreak(bool preserveEmptyPage = false) => _pdf.PageBreak(preserveEmptyPage);
+            public void PageBreak(bool preserveEmptyPage = false, PdfCore.PdfPageBreakMark mark = default) => _pdf.PageBreak(preserveEmptyPage, mark);
             public void ColumnBreak() => _pdf.PageBreak(preserveEmptyPage: true);
             public void Spacer(double height) => _pdf.Spacer(height);
             public void EmptyLine(double height, bool suppressLineNumber) => _pdf.EmptyLine(height, suppressLineNumber);
@@ -155,7 +155,7 @@ namespace OfficeIMO.Word.Pdf {
 
             public global::OfficeIMO.OfficePageSize PageSize { get; }
 
-            public void PageBreak(bool preserveEmptyPage = false) => _column.PageBreak(preserveEmptyPage);
+            public void PageBreak(bool preserveEmptyPage = false, PdfCore.PdfPageBreakMark mark = default) => _column.PageBreak(preserveEmptyPage, mark);
             public void ColumnBreak() => _column.ColumnBreak();
             public void Spacer(double height) => _column.Spacer(global::OfficeIMO.OfficeLength.Points(height));
             public void EmptyLine(double height, bool suppressLineNumber) => _column.EmptyLine(global::OfficeIMO.OfficeLength.Points(height), suppressLineNumber);

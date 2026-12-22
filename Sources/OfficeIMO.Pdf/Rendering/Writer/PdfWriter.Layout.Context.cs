@@ -184,6 +184,7 @@ internal static partial class PdfWriter {
             currentOpts = frame;
             continuedPageAnchorOptions = frame;
             width = frame.PageWidth.ToPoints() - frame.MarginLeft.ToPoints() - frame.MarginRight.ToPoints();
+            CombinePageAlignment(options.VerticalContentAlignment);
             (currentPage.ContinuedPageGroups ??= new()).Add((currentPageGroupId, frame));
             if (currentRunningSectionId is int sectionId) (currentPage.RunningContentSections ??= new()).Add(sectionId);
         }

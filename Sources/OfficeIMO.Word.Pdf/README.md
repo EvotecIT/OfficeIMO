@@ -87,7 +87,8 @@ they all fit.
 
 Equations are set as mathematics, inline on the baseline of their line or as
 display equations. Their text can be extracted, with variables as mathematical
-italic characters, and tagged output gives each one alternative text. Equations in headers, footers, hyperlinks and shown
+italic characters, and tagged output gives each one alternative text. Long
+equations wrap where Word wraps them. Equations in headers, footers, hyperlinks and shown
 revisions, and equations with characters the math font lacks, are written as
 linear text such as `x=(-b±sqrt(b^(2)-4ac))/(2a)` and reported as
 `native-equation-linear-text` with their number.
@@ -134,11 +135,11 @@ Fields that display text need a cached result unless PDF export calculates them,
 
 ### Word-to-PDF layout
 
-When a document turns on automatic hyphenation, words break by the language of their run, following the consecutive-line limit, the hyphenation zone, the rule for words in capitals and paragraphs that opt out. English (United States) and German have patterns; text in other languages is not hyphenated and is reported as `automatic-hyphenation-unavailable` with those languages. Text extracted from the PDF does not contain the added hyphens.
+When a document turns on automatic hyphenation, words break by the language of their run, following the consecutive-line limit, the hyphenation zone, the rule for words in capitals and paragraphs that opt out. English (United States) and German have patterns; text in other languages is not hyphenated and is reported as `automatic-hyphenation-unavailable` with those languages. Documents in the current Word mode use a fixed quarter-inch zone, as Word does; the stored zone applies to documents in compatibility mode. Word has its own dictionaries, so it breaks some words at a different syllable. Text extracted from the PDF does not contain the added hyphens.
 
-Sections can align their pages to the top, center or bottom, or spread their paragraphs over the page. Paragraphs in justified sections with several columns keep their own spacing, which is reported as `content-approximated`.
+Sections can align their pages to the top, center or bottom, or spread their paragraphs over the page. As in Word, a page with footnotes is neither centered nor moved to the bottom. Paragraphs in justified sections with several columns keep their own spacing, which is reported as `content-approximated`.
 
-Page borders follow each section's sides, colors, widths, distances from the page or the text, and first-page rules. Single, thick, double, dotted and dashed lines are drawn as stored; art, compound, wave, shadowed and 3-D borders are drawn as plain lines and reported as `content-approximated`.
+Page borders follow each section's sides, colors, widths, distances from the page or the text, and first-page rules. Single, thick, double, dotted and dashed lines are drawn as stored, with Word's dash lengths; art, compound, wave, shadowed and 3-D borders are drawn as plain lines and reported as `content-approximated`.
 
 Line numbers follow a section's start, interval, distance, restart rule and the "line number" style. Tables, notes, text boxes, headers and footers are not counted, and neither are paragraphs that suppress line numbers.
 

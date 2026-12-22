@@ -34,7 +34,10 @@ public sealed class PdfPageBuilder {
         return this;
     }
 
-    /// <summary>Aligns the body between the top and bottom margins of every page in this group.</summary>
+    /// <summary>
+    /// Aligns the body between the top and bottom margins of every page in this group. As in Word, a page with footnotes
+    /// is justified but neither centred nor moved down, and sections sharing a page only do so when they all agree.
+    /// </summary>
     internal PdfPageBuilder AlignContentVertically(OfficeSectionVerticalAlignment alignment) {
         Options.VerticalContentAlignment = alignment;
         return this;

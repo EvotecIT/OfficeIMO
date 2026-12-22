@@ -39,4 +39,21 @@ public partial class Word {
         for (int index = 0; index < expected.Length; index++) Assert.Equal(expected[index], top[index] - aligned[index], 1);
         Assert.Equal(expected[1], topLink - alignedLink, 1);
     }
+
+    [Fact]
+    public void SaveAsPdf_LeavesAPageWithFootnotesAtItsTopAndAlignsTheOthers() {
+        double[] Baselines(OfficeSectionVerticalAlignment alignment) {
+            using WordDocument document = LoadReviewMarkupDocument(
+                "<w:p><w:r><w:t>Noted</w:t></w:r></w:p><w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>Alone</w:t></w:r></w:p>");
+            document.Paragraphs[0].AddFootnote("Remark");
+            document.Sections[0].VerticalAlignment = alignment;
+            using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false });
+            using PdfPigDocument pdf = PdfPigDocument.Open(export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+            return pdf.GetPages().Select(page => page.Letters.First(letter => letter.Value is "N" or "A").StartBaseLine.Y).ToArray();
+        }
+
+        double[] top = Baselines(OfficeSectionVerticalAlignment.Top), centered = Baselines(OfficeSectionVerticalAlignment.Center);
+        Assert.Equal(top[0], centered[0], 1);
+        Assert.InRange(top[1] - centered[1], 280D, 324D);
+    }
 }

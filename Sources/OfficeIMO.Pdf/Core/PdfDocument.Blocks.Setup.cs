@@ -83,7 +83,7 @@ public sealed partial class PdfDocument {
     }
 
     /// <summary>Inserts a page break.</summary>
-    internal PdfDocument PageBreak(bool preserveEmptyPage = false) { AddBlock(new PageBreakBlock(preserveEmptyPage)); return this; }
+    internal PdfDocument PageBreak(bool preserveEmptyPage = false, PdfPageBreakMark mark = default) { AddBlock(new PageBreakBlock(preserveEmptyPage, mark)); return this; }
 
     /// <summary>Adds invisible vertical space to the current document flow.</summary>
     /// <param name="height">The space in points.</param>

@@ -67,6 +67,7 @@ public sealed partial class PdfContentBuilder {
     public PdfContentBuilder PageBreak() { _doc.PageBreak(); return this; }
     /// <summary>Starts a new page, optionally preserving an empty current page for consecutive explicit breaks.</summary>
     public PdfContentBuilder PageBreak(bool preserveEmptyPage) { _doc.PageBreak(preserveEmptyPage); return this; }
+    internal void PageBreak(bool preserveEmptyPage, PdfPageBreakMark mark) => _doc.PageBreak(preserveEmptyPage, mark);
     /// <summary>Adds invisible vertical space to the current flow.</summary>
     public PdfContentBuilder Spacer(global::OfficeIMO.OfficeLength height) { _doc.Spacer(height.ToPoints()); return this; }
 
