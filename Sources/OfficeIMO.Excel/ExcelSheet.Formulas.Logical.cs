@@ -491,15 +491,17 @@ namespace OfficeIMO.Excel {
             var walk = new FormulaRangeWalk(criteriaValues.Count);
             walk.Include(criteriaValues);
             walk.Include(aggregateValues);
+            FormulaCandidateRows rows = FindCandidateRows(new[] { (criteriaValues, criteria) }, walk.Count);
             if (function == "COUNTIF") {
-                for (int index = 0; index < walk.Count; index++)
-                    if (MatchesCriteria(criteriaValues[index], criteria)) result += walk.Weight(index);
+                while (rows.MoveNext())
+                    if (MatchesCriteria(criteriaValues[rows.Current], criteria)) result += walk.Weight(rows.Current);
                 return true;
             }
 
             double sum = 0;
             long numbers = 0;
-            for (int index = 0; index < walk.Count; index++) {
+            while (rows.MoveNext()) {
+                int index = rows.Current;
                 if (!MatchesCriteria(criteriaValues[index], criteria)) continue;
                 FormulaArgumentValue value = aggregateValues[index];
                 // Selected errors survive aggregation; unmatched errors remain irrelevant.

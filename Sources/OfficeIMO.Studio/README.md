@@ -26,7 +26,7 @@ The [Studio page](https://officeimo.com/studio/) shows screenshots and which fea
 
 ## Requirements
 
-Conversions run in process through OfficeIMO's engines, so no office suite or converter needs to be installed. Text recognition is optional and uses an installed Tesseract; Studio can download checksum-pinned language data but never installs the OCR engine itself. Printing uses the platform printer service, and preparing and saving print sheets works without a printer.
+Conversions run in process through OfficeIMO's engines, so no office suite or converter needs to be installed. Text recognition uses Tesseract: Studio for Windows includes it with English, the Debian package installs it, and the Linux archives use the one you install. Studio downloads missing checksum-pinned data for other languages when recognition starts, unless you turn that option off. Printing uses the platform printer service, and preparing and saving print sheets works without a printer.
 
 ## Languages and local data
 

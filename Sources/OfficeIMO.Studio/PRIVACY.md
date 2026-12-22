@@ -105,12 +105,13 @@ language files you need from the Tesseract project on GitHub
 (`raw.githubusercontent.com`) and checks them against known SHA-256 hashes. This
 request reveals your IP address to GitHub; no document content is sent. The files
 are kept in `Sources\OfficeIMO\Ocr` in the local application data folder for later use.
-Clear the download option to use only language data you install yourself.
+Clear the download option to use only language data that is included or that you
+install yourself.
 
 ## External tools and support
 
-The direct desktop edition can use an optional Tesseract installation for OCR
-and operating-system command-line tools for printer queue delivery. These tools
+The direct desktop edition uses Tesseract, included on Windows and installed on
+Linux, for OCR and operating-system command-line tools for printer queue delivery. These tools
 process the inputs supplied to the operation and have their own licenses and
 privacy behavior. The native Apple app does not discover or download external
 OCR programs or start printer command-line tools. Document conversions use

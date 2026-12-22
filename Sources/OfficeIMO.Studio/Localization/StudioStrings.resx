@@ -970,7 +970,7 @@
     <value>SOURCE</value>
   </data>
   <data name="SearchablePdfOcr.TesseractMustBeInstalledOnThisComputerOfficeIMODiscoversIt" xml:space="preserve">
-    <value>Text recognition runs on this computer using Tesseract. Install Tesseract if it is not available; Studio checks standard installation locations automatically.</value>
+    <value>Text recognition runs on this computer with Tesseract.</value>
   </data>
   <data name="SearchablePdfOcr.TurnScannedPagesIntoASearchablePDFWhileKeepingThe" xml:space="preserve">
     <value>Turn scanned pages into a searchable PDF while keeping the visible page intact.</value>
@@ -2506,10 +2506,10 @@ Recovered defects: {7:N0} · Detected only: {8:N0}</value></data>
   <data name="Provenance.WatermarkHint" xml:space="preserve"><value>The record claims a watermark was added to the content. Removing the credential does not remove that watermark.</value></data>
   <data name="Provenance.RecordDetails" xml:space="preserve"><value>Record details</value></data>
   <data name="OcrSetup.Title" xml:space="preserve"><value>Text recognition setup</value></data>
-  <data name="OcrSetup.Description" xml:space="preserve"><value>Studio uses an installed Tesseract engine. Check automatic discovery or choose your installation once for searchable PDFs, scan text and multi-file OCR.</value></data>
+  <data name="OcrSetup.Description" xml:space="preserve"><value>Studio recognizes text with the Tesseract engine on this computer and finds it by itself. Choose another copy only if you want to use your own.</value></data>
   <data name="OcrSetup.CheckToStart" xml:space="preserve"><value>Check the engine before starting text recognition.</value></data>
   <data name="OcrSetup.ExecutablePath" xml:space="preserve"><value>Tesseract executable path</value></data>
-  <data name="OcrSetup.AutomaticDiscovery" xml:space="preserve"><value>Leave empty to find an installed engine automatically</value></data>
+  <data name="OcrSetup.AutomaticDiscovery" xml:space="preserve"><value>Leave empty to find the engine automatically</value></data>
   <data name="OcrSetup.ChooseExecutable" xml:space="preserve"><value>Choose Tesseract executable</value></data>
   <data name="OcrSetup.CheckAndSave" xml:space="preserve"><value>Check and save</value></data>
   <data name="OcrSetup.UseAutomatic" xml:space="preserve"><value>Use automatic discovery</value></data>
@@ -3751,5 +3751,8 @@ Option 2</value>
   </data>
   <data name="Conversion.Add.Unreadable" xml:space="preserve">
     <value>Couldn’t open: {0}. Check that the files still exist and that you can read them.</value>
+  </data>
+  <data name="OcrSetup.ChosenMissing" xml:space="preserve">
+    <value>The chosen copy of Tesseract was not found. Choose another one, or use automatic discovery.</value>
   </data>
 </root>

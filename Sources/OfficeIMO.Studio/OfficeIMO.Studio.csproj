@@ -52,4 +52,5 @@
   </ItemGroup>
 
   <Import Project="../../Build/Studio/Studio.Licenses.props" />
+  <Import Project="../../Build/Studio/Studio.Tesseract.targets" />
 </Project>

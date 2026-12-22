@@ -121,13 +121,7 @@ namespace OfficeIMO.Word {
                     AppendMatrixMathMl(builder, element);
                     return;
                 case "eqArr":
-                    builder.Append("<mtable>");
-                    foreach (OfficeXmlNode expression in FindChildren(element, "e")) {
-                        builder.Append("<mtr><mtd>");
-                        AppendMathMl(builder, expression);
-                        builder.Append("</mtd></mtr>");
-                    }
-                    builder.Append("</mtable>");
+                    AppendEquationArrayMathMl(builder, element);
                     return;
                 case "limLow":
                     AppendMathMlTwoChildElement(builder, "munder", element, "e", "lim");

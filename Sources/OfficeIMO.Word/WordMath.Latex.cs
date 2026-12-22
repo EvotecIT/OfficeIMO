@@ -234,17 +234,6 @@ namespace OfficeIMO.Word {
             builder.Append("\\end{matrix}");
         }
 
-        private static void AppendEquationArrayLatex(StringBuilder builder, OfficeXmlNode element) {
-            builder.Append("\\begin{aligned}");
-            bool first = true;
-            foreach (OfficeXmlNode expression in FindChildren(element, "e")) {
-                if (!first) builder.Append(" \\\\ ");
-                AppendLatex(builder, expression);
-                first = false;
-            }
-            builder.Append("\\end{aligned}");
-        }
-
         private static string ToLatexDelimiter(string value) {
             if (value.Length == 0) return ".";
             return value switch {

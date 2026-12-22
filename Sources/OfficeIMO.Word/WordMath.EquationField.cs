@@ -192,12 +192,6 @@ namespace OfficeIMO.Word {
             builder.Append(')');
         }
 
-        private static void AppendEquationArrayField(StringBuilder builder, OfficeXmlNode element) {
-            builder.Append("\\a\\co1(");
-            AppendJoinedEquationFieldChildren(builder, element, "e", ",");
-            builder.Append(')');
-        }
-
         private static void AppendJoinedEquationFieldChildren(StringBuilder builder, OfficeXmlNode element, string localName, string separator) {
             bool first = true;
             foreach (OfficeXmlNode child in FindChildren(element, localName)) {

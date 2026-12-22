@@ -12,11 +12,16 @@ New directory for the generated Scoop manifest.
 #>
 param(
     [Parameter(Mandatory)][string] $AssetRoot,
-    [Parameter(Mandatory)][string] $OutputPath
+    [Parameter(Mandatory)][string] $OutputPath,
+    [string] $PowerForge = 'powerforge'
 )
 
 $ErrorActionPreference = 'Stop'
-& powerforge release prepare-scoop --config (Join-Path $PSScriptRoot 'powerforge.windows-release.json') `
+$toolVersion = & $PowerForge --version
+if ($LASTEXITCODE -or $toolVersion -notmatch '^(\d+\.\d+\.\d+)(?:\+.*)?$' -or [version]$Matches[1] -lt [version]'3.0.191') {
+    throw 'Scoop preparation requires stable PowerForge.Build 3.0.191 or later.'
+}
+& $PowerForge release prepare-scoop --config (Join-Path $PSScriptRoot 'powerforge.windows-release.json') `
     --manifest (Join-Path $AssetRoot 'windows-release-manifest.json') `
     --checksums (Join-Path $AssetRoot 'windows-SHA256SUMS.txt') --asset-root $AssetRoot --out $OutputPath
 if ($LASTEXITCODE -ne 0) { throw 'Scoop manifest preparation failed. Inspect the PowerForge error before retrying.' }

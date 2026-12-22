@@ -1,0 +1,15 @@
+<Project>
+  <!-- Studio for Windows ships the engine built by Tesseract/Build-StudioTesseract.ps1. Linux uses the distribution's package. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'win-x64' Or '$(RuntimeIdentifier)' == 'win-arm64'">
+    <StudioTesseractRoot Condition="'$(StudioTesseractRoot)' == ''">$(MSBuildThisFileDirectory)../../Artifacts/Studio/Tesseract/$(RuntimeIdentifier)/</StudioTesseractRoot>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(StudioTesseractRoot)' != '' And Exists('$(StudioTesseractRoot)tesseract.exe')">
+    <!-- Studio starts this as its own process, so it stays outside the single-file executable. -->
+    <Content Include="$(StudioTesseractRoot)**/*" Link="tesseract/%(RecursiveDir)%(Filename)%(Extension)"
+             CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
+  <Target Name="RequireStudioTesseract" BeforeTargets="PrepareForPublish"
+          Condition="'$(StudioTesseractRoot)' != '' And '$(StudioRequireTesseract)' == 'true' And !Exists('$(StudioTesseractRoot)tesseract.exe')">
+    <Error Text="Studio for Windows includes text recognition. Run Build/Studio/Tesseract/Build-StudioTesseract.ps1 on Windows first." />
+  </Target>
+</Project>

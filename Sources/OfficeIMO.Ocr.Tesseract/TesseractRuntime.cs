@@ -11,7 +11,9 @@ public enum TesseractRuntimeSource {
     /// <summary>The executable was found on the process search path.</summary>
     Path = 2,
     /// <summary>The executable was found in a known platform installation directory.</summary>
-    KnownLocation = 3
+    KnownLocation = 3,
+    /// <summary>The application ships its own copy in a <c>tesseract</c> folder beside its executable.</summary>
+    Application = 4
 }
 
 /// <summary>Resolved local Tesseract runtime information.</summary>
@@ -32,7 +34,7 @@ public sealed class TesseractRuntimeInfo {
     public TesseractRuntimeSource Source { get; }
 }
 
-/// <summary>Dependency-free discovery for an installed Tesseract command-line runtime.</summary>
+/// <summary>Dependency-free discovery for an installed or application-supplied Tesseract command-line runtime.</summary>
 public static class TesseractRuntime {
     /// <summary>Finds an installed Tesseract executable or throws with platform-specific installation guidance.</summary>
     public static TesseractRuntimeInfo Discover(string? executablePath = null) {
@@ -40,8 +42,12 @@ public static class TesseractRuntime {
         throw new FileNotFoundException(BuildMissingRuntimeMessage(executablePath));
     }
 
-    /// <summary>Attempts to find an installed Tesseract executable without starting a process.</summary>
-    public static bool TryDiscover(string? executablePath, out TesseractRuntimeInfo? runtime) {
+    /// <summary>Attempts to find a Tesseract executable without starting a process.</summary>
+    /// <remarks>Without an explicit path the order is the environment variables, a copy shipped beside the application, the search path and the usual installation folders.</remarks>
+    public static bool TryDiscover(string? executablePath, out TesseractRuntimeInfo? runtime) =>
+        TryDiscover(executablePath, AppContext.BaseDirectory, out runtime);
+
+    internal static bool TryDiscover(string? executablePath, string? applicationDirectory, out TesseractRuntimeInfo? runtime) {
         runtime = null;
         string? requested = string.IsNullOrWhiteSpace(executablePath) ? null : executablePath!.Trim();
         if (requested != null) {
@@ -59,6 +65,8 @@ public static class TesseractRuntime {
         }
 
         string executableName = PlatformExecutableName();
+        if (!string.IsNullOrEmpty(applicationDirectory) &&
+            TryCreate(Path.Combine(applicationDirectory!, "tesseract", executableName), TesseractRuntimeSource.Application, out runtime)) return true;
         if (TryFindOnPath(executableName, out string? path) && TryCreate(path!, TesseractRuntimeSource.Path, out runtime)) return true;
         foreach (string candidate in GetKnownLocations()) {
             if (TryCreate(candidate, TesseractRuntimeSource.KnownLocation, out runtime)) return true;
@@ -184,9 +192,9 @@ public static class TesseractRuntime {
             string adjacent = Path.Combine(directory!, "tessdata");
             if (Directory.Exists(adjacent)) return adjacent;
         }
-        string? prefix = Environment.GetEnvironmentVariable("TESSDATA_PREFIX");
+        string? prefix = Environment.GetEnvironmentVariable("TESSDATA_PREFIX")?.Trim().Trim('"');
         if (!string.IsNullOrWhiteSpace(prefix)) {
-            string direct = Path.GetFullPath(Environment.ExpandEnvironmentVariables(prefix!.Trim().Trim('"')));
+            string direct = Path.GetFullPath(Environment.ExpandEnvironmentVariables(prefix!));
             string nested = Path.Combine(direct, "tessdata");
             if (Directory.Exists(nested)) return nested;
             if (Directory.Exists(direct)) return direct;
@@ -204,7 +212,7 @@ public static class TesseractRuntime {
 
     private static string BuildMissingRuntimeMessage(string? requested) {
         string prefix = string.IsNullOrWhiteSpace(requested)
-            ? "Tesseract was not found in the OfficeIMO/Tesseract environment variables, process PATH, or known installation locations."
+            ? "Tesseract was not found in the OfficeIMO/Tesseract environment variables, beside the application, on the process PATH or known installation locations."
             : "Tesseract executable '" + requested!.Trim() + "' was not found.";
         return prefix + " " + GetInstallationHint() + ". Supply TesseractOcrEngineOptions.ExecutablePath when it is installed elsewhere.";
     }

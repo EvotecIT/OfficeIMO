@@ -1,0 +1,8 @@
+{
+  "$comment": "Tesseract without its network and archive readers. Ports come from the vcpkg commit pinned in Build-StudioTesseract.ps1.",
+  "name": "officeimo-studio-tesseract",
+  "version-string": "1",
+  "dependencies": [
+    { "name": "tesseract", "default-features": false }
+  ]
+}

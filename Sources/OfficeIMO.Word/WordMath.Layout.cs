@@ -143,14 +143,11 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode row in FindChildren(node, array ? "e" : "mr")) {
                 rows++;
                 columns = Math.Max(columns, array
-                    ? 1L + LinearText(row).Count(character => character == '&') + row.DescendantElements().Count(IsAlignmentBoundary)
+                    ? SplitArrayRow(row).Count
                     : FindChildren(row, "e").Count());
             }
             return rows * columns > MaximumLayoutGridCells;
         });
-
-        // The mark in a run's properties is the boundary of that run, not another one.
-        private static bool IsAlignmentBoundary(OfficeXmlNode node) => IsAlignmentRun(node) && !node.Parent.Is(MathNamespaceId, "rPr");
 
         private static bool IsMathProperties(OfficeXmlNode node) =>
             node.NamespaceId == MathNamespaceId && node.LocalName.EndsWith("Pr", StringComparison.Ordinal);
@@ -208,7 +205,7 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode child in MathChildren(container)) {
                 if (IsMathProperties(child)) continue;
                 if (child.Is(MathNamespaceId, "r")) {
-                    // An equation array written by OfficeIMO separates its columns with empty marked runs.
+                    // Earlier versions of OfficeIMO separated the columns of an equation array with empty marked runs.
                     if (arrayRow && IsAlignmentRun(child)) items.Add(new MathItem(MathAtom.Alignment, null, string.Empty));
                     else AppendRunItems(items, child, arrayRow);
                 } else if (child.NamespaceId != MathNamespaceId || child.LocalName is "oMath" or "oMathPara" or "box") {
@@ -235,7 +232,7 @@ namespace OfficeIMO.Word {
             int first = items.Count;
             OfficeXmlNode properties = FindFirstChild(run, "rPr");
             OfficeXmlNode format = run.Child(WordXml.W, "rPr");
-            bool normal = FindFirstChild(properties, "nor") is { Exists: true } nor && IsOn(nor);
+            bool normal = IsNormalTextRun(run);
             string? style = ReadMathValue(FindFirstChild(properties, "sty"));
             bool bold = normal ? format.Child(WordXml.W, "b") is { Exists: true } b && b.OnOff() == true : style is "b" or "bi";
             bool italic = normal ? format.Child(WordXml.W, "i") is { Exists: true } i && i.OnOff() == true : style is not ("p" or "b");
@@ -290,7 +287,7 @@ namespace OfficeIMO.Word {
                 } else {
                     string symbol = value.ToString();
                     // An ampersand marks an alignment point only in the runs of an equation array's row; elsewhere it is a character.
-                    MathAtom atom = arrayRow && value == '&' ? MathAtom.Alignment : Classify(value);
+                    MathAtom atom = arrayRow && value == ArrayMarker ? MathAtom.Alignment : Classify(value);
                     if (atom == MathAtom.Alignment) {
                         items.Add(new MathItem(atom, null, symbol));
                     } else {

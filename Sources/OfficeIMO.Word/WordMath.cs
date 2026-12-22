@@ -152,9 +152,7 @@ namespace OfficeIMO.Word {
                     AppendMatrixText(builder, element);
                     return;
                 case "eqArr":
-                    builder.Append("eqarray(");
-                    AppendJoinedChildText(builder, element, "e", ";");
-                    builder.Append(')');
+                    AppendEquationArrayText(builder, element);
                     return;
                 case "limLow":
                     AppendChildText(builder, element, "e");
@@ -332,7 +330,7 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private static string ReadNaryOperatorText(OfficeXmlNode element) {
+        internal static string ReadNaryOperatorText(OfficeXmlNode element) {
             if (element.LocalName == "int") return "int";
             MathCharacter character = ReadCharacter(element, "chr");
             // Office leaves the character out for an integral.
