@@ -242,7 +242,8 @@ internal static class CorpusCoordinator {
         CorpusProcessResult process = await CorpusProcess.RunAsync("probe-file", CorpusOutcomes.Probe, file.FullPath, options.MaxFileBytes, file.Sha256,
             TimeSpan.FromSeconds(options.TimeoutSeconds), cancellationToken,
             new[] { "--operation", options.Operation, "--formula-inventory-only" }, options.WorkerHeapLimitMegabytes).ConfigureAwait(false);
-        if (process.Worker?.ExcelFormulaEvidence is not { } inventory) return;
+        // Without readable results, the outcome that stopped the measurement says more than why they could not be read.
+        if (process.Worker?.ExcelFormulaEvidence is not { UnreadReason: null } inventory) return;
         if (inventory.WithSavedValue > 0) {
             inventory.FailureStage = stage;
             inventory.ExceptionType = exceptionType;
