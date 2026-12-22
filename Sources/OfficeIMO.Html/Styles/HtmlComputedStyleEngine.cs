@@ -556,15 +556,14 @@ public static partial class HtmlComputedStyleEngine {
                 includeCascadeTraces, budget, environment, containingWidth, containingHeight, containerContexts);
             return;
         }
-        SharedStyleKey? sharedKey = rules.StyleSharing.CreateKey(element, parent, includeCascadeTraces,
+        IReadOnlyList<StyleRule> matchedRules = MatchElementRules(element, rules, budget, environment, containerContexts);
+        SharedStyleKey? sharedKey = rules.StyleSharing.CreateKey(element, parent, matchedRules, includeCascadeTraces,
             containerContexts, containingWidth, containingHeight);
         HtmlComputedStyle style;
         if (sharedKey != null && rules.StyleSharing.TryGet(sharedKey, out HtmlComputedStyle shared)) {
-            // Matching still runs so the selector budget counts exactly what an unshared element counts.
-            foreach (StyleRule _ in MatchElementRules(element, rules, budget, environment, containerContexts)) { }
             style = shared.CreateElementSnapshot();
         } else {
-            style = CascadeElement(element, parent, rules, includeCascadeTraces, budget, environment, containerContexts);
+            style = CascadeElement(element, parent, matchedRules, rules, includeCascadeTraces, budget, environment);
             if (sharedKey != null) rules.StyleSharing.Add(sharedKey, style.CreateElementSnapshot());
         }
         computed[element] = style;
@@ -572,28 +571,29 @@ public static partial class HtmlComputedStyleEngine {
             budget, environment, containingWidth, containingHeight, containerContexts);
     }
 
-    /// <summary>Yields the element rules that match, in cascade order, charging the selector budget as it goes.</summary>
-    private static IEnumerable<StyleRule> MatchElementRules(IElement element, StyleRuleIndex rules,
+    /// <summary>Returns the element rules that match, in cascade order, charging the selector budget as it goes.</summary>
+    private static IReadOnlyList<StyleRule> MatchElementRules(IElement element, StyleRuleIndex rules,
         HtmlCssProcessingBudget budget, MediaEnvironment environment, IReadOnlyList<ContainerQueryContext> containerContexts) {
+        List<StyleRule>? matched = null;
         foreach (StyleRule rule in rules.GetCandidates(element)) {
             if (!AreContainerConditionsApplicable(rule.ContainerConditions, containerContexts, environment,
                     budget.HasDeclarationLimit)) continue;
-            if (TryParsePseudoElementSelector(rule.Selector, out _, out _)) continue;
             // Owned matching accounts for each compound and DOM traversal itself. Retained
             // provider matching has no such callback, so count its candidate once here.
             if (rule.OwnedSelector == null) budget.RecordSelectorEvaluation();
-            if (MatchesSelector(element, rule, budget)) yield return rule;
+            if (MatchesSelector(element, rule, budget)) (matched ??= new List<StyleRule>()).Add(rule);
         }
+        return matched ?? (IReadOnlyList<StyleRule>)Array.Empty<StyleRule>();
     }
 
     private static HtmlComputedStyle CascadeElement(
         IElement element,
         HtmlComputedStyle? parent,
+        IReadOnlyList<StyleRule> matchedRules,
         StyleRuleIndex rules,
         bool includeCascadeTraces,
         HtmlCssProcessingBudget budget,
-        MediaEnvironment environment,
-        IReadOnlyList<ContainerQueryContext> containerContexts) {
+        MediaEnvironment environment) {
         var properties = new Dictionary<string, CascadedProperty>(HtmlCssPropertyNameComparer.Instance);
         IReadOnlyDictionary<string, string>? parentProperties =
             GetParentPropertiesWithEffectiveDisplay(parent, element.ParentElement);
@@ -645,7 +645,7 @@ public static partial class HtmlComputedStyleEngine {
 
         ApplySvgTextAndPaintPresentationAttributes(element, parent?.Properties, properties, budget);
 
-        foreach (StyleRule rule in MatchElementRules(element, rules, budget, environment, containerContexts)) {
+        foreach (StyleRule rule in matchedRules) {
             foreach (var declaration in rule.Declarations) {
                 if (declaration.Value.IsSupported) {
                     ApplyDeclaration(properties, parentProperties, declaration.Key, declaration.Value.Value,
@@ -695,6 +695,7 @@ public static partial class HtmlComputedStyleEngine {
         if (environment.ContainerInlineSizes != null
             && environment.ContainerInlineSizes.TryGetValue(element, out double measuredWidth)) elementWidth = measuredWidth;
         if (ResolveContainerType(style) is not "normal") style.ContainerInlineSize = elementWidth;
+        if (element.ChildElementCount == 0 && !rules.HasPseudoElementRules) return;
         IReadOnlyList<ContainerQueryContext> childContainerContexts = AddContainerContext(style, elementWidth, elementHeight, elementFontSize, inheritedFontSize, rootFontSize, containerContexts);
         if (includePseudoElements) ComputePseudoElementStyles(element, style, rules, pseudoElements, budget,
             childContainerContexts, environment, rules.CustomPropertyRegistrations, includeCascadeTraces);
@@ -715,6 +716,7 @@ public static partial class HtmlComputedStyleEngine {
         MediaEnvironment environment,
         IReadOnlyDictionary<string, CustomPropertyRegistration> customPropertyRegistrations,
         bool includeCascadeTraces) {
+        if (!rules.HasPseudoElementRules) return;
         HtmlComputedStyle? before = ComputePseudoElementStyle(element, originatingStyle, rules.GetPseudoCandidates(element, HtmlPseudoElementKind.Before), HtmlPseudoElementKind.Before, budget, containerContexts, environment, customPropertyRegistrations, includeCascadeTraces);
         HtmlComputedStyle? after = ComputePseudoElementStyle(element, originatingStyle, rules.GetPseudoCandidates(element, HtmlPseudoElementKind.After), HtmlPseudoElementKind.After, budget, containerContexts, environment, customPropertyRegistrations, includeCascadeTraces);
         HtmlComputedStyle? marker = ComputePseudoElementStyle(element, originatingStyle, rules.GetPseudoCandidates(element, HtmlPseudoElementKind.Marker), HtmlPseudoElementKind.Marker, budget, containerContexts, environment, customPropertyRegistrations, includeCascadeTraces);
