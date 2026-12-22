@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4631,
   "packages": ["OfficeIMO.Yaml"],
   "description": "Reading YAML with a NUL character in a `%` directive now fails with a syntax error instead of never returning."
 }
