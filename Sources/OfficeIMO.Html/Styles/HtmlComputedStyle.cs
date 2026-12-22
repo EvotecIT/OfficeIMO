@@ -15,6 +15,12 @@ public sealed class HtmlComputedStyle {
     private readonly HashSet<string> _specifiedProperties;
     private readonly Dictionary<string, HtmlCssCascadePriority> _cascadePriorities;
     private readonly IReadOnlyDictionary<string, OfficeIMO.Html.Css.HtmlCssCascadeTrace> _cascadeTraces;
+    // Layout asks every element for well over a hundred properties, and most elements declare a few of them.
+    // These filters answer most absent names before the name is hashed.
+    private readonly ulong _propertyNames;
+    private readonly ulong _inheritedNames;
+    private readonly ulong _resetNames;
+    private readonly ulong _cascadeStateNames;
 
     internal HtmlComputedStyle(
         IDictionary<string, string> properties,
@@ -35,6 +41,7 @@ public sealed class HtmlComputedStyle {
             ? EmptyCascadeTraces
             : new System.Collections.ObjectModel.ReadOnlyDictionary<string, OfficeIMO.Html.Css.HtmlCssCascadeTrace>(
                 new Dictionary<string, OfficeIMO.Html.Css.HtmlCssCascadeTrace>(cascadeTraces, HtmlCssPropertyNameComparer.Instance));
+        InitializeNameFilters(out _propertyNames, out _inheritedNames, out _resetNames, out _cascadeStateNames);
     }
 
     private HtmlComputedStyle(
@@ -53,7 +60,40 @@ public sealed class HtmlComputedStyle {
         _specifiedProperties = specifiedProperties;
         _cascadePriorities = cascadePriorities;
         _cascadeTraces = cascadeTraces == null || cascadeTraces.Count == 0 ? EmptyCascadeTraces : cascadeTraces;
+        InitializeNameFilters(out _propertyNames, out _inheritedNames, out _resetNames, out _cascadeStateNames);
     }
+
+    private void InitializeNameFilters(out ulong properties, out ulong inherited, out ulong reset, out ulong cascadeState) {
+        properties = 0UL;
+        foreach (string name in _properties.Keys) properties |= NameFilter(name);
+        inherited = NameFilter(_inheritedProperties);
+        reset = NameFilter(_resetProperties);
+        cascadeState = properties | inherited | reset | NameFilter(_originRevertedProperties) | NameFilter(_specifiedProperties);
+        foreach (string name in _cascadePriorities.Keys) cascadeState |= NameFilter(name);
+    }
+
+    private static ulong NameFilter(HashSet<string> names) {
+        ulong filter = 0UL;
+        foreach (string name in names) filter |= NameFilter(name);
+        return filter;
+    }
+
+    /// <summary>
+    /// Selects one filter bit from the length and two characters of a name. Names equal under
+    /// <see cref="HtmlCssPropertyNameComparer"/> select the same bit; a name with a non-ASCII character
+    /// among those two selects every bit, so its lookup is never skipped.
+    /// </summary>
+    private static ulong NameFilter(string name) {
+        if (name.Length == 0) return ulong.MaxValue;
+        char first = name[0];
+        char middle = name[name.Length / 2];
+        if ((first | middle) > '\u007F') return ulong.MaxValue;
+        // ASCII letters differ from their other case only in bit 5.
+        int hash = (first | 0x20) * 31 + (middle | 0x20) * 7 + name.Length;
+        return 1UL << (hash & 63);
+    }
+
+    private static bool MayContain(ulong filter, string name) => (filter & NameFilter(name)) != 0UL;
 
     internal static HtmlComputedStyle FromOwnedCollections(
         Dictionary<string, string> properties,
@@ -96,7 +136,8 @@ public sealed class HtmlComputedStyle {
             return string.Empty;
         }
 
-        return _properties.TryGetValue(propertyName.Trim(), out string? value) ? value : string.Empty;
+        string name = propertyName.Trim();
+        return MayContain(_propertyNames, name) && _properties.TryGetValue(name, out string? value) ? value : string.Empty;
     }
 
     /// <summary>
@@ -120,7 +161,10 @@ public sealed class HtmlComputedStyle {
     }
 
     internal bool IsInheritedValue(string propertyName) =>
-        !string.IsNullOrWhiteSpace(propertyName) && _inheritedProperties.Contains(propertyName.Trim());
+        !string.IsNullOrWhiteSpace(propertyName) && Contains(_inheritedNames, _inheritedProperties, propertyName.Trim());
+
+    private static bool Contains(ulong filter, HashSet<string> names, string name) =>
+        MayContain(filter, name) && names.Contains(name);
 
     /// <summary>Content width this query container was resolved against; null when it isn't one.</summary>
     internal double? ContainerInlineSize { get; set; }
@@ -128,7 +172,7 @@ public sealed class HtmlComputedStyle {
     internal bool IsImplicitlyInheritedValue(string propertyName) {
         if (string.IsNullOrWhiteSpace(propertyName)) return false;
         string name = propertyName.Trim();
-        return _inheritedProperties.Contains(name)
+        return Contains(_inheritedNames, _inheritedProperties, name)
             && _cascadePriorities.TryGetValue(name, out HtmlCssCascadePriority priority)
             && priority.IsImplicitInheritance;
     }
@@ -147,7 +191,7 @@ public sealed class HtmlComputedStyle {
         TryGetCascadeTrace(propertyName, out OfficeIMO.Html.Css.HtmlCssCascadeTrace? trace) ? trace : null;
 
     internal bool IsResetValue(string propertyName) =>
-        !string.IsNullOrWhiteSpace(propertyName) && _resetProperties.Contains(propertyName.Trim());
+        !string.IsNullOrWhiteSpace(propertyName) && Contains(_resetNames, _resetProperties, propertyName.Trim());
 
     internal bool IsOriginRevertedValue(string propertyName) =>
         !string.IsNullOrWhiteSpace(propertyName) && _originRevertedProperties.Contains(propertyName.Trim());
@@ -158,6 +202,7 @@ public sealed class HtmlComputedStyle {
     internal bool HasCascadeState(string propertyName) {
         if (string.IsNullOrWhiteSpace(propertyName)) return false;
         string name = propertyName.Trim();
+        if (!MayContain(_cascadeStateNames, name)) return false;
         return _properties.ContainsKey(name)
             || _inheritedProperties.Contains(name)
             || _resetProperties.Contains(name)

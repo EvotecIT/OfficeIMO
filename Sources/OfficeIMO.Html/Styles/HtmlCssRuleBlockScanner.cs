@@ -25,6 +25,12 @@ internal static class HtmlCssRuleBlockScanner {
         bool identifierMatchesUrl = true;
         for (int index = 0; index < css.Length; index++) {
             char current = css[index];
+            if (current == ',') {
+                // The payload ends at a parenthesis or quote, which resets the identifier as the comma does.
+                index = HtmlInlinePayload.SkipFrom(css, index);
+                if (quote == '\0' && !insideUrl) ResetIdentifier(ref identifierLength, ref identifierMatchesUrl);
+                continue;
+            }
             if (quote != '\0') {
                 if (IsCssNewline(current) && !IsEscapedCssNewline(css, index)) {
                     quote = '\0';
