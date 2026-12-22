@@ -1,0 +1,5 @@
+{
+  "kind": "performance",
+  "packages": ["OfficeIMO.Csv"],
+  "description": "Writing objects and data readers to CSV takes about a tenth less time when most text values are short."
+}
