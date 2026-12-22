@@ -100,6 +100,25 @@ public class VisioInheritedLineAndFillCells {
         }
     }
 
+    [Fact]
+    public void ReplacingTheMasterKeepsTheLineAndFillTheShapeInherited() {
+        VisioDocument document = VisioDocument.Load(Template("DrawingWithShapes.vsdx"));
+        VisioPage page = document.Pages[0];
+        VisioShape circle = page.Shapes.Single(_ => _.Id == "3");
+        VisioMaster other = page.Shapes.First(_ => _.Master != null && _.Master != circle.Master && _.Children.Count == 0).Master!;
+        OfficeColor fill = circle.FillColor, stroke = circle.StrokeColor;
+        other.Shape.FillColor = OfficeColor.FromRgb(0xC0, 0x00, 0x00);
+        page.ReplaceMaster(circle, other);
+
+        byte[] saved = document.ToBytes();
+
+        XElement written = PackageEntries.ReadXml(saved, "visio/pages/page1.xml").Descendants(Ns + "Shape").Single(_ => (string?)_.Attribute("ID") == "3");
+        foreach (string cell in new[] { "LineWeight", "LinePattern", "LineColor", "FillPattern", "FillForegnd" }) Assert.NotNull(Cell(written, cell));
+        VisioShape reloaded = VisioDocument.Load(new MemoryStream(saved)).Pages[0].Shapes.Single(_ => _.Id == "3");
+        Assert.Equal(fill, reloaded.FillColor);
+        Assert.Equal(stroke, reloaded.StrokeColor);
+    }
+
     private static XElement? Cell(XElement shape, string name) =>
         shape.Elements(Ns + "Cell").FirstOrDefault(_ => (string?)_.Attribute("N") == name);
 }
