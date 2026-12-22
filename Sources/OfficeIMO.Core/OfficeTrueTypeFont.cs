@@ -1098,7 +1098,10 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
 
         var p = glyphOffset + 10;
         ushort flags;
-        var components = new List<GlyphComponent>();
+        // A nested composite glyph finds the thread's list taken and uses its own; a damaged glyph just drops it.
+        List<GlyphComponent> components = _spareComponents ?? new List<GlyphComponent>();
+        _spareComponents = null;
+        components.Clear();
         do {
             cancellationToken.ThrowIfCancellationRequested();
             if (p + 4 > _data.Length) return;
@@ -1243,7 +1246,10 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         }
 
         attachmentPoints?.AddRange(compositePoints!);
+        _spareComponents = components;
     }
+
+    [ThreadStatic] private static List<GlyphComponent>? _spareComponents;
 
     private static void TranslatePoints(List<OfficePoint> points, OfficePoint translation) {
         for (int index = 0; index < points.Count; index++) {

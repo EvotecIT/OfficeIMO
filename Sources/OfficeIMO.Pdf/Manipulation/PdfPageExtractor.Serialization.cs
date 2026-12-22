@@ -473,6 +473,15 @@ internal static partial class PdfPageExtractor {
     private static void AppendNumber(StringBuilder destination, double value) {
 #if NET6_0_OR_GREATER
         Span<char> buffer = stackalloc char[64];
+        // Most imported numbers are whole. Below 1E15 their digits are the round-trip form; negative zero keeps its sign.
+        if (Math.Abs(value) < 1E15D) {
+            long whole = (long)value;
+            if (BitConverter.DoubleToInt64Bits(whole) == BitConverter.DoubleToInt64Bits(value) &&
+                whole.TryFormat(buffer, out int wholeWritten, default, CultureInfo.InvariantCulture)) {
+                destination.Append(buffer.Slice(0, wholeWritten));
+                return;
+            }
+        }
         // Keep the allocation-free common path, but preserve imported PDF reals
         // exactly and expand exponent notation through the canonical formatter.
         if (!double.IsNaN(value) && !double.IsInfinity(value) &&
