@@ -54,7 +54,8 @@ public partial class ExcelSheet {
     }
 
     private void StyleCellsLocked(ExcelRange? range, int firstRow, int firstColumn, int lastRow, int lastColumn, RangeStyle style) {
-        MaterializeDeferredDataSetImportIfNeeded();
+        // Cells in a pending buffer take their styles there.
+        MaterializeDeferredDataSetImportKeepingPendingCells();
         // Materialize the workbook while the write lock is held, before another thread can record a cell edit against
         // the deferred package.
         _ = OfficeIMO.Excel.OpenXml.ExcelPartRef.Workbook(_excelDocument);

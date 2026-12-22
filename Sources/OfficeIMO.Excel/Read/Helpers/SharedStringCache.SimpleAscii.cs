@@ -45,6 +45,7 @@ namespace OfficeIMO.Excel {
             bool transferred = false;
             byte[]? richText = null;
             int richLength = 0;
+            RunMarkup runMarkup = default;
             try {
                 long totalCharacters = 0;
                 while (!ConsumeQualified(bytes, length, ref position, "</", prefixStart, prefixLength, "sst>")) {
@@ -57,7 +58,8 @@ namespace OfficeIMO.Excel {
                             return false;
                         }
                         entry = new AsciiTextEntry(textStart, textLength);
-                    } else if (!TryScanRichItemRuns(bytes, length, ref position, prefixStart, prefixLength, ref richText, ref richLength, out entry)) {
+                    } else if (!TryScanRichItemRuns(bytes, length, ref position, prefixStart, prefixLength, ref richText, ref richLength,
+                                   ref runMarkup, out entry)) {
                         return false;
                     }
                     if (!ConsumeQualified(bytes, length, ref position, "</", prefixStart, prefixLength, "si>")) return false;
@@ -139,21 +141,28 @@ namespace OfficeIMO.Excel {
         /// <c>rPr</c> of empty property elements and one <c>t</c>. The item's text is the runs' text joined;
         /// a single run keeps pointing into the part, and several are copied together into <paramref name="richText"/>.
         /// Phonetic runs and other shapes return false so the full XML loader reads them.
+        /// Runs mostly repeat a few formats, so markup accepted between a run's start and its text is kept in
+        /// <paramref name="runMarkup"/> and skipped by a comparison when it comes again.
         /// </summary>
         private bool TryScanRichItemRuns(byte[] bytes, int length, ref int position, int prefixStart, int prefixLength,
-            ref byte[]? richText, ref int richLength, out AsciiTextEntry entry) {
+            ref byte[]? richText, ref int richLength, ref RunMarkup runMarkup, out AsciiTextEntry entry) {
             entry = default;
             int firstStart = -1;
             int itemLength = 0;
             int copiedStart = -1;
-            while (ConsumeQualified(bytes, length, ref position, "<", prefixStart, prefixLength, "r>")) {
-                if (ConsumeQualified(bytes, length, ref position, "<", prefixStart, prefixLength, "rPr>")) {
-                    while (!ConsumeQualified(bytes, length, ref position, "</", prefixStart, prefixLength, "rPr>")) {
-                        if (!TrySkipEmptyPropertyElement(bytes, length, ref position, prefixStart, prefixLength)) return false;
+            while (true) {
+                int markupStart = position;
+                if (!runMarkup.TryConsume(bytes, length, ref position)) {
+                    if (!ConsumeQualified(bytes, length, ref position, "<", prefixStart, prefixLength, "r>")) break;
+                    if (ConsumeQualified(bytes, length, ref position, "<", prefixStart, prefixLength, "rPr>")) {
+                        while (!ConsumeQualified(bytes, length, ref position, "</", prefixStart, prefixLength, "rPr>")) {
+                            if (!TrySkipEmptyPropertyElement(bytes, length, ref position, prefixStart, prefixLength)) return false;
+                        }
                     }
+                    if (!ConsumeQualified(bytes, length, ref position, "<", prefixStart, prefixLength, "t")) return false;
+                    runMarkup.Add(markupStart, position - markupStart);
                 }
-                if (!ConsumeQualified(bytes, length, ref position, "<", prefixStart, prefixLength, "t")
-                    || !TryScanItemText(bytes, length, ref position, prefixStart, prefixLength, out int textStart, out int textLength)
+                if (!TryScanItemText(bytes, length, ref position, prefixStart, prefixLength, out int textStart, out int textLength)
                     || !ConsumeQualified(bytes, length, ref position, "</", prefixStart, prefixLength, "r>")) {
                     return false;
                 }
@@ -173,6 +182,23 @@ namespace OfficeIMO.Excel {
             if (firstStart < 0) return false;
             entry = copiedStart < 0 ? new AsciiTextEntry(firstStart, itemLength) : new AsciiTextEntry(~copiedStart, itemLength);
             return true;
+        }
+
+        /// <summary>The start markup of the last few run formats, as ranges of the part's bytes.</summary>
+        private struct RunMarkup {
+            private const int Capacity = 8;
+            private (int Start, int Length)[]? _known;
+            private int _added;
+
+            internal readonly bool TryConsume(byte[] bytes, int length, ref int position) {
+                int count = Math.Min(_added, Capacity);
+                for (int index = 0; index < count; index++) {
+                    if (ConsumeBytes(bytes, length, ref position, _known![index].Start, _known[index].Length)) return true;
+                }
+                return false;
+            }
+
+            internal void Add(int start, int length) => (_known ??= new (int, int)[Capacity])[_added++ % Capacity] = (start, length);
         }
 
         private static void AppendRichText(ref byte[]? richText, ref int richLength, byte[] source, int start, int count) {

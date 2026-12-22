@@ -1,79 +1,109 @@
+using System.Globalization;
+using System.Text;
+
 namespace OfficeIMO.Email;
 
-/// <summary>Reads RFC 5322 dates, including the comments, obsolete zones and short forms that mailers still send.</summary>
+// RFC 5322 section 3.3 date-time, with the obsolete forms of section 4.3 that mail still carries:
+// comments such as "(PST)", named and military zones, and two- and three-digit years. A date that
+// names no zone is read as UTC, so the result does not depend on the machine that reads it. So is one whose
+// zone is not known or not possible, as section 4.3 recommends, and the caller is told.
 internal static class MimeDateParser {
-    private static readonly string[] Months = { "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec" };
-    private static readonly char[] WhiteSpace = { ' ', '\t', '\r', '\n' };
+    private static readonly string[] Months = {
+        "jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"
+    };
 
-    /// <summary>Parses a header date. An unrecognized zone is read as UTC, as RFC 5322 section 4.3 recommends, and flagged.</summary>
-    internal static bool TryParse(string value, out DateTimeOffset date, out bool unknownZone) {
-        string text = StripComments(value);
-        if (TryParseMailDate(text, out date, out unknownZone)) return true;
+    internal static bool TryParse(string? value, out DateTimeOffset result, out bool unknownZone) {
+        result = default;
         unknownZone = false;
-        return DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AllowWhiteSpaces, out date);
+        if (value == null || string.IsNullOrWhiteSpace(value)) return false;
+        string text = RemoveComments(value);
+        if (TryParseDateTime(text, out result, out unknownZone)) return true;
+        unknownZone = false;
+        return DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture,
+            DateTimeStyles.AllowWhiteSpaces | DateTimeStyles.AssumeUniversal, out result);
     }
 
-    private static bool TryParseMailDate(string text, out DateTimeOffset date, out bool unknownZone) {
-        date = default;
+    private static bool TryParseDateTime(string text, out DateTimeOffset result, out bool unknownZone) {
+        result = default;
         unknownZone = false;
-        string[] tokens = text.Replace(',', ' ').Split(WhiteSpace, StringSplitOptions.RemoveEmptyEntries);
-        // The weekday is redundant, and some mailers write the wrong one.
-        int index = tokens.Length > 0 && char.IsLetter(tokens[0][0]) ? 1 : 0;
-        if (tokens.Length < index + 5 ||
-            !TryNumber(tokens[index], 1, 2, out int day) ||
-            !TryMonth(tokens[index + 1], out int month) ||
-            !TryNumber(tokens[index + 2], 2, 4, out int year) ||
-            !TryTime(tokens[index + 3], out TimeSpan time) ||
-            !TryZone(tokens, index + 4, out TimeSpan offset, out unknownZone)) return false;
-        if (tokens[index + 2].Length == 2) year += year < 50 ? 2000 : 1900;
-        else if (tokens[index + 2].Length == 3) year += 1900;
-        if (year < 1 || day < 1 || day > DateTime.DaysInMonth(year, month)) return false;
-        DateTime local = new DateTime(year, month, day) + time;
-        long utcTicks = local.Ticks - offset.Ticks;
-        if (utcTicks < DateTime.MinValue.Ticks || utcTicks > DateTime.MaxValue.Ticks) return false;
-        date = new DateTimeOffset(local, offset);
+        // An unclosed comment is dropped only after a zone, because it may hide one.
+        int unclosed = text.IndexOf('(');
+        if (unclosed >= 0) text = text.Substring(0, unclosed);
+        // The day of the week only restates the date, so it is not checked against it.
+        int comma = text.IndexOf(',');
+        if (comma >= 0) text = text.Substring(comma + 1);
+        // The obsolete syntax allows white space and comments around the colons of the time.
+        text = string.Join(":", text.Split(':').Select(static field => field.Trim()));
+        string[] parts = text.Split(new[] { ' ', '\t', '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries);
+        // Some mailers leave out the comma after the day of the week.
+        if (comma < 0 && parts.Length > 0 && char.IsLetter(parts[0][0])) parts = parts.Skip(1).ToArray();
+        if (parts.Length < 4 || parts.Length == 4 && unclosed >= 0) return false;
+        if (!TryParseDigits(parts[0], 1, 2, out int day)) return false;
+        int month = parts[1].Length < 3 ? 0 : Array.IndexOf(Months, parts[1].Substring(0, 3).ToLowerInvariant()) + 1;
+        if (month == 0) return false;
+        if (!TryParseDigits(parts[2], 2, 4, out int year)) return false;
+        if (parts[2].Length == 2) {
+            year += year < 50 ? 2000 : 1900;
+        } else if (parts[2].Length == 3) {
+            year += 1900;
+        }
+        if (!TryParseTime(parts[3], out int hour, out int minute, out int second)) return false;
+        TimeSpan offset = TimeSpan.Zero;
+        if (parts.Length > 4 && !TryParseZone(parts, 4, out offset, out unknownZone)) return false;
+        try {
+            result = new DateTimeOffset(year, month, day, hour, minute, second, offset);
+            return true;
+        } catch (ArgumentOutOfRangeException) {
+            return false;
+        }
+    }
+
+    private static bool TryParseTime(string value, out int hour, out int minute, out int second) {
+        hour = minute = second = 0;
+        string[] fields = value.Split(':');
+        if (fields.Length != 2 && fields.Length != 3) return false;
+        if (!TryParseDigits(fields[0], 1, 2, out hour) || hour > 23) return false;
+        if (!TryParseDigits(fields[1], 1, 2, out minute) || minute > 59) return false;
+        if (fields.Length == 3) {
+            if (!TryParseDigits(fields[2], 1, 2, out second) || second > 60) return false;
+            // A leap second has no DateTimeOffset, so it is read as the second before it.
+            if (second == 60) second = 59;
+        }
         return true;
     }
 
-    private static bool TryMonth(string token, out int month) {
-        month = token.Length < 3 ? 0 : Array.IndexOf(Months, token.Substring(0, 3).ToLowerInvariant()) + 1;
-        return month > 0;
-    }
-
-    private static bool TryTime(string token, out TimeSpan time) {
-        time = default;
-        string[] parts = token.Split(':');
-        int second = 0;
-        if (parts.Length < 2 || parts.Length > 3 || !TryNumber(parts[0], 1, 2, out int hour) || hour > 23 ||
-            !TryNumber(parts[1], 1, 2, out int minute) || minute > 59 ||
-            parts.Length == 3 && (!TryNumber(parts[2], 1, 2, out second) || second > 60)) return false;
-        // DateTimeOffset cannot hold a leap second.
-        time = new TimeSpan(hour, minute, Math.Min(second, 59));
-        return true;
-    }
-
-    private static bool TryZone(string[] tokens, int index, out TimeSpan offset, out bool unknown) {
-        string zone = tokens[index].ToUpperInvariant();
+    private static bool TryParseZone(string[] parts, int index, out TimeSpan offset, out bool unknown) {
         offset = TimeSpan.Zero;
         unknown = false;
-        if (zone == "AM" || zone == "PM") return false;
-        foreach (string prefix in new[] { "GMT", "UTC", "UT" }) {
-            if (!zone.StartsWith(prefix, StringComparison.Ordinal)) continue;
-            string rest = zone.Substring(prefix.Length);
-            if (rest.Length == 0) rest = index + 1 < tokens.Length && IsSign(tokens[index + 1][0]) ? tokens[index + 1] : "+0000";
-            zone = rest;
+        string value = parts[index].ToUpperInvariant();
+        // An offset may follow the name, as in "GMT+0200" or "UTC +02:00".
+        foreach (string name in new[] { "GMT", "UTC", "UT" }) {
+            if (!value.StartsWith(name, StringComparison.Ordinal)) continue;
+            string rest = value.Substring(name.Length);
+            if (rest.Length == 0 && index + 1 < parts.Length && IsSign(parts[index + 1][0])) rest = parts[index + 1];
+            if (rest.Length == 0) return true;
+            if (IsSign(rest[0])) value = rest;
             break;
         }
-        if (IsSign(zone[0])) {
-            string digits = zone.Substring(1).Replace(":", string.Empty);
+        if (IsSign(value[0])) {
+            string digits = value.Substring(1).Replace(":", string.Empty);
             // DateTimeOffset, like every zone in use, stays within 14 hours of UTC.
-            if (digits.Length != 4 || !TryNumber(digits, 4, 4, out int hhmm) || hhmm % 100 > 59 || hhmm > 1400) unknown = true;
-            else offset = TimeSpan.FromMinutes((zone[0] == '-' ? -1 : 1) * (hhmm / 100 * 60 + hhmm % 100));
+            if (!TryParseDigits(digits, 4, 4, out int hhmm) || hhmm % 100 > 59 || hhmm > 1400) {
+                unknown = true;
+                return true;
+            }
+            offset = new TimeSpan(hhmm / 100, hhmm % 100, 0);
+            if (value[0] == '-') offset = -offset;
             return true;
         }
-        if (!char.IsLetter(zone[0])) return false;
-        switch (zone) {
+        foreach (char c in value) {
+            if (!(c >= 'A' && c <= 'Z')) return false;
+        }
+        switch (value) {
             case "Z": break;
+            // A twelve-hour time, which the general parser reads.
+            case "AM":
+            case "PM": return false;
             case "EDT": offset = TimeSpan.FromHours(-4); break;
             case "EST":
             case "CDT": offset = TimeSpan.FromHours(-5); break;
@@ -82,6 +112,8 @@ internal static class MimeDateParser {
             case "MST":
             case "PDT": offset = TimeSpan.FromHours(-7); break;
             case "PST": offset = TimeSpan.FromHours(-8); break;
+            // The military letters, whose sign RFC 822 had backwards, and any other zone name are
+            // equivalent to -0000: the time is UTC, and the local zone is unknown.
             default: unknown = true; break;
         }
         return true;
@@ -89,24 +121,48 @@ internal static class MimeDateParser {
 
     private static bool IsSign(char value) => value == '+' || value == '-';
 
-    private static bool TryNumber(string token, int minimumDigits, int maximumDigits, out int value) {
-        value = 0;
-        return token.Length >= minimumDigits && token.Length <= maximumDigits &&
-            int.TryParse(token, NumberStyles.None, CultureInfo.InvariantCulture, out value);
+    private static bool TryParseDigits(string value, int minLength, int maxLength, out int number) {
+        number = 0;
+        if (value.Length < minLength || value.Length > maxLength) return false;
+        foreach (char c in value) {
+            if (c < '0' || c > '9') return false;
+            number = number * 10 + (c - '0');
+        }
+        return true;
     }
 
-    private static string StripComments(string value) {
+    // Comments may nest and may escape a parenthesis with a backslash. Each becomes a space, so
+    // "-0800(PST)" still separates. A comment that is never closed is left as it is, and so is a quoted
+    // string, where a parenthesis is only a character.
+    internal static string RemoveComments(string value) {
         if (value.IndexOf('(') < 0) return value;
-        var result = new StringBuilder(value.Length);
-        int depth = 0;
-        for (int index = 0; index < value.Length; index++) {
-            char character = value[index];
-            if (character == '\\' && depth > 0) index++;
-            else if (character == '(') depth++;
-            else if (character == ')' && depth > 0) {
-                if (--depth == 0) result.Append(' ');
-            } else if (depth == 0) result.Append(character);
+        var builder = new StringBuilder(value.Length);
+        int depth = 0, start = 0;
+        bool quotesClose = true;
+        for (int i = 0; i < value.Length; i++) {
+            char c = value[i];
+            if (depth > 0 && c == '\\') {
+                i++;
+            } else if (depth == 0 && c == '"' && quotesClose) {
+                int end = i + 1;
+                while (end < value.Length && value[end] != '"') end += value[end] == '\\' ? 2 : 1;
+                quotesClose = end < value.Length;
+                if (!quotesClose) end = i;
+                builder.Append(value, i, end - i + 1);
+                i = end;
+            } else if (c == '(') {
+                if (depth == 0) {
+                    builder.Append(' ');
+                    start = i;
+                }
+                depth++;
+            } else if (c == ')' && depth > 0) {
+                depth--;
+            } else if (depth == 0) {
+                builder.Append(c);
+            }
         }
-        return result.ToString();
+        if (depth > 0) builder.Append(value, start, value.Length - start);
+        return builder.ToString();
     }
 }

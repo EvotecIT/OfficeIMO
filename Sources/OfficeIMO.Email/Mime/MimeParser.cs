@@ -517,7 +517,15 @@ internal static partial class MimeParser {
         IList<EmailDiagnostic> diagnostics, string location) {
         string? received = MimeHeaderParser.GetValues(headers, "Received").FirstOrDefault();
         if (!string.IsNullOrWhiteSpace(received)) {
-            int separator = received!.LastIndexOf(';');
+            // A comment can hold a semicolon too.
+            received = MimeDateParser.RemoveComments(received!);
+            // One that is never closed is still there, and the date usually comes before it.
+            int unclosed = received.IndexOf('(');
+            int separator = unclosed < 0 ? -1 : received.LastIndexOf(';', unclosed);
+            if (separator >= 0 && MimeDateParser.TryParse(received.Substring(separator + 1), out DateTimeOffset beforeComment, out _)) {
+                return beforeComment;
+            }
+            separator = received.LastIndexOf(';');
             if (separator >= 0) {
                 return ParseDate(received.Substring(separator + 1), diagnostics,
                     string.Concat(location, "/Received"), false);
@@ -539,7 +547,7 @@ internal static partial class MimeParser {
     private static DateTimeOffset? ParseDate(string? value, IList<EmailDiagnostic> diagnostics, string location,
         bool reportInvalid = true) {
         if (string.IsNullOrWhiteSpace(value)) return null;
-        if (MimeDateParser.TryParse(value!, out DateTimeOffset result, out bool unknownZone)) {
+        if (MimeDateParser.TryParse(value, out DateTimeOffset result, out bool unknownZone)) {
             if (unknownZone && reportInvalid) {
                 diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_DATE_ZONE_UNKNOWN",
                     string.Concat("Date value '", value, "' names an unknown time zone; it was read as UTC."),

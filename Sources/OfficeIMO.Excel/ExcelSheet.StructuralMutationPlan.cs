@@ -678,26 +678,22 @@ namespace OfficeIMO.Excel {
 
         private void PreflightPendingDirectCellsForRowInsertion(int firstRow, int count) {
             foreach (ExcelSheet pendingOwner in _excelDocument.PendingDirectCellValueSheets) {
-                if (pendingOwner._pendingCellValueDirectSaveBuffer == null) {
+                if (pendingOwner._pendingCellValueDirectSaveBuffer is not { } buffer) {
                     continue;
                 }
 
                 bool ownerIsTarget = ExcelPartRef.WorksheetForMetadata(pendingOwner) == ExcelPartRef.WorksheetForMetadata(this);
-                foreach ((int Row, int Column, object? Value) pending in
-                    pendingOwner._pendingCellValueDirectSaveBuffer.EnumerateWrittenCells()) {
-                    if (ownerIsTarget
-                        && pending.Row >= firstRow
-                        && (long)pending.Row + count > ExcelA1.MaxRows) {
-                        throw new InvalidOperationException(
-                            "Inserting rows would move a pending worksheet cell beyond Excel's row limit.");
-                    }
-                    if (pending.Value is DirectFormulaCellValue formula) {
-                        ThrowIfFormulaReferenceOverflows(
-                            formula.Formula,
-                            firstRow,
-                            count,
-                            rewriteUnqualifiedReferences: ownerIsTarget);
-                    }
+                if (ownerIsTarget && buffer.RowCount >= firstRow && (long)buffer.RowCount + count > ExcelA1.MaxRows) {
+                    throw new InvalidOperationException(
+                        "Inserting rows would move a pending worksheet cell beyond Excel's row limit.");
+                }
+
+                foreach (DirectFormulaCellValue formula in buffer.EnumerateFormulas()) {
+                    ThrowIfFormulaReferenceOverflows(
+                        formula.Formula,
+                        firstRow,
+                        count,
+                        rewriteUnqualifiedReferences: ownerIsTarget);
                 }
             }
         }

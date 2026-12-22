@@ -57,9 +57,15 @@ namespace OfficeIMO.PowerPoint {
             ReadDirectPropertyText(GetPackagePropertyRoot(core: false, edit: false, create: false)
                 .Child(OfficeXmlNamespaces.ExtendedProperties, name)) ?? string.Empty;
 
+        // A presentation format set by the caller is kept by saving, which otherwise names the slide size.
+        private bool _presentationFormatSet;
+
         internal void WriteApplicationProperty(string name, string? value) {
             OfficeXmlNode root = GetPackagePropertyRoot(core: false, edit: true, create: true);
             SetApplicationProperty(root, name, value);
+            if (string.Equals(name, "PresentationFormat", StringComparison.Ordinal)) {
+                _presentationFormatSet = !string.IsNullOrEmpty(value);
+            }
             MarkPackageEdited();
         }
 

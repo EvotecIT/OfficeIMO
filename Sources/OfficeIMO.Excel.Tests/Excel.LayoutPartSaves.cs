@@ -102,7 +102,7 @@ namespace OfficeIMO.Tests {
                 sheet.Cell(row, 2).Italic(true).Underline(true).Color(global::OfficeIMO.OfficeColor.Parse("#1F4E79"));
                 sheet.Cell(row, 3).Bold(row % 2 == 0);
             }
-            (string Worksheet, string Styles, int StyleSaves) Write(bool batch) {
+            (string Cells, string Styles, int StyleSaves) Write(bool batch) {
                 using var stream = new MemoryStream();
                 int styleSaves;
                 using (var document = ExcelDocument.Create(stream)) {
@@ -124,18 +124,19 @@ namespace OfficeIMO.Tests {
                     document.Save(stream);
                 }
 
+                // Cells written outside a batch are saved from the cell buffer, which stores their text inline, so the
+                // cells are compared by what they hold and how they look, not by the stylesheet's order.
                 stream.Position = 0;
-                using SpreadsheetDocument package = SpreadsheetDocument.Open(stream, false);
-                return (package.WorkbookPart!.WorksheetParts.Single().Worksheet!.OuterXml,
-                    package.WorkbookPart.WorkbookStylesPart!.Stylesheet!.OuterXml,
+                using ExcelDocument reopened = ExcelDocument.Load(stream);
+                return (string.Join("\n", DescribeRows(reopened.Sheets[0])),
+                    reopened.SdkSnapshot().WorkbookPart!.WorkbookStylesPart!.Stylesheet!.OuterXml,
                     styleSaves);
             }
 
             var perCall = Write(batch: false);
             var batched = Write(batch: true);
 
-            Assert.Equal(perCall.Worksheet, batched.Worksheet);
-            Assert.Equal(perCall.Styles, batched.Styles);
+            Assert.Equal(perCall.Cells, batched.Cells);
             Assert.Contains("wrapText=\"1\"", batched.Styles, StringComparison.Ordinal);
             // Style edits stay in the workbook's stylesheet until the document saves: neither the batch, the WrapCells
             // ranges nor per-call styling write the styles part.
