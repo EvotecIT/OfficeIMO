@@ -7,6 +7,7 @@ namespace OfficeIMO.Word.Pdf {
         private static PdfCore.TableBlock? BuildNativeTableBlock(WordTable table, Func<WordParagraph, (int Level, string Marker)?>? getMarker, NativeNoteNumbering? footnoteNumbersById, WordPdfExportOptions? options, double? contentWidth, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap, bool supportsPositionedTables, int tableNestingDepth = 0) {
             EnsureNativeTableDepth(tableNestingDepth);
             TableLayout layout = TableLayoutCache.GetLayout(table);
+            if (layout.Rows.Count == 0) return null;
             bool hasExplicitDefaultTableStyle = options?.PdfOptions?.HasExplicitDefaultTableStyle == true;
             NativeTableStyleDefaults tableStyleDefaults = GetNativeTableStyleDefaults(
                 table,
@@ -35,7 +36,7 @@ namespace OfficeIMO.Word.Pdf {
             int footerStartRowIndex = table.ConditionalFormattingLastRow == true && layout.Rows.Count > visualHeaderRowCount
                 ? layout.Rows.Count - 1
                 : layout.Rows.Count;
-            IReadOnlyList<WordTableRow> sourceRows = table.Rows;
+            IReadOnlyList<WordTableRow> sourceRows = GetNativeVisibleTableRows(table);
             // Equations wrap inside the margins the table style gives their row or column, resolved once for the tables that have one.
             var equationMargins = new Lazy<PdfCore.PdfTableStyle>(() => {
                 var margins = new PdfCore.PdfTableStyle { HeaderRowCount = visualHeaderRowCount };
