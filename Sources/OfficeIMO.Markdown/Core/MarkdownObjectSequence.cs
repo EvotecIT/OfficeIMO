@@ -2,7 +2,7 @@ namespace OfficeIMO.Markdown;
 
 /// <summary>
 /// Append-only object list. Items are written to a buffer shared by the recordings of a thread and
-/// moved to arrays of their exact size, so a kept recording holds no spare room.
+/// moved to arrays of their exact size, so a completed recording holds no spare room.
 /// </summary>
 internal sealed class MarkdownObjectSequence {
     // Objects are stored in a struct so writing one into a chunk needs no array type check:
@@ -16,7 +16,8 @@ internal sealed class MarkdownObjectSequence {
 
     [ThreadStatic] private static Slot[]? t_buffer;
 
-    private readonly List<Slot[]> _chunks = new();
+    // Full chunks before the buffer; only recordings longer than one chunk have them.
+    private List<Slot[]>? _chunks;
     private Slot[] _buffer = Array.Empty<Slot>();
     private int _bufferCount;
     private int _completedCount;
@@ -44,33 +45,32 @@ internal sealed class MarkdownObjectSequence {
         } else if (_buffer.Length < ChunkSize) {
             Array.Resize(ref _buffer, _buffer.Length * 2);
         } else {
-            MoveBufferToChunk();
+            (_chunks ??= new List<Slot[]>()).Add(CopyBuffer());
+            _completedCount += _bufferCount;
+            _bufferCount = 0;
         }
     }
 
-    private void MoveBufferToChunk() {
+    private Slot[] CopyBuffer() {
         if (_bufferCount == 0) {
-            return;
+            return Array.Empty<Slot>();
         }
 
-        var chunk = new Slot[_bufferCount];
-        Array.Copy(_buffer, chunk, _bufferCount);
-        _chunks.Add(chunk);
-        _completedCount += _bufferCount;
-        _bufferCount = 0;
+        var items = new Slot[_bufferCount];
+        Array.Copy(_buffer, items, _bufferCount);
+        return items;
     }
 
     /// <summary>Ends a recording: stores what the buffer holds and gives the buffer back to the thread.</summary>
     internal void Complete() {
-        int used = _completedCount > 0 ? _buffer.Length : _bufferCount;
-        MoveBufferToChunk();
-        if (_buffer.Length == 0) {
+        if (_buffer.Length == _bufferCount) {
             return;
         }
 
-        Array.Clear(_buffer, 0, used);
-        t_buffer = _buffer;
-        _buffer = Array.Empty<Slot>();
+        Slot[] buffer = _buffer;
+        _buffer = CopyBuffer();
+        Array.Clear(buffer, 0, _completedCount > 0 ? buffer.Length : _bufferCount);
+        t_buffer = buffer;
     }
 
     internal MarkdownObject[] ToArray() {
@@ -110,9 +110,10 @@ internal sealed class MarkdownObjectSequence {
             }
 
             var chunks = _sequence._chunks;
-            while (++_chunk <= chunks.Count) {
-                bool isBuffer = _chunk == chunks.Count;
-                _items = isBuffer ? _sequence._buffer : chunks[_chunk];
+            int chunkCount = chunks?.Count ?? 0;
+            while (++_chunk <= chunkCount) {
+                bool isBuffer = _chunk == chunkCount;
+                _items = isBuffer ? _sequence._buffer : chunks![_chunk];
                 _length = isBuffer ? _sequence._bufferCount : _items.Length;
                 _index = 0;
                 if (_length > 0) {

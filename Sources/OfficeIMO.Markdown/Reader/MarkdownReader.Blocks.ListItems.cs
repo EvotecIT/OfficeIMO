@@ -138,7 +138,7 @@ internal static partial class MarkdownReader {
             if (allowNestedOrdered
                 && options.OrderedLists
                 && lines.GetIndentColumns(k) >= continuationIndent
-                && IsOrderedListLine(lines[k], options, out int lvlAbsO2, out _, out _, out _)
+                && IsOrderedListLine(lines[k], options, out int lvlAbsO2)
                 && lvlAbsO2 >= itemLevelAbs + 1) {
                 if (TryParseNestedListBlock(lines, k, continuationIndent, options, state, NestedOrderedListParser, out var orderedList, out var orderedEndIndex, out var orderedSyntaxNode)) {
                     item.NestedBlockList.Add(orderedList);
@@ -347,7 +347,7 @@ internal static partial class MarkdownReader {
             }
 
             if (!IsUnorderedListLine(line) &&
-                !IsOrderedListLine(line, options, out _, out _, out _, out _)) {
+                !IsOrderedListLine(line, options)) {
                 return false;
             }
         }
@@ -393,7 +393,7 @@ internal static partial class MarkdownReader {
         if (allowNestedOrdered
             && options.OrderedLists
             && CountLeadingIndentColumns(listLine) >= continuationIndent
-            && IsOrderedListLine(listLine, options, out int orderedLevel, out _, out _, out _)
+            && IsOrderedListLine(listLine, options, out int orderedLevel)
             && orderedLevel >= itemLevelAbs + 1) {
             parser = NestedOrderedListParser;
         } else if (allowNestedUnordered
@@ -437,7 +437,7 @@ internal static partial class MarkdownReader {
         if (string.IsNullOrWhiteSpace(line)) return false;
         if (CountLeadingIndentColumns(line) < continuationIndent) return false;
         if (IsListNestedBlockStart(line, continuationIndent, itemLevelAbs, allowNestedOrdered: true, allowNestedUnordered: true, options)) return false;
-        if (IsUnorderedListLine(line) || IsOrderedListLine(line, options, out _, out _, out _, out _)) return false;
+        if (IsUnorderedListLine(line) || IsOrderedListLine(line, options)) return false;
 
         var attributeSourceText = string.Empty;
         MarkdownAttributeSet attributeSet = MarkdownAttributeSet.Empty;
@@ -461,7 +461,7 @@ internal static partial class MarkdownReader {
             if (string.IsNullOrWhiteSpace(line)) return false;
             if (CountLeadingIndentColumns(line) < continuationIndent) return false;
             if (IsListNestedBlockStart(line, continuationIndent, itemLevelAbs, allowNestedOrdered: true, allowNestedUnordered: true, options)) return false;
-            if (IsUnorderedListLine(line) || IsOrderedListLine(line, options, out _, out _, out _, out _)) return false;
+            if (IsUnorderedListLine(line) || IsOrderedListLine(line, options)) return false;
         }
 
         paragraphs = new List<ParagraphBlock>();
@@ -510,7 +510,7 @@ internal static partial class MarkdownReader {
         if (nextIndentColumns < continuationIndent) return false;
 
         if (allowNestedOrdered && options.OrderedLists &&
-            IsOrderedListLine(line, options, out int lvlAbsO, out _, out _, out _) &&
+            IsOrderedListLine(line, options, out int lvlAbsO) &&
             lvlAbsO >= itemLevelAbs + 1) {
             return true;
         }
@@ -537,24 +537,29 @@ internal static partial class MarkdownReader {
         return false;
     }
 
-    private static bool IsOrderedListLine(string line, out int number, out string content) {
-        return IsOrderedListLine(line, null, out number, out content);
+    private static bool IsOrderedListLine(ReadOnlySpan<char> line, MarkdownLoadOptions? options) =>
+        TryGetOrderedListMarkerInfo(line, options, out _, out _, out _, out _, out _);
+
+    private static bool IsOrderedListLine(ReadOnlySpan<char> line, MarkdownLoadOptions? options, out int level) {
+        bool isItem = TryGetOrderedListMarkerInfo(line, options, out int spaces, out _, out _, out _, out _);
+        level = isItem ? spaces / 2 : 0;
+        return isItem;
     }
 
-    private static bool IsOrderedListLine(string line, MarkdownLoadOptions? options, out int number, out string content) {
+    private static bool IsOrderedListLine(ReadOnlySpan<char> line, MarkdownLoadOptions? options, out int number, out string content) {
         number = 0;
         content = string.Empty;
         if (!TryGetOrderedListMarkerInfo(line, options, out _, out number, out int contentStartIndex, out _, out _)) return false;
-        content = line.Substring(contentStartIndex);
+        content = line.Slice(contentStartIndex).ToString();
         return true;
     }
 
-    private static bool IsOrderedListLine(string line, out int level, out int number, out string content) {
+    private static bool IsOrderedListLine(ReadOnlySpan<char> line, out int level, out int number, out string content) {
         return IsOrderedListLine(line, null, out level, out number, out content, out _);
     }
 
     private static bool IsOrderedListLine(
-        string line,
+        ReadOnlySpan<char> line,
         MarkdownLoadOptions? options,
         out int level,
         out int number,
@@ -565,18 +570,18 @@ internal static partial class MarkdownReader {
         content = string.Empty;
         markerStyle = MarkdownOrderedListMarkerStyle.Decimal;
         if (!TryGetOrderedListMarkerInfo(line, options, out int spaces, out number, out int contentStartIndex, out _, out markerStyle)) return false;
-        content = line.Substring(contentStartIndex);
+        content = line.Slice(contentStartIndex).ToString();
         level = spaces / 2;
         return true;
     }
 
-    private static bool IsUnorderedListLine(string line, out bool isTask, out bool done, out string content) {
+    private static bool IsUnorderedListLine(ReadOnlySpan<char> line, out bool isTask, out bool done, out string content) {
         isTask = false;
         done = false;
         content = string.Empty;
         if (!TryGetUnorderedListMarkerInfo(line, out _, out int contentStartIndex)) return false;
 
-        var c = line.Substring(contentStartIndex);
+        var c = line.Slice(contentStartIndex).ToString();
         if (TryStripTaskListMarker(c, out done, out content)) {
             isTask = true;
             return true;
@@ -586,10 +591,10 @@ internal static partial class MarkdownReader {
         return true;
     }
 
-    private static bool IsUnorderedListLine(string line) =>
+    private static bool IsUnorderedListLine(ReadOnlySpan<char> line) =>
         TryGetUnorderedListMarkerInfo(line, out _, out _);
 
-    private static bool IsUnorderedListLine(string line, out int level) {
+    private static bool IsUnorderedListLine(ReadOnlySpan<char> line, out int level) {
         level = 0;
         if (!TryGetUnorderedListMarkerInfo(line, out int spaces, out _)) {
             return false;
@@ -599,7 +604,7 @@ internal static partial class MarkdownReader {
         return true;
     }
 
-    private static bool IsUnorderedListLine(string line, bool parseTaskMarker, out int level, out bool isTask, out bool done, out string content) {
+    private static bool IsUnorderedListLine(ReadOnlySpan<char> line, bool parseTaskMarker, out int level, out bool isTask, out bool done, out string content) {
         level = 0;
         isTask = false;
         done = false;
@@ -612,19 +617,19 @@ internal static partial class MarkdownReader {
             done = line[contentStartIndex + 1] is 'x' or 'X';
             content = taskContentStartIndex >= line.Length
                 ? string.Empty
-                : line.Substring(taskContentStartIndex);
+                : line.Slice(taskContentStartIndex).ToString();
             level = spaces / 2;
             return true;
         }
 
-        content = line.Substring(contentStartIndex);
+        content = line.Slice(contentStartIndex).ToString();
         level = spaces / 2;
         return true;
     }
 
-    private static string GetUnorderedListItemContent(string line) {
+    private static string GetUnorderedListItemContent(ReadOnlySpan<char> line) {
         return TryGetUnorderedListMarkerInfo(line, out _, out int contentStartIndex)
-            ? line.Substring(contentStartIndex)
+            ? line.Slice(contentStartIndex).ToString()
             : string.Empty;
     }
 

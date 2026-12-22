@@ -389,7 +389,7 @@ internal static partial class MarkdownReader {
         if (HtmlBlockParser.IsParagraphInterruptingHtmlBlockStart(trimmed, options)) return false;
         if (StartsTable(lines, index, options, state)) return false;
         if (options.UnorderedLists && IsUnorderedListLine(trimmed)) return false;
-        if (options.OrderedLists && IsOrderedListLine(trimmed, options, out _, out _)) return false;
+        if (options.OrderedLists && IsOrderedListLine(trimmed, options)) return false;
         if (StartsWithReferenceDefinitionLikeLabel(trimmed)) return false;
         return true;
     }
@@ -817,7 +817,7 @@ internal static partial class MarkdownReader {
 
         var trimmed = line.TrimStart();
         return (options.UnorderedLists && IsUnorderedListLine(trimmed)) ||
-            (options.OrderedLists && IsOrderedListLine(trimmed, options, out _, out _));
+            (options.OrderedLists && IsOrderedListLine(trimmed, options));
     }
 
     private static int GetFirstNonWhitespaceIndex(string line) {
