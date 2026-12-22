@@ -431,6 +431,11 @@ namespace OfficeIMO.Excel {
         internal IReadOnlyList<ExcelGridCell> Cells() {
             if (CompactCount == 0) return _markupCells ?? (IReadOnlyList<ExcelGridCell>)Array.Empty<ExcelGridCell>();
 
+            using ExcelWorksheetGrid.LazyMarkupScope scope = EnterLazyMarkupChange();
+            if (CompactCount == 0) return _markupCells ?? (IReadOnlyList<ExcelGridCell>)Array.Empty<ExcelGridCell>();
+            // Odd until the compact cells have moved, so a lookup meanwhile waits for the scope instead of missing one.
+            Volatile.Write(ref _markupVersion, _markupVersion + 1);
+            Interlocked.MemoryBarrier();
             int rowIndex = CurrentRowIndex;
             ExcelGridCellList markupCells = MarkupCellsBesideStoredFormulas;
             var cells = new List<ExcelGridCell>(CompactCount + markupCells.Count);
@@ -447,10 +452,12 @@ namespace OfficeIMO.Excel {
             while (index < CompactCount) {
                 cells.Add(InsertCompactMarkup(_compact[index++], rowIndex, terminal));
             }
+            // The markup cells come first: a reader that sees no compact cells sees the markup cells they became.
+            Volatile.Write(ref _markupCells, cells);
+            Interlocked.MemoryBarrier();
             ClearCompactCells();
-            _markupCells = cells;
-            MarkupCellsChanged();
-            return _markupCells;
+            Volatile.Write(ref _markupVersion, _markupVersion + 1);
+            return cells;
         }
 
         internal void ClearCompactCells() => TakeCompactCells(Array.Empty<ExcelStoredCell>(), 0);
