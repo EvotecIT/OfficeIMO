@@ -261,6 +261,7 @@ internal sealed class PdfIndirectObject : PdfObject {
     private PdfDeferredObjectSource? _deferred;
     private readonly PdfDeferredObjectSummary? _summary;
     private readonly PdfIndirectObject? _source;
+    private readonly List<PdfIndirectObject>? _copied;
 
     /// <summary>The object's value. A deferred object is parsed on first access, once, and the same instance is returned afterwards.</summary>
     public PdfObject Value => Volatile.Read(ref _value) ?? Materialize();
@@ -275,20 +276,28 @@ internal sealed class PdfIndirectObject : PdfObject {
         _summary = summary;
     }
 
-    private PdfIndirectObject(PdfIndirectObject source) {
+    private PdfIndirectObject(PdfIndirectObject source, List<PdfIndirectObject>? copied) {
         ObjectNumber = source.ObjectNumber;
         Generation = source.Generation;
         SourceOffset = source.SourceOffset;
         SourceRevision = source.SourceRevision;
         _source = source;
+        _copied = copied;
         _summary = source._summary;
     }
 
     /// <summary>
     /// Returns an object whose value can be edited without changing this one. The value is copied when it is first read
-    /// through <see cref="Value"/>; <see cref="ReadOnlyValue"/> reads it without a copy.
+    /// through <see cref="Value"/>; <see cref="ReadOnlyValue"/> reads it without a copy. A fork adds itself to
+    /// <paramref name="copied"/> when its value is copied, so <see cref="DiscardCopy"/> can make it reusable.
     /// </summary>
-    internal PdfIndirectObject Fork() => new(_source is not null && Volatile.Read(ref _value) is null ? _source : this);
+    internal PdfIndirectObject Fork(List<PdfIndirectObject>? copied = null) =>
+        new(_source is not null && Volatile.Read(ref _value) is null ? _source : this, copied);
+
+    /// <summary>Drops a fork's edited value, so it reads as the object it was forked from again.</summary>
+    internal void DiscardCopy() {
+        if (_source is not null) Volatile.Write(ref _value, null);
+    }
 
     /// <summary>True for an object made by <see cref="Fork"/>.</summary>
     internal bool IsFork => _source is not null;
@@ -325,7 +334,9 @@ internal sealed class PdfIndirectObject : PdfObject {
         // identity-hashed sets, and locking an object whose header holds a hash code inflates a sync block.
         if (_source is not null) {
             PdfObject copy = CopyForEditing(_source.ReadOnlyValue);
-            return Interlocked.CompareExchange(ref _value, copy, null) ?? copy;
+            if (Interlocked.CompareExchange(ref _value, copy, null) is { } existing) return existing;
+            _copied?.Add(this);
+            return copy;
         }
         PdfDeferredObjectSource? deferred = Volatile.Read(ref _deferred);
         if (deferred is null) return Volatile.Read(ref _value)!;

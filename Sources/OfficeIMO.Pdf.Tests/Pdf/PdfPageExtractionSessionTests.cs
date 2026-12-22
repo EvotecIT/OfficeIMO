@@ -61,14 +61,15 @@ public sealed class PdfPageExtractionSessionTests {
     public void EachPartIsTheSameAsAnExtractionFromAFreshDocument(bool tagged) {
         byte[] bytes = tagged ? PdfTaggedPageOrganizationTests.CreateTaggedSource() : PdfDocument.Create()
             .H1("First chapter").TextField("Name", value: "Ada").PageBreak()
-            .H1("Second chapter").TextField("City", value: "London").ToBytes();
+            .H1("Second chapter").TextField("City", value: "London").PageBreak()
+            .H1("Third chapter").ToBytes();
         PdfDocument source = PdfDocument.Load(bytes);
         string text = source.Reader.Text();
 
         byte[][] parts = source.Pages.Split().Select(static part => part.ToBytes()).ToArray();
         byte[][] again = source.Pages.Split().Select(static part => part.ToBytes()).ToArray();
 
-        Assert.Equal(2, parts.Length);
+        Assert.Equal(tagged ? 2 : 3, parts.Length);
         for (int index = 0; index < parts.Length; index++) {
             byte[] fresh = PdfDocument.Load(bytes).Pages.Extract(OfficePageSelector.From(index + 1)).ToBytes();
             Assert.Equal(fresh, parts[index]);

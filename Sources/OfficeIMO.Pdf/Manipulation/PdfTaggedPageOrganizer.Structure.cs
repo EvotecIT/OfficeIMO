@@ -55,7 +55,7 @@ internal static partial class PdfTaggedPageOrganizer {
     }
 
     internal static void PruneStructure(Dictionary<int, PdfIndirectObject> objects, PdfDictionary catalog,
-        HashSet<int> removedPages, HashSet<int> removedAnnotations, CancellationToken token) {
+        HashSet<int> removedPages, HashSet<int> removedAnnotations, CancellationToken token, SharedSource? shared = null) {
         if (!catalog.Items.TryGetValue("StructTreeRoot", out var value) || PdfObjectLookup.Resolve(objects, value) is not PdfDictionary root)
             throw new InvalidOperationException("The tagged document requires a readable structure-tree root.");
         var retainedElements = new HashSet<int>(); var visited = new HashSet<PdfDictionary>(); var visitedNumbers = new HashSet<int>();
@@ -69,7 +69,7 @@ internal static partial class PdfTaggedPageOrganizer {
                 dictionary.Get<PdfNumber>("StructParent") is PdfNumber key) removedKeys.Add(CheckedKey(key));
         }
         if (root.Items.TryGetValue("ParentTree", out var parentTree)) {
-            var entries = ReadNumberTree(objects, parentTree, token); var nums = new PdfArray();
+            var entries = shared is null ? ReadNumberTree(objects, parentTree, token) : shared.ParentTree ??= ReadNumberTree(objects, parentTree, token); var nums = new PdfArray();
             foreach (var pair in entries) {
                 if (removedKeys.Contains(pair.Key)) continue;
                 var entry = PdfObjectLookup.ResolveReadOnly(objects, pair.Value);
@@ -109,6 +109,7 @@ internal static partial class PdfTaggedPageOrganizer {
         PdfObject? Prune(PdfObject item, int? inheritedPage, int depth) {
             token.ThrowIfCancellationRequested();
             RequireStructureDepth(depth);
+            if (item is PdfReference element && shared?.GetElementPage(element.ObjectNumber) is int only && removedPages.Contains(only)) return null;
             var resolved = PdfObjectLookup.ResolveReadOnly(objects, item);
             if (resolved is PdfArray array) {
                 var remaining = new PdfArray(); foreach (var child in array.Items) { var result = Prune(child, inheritedPage, depth + 1); if (result != null) remaining.Items.Add(result); }

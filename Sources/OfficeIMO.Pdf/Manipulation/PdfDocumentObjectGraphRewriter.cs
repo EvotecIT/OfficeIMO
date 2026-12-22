@@ -20,12 +20,12 @@ internal static class PdfDocumentObjectGraphRewriter {
             outputEncryption,
             mutateObjectGraph,
             maximumOutputBytes,
-            preserveSourceEncryption, captureObjectNumbers, getGeneratedOutputGrowth, fileVersionOverride: null, forkSource: false, cancellationToken);
+            preserveSourceEncryption, captureObjectNumbers, getGeneratedOutputGrowth, fileVersionOverride: null, forkSource: false, forks: null, cancellationToken);
 
     /// <summary>
     /// Rewrites the parsed <paramref name="sourceDocument"/>. The edit changes its objects unless
     /// <paramref name="forkSource"/> is set, which gives the edit its own copy of whatever it reads and keeps the
-    /// document reusable for further outputs.
+    /// document reusable for further outputs. <paramref name="forks"/> are such copies that the caller already has.
     /// </summary>
     internal static byte[] Rewrite(
         byte[] sourcePdf,
@@ -39,6 +39,7 @@ internal static class PdfDocumentObjectGraphRewriter {
         Func<PdfGeneratedOutputGrowth>? getGeneratedOutputGrowth = null,
         PdfFileVersion? fileVersionOverride = null,
         bool forkSource = false,
+        Dictionary<int, PdfIndirectObject>? forks = null,
         CancellationToken cancellationToken = default) => RewriteCore(
             sourcePdf,
             sourceDocument,
@@ -46,7 +47,7 @@ internal static class PdfDocumentObjectGraphRewriter {
             outputEncryption,
             mutateObjectGraph,
             maximumOutputBytes,
-            preserveSourceEncryption, captureObjectNumbers, getGeneratedOutputGrowth, fileVersionOverride, forkSource, cancellationToken);
+            preserveSourceEncryption, captureObjectNumbers, getGeneratedOutputGrowth, fileVersionOverride, forkSource, forks, cancellationToken);
 
     private static byte[] RewriteCore(
         byte[] sourcePdf,
@@ -57,7 +58,7 @@ internal static class PdfDocumentObjectGraphRewriter {
         long? maximumOutputBytes,
         bool preserveSourceEncryption, Action<IReadOnlyDictionary<int, int>>? captureObjectNumbers,
         Func<PdfGeneratedOutputGrowth>? getGeneratedOutputGrowth, PdfFileVersion? fileVersionOverride, bool forkSource,
-        CancellationToken cancellationToken) {
+        Dictionary<int, PdfIndirectObject>? forks, CancellationToken cancellationToken) {
         Guard.NotNull(sourcePdf, nameof(sourcePdf));
         cancellationToken.ThrowIfCancellationRequested();
         if (maximumOutputBytes <= 0L) throw new ArgumentOutOfRangeException(nameof(maximumOutputBytes));
@@ -83,7 +84,7 @@ internal static class PdfDocumentObjectGraphRewriter {
                 sourceReadOptions,
                 cancellationToken);
         } else {
-            objects = forkSource ? ForkObjects(sourceDocument.Objects) : sourceDocument.Objects;
+            objects = forks ?? (forkSource ? ForkObjects(sourceDocument.Objects) : sourceDocument.Objects);
             trailerRaw = sourceDocument.TrailerRaw;
             security = sourceDocument.Security;
         }
@@ -218,9 +219,9 @@ internal static class PdfDocumentObjectGraphRewriter {
             cancellationToken: cancellationToken) ?? output;
     }
 
-    private static Dictionary<int, PdfIndirectObject> ForkObjects(Dictionary<int, PdfIndirectObject> source) {
+    internal static Dictionary<int, PdfIndirectObject> ForkObjects(Dictionary<int, PdfIndirectObject> source, List<PdfIndirectObject>? copied = null) {
         var objects = new Dictionary<int, PdfIndirectObject>(source.Count);
-        foreach (KeyValuePair<int, PdfIndirectObject> entry in source) objects.Add(entry.Key, entry.Value.Fork());
+        foreach (KeyValuePair<int, PdfIndirectObject> entry in source) objects.Add(entry.Key, entry.Value.Fork(copied));
         return objects;
     }
 
