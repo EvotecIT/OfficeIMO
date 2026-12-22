@@ -2,92 +2,95 @@
 import AppKit
 import SwiftUI
 
-/// The first window on the Mac: what the app does, and recent documents. The document scene's own launch is an open
-/// panel, which says nothing about converting or combining.
+/// The first window on the Mac: opening a document, the recent ones, and every tool. The document scene's own launch is
+/// an open panel, which says nothing about what else the app does.
 struct StartWindow: View {
     static let id = "start"
 
     @Environment(\.openWindow) private var openWindow
     @Environment(\.newDocument) private var newDocument
+    @State private var query = ""
     private let recents = NSDocumentController.shared.recentDocumentURLs
 
     var body: some View {
-        HStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 4) {
-                Image(nsImage: NSApp.applicationIconImage)
-                    .resizable()
-                    .frame(width: 64, height: 64)
-                    .accessibilityHidden(true)
-                Text(verbatim: "OfficeIMO Studio")
-                    .font(.title.weight(.semibold))
-                Text("Read, edit, convert and sign documents on your Mac.")
-                    .foregroundStyle(.secondary)
-                    .padding(.bottom, 16)
-                action("Open a PDF…", "doc.viewfinder") { NSDocumentController.shared.openDocument(nil) }
-                action("Convert to PDF…", "arrow.right.doc.on.clipboard", detail: "Word, Excel, PowerPoint and more") {
-                    ConversionSources.newDocumentFromFile(newDocument)
+        NavigationSplitView {
+            sidebar
+                .navigationSplitViewColumnWidth(min: 220, ideal: 240, max: 300)
+        } detail: {
+            ToolGallery(query: query, start: start)
+                .navigationTitle("Tools")
+        }
+        .searchable(text: $query)
+        .frame(minWidth: 760, minHeight: 480)
+    }
+
+    private var sidebar: some View {
+        List {
+            Section {
+                VStack(alignment: .leading, spacing: 12) {
+                    HStack(spacing: 10) {
+                        Image(nsImage: NSApp.applicationIconImage)
+                            .resizable()
+                            .frame(width: 40, height: 40)
+                            .accessibilityHidden(true)
+                        Text(verbatim: "OfficeIMO Studio")
+                            .font(.title3.weight(.semibold))
+                    }
+                    Button { NSDocumentController.shared.openDocument(nil) } label: {
+                        Label("Open…", systemImage: "folder").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .controlSize(.large)
                 }
-                action("Combine Files…", "doc.on.doc", detail: "PDFs, images and documents into one PDF") {
-                    ConversionSources.newDocumentFromFiles(newDocument)
-                }
-                action("Project schedules", "calendar.badge.clock") { openWindow(id: "project-workbench") }
-                action("New PDF from Images…", "photo") { ScanSources.newDocumentFromImageFiles(newDocument) }
-                action("New Blank PDF", "doc") { newDocument { StudioDocument() } }
-                action("Try a Sample PDF", "sparkles") { SampleDocument.open(newDocument) }
-                Spacer(minLength: 0)
+                .padding(.bottom, 8)
             }
-            .padding(24)
-            .frame(width: 380, alignment: .leading)
-            Divider()
-            VStack(alignment: .leading, spacing: 8) {
-                Text("Recent")
-                    .font(.headline)
+            Section("Recent") {
                 if recents.isEmpty {
-                    Spacer()
-                    Text("No recent documents")
-                        .foregroundStyle(.secondary)
-                        .frame(maxWidth: .infinity)
-                    Spacer()
-                } else {
-                    List(recents, id: \.self) { url in
-                        Button { open(url) } label: {
-                            Label(url.deletingPathExtension().lastPathComponent, systemImage: "doc.richtext")
-                                .lineLimit(1)
-                        }
-                        .buttonStyle(.plain)
+                    Text("No recent documents").foregroundStyle(.secondary)
+                }
+                ForEach(recents, id: \.self) { url in
+                    Button { open(url) } label: {
+                        Label(url.deletingPathExtension().lastPathComponent, systemImage: "doc.richtext")
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .contentShape(.rect)
                     }
-                    .listStyle(.plain)
+                    .buttonStyle(.plain)
+                    .help(url.path(percentEncoded: false))
                 }
             }
-            .padding(24)
-            .frame(width: 280)
         }
-        .frame(height: 502)
     }
 
-    private func action(_ title: LocalizedStringKey, _ symbol: String, detail: LocalizedStringKey? = nil,
-                        perform: @escaping () -> Void) -> some View {
-        Button(action: perform) {
-            Label {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(title)
-                    if let detail {
-                        Text(detail).font(.caption).foregroundStyle(.secondary)
-                    }
-                }
-            } icon: {
-                Image(systemName: symbol).frame(width: 24)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.vertical, 6)
-            .contentShape(.rect)
+    private func start(_ tool: StudioTool) {
+        switch tool {
+        case .convertToPDF: ConversionSources.newDocumentFromFile(newDocument)
+        case .combine: ConversionSources.newDocumentFromFiles(newDocument)
+        case .images: ScanSources.newDocumentFromImageFiles(newDocument)
+        case .blank: newDocument { StudioDocument() }
+        case .sample: SampleDocument.open(newDocument)
+        case .projectSchedules: openWindow(id: "project-workbench")
+        case .scan: break
+        default: choosePDF(for: tool)
         }
-        .buttonStyle(.plain)
     }
 
-    private func open(_ url: URL) {
+    private func choosePDF(for tool: StudioTool) {
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.pdf]
+        panel.message = String(localized: "Choose a PDF for “\(String(localized: tool.title))”.")
+        Task {
+            guard await panel.begin() == .OK, let url = panel.url else { return }
+            open(url, request: ToolRequest.shared.set(tool, for: url))
+        }
+    }
+
+    private func open(_ url: URL, request: UUID? = nil) {
+        if request == nil { ToolRequest.shared.cancel(for: url) }
         NSDocumentController.shared.openDocument(withContentsOf: url, display: true) { _, _, error in
-            if let error { NSAlert(error: error).runModal() }
+            guard let error else { return }
+            if let request { ToolRequest.shared.cancel(request) }
+            NSAlert(error: error).runModal()
         }
     }
 }
