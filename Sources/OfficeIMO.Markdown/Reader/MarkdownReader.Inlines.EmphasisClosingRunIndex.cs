@@ -6,13 +6,12 @@ internal static partial class MarkdownReader {
     // thread; nested label parses take their own while their parent's is in use.
     private sealed class EmphasisClosingRunIndex : IDisposable {
         private const int PoolSize = 4;
-        private const int MaximumRetainedTextLength = 4096;
+        private const int MaximumRetainedPositions = 16 * 1024;
 
         private static readonly char[] EmphasisMarkers = { '*', '_' };
 
         [ThreadStatic] private static EmphasisClosingRunIndex?[]? t_pool;
 
-        private int _textLength;
         private readonly ClosingRunLengthIndex _asteriskOddRuns = new();
         private readonly ClosingRunLengthIndex _asteriskEvenRuns = new();
         private readonly ClosingRunLengthIndex _underscoreOddRuns = new();
@@ -52,8 +51,8 @@ internal static partial class MarkdownReader {
             }
             _disposed = true;
 
-            // Buffers sized for a very long text are left to the collector.
-            if (_textLength > MaximumRetainedTextLength) {
+            // Buffers sized for a text with very many runs are left to the collector.
+            if (_asteriskPositions.Capacity + _underscorePositions.Capacity > MaximumRetainedPositions) {
                 return;
             }
 
@@ -67,7 +66,6 @@ internal static partial class MarkdownReader {
         }
 
         private void Fill(string text, bool cjkFriendlyEmphasis) {
-            _textLength = text.Length;
             _asteriskOddRuns.Reset();
             _asteriskEvenRuns.Reset();
             _underscoreOddRuns.Reset();
@@ -268,12 +266,20 @@ internal static partial class MarkdownReader {
             private int _singleCount;
             private int _doubleCount;
             private int _lastLongStart;
+            private int _nextAll;
+            private int _nextSingle;
+            private int _nextDouble;
+
+            internal int Capacity => _allStarts.Length + _singleStarts.Length + _doubleStarts.Length;
 
             internal void Reset() {
                 _allCount = 0;
                 _singleCount = 0;
                 _doubleCount = 0;
                 _lastLongStart = -1;
+                _nextAll = 0;
+                _nextSingle = 0;
+                _nextDouble = 0;
             }
 
             internal bool HasRunAtLeastTwo(int minimumStart) => _lastLongStart >= minimumStart && _lastLongStart >= 0;
@@ -309,28 +315,17 @@ internal static partial class MarkdownReader {
             }
 
             internal int FindFirst(int minimumStart, int exactRunLength) {
-                int[] starts;
-                int count;
-                switch (exactRunLength) {
-                    case 0:
-                        starts = _allStarts;
-                        count = _allCount;
-                        break;
-                    case 1:
-                        starts = _singleStarts;
-                        count = _singleCount;
-                        break;
-                    case 2:
-                        starts = _doubleStarts;
-                        count = _doubleCount;
-                        break;
-                    default:
-                        return -1;
-                }
+                return exactRunLength switch {
+                    0 => FindFirst(_allStarts, _allCount, minimumStart, ref _nextAll),
+                    1 => FindFirst(_singleStarts, _singleCount, minimumStart, ref _nextSingle),
+                    2 => FindFirst(_doubleStarts, _doubleCount, minimumStart, ref _nextDouble),
+                    _ => -1
+                };
+            }
 
-                int index = Array.BinarySearch(starts, 0, count, minimumStart);
-                if (index < 0) index = ~index;
-                return index < count ? starts[index] : -1;
+            private static int FindFirst(int[] starts, int count, int minimumStart, ref int next) {
+                next = FindFirstAtLeast(starts, count, minimumStart, next);
+                return next < count ? starts[next] : -1;
             }
         }
     }

@@ -168,6 +168,10 @@ internal static partial class MarkdownReader {
                         message: $"Markdown inline nesting exceeds MaxNestingDepth ({maximumDepth}).");
                 }
 
+                if (!HasInlineContainer(nested)) {
+                    continue;
+                }
+
                 pending.Push((nested, depth + 1));
                 largestPendingCount = Math.Max(largestPendingCount, pending.Count);
             }
@@ -182,6 +186,17 @@ internal static partial class MarkdownReader {
 
             (current, depth) = pending.Pop();
         }
+    }
+
+    // Most containers hold only text, and those need no visit of their own.
+    private static bool HasInlineContainer(InlineSequence sequence) {
+        for (int i = 0; i < sequence.NodeCount; i++) {
+            if (sequence.NodeAt(i) is IInlineContainerMarkdownInline) {
+                return true;
+            }
+        }
+
+        return false;
     }
 
     private const int MaximumRetainedInlineNestingPending = 256;

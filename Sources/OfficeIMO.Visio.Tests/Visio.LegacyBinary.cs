@@ -183,8 +183,9 @@ namespace OfficeIMO.Tests {
             using var pageXml = archive.GetEntry("visio/pages/page1.xml")!.Open();
             var saved = XDocument.Load(pageXml);
             XNamespace ns = saved.Root!.Name.Namespace;
-            Assert.All(saved.Descendants(ns + "Shape"), shape => Assert.Single(shape.Elements(ns + "Cell"),
-                cell => (string?)cell.Attribute("N") == "LineColorTrans"));
+            // The edited connector keeps a single local transparency; the other still inherits it from its line style.
+            Assert.Equal(new[] { 0, 1 }, saved.Descendants(ns + "Shape").Select(shape => shape.Elements(ns + "Cell")
+                .Count(cell => (string?)cell.Attribute("N") == "LineColorTrans")));
         }
 
         [Fact]

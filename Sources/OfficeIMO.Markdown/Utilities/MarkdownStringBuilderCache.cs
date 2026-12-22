@@ -7,7 +7,7 @@ namespace OfficeIMO.Markdown;
 /// that finds the builder taken gets a new one, so acquiring is always safe.
 /// </summary>
 internal static class MarkdownStringBuilderCache {
-    private const int MaxRetainedCapacity = 16 * 1024;
+    private const int MaxRetainedCapacity = 64 * 1024;
     [ThreadStatic] private static StringBuilder? t_cached;
 
     internal static StringBuilder Acquire(int capacity = 16) {

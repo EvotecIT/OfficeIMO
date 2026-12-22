@@ -36,6 +36,21 @@ public class PdfPageImageRendererBatchTests {
             .Select(static item => item.CompletedCount));
     }
 
+    [Fact]
+    public void RenderedPageDoesNotDependOnThePageRenderedBefore() {
+        var options = new PdfImageExportOptions { Scale = 2D };
+        byte[] Render(string content) =>
+            Assert.Single(PdfDocument.Load(BuildSinglePagePdf(content)).Render.Pages(options)).Bytes!;
+        const string sparse = "0 0 1 rg 20 20 10 10 re f";
+
+        byte[] first = Render(sparse);
+        byte[] filled = Render("1 0 0 rg 0 0 5000 5000 re f");
+        byte[] second = Render(sparse);
+
+        Assert.NotEqual(first, filled);
+        Assert.Equal(first, second);
+    }
+
     private sealed class SynchronousProgress(Action<OfficeProgress> report) : IProgress<OfficeProgress> {
         public void Report(OfficeProgress value) => report(value);
     }

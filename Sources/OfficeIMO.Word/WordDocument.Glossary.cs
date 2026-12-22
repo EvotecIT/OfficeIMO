@@ -17,8 +17,9 @@ namespace OfficeIMO.Word {
                 string partName = model.Package.FreePartName("/word/glossary/document", ".xml");
                 _ = model.Package.GetRelationships(model.MainPartName);
                 tree = model.Package.CreateXmlPart(partName, GlossaryContentType, OfficeXmlNamespaces.WordprocessingML, "glossaryDocument");
-                model.Package.AddRelationship(model.MainPartName, GlossaryRelationshipType, OfficeOpcPartNames.GetRelativeTarget(model.MainPartName, partName),
-                    id: OfficeOpcEditablePackage.RandomRelationshipId());
+                // Word finds the glossary by its relationship type, so no markup names this id: the next free one keeps
+                // the package the same each time the part is added.
+                model.Package.AddRelationship(model.MainPartName, GlossaryRelationshipType, OfficeOpcPartNames.GetRelativeTarget(model.MainPartName, partName));
                 model.MarkChanged();
             }
             return new OfficeXmlNode(tree, tree.Root);

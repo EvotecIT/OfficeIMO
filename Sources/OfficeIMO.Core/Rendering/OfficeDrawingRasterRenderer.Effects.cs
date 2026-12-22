@@ -63,6 +63,7 @@ internal static partial class OfficeDrawingRasterRenderer {
                 cancellationToken);
         }
         canvas.DrawAffineImage(layer, pixelTransform, effectGroup.Opacity, effectGroup.BlendMode, layerPlan.Interpolate);
+        layer.ReleaseTransientPixels();
     }
 
     private static OfficeRasterImage RenderEffectLayer(OfficeDrawing drawing, OfficeRasterCanvas canvas,
@@ -365,7 +366,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             MaxRasterPixels = maximumRasterPixels,
             CancellationToken = cancellationToken
         }, scaleX, scaleY, maskPlan, fonts);
-        OfficeRasterImage result = new OfficeRasterImage(source.Width, source.Height);
+        OfficeRasterImage result = OfficeRasterImage.CreateTransient(source.Width, source.Height, background: null);
         double backdrop = GetMaskFactor(softMask.BackdropColor, softMask.Mode, softMask.LuminosityStandard);
         byte[]? transfer = softMask.TransferTable;
         for (int y = 0; y < source.Height; y++) {
@@ -379,6 +380,8 @@ internal static partial class OfficeDrawingRasterRenderer {
                 result.SetPixel(x, y, OfficeColor.FromRgba(sourcePixel.R, sourcePixel.G, sourcePixel.B, (byte)System.Math.Round(sourcePixel.A * coverage)));
             }
         }
+        source.ReleaseTransientPixels();
+        mask.ReleaseTransientPixels();
         return result;
     }
 
