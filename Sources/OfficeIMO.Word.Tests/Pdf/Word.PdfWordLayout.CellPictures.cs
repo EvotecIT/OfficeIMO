@@ -1,3 +1,6 @@
+using OfficeIMO.Word.Pdf;
+using OfficeIMO.Word;
+using OfficeIMO.Pdf;
 using UglyToad.PdfPig.Graphics.Operations.General;
 using UglyToad.PdfPig.Graphics.Operations;
 using Xunit;
@@ -122,5 +125,26 @@ public sealed partial class WordPdfWordLayoutTests {
         using PdfPigDocument without = Render(Rows(null));
         Assert.Single(with.GetPage(1).GetImages());
         Assert.Equal(Baseline(without, "END"), Baseline(with, "END"), 0.1D);
+    }
+
+    // In a tagged PDF the picture's description belongs to its cell, also when the cell has no text.
+    [Theory]
+    [InlineData("CELL", 0)]
+    [InlineData("CELL", 1)]
+    [InlineData(null, 0)]
+    public void SaveAsPdf_PictureAnchoredInACellIsAFigureOfItsCellInATaggedPdf(string? text, int behind) {
+        string picture = AnchoredPicture(60D, 20D, 60D, 6D, "<wp:wrapNone/>", behind, "column")
+            .Replace("<wp:docPr ", "<wp:docPr descr=\"Company logo\" ");
+        using WordDocument document = Load(Table(200D, Row(Cell(200D, Paragraph(text, 240, picture)), 40D)) + Paragraph("END", 240));
+        byte[] bytes = document.ToPdf(new WordPdfExportOptions {
+            IncludePageNumbers = false, PdfOptions = new PdfCreateOptions { TaggedStructureMode = PdfTaggedStructureMode.CatalogMarkers }
+        }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+
+        // The first row of the table is its header.
+        IReadOnlyList<PdfStructureElementInfo> elements = PdfInspector.Inspect(bytes).TaggedContent!.StructureElements;
+        PdfStructureElementInfo figure = Assert.Single(elements, element => element.StructureType == "Figure");
+        Assert.Equal("Company logo", figure.AlternateText);
+        Assert.Equal(1, figure.MarkedContentReferenceCount);
+        Assert.Equal("TH", Assert.Single(elements, element => element.ObjectNumber == figure.ParentObjectNumber).StructureType);
     }
 }

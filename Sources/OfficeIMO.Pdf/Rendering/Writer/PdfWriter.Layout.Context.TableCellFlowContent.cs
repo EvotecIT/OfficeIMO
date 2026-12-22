@@ -74,7 +74,7 @@ internal static partial class PdfWriter {
                 AddTableCellNamedDestinationName(cell.NamedDestinationName, cellTop);
             }
 
-            int? cellLinkStructElementIndex = null;
+            int? cellLinkStructElementIndex = null, textStructElementIndex = null;
             if (visibleLineCount > 0) {
                 // A cell painted whole reads its laid-out lists as they are; only dropping viewport lines needs copies.
                 bool wholeCell = cell.Viewport == null && !style.PreservePartialCellLines && IsWholeTableCellSlice(lines, sourceStartLine, visibleLineCount);
@@ -113,6 +113,8 @@ internal static partial class PdfWriter {
                         : RegisterTextStructureElement(structureType, rowStructureElement, headerScope, tableColumnSpan, tableRowSpan, logicalOrder: c);
                 }
 
+                if (cell.AnchoredImages.Count > 0) textStructElementIndex = FindStructElementIndex(currentPage, markedContentId, markedStructureType);
+
                 if (cell.TextRotation == 0)
                     ReportRichPaintDiagnostics(PaintDiagnosticCodes.TableCell, PaintDiagnosticSource.TableCell(rowIndex, c), paragraph,
                         visibleLines, visibleHeights, firstBaseline, rowSize, rowLeading, contentFrame.Left + cellPadLeft, innerW,
@@ -145,7 +147,7 @@ internal static partial class PdfWriter {
 
             // Unlike form fields, a picture comes back with every repeat of a header row.
             if (sourceStartLine == 0)
-                RenderTableCellAnchoredImages(cell, contentFrame.Left + cellPadLeft, textFrame.ContentTop);
+                RenderTableCellAnchoredImages(cell, contentFrame.Left + cellPadLeft, textFrame.ContentTop, textStructElementIndex);
 
             if (HasCellLinkTarget(linkUri, linkDestinationName) && (cell.TextRotation == 0 || sourceStartLine == 0)) {
                 if (visibleLineCount == 0 && emitGeneratedStructure && currentPage != null) {
@@ -176,7 +178,7 @@ internal static partial class PdfWriter {
         /// Paints the pictures anchored to the cell's first paragraph. Like Word, they take no room in the row, may
         /// extend past the cell, and stand below the table's fills and borders when they are behind the text.
         /// </summary>
-        private void RenderTableCellAnchoredImages(TableCellLayout cell, double contentLeft, double contentTop) {
+        private void RenderTableCellAnchoredImages(TableCellLayout cell, double contentLeft, double contentTop, int? parentStructElementIndex) {
             foreach (PdfTableCellImage image in cell.AnchoredImages) {
                 PdfTableCellImageAnchor anchor = image.Anchor!.Value;
                 ImageBlock block = image.ToImageBlock(OfficeAlignment.Left);
@@ -190,6 +192,10 @@ internal static partial class PdfWriter {
                     pageImage.ForegroundZOrder = anchor.ZOrder;
                 }
                 currentPage!.Images.Add(pageImage);
+                if (!string.IsNullOrWhiteSpace(pageImage.AlternativeText)) {
+                    pageImage.MarkedContentId = RegisterFigureStructureElement(pageImage.AlternativeText!, parentStructElementIndex);
+                    pageImage.StructElementIndex = FindStructElementIndex(currentPage, pageImage.MarkedContentId, "Figure");
+                }
                 PdfWriter.AddImageLinkAnnotation(currentPage.Annotations, pageImage, image.LinkUri, image.LinkContents, null);
                 pageDirty = true;
             }
