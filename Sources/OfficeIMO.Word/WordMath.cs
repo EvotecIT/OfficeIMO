@@ -152,9 +152,7 @@ namespace OfficeIMO.Word {
                     AppendMatrixText(builder, element);
                     return;
                 case "eqArr":
-                    builder.Append("eqarray(");
-                    AppendJoinedChildText(builder, element, "e", ";");
-                    builder.Append(')');
+                    AppendEquationArrayText(builder, element);
                     return;
                 case "limLow":
                     AppendChildText(builder, element, "e");

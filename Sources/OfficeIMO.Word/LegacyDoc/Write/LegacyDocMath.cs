@@ -1,5 +1,6 @@
 using System.Text;
 using OfficeIMO.Core.Internal.OpenXml;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word.LegacyDoc.Write {
     /// <summary>
@@ -102,9 +103,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                     AppendMatrixText(builder, element);
                     return;
                 case "eqArr":
-                    builder.Append("eqarray(");
-                    AppendJoinedChildText(builder, element, "e", ";");
-                    builder.Append(')');
+                    AppendEquationArrayText(builder, element);
                     return;
                 case "limLow":
                     AppendChildText(builder, element, "e");
@@ -433,9 +432,25 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             builder.Append(')');
         }
 
-        private static void AppendEquationArrayField(StringBuilder builder, LegacyDocElement element) {
-            builder.Append("\\a\\co1(");
-            AppendJoinedEquationFieldChildren(builder, element, "e", ",");
+        // Both element views stand on the same tree, so the array's columns are found the same way.
+        private static void AppendEquationArrayField(StringBuilder builder, LegacyDocElement element) =>
+            WordMath.AppendEquationArrayField(builder, new OfficeXmlNode(element.Tree, element.Node),
+                node => AppendEquationField(builder, new LegacyDocElement(node.Tree!, node.Node)));
+
+        private static void AppendEquationArrayText(StringBuilder builder, LegacyDocElement element) {
+            builder.Append("eqarray(");
+            bool firstRow = true;
+            foreach (List<List<WordMath.ArrayRowPart>> row in WordMath.SplitArrayRows(new OfficeXmlNode(element.Tree, element.Node))) {
+                if (!firstRow) builder.Append(';');
+                firstRow = false;
+                for (int column = 0; column < row.Count; column++) {
+                    if (column > 0 && column % 2 == 0) builder.Append(' ');
+                    foreach (WordMath.ArrayRowPart part in row[column]) {
+                        if (part.Text != null) builder.Append(part.Text);
+                        else AppendText(builder, new LegacyDocElement(part.Node.Tree!, part.Node.Node));
+                    }
+                }
+            }
             builder.Append(')');
         }
 
