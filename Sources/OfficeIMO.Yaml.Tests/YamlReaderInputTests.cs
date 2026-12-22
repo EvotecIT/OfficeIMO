@@ -23,6 +23,28 @@ public class YamlReaderInputTests {
         Assert.Equal("tag:example.com,2026:name", tagged.Root!.AsMapping()["value"].Tag);
     }
 
+    // Loading and deserializing on one thread share a reader, whose directives, options and position must not carry over,
+    // also when a read failed or a converter reads other text while the outer read is under way.
+    [Fact]
+    public void ConsecutiveAndNestedReadsShareNothing() {
+        Assert.Equal(new object?[] { true }, YamlSerializer.Deserialize<object?[]>("%YAML 1.1\n---\n- yes\n"));
+        Assert.Equal(new object?[] { "yes" }, YamlSerializer.Deserialize<object?[]>("- yes\n"));
+        Assert.ThrowsAny<Exception>(() => YamlSerializer.Deserialize<int[]>("[1, x]"));
+        var options = new YamlSerializerOptions();
+        options.Converters.Add(new EmbeddedConverter());
+        Assert.Equal(new[] { new Version(1, 2), new Version(3, 4) }, YamlSerializer.Deserialize<Version[]>("- '[1, 2]'\n- '[3, 4]'\n", options));
+    }
+
+    private sealed class EmbeddedConverter : YamlConverter<Version> {
+        public override Version Read(YamlNode node, YamlSerializerOptions options) {
+            int[] parts = YamlSerializer.Deserialize<int[]>(node.AsString())!;
+            using YamlDocument document = YamlDocument.Parse(node.AsString());
+            return new Version(parts[0], document.Root!.AsSequence()[1].GetValue<int>());
+        }
+
+        public override void Write(YamlWriter writer, Version value, YamlSerializerOptions options) => throw new NotSupportedException();
+    }
+
     private static readonly Lazy<YamlTestSuite> Suite = new(() => YamlTestSuite.Load());
 
     [Fact]
