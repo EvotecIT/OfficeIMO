@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Archives"
+  ],
+  "description": "7z archives written without `Solid` now open in libarchive tools such as macOS `tar`, and in SharpCompress. Their header left out an optional block that these readers require."
+}
