@@ -4,17 +4,16 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Email;
 
 internal sealed class MsgNamedPropertyWriter {
-    private readonly Dictionary<string, Entry> _byName = new Dictionary<string, Entry>(StringComparer.Ordinal);
+    private readonly Dictionary<MapiNamedProperty, Entry> _byName =
+        new Dictionary<MapiNamedProperty, Entry>(MapiStoredNameComparer.Instance);
     private readonly List<Entry> _entries = new List<Entry>();
 
     internal ushort GetPropertyId(MapiNamedProperty name) {
-        string key = CreateKey(name);
-        Entry entry;
-        if (_byName.TryGetValue(key, out entry!)) return entry.PropertyId;
+        if (_byName.TryGetValue(name, out Entry? entry)) return entry.PropertyId;
         if (_entries.Count >= 0x7fff) throw new InvalidOperationException("MSG named-property count exceeds the MAPI mapped-ID range.");
         entry = new Entry(unchecked((ushort)(0x8000 + _entries.Count)), name);
         _entries.Add(entry);
-        _byName[key] = entry;
+        _byName[name] = entry;
         return entry.PropertyId;
     }
 
@@ -96,22 +95,14 @@ internal sealed class MsgNamedPropertyWriter {
         return OfficeCrc32.Append(0, bytes, 0, bytes.Length);
     }
 
-    private static string CreateKey(MapiNamedProperty name) {
-        return name.Name == null
-            ? string.Concat(name.PropertySet.ToString("D"), ":L:", name.LocalId.GetValueOrDefault().ToString("X8", CultureInfo.InvariantCulture))
-            : string.Concat(name.PropertySet.ToString("D"), ":N:", name.Name);
-    }
-
     private static void WriteUInt32(Stream stream, uint value) {
-        byte[] bytes = new byte[4];
-        MsgBinary.WriteUInt32(bytes, 0, value);
-        stream.Write(bytes, 0, bytes.Length);
+        WriteUInt16(stream, unchecked((ushort)value));
+        WriteUInt16(stream, unchecked((ushort)(value >> 16)));
     }
 
     private static void WriteUInt16(Stream stream, ushort value) {
-        byte[] bytes = new byte[2];
-        MsgBinary.WriteUInt16(bytes, 0, value);
-        stream.Write(bytes, 0, bytes.Length);
+        stream.WriteByte(unchecked((byte)value));
+        stream.WriteByte((byte)(value >> 8));
     }
 
     private sealed class Entry {

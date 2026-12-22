@@ -37,17 +37,10 @@ public sealed partial class ArchiveReader {
                 .GroupBy(item => item.Entry.FolderOrdinal);
             foreach (var group in groups) {
                 token.ThrowIfCancellationRequested();
-                byte[] decoded = group.Key is int folder
-                    ? DecodeSevenZipFolder(folder, token, group.First().Entry.RawName) : Array.Empty<byte>();
-                try {
-                    foreach (var item in group) {
-                        token.ThrowIfCancellationRequested();
-                        members[item.Result] = new ArchiveReadMember(item.Entry, SevenZipPayload(item.Entry, decoded));
-                    }
-                } finally {
-                    if (group.Key is int decodedFolder && _sevenZip.Folder(decodedFolder).IsEncrypted)
-                        Array.Clear(decoded, 0, decoded.Length);
-                }
+                Dictionary<int, byte[]>? contents = group.Key is int folder
+                    ? ReadSevenZipFolder(folder, group.Select(item => item.Entry.Ordinal), token) : null;
+                foreach (var item in group)
+                    members[item.Result] = new ArchiveReadMember(item.Entry, SevenZipContent(item.Entry, contents));
             }
             token.ThrowIfCancellationRequested();
             return new ArchiveReadBatch(members.Select(member => member!).ToList(), plan.SelectedBytes,
@@ -62,18 +55,13 @@ public sealed partial class ArchiveReader {
         ArchiveEntry entry = Entries[ordinal];
         _limits.CheckEntry(entry.Length);
         _limits.Operation.Select(entry.Length);
-        if (entry.FolderOrdinal is not int folder) return SevenZipPayload(entry, Array.Empty<byte>());
-        byte[] decoded = DecodeSevenZipFolder(folder, token, entry.RawName);
-        try { return SevenZipPayload(entry, decoded); }
-        finally {
-            if (_sevenZip!.Folder(folder).IsEncrypted) Array.Clear(decoded, 0, decoded.Length);
-        }
+        return SevenZipContent(entry, entry.FolderOrdinal is int folder ? ReadSevenZipFolder(folder, new[] { ordinal }, token) : null);
     }
 
-    private byte[] DecodeSevenZipFolder(int folder, CancellationToken token, string subject) {
+    private Dictionary<int, byte[]> ReadSevenZipFolder(int folder, IEnumerable<int> ordinals, CancellationToken token) {
         long before = _sevenZip!.Expanded;
         try {
-            return _sevenZip.DecodeFolder(folder, _limits.Expanded - _readBytes, token, subject);
+            return _sevenZip.ReadFolderMembers(folder, ordinals, _limits.Expanded - _readBytes, token);
         } finally {
             // The decoder reserves expansion before reading the folder. Charge only attempts that reached that step.
             _readBytes += _sevenZip.Expanded - before;
@@ -99,10 +87,6 @@ public sealed partial class ArchiveReader {
         }
     }
 
-    private Stream SevenZipPayload(ArchiveEntry entry, byte[] folder) {
-        if (entry.Length == 0) return new MemoryStream(Array.Empty<byte>(), writable: false);
-        var bytes = new byte[checked((int)entry.Length)];
-        Buffer.BlockCopy(folder, _sevenZip!.MemberOffset(entry.Ordinal), bytes, 0, bytes.Length);
-        return new MemoryStream(bytes, writable: false);
-    }
+    private static MemoryStream SevenZipContent(ArchiveEntry entry, Dictionary<int, byte[]>? contents) =>
+        new(contents?[entry.Ordinal] ?? Array.Empty<byte>(), writable: false);
 }

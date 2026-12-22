@@ -109,7 +109,23 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Gets or sets the master associated with the shape.
         /// </summary>
-        public VisioMaster? Master { get; set; }
+        public VisioMaster? Master {
+            get => _master;
+            set {
+                if (_master != null && !ReferenceEquals(_master, value)) {
+                    // Loaded cells may inherit from the old master ("Inh"), so they are written from the model instead.
+                    NativeFrameCells = null;
+                    MasterChanges++;
+                }
+                _master = value;
+            }
+        }
+
+        private VisioMaster? _master;
+
+        // Counts replaced masters. A connection row loaded before the last one is not written back, even after its point
+        // was removed and added again.
+        internal int MasterChanges { get; private set; }
 
         /// <summary>
         /// Gets the identifier of the referenced master shape when <see cref="Master"/> is defined.
@@ -405,6 +421,9 @@ namespace OfficeIMO.Visio {
         internal VisioTextSectionSource? CharacterSectionSource { get; set; }
 
         internal VisioTextSectionSource? ParagraphSectionSource { get; set; }
+
+        // Loaded transform and text-block cells with a formula, unit or other native attribute, by cell name.
+        internal Dictionary<string, XElement>? NativeFrameCells { get; set; }
 
         internal IList<XElement> PreservedDataRows { get; } = new List<XElement>();
 

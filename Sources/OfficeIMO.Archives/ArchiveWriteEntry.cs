@@ -136,7 +136,15 @@ public sealed class ArchiveWriteEntry {
 
     /// <summary>The same entry with its content replaced, for staging content read ahead of the writer.</summary>
     internal ArchiveWriteEntry WithContent(Func<Stream> openContent) =>
-        new(Path, Kind, null, openContent, LastWriteTime, UnixMode, Compression, LinkTarget);
+        new(Path, Kind, null, openContent, LastWriteTime, UnixMode, Compression, LinkTarget) { TarExtensions = TarExtensions };
+
+    /// <summary>Pax records a TAR member carried that only its producer interprets, written back as stored.</summary>
+    internal byte[]? TarExtensions { get; private set; }
+
+    internal ArchiveWriteEntry WithTarExtensions(byte[]? extensions) {
+        TarExtensions = extensions;
+        return this;
+    }
 
     /// <summary>Refuses a link entry in a format that cannot store it.</summary>
     internal void ThrowIfLink(string format) {

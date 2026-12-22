@@ -14,6 +14,7 @@ internal static partial class ImageComparisonValidation {
     internal const string Magick = "Magick.NET";
     internal const string Stb = "StbImageSharp";
     internal const string OneImageLibrary = "OneImage";
+    internal const string MeziantouLibrary = "Meziantou.Framework.Imaging";
 
     /// <summary>Largest full-buffer mean absolute RGBA channel error accepted between two JPEG decoders.</summary>
     internal const double JpegMaximumMeanAbsoluteError = 1.5D;
@@ -90,6 +91,7 @@ internal static partial class ImageComparisonValidation {
         };
 #if NET10_0_OR_GREATER
         decoded[OneImageLibrary] = OneImageComparisonAdapters.DecodeRgba(encoded);
+        decoded[MeziantouLibrary] = MeziantouImageComparisonAdapters.DecodeRgba(encoded);
 #endif
         int expectedLength = checked(asset.Width * asset.Height * 4);
         foreach (KeyValuePair<string, byte[]> lane in decoded) {
@@ -119,6 +121,7 @@ internal static partial class ImageComparisonValidation {
         };
 #if NET10_0_OR_GREATER
         decoded[OneImageLibrary] = OneImageComparisonAdapters.DecodeRgba(encoded);
+        decoded[MeziantouLibrary] = MeziantouImageComparisonAdapters.DecodeRgba(encoded);
 #endif
         var summary = new Dictionary<string, string>();
         int expectedLength = checked(width * height * 4);
@@ -147,12 +150,12 @@ internal static partial class ImageComparisonValidation {
     /// <summary>
     /// Every PNG encoder's output must identify as a PNG of the source dimensions and decode, through StbImageSharp
     /// (which none of the encoders use), to exactly the source RGBA pixels. Outputs are OfficeIMO, SkiaSharp, Magick.NET
-    /// and, where it runs, OneImage.
+    /// and the managed libraries in <paramref name="others"/>.
     /// </summary>
-    internal static void ValidatePngEncode(OfficeRasterImage source, byte[] officeImo, byte[] skia, byte[] magick, byte[]? oneImage = null) {
+    internal static void ValidatePngEncode(OfficeRasterImage source, byte[] officeImo, byte[] skia, byte[] magick, params (string Library, byte[] Encoded)[] others) {
         byte[] expected = source.GetPixels();
         var lanes = new List<(string Library, byte[] Encoded)> { (OfficeImo, officeImo), (Skia, skia), (Magick, magick) };
-        if (oneImage != null) lanes.Add((OneImageLibrary, oneImage));
+        lanes.AddRange(others);
         foreach ((string library, byte[] encoded) in lanes) {
             Record(library, "Default", () => {
                 ImageBenchmarkCorpus.AssertIdentified(encoded, OfficeImageFormat.Png, source.Width, source.Height, library + " PNG encode");
@@ -186,6 +189,8 @@ internal static partial class ImageComparisonValidation {
             resized[OneImageLibrary] = OneImageComparisonAdapters.ResizeRgba(
                 oneImageResizer, officeImage.GetPixels(), officeImage.Width, officeImage.Height, width, height);
         }
+        resized[MeziantouLibrary] = MeziantouImageComparisonAdapters.ResizeRgba(
+            officeImage.GetPixels(), officeImage.Width, officeImage.Height, width, height);
 #endif
         int expectedLength = checked(width * height * 4);
         foreach (KeyValuePair<string, byte[]> lane in resized) {
@@ -211,9 +216,9 @@ internal static partial class ImageComparisonValidation {
     /// <summary>
     /// Each encoder's output must identify as the format and source dimensions and decode exactly to the source
     /// pixels in another engine's decoder: OfficeIMO output through Magick.NET, Magick.NET output through OfficeIMO, and
-    /// OneImage output (where it runs) through both.
+    /// the other managed libraries' output through both.
     /// </summary>
-    internal static void ValidateLosslessEncode(string operation, OfficeRasterImage source, byte[] officeEncoded, byte[] magickEncoded, OfficeImageFormat format, byte[]? oneImageEncoded = null) {
+    internal static void ValidateLosslessEncode(string operation, OfficeRasterImage source, byte[] officeEncoded, byte[] magickEncoded, OfficeImageFormat format, params (string Library, byte[] Encoded)[] others) {
         byte[] expected = source.GetPixels();
         Record(OfficeImo, "Encode", () => {
             ImageBenchmarkCorpus.AssertIdentified(officeEncoded, format, source.Width, source.Height, operation + " OfficeIMO encode");
@@ -228,12 +233,12 @@ internal static partial class ImageComparisonValidation {
             AssertPixels(operation + " OfficeIMO decode of Magick.NET output", expected, decoded.GetPixels());
             return $"{operation} {source.Width}x{source.Height}, {magickEncoded.Length} bytes; OfficeIMO decode equals source RGBA";
         });
-        if (oneImageEncoded != null) {
-            Record(OneImageLibrary, "Encode", () => {
-                ImageBenchmarkCorpus.AssertIdentified(oneImageEncoded, format, source.Width, source.Height, operation + " OneImage encode");
-                AssertPixels(operation + " OfficeIMO decode of OneImage output", expected, ImageComparisonAdapters.DecodeOfficeImoRgba(oneImageEncoded));
-                AssertPixels(operation + " Magick.NET decode of OneImage output", expected, ImageComparisonAdapters.DecodeMagickRgba(oneImageEncoded));
-                return $"{operation} {source.Width}x{source.Height}, {oneImageEncoded.Length} bytes; OfficeIMO and Magick.NET decode equal source RGBA";
+        foreach ((string library, byte[] encoded) in others) {
+            Record(library, "Encode", () => {
+                ImageBenchmarkCorpus.AssertIdentified(encoded, format, source.Width, source.Height, $"{operation} {library} encode");
+                AssertPixels($"{operation} OfficeIMO decode of {library} output", expected, ImageComparisonAdapters.DecodeOfficeImoRgba(encoded));
+                AssertPixels($"{operation} Magick.NET decode of {library} output", expected, ImageComparisonAdapters.DecodeMagickRgba(encoded));
+                return $"{operation} {source.Width}x{source.Height}, {encoded.Length} bytes; OfficeIMO and Magick.NET decode equal source RGBA";
             });
         }
     }
@@ -263,6 +268,10 @@ internal static partial class ImageComparisonValidation {
 #if NET10_0_OR_GREATER
         Record(OneImageLibrary, "DecodeExternal", () => {
             AssertPixels(operation + " OneImage decode of the external file", expected, OneImageComparisonAdapters.DecodeRgba(externalEncoded));
+            return $"{operation} {source.Width}x{source.Height}; decoded RGBA equals the source the file was written from";
+        });
+        Record(MeziantouLibrary, "DecodeExternal", () => {
+            AssertPixels(operation + " Meziantou decode of the external file", expected, MeziantouImageComparisonAdapters.DecodeRgba(externalEncoded));
             return $"{operation} {source.Width}x{source.Height}; decoded RGBA equals the source the file was written from";
         });
 #endif

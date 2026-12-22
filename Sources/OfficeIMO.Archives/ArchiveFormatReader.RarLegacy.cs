@@ -24,7 +24,7 @@ internal static partial class ArchiveFormatReader {
     private static IReadOnlyList<ArchiveMemberData> ReadRarLegacy(RarLegacyArchive archive, ArchiveLimits limits,
         CancellationToken cancellationToken) {
         var results = new List<ArchiveMemberData>();
-        var selection = SelectRarLegacy(archive, limits, cancellationToken);
+        var selection = SelectRarLegacy(archive, limits, out _, cancellationToken);
         var groupedPayloads = archive.HasSolidGroups
             ? archive.ReadSelectedPayloads(archive.PlanSelection(selection, cancellationToken), cancellationToken)
             : null;
@@ -37,13 +37,16 @@ internal static partial class ArchiveFormatReader {
         return results.AsReadOnly();
     }
 
-    internal static List<int> SelectRarLegacy(RarLegacyArchive archive, ArchiveLimits limits, CancellationToken token) {
+    internal static List<int> SelectRarLegacy(RarLegacyArchive archive, ArchiveLimits limits, out string?[] targets,
+        CancellationToken token) {
+        targets = ArchivePaths.Select(limits, archive.Members.Count, ordinal => (archive.Members[ordinal].Name,
+            archive.Members[ordinal].RelativePath, archive.Members[ordinal].IsDirectory ? ArchiveEntryKind.Directory : ArchiveEntryKind.File), token);
         var selection = new List<int>();
         long total = 0;
         for (int ordinal = 0; ordinal < archive.Members.Count; ordinal++) {
             token.ThrowIfCancellationRequested();
             var member = archive.Members[ordinal];
-            if (member.IsDirectory || !limits.Select(member.RelativePath)) continue;
+            if (member.IsDirectory || targets[ordinal] == null) continue;
             member.EnsureReadable();
             ArchiveLimits.Add(ref total, member.Length, limits.Expanded, nameof(ArchiveMemberReadOptions.MaxExpandedBytes));
             selection.Add(ordinal);

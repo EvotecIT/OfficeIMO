@@ -166,8 +166,9 @@ internal static class MimeValueParser {
         string payload = value;
         int first = value.IndexOf('\'');
         int second = first >= 0 ? value.IndexOf('\'', first + 1) : -1;
-        if (first > 0 && second >= 0) {
-            charset = value.Substring(0, first);
+        if (first >= 0 && second > first) {
+            // RFC 2231 lets the charset be left blank, as in ''name, which still ends the prefix
+            if (first > 0) charset = value.Substring(0, first);
             payload = value.Substring(second + 1);
         }
         resolvedCharset = charset;

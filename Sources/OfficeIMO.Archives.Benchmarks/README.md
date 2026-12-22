@@ -13,7 +13,7 @@ platform API provides equivalent protections. This workload remains an opt-in
 policy-overhead diagnostic and is excluded from the published library-comparison
 catalog.
 
-On `net10.0` a OneArchive 1.2.0 lane (the package ships `net10.0` only) lists
+On `net10.0` a OneArchive 1.2.1 lane (the package ships `net10.0` only) lists
 the same archive through `Archive.Open` with `Format = ArchiveFormat.Zip` and
 `EnumerateEntries()`, keeping regular files and sorting them ordinally. It runs
 with OneArchive's default `ArchiveLimits` (entry count, declared total size,
@@ -57,6 +57,22 @@ tradeoff, not a peak-RSS bound or a throughput guarantee.
 ```sh
 dotnet run -c Release -f net10.0 --project Sources/OfficeIMO.Archives.Benchmarks -- --filter '*VerifiedZipCopy*' --artifacts "$scratch/verified-copy"
 ```
+
+## Codecs and containers
+
+The `codecs` and `containers` commands compare whole-payload compression and
+archive reading and writing. Every output is decoded and compared with the input
+bytes before timing.
+
+```sh
+dotnet run -c Release -f net10.0 --project Sources/OfficeIMO.Archives.Benchmarks -- codecs --codec xz --no-large
+dotnet run -c Release -f net10.0 --project Sources/OfficeIMO.Archives.Benchmarks -- containers --format 7z-lzma2 --no-large
+```
+
+On `net10.0` Meziantou.Framework.Compression 1.0.7 takes part in xz and bzip2, in
+writing stored and Deflate ZIP and LZMA2 7z archives, and in reading ZIP, 7z, RAR5,
+tar.gz and tar.zst. It has no gzip, zstd or LZ4 encoder on .NET 10 and does not
+write tar.
 
 Use a task-owned scratch directory for output and `TMPDIR`/`TEMP` for spool files.
 The short job uses one launch, one warmup and three measured iterations; results

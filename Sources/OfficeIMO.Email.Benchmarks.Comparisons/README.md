@@ -1,7 +1,7 @@
 # OfficeIMO.Email MIME comparisons
 
 This opt-in BenchmarkDotNet project compares complete EML read and write
-workflows through OfficeIMO.Email and MimeKit 5.0.0. It stays outside `OfficeIMO.slnx`
+workflows through OfficeIMO.Email and MimeKit 5.1.1. It stays outside `OfficeIMO.slnx`
 so MimeKit does not enter OfficeIMO runtime restore, build, or packages.
 
 The 2026-11-11 evidence
@@ -18,7 +18,16 @@ in-memory bytes, reads both bodies through `ReadText()`, and copies every
 decoded attachment from `IMailAttachment.Open()`. Its write lane starts from a
 prepared `OutgoingMessage` and times `ToEntity()` plus `ToArray()`, so building
 the MIME tree and encoding the parts are measured as they are for the other
-lanes.
+lanes. A Meziantou.Framework.Email 1.0.4 lane reads and writes the same messages.
+
+`EmailMsgReadBenchmarks`, `EmailMsgWriteBenchmarks`, `EmailPstReadBenchmarks` and
+`EmailPstWriteBenchmarks` compare OfficeIMO.Email, OneMail and
+Meziantou.Framework.Email on Outlook MSG files and on a PST of 250 messages.
+MimeKit reads and writes neither. The read inputs are written by
+Meziantou.Framework.Email, so OfficeIMO never reads its own output. Setup opens
+every written file with every library and compares the same message fields and
+attachment hashes. PST writing goes to a file, and OfficeIMO flushes the finished
+store to disk before `Complete` returns, so that lane also depends on the disk.
 
 Validation runs before timing. It opens the shared input and every generated
 output through every library and requires matching subject, sender, ordered To

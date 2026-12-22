@@ -36,6 +36,7 @@ public static partial class HtmlResourcePipeline {
         int parenthesesDepth = 0;
         for (int index = 0; index < css.Length; index++) {
             char current = css[index];
+            if (current == ',') { index = HtmlInlinePayload.SkipFrom(css, index); continue; }
             if (quote != '\0') {
                 if (current == quote && !IsEscaped(css, index)) quote = '\0';
                 continue;
@@ -360,6 +361,10 @@ public static partial class HtmlResourcePipeline {
                 }
                 continue;
             }
+            if (value == ',') {
+                index = HtmlInlinePayload.SkipFrom(css, index);
+                continue;
+            }
             if (quoted) {
                 if (value is '\r' or '\n' or '\f') return false;
                 continue;
@@ -613,7 +618,7 @@ public static partial class HtmlResourcePipeline {
             int nameStart = cursor;
             cursor = CssIdentifierEnd(css, cursor);
             if (cursor == nameStart) {
-                cursor++;
+                cursor = HtmlInlinePayload.SkipFrom(css, cursor) + 1;
                 continue;
             }
 
@@ -668,6 +673,10 @@ public static partial class HtmlResourcePipeline {
         char quote = '\0';
         for (int i = 0; i < css.Length; i++) {
             char current = css[i];
+            if (current == ',') {
+                i = HtmlInlinePayload.SkipFrom(css, i);
+                continue;
+            }
             if (quote != '\0') {
                 if (current == quote && !IsEscaped(css, i)) {
                     closes.Add(i);

@@ -30,6 +30,11 @@ internal static partial class MimeWriter {
             WriteLine(output, string.Concat("Date: ",
                 document.Date.Value.ToString("ddd, dd MMM yyyy HH:mm:ss ", CultureInfo.InvariantCulture),
                 FormatTimeZoneOffset(document.Date.Value.Offset)));
+        } else if (document.Headers.FirstOrDefault(header => string.Equals(header.Name, "Date", StringComparison.OrdinalIgnoreCase))
+                   is { } unreadable && !string.IsNullOrWhiteSpace(unreadable.Value) &&
+                   !MimeDateParser.TryParse(unreadable.Value, out _, out _)) {
+            // The model has no date because this header could not be read. A readable one was cleared by the caller.
+            WriteRetainedHeader(output, unreadable);
         }
         if (!string.IsNullOrWhiteSpace(document.MessageId)) {
             WriteLine(output, string.Concat("Message-ID: <", SanitizeMessageId(document.MessageId!), ">"));
@@ -170,16 +175,27 @@ internal static partial class MimeWriter {
     }
 
     private static void WriteAddressHeader(Stream output, EmailDocument document, EmailAddress? address, string name) {
-        if (address != null) {
-            WriteLine(output, string.Concat(name, ": ", FormatAddress(address)));
-            return;
-        }
         var diagnostics = new List<EmailDiagnostic>();
         EmailHeader? retained = document.Headers.FirstOrDefault(header =>
             string.Equals(header.Name, name, StringComparison.OrdinalIgnoreCase));
         string? value = retained?.RawValue ?? retained?.Value;
+        if (address != null) {
+            EmailAddress[] authors = value != null && MimeAddressParser.HasStructuredList(value, multipleMailboxesAreStructured: true)
+                ? MimeAddressParser.ParseMany(value, diagnostics, name).ToArray()
+                : Array.Empty<EmailAddress>();
+            // The model holds one author. The others stay with the message while that author is unchanged.
+            EmailAddress? author = MimeAddressParser.SelectAuthor(authors);
+            if (authors.Length > 1 && string.Equals(author!.Address, address.Address, StringComparison.Ordinal) &&
+                string.Equals(author.DisplayName, address.DisplayName, StringComparison.Ordinal)) {
+                if (value!.All(character => character < 127)) WriteRetainedHeader(output, retained!);
+                else WriteLine(output, string.Concat(name, ": ", string.Join(",\r\n ", authors.Select(FormatAddress))));
+            } else {
+                WriteLine(output, string.Concat(name, ": ", FormatAddress(address)));
+            }
+            return;
+        }
         string location = string.Concat("transport/", name);
-        EmailAddress? parsed = MimeAddressParser.ParseOne(value, diagnostics, location);
+        EmailAddress? parsed = MimeAddressParser.ParseFirst(value, diagnostics, location);
         if (parsed != null) {
             WriteLine(output, string.Concat(name, ": ", FormatAddress(parsed)));
         } else if (retained != null) {

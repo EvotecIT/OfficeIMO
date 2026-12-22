@@ -6,8 +6,8 @@ internal sealed class PstNamedPropertyWriter {
     private static readonly Guid OfficeImoUnknownPropertySet =
         new Guid("E962B602-9F1E-4F76-BC29-4795CD1752F7");
     private const int BucketCount = 251;
-    private readonly Dictionary<string, NamedEntry> _byIdentity =
-        new Dictionary<string, NamedEntry>(StringComparer.Ordinal);
+    private readonly Dictionary<MapiNamedProperty, NamedEntry> _byIdentity =
+        new Dictionary<MapiNamedProperty, NamedEntry>(MapiStoredNameComparer.Instance);
     private readonly List<NamedEntry> _entries = new List<NamedEntry>();
 
     internal PstNamedPropertyWriter() : this(seedDefaults: true) { }
@@ -54,9 +54,13 @@ internal sealed class PstNamedPropertyWriter {
         return result;
     }
 
-    internal IReadOnlyList<MapiProperty> Map(IEnumerable<MapiProperty> properties,
+    /// <summary>
+    /// Resolves the property ID of every named property. The result shares values with the source, and whole
+    /// properties whose ID stays the same.
+    /// </summary>
+    internal IReadOnlyList<MapiProperty> Map(IReadOnlyCollection<MapiProperty> properties,
         Action<EmailStoreDiagnostic>? reportDiagnostic, string location) {
-        var result = new List<MapiProperty>();
+        var result = new List<MapiProperty>(properties.Count);
         foreach (MapiProperty property in properties) {
             ushort propertyId = property.PropertyId;
             MapiNamedProperty? name = property.Name;
@@ -70,10 +74,11 @@ internal sealed class PstNamedPropertyWriter {
                     OfficeDiagnosticSeverity.Warning, location));
             }
             if (name != null) propertyId = GetOrAdd(name).PropertyId;
-            result.Add(new MapiProperty(propertyId, property.PropertyType,
-                property.Value, property.Flags, name) {
-                RawData = property.RawData == null ? null : (byte[])property.RawData.Clone()
-            });
+            result.Add(propertyId == property.PropertyId && ReferenceEquals(name, property.Name)
+                ? property
+                : new MapiProperty(propertyId, property.PropertyType, property.Value, property.Flags, name) {
+                    RawData = property.RawData
+                });
         }
         return result;
     }
@@ -88,7 +93,7 @@ internal sealed class PstNamedPropertyWriter {
         for (int index = _entries.Count - 1; index >= count; index--) {
             NamedEntry entry = _entries[index];
             EncodedLengthBound -= EntryLengthBound(entry.Name);
-            _byIdentity.Remove(Identity(entry.Name));
+            _byIdentity.Remove(entry.Name);
             _entries.RemoveAt(index);
         }
     }
@@ -152,20 +157,14 @@ internal sealed class PstNamedPropertyWriter {
         new MapiProperty(key.PropertyId!.Value, key.PreferredType, value);
 
     private NamedEntry GetOrAdd(MapiNamedProperty name) {
-        string identity = Identity(name);
-        if (_byIdentity.TryGetValue(identity, out NamedEntry? existing)) return existing;
+        if (_byIdentity.TryGetValue(name, out NamedEntry? existing)) return existing;
         if (_entries.Count >= 0x8000) throw new NotSupportedException("The PST named-property map is full.");
         var created = new NamedEntry(checked((ushort)(0x8000 + _entries.Count)), name);
         _entries.Add(created);
-        _byIdentity.Add(identity, created);
+        _byIdentity.Add(name, created);
         EncodedLengthBound += EntryLengthBound(name);
         return created;
     }
-
-    private static string Identity(MapiNamedProperty name) => name.IsStringNamed
-        ? string.Concat(name.PropertySet.ToString("D"), ":S:", name.Name)
-        : string.Concat(name.PropertySet.ToString("D"), ":N:",
-            name.LocalId.GetValueOrDefault().ToString("X8", CultureInfo.InvariantCulture));
 
     private static int GetGuidIndex(Guid guid, bool stringNamed,
         IDictionary<Guid, int> indexes, ICollection<byte> stream) {

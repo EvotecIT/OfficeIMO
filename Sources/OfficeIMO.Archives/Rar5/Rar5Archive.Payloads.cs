@@ -22,7 +22,7 @@ internal sealed partial class Rar5Archive {
                 if (physicalSize != member.PackedLength)
                     throw ArchiveCorruption.Create("The RAR5 member has inconsistent stored sizes.");
             }
-            _fileSources.Add(member.Path, member);
+            _fileSources[member.Path] = member;
             if (encrypted && !isSolid) {
                 _solidPrevious = null;
                 _solidBarrier = "The RAR5 solid continuation crosses an encrypted member.";
@@ -33,7 +33,7 @@ internal sealed partial class Rar5Archive {
     }
 
     internal void Read(Action<string, byte[]> consume, CancellationToken token) {
-        ReadSelection plan = PlanSelectedMembers(Math.Min(_limits.Entry, int.MaxValue), token);
+        ReadSelection plan = PlanSelectedMembers(SelectPaths(token), Math.Min(_limits.Entry, int.MaxValue), token);
         AdmitSelection(plan, token, buffered: true);
         ReadSelectedPayloads(plan, (ordinal, data) => consume(_members[ordinal].Path, data), token);
     }
@@ -42,30 +42,32 @@ internal sealed partial class Rar5Archive {
     /// and hard links go to the optional link consumer (path, kind, target); without one they fail as unreadable.</summary>
     internal void CopySelection(Action<string, long, DateTimeOffset?, Action<Stream>> stage, Action<string> directory, CancellationToken token,
         Action<string, ArchiveEntryKind, string>? link = null) {
-        ReadSelection plan = PlanSelectedMembers(_limits.Entry, token, link);
+        string?[] targets = SelectPaths(token);
+        ReadSelection plan = PlanSelectedMembers(targets, _limits.Entry, token, link);
         AdmitSelection(plan, token);
         CopySelectedPayloads(plan, (ordinal, copy) => {
             Member member = _members[ordinal];
-            stage(member.Path, member.Fields.Size, member.Extras.Times.Modified?.UtcTime, copy);
+            stage(targets[ordinal]!, member.Fields.Size, member.Extras.Times.Modified?.UtcTime, copy);
         }, token);
-        if (_limits.Include == null) {
-            foreach (Member member in _members) {
-                token.ThrowIfCancellationRequested();
-                if (member.Kind == ArchiveEntryKind.Directory) directory(member.Path);
-            }
+        foreach (Member member in _members) {
+            token.ThrowIfCancellationRequested();
+            if (member.Kind == ArchiveEntryKind.Directory && targets[member.Ordinal] is { } path) directory(path);
         }
         token.ThrowIfCancellationRequested();
     }
 
-    private ReadSelection PlanSelectedMembers(long maxEntryBytes, CancellationToken token,
+    private string?[] SelectPaths(CancellationToken token) => ArchivePaths.Select(_limits, _members.Count,
+        ordinal => (_members[ordinal].Fields.Name, _members[ordinal].Path, _members[ordinal].Kind), token);
+
+    private ReadSelection PlanSelectedMembers(string?[] targets, long maxEntryBytes, CancellationToken token,
         Action<string, ArchiveEntryKind, string>? link = null) {
         var selected = new List<int>();
         long total = 0;
         foreach (Member member in _members) {
             token.ThrowIfCancellationRequested();
-            if (member.Kind == ArchiveEntryKind.Directory || !_limits.Select(member.Path)) continue;
+            if (member.Kind == ArchiveEntryKind.Directory || targets[member.Ordinal] is not { } path) continue;
             if (link != null && member.Kind is ArchiveEntryKind.SymbolicLink or ArchiveEntryKind.HardLink) {
-                link(member.Path, member.Kind, member.Extras.Redirection!.Target);
+                link(path, member.Kind, member.Extras.Redirection!.Target);
                 continue;
             }
             CheckReadable(member);

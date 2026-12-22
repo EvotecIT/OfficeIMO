@@ -49,9 +49,44 @@ namespace OfficeIMO.Excel {
             return cache;
         }
 
+        // The table's <si> items by index, with the table and edit count they were listed at.
+        private SharedStringItems? _sharedStringItems;
+
+        private sealed class SharedStringItems {
+            internal SharedStringItems(OfficeXmlNode table, int version, List<OfficeXmlNode> items) {
+                Table = table;
+                Version = version;
+                Items = items;
+            }
+
+            internal OfficeXmlNode Table { get; }
+            internal int Version { get; }
+            internal List<OfficeXmlNode> Items { get; }
+        }
+
+        /// <summary>
+        /// The shared string item at an index of the table, or none. The items are listed once per edit of the table:
+        /// walking them per cell made reading rich text, and so rendering a text-heavy sheet, quadratic.
+        /// </summary>
+        internal OfficeXmlNode SharedStringItemAt(OfficeXmlNode table, int index) {
+            if (table.Tree is not { } tree || index < 0) return OfficeXmlNode.None;
+            SharedStringItems? current = Volatile.Read(ref _sharedStringItems);
+            if (current == null || current.Table != table || current.Version != tree.Version) {
+                // The version is read before the items: a string appended while they are listed leaves the list stale.
+                int version = tree.Version;
+                current = new SharedStringItems(table, version, table.Children(SpreadsheetML, "si").ToList());
+                Volatile.Write(ref _sharedStringItems, current);
+            }
+
+            List<OfficeXmlNode> items = current.Items;
+            if (index < items.Count) return items[index];
+            return OfficeXmlNode.None;
+        }
+
         internal void ResetMutationCachesAfterRollback(IReadOnlyList<ExcelDrawingHandle.ReloadSnapshot>? drawingHandles) {
             _sharedStringPart = default;
             _editableSharedStrings = null;
+            _sharedStringItems = null;
             _sharedStringCache.Clear();
             _sharedStringTableCount = -1;
             _sharedStringTableDirty = false;

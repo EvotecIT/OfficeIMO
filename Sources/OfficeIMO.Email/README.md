@@ -189,6 +189,10 @@ await message.SaveAsync(
     cancellationToken);
 ```
 
+A load keeps what it can read. A damaged part stays available as it was sent, one damaged message does not reject an mbox
+mailbox, and the load report names each problem. `HasErrors` is true when a part could not be decoded. A load throws only
+when the source holds no readable message, when a limit is exceeded or when it is cancelled.
+
 The load report carries the structured diagnostics and the number of bytes read. It is delivered once per load, before a
 failed read throws:
 

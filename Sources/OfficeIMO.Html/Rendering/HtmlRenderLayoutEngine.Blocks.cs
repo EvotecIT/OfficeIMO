@@ -276,8 +276,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (child.AvoidBreakInsideScope != HtmlFragmentationScope.None)
                     contentAvoidBreakRanges.Add(new HtmlRenderAvoidBreakRange(
                         childStart + child.PagedSourceEntryGap, contentHeight, Scope: child.AvoidBreakInsideScope));
-                contentAvoidBreakRanges.AddRange(child.AvoidBreakRanges.Select(range => range.Translate(childStart)));
-                contentSafeBreakRanges.AddRange(child.SafeBreakRanges.Select(range => range.Translate(childStart)));
+                contentAvoidBreakRanges.AddRange(child.AvoidBreakRanges.Project(range => range.Translate(childStart)));
+                contentSafeBreakRanges.AddRange(child.SafeBreakRanges.Project(range => range.Translate(childStart)));
                 foreach (double offset in child.BreakOffsets) {
                     // A child's zero offset is its entry, not a break inside it. The
                     // preceding sibling already contributes that boundary; forwarding
@@ -596,7 +596,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         IEnumerable<double> breakOffsets = contentBreakOffsets.Select(offset => contentYForBreaks + offset)
             .Concat(new[] { outerHeight });
-        IEnumerable<HtmlRenderBreakRange> safeBreakRanges = contentSafeBreakRanges.Select(range => range.Translate(contentYForBreaks));
+        IEnumerable<HtmlRenderBreakRange> safeBreakRanges = contentSafeBreakRanges.Project(range => range.Translate(contentYForBreaks));
         bool hasPagedFloats = _options.Mode == HtmlRenderMode.Paged && contentFloats.HasFloats;
         if (pagedPaintExtent > outerHeight + 0.0001D || hasPagedFloats) {
             IReadOnlyList<(double Top, double Bottom)> atomicRanges = CollectAtomicParallelVisualRanges(visuals);
@@ -627,10 +627,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 style.MarginTop + style.BorderTopWidth,
                 outerHeight));
         }
-        IEnumerable<double> adjustedLineBreakOffsets = lineBreakOffsets.Select(offset => contentYForBreaks + offset);
-        IEnumerable<HtmlRenderLineBreakGroup> adjustedLineBreakGroups = lineBreakGroups.Select(group => group.Translate(contentYForBreaks));
-        IEnumerable<HtmlRenderContinuationGroup> adjustedContinuationGroups = continuationGroups.Select(group => group.Translate(contentX, contentYForBreaks));
-        IEnumerable<HtmlRenderTrailingGroup> adjustedTrailingGroups = trailingGroups.Select(group =>
+        IEnumerable<double> adjustedLineBreakOffsets = lineBreakOffsets.Project(offset => contentYForBreaks + offset);
+        IEnumerable<HtmlRenderLineBreakGroup> adjustedLineBreakGroups = lineBreakGroups.Project(group => group.Translate(contentYForBreaks));
+        IEnumerable<HtmlRenderContinuationGroup> adjustedContinuationGroups = continuationGroups.Project(group => group.Translate(contentX, contentYForBreaks));
+        IEnumerable<HtmlRenderTrailingGroup> adjustedTrailingGroups = trailingGroups.Project(group =>
             group.Translate(
                 contentX,
                 contentYForBreaks,
@@ -664,17 +664,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
             adjustedTrailingGroups,
             pageName: pageName,
             unclampedHeight: unclampedOuterHeight,
-            runningStringAssignments: runningStringAssignments
+            runningStringAssignments: runningStringAssignments.Count + positionedRunningStringAssignments.Count == 0
+                ? null
+                : runningStringAssignments
                 .Select(assignment => assignment.Translate(contentYForBreaks))
                 .Concat(positionedRunningStringAssignments)
                 .OrderBy(assignment => assignment.OrderOffset),
-            inlineBreakProgress: (projectedContent?.InlineBreakProgress ?? inlineLayout?.BreakProgress ?? continuationBreakProgress).Select(progress =>
+            inlineBreakProgress: (projectedContent?.InlineBreakProgress ?? inlineLayout?.BreakProgress ?? continuationBreakProgress).Project(progress =>
                 new HtmlInlineBreakProgress(contentYForBreaks + progress.Offset, progress.LogicalCharacters, progress.OwnerElement, progress.IsBlockEntry, progress.PageStartDiscardableMargin, progress.IsBlockExit, progress.IsFlexGap)),
             inlineContinuationStart: ReferenceEquals(element, continuationTarget) ? continuationLogicalCharacters : 0,
             supportsInlineContinuationReflow: inlineLayout?.SupportsContinuationReflow == true
                 || continuationBreakProgress.Any(progress => !progress.IsBlockExit && progress.OwnerElement != null),
-            forcedBreaks: forcedBreaks.Select(item => item.Translate(contentYForBreaks)),
-            avoidBreakRanges: contentAvoidBreakRanges.Select(range => range.Translate(contentYForBreaks)),
+            forcedBreaks: forcedBreaks.Project(item => item.Translate(contentYForBreaks)),
+            avoidBreakRanges: contentAvoidBreakRanges.Project(range => range.Translate(contentYForBreaks)),
             pagedPaintExtent: Math.Max(pagedPaintExtent, columnOverflowExtent),
             safeBreakRanges: safeBreakRanges);
         block.RetainsZeroHeightFlowCarrier = retainsZeroHeightFlowCarrier;

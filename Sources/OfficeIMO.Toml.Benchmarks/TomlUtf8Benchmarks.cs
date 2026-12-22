@@ -28,7 +28,8 @@ public class TomlUtf8Benchmarks {
             var expected = TomlContentCheck.LeavesTomlyn(TomlLibraries.LoadTomlyn(text));
             string? mismatch = TomlContentCheck.Compare("OfficeIMO stream", expected, TomlContentCheck.LeavesOfficeIMO(document))
                 ?? TomlContentCheck.Compare("OfficeIMO UTF-8", expected, TomlContentCheck.LeavesOfficeIMO(direct))
-                ?? TomlContentCheck.Compare("CsToml UTF-8", expected, TomlContentCheck.LeavesCsToml(peer));
+                ?? TomlContentCheck.Compare("CsToml UTF-8", expected, TomlContentCheck.LeavesCsToml(peer))
+                ?? TomlContentCheck.Compare("Meziantou.Framework.Toml UTF-8", expected, TomlContentCheck.LeavesMeziantou(bytes));
             if (mismatch != null) throw new InvalidDataException(mismatch);
         }
     }
@@ -38,6 +39,16 @@ public class TomlUtf8Benchmarks {
         foreach (var bytes in _inputs) {
             GC.KeepAlive(TomlLibraries.LoadCsToml(bytes));
         }
+    }
+
+    [Benchmark]
+    public long MeziantouUtf8WithValues() {
+        long count = 0;
+        foreach (var bytes in _inputs) {
+            using var document = TomlLibraries.LoadMeziantou(bytes);
+            count += TomlLibraries.CountMeziantou(document.RootElement);
+        }
+        return count;
     }
 
     [Benchmark]

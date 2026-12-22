@@ -16,7 +16,6 @@ public sealed class YamlSequence : YamlNode, IReadOnlyList<YamlNode> {
     /// </summary>
     internal int[]? _slots;
     internal int _count;
-    internal int _contentStart;
 
     internal override YamlDocumentPart? _part { get; set; }
     internal override YamlNodeProperties? _properties { get; set; }

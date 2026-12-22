@@ -12,6 +12,7 @@ public class ImagePngEncodeBenchmarks {
     private MagickImage _magickImage = null!;
 #if NET10_0_OR_GREATER
     private global::OneImage.Image _oneImage = null!;
+    private global::Meziantou.Framework.Imaging.Image<global::Meziantou.Framework.Imaging.Rgba32> _meziantou = null!;
 #endif
 
     [GlobalSetup]
@@ -22,7 +23,9 @@ public class ImagePngEncodeBenchmarks {
         _magickImage = ImageComparisonAdapters.CreateMagickImage(rgba, _officeImage.Width, _officeImage.Height);
 #if NET10_0_OR_GREATER
         _oneImage = OneImageComparisonAdapters.CreateImage(rgba, _officeImage.Width, _officeImage.Height);
-        ImageComparisonValidation.ValidatePngEncode(_officeImage, OfficeIMO(), SkiaSharp(), MagickNET(), OneImage());
+        _meziantou = MeziantouImageComparisonAdapters.CreateImage(rgba, _officeImage.Width, _officeImage.Height);
+        ImageComparisonValidation.ValidatePngEncode(_officeImage, OfficeIMO(), SkiaSharp(), MagickNET(),
+            (ImageComparisonValidation.OneImageLibrary, OneImage()), (ImageComparisonValidation.MeziantouLibrary, Meziantou()));
 #else
         ImageComparisonValidation.ValidatePngEncode(_officeImage, OfficeIMO(), SkiaSharp(), MagickNET());
 #endif
@@ -32,6 +35,9 @@ public class ImagePngEncodeBenchmarks {
     public void Cleanup() {
         _skiaImage.Dispose();
         _magickImage.Dispose();
+#if NET10_0_OR_GREATER
+        _meziantou.Dispose();
+#endif
     }
 
     [Benchmark(Baseline = true)]
@@ -50,5 +56,9 @@ public class ImagePngEncodeBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:OneImage", "case:Default")]
     public byte[] OneImage() => OneImageComparisonAdapters.EncodePng(_oneImage);
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Imaging", "case:Default")]
+    public byte[] Meziantou() => MeziantouImageComparisonAdapters.EncodePng(_meziantou);
 #endif
 }

@@ -233,7 +233,7 @@ internal static class OfficeTextElements {
     /// </summary>
     internal static bool ContainsJoinerOrEmojiSequence(string? value) {
         if (string.IsNullOrEmpty(value)) return false;
-        for (int index = 0; index < value!.Length;) {
+        for (int index = FirstAtOrAbove(value!, '\u200C'); index < value!.Length;) {
             if (value[index] < 0x200C) { index++; continue; }
             int scalar = ReadScalar(value, ref index);
             if (scalar is 0x200C or 0x200D or 0x20E3 || IsVariationSelector(scalar)
@@ -241,6 +241,18 @@ internal static class OfficeTextElements {
                 || scalar >= 0xE0020 && scalar <= 0xE007F) return true;
         }
         return false;
+    }
+
+    // Most text has no character that high, so one vectorized search settles the whole value.
+    private static int FirstAtOrAbove(string value, char minimum) {
+#if NET8_0_OR_GREATER
+        int index = value.AsSpan().IndexOfAnyInRange(minimum, char.MaxValue);
+        return index < 0 ? value.Length : index;
+#else
+        int index = 0;
+        while (index < value.Length && value[index] < minimum) index++;
+        return index;
+#endif
     }
 
     /// <summary>Determines whether text contains a combining mark or Unicode joining control.</summary>
@@ -259,7 +271,7 @@ internal static class OfficeTextElements {
     /// <summary>Detects marks requiring attachment independently of Arabic joining and bidi ordering.</summary>
     internal static bool ContainsCombiningMark(string? value) {
         if (string.IsNullOrEmpty(value)) return false;
-        for (int index = 0; index < value!.Length;) {
+        for (int index = FirstAtOrAbove(value!, FirstCombiningMark); index < value!.Length;) {
             // No character below the combining marks is one; skip the category lookup.
             if (value[index] < FirstCombiningMark) {
                 index++;

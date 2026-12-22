@@ -5,7 +5,9 @@ internal sealed class MsgPropertyBuilder {
     private readonly MapiPropertyBag _bag;
 
     internal MsgPropertyBuilder(IEnumerable<MapiProperty> source) {
-        _properties = source.Select(Clone).ToList();
+        // Room for the properties a projection usually adds, so that the list does not grow in small steps.
+        _properties = new List<MapiProperty>((source as ICollection<MapiProperty>)?.Count + 24 ?? 24);
+        foreach (MapiProperty property in source) _properties.Add(Clone(property));
         _bag = new MapiPropertyBag(_properties);
     }
 

@@ -6,11 +6,10 @@ namespace OfficeIMO.Html;
 internal static class HtmlRenderScrollableOverflow {
     internal static double MeasureRight(IReadOnlyList<HtmlRenderVisual> visuals, CancellationToken cancellationToken,
         double absoluteOverflowCap = double.PositiveInfinity) =>
-        Measure(visuals, OfficeTransform.Identity, new List<Clip>(), cancellationToken, absoluteOverflowCap);
+        Measure(visuals, OfficeTransform.Identity, new List<Clip>(), cancellationToken, absoluteOverflowCap, right: 0D);
 
     private static double Measure(IReadOnlyList<HtmlRenderVisual> visuals, OfficeTransform transform,
-        List<Clip> clips, CancellationToken cancellationToken, double absoluteOverflowCap) {
-        double right = 0D;
+        List<Clip> clips, CancellationToken cancellationToken, double absoluteOverflowCap, double right) {
         foreach (HtmlRenderVisual visual in visuals) {
             cancellationToken.ThrowIfCancellationRequested();
             // Generated stationery occupies the reserved page margins. Its
@@ -31,16 +30,17 @@ internal static class HtmlRenderScrollableOverflow {
                 addedClip = true;
             }
             if (children != null) {
-                right = Math.Max(right, Measure(children, current, clips, cancellationToken, absoluteOverflowCap));
+                right = Measure(children, current, clips, cancellationToken, absoluteOverflowCap, right);
             } else if (visual is HtmlRenderLayoutBox || visual is HtmlRenderText { IsPaintOnly: false } || visual is HtmlRenderImage
                 || visual is HtmlRenderDrawing || visual is HtmlRenderFormField) {
+                OfficePoint topLeft = current.TransformPoint(new OfficePoint(visual.X, visual.Y));
+                OfficePoint topRight = current.TransformPoint(new OfficePoint(visual.X + visual.Width, visual.Y));
+                OfficePoint bottomRight = current.TransformPoint(new OfficePoint(visual.X + visual.Width, visual.Y + visual.Height));
+                OfficePoint bottomLeft = current.TransformPoint(new OfficePoint(visual.X, visual.Y + visual.Height));
+                // Clipping only shrinks a box, so one that ends inside the measured extent cannot widen it.
+                if (topLeft.X <= right && topRight.X <= right && bottomRight.X <= right && bottomLeft.X <= right) continue;
                 bool absolutePrintBox = visual is HtmlRenderLayoutBox { IsAbsolutePrintOverflow: true };
-                var polygon = new List<OfficePoint> {
-                    current.TransformPoint(new OfficePoint(visual.X, visual.Y)),
-                    current.TransformPoint(new OfficePoint(visual.X + visual.Width, visual.Y)),
-                    current.TransformPoint(new OfficePoint(visual.X + visual.Width, visual.Y + visual.Height)),
-                    current.TransformPoint(new OfficePoint(visual.X, visual.Y + visual.Height))
-                };
+                var polygon = new List<OfficePoint> { topLeft, topRight, bottomRight, bottomLeft };
                 foreach (Clip clip in clips) {
                     if (clip.Horizontal && !absolutePrintBox) {
                         polygon = Cut(polygon, clip, horizontal: true, upper: false);
@@ -82,24 +82,31 @@ internal static class HtmlRenderScrollableOverflow {
     /// <summary>Removes temporary geometry while preserving semantic ownership, clips and fonts.</summary>
     internal static IReadOnlyList<HtmlRenderVisual> RemoveLayoutBoxes(IReadOnlyList<HtmlRenderVisual> visuals,
         CancellationToken cancellationToken) {
-        var result = new List<HtmlRenderVisual>(visuals.Count);
-        bool changed = false;
-        foreach (HtmlRenderVisual visual in visuals) {
+        // Subtrees without temporary geometry keep their list, so nothing is copied for them.
+        List<HtmlRenderVisual>? result = null;
+        for (int index = 0; index < visuals.Count; index++) {
+            HtmlRenderVisual visual = visuals[index];
             cancellationToken.ThrowIfCancellationRequested();
-            if (visual is HtmlRenderLayoutBox) { changed = true; continue; }
+            if (visual is HtmlRenderLayoutBox) { result ??= Retain(index); continue; }
             IReadOnlyList<HtmlRenderVisual>? children = Children(visual);
             IReadOnlyList<HtmlRenderVisual>? retained = children == null ? null : RemoveLayoutBoxes(children, cancellationToken);
             if (children != null && !ReferenceEquals(children, retained)) {
-                changed = true;
+                result ??= Retain(index);
                 // A temporary layout-only paint projection must not leave an
                 // empty clip/effect operation in the exported scene. Semantic,
                 // logical, navigation and form owners retain their own meaning.
                 if (children.Count > 0 && retained!.Count == 0
                     && visual is HtmlRenderClipGroup or HtmlRenderPathClipGroup or HtmlRenderEffectGroup) continue;
                 result.Add(visual.ProjectPaintChildren(retained!, 0D, 0D, visual.PaintOrder));
-            } else result.Add(visual);
+            } else result?.Add(visual);
         }
-        return changed ? result : visuals;
+        return result ?? visuals;
+
+        List<HtmlRenderVisual> Retain(int count) {
+            var retained = new List<HtmlRenderVisual>(visuals.Count);
+            for (int index = 0; index < count; index++) retained.Add(visuals[index]);
+            return retained;
+        }
     }
 
     private static IReadOnlyList<HtmlRenderVisual>? Children(HtmlRenderVisual visual) => visual switch {

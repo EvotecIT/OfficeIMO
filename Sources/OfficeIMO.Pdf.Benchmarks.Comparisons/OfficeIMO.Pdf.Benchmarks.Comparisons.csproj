@@ -11,10 +11,10 @@
     <IsPackable>false</IsPackable>
     <!-- Docnet.Core's PDFium build fails fast under CET shadow stacks (0xC0000409). -->
     <CETCompat>false</CETCompat>
-    <PeachPdfBenchmarkVersion>0.10.1</PeachPdfBenchmarkVersion>
+    <PeachPdfBenchmarkVersion>0.10.2</PeachPdfBenchmarkVersion>
     <PdfPeckerBenchmarkVersion>1.22.0</PdfPeckerBenchmarkVersion>
-    <KillerPdfBenchmarkVersion>1.9.10</KillerPdfBenchmarkVersion>
-    <MiPdfBenchmarkVersion>1.8.2</MiPdfBenchmarkVersion>
+    <KillerPdfBenchmarkVersion>2.0.0</KillerPdfBenchmarkVersion>
+    <MiPdfBenchmarkVersion>1.11.1</MiPdfBenchmarkVersion>
     <QuestPdfBenchmarkVersion Condition="'$(QuestPdfBenchmarkVersion)' == ''">2026.5.0</QuestPdfBenchmarkVersion>
     <QuestPdfInternalAuthorization Condition="'$(QuestPdfInternalAuthorization)' == ''">false</QuestPdfInternalAuthorization>
     <HtmlTinkerXProjectPath Condition="'$(HtmlTinkerXProjectPath)' == '' and '$(HTMLTINKERX_PROJECT_PATH)' != ''">$(HTMLTINKERX_PROJECT_PATH)</HtmlTinkerXProjectPath>
@@ -64,12 +64,13 @@
   </ItemGroup>
 
   <!--
-    OnePDF ships net10.0 only, so its read and layout lanes compile only for that target.
+    OnePDF ships net10.0 only, so its read, layout and page-render lanes compile only for that target.
     The vendor releases often; keep both packages pinned to the same reviewed version.
   -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageReference Include="RecursiveAI.OnePdf" Version="1.26.3" />
-    <PackageReference Include="RecursiveAI.OnePdf.Layout" Version="1.26.3" />
+    <PackageReference Include="RecursiveAI.OneImage.Pdf" Version="1.13.0" />
+    <PackageReference Include="RecursiveAI.OnePdf" Version="1.28.0" />
+    <PackageReference Include="RecursiveAI.OnePdf.Layout" Version="1.28.0" />
   </ItemGroup>
 
   <!--
@@ -77,12 +78,24 @@
     Keep the layout engine and its PDF writer pinned to the same reviewed version.
   -->
   <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
-    <PackageReference Include="RecursiveAI.OneRender" Version="1.7.0" />
-    <PackageReference Include="RecursiveAI.OneRender.Pdf" Version="1.7.0" />
+    <PackageReference Include="RecursiveAI.OneRender" Version="1.8.1" />
+    <PackageReference Include="RecursiveAI.OneRender.Pdf" Version="1.8.1" />
   </ItemGroup>
 
   <!--
-    KillerPdf.Engine is GPL-3.0-only and ships net10.0 only, so its lanes compile only for that target.
+    Meziantou.Framework.Pdf (MIT) is a managed reader, writer, layout and rendering comparison, and its WebPlatform
+    packages print HTML to PDF. They target net10.0 and later. Rendering returns an image that
+    Meziantou.Framework.Imaging encodes.
+  -->
+  <ItemGroup Condition="'$(TargetFramework)' == 'net10.0'">
+    <PackageReference Include="Meziantou.Framework.Imaging" Version="1.2.30" />
+    <PackageReference Include="Meziantou.Framework.Pdf" Version="1.0.27" />
+    <PackageReference Include="Meziantou.Framework.WebPlatform.Imaging" Version="1.0.28" />
+    <PackageReference Include="Meziantou.Framework.WebPlatform.PdfRendering" Version="1.0.25" />
+  </ItemGroup>
+
+  <!--
+    KillerPdf.Engine is MPL-2.0 and ships net10.0 only, so its lanes compile only for that target.
     Like iText (AGPL), it is referenced here for measurement only: this project is never packed,
     published or distributed, and it is outside OfficeIMO.slnx and every solution filter.
   -->

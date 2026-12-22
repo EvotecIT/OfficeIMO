@@ -20,8 +20,8 @@ function Get-LibraryComparisonDefinitions {
         [string] $Framework = 'net10.0'
     )
 
-    # The Recursive AI One libraries (OnePDF, OneDocument, OneRender, OneImage, OneMail, OneArchive) ship net10.0
-    # only, so their cases and library names are declared only for that target.
+    # The Recursive AI One libraries (OnePDF, OneDocument, OneRender, OneImage, OneMail, OneArchive) and the
+    # Meziantou.Framework libraries target net10.0 and later, so their cases and library names are declared only for that target.
     $one = $Framework -eq 'net10.0'
     # Full JSON exports import Scenario from the CLR Method, not Benchmark.Description.
     $definitions = [ordered]@{
@@ -273,7 +273,7 @@ function Get-LibraryComparisonDefinitions {
         markdownhtml = [pscustomobject]@{
             Area = 'markdown'
             Title = 'CommonMark to HTML'
-            Libraries = @('OfficeIMO', 'Markdig')
+            Libraries = @('OfficeIMO', 'Markdig', 'Meziantou.Framework.Markdown')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -292,7 +292,7 @@ function Get-LibraryComparisonDefinitions {
                     'LongNestedList',
                     'LargeTable',
                     'NormalizationStress')) {
-                    foreach ($engine in @('OfficeIMO_ToHtml_CommonMark', 'Markdig_ToHtml_CommonMark')) {
+                    foreach ($engine in @('OfficeIMO_ToHtml_CommonMark', 'Markdig_ToHtml_CommonMark', 'Meziantou_ToHtml_CommonMark')) {
                         "$engine|CorpusName=$corpus"
                     }
                 }
@@ -301,7 +301,7 @@ function Get-LibraryComparisonDefinitions {
         htmltomarkdown = [pscustomobject]@{
             Area = 'html'
             Title = 'HTML to Markdown'
-            Libraries = @('OfficeIMO', 'ReverseMarkdown')
+            Libraries = @('OfficeIMO', 'ReverseMarkdown', 'Meziantou.Framework.HtmlToMarkdown')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -311,7 +311,7 @@ function Get-LibraryComparisonDefinitions {
             Suite = 'OfficeIMO.Markdown.HtmlToMarkdown'
             ExpectedCases = @(
                 foreach ($corpus in @('Article', 'LargeArticle', 'Table')) {
-                    foreach ($engine in @('OfficeIMO_Default_Profile', 'ReverseMarkdown_Default_Profile')) {
+                    foreach ($engine in @('OfficeIMO_Default_Profile', 'ReverseMarkdown_Default_Profile', 'Meziantou_Default_Profile')) {
                         "$engine|CorpusName=$corpus"
                     }
                 }
@@ -379,7 +379,7 @@ function Get-LibraryComparisonDefinitions {
         emailmimeread = [pscustomobject]@{
             Area = 'email'
             Title = 'MIME email reading'
-            Libraries = @('OfficeIMO', 'MimeKit'; if ($one) { 'OneMail' })
+            Libraries = @('OfficeIMO', 'MimeKit'; if ($one) { 'OneMail'; 'Meziantou.Framework.Email' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -390,7 +390,7 @@ function Get-LibraryComparisonDefinitions {
             ValidatedSizeEvidence = $true
             ExpectedCases = @(
                 foreach ($scale in @('Small', 'Normal')) {
-                    foreach ($engine in @('OfficeIMO', 'MimeKit'; if ($one) { 'OneMail' })) {
+                    foreach ($engine in @('OfficeIMO', 'MimeKit'; if ($one) { 'OneMail'; 'Meziantou' })) {
                         "$engine|Scale=$scale"
                     }
                 }
@@ -399,7 +399,7 @@ function Get-LibraryComparisonDefinitions {
         emailmimewrite = [pscustomobject]@{
             Area = 'email'
             Title = 'MIME email writing'
-            Libraries = @('OfficeIMO', 'MimeKit'; if ($one) { 'OneMail' })
+            Libraries = @('OfficeIMO', 'MimeKit'; if ($one) { 'OneMail'; 'Meziantou.Framework.Email' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -410,7 +410,83 @@ function Get-LibraryComparisonDefinitions {
             ValidatedSizeEvidence = $true
             ExpectedCases = @(
                 foreach ($scale in @('Small', 'Normal')) {
-                    foreach ($engine in @('OfficeIMO', 'MimeKit'; if ($one) { 'OneMail' })) {
+                    foreach ($engine in @('OfficeIMO', 'MimeKit'; if ($one) { 'OneMail'; 'Meziantou' })) {
+                        "$engine|Scale=$scale"
+                    }
+                }
+            )
+        }
+        emailmsgread = [pscustomobject]@{
+            Area = 'email'
+            Title = 'Outlook MSG reading'
+            Libraries = @('OfficeIMO', 'OneMail', 'Meziantou.Framework.Email')
+            ExpectedPlatforms = @('windows', 'linux', 'macos')
+            PublishRestriction = 'None'
+            CatalogEligible = $true
+            Project = 'Sources\OfficeIMO.Email.Benchmarks.Comparisons\OfficeIMO.Email.Benchmarks.Comparisons.csproj'
+            Filter = '*EmailMsgReadBenchmarks*'
+            ComparisonId = 'email-msg-read'
+            Suite = 'OfficeIMO.Email.MsgRead'
+            ExpectedCases = @(
+                foreach ($scale in @('Small', 'Normal')) {
+                    foreach ($engine in @('OfficeIMO', 'OneMail', 'Meziantou')) {
+                        "$engine|Scale=$scale"
+                    }
+                }
+            )
+        }
+        emailmsgwrite = [pscustomobject]@{
+            Area = 'email'
+            Title = 'Outlook MSG writing'
+            Libraries = @('OfficeIMO', 'OneMail', 'Meziantou.Framework.Email')
+            ExpectedPlatforms = @('windows', 'linux', 'macos')
+            PublishRestriction = 'None'
+            CatalogEligible = $true
+            Project = 'Sources\OfficeIMO.Email.Benchmarks.Comparisons\OfficeIMO.Email.Benchmarks.Comparisons.csproj'
+            Filter = '*EmailMsgWriteBenchmarks*'
+            ComparisonId = 'email-msg-write'
+            Suite = 'OfficeIMO.Email.MsgWrite'
+            ExpectedCases = @(
+                foreach ($scale in @('Small', 'Normal')) {
+                    foreach ($engine in @('OfficeIMO', 'OneMail', 'Meziantou')) {
+                        "$engine|Scale=$scale"
+                    }
+                }
+            )
+        }
+        emailpstread = [pscustomobject]@{
+            Area = 'email'
+            Title = 'Outlook PST reading, 250 messages'
+            Libraries = @('OfficeIMO', 'OneMail', 'Meziantou.Framework.Email')
+            ExpectedPlatforms = @('windows', 'linux', 'macos')
+            PublishRestriction = 'None'
+            CatalogEligible = $true
+            Project = 'Sources\OfficeIMO.Email.Benchmarks.Comparisons\OfficeIMO.Email.Benchmarks.Comparisons.csproj'
+            Filter = '*EmailPstReadBenchmarks*'
+            ComparisonId = 'email-pst-read'
+            Suite = 'OfficeIMO.Email.PstRead'
+            ExpectedCases = @(
+                foreach ($scale in @('Small')) {
+                    foreach ($engine in @('OfficeIMO', 'OneMail', 'Meziantou')) {
+                        "$engine|Scale=$scale"
+                    }
+                }
+            )
+        }
+        emailpstwrite = [pscustomobject]@{
+            Area = 'email'
+            Title = 'Outlook PST writing, 250 messages'
+            Libraries = @('OfficeIMO', 'OneMail', 'Meziantou.Framework.Email')
+            ExpectedPlatforms = @('windows', 'linux', 'macos')
+            PublishRestriction = 'None'
+            CatalogEligible = $true
+            Project = 'Sources\OfficeIMO.Email.Benchmarks.Comparisons\OfficeIMO.Email.Benchmarks.Comparisons.csproj'
+            Filter = '*EmailPstWriteBenchmarks*'
+            ComparisonId = 'email-pst-write'
+            Suite = 'OfficeIMO.Email.PstWrite'
+            ExpectedCases = @(
+                foreach ($scale in @('Small')) {
+                    foreach ($engine in @('OfficeIMO', 'OneMail', 'Meziantou')) {
                         "$engine|Scale=$scale"
                     }
                 }
@@ -461,7 +537,7 @@ function Get-LibraryComparisonDefinitions {
         yamlparse = [pscustomobject]@{
             Area = 'yaml'
             Title = 'YAML parse to events'
-            Libraries = @('OfficeIMO', 'YamlDotNet', 'SharpYaml', 'VYaml')
+            Libraries = @('OfficeIMO', 'YamlDotNet', 'SharpYaml', 'VYaml', 'Meziantou.Framework.Yaml')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -471,7 +547,7 @@ function Get-LibraryComparisonDefinitions {
             Suite = 'OfficeIMO.Yaml.ParseEvents'
             ExpectedCases = @(
                 foreach ($workload in @('SmallConfig', 'KubernetesStream', 'DeepNesting', 'BlockScalars', 'FlowHeavy', 'AnchorHeavy', 'ManySmallFiles')) {
-                    foreach ($engine in @('YamlDotNet', 'SharpYaml', 'OfficeIMOYaml', 'VYaml')) {
+                    foreach ($engine in @('YamlDotNet', 'SharpYaml', 'OfficeIMOYaml', 'VYaml', 'Meziantou')) {
                         "$engine|Workload=$workload"
                     }
                 }
@@ -481,7 +557,7 @@ function Get-LibraryComparisonDefinitions {
         yamlload = [pscustomobject]@{
             Area = 'yaml'
             Title = 'YAML load to model'
-            Libraries = @('OfficeIMO', 'YamlDotNet', 'SharpYaml', 'VYaml', 'OneYaml')
+            Libraries = @('OfficeIMO', 'YamlDotNet', 'SharpYaml', 'VYaml', 'OneYaml', 'Meziantou.Framework.Yaml')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -491,7 +567,7 @@ function Get-LibraryComparisonDefinitions {
             Suite = 'OfficeIMO.Yaml.Load'
             ExpectedCases = @(
                 foreach ($workload in @('SmallConfig', 'KubernetesStream', 'DeepNesting', 'BlockScalars', 'FlowHeavy', 'AnchorHeavy', 'ManySmallFiles')) {
-                    foreach ($engine in @('OneYaml', 'VYaml', 'YamlDotNet', 'SharpYaml', 'OfficeIMOYaml', 'OfficeIMOYamlWithValues')) {
+                    foreach ($engine in @('OneYaml', 'VYaml', 'YamlDotNet', 'SharpYaml', 'OfficeIMOYaml', 'OfficeIMOYamlWithValues', 'Meziantou')) {
                         if ($engine -eq 'VYaml' -and $workload -eq 'ManySmallFiles') { continue }
                         "$engine|Workload=$workload"
                     }
@@ -501,7 +577,7 @@ function Get-LibraryComparisonDefinitions {
         yamlloadsave = [pscustomobject]@{
             Area = 'yaml'
             Title = 'YAML unchanged load and save'
-            Libraries = @('OfficeIMO', 'YamlDotNet', 'SharpYaml', 'OneYaml')
+            Libraries = @('OfficeIMO', 'YamlDotNet', 'SharpYaml', 'OneYaml', 'Meziantou.Framework.Yaml')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -511,7 +587,7 @@ function Get-LibraryComparisonDefinitions {
             Suite = 'OfficeIMO.Yaml.LoadAndSave'
             ExpectedCases = @(
                 foreach ($workload in @('SmallConfig', 'KubernetesStream', 'DeepNesting', 'BlockScalars', 'FlowHeavy', 'AnchorHeavy', 'ManySmallFiles')) {
-                    foreach ($engine in @('YamlDotNet', 'SharpYaml', 'OneYaml', 'OfficeIMOYaml')) {
+                    foreach ($engine in @('YamlDotNet', 'SharpYaml', 'OneYaml', 'OfficeIMOYaml', 'Meziantou')) {
                         # SharpYaml writes %TAG directives before each later document without the "..." end marker
                         # YAML requires there, so its multi-document output does not parse in another reader.
                         if ($engine -eq 'SharpYaml' -and $workload -in @('KubernetesStream', 'DeepNesting', 'ManySmallFiles')) { continue }
@@ -523,7 +599,7 @@ function Get-LibraryComparisonDefinitions {
         yamledit = [pscustomobject]@{
             Area = 'yaml'
             Title = 'YAML single-value edit and save'
-            Libraries = @('OfficeIMO', 'YamlDotNet', 'SharpYaml', 'OneYaml')
+            Libraries = @('OfficeIMO', 'YamlDotNet', 'SharpYaml', 'OneYaml', 'Meziantou.Framework.Yaml')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -533,7 +609,7 @@ function Get-LibraryComparisonDefinitions {
             Suite = 'OfficeIMO.Yaml.EditAndSave'
             ExpectedCases = @(
                 foreach ($workload in @('SmallConfig', 'KubernetesStream', 'DeepNesting', 'BlockScalars', 'FlowHeavy', 'AnchorHeavy', 'ManySmallFiles')) {
-                    foreach ($engine in @('YamlDotNet', 'SharpYaml', 'OneYaml', 'OfficeIMOYaml')) {
+                    foreach ($engine in @('YamlDotNet', 'SharpYaml', 'OneYaml', 'OfficeIMOYaml', 'Meziantou')) {
                         # SharpYaml writes %TAG directives before each later document without the "..." end marker
                         # YAML requires there, so its multi-document output does not parse in another reader.
                         if ($engine -eq 'SharpYaml' -and $workload -in @('KubernetesStream', 'DeepNesting', 'ManySmallFiles')) { continue }
@@ -545,7 +621,7 @@ function Get-LibraryComparisonDefinitions {
         yamlemit = [pscustomobject]@{
             Area = 'yaml'
             Title = 'YAML emit from events'
-            Libraries = @('OfficeIMO', 'YamlDotNet', 'SharpYaml')
+            Libraries = @('OfficeIMO', 'YamlDotNet', 'SharpYaml', 'Meziantou.Framework.Yaml')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -555,7 +631,7 @@ function Get-LibraryComparisonDefinitions {
             Suite = 'OfficeIMO.Yaml.Emit'
             ExpectedCases = @(
                 foreach ($workload in @('SmallConfig', 'KubernetesStream', 'DeepNesting', 'BlockScalars', 'FlowHeavy', 'AnchorHeavy', 'ManySmallFiles')) {
-                    foreach ($engine in @('YamlDotNet', 'SharpYaml', 'OfficeIMOYaml')) {
+                    foreach ($engine in @('YamlDotNet', 'SharpYaml', 'OfficeIMOYaml', 'Meziantou')) {
                         # SharpYaml writes %TAG directives before each later document without the "..." end marker
                         # YAML requires there, so its multi-document output does not parse in another reader.
                         if ($engine -eq 'SharpYaml' -and $workload -in @('KubernetesStream', 'DeepNesting', 'ManySmallFiles')) { continue }
@@ -567,7 +643,7 @@ function Get-LibraryComparisonDefinitions {
         yamlserialize = [pscustomobject]@{
             Area = 'yaml'
             Title = 'YAML object serialization'
-            Libraries = @('OfficeIMO', 'YamlDotNet', 'SharpYaml', 'VYaml', 'OneYaml')
+            Libraries = @('OfficeIMO', 'YamlDotNet', 'SharpYaml', 'VYaml', 'OneYaml', 'Meziantou.Framework.Yaml')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -577,7 +653,7 @@ function Get-LibraryComparisonDefinitions {
             Suite = 'OfficeIMO.Yaml.Serialize'
             ExpectedCases = @(
                 foreach ($workload in @('SmallConfig', 'LargeRecords', 'KubernetesNested')) {
-                    foreach ($engine in @('YamlDotNet', 'SharpYamlGenerated', 'VYamlGenerated', 'OneYamlGenerated', 'OneYamlReflection', 'OneYamlGeneratedUtf8', 'OfficeIMOGenerated', 'OfficeIMOReflection', 'OfficeIMOGeneratedUtf8', 'OfficeIMOGeneratedUtf8Bytes')) {
+                    foreach ($engine in @('YamlDotNet', 'SharpYamlGenerated', 'VYamlGenerated', 'OneYamlGenerated', 'OneYamlReflection', 'OneYamlGeneratedUtf8', 'OfficeIMOGenerated', 'OfficeIMOReflection', 'OfficeIMOGeneratedUtf8', 'OfficeIMOGeneratedUtf8Bytes', 'MeziantouGenerated', 'MeziantouReflection', 'MeziantouGeneratedUtf8')) {
                         "$engine|Workload=$workload"
                     }
                 }
@@ -586,7 +662,7 @@ function Get-LibraryComparisonDefinitions {
         yamldeserialize = [pscustomobject]@{
             Area = 'yaml'
             Title = 'YAML object deserialization'
-            Libraries = @('OfficeIMO', 'YamlDotNet', 'SharpYaml', 'VYaml', 'OneYaml')
+            Libraries = @('OfficeIMO', 'YamlDotNet', 'SharpYaml', 'VYaml', 'OneYaml', 'Meziantou.Framework.Yaml')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -596,7 +672,7 @@ function Get-LibraryComparisonDefinitions {
             Suite = 'OfficeIMO.Yaml.Deserialize'
             ExpectedCases = @(
                 foreach ($workload in @('SmallConfig', 'LargeRecords', 'KubernetesNested')) {
-                    foreach ($engine in @('YamlDotNet', 'SharpYamlGenerated', 'VYamlGenerated', 'OneYamlGenerated', 'OneYamlReflection', 'OneYamlGeneratedUtf8', 'OfficeIMOGenerated', 'OfficeIMOReflection')) {
+                    foreach ($engine in @('YamlDotNet', 'SharpYamlGenerated', 'VYamlGenerated', 'OneYamlGenerated', 'OneYamlReflection', 'OneYamlGeneratedUtf8', 'OfficeIMOGenerated', 'OfficeIMOReflection', 'MeziantouGenerated', 'MeziantouReflection', 'MeziantouGeneratedUtf8')) {
                         "$engine|Workload=$workload"
                     }
                 }
@@ -605,7 +681,7 @@ function Get-LibraryComparisonDefinitions {
         tomlparse = [pscustomobject]@{
             Area = 'toml'
             Title = 'TOML parse without a model'
-            Libraries = @('OfficeIMO', 'Tomlyn')
+            Libraries = @('OfficeIMO', 'Tomlyn', 'Meziantou.Framework.Toml')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -615,7 +691,7 @@ function Get-LibraryComparisonDefinitions {
             Suite = 'OfficeIMO.Toml.Parse'
             ExpectedCases = @(
                 foreach ($workload in @('SmallConfig', 'CargoWorkspace', 'LockFile', 'Corpus')) {
-                    foreach ($engine in @('Tomlyn', 'OfficeIMOToml')) {
+                    foreach ($engine in @('Tomlyn', 'OfficeIMOToml', 'Meziantou')) {
                         "$engine|Workload=$workload"
                     }
                 }
@@ -624,7 +700,7 @@ function Get-LibraryComparisonDefinitions {
         tomlload = [pscustomobject]@{
             Area = 'toml'
             Title = 'TOML load to model'
-            Libraries = @('OfficeIMO', 'Tomlyn', 'Tomlet', 'CsToml')
+            Libraries = @('OfficeIMO', 'Tomlyn', 'Tomlet', 'CsToml', 'Meziantou.Framework.Toml')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -634,7 +710,7 @@ function Get-LibraryComparisonDefinitions {
             Suite = 'OfficeIMO.Toml.Load'
             ExpectedCases = @(
                 foreach ($workload in @('SmallConfig', 'CargoWorkspace', 'LockFile', 'Corpus')) {
-                    foreach ($engine in @('Tomlyn', 'Tomlet', 'CsToml', 'OfficeIMOToml', 'OfficeIMOTomlWithValues')) {
+                    foreach ($engine in @('Tomlyn', 'Tomlet', 'CsToml', 'OfficeIMOToml', 'OfficeIMOTomlWithValues', 'Meziantou')) {
                         "$engine|Workload=$workload"
                     }
                 }
@@ -662,7 +738,7 @@ function Get-LibraryComparisonDefinitions {
         tomldeserialize = [pscustomobject]@{
             Area = 'toml'
             Title = 'TOML model deserialization'
-            Libraries = @('OfficeIMO', 'Tomlyn')
+            Libraries = @('OfficeIMO', 'Tomlyn', 'Meziantou.Framework.Toml')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -672,7 +748,7 @@ function Get-LibraryComparisonDefinitions {
             Suite = 'OfficeIMO.Toml.Deserialize'
             ExpectedCases = @(
                 foreach ($workload in @('SmallConfig', 'CargoWorkspace', 'LockFile')) {
-                    foreach ($engine in @('Tomlyn', 'TomlynGenerated', 'OfficeIMOToml', 'OfficeIMOTomlGenerated')) {
+                    foreach ($engine in @('Tomlyn', 'TomlynGenerated', 'OfficeIMOToml', 'OfficeIMOTomlGenerated', 'Meziantou', 'MeziantouGenerated')) {
                         "$engine|Workload=$workload"
                     }
                 }
@@ -681,7 +757,7 @@ function Get-LibraryComparisonDefinitions {
         tomlserialize = [pscustomobject]@{
             Area = 'toml'
             Title = 'TOML model serialization'
-            Libraries = @('OfficeIMO', 'Tomlyn')
+            Libraries = @('OfficeIMO', 'Tomlyn', 'Meziantou.Framework.Toml')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -691,7 +767,7 @@ function Get-LibraryComparisonDefinitions {
             Suite = 'OfficeIMO.Toml.Serialize'
             ExpectedCases = @(
                 foreach ($workload in @('SmallConfig', 'CargoWorkspace', 'LockFile')) {
-                    foreach ($engine in @('Tomlyn', 'TomlynGenerated', 'OfficeIMOToml', 'OfficeIMOTomlGenerated')) {
+                    foreach ($engine in @('Tomlyn', 'TomlynGenerated', 'OfficeIMOToml', 'OfficeIMOTomlGenerated', 'Meziantou', 'MeziantouGenerated')) {
                         "$engine|Workload=$workload"
                     }
                 }
@@ -700,7 +776,7 @@ function Get-LibraryComparisonDefinitions {
         imagepngdecode = [pscustomobject]@{
             Area = 'image'
             Title = 'PNG decoding'
-            Libraries = @('OfficeIMO', 'SkiaSharp', 'Magick.NET', 'StbImageSharp'; if ($one) { 'OneImage' })
+            Libraries = @('OfficeIMO', 'SkiaSharp', 'Magick.NET', 'StbImageSharp'; if ($one) { 'OneImage'; 'Meziantou.Framework.Imaging' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'Allocation is not comparable: SkiaSharp and Magick.NET decode in native memory that BenchmarkDotNet does not see, so earlier runs compared managed allocation against near-zero managed figures. The suite no longer records allocation; runs are collected unpublished until every platform has one without it.'
             CatalogEligible = $false
@@ -709,12 +785,12 @@ function Get-LibraryComparisonDefinitions {
             Filter = '*ImagePngDecodeBenchmarks*'
             ComparisonId = 'image-png-decode'
             Suite = 'OfficeIMO.Drawing.PngDecode'
-            ExpectedCases = @('OfficeIMO', 'SkiaSharp', 'MagickNET', 'StbImageSharp'; if ($one) { 'OneImage' })
+            ExpectedCases = @('OfficeIMO', 'SkiaSharp', 'MagickNET', 'StbImageSharp'; if ($one) { 'OneImage'; 'Meziantou' })
         }
         imagejpegdecode = [pscustomobject]@{
             Area = 'image'
             Title = 'JPEG decoding'
-            Libraries = @('OfficeIMO', 'SkiaSharp', 'Magick.NET', 'StbImageSharp'; if ($one) { 'OneImage' })
+            Libraries = @('OfficeIMO', 'SkiaSharp', 'Magick.NET', 'StbImageSharp'; if ($one) { 'OneImage'; 'Meziantou.Framework.Imaging' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'Allocation is not comparable: SkiaSharp and Magick.NET decode in native memory that BenchmarkDotNet does not see, so earlier runs compared managed allocation against near-zero managed figures. The suite no longer records allocation; runs are collected unpublished until every platform has one without it.'
             CatalogEligible = $false
@@ -723,12 +799,12 @@ function Get-LibraryComparisonDefinitions {
             Filter = '*ImageJpegDecodeBenchmarks*'
             ComparisonId = 'image-jpeg-decode'
             Suite = 'OfficeIMO.Drawing.JpegDecode'
-            ExpectedCases = @('OfficeIMO', 'SkiaSharp', 'MagickNET', 'StbImageSharp'; if ($one) { 'OneImage' })
+            ExpectedCases = @('OfficeIMO', 'SkiaSharp', 'MagickNET', 'StbImageSharp'; if ($one) { 'OneImage'; 'Meziantou' })
         }
         imagepngencode = [pscustomobject]@{
             Area = 'image'
             Title = 'PNG encoding'
-            Libraries = @('OfficeIMO', 'SkiaSharp', 'Magick.NET'; if ($one) { 'OneImage' })
+            Libraries = @('OfficeIMO', 'SkiaSharp', 'Magick.NET'; if ($one) { 'OneImage'; 'Meziantou.Framework.Imaging' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'Allocation is not comparable: SkiaSharp and Magick.NET encode in native memory that BenchmarkDotNet does not see, so earlier runs compared managed allocation against near-zero managed figures. The suite no longer records allocation; runs are collected unpublished until every platform has one without it.'
             CatalogEligible = $false
@@ -737,12 +813,12 @@ function Get-LibraryComparisonDefinitions {
             Filter = '*ImagePngEncodeBenchmarks*'
             ComparisonId = 'image-png-encode'
             Suite = 'OfficeIMO.Drawing.PngEncode'
-            ExpectedCases = @('OfficeIMO', 'SkiaSharp', 'MagickNET'; if ($one) { 'OneImage' })
+            ExpectedCases = @('OfficeIMO', 'SkiaSharp', 'MagickNET'; if ($one) { 'OneImage'; 'Meziantou' })
         }
         imagetifflzw = [pscustomobject]@{
             Area = 'image'
             Title = 'TIFF LZW round trip'
-            Libraries = @('OfficeIMO', 'Magick.NET'; if ($one) { 'OneImage' })
+            Libraries = @('OfficeIMO', 'Magick.NET'; if ($one) { 'OneImage'; 'Meziantou.Framework.Imaging' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'Allocation is not comparable: Magick.NET encodes and decodes in native memory that BenchmarkDotNet does not see, so earlier runs compared managed allocation against near-zero managed figures. The suite no longer records allocation; runs are collected unpublished until every platform has one without it.'
             CatalogEligible = $false
@@ -751,12 +827,12 @@ function Get-LibraryComparisonDefinitions {
             Filter = '*ImageTiffLzw*Benchmarks*'
             ComparisonId = 'image-tiff-lzw'
             Suite = 'OfficeIMO.Drawing.TiffLzw'
-            ExpectedCases = @('OfficeIMOEncode', 'MagickNETEncode', 'OfficeIMODecodeExternal', 'MagickNETDecodeExternal'; if ($one) { 'OneImageEncode'; 'OneImageDecodeExternal' })
+            ExpectedCases = @('OfficeIMOEncode', 'MagickNETEncode', 'OfficeIMODecodeExternal', 'MagickNETDecodeExternal'; if ($one) { 'OneImageEncode'; 'OneImageDecodeExternal'; 'MeziantouEncode'; 'MeziantouDecodeExternal' })
         }
         imagewebplossless = [pscustomobject]@{
             Area = 'image'
             Title = 'Lossless WebP decoding'
-            Libraries = @('OfficeIMO', 'SkiaSharp', 'Magick.NET'; if ($one) { 'OneImage' })
+            Libraries = @('OfficeIMO', 'SkiaSharp', 'Magick.NET'; if ($one) { 'OneImage'; 'Meziantou.Framework.Imaging' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -766,7 +842,7 @@ function Get-LibraryComparisonDefinitions {
             Suite = 'OfficeIMO.Drawing.WebpLossless'
             ExpectedCases = @(
                 foreach ($image in @('Pattern', 'Photo', 'Screenshot', 'Logo')) {
-                    foreach ($method in @('OfficeIMODecodeExternal', 'SkiaSharpDecodeExternal', 'MagickNETDecodeExternal'; if ($one) { 'OneImageDecodeExternal' })) {
+                    foreach ($method in @('OfficeIMODecodeExternal', 'SkiaSharpDecodeExternal', 'MagickNETDecodeExternal'; if ($one) { 'OneImageDecodeExternal'; 'MeziantouDecodeExternal' })) {
                         "$method|Image=$image"
                     }
                 }
@@ -775,7 +851,7 @@ function Get-LibraryComparisonDefinitions {
         imagewebplosslessencode = [pscustomobject]@{
             Area = 'image'
             Title = 'Lossless WebP encoding'
-            Libraries = @('OfficeIMO', 'Magick.NET'; if ($one) { 'OneImage' })
+            Libraries = @('OfficeIMO', 'Magick.NET'; if ($one) { 'OneImage'; 'Meziantou.Framework.Imaging' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'Not equivalent output: for the 512x512 pattern OfficeIMO writes about 80 KB where Magick.NET writes 1.8 KB and OneImage 7.4 KB, so the faster lane does far less compression work.'
             CatalogEligible = $false
@@ -787,13 +863,13 @@ function Get-LibraryComparisonDefinitions {
             ExpectedCases = @(
                 'OfficeIMOEncode|Image=Pattern'
                 'MagickNETEncode|Image=Pattern'
-                if ($one) { 'OneImageEncode|Image=Pattern' }
+                if ($one) { 'OneImageEncode|Image=Pattern'; 'MeziantouEncode|Image=Pattern' }
             )
         }
         imageresize = [pscustomobject]@{
             Area = 'image'
             Title = 'Image resizing'
-            Libraries = @('OfficeIMO', 'SkiaSharp', 'Magick.NET'; if ($one) { 'OneImage' })
+            Libraries = @('OfficeIMO', 'SkiaSharp', 'Magick.NET'; if ($one) { 'OneImage'; 'Meziantou.Framework.Imaging' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'Allocation is not comparable: SkiaSharp and Magick.NET resize in native memory that BenchmarkDotNet does not see, so earlier runs compared managed allocation against near-zero managed figures. The suite no longer records allocation; runs are collected unpublished until every platform has one without it.'
             CatalogEligible = $false
@@ -802,12 +878,12 @@ function Get-LibraryComparisonDefinitions {
             Filter = '*ImageResizeBenchmarks*'
             ComparisonId = 'image-resize'
             Suite = 'OfficeIMO.Drawing.Resize'
-            ExpectedCases = @('OfficeIMO', 'SkiaSharp', 'MagickNET'; if ($one) { 'OneImage' })
+            ExpectedCases = @('OfficeIMO', 'SkiaSharp', 'MagickNET'; if ($one) { 'OneImage'; 'Meziantou' })
         }
         pdfgenerate = [pscustomobject]@{
             Area = 'pdf'
             Title = 'Structured PDF generation'
-            Libraries = @('OfficeIMO', 'QuestPDF', 'MigraDoc', 'iText', 'miPDFlib'; if ($one) { 'OnePDF' })
+            Libraries = @('OfficeIMO', 'QuestPDF', 'MigraDoc', 'iText', 'miPDFlib'; if ($one) { 'OnePDF'; 'Meziantou.Framework.Pdf' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'Allocation is not comparable: QuestPDF lays out and draws through Skia in native memory that BenchmarkDotNet does not see, so earlier runs compared managed allocation against near-zero managed figures. The suite no longer records allocation; runs are collected unpublished until every platform has one without it.'
             CatalogEligible = $false
@@ -818,7 +894,7 @@ function Get-LibraryComparisonDefinitions {
             Suite = 'OfficeIMO.Pdf.StructuredGeneration'
             ExpectedCases = @(
                 foreach ($scale in @('Easy', 'Medium', 'High')) {
-                    foreach ($engine in @('OfficeIMO', 'QuestPDF', 'MigraDoc', 'IText', 'MiPdf'; if ($one) { 'OnePdfLayout' })) {
+                    foreach ($engine in @('OfficeIMO', 'QuestPDF', 'MigraDoc', 'IText', 'MiPdf'; if ($one) { 'OnePdfLayout'; 'Meziantou' })) {
                         "$engine|Scale=$scale"
                     }
                 }
@@ -853,7 +929,7 @@ function Get-LibraryComparisonDefinitions {
         pdfhtml = [pscustomobject]@{
             Area = 'pdf'
             Title = 'HTML to PDF'
-            Libraries = @('OfficeIMO', 'PeachPDF', 'PdfPecker', 'iText pdfHTML', 'Chromium')
+            Libraries = @('OfficeIMO', 'PeachPDF', 'PdfPecker', 'iText pdfHTML', 'Chromium', 'Meziantou.Framework.WebPlatform.PdfRendering')
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'Allocation is not comparable: Chromium renders in a separate browser process, so BenchmarkDotNet saw only the client side of that lane. The suite no longer records allocation; runs are collected unpublished until every platform has one without it.'
             CatalogEligible = $false
@@ -864,7 +940,7 @@ function Get-LibraryComparisonDefinitions {
             Suite = 'OfficeIMO.Pdf.HtmlGeneration'
             ExpectedCases = @(
                 foreach ($scale in @('Easy', 'Medium', 'High')) {
-                    foreach ($engine in @('OfficeIMO', 'PeachPDF', 'PdfPecker', 'ITextPdfHtml', 'Chromium')) {
+                    foreach ($engine in @('OfficeIMO', 'PeachPDF', 'PdfPecker', 'ITextPdfHtml', 'Chromium', 'Meziantou')) {
                         "$engine|Scale=$scale"
                     }
                 }
@@ -873,7 +949,7 @@ function Get-LibraryComparisonDefinitions {
         pdfhtmlpayload = [pscustomobject]@{
             Area = 'pdf'
             Title = 'HTML 21 KiB payload to PDF'
-            Libraries = @('OfficeIMO', 'PeachPDF', 'PdfPecker'; if ($one) { 'OneRender' })
+            Libraries = @('OfficeIMO', 'PeachPDF', 'PdfPecker'; if ($one) { 'OneRender'; 'Meziantou.Framework.WebPlatform.PdfRendering' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -883,7 +959,7 @@ function Get-LibraryComparisonDefinitions {
             Suite = 'OfficeIMO.Pdf.Html21KiBPayload'
             ExpectedCases = @(
                 foreach ($payload in @('PlainText', 'Table', 'Multilingual')) {
-                    foreach ($engine in @('OfficeIMO', 'PeachPDF', 'PdfPecker'; if ($one) { 'OneRender' })) {
+                    foreach ($engine in @('OfficeIMO', 'PeachPDF', 'PdfPecker'; if ($one) { 'OneRender'; 'Meziantou' })) {
                         "$engine|Payload=$payload"
                     }
                 }
@@ -923,7 +999,7 @@ function Get-LibraryComparisonDefinitions {
         pdfread = [pscustomobject]@{
             Area = 'pdf'
             Title = 'PDF text extraction'
-            Libraries = @('OfficeIMO', 'PdfPig', 'iText', 'miPDFlib'; if ($one) { 'OnePDF' })
+            Libraries = @('OfficeIMO', 'PdfPig', 'iText', 'miPDFlib'; if ($one) { 'OnePDF'; 'Meziantou.Framework.Pdf' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -934,7 +1010,7 @@ function Get-LibraryComparisonDefinitions {
             ExpectedCases = @(
                 foreach ($scale in @('Easy', 'Medium', 'High')) {
                     foreach ($producer in @('OfficeIMO', 'QuestPDF', 'PeachPDF', 'MigraDoc', 'IText')) {
-                        foreach ($engine in @('OfficeIMO', 'PdfPig', 'IText', 'MiPdf'; if ($one) { 'OnePdf'; 'OnePdfParallel' })) {
+                        foreach ($engine in @('OfficeIMO', 'PdfPig', 'IText', 'MiPdf'; if ($one) { 'OnePdf'; 'OnePdfParallel'; 'Meziantou' })) {
                             "$engine|Producer=$producer&Scale=$scale"
                         }
                     }
@@ -1032,7 +1108,7 @@ function Get-LibraryComparisonDefinitions {
         pdfcorpusread = [pscustomobject]@{
             Area = 'pdf'
             Title = 'Independent PDF corpus text extraction'
-            Libraries = @('OfficeIMO', 'PdfPig', 'iText'; if ($one) { 'OnePDF' })
+            Libraries = @('OfficeIMO', 'PdfPig', 'iText'; if ($one) { 'OnePDF'; 'Meziantou.Framework.Pdf' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -1042,7 +1118,7 @@ function Get-LibraryComparisonDefinitions {
             Suite = 'OfficeIMO.Pdf.CorpusTextExtraction'
             ExpectedCases = @(
                 foreach ($document in @('OfficeIMO-500p', 'NIST-492p', 'Type3-85p', 'PDFA-258p-12MB')) {
-                    foreach ($engine in @('OfficeIMO', 'PdfPig', 'IText'; if ($one) { 'OnePdf'; 'OnePdfParallel' })) {
+                    foreach ($engine in @('OfficeIMO', 'PdfPig', 'IText'; if ($one) { 'OnePdf'; 'OnePdfParallel'; 'Meziantou' })) {
                         "$engine|Document=$document"
                     }
                 }
@@ -1054,7 +1130,7 @@ function Get-LibraryComparisonDefinitions {
         pdfsplit = [pscustomobject]@{
             Area = 'pdf'
             Title = 'PDF splitting to bytes'
-            Libraries = @('OfficeIMO', 'iText', 'PDFsharp'; if ($one) { 'OnePDF' })
+            Libraries = @('OfficeIMO', 'iText', 'PDFsharp'; if ($one) { 'OnePDF'; 'Meziantou.Framework.Pdf' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -1067,7 +1143,7 @@ function Get-LibraryComparisonDefinitions {
                     foreach ($producer in @('OfficeIMO', 'IText')) {
                         foreach ($density in @('Standard', 'Dense')) {
                             foreach ($workflow in @('EveryPage', 'Bundles')) {
-                                foreach ($engine in @('OfficeIMO', 'IText', 'PdfSharp'; if ($one) { 'OnePdf' })) {
+                                foreach ($engine in @('OfficeIMO', 'IText', 'PdfSharp'; if ($one) { 'OnePdf'; 'Meziantou' })) {
                                     "$engine|Density=$density&Producer=$producer&Scale=$scale&Workflow=$workflow"
                                 }
                             }
@@ -1079,7 +1155,7 @@ function Get-LibraryComparisonDefinitions {
         pdfmerge = [pscustomobject]@{
             Area = 'pdf'
             Title = 'PDF merging to bytes'
-            Libraries = @('OfficeIMO', 'iText', 'PDFsharp'; if ($one) { 'OnePDF' })
+            Libraries = @('OfficeIMO', 'iText', 'PDFsharp'; if ($one) { 'OnePDF'; 'Meziantou.Framework.Pdf' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -1091,7 +1167,7 @@ function Get-LibraryComparisonDefinitions {
                 foreach ($scale in @('Easy', 'Medium', 'High', 'VeryHigh')) {
                     foreach ($producer in @('OfficeIMO', 'IText')) {
                         foreach ($density in @('Standard', 'Dense')) {
-                            foreach ($engine in @('OfficeIMO', 'IText', 'PdfSharp'; if ($one) { 'OnePdf' })) {
+                            foreach ($engine in @('OfficeIMO', 'IText', 'PdfSharp'; if ($one) { 'OnePdf'; 'Meziantou' })) {
                                 "$engine|Density=$density&Producer=$producer&Scale=$scale"
                             }
                         }
@@ -1102,7 +1178,7 @@ function Get-LibraryComparisonDefinitions {
         pdfselect = [pscustomobject]@{
             Area = 'pdf'
             Title = 'PDF page selection to bytes'
-            Libraries = @('OfficeIMO', 'iText', 'PDFsharp'; if ($one) { 'OnePDF' })
+            Libraries = @('OfficeIMO', 'iText', 'PDFsharp'; if ($one) { 'OnePDF'; 'Meziantou.Framework.Pdf' })
             ExpectedPlatforms = @('windows', 'linux', 'macos')
             PublishRestriction = 'None'
             CatalogEligible = $true
@@ -1114,7 +1190,7 @@ function Get-LibraryComparisonDefinitions {
                 foreach ($scale in @('Easy', 'Medium', 'High', 'VeryHigh')) {
                     foreach ($producer in @('OfficeIMO', 'IText')) {
                         foreach ($density in @('Standard', 'Dense')) {
-                            foreach ($engine in @('OfficeIMO', 'IText', 'PdfSharp'; if ($one) { 'OnePdf' })) {
+                            foreach ($engine in @('OfficeIMO', 'IText', 'PdfSharp'; if ($one) { 'OnePdf'; 'Meziantou' })) {
                                 "$engine|Density=$density&Producer=$producer&Scale=$scale"
                             }
                         }

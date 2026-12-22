@@ -11,8 +11,8 @@ public static class ArchiveEditor {
     /// supported ZIP flags and stored, Deflate, or unencrypted bzip2, Zstandard or XZ compression, and stored and Deflate
     /// members may use ZipCrypto or WinZip AES. ZIPs with a central-directory digital signature or bytes after their
     /// comment are refused, and the archive comment is kept. TAR and 7z archives are rewritten in the same format: member
-    /// content, names, modification times and Unix modes are kept, and so are TAR symbolic and hard links, while owners and
-    /// extended attributes are not. Archives holding special files, 7z links or encrypted 7z content are refused. Additions and replacements are
+    /// content, names, modification times and Unix modes are kept, and so are TAR symbolic and hard links and each TAR member's
+    /// extended attributes and other pax records. Owners and global pax records are not. Archives holding special files, 7z links or encrypted 7z content are refused. Additions and replacements are
     /// written with <paramref name="options"/>. Cancellation before publication leaves the original file in place.</remarks>
     /// <param name="path">The archive to edit.</param>
     /// <param name="configure">Records the edits against <see cref="ArchiveEdits.Names"/>.</param>
@@ -182,17 +182,13 @@ public static class ArchiveEditor {
                     }
                     string path = edit.NewName ?? entry.Path;
                     int? mode = entry.UnixMode & 0xFFF;
-                    if (entry.Kind == ArchiveEntryKind.Directory) {
-                        writer.Add(ArchiveWriteEntry.Directory(path, entry.LastWriteTime, mode), cancellationToken);
-                    } else if (entry.Kind == ArchiveEntryKind.SymbolicLink) {
-                        writer.Add(ArchiveWriteEntry.SymbolicLink(path, entry.LinkTarget!, entry.LastWriteTime), cancellationToken);
-                    } else if (entry.Kind == ArchiveEntryKind.HardLink) {
-                        writer.Add(ArchiveWriteEntry.HardLink(path, entry.LinkTarget!, entry.LastWriteTime), cancellationToken);
-                    } else {
-                        int ordinalCopy = entry.Ordinal;
-                        writer.Add(ArchiveWriteEntry.File(path, () => reader.OpenRead(ordinalCopy, cancellationToken), entry.LastWriteTime,
-                            mode), cancellationToken);
-                    }
+                    ArchiveWriteEntry kept = entry.Kind switch {
+                        ArchiveEntryKind.Directory => ArchiveWriteEntry.Directory(path, entry.LastWriteTime, mode),
+                        ArchiveEntryKind.SymbolicLink => ArchiveWriteEntry.SymbolicLink(path, entry.LinkTarget!, entry.LastWriteTime),
+                        ArchiveEntryKind.HardLink => ArchiveWriteEntry.HardLink(path, entry.LinkTarget!, entry.LastWriteTime),
+                        _ => ArchiveWriteEntry.File(path, () => reader.OpenRead(entry.Ordinal, cancellationToken), entry.LastWriteTime, mode)
+                    };
+                    writer.Add(kept.WithTarExtensions(reader.TarExtensions(entry.Ordinal)), cancellationToken);
                 }
                 foreach (ArchiveWriteEntry addition in edits.Additions) writer.Add(addition, cancellationToken);
                 writer.Complete();
