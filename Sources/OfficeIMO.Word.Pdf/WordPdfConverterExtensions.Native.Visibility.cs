@@ -15,13 +15,13 @@ public static partial class WordPdfConverterExtensions {
     }
 
     /// <summary>
-    /// Whether the run holding <paramref name="element"/> is hidden text, by the same rule as
+    /// Whether the text or equation run holding <paramref name="element"/> is hidden text, by the same rule as
     /// <see cref="IsNativeHiddenTextRun"/>: direct <c>w:vanish</c>, then the character style, then the paragraph defaults.
     /// </summary>
     private static bool IsNativeHiddenRunContent(WordDocument document, OfficeXmlNode element) {
         OfficeXmlNode run = default, paragraph = default;
         for (OfficeXmlNode ancestor = element; !ancestor.IsNone; ancestor = ancestor.Parent) {
-            if (run.IsNone && ancestor.IsW("r")) run = ancestor;
+            if (run.IsNone && (ancestor.IsW("r") || ancestor.Is(WordXml.M, "r"))) run = ancestor;
             else if (ancestor.IsW("p")) { paragraph = ancestor; break; }
         }
         if (run.IsNone) return false;
@@ -66,8 +66,7 @@ public static partial class WordPdfConverterExtensions {
         foreach (OfficeXmlNode node in row.Node().DescendantElements()) {
             if (node.IsW("vMerge") || node.IsW("drawing") || node.IsW("pict") || node.IsW("object") ||
                 node.IsW("p") && ShouldRenderNativeEmptyParagraphLineBox(document.ParagraphView(node)) ||
-                node.IsW("r") && !IsNativeHiddenRunContent(document, node) ||
-                node.Is(WordXml.M, "r") && node.WChild("rPr").WChild("vanish").OnOff() != true) return false;
+                (node.IsW("r") || node.Is(WordXml.M, "r")) && !IsNativeHiddenRunContent(document, node)) return false;
         }
         return true;
     }

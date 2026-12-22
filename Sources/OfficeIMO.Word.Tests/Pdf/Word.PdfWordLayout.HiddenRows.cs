@@ -40,6 +40,7 @@ public sealed partial class WordPdfWordLayoutTests {
     [InlineData("<w:p><w:pPr><w:pStyle w:val=\"HiddenLine\"/></w:pPr><w:r><w:rPr><w:vanish w:val=\"0\"/></w:rPr><w:t>ROW</w:t></w:r></w:p>", true)]
     [InlineData("<w:p>" + HiddenMark + "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>x</m:t></m:r></m:oMath></w:p>", true)]
     [InlineData("<w:p>" + HiddenMark + "<m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><w:rPr><w:vanish/></w:rPr><m:t>x</m:t></m:r></m:oMath></w:p>", false)]
+    [InlineData("<w:p><w:pPr><w:pStyle w:val=\"HiddenLine\"/></w:pPr><m:oMath xmlns:m=\"http://schemas.openxmlformats.org/officeDocument/2006/math\"><m:r><m:t>x</m:t></m:r></m:oMath></w:p>", false)]
     public void SaveAsPdf_HiddenRowFollowsTheStylesOfItsText(string paragraph, bool shown) {
         string first = Row(Cell(200D, Paragraph("FIRST", 240))), third = Row(Cell(200D, Paragraph("THIRD", 240)));
         using PdfPigDocument with = Render(Table(200D, first + HiddenRow(Cell(200D, paragraph)) + third) + Paragraph("END", 240), styles: HiddenStyles);
@@ -59,6 +60,16 @@ public sealed partial class WordPdfWordLayoutTests {
         using PdfPigDocument with = Render(Paragraph("TOP", 240) + Table(200D, first ? hidden + rows : rows + hidden) + Paragraph("END", 240));
         using PdfPigDocument without = Render(Paragraph("TOP", 240) + Table(200D, rows) + Paragraph("END", 240));
         foreach (string text in new[] { "FIRST", "SECOND", "END" }) Assert.Equal(Baseline(without, text), Baseline(with, text), 0.01D);
+    }
+
+    // A hidden row that may split over two pages does not let the rows that stay do so.
+    [Fact]
+    public void SaveAsPdf_HiddenRowDoesNotLetTheOtherRowsSplit() {
+        string lines = string.Concat(Enumerable.Range(0, 40).Select(line => Paragraph("LINE" + line, 240)));
+        string tall = Row(Cell(200D, lines)).Replace("<w:tr>", "<w:tr><w:trPr><w:cantSplit/></w:trPr>");
+        string filler = string.Concat(Enumerable.Range(0, 30).Select(_ => Paragraph("FILL", 240)));
+        using PdfPigDocument pdf = Render(filler + Table(200D, HiddenRow(Cell(200D, "<w:p>" + HiddenMark + "</w:p>")) + tall));
+        Assert.DoesNotContain(pdf.GetPage(1).GetWords(), word => word.Text.StartsWith("LINE", StringComparison.Ordinal));
     }
 
     // A table with nothing but hidden rows disappears.
