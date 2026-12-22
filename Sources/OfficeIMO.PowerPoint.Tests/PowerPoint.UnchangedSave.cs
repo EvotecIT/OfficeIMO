@@ -416,6 +416,48 @@ public class PowerPointUnchangedSaveTests {
         Assert.Equal(0, output.Length);
     }
 
+    [Theory]
+    [InlineData("<p:sldSz cx=\"4064000\" cy=\"2286000\"/>", "Custom")]
+    [InlineData("<p:sldSz cx=\"7559675\" cy=\"10691813\" type=\"A4\"/>", "Custom")]
+    [InlineData("<p:sldSz cx=\"9144000\" cy=\"6858000\" type=\"custom\"/>", "Custom")]
+    [InlineData("<p:sldSz cx=\"12192000\" cy=\"6858000\"/>", "Widescreen")]
+    [InlineData("<p:sldSz cx=\"+12192000\" cy=\"06858000\"/>", "Widescreen")]
+    [InlineData("<p:sldSz cx=\"9144000\" cy=\"5143500\" type=\"screen16x9\"/>", "Widescreen")]
+    [InlineData("<p:sldSz cx=\"9144000\" cy=\"5715000\" type=\"screen16x10\"/>", "Widescreen")]
+    [InlineData("<p:sldSz cx=\"9144000\" cy=\"6858000\" type=\"screen4x3\"/>", "Standard")]
+    public void SavingDescribesTheSlideSize(string slideSize, string expected) {
+        byte[] source = PackageEntries.Rewrite(CreateDeckWithStaleProperties(), PresentationPart,
+            xml => Regex.Replace(xml, "<p:sldSz [^>]*/>", slideSize));
+        Assert.Contains(slideSize, System.Text.Encoding.UTF8.GetString(ReadParts(source)[PresentationPart]));
+
+        byte[] saved;
+        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
+            saved = presentation.ToBytes();
+        }
+
+        XDocument application = PackageEntries.ReadXml(saved, ApplicationPart);
+        XNamespace ap = application.Root!.Name.Namespace;
+        Assert.Equal(expected, application.Root.Element(ap + "PresentationFormat")!.Value);
+    }
+
+    // Removing a slide edits the presentation part, so the save reads the slide size from the pending package.
+    [Fact]
+    public void SavingDescribesTheSlideSizeOfAnEditedPresentation() {
+        byte[] source = PackageEntries.Rewrite(CreateDeckWithStaleProperties(), PresentationPart,
+            xml => Regex.Replace(xml, "<p:sldSz [^>]*/>", "<p:sldSz cx=\"4064000\" cy=\"2286000\"/>"));
+
+        byte[] saved;
+        using (var presentation = PowerPointDocument.Load(new MemoryStream(source))) {
+            presentation.RemoveSlide(0);
+            saved = presentation.ToBytes();
+        }
+
+        XDocument application = PackageEntries.ReadXml(saved, ApplicationPart);
+        XNamespace ap = application.Root!.Name.Namespace;
+        Assert.Equal("1", application.Root.Element(ap + "Slides")!.Value);
+        Assert.Equal("Custom", application.Root.Element(ap + "PresentationFormat")!.Value);
+    }
+
     // The SDK reads markup compatibility as written by default, so a wrapped element is not the one it updates or counts.
     [Fact]
     public void ReadsTheSaveValuesWithMarkupCompatibilityAsWritten() {
@@ -472,6 +514,45 @@ public class PowerPointUnchangedSaveTests {
         Array.Clear(saved, 0, saved.Length);
 
         Assert.Equal(2, presentation.Slides.Count);
+    }
+
+    [Fact]
+    public void SavingKeepsAPresentationFormatSetThroughTheApplicationProperties() {
+        using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeckWithStaleProperties()));
+        presentation.ApplicationProperties.PresentationFormat = "Kiosk (4:3)";
+
+        byte[] bytes = presentation.ToBytes();
+
+        Assert.Equal("Kiosk (4:3)", presentation.ApplicationProperties.PresentationFormat);
+        XDocument application = PackageEntries.ReadXml(bytes, ApplicationPart);
+        XNamespace ap = application.Root!.Name.Namespace;
+        Assert.Equal("Kiosk (4:3)", application.Root.Element(ap + "PresentationFormat")!.Value);
+        Assert.Equal("2", application.Root.Element(ap + "Slides")!.Value);
+    }
+
+    [Fact]
+    public void SavingKeepsAPresentationFormatSetOnACreatedPresentation() {
+        byte[] bytes;
+        using (var presentation = PowerPointDocument.Create(new MemoryStream())) {
+            presentation.AddSlide();
+            presentation.ApplicationProperties.PresentationFormat = "Kiosk";
+            bytes = presentation.ToBytes();
+        }
+
+        XDocument application = PackageEntries.ReadXml(bytes, ApplicationPart);
+        XNamespace ap = application.Root!.Name.Namespace;
+        Assert.Equal("Kiosk", application.Root.Element(ap + "PresentationFormat")!.Value);
+    }
+
+    [Fact]
+    public void SavingDescribesTheSlideSizeAgainOnceThePresentationFormatIsCleared() {
+        using var presentation = PowerPointDocument.Load(new MemoryStream(CreateDeckWithStaleProperties()));
+        presentation.ApplicationProperties.PresentationFormat = "Kiosk (4:3)";
+        presentation.ApplicationProperties.PresentationFormat = "";
+
+        presentation.ToBytes();
+
+        Assert.Equal("Standard", presentation.ApplicationProperties.PresentationFormat);
     }
 
     [Fact]
