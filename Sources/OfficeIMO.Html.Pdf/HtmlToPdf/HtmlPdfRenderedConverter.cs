@@ -294,6 +294,7 @@ internal static partial class HtmlPdfRenderedConverter {
         documentOptions.MaxGeneratedOutputBytes = options.PdfOutputByteLimit;
         documentOptions.TextShapingLanguageOverride = options.TextShapingLanguage;
         documentOptions.UseContentStreamCompressionByDefault();
+        documentOptions.UseCompactFileFormByDefault();
         // Layout and paint use the same library-selected compatibility faces. Source-selected
         // host fonts remain subject to the separate document-font permission below.
         ApplyLibraryDefaultFontEmbedding(options, documentOptions);

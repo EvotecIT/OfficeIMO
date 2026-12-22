@@ -4,6 +4,7 @@ using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;
 using PdfCore = OfficeIMO.Pdf;
 using Xunit;
+using OfficeIMO.TestSupport;
 
 namespace OfficeIMO.Tests;
 
@@ -184,7 +185,7 @@ public sealed partial class HtmlRenderingTests {
             BackgroundColor = OfficeColor.Transparent
         };
         byte[] pdf = (OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToPdf(pdfOptions)).ToBytes();
-        string rawPdf = Encoding.ASCII.GetString(pdf);
+        string rawPdf = PdfSyntaxText.Read(pdf);
         string pdfText = string.Concat(PdfCore.PdfReadDocument.Open(pdf).ExtractText().Where(character => !char.IsWhiteSpace(character)));
 
         Assert.NotNull(carrier.Shape.Shadow);
@@ -286,7 +287,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains("fill-rule=\"evenodd\"", svg, StringComparison.Ordinal);
         Assert.Contains("clip-path=", svg, StringComparison.Ordinal);
         Assert.Equal(1, PdfCore.PdfInspector.Inspect(pdf).PageCount);
-        Assert.Contains("/Type /ExtGState", Encoding.ASCII.GetString(pdf), StringComparison.Ordinal);
+        Assert.Contains("/Type /ExtGState", PdfSyntaxText.Read(pdf), StringComparison.Ordinal);
         Assert.DoesNotContain(OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(pdfOptions).Report.Warnings, warning => warning.Severity == OfficeDiagnosticSeverity.Error);
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.BoxShadowValueUnsupported);
     }

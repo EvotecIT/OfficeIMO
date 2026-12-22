@@ -13,6 +13,7 @@ using PdfCore = OfficeIMO.Pdf;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 using Xunit;
 using OfficeIMO.Pdf;
+using OfficeIMO.TestSupport;
 
 namespace OfficeIMO.Tests;
 
@@ -61,7 +62,7 @@ public sealed class HtmlPdfTests {
             """;
 
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf()).ToBytes();
-        string raw = Encoding.ASCII.GetString(pdf);
+        string raw = PdfSyntaxText.Read(pdf);
         string extracted = PdfCore.PdfReadDocument.Open(pdf).ExtractText();
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(pdf);
 
@@ -451,7 +452,7 @@ public sealed class HtmlPdfTests {
 
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
         PdfCore.PdfFormField field = Assert.Single(PdfCore.PdfInspector.Inspect(pdf).FormFields);
-        string raw = Encoding.ASCII.GetString(pdf);
+        string raw = PdfSyntaxText.Read(pdf);
 
         Assert.True(field.IsPassword);
         Assert.Equal(string.Empty, field.Value);
@@ -630,7 +631,7 @@ public sealed class HtmlPdfTests {
         const string html = "<select name='choice' size='2'><option value='x'>First</option><option value='x' selected>Second</option></select>";
 
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf()).ToBytes();
-        string syntax = Encoding.ASCII.GetString(pdf);
+        string syntax = PdfSyntaxText.Read(pdf);
         PdfCore.PdfFormField field = Assert.Single(PdfCore.PdfInspector.Inspect(pdf).FormFields);
 
         Assert.Contains("/I [1]", syntax, StringComparison.Ordinal);
@@ -685,7 +686,7 @@ public sealed class HtmlPdfTests {
         const string html = "<input name='dashed' value='Dashed' style='width:120px;height:28px;border:2px dashed #ff0000'>";
 
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf()).ToBytes();
-        string syntax = Encoding.ASCII.GetString(pdf);
+        string syntax = PdfSyntaxText.Read(pdf);
         string appearance = GetFieldAppearanceContent(pdf, "dashed");
 
         Assert.Single(PdfCore.PdfInspector.Inspect(pdf).FormFields);
@@ -841,7 +842,7 @@ public sealed class HtmlPdfTests {
     public void HtmlToPdf_RadioWidgetsRetainEachOptionsAccessibleName() {
         const string html = "<input type='radio' name='contact' value='email' aria-label='Email option'><input type='radio' name='contact' value='phone' aria-label='Phone option'>";
 
-        string raw = Encoding.ASCII.GetString((HtmlConversionDocument.Parse(html).ToPdf()).ToBytes());
+        string raw = PdfSyntaxText.Read((HtmlConversionDocument.Parse(html).ToPdf()).ToBytes());
 
         Assert.Contains("/TU <456D61696C206F7074696F6E>", raw, StringComparison.Ordinal);
         Assert.Contains("/TU <50686F6E65206F7074696F6E>", raw, StringComparison.Ordinal);
@@ -996,7 +997,7 @@ public sealed class HtmlPdfTests {
         const string html = "<select name='choice' size='2'><option value='one'>One</option><option value='two'>Two</option></select>";
 
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf()).ToBytes();
-        string syntax = Encoding.ASCII.GetString(pdf);
+        string syntax = PdfSyntaxText.Read(pdf);
 
         Assert.DoesNotContain("/V []", syntax, StringComparison.Ordinal);
         Assert.DoesNotContain("/DV []", syntax, StringComparison.Ordinal);

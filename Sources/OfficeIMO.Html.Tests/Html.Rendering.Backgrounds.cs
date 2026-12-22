@@ -4,6 +4,7 @@ using OfficeIMO.Html.Pdf;
 using OfficeIMO.Tests.Pdf;
 using PdfCore = OfficeIMO.Pdf;
 using Xunit;
+using OfficeIMO.TestSupport;
 
 namespace OfficeIMO.Tests;
 
@@ -221,7 +222,7 @@ public sealed partial class HtmlRenderingTests {
         const string html = "<div style='width:80px;height:40px;background:rgba(255,255,255,.2)'>Alpha</div>";
 
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions())).ToBytes();
-        string rawPdf = Encoding.ASCII.GetString(pdf);
+        string rawPdf = PdfSyntaxText.Read(pdf);
 
         Assert.Contains("/Type /ExtGState /ca 0.2 /CA 1", rawPdf, StringComparison.Ordinal);
     }

@@ -4,6 +4,7 @@ using OfficeIMO.Html.Pdf;
 using OfficeIMO.Tests.Pdf;
 using PdfCore = OfficeIMO.Pdf;
 using Xunit;
+using OfficeIMO.TestSupport;
 
 namespace OfficeIMO.Tests;
 
@@ -66,7 +67,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.True(raster.GetPixel(166, unobscuredY).B > raster.GetPixel(166, unobscuredY).G);
         Assert.Contains("<linearGradient", svg, StringComparison.Ordinal);
         Assert.Equal(3, CountBackgroundOccurrences(svg, "<stop "));
-        Assert.Contains("/FunctionType 3", Encoding.ASCII.GetString(pdf), StringComparison.Ordinal);
+        Assert.Contains("/FunctionType 3", PdfSyntaxText.Read(pdf), StringComparison.Ordinal);
         Assert.Contains("GradientMarker", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.BackgroundImageValueUnsupported);
         Assert.DoesNotContain(OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(pdfOptions).Report.Warnings, warning => warning.Severity == OfficeDiagnosticSeverity.Error);
@@ -89,7 +90,7 @@ public sealed partial class HtmlRenderingTests {
         string svg = HtmlConversionDocument.Parse(html).ToSvg(options);
         HtmlPdfExportOptions pdfOptions = new HtmlPdfExportOptions(options);
         byte[] pdf = (OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToPdf(pdfOptions)).ToBytes();
-        string pdfSource = Encoding.ASCII.GetString(pdf);
+        string pdfSource = PdfSyntaxText.Read(pdf);
 
         Assert.Equal(new[] { 0D, 0.5D, 0.5D, 1D }, gradient.Stops.Select(stop => stop.Offset));
         Assert.Equal(OfficeColor.Red, raster.GetPixel(55, 15));
@@ -120,7 +121,7 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.Equal(new[] { 0D, 0.25D, 1D }, gradient.Stops.Select(stop => stop.Offset));
         Assert.Contains("offset=\"25%\"", svg, StringComparison.Ordinal);
-        Assert.Contains("/Bounds [0.25]", Encoding.ASCII.GetString(pdf), StringComparison.Ordinal);
+        Assert.Contains("/Bounds [0.25]", PdfSyntaxText.Read(pdf), StringComparison.Ordinal);
         Assert.Contains("LengthStopPdf", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.BackgroundImageValueUnsupported);
     }
@@ -161,7 +162,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlPdfExportOptions pdfOptions = new HtmlPdfExportOptions();
         pdfOptions = new HtmlPdfExportOptions(imageOptions);
         byte[] pdf = (OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToPdf(pdfOptions)).ToBytes();
-        string pdfSource = Encoding.ASCII.GetString(pdf);
+        string pdfSource = PdfSyntaxText.Read(pdf);
 
         Assert.Equal(3, gradient.Stops.Count);
         Assert.Equal(Math.Sqrt(0.5D), gradient.EndRadius, 3);
@@ -197,7 +198,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlPdfExportOptions pdfOptions = new HtmlPdfExportOptions();
         pdfOptions = new HtmlPdfExportOptions(imageOptions);
         byte[] pdf = (OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToPdf(pdfOptions)).ToBytes();
-        string pdfSource = Encoding.ASCII.GetString(pdf);
+        string pdfSource = PdfSyntaxText.Read(pdf);
 
         Assert.Equal(0.25D, gradient.EndX, 3);
         Assert.Equal(0.5D, gradient.EndY, 3);
@@ -241,7 +242,7 @@ public sealed partial class HtmlRenderingTests {
         OfficeRasterImage svgRaster = RasterizeHtmlImageSvg(svg);
         Assert.True(svgRaster.GetPixel(48, 38).R > svgRaster.GetPixel(48, 38).B);
         Assert.True(svgRaster.GetPixel(78, 38).B > svgRaster.GetPixel(78, 38).R);
-        Assert.Contains("/ShadingType 3", Encoding.ASCII.GetString(pdf), StringComparison.Ordinal);
+        Assert.Contains("/ShadingType 3", PdfSyntaxText.Read(pdf), StringComparison.Ordinal);
         Assert.Contains("CircleMarker", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.BackgroundImageValueUnsupported);
         Assert.DoesNotContain(OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(pdfOptions).Report.Warnings, warning => warning.Severity == OfficeDiagnosticSeverity.Error);
@@ -547,7 +548,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(OfficeColor.Red, raster.GetPixel(30, 15));
         Assert.Equal(OfficeColor.Blue, raster.GetPixel(85, 15));
         Assert.Equal(2, CountBackgroundOccurrences(svg, "offset=\"50%\""));
-        Assert.Contains("/Bounds [0.4999999 0.5000001]", Encoding.ASCII.GetString(pdf), StringComparison.Ordinal);
+        Assert.Contains("/Bounds [0.4999999 0.5000001]", PdfSyntaxText.Read(pdf), StringComparison.Ordinal);
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.BackgroundImageValueUnsupported);
     }
 

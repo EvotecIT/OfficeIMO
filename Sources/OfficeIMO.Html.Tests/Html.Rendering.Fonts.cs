@@ -4,6 +4,7 @@ using OfficeIMO.Html.Pdf;
 using OfficeIMO.TestAssets;
 using PdfCore = OfficeIMO.Pdf;
 using Xunit;
+using OfficeIMO.TestSupport;
 
 namespace OfficeIMO.Tests;
 
@@ -624,7 +625,7 @@ public sealed partial class HtmlRenderingTests {
                 bluePaint |= pixel.B > 150 && pixel.G < 30 && pixel.R < 100;
             }
         Assert.True(redPaint && bluePaint, "The SVG must retain both ends of the painted glyph gradient.");
-        Assert.Contains("/ActualText", Encoding.ASCII.GetString(pdf), StringComparison.Ordinal);
+        Assert.Contains("/ActualText", PdfSyntaxText.Read(pdf), StringComparison.Ordinal);
         Assert.Contains("AB", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
         Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(pdf));
     }
@@ -642,7 +643,7 @@ public sealed partial class HtmlRenderingTests {
         options.PdfOptions.CompressContentStreams = false;
 
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
-        string rawPdf = Encoding.ASCII.GetString(pdf);
+        string rawPdf = PdfSyntaxText.Read(pdf);
 
         // The unicode-range resource key is private; the PDF exposes its embedded program's name.
         string embeddedName = PdfCore.PdfOpenTypeFontInspector.Inspect(fontData).FontName;
@@ -778,7 +779,7 @@ public sealed partial class HtmlRenderingTests {
 
         PdfCore.PdfDocumentConversionResult result = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(options);
         byte[] pdf = result.ToBytes();
-        string rawPdf = Encoding.ASCII.GetString(pdf);
+        string rawPdf = PdfSyntaxText.Read(pdf);
 
         Assert.Contains("/BaseFont /Times-Roman", rawPdf, StringComparison.Ordinal);
         Assert.Contains("/BaseFont /Courier", rawPdf, StringComparison.Ordinal);
@@ -820,7 +821,7 @@ public sealed partial class HtmlRenderingTests {
 
         PdfCore.PdfDocumentConversionResult result = HtmlConversionDocument.Parse(html.ToString()).ConvertToPdfWithEvidence(new HtmlPdfExportOptions());
         byte[] pdf = result.ToBytes();
-        string rawPdf = Encoding.ASCII.GetString(pdf);
+        string rawPdf = PdfSyntaxText.Read(pdf);
         string extracted = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText();
 
         foreach (string family in families) {
@@ -860,7 +861,7 @@ public sealed partial class HtmlRenderingTests {
         PdfCore.PdfDocumentConversionResult result =
             HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(options);
         byte[] pdf = result.ToBytes();
-        string rawPdf = Encoding.ASCII.GetString(pdf);
+        string rawPdf = PdfSyntaxText.Read(pdf);
         string extracted = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText();
 
         Assert.Matches(@"/BaseFont /(?:[A-Z]{6}\+)?" + System.Text.RegularExpressions.Regex.Escape("WithinBudget-Regular"), rawPdf);

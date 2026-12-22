@@ -5,6 +5,7 @@ using OfficeIMO.Html.Pdf;
 using OfficeIMO.Tests;
 using PdfCore = OfficeIMO.Pdf;
 using Xunit;
+using OfficeIMO.TestSupport;
 
 namespace OfficeIMO.Html.Tests;
 
@@ -26,7 +27,7 @@ public sealed class HtmlPdfNativeEffectsTests {
 
         Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == GradientRasterized);
         Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(pdf));
-        string syntax = Encoding.GetEncoding(28591).GetString(pdf);
+        string syntax = PdfSyntaxText.Read(pdf);
         Assert.Contains("/Shading", syntax, StringComparison.Ordinal);
         Assert.Contains("/S /Luminosity", syntax, StringComparison.Ordinal);
         // CSS interpolates in premultiplied alpha: a quarter-opaque red over white stays
@@ -62,7 +63,7 @@ public sealed class HtmlPdfNativeEffectsTests {
 
         Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == DrawingEffectRasterized);
         Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(pdf));
-        Assert.Contains("/BM /Multiply", Encoding.GetEncoding(28591).GetString(pdf), StringComparison.Ordinal);
+        Assert.Contains("/BM /Multiply", PdfSyntaxText.Read(pdf), StringComparison.Ordinal);
         // Cyan multiplied with the yellow page background is green.
         AssertColor(OfficeColor.FromRgb(0, 255, 0), Sample(page, 80D, 40, 40));
     }
@@ -72,7 +73,7 @@ public sealed class HtmlPdfNativeEffectsTests {
         PdfCore.PdfDocumentConversionResult result = ConvertBlendFixture(BlendSvg, inline: false, out OfficeRasterImage page, out byte[] pdf);
 
         Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == DrawingEffectRasterized);
-        Assert.Contains("/BM /Multiply", Encoding.GetEncoding(28591).GetString(pdf), StringComparison.Ordinal);
+        Assert.Contains("/BM /Multiply", PdfSyntaxText.Read(pdf), StringComparison.Ordinal);
         // An SVG image is its own surface, so its multiply has only a transparent backdrop.
         AssertColor(OfficeColor.FromRgb(0, 255, 255), Sample(page, 80D, 40, 40));
         AssertColor(OfficeColor.FromRgb(255, 255, 0), Sample(page, 80D, 75, 75));

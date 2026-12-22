@@ -5,6 +5,7 @@ using OfficeIMO.Html.Pdf;
 using OfficeIMO.Tests.Pdf;
 using PdfCore = OfficeIMO.Pdf;
 using Xunit;
+using OfficeIMO.TestSupport;
 
 namespace OfficeIMO.Tests;
 
@@ -899,7 +900,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains("<radialGradient", exportedSvg, StringComparison.Ordinal);
         Assert.DoesNotContain("data:image/svg+xml", exportedSvg, StringComparison.Ordinal);
         Assert.Contains("SvgPdfX", pdfText, StringComparison.Ordinal);
-        Assert.Contains("/Shading", Encoding.ASCII.GetString(pdf), StringComparison.Ordinal);
+        Assert.Contains("/Shading", PdfSyntaxText.Read(pdf), StringComparison.Ordinal);
         Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(pdf));
         Assert.DoesNotContain(rendered.Diagnostics, diagnostic => diagnostic.Code == HtmlRenderDiagnosticCodes.SvgContentUnsupported);
         Assert.DoesNotContain(OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(pdfOptions).Report.Warnings, warning => warning.Severity == OfficeDiagnosticSeverity.Error);

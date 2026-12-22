@@ -6,6 +6,7 @@ using OfficeIMO.TestAssets;
 using OfficeIMO.Tests;
 using PdfCore = OfficeIMO.Pdf;
 using Xunit;
+using OfficeIMO.TestSupport;
 
 namespace OfficeIMO.Html.Tests;
 
@@ -30,7 +31,7 @@ public sealed class HtmlPdfEmbeddedTextFeatureTests {
         byte[] pdf = result.ToBytes();
 
         Assert.Equal("fi", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText().Trim());
-        Assert.Contains(cff ? "/FontFile3 " : "/FontFile2 ", Encoding.GetEncoding(28591).GetString(pdf), StringComparison.Ordinal);
+        Assert.Contains(cff ? "/FontFile3 " : "/FontFile2 ", PdfSyntaxText.Read(pdf), StringComparison.Ordinal);
         Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == HtmlPdfDiagnosticCodes.FontProgramOutlined);
     }
 
