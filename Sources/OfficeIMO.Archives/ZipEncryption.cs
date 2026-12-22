@@ -39,6 +39,7 @@ internal static partial class ZipEncryption {
     internal const ushort Lzma = 14;
     internal const ushort Zstandard = 93;
     internal const ushort Xz = 95;
+    internal const ushort Ppmd = 98;
     internal const ushort AesMethod = 99;
     private const ushort AesExtraId = 0x9901;
     private const int ZipCryptoHeaderLength = 12;
@@ -55,10 +56,10 @@ internal static partial class ZipEncryption {
         scheme = default;
         if ((record.Flags & 1) == 0) {
             if (record.CompressionMethod is not (Stored or Deflate or BZip2 or Zstandard or Xz)
-                && !(allowReadOnlyMethods && record.CompressionMethod is Deflate64 or Lzma or (>= 1 and <= 6)))
+                && !(allowReadOnlyMethods && record.CompressionMethod is Deflate64 or Lzma or Ppmd or (>= 1 and <= 6)))
                 return new ArchiveInspectionDiagnostic("ZIP_COMPRESSION", "The ZIP member compression method is unsupported.");
             if (!OfficeArchiveSafety.HasSupportedZipFlags(record.Flags, record.CompressionMethod,
-                allowZstandard: true, allowBZip2: true, allowDeflate64: allowReadOnlyMethods, allowLzma: allowReadOnlyMethods, allowXz: true, allowLegacy: allowReadOnlyMethods))
+                allowZstandard: true, allowBZip2: true, allowDeflate64: allowReadOnlyMethods, allowLzma: allowReadOnlyMethods, allowXz: true, allowLegacy: allowReadOnlyMethods, allowPpmd: allowReadOnlyMethods))
                 return new ArchiveInspectionDiagnostic("ZIP_FLAGS", "The ZIP member uses unsupported flags.");
 
             scheme = new ZipMemberScheme(ZipCipher.None, record.CompressionMethod, 0, checksCrc: true);
@@ -84,7 +85,7 @@ internal static partial class ZipEncryption {
             checksCrc = version == 1;
             overhead = keyLength / 2 + AesVerifierLength + AesMacLength;
         }
-        if (method != Stored && method != Deflate)
+        if (method != Stored && method != Deflate && !(allowReadOnlyMethods && method == Ppmd))
             return new ArchiveInspectionDiagnostic("ZIP_COMPRESSION", "The encrypted ZIP member compression method is unsupported.");
         if ((record.Flags & ~(EncryptedFlags | (method == Deflate ? 0x0006 : 0))) != 0)
             return new ArchiveInspectionDiagnostic("ZIP_FLAGS", "The ZIP member uses unsupported flags.");
@@ -111,7 +112,8 @@ internal static partial class ZipEncryption {
         long payload = OfficeArchiveSafety.ValidateEntryPayload(source, record, scheme.Encrypted, out byte[] localExtra, out localEnd,
             requireZeroLocalCrc: !scheme.ChecksCrc, nextRecordOffset: nextRecordOffset,
             allowZstandard: scheme.Method == Zstandard, allowBZip2: scheme.Method == BZip2, allowDeflate64: scheme.Method == Deflate64,
-            allowLzma: scheme.Method == Lzma, allowXz: scheme.Method == Xz, allowLegacy: scheme.Method is >= 1 and <= 6);
+            allowLzma: scheme.Method == Lzma, allowXz: scheme.Method == Xz, allowLegacy: scheme.Method is >= 1 and <= 6,
+            allowPpmd: scheme.Method == Ppmd);
         // The local header must carry the same AES field as the central one, so the two cannot select different
         // versions, key strengths or compression methods.
         if (scheme.Cipher == ZipCipher.WinZipAes
@@ -121,7 +123,7 @@ internal static partial class ZipEncryption {
         return payload;
     }
 
-    /// <summary>Opens the member's decoded plaintext. WinZip AES ciphertext is authenticated before reading.
+    /// <summary>Opens the member's decoded plaintext, or its decrypted compressed bytes for PPMd. WinZip AES ciphertext is authenticated before reading.
     /// Deflate framing is verified as the bounded plaintext payload is read to EOF.</summary>
     internal static Stream Open(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record, ZipMemberScheme scheme,
         string? password, string name, CancellationToken token) {
@@ -209,13 +211,14 @@ internal static partial class ZipEncryption {
 
     private static Stream OpenPlaintext(Stream compressed, ZipMemberScheme scheme, long length, CancellationToken token) =>
         scheme.Method switch {
-            Stored => compressed,
+            // The framed decoder reads PPMd data itself.
+            Stored or Ppmd => compressed,
             Deflate64 => OfficeDeflateStreamValidator.OpenInflate64Stream(compressed, length, token),
             _ => OfficeDeflateStreamValidator.OpenInflateStream(compressed, length, token)
         };
 
     internal static long AesWork(OfficeArchiveSafety.ZipCentralDirectoryRecord record) {
-        if (record.CompressionMethod != AesMethod || Inspect(record, out ZipMemberScheme scheme, allowReadOnlyMethods: false) != null) return 0;
+        if (record.CompressionMethod != AesMethod || Inspect(record, out ZipMemberScheme scheme, allowReadOnlyMethods: true) != null) return 0;
         // PBKDF2 computes full 20-byte SHA-1 blocks even for the trailing two-byte password verifier.
         int derivation = AesIterations * ((2 * scheme.KeyLength + AesVerifierLength + 19) / 20);
         return record.CompressedSize > long.MaxValue - derivation ? long.MaxValue : record.CompressedSize + derivation;

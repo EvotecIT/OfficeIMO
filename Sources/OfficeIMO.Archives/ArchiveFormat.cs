@@ -78,7 +78,9 @@ public enum ArchiveCompression {
     /// <summary>ZIP Reduce (methods 2 through 5). RawCompression identifies the factor.</summary>
     Reduce,
     /// <summary>ZIP Implode (method 6).</summary>
-    Implode
+    Implode,
+    /// <summary>PPMd, as variant H in 7z and variant I revision 1 in ZIP (method 98).</summary>
+    Ppmd
 }
 
 /// <summary>A detected archive format: its member container and the compression wrapped around the whole stream.

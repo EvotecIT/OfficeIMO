@@ -9,7 +9,7 @@
     <GeneratePackageOnBuild>False</GeneratePackageOnBuild>
     <Company>Evotec</Company>
     <Authors>Przemyslaw Klys</Authors>
-    <PackageTags>archives;zip;zip-aes;zipcrypto;7z;rar5;tar;gzip;zstd;zstandard;lz4;xz;lzip;lzma;bzip2;cab;msi;ar;cpio;deb;rpm;extraction;officeimo</PackageTags>
+    <PackageTags>archives;zip;zip-aes;zipcrypto;7z;rar5;tar;gzip;zstd;zstandard;lz4;xz;lzip;lzma;ppmd;bzip2;cab;msi;ar;cpio;deb;rpm;extraction;officeimo</PackageTags>
     <PackageProjectUrl>https://github.com/EvotecIT/OfficeIMO</PackageProjectUrl>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <RepositoryUrl>https://github.com/EvotecIT/OfficeIMO</RepositoryUrl>
