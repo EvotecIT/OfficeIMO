@@ -153,21 +153,28 @@ public sealed class VisioLoadedCellFormulaTests {
     }
 
     [Fact]
+    public void ResizeDropsAnUnchangedCellsFormulaThatUsesTheNewSize() {
+        using MemoryStream package = EditPage("VisioAdvancedRoadmap.vsdx", page => {
+            Cell(FindShape(page, "4"), "PinX").SetAttributeValue("F", "Width*2");
+            Cell(FindShape(page, "4"), "PinY").SetAttributeValue("F", "Sheet.1!Width*2");
+        });
+        VisioDocument document = VisioDocument.Load(package);
+        VisioShape shape = document.Pages[0].Shapes.Single(_ => _.Id == "4");
+        double pinX = shape.PinXInches, pinY = shape.PinYInches;
+        document.Pages[0].ResizeShape(shape, OfficeLength.Inches(4.1), OfficeLength.Inches(0.86));
+
+        XElement written = FindShape(ReadPage(document.ToBytes()), "4");
+
+        AssertCell(written, "PinX", pinX, null);
+        AssertCell(written, "PinY", pinY, "Sheet.1!Width*2");
+    }
+
+    [Fact]
     public void AFormulaWhoseResultEqualsTheMasterSizeIsKept() {
-        string path = Template("DrawingWithShapes.vsdx");
-        VisioShape rectangle = VisioDocument.Load(path).Pages[0].Shapes.Single(_ => _.Id == "1");
-        using MemoryStream package = new();
-        byte[] template = File.ReadAllBytes(path);
-        package.Write(template, 0, template.Length);
-        using (ZipArchive archive = new(package, ZipArchiveMode.Update, leaveOpen: true)) {
-            using Stream stream = archive.GetEntry("visio/pages/page1.xml")!.Open();
-            XDocument page = XDocument.Load(stream);
+        VisioShape rectangle = VisioDocument.Load(Template("DrawingWithShapes.vsdx")).Pages[0].Shapes.Single(_ => _.Id == "1");
+        using MemoryStream package = EditPage("DrawingWithShapes.vsdx", page =>
             Cell(FindShape(page, "1"), "PinY").AddAfterSelf(new XElement(V + "Cell", new XAttribute("N", "Width"),
-                new XAttribute("V", rectangle.WidthInches.ToString("R", CultureInfo.InvariantCulture)), new XAttribute("F", "Height*1")));
-            stream.SetLength(0);
-            page.Save(stream);
-        }
-        package.Position = 0;
+                new XAttribute("V", rectangle.WidthInches.ToString("R", CultureInfo.InvariantCulture)), new XAttribute("F", "Height*1"))));
 
         XElement written = FindShape(ReadPage(VisioDocument.Load(package).ToBytes()), "1");
 
@@ -185,6 +192,21 @@ public sealed class VisioLoadedCellFormulaTests {
 
         AssertCell(ConnectionRows(FindShape(saved, "1")).Last(), "X", 2.05, null);
         AssertCell(ConnectionRows(FindShape(saved, "4"))[1], "X", 2.05, "Width*1");
+    }
+
+    private static MemoryStream EditPage(string template, Action<XDocument> edit) {
+        MemoryStream package = new();
+        byte[] bytes = File.ReadAllBytes(Template(template));
+        package.Write(bytes, 0, bytes.Length);
+        using (ZipArchive archive = new(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            using Stream stream = archive.GetEntry("visio/pages/page1.xml")!.Open();
+            XDocument page = XDocument.Load(stream);
+            edit(page);
+            stream.SetLength(0);
+            page.Save(stream);
+        }
+        package.Position = 0;
+        return package;
     }
 
     private static string Template(string name) =>

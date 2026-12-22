@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 
 namespace OfficeIMO.Visio;
@@ -80,6 +81,7 @@ internal static partial class VisioShapeResizing {
 
     private static void Apply(Node node) {
         VisioShape shape = node.Source, target = node.Candidate;
+        DropFormulasOfResizedCells(shape, shape.WidthInches != target.WidthInches, shape.HeightInches != target.HeightInches);
         shape.PinXInches = target.PinXInches; shape.PinYInches = target.PinYInches;
         shape.WidthInches = target.WidthInches; shape.HeightInches = target.HeightInches;
         shape.LocPinXInches = target.LocPinXInches; shape.LocPinYInches = target.LocPinYInches;
@@ -108,6 +110,19 @@ internal static partial class VisioShapeResizing {
         }
         shape.NativeCellMetadata = target.NativeCellMetadata;
     }
+
+    // A cell can keep its value while its formula uses the new size, such as a pin at Width*2 or a height at Width*0.5.
+    // Visio would recalculate that formula and undo the frame set here.
+    private static void DropFormulasOfResizedCells(VisioShape shape, bool width, bool height) {
+        if (shape.NativeFrameCells is not { } cells) return;
+        shape.NativeFrameCells = cells.Where(pair => (string?)pair.Value.Attribute("F") is not { } formula ||
+                !(width && UsesOwnCell(formula, "Width") || height && UsesOwnCell(formula, "Height")))
+            .ToDictionary(pair => pair.Key, pair => pair.Value, StringComparer.Ordinal);
+    }
+
+    // Sheet.5!Width belongs to another shape and TxtWidth is another cell.
+    private static bool UsesOwnCell(string formula, string cell) =>
+        Regex.IsMatch(formula, @"(?<![\w!.])" + cell + @"(?![\w.])", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     private static bool Finite(double value) => !double.IsNaN(value) && !double.IsInfinity(value);
 
