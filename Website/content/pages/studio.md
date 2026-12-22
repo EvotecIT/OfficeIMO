@@ -19,7 +19,7 @@ Read the [Studio privacy policy](/studio/privacy/) for details about local docum
 - **Edit supported content:** select existing PDF text and images for object-level edits. This is not word-processor paragraph reflow; scanned text requires OCR and remains a separate workflow.
 - **Comments and forms:** follow anchored comment threads, reply and resolve, fill supported fields, and inspect appearance previews before applying changes.
 - **Pages:** select ranges, review a new page order, and import, extract, or split pages into separate documents.
-- **Searchable scans:** review recognized words before creating a searchable PDF. On Windows and Linux, OCR uses an optional Tesseract installation and language data.
+- **Searchable scans:** review recognized words before creating a searchable PDF. On Windows, the Tesseract engine and English are included; the Debian package installs Tesseract for you. Other languages download when you choose them.
 - **Protected documents:** view files according to their permissions, prepare protected copies, and inspect signed output. A drawn signature and a certificate signature are different operations.
 - **Recoverable work:** restore supported editing sessions, inspect job outcomes, and control whether recent-file history and recovery snapshots are stored.
 

@@ -106,8 +106,8 @@
                 <TextBlock Text="{Binding Version}" TextWrapping="Wrap" />
                 <TextBlock Text="{Binding InstalledLanguages}" TextWrapping="Wrap" AutomationProperties.Name="{loc:Loc OcrSetup.InstalledLanguages}" />
               </StackPanel>
-              <TextBlock Text="{loc:Loc OcrSetup.InstallHelp}" TextWrapping="Wrap" />
-              <TextBox Text="{Binding InstallationCommand}" IsReadOnly="True" TextWrapping="Wrap"
+              <TextBlock Text="{loc:Loc OcrSetup.InstallHelp}" TextWrapping="Wrap" IsVisible="{Binding ShowsInstallationHelp}" />
+              <TextBox Text="{Binding InstallationCommand}" IsReadOnly="True" TextWrapping="Wrap" IsVisible="{Binding ShowsInstallationHelp}"
                        AutomationProperties.Name="{loc:Loc OcrSetup.InstallCommand}" />
               <TextBlock Text="{Binding LanguageHelp}" TextWrapping="Wrap" Classes="muted" />
             </StackPanel>

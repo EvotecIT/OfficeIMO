@@ -1087,7 +1087,7 @@
     <value>ŹRÓDŁO</value>
   </data>
   <data name="SearchablePdfOcr.TesseractMustBeInstalledOnThisComputerOfficeIMODiscoversIt" xml:space="preserve">
-    <value>Rozpoznawanie tekstu odbywa się na tym komputerze przy użyciu Tesseract. Jeśli Tesseract jest niedostępny, zainstaluj go; Studio automatycznie sprawdza standardowe miejsca instalacji.</value>
+    <value>Rozpoznawanie tekstu działa na tym komputerze za pomocą Tesseract.</value>
   </data>
   <data name="SearchablePdfOcr.TurnScannedPagesIntoASearchablePDFWhileKeepingThe" xml:space="preserve">
     <value>Zamień zeskanowane strony w PDF z wyszukiwaniem, zachowując ich wygląd.</value>
@@ -5154,7 +5154,7 @@ Naprawione defekty: {7:N0} · Tylko wykryte: {8:N0}</value>
     <value>Konfiguracja rozpoznawania tekstu</value>
   </data>
   <data name="OcrSetup.Description" xml:space="preserve">
-    <value>Studio używa zainstalowanego silnika Tesseract. Sprawdź automatyczne wykrywanie lub wybierz swoją instalację raz dla plików PDF z wyszukiwaniem, tekstu skanów i OCR wielu plików.</value>
+    <value>Studio rozpoznaje tekst za pomocą silnika Tesseract na tym komputerze i sam go znajduje. Wybierz inną kopię tylko wtedy, gdy chcesz używać własnej.</value>
   </data>
   <data name="OcrSetup.CheckToStart" xml:space="preserve">
     <value>Sprawdź silnik przed rozpoczęciem rozpoznawania tekstu.</value>
@@ -5163,7 +5163,7 @@ Naprawione defekty: {7:N0} · Tylko wykryte: {8:N0}</value>
     <value>Ścieżka pliku wykonywalnego Tesseract</value>
   </data>
   <data name="OcrSetup.AutomaticDiscovery" xml:space="preserve">
-    <value>Pozostaw puste, aby automatycznie znaleźć zainstalowany silnik</value>
+    <value>Pozostaw puste, aby znaleźć silnik automatycznie</value>
   </data>
   <data name="OcrSetup.ChooseExecutable" xml:space="preserve">
     <value>Wybierz plik wykonywalny Tesseract</value>

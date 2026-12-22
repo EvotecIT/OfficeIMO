@@ -33,6 +33,8 @@ internal sealed partial class StudioOcrSetupViewModel : ObservableObject, IDispo
     }
 
     public string InstallationCommand => TesseractRuntime.GetInstallationCommand();
+    /// <summary>Installing is explained only where no engine is included or installed.</summary>
+    public bool ShowsInstallationHelp => !IsReady && !TesseractRuntime.TryDiscover(null, out _);
     public string LanguageHelp => T("LanguageHelp");
     public bool CanCheck => !_disposed && !IsBusy;
 
@@ -41,7 +43,7 @@ internal sealed partial class StudioOcrSetupViewModel : ObservableObject, IDispo
     [ObservableProperty] private string? _detectedExecutable;
     [ObservableProperty] private string? _version;
     [ObservableProperty] private string? _installedLanguages;
-    [ObservableProperty] private bool _isReady;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowsInstallationHelp))] private bool _isReady;
     [ObservableProperty] private bool _isBusy;
     partial void OnIsBusyChanged(bool value) => NotifyCommands();
     partial void OnExecutablePathChanged(string value) {
