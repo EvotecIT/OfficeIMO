@@ -29,10 +29,7 @@ internal static partial class PdfWriter {
 
         private void RenderEffectGroup(OfficeTransform topLeftPageTransform, double opacity, OfficeBlendMode blendMode, Action renderContent, bool forceForm = false) {
             OfficeTransform transform = ConvertTopLeftCanvasTransform(topLeftPageTransform, currentOpts.PageHeight.ToPoints());
-            if (!forceForm && opacity >= 1D && blendMode == OfficeBlendMode.Normal &&
-                (currentOpts.TaggedStructureMode != PdfTaggedStructureMode.CatalogMarkers ||
-                 _suppressCanvasAccessibilityWrappers ||
-                 _suppressCanvasActualTextChildren)) {
+            if (!forceForm && opacity >= 1D && blendMode == OfficeBlendMode.Normal && WritesOpaqueGroupsInline) {
                 RenderOpaqueEffectGroupInline(transform, renderContent);
                 return;
             }
@@ -81,6 +78,12 @@ internal static partial class PdfWriter {
             TransformCanvasRectangles(currentPage.FormFields, formFieldStart, transform);
             pageDirty = true;
         }
+
+        /// <summary>True while an opaque group is written into the page content rather than into a form of its own.</summary>
+        private bool WritesOpaqueGroupsInline =>
+            currentOpts.TaggedStructureMode != PdfTaggedStructureMode.CatalogMarkers ||
+            _suppressCanvasAccessibilityWrappers ||
+            _suppressCanvasActualTextChildren;
 
         private void RenderOpaqueEffectGroupInline(OfficeTransform transform, Action renderContent) {
             int annotationStart = currentPage!.Annotations.Count;

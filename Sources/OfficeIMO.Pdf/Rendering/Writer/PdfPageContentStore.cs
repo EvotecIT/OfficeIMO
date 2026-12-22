@@ -120,6 +120,8 @@ internal sealed class PdfPageContentStore : IDisposable {
 
     private PdfPageContentHandle StoreBytes(byte[] bytes) {
         ThrowIfDisposed();
+        int used = PdfPageContentCompactor.Compact(bytes);
+        if (used < bytes.Length) Array.Resize(ref bytes, used);
         int index = _entries.Count;
         if (_spillStream == null && _memoryBytes + bytes.LongLength <= _memoryLimitBytes) {
             _entries.Add(Entry.InMemory(bytes));

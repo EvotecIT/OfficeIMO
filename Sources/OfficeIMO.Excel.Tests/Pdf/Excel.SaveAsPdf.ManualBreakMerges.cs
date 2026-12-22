@@ -108,7 +108,10 @@ public partial class Excel {
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         Assert.Equal(4, pdf.NumberOfPages);
         string content = PdfOperatorSearchText.From(bytes);
-        Assert.Equal(2, content.Split(new[] { "0.725 0.11 0.11 RG" }, StringSplitOptions.None).Length - 1);
+        // Both diagonals are drawn once, in one or two scopes of their colour.
+        int strokes = content.Split(new[] { "0.725 0.11 0.11 RG" }, StringSplitOptions.None).Skip(1)
+            .Sum(scope => scope.Split('\n').TakeWhile(line => line != "Q").Count(line => line.EndsWith(" S", StringComparison.Ordinal)));
+        Assert.Equal(2, strokes);
     }
     [Theory]
     [InlineData(ExcelPdfWorksheetLayoutMode.WorksheetCanvas)]

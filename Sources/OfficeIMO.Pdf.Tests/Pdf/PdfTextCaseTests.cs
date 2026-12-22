@@ -183,7 +183,7 @@ public class PdfTextCaseTests {
         string raw = Encoding.ASCII.GetString(bytes);
         Assert.Contains("] 0 d", raw, System.StringComparison.Ordinal);
         Assert.Contains("1 0 0 RG", raw, System.StringComparison.Ordinal);
-        Assert.True(raw.Split(new[] { " RG" }, System.StringSplitOptions.None).Length >= 4,
+        Assert.True(raw.Split(new[] { " l S" }, System.StringSplitOptions.None).Length >= 4,
             "Expected one dashed underline plus two lines for the double strikethrough.");
     }
 
@@ -233,7 +233,7 @@ public class PdfTextCaseTests {
         var subscript = letters.Single(letter => letter.Value == "H");
         Assert.True(subscript.StartBaseLine.Y < normal.StartBaseLine.Y);
         Assert.True(subscript.FontSize < normal.FontSize);
-        Assert.True(raw.Split(new[] { " RG" }, System.StringSplitOptions.None).Length >= 4,
+        Assert.True(raw.Split(new[] { " l S" }, System.StringSplitOptions.None).Length >= 4,
             "Expected a dashed underline and both lines of a double strikethrough.");
     }
 }

@@ -24,7 +24,7 @@ internal static partial class PdfWriter {
 
             sb.Append(" >> BDC\n");
         } else if (!img.SuppressAccessibilityWrapper && img.IsDecorativeArtifact) {
-            sb.Append("/Artifact << /Type /Layout >> BDC\n");
+            sb.Append(PdfPageContentCompactor.LayoutArtifactBegin);
         }
 
         OfficeTransform imageTransform = img.UnitSquareTransform ?? new OfficeImageProjection(
