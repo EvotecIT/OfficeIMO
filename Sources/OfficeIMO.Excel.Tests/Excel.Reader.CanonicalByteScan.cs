@@ -52,8 +52,11 @@ public partial class Excel {
             (ByteScanSheet("<row r=\"1\"><c r=\"A1\"r=\"B1\"/></row>"), false),
             (ByteScanSheet("<row r=\"1\"><u:c r=\"A1\"/></row>"), false),
             (ByteScanSheet(ByteScanRows, rootAttributes: " xmlns:p=\"\""), false),
-            ("<x:worksheet xmlns:x=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\"><x:sheetData>"
-                + "<x:row r=\"1\"><x:c r=\"A1\"><x:v>1</x:v></x:c></x:row></x:sheetData></x:worksheet>", false),
+            (ByteScanPrefixed(ByteScanSheet(ByteScanRows)), true),
+            (ByteScanPrefixed(ByteScanSheet(ByteScanManyRows(null))), true),
+            (ByteScanPrefixed(ByteScanSheet(ByteScanManyRows("<c r=\"B{0}\"><v> </v></c>"))), false),
+            (ByteScanPrefixed(ByteScanSheet(ByteScanManyRows("<c r=\"B{1}\"/>"))), false),
+            (ByteScanPrefixed(ByteScanSheet(ByteScanRows)).Replace("xmlns:x=", "xmlns:y="), false),
             (ByteScanSheet(ByteScanRows, after: "<extLst><ext xmlns:x14=\"urn:x14\"><x14:c r=\"ZZ9\"/></ext></extLst>"), false),
             (ByteScanSheet("<row><c r=\"A1\"/></row>"), false),
             (ByteScanSheet("<row/><row r=\"0\"/>"), false),
@@ -98,6 +101,10 @@ public partial class Excel {
         }
         return rows.ToString();
     }
+
+    /// <summary>The same worksheet with every element in the prefixed form some producers write.</summary>
+    private static string ByteScanPrefixed(string xml) =>
+        System.Text.RegularExpressions.Regex.Replace(xml, "<(/?)(?=[a-zA-Z])", "<$1x:").Replace("xmlns=", "xmlns:x=");
 
     private static string ByteScanSheet(string rows, string rootAttributes = "", string after = "") =>
         "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\""

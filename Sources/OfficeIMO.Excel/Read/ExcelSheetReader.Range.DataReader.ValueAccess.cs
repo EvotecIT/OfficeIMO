@@ -144,6 +144,7 @@ namespace OfficeIMO.Excel {
             /// <inheritdoc />
             public override string GetString(int ordinal) {
                 if (TryGetUnloadedString(ordinal, out string indexedText)) return indexedText;
+                if (TryFormatUnloadedNumber(ordinal, out string numberText)) return numberText;
                 object value = GetNonDbNullValue(ordinal);
                 return value is string text ? text : ExcelCellValueText.Format(value, _culture);
             }
