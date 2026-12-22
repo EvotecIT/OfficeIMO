@@ -8,7 +8,7 @@ namespace OfficeIMO.Spreadsheet;
 /// literals, and General fits eleven characters. Cell display drops the padding, which its callers lay out themselves.
 /// </summary>
 internal static partial class SpreadsheetNumberFormatDisplay {
-    private enum TextFormatItemKind : byte { Digit, Point, Exponent, Literal }
+    private enum TextFormatItemKind : byte { Digit, Point, Exponent, Slash, Literal }
 
     private readonly struct TextFormatItem {
         internal TextFormatItem(TextFormatItemKind kind, char placeholder = '\0', string text = "") {
@@ -41,8 +41,8 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         if (!syntax.IsValid || !TryReadTextFormatItems(syntax, out List<TextFormatItem> items, out int percents,
             out int scalingCommas, out bool grouped, out bool fraction)) return null;
         bool scientific = items.Any(item => item.Kind == TextFormatItemKind.Exponent);
-        if (magnitude != 0) magnitude *= Math.Pow(100, percents);
-        if (!scientific) magnitude /= Math.Pow(1000, scalingCommas);
+        // Beside an exponent, a percent sign and a comma are text: they do not scale the number.
+        if (!scientific) magnitude = magnitude * Math.Pow(100, percents) / Math.Pow(1000, scalingCommas);
         if (double.IsNaN(magnitude) || double.IsInfinity(magnitude)) return null;
         string? text = fraction ? FormatFractionFunctionText(magnitude, items)
             : scientific ? FormatScientificFunctionText(magnitude, items, grouped)
@@ -95,8 +95,9 @@ internal static partial class SpreadsheetNumberFormatDisplay {
                     items.Add(new TextFormatItem(TextFormatItemKind.Point));
                     break;
                 case SpreadsheetNumberFormatTokenKind.GroupSeparator:
-                    // A comma groups between digits; before the first one it is text.
-                    if (point || exponent) return false;
+                    // A comma groups between digits; before the first one it is text, and among an exponent's digits nothing.
+                    if (exponent) break;
+                    if (point) return false;
                     if (digits) grouped = true;
                     else items.Add(new TextFormatItem(TextFormatItemKind.Literal, text: ","));
                     break;
@@ -127,6 +128,8 @@ internal static partial class SpreadsheetNumberFormatDisplay {
                     if (token.Text == "/") {
                         if (fraction || point) return false;
                         fraction = true;
+                        items.Add(new TextFormatItem(TextFormatItemKind.Slash, text: "/"));
+                        break;
                     }
                     items.Add(new TextFormatItem(TextFormatItemKind.Literal, text: token.Text));
                     break;
@@ -201,40 +204,105 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         return text.ToString();
     }
 
-    /// <summary>Formats a whole number, a space and a fraction of question marks, such as <c># ??/??</c>.</summary>
+    /// <summary>
+    /// Formats a fraction, such as <c># ??/??</c>, <c>#/#</c> or <c># ?/8</c>. The digits next to the slash are the
+    /// numerator and the denominator; digits before the numerator's own run show the whole number.
+    /// </summary>
     private static string? FormatFractionFunctionText(double magnitude, List<TextFormatItem> items) {
-        int slash = items.FindIndex(item => item.Kind == TextFormatItemKind.Literal && item.Text == "/");
-        int numerator = slash;
-        while (numerator > 0 && items[numerator - 1].Kind == TextFormatItemKind.Digit && items[numerator - 1].Placeholder == '?') numerator--;
-        int denominator = slash + 1;
-        while (denominator < items.Count && items[denominator].Kind == TextFormatItemKind.Digit && items[denominator].Placeholder == '?') denominator++;
-        int numeratorWidth = slash - numerator, denominatorWidth = denominator - slash - 1;
-        if (denominator != items.Count || numeratorWidth == 0 || denominatorWidth is 0 or > 3 || numerator < 2
-            || items[numerator - 1].Kind != TextFormatItemKind.Literal || items[numerator - 1].Text != " "
-            || magnitude >= 1e9) return null;
-        for (int index = 0; index < numerator - 1; index++)
-            if (items[index].Kind != TextFormatItemKind.Digit || items[index].Placeholder == '?') return null;
+        int slash = items.FindIndex(item => item.Kind == TextFormatItemKind.Slash);
+        int numeratorEnd = slash;
+        while (numeratorEnd > 0 && items[numeratorEnd - 1].Kind != TextFormatItemKind.Digit) numeratorEnd--;
+        int numerator = numeratorEnd;
+        while (numerator > 0 && items[numerator - 1].Kind == TextFormatItemKind.Digit) numerator--;
+        int wholeEnd = numerator;
+        while (wholeEnd > 0 && items[wholeEnd - 1].Kind != TextFormatItemKind.Digit) wholeEnd--;
+        if (numerator == numeratorEnd || magnitude >= 1e9
+            || !TryReadDenominator(items, slash + 1, out int denominator, out int denominatorEnd, out int fixedDenominator)) return null;
+        int denominatorWidth = denominatorEnd - denominator;
+        for (int index = denominatorEnd; index < items.Count; index++) if (items[index].Kind != TextFormatItemKind.Literal) return null;
 
         double whole = Math.Floor(magnitude), rest = magnitude - whole;
-        int limit = (int)Math.Pow(10, denominatorWidth) - 1, top = 0, bottom = 1;
+        (int top, int bottom) = fixedDenominator > 0
+            ? ((int)Math.Round(rest * fixedDenominator, MidpointRounding.AwayFromZero), fixedDenominator)
+            : FindClosestFraction(rest, (int)Math.Pow(10, denominatorWidth) - 1);
+        if (top == bottom) { whole++; top = 0; }
+
+        var text = new StringBuilder();
+        double shownTop = top;
+        if (wholeEnd == 0) {
+            for (int index = 0; index < numerator; index++) text.Append(items[index].Text);
+            shownTop += whole * bottom;
+        } else {
+            bool wholeAligns = HasPlaceholder(items, 0, wholeEnd, '?');
+            bool numeratorAligns = HasPlaceholder(items, numerator, numeratorEnd, '?');
+            bool wholeRequired = HasPlaceholder(items, 0, wholeEnd, '0');
+            bool showFraction = top != 0 || HasPlaceholder(items, numerator, numeratorEnd, '0');
+            // Without a fraction the whole number shows even when it is zero.
+            bool showZero = !showFraction || whole == 0 && top == 0 && wholeAligns;
+            AppendIntegerDigits(text, items, 0, wholeEnd, whole == 0 ? showZero ? "0" : string.Empty
+                : whole.ToString("F0", CultureInfo.InvariantCulture), grouped: false, minimumDigits: false);
+            if (!showFraction) {
+                // A question mark anywhere keeps the width of the fraction that is not shown.
+                if (wholeAligns || numeratorAligns || HasPlaceholder(items, denominator, denominatorEnd, '?')) AppendBlanks(wholeEnd, denominatorEnd);
+                AppendLiterals(denominatorEnd, items.Count);
+                return text.ToString();
+            }
+            if (whole != 0 || wholeRequired || showZero) AppendLiterals(wholeEnd, numerator);
+            else if (wholeAligns || numeratorAligns) AppendBlanks(wholeEnd, numerator);
+        }
+        AppendIntegerDigits(text, items, numerator, numeratorEnd, shownTop.ToString("F0", CultureInfo.InvariantCulture), grouped: false, minimumDigits: true);
+        AppendLiterals(numeratorEnd, denominator);
+        string bottomText = bottom.ToString(CultureInfo.InvariantCulture);
+        char padding = items[denominator].Placeholder;
+        text.Append(fixedDenominator > 0 ? bottomText : padding == '0' ? bottomText.PadLeft(denominatorWidth, '0')
+            : padding == '?' ? bottomText.PadRight(denominatorWidth) : bottomText);
+        AppendLiterals(denominatorEnd, items.Count);
+        return text.ToString();
+
+        void AppendLiterals(int start, int end) {
+            for (int index = start; index < end; index++) text.Append(items[index].Text);
+        }
+
+        void AppendBlanks(int start, int end) {
+            for (int index = start; index < end; index++) text.Append(' ', items[index].Kind == TextFormatItemKind.Digit ? 1 : items[index].Text.Length);
+        }
+    }
+
+    /// <summary>Reads the denominator after a slash: up to three equal placeholders, or a number that every fraction uses.</summary>
+    private static bool TryReadDenominator(List<TextFormatItem> items, int start, out int first, out int end, out int fixedDenominator) {
+        fixedDenominator = 0;
+        first = start;
+        while (first < items.Count && items[first].Kind == TextFormatItemKind.Literal && DigitOf(items[first]) < 0) first++;
+        end = first;
+        if (first == items.Count) return false;
+        if (items[first].Kind == TextFormatItemKind.Literal) {
+            for (int digit; end < items.Count && (digit = DigitOf(items[end])) >= 0; end++) fixedDenominator = fixedDenominator * 10 + digit;
+            return end - first <= 5 && fixedDenominator > 0;
+        }
+        while (end < items.Count && items[end].Kind == TextFormatItemKind.Digit && items[end].Placeholder == items[first].Placeholder) end++;
+        return end - first is > 0 and <= 3;
+
+        static int DigitOf(TextFormatItem item) => item.Kind == TextFormatItemKind.Digit && item.Placeholder == '0' ? 0
+            : item.Kind == TextFormatItemKind.Literal && item.Text.Length == 1 && item.Text[0] is >= '0' and <= '9' ? item.Text[0] - '0' : -1;
+    }
+
+    private static bool HasPlaceholder(List<TextFormatItem> items, int start, int end, char placeholder) {
+        for (int index = start; index < end; index++) if (items[index].Kind == TextFormatItemKind.Digit && items[index].Placeholder == placeholder) return true;
+        return false;
+    }
+
+    private static (int Numerator, int Denominator) FindClosestFraction(double value, int limit) {
+        int numerator = 0, denominator = 1;
         double closest = double.MaxValue;
         for (int candidate = 1; candidate <= limit; candidate++) {
-            double nearest = Math.Round(rest * candidate, MidpointRounding.AwayFromZero);
-            double difference = Math.Abs(rest - nearest / candidate);
+            double nearest = Math.Round(value * candidate, MidpointRounding.AwayFromZero);
+            double difference = Math.Abs(value - nearest / candidate);
             if (difference >= closest - 1e-12) continue;
             closest = difference;
-            top = (int)nearest;
-            bottom = candidate;
+            numerator = (int)nearest;
+            denominator = candidate;
         }
-        if (top == bottom) { whole++; top = 0; }
-        string numeratorText = top.ToString(CultureInfo.InvariantCulture);
-        if (numeratorText.Length > numeratorWidth) return null;
-        var text = new StringBuilder();
-        string wholeText = whole == 0 && top != 0 ? string.Empty : whole.ToString("F0", CultureInfo.InvariantCulture);
-        AppendIntegerDigits(text, items, 0, numerator - 1, wholeText, grouped: false, minimumDigits: false);
-        if (top == 0) return text.Append(' ', numeratorWidth + denominatorWidth + 2).ToString();
-        return text.Append(' ').Append(numeratorText.PadLeft(numeratorWidth)).Append('/')
-            .Append(bottom.ToString(CultureInfo.InvariantCulture).PadRight(denominatorWidth)).ToString();
+        return (numerator, denominator);
     }
 
     /// <summary>General in at most eleven characters besides the sign, falling back to a six-digit exponent form.</summary>
