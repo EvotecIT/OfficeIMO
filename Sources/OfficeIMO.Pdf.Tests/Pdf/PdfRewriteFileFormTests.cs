@@ -37,7 +37,11 @@ public sealed class PdfRewriteFileFormTests {
         byte[] classic = Edits[edit](PdfDocument.Load(CreateSource(PdfFileVersion.Pdf14)));
         AssertForm(classic, "1.4", PdfFileForm.ClassicTable);
         Assert.True(compact.Length < classic.Length, $"{compact.Length} bytes compact, {classic.Length} bytes classic");
-        if (edit == "redaction") Assert.DoesNotContain("Confidential", PdfSyntaxText.Read(compact), StringComparison.Ordinal);
+        if (edit == "redaction") {
+            Assert.DoesNotContain("Confidential", PdfSyntaxText.Read(compact), StringComparison.Ordinal);
+            using PigDocument independent = PigDocument.Open(compact);
+            Assert.DoesNotContain("Confidential", ReadWords(independent), StringComparison.Ordinal);
+        }
     }
 
     [Fact]
