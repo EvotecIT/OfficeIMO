@@ -38,7 +38,7 @@ internal static partial class OfficeWebpCodec {
         // Two finished parses can be alive at once, so the chains make room for the second.
         if (bothStarts) workspace.ReleasePrevious();
 
-        Vp8lTokens? greedy = new Vp8lTokens(workspace.TakeTokens(Vp8lTokenCapacity(count)));
+        Vp8lTokens? greedy = new Vp8lTokens(workspace.TakeTokens(Vp8lTokenCapacity(count)), width);
         for (int position = 0; position < count;) {
             int length = lengths[position];
             if (length >= 3) {
@@ -51,12 +51,18 @@ internal static partial class OfficeWebpCodec {
         // The first code comes from the greedy parse or from coding every pixel as a literal, whichever
         // is cheaper. Starting from greedy copies on an image where they barely pay makes far copies look
         // cheap, and the parse keeps choosing them; starting from literals misses repeats that do pay.
-        SelectVp8lCacheBits(greedy, pixels, maximumCacheBits, cancellationToken, out double greedyBits, onlyLargest: true);
-        SelectVp8lCacheBits(null, pixels, maximumCacheBits, cancellationToken, out double literalBits, onlyLargest: true);
+        bool startGreedy = true;
+        if (!bothStarts) {
+            SelectVp8lCacheBits(greedy, pixels, maximumCacheBits, workspace, cancellationToken, out double greedyBits, onlyLargest: true);
+            if (!LiteralsTakeAtLeast(greedyBits, pixels)) {
+                SelectVp8lCacheBits(null, pixels, maximumCacheBits, workspace, cancellationToken, out double literalBits, onlyLargest: true);
+                startGreedy = greedyBits <= literalBits;
+            }
+        }
         Vp8lTokens? best = null;
         double bestBits = double.MaxValue;
         cacheBits = 0;
-        Vp8lTokens?[] starts = bothStarts ? new[] { greedy, null } : new[] { greedyBits <= literalBits ? greedy : null };
+        Vp8lTokens?[] starts = bothStarts ? new[] { greedy, null } : new[] { startGreedy ? greedy : null };
         if (starts[0] == null) workspace.Return(greedy);
         greedy = null;
         for (int startIndex = 0; startIndex < starts.Length; startIndex++) {
@@ -67,14 +73,14 @@ internal static partial class OfficeWebpCodec {
             int startPasses = start == null && !bothStarts ? 1 : passes;
             int passCacheBits = 0;
             for (int pass = 0; pass < startPasses; pass++) {
-                passCacheBits = SelectVp8lCacheBits(tokens, pixels, maximumCacheBits, cancellationToken, out _);
+                passCacheBits = SelectVp8lCacheBits(tokens, pixels, maximumCacheBits, workspace, cancellationToken, out _);
                 Vp8lEntropyPlan plan = CreateVp8lSingleGroupPlan(tokens, pixels, passCacheBits, cancellationToken);
                 var model = new Vp8lCostModel(plan.Groups[0]);
                 // The previous parse is no longer needed once its code is fitted.
                 workspace.Return(tokens);
                 tokens = null;
                 start = null;
-                tokens = TraceVp8lCheapestParse(pixels, lengths, distances, matcher, passCacheBits, model, workspace,
+                tokens = TraceVp8lCheapestParse(pixels, width, lengths, distances, matcher, passCacheBits, model, workspace,
                     cancellationToken);
             }
             // The last parse was costed for this cache size, so the stream keeps it.
@@ -82,7 +88,7 @@ internal static partial class OfficeWebpCodec {
                 cacheBits = passCacheBits;
                 return tokens!;
             }
-            int finalBits = SelectVp8lCacheBits(tokens, pixels, maximumCacheBits, cancellationToken, out double bits);
+            int finalBits = SelectVp8lCacheBits(tokens, pixels, maximumCacheBits, workspace, cancellationToken, out double bits);
             if (bits < bestBits) {
                 bestBits = bits;
                 workspace.Return(best);
@@ -95,58 +101,79 @@ internal static partial class OfficeWebpCodec {
         return best!;
     }
 
-    private static Vp8lTokens TraceVp8lCheapestParse(uint[] pixels, ushort[] lengths, int[] distances, Vp8lMatcher matcher,
+    private static Vp8lTokens TraceVp8lCheapestParse(uint[] pixels, int width, ushort[] lengths, int[] distances, Vp8lMatcher matcher,
         int cacheBits, Vp8lCostModel model, Vp8lWorkspace workspace, CancellationToken cancellationToken) {
         int count = pixels.Length;
-        double[] costs = workspace.Costs(count + 1);
-        costs[0] = 0;
-        // steps[i] is the token that ends at pixel i: zero for a literal, otherwise the copy length.
-        ushort[] steps = workspace.Steps(count + 1);
-        for (int index = 1; index <= count; index++) costs[index] = double.MaxValue;
+        // costs[i] is the cheapest way to code everything up to and including pixel i, and steps[i] the token
+        // that ends there: zero for a literal, otherwise the copy length.
+        double[] costs = workspace.Costs(count);
+        ushort[] steps = workspace.Steps(count);
+        for (int index = 0; index < count; index++) costs[index] = double.MaxValue;
         uint[] cache = cacheBits == 0 ? Array.Empty<uint>() : new uint[1 << cacheBits];
         int shift = 32 - cacheBits;
+        int pricedDistance = 0;
+        double distanceCost = 0, cost = 0, literal = 0;
         for (int position = 0; position < count; position++) {
             if ((position & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
-            double cost = costs[position];
             uint color = pixels[position];
-            double literal;
-            if (cacheBits != 0) {
+            if (position > 0 && color == pixels[position - 1]) {
+                // The cache holds the color since the last pixel at the latest.
+                if (cacheBits != 0) literal = model.CacheCost((int)((0x1E35A7BDU * color) >> shift));
+            } else if (cacheBits != 0) {
                 int slot = (int)((0x1E35A7BDU * color) >> shift);
                 literal = cache[slot] == color ? model.CacheCost(slot) : model.LiteralCost(color);
                 cache[slot] = color;
             } else {
                 literal = model.LiteralCost(color);
             }
-            if (cost + literal < costs[position + 1]) {
-                costs[position + 1] = cost + literal;
-                steps[position + 1] = 0;
+            // The cheapest way past this pixel becomes final here, and stays in a register for the next one.
+            double next = costs[position];
+            if (cost + literal < next) {
+                next = cost + literal;
+                steps[position] = 0;
             }
             int length = lengths[position];
-            if (length == 0) continue;
-            double copy = cost + model.DistanceCost(matcher.DistanceCode(distances[position]));
+            if (length == 0) {
+                costs[position] = cost = next;
+                continue;
+            }
+            // Neighbouring pixels mostly match at the same distance.
+            if (distances[position] != pricedDistance) {
+                pricedDistance = distances[position];
+                distanceCost = model.DistanceCost(matcher.DistanceCode(pricedDistance));
+            }
+            double copy = cost + distanceCost;
             int shortest = Math.Min(length, Vp8lParseShortLengths);
             // Inside a long match carried over from the previous pixel, shorter copies were tried already.
             if (position > 0 && length >= Vp8lReuseMatchLength && lengths[position - 1] == length + 1 &&
                 distances[position - 1] == distances[position]) shortest = 0;
-            for (int candidate = 1; candidate <= shortest; candidate++) Relax(position + candidate, candidate);
-            if (length > shortest) Relax(position + length, length);
-
-            void Relax(int end, int candidate) {
+            if (shortest > 0 || length == 1) {
+                double single = copy + model.LengthCost(1);
+                if (single < next) {
+                    next = single;
+                    steps[position] = 1;
+                }
+            }
+            // After the short lengths, one step at the full length.
+            for (int candidate = 2; candidate <= length; candidate++) {
+                if (candidate > shortest) candidate = length;
                 double total = copy + model.LengthCost(candidate);
+                int end = position + candidate - 1;
                 if (total < costs[end]) {
                     costs[end] = total;
                     steps[end] = (ushort)candidate;
                 }
             }
+            costs[position] = cost = next;
         }
 
         int tokenCount = 0;
-        for (int end = count; end > 0; tokenCount++) end -= steps[end] == 0 ? 1 : steps[end];
+        for (int end = count; end > 0; tokenCount++) end -= Math.Max((int)steps[end - 1], 1);
         // The path is walked from the end, so tokens are written back to front.
         ulong[] items = workspace.TakeTokens(tokenCount);
         int written = tokenCount;
         for (int end = count; end > 0;) {
-            int step = steps[end];
+            int step = steps[end - 1];
             if (step == 0) {
                 items[--written] = Vp8lTokens.Literal(pixels[end - 1]);
                 end--;
@@ -156,7 +183,7 @@ internal static partial class OfficeWebpCodec {
                 end = start;
             }
         }
-        return new Vp8lTokens(items, tokenCount);
+        return new Vp8lTokens(items, width, tokenCount);
     }
 
     /// <summary>Bits per symbol under one histogram; unseen symbols cost more than any seen one.</summary>

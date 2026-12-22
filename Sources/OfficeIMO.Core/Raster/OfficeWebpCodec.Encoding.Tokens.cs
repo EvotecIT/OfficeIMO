@@ -12,11 +12,13 @@ internal static partial class OfficeWebpCodec {
     /// </summary>
     private sealed class Vp8lTokens {
         private const ulong CopyFlag = 1UL << 63;
+        private readonly int _width;
         private ulong[] _items;
 
         // Takes ownership of the array, whose first tokens are already in stream order.
-        internal Vp8lTokens(ulong[] items, int count = 0) {
+        internal Vp8lTokens(ulong[] items, int width, int count = 0) {
             _items = items;
+            _width = width;
             Count = count;
         }
 
@@ -47,6 +49,12 @@ internal static partial class OfficeWebpCodec {
         internal static int DistanceCode(ulong token) => (int)(uint)token;
 
         internal ulong this[int index] => _items[index];
+
+        /// <summary>
+        /// The pixels of a copy that decide what the colour cache holds after it. A copy longer than its distance
+        /// repeats one period, so its last period leaves the same colours behind as all of it.
+        /// </summary>
+        internal int CachedLength(ulong token) => Math.Min(Length(token), Math.Max(1, MapVp8lDistance(DistanceCode(token), _width)));
 
         private void Add(ulong token) {
             if (Count == _items.Length) {
@@ -93,6 +101,30 @@ internal static partial class OfficeWebpCodec {
             int hash = Hash(position);
             _previous[position] = _heads[hash];
             _heads[hash] = position + 1;
+        }
+
+        // Inserts the positions of a copy in order. Inside a run of one color every position hashes alike and
+        // follows the one just inserted, so its chain head stays in a register until the hash changes.
+        internal void InsertRange(int position, int count) {
+            int end = Math.Min(position + count, _pixels.Length - 1);
+            if (position >= end) return;
+            uint[] pixels = _pixels;
+            int[] heads = _heads, previous = _previous;
+            int hash = Hash(position), head = heads[hash];
+            uint following = pixels[position];
+            for (; position < end; position++) {
+                uint color = following;
+                following = pixels[position + 1];
+                int next = Hash(color, following);
+                if (next != hash) {
+                    heads[hash] = head;
+                    hash = next;
+                    head = heads[hash];
+                }
+                previous[position] = head;
+                head = position + 1;
+            }
+            heads[hash] = head;
         }
 
         internal int Find(int position, out int distance) {
@@ -147,8 +179,11 @@ internal static partial class OfficeWebpCodec {
 #endif
         }
 
-        private int Hash(int position) {
-            uint hash = unchecked(_pixels[position] * 0x1E35A7BDU ^ _pixels[position + 1] * 0x9E3779B9U);
+        private int Hash(int position) => Hash(_pixels[position], _pixels[position + 1]);
+
+        [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
+        private int Hash(uint color, uint following) {
+            uint hash = unchecked(color * 0x1E35A7BDU ^ following * 0x9E3779B9U);
             return (int)(unchecked(hash * 0x85EBCA6BU) >> _hashShift);
         }
     }
@@ -174,7 +209,7 @@ internal static partial class OfficeWebpCodec {
     private static Vp8lTokens CreateVp8lTokens(uint[] pixels, int width, int attempts, Vp8lWorkspace workspace,
         CancellationToken cancellationToken) {
         var matcher = new Vp8lMatcher(pixels, width, attempts, workspace);
-        var tokens = new Vp8lTokens(workspace.TakeTokens(Vp8lTokenCapacity(pixels.Length)));
+        var tokens = new Vp8lTokens(workspace.TakeTokens(Vp8lTokenCapacity(pixels.Length)), width);
         int position = 0, checkpoint = 0;
         while (position < pixels.Length) {
             // Copies step over many pixels at once, so the check runs whenever a boundary is passed.
@@ -185,7 +220,7 @@ internal static partial class OfficeWebpCodec {
             int length = matcher.Find(position, out int distance);
             if (length >= 3 || length == 2 && (distance == 1 || distance == width)) {
                 tokens.AddCopy(length, matcher.DistanceCode(distance));
-                for (int index = 0; index < length; index++) matcher.Insert(position + index);
+                matcher.InsertRange(position, length);
                 position += length;
             } else {
                 tokens.AddLiteral(pixels[position]);

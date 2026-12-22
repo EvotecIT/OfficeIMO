@@ -1,0 +1,5 @@
+{
+  "kind": "performance",
+  "packages": ["OfficeIMO.Core"],
+  "description": "PNG images whose rows use the Paeth filter and lossless WebP images decode faster, and lossless WebP encoding takes about half the time and memory for drawings while writing exactly the same files."
+}
