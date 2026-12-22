@@ -4,6 +4,7 @@ namespace OfficeIMO.Core.Internal {
     /// </summary>
     internal sealed class OfficeCompoundWriterLayout {
         private const uint NoStream = 0xffffffff;
+        private static readonly char[] ReservedCharacters = { '/', '\\', ':', '!' };
         private readonly List<OfficeCompoundWriterEntry> _entries = new List<OfficeCompoundWriterEntry>();
 
         private OfficeCompoundWriterLayout(OfficeCompoundWriterEntry root) {
@@ -14,7 +15,7 @@ namespace OfficeIMO.Core.Internal {
 
         internal IReadOnlyList<OfficeCompoundWriterEntry> Entries => _entries;
 
-        internal IReadOnlyList<OfficeCompoundWriterEntry> Streams => _entries.Where(entry => entry.ObjectType == 2).ToArray();
+        internal IReadOnlyList<OfficeCompoundWriterEntry> Streams { get; private set; } = Array.Empty<OfficeCompoundWriterEntry>();
 
         internal static OfficeCompoundWriterLayout Create(IReadOnlyList<OfficeCompoundStream> streams,
             OfficeCompoundFile? source = null,
@@ -97,8 +98,10 @@ namespace OfficeIMO.Core.Internal {
             for (int i = 0; i < segments.Length; i++) {
                 string name = segments[i];
                 ValidateName(name);
-                path = path.Length == 0 ? name : string.Concat(path, "/", name);
                 bool isStream = i + 1 == segments.Length;
+                path = path.Length == 0 ? name : isStream && normalized.Length == path.Length + 1 + name.Length
+                    ? normalized
+                    : string.Concat(path, "/", name);
                 OfficeCompoundWriterEntry? existing = parent.FindChild(name);
                 if (existing != null) {
                     if (isStream || existing.ObjectType != 1) {
@@ -118,25 +121,27 @@ namespace OfficeIMO.Core.Internal {
         private void AssignDirectoryEntries() {
             _entries.Clear();
             AssignDirectoryEntry(Root);
+            Streams = _entries.Where(entry => entry.ObjectType == 2).ToArray();
         }
 
         private void AssignDirectoryEntry(OfficeCompoundWriterEntry entry) {
             entry.DirectoryIndex = _entries.Count;
             _entries.Add(entry);
-            foreach (OfficeCompoundWriterEntry child in entry.Children.OrderBy(item => item.Name, OfficeCompoundDirectoryNameComparer.Instance)) {
-                AssignDirectoryEntry(child);
-            }
+            if (entry.Children.Count == 0) return;
+            entry.SortChildren();
+            foreach (OfficeCompoundWriterEntry child in entry.Children) AssignDirectoryEntry(child);
         }
 
         private void AssignTreeLinks(OfficeCompoundWriterEntry storage) {
-            OfficeCompoundWriterEntry[] children = storage.Children
-                .OrderBy(entry => entry.Name, OfficeCompoundDirectoryNameComparer.Instance)
-                .ToArray();
-            storage.ChildId = BuildBalancedTree(children, 0, children.Length - 1);
-            foreach (OfficeCompoundWriterEntry child in children.Where(entry => entry.ObjectType == 1)) AssignTreeLinks(child);
+            // The directory entries were numbered in this order.
+            IReadOnlyList<OfficeCompoundWriterEntry> children = storage.Children;
+            storage.ChildId = BuildBalancedTree(children, 0, children.Count - 1);
+            foreach (OfficeCompoundWriterEntry child in children) {
+                if (child.ObjectType == 1) AssignTreeLinks(child);
+            }
         }
 
-        private static uint BuildBalancedTree(OfficeCompoundWriterEntry[] entries, int first, int last) {
+        private static uint BuildBalancedTree(IReadOnlyList<OfficeCompoundWriterEntry> entries, int first, int last) {
             if (first > last) return NoStream;
             int middle = first + ((last - first) / 2);
             OfficeCompoundWriterEntry entry = entries[middle];
@@ -148,15 +153,16 @@ namespace OfficeIMO.Core.Internal {
         private static void ValidateName(string name) {
             if (name.Length == 0) throw new ArgumentException("Compound entry name is required.", nameof(name));
             if (name.Length > 31) throw new ArgumentException("Compound entry names cannot exceed 31 UTF-16 characters.", nameof(name));
-            if (name.IndexOfAny(new[] { '/', '\\', ':', '!' }) >= 0) {
+            if (name.IndexOfAny(ReservedCharacters) >= 0) {
                 throw new ArgumentException(string.Concat("Compound entry name '", name, "' contains a reserved character."), nameof(name));
             }
         }
     }
 
     internal sealed class OfficeCompoundWriterEntry {
-        private readonly Dictionary<string, OfficeCompoundWriterEntry> _childrenByName =
-            new Dictionary<string, OfficeCompoundWriterEntry>(StringComparer.OrdinalIgnoreCase);
+        // Most entries are streams, which have no children.
+        private Dictionary<string, OfficeCompoundWriterEntry>? _childrenByName;
+        private List<OfficeCompoundWriterEntry>? _children;
 
         internal OfficeCompoundWriterEntry(string name, string path, byte objectType, OfficeCompoundStream? stream) {
             Name = name;
@@ -173,21 +179,24 @@ namespace OfficeIMO.Core.Internal {
 
         internal OfficeCompoundStream? Stream { get; }
 
-        internal List<OfficeCompoundWriterEntry> Children { get; } = new List<OfficeCompoundWriterEntry>();
+        internal IReadOnlyList<OfficeCompoundWriterEntry> Children =>
+            _children ?? (IReadOnlyList<OfficeCompoundWriterEntry>)Array.Empty<OfficeCompoundWriterEntry>();
+
+        // Names of siblings are unique without regard to case, so the order has no ties.
+        internal void SortChildren() => _children?.Sort((left, right) =>
+            OfficeCompoundDirectoryNameComparer.Instance.Compare(left.Name, right.Name));
 
         internal OfficeCompoundWriterEntry? FindChild(string name) =>
-            _childrenByName.TryGetValue(name, out OfficeCompoundWriterEntry? child)
+            _childrenByName != null && _childrenByName.TryGetValue(name, out OfficeCompoundWriterEntry? child)
                 ? child
                 : null;
 
         internal void AddChild(OfficeCompoundWriterEntry child) {
-            if (_childrenByName.ContainsKey(child.Name)) {
-                throw new ArgumentException(
-                    string.Concat("Duplicate compound entry '", child.Name, "'."),
-                    nameof(child));
-            }
+            _childrenByName ??= new Dictionary<string, OfficeCompoundWriterEntry>(StringComparer.OrdinalIgnoreCase);
+            _children ??= new List<OfficeCompoundWriterEntry>();
+            // Callers look the name up first, so a duplicate cannot reach this point.
             _childrenByName.Add(child.Name, child);
-            Children.Add(child);
+            _children.Add(child);
         }
 
         internal Guid ClassId { get; private set; }

@@ -16,7 +16,8 @@ public static partial class HtmlResourcePipeline {
     // the source generator builds the same matcher at compile time.
     // A bare CSS URL ends at an unescaped parenthesis. Commit to its contents once so an
     // incomplete function cannot cause repeated scans of the remainder of the declaration.
-    private const string CssUrlPattern = "(?<name>(?:[uU]|\\\\0{0,4}(?:75|55)\\s?|\\\\[uU])(?:[rR]|\\\\0{0,4}(?:72|52)\\s?|\\\\[rR])(?:[lL]|\\\\0{0,4}(?:6[cC]|4[cC])\\s?|\\\\[lL]))\\((?>\\s*)(?:\"(?<url>(?:\\\\[\\s\\S]|[^\"\\\\])*)\"|'(?<url>(?:\\\\[\\s\\S]|[^'\\\\])*)'|(?<url>(?>(?:\\\\[\\s\\S]|[^()'\"\\\\])+)))\\s*\\)";
+    // Plain characters are matched as runs, because an embedded font is one very long run.
+    private const string CssUrlPattern = "(?<name>(?:[uU]|\\\\0{0,4}(?:75|55)\\s?|\\\\[uU])(?:[rR]|\\\\0{0,4}(?:72|52)\\s?|\\\\[rR])(?:[lL]|\\\\0{0,4}(?:6[cC]|4[cC])\\s?|\\\\[lL]))\\((?>\\s*)(?:\"(?<url>(?>(?:[^\"\\\\]+|\\\\[\\s\\S])*))\"|'(?<url>(?>(?:[^'\\\\]+|\\\\[\\s\\S])*))'|(?<url>(?>(?:[^()'\"\\\\]+|\\\\[\\s\\S])+)))\\s*\\)";
 #if NET7_0_OR_GREATER
     [GeneratedRegex(CssUrlPattern, RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex CssUrlExpressionGenerated();
@@ -86,7 +87,7 @@ public static partial class HtmlResourcePipeline {
         var preferredSets = new Dictionary<IDocument, string?>();
         // XML may bind XLink to any prefix; qualified-name selectors miss such aliases.
         IEnumerable<IElement> candidates = document.QuerySelectorAll(ResourceSelector).Concat(document.All.Where(element =>
-            element.Attributes.Any(attribute => attribute.LocalName == "href" && attribute.NamespaceUri == "http://www.w3.org/1999/xlink"))).Distinct();
+            element.HasAttribute("http://www.w3.org/1999/xlink", "href"))).Distinct();
         foreach (IElement element in candidates) {
             AddElementResources(manifest, element, baseUri, options, 0, preferredSets);
         }

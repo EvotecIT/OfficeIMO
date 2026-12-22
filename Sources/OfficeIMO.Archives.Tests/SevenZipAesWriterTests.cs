@@ -102,6 +102,24 @@ public sealed class SevenZipAesWriterTests {
         }
     }
 
+    [Theory]
+    [InlineData(ArchiveCompression.Lzma)]
+    [InlineData(ArchiveCompression.Lzma2)]
+    public void CompressedContentStopsAtTheOutputLimitWhileItIsStaged(ArchiveCompression compression) {
+        var random = new byte[4096];
+        new Random(7).NextBytes(random);
+        int folders = 0;
+        // Each folder asks for its own vector, so the count shows how far the writer got.
+        ArchiveWriter writer = ArchiveWriter.Create(new MemoryStream(), ArchiveFormat.SevenZip, new SevenZipArchiveWriterOptions {
+            Compression = compression, Password = "secret", MaxOutputBytes = 1024,
+            InitializationVectorSource = iv => { folders++; Array.Clear(iv, 0, iv.Length); }
+        });
+        writer.Add(ArchiveWriteEntry.File("one.bin", random));
+        writer.Add(ArchiveWriteEntry.File("two.bin", random));
+        Assert.Equal(nameof(OfficeOutputOptions.MaxOutputBytes), Assert.Throws<OfficeLimitExceededException>(() => writer.Complete()).LimitName);
+        Assert.Equal(1, folders);
+    }
+
     private static byte[] Write(SevenZipArchiveWriterOptions options) {
         using var output = new MemoryStream();
         TestArchives.Write(ArchiveFormat.SevenZip, output, Entries(), options);

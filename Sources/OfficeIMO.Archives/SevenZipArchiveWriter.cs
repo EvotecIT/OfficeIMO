@@ -25,7 +25,7 @@ public sealed class SevenZipArchiveWriterOptions : ArchiveWriterOptions {
     /// <summary>Optional instruction transform before compression. Starts at zero for each data folder
     /// and continues across solid members. Defaults to <see cref="ArchiveBranchFilter.None"/>.</summary>
     public ArchiveBranchFilter BranchFilter { get; set; }
-    /// <summary>Groups all nonempty files, in input order, into one folder of at most 256 MiB of decoded data.
+    /// <summary>Groups all nonempty files, in input order, into one folder.
     /// Defaults to false, which gives each nonempty file its own folder.</summary>
     public bool Solid { get; set; }
     /// <summary>Stores the archive header (names, sizes, times and attributes) LZMA-compressed, as 7-Zip does by default.
@@ -61,13 +61,10 @@ public sealed class SevenZipArchiveWriterOptions : ArchiveWriterOptions {
 
 /// <summary>Creates single-volume 7z archives with independent or solid Copy, LZMA and LZMA2 streams, optionally encrypted with 7z AES-256.</summary>
 /// <remarks>Members retain their input order. Names use inline UTF-16, modification times use UTC FILETIME,
-/// and each nonempty member has a CRC-32. Independent streams are limited to 448 MiB of decoded data
-/// and 448 MiB of packed data in total, with a 256 MiB limit per member. Solid mode limits the decoded folder to 256 MiB.
-/// The writer supports up to 200,000 entries and 32 MiB of encoded names.</remarks>
+/// and each nonempty member has a CRC-32. Content is staged in temporary storage, so its size is bounded by disk space and
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/>. The writer supports up to 200,000 entries and 32 MiB of encoded names.</remarks>
 internal sealed class SevenZipArchiveWriter : ArchiveWriter {
     private const int MaxEntries = 200_000;
-    private const long MaxMemberBytes = SevenZipFolder.MaximumFolderBytes;
-    private const long MaxPayloadBytes = 448L * 1024 * 1024;
     private const long MaxNameBytes = 32L * 1024 * 1024;
     private static readonly Encoding NameEncoding = new UnicodeEncoding(false, false, true);
 
@@ -83,9 +80,10 @@ internal sealed class SevenZipArchiveWriter : ArchiveWriter {
             throw new ArgumentException("EncryptHeader requires a Password.", nameof(options));
         if (encryption.Password != null) SevenZipAes.ValidateWriterPassword(encryption.Password, nameof(options));
         _buffer = new ArchiveWriteBuffer(destination, leaveOpen, (output, entries) =>
-            Write(output, entries, settings, settings.CompressionLevel, encryption, CancellationToken.None), (entryBytes, totalBytes) => {
-                ArchiveLimits.Check(entryBytes, MaxMemberBytes, "MaxEntryBytes");
-                ArchiveLimits.Check(totalBytes, settings.Solid ? SevenZipFolder.MaximumFolderBytes : MaxPayloadBytes, "MaxExpandedBytes");
+            Write(output, entries, settings, settings.CompressionLevel, encryption, CancellationToken.None),
+            settings.Compression != ArchiveCompression.Stored ? null : (_, total) => {
+                // Stored content is never smaller in the archive, so it can stop before it fills temporary storage.
+                if (total > settings.MaxOutputBytes) throw ArchiveOutputStream.TooLarge(settings.MaxOutputBytes);
             });
     }
 
@@ -139,7 +137,7 @@ internal sealed class SevenZipArchiveWriter : ArchiveWriter {
         };
         ArchiveBranchFilter branch = options.BranchFilter;
         if (branch != ArchiveBranchFilter.None) _ = BranchFilter.Alignment(branch);
-        using var payloads = new ArchiveSpillStream();
+        using var payloads = new ArchiveSpillStream(outputLimit: options.MaxOutputBytes);
         using var encoder = method != SevenZipCompressionMethod.Copy
             ? new LzmaArchiveEncoder(level, lzma1: method == SevenZipCompressionMethod.Lzma) : null;
         using SevenZipAesWriterKey? key = encryption.Password == null ? null
@@ -215,7 +213,6 @@ internal sealed class SevenZipArchiveWriter : ArchiveWriter {
         var buffer = new byte[encoder?.ChunkBytes ?? 64 * 1024];
         byte[] input = branch == ArchiveBranchFilter.None ? buffer : new byte[65536];
         bool solid = options.Solid;
-        long expandedLimit = solid ? SevenZipFolder.MaximumFolderBytes : MaxPayloadBytes;
         long names = 0, expanded = 0;
         int buffered = 0;
         uint folderCrc = OfficeCrc32.Begin();
@@ -261,7 +258,7 @@ internal sealed class SevenZipArchiveWriter : ArchiveWriter {
                 using SevenZipAesWriteStream? cipher = solid ? null : key?.Open(payloads);
                 Stream target = solidCipher ?? cipher ?? (Stream)payloads;
                 if (branch != ArchiveBranchFilter.None) filter ??= StartFilter(target);
-                (size, crc) = StageFile(entry, target, input, filter, expandedLimit - expanded, encoder, solid, ref buffered, ref folderCrc, token);
+                (size, crc) = StageFile(entry, target, input, filter, encoder, solid, ref buffered, ref folderCrc, token);
                 if (!solid) {
                     filter?.Finish();
                     filter = null;
@@ -273,7 +270,6 @@ internal sealed class SevenZipArchiveWriter : ArchiveWriter {
                     aes = new SevenZipWriterHeader.Encryption(cipher.Properties, cipher.LogicalLength);
                 }
             }
-            ArchiveLimits.Check(payloads.Length, MaxPayloadBytes, "MaxPackedBytes");
             expanded += size;
             members.Add(new SevenZipWriterHeader.Member(name, entry.IsDirectory, size, solid ? 0 : payloads.Length - start, crc,
                 fileTime, Attributes(entry), aes));
@@ -287,7 +283,6 @@ internal sealed class SevenZipArchiveWriter : ArchiveWriter {
             solidCipher.Finish();
             folderAes = new SevenZipWriterHeader.Encryption(solidCipher.Properties, solidCipher.LogicalLength);
         }
-        ArchiveLimits.Check(payloads.Length, MaxPayloadBytes, "MaxPackedBytes");
         uint decodedCrc = OfficeCrc32.Complete(folderCrc);
         // The packed CRC covers the stored bytes: ciphertext when the folder is encrypted.
         uint packedCrc = encoder == null && solidCipher == null && filter == null ? decodedCrc : ComputePackedCrc(payloads, buffer, token);
@@ -301,14 +296,9 @@ internal sealed class SevenZipArchiveWriter : ArchiveWriter {
         return (uint)(type | entry.Mode) << 16 | 0x8000u | windows;
     }
 
-    private static (long Size, uint Crc) StageFile(ArchiveWriteEntry entry, Stream destination, byte[] buffer, BranchFilter? filter, long aggregateRemaining,
+    private static (long Size, uint Crc) StageFile(ArchiveWriteEntry entry, Stream destination, byte[] buffer, BranchFilter? filter,
         LzmaArchiveEncoder? encoder, bool solid, ref int buffered, ref uint folderCrc, CancellationToken token) {
         long length = 0;
-        if (entry.KnownLength is long known) {
-            ArchiveLimits.Check(known, MaxMemberBytes, "MaxEntryBytes");
-            ArchiveLimits.Check(known, aggregateRemaining, "MaxExpandedBytes");
-        }
-
         using Stream source = entry.OpenContent();
         if (!source.CanRead) throw new ArgumentException("A readable entry stream is required.", nameof(entry));
         uint crc = OfficeCrc32.Begin();
@@ -317,8 +307,7 @@ internal sealed class SevenZipArchiveWriter : ArchiveWriter {
             int offset = filter == null ? buffered : 0;
             int count = source.Read(buffer, offset, buffer.Length - offset);
             if (count == 0) break;
-            ArchiveLimits.Add(ref length, count, MaxMemberBytes, "MaxEntryBytes");
-            ArchiveLimits.Check(length, aggregateRemaining, "MaxExpandedBytes");
+            length += count;
             crc = OfficeCrc32.Append(crc, buffer, offset, count);
             if (solid) folderCrc = OfficeCrc32.Append(folderCrc, buffer, offset, count);
             if (filter != null) filter.Write(buffer, 0, count);

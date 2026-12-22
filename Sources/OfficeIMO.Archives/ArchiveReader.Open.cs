@@ -190,7 +190,7 @@ public sealed partial class ArchiveReader {
 
     internal static ArchiveLimits CreateLimits(ArchiveReaderOptions requested) {
         var limits = new ArchiveLimits(new ArchiveExtractionOptions {
-            OperationBudget = requested.OperationBudget, ZipLegacyCodePage = requested.ZipLegacyCodePage, Password = requested.Password,
+            OperationBudget = requested.OperationBudget, ZipLegacyCodePage = requested.ZipLegacyCodePage, TarLegacyCodePage = requested.TarLegacyCodePage, Password = requested.Password,
             MaxCompressionRatio = requested.MaxCompressionRatio,
             MaxSevenZipPrefixBytes = requested.MaxSevenZipPrefixBytes, MaxZipPrefixBytes = requested.MaxZipPrefixBytes,
             MaxInputBytes = requested.MaxInputBytes, MaxEntryCount = requested.MaxEntryCount, MaxWindowBytes = requested.MaxWindowBytes,

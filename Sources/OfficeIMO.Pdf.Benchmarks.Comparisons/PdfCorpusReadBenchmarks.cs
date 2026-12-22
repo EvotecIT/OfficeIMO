@@ -68,7 +68,7 @@ public class PdfCorpusReadBenchmarks {
         }
 
         // Every reader must report the manifest's page count. The generated document's exact text is known, so each
-        // reader is checked against it; for the downloaded documents OfficeIMO, iText and OnePDF must recover PdfPig's
+        // reader is checked against it; for the downloaded documents OfficeIMO, iText, OnePDF and Meziantou must recover PdfPig's
         // tokens page by page, and PdfPig and iText must recover each other's tokens, at the manifest's recall threshold.
         PdfCorpusReadPayload pdfPig = ReadPdfPig();
         PdfCorpusReadPayload officeImo = ReadOfficeImo();
@@ -90,6 +90,7 @@ public class PdfCorpusReadBenchmarks {
 #if NET10_0_OR_GREATER
         RecordAgainstPdfPig("OnePDF", "Default", ReadOnePdf(parallel: false), pdfPig, generatedScenario, entry.MinimumTokenRecall, detail);
         RecordAgainstPdfPig("OnePDF", "Parallel", ReadOnePdf(parallel: true), pdfPig, generatedScenario, entry.MinimumTokenRecall, detail);
+        RecordAgainstPdfPig("Meziantou.Framework.Pdf", "Default", ReadMeziantou(), pdfPig, generatedScenario, entry.MinimumTokenRecall, detail);
 #endif
     }
 
@@ -155,6 +156,13 @@ public class PdfCorpusReadBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:OnePDF", "case:Parallel")]
     public PdfReadObservation OnePdfParallel() => ReadOnePdf(parallel: true).Observation;
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Pdf", "case:Default")]
+    public PdfReadObservation Meziantou() => ReadMeziantou().Observation;
+
+    private PdfCorpusReadPayload ReadMeziantou() =>
+        PdfCorpusReadPayload.Create(MeziantouPdfComparisonEngines.ExtractPages(_pdf));
 
     private PdfCorpusReadPayload ReadOnePdf(bool parallel) =>
         PdfCorpusReadPayload.Create(OnePdfComparisonEngines.ExtractPages(_pdf, parallel));

@@ -118,8 +118,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         private readonly int[] _nextBreak;
         private readonly Func<HtmlInlineRun, HtmlRenderBoxStyle>? _styleSelector;
         private readonly bool _preventWrapping;
-        private readonly Dictionary<(int Run, int Offset), InlineWordPreview[]> _continuations = new();
-        private readonly Dictionary<(HtmlInlineRun Run, int End), int[]> _hyphenationBreaks = new();
+        private Dictionary<(int Run, int Offset), InlineWordPreview[]>? _continuations;
+        private Dictionary<(HtmlInlineRun Run, int End), int[]>? _hyphenationBreaks;
 
         internal InlineWordMap(HtmlRenderLayoutEngine owner, string source, InlineWordSourceRun[] runs,
             bool[] breaks, bool preventWrapping, Func<HtmlInlineRun, HtmlRenderBoxStyle>? styleSelector) {
@@ -194,6 +194,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (!TryGetSourceRunIndex(run, out int runIndex)) return line.PreviewAdvance(run, contentWidth, completesToken);
             int offset = _runs[runIndex].Start + sourceEnd;
             int end = _nextBreak[offset];
+            // A token that ends at a break inside its own run, or that ends the last run, continues nowhere.
+            if (sourceEnd < run.Text.Length ? end == offset : runIndex + 1 == _runs.Length) {
+                if (sourceEnd < run.Text.Length) {
+                    _owner.CheckCancellation();
+                    _owner.ChargeLayoutOperation("inline word continuation");
+                }
+                return line.PreviewAdvance(run, contentWidth, completesToken);
+            }
+            _continuations ??= new Dictionary<(int Run, int Offset), InlineWordPreview[]>();
             var key = (runIndex, offset);
             if (!_continuations.TryGetValue(key, out InlineWordPreview[]? pieces)) {
                 var tail = new List<InlineWordPreview>();
@@ -239,6 +248,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         /// <summary>Uses the same prepared token and authored character limits as actual line breaking.</summary>
         private IReadOnlyList<int> GetHyphenationBreaks(HtmlInlineRun run, int sourceEnd) {
             var key = (run, sourceEnd);
+            _hyphenationBreaks ??= new Dictionary<(HtmlInlineRun Run, int End), int[]>();
             if (_hyphenationBreaks.TryGetValue(key, out int[]? cached)) return cached;
             var points = new List<int>();
             if (!_preventWrapping && !run.Style.PreventTextWrapping && run.Style.Hyphens != "none"

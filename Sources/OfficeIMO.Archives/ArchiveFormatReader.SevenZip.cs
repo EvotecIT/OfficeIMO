@@ -56,11 +56,7 @@ internal static partial class ArchiveFormatReader {
     private static IReadOnlyList<ArchiveMemberData> ReadSevenZip(Stream source, ArchiveLimits limits, CancellationToken token) {
         using SevenZipArchive archive = SevenZipArchive.Open(source, limits, token);
         var entries = new List<ArchiveMemberData>();
-        archive.Read((path, buffer, offset, length) => {
-            var owned = new byte[length];
-            Buffer.BlockCopy(buffer, offset, owned, 0, length);
-            entries.Add(new ArchiveMemberData(path, owned));
-        }, token);
+        archive.Read((entry, content) => entries.Add(new ArchiveMemberData(entry.RelativePath, content)), token);
         return Array.AsReadOnly(entries.OrderBy(entry => entry.RelativePath, StringComparer.Ordinal).ToArray());
     }
 }

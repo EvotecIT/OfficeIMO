@@ -22,6 +22,8 @@ public partial class VisioDocument {
         foreach (XElement cell in connectorElement.Elements(vNs + "Cell")) {
             string? n = cell.Attribute("N")?.Value;
             string? v = cell.Attribute("V")?.Value;
+            // Connector transform cells are written from their raw elements; only the text block needs this.
+            connector.NativeFrameCells = CaptureNativeFrameCell(connector.NativeFrameCells, cell, n, textBlockOnly: true);
             switch (n) {
                 case "BeginArrow":
                     if (TryParseCellIntValue(v, out int beginArrow)) {

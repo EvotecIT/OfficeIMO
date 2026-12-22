@@ -691,7 +691,27 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         return false;
     }
 
+    // Layout, coverage checks and painting ask for the same characters many times over. The mapping is a
+    // fixed fact of the immutable font data, so answers for the first 0x3000 characters are kept with the
+    // font, one page of 256 at a time. An entry holds the glyph plus one; racing writers store equal values.
+    private const int RememberedScalars = 0x3000;
+    private readonly int[]?[] _mappedGlyphPages = new int[RememberedScalars >> 8][];
+
     private ushort MapGlyph(int scalar) {
+        if ((uint)scalar >= RememberedScalars) return MapGlyphFromCmap(scalar);
+        int[]? page = Volatile.Read(ref _mappedGlyphPages[scalar >> 8]);
+        if (page == null) {
+            page = new int[256];
+            page = Interlocked.CompareExchange(ref _mappedGlyphPages[scalar >> 8], page, null) ?? page;
+        }
+        int entry = page[scalar & 0xFF];
+        if (entry != 0) return (ushort)(entry - 1);
+        ushort glyph = MapGlyphFromCmap(scalar);
+        page[scalar & 0xFF] = glyph + 1;
+        return glyph;
+    }
+
+    private ushort MapGlyphFromCmap(int scalar) {
         if (scalar < 0 || scalar > 0x10FFFF) return 0;
         var cmapOffset = _cmap;
         int cmapEnd = checked(cmapOffset + _cmapLength);

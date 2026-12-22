@@ -23,6 +23,28 @@ public class YamlReaderInputTests {
         Assert.Equal("tag:example.com,2026:name", tagged.Root!.AsMapping()["value"].Tag);
     }
 
+    // Loading and deserializing on one thread share a reader, whose directives, options and position must not carry over,
+    // also when a read failed or a converter reads other text while the outer read is under way.
+    [Fact]
+    public void ConsecutiveAndNestedReadsShareNothing() {
+        Assert.Equal(new object?[] { true }, YamlSerializer.Deserialize<object?[]>("%YAML 1.1\n---\n- yes\n"));
+        Assert.Equal(new object?[] { "yes" }, YamlSerializer.Deserialize<object?[]>("- yes\n"));
+        Assert.ThrowsAny<Exception>(() => YamlSerializer.Deserialize<int[]>("[1, x]"));
+        var options = new YamlSerializerOptions();
+        options.Converters.Add(new EmbeddedConverter());
+        Assert.Equal(new[] { new Version(1, 2), new Version(3, 4) }, YamlSerializer.Deserialize<Version[]>("- '[1, 2]'\n- '[3, 4]'\n", options));
+    }
+
+    private sealed class EmbeddedConverter : YamlConverter<Version> {
+        public override Version Read(YamlNode node, YamlSerializerOptions options) {
+            int[] parts = YamlSerializer.Deserialize<int[]>(node.AsString())!;
+            using YamlDocument document = YamlDocument.Parse(node.AsString());
+            return new Version(parts[0], document.Root!.AsSequence()[1].GetValue<int>());
+        }
+
+        public override void Write(YamlWriter writer, Version value, YamlSerializerOptions options) => throw new NotSupportedException();
+    }
+
     private static readonly Lazy<YamlTestSuite> Suite = new(() => YamlTestSuite.Load());
 
     [Fact]
@@ -33,6 +55,41 @@ public class YamlReaderInputTests {
         foreach (int chunk in new[] { 1, 7, 64 }) {
             string actual = YamlTextTestHelpers.Events(new YamlReader(new TrickleReader(text, chunk), options));
             Assert.Equal(expected, actual);
+        }
+    }
+
+    // The reader takes most lines straight from the text and leaves the rest to the scanner, which reads everything when
+    // comments are included. Both must agree on events, positions and errors, also when the text stops or a refill ends
+    // at any character of the shapes the direct path reads.
+    [Fact]
+    public void ReadingWithoutCommentsMatchesReadingWithThem() {
+        const string dense = "a: 1\n'q k' : \"v\" # c\n\"d\": 'it''s'\nlist:\n- x: {a: 1, 'b':2, c, \"d\": , e: [1,\n  -2, ./f, 'g', [h, {}] ] }\n  y: -z\n-  - n # m\n\n  - ./p q\n"
+            + "- [k, l]: 3\n- {}\nempty:\nurl: http://x:1/#a\ntext: |\n  one\n\n    two\n  \nmulti: plain\n  more\nlast: end # c\n---\r\n  deep:\r\n    er: 'x'\r\n  back: .5\r\n--- # m\n- end\n...\n";
+        var texts = new List<string>();
+        for (int length = 0; length <= dense.Length; length++) texts.Add(dense.Substring(0, length));
+        texts.AddRange(YamlTestSuite.Load().Cases.Select(testCase => YamlTextTestHelpers.DecodeSuiteInput(testCase.Input)));
+        foreach (string text in texts) {
+            string expected = Read(new YamlReader(text, new YamlReaderOptions { IncludeComments = true }));
+            Assert.Equal(expected, Read(new YamlReader(text)));
+            Assert.Equal(expected, Read(new YamlReader(new TrickleReader(text, 1))));
+            Assert.Equal(expected, Read(new YamlReader(new TrickleReader(text, 5))));
+        }
+
+        static string Read(YamlReader reader) {
+            var events = new StringBuilder();
+            using (reader) {
+                try {
+                    while (reader.Read()) {
+                        if (reader.TokenType == YamlTokenType.Comment) continue;
+                        events.Append(OfficeIMOYamlConformanceEngine.Convert(reader)).Append(' ').Append(reader.Style).Append(' ')
+                            .Append(reader.Start).Append(' ').Append(reader.End).Append('\n');
+                    }
+                } catch (YamlException error) {
+                    // Buffered input reports no source line.
+                    events.Append(error.Code).Append(' ').Append(error.Position);
+                }
+            }
+            return events.ToString();
         }
     }
 

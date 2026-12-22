@@ -40,6 +40,7 @@ public class PdfSplitBenchmarks {
         Validate(nameof(PdfSharp), PdfSharp());
 #if NET10_0_OR_GREATER
         Validate(nameof(OnePdf), OnePdf());
+        Validate(nameof(Meziantou), Meziantou());
 #endif
 #if !NETFRAMEWORK
         Validate(nameof(MiPdf), MiPdf());
@@ -62,6 +63,10 @@ public class PdfSplitBenchmarks {
     [Benchmark]
     [BenchmarkCategory("library:OnePDF", "case:Default")]
     public byte[][] OnePdf() => PdfManipulationEngines.SplitWithOnePdf(_source, _pagesPerDocument);
+
+    [Benchmark]
+    [BenchmarkCategory("library:Meziantou.Framework.Pdf", "case:Default")]
+    public byte[][] Meziantou() => MeziantouPdfComparisonEngines.Split(_source, _pagesPerDocument);
 #endif
 
 #if !NETFRAMEWORK

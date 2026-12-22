@@ -344,12 +344,10 @@ internal sealed class TarSource : IDisposable {
                 throw ArchiveCorruption.Create("A TAR member has an empty name.");
             }
             if (entry.Kind == ArchiveEntryKind.Directory) {
-                string directoryPath = paths.AddDirectory(name);
-                if (limits.Select(directoryPath, ArchiveEntryKind.Directory)) directory?.Invoke(entry, directoryPath);
+                if (paths.Select(name, ArchiveEntryKind.Directory) is { } directoryPath) directory?.Invoke(entry, directoryPath);
                 continue;
             }
-            string path = paths.Add(name);
-            if (!limits.Select(path)) continue;
+            if (paths.Select(name, entry.Kind) is not { } path) continue;
             if (entry.Kind != ArchiveEntryKind.File) {
                 if (link != null && entry.Kind is ArchiveEntryKind.SymbolicLink or ArchiveEntryKind.HardLink) {
                     link(entry, path);

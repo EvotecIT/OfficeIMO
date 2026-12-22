@@ -78,6 +78,7 @@ public static class OfficeDocumentReaderBuilderArchiveExtensions {
             OperationBudget = options.OperationBudget,
             Password = options.Password,
             ZipLegacyCodePage = options.ZipLegacyCodePage,
+            TarLegacyCodePage = options.TarLegacyCodePage,
             MaxInputBytes = options.MaxInputBytes,
             MaxEntryCount = options.MaxEntryCount,
             Traversal = Clone(options.Traversal)

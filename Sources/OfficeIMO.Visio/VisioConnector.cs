@@ -301,6 +301,9 @@ namespace OfficeIMO.Visio {
 
         internal VisioTextSectionSource? ParagraphSectionSource { get; set; }
 
+        // Loaded text-block cells with a formula, unit or other native attribute, by cell name.
+        internal Dictionary<string, XElement>? NativeFrameCells { get; set; }
+
         internal bool HasAutomaticId { get; }
 
         /// <summary>

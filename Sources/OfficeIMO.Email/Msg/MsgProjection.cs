@@ -23,7 +23,7 @@ internal static class MsgProjection {
             mapi.GetValueOrDefault(MapiKnownProperties.PidTag.NormalizedSubject);
         document.MessageId = TrimAngle(mapi.GetValueOrDefault(MapiKnownProperties.PidTag.InternetMessageId));
         document.Date = mapi.GetNullableValue(MapiKnownProperties.PidTag.ClientSubmitTime) ??
-            mapi.GetNullableValue(MapiKnownProperties.PidTag.CreationTime);
+            GetKnownTime(mapi, MapiKnownProperties.PidTag.CreationTime);
         document.ReceivedDate = mapi.GetNullableValue(MapiKnownProperties.PidTag.MessageDeliveryTime);
         ApplyMessageMetadata(document, mapi);
         OutlookMessageSemanticsProjection.Apply(document, mapi, encoding.PrimaryCodePage,
@@ -63,10 +63,10 @@ internal static class MsgProjection {
                 string.Concat(location, "/transport-headers"));
             foreach (EmailHeader header in parsedHeaders) document.HeaderList.Add(header);
             MimeMessageMetadataProjection.ApplyReceiptDestinations(document, parsedHeaders);
-            document.From = document.From ?? MimeAddressParser.ParseOne(
+            document.From = document.From ?? MimeAddressParser.ParseFirst(
                 MimeHeaderParser.GetRawValue(parsedHeaders, "From"), state.Diagnostics,
                 string.Concat(location, "/transport-headers/From"));
-            document.Sender = document.Sender ?? MimeAddressParser.ParseOne(
+            document.Sender = document.Sender ?? MimeAddressParser.ParseFirst(
                 MimeHeaderParser.GetRawValue(parsedHeaders, "Sender"), state.Diagnostics,
                 string.Concat(location, "/transport-headers/Sender"));
             document.Subject = document.Subject ?? MimeHeaderParser.GetValue(parsedHeaders, "Subject");
@@ -88,7 +88,7 @@ internal static class MsgProjection {
         string? replyTo = properties.GetValueOrDefault(MapiKnownProperties.PidTag.ReplyRecipientNames);
         if (string.IsNullOrWhiteSpace(replyTo)) return;
 
-        foreach (EmailAddress address in MimeAddressParser.ParseMany(replyTo, allowSemicolonSeparator: true)) {
+        foreach (EmailAddress address in MimeAddressParser.ParseMany(replyTo)) {
             if (document.Recipients.Any(recipient => recipient.Kind == EmailRecipientKind.ReplyTo &&
                 string.Equals(recipient.Address.Address, address.Address, StringComparison.OrdinalIgnoreCase))) {
                 continue;
@@ -113,6 +113,12 @@ internal static class MsgProjection {
                 document.RecipientList.Add(new EmailRecipient(kind, address));
             }
         }
+    }
+
+    // Stores need a creation time, and earlier MSG files carried one, even when the message had no date. Those hold 1970.
+    private static DateTimeOffset? GetKnownTime(MapiPropertyBag properties, MapiPropertyKey<DateTimeOffset> key) {
+        DateTimeOffset? value = properties.GetNullableValue(key);
+        return value.HasValue && value.Value.ToUnixTimeMilliseconds() == 0 ? null : value;
     }
 
     private static void ApplyMessageMetadata(EmailDocument document, MapiPropertyBag properties) {
@@ -140,8 +146,8 @@ internal static class MsgProjection {
             MapiKnownProperties.PidTag.OriginatorDeliveryReportRequested);
         metadata.Sensitivity = properties.GetNullableValue(MapiKnownProperties.PidTag.Sensitivity);
         metadata.OriginalSensitivity = properties.GetNullableValue(MapiKnownProperties.PidTag.OriginalSensitivity);
-        metadata.CreatedDate = properties.GetNullableValue(MapiKnownProperties.PidTag.CreationTime);
-        metadata.ModifiedDate = properties.GetNullableValue(MapiKnownProperties.PidTag.LastModificationTime);
+        metadata.CreatedDate = GetKnownTime(properties, MapiKnownProperties.PidTag.CreationTime);
+        metadata.ModifiedDate = GetKnownTime(properties, MapiKnownProperties.PidTag.LastModificationTime);
         metadata.LastModifierName = properties.GetValueOrDefault(MapiKnownProperties.PidTag.LastModifierName);
         metadata.LocaleId = properties.GetNullableValue(MapiKnownProperties.PidTag.MessageLocaleId);
         metadata.DeclaredSize = properties.GetNullableValue(MapiKnownProperties.PidTag.MessageSize);

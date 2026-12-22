@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "pr": 4603,
+  "packages": ["OfficeIMO.Email", "PSWriteOffice"],
+  "description": "`EmailDocument.Load` and `EmailMailbox.Load` keep a message with a damaged part and report the damage through `OnReport`, so one bad attachment no longer rejects the message and one bad message no longer rejects the mailbox. An unchanged attachment or attached message that could not be decoded is saved to EML and mbox exactly as it was sent; saving it to MSG is blocked unless the loss policy allows it, and PST writes report a warning. Loads still throw when no message can be read or a limit is exceeded. `Open-OfficeEmail` and `Open-OfficeEmailMailbox` write a warning for each damaged part."
+}

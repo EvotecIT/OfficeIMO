@@ -27,7 +27,7 @@ public sealed class EmailLoadReport : OfficeConversionReport {
     /// <summary>The reader's findings behind <see cref="OfficeConversionReport.Diagnostics"/>, with their limits, locations and suggested actions.</summary>
     public IReadOnlyList<EmailDiagnostic> NativeDiagnostics { get; }
 
-    /// <summary>True when the reader reported at least one error. The load then throws after this report is delivered.</summary>
+    /// <summary>True when part of the source could not be read. The load still returns what was readable, and throws after this report is delivered when nothing was.</summary>
     public bool HasErrors => NativeDiagnostics.Any(static diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Error);
 
     /// <summary>Number of source bytes consumed.</summary>
