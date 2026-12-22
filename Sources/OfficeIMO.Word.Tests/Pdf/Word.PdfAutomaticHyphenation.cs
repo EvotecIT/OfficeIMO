@@ -22,7 +22,9 @@ public partial class Word {
         Assert.DoesNotContain(limited.Zip(limited.Skip(1), (first, second) => first.EndsWith("-", StringComparison.Ordinal) && second.EndsWith("-", StringComparison.Ordinal)), pair => pair);
 
         // No line is this short of its end, so a zone as wide as the text keeps every word whole.
-        Assert.DoesNotContain(HyphenatedLines(settings => settings.HyphenationZone = OfficeLength.Points(140D)), line => line.EndsWith("-", StringComparison.Ordinal));
+        Assert.DoesNotContain(HyphenatedLines(settings => settings.HyphenationZone = OfficeLength.Points(140D), mode: WordCompatibilityMode.Word2010), line => line.EndsWith("-", StringComparison.Ordinal));
+        // Word 2013 and later lay a current document out with their own zone, whatever the file states.
+        Assert.Equal(unlimited, HyphenatedLines(settings => settings.HyphenationZone = OfficeLength.Points(140D)));
         Assert.DoesNotContain(HyphenatedLines(settings => settings.DoNotHyphenateCaps = true, HyphenationWords.ToUpperInvariant()), line => line.EndsWith("-", StringComparison.Ordinal));
         Assert.DoesNotContain(HyphenatedLines(_ => { }, paragraphProperties: "<w:suppressAutoHyphens/>"), line => line.EndsWith("-", StringComparison.Ordinal));
         Assert.DoesNotContain(HyphenatedLines(settings => settings.AutoHyphenation = false), line => line.EndsWith("-", StringComparison.Ordinal));
@@ -45,13 +47,14 @@ public partial class Word {
     }
 
     private static List<string> HyphenatedLines(Action<WordSettings> configure, string text = HyphenationWords, string language = "en-US",
-        string paragraphProperties = "", string sectionProperties = "", int pageHeightTwips = 15840, Action<OfficeConversionReport>? inspect = null) {
+        string paragraphProperties = "", string sectionProperties = "", int pageHeightTwips = 15840, WordCompatibilityMode? mode = null, Action<OfficeConversionReport>? inspect = null) {
         // Text is 2400 twips (120 points) wide unless the section sets columns.
         int right = sectionProperties.Length == 0 ? 8400 : 2000;
         using WordDocument document = LoadReviewMarkupDocument("<w:p><w:pPr>" + paragraphProperties + "</w:pPr><w:r><w:rPr><w:lang w:val=\"" + language +
             "\"/></w:rPr><w:t>" + text + "</w:t></w:r></w:p>", sectionXml: "<w:pgSz w:w=\"12240\" w:h=\"" + pageHeightTwips +
             "\"/><w:pgMar w:top=\"1440\" w:right=\"" + right + "\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>" + sectionProperties);
         document.Settings.AutoHyphenation = true;
+        if (mode is { } value) document.CompatibilitySettings.CompatibilityMode = value;
         configure(document.Settings);
         using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }, out OfficeConversionReport report);
         inspect?.Invoke(report);

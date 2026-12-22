@@ -271,6 +271,8 @@ public static partial class OfficeMathRenderer {
             for (int index = 0; index < boxes.Count; index++) {
                 string form = first == last ? "infix" : index == first ? "prefix" : index == last ? "postfix" : "infix";
                 boxes[index] = AddOperatorSpace(boxes[index], children[index], form, scale);
+                if (WordLayout && index < boxes.Count - 1 && IsWordLargeOperator(children[index]))
+                    boxes[index] = CombineOnBaseline(boxes[index], new LayoutBox(0D, boxes[index].Height, boxes[index].Baseline), WordOperatorSpace(scale));
                 width += boxes[index].Width;
             }
             var result = new LayoutBox(width, baseline + descent, baseline);
@@ -291,9 +293,11 @@ public static partial class OfficeMathRenderer {
                 ? Text("x", scale).Baseline / 2D : FontSize(scale) * 0.25D;
 
         private LayoutBox Fraction(OfficeMathExpression expression, double scale) {
-            double childScale = _compact ? ScriptScale(scale) : scale;
-            LayoutBox numerator = CompactLayout(expression.Children[0], childScale, script: _compact);
-            LayoutBox denominator = CompactLayout(expression.Children[1], childScale, script: _compact, cramped: true);
+            // Word sets every fraction of a display equation at full size; MathML and TeX shrink the nested ones.
+            bool script = _compact && !(WordLayout && _options.DisplayStyle);
+            double childScale = script ? ScriptScale(scale) : scale;
+            LayoutBox numerator = CompactLayout(expression.Children[0], childScale, script);
+            LayoutBox denominator = CompactLayout(expression.Children[1], childScale, script, cramped: true);
             if (_mathConstants != null) return FontFraction(numerator, denominator, scale);
             // Without font MATH constants, compact fractions use the caller's minimum
             // rule gap; display fractions use three times that gap (MathML Core fallback).
@@ -390,6 +394,7 @@ public static partial class OfficeMathRenderer {
         }
 
         private LayoutBox SlashedFraction(OfficeMathExpression expression, double scale) {
+            if (WordLayout) return WordSkewedFraction(expression, scale);
             LayoutBox numerator = Layout(expression.Children[0], scale * 0.92D);
             LayoutBox slash = Text("/", scale * 1.1D);
             LayoutBox denominator = Layout(expression.Children[1], scale * 0.92D);
@@ -405,7 +410,8 @@ public static partial class OfficeMathRenderer {
                 LayoutBox fontOperator = symbol;
                 if (upper != null) fontOperator = FontLimit(fontOperator, upper, scale, over: true);
                 if (lower != null) fontOperator = FontLimit(fontOperator, lower, scale, over: false);
-                return CombineOnBaseline(fontOperator, Layout(expression.Children[0], scale), 2D * scale);
+                return CombineOnBaseline(fontOperator, Layout(expression.Children[0], scale),
+                    WordLayout ? WordOperatorSpace(scale) : 2D * scale);
             }
             double operatorWidth = Math.Max(symbol.Width, Math.Max(lower?.Width ?? 0D, upper?.Width ?? 0D));
             double upperHeight = upper?.Height ?? 0D;
@@ -420,7 +426,7 @@ public static partial class OfficeMathRenderer {
 
         private LayoutBox Delimited(OfficeMathExpression expression, double scale) {
             LayoutBox content = Layout(expression.Children[0], scale);
-            LayoutBox? fontDelimited = FontDelimited(content, expression.Character ?? "(", expression.SecondaryCharacter ?? ")", scale, scale);
+            LayoutBox? fontDelimited = FontDelimited(content, expression.Character ?? "(", expression.SecondaryCharacter ?? ")", scale, WordLayout ? 0D : scale);
             if (fontDelimited != null) return fontDelimited;
             double delimiterScale = Math.Max(scale, scale * content.Height / Math.Max(1D, Text("(", scale).Height));
             LayoutBox left = Text(expression.Character ?? "(", delimiterScale);
@@ -442,6 +448,7 @@ public static partial class OfficeMathRenderer {
         }
 
         private LayoutBox Stack(IReadOnlyList<OfficeMathExpression> rows, double scale) {
+            if (WordLayout && rows.Count == 2) return WordStack(rows[0], rows[1], scale);
             var boxes = rows.Select(row => Layout(row, scale)).ToArray();
             double gap = _options.MatrixGap * scale;
             double width = boxes.Max(box => box.Width);
@@ -474,8 +481,9 @@ public static partial class OfficeMathRenderer {
                 }
                 heights[row] = baselines[row] + descents[row];
             }
-            double gap = _options.MatrixGap * scale;
             bool aligned = expression.LayoutHint == OfficeMathLayoutHint.AlignedColumns;
+            if (WordLayout && expression.Kind == OfficeMathKind.EquationArray) return WordGrid(cells, widths, baselines, descents, aligned, scale);
+            double gap = _options.MatrixGap * scale;
             // Columns pair up around each alignment point; only the space between pairs is a column gap.
             double columnGap = aligned ? 0D : gap;
             double pairGap = aligned ? FontSize(scale) : 0D;

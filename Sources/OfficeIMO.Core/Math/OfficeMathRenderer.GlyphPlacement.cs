@@ -23,7 +23,8 @@ public static partial class OfficeMathRenderer {
             string accentText = _options.TokenPaintText?.Invoke(expression) ?? expression.Character ?? "^";
             // Accents frequently sit entirely above their baseline. Use the actual ink
             // bottom rather than reserving the otherwise empty baseline descent.
-            LayoutBox accent = (expression.Stretchy == false ? null : StretchGlyph(accentText, scale,
+            LayoutBox accent = (expression.Stretchy == false ? null
+                : WordLayout && IsCombiningMark(accentText) ? WordAccent(accentText, scale, content.Width) : StretchGlyph(accentText, scale,
                 content.Width, horizontal: true, tightInk: true)) ?? Text(accentText, scale, expression.Character, tightInk: true);
             if (expression.LayoutHint == OfficeMathLayoutHint.AccentBelow) {
                 double belowWidth = Math.Max(content.Width, accent.Width);

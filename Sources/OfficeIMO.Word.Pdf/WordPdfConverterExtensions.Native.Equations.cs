@@ -8,8 +8,6 @@ namespace OfficeIMO.Word.Pdf {
     // Equations are set by the shared math engine and drawn in the line as vector content.
     public static partial class WordPdfConverterExtensions {
         private const int NativeMathFontByteLimit = 32 * 1024 * 1024;
-        // Shorter equations stay in one piece: Word has nothing to gain from breaking them, and one drawing reads as one formula.
-        private const double NativeInlineEquationBreakWidth = 36D, NativeDisplayEquationBreakWidth = 120D;
 
         // Loads the document's math font once per export and lets PDF drawings embed the face that measured the layout.
         private static void PrepareNativeMathFont(WordDocument document, PdfCore.PdfCreateOptions pdfOptions, NativeFontMap nativeFontMap,
@@ -33,6 +31,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
                 nativeFontMap.MathFonts = fonts;
                 nativeFontMap.MathFontFamily = family;
+                nativeFontMap.MathLineMetrics = OfficeOpenTypeLineMetrics.TryRead(face.Program.GetFontDataForShaping());
                 return;
             }
         }
@@ -75,61 +74,180 @@ namespace OfficeIMO.Word.Pdf {
                 RuleThickness = Math.Max(0.5D, fontSize / 20D),
                 MatrixGap = fontSize * 0.5D,
                 DisplayStyle = equation.IsDisplay,
+                WordLayout = true,
                 Fonts = fonts
             };
-            var source = new PdfCore.PdfInlineEquation(text);
+            var layout = new NativeEquationLayout(renderOptions, nativeFontMap, new PdfCore.PdfInlineEquation(text),
+                Math.Max(0D, ResolveNativeEquationLineShare(paragraph, nativeDefaults) - 1D), cancellationToken);
+            // Text that does not split along the layout stays whole on the first piece.
             bool readable = string.Equals(string.Concat(pieces.Select(piece => piece.Text)), text, StringComparison.Ordinal);
-            double breakWidth = equation.IsDisplay ? NativeDisplayEquationBreakWidth : NativeInlineEquationBreakWidth;
-            for (int start = 0; start < pieces.Count;) {
-                int end = start + 1;
-                while (end < pieces.Count && !pieces[end].StartsLine) end++;
-                List<WordEquationLayoutPiece> line = pieces.Skip(start).Take(end - start).ToList();
-                if (line.Count > 1) {
-                    var whole = new WordEquationLayoutPiece(global::OfficeIMO.Drawing.OfficeMath.Row(line.Select(piece => piece.Expression).ToArray()),
-                        string.Concat(line.Select(piece => piece.Text)), line[0].StartsLine);
-                    if (OfficeMathRenderer.Measure(whole.Expression, renderOptions, cancellationToken).Width <= breakWidth) line = new List<WordEquationLayoutPiece> { whole };
+            string? PieceText(IEnumerable<WordEquationLayoutPiece> line, bool first) =>
+                readable ? string.Concat(line.Select(piece => piece.Text)) : first ? text : null;
+
+            if (equation.IsDisplay && ResolveNativeDisplayMathAlign(paragraph) is { } align) {
+                List<NativeEquationLine> lines = BreakNativeDisplayEquation(pieces, layout, ResolveNativeEquationWidth(paragraph, nativeDefaults, nativeFontMap), equation.WrapIndent);
+                double width = align == OfficeAlignment.Center && !IsNativeEquationCentredByLine(paragraph)
+                    ? lines.Max(line => line.Indent + line.Width) : 0D;
+                double full = lines.Any(line => line.Indent > 0D) && width == 0D && align != OfficeAlignment.Left
+                    ? ResolveNativeEquationWidth(paragraph, nativeDefaults, nativeFontMap) ?? 0D : 0D;
+                for (int index = 0; index < lines.Count; index++) {
+                    NativeEquationLine line = lines[index];
+                    // The break takes no part in the height of the lines around it.
+                    if (index > 0) runs.Add(new PdfCore.PdfTextRun("\n", fontSize: OfficeLength.Points(1D)));
+                    if (!layout.TryDraw(line.Expression, PieceText(line.Pieces, index == 0), line.Indent,
+                            Math.Max(width, line.Indent > 0D ? full : 0D), display: true, out PdfCore.PdfTextRun? run)) return false;
+                    if (run != null) runs.Add(run);
                 }
-                if (start > 0) runs.Add(null);
-                foreach (WordEquationLayoutPiece piece in line) {
-                    // Text that does not split along the layout stays whole on the first piece.
-                    string? pieceText = readable ? piece.Text : runs.Count == 0 ? text : null;
-                    if (!TryCreateNativeEquationRun(piece.Expression, renderOptions, pieceText, source, cancellationToken, out PdfCore.PdfTextRun? run)) return false;
+            } else {
+                for (int index = 0; index < pieces.Count; index++) {
+                    WordEquationLayoutPiece piece = pieces[index];
+                    if (index > 0 && piece.StartsLine) runs.Add(null);
+                    if (!layout.TryDraw(piece.Expression, PieceText(new[] { piece }, index == 0), 0D, 0D, display: false, out PdfCore.PdfTextRun? run)) return false;
                     if (run == null) continue;
                     runs.Add(run);
                     // The line an equation stands on is at least as tall as the paragraph's own text, whichever part wraps there.
                     runs.Add(CreateNativeParagraphMarkStrut(paragraph, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap));
                 }
-                start = end;
             }
             if (!runs.Any(run => run != null)) return false;
             nativeFontMap.DrawnEquations.Add(segment.EquationElement);
             return true;
         }
 
-        private static bool TryCreateNativeEquationRun(OfficeMathExpression expression, OfficeMathRenderOptions renderOptions, string? text, PdfCore.PdfInlineEquation source,
-            CancellationToken cancellationToken, out PdfCore.PdfTextRun? run) {
-            run = null;
-            OfficeMathLayoutMetrics metrics = OfficeMathRenderer.Measure(expression, renderOptions, cancellationToken);
-            if (!(metrics.Width > 0D) || !(metrics.Height > 0D)) return true;
-            // The font's math leading is the white space above a formula that is taller than its line of text.
-            double fontSize = renderOptions.Font.Size, leading = 0D;
-            if (metrics.Baseline > fontSize * 0.95D &&
-                renderOptions.Fonts.TryResolveFaceForText("x", renderOptions.Font.FamilyName, out OfficeFontFace? leadingFace, OfficeFontFaceDescriptor.Regular, fontSize) &&
-                leadingFace!.Program is IOfficeMathFontProgram { MathConstants: { } constants })
-                leading = Math.Max(0D, constants.GetValue(OfficeMathConstant.MathLeading)) * fontSize / constants.UnitsPerEm;
-            var drawing = new OfficeDrawing(Math.Max(1D, metrics.Width), Math.Max(1D, metrics.Height + leading));
-            OfficeMathRenderer.AddToDrawing(drawing, expression, 0D, leading, renderOptions, cancellationToken);
-            foreach (OfficeDrawingText token in drawing.Elements.OfType<OfficeDrawingText>()) {
-                if (string.IsNullOrWhiteSpace(token.RasterText)) continue;
-                if (!renderOptions.Fonts.TryResolveFaceForText(token.RasterText, renderOptions.Font.FamilyName, out OfficeFontFace? face,
-                        OfficeFontFaceDescriptor.Regular, renderOptions.Font.Size) ||
-                    !string.Equals(face!.FamilyName, renderOptions.Font.FamilyName, StringComparison.OrdinalIgnoreCase)) return false;
+        private readonly record struct NativeEquationLine(IReadOnlyList<WordEquationLayoutPiece> Pieces, OfficeMathExpression Expression, double Width, double FitWidth, double Indent);
+
+        /// <summary>
+        /// Fills the lines of a display equation as Word does: at the last relation that fits, otherwise at the last operator,
+        /// with every continuation line indented.
+        /// </summary>
+        private static List<NativeEquationLine> BreakNativeDisplayEquation(IReadOnlyList<WordEquationLayoutPiece> pieces, NativeEquationLayout layout,
+            double? available, double wrapIndent) {
+            var lines = new List<NativeEquationLine>();
+            for (int start = 0; start < pieces.Count;) {
+                int end = start + 1;
+                while (end < pieces.Count && !pieces[end].StartsLine) end++;
+                bool continues = false;
+                while (start < end) {
+                    double indent = continues ? wrapIndent : 0D;
+                    int fits = start + 1, relation = -1;
+                    NativeEquationLine line = Measure(start, end, indent);
+                    if (available is { } limit && indent + line.FitWidth > limit + 0.01D) {
+                        line = Measure(start, fits, indent);
+                        for (int next = start + 2; next < end; next++) {
+                            NativeEquationLine longer = Measure(start, next, indent);
+                            if (indent + longer.FitWidth > limit + 0.01D) break;
+                            // A relation close to the start, as in "y = ...", leaves the next line no better aligned.
+                            if (pieces[next].StartsRelation && longer.Width > wrapIndent) relation = next;
+                            line = longer;
+                            fits = next;
+                        }
+                        if (start + 1 < end && pieces[start + 1].StartsRelation && fits == start + 1 && line.Width > wrapIndent) relation = fits;
+                        if (relation > 0 && relation != fits) {
+                            fits = relation;
+                            line = Measure(start, fits, indent);
+                        }
+                    } else {
+                        fits = end;
+                    }
+                    lines.Add(line);
+                    start = fits;
+                    continues = true;
+                }
             }
-            OfficeMathRenderer.UsePaintedGlyphs(drawing);
-            string? readable = string.IsNullOrWhiteSpace(text) ? null : text;
-            run = PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing, OfficeLength.Points(drawing.Width), OfficeLength.Points(drawing.Height),
-                readable, OfficeLength.Points(Math.Min(0D, metrics.Baseline + leading - drawing.Height))) { EquationText = readable, EquationSource = source });
-            return true;
+            return lines;
+
+            NativeEquationLine Measure(int from, int to, double indent) {
+                WordEquationLayoutPiece[] part = pieces.Skip(from).Take(to - from).ToArray();
+                OfficeMathExpression[] row = part.Select((piece, index) => index == 0 && from > 0 ? piece.LineStart : piece.Expression).ToArray();
+                OfficeMathExpression expression = row.Length == 1 ? row[0] : global::OfficeIMO.Drawing.OfficeMath.Row(row);
+                double width = layout.MeasureWidth(expression);
+                // Word fills the line as if the operator that opens it still had its space.
+                double space = from > 0 ? layout.MeasureWidth(part[0].Expression) - layout.MeasureWidth(part[0].LineStart) : 0D;
+                return new NativeEquationLine(part, expression, width, width + space, indent);
+            }
+        }
+
+        // Only an equation set to "center" centres each of its lines; the default centres them as a group.
+        private static bool IsNativeEquationCentredByLine(WordParagraph paragraph) =>
+            paragraph.Node().Child(WordXml.M, "oMathPara").Child(WordXml.M, "oMathParaPr").Child(WordXml.M, "jc").Attribute(WordXml.M, "val") == "center";
+
+        private static double? ResolveNativeEquationWidth(WordParagraph paragraph, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
+            if (nativeDefaults.EquationWidth is not { } width) return null;
+            PdfCore.PdfParagraphStyle style = CreateNativeParagraphStyle(paragraph, nativeDefaults, nativeFontMap);
+            double available = width - style.IndentStart.ToPoints() - style.IndentEnd.ToPoints() - Math.Max(0D, style.FirstLineIndent.ToPoints());
+            return available > 0D ? available : null;
+        }
+
+        // Multiple line spacing adds its share of the font's line below a tall formula, not a share of the formula's height.
+        private static double ResolveNativeEquationLineShare(WordParagraph paragraph, NativeDocumentDefaults nativeDefaults) =>
+            ResolveNativeParagraphLineSpacing(paragraph, GetNativeParagraphStyleDefaults(paragraph), nativeDefaults) is { Value: { } value, Rule: null or "auto" }
+                ? value / 240D : 1D;
+
+        // Math fonts put the bounds of their tallest glyphs in the Windows metrics; the horizontal header holds the line.
+        private static double GetNativeMathLineHeight(OfficeOpenTypeLineMetrics metrics) =>
+            metrics.HheaAscentRatio + metrics.HheaDescentRatio + metrics.HheaLineGapRatio;
+
+        /// <summary>Turns the parts of one equation into inline drawings.</summary>
+        private sealed class NativeEquationLayout {
+            private readonly OfficeMathRenderOptions _options;
+            private readonly PdfCore.PdfInlineEquation _source;
+            private readonly CancellationToken _cancellationToken;
+            private readonly double _leading, _ascent, _descent, _extra;
+
+            internal NativeEquationLayout(OfficeMathRenderOptions options, NativeFontMap fonts, PdfCore.PdfInlineEquation source, double lineShare,
+                CancellationToken cancellationToken) {
+                _options = options;
+                _source = source;
+                _cancellationToken = cancellationToken;
+                double fontSize = options.Font.Size;
+                // The font's math leading is the white space above a formula.
+                if (options.Fonts.TryResolveFaceForText("x", options.Font.FamilyName, out OfficeFontFace? face, OfficeFontFaceDescriptor.Regular, fontSize) &&
+                    face!.Program is IOfficeMathFontProgram { MathConstants: { } constants })
+                    _leading = Math.Max(0D, constants.GetValue(OfficeMathConstant.MathLeading)) * fontSize / constants.UnitsPerEm;
+                if (fonts.MathLineMetrics is not { } line) return;
+                _ascent = line.HheaAscentRatio * fontSize;
+                _descent = line.HheaDescentRatio * fontSize;
+                _extra = lineShare * GetNativeMathLineHeight(line) * fontSize;
+            }
+
+            internal double MeasureWidth(OfficeMathExpression expression) => OfficeMathRenderer.Measure(expression, _options, _cancellationToken).Width;
+
+            /// <summary>Returns <see langword="false"/> when the math font lacks a character of the equation.</summary>
+            internal bool TryDraw(OfficeMathExpression expression, string? text, double indent, double frameWidth, bool display, out PdfCore.PdfTextRun? run) {
+                run = null;
+                OfficeMathLayoutMetrics metrics = OfficeMathRenderer.Measure(expression, _options, _cancellationToken);
+                if (!(metrics.Width > 0D) || !(metrics.Height > 0D)) return true;
+                double ascent = metrics.Baseline + _leading, descent = Math.Max(0D, metrics.Height - metrics.Baseline);
+                if (display) {
+                    ascent = Math.Max(ascent, _ascent);
+                    descent = Math.Max(descent, _descent);
+                }
+                if (display || descent > _descent) descent += _extra;
+                // The hair of slack keeps glyph frames inside whatever the rounding of the sums.
+                const double Slack = 0.001D;
+                var drawing = new OfficeDrawing(Math.Max(1D, Math.Max(frameWidth, indent + metrics.Width + Slack)), Math.Max(1D, ascent + descent + Slack));
+                OfficeMathRenderer.AddToDrawing(drawing, expression, indent, ascent - metrics.Baseline, _options, _cancellationToken);
+                foreach (OfficeDrawingText token in drawing.Elements.OfType<OfficeDrawingText>()) {
+                    if (string.IsNullOrWhiteSpace(token.RasterText)) continue;
+                    if (!_options.Fonts.TryResolveFaceForText(token.RasterText, _options.Font.FamilyName, out OfficeFontFace? face,
+                            OfficeFontFaceDescriptor.Regular, _options.Font.Size) ||
+                        !string.Equals(face!.FamilyName, _options.Font.FamilyName, StringComparison.OrdinalIgnoreCase)) return false;
+                }
+                OfficeMathRenderer.UsePaintedGlyphs(drawing);
+                string? readable = string.IsNullOrWhiteSpace(text) ? null : text;
+                run = PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing, OfficeLength.Points(drawing.Width), OfficeLength.Points(drawing.Height),
+                    readable, OfficeLength.Points(Math.Min(0D, ascent - drawing.Height))) {
+                    EquationText = readable,
+                    EquationSource = _source,
+                    HangingSpace = display ? 0D : MeasureTrailingSpace(drawing, metrics.Width)
+                });
+                return true;
+            }
+
+            // The space an operator at the end of the part keeps to its right.
+            private static double MeasureTrailingSpace(OfficeDrawing drawing, double width) => Math.Max(0D, width - drawing.Elements
+                .Select(element => element is OfficeDrawingText text ? text.X + text.Width : element is OfficeDrawingShape shape ? shape.X + shape.Shape.Width : width)
+                .DefaultIfEmpty(width).Max());
         }
 
         private static bool HasNativeEquationRevision(OfficeXmlNode equation) {

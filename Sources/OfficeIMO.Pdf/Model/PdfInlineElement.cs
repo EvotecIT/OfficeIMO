@@ -53,6 +53,8 @@ public sealed class PdfInlineImage : PdfInlineElement {
     internal string? EquationText { get; init; }
     /// <summary>The whole equation this drawing is a part of; parts set in turn are tagged as one formula.</summary>
     internal PdfInlineEquation? EquationSource { get; init; }
+    /// <summary>White space at the end of the frame, in points, that may hang past the end of the line.</summary>
+    internal double HangingSpace { get; init; }
 
     /// <summary>Projects the inline frame onto turned text axes without decoding or changing the image payload.</summary>
     internal PdfInlineImage ForTableTextRotation(int rotation) => rotation == 0 ? this : new PdfInlineImage(this, rotation);
@@ -66,6 +68,7 @@ public sealed class PdfInlineImage : PdfInlineElement {
         ClipToParagraphFragment = source.ClipToParagraphFragment;
         EquationText = source.EquationText;
         EquationSource = source.EquationSource;
+        HangingSpace = source.HangingSpace;
     }
 
     /// <summary>Image fitting mode inside the requested inline frame.</summary>
@@ -154,7 +157,8 @@ public sealed class PdfInlineImage : PdfInlineElement {
             AllowFrameOverflow = AllowFrameOverflow,
             ClipToParagraphFragment = ClipToParagraphFragment,
             EquationText = EquationText,
-            EquationSource = EquationSource
+            EquationSource = EquationSource,
+            HangingSpace = HangingSpace * scale
         };
     }
 }

@@ -12,7 +12,7 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>The document's automatic hyphenation settings, applied per run by its proofing language.</summary>
         private sealed class NativeHyphenation {
-            // Word's zone when the document does not state one.
+            // Word's zone when the document does not state one, and always in the current layout mode, which ignores a stated zone.
             private const double DefaultZone = 18D;
             private readonly Dictionary<string, PdfCore.PdfTextHyphenation?> _languages = new(StringComparer.OrdinalIgnoreCase);
             private readonly string? _defaultLanguage;
@@ -20,9 +20,11 @@ namespace OfficeIMO.Word.Pdf {
             private readonly int _limit;
             private readonly bool _skipCapitals;
 
-            private NativeHyphenation(WordSettings settings, string? defaultLanguage) {
+            private NativeHyphenation(WordDocument document, string? defaultLanguage) {
+                WordSettings settings = document.Settings;
                 _defaultLanguage = defaultLanguage;
-                _zone = Math.Max(0D, settings.HyphenationZone?.ToPoints() ?? DefaultZone);
+                _zone = UsesModernNativeWordLayout(document)
+                    ? DefaultZone : Math.Max(0D, settings.HyphenationZone?.ToPoints() ?? DefaultZone);
                 _limit = settings.ConsecutiveHyphenLimit ?? 0;
                 _skipCapitals = settings.DoNotHyphenateCaps;
             }
@@ -31,7 +33,7 @@ namespace OfficeIMO.Word.Pdf {
             internal SortedSet<string> UnsupportedLanguages { get; } = new(StringComparer.OrdinalIgnoreCase);
 
             internal static NativeHyphenation? Create(WordDocument? document, string? defaultLanguage) =>
-                document?.Settings is { AutoHyphenation: true } settings ? new NativeHyphenation(settings, defaultLanguage) : null;
+                document?.Settings is { AutoHyphenation: true } ? new NativeHyphenation(document, defaultLanguage) : null;
 
             internal PdfCore.PdfTextHyphenation? For(string? language, WordParagraph run, WordParagraph paragraph, NativeParagraphStyleDefaults styleDefaults) {
                 if ((ReadNativeDirectParagraphOnOff(paragraph, "suppressAutoHyphens") ?? styleDefaults.SuppressAutoHyphens) == true) return null;

@@ -37,13 +37,16 @@ public static partial class OfficeMathRenderer {
         }
 
         private LayoutBox FontScripts(LayoutBox basis, LayoutBox? sub, LayoutBox? sup, double scale, bool left) {
+            // Word keeps the ordinary shifts until the base is taller than the font, so the scripts of x², (a+b)² and a small ∑ match.
+            bool plain = WordLayout && (basis.LargeOperator ? basis.Height : basis.Baseline) <= FontSize(scale);
             double subShift = sub == null ? 0D : Math.Max(MathValue(OfficeMathConstant.SubscriptShiftDown, scale),
                 Math.Max(sub.Baseline - MathValue(OfficeMathConstant.SubscriptTopMax, scale),
-                    MathValue(OfficeMathConstant.SubscriptBaselineDropMin, scale) + basis.Height - basis.Baseline));
+                    plain && basis.LargeOperator ? 0D : MathValue(OfficeMathConstant.SubscriptBaselineDropMin, scale) + basis.Height - basis.Baseline));
+            double drop = plain ? 0D
+                : basis.Baseline - MathValue(OfficeMathConstant.SuperscriptBaselineDropMax, scale);
             double superShift = sup == null ? 0D : Math.Max(MathValue(_cramped
                     ? OfficeMathConstant.SuperscriptShiftUpCramped : OfficeMathConstant.SuperscriptShiftUp, scale),
-                Math.Max(MathValue(OfficeMathConstant.SuperscriptBottomMin, scale) + sup.Height - sup.Baseline,
-                    basis.Baseline - MathValue(OfficeMathConstant.SuperscriptBaselineDropMax, scale)));
+                Math.Max(MathValue(OfficeMathConstant.SuperscriptBottomMin, scale) + sup.Height - sup.Baseline, drop));
             if (sub != null && sup != null) {
                 double gap = subShift - sub.Baseline + superShift - (sup.Height - sup.Baseline);
                 double missing = MathValue(OfficeMathConstant.SubSuperscriptGapMin, scale) - gap;

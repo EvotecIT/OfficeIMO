@@ -49,4 +49,33 @@ public partial class Word {
         Assert.Contains("(p)/(q)", export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }) is { } bytes
             ? PdfDocument.Load(new MemoryStream(bytes)).ExtractText() : string.Empty);
     }
+
+    [Fact]
+    public void SaveAsPdf_BreaksALongEquationAtItsOperators() {
+        // About twice the 468 points a line holds.
+        string equation = "<m:oMath><m:r><m:t>y=" + string.Join("+", Enumerable.Repeat("abcdefgh", 16)) + "</m:t></m:r></m:oMath>";
+        List<(double Left, string Text)>? display = EquationLines("<w:p><m:oMathPara><m:oMathParaPr><m:jc m:val=\"left\"/></m:oMathParaPr>" + equation + "</m:oMathPara></w:p>");
+        if (display == null) return;
+        // A display equation continues with the operator, indented by an inch; one in a line of text leaves the operator behind.
+        Assert.True(display.Count > 1);
+        Assert.InRange(display[0].Left, 71D, 74D);
+        Assert.All(display.Skip(1), line => Assert.InRange(line.Left, 143D, 147D));
+        Assert.All(display.Skip(1), line => Assert.StartsWith("+", line.Text, StringComparison.Ordinal));
+
+        List<(double Left, string Text)> inline = EquationLines("<w:p><w:r><w:t xml:space=\"preserve\">Text </w:t></w:r>" + equation + "</w:p>")!;
+        Assert.True(inline.Count > 1);
+        Assert.All(inline.Take(inline.Count - 1), line => Assert.EndsWith("+", line.Text, StringComparison.Ordinal));
+        Assert.All(inline, line => Assert.InRange(line.Left, 71D, 74D));
+    }
+
+    private static List<(double Left, string Text)>? EquationLines(string body) {
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }, out OfficeConversionReport report);
+        // Hosts without a mathematical font keep the reported linear text.
+        if (report.Diagnostics.Any(item => item.Code == "native-equation-linear-text")) return null;
+        using PdfPigDocument pdf = PdfPigDocument.Open(export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        return pdf.GetPage(1).Letters.GroupBy(letter => Math.Round(letter.StartBaseLine.Y)).OrderByDescending(line => line.Key)
+            .Select(line => (line.Min(letter => letter.Location.X), string.Concat(line.OrderBy(letter => letter.Location.X)
+                .Select(letter => letter.Value.Normalize(NormalizationForm.FormKC))).Trim())).ToList();
+    }
 }

@@ -10,7 +10,9 @@ namespace OfficeIMO.Word.Pdf {
             nativeFontMap ??= new NativeFontMap();
             switch (element) {
                 case WordParagraph paragraph:
-                    RenderNativeParagraph(pdf, paragraph, getMarker(paragraph), getMarker, footnoteNumbers, footnoteNumbersById, options, headingDestinations, nativeDefaults, nativeFontMap, nextElement as WordParagraph);
+                    RenderNativeParagraph(pdf, paragraph, getMarker(paragraph), getMarker, footnoteNumbers, footnoteNumbersById, options, headingDestinations,
+                        contentWidth.HasValue && nativeFontMap.MathFonts != null && ResolveNativeDisplayMathAlign(paragraph) != null ? nativeDefaults with { EquationWidth = contentWidth } : nativeDefaults,
+                        nativeFontMap, nextElement as WordParagraph);
                     if (ShouldSuppressNativeContextualSpacingAfter(paragraph, nextElement as WordParagraph) &&
                         pdf is NativeSpacingCollapseFlow collapseFlow)
                         collapseFlow.RetainSuppressedSpacingAfter((CreateNativeParagraphStyle(paragraph, nativeDefaults, nativeFontMap).SpacingAfter?.ToPoints()));

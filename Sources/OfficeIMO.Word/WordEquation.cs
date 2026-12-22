@@ -116,6 +116,9 @@ namespace OfficeIMO.Word {
         /// <summary>
         /// The equation as Word sets it on the page, split where a long equation may wrap; empty for an EQ field.
         /// </summary>
+        /// <summary>How far Word indents the continuation lines of a wrapped display equation, in points.</summary>
+        internal double WrapIndent => WordMath.ReadWrapIndent(WordConverterNodes.SettingsNode(Paragraph._document));
+
         internal IReadOnlyList<WordEquationLayoutPiece> ToLayoutPieces() => MathNode.IsNone
             ? Array.Empty<WordEquationLayoutPiece>()
             : WordMath.ToLayoutPieces(MathNode, WordConverterNodes.SettingsNode(Paragraph._document), IsDisplay);

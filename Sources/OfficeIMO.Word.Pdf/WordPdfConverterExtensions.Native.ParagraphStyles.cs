@@ -233,6 +233,8 @@ namespace OfficeIMO.Word.Pdf {
             NativeParagraphStyleDefaults styleDefaults,
             NativeTableRunStyleDefaults tableRunStyleDefaults = default,
             NativeFontMap? nativeFontMap = null) {
+            if (nativeFontMap?.MathLineMetrics is { } mathLine && ResolveNativeDisplayMathAlign(paragraph) != null)
+                return GetNativeMathLineHeight(mathLine);
             if (UsesNativeWordPerfectLineHeight(paragraph._document))
                 return ResolveNativeWordPerfectLineHeight(paragraph, nativeDefaults, styleDefaults, tableRunStyleDefaults, nativeFontMap);
             List<WordParagraph> runs = GetNativeRuns(paragraph);

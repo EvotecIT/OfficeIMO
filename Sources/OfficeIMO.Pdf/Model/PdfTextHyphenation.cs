@@ -4,6 +4,9 @@ namespace OfficeIMO.Pdf;
 
 /// <summary>Automatic hyphenation of imported text: the language's patterns and the document's limits on using them.</summary>
 internal sealed class PdfTextHyphenation {
+    // Imported text never leaves fewer letters than this to start the next line, whatever the language's patterns allow.
+    private const int TrailingLetters = 3;
+
     internal PdfTextHyphenation(string language, double zone, int consecutiveLimit, bool skipCapitals) {
         Language = language;
         Zone = zone;
@@ -21,7 +24,10 @@ internal sealed class PdfTextHyphenation {
 
     internal bool SkipCapitals { get; }
 
-    internal IReadOnlyList<int> GetBreakpoints(string token) =>
-        SkipCapitals && string.Equals(token, token.ToUpperInvariant(), StringComparison.Ordinal)
-            ? Array.Empty<int>() : OfficeTextHyphenationPatterns.GetBreakpoints(token, Language);
+    internal IReadOnlyList<int> GetBreakpoints(string token) {
+        if (SkipCapitals && string.Equals(token, token.ToUpperInvariant(), StringComparison.Ordinal)) return Array.Empty<int>();
+        int end = token.Length;
+        while (end > 0 && char.IsPunctuation(token[end - 1])) end--;
+        return OfficeTextHyphenationPatterns.GetBreakpoints(token, Language).Where(point => end - point >= TrailingLetters).ToArray();
+    }
 }

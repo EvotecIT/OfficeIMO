@@ -12,7 +12,8 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// The hyphenation zone: how much space automatic hyphenation may leave at the end of a line before it
-        /// hyphenates the next word. Null uses Word's default of 0.25 inch.
+        /// hyphenates the next word. Null uses Word's default of 0.25 inch. Word applies a stored zone only to documents
+        /// in a compatibility mode before Word 2013.
         /// </summary>
         public OfficeLength? HyphenationZone {
             get => int.TryParse(ReadSetting("hyphenationZone").WVal(), NumberStyles.Integer, CultureInfo.InvariantCulture, out int twips)

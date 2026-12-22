@@ -16,6 +16,8 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>The faces that set the document's equations, or <see langword="null"/> when none is available.</summary>
             public OfficeFontFaceCollection? MathFonts { get; set; }
             public string MathFontFamily { get; set; } = "math";
+            /// <summary>The line metrics of the math font: Word gives a display equation the height of this font's line.</summary>
+            public OfficeOpenTypeLineMetrics? MathLineMetrics { get; set; }
             /// <summary>The equations drawn as typeset math; the rest are written as text and reported.</summary>
             public HashSet<OfficeXmlNode> DrawnEquations { get; } = new();
 

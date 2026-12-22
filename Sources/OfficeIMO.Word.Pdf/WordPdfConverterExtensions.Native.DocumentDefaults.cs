@@ -8,6 +8,8 @@ namespace OfficeIMO.Word.Pdf {
             public NativeBookmarkTargets? BookmarkTargets { get; init; }
             public WordSection? NoteContentSection { get; init; }
             public string? NoteBodyLabel { get; init; }
+            /// <summary>The width a display equation may fill, or null where the layout does not know it.</summary>
+            public double? EquationWidth { get; init; }
             public NativeLatinFontFamilies FontFamilies { get; init; }
             public NativeComplexScriptDefaults ComplexScript { get; init; }
             public NativeTextSpacing TextSpacing { get; init; }

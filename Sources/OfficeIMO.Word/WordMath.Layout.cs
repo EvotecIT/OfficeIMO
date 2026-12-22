@@ -8,17 +8,23 @@ using Expr = OfficeIMO.Drawing.OfficeMath;
 namespace OfficeIMO.Word {
     /// <summary>One stretch of an equation that is set on a single line; a long equation offers several.</summary>
     internal sealed class WordEquationLayoutPiece {
-        internal WordEquationLayoutPiece(OfficeMathExpression expression, string text, bool startsLine) {
+        internal WordEquationLayoutPiece(OfficeMathExpression expression, string text, bool startsLine, bool startsRelation, OfficeMathExpression lineStart) {
             Expression = expression;
+            LineStart = lineStart;
             Text = text;
             StartsLine = startsLine;
+            StartsRelation = startsRelation;
         }
 
         internal OfficeMathExpression Expression { get; }
+        /// <summary>The piece as it stands at the start of a line, where an operator keeps no space before it.</summary>
+        internal OfficeMathExpression LineStart { get; }
         /// <summary>The part of <see cref="WordEquation.Text"/> this piece shows.</summary>
         internal string Text { get; }
         /// <summary>Whether the document breaks the line before this piece.</summary>
         internal bool StartsLine { get; }
+        /// <summary>Whether the piece opens with a relation such as "=", where Word rather breaks a display equation.</summary>
+        internal bool StartsRelation { get; }
     }
 
     // How Word sets OMML on the page: letter shapes, spacing around operators, limits and hidden parts.
@@ -44,26 +50,33 @@ namespace OfficeIMO.Word {
         }
 
         private readonly struct LayoutContext {
-            internal LayoutContext(bool display, bool script, bool sideIntegrals, bool sideLimits) {
+            internal LayoutContext(bool display, bool inDisplay, bool script, bool sideIntegrals, bool sideLimits) {
                 Display = display;
+                InDisplay = inDisplay;
                 Script = script;
                 SideIntegrals = sideIntegrals;
                 SideLimits = sideLimits;
             }
 
             internal bool Display { get; }
+            /// <summary>Whether the whole equation is a display equation, whatever part of it this is.</summary>
+            internal bool InDisplay { get; }
             internal bool Script { get; }
             internal bool SideIntegrals { get; }
             internal bool SideLimits { get; }
-            internal LayoutContext InScript => new LayoutContext(false, true, SideIntegrals, SideLimits);
-            internal LayoutContext Inline => new LayoutContext(false, Script, SideIntegrals, SideLimits);
+            internal LayoutContext InScript => new LayoutContext(false, InDisplay, true, SideIntegrals, SideLimits);
+            internal LayoutContext Inline => new LayoutContext(false, InDisplay, Script, SideIntegrals, SideLimits);
         }
+
+        internal static double ReadWrapIndent(OfficeXmlNode settings) =>
+            double.TryParse(ReadMathValue(FindFirstChild(settings.Child(MathNamespaceId, "mathPr"), "wrapIndent")), NumberStyles.Integer,
+                CultureInfo.InvariantCulture, out double twips) && twips >= 0D ? twips / 20D : 72D;
 
         /// <summary>The equation as pieces that may wrap between them, in reading order.</summary>
         internal static IReadOnlyList<WordEquationLayoutPiece> ToLayoutPieces(OfficeXmlNode element, OfficeXmlNode settings, bool display) {
             EnsureMaximumProjectionDepth(element, DefaultMaximumProjectionDepth);
             OfficeXmlNode defaults = settings.Child(MathNamespaceId, "mathPr");
-            var context = new LayoutContext(display, false,
+            var context = new LayoutContext(display, display, false,
                 ReadMathValue(FindFirstChild(defaults, "intLim")) != "undOvr",
                 ReadMathValue(FindFirstChild(defaults, "naryLim")) == "subSup");
             var pieces = new List<WordEquationLayoutPiece>();
@@ -76,8 +89,14 @@ namespace OfficeIMO.Word {
                 var current = new List<MathItem>();
                 void Flush() {
                     if (current.Count == 0) return;
-                    pieces.Add(new WordEquationLayoutPiece(
-                        Collapse(current), string.Concat(current.Select(item => item.Text)), startsLine));
+                    OfficeMathExpression piece = Collapse(current), lineStart = piece;
+                    if (current[0].Atom is (MathAtom.Relation or MathAtom.Binary) && current[0].Expression is { Kind: OfficeMathKind.Operator } opening) {
+                        current[0].Expression = SpacedOperator(opening.Text!, opening.PaintText, 0D,
+                            current[0].Atom == MathAtom.Relation ? ThickSpace : MediumSpace, opening.LargeOperator);
+                        lineStart = Collapse(current);
+                    }
+                    pieces.Add(new WordEquationLayoutPiece(piece, string.Concat(current.Select(item => item.Text)), startsLine,
+                        current[0].Atom == MathAtom.Relation, lineStart));
                     current.Clear();
                     startsLine = false;
                 }
@@ -89,14 +108,15 @@ namespace OfficeIMO.Word {
                         startsLine = pieces.Count > 0;
                         continue;
                     }
-                    // Word breaks a long equation before an operator that no fence encloses.
-                    if (depth == 0 && item.Atom is MathAtom.Relation or MathAtom.Binary && current.Count > 0) Flush();
+                    // Word breaks a long equation at an operator that no fence encloses: before it in a display equation, after it in a line of text.
+                    bool breaks = depth == 0 && item.Atom is (MathAtom.Relation or MathAtom.Binary);
+                    if (breaks && display && current.Count > 0) Flush();
                     if (item.Atom == MathAtom.Opening) depth++;
                     else if (item.Atom == MathAtom.Closing && depth > 0) depth--;
                     current.Add(item);
+                    if (breaks && !display) Flush();
                 }
                 Flush();
-                startsLine = pieces.Count > 0;
             }
             return pieces;
         }
@@ -211,6 +231,12 @@ namespace OfficeIMO.Word {
                     items.Add(new MathItem(MathAtom.Ordinary, Token(OfficeMathKind.Number, number, number, alphabet, bold, false), number));
                 } else if (char.IsWhiteSpace(value)) {
                     while (end < text.Length && char.IsWhiteSpace(text[end])) end++;
+                    // The punctuation already brings its own space.
+                    if (items.Count > 0 && items[items.Count - 1].Atom == MathAtom.Punctuation) {
+                        items.Add(new MathItem(MathAtom.Punctuation, null, text.Substring(start, end - start)));
+                        start = end;
+                        continue;
+                    }
                     for (int space = start; space < end; space++)
                         items.Add(new MathItem(MathAtom.Ordinary, SmallSpace(), text.Substring(space, 1)));
                 } else if (char.IsLetter(value) || char.IsSurrogate(value) || IsCombining(value)) {
@@ -287,12 +313,15 @@ namespace OfficeIMO.Word {
             LayoutContext script = context.InScript;
             switch (element.LocalName) {
                 case "f":
-                    OfficeMathExpression numerator = LayoutChild(element, "num", context.Inline);
-                    OfficeMathExpression denominator = LayoutChild(element, "den", context.Inline);
+                    // The parts of an inline fraction are script size and set tight like scripts.
+                    LayoutContext part = context.Display || context.InDisplay || ReadFractionType(element) is MathFractionType.Skewed or MathFractionType.Linear
+                        ? context.Inline : context.InScript;
+                    OfficeMathExpression numerator = LayoutChild(element, "num", part);
+                    OfficeMathExpression denominator = LayoutChild(element, "den", part);
                     return ReadFractionType(element) switch {
                         MathFractionType.Skewed => Expr.SlashedFraction(numerator, denominator),
                         MathFractionType.Linear => Expr.Row(numerator, SpacedOperator("/", null, 0D, 0D), denominator),
-                        MathFractionType.NoBar => Expr.EquationArray(2, 1, numerator, denominator),
+                        MathFractionType.NoBar => Expr.Stack(numerator, denominator),
                         _ => Expr.Fraction(numerator, denominator)
                     };
                 case "rad":
