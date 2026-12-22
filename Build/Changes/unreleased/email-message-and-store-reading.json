@@ -1,5 +1,6 @@
 {
   "kind": "performance",
+  "pr": 4648,
   "packages": ["OfficeIMO.Email", "OfficeIMO.Core"],
   "description": "Reading small MSG files takes about half the time, writing them about a quarter less, and small EML messages read about a tenth faster. Reading messages from a PST store takes about a third less memory."
 }
