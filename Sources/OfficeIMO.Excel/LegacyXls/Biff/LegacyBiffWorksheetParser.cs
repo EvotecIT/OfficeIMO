@@ -1338,6 +1338,11 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 throw new InvalidDataException("The COLINFO record has an invalid column range.");
             }
 
+            // Many workbooks end the last range at index 256, one past the last BIFF8 column (IV, index 255).
+            const ushort lastBiff8Column = 255;
+            if (firstColumn > lastBiff8Column) return;
+            lastColumn = Math.Min(lastColumn, lastBiff8Column);
+
             ushort widthUnits = BiffRecordReader.ReadUInt16(payload, 4);
             ushort styleIndex = BiffRecordReader.ReadUInt16(payload, 6);
             ushort options = BiffRecordReader.ReadUInt16(payload, 8);

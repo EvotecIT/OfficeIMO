@@ -88,11 +88,11 @@ namespace OfficeIMO.Core.Internal {
                     Entries = BuildCompoundEntries(entries, out int invalidTreeEntry, token);
                     HasInvalidDirectoryTree = invalidTreeEntry >= 0;
                     InvalidDirectoryTreeOffset = HasInvalidDirectoryTree ? EntryOffset(invalidTreeEntry) : -1;
-                    IReadOnlyDictionary<int, string> paths = BuildCompoundEntryPaths(entries, token);
+                    string[] paths = BuildCompoundEntryPaths(entries, token);
                     long total = 0;
                     foreach (DirectoryEntry entry in entries.Where(entry => entry.ObjectType == 2)) {
                         token.ThrowIfCancellationRequested();
-                        string path = paths.TryGetValue(entry.Index, out string? qualified) ? qualified : entry.Name;
+                        string path = paths[entry.Index];
                         if (_streams.Count >= options.MaxStreamCount)
                             throw AdmissionFailure("MaxStreamCount", (long)_streams.Count + 1, options.MaxStreamCount, options.PreserveResourceLimits,
                                 "Compound stream count exceeds the configured limit.");

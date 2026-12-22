@@ -9,10 +9,10 @@ internal static partial class OfficeDrawingSvgExporter {
         OfficeRasterCanvas textMetrics,
         string idPrefix,
         ref int clipPathId,
-        bool textAsPaths, System.Collections.Generic.ISet<string> requiredFontFamilies) {
+        bool textAsPaths, SvgFontUsage fontUsage) {
         int start = sb.Length;
         AppendTextCore(sb, text, textMetrics, idPrefix, ref clipPathId, textAsPaths);
-        CollectSvgTextFontFamilies(sb, start, requiredFontFamilies, textMetrics.CancellationToken);
+        CollectSvgTextFonts(sb, start, fontUsage, textMetrics.CancellationToken);
     }
 
     private static void AppendTextCore(StringBuilder sb, OfficeDrawingText text, OfficeRasterCanvas textMetrics,
@@ -205,10 +205,10 @@ internal static partial class OfficeDrawingSvgExporter {
     }
 
     private static void AppendRichText(StringBuilder sb, OfficeDrawingRichText text, OfficeRasterCanvas textMetrics,
-        System.Collections.Generic.ISet<string> requiredFontFamilies) {
+        SvgFontUsage fontUsage) {
         int start = sb.Length;
         AppendRichTextCore(sb, text, textMetrics);
-        CollectSvgTextFontFamilies(sb, start, requiredFontFamilies, textMetrics.CancellationToken);
+        CollectSvgTextFonts(sb, start, fontUsage, textMetrics.CancellationToken);
     }
 
     private static void AppendRichTextCore(StringBuilder sb, OfficeDrawingRichText text, OfficeRasterCanvas textMetrics) {

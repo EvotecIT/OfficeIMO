@@ -73,15 +73,26 @@ internal static class MsgProjection {
             document.MessageId = document.MessageId ?? TrimAngle(MimeHeaderParser.GetValue(parsedHeaders, "Message-ID"));
         }
 
+#if NET8_0_OR_GREATER
+        document.EnsurePropertyCapacity(properties.Count);
+#endif
         foreach (MapiProperty property in properties) {
             string key = property.Name == null
-                ? string.Concat("Mapi:0x", property.PropertyTag.ToString("X8", CultureInfo.InvariantCulture))
+                ? GetTagKey(property.PropertyTag)
                 : string.Concat("Mapi:", property.Name.ToString(), ":", property.PropertyType.ToString());
             document.Properties[key] = property.Value;
         }
 
         ApplyReplyTo(document, mapi);
         ApplyTyped(document);
+    }
+
+    private static string GetTagKey(uint tag) {
+#if NET8_0_OR_GREATER
+        return string.Create(CultureInfo.InvariantCulture, stackalloc char[16], $"Mapi:0x{tag:X8}");
+#else
+        return string.Concat("Mapi:0x", tag.ToString("X8", CultureInfo.InvariantCulture));
+#endif
     }
 
     private static void ApplyReplyTo(EmailDocument document, MapiPropertyBag properties) {
@@ -98,6 +109,7 @@ internal static class MsgProjection {
     }
 
     internal static void ApplyTransportHeaderRecipients(EmailDocument document, MsgParserState state, string location) {
+        if (document.Headers.Count == 0) return;
         AddTransportHeaderRecipients(document, state, location, "To", EmailRecipientKind.To);
         AddTransportHeaderRecipients(document, state, location, "Cc", EmailRecipientKind.Cc);
         AddTransportHeaderRecipients(document, state, location, "Bcc", EmailRecipientKind.Bcc);

@@ -60,7 +60,11 @@ internal sealed partial class OfficeRasterCanvas {
             bool hasColorLayers = TryGetResolvedColorTextContours(text, font, textX, textTop, size, features, palette,
                 foreground, out List<OfficeColorGlyphContours> layers, textDirection);
             // Buffer sizing retains the historical union; ink follows the painter's choice of color or base outlines.
-            if (!inkOnly || !hasColorLayers) Include(GetResolvedTextContours(text, font, textX, textTop, size, features, textDirection));
+            if (!inkOnly || !hasColorLayers) {
+                List<List<OfficePoint>> contours = GetResolvedTextContours(text, font, textX, textTop, size, features, textDirection);
+                Include(contours);
+                ReleasePaintedContours(contours, font);
+            }
             if (hasColorLayers) foreach (OfficeColorGlyphContours layer in layers)
                 if (!inkOnly || layer.Color.A != 0 || layer.Bitmap != null) Include(layer.Contours);
         } else {

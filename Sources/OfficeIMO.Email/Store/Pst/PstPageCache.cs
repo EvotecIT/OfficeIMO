@@ -12,13 +12,24 @@ internal sealed class PstPageCache {
     }
 
     internal byte[] GetOrAdd(long offset, Func<byte[]> factory) {
-        if (_entries.TryGetValue(offset, out CacheEntry? entry)) {
-            _usage.Remove(entry.UsageNode);
-            _usage.AddFirst(entry.UsageNode);
-            return entry.Bytes;
-        }
-
+        if (TryGet(offset, out byte[]? cached)) return cached!;
         byte[] bytes = factory();
+        Add(offset, bytes);
+        return bytes;
+    }
+
+    internal bool TryGet(long offset, out byte[]? bytes) {
+        if (!_entries.TryGetValue(offset, out CacheEntry? entry)) {
+            bytes = null;
+            return false;
+        }
+        _usage.Remove(entry.UsageNode);
+        _usage.AddFirst(entry.UsageNode);
+        bytes = entry.Bytes;
+        return true;
+    }
+
+    internal void Add(long offset, byte[] bytes) {
         LinkedListNode<long> node = _usage.AddFirst(offset);
         _entries.Add(offset, new CacheEntry(bytes, node));
         if (_entries.Count > _capacity) {
@@ -28,7 +39,6 @@ internal sealed class PstPageCache {
                 _entries.Remove(last.Value);
             }
         }
-        return bytes;
     }
 
     private sealed class CacheEntry {

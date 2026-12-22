@@ -155,7 +155,7 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
                 cancellationToken.ThrowIfCancellationRequested();
                 return themeRecord.IsDefaultThemeMarker;
             })) {
-                document.EnsureWorkbookThemeAndStyles();
+                document.ApplyOffice2007Theme();
             }
         }
 
@@ -540,10 +540,14 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
 
                 ProjectSortSettings(currentSheet, legacySheet.SortSettings);
 
+                // The cell record holds what the cell shows; a link's own display text goes stale when the cell is edited.
+                var storedCells = legacySheet.Hyperlinks.Count == 0
+                    ? new HashSet<(int Row, int Column)>()
+                    : new HashSet<(int Row, int Column)>(legacySheet.Cells.Select(static cell => (cell.Row, cell.Column)));
                 foreach (LegacyXlsHyperlink hyperlink in legacySheet.Hyperlinks) {
                     cancellationToken.ThrowIfCancellationRequested();
                     string reference = ToA1Range(hyperlink);
-                    if (!string.IsNullOrWhiteSpace(hyperlink.DisplayText)) {
+                    if (!string.IsNullOrWhiteSpace(hyperlink.DisplayText) && !storedCells.Contains((hyperlink.StartRow, hyperlink.StartColumn))) {
                         currentSheet.CellValue(hyperlink.StartRow, hyperlink.StartColumn, hyperlink.DisplayText!);
                     }
 

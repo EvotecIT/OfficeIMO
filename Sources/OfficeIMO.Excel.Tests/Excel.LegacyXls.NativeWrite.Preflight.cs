@@ -1550,9 +1550,9 @@ namespace OfficeIMO.Tests {
                 uint baseStyleIndex = cell.StyleIndex?.Value ?? 0U;
                 CellFormat baseFormat = stylesheet.CellFormats!.Elements<CellFormat>().ElementAt((int)baseStyleIndex);
                 var metadataFont = new Font(new FontName { Val = "Arial" });
-                var scheme = new OpenXmlUnknownElement(string.Empty, "scheme", "http://schemas.openxmlformats.org/spreadsheetml/2006/main");
-                scheme.SetAttribute(new OpenXmlAttribute("val", string.Empty, "minor"));
-                metadataFont.AppendChild(scheme);
+                var unknown = new OpenXmlUnknownElement(string.Empty, "glow", "http://schemas.openxmlformats.org/spreadsheetml/2006/main");
+                unknown.SetAttribute(new OpenXmlAttribute("val", string.Empty, "1"));
+                metadataFont.AppendChild(unknown);
                 stylesheet.Fonts!.Append(metadataFont);
                 stylesheet.Fonts.Count = (uint)stylesheet.Fonts.Count();
 

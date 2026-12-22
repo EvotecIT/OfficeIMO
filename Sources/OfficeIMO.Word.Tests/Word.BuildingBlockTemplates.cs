@@ -134,9 +134,8 @@ namespace OfficeIMO.Tests {
                     ? Regex.Replace(part.Text, "\"([^\"<>]+)\"", match =>
                         ids.TryGetValue(match.Groups[1].Value, out string? id) ? "\"" + id + "\"" : match.Value)
                     : part.Text;
-                // A new document's section gets a random revision id, and a table of contents a random placeholder name.
+                // A new document's section gets a random revision id.
                 text = Regex.Replace(text, "<w:sectPr w:rsidR=\"[0-9A-F]{8}\"", "<w:sectPr w:rsidR=\"00000000\"");
-                text = Regex.Replace(text, "OfficeIMO_TocPlaceholder_[0-9a-f]{32}", "OfficeIMO_TocPlaceholder");
                 // The package layer writes relationship parts, and .NET Framework formats and orders them differently;
                 // they are compared by their relationships.
                 if (relationships) {

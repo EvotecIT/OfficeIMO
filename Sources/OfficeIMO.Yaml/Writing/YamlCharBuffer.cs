@@ -1,3 +1,9 @@
+#if NET8_0_OR_GREATER
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
+#endif
+
 namespace OfficeIMO.Yaml;
 
 /// <summary>
@@ -116,14 +122,7 @@ internal sealed class YamlCharBuffer : TextWriter {
     public void Append(ReadOnlySpan<char> text) {
         if (_length + text.Length > _block) Drain(final: false);
         if (_buffer.Length - _length < text.Length) Grow(text.Length);
-        // Most runs are a few characters (indentation, indicators, short scalars), where a loop beats a memmove call.
-        if (text.Length <= 16) {
-            char[] buffer = _buffer;
-            int position = _length;
-            for (int i = 0; i < text.Length; i++) buffer[position + i] = text[i];
-        } else {
-            text.CopyTo(_buffer.AsSpan(_length));
-        }
+        CopyText(text, _buffer.AsSpan(_length, text.Length));
         _length += text.Length;
     }
 
@@ -184,12 +183,43 @@ internal sealed class YamlCharBuffer : TextWriter {
     }
 
     private static void Copy(ReadOnlySpan<char> text, char[] buffer, ref int position) {
-        if (text.Length <= 16) {
-            for (int i = 0; i < text.Length; i++) buffer[position + i] = text[i];
-        } else {
-            text.CopyTo(buffer.AsSpan(position));
-        }
+        CopyText(text, buffer.AsSpan(position, text.Length));
         position += text.Length;
+    }
+
+    /// <summary>
+    /// Copies text into room of exactly its length. Most runs are a few characters (indentation, indicators, short
+    /// keys and values): two overlapping blocks, one from each end, copy those without a loop or a memmove call.
+    /// </summary>
+    private static void CopyText(ReadOnlySpan<char> text, Span<char> room) {
+#if NET8_0_OR_GREATER
+        int length = room.Length;
+        if (length > 2 * Vector128<ushort>.Count) {
+            text.CopyTo(room);
+            return;
+        }
+        ref ushort source = ref Unsafe.As<char, ushort>(ref MemoryMarshal.GetReference(text));
+        ref ushort target = ref Unsafe.As<char, ushort>(ref MemoryMarshal.GetReference(room));
+        if (length >= Vector128<ushort>.Count) {
+            nuint last = (nuint)(length - Vector128<ushort>.Count);
+            Vector128<ushort> tail = Vector128.LoadUnsafe(ref source, last);
+            Vector128.LoadUnsafe(ref source).StoreUnsafe(ref target);
+            tail.StoreUnsafe(ref target, last);
+        } else if (length >= Vector64<ushort>.Count) {
+            nuint last = (nuint)(length - Vector64<ushort>.Count);
+            Vector64<ushort> tail = Vector64.LoadUnsafe(ref source, last);
+            Vector64.LoadUnsafe(ref source).StoreUnsafe(ref target);
+            tail.StoreUnsafe(ref target, last);
+        } else {
+            for (int i = 0; i < room.Length; i++) room[i] = text[i];
+        }
+#else
+        if (text.Length > 16) {
+            text.CopyTo(room);
+            return;
+        }
+        for (int i = 0; i < text.Length; i++) room[i] = text[i];
+#endif
     }
 
     public override string ToString() => new string(_buffer, 0, _length);
