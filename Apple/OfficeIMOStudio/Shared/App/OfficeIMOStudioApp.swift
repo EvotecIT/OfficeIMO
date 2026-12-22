@@ -101,6 +101,7 @@ struct StudioCommands: Commands {
             Button("All Tools") {
                 // The start window that is already open, as its window group would open another.
                 if let window = NSApp.windows.first(where: { $0.identifier?.rawValue.hasPrefix("\(StartWindow.id)-") == true && ($0.isVisible || $0.isMiniaturized) }) {
+                    window.deminiaturize(nil)
                     window.makeKeyAndOrderFront(nil)
                 } else {
                     openWindow(id: StartWindow.id)

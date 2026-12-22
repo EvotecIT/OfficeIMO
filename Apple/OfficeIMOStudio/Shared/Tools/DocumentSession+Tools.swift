@@ -65,6 +65,8 @@ extension DocumentSession {
     func startRequested(_ tool: StudioTool) async {
         // Which tools a document allows is read from its structure.
         await loadStructure()
+        // The window was closed meanwhile.
+        guard !Task.isCancelled else { return }
         if canStart(tool) {
             start(tool)
         } else if tool == .fillForm {
@@ -79,8 +81,10 @@ extension DocumentSession {
     private func startFillingForm() async {
         guard let engine else { return }
         let opened = revision
+        let chosen = task
         for page in 1...max(pageCount, 1) {
-            guard let form = try? await engine.formFields(page: page), revision == opened, isReady else { return }
+            // Choosing another task while a long form is read takes precedence.
+            guard let form = try? await engine.formFields(page: page), revision == opened, task == chosen, isReady else { return }
             if form.fields.contains(where: \.isFillable) {
                 // Marked areas aren't saved anywhere else, so only the person who marked them can drop them.
                 guard redactionAreas?.isEmpty != false else {

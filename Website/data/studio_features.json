@@ -499,9 +499,9 @@
           "notes": {
             "windows": "Office, OpenDocument, iWork, web, markup, email, e-book and image formats. Convert supported Access tables between Jet 4 MDB and ACE 12 ACCDB to a new file without omissions. Export MPP, MPT and MPX to Project XML, Excel or Gantt reports in PDF, HTML, Word and PowerPoint. Convert representable Project XML to MPP14. Retry failed files together.",
             "linux": "Office, OpenDocument, iWork, web, markup, email, e-book and image formats. Export MPP, MPT and MPX to Project XML, Excel or Gantt reports in PDF, HTML, Word and PowerPoint. Convert representable Project XML to MPP14. Retry failed files together.",
-            "mac": "One file at a time, between every format the workbench converts except HEIC images, with progress, Cancel and notes on what differs. No queue or preview; Shortcuts can repeat conversions to PDF.",
-            "ipad": "One file at a time, between every format the workbench converts except HEIC images, with progress, Cancel and notes on what differs. No queue or preview; Shortcuts can repeat conversions to PDF.",
-            "iphone": "One file at a time, between every format the workbench converts except HEIC images, with progress, Cancel and notes on what differs. No queue or preview; Shortcuts can repeat conversions to PDF."
+            "mac": "One file at a time, between every format the workbench converts except HEIC images and Access databases, with progress and Cancel. Files other than PDF list what differs. No queue or preview; Shortcuts can repeat conversions to PDF.",
+            "ipad": "One file at a time, between every format the workbench converts except HEIC images and Access databases, with progress and Cancel. Files other than PDF list what differs. No queue or preview; Shortcuts can repeat conversions to PDF.",
+            "iphone": "One file at a time, between every format the workbench converts except HEIC images and Access databases, with progress and Cancel. Files other than PDF list what differs. No queue or preview; Shortcuts can repeat conversions to PDF."
           }
         },
         {

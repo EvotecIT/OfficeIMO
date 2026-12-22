@@ -78,5 +78,7 @@ private final class StagedExportFileWrapper: FileWrapper {
 private final class ExportStaging: Sendable {
     let folder: URL
     init(folder: URL) { self.folder = folder }
-    deinit { try? FileManager.default.removeItem(at: folder) }
+    deinit {
+        if !StudioTemporaryFiles.isReturnedOutput(folder) { try? FileManager.default.removeItem(at: folder) }
+    }
 }

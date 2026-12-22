@@ -232,6 +232,8 @@ final class ConvertModel {
                     return
                 }
                 let folder = converted.url.deletingLastPathComponent()
+                // Another app may still be reading a shared file after the sheet closes.
+                StudioTemporaryFiles.markReturnedOutput(converted.url)
                 var seen = Set<String>()
                 let notes = converted.result.notes.map(\.message).filter { seen.insert($0).inserted }.joined(separator: "\n")
                 phase = .finished(Result(url: converted.url, file: ExportedFile(
@@ -297,7 +299,7 @@ extension ConversionTarget {
     var contentType: UTType { known?.contentType ?? UTType(filenameExtension: fileExtension) ?? .data }
 
     /// Every other type Convert writes, which the export panel must know in advance.
-    static let contentTypes: [UTType] = ["epub", "csv", "azw3", "cbz", "odt", "ods", "odp", "ipynb", "eml", "msg", "mpp", "xml"]
+    static let contentTypes: [UTType] = ["epub", "csv", "rtf", "azw3", "cbz", "odt", "ods", "odp", "ipynb", "eml", "msg", "mpp", "xml"]
         .compactMap { UTType(filenameExtension: $0) }
 }
 
