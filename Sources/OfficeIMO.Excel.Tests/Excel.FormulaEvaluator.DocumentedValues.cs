@@ -179,6 +179,21 @@ public sealed class ExcelDocumentedFormulaValueTests {
     }
 
     [Theory]
+    [InlineData("NPV(0.1,-100,Data!A1:A4)", "18.78")]
+    [InlineData("SUBSTITUTE(\"aaa\",\"a\",\"b\",0)", "#VALUE!")]
+    [InlineData("NETWORKDAYS(\"n/a\",45000)", "#VALUE!")]
+    [InlineData("SUM(FREQUENCY(FALSE,Data!A1:A4))", "#VALUE!")]
+    [InlineData("ROUND(TREND(Data!B1:B3,Data!C1:C3,Data!C1:C3),2)", "2")]
+    public void Functions_read_ranges_and_reject_arguments_as_documented(string formula, string expected) {
+        using ExcelDocument document = CreateColumns(
+            new object?[] { 60d, null, "text", 80d }, new object?[] { 2d, 4d, 6d }, new object?[] { 1d, 2d, 3d });
+        string? value = Evaluate(document, formula);
+        if (formula.StartsWith("NPV", StringComparison.Ordinal))
+            value = Math.Round(double.Parse(value!, System.Globalization.CultureInfo.InvariantCulture), 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(expected, value);
+    }
+
+    [Theory]
     [InlineData("_xlfn.CONCAT(\"_xlfn.\",\"a\")", "=CONCAT(\"_xlfn.\",\"a\")")]
     [InlineData("SUM(_xlfn._xlws.SORT(Data!A1:A3))", "=SUM(SORT(Data!A1:A3))")]
     [InlineData("_xlfn.LET(_xlpm.x,1,_xlpm.x+1)", "=LET(x,1,x+1)")]
