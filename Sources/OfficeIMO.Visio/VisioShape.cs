@@ -128,7 +128,21 @@ namespace OfficeIMO.Visio {
         /// <summary>
         /// Gets or sets the master associated with the shape.
         /// </summary>
-        public VisioMaster? Master { get; set; }
+        public VisioMaster? Master {
+            get => _master;
+            set {
+                if (_master != null && !ReferenceEquals(_master, value)) KeepLineAndFillFrom(this, _master);
+                _master = value;
+            }
+        }
+
+        private VisioMaster? _master;
+
+        // A shape keeps its look when it leaves its master, and so do the shapes inside it.
+        private static void KeepLineAndFillFrom(VisioShape shape, VisioMaster master) {
+            shape.KeepResolvedLineAndFill();
+            foreach (VisioShape child in shape.Children) if (ReferenceEquals(child.Master, master)) KeepLineAndFillFrom(child, master);
+        }
 
         /// <summary>
         /// Gets the identifier of the referenced master shape when <see cref="Master"/> is defined.

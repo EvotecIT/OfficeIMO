@@ -101,6 +101,19 @@ public class VisioInheritedLineAndFillCells {
     }
 
     [Fact]
+    public void ClearingTheMasterKeepsTheLineAndFillTheShapeInherited() {
+        VisioDocument document = VisioDocument.Load(Template("DrawingWithShapes.vsdx"));
+        VisioShape circle = document.Pages[0].Shapes.Single(_ => _.Id == "3");
+        OfficeColor fill = circle.FillColor, stroke = circle.StrokeColor;
+        circle.Master = null;
+
+        VisioShape reloaded = VisioDocument.Load(new MemoryStream(document.ToBytes())).Pages[0].Shapes.Single(_ => _.Id == "3");
+
+        Assert.Equal(fill, reloaded.FillColor);
+        Assert.Equal(stroke, reloaded.StrokeColor);
+    }
+
+    [Fact]
     public void ReplacingTheMasterKeepsTheLineAndFillTheShapeInherited() {
         VisioDocument document = VisioDocument.Load(Template("DrawingWithShapes.vsdx"));
         VisioPage page = document.Pages[0];
