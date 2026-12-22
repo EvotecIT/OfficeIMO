@@ -1,3 +1,6 @@
+using System.Globalization;
+using System.Xml;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -81,46 +84,80 @@ namespace OfficeIMO.Excel {
                 }
             }
 
+            var formats = new List<uint>();
             var xfs = ExcelStylesheet.StyleCollection(stylesheet, "cellXfs");
             if (xfs.Exists) {
-                int idx = 0;
                 foreach (var cf in ExcelStylesheet.StyleChildren(xfs, "xf")) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (idx >= cache._dateStyleIndexes.Length) {
-                        Array.Resize(ref cache._dateStyleIndexes, Math.Max(4, (idx + 1) * 2));
-                    }
+                    formats.Add(cf.UInt32Attribute("numFmtId") ?? 0U);
+                }
+            }
 
-                    var nId = cf.UInt32Attribute("numFmtId") ?? 0U;
-                    bool dateLike = IsDateNumberFormat(nId, nf);
-                    if (dateLike) {
-                        cache._dateStyleIndexes[idx] = true;
-                        cache.HasDateStyles = true;
-                    }
+            return cache.Classify(formats, nf);
+        }
 
-                    if (IsDateSystemShiftNumberFormat(nId, nf)) {
-                        if (idx >= cache._dateSystemShiftStyleIndexes.Length) {
-                            Array.Resize(ref cache._dateSystemShiftStyleIndexes, Math.Max(4, (idx + 1) * 2));
-                        }
-
-                        cache._dateSystemShiftStyleIndexes[idx] = true;
-                    }
-
-                    idx++;
+        /// <summary>Marks the cell formats, given by their number format ids, that show dates.</summary>
+        private StylesCache Classify(List<uint> cellFormats, Dictionary<uint, string>? numberingFormats) {
+            if (cellFormats.Count == 0) return this;
+            _dateStyleIndexes = new bool[cellFormats.Count];
+            for (int index = 0; index < cellFormats.Count; index++) {
+                if (IsDateNumberFormat(cellFormats[index], numberingFormats)) {
+                    _dateStyleIndexes[index] = true;
+                    HasDateStyles = true;
                 }
 
-                if (idx == 0) {
-                    cache._dateStyleIndexes = EmptyDateStyleIndexes;
-                    cache._dateSystemShiftStyleIndexes = EmptyDateStyleIndexes;
-                } else if (idx < cache._dateStyleIndexes.Length) {
-                    Array.Resize(ref cache._dateStyleIndexes, idx);
-                    if (idx < cache._dateSystemShiftStyleIndexes.Length) {
-                        Array.Resize(ref cache._dateSystemShiftStyleIndexes, idx);
+                if (IsDateSystemShiftNumberFormat(cellFormats[index], numberingFormats)) {
+                    if (_dateSystemShiftStyleIndexes.Length == 0) _dateSystemShiftStyleIndexes = new bool[cellFormats.Count];
+                    _dateSystemShiftStyleIndexes[index] = true;
+                }
+            }
+
+            return this;
+        }
+
+        /// <summary>
+        /// Reads the number formats and cell formats while checking that the whole part is well formed. Returns null when
+        /// the stylesheet has markup beside them that a compatibility rule may replace, which the tree resolves.
+        /// </summary>
+        private static StylesCache? TryBuild(Stream stream, CancellationToken cancellationToken) {
+            const string Main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+            using var cancellable = cancellationToken.CanBeCanceled ? new OfficeCancellationReadStream(stream, cancellationToken) : null;
+            using XmlReader reader = XmlReader.Create(cancellable ?? stream, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit });
+            Dictionary<uint, string>? numberingFormats = null;
+            var cellFormats = new List<uint>();
+            bool simple = true, numberingRead = false, cellFormatsRead = false;
+            string? collection = null;
+            while (reader.Read()) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (!simple || reader.NodeType != XmlNodeType.Element || reader.Depth > 2) continue;
+                if (reader.NamespaceURI != Main) {
+                    simple = reader.Depth == 2 && collection == null;
+                } else if (reader.Depth == 0) {
+                    simple = reader.LocalName == "styleSheet";
+                } else if (reader.Depth == 1) {
+                    // Only the first collection of a kind counts.
+                    collection = null;
+                    if (reader.LocalName == "numFmts" && !numberingRead) {
+                        numberingRead = true;
+                        collection = "numFmt";
+                    } else if (reader.LocalName == "cellXfs" && !cellFormatsRead) {
+                        cellFormatsRead = true;
+                        collection = "xf";
+                    }
+                } else if (collection != null && reader.LocalName == collection) {
+                    string? idText = reader.GetAttribute("numFmtId");
+                    uint id = 0U;
+                    if (idText != null && !uint.TryParse(idText, NumberStyles.None, CultureInfo.InvariantCulture, out id)) {
+                        simple = false;
+                    } else if (collection == "xf") {
+                        cellFormats.Add(id);
+                    } else if (idText != null && reader.GetAttribute("formatCode") is string code) {
+                        (numberingFormats ??= new Dictionary<uint, string>())[id] = code;
                     }
                 }
             }
 
-            cancellationToken.ThrowIfCancellationRequested();
-            return cache;
+            return simple ? new StylesCache().Classify(cellFormats, numberingFormats) : null;
         }
 
         internal static StylesCache Build(Stream stream, CancellationToken cancellationToken = default) {
@@ -142,7 +179,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     if (length == 0) return new StylesCache();
-                    ExcelStylesheet.ValidateXml(new MemoryStream(bytes, 0, length, writable: false), cancellationToken, 0);
+                    if (TryBuild(new MemoryStream(bytes, 0, length, writable: false), cancellationToken) is { } simple) return simple;
                     // The cache keeps only per-format flags, so the parsed stylesheet and its bytes go back to the pool once they are read.
                     OfficeXmlTree tree = OfficeXmlTree.ParsePooled(bytes, length, new OfficeXmlNamespaces.Table());
                     try {

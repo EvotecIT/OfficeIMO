@@ -39,7 +39,9 @@ internal static class PdfDateCodec {
         TimeSpan offset = TimeSpan.Zero;
         if (raw.Length > 14) {
             if (raw[14] == 'Z') {
-                if (raw.Length != 15) return null;
+                // Z means UT. Many writers still follow it with the offset, usually 00'00', so a
+                // well-formed one is accepted, and the time stays UT.
+                if (raw.Length != 15 && !TryParseOffset(raw, out _)) return null;
             } else if (raw[14] == '+' || raw[14] == '-') {
                 if (!TryParseOffset(raw, out offset)) return null;
                 if (raw[14] == '-') offset = -offset;
@@ -61,11 +63,14 @@ internal static class PdfDateCodec {
         if (!parsed.HasValue || string.IsNullOrWhiteSpace(value)) return false;
 
         string raw = value!.StartsWith("D:", StringComparison.Ordinal) ? value.Substring(2) : value;
-        bool hasZuluOffset = raw.Length == 15 && raw[14] == 'Z';
-        bool hasSignedOffset = raw.Length == 21 &&
-            (raw[14] == '+' || raw[14] == '-') &&
+        bool hasCompleteOffset = raw.Length == 21 &&
             raw[17] == '\'' &&
             raw[20] == '\'';
+        bool hasZuluOffset = raw.Length >= 15 &&
+            raw[14] == 'Z' &&
+            (raw.Length == 15 || hasCompleteOffset);
+        bool hasSignedOffset = hasCompleteOffset &&
+            (raw[14] == '+' || raw[14] == '-');
         if (!hasZuluOffset && !hasSignedOffset) return false;
         result = parsed.Value;
         return true;
@@ -82,7 +87,7 @@ internal static class PdfDateCodec {
 
     private static bool TryParseOffset(string value, out TimeSpan offset) {
         offset = TimeSpan.Zero;
-        if (value.Length != 17 && value.Length != 18 && value.Length != 20 && value.Length != 21) {
+        if (value.Length < 17 || value.Length > 21) {
             return false;
         }
 
@@ -91,12 +96,19 @@ internal static class PdfDateCodec {
         }
 
         int minutes = 0;
-        if (value.Length >= 18 && value[17] != '\'') {
-            return false;
-        }
+        if (value.Length == 19) {
+            // HHmm with no apostrophe, as some writers give it
+            if (!TryPart(value, 17, 2, out minutes)) {
+                return false;
+            }
+        } else {
+            if (value.Length >= 18 && value[17] != '\'') {
+                return false;
+            }
 
-        if (value.Length >= 20 && !TryPart(value, 18, 2, out minutes)) {
-            return false;
+            if (value.Length >= 20 && !TryPart(value, 18, 2, out minutes)) {
+                return false;
+            }
         }
 
         if (hours > 14 || minutes > 59 || (hours == 14 && minutes != 0)) {

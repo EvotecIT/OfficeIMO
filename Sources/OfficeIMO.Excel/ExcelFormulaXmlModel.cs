@@ -748,12 +748,14 @@ namespace OfficeIMO.Excel {
             string? part = package.GetRelatedPartName(_workbook.WorkbookPartName, SharedStringsRelationshipType);
             if (part == null || !package.PartExists(part)) return SharedStringCache.Empty(new ExcelReaderOptions());
             OfficePooledBytes bytes = package.ReadPart(part);
+            int length = bytes.Length;
             byte[] copy;
             using (bytes) {
-                copy = new byte[bytes.Length];
-                Buffer.BlockCopy(bytes.Array, 0, copy, 0, bytes.Length);
+                copy = System.Buffers.ArrayPool<byte>.Shared.Rent(length);
+                Buffer.BlockCopy(bytes.Array, 0, copy, 0, length);
             }
-            return SharedStringCache.BuildKeepingUnmarkedWhitespace(() => new MemoryStream(copy, writable: false), new ExcelReaderOptions());
+            // A plain ASCII table is indexed in place and decodes only the strings the formulas read.
+            return SharedStringCache.BuildKeepingUnmarkedWhitespace(() => new OpenXmlPooledPartStream(copy, length), new ExcelReaderOptions());
         }
 
         internal bool HasPivotTables(ExcelDeferredSheet sheet) {
