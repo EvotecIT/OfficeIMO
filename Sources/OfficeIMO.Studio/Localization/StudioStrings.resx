@@ -3708,4 +3708,7 @@ Option 2</value>
   <data name="Report.FixedHtml" xml:space="preserve"><value>Fixed HTML</value></data>
   <data name="Report.FlowHtml" xml:space="preserve"><value>Responsive HTML</value></data>
   <data name="Report.Bindings" xml:space="preserve"><value>Datasets {0}  ·  Parameters {1}</value></data>
+  <data name="OcrSetup.ChosenMissing" xml:space="preserve">
+    <value>The chosen copy of Tesseract was not found. Choose another one, or use automatic discovery.</value>
+  </data>
 </root>

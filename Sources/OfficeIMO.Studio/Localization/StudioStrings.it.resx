@@ -7602,4 +7602,7 @@ Opzione 2</value>
   <data name="Report.Bindings" xml:space="preserve">
     <value>Set di dati: {0}  ·  Parametri: {1}</value>
   </data>
+  <data name="OcrSetup.ChosenMissing" xml:space="preserve">
+    <value>La copia di Tesseract scelta non è stata trovata. Scegline un’altra o usa il rilevamento automatico.</value>
+  </data>
 </root>
