@@ -31,7 +31,8 @@ internal static class MimeAddressParser {
         // An "@" in the name can be an earlier mailbox of a list, so the list decides which one is first.
         if (result == null || result.DisplayName?.IndexOf('@') >= 0) {
             var listProblems = new List<EmailDiagnostic>();
-            EmailAddress? first = ParseMany(input, listProblems, location).ToList().FirstOrDefault();
+            List<EmailAddress> list = ParseMany(input, listProblems, location).ToList();
+            EmailAddress? first = SelectAuthor(list);
             // A name fragment such as "Doe/Sales" can also read as a native address. It does not replace a real mailbox.
             if (first != null && (result == null || first.Address?.IndexOf('@') >= 0)) {
                 result = first;
@@ -42,6 +43,10 @@ internal static class MimeAddressParser {
         if (result == null) AddInvalidAddressDiagnostic(diagnostics, location);
         return result;
     }
+
+    /// <summary>The mailbox of an originator list that the message model holds: the first with an address.</summary>
+    internal static EmailAddress? SelectAuthor(IReadOnlyList<EmailAddress> authors) =>
+        authors.FirstOrDefault(author => author.Address != null) ?? authors.FirstOrDefault();
 
     private static EmailAddress? ParseOne(string? input, Func<string, string> decodeDisplayName) {
         if (string.IsNullOrWhiteSpace(input)) return null;

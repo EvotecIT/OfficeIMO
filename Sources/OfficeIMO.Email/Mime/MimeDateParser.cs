@@ -16,7 +16,7 @@ internal static class MimeDateParser {
         result = default;
         unknownZone = false;
         if (value == null || string.IsNullOrWhiteSpace(value)) return false;
-        string text = RemoveComments(value);
+        string text = RemoveComments(value, out _);
         if (TryParseDateTime(text, out result, out unknownZone)) return true;
         unknownZone = false;
         return DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture,
@@ -86,13 +86,18 @@ internal static class MimeDateParser {
             break;
         }
         if (IsSign(value[0])) {
-            string digits = value.Substring(1).Replace(":", string.Empty);
+            // "+0200", "+02:00" and "+2:00"; "+02" and "+2" name only the hour.
+            string[] fields = value.Substring(1).Split(':');
+            if (fields.Length == 1 && fields[0].Length == 4) fields = new[] { fields[0].Substring(0, 2), fields[0].Substring(2) };
+            int minutes = 0;
             // DateTimeOffset, like every zone in use, stays within 14 hours of UTC.
-            if (!TryParseDigits(digits, 4, 4, out int hhmm) || hhmm % 100 > 59 || hhmm > 1400) {
+            if (fields.Length > 2 || !TryParseDigits(fields[0], 1, 2, out int hours) ||
+                fields.Length == 2 && !TryParseDigits(fields[1], 2, 2, out minutes) ||
+                minutes > 59 || hours * 60 + minutes > 14 * 60) {
                 unknown = true;
                 return true;
             }
-            offset = new TimeSpan(hhmm / 100, hhmm % 100, 0);
+            offset = new TimeSpan(hours, minutes, 0);
             if (value[0] == '-') offset = -offset;
             return true;
         }
@@ -133,8 +138,9 @@ internal static class MimeDateParser {
 
     // Comments may nest and may escape a parenthesis with a backslash. Each becomes a space, so
     // "-0800(PST)" still separates. A comment that is never closed is left as it is, and so is a quoted
-    // string, where a parenthesis is only a character.
-    internal static string RemoveComments(string value) {
+    // string, where a parenthesis is only a character. unclosed is where the unclosed comment starts, or -1.
+    internal static string RemoveComments(string value, out int unclosed) {
+        unclosed = -1;
         if (value.IndexOf('(') < 0) return value;
         var builder = new StringBuilder(value.Length);
         int depth = 0, start = 0;
@@ -162,7 +168,10 @@ internal static class MimeDateParser {
                 builder.Append(c);
             }
         }
-        if (depth > 0) builder.Append(value, start, value.Length - start);
+        if (depth > 0) {
+            unclosed = builder.Length;
+            builder.Append(value, start, value.Length - start);
+        }
         return builder.ToString();
     }
 }

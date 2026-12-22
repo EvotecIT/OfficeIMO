@@ -12,6 +12,8 @@ public sealed class EmailLenientReadingTests {
     [InlineData("Tue, 2 Mar 2026 10:15:30 +0000", "2026-03-02T10:15:30+00:00")]
     [InlineData("Fri, 2 Jul 99 10:15:30 UT", "1999-07-02T10:15:30+00:00")]
     [InlineData("Mon, 02 Mar 2026 10:15:30 GMT+0100", "2026-03-02T10:15:30+01:00")]
+    [InlineData("Mon, 02 Mar 2026 10:15:30 +02", "2026-03-02T10:15:30+02:00")]
+    [InlineData("Mon, 02 Mar 2026 10:15:30 -2:30", "2026-03-02T10:15:30-02:30")]
     [InlineData("2026-03-02T10:15:30+01:00", "2026-03-02T10:15:30+01:00")]
     public void ObsoleteAndCommentedDatesAreRead(string date, string expected) {
         using EmailDocument document = Load("Date: " + date + "\r\nSubject: Dated\r\n\r\nbody", out EmailLoadReport report);
@@ -170,11 +172,22 @@ public sealed class EmailLenientReadingTests {
     [InlineData("multipart/mixed; boundary=declared", "EMAIL_MIME_BOUNDARY_NOT_FOUND")]
     [InlineData("multipart/mixed", "EMAIL_MIME_BOUNDARY_MISSING")]
     public void MultipartWithoutUsableBoundaryKeepsItsTextAsTheBody(string contentType, string code) {
-        using EmailDocument document = Load("Subject: Unsplit\r\nContent-Type: " + contentType + "\r\n\r\nStill readable\r\n",
-            out EmailLoadReport report);
+        string eml = "Subject: Unsplit\r\nContent-Type: " + contentType + "\r\n\r\nStill readable\r\n";
+        using EmailDocument document = Load(eml, out EmailLoadReport report);
 
         Assert.Equal("Still readable", document.Body.Text!.Trim());
         Assert.Contains(report.NativeDiagnostics, item => item.Code == code);
+
+        // The text is the entity's own content, not a part or a level of its own.
+        using EmailDocument limited = EmailDocument.Load(Encoding.ASCII.GetBytes(eml), new EmailLoadOptions { MaxMimeDepth = 1, MaxPartCount = 1 });
+        Assert.Equal("Still readable", limited.Body.Text!.Trim());
+    }
+
+    [Fact]
+    public void ReceivedDateIsFoundPastAParenthesisInAQuotedString() {
+        using EmailDocument document = Load("Received: from \"(\" by mx.example.test; Mon, 02 Mar 2026 10:15:30 +0000 (never; closed\r\n\r\nbody", out _);
+
+        Assert.Equal(new DateTimeOffset(2026, 3, 2, 10, 15, 30, TimeSpan.Zero), document.ReceivedDate);
     }
 
     [Fact]
@@ -256,6 +269,7 @@ public sealed class EmailLenientReadingTests {
     [InlineData("alice@example.test, Bob <bob@example.test>")]
     [InlineData("Alice <alice@example.test> Bob <bob@example.test>")]
     [InlineData("alice@example.test; bob@example.test")]
+    [InlineData("Sales Team <>, Alice <alice@example.test>, Bob <bob@example.test>")]
     public void SeveralAuthorsGiveTheFirstAsFromAndSurviveARewrite(string from) {
         using EmailDocument document = Load("From: " + from + "\r\nSubject: Joint\r\n\r\nbody", out _);
 

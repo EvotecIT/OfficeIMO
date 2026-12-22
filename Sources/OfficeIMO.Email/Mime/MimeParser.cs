@@ -43,11 +43,12 @@ internal static partial class MimeParser {
         EmailDocument document, MimeParserState state, int mimeDepth, int nestedMessageDepth, string location,
         string defaultContentType = "text/plain", string? preferredBodyContentId = null,
         bool isRelatedSibling = false, bool isDefaultRelatedRoot = false,
-        EmailProtectionKind inheritedBodyProtection = EmailProtectionKind.None) {
+        EmailProtectionKind inheritedBodyProtection = EmailProtectionKind.None, bool isUnsplitContent = false) {
         if (mimeDepth > state.Options.MaxMimeDepth) {
             throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMimeDepth), mimeDepth, state.Options.MaxMimeDepth);
         }
-        state.CountPart();
+        // Content recovered from a multipart entity is that entity's own, so it counts as neither a part nor a level.
+        if (!isUnsplitContent) state.CountPart();
         MimeHeaderParser.ReportDuplicateSingletonHeaders(headers, state.Diagnostics, location);
 
         MimeValue contentType = MimeValueParser.Parse(MimeHeaderParser.GetValue(headers, "Content-Type"),
@@ -426,8 +427,8 @@ internal static partial class MimeParser {
         int end = offset + count;
         for (int index = offset; index < end; index++) {
             if (data[index] <= ' ') continue;
-            ParseEntity(new List<EmailHeader>(), data, offset, count, document, state, mimeDepth + 1, nestedMessageDepth,
-                location, "text/plain", null, false, false, inheritedBodyProtection);
+            ParseEntity(new List<EmailHeader>(), data, offset, count, document, state, mimeDepth, nestedMessageDepth,
+                location, "text/plain", null, false, false, inheritedBodyProtection, isUnsplitContent: true);
             return;
         }
     }
@@ -518,9 +519,8 @@ internal static partial class MimeParser {
         string? received = MimeHeaderParser.GetValues(headers, "Received").FirstOrDefault();
         if (!string.IsNullOrWhiteSpace(received)) {
             // A comment can hold a semicolon too.
-            received = MimeDateParser.RemoveComments(received!);
+            received = MimeDateParser.RemoveComments(received!, out int unclosed);
             // One that is never closed is still there, and the date usually comes before it.
-            int unclosed = received.IndexOf('(');
             int separator = unclosed < 0 ? -1 : received.LastIndexOf(';', unclosed);
             if (separator >= 0 && MimeDateParser.TryParse(received.Substring(separator + 1), out DateTimeOffset beforeComment, out _)) {
                 return beforeComment;
