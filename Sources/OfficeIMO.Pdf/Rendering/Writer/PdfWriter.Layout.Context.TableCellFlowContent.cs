@@ -143,6 +143,9 @@ internal static partial class PdfWriter {
                 }
             }
 
+            if (!suppressCellObjects && sourceStartLine == 0)
+                RenderTableCellAnchoredImages(cell, contentFrame.Left + cellPadLeft, textFrame.ContentTop);
+
             if (HasCellLinkTarget(linkUri, linkDestinationName) && (cell.TextRotation == 0 || sourceStartLine == 0)) {
                 if (visibleLineCount == 0 && emitGeneratedStructure && currentPage != null) {
                     string structureType = renderAsHeader ? "TH" : "TD";
@@ -166,6 +169,29 @@ internal static partial class PdfWriter {
                 currentPage!.Annotations.Add(new LinkAnnotation { X1 = x1, Y1 = y1, X2 = x2, Y2 = y2, Uri = linkUri, DestinationName = linkDestinationName, Contents = linkContents ?? cell.Text, StructElementIndex = cellLinkStructElementIndex });
             }
             return visibleLineCount;
+        }
+
+        /// <summary>
+        /// Paints the pictures anchored to the cell's first paragraph. Like Word, they take no room in the row, may
+        /// extend past the cell, and stand below the table's fills and borders when they are behind the text.
+        /// </summary>
+        private void RenderTableCellAnchoredImages(TableCellLayout cell, double contentLeft, double contentTop) {
+            foreach (PdfTableCellImage image in cell.AnchoredImages) {
+                PdfTableCellImageAnchor anchor = image.Anchor!.Value;
+                ImageBlock block = image.ToImageBlock(OfficeAlignment.Left);
+                PageImage pageImage = CreatePageImage(block, block.Style!, contentLeft + anchor.X,
+                    contentTop - anchor.Y - block.Height, block.Width, block.Height);
+                if (anchor.BehindText) {
+                    pageImage.InlineDrawToken = AllocateInlineImageDrawToken(currentPage!);
+                    behindTextCanvases.Add((anchor.ZOrder, pageImage.InlineDrawToken));
+                } else {
+                    pageImage.IsForeground = true;
+                    pageImage.ForegroundZOrder = anchor.ZOrder;
+                }
+                currentPage!.Images.Add(pageImage);
+                PdfWriter.AddImageLinkAnnotation(currentPage.Annotations, pageImage, image.LinkUri, image.LinkContents, null);
+                pageDirty = true;
+            }
         }
     }
 }
