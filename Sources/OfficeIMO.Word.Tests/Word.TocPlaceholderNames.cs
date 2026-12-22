@@ -32,6 +32,20 @@ public sealed class WordTocPlaceholderNameTests {
     }
 
     [Fact]
+    public void AnAppendedTableKeepsItsOwnEmptyText() {
+        using var appended = new MemoryStream();
+        using (WordDocument destination = WordDocument.Load(new MemoryStream(Refresh(CreateSource(tables: 1, WordEmptyText)))))
+        using (WordDocument source = WordDocument.Load(new MemoryStream(Refresh(CreateSource(tables: 1, "Keine Einträge gefunden."))))) {
+            destination.AppendDocument(source);
+            destination.Save(appended);
+        }
+
+        Assert.Equal(new[] { "OfficeIMO_TocPlaceholder_1", "OfficeIMO_TocPlaceholder_2" }, PlaceholderReferences(appended.ToArray()));
+        Assert.Equal(new[] { ("OfficeIMO_TocPlaceholder_1", WordEmptyText), ("OfficeIMO_TocPlaceholder_2", "Keine Einträge gefunden.") },
+            GlossaryParts(appended.ToArray()));
+    }
+
+    [Fact]
     public void EachTableGetsTheFirstNameTheGlossaryDoesNotUse() {
         // Glossary parts no table points at, such as one left by a removed table, keep their names and text.
         byte[] source = CreateSource(tables: 2, WordEmptyText, placeholder: null,

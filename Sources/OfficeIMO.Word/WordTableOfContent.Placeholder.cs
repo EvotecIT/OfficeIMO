@@ -5,7 +5,7 @@ namespace OfficeIMO.Word {
     [PowerForge.Fluent.Fluent, PowerForge.Fluent.FluentScope]
     public partial class WordTableOfContents {
         private string? _retainedOwnedPlaceholderText;
-        private const string PlaceholderPrefix = "OfficeIMO_TocPlaceholder_";
+        internal const string PlaceholderPrefix = "OfficeIMO_TocPlaceholder_";
 
         private string GetPlaceholderText() {
             const int W = TocNamespace;
@@ -78,7 +78,7 @@ namespace OfficeIMO.Word {
             return type == WordFieldType.TOC || type == WordFieldType.Index;
         }
 
-        private static string? PlaceholderName(OfficeXmlNode part) =>
+        internal static string? PlaceholderName(OfficeXmlNode part) =>
             part.Child(TocNamespace, "docPartPr").Child(TocNamespace, "name").Attribute(TocNamespace, "val");
 
         private void PreservePlaceholderText(string value) {
@@ -86,27 +86,42 @@ namespace OfficeIMO.Word {
             const int W = TocNamespace;
             OfficeXmlNode part = GetPlaceholderPart();
             if (PlaceholderName(part)?.StartsWith(PlaceholderPrefix, StringComparison.Ordinal) != true) {
-                OfficeXmlNode glossary = GetGlossaryRoot(create: true);
-                OfficeXmlNode parts = glossary.Child(W, "docParts");
-                if (parts.IsNone) parts = AppendTocChild(glossary, "docParts");
-                string name = GetFreePlaceholderName(parts);
-                part = AppendTocChild(parts, "docPart");
-                OfficeXmlNode properties = AppendTocChild(part, "docPartPr");
-                AppendTocChild(properties, "name").SetAttribute(W, "val", name);
-                OfficeXmlNode types = AppendTocChild(properties, "types");
-                AppendTocChild(types, "type").SetAttribute(W, "val", "bbPlcHdr");
-
+                part = AddPlaceholderPart(GetGlossaryRoot(create: true), out string name);
                 OfficeXmlNode sdt = SdtNode.GetOrPrependChild(W, "sdtPr");
                 sdt.RemoveChildren(W, "placeholder");
                 AppendTocChild(AppendTocChild(sdt, "placeholder"), "docPart").SetAttribute(W, "val", name);
             }
+            WritePlaceholderText(part, value);
+            RetainPlaceholderPart(part);
+            RecordOwnedTocEdit();
+        }
+
+        /// <summary>Gives a glossary its own copy of another document's placeholder and returns the name it has there.</summary>
+        internal static string ImportPlaceholder(OfficeXmlNode source, OfficeXmlNode glossary) {
+            WritePlaceholderText(AddPlaceholderPart(glossary, out string name), ReadPlaceholderText(source));
+            return name;
+        }
+
+        private static OfficeXmlNode AddPlaceholderPart(OfficeXmlNode glossary, out string name) {
+            const int W = TocNamespace;
+            OfficeXmlNode parts = glossary.Child(W, "docParts");
+            if (parts.IsNone) parts = AppendTocChild(glossary, "docParts");
+            name = GetFreePlaceholderName(parts);
+            OfficeXmlNode part = AppendTocChild(parts, "docPart");
+            OfficeXmlNode properties = AppendTocChild(part, "docPartPr");
+            AppendTocChild(properties, "name").SetAttribute(W, "val", name);
+            OfficeXmlNode types = AppendTocChild(properties, "types");
+            AppendTocChild(types, "type").SetAttribute(W, "val", "bbPlcHdr");
+            return part;
+        }
+
+        private static void WritePlaceholderText(OfficeXmlNode part, string? value) {
+            const int W = TocNamespace;
             OfficeXmlNode oldBody = part.Child(W, "docPartBody");
             OfficeXmlNode newBody = part.InsertBefore(part.CreateElement(W, "docPartBody"), oldBody);
             if (oldBody.Exists) oldBody.Remove();
             OfficeXmlNode paragraph = AppendTocChild(newBody, "p");
             paragraph.Append(CreateTocTextRun(paragraph, "t", value ?? string.Empty, preserveSpace: true));
-            RetainPlaceholderPart(part);
-            RecordOwnedTocEdit();
         }
 
         /// <summary>
