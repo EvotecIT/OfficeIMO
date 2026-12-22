@@ -1,6 +1,0 @@
-{
-  "kind": "fixed",
-  "pr": 4610,
-  "packages": ["OfficeIMO.Pdf"],
-  "description": "Reading a PDF understands dates that follow `Z` with an offset, such as `D:20240115103000Z00'00'`, and offsets written without apostrophes, such as `+0100`. These were read as no date at all, so `Properties.Created` and `Modified` were empty, and PDF/A conversion removed them."
-}

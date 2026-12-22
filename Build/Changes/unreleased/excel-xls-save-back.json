@@ -1,6 +1,0 @@
-{
-  "kind": "fixed",
-  "pr": 4645,
-  "packages": ["OfficeIMO.Excel"],
-  "description": "Many more legacy `.xls` workbooks can be edited and saved back to `.xls`: files whose column formats end one past column IV, files without `Index` or `Dimensions` records, files padded with zeros, and files with add-in functions no longer stop the save. Empty rows, column widths and invisible formatting outside the 65,536 rows and 256 columns of `.xls` no longer do either; values and formulas there still do, and fills and borders follow the loss policy. Edits to linked cells, and to files that also hold an Excel 95 copy of the workbook, are kept, and pattern fills keep an automatic color."
-}

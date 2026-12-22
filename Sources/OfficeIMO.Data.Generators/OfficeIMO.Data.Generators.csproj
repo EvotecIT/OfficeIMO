@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk" TreatAsLocalProperty="TargetFramework;EnableAotAnalyzer;EnableTrimAnalyzer">
   <PropertyGroup>
-    <PackageVersion>4.0.0</PackageVersion>
+    <PackageVersion>4.0.1</PackageVersion>
     <Description>Incremental source generators for AOT-safe OfficeIMO tabular row mappings.</Description>
-    <VersionPrefix>4.0.0</VersionPrefix>
+    <VersionPrefix>4.0.1</VersionPrefix>
     <TargetFramework>netstandard2.0</TargetFramework>
     <EnableAotAnalyzer>false</EnableAotAnalyzer>
     <EnableTrimAnalyzer>false</EnableTrimAnalyzer>

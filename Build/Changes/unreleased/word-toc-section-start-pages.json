@@ -1,6 +1,0 @@
-{
-  "kind": "fixed",
-  "pr": 4638,
-  "packages": ["OfficeIMO.Word"],
-  "description": "Refreshed tables of contents, indexes and caption lists, and `PAGE`, `NUMPAGES` and `PAGEREF` results estimated without layout, count a section break as a new page when the section after it starts on one. They read the type of the section the break ends instead, so a heading at the start of a next-page section that followed a continuous section was given the previous page, and a heading in a continuous section the next one."
-}

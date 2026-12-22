@@ -1,6 +1,0 @@
-{
-  "kind": "fixed",
-  "pr": 4607,
-  "packages": ["OfficeIMO.Email"],
-  "description": "Reading an email now understands RFC 5322 dates with a trailing comment such as `(PST)`, a named zone such as `UT`, `GMT` or `EST`, a two- or three-digit year, or a weekday that does not match the date, which were reported as invalid and left `Date` and `ReceivedDate` empty. A date that names no zone is read as UTC instead of in the local time of the machine reading it."
-}

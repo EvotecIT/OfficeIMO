@@ -1,6 +1,0 @@
-{
-  "kind": "performance",
-  "pr": 4630,
-  "packages": ["OfficeIMO.Email"],
-  "description": "PST stores with many small messages are written far faster and with about a tenth of the memory, because the writer keeps its indexes in memory until they grow or a checkpoint needs them on disk. Writing and reading small MSG files also takes less time and memory."
-}

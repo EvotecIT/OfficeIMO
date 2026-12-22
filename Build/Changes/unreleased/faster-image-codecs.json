@@ -1,6 +1,0 @@
-{
-  "kind": "performance",
-  "pr": 4636,
-  "packages": ["OfficeIMO.Core"],
-  "description": "Image work takes less time and memory with the same pixels and file sizes: PNG images decode in about half the time and half the memory, TIFF images with LZW compression decode in about a fifth of the time and encode in about a third, bilinear resizing takes about half the time, and lossless WebP encoding takes about a third less time and under half the memory."
-}
