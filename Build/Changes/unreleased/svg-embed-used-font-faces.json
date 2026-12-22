@@ -1,6 +1,0 @@
-{
-  "kind": "performance",
-  "pr": 4641,
-  "packages": ["OfficeIMO.Core", "OfficeIMO.PowerPoint.Html"],
-  "description": "SVG export, and the HTML exports that inline its SVG, embed only the font faces the drawing's text selects, instead of every face of each family the text names. A slide of regular Calibri text exported to HTML with the regular, bold, italic and bold italic Calibri faces drops from 7.5 MB to 2.2 MB, because the three faces no text uses are left out."
-}

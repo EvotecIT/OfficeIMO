@@ -1,11 +1,11 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
-    <PackageVersion>4.0.0</PackageVersion>
+    <PackageVersion>4.0.1</PackageVersion>
     <Description>AngleSharp-backed HTML parsing and syntax services for the owned OfficeIMO HTML document model.</Description>
     <PackageTags>html;parser;anglesharp;dom;css;officeimo</PackageTags>
     <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
     <TargetFrameworks Condition="'$([MSBuild]::IsOsPlatform(`Windows`))'">$(TargetFrameworks);net472</TargetFrameworks>
-    <VersionPrefix>4.0.0</VersionPrefix>
+    <VersionPrefix>4.0.1</VersionPrefix>
     <Company>Evotec</Company>
     <Authors>Przemyslaw Klys</Authors>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
