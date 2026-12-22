@@ -484,17 +484,8 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             }
         }
 
-        private static string ReadNaryOperatorText(LegacyDocElement element) {
-            if (element.LocalName == "int") return "int";
-            MathCharacter character = ReadCharacter(element, "chr");
-            if (!character.Present) return "sum";
-            return character.Value switch {
-                "∑" => "sum",
-                "∏" => "prod",
-                "∫" => "int",
-                _ => character.Value
-            };
-        }
+        private static string ReadNaryOperatorText(LegacyDocElement element) =>
+            WordMath.ReadNaryOperatorText(new OfficeXmlNode(element.Tree, element.Node));
 
         private static string ReadCharacterOrDefault(LegacyDocElement element, string localName, string defaultValue) {
             MathCharacter character = ReadCharacter(element, localName);

@@ -506,6 +506,10 @@ namespace OfficeIMO.Tests {
             Assert.Contains("(c│d)", field, StringComparison.Ordinal);
             Assert.Contains("(ef)", field, StringComparison.Ordinal);
             Assert.Equal("∫", equation.ToExpression().Children[2].Character);
+            string doc = Path.Combine(_directoryWithFiles, "EquationCharacterDefaults.doc");
+            document.Save(doc);
+            using WordDocument legacy = WordDocument.Load(doc);
+            Assert.Contains("\\i(i,n,z)", Assert.Single(legacy.Equations).FieldInstruction, StringComparison.Ordinal);
         }
 
         [Fact]
