@@ -12,21 +12,19 @@ internal static partial class PdfWriter {
         int documentStructElementId = ReserveObject(objects);
         var documentChildren = new List<PageStructElement>();
         var parentTreeEntries = new List<PdfStructTreeRootDictionaryBuilder.ParentTreeEntry>();
-        StructureLeafMerges? merges = StructureLeafMerges.Plan(pages);
+        LinkStructureTree(pages);
+        MergeStructureLeaves(pages);
         for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++) {
             LayoutResult.Page page = pages[pageIndex];
             for (int elementIndex = 0; elementIndex < page.StructElements.Count; elementIndex++) {
                 PageStructElement element = page.StructElements[elementIndex];
-                if (merges?.IsMerged(element) != true) element.ObjectId = ReserveObject(objects);
+                if (element.MergedInto == null) element.ObjectId = ReserveObject(objects);
             }
         }
-        // A merged leaf keeps its identity for parent-tree, destination and outline lookups
-        // through the object of the element that now owns its content.
-        merges?.AliasMergedObjectIds();
+        AliasMergedStructureObjectIds(pages);
 
         int? namespaceId = pdf20 ? AddObject(objects, "<< /Type /Namespace /NS (http://iso.org/pdf2/ssn) >>\n") : null;
-        var structureParents = BuildStructureParents(pages);
-        var tableHeaders = BuildTableHeaderAssociations(pages, structureParents);
+        var tableHeaders = BuildTableHeaderAssociations(pages);
         var structureChildren = new StructureChildIndex(pages);
         var elementText = new StringBuilder(256);
         for (int pageIndex = 0; pageIndex < pages.Count; pageIndex++) {
@@ -37,9 +35,9 @@ internal static partial class PdfWriter {
 
             for (int elementIndex = 0; elementIndex < page.StructElements.Count; elementIndex++) {
                 PageStructElement element = page.StructElements[elementIndex];
-                if (merges?.IsMerged(element) == true) continue;
+                if (element.MergedInto != null) continue;
                 // An element that absorbed its only leaf owns that leaf's marked content.
-                PageStructElement content = merges?.ContentOwner(element) ?? element;
+                PageStructElement content = element.MergedContent ?? element;
                 int? markedContentId = content.MarkedContentId;
                 List<int>? additionalMarkedContentIds = content.AdditionalMarkedContentIds;
                 int? contentStreamObjectId = markedContentId.HasValue
@@ -113,7 +111,7 @@ internal static partial class PdfWriter {
                 }
 
                 string? language = element.Language;
-                if (string.Equals(language, InheritedStructureLanguage(element, structureParents, documentLanguage), StringComparison.OrdinalIgnoreCase)) language = null;
+                if (string.Equals(language, InheritedStructureLanguage(element, documentLanguage), StringComparison.OrdinalIgnoreCase)) language = null;
                 string? listAttributes = null;
                 if (element.StructureType == "L" && element.ListNumbering.HasValue) {
                     PdfListNumbering numbering = element.ListNumbering.Value;

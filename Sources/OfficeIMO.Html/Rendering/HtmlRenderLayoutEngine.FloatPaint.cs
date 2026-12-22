@@ -100,15 +100,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             if (filtered == null) return null;
             IReadOnlyList<HtmlRenderVisual> fragmentChildren = filtered;
-            if (pendingGroup == null && visual is HtmlRenderSemanticGroup
-                && filtered.Count == groupChildren.Count) {
+            if (visual is HtmlRenderSemanticGroup && filtered.Count == groupChildren.Count) {
                 bool unchanged = true;
                 for (int index = 0; index < filtered.Count; index++) {
                     if (ReferenceEquals(filtered[index], groupChildren[index])) continue;
                     unchanged = false;
                     break;
                 }
-                if (unchanged) fragmentChildren = groupChildren;
+                // Nothing was split off, so the group is its own only fragment, shared like any unsplit leaf.
+                if (unchanged && phase == HtmlRenderPaintPhase.Content) return visual;
+                if (unchanged && pendingGroup == null) fragmentChildren = groupChildren;
             }
             // Changed children remain private working lists; unchanged semantic children retain their snapshot.
             HtmlRenderVisual fragment = pendingGroup != null

@@ -5,10 +5,10 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
-        private void RenderCanvasBlock(PdfCanvasBlock canvas) {
+        private void RenderCanvasItems(IReadOnlyList<PdfCanvasItem> items) {
             EnsurePage();
-            for (int itemIndex = 0; itemIndex < canvas.Items.Count; itemIndex++) {
-                PdfCanvasItem item = canvas.Items[itemIndex];
+            for (int itemIndex = 0; itemIndex < items.Count; itemIndex++) {
+                PdfCanvasItem item = items[itemIndex];
                 switch (item) {
                     case PdfCanvasAnchoredImageItem anchoredPicture:
                         RenderAnchoredPicture(anchoredPicture);
@@ -56,7 +56,7 @@ internal static partial class PdfWriter {
                         break;
                     case PdfCanvasSearchableTextItem searchableText:
                         ResolveFloatingBookmarks(currentOpts.PageHeight.ToPoints() - searchableText.Y);
-                        if (!TryRenderSearchableRun(canvas.Items, ref itemIndex)) RenderCanvasSearchableText(searchableText);
+                        if (!TryRenderSearchableRun(items, ref itemIndex)) RenderCanvasSearchableText(searchableText);
                         break;
                     case PdfCanvasTextBoxItem textBox:
                         ResolveFloatingBookmarks(currentOpts.PageHeight.ToPoints() - textBox.Y);
@@ -124,7 +124,7 @@ internal static partial class PdfWriter {
             _suppressCanvasAccessibilityWrappers = true;
             _suppressCanvasStructureRegistration = true;
             try {
-                RenderCanvasBlock(new PdfCanvasBlock(item.Items));
+                RenderCanvasItems(item.Items);
             } finally {
                 _suppressCanvasAccessibilityWrappers = previousAccessibility;
                 _suppressCanvasStructureRegistration = previousStructure;
@@ -294,26 +294,26 @@ internal static partial class PdfWriter {
 
         private void RenderCanvasActualText(PdfCanvasActualTextItem item) {
             if (_suppressCanvasActualTextChildren) {
-                RenderCanvasBlock(new PdfCanvasBlock(item.Items));
+                RenderCanvasItems(item.Items);
                 return;
             }
             EnsurePage();
             double actualTextX = item.HasPosition ? item.X : 0D;
             double actualTextY = item.HasPosition ? currentOpts.PageHeight.ToPoints() - item.Y - (item.UsesBounds ? item.Height : 0D) : 0D;
             RenderLogicalText(item.Text, actualTextX, actualTextY,
-                () => RenderCanvasBlock(new PdfCanvasBlock(item.Items)), item.Width, item.Height, item.LogicalOrder);
+                () => RenderCanvasItems(item.Items), item.Width, item.Height, item.LogicalOrder);
         }
 
         private void RenderCanvasStructure(PdfCanvasStructureItem item) {
             if (_suppressCanvasStructureRegistration) {
-                RenderCanvasBlock(new PdfCanvasBlock(item.Items));
+                RenderCanvasItems(item.Items);
                 return;
             }
             PageStructElement? structureElement = ResolveCanvasStructure(item.Role, item.Options);
             PageStructElement? previous = _canvasStructureParentElement;
             _canvasStructureParentElement = structureElement ?? previous;
             try {
-                RenderCanvasBlock(new PdfCanvasBlock(item.Items));
+                RenderCanvasItems(item.Items);
             } finally {
                 _canvasStructureParentElement = previous;
             }
@@ -400,7 +400,7 @@ internal static partial class PdfWriter {
             bool previous = _suppressCanvasAccessibilityWrappers;
             _suppressCanvasAccessibilityWrappers = true;
             try {
-                RenderCanvasBlock(new PdfCanvasBlock(item.Items));
+                RenderCanvasItems(item.Items);
             } finally {
                 _suppressCanvasAccessibilityWrappers = previous;
             }

@@ -149,7 +149,7 @@ internal static class HtmlRenderFontFaceLoader {
                     continue;
                 }
 
-                var inlineResource = new HtmlResolvedResource(bytes, contentType);
+                var inlineResource = HtmlResolvedResource.FromOwnedBytes(bytes, contentType);
                 if (!resources.TryAcceptInline(HtmlResourceKind.Font, resolved, inlineResource,
                         out diagnosticCode, out diagnosticDetail)) {
                     Report(diagnosticCode,

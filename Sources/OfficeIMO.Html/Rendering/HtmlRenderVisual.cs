@@ -56,19 +56,28 @@ public abstract partial class HtmlRenderVisual {
     internal HtmlRenderPaintPhase PaintPhase { get; set; }
 
     // Source adapters retain semantic placement separately from paint and fragment arrival.
-    internal int? SemanticSourceOrder { get; set; }
+    internal int? SemanticSourceOrder {
+        get => _context?.SemanticSourceOrder;
+        set { if (SemanticSourceOrder != value) OwnContext().SemanticSourceOrder = value; }
+    }
 
     /// <summary>
     /// A boundary whose children use a different DOM source coordinate space.
     /// Extraction orders the boundary at <see cref="SemanticSourceOrder"/> in its
     /// parent document, then orders the child document independently.
     /// </summary>
-    internal HtmlRenderSourceOrderScope? SourceOrderScope { get; set; }
+    internal HtmlRenderSourceOrderScope? SourceOrderScope {
+        get => _context?.SourceOrderScope;
+        set { if (!ReferenceEquals(SourceOrderScope, value)) OwnContext().SourceOrderScope = value; }
+    }
 
     // A repeated table fragment reopens only its enclosing formatting context.
     // Remember this closure's immediate phase, including an already-atomic
     // nested box, instead of guessing from the visual's shape or children.
-    internal HtmlRenderPaintPhase? AtomicSourcePaintPhase { get; private set; }
+    internal HtmlRenderPaintPhase? AtomicSourcePaintPhase {
+        get => _context?.AtomicSourcePaintPhase;
+        private set { if (AtomicSourcePaintPhase != value) OwnContext().AtomicSourcePaintPhase = value; }
+    }
 
     internal void CloseFlowPaint() {
         AtomicSourcePaintPhase = PaintPhase;
@@ -78,7 +87,10 @@ public abstract partial class HtmlRenderVisual {
     /// <summary>Normal-flow height used for fragmentation, independent of paint overhang.</summary>
     internal double LayoutHeight { get; }
 
-    internal HtmlRenderStackingContext? StackingContext { get; private set; }
+    internal HtmlRenderStackingContext? StackingContext {
+        get => _context?.StackingContext;
+        private set { if (!ReferenceEquals(StackingContext, value)) OwnContext().StackingContext = value; }
+    }
 
     // Boxed so a reader on another thread sees either nothing or the complete value.
     private object? _cachedChildScrollBottom;
@@ -91,7 +103,10 @@ public abstract partial class HtmlRenderVisual {
 
     // Split paint envelopes still describe the same layout box. Identity, rather
     // than equal coordinates, keeps distinct overlapping source elements apart.
-    internal object? PaintProjectionIdentity { get; private set; }
+    internal object? PaintProjectionIdentity {
+        get => _context?.PaintProjectionIdentity;
+        private set { if (!ReferenceEquals(PaintProjectionIdentity, value)) OwnContext().PaintProjectionIdentity = value; }
+    }
 
     // Called only for a freshly reconstructed paint envelope.
     internal HtmlRenderVisual IdentifyPaintProjection(object identity) {
@@ -107,16 +122,15 @@ public abstract partial class HtmlRenderVisual {
 
     internal T CopyStackingContextTo<T>(T result) where T : HtmlRenderVisual {
         result.PaintPhase = PaintPhase;
-        // A rebuilt embedded viewport retains its parent-document source entry
-        // even when a promoted child supplies the surrounding paint metadata.
-        if (result.SourceOrderScope == null) {
-            result.SemanticSourceOrder = SemanticSourceOrder;
-            result.SourceOrderScope = SourceOrderScope;
+        HtmlRenderSourceOrderScope? scope = result.SourceOrderScope;
+        int? sourceOrder = result.SemanticSourceOrder;
+        result.ShareContextOf(this);
+        if (scope != null) {
+            // A rebuilt embedded viewport retains its parent-document source entry
+            // even when a promoted child supplies the surrounding paint metadata.
+            result.SemanticSourceOrder = sourceOrder;
+            result.SourceOrderScope = scope;
         }
-        result.AtomicSourcePaintPhase = AtomicSourcePaintPhase;
-        result.StackingContext = StackingContext;
-        result.PaintProjectionIdentity = PaintProjectionIdentity;
-        result.RelativePaintOffsetY = RelativePaintOffsetY;
         result.IsOutOfFlowPaint = IsOutOfFlowPaint;
         result.FollowsColumnStaticPosition = FollowsColumnStaticPosition;
         return result;

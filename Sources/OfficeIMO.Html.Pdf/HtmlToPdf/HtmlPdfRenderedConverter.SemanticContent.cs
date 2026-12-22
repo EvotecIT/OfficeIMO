@@ -75,14 +75,16 @@ internal static partial class HtmlPdfRenderedConverter {
             canvas.AddItems(content.Items);
             return;
         }
-        void AddGroup(PdfCore.PdfPageCanvas target) => target.Structure(MapSemanticGroupRole(group.Role), nested => {
-            if (printableText is { Length: > 0 } actualText)
-                nested.ActualText(actualText, logical => logical.AddItems(content.Items));
-            else nested.AddItems(content.Items);
-        }, options);
+        if (printableText is { Length: > 0 } actualText) {
+            var logicalContent = new PdfCore.PdfPageCanvas(allowOutOfPageCoordinates: true);
+            logicalContent.ActualText(actualText, logical => logical.AddItems(content.Items));
+            content = logicalContent;
+        }
         if (group.Role == HtmlRenderSemanticGroupRole.TableRow && group.TableRowGroup is { } rowGroup) {
             // Rows of one thead, tbody or tfoot share a keyed group element across page fragments.
-            canvas.Structure(PdfCore.PdfCanvasStructureRole.TableBody, AddGroup, new PdfCore.PdfCanvasStructureOptions {
+            var row = new PdfCore.PdfPageCanvas(allowOutOfPageCoordinates: true);
+            row.AddStructure(MapSemanticGroupRole(group.Role), content, options);
+            canvas.AddStructure(PdfCore.PdfCanvasStructureRole.TableBody, row, new PdfCore.PdfCanvasStructureOptions {
                 StructureElementKey = pagePaint != null ? pagePaint.GetStructureKey(rowGroup.StructureElementKey) : rowGroup.StructureElementKey,
                 LogicalOrder = rowGroup.LogicalOrder,
                 TableRowGroupType = rowGroup.Kind switch {
@@ -91,7 +93,7 @@ internal static partial class HtmlPdfRenderedConverter {
                     _ => "TBody"
                 }
             });
-        } else AddGroup(canvas);
+        } else canvas.AddStructure(MapSemanticGroupRole(group.Role), content, options);
     }
 
     private static PdfCore.PdfListNumbering MapListNumbering(string? style) => style switch {

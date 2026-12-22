@@ -116,15 +116,8 @@ public sealed partial class PdfPageCanvas {
             throw new ArgumentOutOfRangeException(nameof(role));
         }
         Guard.NotNull(build, nameof(build));
+        ValidateStructure(role, options);
         PdfCanvasStructureOptions snapshot = options?.Clone() ?? new PdfCanvasStructureOptions();
-        bool tableCell = role == PdfCanvasStructureRole.TableHeaderCell || role == PdfCanvasStructureRole.TableCell;
-        if (!tableCell && (snapshot.ColumnSpan != 1 || snapshot.RowSpan != 1)) {
-            throw new ArgumentException("Canvas structure spans are valid only for table cells.", nameof(options));
-        }
-        if (role != PdfCanvasStructureRole.TableHeaderCell && snapshot.HeaderScope.HasValue) {
-            throw new ArgumentException("Canvas table header scope is valid only for table-header cells.", nameof(options));
-        }
-
         var nestedCanvas = new PdfPageCanvas(allowOutOfPageCoordinates: true);
         build(nestedCanvas);
         if (nestedCanvas.Items.Count == 0) {
@@ -132,6 +125,23 @@ public sealed partial class PdfPageCanvas {
         }
         _items.Add(new PdfCanvasStructureItem(role, snapshot, nestedCanvas.Items));
         return this;
+    }
+
+    /// <summary>Adds a structure container around finished content. The canvas and options pass to this page and must not change.</summary>
+    internal void AddStructure(PdfCanvasStructureRole role, PdfPageCanvas content, PdfCanvasStructureOptions options) {
+        ValidateStructure(role, options);
+        _items.Add(new PdfCanvasStructureItem(role, options, content.Items));
+    }
+
+    private static void ValidateStructure(PdfCanvasStructureRole role, PdfCanvasStructureOptions? options) {
+        if (options == null) return;
+        bool tableCell = role == PdfCanvasStructureRole.TableHeaderCell || role == PdfCanvasStructureRole.TableCell;
+        if (!tableCell && (options.ColumnSpan != 1 || options.RowSpan != 1)) {
+            throw new ArgumentException("Canvas structure spans are valid only for table cells.", nameof(options));
+        }
+        if (role != PdfCanvasStructureRole.TableHeaderCell && options.HeaderScope.HasValue) {
+            throw new ArgumentException("Canvas table header scope is valid only for table-header cells.", nameof(options));
+        }
     }
 
     /// <summary>Groups decorative canvas content as a PDF artifact excluded from the structure tree.</summary>
