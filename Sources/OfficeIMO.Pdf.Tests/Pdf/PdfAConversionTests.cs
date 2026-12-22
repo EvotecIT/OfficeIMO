@@ -485,7 +485,9 @@ public class PdfAConversionTests {
         PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA();
 
         Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Report.Violations));
-        Assert.DoesNotContain(PdfDocument.Load(new MemoryStream(result.ToBytes())).TryConvertToPdfA().Report.Changes,
+        PdfAAttempt again = PdfDocument.Load(new MemoryStream(result.ToBytes())).TryConvertToPdfA();
+        Assert.True(again.Succeeded, string.Join(Environment.NewLine, again.Report.Violations));
+        Assert.DoesNotContain(again.Report.Changes,
             static change => change.Kind == PdfAConversionChangeKind.FontDescriptorUpdated);
         AssertVeraPdfPasses(result.ToBytes(), "2b");
     }

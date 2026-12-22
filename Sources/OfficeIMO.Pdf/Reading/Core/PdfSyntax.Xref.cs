@@ -14,6 +14,9 @@ internal static partial class PdfSyntax {
 
         internal int MaximumPerObject { get; }
 
+        /// <summary>Cross-reference streams of earlier revisions that a later one freed or replaced, by offset.</summary>
+        internal Dictionary<int, PdfIndirectObject> FormerXrefStreams { get; } = new();
+
         internal void Charge(long characters) {
             if (characters <= 0) return;
             _used = checked(_used + characters);

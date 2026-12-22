@@ -85,7 +85,7 @@ internal sealed partial class PdfAConverter {
     /// <summary>PDF/A allows only names from the Adobe Glyph List in the Differences of a non-symbolic TrueType font.</summary>
     private void ListDifferences(FontUse use, PdfDictionary encoding, string?[] names, string?[] baseNames, string location) {
         string?[] listed = names.Select((name, code) => name is null || string.Equals(name, baseNames[code], StringComparison.Ordinal) ? name : GetListedGlyphName(name)).ToArray();
-        if (names.SequenceEqual(listed)) return;
+        if (names.SequenceEqual(listed, StringComparer.Ordinal)) return;
         List<int> unlisted = use.Codes.Where(code => names[code] is not null && listed[code] is null).ToList();
         if (unlisted.Count > 0) {
             AddViolation(PdfAConversionRefusalReason.FontEncodingNotCompliant, location,
@@ -172,8 +172,11 @@ internal sealed partial class PdfAConverter {
         if (!constructed) return name;
         foreach (string encoding in new[] { "WinAnsiEncoding", "MacRomanEncoding", "StandardEncoding" }) {
             foreach (string? listed in PdfFontEncodingNames.Get(encoding)!) {
-                if (listed is not null && ResourceResolver.TryDecodeStandardGlyphName(listed, out string? listedText) &&
-                    string.Equals(text, listedText, StringComparison.Ordinal)) return listed;
+                if (listed is null || !ResourceResolver.TryDecodeStandardGlyphName(listed, out string? listedText)) continue;
+                // The list gives these names to the mathematical signs; the Symbol encoding uses them for the Greek letters.
+                if (listed == "Delta") listedText = "\u2206";
+                else if (listed == "Omega") listedText = "\u2126";
+                if (string.Equals(text, listedText, StringComparison.Ordinal)) return listed;
             }
         }
         return null;

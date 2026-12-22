@@ -60,11 +60,14 @@ internal static partial class PdfSyntax {
             } else if (TryParseClassicXrefTable(text, current, out var entries, out int? previous, out _, out int? hybridStreamOffset, cancellationToken)) {
                 sections.Add(new XrefSection(entries, hybridStreamOffset));
                 offset = previous;
-            } else if (TryParseIndirectObjectAt(text, current, map, scanBudget, out PdfIndirectObject former, cancellationToken) &&
+            } else if ((scanBudget.FormerXrefStreams.TryGetValue(current, out PdfIndirectObject? former) ||
+                TryParseIndirectObjectAt(text, current, map, scanBudget, out former, cancellationToken)) &&
                 former.Value is PdfStream formerStream && formerStream.Dictionary.Get<PdfName>("Type")?.Name == "XRef" &&
                 // Real sections do not overlap, so together they never hold more data than the file.
                 (formerStreamBytes += formerStream.DataLength) <= text.Length) {
                 // A later update may free or replace the stream object; its section still belongs to the chain.
+                // It is kept for the next time the chain is followed, so its data counts once against the limits.
+                scanBudget.FormerXrefStreams[current] = former;
                 sections.Add(new XrefSection(former.ObjectNumber, formerStream));
                 offset = GetPreviousXrefOffset(formerStream.Dictionary);
             } else {
