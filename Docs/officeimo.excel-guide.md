@@ -2003,7 +2003,8 @@ variants retain their separate direction and mode contracts.
 functions such as `SUM`, within worksheet bounds and 32 reference levels.
 Multi-cell scalar results, implicit intersection and spills remain unsupported.
 A defined name follows Excel's rule for relative references: `Data!$A1` in a name
-means column A of the row whose formula uses it.
+means column A of the row whose formula uses it, so write `$` in names that
+always refer to the same cells.
 `PROB` evaluates finite numeric vectors;
 mixed text, Boolean and blank vector coercion remains unsupported. Probabilities
 must lie between zero and one and sum to one within `1e-12` rounding tolerance.
@@ -2120,7 +2121,7 @@ using var document = ExcelDocument.Create();
 var data = document.AddSheet("Data");
 data.Cell(2, 2).Value(100d);
 data.Cell(3, 2).Value(150d);
-document.SetNamedFormula("NetTotal", "SUM(Data!B2:B3)*0.8", save: false);
+document.SetNamedFormula("NetTotal", "SUM(Data!$B$2:$B$3)*0.8", save: false);
 data.SetNamedFormula("TaxRate", "0.2", save: false);
 data.Cell(5, 2).Formula("NetTotal*(1+TaxRate)");
 data.SetDynamicArrayFormula("D2", "INDEX(B2:B3,0)");
