@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using DocumentFormat.OpenXml.Packaging;
 using DocumentFormat.OpenXml.Wordprocessing;
 using OfficeIMO.Word;
@@ -7,16 +8,16 @@ namespace OfficeIMO.Tests;
 
 /// <summary>
 /// A refreshed table of contents keeps its text for an empty table in a glossary placeholder. The placeholder's name
-/// comes from the glossary, so refreshing the same document always writes the same package.
+/// comes from the glossary, so refreshing the same document always writes the same parts.
 /// </summary>
 public sealed class WordTocPlaceholderNameTests {
     private const string WordEmptyText = "No table of contents entries found.";
 
     [Fact]
-    public void RefreshingTheSameDocumentTwiceWritesTheSameBytes() {
+    public void RefreshingTheSameDocumentTwiceWritesTheSameParts() {
         byte[] source = CreateSource(tables: 1, WordEmptyText);
 
-        Assert.Equal(Refresh(source), Refresh(source));
+        Assert.Equal(PackageEntries(Refresh(source)), PackageEntries(Refresh(source)));
     }
 
     [Fact]
@@ -60,7 +61,7 @@ public sealed class WordTocPlaceholderNameTests {
             ("OfficeIMO_TocPlaceholder_2", WordEmptyText),
             ("OfficeIMO_TocPlaceholder_3", WordEmptyText)
         }, GlossaryParts(refreshed));
-        Assert.Equal(refreshed, Refresh(source));
+        Assert.Equal(PackageEntries(refreshed), PackageEntries(Refresh(source)));
         Assert.Equal(GlossaryParts(refreshed), GlossaryParts(Refresh(refreshed)));
     }
 
@@ -125,6 +126,17 @@ public sealed class WordTocPlaceholderNameTests {
             }
         }
         return stream.ToArray();
+    }
+
+    /// <summary>Every part's name and content. The package itself also carries the time it was written.</summary>
+    private static (string Name, string Content)[] PackageEntries(byte[] bytes) {
+        using var archive = new ZipArchive(new MemoryStream(bytes), ZipArchiveMode.Read);
+        return archive.Entries.Select(entry => {
+            using Stream content = entry.Open();
+            using var copy = new MemoryStream();
+            content.CopyTo(copy);
+            return (entry.FullName, Convert.ToBase64String(copy.ToArray()));
+        }).ToArray();
     }
 
     private static string[] PlaceholderReferences(byte[] bytes) {
