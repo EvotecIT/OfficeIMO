@@ -168,6 +168,18 @@ public sealed class OfficeDiffTests {
     }
 
     [Fact]
+    public void SemanticCleanupKeepsAnUnchangedSentenceBetweenLargerChanges() {
+        const string removed = "Travel costs are charged at cost and need approval in advance. ";
+        const string kept = "The law of the country applies to this agreement.";
+        const string added = " Personal data stays within the region that the customer chose.";
+
+        OfficeDiffResult<OfficeDiffToken> diff = OfficeDiff.CompareWords(removed + kept, kept + added, new OfficeDiffOptions { SemanticCleanup = true });
+
+        OfficeDiffEdit equal = Assert.Single(diff.Edits, static edit => edit.Operation == OfficeDiffOperation.Equal);
+        Assert.Equal(kept, Concat(diff.Old.Skip(equal.OldStart).Take(equal.OldLength)).Trim());
+    }
+
+    [Fact]
     public void WordChangesSlideToWholeSentences() {
         OfficeDiffResult<OfficeDiffToken> diff = OfficeDiff.CompareWords("Keep this. Drop that. End.", "Keep this. End.");
 

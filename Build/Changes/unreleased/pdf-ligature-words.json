@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Pdf"],
+  "description": "Reading a PDF keeps a word with a ligature in one piece. With fonts such as Calibri, “confidentiality” was read as three words where the layout analysis lists words, which also affected PDF text redlines.",
+  "pr": 4659
+}

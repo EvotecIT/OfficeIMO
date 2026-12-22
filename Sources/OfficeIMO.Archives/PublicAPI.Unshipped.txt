@@ -24,6 +24,7 @@ OfficeIMO.Archives.ArchiveCompression.Lzma = 4 -> OfficeIMO.Archives.ArchiveComp
 OfficeIMO.Archives.ArchiveCompression.Lzma2 = 5 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Lzx = 13 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.MsZip = 12 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Ppmd = 23 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Quantum = 14 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Rar5 = 16 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.RarLegacy = 17 -> OfficeIMO.Archives.ArchiveCompression
@@ -583,6 +584,8 @@ OfficeIMO.Archives.SevenZipArchiveWriterOptions.Password.set -> void
 OfficeIMO.Archives.SevenZipArchiveWriterOptions.SevenZipArchiveWriterOptions() -> void
 OfficeIMO.Archives.SevenZipArchiveWriterOptions.Solid.get -> bool
 OfficeIMO.Archives.SevenZipArchiveWriterOptions.Solid.set -> void
+OfficeIMO.Archives.SevenZipArchiveWriterOptions.SolidBlockSize.get -> long
+OfficeIMO.Archives.SevenZipArchiveWriterOptions.SolidBlockSize.set -> void
 OfficeIMO.Archives.SevenZipArchiveWriterOptionsFluent
 OfficeIMO.Archives.XzCheck
 OfficeIMO.Archives.XzCheck.Crc32 = 1 -> OfficeIMO.Archives.XzCheck
@@ -777,6 +780,7 @@ static OfficeIMO.Archives.SevenZipArchiveWriterOptionsFluent.MaxOutputBytes(this
 static OfficeIMO.Archives.SevenZipArchiveWriterOptionsFluent.Password(this OfficeIMO.Archives.SevenZipArchiveWriterOptions! sevenZipArchiveWriterOptions, string? value) -> OfficeIMO.Archives.SevenZipArchiveWriterOptions!
 static OfficeIMO.Archives.SevenZipArchiveWriterOptionsFluent.Progress(this OfficeIMO.Archives.SevenZipArchiveWriterOptions! sevenZipArchiveWriterOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Archives.SevenZipArchiveWriterOptions!
 static OfficeIMO.Archives.SevenZipArchiveWriterOptionsFluent.Solid(this OfficeIMO.Archives.SevenZipArchiveWriterOptions! sevenZipArchiveWriterOptions, bool value = true) -> OfficeIMO.Archives.SevenZipArchiveWriterOptions!
+static OfficeIMO.Archives.SevenZipArchiveWriterOptionsFluent.SolidBlockSize(this OfficeIMO.Archives.SevenZipArchiveWriterOptions! sevenZipArchiveWriterOptions, long value) -> OfficeIMO.Archives.SevenZipArchiveWriterOptions!
 static OfficeIMO.Archives.ZipArchiveWriterOptionsFluent.Compression(this OfficeIMO.Archives.ZipArchiveWriterOptions! zipArchiveWriterOptions, OfficeIMO.Archives.ArchiveCompression value) -> OfficeIMO.Archives.ZipArchiveWriterOptions!
 static OfficeIMO.Archives.ZipArchiveWriterOptionsFluent.Configure(this OfficeIMO.Archives.ZipArchiveWriterOptions! zipArchiveWriterOptions, System.Action<OfficeIMO.Archives.ZipArchiveWriterOptions!>! configure) -> OfficeIMO.Archives.ZipArchiveWriterOptions!
 static OfficeIMO.Archives.ZipArchiveWriterOptionsFluent.DataDescriptors(this OfficeIMO.Archives.ZipArchiveWriterOptions! zipArchiveWriterOptions, bool value = true) -> OfficeIMO.Archives.ZipArchiveWriterOptions!
