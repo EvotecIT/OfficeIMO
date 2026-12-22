@@ -35,6 +35,19 @@ public sealed partial class TableBlock {
         _cachedCellColumnCount = -1;
     }
 
+    /// <summary>Gets the header row and the body rows with one check of the cell text, which hashes every cell.</summary>
+    internal (TableRow? Header, IReadOnlyList<TableRow> Body) GetHeaderAndBodyRows() {
+        if (_cachedBodyRows == null) {
+            EnsureRealizedCells();
+            _cachedBodyRows = CreateBodyRows(_cachedRowCells!);
+            if (Headers.Count > 0) {
+                _cachedHeaderRow ??= new TableRow(_cachedHeaderCells!, isHeader: true, rowIndex: -1);
+            }
+        }
+
+        return (HeaderRow, _cachedBodyRows);
+    }
+
     private TableRow? GetOrBuildHeaderRow() {
         if (Headers.Count == 0) {
             return null;
@@ -44,14 +57,12 @@ public sealed partial class TableBlock {
     }
 
     private IReadOnlyList<TableRow> GetOrBuildBodyRows() {
-        if (_cachedBodyRows != null) {
-            return _cachedBodyRows;
-        }
+        return _cachedBodyRows ??= CreateBodyRows(RowCells);
+    }
 
-        var rowCells = RowCells;
+    private static IReadOnlyList<TableRow> CreateBodyRows(IReadOnlyList<IReadOnlyList<TableCell>> rowCells) {
         if (rowCells.Count == 0) {
-            _cachedBodyRows = Array.Empty<TableRow>();
-            return _cachedBodyRows;
+            return Array.Empty<TableRow>();
         }
 
         var rows = new TableRow[rowCells.Count];
@@ -59,8 +70,7 @@ public sealed partial class TableBlock {
             rows[i] = new TableRow(rowCells[i], isHeader: false, rowIndex: i);
         }
 
-        _cachedBodyRows = rows;
-        return _cachedBodyRows;
+        return rows;
     }
 
     internal int ComputeContentSignature() {

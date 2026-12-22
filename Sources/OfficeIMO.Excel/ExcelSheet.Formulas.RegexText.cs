@@ -41,8 +41,8 @@ namespace OfficeIMO.Excel {
                 rows = Math.Max(rows, operand.Rows);
                 columns = Math.Max(columns, operand.Columns);
             }
-            if (!TryGetFormulaRangeCellCount(1, 1, rows, columns, out int count)) return false;
-            int remainingText = ArrayOperatorTextBudget;
+            if (!TryGetFormulaArrayCellCount(1, 1, rows, columns, out int count)) return false;
+            int remainingText = MaxFormulaArrayCells * 32;
             var values = new FormulaArgumentValue[count];
             var argumentsAtCell = new FormulaArgumentValue[tokens.Count];
             for (int row = 0; row < rows; row++) {
@@ -148,7 +148,7 @@ namespace OfficeIMO.Excel {
             if (mode == 1 && expand) {
                 var values = new List<FormulaArgumentValue>();
                 for (Match match = first; match.Success; match = match.NextMatch()) {
-                    if (values.Count == MaxResolvedFormulaRangeCells) return FormulaArgumentValue.Error("#CALC!");
+                    if (values.Count == MaxFormulaArrayCells) return FormulaArgumentValue.Error("#CALC!");
                     values.Add(new FormulaArgumentValue(null, match.Value));
                 }
                 matches = values.ToArray();

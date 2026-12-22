@@ -53,8 +53,6 @@ namespace OfficeIMO.Tests {
         [InlineData("ODD()")]
         [InlineData("FACT()")]
         [InlineData("FACT(1,2)")]
-        [InlineData("FACT(A1:A2)")]
-        [InlineData("ODD(A1:A2)")]
         [InlineData("EVEN(\"text\")")]
         public void Scalar_math_does_not_flatten_ranges_or_discard_arguments(string formula) {
             using var document = ExcelDocument.Create();
@@ -66,9 +64,9 @@ namespace OfficeIMO.Tests {
         }
 
         [Theory]
-        [InlineData("MOD(#REF!,A1:A2)")]
-        [InlineData("MOD(A1:A2,#REF!)")]
-        [InlineData("IFERROR(MOD(#REF!,A1:A2),99)")]
+        [InlineData("MOD(#REF!,UNKNOWN())")]
+        [InlineData("MOD(UNKNOWN(),#REF!)")]
+        [InlineData("IFERROR(MOD(#REF!,UNKNOWN()),99)")]
         public void Scalar_math_qualifies_all_operands_before_propagating_errors(string formula) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Math");

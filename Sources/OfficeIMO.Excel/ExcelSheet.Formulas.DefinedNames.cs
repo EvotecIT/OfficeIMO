@@ -37,6 +37,7 @@ namespace OfficeIMO.Excel {
                     if (!TrySplitQualifiedReference(reference, out _, out string alias) || !IsFormulaDefinedNameToken(alias)) {
                         FormulaLexicalScope? previous = defaultSheet._formulaLexicalScope;
                         defaultSheet._formulaLexicalScope = null;
+                        using var arrayFormula = new FormulaArrayModeScope(FormulaArrayMode.ArrayFormula);
                         try { return defaultSheet.TryEvaluateFormulaValue(reference, out value) && !value.IsUnresolvedFormula; }
                         finally { defaultSheet._formulaLexicalScope = previous; }
                     }
@@ -64,6 +65,7 @@ namespace OfficeIMO.Excel {
             if (active.Count >= MaxFormulaDefinedNameExpansionDepth || !active.Add(identity)) return false;
             FormulaLexicalScope? previous = sheet._formulaLexicalScope;
             sheet._formulaLexicalScope = null;
+            using var arrayFormula = new FormulaArrayModeScope(FormulaArrayMode.ArrayFormula);
             try { return sheet.TryEvaluateArrayValue(expression, depth + 1, out array, preserveScalarValue); }
             finally {
                 sheet._formulaLexicalScope = previous;

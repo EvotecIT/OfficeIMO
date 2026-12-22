@@ -151,7 +151,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void RichValueErrors_DependencyGuardInvalidatesRichCache() {
+        public void RichValueErrors_DependencyGuardKeepsRichCache() {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Data");
             sheet.SetArrayFormula("G1:G1", "SEQUENCE(0)");
@@ -159,8 +159,9 @@ namespace OfficeIMO.Tests {
             ExcelGridCell cell = ExcelWorksheetScan.Cells(sheet.GetOrCreateSheetData()).Single();
             cell.CellFormula = new ExcelGridFormula("G1");
             Assert.Equal(0, document.Calculate());
-            Assert.False(sheet.TryGetCachedFormulaValue(1, 7, out _));
-            Assert.Null(cell.ValueMetadataIndex);
+            Assert.True(sheet.TryGetCachedFormulaValue(1, 7, out string? cached));
+            Assert.Equal("#CALC!", cached);
+            Assert.NotNull(cell.ValueMetadataIndex);
             Assert.True(cell.CellFormula.CalculateCell!.Value);
         }
 

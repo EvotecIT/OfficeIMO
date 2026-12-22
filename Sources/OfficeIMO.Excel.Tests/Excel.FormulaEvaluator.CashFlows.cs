@@ -89,7 +89,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void Financial_vectors_share_reference_budgets_and_recalculate_cross_sheet_dependencies() {
+        public void Financial_vectors_accept_long_ranges_and_recalculate_cross_sheet_dependencies() {
             using var document = ExcelDocument.Create(); var inputs = document.AddSheet("Inputs");
             inputs.Cell(1, 1).Value(-100d); inputs.Cell(2, 1).Value("ignored"); inputs.Cell(4, 1).Value(110d);
             var sheet = document.AddSheet("Results"); sheet.Cell(1, 1).Formula("IRR(Inputs!A1:A4)");
@@ -98,8 +98,8 @@ namespace OfficeIMO.Tests {
             Assert.InRange(sheet.Cell(1, 1).GetValue<double>(), 0.0999999999, 0.1000000001);
             inputs.Cell(4, 1).Value(120d); Assert.Equal(2, document.Calculate());
             Assert.InRange(sheet.Cell(1, 1).GetValue<double>(), 0.1999999999, 0.2000000001);
-            sheet.Cell(3, 1).Value(42d); sheet.Cell(3, 1).Formula("IRR(Inputs!A1:A100001)");
-            document.Calculate(); Assert.Equal(42d, sheet.Cell(3, 1).GetValue<double>());
+            sheet.Cell(3, 1).Formula("IRR(Inputs!A1:A100001)");
+            document.Calculate(); Assert.InRange(sheet.Cell(3, 1).GetValue<double>(), 0.1999999999, 0.2000000001);
             foreach (string function in new[] { "RATE", "IRR", "XIRR", "XNPV" })
                 Assert.Contains(function, document.InspectFormulas().Capabilities.SupportedFunctions);
         }

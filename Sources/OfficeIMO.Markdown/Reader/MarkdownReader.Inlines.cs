@@ -447,6 +447,7 @@ internal static partial class MarkdownReader {
         }
         int pos = 0;
         while (pos < text.Length) {
+            root.ReserveForText(pos, text.Length);
             // Hard break signal encoded by paragraph joiner as a bare '\n'
             if (text[pos] == '\n') { AddHardBreakNode(pos, 1); pos++; continue; }
             // HTML-style line breaks in source (commonly used inside table cells): <br>, <br/>, <br />

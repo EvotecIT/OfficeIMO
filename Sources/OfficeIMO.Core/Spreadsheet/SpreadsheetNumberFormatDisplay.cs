@@ -33,7 +33,8 @@ namespace OfficeIMO.Spreadsheet {
             if (IsZeroValue(value) && HasOnlyOptionalDigitPlaceholders(normalized)) {
                 // Optional digits show nothing for zero, but the section's literals still print, such as the
                 // dash of the accounting zero section _(* "-"??_).
-                return ApplyNumericAffixes(normalized, string.Empty);
+                return ApplyNumericAffixes(normalized, InsertInteriorLiterals(string.Empty, FindInteriorLiterals(normalized),
+                    NumberFormatInfo.GetInstance(provider)));
             }
 
             if (TryFormatFraction(value, normalized, selectedSection, out string fractionText)) {
@@ -75,7 +76,7 @@ namespace OfficeIMO.Spreadsheet {
             }
             text = PadRequiredIntegerDigits(text, GetRequiredIntegerDigits(normalized), thousands, numberFormat);
 
-            return ApplyNumericAffixes(normalized, text);
+            return ApplyNumericAffixes(normalized, InsertInteriorLiterals(text, FindInteriorLiterals(normalized), numberFormat));
         }
 
     }

@@ -156,13 +156,7 @@ internal sealed partial class HtmlToMarkdownConverter {
                     mediaElement = childElement;
                     return true;
                 case IElement childElement when !HasEffectiveTagName(childElement, context, "A")
-                    && TryResolvePureWrapperElement(
-                        childElement,
-                        candidate =>
-                            HasEffectiveTagName(candidate, context, "IMG")
-                            || HasEffectiveTagName(candidate, context, "PICTURE"),
-                        candidate => !HasEffectiveTagName(candidate, context, "A"),
-                        out mediaElement):
+                    && TryResolveWrappedAnchorMediaElement(childElement, context, out mediaElement):
                     return true;
                 default:
                     return false;
@@ -171,6 +165,15 @@ internal sealed partial class HtmlToMarkdownConverter {
 
         return false;
     }
+
+    private static bool TryResolveWrappedAnchorMediaElement(IElement element, ConversionContext context, out IElement mediaElement) =>
+        TryResolvePureWrapperElement(
+            element,
+            candidate =>
+                HasEffectiveTagName(candidate, context, "IMG")
+                || HasEffectiveTagName(candidate, context, "PICTURE"),
+            candidate => !HasEffectiveTagName(candidate, context, "A"),
+            out mediaElement);
 
     private static bool IsIgnorableMediaWrapperChild(IElement element) {
         if (element == null) {

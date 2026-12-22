@@ -43,15 +43,6 @@ namespace OfficeIMO.Excel {
             return ExcelCellMetadataIndex.ArrayInfo(candidate, metadataState as ExcelCellMetadataIndex)?.IsDynamic == true;
         }
 
-        /// <summary>Removes a formula's cached value and value metadata; true when there was one to remove.</summary>
-        private static bool ClearFormulaCachedValue(ExcelFormulaCell handle) {
-            ExcelFormulaCellRecord cell = handle.Record!;
-            if (cell.ValueText == null && cell.ValueMetaIndex == null) return false;
-            cell.SetValue(null, cell.ValueType);
-            cell.ClearValueMetaIndex();
-            return true;
-        }
-
         private void MarkFormulaCellRecalculated(string reference, long mutationVersion) =>
             _excelDocument.MarkFormulaCellRecalculated(FormulaSheetKey, reference, mutationVersion);
 

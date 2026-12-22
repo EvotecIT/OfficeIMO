@@ -33,7 +33,6 @@ namespace OfficeIMO.Tests {
         [InlineData("COMBIN(8)")]
         [InlineData("COMBIN(8,2,1)")]
         [InlineData("COMBIN(8,)")]
-        [InlineData("COMBIN(A1:A2,2)")]
         [InlineData("COMBIN(8,\"text\")")]
         [InlineData("IFERROR(COMBIN(1E20,2),99)")]
         [InlineData("IFERROR(COMBIN(1E20,#REF!),99)")]

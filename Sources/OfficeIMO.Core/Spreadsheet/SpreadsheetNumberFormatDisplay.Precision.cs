@@ -13,7 +13,8 @@ namespace OfficeIMO.Spreadsheet {
                 char token = formatCode[index];
                 if (token == '0') { maximum++; required = maximum; continue; }
                 if (token is '#' or '?') { maximum++; continue; }
-                break;
+                if (token == LiteralPunctuationMarker) index++;
+                else if (token is '/' or 'e' or 'E') break;
             }
             return new DecimalPlaceInfo(required, maximum);
         }

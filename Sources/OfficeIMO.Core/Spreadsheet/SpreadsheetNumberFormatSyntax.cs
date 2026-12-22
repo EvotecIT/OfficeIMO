@@ -154,7 +154,8 @@ internal sealed class SpreadsheetNumberFormatSyntax {
                 if (value.StartsWith("$", StringComparison.Ordinal)) {
                     string currency = value.Substring(1);
                     string? localeCode = null;
-                    int locale = currency.LastIndexOf('-');
+                    // The locale may itself contain hyphens, as in [$-en-US].
+                    int locale = currency.IndexOf('-');
                     if (locale >= 0) {
                         localeCode = currency.Substring(locale + 1);
                         currency = currency.Substring(0, locale);

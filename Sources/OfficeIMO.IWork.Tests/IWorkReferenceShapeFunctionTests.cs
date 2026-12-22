@@ -5,9 +5,9 @@ namespace OfficeIMO.IWork.Tests;
 
 public sealed partial class IWorkBoundaryTests {
     [Theory]
-    [InlineData(23, "COLUMNS")]
-    [InlineData(130, "ROWS")]
-    public void Reference_shape_literal_arrays_preserve_editability_and_cache_when_local_evaluation_is_unsupported(int index, string name) {
+    [InlineData(23, "COLUMNS", 3d)]
+    [InlineData(130, "ROWS", 1d)]
+    public void Reference_shape_literal_arrays_stay_editable_and_recalculate(int index, string name, double expected) {
         byte[] formula = SingleCellFormula(
             Message(VarintField(1, 17), DoubleField(4, 1)),
             Message(VarintField(1, 17), DoubleField(4, 2)),
@@ -20,9 +20,9 @@ public sealed partial class IWorkBoundaryTests {
         using var saved = new MemoryStream(); converted.Value.Save(saved); saved.Position = 0;
         using var reopened = ExcelDocument.Load(saved);
         Assert.Equal(name + "({1,2,3})", reopened.Sheets[0].GetFormulaText(1, 1));
-        Assert.Equal(0, reopened.Calculate());
         Assert.Equal(42d, reopened.Sheets[0].Cell(1, 1).GetValue<double>());
-        Assert.False(Assert.Single(reopened.InspectFormulas().Formulas).IsSupportedByOfficeIMO);
+        Assert.Equal(1, reopened.Calculate());
+        Assert.Equal(expected, reopened.Sheets[0].Cell(1, 1).GetValue<double>());
     }
 
     [Theory]

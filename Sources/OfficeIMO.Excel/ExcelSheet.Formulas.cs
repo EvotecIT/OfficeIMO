@@ -17,7 +17,7 @@ namespace OfficeIMO.Excel {
         private int _formulaShapeRow;
         private int _formulaShapeColumn;
 
-        internal sealed class FormulaEvaluationGuardState {
+        internal sealed partial class FormulaEvaluationGuardState {
             internal bool DependencyGuardBlocked { get; set; }
             internal int LambdaDepth { get; set; }
             internal int LambdaArgumentsDepth { get; set; }
@@ -140,9 +140,7 @@ namespace OfficeIMO.Excel {
                             && !TryRecoverCircularFormulaCell(cell, out result)) {
                             allFormulasEvaluated = false;
                             if (_formulaEvaluationGuardState.DependencyGuardBlocked) {
-                                if (!PreserveUnsolvedCircularGroupCache(cell, context)
-                                    && ClearFormulaCachedValue(cell)) changed = true;
-
+                                // The last known value stays readable; the mark asks the next application to refresh it.
                                 if (cell.CalculateCell != true) {
                                     cell.SetCalculateCell(true);
                                     changed = true;
@@ -224,7 +222,7 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private bool TryEvaluateFormulaCellValue(
+        private bool TryEvaluateNestedFormulaCell(
             ExcelFormulaCell cell,
             out FormulaArgumentValue result,
             IReadOnlyDictionary<uint, SharedFormulaDefinition>? sharedFormulaDefinitions = null,
@@ -249,6 +247,8 @@ namespace OfficeIMO.Excel {
             if (previousLexicalScope != null) _formulaLexicalScope = null;
             int previousShapeRow = _formulaShapeRow;
             int previousShapeColumn = _formulaShapeColumn;
+            using var arrayMode = new FormulaArrayModeScope(cell.FormulaKind == ExcelFormulaKind.Array
+                ? FormulaArrayMode.ArrayFormula : FormulaArrayMode.Ordinary);
             _formulaEvaluationCellReference = reference;
             _scalarFormulaEvaluationDepth = 0;
             _formulaShapeRow = _formulaShapeColumn = 0;
@@ -257,10 +257,11 @@ namespace OfficeIMO.Excel {
                     || _formulaEvaluationCache == null
                     || _formulaEvaluationDepthCache == null
                     || _formulaEvaluationStack == null
-                    || _formulaEvaluationDepthFrames == null) {
+                    || _formulaEvaluationDepthFrames == null
+                    || _formulaEvaluationGuardState == null) {
                     bool supported = cell.FormulaKind == ExcelFormulaKind.Array
                         ? TryEvaluateAuthoredFormulaCell(cell, formula, out result)
-                        : TryEvaluateFormulaValue(formula, out result);
+                        : TryEvaluateOrdinaryFormula(formula, out result);
                     if (supported) result = NormalizeLookupResult(result);
                     return supported;
                 }
@@ -291,7 +292,7 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
-                if (!_formulaEvaluationStack.Add(cacheKey)) {
+                if (_formulaEvaluationStack.Contains(cacheKey)) {
                     if (_formulaCalculationContext?.IterationPreview == null
                         && ReferenceEquals(dependencyCaller, this) && reference == previousCellReference) {
                         if (_formulaEvaluationDepthFrames.Count > 0
@@ -305,6 +306,16 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
+                if (TryGetFailedFormulaCell(cacheKey)) return false;
+                FormulaEvaluationGuardState guard = _formulaEvaluationGuardState!;
+                var pending = new PendingFormulaCell(this, cell, cacheKey, sharedFormulaDefinitions);
+                if (guard.Suspended != null || guard.Nested.Count >= MaximumNestedFormulaCells && TrySuspendFormulaChain(pending)) {
+                    BlockCurrentFormulaByDependencyGuard();
+                    return false;
+                }
+
+                _formulaEvaluationStack.Add(cacheKey);
+                guard.Nested.Add(pending);
                 var depthFrame = FormulaEvaluationDepthFrame.Rent();
                 _formulaEvaluationDepthFrames.Push(depthFrame);
                 bool evaluated = false;
@@ -312,18 +323,18 @@ namespace OfficeIMO.Excel {
                 try {
                     if (!(cell.FormulaKind == ExcelFormulaKind.Array
                         ? TryEvaluateAuthoredFormulaCell(cell, formula, out result)
-                        : TryEvaluateFormulaValue(GetFormulaShape(cell, formula, reference), out result))) {
+                        : TryEvaluateOrdinaryFormula(GetFormulaShape(cell, formula, reference), out result))) {
                         return false;
                     }
-                    if (depthFrame.DependencyGuardBlocked) {
+                    if (depthFrame.DependencyGuardBlocked || guard.Suspended != null) {
                         return false;
                     }
                     if (depthFrame.DirectIteration is { } iteration) {
                         if (depthFrame.UsedUnevaluatedFormulaCache
                             || !TryMeasureIterationDependents(iteration, cacheKey, result, out double dependentChange)) return false;
                         while (iteration.Advance(result, dependentChange)) {
-                            _formulaCalculationContext!.Ranges.Clear();
-                            if (!TryEvaluateFormulaValue(GetFormulaShape(cell, formula, reference), out result)
+                            _formulaCalculationContext!.ForgetRanges();
+                            if (!TryEvaluateOrdinaryFormula(GetFormulaShape(cell, formula, reference), out result)
                                 || depthFrame.DependencyGuardBlocked || depthFrame.UsedUnevaluatedFormulaCache
                                 || !TryMeasureIterationDependents(iteration, cacheKey, result, out dependentChange)) return false;
                         }
@@ -343,7 +354,10 @@ namespace OfficeIMO.Excel {
                     return true;
                 } finally {
                     _formulaEvaluationDepthFrames.Pop();
+                    guard.Nested.RemoveAt(guard.Nested.Count - 1);
                     _formulaEvaluationStack.Remove(cacheKey);
+                    if (!evaluated && guard.Suspended == null && _formulaCalculationContext?.IterationPreview == null)
+                        guard.Failures[cacheKey] = (depthFrame.DependencyGuardBlocked, _formulaEvaluationStack.Count);
                     if (evaluated && _formulaEvaluationDepthFrames.Count > 0) {
                         _formulaEvaluationDepthFrames.Peek().IncludeChild(evaluationDepth);
                         if (result.IsUnevaluatedFormulaCache)
@@ -353,7 +367,7 @@ namespace OfficeIMO.Excel {
                     }
                     if (depthFrame.DirectIteration != null) {
                         // A range captured during iteration can contain the previous value.
-                        _formulaCalculationContext!.Ranges.Clear();
+                        _formulaCalculationContext!.ForgetRanges();
                         depthFrame.DirectIteration = null;
                     }
                     FormulaEvaluationDepthFrame.Return(depthFrame);
@@ -425,7 +439,8 @@ namespace OfficeIMO.Excel {
                 System.Runtime.CompilerServices.RuntimeHelpers.EnsureSufficientExecutionStack();
                 return true;
             } catch (InsufficientExecutionStackException) {
-                // Independent cell and expression limits must also fit the caller's stack.
+                // The innermost cell starts again with the whole stack. One that fills it alone stays uncalculated.
+                TrySuspendFormulaChain(next: null);
                 BlockCurrentFormulaByDependencyGuard();
                 return false;
             }
@@ -448,14 +463,21 @@ namespace OfficeIMO.Excel {
             if (TryGetSpillAnchorOperand(literal, out string spillAnchor)) {
                 if (!TryResolveSpillReference(spillAnchor, out _, out DynamicArrayPlan plan, out result))
                     return result.IsError;
-                if (plan.Array!.Values.Length != 1) return false;
-                result = plan.Array.Values[0].AsReferencedValue();
+                if (plan.Array!.Length != 1) return false;
+                result = plan.Array.First.AsReferencedValue();
                 return true;
             }
             ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(formula, out ExcelFormulaFunctionCallSyntax? functionCall);
             if (functionCall != null) {
                     string function = functionCall.UpperName;
                     string args = functionCall.Arguments;
+                    if (t_formulaArrayMode == FormulaArrayMode.Ordinary) {
+                        if (GetArgumentArrayMode(function) is FormulaArrayMode argumentMode and not FormulaArrayMode.Ordinary) {
+                            using var argumentScope = new FormulaArrayModeScope(argumentMode);
+                            return TryEvaluateFormulaValueCore(formula, out result);
+                        }
+                    }
+                    if (HasUnsettledArrayArgument(function, args)) return false;
                     if (function == "MATCH" || function == "XMATCH") return TryEvaluateMatchValue(function, args, out result);
                     if (IsRegexTextFunction(function)) return TryEvaluateRegexTextScalar(function, args, out result);
                     if (function is "INT" or "MOD" or "SQRT" or "SIGN" or "TRUNC" or "ROUNDUP" or "ROUNDDOWN" or "EXP" or "LN" or "LOG" or "LOG10" or "CEILING" or "FLOOR" or "EVEN" or "ODD" or "FACT" or "COMBIN")
@@ -478,13 +500,13 @@ namespace OfficeIMO.Excel {
                             ? TryEvaluateFrequency(args, out FormulaArrayValue array)
                             : TryEvaluateModeMultiple(args, out array);
                         if (!evaluated) return false;
-                        result = array.Values[0];
+                        result = array.First;
                         return true;
                     }
                     if (function == "ISREF") return TryEvaluateIsReference(args, out result);
                     if (function == "TRIMRANGE") {
                         if (!TryEvaluateTrimRange(functionCall, 0, out FormulaArrayValue range)) return false;
-                        result = range.Values[0];
+                        result = range.First;
                         return true;
                     }
                     if (function == "AGGREGATE") return TryEvaluateAggregateValue(args, out result);
@@ -508,8 +530,8 @@ namespace OfficeIMO.Excel {
                     }
                     if (function == "REDUCE") {
                         if (!TryEvaluateLambdaArrayFunction(function, args, 0, out FormulaArrayValue reduced)
-                            || reduced.Values.Length != 1) return false;
-                        result = reduced.Values[0];
+                            || reduced.Length != 1) return false;
+                        result = reduced.First;
                         return true;
                     }
                     if (function is "DOLLARDE" or "DOLLARFR" or "ISPMT")
@@ -573,8 +595,15 @@ namespace OfficeIMO.Excel {
                     if (IsOddSecurityFunction(function)) return TryEvaluateOddSecurity(function, args, out result);
                     if (IsMatrixArrayFunction(function)) {
                         if (!TryEvaluateMatrixArrayFunction(function, args, 0, out FormulaArrayValue matrix)) return false;
-                        result = matrix.Values[0];
+                        result = matrix.First;
                         return true;
+                    }
+                    // TRANSPOSE gives a value only in a cell authored as an array.
+                    if (function != "TRANSPOSE" && ExcelFormulaCapabilities.IsArrayFunction(function)) {
+                        // A cell that does not spill shows the first element.
+                        if (!TryEvaluateArrayValue(formula, 0, out FormulaArrayValue array)) return false;
+                        result = array.First;
+                        return !result.IsUnresolvedFormula;
                     }
                 }
 
@@ -778,7 +807,7 @@ namespace OfficeIMO.Excel {
                         || function == "EDATE" || function == "EOMONTH" || function == "DAYS" || function == "DAYS360"
                         || function == "WEEKDAY" || function == "WEEKNUM" || function == "ISOWEEKNUM" || function == "NETWORKDAYS"
                         || function == "WORKDAY" || function == "WORKDAY.INTL") {
-                        return TryEvaluateDateTimeFunction(function, args, out result);
+                        return TryEvaluateDateTimeFunction(function, args, out result, out error);
                     }
 
                     if (function == "SUMPRODUCT") {
@@ -880,6 +909,9 @@ namespace OfficeIMO.Excel {
                         if (value.IsUnresolvedFormula) return false;
                     }
                     if (_formulaReferenceError.IsError) { error = _formulaReferenceError; return false; }
+                    // A range where one value belongs gives the cell beside the formula, not the error of another cell.
+                    if (t_formulaArrayMode == FormulaArrayMode.Ordinary && IsElementwiseArgument(function, 0)
+                        && HasRangeWhereOneValueBelongs(SplitFormulaArguments(args), values)) return false;
 
                     if (function == "COUNTA") {
                         result = values.Count(v => v.HasValue || !string.IsNullOrEmpty(v.Text));
