@@ -41,7 +41,7 @@ internal static partial class PdfWriter {
 
         /// <summary>Ordinary body tables use the same accepted nested-table plans as note stories.</summary>
         private void RenderContainedCellTable(TableBlock table, PdfTableStyle style, IList<IPdfBlock> blocks, int index, IPdfBlock? nextBlock) {
-            if (isRunningContent || activeColumnFlow != null || HasFloatingTables || HasPictureExclusions)
+            if (isRunningContent || activeColumnFlow != null || HasFloatingTables || HasOwnPictureExclusions)
                 throw new NotSupportedException("Ordered table cell content requires an ordinary stable-width single-column frame.");
             double frameWidth = currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints();
             PreparedTableGeometry geometry = PrepareTableGeometry(table, PreparePairedTableBorders(table, style), frameWidth);
@@ -62,6 +62,9 @@ internal static partial class PdfWriter {
                 if (Math.Abs(frameWidth - widthNow) > .001D)
                     throw new NotSupportedException("A continued ordered-cell table cannot change its containing frame width.");
                 double closing = GetClosingContainerPadding();
+                double rowHeight = geometry.Rows.Heights[cursor?.Row ?? 0];
+                // The table keeps its place in the frame, so it goes below a header picture even when it would fit beside it.
+                ClearTableOfPictures(0D, frameWidth, rowHeight, rowHeight, FootnoteBodyBottom + closing, _ => 0D);
                 TableFragmentPlan? fragment = PlanTableFragment(geometry, cursor, y - FootnoteBodyBottom - closing, GetFullPageContentHeight() - closing,
                     honorsRowPageBreaks: true);
                 if (fragment == null) {

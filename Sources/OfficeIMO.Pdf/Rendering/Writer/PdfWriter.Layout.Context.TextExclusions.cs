@@ -60,24 +60,37 @@ internal static partial class PdfWriter {
             foreach (var table in floatingTables)
                 if (ReferenceEquals(table.Page, currentPage))
                     yield return new TextExclusionBounds(table.Left, table.Right, table.Top, table.Bottom, PdfImageTextWrapKind.Square);
-            foreach (PictureAnchorPlacement picture in CurrentPictureExclusions()) {
-                PdfImageTextExclusion wrap = picture.Exclusion!;
-                if (wrap.Polygon is { } polygon) {
-                    // The bounds hold the whole polygon widened by the wrap distances; rows test the polygon itself.
-                    double minX = picture.X + polygon.Min(point => point.X) * picture.Width;
-                    double maxX = picture.X + polygon.Max(point => point.X) * picture.Width;
-                    double maxY = picture.Top - polygon.Min(point => point.Y) * picture.Height;
-                    double minY = picture.Top - polygon.Max(point => point.Y) * picture.Height;
-                    double left = minX - wrap.DistanceLeft, top = maxY + wrap.DistanceTop;
-                    yield return new TextExclusionBounds(left, maxX + wrap.DistanceRight, top,
-                        minY - wrap.DistanceBottom, wrap.Kind, wrap, picture.X - left, top - picture.Top,
-                        picture.Width, picture.Height, wrap.Side);
-                    continue;
-                }
-                yield return new TextExclusionBounds(picture.X - wrap.DistanceLeft,
+            foreach (TextExclusionBounds picture in GetCurrentPictureTextExclusions()) yield return picture;
+        }
+
+        /// <summary>The narrowest room beside an exclusion where Word still leaves an empty line.</summary>
+        private const double WordMinimumEmptyLineWidth = 18D;
+
+        /// <summary>Lowers the flow position to where an empty line of this height stands clear of floating tables and wrapped pictures.</summary>
+        private void ClearEmptyLineOfExclusions(double height) {
+            if (height <= 0D || !HasTextExclusions) return;
+            y -= ResolveTextRowFrame(currentOpts.MarginLeft.ToPoints(), width, y, height,
+                Math.Min(WordMinimumEmptyLineWidth, width), GetCurrentTextExclusions().ToArray()).Gap;
+        }
+
+        private IEnumerable<TextExclusionBounds> GetCurrentPictureTextExclusions() =>
+            CurrentPictureExclusions().Select(GetPictureTextExclusion);
+
+        private static TextExclusionBounds GetPictureTextExclusion(PictureAnchorPlacement picture) {
+            PdfImageTextExclusion wrap = picture.Exclusion!;
+            if (wrap.Polygon is not { } polygon)
+                return new TextExclusionBounds(picture.X - wrap.DistanceLeft,
                     picture.X + picture.Width + wrap.DistanceRight, picture.Top + wrap.DistanceTop,
                     picture.Top - picture.Height - wrap.DistanceBottom, wrap.Kind, Side: wrap.Side);
-            }
+            // The bounds hold the whole polygon widened by the wrap distances; rows test the polygon itself.
+            double minX = picture.X + polygon.Min(point => point.X) * picture.Width;
+            double maxX = picture.X + polygon.Max(point => point.X) * picture.Width;
+            double maxY = picture.Top - polygon.Min(point => point.Y) * picture.Height;
+            double minY = picture.Top - polygon.Max(point => point.Y) * picture.Height;
+            double left = minX - wrap.DistanceLeft, top = maxY + wrap.DistanceTop;
+            return new TextExclusionBounds(left, maxX + wrap.DistanceRight, top,
+                minY - wrap.DistanceBottom, wrap.Kind, wrap, picture.X - left, top - picture.Top,
+                picture.Width, picture.Height, wrap.Side);
         }
 
         /// <summary>
