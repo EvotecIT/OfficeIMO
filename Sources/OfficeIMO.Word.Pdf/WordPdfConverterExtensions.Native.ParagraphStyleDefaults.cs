@@ -35,6 +35,7 @@ namespace OfficeIMO.Word.Pdf {
             NativeParagraphBorders Borders) {
             public bool? SmallCaps { get; init; }
             public bool? BiDi { get; init; }
+            /// <summary>The style's own value. A table style comes between it and the document default.</summary>
             public bool? SuppressAutoHyphens { get; init; }
             public bool? SuppressLineNumbers { get; init; }
             public NativeLatinFontFamilies FontFamilies { get; init; }
@@ -90,11 +91,11 @@ namespace OfficeIMO.Word.Pdf {
             // The document defaults apply even without a paragraph style, as with a missing style.
             OfficeXmlNode documentParagraph = WordStyleCatalog.For(paragraph._document).DocumentDefaultsNode().WChild("pPrDefault").WChild("pPr");
             bool? documentBidi = ReadNativeOnOff(documentParagraph.WChild("bidi"));
-            bool? suppressAutoHyphens = ReadNativeOnOff(documentParagraph.WChild("suppressAutoHyphens"));
+            bool? suppressAutoHyphens = null;
             bool? suppressLineNumbers = ReadNativeOnOff(documentParagraph.WChild("suppressLineNumbers"));
             IReadOnlyList<OfficeXmlNode> styleChain = GetNativeParagraphStyleChain(paragraph._document, styleId);
             if (styleChain.Count == 0) {
-                return NativeParagraphStyleDefaults.Empty with { BiDi = documentBidi, SuppressAutoHyphens = suppressAutoHyphens, SuppressLineNumbers = suppressLineNumbers };
+                return NativeParagraphStyleDefaults.Empty with { BiDi = documentBidi, SuppressLineNumbers = suppressLineNumbers };
             }
 
             NativeDocumentDefaults documentDefaults = GetNativeDocumentDefaults(paragraph._document);

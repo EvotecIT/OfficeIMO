@@ -26,6 +26,8 @@ namespace OfficeIMO.Word.Pdf {
             public NativeLatinFontFamilies FontFamilies { get; init; }
             public NativeComplexScriptDefaults ComplexScript { get; init; }
             public NativeTextSpacing TextSpacing { get; init; }
+            /// <summary>A paragraph property of the table style, kept here because hyphenation is resolved per run.</summary>
+            public bool? SuppressAutoHyphens { get; init; }
             public static NativeTableRunStyleDefaults Empty { get; } = new(null, null, null, null, null, null, null, null, null, null, null);
         }
 
@@ -39,6 +41,7 @@ namespace OfficeIMO.Word.Pdf {
             public NativeParagraphPaginationDefaults ParagraphPagination { get; init; }
             /// <summary>True when the condition declares a text color; a declared automatic color leaves <see cref="TextColor"/> null.</summary>
             public bool TextColorDeclared { get; init; }
+            public bool? SuppressAutoHyphens { get; init; }
             public static NativeTableConditionalStyleDefaults Empty { get; } = new(null, default, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
         }
 
@@ -87,6 +90,7 @@ namespace OfficeIMO.Word.Pdf {
             double? paragraphFirstLineIndent = null;
             NativeComplexScriptDefaults complexScript = default;
             NativeTextSpacing textSpacing = default;
+            bool? suppressAutoHyphens = null;
             double? fontSize = null;
             string? fontFamily = null;
             NativeLatinFontFamilies fontFamilies = default;
@@ -113,6 +117,7 @@ namespace OfficeIMO.Word.Pdf {
                 OfficeXmlNode runProperties = style.WChild("rPr");
                 complexScript = complexScript.Merge(runProperties);
                 textSpacing = textSpacing.Merge(runProperties);
+                suppressAutoHyphens = ReadNativeOnOff(style.WChild("pPr").WChild("suppressAutoHyphens")) ?? suppressAutoHyphens;
                 fontSize = GetNativeStyleFontSize(runProperties) ?? fontSize;
                 fontFamilies = GetNativeRunFontFamilies(table.Document, runProperties.WChild("rFonts")).Inherit(fontFamilies);
                 fontFamily = fontFamilies.Primary;
@@ -264,7 +269,8 @@ namespace OfficeIMO.Word.Pdf {
                     baseline,
                     colorHex,
                     highlight,
-                    null) { SmallCaps = smallCaps, FontFamilies = fontFamilies, ComplexScript = complexScript, TextSpacing = textSpacing },
+                    null) { SmallCaps = smallCaps, FontFamilies = fontFamilies, ComplexScript = complexScript, TextSpacing = textSpacing,
+                    SuppressAutoHyphens = suppressAutoHyphens },
                 firstRowStyle,
                 lastRowStyle,
                 firstColumnStyle,
@@ -398,6 +404,7 @@ namespace OfficeIMO.Word.Pdf {
                     LineSpacing = ReadNativeLineSpacing(spacing, paragraphProperties.WChild("textAlignment")).Inherit(result.LineSpacing),
                     ParagraphSpacing = result.ParagraphSpacing.Merge(paragraphProperties),
                     ParagraphPagination = result.ParagraphPagination.Merge(paragraphProperties),
+                    SuppressAutoHyphens = ReadNativeOnOff(paragraphProperties.WChild("suppressAutoHyphens")) ?? result.SuppressAutoHyphens,
                     TextColorDeclared = textColorDeclaration.Exists || result.TextColorDeclared
                 };
             }

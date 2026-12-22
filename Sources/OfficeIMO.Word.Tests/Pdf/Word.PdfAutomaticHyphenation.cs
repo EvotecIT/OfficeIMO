@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
@@ -91,6 +92,67 @@ public partial class Word {
         List<string> lines = HyphenatedLines(_ => { }, sectionProperties: columns, pageHeightTwips: 2880 + 640);
         Assert.Contains(lines, line => line.EndsWith("-", StringComparison.Ordinal));
         Assert.Equal(HyphenationWords, string.Join(" ", lines).Replace("- ", string.Empty));
+    }
+
+    // Word's order: document default, table style with its conditional formats, paragraph style, paragraph.
+    [Theory]
+    [InlineData("1", null, null, null, null, false)]
+    [InlineData(null, "1", null, null, null, false)]
+    [InlineData("1", "0", null, null, null, true)]
+    [InlineData("0", null, null, null, "1", true)]
+    [InlineData("1", null, "0", null, null, true)]
+    [InlineData("1", null, null, "0", null, true)]
+    [InlineData(null, null, null, null, "1", false)]
+    public void SaveAsPdf_TakesHyphenationSuppressionFromTheTableStyle(string? table, string? firstRow, string? style, string? direct, string? documentDefault, bool hyphenates) {
+        string Suppress(string? value) => value == null ? string.Empty : "<w:pPr><w:suppressAutoHyphens w:val=\"" + value + "\"/></w:pPr>";
+        string body = HyphenationTable("<w:pPr><w:pStyle w:val=\"HyphenCell\"/>" + (direct == null ? string.Empty : "<w:suppressAutoHyphens w:val=\"" + direct + "\"/>") + "</w:pPr>",
+            "en-US", HyphenationWords);
+        using WordDocument document = LoadHyphenationTableDocument(body, header: false, Suppress(documentDefault),
+            Suppress(table) + (firstRow == null ? string.Empty : "<w:tblStylePr w:type=\"firstRow\">" + Suppress(firstRow) + "</w:tblStylePr>"), Suppress(style));
+        using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false });
+        using PdfPigDocument pdf = PdfPigDocument.Open(export.ToBytes());
+        Assert.Equal(hyphenates, pdf.GetPage(1).Text.Contains('-'));
+    }
+
+    [Theory]
+    [InlineData("<w:rPr><w:noProof/></w:rPr>", false)]
+    [InlineData("<w:pPr><w:suppressAutoHyphens/></w:pPr>", false)]
+    [InlineData("", true)]
+    public void SaveAsPdf_ReportsAHeaderTableLanguageOnlyWhenItsTextWouldBeHyphenated(string tableStyle, bool reported) {
+        using WordDocument document = LoadHyphenationTableDocument(HyphenationTable(string.Empty, "pl-PL", "Odpowiedzialność"), header: true, string.Empty, tableStyle, string.Empty);
+        using PdfDocument export = document.ToPdf(new WordPdfExportOptions(), out OfficeConversionReport report);
+        Assert.Equal(reported, report.Diagnostics.Any(item => item.Code == "automatic-hyphenation-unavailable"));
+    }
+
+    private static string HyphenationTable(string paragraphProperties, string language, string text) =>
+        "<w:tbl><w:tblPr><w:tblStyle w:val=\"HyphenTable\"/><w:tblLayout w:type=\"fixed\"/><w:tblLook w:firstRow=\"1\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2400\"/></w:tblGrid><w:tr><w:tc><w:p>" +
+        paragraphProperties + "<w:r><w:rPr><w:lang w:val=\"" + language + "\"/></w:rPr><w:t>" + text + "</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>";
+
+    private static WordDocument LoadHyphenationTableDocument(string table, bool header, string defaultParagraph, string tableStyle, string paragraphStyle) {
+        var package = new MemoryStream();
+        using (WordDocument template = WordDocument.Create()) {
+            template.Settings.AutoHyphenation = true;
+            template.AddParagraph("placeholder");
+            template.PageSetup.Header.AddParagraph("placeholder");
+            template.Save(package);
+        }
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Update, leaveOpen: true)) {
+            string styles = ReadReviewMarkupEntry(archive, "word/styles.xml");
+            int defaults = styles.IndexOf("<w:docDefaults", StringComparison.Ordinal);
+            int afterDefaults = styles.IndexOf("</w:docDefaults>", StringComparison.Ordinal) + "</w:docDefaults>".Length;
+            Assert.True(defaults >= 0);
+            ReplaceReviewMarkupEntry(archive, "word/styles.xml", (styles.Substring(0, defaults) + "<w:docDefaults><w:pPrDefault>" + defaultParagraph +
+                "</w:pPrDefault></w:docDefaults>" + styles.Substring(afterDefaults)).Replace("</w:styles>",
+                "<w:style w:type=\"table\" w:customStyle=\"1\" w:styleId=\"HyphenTable\"><w:name w:val=\"Hyphen Table\"/>" + tableStyle + "</w:style>" +
+                "<w:style w:type=\"paragraph\" w:customStyle=\"1\" w:styleId=\"HyphenCell\"><w:name w:val=\"Hyphen Cell\"/>" + paragraphStyle + "</w:style></w:styles>"));
+            string part = header ? archive.Entries.Single(entry => entry.FullName.StartsWith("word/header", StringComparison.Ordinal)).FullName : "word/document.xml";
+            string xml = ReadReviewMarkupEntry(archive, part);
+            int first = xml.IndexOf("<w:p>", StringComparison.Ordinal);
+            if (first < 0) first = xml.IndexOf("<w:p ", StringComparison.Ordinal);
+            ReplaceReviewMarkupEntry(archive, part, xml.Insert(first, table));
+        }
+        package.Position = 0;
+        return WordDocument.Load(package);
     }
 
     private static List<string> HyphenatedLines(Action<WordSettings> configure, string text = HyphenationWords, string language = "en-US",

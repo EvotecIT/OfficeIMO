@@ -157,7 +157,8 @@ namespace OfficeIMO.Word.Pdf {
             NativeTextSpacing textSpacing = resolvedNativeDefaults.TextSpacing.Merge(tableRunStyleDefaults.TextSpacing)
                 .Merge(styleDefaults.TextSpacing).Merge(characterStyleDefaults.TextSpacing).Merge(runProperties).Resolve(resolvedNativeDefaults.OpenTypeFeaturesEnabled);
             if (resolvedNativeDefaults.Hyphenation != null)
-                textSpacing = textSpacing with { Hyphenation = resolvedNativeDefaults.Hyphenation.For(textSpacing, paragraph, styleSource, styleDefaults) };
+                textSpacing = textSpacing with { Hyphenation = resolvedNativeDefaults.Hyphenation.For(textSpacing, paragraph, styleSource, styleDefaults,
+                    tableRunStyleDefaults.SuppressAutoHyphens) };
             return new NativeResolvedTextStyle(bold, underlineStyle, italic, strikeStyle, allCaps, baseline, fontSize, font, fontFamily, color, background) {
                 SmallCaps = smallCaps,
                 MarkerColor = markerColor,

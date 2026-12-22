@@ -354,14 +354,22 @@ public static partial class WordPdfConverterExtensions {
         RecordNativeRunningStoryJoinDiagnostics(elements, listMarkers, defaults, fontMap, options);
         // Running callbacks are evaluated while the PDF is written, after the
         // operation report is captured. Discover approximation diagnostics now.
-        if (story != null)
+        if (story != null) {
+            var tableRunStyles = new Dictionary<OfficeXmlNode, NativeTableRunStyleDefaults>();
+            if (defaults.Hyphenation != null)
+                foreach (WordTable table in elements.OfType<WordTable>())
+                    foreach ((WordParagraph paragraph, NativeTableRunStyleDefaults runStyle) in
+                        EnumerateNativeTableParagraphs(table, defaults, options?.PdfOptions?.HasExplicitDefaultTableStyle == true))
+                        tableRunStyles[paragraph.ParagraphNode] = runStyle;
             foreach (OfficeXmlNode source in EnumerateNativeRunningStoryParagraphs(story)) {
                 WordParagraph paragraph = story.Document.ParagraphView(source);
                 List<WordParagraph> runs = GetNativeRuns(paragraph);
                 // Resolving a run records a language that has no hyphenation patterns.
-                if (defaults.Hyphenation != null)
+                if (defaults.Hyphenation != null) {
+                    tableRunStyles.TryGetValue(source, out NativeTableRunStyleDefaults tableRunStyle);
                     foreach (WordParagraph run in runs.Where(run => !IsNativeHiddenTextRun(run, paragraph)))
-                        ResolveNativeTextRunStyle(run, paragraph, nativeDefaults: defaults, nativeFontMap: fontMap);
+                        ResolveNativeTextRunStyle(run, paragraph, tableRunStyle, defaults, fontMap);
+                }
                 if (source.Ancestor(WordXml.W, "txbxContent").Exists) continue;
                 // Box frames are qualified from geometry and paint, not from the
                 // paragraph's text, so field results cannot change the decision.
@@ -369,6 +377,7 @@ public static partial class WordPdfConverterExtensions {
                         defaults with { RunningContentSection = section }))
                     RecordNativeMixedTextBoxDiagnostic(paragraph, runs, options, "header/footer paragraph");
             }
+        }
         // A text-free source footer owns blank geometry; its generated number
         // keeps the established text projection and physical margin. Missing
         // variants have no native story and must not acquire an exclusion.
