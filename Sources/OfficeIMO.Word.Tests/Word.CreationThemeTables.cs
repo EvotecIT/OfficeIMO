@@ -253,6 +253,39 @@ public class WordCreationThemeTables {
         AssertNativeTheme(ordinary.ToBytes(), OfficeTheme.Modern);
     }
 
+    [Fact]
+    public async Task NewDocumentsStayIndependentOfEditsToOthersMadeAtTheSameTime() {
+        Dictionary<string, string> Untouched() {
+            using var document = WordDocument.Create();
+            using var archive = new System.IO.Compression.ZipArchive(new MemoryStream(document.ToBytes()));
+            return archive.Entries.ToDictionary(entry => entry.FullName, entry => {
+                using var reader = new StreamReader(entry.Open());
+                // Every new body gets its own random revision identifier.
+                return System.Text.RegularExpressions.Regex.Replace(reader.ReadToEnd(), "rsidR=\"[0-9A-F]+\"", "rsidR=\"\"");
+            });
+        }
+
+        Dictionary<string, string> before = Untouched();
+        byte[][] results = await Task.WhenAll(Enumerable.Range(0, 16).Select(index => Task.Run(() => {
+            using var document = WordDocument.Create();
+            document.AddParagraph("Body " + index).AddFootnote("Note " + index);
+            document.AddTable(1, 1, WordTableStyle.GridTable4Accent1);
+            document.Settings.UpdateFieldsOnOpen = index % 2 == 0;
+            document.Styles["Heading1"].FontFamily = "Font" + index;
+            return document.ToBytes();
+        })));
+
+        for (int index = 0; index < results.Length; index++) {
+            using var package = WordprocessingDocument.Open(new MemoryStream(results[index]), false);
+            MainDocumentPart main = package.MainDocumentPart!;
+            Assert.Equal("Body " + index, main.Document!.Body!.Elements<W.Paragraph>().First().InnerText);
+            Assert.Equal("Note " + index, Assert.Single(main.FootnotesPart!.Footnotes!.Elements<W.Footnote>(), note => note.Id!.Value > 0).InnerText.Trim());
+            Assert.Equal(index % 2 == 0, main.DocumentSettingsPart!.Settings!.Elements<W.UpdateFieldsOnOpen>().Any(update => update.Val?.Value != false));
+            Assert.Contains("\"Font" + index + "\"", main.StyleDefinitionsPart!.Styles!.OuterXml, StringComparison.Ordinal);
+        }
+        Assert.Equal(before, Untouched());
+    }
+
     [Theory]
     [InlineData("detached")]
     [InlineData("path")]
