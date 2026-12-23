@@ -16,6 +16,7 @@ namespace OfficeIMO.Word.Pdf {
             pdfOptions.UseFontUnitTextLayout = true;
             pdfOptions.TextPlacement = ResolveNativeTextPlacement(options);
             pdfOptions.KeepLastUnstableAnchoredPictureLayout = true;
+            pdfOptions.LineSpaceMayRunIntoFootnotes = !UsesModernNativeWordLayout(document);
             if (UsesNativeWordPerfectJustification(document))
                 pdfOptions.WordJustificationOverflowEms = NativeWordPerfectJustificationOverflowEms;
             // With font fallbacks turned off the caller asked for strict output, so uncovered text still fails.
