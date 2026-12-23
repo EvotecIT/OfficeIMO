@@ -44,7 +44,7 @@ internal sealed partial class WimArchiveDirectory {
             while (ReadEntry(data, length, ref position, resource.Offset, root: false) is { } entry) {
                 _token.ThrowIfCancellationRequested();
                 ArchiveLimits.Check(depth + 1L, _index.PathDepth, nameof(ArchiveReaderOptions.MaxPathDepth));
-                ArchiveLimits.Check(parent.Length + (long)entry.Name.Length + (entry.IsDirectory ? 1 : 0), _index.PathLength,
+                ArchiveLimits.Check(parent.Length + (long)entry.Name.Length + (entry.IsDirectory && !entry.IsLink ? 1 : 0), _index.PathLength,
                     nameof(ArchiveReaderOptions.MaxPathLength));
                 string path = parent + entry.Name;
                 if (entry.IsLink) {
@@ -123,8 +123,9 @@ internal sealed partial class WimArchiveDirectory {
     private void AddStreams(string path, Entry entry) {
         if (entry.Streams == null) return;
         foreach (var (name, content) in entry.Streams) {
-            ArchiveLimits.Check(path.Length + 1L + name.Length, _index.PathLength, nameof(ArchiveReaderOptions.MaxPathLength));
-            Add(path.TrimEnd('/') + ":" + name, ArchiveEntryKind.File, entry with { Content = content }, null, associated: true);
+            string file = path.TrimEnd('/');
+            ArchiveLimits.Check(file.Length + 1L + name.Length, _index.PathLength, nameof(ArchiveReaderOptions.MaxPathLength));
+            Add(file + ":" + name, ArchiveEntryKind.File, entry with { Content = content }, null, associated: true);
         }
     }
 
@@ -175,6 +176,7 @@ internal sealed partial class WimArchiveDirectory {
     private static string Win32Path(string name) {
         if (!name.StartsWith(@"\??\", StringComparison.Ordinal)) return name;
         string path = name.Substring(4);
+        if (path.Length == 0 || path.Equals(@"UNC\", StringComparison.OrdinalIgnoreCase)) return string.Empty;
         if (path.StartsWith(@"UNC\", StringComparison.OrdinalIgnoreCase)) return @"\\" + path.Substring(4);
         // Other device names, such as a volume, need the prefix to stay absolute.
         return path.Length > 1 && path[1] == ':' ? path : @"\\?\" + path;

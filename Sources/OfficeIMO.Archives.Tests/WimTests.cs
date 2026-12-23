@@ -123,6 +123,26 @@ public sealed class WimTests {
     }
 
     [Fact]
+    public void ADirectoryLinkIsMeasuredWithoutATrailingSlash() {
+        var builder = new WimBuilder();
+        builder.Images.Add(new[] { WimNode.Link("link", "a", directory: true) });
+
+        using var archive = ArchiveReader.Open(new MemoryStream(builder.Build()), new ArchiveReaderOptions { MaxPathLength = 4 });
+
+        Assert.Equal("link", Assert.Single(archive.Entries).Path);
+    }
+
+    [Theory]
+    [InlineData(@"\??\")]
+    [InlineData(@"\??\UNC\")]
+    public void ALinkWithoutATargetIsCorrupt(string target) {
+        var builder = new WimBuilder();
+        builder.Images.Add(new[] { WimNode.Link("link", target) });
+
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(new MemoryStream(builder.Build())));
+    }
+
+    [Fact]
     public void RecoveryKeepsRelativeLinksAndReportsAbsoluteWindowsTargets() {
         var builder = new WimBuilder { Compression = ArchiveCompression.Xpress };
         builder.Images.Add(new[] {
