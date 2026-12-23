@@ -1,0 +1,13 @@
+{
+  "kind": "fixed",
+  "pr": 0,
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Visio",
+    "OfficeIMO.Epub",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Email",
+    "OfficeIMO.Comic"
+  ],
+  "description": "Small Visio, EPUB, SVG, PowerPoint, Apple Mail and comic files whose XML is nested tens of thousands of levels deep are refused at once instead of keeping the reader busy for minutes. Visio group shapes nested past the limit now throw `OfficeLimitExceededException` instead of `InvalidOperationException`."
+}

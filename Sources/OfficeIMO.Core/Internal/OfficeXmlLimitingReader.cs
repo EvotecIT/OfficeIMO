@@ -3,6 +3,13 @@ using System.Xml;
 namespace OfficeIMO.Core.Internal {
     /// <summary>Enforces structural XML limits before a consumer materializes each node.</summary>
     internal sealed class OfficeXmlLimitingReader : XmlReader, IXmlLineInfo {
+        // LINQ to XML walks every ancestor while it adds a node, so loading takes time proportional to the depth,
+        // and cloning a very deep tree overflows the stack.
+        internal const int DefaultMaxDepth = 256;
+
+        // LINQ to XML hashes the whole namespace URI whenever it differs from the previous name's.
+        private const int MaxNamespaceLength = 2048;
+
         private readonly XmlReader _inner;
         private readonly string _formatName;
         private readonly int _maxDepth;
@@ -43,6 +50,11 @@ namespace OfficeIMO.Core.Internal {
             _scopedLimitName = scopedLimitName;
         }
 
+        /// <summary>Bounds only what makes loading into LINQ to XML disproportionate to the size of the source.</summary>
+        internal static OfficeXmlLimitingReader Create(XmlReader inner, string formatName,
+            CancellationToken cancellationToken = default, int maxDepth = DefaultMaxDepth) =>
+            new(inner, formatName, maxDepth, int.MaxValue, int.MaxValue, cancellationToken);
+
         public override int AttributeCount => _inner.AttributeCount;
         public override string BaseURI => _inner.BaseURI;
         public override bool CanResolveEntity => _inner.CanResolveEntity;
@@ -51,7 +63,12 @@ namespace OfficeIMO.Core.Internal {
         public override bool HasValue => _inner.HasValue;
         public override bool IsEmptyElement => _inner.IsEmptyElement;
         public override string LocalName => _inner.LocalName;
-        public override string NamespaceURI => _inner.NamespaceURI;
+        public override string NamespaceURI {
+            get {
+                string value = _inner.NamespaceURI;
+                return value.Length <= MaxNamespaceLength ? value : throw Limit(nameof(MaxNamespaceLength));
+            }
+        }
         public override XmlNameTable NameTable => _inner.NameTable;
         public override XmlNodeType NodeType => _inner.NodeType;
         public override string Prefix => _inner.Prefix;

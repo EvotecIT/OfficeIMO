@@ -499,7 +499,7 @@ namespace OfficeIMO.Tests {
             int maxDepth = GetMaxShapeDepth();
             XElement root = CreateNestedGroup(maxDepth + 1);
 
-            Assert.Throws<InvalidOperationException>(() => InvokeParseShape(root));
+            Assert.Equal(OfficeLimitOwners.Visio, Assert.Throws<OfficeLimitExceededException>(() => InvokeParseShape(root)).Owner);
         }
 
         private static VisioShape InvokeParseShape(XElement shapeElement) {

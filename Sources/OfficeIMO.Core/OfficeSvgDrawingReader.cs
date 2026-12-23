@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Drawing;
 
@@ -246,6 +247,8 @@ public static partial class OfficeSvgDrawingReader {
                 out viewportWidth, out viewportHeight);
         } catch (XmlException) {
             return false;
+        } catch (OfficeLimitExceededException) {
+            return false;
         } catch (InvalidOperationException) {
             return false;
         } catch (ArgumentException) {
@@ -262,7 +265,7 @@ public static partial class OfficeSvgDrawingReader {
         };
         using var stream = new MemoryStream(bytes, writable: false);
         using XmlReader reader = XmlReader.Create(stream, settings);
-        return XDocument.Load(reader, LoadOptions.None).Root;
+        return XDocument.Load(OfficeXmlLimitingReader.Create(reader, "SVG"), LoadOptions.None).Root;
     }
 
     internal sealed class SourceCache {

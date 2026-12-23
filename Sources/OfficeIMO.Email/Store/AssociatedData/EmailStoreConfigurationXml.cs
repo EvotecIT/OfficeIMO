@@ -1,5 +1,6 @@
 using System.Xml;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Email.Store;
 
@@ -18,7 +19,7 @@ internal static class EmailStoreConfigurationXml {
         try {
             using (var stream = new MemoryStream(bytes, writable: false))
             using (XmlReader reader = XmlReader.Create(stream, settings)) {
-                return XDocument.Load(reader, LoadOptions.PreserveWhitespace | LoadOptions.SetLineInfo);
+                return XDocument.Load(OfficeXmlLimitingReader.Create(reader, description), LoadOptions.PreserveWhitespace | LoadOptions.SetLineInfo);
             }
         } catch (XmlException exception) {
             throw new InvalidDataException(string.Concat(description, " is not valid bounded XML."), exception);
