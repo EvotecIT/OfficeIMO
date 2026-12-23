@@ -24,6 +24,17 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(digitGap, starts[3] - starts[2] - advance, 1);
     }
 
+    // The run is condensed by 2 points; balancing counts the ideograph as two characters and the letter as one.
+    [Theory]
+    [InlineData(true, 16D)]
+    [InlineData(false, 18D)]
+    public void BalancedIdeographsTakeCharacterSpacingTwice(bool balanced, double ideographAdvance) {
+        double[] starts = Letters("\u6F22\u6F22", true, null, condensed: true, balanced).Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(ideographAdvance, starts[1] - starts[0], 1);
+        starts = Letters("AAA", true, null, condensed: true, balanced).Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(18D, starts[1] - starts[0], 1);
+    }
+
     // Without East Asian layout an unspaced stretch of ideographs is one word, so it starts on the next line.
     [Theory]
     [InlineData(true)]
@@ -36,16 +47,20 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(20, letters.Count(letter => letter.Value == "\u6F22"));
     }
 
-    private static IReadOnlyList<UglyToad.PdfPig.Content.Letter> Letters(string text, bool eastAsian, bool? digitSpacing) {
+    private static IReadOnlyList<UglyToad.PdfPig.Content.Letter> Letters(string text, bool eastAsian, bool? digitSpacing,
+        bool condensed = false, bool balanced = false) {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditSettings(document, settings => {
             settings.RemoveAllChildren<W.ThemeFontLanguages>();
             settings.RemoveAllChildren<W.Compatibility>();
-            if (eastAsian) settings.AddChild(new W.Compatibility(new W.UseFarEastLayout()));
+            if (eastAsian) settings.AddChild(balanced
+                ? new W.Compatibility(new W.BalanceSingleByteDoubleByteWidth(), new W.UseFarEastLayout())
+                : new W.Compatibility(new W.UseFarEastLayout()));
         });
         WordParagraph paragraph = document.AddParagraph(text);
         paragraph.EditRun(run => run.RunProperties = new W.RunProperties(
             new W.RunFonts { Ascii = Family, HighAnsi = Family, EastAsia = Family }, new W.FontSize { Val = "40" }));
+        if (condensed) paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Spacing { Val = -40 }, run.RunProperties.GetFirstChild<W.FontSize>()));
         if (digitSpacing is { } digits) paragraph.Edit(p => (p.ParagraphProperties ??= new W.ParagraphProperties())
             .AddChild(new W.AutoSpaceDN { Val = digits }));
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };

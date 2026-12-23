@@ -24,6 +24,8 @@ namespace OfficeIMO.Word.Pdf {
             NativeDocumentDefaults nativeDefaults, NativeTableStyleDefaults? table = null) {
             if (!runs.Any(run => run.InlineElement == null && ContainsNativeIdeograph(run.Text)) ||
                 !UsesNativeEastAsianLayout(paragraph._document)) return runs;
+            if (ReadNativeOnOff(paragraph._document.SettingsNode().WChild("compat").WChild("balanceSingleByteDoubleByteWidth")) == true)
+                runs = DoubleNativeEastAsianCharacterSpacing(runs);
             NativeParagraphSpacing spacing = ResolveNativeParagraphSpacing(paragraph, GetNativeParagraphStyleDefaults(paragraph), nativeDefaults, table);
             bool letters = spacing.AutoSpaceLetters ?? true;
             bool digits = spacing.AutoSpaceDigits ?? true;
@@ -70,6 +72,28 @@ namespace OfficeIMO.Word.Pdf {
                 result.Add(run.WithText(text.Substring(text.Length - 1)).WithCharacterSpacing(
                     global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() + fontSize * NativeEastAsianTextSpacing)));
             }
+        }
+
+        /// <summary>
+        /// Balancing single and double byte characters counts an East Asian character as two, so it takes the run's
+        /// character spacing twice.
+        /// </summary>
+        private static List<PdfCore.PdfTextRun> DoubleNativeEastAsianCharacterSpacing(List<PdfCore.PdfTextRun> runs) {
+            if (!runs.Any(run => run.InlineElement == null && run.CharacterSpacing.ToPoints() != 0D && ContainsNativeIdeograph(run.Text))) return runs;
+            var result = new List<PdfCore.PdfTextRun>(runs.Count);
+            foreach (PdfCore.PdfTextRun run in runs) {
+                if (run.InlineElement != null || run.CharacterSpacing.ToPoints() == 0D || !ContainsNativeIdeograph(run.Text)) {
+                    result.Add(run);
+                    continue;
+                }
+                for (int start = 0, end; start < run.Text.Length; start = end) {
+                    bool wide = IsNativeIdeographOrKana(run.Text[start]);
+                    for (end = start + 1; end < run.Text.Length && IsNativeIdeographOrKana(run.Text[end]) == wide;) end++;
+                    PdfCore.PdfTextRun part = run.WithText(run.Text.Substring(start, end - start));
+                    result.Add(wide ? part.WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() * 2D)) : part);
+                }
+            }
+            return result;
         }
 
         private static bool ContainsNativeIdeograph(string? text) {
