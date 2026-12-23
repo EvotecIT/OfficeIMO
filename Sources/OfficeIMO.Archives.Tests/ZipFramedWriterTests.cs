@@ -41,6 +41,41 @@ public sealed class ZipFramedWriterTests {
     }
 
     [Theory]
+    [InlineData(ArchiveCompression.Zstandard, ArchiveCompressionLevel.Default)]
+    [InlineData(ArchiveCompression.Zstandard, ArchiveCompressionLevel.Best)]
+    [InlineData(ArchiveCompression.Xz, ArchiveCompressionLevel.Fast)]
+    [InlineData(ArchiveCompression.Xz, ArchiveCompressionLevel.Default)]
+    [InlineData(ArchiveCompression.Xz, ArchiveCompressionLevel.Best)]
+    [InlineData(ArchiveCompression.BZip2, ArchiveCompressionLevel.Default)]
+    public void EachMemberIsCompressedAsInAnArchiveOfItsOwn(ArchiveCompression method, ArchiveCompressionLevel level) {
+        // Sizes go down and up again, so later members follow larger ones that filled more of the encoder's tables.
+        byte[][] sources = new[] { 300_000, 900, 20_000, 901, 140_000 }.Select(length => {
+            var random = new Random(length);
+            return Enumerable.Range(0, length).Select(_ => (byte)"etaoin shrdlu"[random.Next(13)]).ToArray();
+        }).ToArray();
+        List<byte[]> packed = PackedMembers(method, level, sources);
+        Assert.Equal(sources.Length, packed.Count);
+        for (int index = 0; index < sources.Length; index++)
+            Assert.Equal(Assert.Single(PackedMembers(method, level, sources[index])), packed[index]);
+    }
+
+    private static List<byte[]> PackedMembers(ArchiveCompression method, ArchiveCompressionLevel level, params byte[][] sources) {
+        using var output = new MemoryStream();
+        using (var writer = new ZipArchiveWriter(output, new() { CompressionLevel = level }, leaveOpen: true)) {
+            for (int index = 0; index < sources.Length; index++) writer.AddFile("member" + index, sources[index], method);
+        }
+        byte[] zip = output.ToArray();
+        var packed = new List<byte[]>();
+        for (int header = 0; BitConverter.ToUInt32(zip, header) == 0x04034b50u;) {
+            int data = header + 30 + BitConverter.ToUInt16(zip, header + 26) + BitConverter.ToUInt16(zip, header + 28);
+            int length = (int)BitConverter.ToUInt32(zip, header + 18);
+            packed.Add(zip.AsSpan(data, length).ToArray());
+            header = data + length;
+        }
+        return packed;
+    }
+
+    [Theory]
     [InlineData(ArchiveCompression.Zstandard, 63, 0xfd2fb528u, false)]
     [InlineData(ArchiveCompression.Zstandard, 63, 0xfd2fb528u, true)]
     [InlineData(ArchiveCompression.BZip2, 46, 0x39685a42u, false)]

@@ -7,14 +7,17 @@ internal sealed partial class ZstandardBlockEncoder {
     private static readonly SequenceStates MatchStates = new(ZstandardSequenceTables.DefaultMatchLengths);
     private static readonly SequenceStates OffsetStates = new(ZstandardSequenceTables.DefaultOffsets);
 
-    private readonly Sequence[] _sequences;
-    private readonly byte[] _literalCodes;
-    private readonly byte[] _offsetCodes;
-    private readonly byte[] _matchCodes;
-    private readonly byte[] _literals;
-    private readonly byte[] _payload;
+    private Sequence[] _sequences = Array.Empty<Sequence>();
+    private byte[] _literalCodes = Array.Empty<byte>();
+    private byte[] _offsetCodes = Array.Empty<byte>();
+    private byte[] _matchCodes = Array.Empty<byte>();
+    private byte[] _literals = Array.Empty<byte>();
+    private byte[] _payload = Array.Empty<byte>();
     private readonly int _window;
-    private RepeatOffsets _repeats = new(1, 4, 8);
+    private readonly int _levelLongBits;
+    private readonly int _levelShortBits;
+    private readonly int _levelChainBits;
+    private RepeatOffsets _repeats;
     // How often each code occurs in the current block, counted while the codes are assigned.
     private readonly int[] _literalLengthCounts = new int[LiteralAlphabet];
     private readonly int[] _matchLengthCounts = new int[MatchAlphabet];
@@ -30,29 +33,45 @@ internal sealed partial class ZstandardBlockEncoder {
     internal ZstandardBlockEncoder(int window, int blockSize, ArchiveCompressionLevel level,
         ZstandardDictionaryData? dictionary = null) {
         _window = window;
-        int longBits, shortBits, chainBits;
-        (_search, longBits, shortBits, chainBits, _skipShift, _depth, _nice) = level switch {
+        (_search, _levelLongBits, _levelShortBits, _levelChainBits, _skipShift, _depth, _nice) = level switch {
             ArchiveCompressionLevel.Fastest => (Search.Single, 0, 16, 0, 5, 0, 0),
             ArchiveCompressionLevel.Fast => (Search.Double, 17, 16, 0, 6, 0, 0),
             ArchiveCompressionLevel.Best => (Search.Chain, 0, 18, 20, 0, 24, 128),
             ArchiveCompressionLevel.Smallest => (Search.Chain, 0, 20, 22, 0, 96, int.MaxValue),
             _ => (Search.Double, 18, 14, 0, 5, 0, 0)
         };
-        // A frame that is one small block needs no more table entries than it has positions, dictionary included.
-        int prefix = dictionary == null ? 0 : Math.Min(dictionary.Content.Length, window);
-        int sizeBits = Log2((uint)Math.Max(blockSize + prefix, 1024) - 1) + 2;
         _defaultSearch = level == ArchiveCompressionLevel.Default;
+        int prefix = dictionary == null ? 0 : Math.Min(dictionary.Content.Length, window);
+        Restart(blockSize, prefix);
+        if (dictionary != null) StartFromDictionary(dictionary, prefix);
+    }
+
+    /// <summary>Starts a new frame without a dictionary whose blocks are at most <paramref name="blockSize"/> bytes. Its
+    /// output is the same as a new encoder's: the block size decides how much of each table is used, and the arrays only
+    /// grow.</summary>
+    internal void Restart(int blockSize) => Restart(blockSize, prefix: 0);
+
+    private void Restart(int blockSize, int prefix) {
+        // A frame that is one small block needs no more table entries than it has positions, dictionary included.
+        int sizeBits = Log2((uint)Math.Max(blockSize + prefix, 1024) - 1) + 2;
         // A final short block alone has fewer distinct positions than the full long table.
         if (_defaultSearch && blockSize < MaximumBlockCapacity && prefix == 0) sizeBits--;
-        _longBits = Math.Min(longBits, sizeBits);
-        _shortBits = Math.Min(shortBits, sizeBits);
-        _long = _longBits > 0 ? new int[1 << _longBits] : Array.Empty<int>();
-        _short = new int[1 << _shortBits];
-        _chain = chainBits > 0 ? new int[1 << Math.Min(chainBits, sizeBits)] : Array.Empty<int>();
-        _chainMask = _chain.Length - 1;
+        _longBits = Math.Min(_levelLongBits, sizeBits);
+        _shortBits = Math.Min(_levelShortBits, sizeBits);
+        int chain = _levelChainBits > 0 ? 1 << Math.Min(_levelChainBits, sizeBits) : 0;
+        if (_longBits > 0) Clear(ref _long, 1 << _longBits);
+        Clear(ref _short, 1 << _shortBits);
+        Clear(ref _chain, chain);
+        _chainMask = chain - 1;
         _blockSize = blockSize;
-        _capacity = 2 * window + blockSize + Slack;
-        _source = ArchiveBuffers.Allocate(prefix + blockSize + Slack);
+        _capacity = 2 * _window + blockSize + Slack;
+        _end = 0;
+        _base = 1;
+        _repeats = new RepeatOffsets(1, 4, 8);
+        _lastTree = null;
+        _lastLiterals = _lastOffsets = _lastMatches = null;
+        if (_source.Length < prefix + blockSize + Slack) _source = ArchiveBuffers.Allocate(prefix + blockSize + Slack);
+        if (_payload.Length >= blockSize + 512) return;
         int sequenceCapacity = blockSize / MinimumMatch + 1;
         _sequences = new Sequence[sequenceCapacity];
         _literalCodes = new byte[sequenceCapacity];
@@ -60,7 +79,11 @@ internal sealed partial class ZstandardBlockEncoder {
         _matchCodes = new byte[sequenceCapacity];
         _literals = ArchiveBuffers.Allocate(blockSize + 16);
         _payload = ArchiveBuffers.Allocate(blockSize + 512);
-        if (dictionary != null) StartFromDictionary(dictionary, prefix);
+    }
+
+    private static void Clear(ref int[] table, int length) {
+        if (table.Length < length) table = new int[length];
+        else Array.Clear(table, 0, length);
     }
 
     /// <summary>Places the end of the dictionary content before the first block, as the decoder does, and indexes it so

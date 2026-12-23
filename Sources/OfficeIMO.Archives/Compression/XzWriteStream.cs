@@ -15,6 +15,7 @@ internal sealed class XzWriteStream : Stream, IAbortableWriteStream {
     private readonly CancellationToken _token;
     private readonly ArchiveCompressionLevel _level;
     private readonly byte[]? _input;
+    private readonly ArchiveEncoderCache? _encoders;
     private readonly byte[]? _blockHeader;
     private readonly byte[] _fields = new byte[24];
     // Unpadded and uncompressed size of each Block, for the Index.
@@ -30,7 +31,7 @@ internal sealed class XzWriteStream : Stream, IAbortableWriteStream {
     private bool _disposed;
 
     internal XzWriteStream(Stream destination, bool leaveOpen, ArchiveCompressionLevel level, CancellationToken token = default,
-        ArchivePartEncoding parts = default, long expectedBytes = long.MaxValue) {
+        ArchivePartEncoding parts = default, long expectedBytes = long.MaxValue, ArchiveEncoderCache? encoders = null) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
         _destination = destination;
@@ -42,8 +43,12 @@ internal sealed class XzWriteStream : Stream, IAbortableWriteStream {
             _parts = new ArchivePartPipeline<PartEncoder>(parts.PartSize, parts.MaxDegreeOfParallelism,
                 () => new PartEncoder(_level), EncodePart, EmitPart, token);
         } else {
-            _encoder = new LzmaArchiveEncoder(level, expectedBytes: expectedBytes);
-            _input = new byte[_encoder.ChunkBytes];
+            _encoders = encoders;
+            byte[]? input = null;
+            _encoder = encoders?.TakeLzma(out input);
+            if (_encoder == null) _encoder = new LzmaArchiveEncoder(level, expectedBytes: expectedBytes);
+            else _encoder.Restart(expectedBytes);
+            _input = input ?? new byte[_encoder.ChunkBytes];
             _blockHeader = CreateBlockHeader(_encoder.DictionaryProperty, null, null);
         }
         _destination.Write(StreamHeader, 0, StreamHeader.Length);
@@ -103,6 +108,10 @@ internal sealed class XzWriteStream : Stream, IAbortableWriteStream {
             WriteIndexAndFooter();
             _destination.Flush();
             _finished = true;
+            if (_encoders != null && _encoder != null) {
+                _encoders.Return(_encoder, _input!);
+                _encoder = null;
+            }
             ReleaseEncoder();
         } catch {
             Abort();

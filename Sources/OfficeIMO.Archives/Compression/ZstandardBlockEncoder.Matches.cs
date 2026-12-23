@@ -31,16 +31,16 @@ internal sealed partial class ZstandardBlockEncoder {
     private readonly int _skipShift;
     private readonly int _depth;
     private readonly int _nice;
-    private readonly int _longBits;
-    private readonly int _shortBits;
-    private readonly int[] _long;
-    private readonly int[] _short;
+    private int _longBits;
+    private int _shortBits;
+    private int[] _long = Array.Empty<int>();
+    private int[] _short = Array.Empty<int>();
     // For each position in the chain's span, the previous stream position with the same hash.
-    private readonly int[] _chain;
-    private readonly int _chainMask;
-    private readonly int _capacity;
-    private readonly int _blockSize;
-    private byte[] _source;
+    private int[] _chain = Array.Empty<int>();
+    private int _chainMask;
+    private int _capacity;
+    private int _blockSize;
+    private byte[] _source = Array.Empty<byte>();
     // Bytes of history before the next block.
     private int _end;
     // Stream position of _source[0], plus one so that a zero table entry means "empty".
@@ -341,7 +341,7 @@ internal sealed partial class ZstandardBlockEncoder {
         byte[] source = _source;
         int limit = Math.Max(0, input - _window + 1);
         // A chain slot is reused after this many positions, so only candidates inside that span have a valid link.
-        int linked = input - _chain.Length;
+        int linked = input - _chainMask - 1;
         int best = MinimumMatch - 1;
         int nice = Math.Min(_nice, end - input);
         uint prefix = Load32(source, input);
