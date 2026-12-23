@@ -127,6 +127,29 @@ public sealed class JsonPatchTests {
     }
 
     [Fact]
+    public void DocumentsAtTheNestingLimitCanBeCompared() {
+        JsonData before = JsonData.Parse("[0,1]"), after = JsonData.CreateNull();
+        for (int i = 0; i < 1023; i++) after = i == 1021 ? JsonData.CreateObject(new[] { new KeyValuePair<string, JsonData>("a/b", after) }) : JsonData.CreateArray(new[] { after });
+        after = JsonData.CreateArray(new[] { JsonData.CreateNumber(0), after });
+        JsonPatch patch = JsonPatch.Create(before, after);
+        Assert.True(JsonData.DeepEquals(after, patch.Apply(before)));
+    }
+
+    // Written out, each of these documents would have two to the 40th power leaves.
+    [Fact]
+    public void SharedSubtreesAreMergedAndComparedOnce() {
+        static JsonData Shared(string leaf) {
+            JsonData value = JsonData.Parse(leaf);
+            for (int i = 0; i < 40; i++) value = JsonData.CreateObject(new[] { new KeyValuePair<string, JsonData>("a", value), new KeyValuePair<string, JsonData>("b", value) });
+            return value;
+        }
+        JsonData before = Shared("""{"x":1}"""), after = Shared("""{"y":2}""");
+        Assert.True(JsonData.DeepEquals(after, JsonMergePatch.Apply(JsonData.Parse("{}"), after)));
+        Assert.True(JsonData.DeepEquals(after, JsonMergePatch.Apply(before, JsonMergePatch.Create(before, after))));
+        Assert.True(JsonData.DeepEquals(after, JsonPatch.Create(before, after).Apply(before)));
+    }
+
+    [Fact]
     public void PatchesCannotGrowADocumentWithoutLimit() {
         // Each copy of the whole document into itself doubles its size and adds a level.
         string doubling = "[" + string.Join(",", Enumerable.Repeat("""{"op":"copy","from":"","path":"/-"}""", 60)) + "]";

@@ -75,14 +75,14 @@ public sealed partial class JsonSchema {
             cx.Abort(ip, sp, "$ref", "Validation stopped: schemas nest deeper than " + options.MaxDepth.ToString(CultureInfo.InvariantCulture) + " levels here (JsonSchemaOptions.MaxDepth), which usually means a reference cycle.", instance);
             return false;
         }
+        if (scope is null || !ReferenceEquals(scope.Resource, node.Resource)) {
+            scope = new ScopeEntry(scope, node.Resource);
+            if (node.Resource.UnknownDialect is string dialect) cx.NoteUnchecked("$schema: " + dialect);
+        }
         if (node.Boolean is bool allowed) {
             if (allowed) return true;
             if (report) cx.Add(ip, sp, "false", "No value is allowed here.", instance);
             return false;
-        }
-        if (scope is null || !ReferenceEquals(scope.Resource, node.Resource)) {
-            scope = new ScopeEntry(scope, node.Resource);
-            if (node.Resource.UnknownDialect is string dialect) cx.NoteUnchecked("$schema: " + dialect);
         }
         JsonSchemaAnnotations? local = instance.Kind is JsonDataKind.Object or JsonDataKind.Array ? new JsonSchemaAnnotations() : null;
         bool valid = true;

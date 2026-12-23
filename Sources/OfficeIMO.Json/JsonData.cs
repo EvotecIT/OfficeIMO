@@ -116,7 +116,7 @@ public sealed class JsonData {
         return kept;
     }
 
-    private int Height => Kind is JsonDataKind.Array or JsonDataKind.Object ? _small : 0;
+    internal int Height => Kind is JsonDataKind.Array or JsonDataKind.Object ? _small : 0;
     private JsonData[] ItemArray => ((JsonDataItems)_data!).Array;
     private KeyValuePair<string, JsonData>[] PropertyArray => ((JsonDataProperties)_data!).Array;
 
@@ -323,17 +323,26 @@ public sealed class JsonData {
     }
 
     /// <summary>Returns whether two values are equal in the JSON data model: numbers by value, objects regardless of property order.</summary>
-    public static bool DeepEquals(JsonData? left, JsonData? right) => DeepEquals(left, right, null);
+    public static bool DeepEquals(JsonData? left, JsonData? right) => DeepEquals(left, right, null, null);
+
+    /// <summary>As <see cref="DeepEquals(JsonData?, JsonData?)"/>, reporting its work to <paramref name="charge"/>, which can stop it by throwing.</summary>
+    internal static bool DeepEquals(JsonData? left, JsonData? right, Action<long> charge) => DeepEquals(left, right, null, charge);
+
+    /// <summary>The steps a comparison of two scalars counts for: long strings and numbers count by length.</summary>
+    internal static long CompareCost(JsonData left, JsonData right) => 1 + Math.Min(left.TextLength, right.TextLength) / 64;
+
+    private int TextLength => Kind == JsonDataKind.String ? ((string)_data!).Length : _form == NumberForm.Exact ? ((JsonExactNumber)_data!).Digits : 0;
 
     // Values can share subtrees, as YAML aliases do; remembering container pairs already found equal keeps the
     // comparison linear in the number of distinct nodes.
-    private static bool DeepEquals(JsonData? left, JsonData? right, HashSet<KeyValuePair<JsonData, JsonData>>? equal) {
+    private static bool DeepEquals(JsonData? left, JsonData? right, HashSet<KeyValuePair<JsonData, JsonData>>? equal, Action<long>? charge) {
         if (ReferenceEquals(left, right)) return true;
         if (left is null || right is null || left.Kind != right.Kind) return false;
+        charge?.Invoke(CompareCost(left, right));
         if (left.Kind is JsonDataKind.Array or JsonDataKind.Object) {
             equal ??= new HashSet<KeyValuePair<JsonData, JsonData>>(PairComparer.Instance);
             if (equal.Contains(new KeyValuePair<JsonData, JsonData>(left, right))) return true;
-            if (!ContainersEqual(left, right, equal)) return false;
+            if (!ContainersEqual(left, right, equal, charge)) return false;
             equal.Add(new KeyValuePair<JsonData, JsonData>(left, right));
             return true;
         }
@@ -345,18 +354,18 @@ public sealed class JsonData {
         }
     }
 
-    private static bool ContainersEqual(JsonData left, JsonData right, HashSet<KeyValuePair<JsonData, JsonData>> equal) {
+    private static bool ContainersEqual(JsonData left, JsonData right, HashSet<KeyValuePair<JsonData, JsonData>> equal, Action<long>? charge) {
         if (left.Kind == JsonDataKind.Array) {
             JsonData[] leftItems = left.ItemArray, rightItems = right.ItemArray;
             if (leftItems.Length != rightItems.Length) return false;
             for (int i = 0; i < leftItems.Length; i++) {
-                if (!DeepEquals(leftItems[i], rightItems[i], equal)) return false;
+                if (!DeepEquals(leftItems[i], rightItems[i], equal, charge)) return false;
             }
             return true;
         }
         if (left.PropertyArray.Length != right.PropertyArray.Length) return false;
         foreach (KeyValuePair<string, JsonData> property in left.PropertyArray) {
-            if (!right.TryGetProperty(property.Key, out JsonData other) || !DeepEquals(property.Value, other, equal)) return false;
+            if (!right.TryGetProperty(property.Key, out JsonData other) || !DeepEquals(property.Value, other, equal, charge)) return false;
         }
         return true;
     }

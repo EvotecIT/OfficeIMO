@@ -105,6 +105,20 @@ public sealed class JsonPathTests {
     [InlineData("match('a', '(')", false)]
     [InlineData("search('xaby', 'a|b')", true)]
     [InlineData("match('ab', 'a|b')", false)]
+    // I-Regexp (RFC 9485) has no anchors, and its classes hold whole characters.
+    [InlineData("match('^a$', '^a$')", true)]
+    [InlineData("search('a', '^a$')", false)]
+    [InlineData("match('\\uD83D\\uDE00', '[x\\uD83D\\uDE00]')", true)]
+    [InlineData("search('\\uD83D\\uDE01', '[x\\uD83D\\uDE00]')", false)]
+    [InlineData("match('\\uD83D\\uDE00b', '[a-\\uD83E\\uDD00]+')", true)]
+    [InlineData("match('\\uD83E\\uDD01', '[\\uD83C\\uDF00-\\uD83E\\uDD00]')", false)]
+    [InlineData("match('\\uD83D\\uDE00', '[^-a]')", true)]
+    [InlineData("match('-', '[^-a]')", false)]
+    [InlineData("search('\\uD83D\\uDE00', '[^\\uD83D\\uDE00]')", false)]
+    [InlineData("match('\\uD83D\\uDE00', '[^\\\\P{L}]')", false)]
+    [InlineData("match('^', '[\\uD83D\\uDE00^a]')", true)]
+    [InlineData("match('b', '[\\uD83D\\uDE00^a]')", false)]
+    [InlineData("match('\\uD83D\\uDE00', '[\\uD83D\\uDE01-\\uD83D\\uDE00]')", false)]
     public void ComparesAsTheStandardSays(string comparison, bool expected) =>
         Assert.Equal(expected, JsonPath.Parse("$[?" + comparison + "]").Select(JsonData.Parse(Comparisons)).Count == 2);
 
@@ -173,6 +187,15 @@ public sealed class JsonPathTests {
         Assert.Throws<FormatException>(() => JsonPath.Parse("$[?" + new string('(', 100_000)));
         Assert.Throws<FormatException>(() => JsonPath.Parse(string.Concat(Enumerable.Repeat("$[?@", 100_000))));
         Assert.Throws<FormatException>(() => JsonPath.Parse("$[?" + string.Concat(Enumerable.Repeat("length(", 100_000))));
+        // The values a filter compares count as well, not only the comparisons.
+        JsonData numbers = JsonData.CreateArray(Enumerable.Range(0, 20_000).Select(i => JsonData.CreateNumber(i)));
+        JsonData same = JsonData.CreateObject(new[] {
+            new KeyValuePair<string, JsonData>("items", numbers), new KeyValuePair<string, JsonData>("left", numbers), new KeyValuePair<string, JsonData>("right", JsonData.Parse(numbers.ToString())),
+            new KeyValuePair<string, JsonData>("text", JsonData.CreateString(new string('a', 1_000_000))), new KeyValuePair<string, JsonData>("other", JsonData.CreateString(new string('a', 1_000_000)))
+        });
+        foreach (string filter in new[] { "$.left == $.right", "$.text < $.other", "length($.text) == 1" }) {
+            Assert.Throws<InvalidOperationException>(() => JsonPath.Parse("$.items[?" + filter + "]").Select(same));
+        }
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();
         Assert.Throws<OperationCanceledException>(() => JsonPath.Parse("$").Select(wide, cancelled.Token));

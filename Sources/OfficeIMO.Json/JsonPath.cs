@@ -10,7 +10,8 @@ namespace OfficeIMO.Json;
 /// </summary>
 /// <remarks>
 /// A query is read once and can run any number of times, also from several threads. Numbers compare exactly at any
-/// precision. A run stops after 10,000,000 steps, so a query from an untrusted source cannot run without end.
+/// precision. A run stops after 10,000,000 steps, which include
+/// the values a filter compares, so a query from an untrusted source cannot run without end.
 /// </remarks>
 /// <example>
 /// <code>
@@ -35,7 +36,11 @@ public sealed class JsonPath {
         return new JsonPath(path, new JsonPathParser(path).ParseQuery());
     }
 
-    /// <summary>Runs the query and returns the selected values in document order, with the path of each. A value selected twice is listed twice.</summary>
+    /// <summary>
+    /// Runs the query and returns the selected values with the path of each. They come in the order the query selects them:
+    /// selectors in the order they are written, items and members in document order, slices with a negative step backwards,
+    /// and with <c>..</c> a value before those below it. A value selected twice is listed twice.
+    /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="data"/> is null.</exception>
     /// <exception cref="InvalidOperationException">The query needs more than 10,000,000 steps on this document.</exception>
     public IReadOnlyList<JsonPathMatch> Select(JsonData data, CancellationToken cancellationToken = default) {

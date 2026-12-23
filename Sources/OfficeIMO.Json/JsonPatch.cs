@@ -66,14 +66,14 @@ public sealed class JsonPatch {
     /// <summary>
     /// Builds a patch that turns <paramref name="source"/> into <paramref name="target"/>. Objects are compared by
     /// member. Array items that differ between equal beginnings and ends are replaced, and the rest added or removed.
+    /// Documents with so many differences that listing them takes more than 10,000,000 steps, which repeated subtrees can
+    /// cause, are replaced as a whole.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="source"/> or <paramref name="target"/> is null.</exception>
     public static JsonPatch Create(JsonData source, JsonData target) {
         if (source is null) throw new ArgumentNullException(nameof(source));
         if (target is null) throw new ArgumentNullException(nameof(target));
-        var operations = new List<JsonData>();
-        Compare(source, target, null, operations);
-        return From(JsonData.CreateArray(operations));
+        return From(JsonData.CreateArray(Comparison.Run(source, target)));
     }
 
     /// <summary>Gets the patch as JSON data, an array of operations.</summary>
@@ -292,40 +292,83 @@ public sealed class JsonPatch {
 
     // ------------------------------------------------------------------ comparing
 
-    private static void Compare(JsonData source, JsonData target, JsonPointerPath? path, List<JsonData> operations) {
-        if (JsonData.DeepEquals(source, target)) return;
-        if (source.Kind == JsonDataKind.Object && target.Kind == JsonDataKind.Object) {
-            foreach (KeyValuePair<string, JsonData> member in source.Properties) {
-                if (!target.TryGetProperty(member.Key, out _)) operations.Add(Write("remove", JsonPointerPath.Child(path, member.Key), null));
+    /// <summary>Collects the operations that turn one document into another.</summary>
+    private sealed class Comparison {
+        // Subtrees shared inside a document, as YAML aliases are, can stand for more places than could ever be listed.
+        private const long MaxSteps = 10_000_000;
+        // An operation holds its value two levels down, in an object in an array.
+        private const int MaxValueHeight = JsonData.MaxNesting - 2;
+        private readonly List<JsonData> _operations = new List<JsonData>();
+        private long _steps;
+
+        public static List<JsonData> Run(JsonData source, JsonData target) {
+            var comparison = new Comparison();
+            comparison.Compare(source, target, null);
+            if (comparison._steps > MaxSteps) {
+                comparison._operations.Clear();
+                comparison._steps = 0;
+                comparison.Put("replace", null, target);
             }
-            foreach (KeyValuePair<string, JsonData> member in target.Properties) {
-                JsonPointerPath? child = JsonPointerPath.Child(path, member.Key);
-                if (source.TryGetProperty(member.Key, out JsonData existing)) Compare(existing, member.Value, child, operations);
-                else operations.Add(Write("add", child, member.Value));
-            }
-            return;
+            return comparison._operations;
         }
-        if (source.Kind == JsonDataKind.Array && target.Kind == JsonDataKind.Array) {
-            IReadOnlyList<JsonData> before = source.Items, after = target.Items;
-            int start = 0, beforeEnd = before.Count, afterEnd = after.Count;
-            while (start < beforeEnd && start < afterEnd && JsonData.DeepEquals(before[start], after[start])) start++;
-            while (beforeEnd > start && afterEnd > start && JsonData.DeepEquals(before[beforeEnd - 1], after[afterEnd - 1])) {
-                beforeEnd--;
-                afterEnd--;
+
+        private void Compare(JsonData source, JsonData target, JsonPointerPath? path) {
+            if (++_steps > MaxSteps || JsonData.DeepEquals(source, target)) return;
+            if (source.Kind == JsonDataKind.Object && target.Kind == JsonDataKind.Object) {
+                foreach (KeyValuePair<string, JsonData> member in source.Properties) {
+                    if (!target.TryGetProperty(member.Key, out _)) Append("remove", JsonPointerPath.Child(path, member.Key), null);
+                }
+                foreach (KeyValuePair<string, JsonData> member in target.Properties) {
+                    JsonPointerPath? child = JsonPointerPath.Child(path, member.Key);
+                    if (source.TryGetProperty(member.Key, out JsonData existing)) Compare(existing, member.Value, child);
+                    else Put("add", child, member.Value);
+                }
+                return;
             }
-            int shared = Math.Min(beforeEnd, afterEnd);
-            for (int i = start; i < shared; i++) Compare(before[i], after[i], JsonPointerPath.Child(path, i), operations);
-            for (int i = beforeEnd - 1; i >= shared; i--) operations.Add(Write("remove", JsonPointerPath.Child(path, i), null));
-            for (int i = shared; i < afterEnd; i++) operations.Add(Write("add", JsonPointerPath.Child(path, i), after[i]));
-            return;
+            if (source.Kind == JsonDataKind.Array && target.Kind == JsonDataKind.Array) {
+                IReadOnlyList<JsonData> before = source.Items, after = target.Items;
+                int start = 0, beforeEnd = before.Count, afterEnd = after.Count;
+                while (start < beforeEnd && start < afterEnd && JsonData.DeepEquals(before[start], after[start])) start++;
+                while (beforeEnd > start && afterEnd > start && JsonData.DeepEquals(before[beforeEnd - 1], after[afterEnd - 1])) {
+                    beforeEnd--;
+                    afterEnd--;
+                }
+                _steps += after.Count - (afterEnd - start);
+                int shared = Math.Min(beforeEnd, afterEnd);
+                for (int i = start; i < shared; i++) Compare(before[i], after[i], JsonPointerPath.Child(path, i));
+                for (int i = beforeEnd - 1; i >= shared; i--) Append("remove", JsonPointerPath.Child(path, i), null);
+                for (int i = shared; i < afterEnd; i++) Put("add", JsonPointerPath.Child(path, i), after[i]);
+                return;
+            }
+            Put("replace", path, target);
         }
-        operations.Add(Write("replace", path, target));
+
+        /// <summary>Adds or replaces a value. One too deep to fit in an operation is built from its items or members.</summary>
+        private void Put(string name, JsonPointerPath? path, JsonData value) {
+            if (value.Height <= MaxValueHeight) {
+                Append(name, path, value);
+            } else if (value.Kind == JsonDataKind.Array) {
+                Append(name, path, JsonData.CreateArray(Array.Empty<JsonData>()));
+                for (int i = 0; i < value.Items.Count; i++) Put("add", JsonPointerPath.Child(path, i), value.Items[i]);
+            } else {
+                Append(name, path, JsonData.CreateObject(Array.Empty<KeyValuePair<string, JsonData>>()));
+                foreach (KeyValuePair<string, JsonData> member in value.Properties) Put("add", JsonPointerPath.Child(path, member.Key), member.Value);
+            }
+        }
+
+        private void Append(string name, JsonPointerPath? path, JsonData? value) {
+            if (_steps > MaxSteps) return;
+            string pointer = JsonPointerPath.Format(path);
+            // An operation takes far more memory than a comparison, and more with a longer path.
+            _steps += 10 + pointer.Length / 8;
+            _operations.Add(Write(name, pointer, value));
+        }
     }
 
-    private static JsonData Write(string name, JsonPointerPath? path, JsonData? value) {
+    private static JsonData Write(string name, string pointer, JsonData? value) {
         var members = new List<KeyValuePair<string, JsonData>>(3) {
             new KeyValuePair<string, JsonData>("op", JsonData.CreateString(name)),
-            new KeyValuePair<string, JsonData>("path", JsonData.CreateString(JsonPointerPath.Format(path)))
+            new KeyValuePair<string, JsonData>("path", JsonData.CreateString(pointer))
         };
         if (value is not null) members.Add(new KeyValuePair<string, JsonData>("value", value));
         return JsonData.CreateObject(members);

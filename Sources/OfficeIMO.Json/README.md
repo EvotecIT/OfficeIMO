@@ -31,7 +31,7 @@ foreach (JsonSchemaFinding finding in result.Findings) Console.WriteLine(finding
 // 1:11 /port: Value must be at most 65535.
 ```
 
-Drafts 2020-12, 2019-09, 7, 6 and 4 are supported. `IsValid` answers yes or no and stops at the first problem. `JsonSchemaOptions.FormatChecker` adds your own `format` values:
+Drafts 2020-12, 2019-09, 7 and 4 are supported, and draft 6 schemas are read with draft 7 rules. `IsValid` answers yes or no and stops at the first problem. `JsonSchemaOptions.FormatChecker` adds your own `format` values:
 
 ```csharp
 var options = new JsonSchemaOptions {
@@ -73,7 +73,7 @@ A patch applies completely or not at all: `JsonPatchException` names the operati
 | JSON text | 512 nested levels |
 | Schemas | `MaxErrors`, `MaxDepth`, `MaxEvaluationSteps` and `RegexTimeout` in `JsonSchemaOptions` |
 | JSONPath queries | 128 nested expressions, 10,000,000 steps in one run and one second for each regular expression match |
-| JSON Patch | 1,024 parts in a pointer and 10,000,000 copied values in one patch |
+| JSON Patch | 1,024 parts in a pointer and 10,000,000 copied values in one patch; `JsonPatch.Create` replaces the whole document when it would need more than 10,000,000 steps |
 
 ## Related packages
 

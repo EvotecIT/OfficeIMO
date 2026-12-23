@@ -9,11 +9,13 @@ internal sealed class JsonPathEvaluation {
     private readonly JsonData _root;
     private readonly CancellationToken _cancellationToken;
     private Dictionary<string, Regex?>? _patterns;
+    private readonly Action<long> _charge;
     private long _steps;
 
     public JsonPathEvaluation(JsonData root, CancellationToken cancellationToken) {
         _root = root;
         _cancellationToken = cancellationToken;
+        _charge = Step;
         cancellationToken.ThrowIfCancellationRequested();
     }
 
@@ -31,9 +33,13 @@ internal sealed class JsonPathEvaluation {
         return nodes;
     }
 
-    private void Step() {
-        if (++_steps > MaxSteps) throw new InvalidOperationException("The query needs more than " + MaxSteps.ToString("N0", CultureInfo.InvariantCulture) + " steps on this document.");
-        if ((_steps & 1023) == 0) _cancellationToken.ThrowIfCancellationRequested();
+    private void Step() => Step(1);
+
+    private void Step(long count) {
+        long before = _steps;
+        _steps += count;
+        if (_steps > MaxSteps) throw new InvalidOperationException("The query needs more than " + MaxSteps.ToString("N0", CultureInfo.InvariantCulture) + " steps on this document.");
+        if (_steps >> 10 != before >> 10) _cancellationToken.ThrowIfCancellationRequested();
     }
 
     /// <summary>Applies a segment to a value and everything below it, parents first. Data nests at most 1024 levels.</summary>
@@ -157,7 +163,8 @@ internal sealed class JsonPathEvaluation {
         return nodes.Count == 1 ? nodes[0].Value : null;
     }
 
-    private static int CodePoints(string text) {
+    private int CodePoints(string text) {
+        Step(text.Length / 64);
         int count = text.Length;
         for (int i = 1; i < text.Length; i++) {
             if (char.IsLowSurrogate(text[i]) && char.IsHighSurrogate(text[i - 1])) count--;
@@ -177,26 +184,28 @@ internal sealed class JsonPathEvaluation {
             if (pattern is null) return false;
         }
         try {
+            Step(text.GetString().Length / 64);
             return pattern.IsMatch(text.GetString());
         } catch (RegexMatchTimeoutException exception) {
             throw new InvalidOperationException("A regular expression in the query took more than a second on one value.", exception);
         }
     }
 
-    private static bool Compare(JsonPathComparison comparison, JsonData? left, JsonData? right) {
+    private bool Compare(JsonPathComparison comparison, JsonData? left, JsonData? right) {
         switch (comparison) {
-            case JsonPathComparison.Equal: return JsonData.DeepEquals(left, right);
-            case JsonPathComparison.NotEqual: return !JsonData.DeepEquals(left, right);
+            case JsonPathComparison.Equal: return JsonData.DeepEquals(left, right, _charge);
+            case JsonPathComparison.NotEqual: return !JsonData.DeepEquals(left, right, _charge);
             case JsonPathComparison.Less: return IsLess(left, right);
-            case JsonPathComparison.LessOrEqual: return IsLess(left, right) || JsonData.DeepEquals(left, right);
+            case JsonPathComparison.LessOrEqual: return IsLess(left, right) || JsonData.DeepEquals(left, right, _charge);
             case JsonPathComparison.Greater: return IsLess(right, left);
-            default: return IsLess(right, left) || JsonData.DeepEquals(left, right);
+            default: return IsLess(right, left) || JsonData.DeepEquals(left, right, _charge);
         }
     }
 
     /// <summary>Only two numbers or two strings have an order; strings compare by code point.</summary>
-    private static bool IsLess(JsonData? left, JsonData? right) {
+    private bool IsLess(JsonData? left, JsonData? right) {
         if (left is null || right is null || left.Kind != right.Kind) return false;
+        Step(JsonData.CompareCost(left, right));
         if (left.Kind == JsonDataKind.Number) return JsonData.CompareNumbers(left, right) < 0;
         return left.Kind == JsonDataKind.String && CompareCodePoints(left.GetString(), right.GetString()) < 0;
     }

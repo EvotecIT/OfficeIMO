@@ -133,9 +133,16 @@ public sealed partial class JsonSchema {
             : Mentions("draft-07") || Mentions("draft-06") ? JsonSchemaDraft.Draft7
             : Mentions("draft-04") ? JsonSchemaDraft.Draft4
             : null;
-        bool published = text.StartsWith("http://json-schema.org/", StringComparison.Ordinal) || text.StartsWith("https://json-schema.org/", StringComparison.Ordinal);
         draft = named ?? draft;
-        unknownDialect = named is not null && published ? null : text;
+        unknownDialect = IsPublishedDialect(text) ? null : text;
+    }
+
+    /// <summary>Returns whether a URI is a published meta-schema, written with http or https and with or without the empty fragment.</summary>
+    private static bool IsPublishedDialect(string uri) {
+        string name = uri.EndsWith("#", StringComparison.Ordinal) ? uri.Substring(0, uri.Length - 1) : uri;
+        if (name.StartsWith("https://", StringComparison.Ordinal)) name = "http://" + name.Substring(8);
+        return name is "http://json-schema.org/draft/2020-12/schema" or "http://json-schema.org/draft/2019-09/schema"
+            or "http://json-schema.org/draft-07/schema" or "http://json-schema.org/draft-06/schema" or "http://json-schema.org/draft-04/schema";
     }
 
     #region Discovery
@@ -158,16 +165,18 @@ public sealed partial class JsonSchema {
             string text = id.GetString();
             string resolved = JsonSchemaUri.Resolve(resource.Uri, text);
             string resourceUri = JsonSchemaUri.ResourcePart(resolved);
-            bool sameResource = text.Length > 0 && text[0] == '#';
-            if (legacy && sameResource) {
-                string anchor = JsonSchemaUri.Fragment(resolved);
-                if (anchor.Length > 0 && anchor[0] != '/') resource.Anchors[anchor] = data;
-            } else if (!sameResource && !JsonSchemaUri.HasFragment(resolved)) {
-                JsonSchemaResource named = Register(resourceUri, data, draft, unknownDialect);
+            string fragment = JsonSchemaUri.Fragment(resolved);
+            bool sameResource = (text.Length > 0 && text[0] == '#') || (fragment.Length > 0 && resourceUri == resource.Uri);
+            // Drafts 4 to 7 allow a base URI and an anchor in one identifier; later drafts allow no fragment in $id.
+            if (!sameResource && (legacy || fragment.Length == 0)) {
+                // Several schemas can name anchors in one other resource; they share its base URI.
+                JsonSchemaResource named = fragment.Length > 0 && !ReferenceEquals(data, resource.Root) && _resources.TryGetValue(resourceUri, out JsonSchemaResource? known) && known is not null
+                    ? known : Register(resourceUri, data, draft, unknownDialect);
                 // A document whose $id differs from the URI it was loaded under stays reachable under both.
                 if (ReferenceEquals(data, resource.Root) && !ReferenceEquals(named, resource)) _resources[resource.Uri] = named;
                 resource = named;
             }
+            if (legacy && fragment.Length > 0 && fragment[0] != '/') resource.Anchors[fragment] = data;
         }
         if (!resource.IsLegacy && data.TryGetProperty("$anchor", out JsonData anchorName) && anchorName.Kind == JsonDataKind.String) {
             resource.Anchors[anchorName.GetString()] = data;

@@ -428,6 +428,7 @@ internal sealed class JsonPathParser {
 
 /// <summary>Compiles the regular expressions of <c>match</c> and <c>search</c> (I-Regexp, RFC 9485).</summary>
 internal static class JsonPathRegex {
+    private const string AnyPair = "[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]";
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);
 
     /// <summary>Returns null for a pattern that is not valid, which makes the function false rather than fail.</summary>
@@ -435,17 +436,19 @@ internal static class JsonPathRegex {
         try {
             var text = new StringBuilder(pattern.Length + 8);
             if (whole) text.Append("^(?:");
-            bool inClass = false;
-            for (int i = 0; i < pattern.Length; i++) {
+            int i = 0;
+            while (i < pattern.Length) {
                 char c = pattern[i];
-                if (c == '\\' && i + 1 < pattern.Length) {
-                    text.Append(c).Append(pattern[++i]);
+                if (c == '[') {
+                    i = AppendClass(text, pattern, i + 1);
                     continue;
                 }
-                if (c == '[') inClass = true;
-                else if (c == ']') inClass = false;
+                i++;
+                if (c == '\\' && i < pattern.Length) text.Append(c).Append(pattern[i++]);
                 // The dot of I-Regexp leaves out only \n and \r; the ECMA-262 dot also leaves out U+2028 and U+2029.
-                if (c == '.' && !inClass) text.Append("(?:.|[\\u2028\\u2029])");
+                else if (c == '.') text.Append("(?:.|[\\u2028\\u2029])");
+                // I-Regexp has no anchors: these are ordinary characters.
+                else if (c is '^' or '$') text.Append('\\').Append(c);
                 else text.Append(c);
             }
             if (whole) text.Append(")$");
@@ -453,5 +456,96 @@ internal static class JsonPathRegex {
         } catch (ArgumentException) {
             return null;
         }
+    }
+
+    /// <summary>
+    /// Appends the character class that starts after its bracket and returns the position after it. An ECMA-262 class
+    /// matches one UTF-16 unit, so members outside the Basic Multilingual Plane become alternatives of surrogate pairs.
+    /// </summary>
+    private static int AppendClass(StringBuilder text, string pattern, int i) {
+        bool negated = i < pattern.Length && pattern[i] == '^';
+        if (negated) i++;
+        // The members in the Basic Multilingual Plane as they are written, and the pairs.
+        var units = new StringBuilder();
+        var pairs = new StringBuilder();
+        // \P{..} and its like hold the pairs as well, and so does a range across the surrogates.
+        bool anyPair = false, simple = !negated;
+        int start = i;
+        while (i < pattern.Length && pattern[i] != ']') {
+            int low = ReadMember(pattern, ref i, out string written, out bool complement);
+            anyPair |= complement;
+            if (low < 0 || i + 1 >= pattern.Length || pattern[i] != '-' || pattern[i + 1] == ']') {
+                if (low > char.MaxValue) AppendPairs(pairs, low, low);
+                else units.Append(written);
+                continue;
+            }
+            i++;
+            int high = ReadMember(pattern, ref i, out string end, out complement);
+            anyPair |= complement;
+            if (high < low && (high >= 0 || low > char.MaxValue)) throw new ArgumentException("The range is not in order.");
+            if (high > char.MaxValue) AppendPairs(pairs, Math.Max(low, char.MaxValue + 1), high);
+            if (low <= char.MaxValue) units.Append(written).Append('-').Append(high > char.MaxValue ? "\\uFFFF" : end);
+            if (low < 0xD800 && high > 0xDFFF) simple = false;
+        }
+        if (i >= pattern.Length || i == start) throw new ArgumentException("The character class is empty or not closed.");
+        if (simple && !anyPair && pairs.Length == 0) {
+            text.Append('[').Append(units).Append(']');
+            return i + 1;
+        }
+        text.Append("(?:");
+        if (negated) {
+            text.Append("[^\\uD800-\\uDFFF").Append(units).Append(']');
+            if (!anyPair) {
+                text.Append('|');
+                if (pairs.Length > 0) text.Append("(?!").Append(pairs).Append(')');
+                text.Append(AnyPair);
+            }
+        } else {
+            if (units.Length > 0) text.Append("(?![\\uD800-\\uDFFF])[").Append(units).Append("]|");
+            text.Append(anyPair || pairs.Length == 0 ? AnyPair : pairs.ToString());
+        }
+        text.Append(')');
+        return i + 1;
+    }
+
+    /// <summary>Reads one character or escape of a class; returns its code point, or -1 for an escape that stands for several.</summary>
+    private static int ReadMember(string pattern, ref int i, out string written, out bool complement) {
+        int start = i;
+        int value = pattern[i++];
+        complement = false;
+        if (value == '\\' && i < pattern.Length) {
+            char escaped = pattern[i++];
+            complement = escaped is 'P' or 'D' or 'W' or 'S';
+            if (escaped is 'p' or 'P') i = pattern.IndexOf('}', i) + 1;
+            if (i == 0) throw new ArgumentException("The property name is not closed.");
+            value = escaped switch {
+                'n' => '\n',
+                'r' => '\r',
+                't' => '\t',
+                _ => escaped is (>= 'a' and <= 'z') or (>= 'A' and <= 'Z') or (>= '0' and <= '9') ? -1 : escaped
+            };
+        } else if (i < pattern.Length && char.IsSurrogatePair((char)value, pattern[i])) {
+            value = char.ConvertToUtf32((char)value, pattern[i++]);
+        }
+        // Escaped, as a circumflex that comes first would negate the class.
+        written = value == '^' ? "\\^" : pattern.Substring(start, i - start);
+        return value;
+    }
+
+    /// <summary>Appends alternatives that match the surrogate pairs from one code point to another.</summary>
+    private static void AppendPairs(StringBuilder pairs, int low, int high) {
+        string first = char.ConvertFromUtf32(low), last = char.ConvertFromUtf32(high);
+        if (first[0] == last[0]) {
+            AppendPairs(pairs, first[0], first[0], first[1], last[1]);
+            return;
+        }
+        AppendPairs(pairs, first[0], first[0], first[1], '\uDFFF');
+        if (last[0] - first[0] > 1) AppendPairs(pairs, (char)(first[0] + 1), (char)(last[0] - 1), '\uDC00', '\uDFFF');
+        AppendPairs(pairs, last[0], last[0], '\uDC00', last[1]);
+    }
+
+    private static void AppendPairs(StringBuilder pairs, char firstHigh, char lastHigh, char firstLow, char lastLow) {
+        if (pairs.Length > 0) pairs.Append('|');
+        pairs.AppendFormat(CultureInfo.InvariantCulture, "[\\u{0:X4}-\\u{1:X4}][\\u{2:X4}-\\u{3:X4}]", (int)firstHigh, (int)lastHigh, (int)firstLow, (int)lastLow);
     }
 }

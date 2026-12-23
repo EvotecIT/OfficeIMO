@@ -276,6 +276,7 @@ public class JsonSchemaEdgeCaseTests {
     [InlineData("https://json-schema.org/draft/2019-09/schema", JsonSchemaDraft.Draft201909, true)]
     [InlineData("https://json-schema.org/draft/2020-12/schema", JsonSchemaDraft.Draft202012, true)]
     [InlineData("http://json-schema.org/draft-03/schema#", JsonSchemaDraft.Draft202012, false)]
+    [InlineData("https://json-schema.org/custom/draft-07", JsonSchemaDraft.Draft7, false)]
     [InlineData("https://example.com/my-dialect", JsonSchemaDraft.Draft202012, false)]
     [InlineData("https://example.com/draft-04/extended", JsonSchemaDraft.Draft4, false)]
     public void SchemaKeywordSelectsTheDialectAndUnknownOnesAreReported(string uri, JsonSchemaDraft draft, bool known) {
@@ -333,6 +334,49 @@ public class JsonSchemaEdgeCaseTests {
         Assert.Empty(result.UncheckedFormats);
         // An unknown dialect counts only once a value reaches it, inside 'not' as well.
         Assert.Equal(new[] { "$schema: https://example.com/dialect" }, schema.Validate(JsonData.Parse("{\"odd\":1}")).UncheckedFormats);
+    }
+
+    [Theory]
+    [InlineData("true")]
+    [InlineData("{}")]
+    public void AnUnknownDialectIsReportedForEverySchemaInItsResource(string accept) {
+        var options = new JsonSchemaOptions { ReferenceResolver = _ => JsonData.Parse("{\"$schema\":\"https://example.test/custom\",\"$defs\":{\"accept\":" + accept + "}}") };
+
+        JsonSchemaValidationResult result = JsonSchema.Parse("{\"$ref\":\"https://example.test/ext#/$defs/accept\"}", options).Validate(JsonData.CreateNumber(1));
+
+        Assert.True(result.IsValid);
+        Assert.Equal(new[] { "$schema: https://example.test/custom" }, result.UncheckedFormats);
+    }
+
+    [Theory]
+    [InlineData("http://json-schema.org/draft-04/schema#", "id")]
+    [InlineData("http://json-schema.org/draft-07/schema#", "$id")]
+    public void AnIdentifierWithAFragmentSetsTheBaseUriAndAnAnchor(string dialect, string keyword) {
+        var requested = new List<string>();
+        var options = new JsonSchemaOptions {
+            ReferenceResolver = uri => {
+                requested.Add(uri);
+                return JsonData.Parse("{\"type\":\"string\"}");
+            }
+        };
+        JsonSchema schema = JsonSchema.Parse("""
+            {
+              "$schema": "DIALECT", "ID": "https://example.com/dir/root#top",
+              "properties": {
+                "child": { "$ref": "child.json" }, "again": { "$ref": "#top" },
+                "first": { "$ref": "other/part#one" }, "second": { "$ref": "other/part#two" }
+              },
+              "definitions": {
+                "one": { "ID": "other/part#one", "properties": { "x": { "$ref": "leaf.json" } } },
+                "two": { "ID": "other/part#two", "type": "integer" }
+              }
+            }
+            """.Replace("DIALECT", dialect).Replace("ID", keyword), options);
+
+        JsonSchemaValidationResult result = schema.Validate(JsonData.Parse("""{"child":1,"again":{"child":2},"first":{"x":3},"second":"text"}"""));
+
+        Assert.Equal(new[] { "/child", "/again/child", "/first/x", "/second" }, result.Findings.Select(finding => finding.InstancePath));
+        Assert.Equal(new[] { "https://example.com/dir/child.json", "https://example.com/dir/other/leaf.json" }, requested);
     }
 
     [Fact]
