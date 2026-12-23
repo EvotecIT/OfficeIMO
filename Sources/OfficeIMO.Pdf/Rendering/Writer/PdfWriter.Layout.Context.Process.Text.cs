@@ -260,6 +260,11 @@ internal static partial class PdfWriter {
                     if (TryAdvanceForRunningContent(ref runningAdmission, minimumLineHeight,
                         preserve => NewParagraphPage(preserve), GetMaximumParagraphContinuationHeight())) continue;
                     if (floatingLineGaps != null && floatingLineGaps[lineIndex] > 0D) {
+                        // The next page offers a fresh start, and an anchoring line takes its picture there.
+                        if (y < frameStart - .001D && CurrentPictureExclusions().All(IsOwnStory)) {
+                            NewParagraphPage();
+                            continue;
+                        }
                         // A wrapped float taller than the page leaves no room beside or below it on any
                         // page, so the line keeps its own height and is laid over the float.
                         floatingLineGaps[lineIndex] = 0D;

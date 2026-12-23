@@ -64,6 +64,9 @@ internal static partial class PdfWriter {
             PdfAnchoredImagePosition position = item.Position;
             double x = position.X + (position.MarginX ? PageAnchorOptions.MarginLeft.ToPoints() - position.AuthoredLeftMargin : 0D);
             double top = position.ParagraphY ? lineTop + (position.FirstLineY ? 0D : spaceAbove) - position.Y : currentOpts.PageHeight.ToPoints() - position.Y;
+            // Word keeps a body picture that text wraps around from rising above the page with its paragraph.
+            if (!isRunningContent && position.ParagraphY && item.Exclusion != null && paragraphCanvasLeft == null)
+                top = Math.Min(top, currentOpts.PageHeight.ToPoints());
             return new PictureAnchorPlacement(GetPictureAnchorKey(item), PicturePage,
                 pictureStoryOrigin ?? yStart, position.ParagraphY, x, top, item.Width, item.Height, item.Exclusion);
         }
