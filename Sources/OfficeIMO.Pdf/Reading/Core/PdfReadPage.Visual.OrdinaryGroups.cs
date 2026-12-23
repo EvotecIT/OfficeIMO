@@ -56,7 +56,7 @@ public sealed partial class PdfReadPage {
                 if (MayUse(entry.Key) && IsType3Font(entry.Value)) return false;
             }
         }
-        if (requireOpaque && ResolveDictionary(resources.Items.TryGetValue("Pattern", out PdfObject? patternsObject) ? patternsObject : null) is PdfDictionary patterns) {
+        if (ResolveDictionary(resources.Items.TryGetValue("Pattern", out PdfObject? patternsObject) ? patternsObject : null) is PdfDictionary patterns) {
             // The cell of a tiling pattern has graphics states of its own, and a shading pattern can name one.
             foreach (KeyValuePair<string, PdfObject> entry in patterns.Items) {
                 if (!MayUse(entry.Key)) continue;
