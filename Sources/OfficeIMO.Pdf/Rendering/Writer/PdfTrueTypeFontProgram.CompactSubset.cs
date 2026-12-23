@@ -16,6 +16,8 @@ internal sealed partial class PdfTrueTypeFontProgram {
         for (int index = 0; index < glyphOrder.Length; index++) {
             offsets[index] = checked((uint)glyf.Length);
             int glyphId = glyphOrder[index];
+            // A damaged composite glyph can name a component the font doesn't have; it stays empty.
+            if (glyphId >= GlyphCount) continue;
             uint start = locaOffsets[glyphId];
             uint end = locaOffsets[glyphId + 1];
             if (end <= start) continue;
