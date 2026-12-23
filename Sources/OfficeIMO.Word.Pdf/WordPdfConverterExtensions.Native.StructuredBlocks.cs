@@ -461,6 +461,10 @@ namespace OfficeIMO.Word.Pdf {
             return null;
         }
 
+        /// <summary>A header's watermark picture, which <see cref="ApplyNativeSectionWatermark"/> draws behind the page.</summary>
+        private static bool IsNativeHeaderWatermarkPicture(OfficeXmlNode picture) =>
+            picture.IsW("pict") && WordWatermark.IsWatermarkPicture(picture) && picture.Ancestor(WordXml.W, "hdr").Exists;
+
         // A shape Word doesn't paint, through VML visibility or a hidden run around it, isn't a watermark either.
         private static bool IsNativeRenderableWatermark(WordDocument document, WordWatermark mark) =>
             !mark.IsShapeHidden && !IsNativeHiddenRunContent(document, mark.PictureNode) &&

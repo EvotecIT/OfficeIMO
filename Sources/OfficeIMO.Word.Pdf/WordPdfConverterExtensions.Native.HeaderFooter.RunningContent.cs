@@ -81,7 +81,7 @@ public static partial class WordPdfConverterExtensions {
                         IsNativeRunningFloatingShapeDrawing(drawing) && CanPlaceNativeRunningFloatingShape(drawing, paragraph, section, options) ||
                         placedGroups && IsNativeShapeGroupDrawing(drawing)) &&
                     source.Descendants(WordXml.W, "pict").All(picture => IsNativePlacedRunningTextBoxFallback(picture) ||
-                        IsNativeRunningVmlPicture(picture) || IsNativeRunningFloatingShapeFallback(picture) ||
+                        IsNativeRunningVmlPicture(picture) || IsNativeHeaderWatermarkPicture(picture) || IsNativeRunningFloatingShapeFallback(picture) ||
                         placedGroups && IsNativeShapeGroupFallback(picture)) &&
                     source.Descendants(WordXml.W, "object").All(IsNativeRunningVmlPicture) &&
                     source.Descendants(WordXml.Mc, "AlternateContent").All(alternate => IsNativePlacedRunningTextBoxAlternate(alternate) ||
@@ -522,6 +522,13 @@ public static partial class WordPdfConverterExtensions {
 
     private static List<WordParagraph> GetNativeRunningContentRuns(WordParagraph paragraph, PdfCore.PdfRunningContentContext? context) {
         if (context == null || paragraph.Node().IsNone) return GetNativeRuns(paragraph);
+        List<WordParagraph> content = CollectNativeRunningContentRuns(paragraph, context);
+        // The page draws the watermark behind everything; its paragraph keeps only its own content.
+        content.RemoveAll(run => run.EffectiveRunContentNodes().Any(IsNativeHeaderWatermarkPicture));
+        return content;
+    }
+
+    private static List<WordParagraph> CollectNativeRunningContentRuns(WordParagraph paragraph, PdfCore.PdfRunningContentContext context) {
         var serialized = new List<(OfficeXmlNode Run, string Text, bool IsField, OfficeXmlNode SourceChild, PdfCore.PdfPageNumberStyle? FieldStyle)>();
         if (!TryBuildNativeHeaderFooterParagraphText(paragraph, out _, out _, serialized)) return GetNativeRuns(paragraph);
         var runs = new List<WordParagraph>(serialized.Count);
