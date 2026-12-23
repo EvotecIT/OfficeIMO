@@ -61,7 +61,8 @@ public static partial class WordPdfConverterExtensions {
                 // Without a fill or outline there is nothing to grow, so the clip only has to clear the page.
                 double clipHeight = decoration == null ? Math.Max(frame.Height, pdf.PageSize.Height.ToPoints()) : frame.Height;
                 content.PlacedFlow(blocks, frame.LeftInset + outline, frame.TopInset + outline, contentWidth, contentHeight,
-                    0D, 0D, frame.Width, clipHeight, decoration, frame.BottomInset + outline);
+                    0D, 0D, frame.Width, clipHeight, decoration, frame.BottomInset + outline,
+                    growingFrameTurn: frame.Rotation, storedFrameHeight: frame.Height);
             } else {
                 if (decoration != null)
                     content.Shape(decoration, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D));

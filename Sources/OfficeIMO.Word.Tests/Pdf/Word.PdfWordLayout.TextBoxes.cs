@@ -319,6 +319,42 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.True(moved > 0 && cut > 0);
     }
 
+    // A box that grows with its text turns about the center of its grown size. Word keeps its upper edge at 150 pt or, when the
+    // turn lays the box on its side, the left edge that its stored size has there, at 270 pt.
+    [Theory]
+    [InlineData(0, false)]
+    [InlineData(44, false)]
+    [InlineData(45, true)]
+    [InlineData(90, true)]
+    [InlineData(135, false)]
+    [InlineData(180, false)]
+    [InlineData(270, true)]
+    public void SaveAsPdf_AnchoredTextBoxThatGrowsTurnsAboutItsGrownCenter(int degrees, bool sideways) {
+        string text = string.Concat(Enumerable.Range(0, 8).Select(line => Paragraph("L" + line, 240)));
+        UglyToad.PdfPig.Core.PdfRectangle Box(int turn) {
+            using PdfPigDocument pdf = Render(Paragraph("AFTER", 240, AnchoredShape(1, turn, 60D, "339382", text, "t").Replace("<a:noAutofit/>", "<a:spAutoFit/>")));
+            return Assert.Single(pdf.GetPage(1).Paths, path => path.IsFilled && Math.Abs(path.FillColor.ToRGBValues().g - 0x93 / 255D) < 0.01D).GetBoundingRectangle()!.Value;
+        }
+        double grown = Box(0).Height;
+        Assert.InRange(grown, 90D, 199D);
+        var box = Box(degrees);
+        Assert.Equal(sideways ? 270D + grown / 2D : 300D, (box.Left + box.Right) / 2D, 0.5D);
+        Assert.Equal(sideways ? 180D : 150D + grown / 2D, 841.9D - (box.Bottom + box.Top) / 2D, 0.5D);
+    }
+
+    // The leading below a line that holds only a picture can reach past the end of the page, so it does not move the picture on.
+    [Theory]
+    [InlineData(259, 0.5D, 1)]
+    [InlineData(480, 0.5D, 1)]
+    [InlineData(480, -1D, 2)]
+    public void SaveAsPdf_LeadingOfAPictureLineDoesNotMoveThePictureToTheNextPage(int line, double spare, int page) {
+        double filler = 841.9D - 72D - BoxHeight - spare;
+        using PdfPigDocument pdf = Render(Paragraph("FILLER", (int)Math.Round(filler * 20D)).Replace("w:lineRule=\"auto\"", "w:lineRule=\"exact\"") +
+            Paragraph(null, line, InlinePicture(0D)) + Paragraph("AFTER", 240));
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Single(pdf.GetPage(page).GetImages());
+    }
+
     private static string PageContent(byte[] bytes) {
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         return string.Join("\n", pdf.GetPage(1).Operations.Select(operation => {

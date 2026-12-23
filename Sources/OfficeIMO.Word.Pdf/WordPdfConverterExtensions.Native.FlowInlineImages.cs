@@ -67,7 +67,8 @@ namespace OfficeIMO.Word.Pdf {
                 inline = PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(prepared, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height), style, global::OfficeIMO.OfficeLength.Points(below),
                     linkUri: GetNativeImageLink(image)) {
                     AllowFrameOverflow = true,
-                    SpaceAbove = above
+                    SpaceAbove = above,
+                    LeadingBelow = line.Leading
                 });
                 return true;
             } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }) {

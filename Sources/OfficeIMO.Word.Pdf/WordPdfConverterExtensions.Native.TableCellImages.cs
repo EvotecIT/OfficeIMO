@@ -22,12 +22,12 @@ namespace OfficeIMO.Word.Pdf {
             GetNativeInlineEffectExtent(image.DrawingNode().Child(WordXml.Wp, "inline"), "b");
 
         /// <summary>
-        /// The room above and below an inline picture: its effect extent, over the leading that it stands on. A picture
-        /// lower than its line stands at the bottom of that line.
+        /// The room above and below an inline picture: its effect extent. A picture lower than its line stands at the
+        /// bottom of that line.
         /// </summary>
         private static (double Above, double Below) GetNativeInlineImageRoom(WordImage image, double height, NativeInlineObjectLine line) {
             double top = GetNativeInlineEffectExtent(image.DrawingNode().Child(WordXml.Wp, "inline"), "t"), bottom = GetNativeInlineImageBottomExtent(image);
-            return (Math.Max(top, line.Height - height - bottom), bottom + line.Leading);
+            return (Math.Max(top, line.Height - height - bottom), bottom);
         }
 
         /// <summary>One side of an inline drawing's effect extent in points, or zero without a usable one.</summary>
@@ -51,7 +51,8 @@ namespace OfficeIMO.Word.Pdf {
                 linkUri: linkUri) {
                 ClipToParagraphFragment = clipToParagraphFragment,
                 AllowFrameOverflow = allowFrameOverflow,
-                SpaceAbove = above
+                SpaceAbove = above,
+                LeadingBelow = line.Leading
             });
             return true;
         }
