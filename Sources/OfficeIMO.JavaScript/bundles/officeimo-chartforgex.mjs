@@ -3388,6 +3388,17 @@ class ComputedTotal {
         this.operation = operation;
     }
 }
+/** Text as wide as a date serial number shows in this format, or undefined when the format is not a date or time. */
+function serialDateText(format) {
+    if (!format)
+        return undefined;
+    const literals = /"([^"]*)"|\\(.)/g, brackets = /\[(?!h+\]|m+\]|s+\])[^\]]*\]/gi;
+    const section = format.slice(0, 255).split(";")[0].replace(brackets, "");
+    if (!/[ymdhs]/i.test(section.replace(literals, "")))
+        return undefined;
+    // Month and weekday names are longer than their codes: September, Wednesday.
+    return section.replace(/m{4,}|d{4,}/gi, "Wednesday").replace(literals, "$1$2");
+}
 /** @internal Bounded report layout and incremental numeric aggregates. */
 class ReportLayout {
     columns;
@@ -3497,7 +3508,9 @@ class ReportLayout {
             if (!this.columns[i] || this.columns[i].width !== undefined)
                 return;
             const raw = value instanceof FormulaCell ? value.cachedValue : value instanceof ExportCell ? value.text ?? value.value : value instanceof Cell ? value.value : value;
-            const text = isDate(raw) ? Number.isFinite(raw.getTime()) ? raw.toISOString() : "" : raw == null ? "" : String(raw);
+            const format = (value instanceof ExportCell ? value.presentation?.numberFormat : undefined) ?? this.columns[i].format;
+            const text = isDate(raw) ? Number.isFinite(raw.getTime()) ? raw.toISOString() : "" : raw == null ? ""
+                : typeof raw === "number" ? serialDateText(format) ?? String(raw) : String(raw);
             // Inspect at most a small prefix. A single long value cannot make a huge sampling allocation.
             const length = Math.max(0, ...text.slice(0, Math.ceil(max * 4)).split(/\r?\n/).map(line => [...line].length));
             this.widths[i] = Math.max(this.widths[i] ?? min, Math.min(max, length + 2));
