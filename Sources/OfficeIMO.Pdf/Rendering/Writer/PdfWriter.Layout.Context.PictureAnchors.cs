@@ -168,7 +168,7 @@ internal static partial class PdfWriter {
             IPdfBlock source, PdfCanvasBlock? canvas,
             (double X, double Width, double FirstLineX, double FirstLineWidth) textFrame,
             double fontSize, double top, HashSet<int>? pageStarts,
-            Func<Func<int, double, double, double, RichTextRowFrame>,
+            Func<RichRowLayout,
                 (List<List<RichSeg>> Lines, List<double> LineHeights)> compose) {
             RegisterParagraphPictures(canvas, top);
             TextExclusionBounds[] exclusions = GetCurrentTextExclusions().ToArray();
@@ -184,14 +184,16 @@ internal static partial class PdfWriter {
             }
             pageStarts?.Clear();
             int nextPageRow = -1;
-            var wrapped = compose((row, completed, required, minimumWidth) => {
+            var wrapped = compose((row, completed, required, minimumWidth, clearance) => {
                 double left = row == 0 ? textFrame.FirstLineX : textFrame.X;
                 double available = row == 0 ? textFrame.FirstLineWidth : textFrame.Width;
                 // A row is composed again when a longer word changes its height; it decides afresh.
                 if (row <= nextPageRow) { pageStarts!.Remove(nextPageRow); nextPageRow = -1; }
                 RichTextRowFrame Unobstructed(bool startsPage = false) => new(new[] { new RichTextInterval(left - textFrame.X, available) }, 0D, startsPage);
                 if (nextPageRow >= 0) return Unobstructed();
-                double rowTop = top - completed;
+                double flowTop = top - completed;
+                double rowTop = clearance == PdfFloatClearance.None ? flowTop
+                    : ClearTextRowOfFloats(left, available, flowTop, required, clearance, exclusions);
                 RichTextRowFrame? resolved = pageStarts != null && rowTop - required < pageBottom
                     ? null : ResolveTextRowFrame(left, available, rowTop, required, minimumWidth, exclusions);
                 if (pageStarts != null && (resolved == null || rowTop - resolved.Gap - required < pageBottom)) {
@@ -201,7 +203,7 @@ internal static partial class PdfWriter {
                 }
                 RichTextRowFrame frame = resolved!;
                 return new RichTextRowFrame(frame.Intervals.Select(slot =>
-                    new RichTextInterval(slot.X - textFrame.X, slot.Width)).ToArray(), frame.Gap);
+                    new RichTextInterval(slot.X - textFrame.X, slot.Width)).ToArray(), frame.Gap + flowTop - rowTop);
             });
             pageStarts?.RemoveWhere(row => row >= wrapped.Lines.Count);
             pictureAnchors.Paragraphs[key] = new PictureParagraphPlan(wrapped.Lines, wrapped.LineHeights, relative,

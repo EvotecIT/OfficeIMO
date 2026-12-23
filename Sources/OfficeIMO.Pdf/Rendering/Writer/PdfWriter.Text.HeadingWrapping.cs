@@ -6,7 +6,7 @@ internal static partial class PdfWriter {
         IEnumerable<PdfTextRun> runs, double maxWidthPts, double fontSize, PdfStandardFont baseFont,
         double lineHeight, double? firstLineWidthPts, double tabStopWidth, PdfCreateOptions? options,
         PdfHeadingStyle? style, OfficeAlignment alignment,
-        Func<int, double, double, double, RichTextRowFrame>? rowLayout = null,
+        RichRowLayout? rowLayout = null,
         System.Threading.CancellationToken cancellationToken = default) {
         var wrapped = WrapRichRunsCoreWithFirstLineOrigin(runs, maxWidthPts, fontSize, baseFont, lineHeight,
             firstLineWidthPts, null, tabStopWidth, options, style?.TabStops.ToArray(), lineSpacing: style?.LayoutLineSpacing,

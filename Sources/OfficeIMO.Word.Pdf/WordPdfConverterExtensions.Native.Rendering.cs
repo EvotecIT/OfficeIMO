@@ -254,7 +254,7 @@ namespace OfficeIMO.Word.Pdf {
             renderedFlowObject |= RenderNativeParagraphImages(pdf, paragraph, runs, objectAlign, options, style, groupedImageCount, objectSpacing, inlineImages,
                 nativeDefaults.RunningContentSection, runningStory);
             needsAnchorLine = style.AnchoredCanvas != null && inlineImages.Count == 0 &&
-                !runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrWhiteSpace(run.Text)) &&
+                !runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && (!string.IsNullOrWhiteSpace(run.Text) || run.Text.Contains('\n'))) &&
                 string.IsNullOrWhiteSpace(renderContent) && marker == null && paragraphFootnoteNumbers.Count == 0;
             RenderNativeRunCharts(pdf, runChartDrawings, objectAlign,
                 objectOnly ? 0D : 2D, 0D, objectSpacing);
@@ -1392,9 +1392,28 @@ namespace OfficeIMO.Word.Pdf {
             MapNativeSymbolFontText(ref text, ref style, run);
             int firstRun = builder.Runs.Count;
             AddNativeCasedText(builder, text, style, tabStops, ref tabIndex, run.IsHyperlink ? run.Hyperlink : null, nativeDefaults.BookmarkTargets);
+            MarkNativeClearingBreaks(builder.Runs, firstRun, run);
             if (CurrentNativeReviewMarkup != null) builder.MapRunsFrom(firstRun, added => ApplyNativeReviewMarkup(added, run));
 
             ResetNativeTextStyle(builder);
+        }
+
+        /// <summary>Gives the line breaks laid out for a run the side their <c>w:clear</c> frees of floating objects.</summary>
+        private static void MarkNativeClearingBreaks(IReadOnlyList<PdfCore.PdfTextRun> runs, int first, WordParagraph run) {
+            List<PdfCore.PdfFloatClearance>? sides = null;
+            foreach (OfficeXmlNode child in run.ProjectedRunChildNodes()) {
+                if (!child.IsW("br") || IsNativeFlowBreak(child)) continue;
+                (sides ??= new List<PdfCore.PdfFloatClearance>()).Add(child.WAttr("clear") switch {
+                    "all" => PdfCore.PdfFloatClearance.All,
+                    "left" => PdfCore.PdfFloatClearance.Left,
+                    "right" => PdfCore.PdfFloatClearance.Right,
+                    _ => PdfCore.PdfFloatClearance.None
+                });
+            }
+            if (sides == null || sides.All(side => side == PdfCore.PdfFloatClearance.None)) return;
+            int index = 0;
+            for (int position = first; position < runs.Count && index < sides.Count; position++)
+                if (runs[position].Text == "\n") runs[position].FloatClearance = sides[index++];
         }
 
         private static void AddNativeEquationContent(

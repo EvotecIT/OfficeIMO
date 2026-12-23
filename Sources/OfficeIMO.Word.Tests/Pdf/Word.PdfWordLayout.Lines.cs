@@ -1,0 +1,42 @@
+using OfficeIMO.Drawing;
+using OfficeIMO.Pdf;
+using OfficeIMO.TestAssets;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
+using Xunit;
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+using W = DocumentFormat.OpenXml.Wordprocessing;
+
+namespace OfficeIMO.Tests;
+
+// Heights and places of lines and paragraphs.
+public sealed partial class WordPdfWordLayoutTests {
+    private const double PageHeight = 841.9D;
+    private const double Margin = 36D;
+    private const string Exact20 = "<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"400\" w:lineRule=\"exact\"/>";
+
+    private static string Line(string properties, string? text, string? content = null) =>
+        $"<w:p><w:pPr>{properties}</w:pPr>" + (content == null ? null : $"<w:r>{content}</w:r>") + (text == null ? null : $"<w:r><w:t>{text}</w:t></w:r>") + "</w:p>";
+
+    private static PdfPigDocument Export(WordDocument document, PdfCreateOptions? pdf = null) => PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
+        IncludePageNumbers = false, PdfOptions = pdf ?? new PdfCreateOptions()
+    }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+
+    // The picture is 100 by 60 points at the paragraph's top left corner; the lines are 20 points high.
+    [Theory]
+    [InlineData("all", 60D)]
+    [InlineData("left", 60D)]
+    [InlineData("right", 20D)]
+    [InlineData("none", 20D)]
+    public void SaveAsPdf_ClearingLineBreakGoesBelowThePicture(string clear, double expected) {
+        string picture = AnchoredPicture(100D, 60D, 0D, 0D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0);
+        string lineBreak = $"<w:br w:type=\"textWrapping\" w:clear=\"{clear}\"/>";
+        using PdfPigDocument pdf = Render(Line(Exact20, "AFTER", picture + "<w:t>BESIDE</w:t>" + lineBreak));
+        Assert.Equal(PageHeight - Margin - 16D, Baseline(pdf, "BESIDE"), 2);
+        Assert.Equal(expected, Baseline(pdf, "BESIDE") - Baseline(pdf, "AFTER"), 2);
+
+        // Without text the break's line stands beside the picture and the paragraph mark's line below it.
+        using PdfPigDocument alone = Render(Line(Exact20, null, picture + lineBreak) + Line(Exact20, "NEXT"));
+        Assert.Equal(PageHeight - Margin - expected - 20D - 16D, Baseline(alone, "NEXT"), 2);
+    }
+}
