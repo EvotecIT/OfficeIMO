@@ -114,7 +114,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             foreach (PdfCore.PdfTabStop tabStop in ResolveNativeParagraphTabStops(
-                paragraph, style.IndentStart.ToPoints(), style.FirstLineIndent.ToPoints())) {
+                paragraph, style.IndentStart.ToPoints(), style.FirstLineIndent.ToPoints(), style.IndentEnd.ToPoints())) {
                 style.AddTabStop(tabStop);
             }
 

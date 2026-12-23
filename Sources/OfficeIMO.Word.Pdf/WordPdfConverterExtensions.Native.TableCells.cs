@@ -322,7 +322,7 @@ namespace OfficeIMO.Word.Pdf {
                             GetNativeParagraphStyleDefaults(finalParagraph), nativeDefaults, tableStyleDefaults).KeepWithNext
                     };
                 }
-                IReadOnlyList<PdfCore.PdfTabStop> tabStops = ResolveNativeParagraphTabStops(paragraph, indentation.Left, indentation.FirstLine);
+                IReadOnlyList<PdfCore.PdfTabStop> tabStops = ResolveNativeParagraphTabStops(paragraph, indentation.Left, indentation.FirstLine, indentation.Right);
                 string? alignment = ResolveNativeTableCellParagraphJustification(paragraph, tableStyleDefaults);
                 var justification = new PdfCore.PdfParagraphStyle();
                 ApplyNativeParagraphJustification(justification, paragraph, alignment);
