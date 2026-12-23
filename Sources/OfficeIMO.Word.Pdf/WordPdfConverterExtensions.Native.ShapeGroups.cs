@@ -282,7 +282,8 @@ namespace OfficeIMO.Word.Pdf {
                     (WordXml.ParseInt16(columns.WAttr("num")) > 1 || columns.Elements().Count() > 1)) return false;
                 horizontal = "margin";
             }
-            if (horizontal == "margin" || layout.VerticalRelativeFrom == "margin") {
+            if (horizontal is "margin" or "leftMargin" or "rightMargin" ||
+                layout.VerticalRelativeFrom is "margin" or "topMargin" or "bottomMargin") {
                 if (section == null) return false;
                 // Header and footer stories read the authored margins: the expanded body margins are measured from them.
                 margins = bodySection != null ? GetNativeMargins(bodySection, options) : GetNativeMargins(section, options, (0D, 0D));
@@ -311,9 +312,13 @@ namespace OfficeIMO.Word.Pdf {
             double pageLength, double leadingMargin, double trailingMargin, double length, bool vertical, out double position) {
             position = 0D;
             bool paragraph = vertical && reference == "paragraph";
-            if (reference != "page" && reference != "margin" && !paragraph) return false;
-            double origin = reference == "margin" ? leadingMargin : 0D;
-            double available = reference == "margin" ? pageLength - leadingMargin - trailingMargin : pageLength;
+            // A position can also be measured in one of the page's margin strips.
+            bool leadingStrip = reference == (vertical ? "topMargin" : "leftMargin");
+            bool trailingStrip = reference == (vertical ? "bottomMargin" : "rightMargin");
+            if (reference != "page" && reference != "margin" && !paragraph && !leadingStrip && !trailingStrip) return false;
+            double origin = reference == "margin" ? leadingMargin : trailingStrip ? pageLength - trailingMargin : 0D;
+            double available = reference == "margin" ? pageLength - leadingMargin - trailingMargin
+                : leadingStrip ? leadingMargin : trailingStrip ? trailingMargin : pageLength;
             if (offset.HasValue) { position = origin + offset.Value; return true; }
             if (paragraph) return false;
             position = origin + (alignment == "center" ? (available - length) / 2D
