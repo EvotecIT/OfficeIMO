@@ -6,6 +6,8 @@ internal static partial class PdfWriter {
     /// <summary>One underline or strikethrough: its extent, centre line, thickness, colour and style.</summary>
     private readonly record struct TextRule(double X1, double X2, double Y, double Thickness, global::OfficeIMO.OfficeColor Color, OfficeIMO.OfficeTextDecorationStyle Style);
 
+    private const double LeadingRoundUp = 0.37D;
+
     /// <summary>Moves a baseline onto the grid the document's text is painted on, measured from the top of the page.</summary>
     private static double SnapTextBaseline(double baseline, PdfCreateOptions options) {
         if (options.TextPlacement is not { } placement) return baseline;
@@ -22,9 +24,10 @@ internal static partial class PdfWriter {
         if (line.FontDescent is not { } descent) return SnapTextBaseline(baseline, options);
         double pageHeight = options.PageHeight.ToPoints(), unit = placement.Unit;
         static double Round(double value) => Math.Floor(value + 0.5D + 1E-6D);
-        // Multiple spacing rounds the whole line first, which can leave the text's own box one step taller.
+        // Multiple spacing rounds the whole line first and its extra leading mostly down, which can leave the text's own box one
+        // step taller. The point where the leading rounds up is measured from Word for Windows and Word for Mac output.
         double height = line.BaselineOffset + descent;
-        double steps = Math.Max(Round(height / unit), Round((height + line.FontLeading) / unit) - Round(line.FontLeading / unit));
+        double steps = Math.Max(Round(height / unit), Round((height + line.FontLeading) / unit) - Math.Floor(line.FontLeading / unit + LeadingRoundUp));
         double gridLine = Round((pageHeight - baseline - line.BaselineOffset) / unit) + steps - Round(descent / unit);
         return pageHeight - placement.GetPosition(gridLine);
     }

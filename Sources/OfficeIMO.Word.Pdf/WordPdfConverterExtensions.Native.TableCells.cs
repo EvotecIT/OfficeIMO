@@ -874,25 +874,23 @@ namespace OfficeIMO.Word.Pdf {
             string? sourceBookmark = linkUri != null || string.IsNullOrWhiteSpace(hyperlink.Anchor) ? null : hyperlink.Anchor;
             NativeBookmarkTargets? bookmarks = nativeDefaults?.BookmarkTargets;
             string? destinationName = bookmarks == null ? sourceBookmark : bookmarks.Resolve(sourceBookmark);
-            bool retainLinkAppearance = sourceBookmark != null && destinationName == null;
-            if (linkUri == null && destinationName == null && !retainLinkAppearance) {
+            if (linkUri == null && sourceBookmark == null) {
                 return CreateNativeCellTextRun(text, paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap, resolvedStyle);
             }
 
-            string? contents = retainLinkAppearance || string.IsNullOrWhiteSpace(hyperlink.Tooltip) ? null : hyperlink.Tooltip;
+            string? contents = (linkUri == null && destinationName == null) || string.IsNullOrWhiteSpace(hyperlink.Tooltip) ? null : hyperlink.Tooltip;
             if (string.IsNullOrWhiteSpace(text)) {
-                // PDF link annotations need visible text; a space run keeps the link's look without a target.
+                // PDF link annotations need visible text; a space run keeps the link's formatting without a target.
                 linkUri = null;
                 destinationName = null;
                 contents = null;
-                retainLinkAppearance = true;
             }
 
             NativeResolvedTextStyle style = resolvedStyle ?? ResolveNativeTextRunStyle(paragraph, tableRunStyleDefaults: tableStyleDefaults.RunStyle, nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
             return ApplyNativeReviewMarkup(style.ApplyTo(new PdfCore.PdfTextRun(
                 ApplyNativeTextTransform(text, paragraph, tableRunStyleDefaults: tableStyleDefaults.RunStyle, nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap),
                 bold: style.Bold,
-                underline: style.Underline || linkUri != null || destinationName != null || retainLinkAppearance,
+                underline: style.Underline,
                 color: style.Color,
                 italic: style.Italic,
                 strikethrough: style.Strike,
@@ -905,7 +903,7 @@ namespace OfficeIMO.Word.Pdf {
                 linkDestinationName: destinationName,
                 backgroundColor: style.BackgroundColor,
                 fontFamily: style.FontFamily,
-                underlineStyle: style.Underline || linkUri != null || destinationName != null || retainLinkAppearance
+                underlineStyle: style.Underline
                     ? style.UnderlineStyle == OfficeTextDecorationStyle.None
                         ? OfficeTextDecorationStyle.Single
                         : style.UnderlineStyle

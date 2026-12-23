@@ -1629,15 +1629,15 @@ namespace OfficeIMO.Word.Pdf {
                 value => {
                     // Word splits links into runs and often gives a space its own run. PDF link
                     // annotations need visible text, so a whitespace-only piece keeps the link's
-                    // appearance but carries no target.
+                    // formatting but carries no target.
                     if (string.IsNullOrWhiteSpace(value)) {
                         builder.AddRuns(new[] {
                             style.HasValue
-                                ? CreateNativeHyperlinkTextRun(value, null, null, null, style.Value, retainLinkAppearance: true)
+                                ? CreateNativeHyperlinkTextRun(value, null, null, null, style.Value)
                                 : new PdfCore.PdfTextRun(value, underline: true)
                         });
                     } else if (style.HasValue) {
-                        builder.AddRuns(new[] { CreateNativeHyperlinkTextRun(value, linkUri, bookmarkName, contents, style.Value, retainLinkAppearance) });
+                        builder.AddRuns(new[] { CreateNativeHyperlinkTextRun(value, linkUri, bookmarkName, contents, style.Value) });
                     } else if (linkUri != null) {
                         builder.AddHyperlink(value, linkUri, contents: contents);
                     } else if (bookmarkName != null) {
@@ -1655,16 +1655,17 @@ namespace OfficeIMO.Word.Pdf {
             tabIndex = currentTabIndex;
         }
 
+        // Word gives links no look of their own: the blue and the underline come from the Hyperlink character style.
         private static PdfCore.PdfTextRun CreateNativeHyperlinkTextRun(
             string text,
             string? linkUri,
             string? bookmarkName,
             string? contents,
-            NativeResolvedTextStyle style, bool retainLinkAppearance = false) =>
+            NativeResolvedTextStyle style) =>
             style.ApplyTo(new PdfCore.PdfTextRun(
                 text,
                 bold: style.Bold,
-                underline: style.Underline || linkUri != null || bookmarkName != null || retainLinkAppearance,
+                underline: style.Underline,
                 color: style.Color,
                 italic: style.Italic,
                 strikethrough: style.Strike,
@@ -1676,7 +1677,7 @@ namespace OfficeIMO.Word.Pdf {
                 linkDestinationName: bookmarkName,
                 backgroundColor: style.BackgroundColor,
                 fontFamily: style.FontFamily,
-                underlineStyle: style.Underline || linkUri != null || bookmarkName != null || retainLinkAppearance
+                underlineStyle: style.Underline
                     ? style.UnderlineStyle == OfficeTextDecorationStyle.None
                         ? OfficeTextDecorationStyle.Single
                         : style.UnderlineStyle
