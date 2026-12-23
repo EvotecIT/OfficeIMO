@@ -151,14 +151,14 @@ namespace OfficeIMO.Word.Pdf {
                 return true;
             }
 
-            public bool TryResolveLineSpacingRatio(string? familyName, out double ratio) {
+            public bool TryResolveLineSpacingRatio(string? familyName, bool bold, bool italic, out double ratio) {
                 ratio = 0D;
                 if (_resolvedOptions == null || string.IsNullOrWhiteSpace(familyName)) {
                     return false;
                 }
 
                 if (_namedFontFamilies.TryGetValue(NormalizeNativeFontFamily(familyName!), out string? registeredFamilyName) &&
-                    TryResolveNamedLineSpacingRatio(_resolvedOptions, registeredFamilyName, out ratio)) {
+                    TryResolveNamedLineSpacingRatio(_resolvedOptions, registeredFamilyName, bold, italic, out ratio)) {
                     return true;
                 }
 
@@ -179,6 +179,8 @@ namespace OfficeIMO.Word.Pdf {
             private static bool TryResolveNamedLineSpacingRatio(
                 PdfCore.PdfCreateOptions options,
                 string? registeredFamilyName,
+                bool bold,
+                bool italic,
                 out double ratio) {
                 ratio = 0D;
                 if (string.IsNullOrWhiteSpace(registeredFamilyName)) {
@@ -188,9 +190,9 @@ namespace OfficeIMO.Word.Pdf {
                 if (options.NamedFontFamilies.TryGetValue(
                         registeredFamilyName!,
                         out PdfCore.PdfEmbeddedFontFamily? family)) {
-                    return TryResolveEmbeddedLineSpacingRatio(
-                        family.RegularSnapshot,
-                        out ratio);
+                    // The faces of a family can differ in height: Book Antiqua Bold has a shorter line than the regular face.
+                    byte[]? face = bold && italic ? family.BoldItalicSnapshot : bold ? family.BoldSnapshot : italic ? family.ItalicSnapshot : null;
+                    return TryResolveEmbeddedLineSpacingRatio(face ?? family.RegularSnapshot, out ratio);
                 }
 
                 if (!options.TryGetRenderingProfileFamilyFallbacks(

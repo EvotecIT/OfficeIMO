@@ -27,13 +27,20 @@ namespace OfficeIMO.Word.Pdf {
 
         private static double ResolveNativeWordSingleLineHeight(
             NativeFontMap? nativeFontMap,
-            params string?[] familyCandidates) {
+            params string?[] familyCandidates) =>
+            ResolveNativeWordSingleLineHeight(nativeFontMap, bold: false, italic: false, familyCandidates);
+
+        private static double ResolveNativeWordSingleLineHeight(
+            NativeFontMap? nativeFontMap,
+            bool bold,
+            bool italic,
+            string?[] familyCandidates) {
             foreach (string? candidate in familyCandidates) {
                 if (string.IsNullOrWhiteSpace(candidate)) {
                     continue;
                 }
 
-                if (nativeFontMap?.TryResolveLineSpacingRatio(candidate, out double resolvedRatio) == true) {
+                if (nativeFontMap?.TryResolveLineSpacingRatio(candidate, bold, italic, out double resolvedRatio) == true) {
                     return resolvedRatio;
                 }
 

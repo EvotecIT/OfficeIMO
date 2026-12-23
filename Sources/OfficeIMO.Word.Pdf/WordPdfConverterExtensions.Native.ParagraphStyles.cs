@@ -253,6 +253,8 @@ namespace OfficeIMO.Word.Pdf {
                     lineHeight ?? double.PositiveInfinity,
                     ResolveNativeWordSingleLineHeight(
                         nativeFontMap,
+                        ReadNativeOnOff(GetNativeRunProperties(run).WChild("b")) ?? characterStyle.Bold ?? styleDefaults.Bold ?? tableRunStyleDefaults.Bold ?? nativeDefaults.RunStyle.Bold ?? false,
+                        ReadNativeOnOff(GetNativeRunProperties(run).WChild("i")) ?? characterStyle.Italic ?? styleDefaults.Italic ?? tableRunStyleDefaults.Italic ?? nativeDefaults.RunStyle.Italic ?? false,
                         EnumerateNativeParagraphOwnFontFamilies(run).Concat(EnumerateNativeStyleFontFamilies(
                             characterStyle, styleDefaults, tableRunStyleDefaults, nativeDefaults,
                             nativeFontMap?.UsePdfDefaultForDocumentDefaultFont != true)).ToArray()));
@@ -260,8 +262,11 @@ namespace OfficeIMO.Word.Pdf {
 
             if (lineHeight.HasValue) return lineHeight.Value;
             OfficeXmlNode markFonts = GetNativeEmptyParagraphMarkFonts(paragraph, runs);
+            OfficeXmlNode markProperties = paragraph.Node().WChild("pPr").WChild("rPr");
             return ResolveNativeWordSingleLineHeight(
                 nativeFontMap,
+                ReadNativeOnOff(markProperties.WChild("b")) ?? styleDefaults.Bold ?? tableRunStyleDefaults.Bold ?? nativeDefaults.RunStyle.Bold ?? false,
+                ReadNativeOnOff(markProperties.WChild("i")) ?? styleDefaults.Italic ?? tableRunStyleDefaults.Italic ?? nativeDefaults.RunStyle.Italic ?? false,
                 EnumerateNativeLatinFontFamilies(paragraph._document, markFonts).Concat(EnumerateNativeStyleFontFamilies(
                     default, styleDefaults, tableRunStyleDefaults, nativeDefaults,
                     nativeFontMap?.UsePdfDefaultForDocumentDefaultFont != true)).ToArray());
