@@ -8,8 +8,22 @@ internal sealed partial class PdfAConverter {
     private readonly List<(string Location, PdfStream Profile, byte[] Data)> _iccCmykProfiles = new();
     private bool _usesIccCmyk;
 
-    private void CheckResources(PdfDictionary resources, string location, int depth) {
+    private void CheckUnusedResources(PdfDictionary resources, string location, int depth) {
         if (!_checkedResources.Add(resources)) return;
+        WalkUnpainted(() => CheckResources(resources, location, depth));
+    }
+
+    private void WalkUnpainted(Action walk) {
+        bool painted = _painted;
+        _painted = false;
+        try {
+            walk();
+        } finally {
+            _painted = painted;
+        }
+    }
+
+    private void CheckResources(PdfDictionary resources, string location, int depth) {
         if (ResolveDictionary(resources.Items.TryGetValue("ExtGState", out PdfObject? states) ? states : null) is PdfDictionary graphicsStates) {
             foreach (KeyValuePair<string, PdfObject> entry in graphicsStates.Items) {
                 if (ResolveDictionary(entry.Value) is PdfDictionary state) CheckExtGState(state, resources, location + ", graphics state " + entry.Key, depth);
@@ -96,7 +110,8 @@ internal sealed partial class PdfAConverter {
         }
         if (ResolveDictionary(state.Items.TryGetValue("SMask", out PdfObject? mask) ? mask : null) is PdfDictionary softMask &&
             softMask.Items.TryGetValue("G", out PdfObject? group) && Resolve(group) is PdfStream groupForm) {
-            WalkForm(groupForm, resources, location + ", soft mask", depth + 1);
+            // A soft mask gives opacity and paints no colour of its own.
+            WalkUnpainted(() => WalkForm(groupForm, resources, location + ", soft mask", depth + 1));
         }
     }
 
@@ -114,9 +129,13 @@ internal sealed partial class PdfAConverter {
             PdfDictionary? child = resolved is PdfStream childStream ? childStream.Dictionary : resolved as PdfDictionary;
             if (child is null) continue;
             if (child.Items.ContainsKey("HalftoneName")) return false;
-            bool primary = component.Key is "Cyan" or "Magenta" or "Yellow" or "Black" or "Red" or "Green" or "Blue" or "Gray" or "Default";
-            if (!primary && child.Items.ContainsKey("TransferFunction")) continue;
-            if (primary && child.Items.ContainsKey("TransferFunction")) return false;
+            if (component.Key == "Default") {
+                if (child.Items.ContainsKey("TransferFunction")) return false;
+                continue;
+            }
+            // Only the halftones of the CMYK primaries go without a transfer function; those of other colorants need one.
+            bool primary = component.Key is "Cyan" or "Magenta" or "Yellow" or "Black";
+            if (primary == child.Items.ContainsKey("TransferFunction")) return false;
         }
         return true;
     }
@@ -164,9 +183,11 @@ internal sealed partial class PdfAConverter {
                 if (array.Items.Count > 1) CheckColorSpace(array.Items[1], resources, location, owner, recordUse);
                 break;
             case "Separation":
+                NoteColorants(array, "Separation", location);
                 if (array.Items.Count > 2) CheckColorSpace(array.Items[2], resources, location, owner, recordUse);
                 break;
             case "DeviceN":
+                NoteColorants(array, "DeviceN", location);
                 if (_part != 4 && array.Items.Count > 1 && Resolve(array.Items[1]) is PdfArray colorants && colorants.Items.Count > 32 && firstCheck) {
                     AddViolation(PdfAConversionRefusalReason.ImplementationLimitExceeded, location,
                         "A DeviceN colour space has " + colorants.Items.Count.ToString(CultureInfo.InvariantCulture) + " colourants; PDF/A allows 32.", array);
@@ -218,7 +239,7 @@ internal sealed partial class PdfAConverter {
 
     private void CheckPattern(PdfObject pattern, PdfDictionary? resources, string location, int depth) {
         if (pattern is PdfStream tiling) {
-            WalkForm(tiling, resources, location, depth + 1);
+            WalkForm(tiling, resources, location, depth + 1, isPattern: true);
             return;
         }
         if (pattern is PdfDictionary shadingPattern) {
@@ -247,18 +268,27 @@ internal sealed partial class PdfAConverter {
                 AddViolation(PdfAConversionRefusalReason.ForbiddenXObject, location,
                     "A PostScript XObject is drawn here; PDF/A forbids PostScript.", xobject);
                 break;
+            case null when _part == 4 && _painted:
+                AddViolation(PdfAConversionRefusalReason.ForbiddenXObject, location,
+                    "An XObject without a subtype is drawn here. PDF/A-4 requires one, and viewers differ on whether to draw it.", xobject);
+                break;
         }
     }
 
-    private void CheckImage(PdfStream image, PdfDictionary? resources, string location) {
+    private void CheckImage(PdfStream image, PdfDictionary? resources, string location, bool isSoftMask = false) {
         PdfDictionary dictionary = image.Dictionary;
         bool isMask = Resolve(dictionary.Items.TryGetValue("ImageMask", out PdfObject? imageMask) ? imageMask : null) is PdfBoolean { Value: true };
+        CheckImageData(image, isMask, isSoftMask, location);
         if (!isMask && dictionary.Items.TryGetValue("ColorSpace", out PdfObject? space)) CheckColorSpace(space, resources, location, image);
         if (_part != 4 && dictionary.Items.TryGetValue("Intent", out PdfObject? intent) && NameOf(Resolve(intent)) is string intentName && !RenderingIntents.Contains(intentName)) {
             AddViolation(PdfAConversionRefusalReason.ContentNotCompliant, location, "The image rendering intent /" + intentName + " is not one PDF/A allows.", image);
         }
-        if (Resolve(dictionary.Items.TryGetValue("SMask", out PdfObject? softMask) ? softMask : null) is PdfStream mask) CheckImage(mask, resources, location + " soft mask");
+        if (Resolve(dictionary.Items.TryGetValue("SMask", out PdfObject? softMask) ? softMask : null) is PdfStream mask) CheckImage(mask, resources, location + " soft mask", isSoftMask: true);
     }
+
+    private static string? InlineColorSpaceName(PdfDictionary image) =>
+        NameOf(image.Items.TryGetValue("ColorSpace", out PdfObject? space) ? space : image.Items.TryGetValue("CS", out PdfObject? shortSpace) ? shortSpace : null) is string name &&
+        !IsBuiltInColorSpaceName(name) ? name : null;
 
     private void CheckInlineImage(PdfDictionary image, PdfDictionary? resources, string location, PdfObject owner) {
         PdfObject? space = image.Items.TryGetValue("ColorSpace", out PdfObject? longSpace) ? longSpace :
@@ -272,6 +302,14 @@ internal sealed partial class PdfAConverter {
         }
         PdfObject? filter = image.Items.TryGetValue("Filter", out PdfObject? longFilter) ? longFilter :
             image.Items.TryGetValue("F", out PdfObject? shortFilter) ? shortFilter : null;
+        if (_painted && _part != 4 && image.Items.TryGetValue("Intent", out PdfObject? intent) && NameOf(intent) is string intentName && !RenderingIntents.Contains(intentName)) {
+            AddViolation(PdfAConversionRefusalReason.InlineImageNotCompliant, location,
+                "An inline image has the rendering intent /" + intentName + ", which PDF/A does not allow; changing it would require rewriting the page content.", owner);
+        }
+        if (_painted && !isMask && ReadNumber(image, "BitsPerComponent") is double bits && !IsAllowedSampleSize(bits)) {
+            AddViolation(PdfAConversionRefusalReason.InlineImageNotCompliant, location,
+                "An inline image has a sample size PDF does not define; PDF/A allows 1, 2, 4, 8 and 16 bits.", owner);
+        }
         IEnumerable<PdfObject> filters = filter is PdfArray filterArray ? filterArray.Items : filter is null ? Array.Empty<PdfObject>() : new[] { filter };
         foreach (PdfObject item in filters) {
             if (NameOf(item) is "LZWDecode" or "LZW") {

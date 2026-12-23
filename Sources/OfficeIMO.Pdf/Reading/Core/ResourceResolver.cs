@@ -613,7 +613,7 @@ internal static partial class ResourceResolver {
     private static bool IsVerticalCMapName(string name) =>
         name.EndsWith("-V", System.StringComparison.Ordinal);
 
-    private static bool DeclaresVerticalWritingMode(byte[] cmapBytes) {
+    internal static bool DeclaresVerticalWritingMode(byte[] cmapBytes) {
         string cmap = PdfEncoding.Latin1GetString(cmapBytes);
         int index = 0;
         while (TryReadCMapToken(cmap, ref index, out string token)) {
@@ -817,8 +817,36 @@ internal static partial class ResourceResolver {
                 embeddedProgramSubtype = subtype;
             }
         }
+        if (program == null && PdfFontProgramCompatibility.RequiresTrueTypeOutlines(programFontSubtype) &&
+            FindMisfiledFontProgram(descriptor, objects, PdfFontProgramFormat.TrueType, out _) is { } misfiled) {
+            embeddedProgramSubtype = "TrueType";
+            return misfiled;
+        }
         return program;
     }
+
+    /// <summary>Finds a program stored under the descriptor key or Subtype of another format, as viewers do.</summary>
+    private static PdfStream? FindMisfiledFontProgram(PdfDictionary descriptor, Dictionary<int, PdfIndirectObject> objects,
+        PdfFontProgramFormat wanted, out PdfFontProgramFormat format) {
+        foreach (string key in new[] { "FontFile2", "FontFile3", "FontFile" }) {
+            if (!descriptor.Items.TryGetValue(key, out PdfObject? value) || ResolveObject(value, objects) is not PdfStream program ||
+                !Filters.StreamDecoder.TryDecode(program, MaxEmbeddedFontProgramBytes, out byte[] data, objects)) continue;
+            format = PdfFontProgramCompatibility.DetectFormat(data);
+            bool found = wanted == PdfFontProgramFormat.TrueType
+                ? format == PdfFontProgramFormat.TrueType
+                : format is PdfFontProgramFormat.OpenTypeCff or PdfFontProgramFormat.Cff ||
+                    format == PdfFontProgramFormat.Type1 && wanted == PdfFontProgramFormat.Type1;
+            if (found) return program;
+        }
+        format = PdfFontProgramFormat.Unknown;
+        return null;
+    }
+
+    private static string CffProgramSubtype(PdfFontProgramFormat format, bool composite) => format switch {
+        PdfFontProgramFormat.OpenTypeCff => "OpenType",
+        PdfFontProgramFormat.Type1 => "Type1",
+        _ => composite ? "CIDFontType0C" : "Type1C"
+    };
 
     private const int MaxEmbeddedFontProgramBytes = 32 * 1024 * 1024;
 
@@ -833,6 +861,11 @@ internal static partial class ResourceResolver {
         catch (InvalidDataException) { return null; }
         if (bytes.Length < 4) return null;
         ResolveFontDescriptor(font, objects, out string? programFontSubtype);
+        PdfFontProgramFormat format = PdfFontProgramCompatibility.DetectFormat(bytes);
+        if (format is PdfFontProgramFormat.OpenTypeCff or PdfFontProgramFormat.Cff ||
+            format == PdfFontProgramFormat.Type1 && programFontSubtype != "CIDFontType0") {
+            programSubtype = CffProgramSubtype(format, programFontSubtype == "CIDFontType0");
+        }
         if (programSubtype == "OpenType" &&
             !PdfFontProgramCompatibility.IsCompatibleOpenTypeProgram(programFontSubtype, bytes)) return null;
         return bytes;
@@ -857,6 +890,12 @@ internal static partial class ResourceResolver {
             PdfFontProgramCompatibility.IsCompatible(fontSubtype, "FontFile")) {
             programSubtype = "Type1";
             return type1;
+        }
+        if (fontSubtype is "Type1" or "MMType1" or "CIDFontType0" &&
+            FindMisfiledFontProgram(descriptor, objects, fontSubtype == "CIDFontType0" ? PdfFontProgramFormat.Cff : PdfFontProgramFormat.Type1,
+                out PdfFontProgramFormat format) is { } misfiled) {
+            programSubtype = CffProgramSubtype(format, fontSubtype == "CIDFontType0");
+            return misfiled;
         }
         return null;
     }

@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Html"],
+  "description": "PDF/A conversion repairs or refuses many files it used to convert into documents that validators reject, such as forms without their own resources, DeviceN colours without colorants, some JPEG 2000 images and oversized page boxes. PDF rendering now applies opacity once to more transparency groups, reads embedded fonts stored under the wrong key and shows free text in boxes lower than its font, and HTML with Hindi and other Indic text converts to PDF with a suitable installed font.",
+  "pr": 0
+}

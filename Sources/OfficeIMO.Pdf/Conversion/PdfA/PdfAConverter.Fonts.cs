@@ -15,9 +15,11 @@ internal sealed partial class PdfAConverter {
             string subtype = GetName(font, "Subtype") ?? string.Empty;
             string baseFont = GetName(font, "BaseFont") ?? "(unnamed)";
             string location = use.Location + ", font " + use.ResourceName + " (" + baseFont + ")";
+            int violations = _violations.Count;
             switch (subtype) {
                 case "Type3":
                     CheckType3Glyphs(use, location);
+                    CheckType3Widths(use, location);
                     break;
                 case "Type0":
                     ProcessCompositeFont(use, location);
@@ -27,6 +29,7 @@ internal sealed partial class PdfAConverter {
                     break;
             }
             NormalizeFontNames(use, location);
+            if (_violations.Count == violations) CompleteWidthRange(use, location);
             if (_unicode) EnsureUnicode(use, location);
             else if (_part == 4) RemoveInvalidUnicodeValues(use, location);
         }
@@ -34,20 +37,27 @@ internal sealed partial class PdfAConverter {
 
     /// <summary>PDF/A requires font names to be valid UTF-8; legacy names in other encodings are renamed, which no viewer uses to draw.</summary>
     private void NormalizeFontNames(FontUse use, string location) {
-        if (GetName(use.Font, "Type") is null &&
-            Change(PdfAConversionChangeKind.FontDescriptorUpdated, location, "Wrote the font dictionary's missing Type entry, which PDF/A requires.", use.Font)) {
-            use.Font.Items["Type"] = new PdfName("Font");
-        }
+        WriteFontType(use.Font, location);
         var named = new List<(PdfDictionary Dictionary, string Key)> { (use.Font, "BaseFont") };
         if (Resolve(use.Font.Items.TryGetValue("DescendantFonts", out PdfObject? descendants) ? descendants : null) is PdfArray array) {
             foreach (PdfObject item in array.Items) {
                 if (ResolveDictionary(item) is PdfDictionary descendant) {
+                    WriteFontType(descendant, location);
                     named.Add((descendant, "BaseFont"));
                     if (ResolveDictionary(descendant.Items.TryGetValue("FontDescriptor", out PdfObject? cidDescriptor) ? cidDescriptor : null) is PdfDictionary d) named.Add((d, "FontName"));
                 }
             }
         }
         if (ResolveDictionary(use.Font.Items.TryGetValue("FontDescriptor", out PdfObject? fd) ? fd : null) is PdfDictionary descriptor) named.Add((descriptor, "FontName"));
+        if (GetName(use.Font, "Subtype") != "Type3") {
+            string? known = named.Select(entry => GetName(entry.Dictionary, entry.Key)).FirstOrDefault(static name => !string.IsNullOrEmpty(name));
+            foreach ((PdfDictionary dictionary, string key) in named) {
+                if (key == "BaseFont" && GetName(dictionary, key) is null &&
+                    Change(PdfAConversionChangeKind.FontDescriptorUpdated, location, "Wrote the font's missing BaseFont name, which PDF/A requires. Font names do not affect drawing.", dictionary)) {
+                    dictionary.Items[key] = new PdfName(known ?? "Font");
+                }
+            }
+        }
         foreach ((PdfDictionary dictionary, string key) in named) {
             if (GetName(dictionary, key) is not string name || IsPortableName(name)) continue;
             string replacement = ToPortableFontName(name);
@@ -55,6 +65,13 @@ internal sealed partial class PdfAConverter {
                     "Renamed the font from a name that is not valid UTF-8 to " + replacement + ", as PDF/A requires. Font names do not affect drawing.", dictionary)) {
                 dictionary.Items[key] = new PdfName(replacement);
             }
+        }
+    }
+
+    private void WriteFontType(PdfDictionary font, string location) {
+        if (GetName(font, "Type") != "Font" &&
+            Change(PdfAConversionChangeKind.FontDescriptorUpdated, location, "Wrote the font dictionary's Type entry, which PDF/A requires to be /Font.", font)) {
+            font.Items["Type"] = new PdfName("Font");
         }
     }
 
@@ -91,6 +108,7 @@ internal sealed partial class PdfAConverter {
             Change(PdfAConversionChangeKind.FontDescriptorUpdated, location, "Removed the optional CIDSet, which PDF/A requires to list every glyph exactly.", descriptor)) {
             descriptor.Items.Remove("CIDSet");
         }
+        AlignCharacterCollection(use, descendant!, location);
         if (NormalizeFontProgram(use, descendant!, descriptor, location)) CheckEmbeddedProgram(use, location, composite: true);
     }
 
@@ -102,8 +120,8 @@ internal sealed partial class PdfAConverter {
                 descriptor.Items.Remove("CharSet");
             }
             if (!NormalizeFontProgram(use, use.Font, descriptor, location)) return;
-            FixTrueTypeEncoding(use, descriptor, location);
             AddWindowsUnicodeCmapRecord(use, descriptor, location);
+            FixTrueTypeEncoding(use, descriptor, location);
             CheckEmbeddedProgram(use, location, composite: false);
             return;
         }

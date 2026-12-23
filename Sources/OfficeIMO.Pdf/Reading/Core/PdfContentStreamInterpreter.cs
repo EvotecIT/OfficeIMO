@@ -257,6 +257,7 @@ internal static class PdfContentStreamInterpreter {
                     // Inline image framing can depend on the visitor's resource resolver.
                     capture?.Reject();
                     inlineImage = ReadInlineImage();
+                    if (inlineImage is not null) inlineImage.EndOffset = _index;
                 }
                 bool hasInvalidInlineImageOperand = _hasInvalidOperand;
                 bool invalidOperation = hasInvalidOperand || hasInvalidInlineImageOperand;
@@ -1490,4 +1491,6 @@ internal sealed class PdfContentInlineImage {
 
     internal PdfDictionary Dictionary { get; }
     internal byte[] Data { get; }
+    /// <summary>The content offset just after the image, where the next operand or operator starts.</summary>
+    internal int EndOffset { get; set; }
 }
