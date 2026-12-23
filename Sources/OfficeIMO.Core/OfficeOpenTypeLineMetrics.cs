@@ -43,9 +43,11 @@ internal readonly struct OfficeOpenTypeLineMetrics {
 
     /// <summary>
     /// The line Word for Mac gives the font. macOS reads a font's height from its horizontal header, where Windows
-    /// reads the OS/2 Windows metrics, and fonts such as Roboto and Book Antiqua state different heights there.
+    /// reads the OS/2 Windows metrics, and fonts such as Roboto and Book Antiqua state different heights there. A
+    /// header of one em or less, such as Helvetica's, leaves no room between lines, so it is not used.
     /// </summary>
-    internal OfficeOpenTypeLineMetrics WithHorizontalHeaderLine() => !_usesWindowsLine || EastAsianLeadingRatio != 0D ? this
+    internal OfficeOpenTypeLineMetrics WithHorizontalHeaderLine() =>
+        !_usesWindowsLine || EastAsianLeadingRatio != 0D || HheaAscentRatio + HheaDescentRatio + HheaLineGapRatio <= 1D ? this
         : this with { AscentRatio = HheaAscentRatio, DescentRatio = HheaDescentRatio, HorizontalAdvanceRatio = HheaAscentRatio + HheaDescentRatio + HheaLineGapRatio };
 
     internal double AscentRatio { get; private init; }

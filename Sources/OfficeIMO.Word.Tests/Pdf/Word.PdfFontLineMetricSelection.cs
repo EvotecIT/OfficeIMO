@@ -25,11 +25,12 @@ public partial class Word {
         Assert.Equal(expectedDescent, metrics.Value.DescentRatio, 6);
     }
 
-    // The font states 1.2 em in its horizontal header and 1.5 em in its Windows metrics.
+    // The Windows metrics state 1.5 em; the horizontal header 1.2 em, or 1 em, which leaves no room between lines.
     [Theory]
-    [InlineData(WordPdfWordEdition.WordForWindows, 18D)]
-    [InlineData(WordPdfWordEdition.WordForMac, 14.4D)]
-    public void SaveAsPdf_LineTakesTheFontHeightOfTheSelectedWord(WordPdfWordEdition edition, double expected) {
+    [InlineData(WordPdfWordEdition.WordForWindows, 900, 18D)]
+    [InlineData(WordPdfWordEdition.WordForMac, 900, 14.4D)]
+    [InlineData(WordPdfWordEdition.WordForMac, 700, 18D)]
+    public void SaveAsPdf_LineTakesTheFontHeightOfTheSelectedWord(WordPdfWordEdition edition, short headerAscent, double expected) {
         using WordDocument document = WordDocument.Create();
         WordParagraph paragraph = document.AddParagraph();
         paragraph.Edit(p => {
@@ -38,8 +39,10 @@ public partial class Word {
         });
         paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(1D);
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
-        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Arial",
-            CreateSelectionMetricFont(3, false, 78, 1100, 400, 700, -250, 50)));
+        byte[] font = CreateSelectionMetricFont(3, false, 78, 1100, 400, 700, -250, 50);
+        int header = FindBaselineFontTableRecord(font, "hhea");
+        WriteBaselineFontUInt16(font, ((font[header + 10] << 8) | font[header + 11]) + 4, headerAscent);
+        options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Arial", font));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false, PdfOptions = options, WordEdition = edition, UseExactPlacement = true
         }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
@@ -127,6 +130,7 @@ public partial class Word {
             CreateSelectionMetricFont(4, useTypo, 78, 1100, 400, 700, -250, 50), "OfficeIMO-Portable-Regular");
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false,
+            WordEdition = WordPdfWordEdition.WordForWindows,
             PdfOptions = (options).With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); }),
             PageSize = new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(300),OfficeIMO.OfficeLength.Points(300)),
             Margins = OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(30))
