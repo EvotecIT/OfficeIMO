@@ -349,8 +349,7 @@ namespace OfficeIMO.Tests {
 
         [Theory]
         [InlineData("é", "a")]
-        // Excel's saved punctuation oracle orders "ab" before "a-b"; ordinal ordering reverses them.
-        [InlineData("a-b", "ab")]
+        [InlineData("1", "#a")]
         public void Test_ArrayCalculation_UnqualifiedTextSortStaysDeferred(string first, string second) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Arrays");
