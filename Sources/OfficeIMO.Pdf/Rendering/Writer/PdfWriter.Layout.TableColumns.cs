@@ -358,6 +358,7 @@ internal static partial class PdfWriter {
     private static bool StoredColumnsFit(PdfTableStyle style, double[] minimumWidths, int columns, double frameWidth) {
         const double measurementTolerance = 1D;
         if (style.StoredColumnWidths is not { } stored || stored.Count != columns) return false;
+        if (style.StoredColumnWidthsAreFinal) return true;
         double storedWidth = stored.Sum();
         double authoredWidth = style.PreferredWidth?.ToPoints() ?? 0D;
         if (storedWidth < authoredWidth - measurementTolerance ||

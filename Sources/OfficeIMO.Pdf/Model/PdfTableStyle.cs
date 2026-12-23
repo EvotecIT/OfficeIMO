@@ -125,6 +125,8 @@ public sealed partial class PdfTableStyle {
     /// It is that application's own fitting result, so it is used as it is while every column still holds its content.
     /// </summary>
     internal System.Collections.Generic.List<double>? StoredColumnWidths { get; set; }
+    /// <summary>Whether the stored columns hold even where they pass the container or break a word.</summary>
+    internal bool StoredColumnWidthsAreFinal { get; set; }
     /// <summary>Optional floating placement. A positioned table reserves space for surrounding text without advancing the flow cursor.</summary>
     public PdfTablePosition? Position { get; set; }
     /// <summary>Stroke width, as a physical length, for table borders and cell grid lines.</summary>
@@ -813,6 +815,7 @@ public sealed partial class PdfTableStyle {
         clone.AutoFitPreferencesShareTableWidth = AutoFitPreferencesShareTableWidth;
         if (AutoFitColumnPreferredWidthPoints != null) clone.AutoFitColumnPreferredWidthPoints = new System.Collections.Generic.List<double?>(AutoFitColumnPreferredWidthPoints);
         if (ImportedColumnWidthFractions != null) clone.ImportedColumnWidthFractions = new System.Collections.Generic.List<double?>(ImportedColumnWidthFractions);
+        clone.StoredColumnWidthsAreFinal = StoredColumnWidthsAreFinal;
         if (StoredColumnWidths != null) clone.StoredColumnWidths = new System.Collections.Generic.List<double>(StoredColumnWidths);
         if (ColumnMaxWidths != null) clone.ColumnMaxWidths = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>(ColumnMaxWidths);
         if (ColumnWidthWeights != null) clone.ColumnWidthWeights = new System.Collections.Generic.List<double>(ColumnWidthWeights);
