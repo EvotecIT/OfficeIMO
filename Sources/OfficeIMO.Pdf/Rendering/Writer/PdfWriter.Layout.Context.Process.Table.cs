@@ -205,6 +205,7 @@ internal static partial class PdfWriter {
                 y = PositionTableY(verticalPosition, Math.Min(maxContentHeight, tableContentHeight));
                 // Word keeps such a frame on the page, moving it up rather than past the edge.
                 if (unboundedFloat) y = Math.Max(y, Math.Min(tableContentHeight, currentOpts.PageHeight.ToPoints()));
+                else if (LiftSplitPageTable(verticalPosition, rowHeights, rowGapPx, flowYBeforeTable, FootnoteBodyBottom)) pageBounded = false;
                 AvoidFloatingTable(verticalPosition, xOrigin, tableWidth, tableContentHeight);
             }
             int[] viewportRowGroups = GetTableViewportRowGroups(tb, cols);
@@ -696,7 +697,9 @@ internal static partial class PdfWriter {
                         if (startLine > 0)
                             continuationHeight += MeasureTableRowSegmentHeight(rowIndex, startLine, rowLineCounts[rowIndex] - startLine, suppressCellObjects: false) - rowHeights[rowIndex];
                         if (hasRepeatableHeader && rowIndex >= headerRowCount) continuationHeight += repeatHeaderHeight;
-                        y = PositionTableY(continuationPosition, Math.Min(maxContentHeight, continuationHeight));
+                        // A page-anchored table that split at the text area goes on from the top of the next one.
+                        if (pageBounded || continuationPosition.VerticalAnchor != PdfTableAnchor.Page)
+                            y = PositionTableY(continuationPosition, Math.Min(maxContentHeight, continuationHeight));
                     }
                     ClearPictures(rowIndex, startLine);
                 }
