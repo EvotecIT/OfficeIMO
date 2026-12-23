@@ -2,5 +2,5 @@
   "kind": "added",
   "packages": ["OfficeIMO.Archives", "OfficeIMO.Reader.Archives"],
   "description": "Legacy RAR (RAR 4) archives read compressed members with dictionaries up to 4 MiB, solid groups and volume sets that mix compressed and stored files, folders and links. They also open with Unicode names, AES-128 passwords for members and headers, archive comments, recovery records, symbolic links and self-extracting modules.",
-  "pr": 0
+  "pr": 4697
 }

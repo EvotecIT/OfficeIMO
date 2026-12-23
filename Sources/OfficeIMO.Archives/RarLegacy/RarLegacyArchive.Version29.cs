@@ -6,6 +6,10 @@ internal sealed partial class RarLegacyArchive {
     internal const string CompressionDiagnostic = "RAR_LEGACY_COMPRESSION";
     internal const string StructuralDiagnostic = "RAR_LEGACY_LITERAL_TABLE";
 
+    // Decoding tables beyond these are read again with the content, so an archive with many files still opens.
+    private const int MaximumCachedTables = 4096;
+    private int _cachedTables;
+
     private void ProbeVersion29Members(int mainFlags, CancellationToken token) {
         if (_volumes.Length > 1) {
             if (!HasVersion29VolumeFooters(mainFlags)) return;
@@ -46,18 +50,23 @@ internal sealed partial class RarLegacyArchive {
         // The archive index has already checked the member range and end header CRC. Read only
         // the bounded table prefix here. Payload and its checksum remain deferred until selected.
         long prefixBytes = Math.Min(member.PackedLength, Rar29Decoder.MaximumPrefixBytes);
-        ArchiveLimits.Add(ref _metadata, prefixBytes + Rar29Decoder.CachedTableMetadataBytes, _limits.Metadata,
-            nameof(ArchiveExtractionOptions.MaxMetadataBytes));
+        bool keepTable = _cachedTables < MaximumCachedTables;
+        if (keepTable) ChargeMetadata(prefixBytes + Rar29Decoder.CachedTableMetadataBytes);
         _budget.Charge(0, prefixBytes + Rar29Decoder.TableWork);
         using Stream prefix = OpenVersion29PackedRange(member, 0, prefixBytes, token);
         try {
-            member.Version29Decoder = Rar29Decoder.ReadPrefix(prefix, token);
+            member.Version29Decoder = Rar29Decoder.ReadPrefix(prefix, keepTable, out int read, token);
+            if (keepTable) _cachedTables++;
+            else ChargeMetadata(read);
         } catch (Rar29Decoder.UnsupportedProfileException error) {
             member.UnsupportedReason = error.Message;
         } catch (Exception error) when (error is InvalidDataException or OfficeInvalidFileException) {
             member.StructuralIssue = error.Message;
         }
     }
+
+    private void ChargeMetadata(long bytes) =>
+        ArchiveLimits.Add(ref _metadata, bytes, _limits.Metadata, nameof(ArchiveExtractionOptions.MaxMetadataBytes));
 
     private void CopyVersion29Member(Member member, Rar29Decoder decoder, Stream output, CancellationToken token) {
         using Stream input = OpenVerifiedVersion29Body(member, decoder.PrefixBits, token);

@@ -6,19 +6,23 @@ namespace OfficeIMO.Archives.RarLegacy;
 internal sealed partial class Rar29Decoder {
     private const int Terminal = 256;
     private const int Filter = 257;
-    private readonly Tables _first;
+    private readonly Tables? _first;
 
-    private Rar29Decoder(Tables first, int prefixBits) {
+    private Rar29Decoder(Tables? first, int prefixBits) {
         _first = first;
         PrefixBits = prefixBits;
     }
 
+    /// <summary>The bits before the body, or zero when the table was not kept and is read again with the content.</summary>
     internal int PrefixBits { get; }
 
-    internal static Rar29Decoder ReadPrefix(Stream source, CancellationToken token) {
+    /// <summary>Checks the first table and returns the bytes it takes. The table itself is kept when <paramref name="keepTable"/> is set.</summary>
+    internal static Rar29Decoder ReadPrefix(Stream source, bool keepTable, out int prefixBytes, CancellationToken token) {
         var bits = new PackedBits(source, token);
         Tables tables = ReadTables(bits, previous: null, token);
-        return new Rar29Decoder(tables, checked((int)bits.Position));
+        int prefixBits = checked((int)bits.Position);
+        prefixBytes = (prefixBits + 7) / 8;
+        return keepTable ? new Rar29Decoder(tables, prefixBits) : new Rar29Decoder(null, 0);
     }
 
     /// <summary>Copies and verifies one member. The input starts at the byte containing its first body bit.</summary>
@@ -26,8 +30,9 @@ internal sealed partial class Rar29Decoder {
         CancellationToken token) {
         var bits = new PackedBits(source, token);
         bits.Read(PrefixBits % 8);
+        Tables tables = _first ?? ReadLeadingTables(bits, previous: null, budget, token);
         var output = new DecodedOutput(privateOutput, length, new History(dictionary, length, budget.MaximumWindow), token);
-        Decode(bits, source.Length, _first, new MatchState(), output, expectedCrc, padding: 0, budget, token);
+        Decode(bits, source.Length, tables, new MatchState(), output, expectedCrc, padding: 0, budget, token);
     }
 
     /// <summary>Copies and verifies one standalone member whose table was not read before. A decrypted stream can end in
@@ -108,7 +113,7 @@ internal sealed partial class Rar29Decoder {
             Tables current;
             if (starter != null) {
                 bits.Read(starter.PrefixBits % 8);
-                current = starter._first;
+                current = starter._first ?? ReadLeadingTables(bits, previous: null, budget, token);
             } else if (startsGroup) {
                 current = ReadLeadingTables(bits, previous: null, budget, token);
             } else {

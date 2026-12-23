@@ -548,8 +548,8 @@ bits of files; setuid, setgid and sticky bits are never applied, and folders kee
   or retained Huffman tables within a member. Inventory probes each bounded
   first table. Selected reads verify terminal framing, final padding, packed
   EOF, decoded length and CRC-32. Table and payload work count toward the
-  operation budget. The tables kept for each member count toward `MaxMetadataBytes`, whose default is
-  enough for about 15,000 compressed members outside solid groups. PPMd and filters are unsupported.
+  operation budget. The tables of the first 4,096 members are kept and count toward `MaxMetadataBytes`. Those of
+  later members are read again with the content. PPMd and filters are unsupported.
   RAR applies filters to many executables, bitmaps, audio files and tables. Such a member fails on its
   own with `NotSupportedException` that names the reason, and other members still read. In a
   solid group, the members after it can't be read either, and their message names the member that
