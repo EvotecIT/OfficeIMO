@@ -2,7 +2,7 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private static string NormalizeSupportedFunctionPrefix(string formula) {
             const string futurePrefix = "_xlfn.";
-            if (formula.IndexOf(futurePrefix, StringComparison.OrdinalIgnoreCase) < 0
+            if (formula.IndexOf('_') < 0 || formula.IndexOf(futurePrefix, StringComparison.OrdinalIgnoreCase) < 0
                 || !ExcelFormulaExpressionParser.TryParseFunctionCall(formula, out ExcelFormulaFunctionCallSyntax? call)) {
                 return formula;
             }

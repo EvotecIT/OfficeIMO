@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 4708,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "`CreateDataReader` on a workbook that was just loaded or edited starts faster on small and medium worksheets. On 1,000 rows of 10 columns the first row arrives about three times sooner after loading."
+}

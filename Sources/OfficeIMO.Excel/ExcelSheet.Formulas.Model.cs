@@ -254,7 +254,6 @@ namespace OfficeIMO.Excel {
                 using var context = new FormulaCalculationContext();
                 var previousCalculationContext = _formulaCalculationContext;
                 var previousCache = _formulaEvaluationCache;
-                var previousDepthCache = _formulaEvaluationDepthCache;
                 var previousStack = _formulaEvaluationStack;
                 var previousDepthFrames = _formulaEvaluationDepthFrames;
                 var previousGuardState = _formulaEvaluationGuardState;
@@ -263,7 +262,6 @@ namespace OfficeIMO.Excel {
                 var previousSharedDefinitionsBySheet = _formulaEvaluationSharedDefinitionsBySheet;
                 _formulaEvaluationCache = context.Cache;
                 _formulaCalculationContext = context;
-                _formulaEvaluationDepthCache = context.DepthCache;
                 _formulaEvaluationStack = context.Stack;
                 _formulaEvaluationDepthFrames = context.DepthFrames;
                 _formulaEvaluationGuardState = context.GuardState;
@@ -302,7 +300,6 @@ namespace OfficeIMO.Excel {
                 } finally {
                     _formulaEvaluationCache = previousCache;
                     _formulaCalculationContext = previousCalculationContext;
-                    _formulaEvaluationDepthCache = previousDepthCache;
                     _formulaEvaluationStack = previousStack;
                     _formulaEvaluationDepthFrames = previousDepthFrames;
                     _formulaEvaluationGuardState = previousGuardState;

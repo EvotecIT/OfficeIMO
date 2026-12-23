@@ -214,11 +214,7 @@ namespace OfficeIMO.Excel {
 
         private FormulaReferenceSyntax GetFormulaReferenceTextSyntax(string token) {
             if (ExcelFormulaSyntaxCache.Current is ExcelFormulaSyntaxCache cache) {
-                if (!cache.TryGetReference(token, out FormulaReferenceSyntax cached)) {
-                    cached = new FormulaReferenceSyntax(token);
-                    cache.AddReference(token, cached);
-                }
-                return cached;
+                return (cache.Get(token).Reference ??= new(new FormulaReferenceSyntax(token))).Value;
             }
             if (_formulaCalculationContext is not { IsDisposed: false } context
                 || (token.IndexOf('!') < 0 && token.IndexOf('$') < 0)) {
@@ -789,7 +785,6 @@ namespace OfficeIMO.Excel {
         private bool UsesSharedFormulaReferenceSheets() =>
             _formulaCalculationContext is { IsDisposed: false } context
             && ReferenceEquals(_formulaEvaluationCache, context.Cache)
-            && ReferenceEquals(_formulaEvaluationDepthCache, context.DepthCache)
             && ReferenceEquals(_formulaEvaluationStack, context.Stack)
             && ReferenceEquals(_formulaEvaluationDepthFrames, context.DepthFrames)
             && ReferenceEquals(_formulaEvaluationGuardState, context.GuardState);
@@ -807,7 +802,6 @@ namespace OfficeIMO.Excel {
             ExcelSheet sheet = CreateFormulaSheetWrapper(sheetElement);
             sheet._formulaEvaluationCache = _formulaEvaluationCache;
             sheet._formulaCalculationContext = _formulaCalculationContext;
-            sheet._formulaEvaluationDepthCache = _formulaEvaluationDepthCache;
             sheet._formulaEvaluationStack = _formulaEvaluationStack;
             sheet._formulaEvaluationDepthFrames = _formulaEvaluationDepthFrames;
             sheet._formulaEvaluationGuardState = _formulaEvaluationGuardState;

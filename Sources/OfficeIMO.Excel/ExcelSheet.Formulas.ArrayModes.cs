@@ -85,9 +85,20 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Whether an expression gives an array in an array formula but one value in an ordinary one.</summary>
         private bool LosesArray(string expression) {
+            // A cell or range reads the same in every mode.
+            if (_formulaLexicalScope == null && IsPlainReferenceText(expression) && GetFormulaReferenceTextSyntax(expression) is { Split: true } reference
+                && (reference.IsRange || reference.IsShape || reference.CellRow > 0)) return false;
             if (YieldsArray(expression)) return false;
             using var arrayFormula = new FormulaArrayModeScope(FormulaArrayMode.ArrayFormula);
             return YieldsArray(expression);
+        }
+
+        // The reference syntax takes everything before the last "!" as a sheet name, so Data!A1:A3+Data!B1:B3 reads as a
+        // range too. Text with an operator, a space or a quote is left to the full analysis.
+        private static bool IsPlainReferenceText(string text) {
+            foreach (char character in text)
+                if (!char.IsLetterOrDigit(character) && character is not ('$' or ':' or '!' or '_' or '.')) return false;
+            return true;
         }
 
         /// <summary>

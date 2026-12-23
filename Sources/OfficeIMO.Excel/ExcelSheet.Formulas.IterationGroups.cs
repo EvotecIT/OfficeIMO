@@ -112,10 +112,8 @@ namespace OfficeIMO.Excel {
             bool originalGuard = context.GuardState.DependencyGuardBlocked;
             bool completed = false;
             foreach (CircularFormulaStep step in steps) {
-                if (context.Cache.TryGetValue(step.Key, out FormulaArgumentValue previous)) step.Original = previous;
-                if (context.DepthCache.TryGetValue(step.Key, out int depth)) step.OriginalDepth = depth;
-                context.Cache[step.Key] = step.Seed;
-                context.DepthCache[step.Key] = 1;
+                if (context.Cache.TryGetValue(step.Key, out (FormulaArgumentValue, int) previous)) step.Original = previous;
+                context.Cache[step.Key] = (step.Seed, 1);
             }
             try {
                 // All eligible formula inputs are already cached. Do not memoize an
@@ -127,10 +125,10 @@ namespace OfficeIMO.Excel {
                         context.GuardState.DependencyGuardBlocked = false;
                         context.ForgetRanges();
                         if (!step.Sheet.TryEvaluateCircularIterationStep(step, context, out FormulaArgumentValue value)) return false;
-                        double before = context.Cache[step.Key].Number!.Value;
+                        double before = context.Cache[step.Key].Value.Number!.Value;
                         double after = value.Number!.Value;
                         maximumChange = Math.Max(maximumChange, Math.Abs(after - before));
-                        context.Cache[step.Key] = value;
+                        context.Cache[step.Key] = (value, 1);
                     }
                     if (maximumChange == 0 || maximumChange < options.MaximumChange) break;
                 }
@@ -142,10 +140,8 @@ namespace OfficeIMO.Excel {
                 context.ForgetRanges();
                 if (!completed) {
                     foreach (CircularFormulaStep step in steps) {
-                        if (step.Original is FormulaArgumentValue value) context.Cache[step.Key] = value;
+                        if (step.Original is { } original) context.Cache[step.Key] = original;
                         else context.Cache.Remove(step.Key);
-                        if (step.OriginalDepth is int depth) context.DepthCache[step.Key] = depth;
-                        else context.DepthCache.Remove(step.Key);
                     }
                 }
             }
@@ -194,8 +190,7 @@ namespace OfficeIMO.Excel {
             internal string Formula { get; }
             internal FormulaArgumentValue Seed { get; }
             internal long Key { get; }
-            internal FormulaArgumentValue? Original { get; set; }
-            internal int? OriginalDepth { get; set; }
+            internal (FormulaArgumentValue Value, int Depth)? Original { get; set; }
         }
     }
 }

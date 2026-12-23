@@ -82,8 +82,8 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// SORTBY with one or more single-row or single-column keys. Keys use SORT's qualified collation: numbers, then
-        /// ASCII letter-and-digit text, then logical values, with blanks last in either direction; ties keep source order.
+        /// SORTBY with one or more single-row or single-column keys. Keys use SORT's order: numbers, then
+        /// text whose place doesn't depend on the language, then logical values, with blanks last in either direction; ties keep source order.
         /// </summary>
         private bool TryEvaluateSortBy(IReadOnlyList<string> args, FormulaArrayValue input, int depth, out FormulaArrayValue array) {
             array = null!;
@@ -126,6 +126,19 @@ namespace OfficeIMO.Excel {
                 }
                 return left.CompareTo(right);
             });
+            for (int i = 1; i < vectors; i++) {
+                int left = selected[i - 1], right = selected[i];
+                foreach (var key in keys) {
+                    FormulaArgumentValue leftKey = key.Values.Values[left], rightKey = key.Values.Values[right];
+                    if (key.Kinds[left] == ArraySortKeyKind.Text && key.Kinds[right] == ArraySortKeyKind.Text) {
+                        int comparison = CompareSortText(leftKey.Text!, rightKey.Text!, out bool settled);
+                        if (!settled) return false;
+                        if (comparison != 0) break;
+                    } else if (CompareSortKeys(leftKey, key.Kinds[left], rightKey, key.Kinds[right], key.Order) != 0) {
+                        break;
+                    }
+                }
+            }
             array = SelectArrayVectors(input, selected, byColumns == true);
             return true;
         }
@@ -137,7 +150,7 @@ namespace OfficeIMO.Excel {
             int comparison = ((int)leftKind).CompareTo((int)rightKind);
             if (comparison == 0) {
                 comparison = leftKind == ArraySortKeyKind.Text
-                    ? string.Compare(leftValue.Text, rightValue.Text, StringComparison.OrdinalIgnoreCase)
+                    ? CompareSortText(leftValue.Text!, rightValue.Text!, out _)
                     : leftValue.Number!.Value.CompareTo(rightValue.Number!.Value);
             }
             return Math.Sign(comparison) * order;

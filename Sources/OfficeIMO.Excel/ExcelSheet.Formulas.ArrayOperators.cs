@@ -6,11 +6,12 @@ namespace OfficeIMO.Excel {
             if (expression.Length > MaxSupportedFormulaLength) return null;
             ExcelFormulaSyntaxCache? cache = ExcelFormulaSyntaxCache.Current;
             if (cache == null) return ScalarExpressionCompiler.Compile(expression, allowArrayConstants: true);
-            if (!cache.TryGetArray(expression, out object? compiled)) {
-                compiled = ScalarExpressionCompiler.Compile(expression, allowArrayConstants: true);
-                cache.AddArray(expression, compiled);
+            ExcelFormulaSyntaxCache.Entry entry = cache.Get(expression);
+            if (!entry.HasArray) {
+                entry.Array = ScalarExpressionCompiler.Compile(expression, allowArrayConstants: true);
+                entry.HasArray = true;
             }
-            return (ScalarExpressionNode?)compiled;
+            return (ScalarExpressionNode?)entry.Array;
         }
 
         private static ScalarExpressionNode? GetArrayOperatorPlan(string expression, bool allowComparisons = false) {
