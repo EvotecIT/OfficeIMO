@@ -36,6 +36,10 @@ namespace OfficeIMO.Excel {
                 FormulaArgumentValue candidate = values[index];
                 if (candidate.IsUnresolvedFormula) { failure = candidate; return false; }
                 if (candidate.IsError) continue;
+                if (ordered && candidate.IsUnevaluatedFormulaCache && LookupValueKind(candidate) == 1) {
+                    failure = FormulaArgumentValue.UnresolvedFormula();
+                    return false;
+                }
                 bool exact = wildcard != null
                     ? !candidate.Number.HasValue && candidate.Text != null && MatchesFormulaWildcard(wildcard, candidate.Text)
                     : LookupValuesEqual(candidate, lookupValue);
@@ -85,6 +89,7 @@ namespace OfficeIMO.Excel {
                     if (!candidate.IsError && LookupValueKind(candidate) == kind) break;
                 }
                 if (index > high) { high = middle - 1; continue; }
+                if (candidate.IsUnevaluatedFormulaCache && kind == 1) { failure = FormulaArgumentValue.UnresolvedFormula(); return false; }
                 if (LookupValuesEqual(candidate, lookupValue)) {
                     found = index;
                     while (found < high && !values[found + 1].IsError && LookupValuesEqual(values[found + 1], lookupValue)) found++;

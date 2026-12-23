@@ -429,6 +429,7 @@ public sealed class ExcelOrdinaryFormulaTests {
     [InlineData("1.5", "#/#", "3/2")]
     [InlineData("1.25", "# ?/8", "1 2/8")]
     [InlineData("1.15", "# ?/10", "1 2/10")]
+    [InlineData("10000.15", "# ?/10", "10000 2/10")]
     [InlineData("0.5", "0/000", "1/002")]
     [InlineData("90062/86400", "s:m [hh]", "2:1 25")]
     [InlineData("0.25", "h:mm am/pm", "6:00 AM")]

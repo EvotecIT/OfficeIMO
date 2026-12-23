@@ -196,15 +196,18 @@ public sealed class ExcelDocumentedFormulaValueTests {
         Assert.Equal("1", Evaluate(document, "AREAS(Data!Pick)"));
     }
 
-    [Fact]
-    public void Approximate_lookups_do_not_trust_stored_text_of_formulas_they_cannot_calculate() {
+    [Theory]
+    [InlineData("MATCH(\"B\",A1:A1,1)")]
+    [InlineData("MATCH(\"A\",A1:A1,1)")]
+    [InlineData("XMATCH(\"A\",A1:A1,-1)")]
+    public void Approximate_lookups_do_not_trust_stored_text_of_formulas_they_cannot_calculate(string formula) {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
         sheet.Cell(1, 1).Formula("UNSUPPORTED()");
         ExcelGridCell stored = sheet.TryGetExistingCell(1, 1)!;
         stored.ValueText = "A";
         stored.ValueType = ExcelCellValueType.String;
-        sheet.Cell(1, 2).Formula("MATCH(\"B\",A1:A1,1)");
+        sheet.Cell(1, 2).Formula(formula);
 
         document.Calculate();
 
