@@ -10,11 +10,11 @@ namespace OfficeIMO.Pdf.Tests;
 
 public class PdfTextCaseTests {
     [Theory]
-    [InlineData(true, true, 3)]
-    [InlineData(true, false, 2)]
-    [InlineData(false, true, 1)]
-    public void RichParagraphUnderlinesSpacesUsingTheirSourceRun(bool firstUnderlined, bool secondUnderlined, int expectedLineCount) {
-        byte[] bytes = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public void RichParagraphUnderlinesSpacesUsingTheirSourceRun(bool firstUnderlined, bool secondUnderlined) {
+        byte[] bytes = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false, DefaultFont = PdfStandardFont.Courier })
             .Paragraph(paragraph => {
                 if (firstUnderlined) paragraph.AddText("Elite ").Underline();
                 else paragraph.AddText("Elite ");
@@ -23,19 +23,13 @@ public class PdfTextCaseTests {
             })
             .ToBytes();
 
+        // One stroke runs under the words and the space of the underlined runs. Every Courier letter is 0.6 em wide.
+        PdfTextSpan[] spans = PdfReadDocument.Open(bytes).Pages[0].GetTextSpans().ToArray();
+        double left = spans.Min(span => span.X), letter = spans[0].FontSize * 0.6D;
         string raw = Encoding.ASCII.GetString(bytes);
-        MatchCollection strokes = Regex.Matches(raw, @"(?<start>\d+(?:\.\d+)?) (?<y>\d+(?:\.\d+)?) m (?<end>\d+(?:\.\d+)?) \k<y> l S");
-        Assert.Equal(expectedLineCount, strokes.Count);
-        if (firstUnderlined) {
-            double firstEnd = double.Parse(strokes[0].Groups["end"].Value, CultureInfo.InvariantCulture);
-            double spaceStart = double.Parse(strokes[1].Groups["start"].Value, CultureInfo.InvariantCulture);
-            Assert.InRange(Math.Abs(firstEnd - spaceStart), 0, 0.01);
-            if (secondUnderlined) {
-                double spaceEnd = double.Parse(strokes[1].Groups["end"].Value, CultureInfo.InvariantCulture);
-                double secondStart = double.Parse(strokes[2].Groups["start"].Value, CultureInfo.InvariantCulture);
-                Assert.InRange(Math.Abs(spaceEnd - secondStart), 0, 0.01);
-            }
-        }
+        Match stroke = Assert.Single(Regex.Matches(raw, @"(?<start>\d+(?:\.\d+)?) (?<y>\d+(?:\.\d+)?) m (?<end>\d+(?:\.\d+)?) \k<y> l S").Cast<Match>());
+        Assert.Equal(left + (firstUnderlined ? 0 : 6) * letter, double.Parse(stroke.Groups["start"].Value, CultureInfo.InvariantCulture), 1);
+        Assert.Equal(left + (secondUnderlined ? 17 : 6) * letter, double.Parse(stroke.Groups["end"].Value, CultureInfo.InvariantCulture), 1);
     }
 
     [Fact]
@@ -54,7 +48,7 @@ public class PdfTextCaseTests {
     [InlineData(OfficeTextBaseline.Superscript)]
     [InlineData(OfficeTextBaseline.Subscript)]
     public void UnderlinedScriptSpaceUsesTheSourceRunBaseline(OfficeTextBaseline baseline) {
-        byte[] bytes = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false })
+        byte[] bytes = PdfDocument.Create(new PdfCreateOptions { CompressContentStreams = false, DefaultFont = PdfStandardFont.Courier })
             .Paragraph(paragraph => paragraph.AddRuns(new[] {
                 new PdfTextRun("Elite ", underlineStyle: OfficeTextDecorationStyle.Single, baseline: baseline, fontSize: global::OfficeIMO.OfficeLength.Points(18)),
                 new PdfTextRun("Performance", fontSize: global::OfficeIMO.OfficeLength.Points(18))
@@ -62,10 +56,10 @@ public class PdfTextCaseTests {
             .ToBytes();
 
         MatchCollection strokes = Regex.Matches(Encoding.ASCII.GetString(bytes), @"(?<start>\d+(?:\.\d+)?) (?<y>\d+(?:\.\d+)?) m (?<end>\d+(?:\.\d+)?) \k<y> l S");
-        Assert.Equal(2, strokes.Count);
-        double wordY = double.Parse(strokes[0].Groups["y"].Value, CultureInfo.InvariantCulture);
-        double gapY = double.Parse(strokes[1].Groups["y"].Value, CultureInfo.InvariantCulture);
-        Assert.InRange(Math.Abs(wordY - gapY), 0, 0.02);
+        // The word and its space share one stroke only when both sit on the run's baseline.
+        Match stroke = Assert.Single(strokes.Cast<Match>());
+        double length = double.Parse(stroke.Groups["end"].Value, CultureInfo.InvariantCulture) - double.Parse(stroke.Groups["start"].Value, CultureInfo.InvariantCulture);
+        Assert.Equal(6 * 0.6D * PdfReadDocument.Open(bytes).Pages[0].GetTextSpans().Min(span => span.FontSize), length, 1);
     }
 
     [Theory]

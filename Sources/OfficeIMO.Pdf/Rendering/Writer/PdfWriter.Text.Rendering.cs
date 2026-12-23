@@ -556,12 +556,15 @@ internal static partial class PdfWriter {
                         // A picture takes its run's underline where text has it and its strike through the middle.
                         double pictureEnd = inlineX + s.InlineElement.Width.ToPoints();
                         var decoration = (s.DecorationColor ?? s.Color ?? block.DefaultColor ?? opts.DefaultTextColor) ?? global::OfficeIMO.OfficeColor.Black;
-                        if (s.Underline && s.UnderlineStyle != OfficeIMO.OfficeTextDecorationStyle.Words)
-                            (underlines ??= new System.Collections.Generic.List<(double X1, double X2, double Y, global::OfficeIMO.OfficeColor Color, OfficeIMO.OfficeTextDecorationStyle Style)>())
-                                .Add((inlineX, pictureEnd, lineY - runFontSize * 0.15, decoration, s.UnderlineStyle));
-                        if (s.Strike)
-                            (strikes ??= new System.Collections.Generic.List<(double X1, double X2, double Y, global::OfficeIMO.OfficeColor Color, OfficeIMO.OfficeTextDecorationStyle Style)>())
-                                .Add((inlineX, pictureEnd, lineY + s.InlineElement.BaselineOffset.ToPoints() + s.InlineElement.Height.ToPoints() / 2D, decoration, s.StrikethroughStyle));
+                        if (s.Underline && s.UnderlineStyle != OfficeIMO.OfficeTextDecorationStyle.Words) {
+                            (double offset, double thickness) = MeasureTextRule(s.Font, s.NamedFont, runFontSize, underline: true, opts, runFontSize * -0.15D, 0.5D);
+                            AddTextRule(ref textRules, new TextRule(inlineX, pictureEnd, lineY + offset, thickness, decoration, s.UnderlineStyle));
+                        }
+                        if (s.Strike) {
+                            (_, double thickness) = MeasureTextRule(s.Font, s.NamedFont, runFontSize, underline: false, opts, 0D, 0.5D);
+                            AddTextRule(ref textRules, new TextRule(inlineX, pictureEnd, lineY + s.InlineElement.BaselineOffset.ToPoints() + s.InlineElement.Height.ToPoints() / 2D,
+                                thickness, decoration, s.StrikethroughStyle));
+                        }
                         if (s.LayoutAnchor != null)
                             AddLayoutAnchorRectangle(annots, s.LayoutAnchor, inlineX, lineY - GetDescenderForOptions(s.Font, s.NamedFont, runFontSize, opts),
                                 pictureEnd, lineY + s.InlineElement.BaselineOffset.ToPoints() + s.InlineElement.Height.ToPoints());
