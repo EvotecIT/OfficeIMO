@@ -201,6 +201,17 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_BookmarkAfterAPageBreakTakesNoLineOnTheNextPage() {
+        double Top(string bookmark) {
+            using PdfPigDocument pdf = RenderTextFlow(
+                $"<w:p><w:r><w:t>First</w:t></w:r></w:p><w:p><w:r><w:br w:type=\"page\"/></w:r>{bookmark}</w:p><w:p><w:r><w:t>Second</w:t></w:r></w:p>",
+                string.Format(TextFlowDefaults, string.Empty), compatibilityMode: 15);
+            return TextFlowWord(pdf, "Second").Y;
+        }
+        Assert.Equal(Top(string.Empty), Top("<w:bookmarkStart w:id=\"1\" w:name=\"Target\"/><w:bookmarkEnd w:id=\"1\"/>"), 1);
+    }
+
+    [Fact]
     public void SaveAsPdf_AutomaticSpacingSeparatesAListFromTheTextAroundIt() {
         const string item = "<w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:spacing w:beforeAutospacing=\"1\" w:afterAutospacing=\"1\"/></w:pPr>";
         using PdfPigDocument pdf = RenderTextFlow(

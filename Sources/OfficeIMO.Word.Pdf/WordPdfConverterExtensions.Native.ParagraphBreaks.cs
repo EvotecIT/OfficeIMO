@@ -52,6 +52,12 @@ public static partial class WordPdfConverterExtensions {
                     options, headingDestinations, nativeDefaults, nativeFontMap, null);
                 marker = null;
             }
+            // Bookmarks between a page break and the paragraph mark take no line on the next page; they only point there.
+            IReadOnlyList<string> trailingBookmarks = Array.Empty<string>();
+            if (breakType == "page" && after != null && !HasNativeRenderableOpenXmlContent(after.Node(), keepDeletedText: true, countBookmarks: false)) {
+                trailingBookmarks = GetNativeParagraphBookmarkNames(after).ToList();
+                after = null;
+            }
             bool splitsMark = breakType == "page" && !UsesModernNativeWordLayout(paragraph._document) &&
                 paragraph._document.CompatibilitySettings.SplitPageBreakAndParagraphMark;
             // A page break that ends its paragraph right before an empty paragraph holding a next-page section
@@ -59,8 +65,10 @@ public static partial class WordPdfConverterExtensions {
             // break start the next page.
             if (after == null && breakType == "page" && !splitsMark &&
                 (IsNativeEmptyNextPageSectionParagraph(source.NextSibling) ||
-                 source.WChild("pPr").WChild("sectPr").Exists && NextNativeSectionStartsOnNewPage(source)))
+                 source.WChild("pPr").WChild("sectPr").Exists && NextNativeSectionStartsOnNewPage(source))) {
+                foreach (string bookmark in trailingBookmarks) pdf.Bookmark(bookmark);
                 return true;
+            }
             // A page break that starts its paragraph stands on a line of its own. Without room for that line, Word
             // 2013 and later layouts move it and its break to the next page, which stays blank; older ones let the
             // break hang below the page. An aligned page positions the line with its text in every layout.
@@ -76,6 +84,7 @@ public static partial class WordPdfConverterExtensions {
             if (breakType == "column") pdf.ColumnBreak();
             else pdf.PageBreak(preserveEmptyPage: true, after == null && !splitsMark && (before != null || continues)
                 ? MeasureNativePageBreakMark(paragraph, nextParagraph, nativeDefaults, nativeFontMap) : default);
+            foreach (string bookmark in trailingBookmarks) pdf.Bookmark(bookmark);
             // Word moves the paragraph mark after a column break into the next column,
             // where it takes an empty line; after a page break it stays on the previous page.
             if (after == null && (breakType == "column" || splitsMark)) {
@@ -339,14 +348,14 @@ public static partial class WordPdfConverterExtensions {
         return true;
     }
 
-    private static bool HasNativeRenderableOpenXmlContent(OfficeXmlNode element, bool keepDeletedText) {
+    private static bool HasNativeRenderableOpenXmlContent(OfficeXmlNode element, bool keepDeletedText, bool countBookmarks = true) {
         foreach (OfficeXmlNode node in element.DescendantElements()) {
             if (node.Is(WordXml.W, "t") || keepDeletedText && node.Is(WordXml.W, "delText")) {
                 if (!string.IsNullOrEmpty(node.InnerText)) return true;
             } else if (node.Is(WordXml.W, "tab")) {
                 // A tab character, not a tab stop of the paragraph properties.
                 if (!node.Parent.IsW("tabs")) return true;
-            } else if (node.Is(WordXml.W, "bookmarkStart") || node.Is(WordXml.W, "drawing") ||
+            } else if (countBookmarks && node.Is(WordXml.W, "bookmarkStart") || node.Is(WordXml.W, "drawing") ||
                        node.Is(WordXml.W, "footnoteReference") || node.Is(WordXml.W, "endnoteReference") ||
                        node.Is(WordXml.W, "br") || node.Is(WordXml.M, "oMath") || node.Is(WordXml.V, "shape") ||
                        node.Is(WordXml.W, "noBreakHyphen") || node.Is(WordXml.W, "sym") || node.Is(WordXml.W, "ptab")) {
