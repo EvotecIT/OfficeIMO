@@ -108,7 +108,8 @@ internal static partial class PdfWriter {
             double summaryReserve = 0D;
             // A positioned table in a header or footer cannot move to another page; like Word,
             // it may run past the page edge, where the page clips it.
-            bool unboundedRunningFloat = isRunningContent && style.Position != null;
+            // So does a Word frame placed against the body page.
+            bool unboundedFloat = style.Position is { } floatPosition && (isRunningContent || KeepsFloatOnPage(floatPosition));
             // A margin-anchored table of a single row taller than the text area, such as a Word frame, runs past the
             // bottom margin, so the page bounds it instead. Tables with more rows, including one-row batches of a
             // longer deferred table, split at the margin.
@@ -116,11 +117,11 @@ internal static partial class PdfWriter {
                 style.Position?.VerticalAnchor == PdfTableAnchor.Margin && rowHeights.Length == 1 &&
                 logicalTopBoundary && logicalBottomBoundary &&
                 remainingRowHeights[0] > GetFullPageContentHeight() + .001D;
-            double TableBaseBottom() => unboundedRunningFloat ? -currentOpts.PageHeight.ToPoints()
+            double TableBaseBottom() => unboundedFloat ? -currentOpts.PageHeight.ToPoints()
                 : pageBounded ? 0
                 : style.Position?.VerticalAnchor == PdfTableAnchor.Margin ? FootnoteBodyBottom - GetRunningFooterRoom() : FootnoteBodyBottom;
             double TableBottom() => TableBaseBottom() + summaryReserve;
-            double ResolveTableMaxContentHeight() => unboundedRunningFloat ? 2D * currentOpts.PageHeight.ToPoints()
+            double ResolveTableMaxContentHeight() => unboundedFloat ? 2D * currentOpts.PageHeight.ToPoints()
                 : pageBounded ? currentOpts.PageHeight.ToPoints() : GetFullPageContentHeight();
             double maxContentHeight = ResolveTableMaxContentHeight();
             bool tableFrameHasBodyContent = y < GetCurrentFramePageStartY() - .001D;
@@ -202,8 +203,8 @@ internal static partial class PdfWriter {
             }
             if (logicalTopBoundary && style.Position is { } verticalPosition) {
                 y = PositionTableY(verticalPosition, Math.Min(maxContentHeight, tableContentHeight));
-                // Word keeps a header or footer frame on the page, moving it up rather than past the edge.
-                if (unboundedRunningFloat) y = Math.Max(y, Math.Min(tableContentHeight, currentOpts.PageHeight.ToPoints()));
+                // Word keeps such a frame on the page, moving it up rather than past the edge.
+                if (unboundedFloat) y = Math.Max(y, Math.Min(tableContentHeight, currentOpts.PageHeight.ToPoints()));
                 AvoidFloatingTable(verticalPosition, xOrigin, tableWidth, tableContentHeight);
             }
             int[] viewportRowGroups = GetTableViewportRowGroups(tb, cols);
@@ -239,8 +240,8 @@ internal static partial class PdfWriter {
                     pageBeforeTable = currentPage;
                     xOrigin = PositionTableX(position, tableWidth, tb, style) + style.HorizontalOffset.ToPoints();
                     y = PositionTableY(position, Math.Min(maxContentHeight, tableContentHeight));
-                    // Word keeps a header or footer frame on the page, moving it up rather than past the edge.
-                    if (unboundedRunningFloat) y = Math.Max(y, Math.Min(tableContentHeight, currentOpts.PageHeight.ToPoints()));
+                    // Word keeps such a frame on the page, moving it up rather than past the edge.
+                    if (unboundedFloat) y = Math.Max(y, Math.Min(tableContentHeight, currentOpts.PageHeight.ToPoints()));
                 }
                 ClearPictures(0);
             }
@@ -249,13 +250,13 @@ internal static partial class PdfWriter {
             double initialAtomicFootnoteAfter = 0D;
             double MaximumContinuationHeight() => GetMaximumTableContinuationFrameHeight(style!, maxContentHeight);
             bool TryReserveTableFragment(int row, int start, int count, double height, bool commit, double extraBottom = 0D) =>
-                !tableHasFootnotes && !HasPageFootnotes ||
+                !tableHasFootnotes && (!HasPageFootnotes || style!.Position != null) ||
                 TryReserveFootnotes(tableHasFootnotes ? GetTableRowFootnoteSegments(tb, style, preparedRows, cols,
                     colPixel, colGapPx, rowGapPx, spanFlow, row, start, count, y, height, xOrigin,
                     Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight), GetClosingTextPadding(style.SpacingAfter.ToPoints())) : Array.Empty<RichSeg>(),
                     y - height - extraBottom, commit);
             bool TryReserveTableGroup(int firstRow, int count, double groupTop, double bodyBottom, bool commit) =>
-                !tableHasFootnotes && !HasPageFootnotes ||
+                !tableHasFootnotes && (!HasPageFootnotes || style!.Position != null) ||
                 TryReserveFootnotes(tableHasFootnotes ? GetTableGroupFootnoteSegments(tb, style, preparedRows, cols,
                     colPixel, colGapPx, rowGapPx, spanFlow, firstRow, count, groupTop, xOrigin,
                     Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight), GetClosingTextPadding(style.SpacingAfter.ToPoints())) : Array.Empty<RichSeg>(),
@@ -492,7 +493,7 @@ internal static partial class PdfWriter {
                 else ResolveFloatingBookmarks(y);
                 WriteRichParagraph(sb, new RichParagraphBlock(captionRuns, style.CaptionAlignment, style.CaptionColor), captionLines, captionLineHeights, currentOpts, FirstTextBaselineFromTop(captionFont, captionSize, y), captionSize, captionLeading, currentPage!.Annotations, xOrigin, tableWidth, structureType: "Caption", markedContentId: captionMarkedContentId, structurePage: currentPage, suppressInlineAccessibility: _suppressCanvasAccessibilityWrappers);
                 if (style.Position is { } captionPosition)
-                    ReserveFloatingTable(captionPosition, xOrigin, y, tableWidth, captionHeight + style.CaptionSpacingAfter.ToPoints(), tb, style);
+                    ReserveFloatingTable(captionPosition, xOrigin, y, tableWidth, captionHeight + style.CaptionSpacingAfter.ToPoints(), tb, style, flowYBeforeTable);
                 y -= captionHeight + style.CaptionSpacingAfter.ToPoints();
             }
 
@@ -816,7 +817,7 @@ internal static partial class PdfWriter {
                     collapsedBorders: collapsedBorders);
                 if (!suppressCellObjects) pageSummary?.MarkDrawn(rowIndex);
                 bool wholeRowSegment = startLine == 0 && lineCount == rowLineCounts[rowIndex];
-                if (style.Position is { } floatingPosition) ReserveFloatingTable(floatingPosition, xOrigin, y, tableWidth, rowHeight + (wholeRowSegment ? GetTableRowGapAfter(rowIndex, tb.Rows.Count, rowGapPx) : 0), tb, style);
+                if (style.Position is { } floatingPosition) ReserveFloatingTable(floatingPosition, xOrigin, y, tableWidth, rowHeight + (wholeRowSegment ? GetTableRowGapAfter(rowIndex, tb.Rows.Count, rowGapPx) : 0), tb, style, flowYBeforeTable);
                 if (wholeRowSegment || startLine + lineCount == rowLineCounts[rowIndex])
                     FlushTableSpanFragments(tb, style, spanFlow, preparedRows, colPixel, colGapPx, rowGapPx, xOrigin, EnsureTableStructureElement(), ref pairedBorders, rowIndex,
                         tableCornerRadius, Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight), logicalTopBoundary, logicalBottomBoundary,
@@ -1054,7 +1055,7 @@ internal static partial class PdfWriter {
             else collapsedBorders?.Flush(sb);
             if (style.Position == null) y -= style.SpacingAfter.ToPoints();
             if (restoreVerticalFlow && (!style.ConsumesVerticalFlow || style.Position != null) && ReferenceEquals(currentPage, pageBeforeTable)) {
-                y = flowYBeforeTable;
+                y = ResolveFlowAfterFloat(style.Position, flowYBeforeTable);
             }
         }
 
