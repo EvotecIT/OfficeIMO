@@ -242,7 +242,7 @@ namespace OfficeIMO.Word.Pdf {
 
             int groupedImageCount = 0;
             bool renderedFlowObject = RenderNativeParagraphShapeGroups(pdf, paragraph, runs, objectAlign, options, style, ref groupedImageCount, objectSpacing,
-                runningStory, nativeDefaults.RunningContentSection);
+                runningStory, nativeDefaults.RunningContentSection, inlineObjects);
             renderedFlowObject |= RenderNativeSmartArt(pdf, smartArtDrawings, objectAlign, objectSpacing);
             foreach (WordShape blockShape in blockShapes) {
                 if (TryAddNativeAnchoredShape(pdf, blockShape, style, paragraph.GetBodySection() ?? nativeDefaults.RunningContentSection, options))

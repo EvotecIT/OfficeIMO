@@ -114,7 +114,7 @@ public sealed class PdfShapeGroupTests {
         AssertPixel(bitmap, 103, 100, 0, 0, 0); // exclamation mark
         AssertPixel(bitmap, 300, 80, 255, 255, 255); // outside the 217-point group
         Assert.DoesNotContain(result.ConversionDiagnostics, item => item.Code == "native-shape-group-unsupported");
-        if (!legacyOnly) Assert.Contains(result.ConversionDiagnostics, item => item.Code == "native-shape-group-vml-fallback");
+        Assert.DoesNotContain(result.ConversionDiagnostics, item => item.Code == "native-shape-group-vml-fallback");
         SaveEvidence(pdf, legacyOnly ? "reporter-vml" : "reporter-drawingml");
     }
 
@@ -248,19 +248,103 @@ public sealed class PdfShapeGroupTests {
     }
 
     [Fact]
-    public void SquareWrappedGroupRetainsItsChildrenAndReportsFlowApproximation() {
+    public void WrappingGroupStaysAtItsAnchorAndKeepsTextBesideIt() {
         using WordDocument word = WordDocument.Create();
         word.AddParagraph().AddShapeGroup(new[] {
-            new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(36), OfficeLength.Points(18)) { FillColor = OfficeColor.Parse("FF0000") },
-            new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(54), OfficeLength.Points(0), OfficeLength.Points(36), OfficeLength.Points(18)) { FillColor = OfficeColor.Parse("0000FF") }
-        }, OfficeLength.Points(10), OfficeLength.Points(10));
-        word.AddParagraph("Following text");
+            new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(36), OfficeLength.Points(90)) { FillColor = OfficeColor.Parse("FF0000") },
+            new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(54), OfficeLength.Points(0), OfficeLength.Points(36), OfficeLength.Points(90)) { FillColor = OfficeColor.Parse("0000FF") }
+        }, OfficeLength.Points(72), OfficeLength.Points(80));
+        word.AddParagraph("Beside");
         var result = word.ConvertToPdfWithEvidence();
-        var pdf = PdfCore.PdfDocument.Load(new System.IO.MemoryStream(result.Value.ToBytes()));
-        AssertPixel(Render(pdf, 1), 80, 80, 255, 0, 0);
-        AssertPixel(Render(pdf, 1), 135, 80, 0, 0, 255);
-        Assert.Contains("Following text", pdf.Reader.Text());
-        Assert.Contains(result.Warnings, warning => warning.Code == "native-shape-group-flowed");
+        byte[] bytes = result.Value.ToBytes();
+        OfficeRasterImage page = Render(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(bytes)), 1);
+        AssertPixel(page, 90, 120, 255, 0, 0);
+        AssertPixel(page, 144, 120, 0, 0, 255);
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        var text = Assert.Single(pdf.GetPage(1).GetWords()).BoundingBox;
+        Assert.InRange(text.Left, 162D, 180D);
+        Assert.InRange(pdf.GetPage(1).Height - text.Top, 80D, 170D);
+        Assert.DoesNotContain(result.Warnings, warning => warning.Code.StartsWith("native-shape-group-"));
+    }
+
+    // A group placed in line with text takes its place in the line, pictures and turned children included.
+    [Fact]
+    public void InlineGroupSitsInItsLineWithPicturesAndTurnedChildren() {
+        using WordDocument word = WordDocument.Create();
+        var paragraph = word.AddParagraph("BEFORE");
+        WordParagraph holder = paragraph.AddText(string.Empty);
+        holder.AddShapeGroup(new[] {
+            new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(20), OfficeLength.Points(40)) { FillColor = OfficeColor.Parse("0000FF") },
+            new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(40), OfficeLength.Points(15), OfficeLength.Points(40), OfficeLength.Points(10)) { FillColor = OfficeColor.Parse("008000") }
+        });
+        paragraph.AddText("AFTER");
+        W.Drawing donor = DetachPictureDrawing(word, OfficeColor.Red);
+        holder.EditRun(xml => {
+            var group = xml.Descendants<Wpg.WordprocessingGroup>().Single();
+            var shapes = group.Elements<Wps.WordprocessingShape>().ToList();
+            // The bar turned upright covers the middle of the group's full height.
+            shapes[1].GetFirstChild<Wps.ShapeProperties>()!.Transform2D!.Rotation = 5400000;
+            var picture = (DocumentFormat.OpenXml.Drawing.Pictures.Picture)donor.Descendants<DocumentFormat.OpenXml.Drawing.Pictures.Picture>().Single().CloneNode(true);
+            picture.ShapeProperties!.Transform2D = (A.Transform2D)shapes[0].GetFirstChild<Wps.ShapeProperties>()!.Transform2D!.CloneNode(true);
+            group.ReplaceChild(picture, shapes[0]);
+        });
+
+        using var output = new MemoryStream();
+        var result = word.ConvertToPdfWithEvidence().Save(output);
+        Assert.True(result.Succeeded, string.Join(" ", result.Diagnostics));
+        byte[] bytes = output.ToArray();
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        var words = pdf.GetPage(1).GetWords().ToList();
+        var before = words.Single(item => item.Text == "BEFORE").BoundingBox;
+        var after = words.Single(item => item.Text == "AFTER").BoundingBox;
+        Assert.Equal(before.Bottom, after.Bottom, 1);
+        Assert.Equal(80D, after.Left - before.Right, 0);
+        OfficeRasterImage page = Render(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(bytes)), 1);
+        int left = (int)before.Right, bottom = (int)(pdf.GetPage(1).Height - before.Bottom);
+        AssertPixel(page, left + 10, bottom - 20, 255, 0, 0);
+        AssertPixel(page, left + 60, bottom - 36, 0, 128, 0);
+        AssertPixel(page, left + 45, bottom - 20, 255, 255, 255);
+    }
+
+    // A group wider than the text runs past the margin at its own size.
+    [Fact]
+    public void InlineGroupWiderThanTheTextKeepsItsSize() {
+        using WordDocument word = WordDocument.Create();
+        word.Sections[0].PageSetup.Size.Width = OfficeLength.Points(300D);
+        word.Sections[0].PageSetup.Margins.Left = word.Sections[0].PageSetup.Margins.Right = OfficeLength.Points(50D);
+        word.AddParagraph().AddShapeGroup(new[] {
+            new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(120), OfficeLength.Points(40)) { FillColor = OfficeColor.Red },
+            new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(120), OfficeLength.Points(0), OfficeLength.Points(110), OfficeLength.Points(40)) { FillColor = OfficeColor.Blue }
+        });
+        word.AddParagraph("AFTER");
+        byte[] bytes = word.ToPdf().ToBytes();
+        OfficeRasterImage page = Render(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(bytes)), 1);
+        AssertPixel(page, 165, 90, 255, 0, 0);
+        AssertPixel(page, 275, 90, 0, 0, 255);
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(bytes);
+        Assert.InRange(pdf.GetPage(1).Height - Assert.Single(pdf.GetPage(1).GetWords()).BoundingBox.Top, 112D, 145D);
+    }
+
+    // A shape that stores its own outline is drawn with it, not as its bounding rectangle.
+    [Fact]
+    public void ShapeDrawsItsStoredOutline() {
+        using WordDocument word = WordDocument.Create();
+        var paragraph = word.AddParagraph();
+        paragraph.AddShapeGroup(new[] {
+            new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(80), OfficeLength.Points(80)) { FillColor = OfficeColor.Red },
+            new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(90), OfficeLength.Points(0), OfficeLength.Points(10), OfficeLength.Points(80)) { FillColor = OfficeColor.Blue }
+        }, OfficeLength.Points(100), OfficeLength.Points(100));
+        paragraph.EditRun(run => {
+            var properties = run.Descendants<Wps.ShapeProperties>().First();
+            // A triangle with its right angle at the bottom left, in a coordinate space of its own.
+            properties.ReplaceChild(new A.CustomGeometry(new A.AdjustValueList(), new A.PathList(new A.Path(
+                new A.MoveTo(new A.Point { X = "0", Y = "0" }), new A.LineTo(new A.Point { X = "200", Y = "100" }),
+                new A.LineTo(new A.Point { X = "0", Y = "100" }), new A.CloseShapePath()) { Width = 200L, Height = 100L })),
+                properties.GetFirstChild<A.PresetGeometry>()!);
+        });
+        OfficeRasterImage page = Render(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(word.ToPdf().ToBytes())), 1);
+        AssertPixel(page, 115, 165, 255, 0, 0);
+        AssertPixel(page, 165, 115, 255, 255, 255);
     }
 
     [Fact]
