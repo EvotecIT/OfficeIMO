@@ -273,7 +273,7 @@ namespace OfficeIMO.Word.Pdf {
                 nativeFontMap,
                 ReadNativeOnOff(markProperties.WChild("b")) ?? styleDefaults.Bold ?? tableRunStyleDefaults.Bold ?? nativeDefaults.RunStyle.Bold ?? false,
                 ReadNativeOnOff(markProperties.WChild("i")) ?? styleDefaults.Italic ?? tableRunStyleDefaults.Italic ?? nativeDefaults.RunStyle.Italic ?? false,
-                EnumerateNativeLatinFontFamilies(paragraph._document, markFonts).Concat(EnumerateNativeStyleFontFamilies(
+                EnumerateNativeRunFontFamilies(paragraph._document, markFonts).Concat(EnumerateNativeStyleFontFamilies(
                     default, styleDefaults, tableRunStyleDefaults, nativeDefaults,
                     nativeFontMap?.UsePdfDefaultForDocumentDefaultFont != true)).ToArray());
         }

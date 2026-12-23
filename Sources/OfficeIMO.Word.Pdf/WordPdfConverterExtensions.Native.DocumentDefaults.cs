@@ -10,7 +10,7 @@ namespace OfficeIMO.Word.Pdf {
             public string? NoteBodyLabel { get; init; }
             /// <summary>The width a display equation may fill, or null where the layout does not know it.</summary>
             public double? EquationWidth { get; init; }
-            public NativeLatinFontFamilies FontFamilies { get; init; }
+            public NativeRunFontFamilies FontFamilies { get; init; }
             public NativeComplexScriptDefaults ComplexScript { get; init; }
             public NativeTextSpacing TextSpacing { get; init; }
             /// <summary>Automatic hyphenation settings, or null when the document does not hyphenate.</summary>
@@ -70,15 +70,15 @@ namespace OfficeIMO.Word.Pdf {
                     wordDefaults || NativeDocumentDefaults.WordDefault.ParagraphSpacingAfterDeclared,
                     NativeDocumentDefaults.WordDefault.ParagraphWidowControl,
                     defaultTabStopWidth) {
-                    FontFamilies = new NativeLatinFontFamilies(missingFont, missingFont),
+                    FontFamilies = new NativeRunFontFamilies(missingFont, missingFont),
                     LineSpacing = wordDefaults ? new NativeLineSpacing(NativeMissingParagraphDefaultLine, "auto") : default,
                     OpenTypeFeaturesEnabled = AreNativeOpenTypeFeaturesEnabled(document),
                     Hyphenation = NativeHyphenation.Create(document, GetNativeDocumentLanguage(document, default))
                 };
             }
 
-            NativeLatinFontFamilies fontFamilies = GetNativeRunFontFamilies(document, defaults.WChild("rPrDefault").WChild("rPr").WChild("rFonts"))
-                .Inherit(new NativeLatinFontFamilies(NativeUnsetDefaultFont, NativeUnsetDefaultFont));
+            NativeRunFontFamilies fontFamilies = GetNativeRunFontFamilies(document, defaults.WChild("rPrDefault").WChild("rPr").WChild("rFonts"))
+                .Inherit(new NativeRunFontFamilies(NativeUnsetDefaultFont, NativeUnsetDefaultFont));
             string? fontFamily = fontFamilies.Primary;
             string? language = GetNativeDocumentLanguage(document, defaults);
             // Word treats an existing docDefaults with no declared size as 10pt.
