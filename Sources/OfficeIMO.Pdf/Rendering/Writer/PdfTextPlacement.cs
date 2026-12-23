@@ -8,7 +8,7 @@ namespace OfficeIMO.Pdf;
 /// <param name="Phase">Where glyph origins sit after a grid line, in steps.</param>
 /// <param name="WholeAdvances">Whether every glyph also advances by whole steps; otherwise glyphs keep their layout positions.</param>
 internal sealed record PdfTextPlacement(double Unit, double Phase, bool WholeAdvances) {
-    internal double SnapFontSize(double size) => Math.Max(1D, Math.Round(size / Unit)) * Unit;
+    internal double SnapLength(double length) => Math.Max(1D, Math.Round(length / Unit)) * Unit;
 
     internal double GetGridLine(double position) => Math.Round(position / Unit - Phase);
 
