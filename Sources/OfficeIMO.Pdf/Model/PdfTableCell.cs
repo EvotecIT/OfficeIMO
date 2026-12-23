@@ -404,6 +404,9 @@ internal sealed class PdfTableCellParagraph {
     public System.Collections.Generic.IReadOnlyList<PdfTabStop> TabStops { get; }
 
     /// <summary>Projects the same captured cell paragraph into the shared contained-flow planner.</summary>
+    /// <summary>Drawings placed from the paragraph's top and the cell's content edge, which take no room in the cell.</summary>
+    internal PdfCanvasBlock? AnchoredCanvas { get; init; }
+
     internal RichParagraphBlock ToBlock() {
         var style = new PdfParagraphStyle {
             FontSize = FontSize, LayoutLineSpacing = LineSpacing, LineHeight = LineHeight,
@@ -419,6 +422,6 @@ internal sealed class PdfTableCellParagraph {
         return new RichParagraphBlock(Runs, Alignment ?? OfficeAlignment.Left, null, style);
     }
 
-    internal PdfTableCellParagraph WithRuns(System.Collections.Generic.IEnumerable<PdfTextRun> runs) => new PdfTableCellParagraph(runs, SpacingAfter, Alignment, SpacingBefore, LeftIndent, RightIndent, FirstLineIndent, LineHeight, DefaultTabStopWidth, TabStops, FontSize, LineSpacing, WidowControl, KeepTogether, KeepWithNext, JustificationMode, JustifyExplicitLineBreaks, JustifyLastLine, UseWordJustificationSpacing, FitText) { AlignJustifiedRemainderRight = AlignJustifiedRemainderRight, CompressJustifiedWordSpaces = CompressJustifiedWordSpaces };
-    internal PdfTableCellParagraph Clone() => new PdfTableCellParagraph(Runs, SpacingAfter, Alignment, SpacingBefore, LeftIndent, RightIndent, FirstLineIndent, LineHeight, DefaultTabStopWidth, TabStops, FontSize, LineSpacing, WidowControl, KeepTogether, KeepWithNext, JustificationMode, JustifyExplicitLineBreaks, JustifyLastLine, UseWordJustificationSpacing, FitText) { AlignJustifiedRemainderRight = AlignJustifiedRemainderRight, CompressJustifiedWordSpaces = CompressJustifiedWordSpaces };
+    internal PdfTableCellParagraph WithRuns(System.Collections.Generic.IEnumerable<PdfTextRun> runs) => new PdfTableCellParagraph(runs, SpacingAfter, Alignment, SpacingBefore, LeftIndent, RightIndent, FirstLineIndent, LineHeight, DefaultTabStopWidth, TabStops, FontSize, LineSpacing, WidowControl, KeepTogether, KeepWithNext, JustificationMode, JustifyExplicitLineBreaks, JustifyLastLine, UseWordJustificationSpacing, FitText) { AlignJustifiedRemainderRight = AlignJustifiedRemainderRight, CompressJustifiedWordSpaces = CompressJustifiedWordSpaces, AnchoredCanvas = AnchoredCanvas };
+    internal PdfTableCellParagraph Clone() => new PdfTableCellParagraph(Runs, SpacingAfter, Alignment, SpacingBefore, LeftIndent, RightIndent, FirstLineIndent, LineHeight, DefaultTabStopWidth, TabStops, FontSize, LineSpacing, WidowControl, KeepTogether, KeepWithNext, JustificationMode, JustifyExplicitLineBreaks, JustifyLastLine, UseWordJustificationSpacing, FitText) { AlignJustifiedRemainderRight = AlignJustifiedRemainderRight, CompressJustifiedWordSpaces = CompressJustifiedWordSpaces, AnchoredCanvas = AnchoredCanvas };
 }

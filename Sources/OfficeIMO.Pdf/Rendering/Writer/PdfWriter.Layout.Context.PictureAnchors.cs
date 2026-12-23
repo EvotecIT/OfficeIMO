@@ -62,7 +62,7 @@ internal static partial class PdfWriter {
 
         private PictureAnchorPlacement ResolvePictureAnchor(PdfCanvasAnchoredImageItem item, double lineTop, double spaceAbove) {
             PdfAnchoredImagePosition position = item.Position;
-            double x = position.X + (position.MarginX ? PageAnchorOptions.MarginLeft.ToPoints() - position.AuthoredLeftMargin : 0D);
+            double x = position.X + (position.MarginX ? (paragraphCanvasLeft ?? PageAnchorOptions.MarginLeft.ToPoints()) - position.AuthoredLeftMargin : 0D);
             double top = position.ParagraphY ? lineTop + (position.FirstLineY ? 0D : spaceAbove) - position.Y : currentOpts.PageHeight.ToPoints() - position.Y;
             // Word keeps a body picture that text wraps around from rising above the page with its paragraph.
             if (!isRunningContent && position.ParagraphY && item.Exclusion != null && paragraphCanvasLeft == null)
@@ -149,7 +149,8 @@ internal static partial class PdfWriter {
         /// <summary>Uses the same resolved picture rectangle for registration and final paint.</summary>
         private void RenderAnchoredPicture(PdfCanvasAnchoredImageItem item) {
             PictureAnchorPlacement placement = ResolvePictureAnchor(item, paragraphImageAnchorTop ?? paragraphCanvasTop ?? y, paragraphCanvasSpaceAbove);
-            if (placement.Exclusion != null) {
+            // Text outside a cell takes no notice of the drawings laid out in it.
+            if (placement.Exclusion != null && paragraphCanvasLeft == null) {
                 pictureAnchors.Working[placement.Key] = placement;
                 pictureAnchors.Observed[placement.Key] = placement;
             }

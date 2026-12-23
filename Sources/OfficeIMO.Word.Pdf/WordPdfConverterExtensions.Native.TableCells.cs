@@ -197,7 +197,8 @@ namespace OfficeIMO.Word.Pdf {
             return CreateNativeCellText(cell, footnoteNumbersById, nativeDefaults, NativeTableStyleDefaults.Empty);
         }
 
-        private static NativeCellText CreateNativeCellText(WordTableCell cell, NativeNoteNumbering? footnoteNumbersById, NativeDocumentDefaults nativeDefaults, NativeTableStyleDefaults tableStyleDefaults, NativeFontMap? nativeFontMap = null, Func<WordParagraph, (int Level, string Marker)?>? getMarker = null, int tableNestingDepth = 0, bool ignoreFallbackTableStyle = false, WordPdfExportOptions? options = null, IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages = null, bool preserveNestedBlocks = false) {
+        private static NativeCellText CreateNativeCellText(WordTableCell cell, NativeNoteNumbering? footnoteNumbersById, NativeDocumentDefaults nativeDefaults, NativeTableStyleDefaults tableStyleDefaults, NativeFontMap? nativeFontMap = null, Func<WordParagraph, (int Level, string Marker)?>? getMarker = null, int tableNestingDepth = 0, bool ignoreFallbackTableStyle = false, WordPdfExportOptions? options = null, IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages = null, bool preserveNestedBlocks = false,
+            Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = null) {
             var runs = new List<PdfCore.PdfTextRun>();
             var paragraphs = new List<PdfCore.PdfTableCellParagraph>();
             List<PdfCore.IPdfBlock>? blocks = preserveNestedBlocks ? new() : null;
@@ -211,7 +212,7 @@ namespace OfficeIMO.Word.Pdf {
                 footnoteNumbersById,
                 tableStyleDefaults,
                 nativeDefaults,
-                nativeFontMap, inlineImages);
+                nativeFontMap, inlineImages, drawings);
             int rejectedJoinUntil = -1;
             for (int i = 0; i < cellElements.Count; i++) {
                 if (cellElements[i] is WordTable nestedTable) {
@@ -249,7 +250,7 @@ namespace OfficeIMO.Word.Pdf {
                 WordParagraph finalParagraph = (WordParagraph)cellElements[lastIndex];
                 List<PdfCore.PdfTextRun> paragraphRuns = paragraphRunsByElement == null
                     ? CreateNativeCellParagraphRuns(paragraph, footnoteNumbersById, tableStyleDefaults, nativeDefaults,
-                        nativeFontMap, inlineImages, hideEmptyCellMark)
+                        nativeFontMap, inlineImages, hideEmptyCellMark, drawings)
                     : paragraphRunsByElement[i]!;
                 if (lastIndex > i) {
                     paragraphRuns = new List<PdfCore.PdfTextRun>(paragraphRuns);
@@ -274,6 +275,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
 
                 runs.AddRange(paragraphRuns);
+                double collapsedSpacing = 0D;
                 double spacingBefore = GetNativeCellParagraphSpacingBefore(
                     paragraph,
                     nativeDefaults,
@@ -281,7 +283,9 @@ namespace OfficeIMO.Word.Pdf {
                     nativeFontMap);
                 if (useContextualSpacing && ShouldSuppressNativeContextualSpacingBefore(paragraph)) spacingBefore = 0D;
                 if (pendingSpacingAfter.HasValue) {
+                    double full = spacingBefore;
                     spacingBefore = Math.Max(0D, spacingBefore - pendingSpacingAfter.Value);
+                    collapsedSpacing = full - spacingBefore;
                 }
 
                 double spacingAfter = GetNativeCellParagraphSpacingAfter(
@@ -340,7 +344,9 @@ namespace OfficeIMO.Word.Pdf {
                     (paragraphFontSize.HasValue ? global::OfficeIMO.OfficeLength.Points(paragraphFontSize.Value) : (global::OfficeIMO.OfficeLength?)null),
                     lineSpacing, pagination.WidowControl, pagination.KeepTogether ?? false, pagination.KeepWithNext ?? false,
                     justification.JustificationMode, justification.JustifyExplicitLineBreaks, justification.JustifyLastLine, justification.UseWordJustificationSpacing,
-                    fitText: cell.FitText) { AlignJustifiedRemainderRight = justification.AlignJustifiedRemainderRight, CompressJustifiedWordSpaces = justification.CompressJustifiedWordSpaces };
+                    fitText: cell.FitText) { AlignJustifiedRemainderRight = justification.AlignJustifiedRemainderRight, CompressJustifiedWordSpaces = justification.CompressJustifiedWordSpaces,
+                        AnchoredCanvas = drawings != null && drawings.TryGetValue(paragraph.Node(), out NativeCellDrawings? floating)
+                            ? new PdfCore.PdfCanvasBlock(floating.Canvas.Items) { SpaceAbove = collapsedSpacing } : null };
                 paragraphs.Add(cellParagraph);
                 if (blocks != null && !IsNativeNestedTableCellEndCarrier(cellElements, i, lastIndex, paragraph, getMarker, pagination))
                     blocks.Add(cellParagraph.ToBlock());
@@ -356,7 +362,8 @@ namespace OfficeIMO.Word.Pdf {
             NativeNoteNumbering? footnoteNumbersById,
             NativeTableStyleDefaults tableStyleDefaults,
             NativeDocumentDefaults nativeDefaults,
-            NativeFontMap? nativeFontMap, IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages) {
+            NativeFontMap? nativeFontMap, IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages,
+            Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = null) {
             if (elements.Count < 2) {
                 return null;
             }
@@ -369,7 +376,7 @@ namespace OfficeIMO.Word.Pdf {
                         footnoteNumbersById,
                         tableStyleDefaults,
                         nativeDefaults,
-                        nativeFontMap, inlineImages);
+                        nativeFontMap, inlineImages, drawings: drawings);
                 }
             }
 
@@ -596,13 +603,16 @@ namespace OfficeIMO.Word.Pdf {
             return CreateNativeCellParagraphRuns(paragraph, footnoteNumbersById, tableStyleDefaults, GetNativeDocumentDefaults(paragraph._document));
         }
 
-        private static List<PdfCore.PdfTextRun> CreateNativeCellParagraphRuns(WordParagraph paragraph, NativeNoteNumbering? footnoteNumbersById, NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap = null, IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages = null, bool hideEmptyCellMark = false) {
+        private static List<PdfCore.PdfTextRun> CreateNativeCellParagraphRuns(WordParagraph paragraph, NativeNoteNumbering? footnoteNumbersById, NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap = null, IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages = null, bool hideEmptyCellMark = false,
+            Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = null) {
             var result = new List<PdfCore.PdfTextRun>();
             var offGrid = new NativeOffGridRuns();
             var emittedNoteTokens = new HashSet<int>();
             List<WordParagraph> runs = nativeDefaults.RunningContentContext == null
                 ? GetNativeRuns(paragraph, includeInlineContentControls: true)
                 : GetNativeRunningContentRuns(paragraph, nativeDefaults.RunningContentContext);
+            NativeCellDrawings? floating = null;
+            if (drawings?.TryGetValue(paragraph.Node(), out floating) == true) runs = WithoutNativeCellDrawings(runs, floating);
             bool hasEquationContent = paragraph._document.EquationOccurrences(paragraph.Node()).Count > 0;
             string content = hasEquationContent
                 ? AppendNativeTextWithEquation(paragraph.Text, paragraph)

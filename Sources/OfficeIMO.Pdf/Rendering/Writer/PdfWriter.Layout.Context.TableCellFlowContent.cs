@@ -148,6 +148,8 @@ internal static partial class PdfWriter {
             // Unlike form fields, a picture comes back with every repeat of a header row.
             if (sourceStartLine == 0)
                 RenderTableCellAnchoredImages(cell, contentFrame.Left + cellPadLeft, textFrame.ContentTop, textStructElementIndex);
+            if (cell.TextRotation == 0)
+                RenderTableCellParagraphCanvases(lines, sourceStartLine, visibleLineCount, contentFrame.Left + cellPadLeft, textFrame.ContentTop);
 
             if (HasCellLinkTarget(linkUri, linkDestinationName) && (cell.TextRotation == 0 || sourceStartLine == 0)) {
                 if (visibleLineCount == 0 && emitGeneratedStructure && currentPage != null) {

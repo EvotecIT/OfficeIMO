@@ -103,7 +103,8 @@ internal static partial class PdfWriter {
                 (ScaleTableFontSizeForShrink((paragraph.FontSize?.ToPoints()), runFontSizeScale, minimumShrinkFontSize) is { } points2810874636 ? global::OfficeIMO.OfficeLength.Points(points2810874636) : (global::OfficeIMO.OfficeLength?)null),
                 paragraph.LineSpacing, paragraph.WidowControl, paragraph.KeepTogether, paragraph.KeepWithNext,
                 paragraph.JustificationMode, paragraph.JustifyExplicitLineBreaks, paragraph.JustifyLastLine, paragraph.UseWordJustificationSpacing, paragraph.FitText) {
-                AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight, CompressJustifiedWordSpaces = paragraph.CompressJustifiedWordSpaces
+                AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight, CompressJustifiedWordSpaces = paragraph.CompressJustifiedWordSpaces,
+                AnchoredCanvas = paragraph.AnchoredCanvas
             });
         }
 
@@ -122,6 +123,8 @@ internal static partial class PdfWriter {
         var lineBoxHeights = new System.Collections.Generic.List<double>();
         var paragraphRanges = new System.Collections.Generic.List<TableCellParagraphRange>();
         double topSpacing = 0D;
+        LayoutContext.TableCellTextExclusions? exclusions = purpose == RichWrapPurpose.Layout && wrapWidth <= cellInnerWidth &&
+            paragraphs.Any(paragraph => paragraph.AnchoredCanvas != null) ? new() : null;
         for (int paragraphIndex = 0; paragraphIndex < paragraphs.Count; paragraphIndex++) {
             PdfTableCellParagraph paragraph = paragraphs[paragraphIndex];
             PdfParagraphStyle paragraphStyle = CreateTableCellParagraphStyle(paragraph, cellInnerWidth);
@@ -136,6 +139,8 @@ internal static partial class PdfWriter {
             System.Collections.Generic.IReadOnlyList<PdfTextRun> paragraphRuns = paragraph.FitText && purpose == RichWrapPurpose.Layout
                 ? FitTableCellParagraphText(paragraph.Runs, alignmentFrame.FirstLineWidth, alignmentFrame.Width, baseFont, paragraphFontSize, options)
                 : paragraph.Runs;
+            double lineDepth = exclusions == null ? 0D : paragraph.SpacingBefore.ToPoints() + topSpacing + lineHeights.Sum();
+            exclusions?.Add(paragraph, lineDepth);
             var wrap = WrapRichRunsCoreWithFirstLineOrigin(
                 paragraphRuns,
                 paragraphFrame.Width,
@@ -146,7 +151,7 @@ internal static partial class PdfWriter {
                 paragraphFrame.FirstLineX - paragraphFrame.X,
                 GetParagraphTabStopWidth(paragraphStyle),
                 options,
-                paragraphStyle.TabStops.ToArray(), lineSpacing: paragraphStyle.LayoutLineSpacing, purpose: purpose,
+                paragraphStyle.TabStops.ToArray(), rowLayout: exclusions?.CreateRowLayout(paragraphFrame, lineDepth), lineSpacing: paragraphStyle.LayoutLineSpacing, purpose: purpose,
                 inlineRuleWidth: alignmentFrame.Width, firstLineInlineRuleWidth: alignmentFrame.FirstLineWidth,
                 wordJustificationMode: paragraphStyle.WordCompressionMode(paragraph.Alignment ?? OfficeAlignment.Left),
                 cancellationToken: cancellationToken);
@@ -157,6 +162,11 @@ internal static partial class PdfWriter {
             while (wrap.LineHeights.Count < wrap.Lines.Count) {
                 wrap.LineHeights.Add(paragraphLeading);
             }
+
+            // Rows beside a drawing are painted from the cell's edge, not from the paragraph's.
+            foreach (List<RichSeg> line in wrap.Lines)
+                if (line is RichLine { Fragments: { } fragments } row)
+                    row.Fragments = fragments.Select(fragment => fragment with { Origin = fragment.Origin + alignmentFrame.X }).ToArray();
 
             int firstNewLineIndex = lines.Count;
             if (paragraph.SpacingBefore.ToPoints() > 0D) {
@@ -208,6 +218,8 @@ internal static partial class PdfWriter {
             lineWidths.Add(wrapWidth);
         }
 
+        if (exclusions != null)
+            lineHeights[lineHeights.Count - 1] += Math.Max(0D, exclusions.Depth - topSpacing - lineHeights.Sum());
         return new TableCellTextLayout(lines, lineHeights, lineAlignments, lineXOffsets, lineWidths, topSpacing, lineBoxHeights, paragraphRanges);
     }
 

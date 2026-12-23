@@ -9,7 +9,7 @@ namespace OfficeIMO.Word.Pdf {
         private static void RenderNativeTable(INativePdfFlow pdf, WordTable table, Func<WordParagraph, (int Level, string Marker)?> getMarker, NativeNoteNumbering footnoteNumbersById, WordPdfExportOptions? options, double? contentWidth, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
             RecordNativeBodyTableDiagnostics(table, options, "body table");
             PdfCore.TableBlock? block = BuildNativeTableBlock(table, getMarker, footnoteNumbersById, options,
-                contentWidth, nativeDefaults, nativeFontMap, pdf.SupportsPositionedTables);
+                contentWidth, nativeDefaults, nativeFontMap, pdf.SupportsPositionedTables, flow: pdf);
             if (block == null) return;
             // Headers, footers and notes have no pages to break.
             if (nativeDefaults.RunningContentContext == null && nativeDefaults.NoteContentSection == null) {

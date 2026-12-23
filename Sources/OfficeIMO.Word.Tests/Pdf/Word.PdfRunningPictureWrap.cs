@@ -131,10 +131,8 @@ public sealed class WordPdfRunningPictureWrapTests {
     [InlineData("missing-distance")]
     [InlineData("child-distance")]
     [InlineData("rotation")]
-    [InlineData("table-cell")]
     public void SaveAsPdf_UnqualifiedPictureWrapReportsItsFallbackBeforeSerialization(string profile) {
-        using WordDocument document = CreateDocument(false, WordTextWrapping.Square, out WordImage image,
-            table: profile == "table-cell");
+        using WordDocument document = CreateDocument(false, WordTextWrapping.Square, out WordImage image);
         OfficeXmlNode anchorNode = image.ImageDrawingNode.Child(WordXml.Wp, "anchor");
         switch (profile) {
             case "missing-distance": WordNodeXml.Edit<DW.Anchor>(document, anchorNode, anchor => anchor.DistanceFromLeft = null); break;
@@ -143,7 +141,6 @@ public sealed class WordPdfRunningPictureWrapTests {
                     anchor.GetFirstChild<DW.WrapSquare>()!.SetAttribute(new OpenXmlAttribute("distL", string.Empty, "0")));
                 break;
             case "rotation": image.Rotation = 17; break;
-            case "table-cell": break;
             default: throw new ArgumentOutOfRangeException(nameof(profile));
         }
         Assert.Empty(document.ValidateDocument());
@@ -291,7 +288,7 @@ public sealed class WordPdfRunningPictureWrapTests {
         Assert.Equal(sourceXml, SourceXml(document));
     }
 
-    private static WordDocument CreateDocument(bool footer, WordTextWrapping wrapping, out WordImage image, bool table = false) {
+    private static WordDocument CreateDocument(bool footer, WordTextWrapping wrapping, out WordImage image) {
         WordDocument document = WordDocument.Create();
         document.Settings.FontFamily = ManagedTextShapingTestAssets.FamilyName;
         _ = document.PageSetup.Header;
@@ -304,9 +301,7 @@ public sealed class WordPdfRunningPictureWrapTests {
         section.PageSetup.Header.Edit(document, xml => xml.RemoveAllChildren());
         section.PageSetup.Footer.Edit(document, xml => xml.RemoveAllChildren());
         WordHeaderFooter story = footer ? section.PageSetup.Footer : section.PageSetup.Header;
-        WordParagraph paragraph = table
-            ? document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0]
-            : story.AddParagraph();
+        WordParagraph paragraph = story.AddParagraph();
         ConfigureParagraph(paragraph, string.Join(" ", FlowTokens));
         using var png = new MemoryStream(OfficeIMO.Tests.Pdf.PdfPngTestImages.CreateRgbPng(4, 2));
         image = paragraph.AddText(string.Empty).AddImage(png, OfficeIMO.OfficeLength.Pixels(PictureWidth / .75D), OfficeIMO.OfficeLength.Pixels(PictureHeight / .75D), new OfficeIMO.Word.WordImageOptions { FileName = "wrapped.png", Wrapping = wrapping });

@@ -368,7 +368,7 @@ namespace OfficeIMO.Word.Pdf {
         private static bool TryAddNativeBodyShapeGroup(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph, OfficeXmlNode drawing,
             WordDrawingLayoutInfo layout, OfficeDrawing? scene, WordPdfExportOptions? options, PdfCore.PdfParagraphStyle style, ref int imageCount) {
             OfficeXmlNode anchor = drawing.Child(Wp, "anchor");
-            if (paragraph.GetBodySection() is not { } section || anchor.IsNone || drawing.Ancestor(W, "tc").Exists || drawing.Ancestor(W, "txbxContent").Exists) return false;
+            if (paragraph.GetBodySection() is not { } section || anchor.IsNone || drawing.Ancestor(W, "txbxContent").Exists) return false;
             bool wraps = layout.WrapKind != WordDrawingWrapKind.None;
             global::OfficeIMO.OfficeInsets margins = wraps ? GetNativeMargins(section, options, (0D, 0D)) : GetNativeMargins(section, options);
             double width = layout.WidthPoints, height = layout.HeightPoints;
