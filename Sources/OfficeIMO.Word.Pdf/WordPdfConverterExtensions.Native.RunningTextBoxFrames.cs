@@ -100,7 +100,12 @@ public static partial class WordPdfConverterExtensions {
 
         if (paragraph.Node().WChild("pPr").WChild("framePr").Exists) {
             // The paragraph's empty line stands in its own frame, outside the story's flow.
-            pdf.Canvas(canvas => canvas.AddItems(anchored.Items));
+            if (anchored.Items.Count > 0) {
+                pdf.Paragraph(_ => { }, style: new PdfCore.PdfParagraphStyle {
+                    AnchoredCanvas = new PdfCore.PdfCanvasBlock(anchored.Items),
+                    SpacingBefore = OfficeLength.Zero, SpacingAfter = OfficeLength.Zero
+                });
+            }
             return true;
         }
 
