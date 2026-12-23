@@ -81,6 +81,9 @@ namespace OfficeIMO.Word.Pdf {
                         visualHeaderRowCount,
                         footerStartRowIndex);
                     NativeTableCellEmbeddedContent embeddedContent = CreateNativeTableCellEmbeddedContent(cell, options,
+                        // As in the body, a line of pictures alone stands on the leading that its text would carry.
+                        paragraph => getMarker?.Invoke(paragraph) != null ? null
+                            : MeasureNativePictureLines(paragraph, GetNativeRuns(paragraph, includeInlineContentControls: true), nativeDefaults, nativeFontMap, cellStyleDefaults),
                         interactiveControls: nativeDefaults.RunningContentContext == null);
                     NativeCellText cellText = CreateNativeCellText(
                         cell,

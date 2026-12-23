@@ -56,7 +56,8 @@ internal static partial class PdfWriter {
             double left = style.LeftInset.ToPoints();
             double right = style.RightInset.ToPoints();
             if (!style.FitInsetsToFrame) return (left, right);
-            double minimum = Math.Min(Math.Max(0D, parentWidth), style.HorizontalPadding + MinimumFittedPanelTextWidth);
+            double minimum = Math.Min(Math.Max(0D, parentWidth),
+                Math.Max(style.HorizontalPadding + MinimumFittedPanelTextWidth, style.MaxWidth?.ToPoints() ?? 0D));
             double excess = left + right - (parentWidth - minimum);
             double positive = Math.Max(0D, left) + Math.Max(0D, right);
             if (excess <= 0D || positive <= 0D) return (left, right);

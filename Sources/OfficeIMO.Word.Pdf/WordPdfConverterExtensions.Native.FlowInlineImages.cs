@@ -8,7 +8,8 @@ namespace OfficeIMO.Word.Pdf {
             message: "Word paragraph image count exceeds the PDF export limit.");
 
         private static IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun> CreateNativeFlowInlineImages(
-            WordParagraph paragraph, IReadOnlyList<WordParagraph> runs, bool supported, WordPdfExportOptions? options) {
+            WordParagraph paragraph, IReadOnlyList<WordParagraph> runs, bool supported, WordPdfExportOptions? options,
+            IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>? lines) {
             var images = new Dictionary<OfficeXmlNode, PdfCore.PdfTextRun>();
             if (!supported) return images;
             // Main and note stories retain their imported overflow policy.
@@ -34,23 +35,25 @@ namespace OfficeIMO.Word.Pdf {
                     OfficeXmlNode occurrence = image.OccurrenceNode();
                     bool inlineVml = clipToParagraphFragment &&
                         IsNativeInlineVmlPicture(image.VmlShapeNode());
+                    NativeInlineObjectLine line = default;
+                    lines?.TryGetValue(occurrence, out line);
                     if ((!image.DrawingNode().Child(WordXml.Wp, "inline").IsNone || inlineVml) &&
                         !occurrence.Ancestors().Any(ancestor => ancestor.IsRunContentControl() && IsNativePictureControl(ancestor)) &&
                         occurrence.Ancestor(WordXml.W, "txbxContent").Equals(paragraphNode.Ancestor(WordXml.W, "txbxContent")) &&
                         TryCreateNativeFlowInlineImage(image, out PdfCore.PdfTextRun? inline, options,
-                            options?.CancellationToken ?? default, allowFrameOverflow, clipToParagraphFragment && !inlineVml))
+                            options?.CancellationToken ?? default, allowFrameOverflow, clipToParagraphFragment && !inlineVml, line))
                         images[occurrence] = inline!;
                 }
             }
             return images;
         }
         private static bool TryCreateNativeFlowInlineImage(WordImage image, out PdfCore.PdfTextRun? inline, WordPdfExportOptions? options,
-            System.Threading.CancellationToken cancellationToken, bool allowFrameOverflow, bool clipToParagraphFragment) {
+            System.Threading.CancellationToken cancellationToken, bool allowFrameOverflow, bool clipToParagraphFragment, NativeInlineObjectLine line) {
             try {
                 if (!allowFrameOverflow)
                     return TryCreateNativeCellInlineImage(image, out inline, options, cancellationToken: cancellationToken,
                         reportPreparationWarnings: false, clipToParagraphFragment: clipToParagraphFragment,
-                        linkUri: GetNativeImageLink(image));
+                        linkUri: GetNativeImageLink(image), line: line);
                 inline = null;
                 // The ordinary paragraph renderer owns unavailable-image diagnostics.
                 // A successful probe still maps crop diagnostics through options.
@@ -58,11 +61,14 @@ namespace OfficeIMO.Word.Pdf {
                         cancellationToken: cancellationToken, svgFallbackReport: options)) return false;
                 double width = image.Width?.ToPoints() ?? 144D;
                 double height = image.Height?.ToPoints() ?? 144D;
+                (double above, double below) = GetNativeInlineImageRoom(image, height, line);
                 PdfCore.PdfImageStyle style = CreateNativeImageStyle(image, options, "inline image");
                 style.ScaleDownToFit = false;
-                inline = PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(prepared, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height), style, global::OfficeIMO.OfficeLength.Points(GetNativeInlineImageBottomExtent(image)),
+                inline = PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(prepared, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height), style, global::OfficeIMO.OfficeLength.Points(below),
                     linkUri: GetNativeImageLink(image)) {
-                    AllowFrameOverflow = true
+                    AllowFrameOverflow = true,
+                    SpaceAbove = above,
+                    LeadingBelow = line.Leading
                 });
                 return true;
             } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }) {

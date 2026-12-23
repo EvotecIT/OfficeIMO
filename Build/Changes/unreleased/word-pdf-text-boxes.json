@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4698,
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "Word to PDF export draws inline text boxes with their own outline, insets, height, alignment and indents, turns rotated text boxes and shapes, and starts text taller than its box at the top of the box. Lines that hold only a picture or a text box keep Word's height under multiple line spacing."
+}
