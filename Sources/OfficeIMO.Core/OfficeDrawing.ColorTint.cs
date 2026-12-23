@@ -5,7 +5,9 @@ public sealed partial class OfficeDrawing {
     /// Recolors paint-producing vector elements while preserving their original alpha.
     /// Used by uncolored pattern consumers after cloning a reusable tile scene.
     /// </summary>
-    internal void ApplyColorTint(OfficeColor tint) {
+    internal void ApplyColorTint(OfficeColor tint) => ApplyColorTint(new PaintTint(tint, fullOpacity: false));
+
+    private void ApplyColorTint(PaintTint tint) {
         for (int i = 0; i < _elements.Count; i++) {
             OfficeDrawingElement current = _elements[i];
             OfficeDrawingElement? replacement = null;
@@ -13,6 +15,11 @@ public sealed partial class OfficeDrawing {
                 OfficeShape shape = drawingShape.Shape;
                 if (shape.FillColor.HasValue && shape.FillColor.Value.A > 0) shape.FillColor = WithTint(shape.FillColor.Value, tint);
                 if (shape.StrokeColor.HasValue && shape.StrokeColor.Value.A > 0) shape.StrokeColor = WithTint(shape.StrokeColor.Value, tint);
+                if (tint.FullOpacity) {
+                    // Shapes with no opacity still cover their area.
+                    shape.FillOpacity = 1D;
+                    shape.StrokeOpacity = 1D;
+                }
             } else if (current is OfficeDrawingText text) {
                 replacement = new OfficeDrawingText(
                     text.Text, text.X, text.Y, text.Width, text.Height, text.Font,
@@ -69,7 +76,8 @@ public sealed partial class OfficeDrawing {
             } else if (current is OfficeDrawingEffectGroup effectGroup) {
                 OfficeDrawing child = effectGroup.InnerDrawing.Clone();
                 child.ApplyColorTint(tint);
-                replacement = new OfficeDrawingEffectGroup(child, effectGroup.Transform, effectGroup.BlendMode, effectGroup.SoftMask, effectGroup.Opacity) {
+                replacement = new OfficeDrawingEffectGroup(child, effectGroup.Transform, tint.FullOpacity ? OfficeBlendMode.Normal : effectGroup.BlendMode,
+                    tint.FullOpacity ? null : effectGroup.SoftMask, tint.Opacity(effectGroup.Opacity)) {
                     UnfilteredGeometryBounds = effectGroup.UnfilteredGeometryBounds,
                     IsSvgMarkerPaint = effectGroup.IsSvgMarkerPaint,
                     HasCompleteLocalPaintBounds = effectGroup.HasCompleteLocalPaintBounds
@@ -80,7 +88,13 @@ public sealed partial class OfficeDrawing {
                 replacement = new OfficeDrawingTilingPattern(
                     tile, pattern.Area, pattern.HorizontalStep, pattern.VerticalStep,
                     pattern.RepeatX, pattern.RepeatY, pattern.Transform,
-                    pattern.OriginX, pattern.OriginY, pattern.MaxTileCount, pattern.Opacity);
+                    pattern.OriginX, pattern.OriginY, pattern.MaxTileCount, tint.Opacity(pattern.Opacity));
+            } else if (tint.FullOpacity && current is OfficeDrawingImage { IsSoftMasked: true } masked) {
+                replacement = masked.CreateFrameCoverage();
+            } else if (tint.FullOpacity && current is OfficeDrawingImage { Opacity: < 1D } image) {
+                replacement = image.WithOpacity(tint.Opacity(image.Opacity));
+            } else if (tint.FullOpacity && current is OfficeDrawingImagePattern { Opacity: < 1D } imagePattern) {
+                replacement = imagePattern.WithOpacity(tint.Opacity(imagePattern.Opacity));
             }
 
             if (replacement != null) ReplaceElement(i, current, replacement);
@@ -93,22 +107,21 @@ public sealed partial class OfficeDrawing {
         if (behindContent) _behindContentElements.Add(replacement);
     }
 
-    private static OfficeColor WithTint(OfficeColor source, OfficeColor tint) =>
-        OfficeColor.FromRgba(tint.R, tint.G, tint.B, source.A);
+    private static OfficeColor WithTint(OfficeColor source, PaintTint tint) => tint.Apply(source);
 
-    private static OfficeTextTabStops? TintTabStops(OfficeTextTabStops? tabs, OfficeColor tint) {
+    private static OfficeTextTabStops? TintTabStops(OfficeTextTabStops? tabs, PaintTint tint) {
         if (tabs == null) return null;
         var stops = new List<OfficeTextTabStop>(tabs.Stops.Count);
         foreach (OfficeTextTabStop stop in tabs.Stops) {
             OfficeTextTabLineLeader? leader = stop.LineLeader;
             if (leader?.Color is { } color) leader = new OfficeTextTabLineLeader(leader.Style, leader.DoubleLine,
                 leader.Width, leader.WidthFontFraction, WithTint(color, tint));
-            stops.Add(stop.WithLineLeader(leader).WithLeaderStyle(stop.LeaderStyle?.Tint(tint)));
+            stops.Add(stop.WithLineLeader(leader).WithLeaderStyle(stop.LeaderStyle?.Tint(tint.Color)));
         }
         return new OfficeTextTabStops(stops, tabs.DefaultInterval, tabs.Origin).WithParagraphAlignment(tabs.AlignWithParagraph);
     }
 
-    private static OfficeRichTextRun TintRichTextRun(OfficeRichTextRun run, OfficeColor tint) => new OfficeRichTextRun(
+    private static OfficeRichTextRun TintRichTextRun(OfficeRichTextRun run, PaintTint tint) => new OfficeRichTextRun(
         run.Text, run.FontSize, WithTint(run.Color, tint), run.Bold, run.Italic, run.Underline,
         run.FontFamily, run.Strikethrough, run.BackgroundColor.HasValue ? WithTint(run.BackgroundColor.Value, tint) : null,
         run.UnderlineStyle, run.StrikethroughStyle, run.Baseline, run.ParagraphIndent) { AutomaticPairKerningThreshold = run.AutomaticPairKerningThreshold, LanguageId = run.LanguageId, LinkUri = run.LinkUri, LinkDestinationName = run.LinkDestinationName };

@@ -33,6 +33,7 @@ internal static partial class PdfAnnotationEditor {
         if (catalog == 0) throw new ArgumentException("PDF does not contain a readable catalog.", nameof(pdf));
         List<int> pages = GetPageObjectNumbersInDocumentOrder(objects);
         var created = new List<CreatedAnnotation>(annotations.Count);
+        var undrawnText = new List<PdfTextEncodingDiagnostic>();
         var changed = new List<int>();
         var growthObjects = new List<int>();
         var referencesPerPage = new Dictionary<int, int>();
@@ -41,7 +42,7 @@ internal static partial class PdfAnnotationEditor {
             ValidateLinkUriAgainstCatalog(options, objects, catalog);
             if (options.PageNumber > pages.Count) throw new ArgumentOutOfRangeException(nameof(annotations), "Annotation page number exceeds the PDF page count.");
             if (options.LinkPageNumber > pages.Count) throw new ArgumentOutOfRangeException(nameof(annotations), "Link destination page exceeds the PDF page count.");
-            CreatedAnnotation annotation = CreateAnnotationObjects(objects, pages, options, cancellationToken);
+            CreatedAnnotation annotation = CreateAnnotationObjects(objects, pages, options, undrawnText, cancellationToken);
             created.Add(annotation);
             changed.Add(annotation.Owner);
             changed.Add(annotation.ObjectNumber);
@@ -67,15 +68,15 @@ internal static partial class PdfAnnotationEditor {
             PdfLoadOptions outputReadOptions = PdfLoadOptions.ForGeneratedOutput(readOptions, pdf, output, generatedGrowth);
             PdfSignatureMutationReport proof = BuildAppendOnlyProof(pdf, output, plan, readOptions, outputReadOptions, cancellationToken);
             ValidateCreatedAnnotations(output, created, static number => number, outputReadOptions, cancellationToken);
-            return new PdfAnnotationEditResult(output, created.Count, plan, proof, readOptions: outputReadOptions);
+            return new PdfAnnotationEditResult(output, created.Count, plan, proof, readOptions: outputReadOptions, textDiagnostics: undrawnText);
         }
         PdfObjectGraphPruner.PruneUnreachableObjects(objects, catalog, cancellationToken); output = RewriteAllObjects(objects, catalog, PdfReadDocument.Open(pdf, readOptions, cancellationToken), pdf, out IReadOnlyDictionary<int, int> numberMap, cancellationToken);
         PdfLoadOptions rewrittenReadOptions = PdfLoadOptions.ForGeneratedOutput(readOptions, pdf, output, generatedGrowth);
         ValidateCreatedAnnotations(output, created, number => numberMap[number], rewrittenReadOptions, cancellationToken);
-        return CreateFullRewriteResult(pdf, output, created.Count, plan, annotationsChanged: true, readOptions: readOptions, rewrittenReadOptions: rewrittenReadOptions, objectNumberMap: numberMap, cancellationToken: cancellationToken);
+        return CreateFullRewriteResult(pdf, output, created.Count, plan, annotationsChanged: true, readOptions: readOptions, rewrittenReadOptions: rewrittenReadOptions, objectNumberMap: numberMap, undrawnText: undrawnText, cancellationToken: cancellationToken);
     }
 
-    private static CreatedAnnotation CreateAnnotationObjects(Dictionary<int, PdfIndirectObject> objects, List<int> pages, PdfAnnotationCreateOptions options, System.Threading.CancellationToken cancellationToken) {
+    private static CreatedAnnotation CreateAnnotationObjects(Dictionary<int, PdfIndirectObject> objects, List<int> pages, PdfAnnotationCreateOptions options, List<PdfTextEncodingDiagnostic> undrawnText, System.Threading.CancellationToken cancellationToken) {
         int pageObjectNumber = pages[options.PageNumber - 1]; PdfIndirectObject pageIndirect = objects[pageObjectNumber]; PdfDictionary page = (PdfDictionary)pageIndirect.Value;
         int annotationObjectNumber = NextAnnotationObjectNumber(objects);
         var annotation = new PdfDictionary(); annotation.Items["Type"] = new PdfName("Annot"); annotation.Items["Subtype"] = new PdfName(options.Subtype); annotation.Items["P"] = new PdfReference(pageObjectNumber, pageIndirect.Generation);
@@ -119,7 +120,7 @@ internal static partial class PdfAnnotationEditor {
             annotation.Items["Border"] = CreateNumberArray(InvisibleLinkBorder);
         }
         if (options.IconName != null) annotation.Items["Name"] = new PdfName(options.IconName);
-        IReadOnlyList<int> generatedObjects = ApplyUpdates(objects, annotation, update);
+        IReadOnlyList<int> generatedObjects = ApplyUpdates(objects, annotation, update, undrawnText);
         var references = new List<PdfReference> { new PdfReference(annotationObjectNumber, 0) }; if (popupObjectNumber.HasValue) references.Add(new PdfReference(popupObjectNumber.Value, 0));
         int owner = pageObjectNumber; foreach (PdfReference reference in references) owner = AddAnnotationReference(objects, pageObjectNumber, page, reference);
         return new CreatedAnnotation(options, annotationObjectNumber, popupObjectNumber, generatedObjects, owner);

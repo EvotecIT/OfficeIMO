@@ -82,6 +82,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         int width = plan?.Limit.PixelWidth ?? pixelWidth;
         int height = plan?.Limit.PixelHeight ?? pixelHeight;
         OfficeRasterImage image = OfficeRasterImage.CreateTransient(width, height, options.Background);
+        options.InitialSurface?.PixelBuffer.AsSpan(0, checked(width * height * 4)).CopyTo(image.PixelBuffer);
         OfficeRasterCanvas canvas = new OfficeRasterCanvas(
             image,
             font: null,
@@ -97,6 +98,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         if (options.TransformedTextBudget != null) canvas.ShareTransformedTextBudget(options.TransformedTextBudget);
         else if (options.LimitRasterPaintWork) canvas.TransformedTextBudget.LimitPaintWork((long)width * height);
         canvas.ImageCache = options.ImageCache;
+        canvas.RendersCoverageOnly = options.RendersCoverageOnly;
         IOfficeRasterImageCodec? imageCodec = options.ThrowOnImageDecodeFailure
             ? new RequiredImageCodec(options.ImageCodec, options.MaxRasterPixels, options.CancellationToken)
             : options.ImageCodec;

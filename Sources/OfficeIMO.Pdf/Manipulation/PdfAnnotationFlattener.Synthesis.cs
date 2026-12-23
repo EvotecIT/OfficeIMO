@@ -4,7 +4,9 @@ internal static partial class PdfAnnotationFlattener {
     internal static bool TryCreateSyntheticAppearanceStream(
         Dictionary<int, PdfIndirectObject> objects,
         PdfDictionary annotation,
-        out PdfStream stream) {
+        out PdfStream stream,
+        ICollection<PdfTextEncodingDiagnostic>? undrawnText = null,
+        Func<PdfObject, PdfObject>? addObject = null) {
         stream = null!;
         string? subtype = TryReadName(objects, annotation, "Subtype");
         if (subtype == null ||
@@ -14,7 +16,7 @@ internal static partial class PdfAnnotationFlattener {
         }
 
         try {
-            stream = BuildSyntheticAppearanceStream(objects, annotation, subtype, x, y, width, height);
+            stream = BuildSyntheticAppearanceStream(objects, annotation, subtype, x, y, width, height, undrawnText, addObject);
             return true;
         } catch (ArgumentException) {
             return false;
@@ -29,15 +31,17 @@ internal static partial class PdfAnnotationFlattener {
         }
     }
 
-    internal static int RegenerateNormalAppearance(Dictionary<int, PdfIndirectObject> objects, PdfDictionary annotation) {
+    /// <summary>Writes a new normal appearance and returns the numbers of every object added for it.</summary>
+    internal static IReadOnlyList<int> RegenerateNormalAppearance(Dictionary<int, PdfIndirectObject> objects, PdfDictionary annotation, ICollection<PdfTextEncodingDiagnostic>? undrawnText = null) {
         string subtype = TryReadName(objects, annotation, "Subtype") ?? throw new NotSupportedException(UnsupportedVisualAnnotationMessage);
         if (!IsSupportedVisualAnnotation(subtype) || !TryReadRectCoordinates(objects, annotation, out double x, out double y, out double width, out double height)) {
             throw new NotSupportedException(UnsupportedVisualAnnotationMessage);
         }
-        int nextObjectNumber = objects.Count == 0 ? 1 : objects.Keys.Max() + 1;
-        PdfReference appearance = CreateSyntheticAppearanceReference(objects, annotation, subtype, x, y, width, height, ref nextObjectNumber);
+        int firstObjectNumber = objects.Count == 0 ? 1 : objects.Keys.Max() + 1;
+        int nextObjectNumber = firstObjectNumber;
+        PdfReference appearance = CreateSyntheticAppearanceReference(objects, annotation, subtype, x, y, width, height, ref nextObjectNumber, undrawnText);
         var appearanceDictionary = new PdfDictionary(); appearanceDictionary.Items["N"] = appearance; annotation.Items["AP"] = appearanceDictionary;
-        return appearance.ObjectNumber;
+        return Enumerable.Range(firstObjectNumber, nextObjectNumber - firstObjectNumber).ToArray();
     }
 
     private static PdfReference CreateSyntheticAppearanceReference(
@@ -48,11 +52,18 @@ internal static partial class PdfAnnotationFlattener {
         double y,
         double width,
         double height,
-        ref int nextObjectNumber) {
-        PdfStream stream = BuildSyntheticAppearanceStream(objects, annotation, subtype, x, y, width, height);
-        int appearanceObjectNumber = nextObjectNumber++;
-        objects[appearanceObjectNumber] = new PdfIndirectObject(appearanceObjectNumber, 0, stream);
-        return new PdfReference(appearanceObjectNumber, 0);
+        ref int nextObjectNumber,
+        ICollection<PdfTextEncodingDiagnostic>? undrawnText) {
+        int next = nextObjectNumber;
+        PdfReference Add(PdfObject value) {
+            int number = next++;
+            objects[number] = new PdfIndirectObject(number, 0, value);
+            return new PdfReference(number, 0);
+        }
+
+        PdfReference appearance = Add(BuildSyntheticAppearanceStream(objects, annotation, subtype, x, y, width, height, undrawnText, Add));
+        nextObjectNumber = next;
+        return appearance;
     }
 
     private static PdfStream BuildSyntheticAppearanceStream(
@@ -62,9 +73,12 @@ internal static partial class PdfAnnotationFlattener {
         double x,
         double y,
         double width,
-        double height) {
+        double height,
+        ICollection<PdfTextEncodingDiagnostic>? undrawnText,
+        Func<PdfObject, PdfObject>? addObject) {
         string content;
         IReadOnlyList<(string Name, PdfStandardFont Font)> fontResources;
+        PdfFreeTextFallbackFonts? fallbackFonts = null;
         double? opacity = TryReadAnnotationOpacity(objects, annotation);
         int freeTextRotation = string.Equals(subtype, "FreeText", StringComparison.Ordinal) ? TryReadFreeTextRotation(objects, annotation) : 0;
         if (freeTextRotation != 0) {
@@ -72,10 +86,11 @@ internal static partial class PdfAnnotationFlattener {
             double frameWidth = freeTextRotation % 180 == 0 ? width : height;
             double frameHeight = freeTextRotation % 180 == 0 ? height : width;
             PdfDictionary framed = MapFreeTextGeometryToFrame(objects, annotation, freeTextRotation, x, y, frameWidth, frameHeight);
-            content = BuildSyntheticFreeTextAppearance(objects, framed, x, y, frameWidth, frameHeight, out fontResources);
+            content = BuildSyntheticFreeTextAppearance(objects, framed, x, y, frameWidth, frameHeight, out fontResources, out fallbackFonts);
             if (opacity.HasValue) content = ApplyAnnotationOpacity(content);
             PdfStream turned = CreateSyntheticAppearanceStream(frameWidth, frameHeight, content, fontResources, false, opacity);
             turned.Dictionary.Items["Matrix"] = CreateRotationMatrix(freeTextRotation, frameWidth, frameHeight);
+            FinishFallbackFonts(turned);
             return turned;
         }
 
@@ -87,7 +102,7 @@ internal static partial class PdfAnnotationFlattener {
                 TryReadColor(objects, annotation, "C"));
             fontResources = Array.Empty<(string Name, PdfStandardFont Font)>();
         } else if (string.Equals(subtype, "FreeText", StringComparison.Ordinal)) {
-            content = BuildSyntheticFreeTextAppearance(objects, annotation, x, y, width, height, out fontResources);
+            content = BuildSyntheticFreeTextAppearance(objects, annotation, x, y, width, height, out fontResources, out fallbackFonts);
         } else if (string.Equals(subtype, "Highlight", StringComparison.Ordinal)) {
             content = BuildSyntheticHighlightAppearance(objects, annotation, x, y, width, height);
             fontResources = Array.Empty<(string Name, PdfStandardFont Font)>();
@@ -121,10 +136,19 @@ internal static partial class PdfAnnotationFlattener {
             content = ApplyAnnotationOpacity(content);
         }
 
-        return CreateSyntheticAppearanceStream(width, height, content, fontResources, usesHighlightBlendMode, opacity);
+        PdfStream appearance = CreateSyntheticAppearanceStream(width, height, content, fontResources, usesHighlightBlendMode, opacity);
+        FinishFallbackFonts(appearance);
+        return appearance;
+
+        void FinishFallbackFonts(PdfStream stream) {
+            if (fallbackFonts == null) return;
+            fallbackFonts.AddTo((PdfDictionary)((PdfDictionary)stream.Dictionary.Items["Resources"]).Items["Font"], addObject);
+            if (undrawnText == null) return;
+            foreach (PdfTextEncodingDiagnostic diagnostic in fallbackFonts.CreateDiagnostics()) undrawnText.Add(diagnostic);
+        }
     }
 
-    private static string BuildSyntheticFreeTextAppearance(Dictionary<int, PdfIndirectObject> objects, PdfDictionary annotation, double x, double y, double width, double height, out IReadOnlyList<(string Name, PdfStandardFont Font)> fontResources) {
+    private static string BuildSyntheticFreeTextAppearance(Dictionary<int, PdfIndirectObject> objects, PdfDictionary annotation, double x, double y, double width, double height, out IReadOnlyList<(string Name, PdfStandardFont Font)> fontResources, out PdfFreeTextFallbackFonts? fallbackFonts) {
         string contents = TryReadFreeTextContents(objects, annotation);
         PdfFreeTextDefaultStyle defaultStyle = PdfFreeTextStyleParser.ParseDefaultStyle(TryReadString(objects, annotation, "DS"));
         double fontSize = TryReadFreeTextFontSize(objects, annotation) ?? defaultStyle.FontSize ?? 10D;
@@ -140,6 +164,10 @@ internal static partial class PdfAnnotationFlattener {
         double[]? rectangleDifferences = TryReadFreeTextRectangleDifferences(objects, annotation, width, height);
         TryReadBorderEffect(objects, annotation, out string? borderEffectStyle, out double borderEffectIntensity);
         IReadOnlyList<PdfFreeTextRichTextRun>? richRuns = PdfFreeTextStyleParser.ExtractRichTextRuns(TryReadString(objects, annotation, "RC"));
+        PdfFreeTextRichTextRun[] plainRun = { new(contents, false, false, false, false, null, null, isLineBreak: false) };
+        fallbackFonts = PdfFreeTextFallbackFonts.CreateIfNeeded(richRuns ?? plainRun);
+        // Text the standard font cannot show is laid out as one rich run, which can change fonts within a line.
+        if (fallbackFonts != null) richRuns ??= plainRun;
         if (richRuns != null) {
             return PdfAnnotationDictionaryBuilder.BuildFreeTextRichAppearanceContent(
                 width,
@@ -158,7 +186,8 @@ internal static partial class PdfAnnotationFlattener {
                 calloutLineEnding: calloutLineEnding,
                 rectangleDifferences: rectangleDifferences,
                 borderEffectStyle: borderEffectStyle,
-                borderEffectIntensity: borderEffectIntensity);
+                borderEffectIntensity: borderEffectIntensity,
+                fallbackFonts: fallbackFonts);
         }
 
         fontResources = new[] { ("Helv", PdfStandardFont.Helvetica) };

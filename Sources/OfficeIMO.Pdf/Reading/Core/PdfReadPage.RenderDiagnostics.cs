@@ -1613,7 +1613,8 @@ public sealed partial class PdfReadPage {
             PdfDictionary? annotation = ResolveDictionary(annotations.Items[i]);
             if (annotation == null || IsHiddenAnnotation(annotation) || HasNoVisibleAnnotationArea(annotation)) continue;
             string subtype = annotation.Get<PdfName>("Subtype")?.Name ?? "unknown";
-            if (!TryGetRenderableAnnotationAppearanceStream(annotation, out PdfStream appearance, out bool synthesized, pageContentBudget.CancellationToken)) {
+            var undrawnText = new List<PdfTextEncodingDiagnostic>();
+            if (!TryGetRenderableAnnotationAppearanceStream(annotation, out PdfStream appearance, out bool synthesized, pageContentBudget.CancellationToken, undrawnText)) {
                 // A borderless link is only an interactive hit area. Its page
                 // content already paints the label, so no appearance is omitted.
                 if (IsNonPaintingLinkWithoutAppearance(annotation, subtype)) continue;
@@ -1622,6 +1623,9 @@ public sealed partial class PdfReadPage {
             }
             if (synthesized) {
                 AddRenderDiagnostic(diagnostics, seen, PdfRenderCapabilities.SynthesizedAnnotationAppearanceId, subtype + "[" + i.ToString(System.Globalization.CultureInfo.InvariantCulture) + "]");
+            }
+            foreach (PdfTextEncodingDiagnostic character in undrawnText) {
+                AddRenderDiagnostic(diagnostics, seen, PdfRenderCapabilities.AnnotationTextId, subtype + "[" + i.ToString(System.Globalization.CultureInfo.InvariantCulture) + "] " + character.CodePoint);
             }
             if (!TryReadRectangle(annotation.Items.TryGetValue("Rect", out PdfObject? rectangleObject) ? rectangleObject : null, out (double X1, double Y1, double X2, double Y2) rectangle)) continue;
             if (!TryCreateAnnotationAppearanceTransform(rectangle, appearance.Dictionary, out Matrix2D placementTransform, out bool malformedPlacement)) {

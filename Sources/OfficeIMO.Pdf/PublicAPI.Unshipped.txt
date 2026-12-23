@@ -3083,3 +3083,5 @@ OfficeIMO.Pdf.PdfCreateOptions.Properties.set -> void
 OfficeIMO.Pdf.PdfCreateOptions.Properties.get -> OfficeIMO.Pdf.PdfDocumentProperties!
 OfficeIMO.Pdf.PdfDocumentReadResult.Properties.get -> OfficeIMO.Pdf.PdfDocumentProperties!
 OfficeIMO.Pdf.PdfDocumentInfo.Properties.get -> OfficeIMO.Pdf.PdfDocumentProperties!
+OfficeIMO.Pdf.PdfAnnotationEditResult.TextDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextEncodingDiagnostic!>!
+OfficeIMO.Pdf.PdfInteractiveContentFlattenResult.TextDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextEncodingDiagnostic!>!

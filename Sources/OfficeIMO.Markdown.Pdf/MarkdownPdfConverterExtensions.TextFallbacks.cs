@@ -52,7 +52,8 @@ public static partial class MarkdownPdfConverterExtensions {
                 runFallbacks,
                 CreateMarkdownReservedFontSlots(pdfOptions, preserveDocumentFontSlots, reserveCourier: usesCodeFont),
                 pdfOptions.ResourcePolicy.AllowSystemFontEmbedding,
-                preserveDocumentFontSlots);
+                preserveDocumentFontSlots,
+                scriptText: EnumerateMarkdownFallbackText(document, options));
         }
     }
 

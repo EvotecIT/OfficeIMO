@@ -186,7 +186,7 @@ internal static partial class PdfFormFiller {
         fontData[2] == 0x54 &&
         fontData[3] == 0x4F;
 
-    private sealed class FallbackAppearanceFontProgram {
+    internal sealed class FallbackAppearanceFontProgram {
         private readonly PdfTrueTypeFontProgram? _trueTypeFont;
         private readonly PdfOpenTypeCffFontProgram? _cffFont;
 
@@ -200,11 +200,27 @@ internal static partial class PdfFormFiller {
             _cffFont = font;
         }
 
-        public static FallbackAppearanceFontProgram Parse(PdfEmbeddedFontFallbackCandidate candidate) {
-            byte[] fontData = candidate.DataSnapshot;
-            return IsOpenTypeCffFontData(fontData)
-                ? new FallbackAppearanceFontProgram(PdfFontProgramCache.GetOpenTypeCff(fontData, candidate.FontName))
-                : new FallbackAppearanceFontProgram(PdfFontProgramCache.GetTrueType(fontData, candidate.FontName));
+        public static FallbackAppearanceFontProgram Parse(PdfEmbeddedFontFallbackCandidate candidate) =>
+            Parse(candidate.DataSnapshot, candidate.FontName);
+
+        public static FallbackAppearanceFontProgram Parse(byte[] fontData, string fontName) =>
+            IsOpenTypeCffFontData(fontData)
+                ? new FallbackAppearanceFontProgram(PdfFontProgramCache.GetOpenTypeCff(fontData, fontName))
+                : new FallbackAppearanceFontProgram(PdfFontProgramCache.GetTrueType(fontData, fontName));
+
+        /// <summary>Shapes text with its positions. Returns false when a glyph has only artwork an appearance cannot paint.</summary>
+        public bool TryShape(string text, out PdfTextShowCommand? command) {
+            command = null;
+            if (_cffFont != null) {
+                command = _cffFont.ToTextShowCommand(_cffFont.ShapeText(text, PdfTextShapingOptions.ForRendering(_cffFont.FontName, PdfTextShapingMode.OpenTypeLigatures)));
+                return true;
+            }
+
+            PdfTrueTypeFontProgram font = _trueTypeFont ?? throw new InvalidOperationException("The configured appearance font fallback candidate was not parsed.");
+            PdfGlyphRun run = font.ShapeText(text, PdfTextShapingMode.OpenTypeLigatures);
+            if (run.Glyphs.Any(glyph => font.IsUnpaintableColorGlyph(glyph.GlyphId))) return false;
+            command = font.ToTextShowCommand(text, run);
+            return command.ColorArt?.Any(static art => art?.Bitmap != null) != true;
         }
 
         public string EncodeTextAsGlyphHex(string text) {

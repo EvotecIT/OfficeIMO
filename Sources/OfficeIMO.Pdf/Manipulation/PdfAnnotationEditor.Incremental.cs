@@ -17,7 +17,8 @@ internal static partial class PdfAnnotationEditor {
         }
 
         ThrowIfAppendOnlyWidgetMutation(objects, annotation);
-        IReadOnlyList<int> additionalChangedObjects = ApplyUpdates(objects, annotation, options);
+        var undrawnText = new List<PdfTextEncodingDiagnostic>();
+        IReadOnlyList<int> additionalChangedObjects = ApplyUpdates(objects, annotation, options, undrawnText);
         byte[] updated = PdfIncrementalObjectWriter.Append(
             pdf,
             objects,
@@ -31,7 +32,7 @@ internal static partial class PdfAnnotationEditor {
             additionalRevisions: 1);
         PdfLoadOptions outputReadOptions = PdfLoadOptions.ForGeneratedOutput(readOptions, pdf, updated, generatedGrowth);
         PdfSignatureMutationReport proof = BuildAppendOnlyProof(pdf, updated, mutationPlan, readOptions, outputReadOptions, cancellationToken);
-        return new PdfAnnotationEditResult(updated, 1, mutationPlan, proof, readOptions: outputReadOptions);
+        return new PdfAnnotationEditResult(updated, 1, mutationPlan, proof, readOptions: outputReadOptions, textDiagnostics: undrawnText);
     }
 
     private static PdfAnnotationEditResult RemoveAnnotationsIncrementally(
@@ -210,7 +211,7 @@ internal static partial class PdfAnnotationEditor {
         PdfLoadOptions? readOptions,
         PdfGeneratedOutputGrowth generatedGrowth = default,
         PdfLoadOptions? rewrittenReadOptions = null,
-        IReadOnlyDictionary<int, int>? objectNumberMap = null, System.Threading.CancellationToken cancellationToken = default) {
+        IReadOnlyDictionary<int, int>? objectNumberMap = null, IReadOnlyList<PdfTextEncodingDiagnostic>? undrawnText = null, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         rewrittenReadOptions ??= PdfLoadOptions.ForGeneratedOutput(readOptions, source, rewritten, generatedGrowth);
         var preservationOptions = new PdfRewritePreservationOptions {
@@ -230,6 +231,6 @@ internal static partial class PdfAnnotationEditor {
                 .ToDictionary(number => number, number => objectNumberMap[number]);
         }
         cancellationToken.ThrowIfCancellationRequested();
-        return new PdfAnnotationEditResult(rewritten, affectedAnnotationCount, mutationPlan, rewritePreservationReport: preservation, readOptions: rewrittenReadOptions, annotationObjectNumberMap: annotationMap);
+        return new PdfAnnotationEditResult(rewritten, affectedAnnotationCount, mutationPlan, rewritePreservationReport: preservation, readOptions: rewrittenReadOptions, annotationObjectNumberMap: annotationMap, textDiagnostics: undrawnText);
     }
 }

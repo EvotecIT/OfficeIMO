@@ -23,6 +23,7 @@ internal static partial class PdfAnnotationEditor {
         int catalog = FindCatalogObjectNumber(objects, trailerRaw);
         if (catalog == 0) throw new ArgumentException("PDF does not contain a readable catalog.", nameof(pdf));
         var changed = new HashSet<int>();
+        var undrawnText = new List<PdfTextEncodingDiagnostic>();
         HashSet<int>? removed = null;
         int additionalAnnotations = 0;
         switch (operation) {
@@ -32,12 +33,12 @@ internal static partial class PdfAnnotationEditor {
                     int number = annotation.ObjectNumber!.Value;
                     var offset = offsets[annotation.PageNumber!.Value];
                     PdfAnnotationUpdateOptions options = CreateBatchMoveOptions(objects, annotation, offset.X, offset.Y);
-                    foreach (int generated in ApplyUpdates(objects, (PdfDictionary)objects[number].Value, options)) changed.Add(generated);
+                    foreach (int generated in ApplyUpdates(objects, (PdfDictionary)objects[number].Value, options, undrawnText)) changed.Add(generated);
                     changed.Add(number);
                 }
                 break;
             case BatchOperation.Copy:
-                additionalAnnotations = CopyBatchAnnotations(objects, selected, offsets, changed, cancellationToken);
+                additionalAnnotations = CopyBatchAnnotations(objects, selected, offsets, changed, undrawnText, cancellationToken);
                 break;
             case BatchOperation.Group:
                 GroupBatchAnnotations(objects, selected, changed);
@@ -66,7 +67,7 @@ internal static partial class PdfAnnotationEditor {
             byte[] output = PdfIncrementalObjectWriter.Append(pdf, objects, plan.Preflight.Probe.Security, trailerRaw, changed,
                 encryptionHandler: GetAppendEncryptionHandler(objects, trailerRaw, readOptions, plan.Preflight.Probe.Security), cancellationToken: cancellationToken);
             PdfLoadOptions outputOptions = PdfLoadOptions.ForGeneratedOutput(readOptions, pdf, output, growth);
-            return new PdfAnnotationEditResult(output, selected.Length, plan, BuildAppendOnlyProof(pdf, output, plan, readOptions, outputOptions, cancellationToken), readOptions: outputOptions);
+            return new PdfAnnotationEditResult(output, selected.Length, plan, BuildAppendOnlyProof(pdf, output, plan, readOptions, outputOptions, cancellationToken), readOptions: outputOptions, textDiagnostics: undrawnText);
         }
         if (removed is not null) {
             foreach (int number in removed) objects.Remove(number);
@@ -74,7 +75,7 @@ internal static partial class PdfAnnotationEditor {
         PdfObjectGraphPruner.PruneUnreachableObjects(objects, catalog, cancellationToken);
         byte[] rewritten = RewriteAllObjects(objects, catalog, PdfReadDocument.Open(pdf, readOptions, cancellationToken), pdf, out var map, cancellationToken);
         return CreateFullRewriteResult(pdf, rewritten, selected.Length, plan, annotationsChanged: true, readOptions: readOptions,
-            generatedGrowth: growth, objectNumberMap: map, cancellationToken: cancellationToken);
+            generatedGrowth: growth, objectNumberMap: map, undrawnText: undrawnText, cancellationToken: cancellationToken);
     }
 
     private static Dictionary<int, PdfPagePoint> GetBatchPageOffsets(byte[] pdf, PdfLoadOptions? readOptions,

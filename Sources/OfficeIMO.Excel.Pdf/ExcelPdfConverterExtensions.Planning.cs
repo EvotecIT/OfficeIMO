@@ -64,7 +64,11 @@ namespace OfficeIMO.Excel.Pdf {
                 fallbackFeatures,
                 reservedFontSlots,
                 options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding,
-                preserveConfiguredFontSlots);
+                preserveConfiguredFontSlots,
+                scriptText: EnumerateWorksheetFallbackText(
+                    exportPlans,
+                    options.EmptyCellText,
+                    options.Uses(ExcelPdfWorksheetFeatures.HeadersAndFooters)));
         }
 
         private static IEnumerable<string?> EnumerateWorksheetFallbackText(
