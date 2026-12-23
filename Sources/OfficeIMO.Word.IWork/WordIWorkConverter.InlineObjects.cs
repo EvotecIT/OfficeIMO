@@ -29,9 +29,9 @@ public static partial class WordIWorkConverter {
     private static bool AddInlineObject(WordDocument document, WordParagraph paragraph,
         IWorkPagesDrawable drawable, IWorkNativeListCatalog nativeLists, double contentWidth, double contentHeight,
         List<WordCellComment> cellComments, HashSet<ulong> standaloneTables, IWorkPageLayout? pageLayout,
-        CancellationToken cancellationToken) {
+        System.Globalization.CultureInfo? culture, CancellationToken cancellationToken) {
         if (drawable.Table is { } table) {
-            WordTable? target = AddTable(document, table, nativeLists, paragraph, null, cellComments, cancellationToken);
+            WordTable? target = AddTable(document, table, nativeLists, paragraph, null, cellComments, culture, cancellationToken);
             if (target != null && standaloneTables.Contains(DrawableIdentifier(drawable))) {
                 if (CanApplyInlineTableGeometry(table, pageLayout, standaloneTables, cancellationToken))
                     ApplyInlineTableGrid(target, table, cancellationToken);

@@ -47,14 +47,17 @@ public sealed class ProjectViewRow {
     /// <summary>Work hours intersecting each visible bucket, including actual and overtime work. Empty for stored task views without interval calculations.</summary>
     public IReadOnlyList<decimal> BucketWorkHours { get; }
     /// <summary>Invariant text for an explicitly selected report column.</summary>
-    public string GetText(ProjectViewColumn column) => column switch {
+    public string GetText(ProjectViewColumn column) => GetText(column, null);
+
+    /// <summary>Text for a report column in the culture of an export; null writes the invariant text.</summary>
+    internal string GetText(ProjectViewColumn column, CultureInfo? culture) => column switch {
         ProjectViewColumn.Uid => Uid.ToString(CultureInfo.InvariantCulture),
         ProjectViewColumn.Name => Name,
-        ProjectViewColumn.Start => Start?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "",
-        ProjectViewColumn.Finish => Finish?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "",
-        ProjectViewColumn.WorkHours => WorkHours?.ToString("0.##", CultureInfo.InvariantCulture) ?? "",
-        ProjectViewColumn.Cost => Cost?.ToString("0.00", CultureInfo.InvariantCulture) ?? "",
-        ProjectViewColumn.PercentComplete => PercentComplete?.ToString(CultureInfo.InvariantCulture) ?? "",
+        ProjectViewColumn.Start => ProjectView.DateTimeText(Start, culture),
+        ProjectViewColumn.Finish => ProjectView.DateTimeText(Finish, culture),
+        ProjectViewColumn.WorkHours => WorkHours?.ToString("0.##", culture ?? CultureInfo.InvariantCulture) ?? "",
+        ProjectViewColumn.Cost => Cost?.ToString("0.00", culture ?? CultureInfo.InvariantCulture) ?? "",
+        ProjectViewColumn.PercentComplete => PercentComplete?.ToString(culture ?? CultureInfo.InvariantCulture) ?? "",
         ProjectViewColumn.Critical => IsCritical ? "Yes" : "No",
         _ => throw new ArgumentOutOfRangeException(nameof(column))
     };
@@ -81,8 +84,11 @@ public sealed class ProjectViewLink {
     /// <summary>Whether percentage lag is estimated.</summary>
     public bool LagPercentIsEstimated { get; }
     /// <summary>Invariant lag label with explicit units.</summary>
-    public string LagText => LagPercent.HasValue ? LagPercent.Value.ToString(CultureInfo.InvariantCulture)
-        + (LagPercentIsElapsed ? "e%" : "%") + (LagPercentIsEstimated ? "?" : "") : Lag?.ToString() ?? "0";
+    public string LagText => GetLagText(null);
+
+    /// <summary>Lag label in the culture of an export; null writes the invariant label.</summary>
+    internal string GetLagText(CultureInfo? culture) => LagPercent.HasValue ? LagPercent.Value.ToString(culture ?? CultureInfo.InvariantCulture)
+        + (LagPercentIsElapsed ? "e%" : "%") + (LagPercentIsEstimated ? "?" : "") : Lag?.ToText(culture ?? CultureInfo.InvariantCulture) ?? "0";
 }
 
 /// <summary>A report captured from a project. Later changes to the project do not affect it.</summary>

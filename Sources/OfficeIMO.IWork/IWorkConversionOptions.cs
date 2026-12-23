@@ -4,8 +4,9 @@ namespace OfficeIMO.IWork;
 /// <remarks>
 /// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Report"/>.
 /// <see cref="OfficeOutputOptions.FileConflict"/> applies to saves with a path and <see cref="OfficeOutputOptions.MaxOutputBytes"/>
-/// to every save. The conversion reports no progress and formats no culture-dependent values, so
-/// <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.Culture"/> must stay null.
+/// to every save. <see cref="OfficeOutputOptions.Culture"/> formats the numbers, dates and durations written as text in
+/// Word and PowerPoint tables; null keeps them invariant. Excel cells hold typed values, which it does not change. The conversion
+/// reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class IWorkConversionOptions : OfficeOutputOptions {
@@ -52,7 +53,6 @@ public sealed class IWorkConversionOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        RejectCulture("iWork conversion");
         if (Progress != null) throw new ArgumentException("iWork conversion reports no progress, so Progress must stay null.", nameof(Progress));
         if (!Enum.IsDefined(typeof(IWorkConversionMode), Mode))
             throw new ArgumentOutOfRangeException(nameof(Mode), "The conversion mode is not defined.");

@@ -16,7 +16,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
     internal static string? FormatSerialValue(double value, string formatCode, IFormatProvider? provider = null) {
         if (double.IsNaN(value) || double.IsInfinity(value) || string.IsNullOrEmpty(formatCode)) return null;
         provider ??= CultureInfo.InvariantCulture;
-        if (TryFormatElapsedValue(value, formatCode, out string elapsed)) return elapsed;
+        if (TryFormatElapsedValue(value, formatCode, out string elapsed, provider)) return elapsed;
         string section = SelectNumberFormatSection(formatCode, value < 0 ? 1 : value == 0 ? 2 : 0, value, out _);
         if (HasElapsedTimeToken(section)) return null;
         if (!IsDateTimeSection(section)) return FormatNumericValue(value, formatCode, provider);

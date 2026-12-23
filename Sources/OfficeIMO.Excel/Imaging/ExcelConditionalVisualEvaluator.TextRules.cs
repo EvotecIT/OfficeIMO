@@ -20,7 +20,7 @@ namespace OfficeIMO.Excel {
 
             foreach (ExcelVisualCell cell in GetRuleCells(cells, rule.Range)) {
                 string key = Key(cell.Row, cell.Column);
-                if (stoppedCells.Contains(key) || !TextRuleMatches(cell.Text, rule)) {
+                if (stoppedCells.Contains(key) || !TextRuleMatches(cell.RuleText, rule)) {
                     continue;
                 }
 

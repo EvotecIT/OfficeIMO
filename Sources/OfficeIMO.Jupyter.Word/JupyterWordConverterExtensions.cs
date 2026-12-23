@@ -26,6 +26,7 @@ public static class JupyterWordConverterExtensions {
             IncludeExecutionCounts = options.IncludeExecutionCounts,
             Title = options.Title,
             Author = options.Author,
+            Culture = options.Culture,
             OnReport = source => sourceReport = source
         }, cancellationToken);
         WordDocument word = projection.ToWord(new() { OnReport = target => targetReport = target }, cancellationToken);

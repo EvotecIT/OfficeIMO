@@ -9,6 +9,7 @@ namespace OfficeIMO.Workflows;
 
 public static partial class ProjectReportExtensions {
     private static WordDocument CreateWord(ProjectView view, ProjectWordExportOptions options, ICollection<OfficeDiagnostic> findings, CancellationToken cancellationToken) {
+        view = view.WithCulture(options.Culture);
         var document = WordDocument.Create();
         try {
             document.PageSetup.Orientation = view.PageWidth.ToPoints() >= view.PageHeight.ToPoints() ? OfficePageOrientation.Landscape : OfficePageOrientation.Portrait;
@@ -48,6 +49,7 @@ public static partial class ProjectReportExtensions {
     }
 
     private static PowerPointDocument CreatePowerPoint(ProjectView view, ProjectPowerPointExportOptions options, ICollection<OfficeDiagnostic> findings, CancellationToken cancellationToken) {
+        view = view.WithCulture(options.Culture);
         var presentation = PowerPointDocument.Create();
         try {
             if (view.PageWidth.ToPoints() > 4032 || view.PageHeight.ToPoints() > 4032) throw new ArgumentOutOfRangeException(nameof(view), "PowerPoint pages cannot exceed 56 inches.");
@@ -60,7 +62,8 @@ public static partial class ProjectReportExtensions {
         } catch { presentation.Dispose(); throw; }
     }
 
-    private static ExcelDocument CreateExcel(ProjectView view, CancellationToken cancellationToken) {
+    private static ExcelDocument CreateExcel(ProjectView view, ProjectExcelExportOptions options, CancellationToken cancellationToken) {
+        view = view.WithCulture(options.Culture);
         ValidateExcelGrid(view);
         var document = ExcelDocument.Create();
         try {

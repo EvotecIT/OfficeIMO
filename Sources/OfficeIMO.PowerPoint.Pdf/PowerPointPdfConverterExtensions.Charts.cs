@@ -28,7 +28,7 @@ public static partial class PowerPointPdfConverterExtensions {
             OfficeChartSnapshot chartSnapshot = CreateOfficeChartSnapshot(snapshot, width, height, options);
             var renderDiagnostics = new List<OfficeDiagnostic>();
             OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(chartSnapshot,
-                new OfficeChartRenderOptions { ExpandToMinimumCanvas = options.ChartRendering.ExpandToMinimumCanvas }, renderDiagnostics);
+                new OfficeChartRenderOptions { ExpandToMinimumCanvas = options.ChartRendering.ExpandToMinimumCanvas, Culture = options.Culture }, renderDiagnostics);
             foreach (OfficeDiagnostic diagnostic in renderDiagnostics) {
                 AddLayoutWarning(options, slideNumber, diagnostic.Code, diagnostic.Message,
                     PdfCore.PdfLayoutDiagnosticKind.SimplifiedContent, "PowerPointChart", diagnostic.Message, x, y, width, height);

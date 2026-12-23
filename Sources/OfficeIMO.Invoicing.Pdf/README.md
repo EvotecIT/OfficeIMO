@@ -97,6 +97,8 @@ Totals stay together when page space permits. Generated labels are available in
 English, German, Polish, French, Spanish, Italian, Dutch, Portuguese, Czech and
 Slovak. `ForCultures` combines packs in order for a
 bilingual or multilingual layout and formats values with the first culture.
+Set `Culture` on `InvoicePdfExportOptions` to format the amounts and dates of one
+export with another culture; the labels stay in the layout's languages.
 `InvoicePdfLanguagePack.Create` supports partial custom translations with explicit
 English fallback. Layout options are captured with the invoice, so later caller
 changes cannot alter an existing snapshot.
@@ -207,7 +209,8 @@ contract. Peppol BIS requires UBL and cannot be embedded through this CII adapte
 Use `PdfInvoicePresentation.CompareText` when you know where a template prints
 its values. Pass a dictionary from each `PdfInvoicePresentationField` to a
 `PdfPageRegion` that contains just that value. Supply the template’s formatting
-culture for amounts. Date regions accept `yyyy-MM-dd`. Amount regions can
+culture for amounts. Date regions accept `yyyy-MM-dd` and the short date of that
+culture. Amount regions can
 include a trailing currency code, such as `1.250,00 EUR`.
 
 The comparison reads the unique CII attachment named in the PDF’s invoice

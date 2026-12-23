@@ -183,6 +183,7 @@ namespace OfficeIMO.Excel.Pdf {
                             scale,
                             preserveWorksheetNoWrap: true,
                             dateSystem: dateSystem,
+                            culture: options.Culture,
                             textOverrides: textPlan?.TextOverrides, formattedTexts: textPlan?.FormattedTexts),
                         OfficeLength.Points(tableX),
                         OfficeLength.Points(tableY),

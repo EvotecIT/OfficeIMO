@@ -42,12 +42,19 @@ namespace OfficeIMO.Spreadsheet {
             if (integer.Length >= requiredDigits || integer.Any(ch => ch < '0' || ch > '9')) return text;
             integer = integer.PadLeft(requiredDigits, '0');
             if (thousands) {
-                var grouped = new System.Text.StringBuilder(integer.Length + integer.Length / 3);
-                for (int index = 0; index < integer.Length; index++) {
-                    if (index > 0 && (integer.Length - index) % 3 == 0) grouped.Append(numberFormat.NumberGroupSeparator);
-                    grouped.Append(integer[index]);
+                // Group sizes count from the decimal point; the last size repeats and 0 stops grouping.
+                int[] sizes = numberFormat.NumberGroupSizes;
+                int position = integer.Length;
+                var groups = new System.Collections.Generic.List<string>();
+                for (int group = 0; sizes.Length > 0; group++) {
+                    int size = sizes[System.Math.Min(group, sizes.Length - 1)];
+                    if (size == 0 || position <= size) break;
+                    position -= size;
+                    groups.Add(integer.Substring(position, size));
                 }
-                integer = grouped.ToString();
+                groups.Add(integer.Substring(0, position));
+                groups.Reverse();
+                integer = string.Join(numberFormat.NumberGroupSeparator, groups);
             }
             return text.Substring(0, start) + integer + text.Substring(end);
         }

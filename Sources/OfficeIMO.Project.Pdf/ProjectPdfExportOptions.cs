@@ -6,8 +6,8 @@ namespace OfficeIMO.Project.Pdf;
 /// <summary>Controls how a Project report is written to PDF.</summary>
 /// <remarks>
 /// Page size, margins and the page limit come from <see cref="ProjectViewOptions"/>. <see cref="OfficeOutputOptions.MaxOutputBytes"/>
-/// limits the written PDF. The report writes invariant values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/>
-/// and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// limits the written PDF. <see cref="OfficeOutputOptions.Culture"/> formats the dates, work hours, costs and lags of the
+/// report; null keeps them invariant. No progress is reported, so <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class ProjectPdfExportOptions : OfficeOutputOptions {
@@ -34,7 +34,6 @@ public sealed class ProjectPdfExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        RejectCulture("Project to PDF");
         if (Progress != null) throw new ArgumentException("Project to PDF export reports no progress, so Progress must stay null.", nameof(Progress));
         if (FileConflict == OfficeFileConflictPolicy.Rename)
             throw new ArgumentException("FileConflict = Rename is not supported; PDF saves write only to the path they are given.", nameof(FileConflict));

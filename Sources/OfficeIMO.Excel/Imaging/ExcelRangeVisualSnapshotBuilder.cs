@@ -227,12 +227,13 @@ namespace OfficeIMO.Excel {
                         row.Y,
                         width,
                         height,
-                        covered ? string.Empty : text,
+                        covered ? string.Empty : LocalizeCellDisplayText(sheet, row.Index, column.Index, rawText, text, valueKind, style, options.Culture),
                         style,
                         covered,
                         hyperlink,
                         richTextRuns,
-                        valueKind));
+                        valueKind,
+                        covered ? string.Empty : text));
                 }
             }
 
@@ -300,7 +301,8 @@ namespace OfficeIMO.Excel {
                         cell.CoveredByMerge,
                         cell.Hyperlink,
                         cell.RichTextRuns,
-                        cell.ValueKind));
+                        cell.ValueKind,
+                        cell.RuleText));
                     continue;
                 }
 
@@ -440,12 +442,13 @@ namespace OfficeIMO.Excel {
                     y,
                     width,
                     height,
-                    text,
+                    LocalizeCellDisplayText(sheet, merge.StartRow, merge.StartColumn, rawText, text, valueKind, style, options.Culture),
                     style,
                     coveredByMerge: false,
                     hyperlink,
                     BuildRichTextRuns(sheet.GetRichText(merge.StartRow, merge.StartColumn), ExcelPartRef.Workbook(sheet.Document)),
-                    valueKind));
+                    valueKind,
+                    text));
             }
         }
 
@@ -1556,6 +1559,20 @@ namespace OfficeIMO.Excel {
             return OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double value)
                 ? ExcelNumberFormatDisplay.FormatNumericText(value, style.NumberFormatId, style.NumberFormatCode, text, dateSystem)
                 : text;
+        }
+
+        /// <summary>
+        /// Shows a cell's number or date in the export culture, as <see cref="ExcelCell.GetFormattedText"/> does.
+        /// Without a culture the invariant <paramref name="text"/> stays as it is.
+        /// </summary>
+        private static string LocalizeCellDisplayText(ExcelSheet sheet, int row, int column, string rawText, string text,
+            ExcelVisualCellValueKind valueKind, ExcelCellStyleInfo style, CultureInfo? culture) {
+            if (culture == null || rawText.Length == 0) return text;
+            bool number = valueKind is ExcelVisualCellValueKind.Number or ExcelVisualCellValueKind.Date;
+            // Cells stored as ISO 8601 dates reach the snapshot as text.
+            bool isoDate = valueKind == ExcelVisualCellValueKind.Text && IsDateLikeNumericCell(style)
+                && ExcelIsoDateText.TryParseForDisplay(rawText, sheet.Document.DateSystem, out _, out _);
+            return number || isoDate ? sheet.GetCellFormattedText(row, column, culture) : text;
         }
 
         private static ExcelVisualCellValueKind ResolveVisualCellValueKind(ExcelCellData data, ExcelCellStyleInfo style) {

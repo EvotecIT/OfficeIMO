@@ -10,7 +10,7 @@ namespace OfficeIMO.Excel {
             string? text,
             int pageNumber,
             int pageCount,
-            DateTime headerFooterDateTime,
+            DateTime headerFooterDateTime, CultureInfo culture,
             bool includeWorkbookPath,
             out HeaderFooterTextSection normalized) {
             normalized = HeaderFooterTextSection.Empty;
@@ -98,9 +98,9 @@ namespace OfficeIMO.Excel {
                 } else if (token == 'N') {
                     builder.Append(pageCount.ToString(CultureInfo.InvariantCulture));
                 } else if (token == 'D') {
-                    builder.Append(FormatHeaderFooterDate(headerFooterDateTime));
+                    builder.Append(FormatHeaderFooterDate(headerFooterDateTime, culture));
                 } else if (token == 'T') {
-                    builder.Append(FormatHeaderFooterTime(headerFooterDateTime));
+                    builder.Append(FormatHeaderFooterTime(headerFooterDateTime, culture));
                 } else if (token == 'A') {
                     builder.Append(Name);
                 } else if (token == 'F') {
@@ -128,7 +128,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     string fieldName = text.Substring(i + 1, end - i - 1);
-                    if (!TryAppendHeaderFooterField(builder, fieldName, pageNumber, pageCount, headerFooterDateTime, includeWorkbookPath)) {
+                    if (!TryAppendHeaderFooterField(builder, fieldName, pageNumber, pageCount, headerFooterDateTime, culture, includeWorkbookPath)) {
                         return false;
                     }
 
@@ -253,7 +253,7 @@ namespace OfficeIMO.Excel {
             string fieldName,
             int pageNumber,
             int pageCount,
-            DateTime headerFooterDateTime,
+            DateTime headerFooterDateTime, CultureInfo culture,
             bool includeWorkbookPath) {
             if (string.Equals(fieldName, "Page", StringComparison.OrdinalIgnoreCase)) {
                 builder.Append(pageNumber.ToString(CultureInfo.InvariantCulture));
@@ -271,12 +271,12 @@ namespace OfficeIMO.Excel {
             }
 
             if (string.Equals(fieldName, "Date", StringComparison.OrdinalIgnoreCase)) {
-                builder.Append(FormatHeaderFooterDate(headerFooterDateTime));
+                builder.Append(FormatHeaderFooterDate(headerFooterDateTime, culture));
                 return true;
             }
 
             if (string.Equals(fieldName, "Time", StringComparison.OrdinalIgnoreCase)) {
-                builder.Append(FormatHeaderFooterTime(headerFooterDateTime));
+                builder.Append(FormatHeaderFooterTime(headerFooterDateTime, culture));
                 return true;
             }
 
@@ -305,11 +305,11 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private static string FormatHeaderFooterDate(DateTime headerFooterDateTime) =>
-            headerFooterDateTime.ToString("d", CultureInfo.CurrentCulture);
+        private static string FormatHeaderFooterDate(DateTime headerFooterDateTime, CultureInfo culture) =>
+            OfficeIMO.Internal.OfficeDateText.Format(headerFooterDateTime, culture, "d");
 
-        private static string FormatHeaderFooterTime(DateTime headerFooterDateTime) =>
-            headerFooterDateTime.ToString("t", CultureInfo.CurrentCulture);
+        private static string FormatHeaderFooterTime(DateTime headerFooterDateTime, CultureInfo culture) =>
+            OfficeIMO.Internal.OfficeDateText.Format(headerFooterDateTime, culture, "t");
 
         private bool TryGetWorkbookFileName(out string fileName) {
             fileName = string.Empty;

@@ -263,7 +263,7 @@ namespace OfficeIMO.Spreadsheet {
             return count;
         }
 
-        private static string ApplyNumericAffixes(string formatCode, string numericText) {
+        private static string ApplyNumericAffixes(string formatCode, string numericText, System.Globalization.NumberFormatInfo numberFormat) {
             int first = FindFirstNumericPlaceholder(formatCode);
             int last = FindLastNumericPlaceholder(formatCode);
             if (first < 0 || last < first) {
@@ -272,9 +272,10 @@ namespace OfficeIMO.Spreadsheet {
 
             string prefix = CleanLiteralAffix(formatCode.Substring(0, first));
             string suffix = CleanLiteralAffix(formatCode.Substring(last + 1));
-            if (numericText.Length > 0 && numericText[0] == '-' && prefix.Length > 0
+            string negative = numberFormat.NegativeSign;
+            if (negative.Length > 0 && numericText.StartsWith(negative, StringComparison.Ordinal) && prefix.Length > 0
                 && prefix[0] is '$' or '\u20AC' or '\u00A3') {
-                return "-" + prefix + numericText.Substring(1) + suffix;
+                return negative + prefix + numericText.Substring(negative.Length) + suffix;
             }
             return prefix + numericText + suffix;
         }

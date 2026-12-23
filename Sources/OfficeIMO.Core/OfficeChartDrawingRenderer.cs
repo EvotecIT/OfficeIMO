@@ -45,12 +45,15 @@ public static partial class OfficeChartDrawingRenderer {
         _renderPassLabels = new List<ChartLabelBounds>();
         _renderPassHiddenLabels = null;
         _renderPassDiagnostics = diagnostics;
+        CultureInfo? previousCulture = _renderPassCulture;
+        _renderPassCulture = options?.Culture;
         try {
             return RenderCore(snapshot, useMinimumCanvas, diagnostics, pointRendered);
         } finally {
             _renderPassLabels = previousLabels;
             _renderPassHiddenLabels = previousHiddenLabels;
             _renderPassDiagnostics = previousDiagnostics;
+            _renderPassCulture = previousCulture;
         }
     }
 
@@ -1807,7 +1810,7 @@ public static partial class OfficeChartDrawingRenderer {
                     null, currentSeries.SourceXValue?.Invoke(xValues[pointIndex]) ?? xValues[pointIndex],
                     GetSourceSeriesValue(currentSeries, pointIndex, currentSeries.Values[pointIndex])));
                 string labelCategory = currentSeries.XValues != null && pointIndex < xValues.Count
-                    ? (currentSeries.SourceXValue?.Invoke(xValues[pointIndex]) ?? xValues[pointIndex]).ToString("0.####", CultureInfo.InvariantCulture)
+                    ? (currentSeries.SourceXValue?.Invoke(xValues[pointIndex]) ?? xValues[pointIndex]).ToString("0.####", LabelCulture)
                     : pointIndex < categories.Count ? categories[pointIndex] : string.Empty;
                 AddPointDataLabel(
                     labels,

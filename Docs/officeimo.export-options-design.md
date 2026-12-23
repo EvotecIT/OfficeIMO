@@ -625,8 +625,9 @@ Each item below comes with the exact code location in the review notes.
 17. **Shared image switches stay on the base, and a format that can't honour one
     rejects it.** `SvgTextAsPaths` stays on `OfficeImageExportOptions`; a format
     whose SVG writer keeps text as text throws from `Validate()` when it is set,
-    rather than ignoring it. Image exports reject `Culture` the same way until a
-    format formats numbers or dates into its output.
+    rather than ignoring it. Image exports that format no numbers or dates
+    reject `Culture` the same way; workbook, presentation, chart, email, project
+    and report images accept it.
 18. **One output byte limit.** The image `MaxTotalEncodedBytes` becomes the
     base `MaxOutputBytes`, with the same 1 GiB default, so every export caps
     its written bytes through one member.

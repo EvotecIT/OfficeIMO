@@ -36,6 +36,8 @@ public static partial class IWorkWorkflow {
                 throw new NotSupportedException("Numbers PDF needs the worksheet canvas with row heights and column widths to render source cell padding.");
             }
         }
+        // The worksheet cells stay typed, so the PDF formats them with the culture of the conversion unless it has its own.
+        if (conversion.Culture != null && options.Culture == null) (options = options.Clone()).Culture = conversion.Culture;
         var groups = new List<WorksheetCanvasGroup>();
         for (int sheetIndex = 0; sheetIndex < editable.Projection.Sheets.Count; sheetIndex++) {
             token.ThrowIfCancellationRequested();

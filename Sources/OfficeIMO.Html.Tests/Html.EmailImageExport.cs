@@ -29,6 +29,27 @@ public sealed class HtmlEmailImageExportTests {
     }
 
     [Fact]
+    public void EmailImageAndPdfWriteTheDateAndSizesWithTheChosenCulture() {
+        var email = EmailDocument.Create().Subject("Dated").Date(new DateTimeOffset(2026, 12, 24, 10, 15, 0, TimeSpan.FromHours(1)));
+        email.Body.Text = "Body";
+        email.AddAttachment(new EmailAttachment { FileName = "report.bin", ContentType = "application/octet-stream", Content = new byte[1536], Length = 1536 });
+        CultureInfo german = CultureInfo.GetCultureInfo("de-DE");
+
+        string invariant = PdfText(null), localized = PdfText(german);
+        Assert.All(new[] { Svg(null), Svg(CultureInfo.InvariantCulture), invariant }, text => Assert.Contains("2026-12-24 09:15:00Z", text));
+        Assert.All(new[] { Svg(german), localized }, text => Assert.Contains("24.12.2026 10:15 +01:00", text));
+        Assert.Contains("1.5 KB", invariant);
+        Assert.Contains("1,5 KB", localized);
+
+        string Svg(CultureInfo? culture) => SvgPaintedText.Read(System.Text.Encoding.UTF8.GetString(
+            email.ToImage(new EmailImageExportOptions { Format = OfficeImageExportFormat.Svg, Culture = culture }).Bytes));
+        string PdfText(CultureInfo? culture) {
+            using var pdf = email.ToPdf(new EmailPdfExportOptions { Culture = culture });
+            return OfficeIMO.Pdf.PdfDocument.Load(pdf.ToBytes()).Read().Text;
+        }
+    }
+
+    [Fact]
     public void EmailRtfBatchDiagnosticsPreserveSequenceMetadata() {
         var email = EmailDocument.Create();
         email.Body.Rtf = "{\\rtf1\\ansi Rendered RTF body}";

@@ -6,8 +6,8 @@ namespace OfficeIMO.Word.Html {
     /// Options controlling Word to HTML conversion.
     /// </summary>
     /// <remarks>
-    /// Word to HTML reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null, and formats no culture-dependent values,
-    /// so <see cref="OfficeOutputOptions.Culture"/> must stay null.
+    /// <see cref="OfficeOutputOptions.Culture"/> formats chart labels; null keeps them invariant. Other text, field results included,
+    /// is written as stored. Word to HTML reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null.
     /// </remarks>
     [PowerForge.Fluent.Fluent]
     public sealed class WordHtmlExportOptions : OfficeOutputOptions {
@@ -317,7 +317,6 @@ namespace OfficeIMO.Word.Html {
 
         /// <inheritdoc />
         protected override void ValidateCore() {
-            RejectCulture("Word to HTML");
             if (Progress != null) throw new ArgumentException("Word to HTML reports no progress, so Progress must stay null.", nameof(Progress));
             if (!Enum.IsDefined(typeof(WordHtmlExportProfile), ExportProfile)) throw new ArgumentOutOfRangeException(nameof(ExportProfile));
             if (!Enum.IsDefined(typeof(OfficeHtmlStyle), Style)) throw new ArgumentOutOfRangeException(nameof(Style));

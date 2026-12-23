@@ -3,8 +3,9 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Workflows;
 
 /// <summary>Controls a Project report written to Word.</summary>
-/// <remarks>Page size and margins come from the report view. The report writes invariant values and reports no progress,
-/// so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.</remarks>
+/// <remarks>Page size and margins come from the report view. <see cref="OfficeOutputOptions.Culture"/>
+/// formats the dates, work hours, costs and lags of the tables and chart pictures, in place of a culture set on <see cref="Images"/>;
+/// null keeps the tables invariant and leaves the pictures to the culture of <see cref="Images"/>. No progress is reported, so <see cref="OfficeOutputOptions.Progress"/> must stay null.</remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class ProjectWordExportOptions : OfficeOutputOptions, IProjectOfficeReportOptions {
     private ProjectImageExportOptions _images = new();
@@ -34,7 +35,6 @@ public sealed class ProjectWordExportOptions : OfficeOutputOptions, IProjectOffi
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        RejectCulture("Project report");
         if (Progress != null) throw new ArgumentException("Project reports have no progress steps, so Progress must stay null.", nameof(Progress));
         if (!IncludeCharts && !IncludeDataTables) throw new ArgumentException("Select charts, data tables, or both.", nameof(IncludeCharts));
         Images.Validate();

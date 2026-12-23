@@ -135,7 +135,7 @@ public static partial class PowerPointHtmlConverterExtensions {
         PptCore.PowerPointSlideImageContent content = PptCore.PowerPointSlideImageContent.Visible;
         if (options.IncludeHiddenShapes) content |= PptCore.PowerPointSlideImageContent.HiddenShapes;
         if (!options.IncludeTables) content &= ~PptCore.PowerPointSlideImageContent.Tables;
-        var snapshotOptions = new PptCore.PowerPointImageExportOptions { Content = content };
+        var snapshotOptions = new PptCore.PowerPointImageExportOptions { Content = content, Culture = options.Culture };
         if (options.Fonts != null) snapshotOptions.Fonts = options.Fonts;
         PptCore.PowerPointSlideVisualInfo snapshot = slide.CreateVisualSnapshot(snapshotOptions);
         IReadOnlyList<OfficeDiagnostic> slideDiagnostics = snapshot.Diagnostics;
@@ -244,7 +244,7 @@ public static partial class PowerPointHtmlConverterExtensions {
         } else if (shape is PptCore.PowerPointImage picture) {
             AppendPictureShape(body, picture);
         } else if (shape is PptCore.PowerPointChart chart) {
-            AppendChartVisual(body, chart, width, height);
+            AppendChartVisual(body, chart, width, height, options.Culture);
         } else {
             body.Append("<div class=\"officeimo-shape-placeholder\">")
                 .Append(OfficeHtmlText.Escape(GetShapeLabel(shape)))
@@ -281,7 +281,7 @@ public static partial class PowerPointHtmlConverterExtensions {
             : slide.Charts.Where(chart => !chart.Hidden);
 
         AppendPictureInventory(body, pictures, options, diagnostics);
-        AppendChartInventory(body, charts, diagnostics);
+        AppendChartInventory(body, charts, options.Culture, diagnostics);
         AppendAdvancedReviewInventory(body, slide, options, diagnostics);
     }
 
@@ -362,7 +362,7 @@ public static partial class PowerPointHtmlConverterExtensions {
     }
 
     private static void AppendChartInventory(StringBuilder body, IEnumerable<PptCore.PowerPointChart> charts,
-        IList<HtmlDiagnostic> diagnostics) {
+        CultureInfo? culture, IList<HtmlDiagnostic> diagnostics) {
         List<PptCore.PowerPointChart> chartList = charts.ToList();
         if (chartList.Count == 0) {
             return;
@@ -398,7 +398,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                 .Append("pt, ")
                 .Append(FormatNumber(chart.Top.ToPoints()))
                 .Append("pt</div>");
-            AppendChartSummary(body, chart);
+            AppendChartSummary(body, chart, culture);
             body.Append("</li>");
         }
 
@@ -451,10 +451,10 @@ public static partial class PowerPointHtmlConverterExtensions {
         }
     }
 
-    private static void AppendChartVisual(StringBuilder body, PptCore.PowerPointChart chart, double width, double height) {
+    private static void AppendChartVisual(StringBuilder body, PptCore.PowerPointChart chart, double width, double height, CultureInfo? culture) {
         if (TryCreateOfficeChartSnapshot(chart, width, height, out OfficeChartSnapshot? officeSnapshot, out string? warning) && officeSnapshot != null) {
             try {
-                OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(officeSnapshot);
+                OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(officeSnapshot, new OfficeChartRenderOptions { Culture = culture });
                 OfficeDrawingQualityReport quality = OfficeDrawingQualityAnalyzer.Analyze(drawing);
                 body.Append("<div class=\"officeimo-chart-rendered\" data-officeimo-visual-owner=\"OfficeIMO.Core\" data-officeimo-chart-kind=\"")
                     .Append(OfficeHtmlText.EscapeAttribute(OfficeIMO.Internal.OfficeChartTypeName.Format(officeSnapshot.ChartType)))
@@ -474,7 +474,7 @@ public static partial class PowerPointHtmlConverterExtensions {
         }
 
         body.Append("<div class=\"officeimo-shape-placeholder officeimo-chart-placeholder\">");
-        AppendChartSummary(body, chart);
+        AppendChartSummary(body, chart, culture);
         AppendChartBars(body, chart);
         body.Append("<div class=\"officeimo-diagnostic\">")
             .Append(OfficeHtmlText.Escape(string.IsNullOrWhiteSpace(warning) ? "Chart visual rendering is reported as a review placeholder; chart data is preserved as snapshot metadata." : warning!))
@@ -544,7 +544,7 @@ public static partial class PowerPointHtmlConverterExtensions {
         return string.Join("; ", qualityReport.Issues.Select(issue => issue.ToString()));
     }
 
-    private static void AppendChartSummary(StringBuilder body, PptCore.PowerPointChart chart) {
+    private static void AppendChartSummary(StringBuilder body, PptCore.PowerPointChart chart, CultureInfo? culture) {
         if (chart.TryGetSnapshot(out PptCore.PowerPointChartSnapshot snapshot)) {
             string label = string.IsNullOrWhiteSpace(snapshot.Title)
                 ? string.IsNullOrWhiteSpace(snapshot.Name) ? "Chart" : snapshot.Name
@@ -558,7 +558,7 @@ public static partial class PowerPointHtmlConverterExtensions {
                 .Append("; Categories: ")
                 .Append(snapshot.Data.Categories.Count.ToString(CultureInfo.InvariantCulture))
                 .Append("</div>");
-            AppendChartDataTable(body, snapshot);
+            AppendChartDataTable(body, snapshot, culture);
             return;
         }
 
@@ -568,7 +568,7 @@ public static partial class PowerPointHtmlConverterExtensions {
     }
 
     private static void AppendChartDataTable(
-        StringBuilder body, PptCore.PowerPointChartSnapshot snapshot) {
+        StringBuilder body, PptCore.PowerPointChartSnapshot snapshot, CultureInfo? culture) {
         PptCore.PowerPointChartData data = snapshot.Data;
         body.Append("<table class=\"officeimo-chart-data\"");
         if (snapshot.ChartKind == PptCore.PowerPointChartSnapshotKind.Pie || snapshot.ChartKind == PptCore.PowerPointChartSnapshotKind.Doughnut) {
@@ -650,9 +650,8 @@ public static partial class PowerPointHtmlConverterExtensions {
                     }
                 }
 
-                body.Append('>')
-                    .Append(OfficeIMO.Core.Internal.OfficeRoundTripText.Format(series.Values[i], CultureInfo.InvariantCulture))
-                    .Append("</td>");
+                OfficeHtmlChartValue.AppendContent(body, series.Values[i], culture);
+                body.Append("</td>");
             }
 
             body.Append("</tr>");

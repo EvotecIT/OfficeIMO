@@ -24,12 +24,13 @@ namespace OfficeIMO.Excel {
             long? maximumSvgUtf8Bytes) {
             cancellationToken.ThrowIfCancellationRequested();
             DateTime headerFooterDateTime = options.HeaderFooterDateTime ?? DateTime.Now;
+            CultureInfo culture = options.Culture ?? CultureInfo.CurrentCulture;
             if (headerFooterSnapshot == null ||
                 !TryCreateHeaderFooterTextChrome(
                     headerFooterSnapshot,
                     pageNumber,
                     pageCount,
-                    headerFooterDateTime,
+                    headerFooterDateTime, culture,
                     options.Includes(ExcelImageExportContent.HeaderFooterWorkbookPath),
                     out HeaderFooterTextChrome chrome)) {
                 return content;
@@ -204,7 +205,7 @@ namespace OfficeIMO.Excel {
             return canvasHeight - headerHeight - footerHeight;
         }
 
-        private bool CanRenderHeaderFooterTextChrome(DateTime headerFooterDateTime, bool includeWorkbookPath) {
+        private bool CanRenderHeaderFooterTextChrome(DateTime headerFooterDateTime, CultureInfo culture, bool includeWorkbookPath) {
             if (!HasHeaderFooterContent()) {
                 return true;
             }
@@ -220,7 +221,7 @@ namespace OfficeIMO.Excel {
                 snapshot.FooterRight,
                 3,
                 3,
-                headerFooterDateTime,
+                headerFooterDateTime, culture,
                 includeWorkbookPath,
                 out _)) {
                 return false;
@@ -236,7 +237,7 @@ namespace OfficeIMO.Excel {
                     snapshot.FirstFooterRight,
                     1,
                     3,
-                    headerFooterDateTime,
+                    headerFooterDateTime, culture,
                     includeWorkbookPath,
                     out _)) {
                 return false;
@@ -252,7 +253,7 @@ namespace OfficeIMO.Excel {
                     snapshot.EvenFooterRight,
                     2,
                     3,
-                    headerFooterDateTime,
+                    headerFooterDateTime, culture,
                     includeWorkbookPath,
                     out _)) {
                 return false;
@@ -302,7 +303,7 @@ namespace OfficeIMO.Excel {
             ExcelHeaderFooterInfo snapshot,
             int pageNumber,
             int pageCount,
-            DateTime headerFooterDateTime,
+            DateTime headerFooterDateTime, CultureInfo culture,
             bool includeWorkbookPath,
             out HeaderFooterTextChrome chrome) {
             chrome = default;
@@ -317,7 +318,7 @@ namespace OfficeIMO.Excel {
                 selected.FooterRight,
                 pageNumber,
                 pageCount,
-                headerFooterDateTime,
+                headerFooterDateTime, culture,
                 includeWorkbookPath,
                 out HeaderFooterTextChrome textChrome)) {
                 return false;
@@ -342,16 +343,16 @@ namespace OfficeIMO.Excel {
             string? footerRightSource,
             int pageNumber,
             int pageCount,
-            DateTime headerFooterDateTime,
+            DateTime headerFooterDateTime, CultureInfo culture,
             bool includeWorkbookPath,
             out HeaderFooterTextChrome chrome) {
             chrome = default;
-            if (!TryResolveHeaderFooterText(headerLeftSource, pageNumber, pageCount, headerFooterDateTime, includeWorkbookPath, out HeaderFooterTextSection headerLeft) ||
-                !TryResolveHeaderFooterText(headerCenterSource, pageNumber, pageCount, headerFooterDateTime, includeWorkbookPath, out HeaderFooterTextSection headerCenter) ||
-                !TryResolveHeaderFooterText(headerRightSource, pageNumber, pageCount, headerFooterDateTime, includeWorkbookPath, out HeaderFooterTextSection headerRight) ||
-                !TryResolveHeaderFooterText(footerLeftSource, pageNumber, pageCount, headerFooterDateTime, includeWorkbookPath, out HeaderFooterTextSection footerLeft) ||
-                !TryResolveHeaderFooterText(footerCenterSource, pageNumber, pageCount, headerFooterDateTime, includeWorkbookPath, out HeaderFooterTextSection footerCenter) ||
-                !TryResolveHeaderFooterText(footerRightSource, pageNumber, pageCount, headerFooterDateTime, includeWorkbookPath, out HeaderFooterTextSection footerRight)) {
+            if (!TryResolveHeaderFooterText(headerLeftSource, pageNumber, pageCount, headerFooterDateTime, culture, includeWorkbookPath, out HeaderFooterTextSection headerLeft) ||
+                !TryResolveHeaderFooterText(headerCenterSource, pageNumber, pageCount, headerFooterDateTime, culture, includeWorkbookPath, out HeaderFooterTextSection headerCenter) ||
+                !TryResolveHeaderFooterText(headerRightSource, pageNumber, pageCount, headerFooterDateTime, culture, includeWorkbookPath, out HeaderFooterTextSection headerRight) ||
+                !TryResolveHeaderFooterText(footerLeftSource, pageNumber, pageCount, headerFooterDateTime, culture, includeWorkbookPath, out HeaderFooterTextSection footerLeft) ||
+                !TryResolveHeaderFooterText(footerCenterSource, pageNumber, pageCount, headerFooterDateTime, culture, includeWorkbookPath, out HeaderFooterTextSection footerCenter) ||
+                !TryResolveHeaderFooterText(footerRightSource, pageNumber, pageCount, headerFooterDateTime, culture, includeWorkbookPath, out HeaderFooterTextSection footerRight)) {
                 return false;
             }
 

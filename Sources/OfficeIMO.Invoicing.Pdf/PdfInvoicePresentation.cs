@@ -110,8 +110,10 @@ public static class PdfInvoicePresentation {
         bool equal;
         switch (field) {
             case PdfInvoicePresentationField.IssueDate:
-                if (!DateTime.TryParseExact(actual.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture,
-                    DateTimeStyles.None, out DateTime actualDate)) return PdfInvoicePresentationStatus.Unresolved;
+                // Exports print ISO dates, or the short date of the culture they were given.
+                if (!DateTime.TryParseExact(actual.Trim(), "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out DateTime actualDate) &&
+                    (culture.Equals(CultureInfo.InvariantCulture) ||
+                     !DateTime.TryParseExact(actual.Trim(), "d", culture, DateTimeStyles.None, out actualDate))) return PdfInvoicePresentationStatus.Unresolved;
                 equal = actualDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture) == expected;
                 break;
             case PdfInvoicePresentationField.TaxInclusiveTotal:

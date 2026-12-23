@@ -58,6 +58,10 @@ public static partial class ProjectReportExtensions {
 
     private static void RenderProjectPages(ProjectView view, ProjectImageExportOptions effective, OfficeImageExportConsumer consumer, CancellationToken token) {
         token.ThrowIfCancellationRequested();
+        // The report formats its values; the drawings hold finished text.
+        view = view.WithCulture(effective.Culture);
+        effective = effective.Clone();
+        effective.Culture = null;
         // Project report text is shaped by the managed shaper unless the caller supplies another provider.
         effective.TextShapingProvider ??= OfficeManagedTextShapingProvider.Instance;
         var typography = new OfficeRenderingProfile("project-images", effective.Fonts, effective.TextShapingProvider,

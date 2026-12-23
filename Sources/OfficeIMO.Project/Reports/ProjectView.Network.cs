@@ -18,10 +18,10 @@ public sealed partial class ProjectView {
         var rowHeights = new double[(Rows.Count + columns - 1) / columns];
         var pageNumbers = new int[Rows.Count];
         string Predecessors(int index, bool measuring) => "From: " + string.Join(", ", incoming[Rows[index].Uid].Select(link =>
-            link.PredecessorUid + " " + DependencyCode(link.Type) + (link.Lag.HasValue || link.LagPercent.HasValue ? " " + link.LagText : "")
+            link.PredecessorUid + " " + DependencyCode(link.Type) + (link.Lag.HasValue || link.LagPercent.HasValue ? " " + link.GetLagText(_culture) : "")
             + " (p" + (measuring ? new string('8', Layout.MaxPages.ToString(System.Globalization.CultureInfo.InvariantCulture).Length) : pageNumbers[locations[link.PredecessorUid]].ToString(System.Globalization.CultureInfo.InvariantCulture)) + ")").DefaultIfEmpty("none"));
-        string Dates(int index) => Rows[index].Start?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) + " – "
-            + Rows[index].Finish?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        string Dates(int index) => (Rows[index].Start is { } start ? DateText(start, "yyyy-MM-dd") : "") + " – "
+            + (Rows[index].Finish is { } finish ? DateText(finish, "yyyy-MM-dd") : "");
         for (int i = 0; i < Rows.Count; i++) {
             token.ThrowIfCancellationRequested();
             titleHeights[i] = MeasureTextHeight(Rows[i].Uid + "  " + Rows[i].Name, 11, cell - 36, true);

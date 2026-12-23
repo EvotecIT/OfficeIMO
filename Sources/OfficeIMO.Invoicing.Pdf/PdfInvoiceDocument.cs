@@ -39,6 +39,17 @@ public sealed partial class PdfInvoiceDocument {
         _amounts = PdfInvoiceAmounts.Create(_invoice, Profile);
     }
 
+    // The same captured invoice, laid out with the culture of one export.
+    private PdfInvoiceDocument(PdfInvoiceDocument source, System.Globalization.CultureInfo culture) {
+        _xml = source._xml;
+        _layout = source._layout.WithCulture(culture);
+        _invoice = source._invoice;
+        _amounts = source._amounts;
+        _capturedAt = source._capturedAt;
+        Profile = source.Profile;
+        Release = source.Release;
+    }
+
     /// <summary>Creates an independent snapshot for a document type in <see cref="InvoiceDocumentTypes"/>. Later edits to the supplied invoice cannot change its PDF or XML.</summary>
     public static PdfInvoiceDocument Create(Invoice invoice, InvoiceXmlOptions contract, InvoicePdfLayoutOptions? layout = null) {
         ArgumentNullException.ThrowIfNull(contract);
@@ -157,7 +168,7 @@ public sealed partial class PdfInvoiceDocument {
     private const string Source = "Invoice";
 
     private PdfDocumentConversionResult Convert(InvoicePdfExportOptions effective, PdfConversionReport report, CancellationToken cancellationToken) =>
-        new PdfDocumentConversionResult(ComposePdf(effective, cancellationToken), report);
+        new PdfDocumentConversionResult((effective.Culture == null ? this : new PdfInvoiceDocument(this, effective.Culture)).ComposePdf(effective, cancellationToken), report);
 
     private PdfDocument ComposePdf(InvoicePdfExportOptions options, CancellationToken cancellationToken) {
         PdfCreateOptions pdfOptions = options.PdfOptions;

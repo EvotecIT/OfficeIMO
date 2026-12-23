@@ -44,6 +44,21 @@ var options = new ExcelPdfExportOptions {
 workbook.SaveAsPdf("monthly-report.pdf", options);
 ```
 
+### Export with the number and date formats of a culture
+
+```csharp
+using System.Globalization;
+using OfficeIMO.Excel;
+using OfficeIMO.Excel.Pdf;
+
+using var workbook = ExcelDocument.Load("umsatz.xlsx");
+
+// 1.5 prints as 1,5 in cells and charts, and dates use German month names.
+workbook.SaveAsPdf("umsatz.pdf", new ExcelPdfExportOptions {
+    Culture = CultureInfo.GetCultureInfo("de-DE")
+});
+```
+
 ### Export a workbook to bytes or a stream
 
 ```csharp

@@ -14,7 +14,7 @@ public sealed class InvoicePdfLayoutOptions {
         InvoicePdfLineColumn.Vat, InvoicePdfLineColumn.NetAmount
     };
     private string _labelSeparator = " / ";
-    private string _dateFormat = "yyyy-MM-dd";
+    private string? _dateFormat;
     private CultureInfo _formattingCulture = CultureInfo.InvariantCulture;
     private byte[]? _logoBytes;
     private OfficeLength _logoWidth = OfficeLength.Points(150D);
@@ -112,7 +112,7 @@ public sealed class InvoicePdfLayoutOptions {
 
     /// <summary>.NET date format used for visible dates. The default compatibility layout uses <c>yyyy-MM-dd</c>.</summary>
     public string DateFormat {
-        get => _dateFormat;
+        get => _dateFormat ?? "yyyy-MM-dd";
         set => _dateFormat = string.IsNullOrWhiteSpace(value)
             ? throw new ArgumentException("A date format is required.", nameof(value))
             : value;
@@ -148,7 +148,7 @@ public sealed class InvoicePdfLayoutOptions {
         var result = new InvoicePdfLayoutOptions {
             LabelSeparator = LabelSeparator,
             FormattingCulture = FormattingCulture,
-            DateFormat = DateFormat,
+            _dateFormat = _dateFormat,
             Theme = Theme?.Snapshot(),
             LogoBytes = _logoBytes,
             LogoWidth = LogoWidth,
@@ -169,6 +169,14 @@ public sealed class InvoicePdfLayoutOptions {
         result._languages.AddRange(_languages);
         result._approvals.AddRange(_approvals.Select(static approval =>
             approval?.Snapshot() ?? throw new InvalidOperationException("Invoice approval blocks cannot contain null.")));
+        return result;
+    }
+
+    /// <summary>The layout of one call whose culture replaces the formatting culture. A date format the caller set stays.</summary>
+    internal InvoicePdfLayoutOptions WithCulture(CultureInfo culture) {
+        InvoicePdfLayoutOptions result = Snapshot();
+        result.FormattingCulture = culture;
+        if (!culture.Equals(CultureInfo.InvariantCulture)) result._dateFormat ??= "d";
         return result;
     }
 

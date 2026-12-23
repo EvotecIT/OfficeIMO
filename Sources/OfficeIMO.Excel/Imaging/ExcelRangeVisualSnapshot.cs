@@ -166,7 +166,8 @@ namespace OfficeIMO.Excel {
             bool coveredByMerge,
             ExcelHyperlinkInfo? hyperlink = null,
             IReadOnlyList<ExcelVisualTextRun>? richTextRuns = null,
-            ExcelVisualCellValueKind valueKind = ExcelVisualCellValueKind.Text) {
+            ExcelVisualCellValueKind valueKind = ExcelVisualCellValueKind.Text,
+            string? ruleText = null) {
             Row = row;
             Column = column;
             X = x;
@@ -174,6 +175,7 @@ namespace OfficeIMO.Excel {
             Width = width;
             Height = height;
             Text = text;
+            RuleText = ruleText ?? text;
             Style = style;
             CoveredByMerge = coveredByMerge;
             Hyperlink = hyperlink;
@@ -201,6 +203,9 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Formatted display text.</summary>
         public string Text { get; }
+
+        /// <summary>Culture-independent text for conditional formatting rules, so an export culture never changes which rules match.</summary>
+        internal string RuleText { get; }
 
         /// <summary>Resolved cell style.</summary>
         public ExcelCellStyleInfo Style { get; }
