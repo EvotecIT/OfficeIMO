@@ -25,7 +25,8 @@ namespace OfficeIMO.Archives {
                 ArgumentNullException.ThrowIfNull(ordinals);
                 if (ordinals.Count > Entries.Count) throw new ArgumentException("The request exceeds the inventory count.", nameof(ordinals));
                 var entries = new ArchiveEntry[ordinals.Count];
-                var seen = new HashSet<int>();
+                var selectedOrdinals = new int[entries.Length];
+                var seen = new ArchiveOrdinalCheck(selectedOrdinals);
                 var folders = new HashSet<(string Cabinet, int Folder)>();
                 HashSet<(int Power, string Salt)>? plannedSevenZipKeys = null;
                 long selected = 0, decoded = 0, compressed = 0, work = 0, frames = 0;
@@ -86,9 +87,9 @@ namespace OfficeIMO.Archives {
                         frames = checked(frames + member.FolderFrameCount);
                     }
                 }
-                rar5Plan = _rar5?.PlanSelection(entries.Select(entry => entry.Ordinal).ToArray(), cancellationToken);
+                rar5Plan = _rar5?.PlanSelection(selectedOrdinals, cancellationToken);
                 rarLegacyPlan = _rarLegacy?.HasSolidGroups == true
-                    ? _rarLegacy.PlanSelection(entries.Select(entry => entry.Ordinal).ToArray(), cancellationToken)
+                    ? _rarLegacy.PlanSelection(selectedOrdinals, cancellationToken)
                     : null;
                 if (rar5Plan != null) {
                     decoded = rar5Plan.Expanded;

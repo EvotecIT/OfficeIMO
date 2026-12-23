@@ -19,7 +19,10 @@ internal sealed class ArchiveSpillStream : Stream {
     }
 
     /// <summary>Stages content that is already in one array, which must not change afterwards.</summary>
-    internal ArchiveSpillStream(byte[] content) : this() => _inner = new MemoryStream(content, writable: false);
+    internal ArchiveSpillStream(byte[] content) : this() => _inner = new MemoryStream(content, 0, content.Length, writable: false, publiclyVisible: true);
+
+    /// <summary>The memory or temporary file that holds the content now.</summary>
+    internal Stream Content => _inner;
 
     public override bool CanRead => true;
     public override bool CanSeek => true;

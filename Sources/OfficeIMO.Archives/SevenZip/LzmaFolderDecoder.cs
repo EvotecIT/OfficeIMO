@@ -381,7 +381,7 @@ internal sealed partial class LzmaFolderDecoder {
             _historyStart -= shift;
         }
         if (count > _output.Length - _position) {
-            long grown = GrowthTarget(_output.Length, (long)_position + count, _dictionarySize);
+            long grown = GrowthTarget(_output.Length, (long)_position + count, _dictionarySize, _position + Math.Max(0, _sink.MaximumTotal - Produced));
             _budget.Charge(0, _output.Length);
             Array.Resize(ref _output, (int)grown);
         }
@@ -396,15 +396,16 @@ internal sealed partial class LzmaFolderDecoder {
     /// <summary>Largest history buffer a single array can hold.</summary>
     internal const long MaxHistoryBytes = int.MaxValue - 64;
 
-    /// <summary>Next history capacity: doubled, up to the dictionary plus spare room of one more dictionary (at least two
-    /// maximum chunks), at least what is needed and at most what one array holds. Each slide then frees about as much as
+    /// <summary>Next history capacity: four times the last, up to the dictionary plus spare room of one more dictionary (at
+    /// least two maximum chunks) or <paramref name="useful"/>, where all remaining output fits. It is at least what is
+    /// needed and at most what one array holds. Each slide then frees about as much as
     /// it copies, so copying stays near one pass over the output. Needing more than that is a decoder capacity limit,
     /// not corrupt input.</summary>
-    internal static long GrowthTarget(int length, long needed, uint dictionarySize) {
+    internal static long GrowthTarget(int length, long needed, uint dictionarySize, long useful = long.MaxValue) {
         if (needed > MaxHistoryBytes)
             throw new NotSupportedException("The LZMA history needs more than the 2 GiB a single buffer can hold.");
         long spare = Math.Max(dictionarySize, 2L * (2 * 1024 * 1024 + MaxMatchLength + StreamingSlice));
-        long grown = Math.Max(needed, Math.Min(2L * length, dictionarySize + spare));
+        long grown = Math.Max(needed, Math.Min(4L * length, Math.Min(dictionarySize + spare, useful)));
         return Math.Min(grown, MaxHistoryBytes);
     }
 
