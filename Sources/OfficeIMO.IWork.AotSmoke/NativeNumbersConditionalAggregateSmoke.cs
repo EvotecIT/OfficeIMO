@@ -90,7 +90,9 @@ internal static class NativeNumbersConditionalAggregateSmoke {
 
         // Ranges of different sizes are #VALUE! whatever they hold, so the handler applies.
         sheet.Cell(formulas.Length + 1, 4).Formula("IFERROR(COUNTIFS(A1,NA(),A1:A100000,1),99)");
-        Require(document.Calculate() == 1 && sheet.Cell(formulas.Length + 1, 4).GetValue<double>() == 99d,
+        sheet.Cell(formulas.Length + 2, 4).Formula("COUNTIFS(A1,NA(),A1:A100000,1)");
+        Require(document.Calculate() == 2 && sheet.Cell(formulas.Length + 1, 4).GetValue<double>() == 99d
+            && sheet.TryGetCachedFormulaValue(formulas.Length + 2, 4, out string? mismatch) && mismatch == "#VALUE!",
             "Conditional ranges of different sizes did not calculate as an error.");
     }
 
