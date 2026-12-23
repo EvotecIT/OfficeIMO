@@ -89,14 +89,15 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(PageHeight - Margin - expected - 16D, baseline, 2);
     }
 
-    // Word's single line of an East Asian font is 1.3 times the font's own, with the extra split above and below.
+    // Word's single line of an East Asian font is 1.3 times its ascent and descent, with the extra split above and
+    // below. That replaces the external leading the font asks for.
     [Fact]
     public void SaveAsPdf_EastAsianFontHasATallerSingleLine() {
         static (double First, double Step) Measure(bool eastAsian) {
             int[] letters = Enumerable.Range(32, 95).ToArray();
             var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
             options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Arial", eastAsian
-                ? ManagedTextShapingTestAssets.CreateEastAsianFontWithLineBoxMetrics(800, -200, 0, 200, letters)
+                ? ManagedTextShapingTestAssets.CreateEastAsianFontWithLineBoxMetrics(800, -200, 150, 200, letters)
                 : ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -200, 0, 200, letters)));
             string body = string.Concat(new[] { "FIRST", "SECOND" }.Select(text =>
                 "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr>" +
