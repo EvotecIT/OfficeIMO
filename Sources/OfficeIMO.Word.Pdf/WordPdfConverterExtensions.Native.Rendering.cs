@@ -780,7 +780,7 @@ namespace OfficeIMO.Word.Pdf {
                 double trailingMarkerOffset = 0D;
                 bool useAlignedMarkerColumn = false;
                 if (markerInfo.HasValue) {
-                    NativeResolvedTextStyle textStyle = ResolveNativeTextRunStyle(paragraph, nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
+                    NativeResolvedTextStyle textStyle = ResolveNativeListMarkerTextStyle(paragraph, default, nativeDefaults, nativeFontMap);
                     PdfCore.PdfTextRun measuredMarker = CreateNativeListMarkerTextRun(marker.Value.Marker,
                         paragraph, textStyle, nativeFontMap, includeSuffix: false);
                     if (inlineMarkerColumnWidth.HasValue && nativeFontMap.MeasureText(measuredMarker) is { } measuredWidth) {

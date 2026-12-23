@@ -102,6 +102,27 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_NumberTabPassesAParagraphStopWhenTheNumberFillsItsIndent() {
+        // The number is wider than the 10 pt it hangs, so its tab goes on to the paragraph's own stop at 54 pt.
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:r><w:t>Margin</w:t></w:r></w:p><w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:tabs><w:tab w:val=\"left\" w:pos=\"1080\"/></w:tabs><w:rPr><w:sz w:val=\"28\"/></w:rPr></w:pPr>" +
+            "<w:del w:id=\"1\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"><w:r><w:rPr><w:sz w:val=\"28\"/></w:rPr><w:delText>Item</w:delText></w:r></w:del></w:p>",
+            string.Format(TextFlowDefaults, string.Empty), numberingLevel: "<w:lvlText w:val=\"%1.11\"/><w:pPr><w:ind w:left=\"400\" w:hanging=\"200\"/></w:pPr>");
+        var letters = pdf.GetPage(1).Letters;
+        Assert.Equal(54D, letters.First(letter => letter.Value == "I").StartBaseLine.X - letters[0].StartBaseLine.X, 1);
+    }
+
+    [Fact]
+    public void SaveAsPdf_NumberTakesTheFormattingOfTheParagraphMark() {
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:rPr><w:sz w:val=\"28\"/></w:rPr></w:pPr><w:r><w:rPr><w:b/><w:sz w:val=\"16\"/></w:rPr><w:t>Item</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty));
+        var number = pdf.GetPage(1).Letters.First(letter => letter.Value == "1");
+        Assert.Equal(14D, number.PointSize, 1);
+        Assert.DoesNotContain("Bold", number.FontName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
     public void SaveAsPdf_AutomaticSpacingSeparatesAListFromTheTextAroundIt() {
         const string item = "<w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:spacing w:beforeAutospacing=\"1\" w:afterAutospacing=\"1\"/></w:pPr>";
         using PdfPigDocument pdf = RenderTextFlow(

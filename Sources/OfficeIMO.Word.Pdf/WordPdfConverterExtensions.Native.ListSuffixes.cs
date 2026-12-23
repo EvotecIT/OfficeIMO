@@ -28,8 +28,7 @@ namespace OfficeIMO.Word.Pdf {
             WordDocumentTraversal.ListInfo? info = WordDocumentTraversal.GetListInfo(paragraph);
             if (marker.Length == 0 || info == null || info.Value.LevelSuffix is WordListLevelSuffix.Space or WordListLevelSuffix.Nothing)
                 return width;
-            NativeResolvedTextStyle textStyle = ResolveNativeTextRunStyle(paragraph,
-                nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
+            NativeResolvedTextStyle textStyle = ResolveNativeListMarkerTextStyle(paragraph, default, nativeDefaults, nativeFontMap);
             PdfCore.PdfTextRun markerRun = CreateNativeListMarkerTextRun(marker, paragraph, textStyle, nativeFontMap, includeSuffix: false);
             double markerWidth = nativeFontMap.MeasureText(markerRun)
                 ?? EstimateNativeListMarkerWidth(marker, (markerRun.FontSize?.ToPoints()) ?? nativeDefaults.FontSize,
@@ -70,8 +69,7 @@ namespace OfficeIMO.Word.Pdf {
             NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap,
             out double fontSize, out NativeTextSpacing spacing,
             NativeTableRunStyleDefaults tableRunStyleDefaults = default) {
-            NativeResolvedTextStyle style = ResolveNativeTextRunStyle(paragraph,
-                tableRunStyleDefaults: tableRunStyleDefaults, nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
+            NativeResolvedTextStyle style = ResolveNativeListMarkerTextStyle(paragraph, tableRunStyleDefaults, nativeDefaults, nativeFontMap);
             WordDocumentTraversal.ListInfo? info = WordDocumentTraversal.GetListInfo(paragraph);
             fontSize = info?.MarkerFontSize ?? style.FontSize ?? nativeDefaults.FontSize;
             spacing = info.HasValue

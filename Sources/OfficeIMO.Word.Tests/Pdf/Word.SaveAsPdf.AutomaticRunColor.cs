@@ -152,8 +152,16 @@ public partial class Word {
         WordParagraph item = source.AddList(listStyle).AddItem("ListColorMarker");
         item.ParagraphFillColor = OfficeColor.Parse("010203");
         item.RunColorValue = "auto";
+        SetParagraphMarkColorAutomatic(item);
         AssertAutomaticRunColorPdf(source, WordFileFormat.Docx, expectedText, true, "010203");
     }
+
+    // A number takes its color from the paragraph mark, not from the text beside it.
+    private static void SetParagraphMarkColorAutomatic(WordParagraph paragraph) => paragraph.Edit(element => {
+        element.ParagraphProperties ??= new DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties();
+        element.ParagraphProperties.ParagraphMarkRunProperties = new DocumentFormat.OpenXml.Wordprocessing.ParagraphMarkRunProperties(
+            new DocumentFormat.OpenXml.Wordprocessing.Color { Val = "auto" });
+    });
 
     [Fact]
     public void SaveAsPdf_ListMarkerIgnoresDarkRunShadingItIsNotPaintedOn() {
@@ -161,6 +169,7 @@ public partial class Word {
         WordParagraph item = source.AddList(WordListStyle.Numbered).AddItem("ListRunMarker");
         item.BackgroundColor = OfficeColor.Parse("000080");
         item.RunColorValue = "auto";
+        SetParagraphMarkColorAutomatic(item);
         using WordDocument loaded = WordDocument.Load(new MemoryStream(source.ToBytes()));
         byte[] bytes = loaded.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes();
         Assert.Contains(FormatPdfFillOperator("000080"), PdfOperatorSearchText.From(bytes));
@@ -179,6 +188,7 @@ public partial class Word {
         item.Style = WordParagraphStyle.Heading1;
         item.ParagraphFillColor = OfficeColor.Parse("010203");
         item.RunColorValue = "auto";
+        SetParagraphMarkColorAutomatic(item);
         AssertAutomaticRunColorPdf(source, WordFileFormat.Docx, "1.HeadingListMarker", true, "010203");
     }
 

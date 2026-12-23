@@ -125,14 +125,16 @@ namespace OfficeIMO.Word.Pdf {
 
             // A differently sized or styled label changes only the first line's
             // metrics. Paragraph runs retain that boundary across wrapped lines.
-            if (!DoubleEquals(info.Value.MarkerFontSize ?? paragraphTextStyle.EffectiveFontSize,
+            NativeResolvedTextStyle markerTextStyle = ResolveNativeListMarkerTextStyle(paragraph, default, nativeDefaults, nativeFontMap);
+            if (!DoubleEquals(info.Value.MarkerFontSize ?? markerTextStyle.EffectiveFontSize,
                     paragraphTextStyle.EffectiveFontSize) ||
-                ResolveNativeListMarkerFont(info.Value, marker.Marker, paragraphTextStyle, nativeFontMap) != paragraphTextStyle.Font ||
-                !string.Equals(ResolveNativeListMarkerFontFamily(info.Value, marker.Marker, paragraphTextStyle, nativeFontMap),
+                ResolveNativeListMarkerFont(info.Value, marker.Marker, markerTextStyle, nativeFontMap) != paragraphTextStyle.Font ||
+                !string.Equals(ResolveNativeListMarkerFontFamily(info.Value, marker.Marker, markerTextStyle, nativeFontMap),
                     paragraphTextStyle.FontFamily, StringComparison.OrdinalIgnoreCase) ||
-                (info.Value.MarkerBold ?? paragraphTextStyle.Bold) != paragraphTextStyle.Bold ||
-                (info.Value.MarkerItalic ?? paragraphTextStyle.Italic) != paragraphTextStyle.Italic ||
-                ResolveNativeListMarkerFontStrut(info.Value, marker.Marker, paragraphTextStyle.FontFamily, paragraphTextStyle.Font,
+                (info.Value.MarkerBold ?? markerTextStyle.Bold) != paragraphTextStyle.Bold ||
+                (info.Value.MarkerItalic ?? markerTextStyle.Italic) != paragraphTextStyle.Italic ||
+                markerTextStyle.Strike != paragraphTextStyle.Strike ||
+                ResolveNativeListMarkerFontStrut(info.Value, marker.Marker, markerTextStyle.FontFamily, markerTextStyle.Font,
                     nativeFontMap) != null) return false;
 
             if (HasNativePageBreakBefore(paragraph) ||
@@ -173,11 +175,10 @@ namespace OfficeIMO.Word.Pdf {
                 BookmarkAliases = bookmarks.Skip(1).ToArray()
             };
             align = ResolveNativeParagraphAlign(paragraph);
-            NativeResolvedTextStyle textStyle = ResolveNativeTextRunStyle(paragraph, nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
-            color = textStyle.MarkerColor;
-            style = CreateNativeListStyle(paragraph, info.Value, displayMarker, nativeDefaults, textStyle, nativeFontMap);
+            color = paragraphTextStyle.MarkerColor;
+            style = CreateNativeListStyle(paragraph, info.Value, displayMarker, nativeDefaults, markerTextStyle, nativeFontMap);
             PdfCore.PdfTextRun measuredMarker = CreateNativeListMarkerTextRun(displayMarker, paragraph,
-                textStyle, nativeFontMap, includeSuffix: false);
+                markerTextStyle, nativeFontMap, includeSuffix: false);
             double markerWidth = nativeFontMap.MeasureText(measuredMarker)
                 ?? EstimateNativeListMarkerWidth(displayMarker, (measuredMarker.FontSize?.ToPoints()) ?? nativeDefaults.FontSize);
             // An overrun advances only the first line to the next Word tab stop.
@@ -343,8 +344,7 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfParagraphStyle style, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
             WordDocumentTraversal.ListInfo? info = WordDocumentTraversal.GetListInfo(paragraph);
             if (info == null || marker.Length == 0) return;
-            NativeResolvedTextStyle textStyle = ResolveNativeTextRunStyle(paragraph,
-                nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
+            NativeResolvedTextStyle textStyle = ResolveNativeListMarkerTextStyle(paragraph, default, nativeDefaults, nativeFontMap);
             PdfCore.PdfTextRun markerRun = CreateNativeListMarkerTextRun(marker, paragraph, textStyle,
                 nativeFontMap, includeSuffix: false);
             if (nativeFontMap.MeasureText(markerRun) is { } width) {
@@ -353,6 +353,11 @@ namespace OfficeIMO.Word.Pdf {
                 style.FirstLineIndent -= global::OfficeIMO.OfficeLength.Points(GetNativeMarkerAnchorShift(info.Value, width));
             }
         }
+
+        // Word formats a number as the paragraph mark, over which the numbering level lays its own properties.
+        private static NativeResolvedTextStyle ResolveNativeListMarkerTextStyle(WordParagraph paragraph,
+            NativeTableRunStyleDefaults tableRunStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) =>
+            ResolveNativeTextRunStyle(paragraph.ParagraphMarkRunView(), paragraph, tableRunStyleDefaults, nativeDefaults, nativeFontMap);
 
         private static PdfCore.PdfTextRun CreateNativeListMarkerTextRun(
             string marker,
@@ -373,7 +378,7 @@ namespace OfficeIMO.Word.Pdf {
                 color: ParseNativeColor(info.Value.MarkerColorHex) ?? textStyle.MarkerColor,
                 italic: info.Value.MarkerItalic ?? textStyle.Italic,
                 strikethrough: textStyle.Strike,
-                fontSize: ((double?)(info.Value.MarkerFontSize ?? textStyle.FontSize) is double physicalLength2 ? global::OfficeIMO.OfficeLength.Points(physicalLength2) : (global::OfficeIMO.OfficeLength?)null),
+                fontSize: ((double?)(info.Value.MarkerFontSize ?? textStyle.EffectiveFontSize) is double physicalLength2 ? global::OfficeIMO.OfficeLength.Points(physicalLength2) : (global::OfficeIMO.OfficeLength?)null),
                 standardFont: ResolveNativeListMarkerFont(info.Value, marker, textStyle, nativeFontMap),
                 fontFamily: nativeFontMap != null
                     ? ResolveNativeListMarkerFontFamily(info.Value, marker, textStyle, nativeFontMap)
