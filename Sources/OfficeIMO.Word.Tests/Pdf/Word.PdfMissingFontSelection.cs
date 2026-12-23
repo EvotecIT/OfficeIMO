@@ -16,12 +16,13 @@ public sealed class WordPdfMissingFontSelectionTests {
     [InlineData("020B0503030403020204", "swiss", "Segoe UI")]
     [InlineData("020F0502020204030203", "swiss", "Calibri")]
     [InlineData("02020505000000020003", "roman", "Times New Roman")]
+    [InlineData("02020603050405020304", "roman", "Times New Roman", "CC")]
     [InlineData("00000000000000000000", "auto", "Calibri")]
     [InlineData(null, null, "Cambria")]
-    public void MissingFontTakesTheAvailableFaceItsDescriptionMatches(string? panose, string? family, string expected) {
+    public void MissingFontTakesTheAvailableFaceItsDescriptionMatches(string? panose, string? family, string expected, string charset = "00") {
         using WordDocument document = WordDocument.Create();
         if (panose != null) WordPartXml.EditFonts(document, fonts => fonts.Append(new W.Font(
-            new W.Panose1Number { Val = panose }, new W.FontCharSet { Val = "00" },
+            new W.Panose1Number { Val = panose }, new W.FontCharSet { Val = charset },
             new W.FontFamily { Val = family switch { "swiss" => W.FontFamilyValues.Swiss, "roman" => W.FontFamilyValues.Roman, _ => W.FontFamilyValues.Auto } }) {
             Name = Missing
         }));
