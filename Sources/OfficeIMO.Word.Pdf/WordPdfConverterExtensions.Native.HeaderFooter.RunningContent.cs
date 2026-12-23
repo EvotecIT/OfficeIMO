@@ -201,10 +201,12 @@ public static partial class WordPdfConverterExtensions {
         if (section == null) return false;
         List<OfficeXmlNode> contents = paragraph.Node().Descendants(WordXml.W, "txbxContent").ToList();
         return contents.Count > 0 &&
-            contents.All(content => IsNativeShapeGroupMember(content) &&
-                !content.HasDescendant(WordXml.W, "fldSimple") && !content.HasDescendant(WordXml.W, "instrText")) &&
+            contents.All(content => IsNativeShapeGroupMember(content) && !HasNativeGroupTextField(content)) &&
             CanPlaceNativeRunningShapeGroups(pageSize, paragraph, section, options);
     }
+
+    private static bool HasNativeGroupTextField(OfficeXmlNode content) =>
+        content.HasDescendant(WordXml.W, "fldSimple") || content.HasDescendant(WordXml.W, "instrText");
 
     private static bool IsNativeShapeGroupMember(OfficeXmlNode node) =>
         node.Ancestors().Any(ancestor => ancestor.NamespaceUri == NativeWordGroupNamespace && ancestor.LocalName == "wgp" || ancestor.Is(WordXml.V, "group"));

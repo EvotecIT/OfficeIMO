@@ -27,9 +27,10 @@ public static partial class WordPdfConverterExtensions {
                 ? paragraph.GetBodySection() : null;
         var pictures = new List<WordImage>();
         var shapes = new List<WordShape>();
+        var groups = new List<WordParagraph>();
         if (section == null ||
             !TryCollectNativePlacedRunningTextBoxes(pdf.PageSize, paragraph, runs, section, options,
-                out List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, out List<WordParagraph> own, defaults, pictures, shapes)) return false;
+                out List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, out List<WordParagraph> own, defaults, pictures, shapes, groups)) return false;
         var anchored = new PdfCore.PdfPageCanvas();
         // Pictures beside the boxes take the ordinary anchored picture route on the same canvas.
         foreach (WordImage picture in pictures) {
@@ -125,6 +126,8 @@ public static partial class WordPdfConverterExtensions {
         if (anchored.Items.Count > 0) style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(anchored.Items);
         // Shapes beside the boxes, such as the arrows of a flow chart, join the same stacking order.
         foreach (WordShape shape in shapes) TryAddNativeAnchoredShape(pdf, shape, style, section, options);
+        int groupImages = pictures.Count;
+        ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, groups, options, style, null, ref groupImages, runningStory: true, anchorSection: section);
         WordParagraph[] selected = own.ToArray();
         bool visible = selected.Any(run => IsNativeRenderableTextRun(run, paragraph));
         List<int> references = GetNativeMixedTextBoxNoteNumbers(selected, notes, new HashSet<NativeNoteKey>());
@@ -249,7 +252,8 @@ public static partial class WordPdfConverterExtensions {
     private static bool TryCollectNativePlacedRunningTextBoxes(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph,
         IReadOnlyList<WordParagraph> runs, WordSection section, WordPdfExportOptions? options,
         out List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, out List<WordParagraph> own,
-        NativeDocumentDefaults? defaults = null, List<WordImage>? pictures = null, List<WordShape>? shapes = null) {
+        NativeDocumentDefaults? defaults = null, List<WordImage>? pictures = null, List<WordShape>? shapes = null,
+        List<WordParagraph>? groups = null) {
         boxes = new List<(WordTextBox, NativePlacedTextBoxFrame)>();
         own = new List<WordParagraph>();
         OfficeXmlNode source = paragraph.Node();
@@ -263,12 +267,22 @@ public static partial class WordPdfConverterExtensions {
         if (defaults?.RunningStoryHasDisallowedTextBoxPeers == true) return false;
         int pictureLimit = options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph;
         int pictureCount = 0;
+        int groupCount = 0;
         foreach (WordParagraph run in runs) {
             if (IsNativeHiddenTextRun(run, paragraph)) continue;
             foreach (OfficeXmlNode child in run.EffectiveRunContentNodes()) {
                 options?.CancellationToken.ThrowIfCancellationRequested();
                 if (child.IsW("rPr")) continue;
                 WordParagraph view = CreateNativeRunContentView(run, new[] { child });
+                // A header or footer draws a shape group with its boxes beside the separate ones, unless a field in
+                // the group needs the text of the page.
+                if (running && !framed && HasNativeParagraphShapeGroups(new[] { view }) &&
+                    !child.Descendants(WordXml.W, "txbxContent").Any(HasNativeGroupTextField) &&
+                    CanPlaceNativeRunningShapeGroups(pageSize, paragraph, section, options)) {
+                    groups?.Add(view);
+                    groupCount++;
+                    continue;
+                }
                 List<WordTextBox> childBoxes = view.GetTextBoxes().ToList();
                 if (childBoxes.Count > 0) {
                     if (view.GetGroupTextBoxes().Any()) return false;
@@ -311,7 +325,7 @@ public static partial class WordPdfConverterExtensions {
         }
         // An inline box is placed only when it is alone on its line.
         if (boxes.Any(entry => entry.Frame.InlineHeight > 0D) &&
-            (boxes.Count > 1 || pictureCount > 0 || shapes?.Count > 0 || own.Any(run => IsNativeRenderableTextRun(run, paragraph)) ||
+            (boxes.Count > 1 || pictureCount > 0 || groupCount > 0 || shapes?.Count > 0 || own.Any(run => IsNativeRenderableTextRun(run, paragraph)) ||
              WordDocumentTraversal.GetListInfo(paragraph)?.MarkerVisible == true)) return false;
         if (framed && (boxes.Any(entry => entry.Frame.ParagraphRelative) || pictureCount > 0 || shapes?.Count > 0 ||
             own.Any(run => !string.IsNullOrWhiteSpace(run.Text)))) return false;
