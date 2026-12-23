@@ -378,7 +378,7 @@ internal static partial class PdfWriter {
                 double firstLineTop = y - (floatingLineGaps?[lineIndex] ?? 0D);
                 RecordFlowPlacement(firstLineTop);
                 if (sliceStartsAtFirstLine && paragraphStyle?.AnchoredCanvas is { } paragraphCanvas)
-                    RenderPictureParagraphCanvas(paragraphCanvas, y, firstLineTop);
+                    RenderPictureParagraphCanvas(paragraphCanvas, y, firstLineTop, segmentSpacingBefore);
                 pageDirty = true;
                 var paragraphFont = ChooseNormal(currentOpts.DefaultFont);
                 int? markedContentId = RegisterTextStructureElement(rpb.StructureType);

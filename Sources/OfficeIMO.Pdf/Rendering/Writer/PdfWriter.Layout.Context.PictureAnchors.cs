@@ -40,6 +40,8 @@ internal static partial class PdfWriter {
         private int? picturePhysicalPage;
         private double? pictureStoryOrigin;
         private double? paragraphImageAnchorTop;
+        // Word measures paragraph-relative drawings from above the space before; line-relative ones from the line.
+        private double paragraphCanvasSpaceAbove;
         private int PicturePage => picturePhysicalPage ?? pages.Count + 1;
         private int PictureStoryPage => isRunningContent ? PicturePage : 0;
 
@@ -58,10 +60,10 @@ internal static partial class PdfWriter {
             return key;
         }
 
-        private PictureAnchorPlacement ResolvePictureAnchor(PdfCanvasAnchoredImageItem item, double paragraphTop) {
+        private PictureAnchorPlacement ResolvePictureAnchor(PdfCanvasAnchoredImageItem item, double lineTop, double spaceAbove) {
             PdfAnchoredImagePosition position = item.Position;
             double x = position.X + (position.MarginX ? PageAnchorOptions.MarginLeft.ToPoints() - position.AuthoredLeftMargin : 0D);
-            double top = position.ParagraphY ? paragraphTop - position.Y : currentOpts.PageHeight.ToPoints() - position.Y;
+            double top = position.ParagraphY ? lineTop + (position.FirstLineY ? 0D : spaceAbove) - position.Y : currentOpts.PageHeight.ToPoints() - position.Y;
             return new PictureAnchorPlacement(GetPictureAnchorKey(item), PicturePage,
                 pictureStoryOrigin ?? yStart, position.ParagraphY, x, top, item.Width, item.Height, item.Exclusion);
         }
@@ -72,10 +74,10 @@ internal static partial class PdfWriter {
         private static bool HasAnchoredPictures(PdfCanvasBlock? canvas) =>
             canvas?.Items.Any(item => item is PdfCanvasAnchoredImageItem) == true;
 
-        private void RegisterParagraphPictures(PdfCanvasBlock? canvas, double paragraphTop) {
+        private void RegisterParagraphPictures(PdfCanvasBlock? canvas, double lineTop, double spaceBefore) {
             if (canvas == null) return;
             foreach (PdfCanvasAnchoredImageItem item in canvas.Items.OfType<PdfCanvasAnchoredImageItem>()) {
-                PictureAnchorPlacement placement = ResolvePictureAnchor(item, paragraphTop);
+                PictureAnchorPlacement placement = ResolvePictureAnchor(item, lineTop, spaceBefore + canvas.SpaceAbove);
                 if (placement.Exclusion != null) pictureAnchors.Working[placement.Key] = placement;
             }
         }
@@ -100,7 +102,7 @@ internal static partial class PdfWriter {
 
         /// <summary>Uses the same resolved picture rectangle for registration and final paint.</summary>
         private void RenderAnchoredPicture(PdfCanvasAnchoredImageItem item) {
-            PictureAnchorPlacement placement = ResolvePictureAnchor(item, paragraphImageAnchorTop ?? paragraphCanvasTop ?? y);
+            PictureAnchorPlacement placement = ResolvePictureAnchor(item, paragraphImageAnchorTop ?? paragraphCanvasTop ?? y, paragraphCanvasSpaceAbove);
             if (placement.Exclusion != null) {
                 pictureAnchors.Working[placement.Key] = placement;
                 pictureAnchors.Observed[placement.Key] = placement;
@@ -120,10 +122,10 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>Separates the pre-clearance picture origin from legacy first-line canvas placement.</summary>
-        private void RenderPictureParagraphCanvas(PdfCanvasBlock canvas, double paragraphTop, double textTop) {
+        private void RenderPictureParagraphCanvas(PdfCanvasBlock canvas, double paragraphTop, double textTop, double spaceBefore) {
             double? saved = paragraphImageAnchorTop;
             paragraphImageAnchorTop = paragraphTop;
-            try { RenderParagraphCanvas(canvas, textTop); }
+            try { RenderParagraphCanvas(canvas, textTop, spaceBefore); }
             finally { paragraphImageAnchorTop = saved; }
         }
 
@@ -170,7 +172,7 @@ internal static partial class PdfWriter {
             double fontSize, double top, HashSet<int>? pageStarts,
             Func<RichRowLayout,
                 (List<List<RichSeg>> Lines, List<double> LineHeights)> compose) {
-            RegisterParagraphPictures(canvas, top);
+            RegisterParagraphPictures(canvas, top, y - top);
             TextExclusionBounds[] exclusions = GetCurrentTextExclusions().ToArray();
             double origin = isRunningContent ? pictureStoryOrigin ?? yStart : 0D;
             double pageBottom = pageStarts == null ? double.NaN : FootnoteBodyBottom;

@@ -135,7 +135,7 @@ internal static partial class PdfWriter {
                 RecordFlowPlacement(firstTextTop);
                 if (firstLogicalLine) captureFirstPlacement?.Invoke(firstTextTop);
                 if (firstLogicalLine && headingStyle?.AnchoredCanvas is { } headingCanvas)
-                    RenderPictureParagraphCanvas(headingCanvas, y, firstTextTop);
+                    RenderPictureParagraphCanvas(headingCanvas, y, firstTextTop, appliedSpacingBefore);
                 pageDirty = true;
                 if (firstLogicalLine && currentOpts.CreateOutlineFromHeadings && !hb.IsTitle) {
                     currentPage!.Bookmarks.Add(new PageBookmark { Level = hb.Level, Title = hb.Text, Y = firstTextTop });
