@@ -268,7 +268,6 @@ public sealed class PublicApiNamingContracts {
             typeof(OfficeFileConflictPolicy),
             typeof(OfficeConversionLossKind),
             typeof(OfficeFeatureSupportLevel),
-            typeof(OfficeOpenXmlCompatibilityLevel),
             typeof(OfficeOpenXmlMarkupCompatibilityMode),
             typeof(OfficeOpenXmlFileFormatVersion),
             typeof(OfficeOpenXmlPackageOptions),

@@ -7,7 +7,7 @@ meta.primary_label: "Read the OfficeIMO docs"
 meta.primary_url: "/docs/"
 ---
 
-Microsoft's Open XML SDK provides strongly typed classes for Open XML package parts and schema elements. OfficeIMO uses Open XML foundations for modern Word, Excel, and PowerPoint formats, then adds document-oriented APIs, workflow contracts, conversion, rendering, extraction, and format families outside Open XML.
+Microsoft's Open XML SDK provides strongly typed classes for Open XML package parts and schema elements. OfficeIMO reads and writes modern Word, Excel, and PowerPoint files with its own package and XML layer, without a dependency on the SDK, and adds document-oriented APIs, workflow contracts, conversion, rendering, extraction, and format families outside Open XML.
 
 Upstream Open XML SDK facts were last checked on 27 July 2026 against [Microsoft Learn](https://learn.microsoft.com/en-us/office/open-xml/getting-started) and the official [dotnet/Open-XML-SDK repository](https://github.com/dotnet/Open-XML-SDK).
 
@@ -19,7 +19,7 @@ Upstream Open XML SDK facts were last checked on 27 July 2026 against [Microsoft
 | Modern DOCX/XLSX/PPTX access | Yes | Yes |
 | Legacy DOC/XLS/XLSB/PPT families | Owning OfficeIMO engines expose documented operations | Outside the Open XML format scope |
 | PDF, email, OneNote, OpenDocument, RTF, Markdown, CSV, EPUB | Focused OfficeIMO packages | Outside the SDK's purpose |
-| Direct control of uncommon Open XML parts | Available through lower-level interop when exposed; not every schema detail has a high-level wrapper | Core strength |
+| Direct control of uncommon Open XML parts | Package parts are available as bytes and XML through OfficeIMO types; not every schema detail has a high-level wrapper | Core strength |
 | High-level conversion and fidelity policies | Yes, by focused package and route | Application responsibility |
 | License | MIT | MIT |
 

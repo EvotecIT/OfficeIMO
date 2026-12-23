@@ -2690,6 +2690,16 @@
         "before": "var options = new OfficeRasterTextOptions { DiagnosticSink = diagnostics };",
         "after": "var options = new OfficeRasterTextOptions { DiagnosticSink = diagnostics.Add };"
       }
+    },
+    {
+      "id": "open-xml-compatibility-level",
+      "title": "The Open XML compatibility level is removed",
+      "action": "remove",
+      "old": [
+        "OfficeOpenXmlPackageOptions.CompatibilityLevel",
+        "OfficeOpenXmlCompatibilityLevel"
+      ],
+      "replacement": "Removed in 4.0.2. The setting reproduced how the Open XML SDK wrote packages, and only PowerPoint read it. Delete the assignment; presentations are written as they were without it."
     }
   ]
 }

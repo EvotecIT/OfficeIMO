@@ -1,4 +1,8 @@
 #nullable enable
+*REMOVED*OfficeIMO.OfficeOpenXmlCompatibilityLevel
+*REMOVED*OfficeIMO.OfficeOpenXmlCompatibilityLevel.Default = 0 -> OfficeIMO.OfficeOpenXmlCompatibilityLevel
+*REMOVED*OfficeIMO.OfficeOpenXmlCompatibilityLevel.Version220 = 1 -> OfficeIMO.OfficeOpenXmlCompatibilityLevel
+*REMOVED*OfficeIMO.OfficeOpenXmlCompatibilityLevel.Version30 = 2 -> OfficeIMO.OfficeOpenXmlCompatibilityLevel
 *REMOVED*OfficeIMO.Data.ObjectFlattenerOptions.CollectionMapColumns.get -> System.Collections.Generic.Dictionary<string!, OfficeIMO.Data.CollectionColumnMapping!>!
 *REMOVED*OfficeIMO.Data.OfficeTable.IncludeHeader.get -> bool
 *REMOVED*OfficeIMO.Data.OfficeTable.OfficeTable(string! name, System.Data.Common.DbDataReader! rows, bool includeHeader = true) -> void
@@ -2971,8 +2975,6 @@ OfficeIMO.OfficeLossPolicy
 OfficeIMO.OfficeLossPolicy.Fail = 1 -> OfficeIMO.OfficeLossPolicy
 OfficeIMO.OfficeLossPolicy.Report = 0 -> OfficeIMO.OfficeLossPolicy
 OfficeIMO.OfficeOpenXmlPackageOptions
-OfficeIMO.OfficeOpenXmlPackageOptions.CompatibilityLevel.get -> OfficeIMO.OfficeOpenXmlCompatibilityLevel
-OfficeIMO.OfficeOpenXmlPackageOptions.CompatibilityLevel.set -> void
 OfficeIMO.OfficeOpenXmlPackageOptions.MarkupCompatibilityMode.get -> OfficeIMO.OfficeOpenXmlMarkupCompatibilityMode
 OfficeIMO.OfficeOpenXmlPackageOptions.MarkupCompatibilityMode.set -> void
 OfficeIMO.OfficeOpenXmlPackageOptions.MarkupCompatibilityTargetVersion.get -> OfficeIMO.OfficeOpenXmlFileFormatVersion
@@ -4066,7 +4068,6 @@ static OfficeIMO.OfficeImageSourcePolicyFluent.IncludeRemoteImages(this OfficeIM
 static OfficeIMO.OfficeImageSourcePolicyFluent.MaxDataUriBytes(this OfficeIMO.OfficeImageSourcePolicy! officeImageSourcePolicy, long value) -> OfficeIMO.OfficeImageSourcePolicy!
 static OfficeIMO.OfficeImageSourcePolicyFluent.RemoteLoadOptions(this OfficeIMO.OfficeImageSourcePolicy! officeImageSourcePolicy, OfficeIMO.OfficeRemoteLoadOptions! value) -> OfficeIMO.OfficeImageSourcePolicy!
 static OfficeIMO.OfficeImageSourcePolicyFluent.RemoteLoadOptions(this OfficeIMO.OfficeImageSourcePolicy! officeImageSourcePolicy, System.Action<OfficeIMO.OfficeRemoteLoadOptions!>! configure) -> OfficeIMO.OfficeImageSourcePolicy!
-static OfficeIMO.OfficeOpenXmlPackageOptionsFluent.CompatibilityLevel(this OfficeIMO.OfficeOpenXmlPackageOptions! officeOpenXmlPackageOptions, OfficeIMO.OfficeOpenXmlCompatibilityLevel value) -> OfficeIMO.OfficeOpenXmlPackageOptions!
 static OfficeIMO.OfficeOpenXmlPackageOptionsFluent.MarkupCompatibilityMode(this OfficeIMO.OfficeOpenXmlPackageOptions! officeOpenXmlPackageOptions, OfficeIMO.OfficeOpenXmlMarkupCompatibilityMode value) -> OfficeIMO.OfficeOpenXmlPackageOptions!
 static OfficeIMO.OfficeOpenXmlPackageOptionsFluent.MarkupCompatibilityTargetVersion(this OfficeIMO.OfficeOpenXmlPackageOptions! officeOpenXmlPackageOptions, OfficeIMO.OfficeOpenXmlFileFormatVersion value) -> OfficeIMO.OfficeOpenXmlPackageOptions!
 static OfficeIMO.OfficeOpenXmlPackageOptionsFluent.MaxCharactersInPart(this OfficeIMO.OfficeOpenXmlPackageOptions! officeOpenXmlPackageOptions, long value) -> OfficeIMO.OfficeOpenXmlPackageOptions!

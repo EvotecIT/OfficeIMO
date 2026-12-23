@@ -89,7 +89,6 @@ namespace OfficeIMO.PowerPoint {
             long maximumCharactersInPart = settings?.MaxCharactersInPart ?? 0;
             ArgumentOutOfRangeException.ThrowIfNegative(maximumCharactersInPart, nameof(OfficeOpenXmlPackageOptions.MaxCharactersInPart));
             if (settings != null) {
-                ValidateLoadEnum(settings.CompatibilityLevel, nameof(settings.CompatibilityLevel));
                 ValidateLoadEnum(settings.MarkupCompatibilityMode, nameof(settings.MarkupCompatibilityMode));
                 ValidateLoadEnum(settings.MarkupCompatibilityTargetVersion, nameof(settings.MarkupCompatibilityTargetVersion));
             }
@@ -101,9 +100,7 @@ namespace OfficeIMO.PowerPoint {
                 sourceExtension = GetPresentationExtensionForLoad(package, maximumCharactersInPart,
                     out slideParts, out hasSignatureCarrier, out strict, out bool extendedRoot);
                 useCloneRelationships = extendedRoot || sourceExtension != ".pptx" && package.HasInterleavedParts ||
-                    settings != null &&
-                    (settings.CompatibilityLevel != OfficeOpenXmlCompatibilityLevel.Version30 ||
-                     settings.MarkupCompatibilityTargetVersion != OfficeOpenXmlFileFormatVersion.Office2007);
+                    settings != null && settings.MarkupCompatibilityTargetVersion != OfficeOpenXmlFileFormatVersion.Office2007;
                 return package;
             } catch {
                 package?.Dispose();

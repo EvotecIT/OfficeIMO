@@ -18,14 +18,9 @@ namespace OfficeIMO.Excel {
                 EnsureInvariants(sheet.GetWorksheetGridIncludingPendingCells(), sheetName);
 
 #if DEBUG
-                if (policy.UseOpenXmlValidatorInDebug &&
-                    (mode == ExcelWorksheetValidationMode.Always
-                        || mode == ExcelWorksheetValidationMode.DebugOnly
-                        || (mode == ExcelWorksheetValidationMode.DiagnosticsOnly && policy.AreDiagnosticsRequested))) {
-                    string? outOfOrder = ExcelSheet.FindOutOfOrderWorksheetElement(sheet.WorksheetMetadataRoot);
-                    if (outOfOrder != null)
-                        throw new InvalidOperationException($"Worksheet '{sheetName}' contains an out-of-order '{outOfOrder}' element.");
-                }
+                string? outOfOrder = ExcelSheet.FindOutOfOrderWorksheetElement(sheet.WorksheetMetadataRoot);
+                if (outOfOrder != null)
+                    throw new InvalidOperationException($"Worksheet '{sheetName}' contains an out-of-order '{outOfOrder}' element.");
 #endif
             } catch (InvalidOperationException) {
                 throw;
