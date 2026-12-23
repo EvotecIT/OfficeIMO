@@ -18,6 +18,7 @@ namespace OfficeIMO.Word.Pdf {
             internal Dictionary<string, NativeCharacterStyleDefaults> CharacterDefaults { get; } = new(StringComparer.Ordinal);
             internal string? DefaultParagraphStyleId { get; }
             internal string? DefaultTableStyleId { get; }
+            internal bool DefinesNormalTable => DefaultTableStyleId != null || TableStyles.ContainsKey("TableNormal");
             private int _indexedStyleCount;
             private int _cachedStyleReferenceCount;
 

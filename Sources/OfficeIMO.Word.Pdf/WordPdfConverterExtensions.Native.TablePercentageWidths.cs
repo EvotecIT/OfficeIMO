@@ -40,22 +40,16 @@ public static partial class WordPdfConverterExtensions {
     }
 
     /// <summary>
-    /// An unstyled legacy percentage table defaults its text indent to the
-    /// first cell margin. An effective table style supplies its own zero or
+    /// An unstyled legacy table in a document without Normal Table defaults its text
+    /// indent to the first cell margin. An effective table style supplies its own zero or
     /// authored indent, even when Normal Table's other child formatting is ignored.
     /// </summary>
-    private static void ApplyNativeLegacyPercentageTableDefaultIndent(WordTable table, TableLayout layout,
+    private static void ApplyNativeLegacyTableDefaultIndent(WordTable table, TableLayout layout,
         PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults) {
         if (UsesModernNativeWordLayout(table.Document) ||
             MapNativeTableAlignment(ResolveNativeTableAlignment(table, defaults)) != global::OfficeIMO.OfficeAlignment.Left ||
             GetNativeTableLeftIndent(table.PropertiesNode().WChild("tblInd")).HasValue || defaults.LeftIndent.HasValue)
             return;
-
-        OfficeXmlNode sourceWidth = table.PropertiesNode().WChild("tblW");
-        if (ResolveNativeTablePreferredWidthType(sourceWidth) != "pct")
-            sourceWidth = defaults.PreferredWidth;
-        if (sourceWidth.IsNone || ResolveNativeTablePreferredWidthType(sourceWidth) != "pct" ||
-            !GetNativeTablePreferredWidthPercent(sourceWidth).HasValue) return;
 
         NativeStyleLookupCache? styles = GetNativeStyleLookupCache(table.Document);
         string? styleId = styles?.ResolveTableStyleId(GetNativeTableStyleId(table));

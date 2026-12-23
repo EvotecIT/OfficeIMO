@@ -469,14 +469,19 @@ namespace OfficeIMO.Word.Pdf {
                 : defaults.SeparateCellBorders == true;
         }
 
+        /// <summary>Word's side cell margin (10 twips) in a document whose styles do not define Normal Table.</summary>
+        private const double NativeUndefinedTableCellMargin = 0.5D;
+
         private static void ApplyNativeTableDefaultCellMargins(WordTable table, PdfCore.PdfTableStyle style, bool preserveConfiguredFallbackPadding, NativeTableStyleDefaults tableStyleDefaults) {
             if (!preserveConfiguredFallbackPadding) {
                 // Standard Word cell margins apply to each missing side. A
                 // partial table declaration must not lose the horizontal inset.
                 style.CellPaddingTop ??= global::OfficeIMO.OfficeLength.Points(0D);
                 style.CellPaddingBottom ??= global::OfficeIMO.OfficeLength.Points(0D);
-                style.CellPaddingLeft ??= global::OfficeIMO.OfficeLength.Points(5.4D);
-                style.CellPaddingRight ??= global::OfficeIMO.OfficeLength.Points(5.4D);
+                double horizontal = GetNativeStyleLookupCache(table.Document)?.DefinesNormalTable == false
+                    ? NativeUndefinedTableCellMargin : 5.4D;
+                style.CellPaddingLeft ??= global::OfficeIMO.OfficeLength.Points(horizontal);
+                style.CellPaddingRight ??= global::OfficeIMO.OfficeLength.Points(horizontal);
             }
             if (tableStyleDefaults.CellPadding != null) {
                 ApplyNativeResolvedTableCellPadding(style, tableStyleDefaults.CellPadding);
