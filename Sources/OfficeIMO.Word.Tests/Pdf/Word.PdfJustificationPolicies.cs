@@ -152,12 +152,15 @@ public sealed class WordPdfJustificationPolicyTests {
     [InlineData(false, "aaaaaaaaaaaaaaa aaaaaaaaaaaaaaa bbb cccc dddd eeee ffff gggg", "bbb", false)]
     [InlineData(true, "aaaaaaaa aaaaaaaa aaaaaa aaaaaa bbb cccc dddd eeee ffff", "bbb", true)]
     [InlineData(true, "aaaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbb cccc dddd eeee ffff", "bbbbbbbbbbbbbb", false)]
-    public void SaveAsPdf_WordPerfectJustificationSqueezesAnOverflowingWordOntoTheLine(bool wordPerfect, string text, string word, bool onFirstLine) {
+    // A frame five points narrower makes the overflow 17pt, more than Word squeezes in.
+    [InlineData(true, "aaaaaaaa aaaaaaaa aaaaaa aaaaaa bbb cccc dddd eeee ffff", "bbb", false, "100")]
+    public void SaveAsPdf_WordPerfectJustificationSqueezesAnOverflowingWordOntoTheLine(bool wordPerfect, string text, string word,
+        bool onFirstLine, string rightIndent = "0") {
         using WordDocument document = WordDocument.Create();
         if (wordPerfect)
             WordPartXml.EditSettings(document, settings => settings.GetFirstChild<W.Compatibility>()!.PrependChild(new W.WordPerfectJustification()));
         var paragraph = new W.Paragraph(
-            new W.ParagraphProperties(new W.Justification { Val = W.JustificationValues.Both }),
+            new W.ParagraphProperties(new W.Indentation { Right = rightIndent }, new W.Justification { Val = W.JustificationValues.Both }),
             new W.Run(new W.RunProperties(new W.RunFonts { Ascii = "Courier", HighAnsi = "Courier" }, new W.FontSize { Val = "24" }),
                 new W.Text(text)));
         document.AddParagraph();

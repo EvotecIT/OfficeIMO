@@ -27,9 +27,9 @@ public static partial class WordPdfConverterExtensions {
         }
     }
 
-    // WordPerfect justification lets a justified line take a word that overflows by up to about 1.2em and squeezes the
-    // line back into the frame. Word documents measured with it overflow by 1.2em and never by 1.8em.
-    private const double NativeWordPerfectJustificationOverflowEms = 1.5D;
+    // WordPerfect justification lets a justified line take a word that overflows by up to about 1.4em and squeezes the
+    // line back into the frame. Word documents measured with it overflow by 1.39em and never by 1.45em.
+    private const double NativeWordPerfectJustificationOverflowEms = 1.4D;
 
     private static bool UsesNativeWordPerfectJustification(WordDocument document) =>
         ReadNativeOnOff(document.SettingsNode().WChild("compat").WChild("wpJustification")) == true;
