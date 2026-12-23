@@ -236,12 +236,16 @@ namespace OfficeIMO.Excel.OpenXml {
 
         /// <summary>Writes the current XML root into an existing XML writer.</summary>
         internal static void WriteMarkup(OfficeXmlNode root, XmlWriter writer) {
-            using var source = new MemoryStream();
-            root.WriteOuterXmlPreservingMarkup(source);
-            source.Position = 0;
-            using XmlReader reader = XmlReader.Create(source, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit });
-            reader.MoveToContent();
-            writer.WriteNode(reader, true);
+            var markup = new ExcelPartBuffer();
+            try {
+                root.WriteOuterXmlPreservingMarkup(markup);
+                using var source = new MemoryStream(markup.Buffer, 0, markup.ContentLength, writable: false);
+                using XmlReader reader = XmlReader.Create(source, new XmlReaderSettings { DtdProcessing = DtdProcessing.Prohibit });
+                reader.MoveToContent();
+                writer.WriteNode(reader, true);
+            } finally {
+                markup.Release();
+            }
         }
 
         /// <summary>Writes the root's child elements in order through <paramref name="writeElement"/>.</summary>
