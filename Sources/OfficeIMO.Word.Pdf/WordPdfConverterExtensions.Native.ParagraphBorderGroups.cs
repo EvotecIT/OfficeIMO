@@ -130,24 +130,6 @@ public static partial class WordPdfConverterExtensions {
         return !HasNativeParagraphBorder(borders) && ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)).HasValue;
     }
 
-    /// <summary>
-    /// A bottom border set to "none" draws nothing but still keeps its space below the text. Matching paragraphs share
-    /// it as they share a drawn border: only the last of them keeps the space.
-    /// </summary>
-    private static double GetNativeUndrawnBottomBorderSpace(WordParagraph paragraph) {
-        NativeParagraphBorders borders = GetNativeEffectiveParagraphBorders(paragraph);
-        if (borders.Bottom is not { Style: "none", Space: > 0U } || HasNativeParagraphBorder(borders)) return 0D;
-        OfficeXmlNode source = paragraph.Node().NextSibling;
-        if (source.IsW("p")) {
-            WordParagraph next = paragraph._document.ParagraphView(source);
-            NativeParagraphStyleDefaults defaults = GetNativeParagraphStyleDefaults(paragraph), nextDefaults = GetNativeParagraphStyleDefaults(next);
-            if (GetNativeEffectiveParagraphBorders(next) == borders &&
-                ResolveNativeParagraphBorderGroupLeft(paragraph, defaults) == ResolveNativeParagraphBorderGroupLeft(next, nextDefaults) &&
-                (paragraph.IndentEnd?.ToPoints() ?? defaults.RightIndent ?? 0D) == (next.IndentEnd?.ToPoints() ?? nextDefaults.RightIndent ?? 0D)) return 0D;
-        }
-        return Math.Min(borders.Bottom.Space!.Value, MaxNativeParagraphBorderSpacingPoints);
-    }
-
     private static double ResolveNativeParagraphBorderGroupLeft(WordParagraph paragraph, NativeParagraphStyleDefaults defaults) {
         double firstLine = paragraph.HangingIndent?.ToPoints() is { } hanging ? -hanging :
             paragraph.FirstLineIndent?.ToPoints() ?? defaults.FirstLineIndent ?? 0D;

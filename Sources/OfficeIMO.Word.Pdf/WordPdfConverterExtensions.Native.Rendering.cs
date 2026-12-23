@@ -332,8 +332,9 @@ namespace OfficeIMO.Word.Pdf {
                 paragraphStyle.SpacingAfter = OfficeLength.Zero;
             }
             PdfCore.PdfPanelStyle? panelStyle = renderHeading ? null : CreateNativeParagraphPanelStyle(paragraph, paragraphStyle);
-            double undrawnBorderSpace = marker == null && bottomBorderRuleStyle == null && panelStyle == null
-                ? GetNativeUndrawnBottomBorderSpace(paragraph) : 0D;
+            // A heading has no panel to hold the space of a bottom border that draws no line.
+            double undrawnBorderSpace = renderHeading && marker == null && GetNativeEffectiveParagraphBorders(paragraph) is var headingBorders &&
+                !HasNativeParagraphBorder(headingBorders) ? GetNativeUndrawnBorderSpace(paragraph, headingBorders.Bottom, next: true) : 0D;
             double? spacingBelowBorder = null;
             if (undrawnBorderSpace > 0D) {
                 // The border space belongs to the paragraph, so the spacing after collapses below it.
@@ -390,7 +391,6 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             if (bottomBorderRuleStyle != null) RenderNativeParagraphBottomBorder(pdf, bottomBorderRuleStyle, paragraph);
-            if (spacingBelowBorder is { } spacing) pdf.ParagraphSpacingAfter(spacing);
 
             RenderNativeFormFields(pdf, formFieldControls, objectAlign);
             RenderNativeCheckBoxes(pdf, checkboxControls, objectAlign);
