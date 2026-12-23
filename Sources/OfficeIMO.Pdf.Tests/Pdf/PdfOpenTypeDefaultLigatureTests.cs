@@ -136,6 +136,8 @@ public class PdfOpenTypeDefaultLigatureTests {
     }
 
     private sealed class IdentityPinner : IPdfGlyphTextPinner {
+        public PdfTextPlacement? TextPlacement => null;
+
         public bool TryResolveCode(int glyphId, string unicodeText, out int code) {
             code = glyphId;
             return true;

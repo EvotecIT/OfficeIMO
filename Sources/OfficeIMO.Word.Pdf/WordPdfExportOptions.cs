@@ -172,6 +172,9 @@ namespace OfficeIMO.Word.Pdf {
         /// </summary>
         public WordPdfWordEdition WordEdition { get; set; }
 
+        /// <summary>Overrides the runtime switch that turns off Word's rounding of painted positions.</summary>
+        internal bool? UseExactPlacement { get; set; }
+
         /// <summary>
         /// Applies shared deterministic typography resources to the first-party PDF engine.
         /// Word pagination and layout settings remain owned by this converter.
@@ -286,7 +289,8 @@ namespace OfficeIMO.Word.Pdf {
                 PageNumberFormat = PageNumberFormat,
                 DefaultTableBorders = DefaultTableBorders,
                 Markup = Markup,
-                WordEdition = WordEdition
+                WordEdition = WordEdition,
+                UseExactPlacement = UseExactPlacement
             };
             CopyOutputOptionsTo(clone);
             // The setter would forget what the rendering profile owns of the PDF settings, so the fields move directly.

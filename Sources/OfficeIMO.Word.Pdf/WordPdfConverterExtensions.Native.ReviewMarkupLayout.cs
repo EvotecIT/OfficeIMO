@@ -13,6 +13,13 @@ namespace OfficeIMO.Word.Pdf {
         private static readonly PdfCore.PdfTextPlacement NativeWindowsTextPlacement = new(72D / 600D, 0.17D, WholeAdvances: true);
         private static readonly PdfCore.PdfTextPlacement NativeMacTextPlacement = new(72D / 300D, 0D, WholeAdvances: false);
 
+        // Set this runtime switch to true to place text and lines exactly where the layout puts them, without Word's rounding.
+        internal const string ExactPlacementSwitch = "OfficeIMO.Word.Pdf.UseExactPlacement";
+
+        private static PdfCore.PdfTextPlacement? ResolveNativeTextPlacement(WordPdfExportOptions? options) =>
+            options?.UseExactPlacement ?? (AppContext.TryGetSwitch(ExactPlacementSwitch, out bool exact) && exact) ? null
+                : UsesNativeWindowsEdition(options) ? NativeWindowsTextPlacement : NativeMacTextPlacement;
+
         private static bool UsesNativeWindowsEdition(WordPdfExportOptions? options) =>
             NativeMarkupPaneLayout.For(options?.WordEdition ?? WordPdfWordEdition.Automatic).IsWindows;
 

@@ -50,6 +50,24 @@ document.SaveAsPdf("report.pdf");
 
 ## Examples
 
+### Word for Windows and Word for Mac
+
+Word for Windows and Word for Mac export slightly different PDF pages from the
+same document. Both place text, borders and shading on a device grid, but the
+grid is 1/600 inch on Windows and 1/300 inch on the Mac, and the markup pane
+beside commented pages has different sizes and labels. By default an export
+follows Word for Mac on macOS and Word for Windows on every other system.
+Choose one to get the same pages everywhere:
+
+```csharp
+document.SaveAsPdf("report.pdf", new WordPdfExportOptions {
+    WordEdition = WordPdfWordEdition.WordForWindows
+});
+```
+
+Painted font sizes are whole grid steps, as in Word: 11 point text is written
+as 11.04. Line breaks and page breaks use the document's own sizes.
+
 ### Comments and tracked changes
 
 PDF export shows review markup the way Word's own PDF export does. When a
