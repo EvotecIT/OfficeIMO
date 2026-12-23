@@ -95,11 +95,12 @@ public static partial class WordPdfConverterExtensions {
             global::OfficeIMO.OfficeInsets margins = GetNativeMargins(section!, options, (0D, 0D));
             double room = pdf.PageSize.Height.ToPoints() - margins.Top.ToPoints() - margins.Bottom.ToPoints() - startSpacing;
             double inlineHeight = startSpacing > 0D && room > 1D ? Math.Min(boxes[0].Frame.InlineHeight, room) : boxes[0].Frame.InlineHeight;
-            build = builder => {
-                builder.AddInlineBox(global::OfficeIMO.OfficeLength.Points(0.01D), global::OfficeIMO.OfficeLength.Points(inlineHeight),
-                    borderWidth: global::OfficeIMO.OfficeLength.Points(0D));
-                builder.AddRuns(new[] { mark });
-            };
+            OfficeXmlNode boxDrawing = boxes[0].Box.DrawingNode();
+            NativeInlineObjectLine line = runs.Where(run => run.GetTextBoxes().Any(box => box.DrawingNode() == boxDrawing))
+                .Select(run => MeasureNativeInlineObjectLine(run, paragraph, defaults, fontMap)).FirstOrDefault();
+            PdfCore.PdfTextRun boxLine = PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineBox(OfficeLength.Points(0.01D), OfficeLength.Points(inlineHeight),
+                borderWidth: OfficeLength.Zero) { LeadingBelow = line.Leading });
+            build = builder => builder.AddRuns(new[] { boxLine, mark });
         } else {
             // The anchor paragraph still owns an empty line in its own font.
             double fontSize = ResolveNativeParagraphFontSize(paragraph, defaults, GetNativeParagraphStyleDefaults(paragraph));
@@ -244,7 +245,7 @@ public static partial class WordPdfConverterExtensions {
                 double clipHeight = decoration == null ? Math.Max(frame.Height, pdf.PageSize.Height.ToPoints()) : frame.Height;
                 content.PlacedFlow(blocks, frame.LeftInset + outline, frame.TopInset + outline, contentWidth, contentHeight,
                     0D, 0D, frame.Width, clipHeight, decoration, frame.BottomInset + outline,
-                    unwrappedAnchor: GetNativeUnwrappedTextBoxAnchor(box));
+                    unwrappedAnchor: GetNativeUnwrappedTextBoxAnchor(box), growingFrameTurn: frame.Rotation, storedFrameHeight: frame.Height);
             } else {
                 if (decoration != null)
                     content.Shape(decoration, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D));
@@ -471,14 +472,17 @@ public static partial class WordPdfConverterExtensions {
             properties.Child(WordXml.A, "prstGeom") is { Exists: true } geometry &&
                 (geometry.Attr("prst") is not ("rect" or "roundRect") || !HasNativePlainCornerAdjustment(geometry)) ||
             properties.Child(WordXml.A, "xfrm") is { Exists: true } transform &&
-                (transform.Int32Attr("rot") is > 0 or < 0 || WordXml.ParseBoolean(transform.Attr("flipH")) == true ||
+                (WordXml.ParseBoolean(transform.Attr("flipH")) == true ||
                  WordXml.ParseBoolean(transform.Attr("flipV")) == true)))
             return false;
         OfficeXmlNode inline = drawing.Child(WordXml.Wp, "inline");
         if (!WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) || layout.UsesSimplePosition ||
             layout.Placement != WordDrawingPlacementKind.Anchored && (inline.IsNone || !bodyBox)) return false;
         OfficeXmlNode body = box.TextBodyPropertiesNode();
+        double rotation = GetNativeDrawingRotation(properties);
         if (body.Exists && (body.Int32Attr("rot") is > 0 or < 0 ||
+            // Text kept upright in a turned box is laid out in the turned box's own bounds.
+            rotation != 0D && WordXml.ParseBoolean(body.Attr("upright")) == true ||
             body.Attr("vert") is { } vertical && vertical != "horz" ||
             body.Int32Attr("numCol") is > 1)) return false;
 
@@ -514,6 +518,9 @@ public static partial class WordPdfConverterExtensions {
             PdfCore.PdfParagraphStyle style = CreateNativeParagraphStyle(owner);
             double lineLeft = margins.Left.ToPoints() + style.IndentStart.ToPoints() + style.FirstLineIndent.ToPoints();
             double slack = page.Width.ToPoints() - margins.Right.ToPoints() - style.IndentEnd.ToPoints() - lineLeft - width - Extent("l") - Extent("r");
+            // An indent that leaves too little room moves the box no further than the margin.
+            lineLeft = Math.Max(Math.Min(lineLeft, margins.Left.ToPoints()),
+                Math.Min(lineLeft, page.Width.ToPoints() - margins.Right.ToPoints() - width - Extent("l") - Extent("r")));
             double share = ResolveNativeParagraphAlign(owner, allowJustify: false) switch {
                 global::OfficeIMO.OfficeAlignment.Center => .5D, global::OfficeIMO.OfficeAlignment.Right => 1D, _ => 0D
             };
@@ -549,8 +556,7 @@ public static partial class WordPdfConverterExtensions {
             ParagraphRelative: verticalReference == "paragraph",
             MarginOrigin: horizontalReference == "margin" ? margins.Left.ToPoints() : null,
             BehindDocument: IsNativeBehindText(layout), ZOrder: layout.RelativeHeight, Exclusion: exclusion, CornerRadius: corner,
-            InlineHeight: inlineHeight, Rotation: (properties.Child(WordXml.A, "xfrm").Int32Attr("rot") ?? 0) / 60000D,
-            FirstLineRelative: inline.Exists || layout.VerticalRelativeFrom == "line");
+            InlineHeight: inlineHeight, Rotation: rotation, FirstLineRelative: inline.Exists || layout.VerticalRelativeFrom == "line");
         // Qualify the paragraphs at the width rendering gives them, inside the insets and the outline.
         double outline = GetNativePlacedTextBoxOutlineInset(CreateNativePlacedTextBoxDecoration(box, placed));
         if (!CanLayOutNativePlacedTextBoxContent(box, width - left - right - 2D * outline)) return false;
@@ -650,7 +656,10 @@ public static partial class WordPdfConverterExtensions {
             StyleReferenceIndex(reference, "fillRef") is > 0U) return true;
         OfficeXmlNode outline = properties.Child(WordXml.A, "ln");
         if (outline.Exists && outline.Child(WordXml.A, "noFill").Exists) return false;
-        if (StyleReferenceIndex(reference, "lnRef") is > 0U) return true;
+        // A direct outline color leaves only the width to the theme's line style, when that line is a plain one.
+        if (StyleReferenceIndex(reference, "lnRef") is > 0U &&
+            (outline.Child(WordXml.A, "solidFill").IsNone ||
+             outline.Attr("w") == null && !IsNativePlainThemeOutline(GetNativeThemeOutline(properties)))) return true;
         if (outline.IsNone) return false;
         return outline.Child(WordXml.A, "gradFill").Exists || outline.Child(WordXml.A, "pattFill").Exists ||
             outline.Child(WordXml.A, "custDash").Exists ||
@@ -720,21 +729,27 @@ public static partial class WordPdfConverterExtensions {
         decoration?.StrokeColor != null ? decoration.StrokeWidth / 2D : 0D;
 
     /// <summary>The box's own fill and outline, painted under its text.</summary>
-    private static OfficeShape? CreateNativePlacedTextBoxDecoration(WordTextBox box, NativePlacedTextBoxFrame frame) {
+    private static OfficeShape? CreateNativePlacedTextBoxDecoration(WordTextBox box, NativePlacedTextBoxFrame frame) =>
+        box.DrawingNode().IsNone ? CreateNativeVmlTextBoxDecoration(box, frame) : CreateNativeTextBoxDecoration(box, frame.Width, frame.Height, frame.CornerRadius);
+
+    private static OfficeShape? CreateNativeTextBoxDecoration(WordTextBox box, double width, double height, double cornerRadius) {
         OfficeXmlNode drawing = box.DrawingNode();
-        if (drawing.IsNone) return CreateNativeVmlTextBoxDecoration(box, frame);
         OfficeXmlNode sourceRun = drawing.Ancestor(WordXml.W, "r");
         OfficeXmlNode sourceParagraph = sourceRun.Ancestor(WordXml.W, "p");
         if (sourceRun.IsNone || sourceParagraph.IsNone || drawing.IsNone) return null;
         var wordShape = WordConverterNodes.CreateShape(box.Document, sourceParagraph, sourceRun, drawing);
         string? preset = box.ShapePropertiesNode().Child(WordXml.A, "prstGeom").Attr("prst");
-        OfficeShape shape = frame.CornerRadius > 0D
-            ? OfficeShape.RoundedRectangle(frame.Width, frame.Height, frame.CornerRadius)
-            : preset is null ? CreateNativeCustomGeometryShape(box.ShapePropertiesNode(), frame.Width, frame.Height, false, false) ?? OfficeShape.Rectangle(frame.Width, frame.Height)
-            : preset is "rect" or "roundRect" ? OfficeShape.Rectangle(frame.Width, frame.Height)
-            : CreateNativeDrawingPresetShape(preset, frame.Width, frame.Height, false, false) ?? OfficeShape.Rectangle(frame.Width, frame.Height);
+        OfficeShape shape = cornerRadius > 0D
+            ? OfficeShape.RoundedRectangle(width, height, cornerRadius)
+            : preset is null ? CreateNativeCustomGeometryShape(box.ShapePropertiesNode(), width, height, false, false) ?? OfficeShape.Rectangle(width, height)
+            : preset is "rect" or "roundRect" ? OfficeShape.Rectangle(width, height)
+            : CreateNativeDrawingPresetShape(preset, width, height, false, false) ?? OfficeShape.Rectangle(width, height);
         shape.FillColor = null; shape.StrokeColor = null; shape.StrokeWidth = 0D;
         ApplyNativeShapeStyle(shape, wordShape, GetNativeDrawingThemeColors(GetNativeShapeSourcePart(wordShape)));
+        if (shape.StrokeColor == null && HasNativeUnmappedTextBoxOutline(box.ShapePropertiesNode())) {
+            shape.StrokeColor = OfficeColor.Black;
+            shape.StrokeWidth = wordShape.StrokeWidthPoints ?? NativeTextBoxFallbackBorderPoints;
+        }
         return shape.FillColor != null || shape.FillGradient != null || shape.StrokeColor != null && shape.StrokeWidth > 0D ? shape : null;
     }
 }

@@ -101,8 +101,8 @@ internal static partial class PdfWriter {
                     descent = Math.Max(descent, runDescent);
                 }
             } else if (segment.InlineElement is { } inline && !UsesInlineRunTextMetrics(inline)) {
-                ascent = Math.Max(ascent, inline.BaselineOffset.ToPoints() + inline.Height.ToPoints());
-                inlineAscent = Math.Max(inlineAscent, inline.BaselineOffset.ToPoints() + inline.Height.ToPoints());
+                ascent = Math.Max(ascent, inline.LineAscent);
+                inlineAscent = Math.Max(inlineAscent, inline.LineAscent);
                 descent = Math.Max(descent, ResolveInlineLineDescent(inline, segment.Font, segment.NamedFont, segment.FontSize,
                     segment.Underline, options, spacing));
             } else {

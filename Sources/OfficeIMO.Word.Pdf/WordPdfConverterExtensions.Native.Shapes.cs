@@ -58,7 +58,9 @@ namespace OfficeIMO.Word.Pdf {
             // An anchor may sit above or left of its origin or reach past the page edge, so the offset is a transform.
             var content = new PdfCore.PdfPageCanvas(allowOutOfPageCoordinates: true);
             content.Shape(nativeShape!, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D));
-            canvas.Effect(OfficeTransform.Translate(placement.X, placement.Y), 1D,
+            (double Width, double Height) size = GetNativeShapeDimensions(shape) ?? (nativeShape!.Width, nativeShape.Height);
+            canvas.Effect(CreateNativeDrawingPlacement(placement.X, placement.Y, size.Width, size.Height,
+                    GetNativeDrawingRotation(GetNativeWpsShapeProperties(shape.WpsShapeNode()))), 1D,
                 nested => nested.AddItems(content.Items));
             AddNativeGroupCanvas(style, canvas, placement.ParagraphY, layout.RelativeHeight,
                 placement.MarginX ? margins.Left.ToPoints() : null, inFrontOfText: !IsNativeBehindText(layout));
@@ -313,9 +315,25 @@ namespace OfficeIMO.Word.Pdf {
             // Transfer the shared resolver's completed alpha once alongside RGB.
             // Running text-box admission also relies on this separate-opacity contract.
             if (hasDrawingStrokeColor) nativeShape.StrokeOpacity = drawingStroke.A / 255D;
-            nativeShape.StrokeWidth = Math.Max(0D, wordShape.StrokeWidthPoints ?? themeStrokeWidth ?? 1D);
+            nativeShape.StrokeWidth = Math.Max(0D, wordShape.StrokeWidthPoints ?? themeStrokeWidth ??
+                (GetNativeThemeOutline(shapeProperties).Int64Attr("w") is >= 0L and var themeLineWidth ? themeLineWidth / 12700D : 1D));
             nativeShape.StrokeDashStyle = MapNativeDrawingPresetDash(drawingOutline);
         }
+
+        /// <summary>The line of the theme that a shape's style refers to, or <see cref="OfficeXmlNode.None"/>.</summary>
+        private static OfficeXmlNode GetNativeThemeOutline(OfficeXmlNode shapeProperties) {
+            if (shapeProperties.IsNone) return default;
+            uint? index = ParseUInt32(shapeProperties.Parent.Child(Wps, "style").Child(A, "lnRef").Attr("idx"));
+            if (index is not > 0U) return default;
+            OfficeXmlNode theme = shapeProperties.PackageThemeNode();
+            if (theme.IsNone) return default;
+            return theme.Child(A, "themeElements").Child(A, "fmtScheme").Child(A, "lnStyleLst").Elements()
+                .Where(child => child.Is(A, "ln")).Skip((int)Math.Min(index.Value, int.MaxValue) - 1).FirstOrDefault();
+        }
+
+        private static bool IsNativePlainThemeOutline(OfficeXmlNode line) =>
+            line.Exists && line.Child(A, "solidFill").Exists && line.Child(A, "custDash").IsNone &&
+            line.Child(A, "prstDash").Attr("val") is null or "solid" && line.Attr("cmpd") is null or "sng";
 
         private static OfficeStrokeDashStyle MapNativeDrawingPresetDash(OfficeXmlNode outline) {
             OfficeXmlNode presetDash = outline.IsNone ? default : outline.Child(A, "prstDash");

@@ -18,9 +18,23 @@ namespace OfficeIMO.Word.Pdf {
         // Word lays an inline picture out with its effect extent, the margin Word records around the
         // drawing for effects and for rounding the picture to whole pixels. The bottom extent lifts
         // the picture above the baseline, so it makes the line taller like the picture itself.
-        private static double GetNativeInlineImageBottomExtent(WordImage image) {
-            long? bottom = image.DrawingNode().Child(WordXml.Wp, "inline").Child(WordXml.Wp, "effectExtent").Int64Attr("b");
-            return bottom is > 0L and <= 12_700L * 1_584L ? bottom.Value / 12_700D : 0D;
+        private static double GetNativeInlineImageBottomExtent(WordImage image) =>
+            GetNativeInlineEffectExtent(image.DrawingNode().Child(WordXml.Wp, "inline"), "b");
+
+        /// <summary>
+        /// The room above and below an inline picture: its effect extent. The top extent belongs to the picture's own
+        /// frame; a picture lower than its line stands at the bottom of that line.
+        /// </summary>
+        private static (double Above, double Below) GetNativeInlineImageRoom(WordImage image, double height, NativeInlineObjectLine line) {
+            double top = GetNativeInlineEffectExtent(image.DrawingNode().Child(WordXml.Wp, "inline"), "t"), bottom = GetNativeInlineImageBottomExtent(image);
+            return (Math.Max(0D, line.Height - height - top - bottom), bottom);
+        }
+
+        /// <summary>One side of an inline drawing's effect extent in points, or zero without a usable one.</summary>
+        private static double GetNativeInlineEffectExtent(OfficeXmlNode inline, string side) {
+            if (inline.IsNone) return 0D;
+            long? extent = inline.Child(WordXml.Wp, "effectExtent").Int64Attr(side);
+            return extent is > 0L and <= 12_700L * 1_584L ? extent.Value / 12_700D : 0D;
         }
 
         // The other extents widen the picture's advance and move its top down, by at most the size of a large page.
@@ -45,17 +59,20 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool TryCreateNativeCellInlineImage(WordImage image, out PdfCore.PdfTextRun? run, WordPdfExportOptions? options = null,
             System.Threading.CancellationToken cancellationToken = default, bool reportPreparationWarnings = true,
-            bool clipToParagraphFragment = false, string? linkUri = null, bool allowFrameOverflow = false) {
+            bool clipToParagraphFragment = false, string? linkUri = null, bool allowFrameOverflow = false, NativeInlineObjectLine line = default) {
             run = null;
             if (!TryPrepareNativeBodyImage(image, reportPreparationWarnings ? options : null, "table cell image", out byte[] prepared,
                     cancellationToken: options?.CancellationToken ?? cancellationToken, svgFallbackReport: options)) return false;
             double width = image.Width?.ToPoints() ?? 144D;
             double height = image.Height?.ToPoints() ?? 144D;
+            (double above, double below) = GetNativeInlineImageRoom(image, height, line);
             var inline = new PdfCore.PdfInlineImage(prepared, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height),
-                CreateNativeImageStyle(image, options, "inline image"), baselineOffset: global::OfficeIMO.OfficeLength.Points(GetNativeInlineImageBottomExtent(image)),
+                CreateNativeImageStyle(image, options, "inline image"), baselineOffset: global::OfficeIMO.OfficeLength.Points(below),
                 linkUri: linkUri) {
                 ClipToParagraphFragment = clipToParagraphFragment,
-                AllowFrameOverflow = allowFrameOverflow
+                AllowFrameOverflow = allowFrameOverflow,
+                SpaceAbove = above,
+                LeadingBelow = line.Leading
             };
             run = PdfCore.PdfTextRun.Inline(allowFrameOverflow ? WithNativeInlineImageMargin(image, inline) : inline);
             return true;

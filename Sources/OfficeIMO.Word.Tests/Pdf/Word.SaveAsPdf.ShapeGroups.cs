@@ -306,6 +306,29 @@ public sealed class PdfShapeGroupTests {
         AssertPixel(page, left + 45, bottom - 20, 255, 255, 255);
     }
 
+    // Both the pictures of a group in a line of text and those of a group on its own count against the paragraph's limit.
+    [Theory]
+    [InlineData("BEFORE")]
+    [InlineData("")]
+    public void GroupPicturesCountAgainstTheParagraphImageLimit(string text) {
+        using WordDocument word = WordDocument.Create();
+        WordParagraph holder = word.AddParagraph(text).AddText(string.Empty);
+        holder.AddShapeGroup(new[] { 0D, 40D }.Select(left => new WordShapeGroupItem(OfficePresetShapeType.Rectangle,
+            OfficeLength.Points(left), OfficeLength.Points(0), OfficeLength.Points(20), OfficeLength.Points(20))).ToArray());
+        W.Drawing donor = DetachPictureDrawing(word, OfficeColor.Red);
+        holder.EditRun(xml => {
+            var group = xml.Descendants<Wpg.WordprocessingGroup>().Single();
+            foreach (Wps.WordprocessingShape shape in group.Elements<Wps.WordprocessingShape>().ToList()) {
+                var picture = (DocumentFormat.OpenXml.Drawing.Pictures.Picture)donor.Descendants<DocumentFormat.OpenXml.Drawing.Pictures.Picture>().Single().CloneNode(true);
+                picture.ShapeProperties!.Transform2D = (A.Transform2D)shape.GetFirstChild<Wps.ShapeProperties>()!.Transform2D!.CloneNode(true);
+                group.ReplaceChild(picture, shape);
+            }
+        });
+
+        Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() => word.ConvertToPdfWithEvidence(new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));
+        Assert.Null(Record.Exception(() => word.ConvertToPdfWithEvidence(new WordPdfExportOptions { MaxImagesPerParagraph = 2 })));
+    }
+
     // A group wider than the text runs past the margin at its own size.
     [Fact]
     public void InlineGroupWiderThanTheTextKeepsItsSize() {

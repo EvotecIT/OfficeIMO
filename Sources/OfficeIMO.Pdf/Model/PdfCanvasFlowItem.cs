@@ -35,9 +35,19 @@ internal sealed class PdfCanvasFlowItem : PdfCanvasItem {
     internal double GrowingBackgroundBottomInset { get; init; }
 
     /// <summary>
+    /// The clockwise turn in degrees that the surrounding canvas gives the frame about the center of its stored height, for
+    /// a frame that grows with its content. The frame is moved so that it turns about the center of its grown height, which
+    /// keeps its upper edge in place, or its left edge when the turn lays it on its side, as Word does.
+    /// </summary>
+    internal double GrowingFrameTurn { get; init; }
+
+    /// <summary>The stored height that the surrounding canvas turns, measured from the top of the clip rectangle.</summary>
+    internal double StoredFrameHeight { get; init; }
+
+    /// <summary>
     /// The share of the content rectangle's free height placed above the content: 0 keeps it at the top,
-    /// 0.5 centres it and 1 places it at the bottom. Content taller than the rectangle overflows evenly
-    /// the same way.
+    /// 0.5 centres it and 1 places it at the bottom. Content taller than the rectangle starts at
+    /// its top and overflows downward.
     /// </summary>
     internal double ContentAlignment { get; init; }
 
@@ -51,7 +61,8 @@ internal sealed class PdfCanvasFlowItem : PdfCanvasItem {
         double change = width - Width;
         double shift = -change * (UnwrappedAnchor ?? 0D);
         return new PdfCanvasFlowItem(Blocks, X + shift, Y, width, Height, ClipX + shift, ClipY, ClipWidth + change, ClipHeight) {
-            GrowingBackground = GrowingBackground, GrowingBackgroundBottomInset = GrowingBackgroundBottomInset, ContentAlignment = ContentAlignment
+            GrowingBackground = GrowingBackground, GrowingBackgroundBottomInset = GrowingBackgroundBottomInset, ContentAlignment = ContentAlignment,
+            GrowingFrameTurn = GrowingFrameTurn, StoredFrameHeight = StoredFrameHeight
         };
     }
 }
@@ -64,7 +75,7 @@ public sealed partial class PdfPageCanvas {
     internal PdfPageCanvas PlacedFlow(IReadOnlyList<IPdfBlock> blocks, double x, double y, double width, double height,
         double clipX, double clipY, double clipWidth, double clipHeight,
         OfficeIMO.Drawing.OfficeShape? growingBackground = null, double growingBackgroundBottomInset = 0D,
-        double contentAlignment = 0D, double? unwrappedAnchor = null) {
+        double contentAlignment = 0D, double? unwrappedAnchor = null, double growingFrameTurn = 0D, double storedFrameHeight = 0D) {
         Guard.NotNull(blocks, nameof(blocks));
         if (!IsFinite(x) || !IsFinite(y) || !IsFinite(clipX) || !IsFinite(clipY) ||
             !(width > 0D) || !(height > 0D) || !(clipWidth > 0D) || !(clipHeight > 0D) ||
@@ -74,7 +85,9 @@ public sealed partial class PdfPageCanvas {
             GrowingBackground = growingBackground,
             GrowingBackgroundBottomInset = IsFinite(growingBackgroundBottomInset) ? Math.Max(0D, growingBackgroundBottomInset) : 0D,
             ContentAlignment = IsFinite(contentAlignment) ? Math.Min(1D, Math.Max(0D, contentAlignment)) : 0D,
-            UnwrappedAnchor = unwrappedAnchor
+            UnwrappedAnchor = unwrappedAnchor,
+            GrowingFrameTurn = IsFinite(growingFrameTurn) ? growingFrameTurn : 0D,
+            StoredFrameHeight = IsFinite(storedFrameHeight) ? storedFrameHeight : 0D
         });
         return this;
 

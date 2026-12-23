@@ -113,6 +113,9 @@ internal static partial class PdfWriter {
         double currentLineTextDescent = 0;
         double currentLineInlineAscent = 0;
         double currentLineInlineDescent = 0;
+        // What the inline objects themselves reach below the baseline, without the leading of their line.
+        double currentLineInlineObjectDescent = 0;
+        double currentRunObjectDescent = 0;
         bool currentRunIsInline = false;
         bool currentLineHasInline = false;
         global::OfficeIMO.OfficeColor? currentRunDecorationColor = null;
@@ -168,6 +171,7 @@ internal static partial class PdfWriter {
             if (currentRunIsInline) {
                 currentLineInlineAscent = Math.Max(currentLineInlineAscent, currentRunAscent);
                 currentLineInlineDescent = Math.Max(currentLineInlineDescent, currentRunDescent);
+                currentLineInlineObjectDescent = Math.Max(currentLineInlineObjectDescent, currentRunObjectDescent);
             } else {
                 currentLineTextAscent = Math.Max(currentLineTextAscent, currentRunAscent);
                 currentLineTextDescent = Math.Max(currentLineTextDescent, currentRunDescent);
@@ -364,6 +368,7 @@ internal static partial class PdfWriter {
                 currentLineTextDescent = 0;
                 currentLineInlineAscent = 0;
                 currentLineInlineDescent = 0;
+                currentLineInlineObjectDescent = 0;
                 currentLineHasInline = false;
                 currentLineTallFaceHeight = 0D;
                 currentContentHeight = lineHeight;
@@ -798,7 +803,8 @@ internal static partial class PdfWriter {
                     namedFont: currentRunNamedFont, contributesLineBoxDescent: currentRunContributesDescent,
                     isLineBoxStrut: true, formField: run.FormField, layoutAnchor: run.LayoutAnchor, sourceText: run.SourceText, baselineShift: run.BaselineShift, scriptLineBoxSize: run.ScriptLineBoxSize));
                 if (!currentRunContributesDescent && currentLineInlineAscent > 0D && currentLineBodyTextAscent == 0D)
-                    currentLineInlineDescent += ResolvePictureLineMarkLeading(fontForRun, currentRunNamedFont, runFontSize, options, lineSpacing);
+                    currentLineInlineDescent = Math.Max(currentLineInlineDescent, currentLineInlineObjectDescent +
+                        ResolvePictureLineMarkLeading(fontForRun, currentRunNamedFont, runFontSize, options, lineSpacing));
                 RegisterLineHeight(runLineBoxSize);
                 continue;
             }
@@ -838,10 +844,11 @@ internal static partial class PdfWriter {
                             fontSize, options, lineSpacing, out currentRunAscent, out currentRunDescent);
                     inlineHeight = RunLineHeight(runLineBoxSize);
                 } else {
-                    currentRunAscent = Math.Max(0D, inlineElement.BaselineOffset.ToPoints() + inlineElement.Height.ToPoints());
-                    currentRunDescent = ResolveInlineLineDescent(inlineElement, fontForRun, currentRunNamedFont, runFontSize,
+                    currentRunAscent = Math.Max(0D, inlineElement.LineAscent);
+                    currentRunObjectDescent = ResolveInlineLineDescent(inlineElement, fontForRun, currentRunNamedFont, runFontSize,
                         underline, options, lineSpacing);
-                    inlineHeight = Math.Max(GetAscenderForOptions(baseFont, fontSize, options), inlineElement.BaselineOffset.ToPoints() + inlineElement.Height.ToPoints())
+                    currentRunDescent = Math.Max(inlineElement.LeadingBelow, currentRunObjectDescent);
+                    inlineHeight = Math.Max(GetAscenderForOptions(baseFont, fontSize, options), inlineElement.LineAscent)
                         + Math.Max(GetDescenderForOptions(baseFont, fontSize, options), currentRunDescent);
                     if (lineSpacing?.FontLineBoxMultiplier != null)
                         inlineHeight = Math.Max(lineHeight, currentRunAscent + currentRunDescent);

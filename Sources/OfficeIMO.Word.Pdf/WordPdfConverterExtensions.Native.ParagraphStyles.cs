@@ -271,6 +271,7 @@ namespace OfficeIMO.Word.Pdf {
                     nativeFontMap?.UsePdfDefaultForDocumentDefaultFont != true)).ToArray());
         }
 
+        /// <summary>The single line height of a run's own font, as a multiple of its size.</summary>
         private static double ResolveNativeRunSingleLineHeight(WordParagraph run, NativeDocumentDefaults nativeDefaults,
             NativeParagraphStyleDefaults styleDefaults, NativeTableRunStyleDefaults tableRunStyleDefaults, NativeFontMap? nativeFontMap) {
             NativeCharacterStyleDefaults characterStyle =

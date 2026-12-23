@@ -62,8 +62,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
 
                 var scene = new OfficeDrawing(layout.WidthPoints, layout.HeightPoints);
-                var theme = GetNativeDrawingThemeColors(group);
-                bool native = TryAddNativeGroupChildren(scene, group, 0D, 0D, scene.Width, scene.Height, run, drawing, theme, options, 0);
+                bool native = TryAddNativeGroup(scene, group, run, drawing, options, ref imageCount);
                 if (layout.Placement == WordDrawingPlacementKind.Inline) {
                     if (native && renderFlowCanvas != null && (paragraph.GetBodySection() ?? anchorSection) is { } wideSection &&
                         GetNativeMargins(wideSection, options, (0D, 0D)) is var wideMargins &&
@@ -467,9 +466,19 @@ namespace OfficeIMO.Word.Pdf {
             return true;
         }
 
+        /// <summary>Draws a group from its own markup and counts its pictures against the paragraph's limit.</summary>
+        private static bool TryAddNativeGroup(OfficeDrawing scene, OfficeXmlNode group, WordParagraph run, OfficeXmlNode drawing,
+            WordPdfExportOptions? options, ref int imageCount) {
+            int pictures = imageCount;
+            if (!TryAddNativeGroupChildren(scene, group, 0D, 0D, scene.Width, scene.Height, run, drawing,
+                    GetNativeDrawingThemeColors(group), options, 0, ref pictures)) return false;
+            imageCount = pictures;
+            return true;
+        }
+
         private static bool TryAddNativeGroupChildren(OfficeDrawing scene, OfficeXmlNode group,
             double left, double top, double width, double height, WordParagraph run, OfficeXmlNode drawing,
-            IReadOnlyDictionary<string, OfficeColor> theme, WordPdfExportOptions? options, int depth) {
+            IReadOnlyDictionary<string, OfficeColor> theme, WordPdfExportOptions? options, int depth, ref int imageCount) {
             if (depth >= 32) throw new InvalidDataException("Word shape group nesting exceeds the PDF export limit of 32 levels.");
             OfficeXmlNode groupProperties = group.Elements().FirstOrDefault(child => child.LocalName == "grpSpPr");
             OfficeXmlNode transform = groupProperties.IsNone ? default : groupProperties.Child(A, "xfrm");
@@ -503,11 +512,12 @@ namespace OfficeIMO.Word.Pdf {
                 w = Math.Min(w, scene.Width - x);
                 h = Math.Min(h, scene.Height - y);
                 if (nested) {
-                    if (!TryAddNativeGroupChildren(scene, child, x, y, w, h, run, drawing, theme, options, depth + 1)) return false;
+                    if (!TryAddNativeGroupChildren(scene, child, x, y, w, h, run, drawing, theme, options, depth + 1, ref imageCount)) return false;
                 } else {
                     double rotation = (childTransform.Int32Attr("rot") ?? 0) / 60000D;
                     bool flipH = ParseBoolean(childTransform.Attr("flipH")) == true, flipV = ParseBoolean(childTransform.Attr("flipV")) == true;
                     if (picture) {
+                        if (++imageCount > (options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph)) throw ImageLimit(options);
                         if (!TryAddNativeGroupPicture(scene, child, x, y, w, h, rotation, flipH, flipV, options)) return false;
                         visible = true;
                         continue;

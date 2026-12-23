@@ -203,10 +203,11 @@ internal static partial class PdfWriter {
             if (!height.HasValue) throw new NotSupportedException("Minimum panel content height requires measurable content.");
             double padding = style.MinimumContentHeight - height.Value;
             if (padding <= 0.001D) return container.Blocks;
-            var result = new List<IPdfBlock>(container.Blocks.Count + 1);
-            if (style.AlignContentToBottom) result.Add(new SpacerBlock(padding));
+            var result = new List<IPdfBlock>(container.Blocks.Count + 2);
+            double above = padding * style.ContentAlignment;
+            if (above > 0D) result.Add(new SpacerBlock(above));
             result.AddRange(container.Blocks);
-            if (!style.AlignContentToBottom) result.Add(new SpacerBlock(padding));
+            if (padding > above) result.Add(new SpacerBlock(padding - above));
             return result;
         }
 

@@ -9,7 +9,7 @@ namespace OfficeIMO.Word.Pdf {
         /// drawing or VML node, so they flow with the text in source order the way Word lays them out.
         /// </summary>
         private static Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> CreateNativeInlineObjects(WordParagraph paragraph,
-            IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options, bool supported) {
+            IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options, ref int imageCount, bool supported) {
             var objects = new Dictionary<OfficeXmlNode, PdfCore.PdfTextRun>();
             if (!supported) return objects;
             foreach (WordParagraph run in runs) {
@@ -26,8 +26,7 @@ namespace OfficeIMO.Word.Pdf {
                         layout.WidthPoints <= 0D || layout.HeightPoints <= 0D) continue;
                     OfficeXmlNode group = GetNativeDrawingShapeGroup(groupDrawing);
                     var scene = new OfficeDrawing(layout.WidthPoints, layout.HeightPoints);
-                    if (TryAddNativeGroupChildren(scene, group, 0D, 0D, scene.Width, scene.Height, run, groupDrawing,
-                            GetNativeDrawingThemeColors(group), options, 0))
+                    if (TryAddNativeGroup(scene, group, run, groupDrawing, options, ref imageCount))
                         objects[groupDrawing] = CreateNativeInlineDrawingRun(scene);
                 }
                 foreach (WordShape shape in run.EnumerateShapes()) {
