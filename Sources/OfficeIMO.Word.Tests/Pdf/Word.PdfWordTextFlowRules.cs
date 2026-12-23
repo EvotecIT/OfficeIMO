@@ -32,6 +32,23 @@ public partial class Word {
         Assert.Equal(line, TextFlowWord(pdf, "One").Y - TextFlowWord(pdf, "Two").Y, 1);
     }
 
+    [Theory]
+    // A level without an indent keeps its marker at the margin and its text at the next default stop, half an inch away.
+    [InlineData("", 0D, 36D)]
+    [InlineData("<w:pPr><w:ind w:left=\"720\" w:firstLine=\"360\"/></w:pPr>", 54D, 72D)]
+    // Word 95's numbering gives the marker a least width instead of a tab.
+    [InlineData("<w:legacy w:legacy=\"1\" w:legacySpace=\"0\" w:legacyIndent=\"274\"/>", 0D, 13.7D)]
+    [InlineData("<w:legacy w:legacy=\"0\" w:legacySpace=\"0\" w:legacyIndent=\"274\"/>", 0D, 36D)]
+    public void SaveAsPdf_NumberingLevelPlacesItsMarkerAndText(string level, double marker, double text) {
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:r><w:t>Margin</w:t></w:r></w:p><w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:t>Item</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty), numberingLevel: level);
+        var letters = pdf.GetPage(1).Letters;
+        double margin = letters[0].StartBaseLine.X;
+        Assert.Equal(marker, letters.First(letter => letter.Value == "1").StartBaseLine.X - margin, 1);
+        Assert.Equal(text, letters.First(letter => letter.Value == "I").StartBaseLine.X - margin, 1);
+    }
+
     [Fact]
     public void SaveAsPdf_DoubleParagraphBorderTakesThreeTimesItsLineWidth() {
         double Step(string style) {
@@ -98,7 +115,8 @@ public partial class Word {
         return (letter.StartBaseLine.X, letter.StartBaseLine.Y);
     }
 
-    private static PdfPigDocument RenderTextFlow(string body, string styles) {
+    private static PdfPigDocument RenderTextFlow(string body, string styles,
+        string numberingLevel = "<w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr>") {
         const string ns = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"";
         const string relations = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
         const string types = "application/vnd.openxmlformats-officedocument.wordprocessingml.";
@@ -114,7 +132,7 @@ public partial class Word {
             Add("word/_rels/document.xml.rels", $"<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"{relations}styles\" Target=\"styles.xml\"/><Relationship Id=\"rId2\" Type=\"{relations}numbering\" Target=\"numbering.xml\"/><Relationship Id=\"rId4\" Type=\"{relations}settings\" Target=\"settings.xml\"/>" + "</Relationships>");
             Add("word/styles.xml", $"<w:styles {ns}>{styles}</w:styles>");
             Add("word/settings.xml", $"<w:settings {ns}><w:compat><w:compatSetting w:name=\"compatibilityMode\" w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"15\"/></w:compat></w:settings>");
-            Add("word/numbering.xml", $"<w:numbering {ns}><w:abstractNum w:abstractNumId=\"0\"><w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"decimal\"/><w:lvlText w:val=\"%1.\"/><w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num></w:numbering>");
+            Add("word/numbering.xml", $"<w:numbering {ns}><w:abstractNum w:abstractNumId=\"0\"><w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"decimal\"/><w:lvlText w:val=\"%1.\"/>{numberingLevel}</w:lvl></w:abstractNum><w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num></w:numbering>");
             Add("word/document.xml", $"<w:document {ns}><w:body>{body}<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/></w:sectPr></w:body></w:document>");
         }
         stream.Position = 0;

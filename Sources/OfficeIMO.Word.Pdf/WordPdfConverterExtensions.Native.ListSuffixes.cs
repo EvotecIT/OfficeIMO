@@ -34,11 +34,16 @@ namespace OfficeIMO.Word.Pdf {
             double markerWidth = nativeFontMap.MeasureText(markerRun)
                 ?? EstimateNativeListMarkerWidth(marker, (markerRun.FontSize?.ToPoints()) ?? nativeDefaults.FontSize,
                     ResolveNativeListMarkerTextSpacing(info.Value, textStyle.ListMarkerTextSpacing));
+            if (info.Value.LegacySpacing is { } legacy) return ResolveNativeLegacyMarkerWidth(legacy, markerWidth);
             double markerStart = paragraphStyle.IndentStart.ToPoints() + paragraphStyle.FirstLineIndent.ToPoints();
             double bodyPosition = ResolveNativeListTabBodyPosition(paragraph, markerStart + markerWidth,
                 paragraphStyle.IndentStart.ToPoints(), nativeDefaults);
             return Math.Max(0D, bodyPosition - markerStart);
         }
+
+        // Word 95's numbering reserves a least width for the marker and never reaches for a tab stop.
+        private static double ResolveNativeLegacyMarkerWidth((int Space, int Indent) legacy, double markerWidth) =>
+            Math.Max(markerWidth + legacy.Space / 20D, legacy.Indent / 20D);
 
         private static bool HasNativeIndependentListTabAdvance(WordParagraph paragraph, string marker,
             NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {

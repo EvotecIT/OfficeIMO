@@ -200,22 +200,9 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static PdfCore.PdfListStyle CreateNativeListStyle(WordParagraph paragraph, WordDocumentTraversal.ListInfo info, string marker, NativeDocumentDefaults nativeDefaults, NativeResolvedTextStyle markerTextStyle, NativeFontMap nativeFontMap) {
-            const double defaultLevelTextIndent = 36D;
-            const double defaultHangingIndent = 18D;
             NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
-            (double? Left, double? FirstLine) styleIndent = ResolveNativeListStyleIndent(paragraph, styleDefaults, info);
-
-            double numberingTextIndent = ConvertNativeTwipsToPoints(info.LeftIndentTwips ?? ((info.Level + 1) * 720)) ??
-                ((info.Level + 1) * defaultLevelTextIndent);
-            double numberingHangingIndent = ConvertNativeTwipsToPoints(info.HangingIndentTwips ?? 360) ??
-                defaultHangingIndent;
-            double textIndent = paragraph.IndentStart?.ToPoints() ??
-                styleIndent.Left ??
-                numberingTextIndent;
-            double hangingIndent = paragraph.HangingIndent?.ToPoints() ??
-                GetNativeStyleHangingIndent(styleIndent.FirstLine) ??
-                numberingHangingIndent;
-            double markerIndent = Math.Max(0D, textIndent - hangingIndent);
+            (double textIndent, double firstLineIndent) = ResolveNativeListIndentation(paragraph, styleDefaults, info);
+            double markerIndent = Math.Max(0D, textIndent + Math.Min(0D, firstLineIndent));
             double fontSize = ResolveNativeParagraphEffectiveFontSize(paragraph, nativeDefaults, styleDefaults);
             double naturalLineHeight = ResolveNativeParagraphSingleLineHeight(paragraph, nativeDefaults, styleDefaults, nativeFontMap: nativeFontMap);
             NativeLineSpacing lineSpacing = ResolveNativeParagraphLineSpacing(paragraph, styleDefaults, nativeDefaults);
@@ -317,9 +304,6 @@ namespace OfficeIMO.Word.Pdf {
                 string.Equals(GetNativeParagraphStyleIdentity(first), GetNativeParagraphStyleIdentity(next), StringComparison.Ordinal));
         }
 
-        private static double? GetNativeStyleHangingIndent(double? firstLineIndent) =>
-            firstLineIndent is < 0D ? -firstLineIndent.Value : null;
-
         /// <summary>
         /// Numbering replaces the indents of everything below the place that attaches it: numbering on the paragraph replaces
         /// the style's indents, and numbering on a style replaces only the indents that style inherits. An indent the
@@ -330,7 +314,21 @@ namespace OfficeIMO.Word.Pdf {
             bool direct = paragraph.Node().WChild("pPr").WChild("numPr").Exists;
             return (
                 (direct ? null : styleDefaults.ListLeftIndent) ?? (info.LeftIndentTwips.HasValue ? null : styleDefaults.LeftIndent),
-                (direct ? null : styleDefaults.ListFirstLineIndent) ?? (info.HangingIndentTwips.HasValue ? null : styleDefaults.FirstLineIndent));
+                (direct ? null : styleDefaults.ListFirstLineIndent) ?? (info.HangingIndentTwips.HasValue || info.FirstLineIndentTwips.HasValue ? null : styleDefaults.FirstLineIndent));
+        }
+
+        /// <summary>
+        /// Resolves the text indent and the first line's offset of a list item. A numbering level that declares no indent adds none.
+        /// </summary>
+        private static (double Left, double FirstLine) ResolveNativeListIndentation(
+            WordParagraph paragraph, NativeParagraphStyleDefaults styleDefaults, WordDocumentTraversal.ListInfo info) {
+            (double? Left, double? FirstLine) styleIndent = ResolveNativeListStyleIndent(paragraph, styleDefaults, info);
+            (double? Left, double? _, double? FirstLine) defaults = GetNativeDefaultParagraphIndentation(paragraph._document);
+            double left = paragraph.IndentStart?.ToPoints() ?? styleIndent.Left ??
+                info.LeftIndentTwips / 20D ?? defaults.Left ?? 0D;
+            double firstLine = -paragraph.HangingIndent?.ToPoints() ?? paragraph.FirstLineIndent?.ToPoints() ?? styleIndent.FirstLine ??
+                -info.HangingIndentTwips / 20D ?? info.FirstLineIndentTwips / 20D ?? defaults.FirstLine ?? 0D;
+            return (left, firstLine);
         }
 
         private static void ApplyNativeMarkerlessListIndent(WordParagraph paragraph, PdfCore.PdfParagraphStyle style) {
@@ -343,17 +341,9 @@ namespace OfficeIMO.Word.Pdf {
             WordDocumentTraversal.ListInfo? info = WordDocumentTraversal.GetListInfo(paragraph);
             if (info == null) return;
 
-            (double? Left, double? FirstLine) styleIndent = ResolveNativeListStyleIndent(paragraph, GetNativeParagraphStyleDefaults(paragraph), info.Value);
-            style.IndentStart = global::OfficeIMO.OfficeLength.Points(paragraph.IndentStart?.ToPoints() ??
-                styleIndent.Left ??
-                ConvertNativeTwipsToPoints(info.Value.LeftIndentTwips ?? ((info.Value.Level + 1) * 720)) ?? 0D);
-            double hangingIndent = paragraph.HangingIndent?.ToPoints() ??
-                GetNativeStyleHangingIndent(styleIndent.FirstLine) ??
-                ConvertNativeTwipsToPoints(info.Value.HangingIndentTwips ?? 360) ?? 0D;
-            style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(paragraph.HangingIndent.HasValue
-                ? -hangingIndent
-                : paragraph.FirstLineIndent?.ToPoints() ??
-                    styleIndent.FirstLine ?? -hangingIndent);
+            (double left, double firstLine) = ResolveNativeListIndentation(paragraph, GetNativeParagraphStyleDefaults(paragraph), info.Value);
+            style.IndentStart = global::OfficeIMO.OfficeLength.Points(left);
+            style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(firstLine);
             // Rebase against the resolved continuation frame, after numbering
             // indentation has replaced the paragraph style's provisional value.
             RefreshNativeParagraphTabStops(paragraph, style);

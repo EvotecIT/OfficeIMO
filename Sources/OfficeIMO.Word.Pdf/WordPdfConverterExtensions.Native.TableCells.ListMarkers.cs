@@ -24,6 +24,7 @@ namespace OfficeIMO.Word.Pdf {
             double trailingOffset = info.Value.LevelSuffix switch {
                 WordListLevelSuffix.Nothing => 0D,
                 WordListLevelSuffix.Space => suffixWidth,
+                _ when info.Value.LegacySpacing is { } legacy => ResolveNativeLegacyMarkerWidth(legacy, markerWidth) - markerWidth,
                 _ => Math.Max(0D, ResolveNativeListTabBodyPosition(paragraph,
                     leftIndent + firstLineIndent - anchorShift + markerWidth, leftIndent, nativeDefaults)
                     - (leftIndent + firstLineIndent - anchorShift + markerWidth))
