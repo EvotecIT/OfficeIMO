@@ -17,6 +17,17 @@ public sealed class EmailStoreSearchReport {
     public bool IsComplete => !StoppedAtItemLimit && !StoppedAtResultLimit;
 }
 
+/// <summary>A match with its summary, or an item that could not be tested because reading its summary failed.</summary>
+internal readonly struct EmailStoreSearchCandidate {
+    internal EmailStoreSearchCandidate(EmailStoreItemReference reference, EmailStoreItemSummary? summary = null,
+        Exception? error = null) {
+        Reference = reference; Summary = summary; Error = error;
+    }
+    internal EmailStoreItemReference Reference { get; }
+    internal EmailStoreItemSummary? Summary { get; }
+    internal Exception? Error { get; }
+}
+
 public sealed partial class EmailStoreSession {
     /// <summary>
     /// Searches bounded lightweight summaries without materializing message bodies, recipients, or attachments,
@@ -29,7 +40,7 @@ public sealed partial class EmailStoreSession {
     public EmailStoreSearchReport Search(EmailStoreQuery query, CancellationToken cancellationToken = default) {
         var progress = new SearchProgress();
         var results = new List<EmailStoreSearchResult>();
-        foreach (EmailStoreSearchResult match in EnumerateMatches(query, progress, skipUnreadable: null, cancellationToken)) results.Add(match);
+        foreach (EmailStoreSearchResult match in EnumerateMatches(query, progress, cancellationToken)) results.Add(match);
         cancellationToken.ThrowIfCancellationRequested();
         return new EmailStoreSearchReport(results.AsReadOnly(), progress.ItemsScanned,
             progress.StoppedAtItemLimit, progress.StoppedAtResultLimit);
@@ -46,26 +57,31 @@ public sealed partial class EmailStoreSession {
     /// <param name="query">Filters and the scan and result limits.</param>
     /// <param name="cancellationToken">Cancels the enumeration.</param>
     public IEnumerable<EmailStoreSearchResult> EnumerateMatches(EmailStoreQuery query,
-        CancellationToken cancellationToken = default) => EnumerateMatches(query, progress: null, skipUnreadable: null, cancellationToken);
-
-    /// <summary>
-    /// Streams matches and asks <paramref name="skipUnreadable"/> about each item whose summary cannot be read.
-    /// The item is left out when it returns true; otherwise the error is thrown.
-    /// </summary>
-    internal IEnumerable<EmailStoreSearchResult> EnumerateMatches(EmailStoreQuery query,
-        Func<EmailStoreItemReference, Exception, bool> skipUnreadable, CancellationToken cancellationToken) =>
-        EnumerateMatches(query, progress: null, skipUnreadable, cancellationToken);
+        CancellationToken cancellationToken = default) => EnumerateMatches(query, progress: null, cancellationToken);
 
     private IEnumerable<EmailStoreSearchResult> EnumerateMatches(EmailStoreQuery query, SearchProgress? progress,
-        Func<EmailStoreItemReference, Exception, bool>? skipUnreadable, CancellationToken cancellationToken) {
+        CancellationToken cancellationToken) =>
+        EnumerateCandidates(query, progress, canSkip: null, cancellationToken)
+            .Select(candidate => new EmailStoreSearchResult(candidate.Reference, candidate.Summary!));
+
+    /// <summary>
+    /// Streams matches together with the items whose summary cannot be read, in enumeration order. An error that
+    /// <paramref name="canSkip"/> accepts is returned with its item and doesn't count as a match; any other is thrown.
+    /// </summary>
+    internal IEnumerable<EmailStoreSearchCandidate> EnumerateCandidates(EmailStoreQuery query,
+        Func<Exception, bool> canSkip, CancellationToken cancellationToken) =>
+        EnumerateCandidates(query, progress: null, canSkip, cancellationToken);
+
+    private IEnumerable<EmailStoreSearchCandidate> EnumerateCandidates(EmailStoreQuery query, SearchProgress? progress,
+        Func<Exception, bool>? canSkip, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(query);
         ThrowIfDisposed();
-        return EnumerateMatchesCore(query, progress, skipUnreadable, cancellationToken);
+        return EnumerateCandidatesCore(query, progress, canSkip, cancellationToken);
     }
 
     // Only a caller that reports the limits reads one reference beyond them.
-    private IEnumerable<EmailStoreSearchResult> EnumerateMatchesCore(EmailStoreQuery query, SearchProgress? progress,
-        Func<EmailStoreItemReference, Exception, bool>? skipUnreadable, CancellationToken cancellationToken) {
+    private IEnumerable<EmailStoreSearchCandidate> EnumerateCandidatesCore(EmailStoreQuery query, SearchProgress? progress,
+        Func<Exception, bool>? canSkip, CancellationToken cancellationToken) {
         var enumeration = new EmailStoreEnumerationOptions {
             FolderId = query.FolderId,
             IncludeDescendants = query.IncludeDescendants,
@@ -81,14 +97,17 @@ public sealed partial class EmailStoreSession {
             scanned++;
             if (progress != null) progress.ItemsScanned = scanned;
             EmailStoreItemSummary? summary = null;
+            Exception? error = null;
             try {
                 summary = ReadSummary(reference, cancellationToken);
-            } catch (Exception exception) when (skipUnreadable != null) {
-                if (!skipUnreadable(reference, exception)) throw;
+            } catch (Exception exception) when (canSkip != null && canSkip(exception)) {
+                error = exception;
             }
-            if (summary != null && Matches(query, summary)) {
+            if (summary == null) {
+                yield return new EmailStoreSearchCandidate(reference, error: error);
+            } else if (Matches(query, summary)) {
                 found++;
-                yield return new EmailStoreSearchResult(reference, summary);
+                yield return new EmailStoreSearchCandidate(reference, summary);
             }
             if (found >= query.MaxResults) {
                 if (progress != null) progress.StoppedAtResultLimit = references.MoveNext();

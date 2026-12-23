@@ -86,28 +86,30 @@ public static class EmailStoreItemReader {
                 ? null
                 : EmailStoreReaderProjection.CopyQuery(adapterOptions.Query,
                     Math.Min(adapterOptions.Query.MaxResults, adapterOptions.MaxItems));
-            // Items the query could not be tested against are returned as skipped results and don't count toward MaxItems.
-            var unreadable = new Queue<(EmailStoreItemReference Reference, Exception Error)>();
-            IEnumerable<EmailStoreItemReference> references = query == null
+            IEnumerable<EmailStoreSearchCandidate> candidates = query == null
                 ? session.EnumerateItems(new EmailStoreEnumerationOptions {
                     IncludeAssociatedItems = EmailStoreReaderProjection.GetStoreOptions(adapterOptions).IncludeAssociatedItems,
                     IncludeOrphanedItems = EmailStoreReaderProjection.GetStoreOptions(adapterOptions).IncludeOrphanedItems,
                     MaxItems = probeLimit
-                }, cancellationToken)
-                : session.EnumerateMatches(query, (reference, exception) => {
-                    if (!EmailStoreReaderProjection.CanSkip(adapterOptions, exception)) return false;
-                    unreadable.Enqueue((reference, exception));
-                    return true;
-                }, cancellationToken).Select(result => result.Reference);
+                }, cancellationToken).Select(reference => new EmailStoreSearchCandidate(reference))
+                : session.EnumerateCandidates(query,
+                    exception => EmailStoreReaderProjection.CanSkip(adapterOptions, exception), cancellationToken);
 
             var cursor = new EmailDocumentProjectionCursor();
             int attempted = 0;
             int itemIndex = 0;
-            foreach (EmailStoreItemReference reference in references) {
+            foreach (EmailStoreSearchCandidate candidate in candidates) {
                 cancellationToken.ThrowIfCancellationRequested();
+                EmailStoreItemReference reference = candidate.Reference;
+                if (candidate.Error != null) {
+                    // The query could not be tested against this item, so it doesn't count toward MaxItems.
+                    yield return CreateSkippedResult(session, reference, summary: null,
+                        BuildLogicalPath(path, reference, folderPaths), candidate.Error,
+                        itemIndex++ == 0 ? openingDiagnostics : null, ref diagnosticCursor);
+                    continue;
+                }
                 if (attempted >= adapterOptions.MaxItems) yield break;
                 attempted++;
-                while (unreadable.Count > 0) yield return SkipUnreadable(unreadable.Dequeue());
                 yield return ProjectReference(
                     session,
                     reference,
@@ -121,12 +123,6 @@ public static class EmailStoreItemReader {
                     ref diagnosticCursor,
                     cancellationToken);
             }
-            while (unreadable.Count > 0) yield return SkipUnreadable(unreadable.Dequeue());
-
-            ReaderEmailStoreItemResult SkipUnreadable((EmailStoreItemReference Reference, Exception Error) item) =>
-                CreateSkippedResult(session, item.Reference, summary: null,
-                    BuildLogicalPath(path, item.Reference, folderPaths), item.Error,
-                    itemIndex++ == 0 ? openingDiagnostics : null, ref diagnosticCursor);
         }
     }
 

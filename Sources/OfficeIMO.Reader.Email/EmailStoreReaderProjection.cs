@@ -73,22 +73,23 @@ internal static class EmailStoreReaderProjection {
         EmailStoreQuery? query = adapterOptions.Query == null
             ? null
             : CopyQuery(adapterOptions.Query, Math.Min(adapterOptions.Query.MaxResults, probeLimit));
-        IEnumerable<EmailStoreItemReference> references = query == null
+        IEnumerable<EmailStoreSearchCandidate> candidates = query == null
             ? session.EnumerateItems(new EmailStoreEnumerationOptions {
                 IncludeAssociatedItems = storeOptions.IncludeAssociatedItems,
                 IncludeOrphanedItems = storeOptions.IncludeOrphanedItems,
                 MaxItems = probeLimit
-            }, cancellationToken)
-            : session.EnumerateMatches(query, (reference, exception) => {
-                if (!CanSkip(adapterOptions, exception)) return false;
-                itemDiagnostics.Add(CreateSkippedDiagnostic(reference, exception));
-                return true;
-            }, cancellationToken).Select(result => result.Reference).ToArray();
+            }, cancellationToken).Select(reference => new EmailStoreSearchCandidate(reference))
+            : session.EnumerateCandidates(query, exception => CanSkip(adapterOptions, exception), cancellationToken);
         int attempted = 0;
         int associatedItemCount = 0;
         bool selectionLimitReached = false;
-        foreach (EmailStoreItemReference reference in references) {
+        foreach (EmailStoreSearchCandidate candidate in candidates) {
             cancellationToken.ThrowIfCancellationRequested();
+            EmailStoreItemReference reference = candidate.Reference;
+            if (candidate.Error != null) {
+                itemDiagnostics.Add(CreateSkippedDiagnostic(reference, candidate.Error));
+                continue;
+            }
             if (attempted >= maximumItems) {
                 selectionLimitReached = true;
                 break;

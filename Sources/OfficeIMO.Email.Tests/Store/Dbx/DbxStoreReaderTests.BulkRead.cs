@@ -142,6 +142,30 @@ public sealed partial class DbxStoreReaderTests {
     }
 
     [Fact]
+    public void SkippedItemsAreReturnedBeforeTheNextItemIsRead() {
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-dbx-skipped-stream-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try {
+            byte[] database = CreateDatabase();
+            UInt32(database, FirstFragment, 0);
+            UInt32(database, OtherMessage, 0);
+            string path = Path.Combine(root, "Inbox.dbx");
+            File.WriteAllBytes(path, database);
+            using var cancellation = new CancellationTokenSource();
+
+            using IEnumerator<ReaderEmailStoreItemResult> items = EmailStoreItemReader.Read(path,
+                emailStoreOptions: new ReaderEmailStoreOptions { Query = new EmailStoreQuery() },
+                cancellationToken: cancellation.Token).GetEnumerator();
+            Assert.True(items.MoveNext());
+            Assert.False(items.Current.Succeeded);
+            cancellation.Cancel();
+            Assert.ThrowsAny<OperationCanceledException>(() => items.MoveNext());
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Fact]
     public void CatalogBulkReadIncludesEmptySiblingsAndReleasesCanceledScopes() {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-dbx-bulk-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
