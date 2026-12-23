@@ -32,7 +32,7 @@ namespace OfficeIMO.Word.Pdf {
                     options?.CancellationToken.ThrowIfCancellationRequested();
                     if (++count > limit) throw ImageLimit(options);
                     OfficeXmlNode occurrence = image.OccurrenceNode();
-                    bool inlineVml = clipToParagraphFragment &&
+                    bool inlineVml = ordinaryStoryParagraph &&
                         IsNativeInlineVmlPicture(image.VmlShapeNode());
                     if ((!image.DrawingNode().Child(WordXml.Wp, "inline").IsNone || inlineVml) &&
                         !occurrence.Ancestors().Any(ancestor => ancestor.IsRunContentControl() && IsNativePictureControl(ancestor)) &&
