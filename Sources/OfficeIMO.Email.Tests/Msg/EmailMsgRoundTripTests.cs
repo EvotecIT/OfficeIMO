@@ -1,4 +1,6 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Email;
+using System.Globalization;
 using Xunit;
 
 namespace OfficeIMO.Email.Tests;
@@ -347,6 +349,97 @@ public sealed class EmailMsgRoundTripTests {
         EmailAttachment parentAttachment = Assert.Single(result.Document.Attachments);
         Assert.Equal(2, parentAttachment.EmbeddedDocument!.Attachments.Count);
         Assert.DoesNotContain(result.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_MSG_PROPERTIES_MISSING");
+    }
+
+    [Fact]
+    public void ManyEmbeddedMessagesAreReadWithoutRescanningTheDirectory() {
+        const int count = 200;
+        var source = EmailDocument.Create().Subject("parent");
+        for (int index = 0; index < count; index++) {
+            var embedded = EmailDocument.Create().Subject(string.Concat("embedded ", index.ToString(CultureInfo.InvariantCulture)));
+            embedded.AddRecipient(new EmailRecipient(EmailRecipientKind.To, new EmailAddress("to@example.com")));
+            embedded.AddAttachment(new EmailAttachment { FileName = "inner.bin", Content = new byte[] { (byte)index }, Length = 1 });
+            source.AddAttachment(new EmailAttachment { FileName = "embedded.msg", EmbeddedDocument = embedded });
+        }
+        source.Attachments[0].EmbeddedDocument!.AddAttachment(new EmailAttachment {
+            FileName = "nested.msg",
+            EmbeddedDocument = EmailDocument.Create().Subject("nested")
+        });
+        byte[] bytes = new EmailDocumentWriter().ToBytes(source, EmailFileFormat.OutlookMsg);
+        Assert.True(OfficeCompoundFileReader.TryRead(bytes, out OfficeCompoundFile? compound, out string? error), error);
+        var streams = new CountingStreams(compound!.Streams);
+        var storages = new CountingStoragePaths(compound.StoragePaths);
+        var counted = new OfficeCompoundFile(streams, () => compound.Entries, storages, compound.RootEntry);
+
+        Assert.True(MsgReader.TryRead(counted, new EmailLoadOptions(), new List<EmailDiagnostic>(),
+            CancellationToken.None, null, out EmailDocument document));
+
+        // Reading the whole directory for each embedded message made the work grow with the square of their number.
+        int entries = compound.Streams.Count + compound.StoragePaths.Count;
+        Assert.True(streams.Reads + storages.Reads <= 2 * entries,
+            $"Read {streams.Reads + storages.Reads:N0} directory entries of {entries:N0} for {count} embedded messages.");
+        Assert.Equal(count, document.Attachments.Count);
+        for (int index = 0; index < count; index++) {
+            EmailAttachment attachment = document.Attachments[index];
+            string storage = string.Concat("__attach_version1.0_#", index.ToString("X8", CultureInfo.InvariantCulture),
+                "/__substg1.0_3701000D/");
+            long length = 0;
+            foreach (KeyValuePair<string, byte[]> stream in compound.Streams) {
+                if (stream.Key.StartsWith(storage, StringComparison.OrdinalIgnoreCase)) length += stream.Value.LongLength;
+            }
+            Assert.Equal(length, attachment.Length);
+            Assert.Equal(string.Concat("embedded ", index.ToString(CultureInfo.InvariantCulture)),
+                attachment.EmbeddedDocument!.Subject);
+            Assert.Single(attachment.EmbeddedDocument.Recipients);
+        }
+        EmailDocument first = document.Attachments[0].EmbeddedDocument!;
+        Assert.Equal(2, first.Attachments.Count);
+        Assert.Equal("nested", first.Attachments[1].EmbeddedDocument!.Subject);
+        Assert.Single(document.Attachments[1].EmbeddedDocument!.Attachments);
+    }
+
+    private sealed class CountingStreams : Dictionary<string, byte[]>, IEnumerable<KeyValuePair<string, byte[]>> {
+        internal CountingStreams(IReadOnlyDictionary<string, byte[]> streams) : base(StringComparer.OrdinalIgnoreCase) {
+            foreach (KeyValuePair<string, byte[]> stream in streams) Add(stream.Key, stream.Value);
+        }
+
+        internal int Reads { get; private set; }
+
+        IEnumerator<KeyValuePair<string, byte[]>> IEnumerable<KeyValuePair<string, byte[]>>.GetEnumerator() {
+            Enumerator streams = GetEnumerator();
+            while (streams.MoveNext()) {
+                Reads++;
+                yield return streams.Current;
+            }
+        }
+    }
+
+    private sealed class CountingStoragePaths : IReadOnlyList<string> {
+        private readonly IReadOnlyList<string> _paths;
+
+        internal CountingStoragePaths(IReadOnlyList<string> paths) {
+            _paths = paths;
+        }
+
+        internal int Reads { get; private set; }
+
+        public int Count => _paths.Count;
+
+        public string this[int index] {
+            get {
+                Reads++;
+                return _paths[index];
+            }
+        }
+
+        public IEnumerator<string> GetEnumerator() {
+            foreach (string path in _paths) {
+                Reads++;
+                yield return path;
+            }
+        }
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
     }
 
     [Fact]

@@ -44,6 +44,93 @@ internal sealed class MsgParserState {
         return _storages.Contains(path);
     }
 
+    // Each embedded message asks for its recipient and attachment storages and for its size. Indexing the directory once
+    // answers those by path, where reading every entry for each message made the work grow with their square.
+    private OfficeCompoundFile? _childStorageOwner;
+    private List<string>? _rootStorages;
+    private Dictionary<string, List<string>>? _childStorages;
+    private OfficeCompoundFile? _storageLengthOwner;
+    private Dictionary<string, long>? _storageLengths;
+
+    /// <summary>
+    /// The names of the storages directly inside <paramref name="parentPath"/>, or inside the root when it is empty, in
+    /// directory order.
+    /// </summary>
+    internal IReadOnlyList<string> GetChildStorageNames(OfficeCompoundFile compound, string parentPath) {
+        if (_rootStorages == null || _childStorages == null || !ReferenceEquals(_childStorageOwner, compound)) {
+            _childStorages = IndexChildStorages(compound, out _rootStorages);
+            _childStorageOwner = compound;
+        }
+        if (parentPath.Length == 0) return _rootStorages;
+        if (_childStorages.TryGetValue(parentPath, out List<string>? names)) return names;
+        return Array.Empty<string>();
+    }
+
+    /// <summary>The total length of the streams anywhere inside <paramref name="storagePath"/>.</summary>
+    internal long GetStorageLength(OfficeCompoundFile compound, string storagePath) {
+        if (_storageLengths == null || !ReferenceEquals(_storageLengthOwner, compound)) {
+            _storageLengths = IndexStorageLengths(compound);
+            _storageLengthOwner = compound;
+        }
+        if (_storageLengths.TryGetValue(storagePath, out long length)) return length;
+        return 0;
+    }
+
+    // A damaged file can give a storage an empty name, so the root keeps its own list rather than sharing the empty path.
+    private static Dictionary<string, List<string>> IndexChildStorages(OfficeCompoundFile compound,
+        out List<string> rootStorages) {
+        var children = new Dictionary<string, List<string>>(StringComparer.OrdinalIgnoreCase);
+        rootStorages = new List<string>();
+        foreach (string path in compound.StoragePaths) {
+            int slash = path.LastIndexOf('/');
+            if (slash < 0) {
+                rootStorages.Add(path);
+                continue;
+            }
+            string parent = path.Substring(0, slash);
+            if (!children.TryGetValue(parent, out List<string>? names)) {
+                names = new List<string>();
+                children.Add(parent, names);
+            }
+            names.Add(path.Substring(slash + 1));
+        }
+        return children;
+    }
+
+    // A stream counts towards every storage its path passes through. Adding each stream to its parent, then each storage
+    // to its parent from the deepest level up, makes one path per storage rather than one per stream and level.
+    private static Dictionary<string, long> IndexStorageLengths(OfficeCompoundFile compound) {
+        var lengths = new Dictionary<string, long>(StringComparer.OrdinalIgnoreCase);
+        var levels = new List<List<string>>();
+        foreach (KeyValuePair<string, byte[]> stream in compound.Streams) {
+            AddToParent(stream.Key, stream.Value.LongLength, lengths, levels);
+        }
+        for (int depth = levels.Count - 1; depth >= 0; depth--) {
+            List<string> storages = levels[depth];
+            for (int index = 0; index < storages.Count; index++) {
+                AddToParent(storages[index], lengths[storages[index]], lengths, levels);
+            }
+        }
+        return lengths;
+    }
+
+    private static void AddToParent(string path, long length, Dictionary<string, long> lengths, List<List<string>> levels) {
+        int slash = path.LastIndexOf('/');
+        if (slash < 0) return;
+        string parent = path.Substring(0, slash);
+        if (lengths.TryGetValue(parent, out long total)) {
+            lengths[parent] = checked(total + length);
+            return;
+        }
+        lengths.Add(parent, length);
+        int depth = 0;
+        for (int index = 0; index < slash; index++) {
+            if (parent[index] == '/') depth++;
+        }
+        while (levels.Count <= depth) levels.Add(new List<string>());
+        levels[depth].Add(parent);
+    }
+
     internal void CountProperty(int bytes) {
         ThrowIfCancellationRequested();
         Budget.CountProperty(bytes);

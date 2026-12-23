@@ -59,13 +59,13 @@ internal static class MsgReader {
         }
         MsgProjection.Apply(document, state, string.IsNullOrEmpty(prefix) ? "msg" : prefix, encoding);
 
-        foreach (string recipientPath in GetDirectChildStorages(compound, prefix, "__recip_version1.0_#")) {
+        foreach (string recipientPath in GetDirectChildStorages(compound, state, prefix, "__recip_version1.0_#")) {
             state.ThrowIfCancellationRequested();
             ReadRecipient(compound, recipientPath, names, state, document, encoding);
         }
         MsgProjection.ApplyTransportHeaderRecipients(document, state,
             string.IsNullOrEmpty(prefix) ? "msg" : prefix);
-        foreach (string attachmentPath in GetDirectChildStorages(compound, prefix, "__attach_version1.0_#")) {
+        foreach (string attachmentPath in GetDirectChildStorages(compound, state, prefix, "__attach_version1.0_#")) {
             state.ThrowIfCancellationRequested();
             ReadAttachment(compound, attachmentPath, names, state, document, nestedDepth, encoding,
                 externalContent);
@@ -142,7 +142,7 @@ internal static class MsgReader {
         string objectStorage = MsgBinary.CombinePath(path, "__substg1.0_3701000D");
         bool hasObjectStorage = method is 5 or 6 && state.HasStorage(compound, objectStorage);
         if (method == 5 && hasObjectStorage) {
-            long total = GetStorageLength(compound, objectStorage);
+            long total = state.GetStorageLength(compound, objectStorage);
             attachment.Length = total;
             state.CountAttachment(total);
             if (!state.Options.IncludeEmbeddedMessages) {
@@ -167,7 +167,7 @@ internal static class MsgReader {
                     names, state, nestedDepth + 1, inheritedEncoding, externalContent);
             }
         } else if (method == 6 && hasObjectStorage) {
-            long total = GetStorageLength(compound, objectStorage);
+            long total = state.GetStorageLength(compound, objectStorage);
             string storagePrefix = string.Concat(objectStorage, "/");
             foreach (KeyValuePair<string, byte[]> stream in compound.Streams.Where(item =>
                 item.Key.StartsWith(storagePrefix, StringComparison.OrdinalIgnoreCase))) {
@@ -215,26 +215,15 @@ internal static class MsgReader {
         }
     }
 
-    private static long GetStorageLength(OfficeCompoundFile compound, string storagePath) {
-        string storagePrefix = string.Concat(storagePath, "/");
-        long total = 0;
-        foreach (KeyValuePair<string, byte[]> stream in compound.Streams.Where(item =>
-            item.Key.StartsWith(storagePrefix, StringComparison.OrdinalIgnoreCase))) {
-            total = checked(total + stream.Value.LongLength);
-        }
-        return total;
-    }
-
-    private static List<string> GetDirectChildStorages(OfficeCompoundFile compound, string parentPath, string prefix) {
+    private static List<string> GetDirectChildStorages(OfficeCompoundFile compound, MsgParserState state,
+        string parentPath, string prefix) {
         string pathPrefix = string.IsNullOrEmpty(parentPath) ? string.Empty : string.Concat(parentPath, "/");
         var children = new List<string>();
-        IReadOnlyList<string> storages = compound.StoragePaths;
-        for (int index = 0; index < storages.Count; index++) {
-            string path = storages[index];
-            if (path.StartsWith(pathPrefix, StringComparison.OrdinalIgnoreCase) &&
-                string.Compare(path, pathPrefix.Length, prefix, 0, prefix.Length, StringComparison.OrdinalIgnoreCase) == 0 &&
-                path.IndexOf('/', pathPrefix.Length) < 0) {
-                children.Add(string.Concat(pathPrefix, path.Substring(pathPrefix.Length)));
+        IReadOnlyList<string> names = state.GetChildStorageNames(compound, parentPath);
+        for (int index = 0; index < names.Count; index++) {
+            string name = names[index];
+            if (name.StartsWith(prefix, StringComparison.OrdinalIgnoreCase)) {
+                children.Add(string.Concat(pathPrefix, name));
             }
         }
         // Damaged files can name a storage twice; those keep their directory order.
