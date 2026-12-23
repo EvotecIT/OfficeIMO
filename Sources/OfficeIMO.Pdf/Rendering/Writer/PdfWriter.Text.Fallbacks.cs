@@ -60,8 +60,7 @@ internal static partial class PdfWriter {
                 }
             }
 
-            if (!run.ContributesLineBoxDescent && !string.IsNullOrEmpty(run.Text)) AddFallbackLabelRuns(normalized, run, expansion,
-                hasStrut: index + 1 < source.Count && source[index + 1] is { IsLineBoxStrut: true, ContributesLineBoxDescent: false });
+            if (!run.ContributesLineBoxDescent && !string.IsNullOrEmpty(run.Text)) AddFallbackLabelRuns(normalized, source, index, expansion);
             else normalized.AddRange(expansion);
         }
 
@@ -70,16 +69,25 @@ internal static partial class PdfWriter {
 
     // A numbering label sizes its line from the numbering font, which a separate strut carries when it is not
     // the painted font. A glyph that a fallback font paints in its place adds no height of its own.
-    // Without that strut the label's own font is the numbering font, and an empty run keeps its ascent.
-    private static void AddFallbackLabelRuns(System.Collections.Generic.List<PdfTextRun> target, PdfTextRun label,
-        System.Collections.Generic.IReadOnlyList<PdfTextRun> painted, bool hasStrut) {
+    // Without that strut the line holds the label's size in the font of the text beside it, as Word sizes it by the
+    // font it paints the label with and not by the one that lacks the glyph.
+    private static void AddFallbackLabelRuns(System.Collections.Generic.List<PdfTextRun> target,
+        System.Collections.Generic.IReadOnlyList<PdfTextRun> source, int index, System.Collections.Generic.IReadOnlyList<PdfTextRun> painted) {
         foreach (PdfTextRun part in painted) {
             PdfTextRun copy = part.WithHorizontalOffset(part.HorizontalOffset);
             copy.ScriptLineBoxSize = double.Epsilon;
             target.Add(copy);
         }
-        if (!hasStrut) target.Add(new PdfTextRun(string.Empty, bold: label.Bold, italic: label.Italic, fontSize: label.FontSize,
-            standardFont: label.StandardFont, fontFamily: label.FontFamily) { IsLineBoxStrut = true, ContributesLineBoxDescent = false });
+        PdfTextRun label = source[index], font = label;
+        // The space between the label and the text is an inline box.
+        for (int next = index + 1; next < source.Count; next++) {
+            if (source[next] is { IsLineBoxStrut: true, ContributesLineBoxDescent: false }) return;
+            if (source[next].InlineElement != null) continue;
+            font = source[next];
+            break;
+        }
+        target.Add(new PdfTextRun(string.Empty, bold: font.Bold, italic: font.Italic, fontSize: label.FontSize,
+            standardFont: font.StandardFont, fontFamily: font.FontFamily) { IsLineBoxStrut = true, ContributesLineBoxDescent = false });
     }
 
     // Imported Word documents size and place superscript and subscript text from the font's OS/2

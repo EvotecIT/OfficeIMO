@@ -292,9 +292,9 @@ public partial class Word {
         return source;
     }
 
-    // Another font paints a label character the numbering font lacks. The line keeps the ascent of the numbering font.
+    // Another font paints a label character the numbering font lacks. The line keeps the label's size.
     [Fact]
-    public void SaveAsPdf_LabelPaintedByAFallbackFontKeepsTheNumberingFontAscent() {
+    public void SaveAsPdf_LabelPaintedByAFallbackFontKeepsItsSizeInTheLine() {
         double[] Gaps(string label) {
             using WordDocument source = CreateNumberingMetricDocument(20D, WordListLevelSuffix.Nothing, grid: false, wrapped: false);
             WordPartXml.EditNumbering(source, numbering => { foreach (LevelText text in numbering.Descendants<LevelText>()) if (text.Val == "gj") text.Val = label; });
