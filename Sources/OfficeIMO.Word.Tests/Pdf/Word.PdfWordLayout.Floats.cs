@@ -131,6 +131,15 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(1, pdf.NumberOfPages);
     }
 
+    // The space before the first paragraph leads into a picture that starts lower on the page. The text still goes below it.
+    [Fact]
+    public void SaveAsPdf_SpaceThatLeadsIntoALowerHeaderPictureIsKept() {
+        using PdfPigDocument pdf = Render(Paragraph("FIRST", 240).Replace("w:before=\"0\"", "w:before=\"2400\""),
+            Paragraph("HEAD", 240, AnchoredPicture(530D, 100D, 0D, 100D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0)));
+        var page = pdf.GetPage(1);
+        Assert.True(Baseline(page, "FIRST") < Assert.Single(page.GetImages()).BoundingBox.Bottom);
+    }
+
     // The picture reaches past the bottom of every page. Word still puts one line on each of them, at its end.
     [Theory]
     [InlineData("text")]
