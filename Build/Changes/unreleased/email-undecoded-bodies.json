@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 0,
+  "packages": [
+    "OfficeIMO.Email",
+    "PSWriteOffice"
+  ],
+  "description": "Saving a message whose text, HTML or RTF body could not be decoded, for example because of damaged base64, no longer replaces the body with its encoded source without a warning. An unchanged body is saved to EML and mbox exactly as it was sent. Saving it to MSG is blocked unless the loss policy allows it, and PST writes report a warning. Setting a new body saves it normally."
+}

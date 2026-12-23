@@ -302,6 +302,7 @@ internal static partial class MimeParser {
                 document.Protection.MessageClass = document.MessageClass;
             }
             document.MimeHasMessageBody = true;
+            bool undecodedBody = state.HasDiagnosticSince(payloadDiagnosticStart, IsUndecodedPayloadDiagnostic);
             string? charset = contentType.GetParameter("charset");
             string text = MimeTextCodec.DecodeText(decoded, charset, state.Diagnostics, location);
             if (string.Equals(contentType.Value, "text/plain", StringComparison.OrdinalIgnoreCase) &&
@@ -310,11 +311,19 @@ internal static partial class MimeParser {
                     StringComparison.OrdinalIgnoreCase);
                 text = MimeFlowedTextCodec.Decode(text, deleteSpace);
             }
+            MimeUndecodedBody? undecodedSource = undecodedBody && !string.IsNullOrWhiteSpace(text)
+                ? new MimeUndecodedBody(text, decoded, MimeHeaderParser.GetRawValue(headers, "Content-Type") ?? contentType.Value,
+                    transferEncoding!)
+                : null;
             if (string.Equals(contentType.Value, "text/rtf", StringComparison.OrdinalIgnoreCase)) {
-                if (document.Body.Rtf == null) document.Body.Rtf = text;
+                if (document.Body.Rtf == null) {
+                    document.Body.Rtf = text;
+                    document.Body.UndecodedRtfSource = undecodedSource;
+                }
             } else if (string.Equals(contentType.Value, "text/html", StringComparison.OrdinalIgnoreCase)) {
                 if (document.Body.Html == null) {
                     document.Body.Html = text;
+                    document.Body.UndecodedHtmlSource = undecodedSource;
                     document.Body.HtmlCharset = charset;
                     document.Body.HtmlContentId = TrimAngleBrackets(contentId);
                     document.Body.HtmlContentLocation = contentLocation;
@@ -327,6 +336,7 @@ internal static partial class MimeParser {
                 }
             } else if (document.Body.Text == null) {
                 document.Body.Text = text;
+                document.Body.UndecodedTextSource = undecodedSource;
                 document.Body.TextCharset = charset;
             }
             return;

@@ -186,7 +186,7 @@ internal static partial class MimeWriter {
             WriteLine(output, string.Concat("Content-Type: multipart/alternative; boundary=\"", alternativeBoundary, "\""));
             WriteLine(output, string.Empty);
             WriteLine(output, string.Concat("--", alternativeBoundary));
-            WriteTextPart(output, "text/plain", document.Body.Text!, state.Options.Base64LineLength, plan);
+            WriteTextBody(output, document.Body, state, plan, endsOutput: false);
             WriteLine(output, string.Concat("--", alternativeBoundary));
             hasAlternative = false;
             includeTextBody = false;
@@ -231,27 +231,22 @@ internal static partial class MimeWriter {
     private static void WriteBodyEntity(Stream output, EmailDocument document, MimeContentPlan plan, MimeWriterState state, int depth,
         bool hasAlternative, bool includeTextBody, byte[]? calendarContent, EmailAttachment? calendarAttachment,
         EmailAttachment? contactBodyPart) {
+        bool endsOutput = depth == 0 && !plan.HasRelatedResources && !plan.HasUnrelatedAttachments;
         if (hasAlternative) {
             string boundary = CreateBoundary(document, plan, state, depth, "alternative");
             WriteLine(output, string.Concat("Content-Type: multipart/alternative; boundary=\"", boundary, "\""));
             WriteLine(output, string.Empty);
             if (includeTextBody) {
                 WriteLine(output, string.Concat("--", boundary));
-                WriteTextPart(output, "text/plain", document.Body.Text!, state.Options.Base64LineLength, plan);
+                WriteTextBody(output, document.Body, state, plan, endsOutput: false);
             }
             if (document.Body.Html != null) {
                 WriteLine(output, string.Concat("--", boundary));
-                WriteTextPart(output, "text/html", document.Body.Html, state.Options.Base64LineLength, plan,
-                    document.Body.HtmlContentId, document.Body.HtmlContentLocation,
-                    document.Body.PreserveHtmlMimeHeadersOnWrite ? document.Body.HtmlCharset : null,
-                    document.Body.PreserveHtmlMimeHeadersOnWrite ? document.Body.HtmlTransferEncoding : null,
-                    document.Body.PreserveHtmlMimeHeadersOnWrite ? document.Body.HtmlMimeHeaders : null,
-                    document.Body.HtmlEncodingOverride,
-                    document.Body.HtmlEncodingPreamble);
+                WriteHtmlBody(output, document.Body, state, plan, endsOutput: false);
             }
             if (document.Body.Rtf != null) {
                 WriteLine(output, string.Concat("--", boundary));
-                WriteRtfPart(output, document.Body.Rtf, state, "body/rtf");
+                WriteRtfBody(output, document.Body, state, endsOutput: false);
             }
             if (calendarContent != null) {
                 WriteLine(output, string.Concat("--", boundary));
@@ -263,17 +258,11 @@ internal static partial class MimeWriter {
         } else if (contactBodyPart != null) {
             WriteAttachment(output, contactBodyPart, state, depth + 1, 0);
         } else if (document.Body.Html != null) {
-            WriteTextPart(output, "text/html", document.Body.Html, state.Options.Base64LineLength, plan,
-                document.Body.HtmlContentId, document.Body.HtmlContentLocation,
-                document.Body.PreserveHtmlMimeHeadersOnWrite ? document.Body.HtmlCharset : null,
-                document.Body.PreserveHtmlMimeHeadersOnWrite ? document.Body.HtmlTransferEncoding : null,
-                document.Body.PreserveHtmlMimeHeadersOnWrite ? document.Body.HtmlMimeHeaders : null,
-                document.Body.HtmlEncodingOverride,
-                document.Body.HtmlEncodingPreamble);
+            WriteHtmlBody(output, document.Body, state, plan, endsOutput);
         } else if (document.Body.Rtf != null) {
-            WriteRtfPart(output, document.Body.Rtf, state, "body/rtf");
+            WriteRtfBody(output, document.Body, state, endsOutput);
         } else {
-            WriteTextPart(output, "text/plain", document.Body.Text ?? string.Empty, state.Options.Base64LineLength, plan);
+            WriteTextBody(output, document.Body, state, plan, endsOutput);
         }
     }
 
@@ -334,6 +323,54 @@ internal static partial class MimeWriter {
         return (includeTextBody ? 1 : 0) + (body.Html == null ? 0 : 1) + (body.Rtf == null ? 0 : 1);
     }
 
+    private static void WriteTextBody(Stream output, EmailBody body, MimeWriterState state, MimeContentPlan plan, bool endsOutput) {
+        if (body.UndecodedText is { } undecoded) WriteUndecodedBody(output, undecoded, null, null, state, endsOutput);
+        else WriteTextPart(output, "text/plain", body.Text ?? string.Empty, state.Options.Base64LineLength, plan);
+    }
+
+    private static void WriteHtmlBody(Stream output, EmailBody body, MimeWriterState state, MimeContentPlan plan, bool endsOutput) {
+        if (body.UndecodedHtml is { } undecoded) {
+            WriteUndecodedBody(output, undecoded, body.HtmlContentId, body.HtmlContentLocation, state, endsOutput);
+            return;
+        }
+        bool preserveHeaders = body.PreserveHtmlMimeHeadersOnWrite;
+        WriteTextPart(output, "text/html", body.Html!, state.Options.Base64LineLength, plan,
+            body.HtmlContentId, body.HtmlContentLocation,
+            preserveHeaders ? body.HtmlCharset : null,
+            preserveHeaders ? body.HtmlTransferEncoding : null,
+            preserveHeaders ? body.HtmlMimeHeaders : null,
+            body.HtmlEncodingOverride, body.HtmlEncodingPreamble);
+    }
+
+    private static void WriteRtfBody(Stream output, EmailBody body, MimeWriterState state, bool endsOutput) {
+        if (body.UndecodedRtf is { } undecoded) WriteUndecodedBody(output, undecoded, null, null, state, endsOutput);
+        else WriteRtfPart(output, body.Rtf!, state, "body/rtf");
+    }
+
+    private static void WriteUndecodedBody(Stream output, MimeUndecodedBody source, string? contentId, string? contentLocation,
+        MimeWriterState state, bool endsOutput) {
+        WriteLine(output, string.Concat("Content-Type: ", MimeHeaderSafety.SanitizeValue(source.ContentType)));
+        WriteLine(output, string.Concat("Content-Transfer-Encoding: ", MimeHeaderSafety.SanitizeValue(source.TransferEncoding)));
+        WriteContentIdentity(output, contentId, contentLocation);
+        WriteLine(output, string.Empty);
+        if (endsOutput && source.Payload[source.Payload.Length - 1] == (byte)'\n') {
+            // No multipart delimiter follows, so another line break would become part of the body.
+            output.Write(source.Payload, 0, source.Payload.Length);
+            return;
+        }
+        using var input = new MemoryStream(source.Payload, writable: false);
+        WriteRawEntity(output, input, state.Options.MaxOutputBytes);
+    }
+
+    private static void WriteContentIdentity(Stream output, string? contentId, string? contentLocation) {
+        if (!string.IsNullOrWhiteSpace(contentId)) {
+            WriteLine(output, string.Concat("Content-ID: <", SanitizeMessageId(contentId!), ">"));
+        }
+        if (!string.IsNullOrWhiteSpace(contentLocation)) {
+            WriteLine(output, string.Concat("Content-Location: ", EncodeHeaderText(contentLocation!)));
+        }
+    }
+
     private static void WriteTextPart(Stream output, string mediaType, string text, int base64LineLength,
         MimeContentPlan plan, string? contentId = null, string? contentLocation = null, string? charset = null,
         string? transferEncoding = null, ICollection<EmailHeader>? preservedHeaders = null,
@@ -363,12 +400,7 @@ internal static partial class MimeWriter {
         }
         WriteLine(output, string.Concat("Content-Type: ", mediaType, "; charset=utf-8"));
         WriteLine(output, "Content-Transfer-Encoding: base64");
-        if (!string.IsNullOrWhiteSpace(contentId)) {
-            WriteLine(output, string.Concat("Content-ID: <", SanitizeMessageId(contentId!), ">"));
-        }
-        if (!string.IsNullOrWhiteSpace(contentLocation)) {
-            WriteLine(output, string.Concat("Content-Location: ", EncodeHeaderText(contentLocation!)));
-        }
+        WriteContentIdentity(output, contentId, contentLocation);
         WriteLine(output, string.Empty);
         byte[]? preparedUtf8 = mediaType == "text/plain" ? plan.TextUtf8 : plan.HtmlUtf8;
         WriteBase64(output, preparedUtf8 ?? Encoding.UTF8.GetBytes(text), base64LineLength);
@@ -414,12 +446,7 @@ internal static partial class MimeWriter {
                     attachment.IsMimeAttachment ? "attachment" : attachment.IsInline ? "inline" : "attachment",
                     FormatFileNameParameter("filename", fileName)));
             }
-            if (!string.IsNullOrWhiteSpace(attachment.ContentId)) {
-                WriteLine(output, string.Concat("Content-ID: <", SanitizeMessageId(attachment.ContentId!), ">"));
-            }
-            if (!string.IsNullOrWhiteSpace(attachment.ContentLocation)) {
-                WriteLine(output, string.Concat("Content-Location: ", EncodeHeaderText(attachment.ContentLocation!)));
-            }
+            WriteContentIdentity(output, attachment.ContentId, attachment.ContentLocation);
         }
 
         if (WritesUndecodedContent(attachment)) {
@@ -610,6 +637,12 @@ internal static partial class MimeWriter {
                 byte[] htmlBytes = encoding.GetBytes(encodableHtml);
                 using var htmlInput = new MemoryStream(htmlBytes, writable: false);
                 CollectBoundaryCollisions(htmlInput, markerPrefix, collisions, state.Options.MaxOutputBytes);
+            }
+            foreach (MimeUndecodedBody? undecoded in new[] {
+                         document.Body.UndecodedText, document.Body.UndecodedHtml, document.Body.UndecodedRtf }) {
+                if (undecoded == null) continue;
+                using var undecodedInput = new MemoryStream(undecoded.Payload, writable: false);
+                CollectBoundaryCollisions(undecodedInput, markerPrefix, collisions, state.Options.MaxOutputBytes);
             }
             if (plan.ContactBodyPart != null) {
                 CollectBoundaryCollisions(plan.ContactBodyPart, boundaryPrefix, markerPrefix, state, collisions, activeDocuments);
