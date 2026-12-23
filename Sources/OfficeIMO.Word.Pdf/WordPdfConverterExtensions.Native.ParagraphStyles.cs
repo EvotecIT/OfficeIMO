@@ -227,6 +227,15 @@ namespace OfficeIMO.Word.Pdf {
                 .Resolve(fontSize, naturalLineHeight) ?? nativeDefaults.ParagraphLineHeight;
         }
 
+        /// <summary>The single line height of a run's own font, as a multiple of its size.</summary>
+        private static double ResolveNativeRunSingleLineHeight(WordParagraph run, NativeDocumentDefaults nativeDefaults,
+            NativeParagraphStyleDefaults styleDefaults, NativeTableRunStyleDefaults tableRunStyleDefaults, NativeFontMap? nativeFontMap) =>
+            ResolveNativeWordSingleLineHeight(
+                nativeFontMap,
+                EnumerateNativeParagraphOwnFontFamilies(run).Concat(EnumerateNativeStyleFontFamilies(
+                    GetNativeCharacterStyleDefaults(run._document, GetNativeRunProperties(run)), styleDefaults, tableRunStyleDefaults, nativeDefaults,
+                    nativeFontMap?.UsePdfDefaultForDocumentDefaultFont != true)).ToArray());
+
         private static double ResolveNativeParagraphSingleLineHeight(
             WordParagraph paragraph,
             NativeDocumentDefaults nativeDefaults,
@@ -244,17 +253,11 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
-                NativeCharacterStyleDefaults characterStyle =
-                    GetNativeCharacterStyleDefaults(run._document, GetNativeRunProperties(run));
                 // This is the floor shared by every line. The PDF layout grows each
                 // line to the ascent and descent of the faces actually on that line.
                 lineHeight = Math.Min(
                     lineHeight ?? double.PositiveInfinity,
-                    ResolveNativeWordSingleLineHeight(
-                        nativeFontMap,
-                        EnumerateNativeParagraphOwnFontFamilies(run).Concat(EnumerateNativeStyleFontFamilies(
-                            characterStyle, styleDefaults, tableRunStyleDefaults, nativeDefaults,
-                            nativeFontMap?.UsePdfDefaultForDocumentDefaultFont != true)).ToArray()));
+                    ResolveNativeRunSingleLineHeight(run, nativeDefaults, styleDefaults, tableRunStyleDefaults, nativeFontMap));
             }
 
             if (lineHeight.HasValue) return lineHeight.Value;

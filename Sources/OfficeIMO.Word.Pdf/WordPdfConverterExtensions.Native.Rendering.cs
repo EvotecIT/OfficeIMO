@@ -208,7 +208,9 @@ namespace OfficeIMO.Word.Pdf {
                 marker == null && paragraphFootnoteNumbers.Count == 0 && checkboxControls.Count == 0 &&
                 formFieldControls.Count == 0 && repeatingSectionControls.Count == 0;
             NativeObjectParagraphSpacing? objectSpacing = objectOnly
-                ? new NativeObjectParagraphSpacing(pdf, style, MeasureNativeEmptyParagraphLineHeight(paragraph, nativeDefaults, nativeFontMap))
+                ? new NativeObjectParagraphSpacing(pdf, style, MeasureNativeEmptyParagraphLineHeight(paragraph, nativeDefaults, nativeFontMap),
+                    runs.Where(run => !IsNativeHiddenTextRun(run, paragraph))
+                        .Select(run => MeasureNativeInlineObjectLine(run, paragraph, nativeDefaults, nativeFontMap).Leading).DefaultIfEmpty().Max())
                 : null;
             bool currentChartFollowsText = currentChartRun != null && IsNativeRunAfterVisibleText(runs, currentChartRun, paragraph);
             OfficeDrawing? directChartDrawing = PrepareNativeChart(currentChartRun?.Chart, options, "body paragraph chart");
@@ -248,7 +250,10 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             var inlineImages = new Dictionary<OfficeXmlNode, PdfCore.PdfTextRun>();
-            foreach (KeyValuePair<OfficeXmlNode, PdfCore.PdfTextRun> inlineImage in CreateNativeFlowInlineImages(paragraph, runs, !hasEquationContent, options))
+            bool textOutsideRuns = marker != null || paragraphFootnoteNumbers.Count > 0 || checkboxControls.Count > 0 ||
+                formFieldControls.Count > 0 || repeatingSectionControls.Count > 0;
+            foreach (KeyValuePair<OfficeXmlNode, PdfCore.PdfTextRun> inlineImage in CreateNativeFlowInlineImages(paragraph, runs, !hasEquationContent, options,
+                textOutsideRuns ? null : MeasureNativePictureLines(paragraph, runs, nativeDefaults, nativeFontMap)))
                 inlineImages[inlineImage.Key] = inlineImage.Value;
             foreach (KeyValuePair<OfficeXmlNode, PdfCore.PdfTextRun> inlineObject in inlineObjects) inlineImages[inlineObject.Key] = inlineObject.Value;
             renderedFlowObject |= RenderNativeParagraphImages(pdf, paragraph, runs, objectAlign, options, style, groupedImageCount, objectSpacing, inlineImages,
@@ -533,7 +538,8 @@ namespace OfficeIMO.Word.Pdf {
             IReadOnlyList<PdfCore.PdfTableCellImage> Images,
             IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun> InlineImages);
 
-        private static NativeTableCellEmbeddedContent CreateNativeTableCellEmbeddedContent(WordTableCell cell, WordPdfExportOptions? options, bool interactiveControls = true) {
+        private static NativeTableCellEmbeddedContent CreateNativeTableCellEmbeddedContent(WordTableCell cell, WordPdfExportOptions? options,
+            Func<WordParagraph, IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>?>? measurePictureLines = null, bool interactiveControls = true) {
             List<PdfCore.PdfTableCellCheckBox>? checkBoxes = null;
             List<PdfCore.PdfTableCellFormField>? formFields = null;
             List<PdfCore.PdfTableCellImage>? images = null;
@@ -544,6 +550,7 @@ namespace OfficeIMO.Word.Pdf {
                 OfficeXmlNode paragraphElement = paragraph.Node();
                 bool supportsInlineImages = paragraphElement.Exists &&
                     paragraph._document.EquationOccurrences(paragraphElement).Count == 0;
+                IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>? lines = supportsInlineImages ? measurePictureLines?.Invoke(paragraph) : null;
                 void AddImage(WordImage image) {
                     options?.CancellationToken.ThrowIfCancellationRequested();
                     if (++imageCount > imageLimit)
@@ -556,9 +563,11 @@ namespace OfficeIMO.Word.Pdf {
                         (drawing.Child(WordXml.Wp, "inline").Exists || IsNativeInlineVmlPicture(image.VmlShapeNode())) &&
                         !GetNativeAncestorSdtRuns(occurrence).Any(control => IsNativePictureControl(control)) &&
                         occurrence.Ancestor(WordXml.W, "txbxContent") == paragraphElement.Ancestor(WordXml.W, "txbxContent")) {
+                        NativeInlineObjectLine line = default;
+                        lines?.TryGetValue(occurrence, out line);
                         // Word lets an inline picture wider than its cell overrun the cell.
                         if (TryCreateNativeCellInlineImage(image, out PdfCore.PdfTextRun? inline, options,
-                                linkUri: GetNativeImageLink(image), allowFrameOverflow: true))
+                                linkUri: GetNativeImageLink(image), allowFrameOverflow: true, line: line))
                             inlineImages[image.OccurrenceNode()] = inline!;
                         return;
                     }
@@ -1061,12 +1070,12 @@ namespace OfficeIMO.Word.Pdf {
             return string.IsNullOrWhiteSpace(textBoxText) ? null : textBoxText;
         }
 
-        private static void RenderNativeTextBox(INativePdfFlow pdf, WordTextBox textBox, Func<WordParagraph, (int Level, string Marker)?> getMarker, NativeNoteNumbering footnoteNumbersById, WordPdfExportOptions? options, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap, string? fallbackText = null, int depth = 1) {
+        private static void RenderNativeTextBox(INativePdfFlow pdf, WordTextBox textBox, Func<WordParagraph, (int Level, string Marker)?> getMarker, NativeNoteNumbering footnoteNumbersById, WordPdfExportOptions? options, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap, string? fallbackText, int depth, WordParagraph host, PdfCore.PdfParagraphStyle hostStyle, double leading) {
             if (depth > MaximumNativeHeaderFooterTextBoxNestingDepth)
                 throw new InvalidDataException($"Text-box nesting exceeds the supported limit of {MaximumNativeHeaderFooterTextBoxNestingDepth} levels.");
             IReadOnlyList<WordParagraph> paragraphs = GetNativeTextBoxParagraphs(textBox);
             if (paragraphs.Count == 0 && !string.IsNullOrWhiteSpace(fallbackText)) {
-                PdfCore.PdfPanelStyle fallbackStyle = CreateNativeTextBoxPanelStyle(textBox);
+                PdfCore.PdfPanelStyle fallbackStyle = CreateNativeTextBoxPanelStyle(textBox, host, hostStyle, leading);
                 pdf.PanelParagraph(builder => builder.AddText(NormalizeNativeDirectText(fallbackText)), fallbackStyle, global::OfficeIMO.OfficeAlignment.Left);
                 return;
             }
@@ -1075,7 +1084,7 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
 
-            PdfCore.PdfPanelStyle style = CreateNativeTextBoxPanelStyle(textBox);
+            PdfCore.PdfPanelStyle style = CreateNativeTextBoxPanelStyle(textBox, host, hostStyle, leading);
             pdf.Panel(contentBuilder => {
                 for (int index = 0; index < paragraphs.Count; index++) {
                     WordParagraph paragraph = paragraphs[index];
@@ -1151,26 +1160,6 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             return false;
-        }
-
-        private static PdfCore.PdfPanelStyle CreateNativeTextBoxPanelStyle(WordTextBox textBox) {
-            var style = new PdfCore.PdfPanelStyle {
-                Background = textBox.FillColor,
-                BorderColor = global::OfficeIMO.OfficeColor.Black,
-                BorderWidth = global::OfficeIMO.OfficeLength.Points(0.75D),
-                Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(6D), global::OfficeIMO.OfficeLength.Points(4D), global::OfficeIMO.OfficeLength.Points(6D), global::OfficeIMO.OfficeLength.Points(4D)),
-                SpacingAfter = global::OfficeIMO.OfficeLength.Points(6D),
-                Alignment = MapNativeTextBoxBoxAlign(textBox.HorizontalAlignment)
-            };
-
-            double maxWidth = textBox.Width.ToPoints();
-            if (maxWidth > 0D) {
-                style.MaxWidth = global::OfficeIMO.OfficeLength.Points(maxWidth);
-                // A text box narrower than its padding keeps a sliver of text width.
-                if (maxWidth <= (style.Padding.Left.ToPoints() + style.Padding.Right.ToPoints())) style.Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(maxWidth / 4D), style.Padding.Top, global::OfficeIMO.OfficeLength.Points(maxWidth / 4D), style.Padding.Bottom);
-            }
-
-            return style;
         }
 
         private static global::OfficeIMO.OfficeAlignment MapNativeTextBoxBoxAlign(WordHorizontalPlacement alignment) {

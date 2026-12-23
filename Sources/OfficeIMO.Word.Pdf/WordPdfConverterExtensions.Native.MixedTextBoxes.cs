@@ -24,6 +24,16 @@ public static partial class WordPdfConverterExtensions {
         var paragraphStyle = CreateNativeParagraphStyle(paragraph, defaults, fontMap);
         if (paragraphStyle.SpacingBefore.GetValueOrDefault().ToPoints() is > 0D)
             pdf.ParagraphSpacingBefore(paragraphStyle.SpacingBefore.GetValueOrDefault().ToPoints());
+        // The boxes of a list item stand at its text, after the marker.
+        PdfCore.PdfParagraphStyle boxStyle = paragraphStyle;
+        if (marker != null) {
+            boxStyle = CreateNativeParagraphStyle(paragraph, defaults, fontMap);
+            ApplyNativeInlineListIndent(paragraph, boxStyle);
+            boxStyle.FirstLineIndent = OfficeLength.Zero;
+        }
+        // The marker of a list item is text of its first line.
+        IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>? lines = marker is { Marker.Length: > 0 } ? null
+            : MeasureNativePictureLines(paragraph, runs, defaults, fontMap);
         bool first = true;
         bool emittedOwnParagraph = false;
         foreach (WordParagraph run in GetNativeMixedTextBoxContentRuns(paragraph, runs, cancellationToken)) {
@@ -75,9 +85,12 @@ public static partial class WordPdfConverterExtensions {
                     continue;
                 }
                 Flush();
-                foreach (WordTextBox box in boxes)
+                foreach (WordTextBox box in boxes) {
+                    NativeInlineObjectLine line = default;
+                    lines?.TryGetValue(box.DrawingNode(), out line);
                     RenderNativeTextBox(pdf, box, getMarker, notes, options, defaults, fontMap,
-                        GetNativeTextBoxPlainText(paragraph, box), depth + 1);
+                        GetNativeTextBoxPlainText(paragraph, box), depth + 1, paragraph, boxStyle, line.Leading);
+                }
             }
         }
         Flush();
