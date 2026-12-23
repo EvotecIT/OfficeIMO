@@ -22,6 +22,21 @@ public sealed partial class WordPdfWordLayoutTests {
         IncludePageNumbers = false, PdfOptions = pdf ?? new PdfCreateOptions()
     }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
 
+    // Word takes the default paragraph style when the named one is missing or styles characters.
+    [Theory]
+    [InlineData("Missing")]
+    [InlineData("HiddenText")]
+    public void SaveAsPdf_ParagraphNamingNoParagraphStyleTakesTheDefaultStyle(string style) {
+        using WordDocument document = Load(Line($"<w:pStyle w:val=\"{style}\"/>", "FIRST") + Line(string.Empty, "SECOND") + Line(string.Empty, "THIRD"), styles: HiddenStyles);
+        WordPartXml.EditStyles(document, styles => {
+            W.Style normal = styles.Elements<W.Style>().Single(candidate => candidate.StyleId?.Value == "Normal");
+            normal.StyleParagraphProperties = new W.StyleParagraphProperties(new W.SpacingBetweenLines { After = "800", Line = "400", LineRule = W.LineSpacingRuleValues.Exact });
+        });
+        using PdfPigDocument pdf = Export(document);
+        Assert.Equal(60D, Baseline(pdf, "FIRST") - Baseline(pdf, "SECOND"), 2);
+        Assert.Equal(60D, Baseline(pdf, "SECOND") - Baseline(pdf, "THIRD"), 2);
+    }
+
     // The picture is 100 by 60 points at the paragraph's top left corner; the lines are 20 points high.
     [Theory]
     [InlineData("all", 60D)]
