@@ -1418,6 +1418,7 @@ jobs:
             add_project Sources/OfficeIMO.Publisher.Tests/OfficeIMO.Publisher.Tests.csproj
             add_project Sources/OfficeIMO.Reader.Tests/OfficeIMO.Reader.Tests.csproj
             add_project Sources/OfficeIMO.Reader.DocumentExtraction.Tests/OfficeIMO.Reader.DocumentExtraction.Tests.csproj
+            add_project Sources/OfficeIMO.Json.Tests/OfficeIMO.Json.Tests.csproj
             add_project Sources/OfficeIMO.Jupyter.Tests/OfficeIMO.Jupyter.Tests.csproj
             add_project Sources/OfficeIMO.OneNote.Tests/OfficeIMO.OneNote.Tests.csproj
             add_project Sources/OfficeIMO.Opml.Tests/OfficeIMO.Opml.Tests.csproj
@@ -1694,6 +1695,7 @@ jobs:
               run_publisher_tests
               run_reader_tests
               if ci_project_selected "Sources/OfficeIMO.Reader.DocumentExtraction.Tests/OfficeIMO.Reader.DocumentExtraction.Tests.csproj"; then dotnet test Sources/OfficeIMO.Reader.DocumentExtraction.Tests/OfficeIMO.Reader.DocumentExtraction.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
+              if ci_project_selected "Sources/OfficeIMO.Json.Tests/OfficeIMO.Json.Tests.csproj"; then dotnet test Sources/OfficeIMO.Json.Tests/OfficeIMO.Json.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               if ci_project_selected "Sources/OfficeIMO.Jupyter.Tests/OfficeIMO.Jupyter.Tests.csproj"; then dotnet test Sources/OfficeIMO.Jupyter.Tests/OfficeIMO.Jupyter.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" --filter "${test_filter}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               if ci_project_selected "Sources/OfficeIMO.OneNote.Tests/OfficeIMO.OneNote.Tests.csproj"; then dotnet test Sources/OfficeIMO.OneNote.Tests/OfficeIMO.OneNote.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi
               if ci_project_selected "Sources/OfficeIMO.Opml.Tests/OfficeIMO.Opml.Tests.csproj"; then dotnet test Sources/OfficeIMO.Opml.Tests/OfficeIMO.Opml.Tests.csproj --configuration "${BUILD_CONFIGURATION}" --no-build --verbosity "${TEST_VERBOSITY}" --framework "${OFFICEIMO_TEST_FRAMEWORK}" -m:1 --logger "console;verbosity=${TEST_VERBOSITY}" --logger trx; fi

@@ -14,7 +14,8 @@ PublicAPI.Unshipped.txt. Comparing them between -Base and -Head tells what the p
   PublicAPI.Unshipped.txt) is breaking: one of the pull request's change files must list the upgrade
   notes under "breaking". -SkipChangeFile does not lift this.
 - An API that leaves one package and appears unchanged in another in the same pull request has moved, which
-  is not breaking: the same code compiles against the new package. It still needs a change file.
+  is not breaking: the same code compiles against the new package. It still needs a change file. The other
+  package must list it for the same target framework (PublicAPI/<framework>) or for all of its frameworks.
 
 Moving lines from Unshipped to Shipped at a release, or reordering lines, is not a change. That the
 "breaking" references name real upgrade notes is checked by Update-Changelog.ps1.
@@ -73,7 +74,7 @@ if ($apiFiles.Count -eq 0) {
 # Unshipped (that pair is a release moving the removal into Shipped), or when Unshipped gains
 # a *REMOVED* line that was not there before.
 $breaking = [System.Collections.Generic.List[object]]::new()
-$added = [System.Collections.Generic.HashSet[string]]::new([System.StringComparer]::Ordinal)
+$added = [System.Collections.Generic.Dictionary[string, string[]]]::new([System.StringComparer]::Ordinal)
 $apiChanged = [System.Collections.Generic.List[string]]::new()
 foreach ($project in @($apiFiles | ForEach-Object { $_.Substring(0, $_.LastIndexOf('/')) } | Sort-Object -Unique)) {
     $shipped = "$project/PublicAPI.Shipped.txt"
@@ -105,11 +106,21 @@ foreach ($project in @($apiFiles | ForEach-Object { $_.Substring(0, $_.LastIndex
     $before = Get-Api $shippedBefore @($unshippedBefore)
     $after = Get-Api @($shippedAfter) $unshippedAfter
     if (-not $before.SetEquals($after)) { $apiChanged.Add($project) }
-    foreach ($entry in $after) { if (-not $before.Contains($entry)) { [void]$added.Add($entry) } }
+    foreach ($entry in $after) { if (-not $before.Contains($entry)) { $added[$entry] = @($added.ContainsKey($entry) ? $added[$entry] : @()) + $project } }
 }
-$moved = @($breaking | Where-Object { $added.Contains($_.Api) })
+# Projects are Sources/<package>, for every target framework, or Sources/<package>/PublicAPI/<framework>.
+function Test-Moved($Removal) {
+    if (-not $added.ContainsKey($Removal.Api)) { return $false }
+    $package, $framework = $Removal.Project -split '/PublicAPI/', 2
+    foreach ($project in $added[$Removal.Api]) {
+        $newPackage, $newFramework = $project -split '/PublicAPI/', 2
+        if ($newPackage -cne $package -and (-not $newFramework -or $newFramework -ceq $framework)) { return $true }
+    }
+    $false
+}
+$moved = @($breaking | Where-Object { Test-Moved $_ })
 if ($moved.Count) { Write-Host "$($moved.Count) API entries moved from $(@($moved.Project | Sort-Object -Unique) -join ', ') to another package." }
-$breaking = @($breaking | Where-Object { -not $added.Contains($_.Api) } | ForEach-Object { "$($_.Project): $($_.Api)" })
+$breaking = @($breaking | Where-Object { -not (Test-Moved $_) } | ForEach-Object { "$($_.Project): $($_.Api)" })
 
 $readme = 'Build/Changes/README.md'
 $problems = [System.Collections.Generic.List[string]]::new()
