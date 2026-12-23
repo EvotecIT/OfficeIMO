@@ -57,7 +57,7 @@ internal sealed partial class ArchivePaths {
         string path = authored.Replace('\\', '/');
         if (OfficeArchiveSafety.IsUnsafePath(path))
             throw Invalid(_writing, "Archive member has an unsafe or oversized relative path: " + authored);
-        for (int start = InLastParent(path) ? _parent.Length : 0, end; start <= path.Length; start = end + 1) {
+        for (int start = KnownFolder(path), end; start <= path.Length; start = end + 1) {
             end = path.IndexOf('/', start);
             if (end < 0) end = path.Length;
             if (!IsPlainSegment(path, start, end)) ValidateSegment(path.Substring(start, end - start), _writing);
@@ -72,10 +72,14 @@ internal sealed partial class ArchivePaths {
         ArchiveLimits.Check(depth, _limits.Depth, "MaxPathDepth");
     }
 
-    /// <summary>Whether a path is directly inside the folder of the last added path. Folders keep the spelling they were
-    /// registered with and no file can take their name, so nothing about that folder needs checking or adding again.</summary>
-    private bool InLastParent(string path) => _parent.Length > 0 && path.StartsWith(_parent, StringComparison.Ordinal)
-        && path.IndexOf('/', _parent.Length) < 0;
+    /// <summary>The length of the part of a path, up to and with a '/', that it shares with the last added folder. Folders keep
+    /// the spelling they were registered with and no file can take their name, so that part needs no checking or adding again.</summary>
+    private int KnownFolder(string path) {
+        int known = 0;
+        for (int index = 0; index < path.Length && index < _parent.Length && path[index] == _parent[index]; index++)
+            if (path[index] == '/') known = index + 1;
+        return known;
+    }
 
     /// <summary>Whether a segment certainly passes <see cref="ValidateSegment"/>. False only means that it needs the full check.</summary>
     private static bool IsPlainSegment(string path, int start, int end) {
@@ -94,8 +98,7 @@ internal sealed partial class ArchivePaths {
     /// <summary>Rejects a path whose parents collide with registered paths before anything is registered, so a refused
     /// path leaves the set unchanged.</summary>
     private void CheckParents(string path, string authored) {
-        if (InLastParent(path)) return;
-        for (int separator = path.IndexOf('/'); separator >= 0; separator = path.IndexOf('/', separator + 1)) {
+        for (int separator = path.IndexOf('/', KnownFolder(path)); separator >= 0; separator = path.IndexOf('/', separator + 1)) {
             string parent = path.Substring(0, separator);
             string parentKey = parent.Normalize(NormalizationForm.FormC);
             if (_files.Contains(parentKey)) throw Invalid(_writing, "An archive file is also a parent directory: " + authored);
@@ -105,8 +108,8 @@ internal sealed partial class ArchivePaths {
     }
 
     private void AddParents(string path, string authored) {
-        if (InLastParent(path)) return;
-        int separator = path.IndexOf('/');
+        int separator = path.IndexOf('/', KnownFolder(path));
+        if (separator < 0) return;
         while (separator >= 0) {
             string parent = path.Substring(0, separator);
             string parentKey = parent.Normalize(NormalizationForm.FormC);

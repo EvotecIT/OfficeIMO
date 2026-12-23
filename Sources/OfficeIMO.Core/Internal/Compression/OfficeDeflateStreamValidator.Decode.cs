@@ -55,36 +55,6 @@ namespace OfficeIMO.Core.Internal {
             cancellationToken.ThrowIfCancellationRequested();
             nextPublication = (int)Math.Min(int.MaxValue, (long)written + 65_536);
         }
-
-        private static bool TryInflateCompressedBlock(DeflateBitReader reader, HuffmanTable literals,
-            HuffmanTable distances, byte[] output, int outputLength, ref int written, Action<int>? publish,
-            ref int nextPublication, CancellationToken cancellationToken) {
-            int symbols = 0;
-            while (literals.TryDecode(reader, out int symbol)) {
-                if (written >= nextPublication) PublishInflatedPrefix(written, publish!, ref nextPublication, cancellationToken);
-                if ((symbols++ & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
-                if (symbol < 256) {
-                    if (written == outputLength) return false;
-                    output[written++] = (byte)symbol;
-                    continue;
-                }
-                if (symbol == 256) return true;
-                if (!TryReadMatch(reader, distances, symbol, out int length, out int distance)
-                    || distance > written || length > outputLength - written) return false;
-                if (distance == 1) {
-                    output.AsSpan(written, length).Fill(output[written - 1]);
-                } else {
-                    int copied = 0;
-                    while (copied < length) {
-                        int chunk = Math.Min(distance + copied, length - copied);
-                        output.AsSpan(written - distance, chunk).CopyTo(output.AsSpan(written + copied, chunk));
-                        copied += chunk;
-                    }
-                }
-                written += length;
-            }
-            return false;
-        }
     }
 }
 
