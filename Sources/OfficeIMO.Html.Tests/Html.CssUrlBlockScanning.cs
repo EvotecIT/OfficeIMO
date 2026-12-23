@@ -90,6 +90,20 @@ public partial class Html {
     }
 
     [Fact]
+    public void AnEscapedCrLfContinuesAStringWhileCountingNesting() {
+        string css = "p{content:\"a\\\r\n" + new string('(', 300) + "\"}";
+        Assert.False(HtmlCssRuleBlockScanner.IsNestedDeeperThan(css, 256));
+    }
+
+    [Theory]
+    [InlineData(129)]
+    [InlineData(130)]
+    public void ASupportsConditionThatNestsTooDeepDoesNotApplyHoweverItIsNegated(int negations) {
+        string condition = string.Concat(Enumerable.Repeat("not (", negations)) + "color:red" + new string(')', negations);
+        Assert.False(HtmlComputedStyleEngine.IsApplicableSupports(condition));
+    }
+
+    [Fact]
     public void UrlPathCannotHideNestingBudgetViolationsInFollowingRules() {
         const string css = "a { background:url(images/*literal/icon.png); } @media screen { @supports (color:red) { b {color:red} } }";
         Assert.Throws<OfficeLimitExceededException>(() => HtmlResourcePipeline.BuildManifest("<style>" + css + "</style>",

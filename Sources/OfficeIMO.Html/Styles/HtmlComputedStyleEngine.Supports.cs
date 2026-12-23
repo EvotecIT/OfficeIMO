@@ -95,34 +95,46 @@ public static partial class HtmlComputedStyleEngine {
         return HtmlSupportsConditionEvaluation.Unknown;
     }
 
-    private static bool EvaluateSupportsCondition(string conditionText) =>
-        EvaluateSupportsCondition(conditionText, includeProvenanceImageProperties: false);
+    private static bool EvaluateSupportsCondition(string conditionText, bool includeProvenanceImageProperties = false) {
+        bool tooDeep = false;
+        // A condition that nests too deep does not apply, however many times its unread part would be negated.
+        return EvaluateSupportsCondition(conditionText, includeProvenanceImageProperties, 0, ref tooDeep) && !tooDeep;
+    }
 
-    private static bool EvaluateSupportsCondition(string conditionText, bool includeProvenanceImageProperties, int depth = 0) {
-        if (depth > MaxConditionDepth) return false;
+    private static bool EvaluateSupportsCondition(string conditionText, bool includeProvenanceImageProperties, int depth, ref bool tooDeep) {
+        if (tooDeep || depth > MaxConditionDepth) {
+            tooDeep = true;
+            return false;
+        }
         string normalized = conditionText.Trim();
         if (normalized.Length == 0) {
             return true;
         }
 
         if (StartsWithLogicalNot(normalized)) {
-            return !EvaluateSupportsCondition(normalized.Substring(3).TrimStart(), includeProvenanceImageProperties, depth + 1);
+            return !EvaluateSupportsCondition(normalized.Substring(3).TrimStart(), includeProvenanceImageProperties, depth + 1, ref tooDeep);
         }
 
         List<string> orParts = SplitTopLevelLogical(normalized, "or").ToList();
         if (orParts.Count > 1) {
-            return orParts.Any(part => EvaluateSupportsCondition(part, includeProvenanceImageProperties, depth + 1));
+            foreach (string part in orParts) {
+                if (EvaluateSupportsCondition(part, includeProvenanceImageProperties, depth + 1, ref tooDeep)) return true;
+            }
+            return false;
         }
 
         List<string> andParts = SplitTopLevelLogical(normalized, "and").ToList();
         if (andParts.Count > 1) {
-            return andParts.All(part => EvaluateSupportsCondition(part, includeProvenanceImageProperties, depth + 1));
+            foreach (string part in andParts) {
+                if (!EvaluateSupportsCondition(part, includeProvenanceImageProperties, depth + 1, ref tooDeep)) return false;
+            }
+            return true;
         }
 
         if (normalized[0] == '(') {
             int close = FindMatchingParenthesis(normalized, 0);
             if (close == normalized.Length - 1) {
-                return EvaluateSupportsCondition(normalized.Substring(1, normalized.Length - 2), includeProvenanceImageProperties, depth + 1);
+                return EvaluateSupportsCondition(normalized.Substring(1, normalized.Length - 2), includeProvenanceImageProperties, depth + 1, ref tooDeep);
             }
         }
 

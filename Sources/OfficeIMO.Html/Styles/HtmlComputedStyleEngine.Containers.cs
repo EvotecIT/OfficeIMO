@@ -324,19 +324,39 @@ public static partial class HtmlComputedStyleEngine {
     }
 
     private static bool EvaluateContainerCondition(string condition, ContainerQueryContext context, MediaEnvironment environment,
-        bool enforceResolutionLimits, int depth = 0) {
-        if (depth > MaxConditionDepth) return false;
+        bool enforceResolutionLimits) {
+        bool tooDeep = false;
+        // A condition that nests too deep does not apply, however many times its unread part would be negated.
+        return EvaluateContainerCondition(condition, context, environment, enforceResolutionLimits, 0, ref tooDeep) && !tooDeep;
+    }
+
+    private static bool EvaluateContainerCondition(string condition, ContainerQueryContext context, MediaEnvironment environment,
+        bool enforceResolutionLimits, int depth, ref bool tooDeep) {
+        if (tooDeep || depth > MaxConditionDepth) {
+            tooDeep = true;
+            return false;
+        }
         string normalized = condition.Trim();
         if (normalized.Length == 0) return false;
-        if (StartsWithLogicalNot(normalized)) return !EvaluateContainerCondition(normalized.Substring(3).Trim(), context, environment, enforceResolutionLimits, depth + 1);
+        if (StartsWithLogicalNot(normalized)) return !EvaluateContainerCondition(normalized.Substring(3).Trim(), context, environment, enforceResolutionLimits, depth + 1, ref tooDeep);
 
         IReadOnlyList<string> orParts = SplitTopLevelLogical(normalized, "or").ToList();
-        if (orParts.Count > 1) return orParts.Any(part => EvaluateContainerCondition(part, context, environment, enforceResolutionLimits, depth + 1));
+        if (orParts.Count > 1) {
+            foreach (string part in orParts) {
+                if (EvaluateContainerCondition(part, context, environment, enforceResolutionLimits, depth + 1, ref tooDeep)) return true;
+            }
+            return false;
+        }
         IReadOnlyList<string> andParts = SplitTopLevelLogical(normalized, "and").ToList();
-        if (andParts.Count > 1) return andParts.All(part => EvaluateContainerCondition(part, context, environment, enforceResolutionLimits, depth + 1));
+        if (andParts.Count > 1) {
+            foreach (string part in andParts) {
+                if (!EvaluateContainerCondition(part, context, environment, enforceResolutionLimits, depth + 1, ref tooDeep)) return false;
+            }
+            return true;
+        }
 
         if (normalized[0] == '(' && FindMatchingParenthesis(normalized, 0) == normalized.Length - 1) {
-            return EvaluateContainerCondition(normalized.Substring(1, normalized.Length - 2), context, environment, enforceResolutionLimits, depth + 1);
+            return EvaluateContainerCondition(normalized.Substring(1, normalized.Length - 2), context, environment, enforceResolutionLimits, depth + 1, ref tooDeep);
         }
         if (normalized.StartsWith("style(", StringComparison.OrdinalIgnoreCase)
             && normalized.EndsWith(")", StringComparison.Ordinal)) {

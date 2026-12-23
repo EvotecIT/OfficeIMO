@@ -133,7 +133,9 @@ internal static class HtmlCssRuleBlockScanner {
     private static int SkipString(string css, int open) {
         int index = open + 1;
         while (index < css.Length && css[index] != css[open] && !IsCssNewline(css[index])) {
-            index += css[index] == '\\' ? 2 : 1;
+            // An escaped line break continues the string, and CRLF is one line break.
+            if (css[index] == '\\') index += index + 2 < css.Length && css[index + 1] == '\r' && css[index + 2] == '\n' ? 3 : 2;
+            else index++;
         }
         return index;
     }
