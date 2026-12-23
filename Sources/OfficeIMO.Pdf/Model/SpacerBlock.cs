@@ -11,6 +11,11 @@ internal sealed class SpacerBlock : IPdfBlock {
 
     public bool SuppressLineNumber { get; init; }
 
+    /// <summary>The part of an empty line that must fit on its page; line spacing below the mark can run past the end.</summary>
+    public double? FrameFitHeight { get; init; }
+
+    public SpacerBlock ClippedAtFrameEnd() => new(Height, clipsAtFrameEnd: true) { IsEmptyLine = IsEmptyLine, SuppressLineNumber = SuppressLineNumber };
+
     public SpacerBlock(double height, bool clipsAtFrameEnd = false) {
         Guard.NonNegative(height, nameof(height));
         Height = height;

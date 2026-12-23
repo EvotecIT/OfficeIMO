@@ -72,7 +72,7 @@ public sealed partial class PdfContentBuilder {
     public PdfContentBuilder Spacer(global::OfficeIMO.OfficeLength height) { _doc.Spacer(height.ToPoints()); return this; }
 
     /// <summary>Adds the line of an empty paragraph.</summary>
-    internal PdfContentBuilder EmptyLine(global::OfficeIMO.OfficeLength height, bool suppressLineNumber = false) { _doc.EmptyLine(height.ToPoints(), suppressLineNumber); return this; }
+    internal PdfContentBuilder EmptyLine(global::OfficeIMO.OfficeLength height, bool suppressLineNumber = false, double? frameFitHeight = null) { _doc.EmptyLine(height.ToPoints(), suppressLineNumber, frameFitHeight); return this; }
     /// <summary>Adds a heading at an authored level from 1 through 9.</summary>
     /// <remarks>Levels 7 through 9 retain their outline depth and use custom tagged roles mapped to H6.</remarks>
     public PdfContentBuilder Heading(string text, int level = 1, OfficeAlignment alignment = OfficeAlignment.Start, global::OfficeIMO.OfficeColor? color = null, string? linkUri = null, PdfHeadingStyle? style = null, string? linkContents = null, string? linkDestinationName = null) {

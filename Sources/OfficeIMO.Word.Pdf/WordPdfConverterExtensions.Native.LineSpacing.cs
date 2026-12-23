@@ -77,7 +77,8 @@ namespace OfficeIMO.Word.Pdf {
                 paragraph.Node().WChild("pPr").WChild("textAlignment"))
                 .Inherit(styleDefaults.LineSpacing.Inherit(table.LineSpacing.Inherit(documentDefaults.LineSpacing)));
             return spacing with {
-                GridPitch = ResolveNativeLineGridPitch(paragraph, styleDefaults, documentDefaults, table),
+                // A minimum height of zero asks for the text's own height, so it leaves the line grid out.
+                GridPitch = spacing.Value == 0D && spacing.Rule == "atLeast" ? null : ResolveNativeLineGridPitch(paragraph, styleDefaults, documentDefaults, table),
                 FixedFontLineBox = UsesNativeWordPerfectLineHeight(paragraph._document)
             };
         }

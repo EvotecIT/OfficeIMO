@@ -17,6 +17,19 @@ namespace OfficeIMO.Word.Pdf {
                 finalContent.InlineElement == null && EndsWithNativeLineBreak(finalContent.Text);
         }
 
+        /// <summary>
+        /// The strut beside an inline picture shown as inserted. Word underlines the picture as it does inserted text,
+        /// so its line keeps the room below the baseline that a line with only a picture otherwise goes without.
+        /// </summary>
+        private static System.Collections.Generic.IEnumerable<PdfCore.PdfTextRun> WithNativeInsertedPictureStrut(PdfCore.PdfTextRun picture,
+            WordParagraph run, NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {
+            yield return picture;
+            if (CurrentNativeReviewMarkup?.IsInserted(run.RunNode()) != true) yield break;
+            PdfCore.PdfTextRun strut = CreateNativeCellTextRun(string.Empty, run, tableStyleDefaults, nativeDefaults, nativeFontMap);
+            strut.IsLineBoxStrut = true;
+            yield return strut;
+        }
+
         private static PdfCore.PdfTextRun CreateNativeParagraphMarkStrut(WordParagraph paragraph,
             NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {
             // Resolve a detached view of the mark through the ordinary typography

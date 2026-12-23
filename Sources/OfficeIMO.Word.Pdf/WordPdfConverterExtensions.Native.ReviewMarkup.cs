@@ -148,6 +148,18 @@ namespace OfficeIMO.Word.Pdf {
                 if (source != markupRun) _revisionRuns[markupRun] = source;
             }
 
+            /// <summary>Whether a run is inserted and not deleted again.</summary>
+            internal bool IsInserted(OfficeXmlNode runNode) {
+                OfficeXmlNode source = _revisionRuns.TryGetValue(runNode, out OfficeXmlNode original) ? original : runNode;
+                bool inserted = false;
+                foreach (OfficeXmlNode ancestor in source.Ancestors()) {
+                    if (ancestor.IsW("p")) break;
+                    if (ancestor.IsW("del") || ancestor.IsW("moveFrom")) return false;
+                    inserted |= ancestor.IsW("ins") || ancestor.IsW("moveTo");
+                }
+                return inserted;
+            }
+
             private void Scan(WordDocument document) {
                 // Change bars mark revisions in every rendered story: the body, active headers and footers, and notes.
                 foreach (OfficeXmlNode root in EnumerateNativeRevisionRoots(document)) {

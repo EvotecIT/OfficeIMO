@@ -75,7 +75,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             internal string? ResolveParagraphStyleId(string? styleId) =>
-                string.IsNullOrWhiteSpace(styleId) ? DefaultParagraphStyleId : styleId;
+                string.IsNullOrWhiteSpace(styleId) || !ParagraphStyles.ContainsKey(styleId!) ? DefaultParagraphStyleId : styleId;
 
             internal string? ResolveTableStyleId(string? styleId) =>
                 string.IsNullOrWhiteSpace(styleId) ? DefaultTableStyleId : styleId;

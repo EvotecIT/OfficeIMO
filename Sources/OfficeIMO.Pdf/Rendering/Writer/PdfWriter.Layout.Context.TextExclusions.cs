@@ -135,6 +135,26 @@ internal static partial class PdfWriter {
         }
 
         /// <summary>
+        /// Moves a row that follows a clearing line break below every floating object beside it, or only those
+        /// nearer the side it clears.
+        /// </summary>
+        private static double ClearTextRowOfFloats(double left, double width, double top, double height,
+            PdfFloatClearance clearance, IReadOnlyList<TextExclusionBounds> exclusions) {
+            for (int attempt = 0; attempt < exclusions.Count; attempt++) {
+                double cleared = top;
+                foreach (TextExclusionBounds region in exclusions) {
+                    if (top - height >= region.Top || top <= region.Bottom || region.Right <= left || region.Left >= left + width) continue;
+                    bool nearerLeft = region.Left - left <= left + width - region.Right;
+                    if (clearance == PdfFloatClearance.Left && !nearerLeft || clearance == PdfFloatClearance.Right && nearerLeft) continue;
+                    cleared = Math.Min(cleared, region.Bottom);
+                }
+                if (cleared == top) break;
+                top = cleared;
+            }
+            return top;
+        }
+
+        /// <summary>
         /// The spacing of the probes between two polygon steps, with a cap per interval so a tall picture
         /// stays bounded; room shorter than a probe step can be missed.
         /// </summary>

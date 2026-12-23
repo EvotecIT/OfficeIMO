@@ -147,7 +147,7 @@ internal static partial class PdfWriter {
             rise += ResolveFontLineAlignmentRise(font, namedFont, size, options, spacing);
         if (spacing?.FontLineBoxMultiplier is double natural) {
             OfficeIMO.Drawing.OfficeOpenTypeLineMetrics? metrics = ResolveFontLineMetrics(font, namedFont, options);
-            double fontDescent = metrics.HasValue ? size * metrics.Value.DescentRatio
+            double fontDescent = metrics.HasValue ? size * metrics.Value.LineBoxDescentRatio
                 : GetDescenderForOptions(font, namedFont, size, options);
             ascent = rise + (spacing.FixedFontLeading.HasValue
                 ? spacing.GetFixedFontLineBox(size, IsFixedPitchFont(font, metrics))
@@ -187,17 +187,20 @@ internal static partial class PdfWriter {
         PdfStandardFont font, PdfNamedFontFace? namedFont, PdfCreateOptions? options) {
         if (options == null) return null;
         if (namedFont.HasValue) {
-            if (options.TryGetNamedFontProgram(namedFont.Value, out PdfTrueTypeFontProgram? namedTrueType) && namedTrueType != null)
-                return namedTrueType.LineMetrics;
-            if (options.TryGetNamedOpenTypeCffFontProgram(namedFont.Value, out PdfOpenTypeCffFontProgram? namedCff) && namedCff != null)
-                return namedCff.LineMetrics;
+            if (options.IsAutomaticFallbackFamily(namedFont.Value.FamilyKey))
+                return ResolveNamedFontLineMetrics(namedFont.Value, options)?.WithoutEastAsianLeading();
+            if (ResolveNamedFontLineMetrics(namedFont.Value, options) is { } named) return named;
         }
         if (options.TryGetEmbeddedStandardFontProgram(font, out PdfTrueTypeFontProgram? trueType) && trueType != null)
-            return trueType.LineMetrics;
+            return options.IsAutomaticFallbackFamily(font) ? trueType.LineMetrics?.WithoutEastAsianLeading() : trueType.LineMetrics;
         if (options.TryGetEmbeddedStandardOpenTypeCffFontProgram(font, out PdfOpenTypeCffFontProgram? cff) && cff != null)
             return cff.LineMetrics;
         return null;
     }
+
+    private static OfficeIMO.Drawing.OfficeOpenTypeLineMetrics? ResolveNamedFontLineMetrics(PdfNamedFontFace namedFont, PdfCreateOptions options) =>
+        options.TryGetNamedFontProgram(namedFont, out PdfTrueTypeFontProgram? trueType) && trueType != null ? trueType.LineMetrics
+            : options.TryGetNamedOpenTypeCffFontProgram(namedFont, out PdfOpenTypeCffFontProgram? cff) ? cff?.LineMetrics : null;
 
     private static double AdjustRichLineBaseline(double baseline, IReadOnlyList<RichSeg> segments,
         PdfCreateOptions options, double fontSize, PdfStandardFont? baselineFont = null) {

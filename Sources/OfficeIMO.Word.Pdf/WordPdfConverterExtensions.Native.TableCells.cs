@@ -627,7 +627,7 @@ namespace OfficeIMO.Word.Pdf {
                         if (inlineImages != null) {
                             foreach (WordImage image in run.EnumerateImages())
                                 if (inlineImages.TryGetValue(image.OccurrenceNode(), out PdfCore.PdfTextRun? inline))
-                                    result.Add(inline);
+                                    result.AddRange(WithNativeInsertedPictureStrut(inline, run, tableStyleDefaults, nativeDefaults, nativeFontMap));
                         }
                         continue;
                     }
