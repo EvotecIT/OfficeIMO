@@ -33,7 +33,24 @@ namespace OfficeIMO.Word.Pdf {
 
             bool hasParagraphBorder = HasNativeParagraphBorder(borders);
             if (!background.HasValue && border == null && !hasParagraphBorder) {
-                return null;
+                double openTop = GetNativeUndrawnBorderSpace(paragraph, borders.Top, next: false);
+                double openBottom = GetNativeUndrawnBorderSpace(paragraph, borders.Bottom, next: true);
+                if (openTop <= 0D && openBottom <= 0D) return null;
+                return new PdfCore.PdfPanelStyle {
+                    BorderWidth = OfficeLength.Zero,
+                    Padding = OfficeInsets.Uniform(OfficeLength.Zero),
+                    PaddingTopOverride = openTop,
+                    PaddingBottomOverride = openBottom,
+                    LeftInset = OfficeLength.Points(paragraphStyle.IndentStart.ToPoints() + Math.Min(paragraphStyle.FirstLineIndent.ToPoints(), 0D)),
+                    RightInset = OfficeLength.Points(paragraphStyle.IndentEnd.ToPoints()),
+                    FitInsetsToFrame = true,
+                    AllowTrailingPaddingOverflow = true,
+                    SpacingBefore = paragraphStyle.SpacingBefore ?? OfficeLength.Zero,
+                    SpacingAfter = OfficeLength.Points((paragraphStyle.SpacingAfter?.ToPoints()) ?? 6D),
+                    ClipSpacingAfterAtFrameEnd = true,
+                    KeepWithNext = paragraphStyle.KeepWithNext,
+                    Alignment = ResolveNativeParagraphAlign(paragraph, allowJustify: false)
+                };
             }
 
             bool backgroundOnly = background.HasValue && border == null && !hasParagraphBorder;
@@ -83,6 +100,21 @@ namespace OfficeIMO.Word.Pdf {
 
             JoinNativeParagraphBorderGroup(paragraph, borders, style);
             return style;
+        }
+
+        /// <summary>
+        /// The space of a top or bottom border whose style is "none". Word draws no line but keeps its distance from the
+        /// text, once for neighbouring paragraphs with the same border. A "nil" border has neither.
+        /// </summary>
+        private static double GetNativeUndrawnBorderSpace(WordParagraph paragraph, NativeParagraphBorderSide side, bool next) {
+            if (side.Style != "none" || side.Space is not > 0U) return 0D;
+            OfficeXmlNode neighbor = next ? paragraph.Node().NextSibling : paragraph.Node().PreviousSibling;
+            if (neighbor.IsW("p")) {
+                NativeParagraphBorders other = GetNativeEffectiveParagraphBorders(paragraph._document.ParagraphView(neighbor));
+                NativeParagraphBorderSide same = next ? other.Bottom : other.Top;
+                if (same.Style == side.Style && same.Space == side.Space) return 0D;
+            }
+            return Math.Min(side.Space.Value, MaxNativeParagraphBorderSpacingPoints);
         }
 
         private static bool IsNativeHorizontalRuleParagraph(WordParagraph paragraph, IReadOnlyList<WordParagraph> runs, string content) {
