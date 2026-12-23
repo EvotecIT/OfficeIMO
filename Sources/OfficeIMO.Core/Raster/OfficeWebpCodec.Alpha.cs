@@ -55,7 +55,7 @@ internal static partial class OfficeWebpCodec {
     /// Compresses the alpha plane as the green channel of a lossless stream without its header, or stores it as it is
     /// when that is not smaller.
     /// </summary>
-    private static byte[] EncodeVp8Alpha(byte[] rgba, int width, int height, OfficeWebpEncodeOptions options, int otherOutputBytes,
+    private static byte[] EncodeVp8Alpha(byte[] rgba, int width, int height, OfficeWebpEncodeOptions options, long retainedOutputBytes,
         CancellationToken cancellationToken, Action<OfficeRasterEncodingCheckpoint>? checkpointObserver) {
         const int losslessHeaderBytes = 5;
         int pixelCount = rgba.Length / 4;
@@ -66,7 +66,7 @@ internal static partial class OfficeWebpCodec {
             plane[offset + 3] = 255;
         }
         byte[]? lossless = TryEncodeCompressedVp8l(width, height, hasAlpha: false, plane, pixelCount, 0L,
-            checked(options.RetainedManagedBytes + rgba.LongLength + otherOutputBytes), cancellationToken, checkpointObserver, options.Effort,
+            checked(options.RetainedManagedBytes + rgba.LongLength + retainedOutputBytes), cancellationToken, checkpointObserver, options.Effort,
             alphaPlane: true);
         bool compressed = lossless != null && lossless.Length - losslessHeaderBytes < pixelCount;
         // The first byte holds the compression method; no filter or preprocessing is used.

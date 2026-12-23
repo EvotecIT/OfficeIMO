@@ -99,8 +99,10 @@ internal static partial class OfficeWebpCodec {
         byte[] vp8 = OfficeVp8Encoder.EncodeRgba32(pixels, image.Width, image.Height, hasAlpha, options.Quality,
             payloadCeiling, memory, cancellationToken, checkpointObserver);
         byte[] alpha = hasAlpha
-            ? EncodeVp8Alpha(pixels, image.Width, image.Height, options, vp8.Length, cancellationToken, checkpointObserver)
+            ? EncodeVp8Alpha(pixels, image.Width, image.Height, options, retainedOutputBytes + vp8.Length, cancellationToken, checkpointObserver)
             : Array.Empty<byte>();
+        // Nothing is written once the operation is cancelled.
+        cancellationToken.ThrowIfCancellationRequested();
         byte[]? exif = writeResolution ? CreateResolutionExif(image.Width, image.Height, dpiX!.Value, dpiY!.Value) : null;
         int length = checked(12 + 8 + vp8.Length + (vp8.Length & 1) +
             ((alpha.Length > 0 || exif != null) ? 18 : 0) +
