@@ -5,11 +5,12 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateScalarExpression(string expression, out FormulaArgumentValue value) {
             ExcelFormulaSyntaxCache? cache = ExcelFormulaSyntaxCache.Current;
             if (cache != null) {
-                if (!cache.TryGetScalar(expression, out object? compiled)) {
-                    compiled = ScalarExpressionCompiler.Compile(expression);
-                    cache.AddScalar(expression, compiled);
+                ExcelFormulaSyntaxCache.Entry entry = cache.Get(expression);
+                if (!entry.HasScalar) {
+                    entry.Scalar = ScalarExpressionCompiler.Compile(expression);
+                    entry.HasScalar = true;
                 }
-                if (compiled is ScalarExpressionNode root) return TryEvaluateCompiledScalarExpression(root, out value);
+                if (entry.Scalar is ScalarExpressionNode root) return TryEvaluateCompiledScalarExpression(root, out value);
             }
             var parser = new ScalarFormulaParser(this, expression);
             return parser.TryParse(out value);

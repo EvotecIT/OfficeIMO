@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 4709,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "Workbooks with many formulas calculate about a fifth faster and use about a fifth less memory while they do."
+}

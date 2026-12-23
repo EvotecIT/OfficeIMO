@@ -6,7 +6,6 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private const int MaxSupportedFormulaLength = 8192;
         private FormulaEvaluationResults? _formulaEvaluationCache;
-        private Dictionary<long, int>? _formulaEvaluationDepthCache;
         private HashSet<long>? _formulaEvaluationStack;
         private Stack<FormulaEvaluationDepthFrame>? _formulaEvaluationDepthFrames;
         private FormulaEvaluationGuardState? _formulaEvaluationGuardState;
@@ -93,7 +92,6 @@ namespace OfficeIMO.Excel {
 
                 var previousCache = _formulaEvaluationCache;
                 var previousCalculationContext = _formulaCalculationContext;
-                var previousDepthCache = _formulaEvaluationDepthCache;
                 var previousStack = _formulaEvaluationStack;
                 var previousDepthFrames = _formulaEvaluationDepthFrames;
                 var previousGuardState = _formulaEvaluationGuardState;
@@ -101,7 +99,6 @@ namespace OfficeIMO.Excel {
                 var previousSharedDefinitionsBySheet = _formulaEvaluationSharedDefinitionsBySheet;
                 _formulaEvaluationCache = context.Cache;
                 _formulaCalculationContext = context;
-                _formulaEvaluationDepthCache = context.DepthCache;
                 _formulaEvaluationStack = context.Stack;
                 _formulaEvaluationDepthFrames = context.DepthFrames;
                 _formulaEvaluationGuardState = context.GuardState;
@@ -173,7 +170,6 @@ namespace OfficeIMO.Excel {
                     }
                     _formulaEvaluationCache = previousCache;
                     _formulaCalculationContext = previousCalculationContext;
-                    _formulaEvaluationDepthCache = previousDepthCache;
                     _formulaEvaluationStack = previousStack;
                     _formulaEvaluationDepthFrames = previousDepthFrames;
                     _formulaEvaluationGuardState = previousGuardState;
@@ -255,7 +251,6 @@ namespace OfficeIMO.Excel {
             try {
                 if (reference == null
                     || _formulaEvaluationCache == null
-                    || _formulaEvaluationDepthCache == null
                     || _formulaEvaluationStack == null
                     || _formulaEvaluationDepthFrames == null
                     || _formulaEvaluationGuardState == null) {
@@ -267,21 +262,20 @@ namespace OfficeIMO.Excel {
                 }
 
                 long cacheKey = GetFormulaEvaluationCacheKey(cell, reference);
-                if (_formulaEvaluationCache.TryGetValue(cacheKey, out FormulaArgumentValue cachedResult)) {
+                if (_formulaEvaluationCache.TryGetValue(cacheKey, out (FormulaArgumentValue Value, int Depth) cached)) {
                     if (_formulaCalculationContext?.CircularSweepInputs is { } inputs && !inputs.Contains(cacheKey)
-                        || !_formulaEvaluationDepthCache.TryGetValue(cacheKey, out int cachedDepth)
-                        || _formulaEvaluationStack.Count + cachedDepth > _excelDocument.Calculation.MaxDependencyDepth) {
+                        || _formulaEvaluationStack.Count + cached.Depth > _excelDocument.Calculation.MaxDependencyDepth) {
                         BlockCurrentFormulaByDependencyGuard();
                         return false;
                     }
 
                     if (_formulaEvaluationDepthFrames.Count > 0) {
-                        _formulaEvaluationDepthFrames.Peek().IncludeChild(cachedDepth);
-                        if (cachedResult.IsUnevaluatedFormulaCache)
+                        _formulaEvaluationDepthFrames.Peek().IncludeChild(cached.Depth);
+                        if (cached.Value.IsUnevaluatedFormulaCache)
                             _formulaEvaluationDepthFrames.Peek().MarkUnevaluatedFormulaCache();
                     }
 
-                    result = cachedResult;
+                    result = cached.Value;
                     return true;
                 }
 
@@ -348,8 +342,7 @@ namespace OfficeIMO.Excel {
 
                     evaluationDepth = depthFrame.MaximumChildDepth + 1;
                     _formulaCalculationContext?.RememberPreviewCacheEntry(cacheKey);
-                    _formulaEvaluationCache[cacheKey] = result;
-                    _formulaEvaluationDepthCache[cacheKey] = evaluationDepth;
+                    _formulaEvaluationCache[cacheKey] = (result, evaluationDepth);
                     evaluated = true;
                     return true;
                 } finally {

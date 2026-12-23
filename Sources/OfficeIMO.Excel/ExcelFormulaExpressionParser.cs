@@ -103,10 +103,12 @@ namespace OfficeIMO.Excel {
         internal static bool TryParseFunctionCall(string formula, out ExcelFormulaFunctionCallSyntax? call) {
             ExcelFormulaSyntaxCache? cache = formula == null ? null : ExcelFormulaSyntaxCache.Current;
             if (cache == null) return TryParseFunctionCallCore(formula!, out call);
-            if (!cache.TryGetCall(formula!, out call)) {
-                TryParseFunctionCallCore(formula!, out call);
-                cache.AddCall(formula!, call);
+            ExcelFormulaSyntaxCache.Entry entry = cache.Get(formula!);
+            if (!entry.HasCall) {
+                TryParseFunctionCallCore(formula!, out entry.Call);
+                entry.HasCall = true;
             }
+            call = entry.Call;
             return call != null;
         }
 

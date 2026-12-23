@@ -85,6 +85,9 @@ namespace OfficeIMO.Excel {
 
         /// <summary>Whether an expression gives an array in an array formula but one value in an ordinary one.</summary>
         private bool LosesArray(string expression) {
+            // A cell or range reads the same in every mode.
+            if (_formulaLexicalScope == null && GetFormulaReferenceTextSyntax(expression) is { Split: true } reference
+                && (reference.IsRange || reference.IsShape || reference.CellRow > 0)) return false;
             if (YieldsArray(expression)) return false;
             using var arrayFormula = new FormulaArrayModeScope(FormulaArrayMode.ArrayFormula);
             return YieldsArray(expression);

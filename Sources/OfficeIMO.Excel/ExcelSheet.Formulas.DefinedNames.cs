@@ -338,7 +338,6 @@ namespace OfficeIMO.Excel {
             sheet._formulaEvaluationCache = _formulaEvaluationCache;
             sheet._formulaCalculationContext = _formulaCalculationContext;
             sheet._formulaEvaluationCellReference = _formulaEvaluationCellReference;
-            sheet._formulaEvaluationDepthCache = _formulaEvaluationDepthCache;
             sheet._formulaEvaluationStack = _formulaEvaluationStack;
             sheet._formulaEvaluationDepthFrames = _formulaEvaluationDepthFrames;
             sheet._formulaEvaluationGuardState = _formulaEvaluationGuardState;
