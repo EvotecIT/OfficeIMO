@@ -294,7 +294,7 @@ namespace OfficeIMO.Excel {
             if (node.Kind is not (ScalarExpressionNodeKind.Atom or ScalarExpressionNodeKind.ShapeCellReference)
                 || t_formulaArrayMode != FormulaArrayMode.Ordinary) return false;
             // The commas of a union belong to the parentheses around it.
-            string operand = grouped && node.Text!.IndexOf(',') >= 0 ? "(" + node.Text + ")" : node.Text!;
+            string operand = grouped && node.Text!.IndexOf(',') >= 0 && SplitFormulaArguments(node.Text, preserveEmpty: true).Count > 1 ? "(" + node.Text + ")" : node.Text!;
             return TryIntersectRange(operand, out value, out _);
         }
 

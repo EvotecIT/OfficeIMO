@@ -155,6 +155,7 @@ public sealed class ExcelDocumentedFormulaValueTests {
     [Theory]
     [InlineData("_xlfn.SINGLE(Data!A1:A3)*10", "20")]
     [InlineData("SUM(_xlfn.SINGLE(Data!A1:A3),1)", "3")]
+    [InlineData("(INDEX(Data!A1:A3,0))+1", "3")]
     [InlineData("_xlfn.SINGLE(Data!A4:A5)", "#VALUE!")]
     [InlineData("SUM(_xlfn.ANCHORARRAY(Data!D1)*2)", "40")]
     [InlineData("SUM(_xlfn.ANCHORARRAY((Data!D1)))", "60")]
@@ -185,6 +186,29 @@ public sealed class ExcelDocumentedFormulaValueTests {
     public void Approximate_text_lookups_follow_the_sort_order(string formula, string expected) {
         using ExcelDocument document = CreateColumns(new object?[] { "a", "a b", "a_b", "ab" }, new object?[] { 10d, 20d, 30d, 40d });
         Assert.Equal(expected, Evaluate(document, formula));
+    }
+
+    [Fact]
+    public void A_name_that_chooses_a_reference_reads_its_condition_on_its_own_sheet() {
+        using ExcelDocument document = CreateColumns(new object?[] { 1d }, new object?[] { 10d, 20d }, new object?[] { 100d });
+        document["Data"].SetNamedFormula("Pick", "IF($A$1,$B$2,($B$1,$C$1))", save: false);
+
+        Assert.Equal("1", Evaluate(document, "AREAS(Data!Pick)"));
+    }
+
+    [Fact]
+    public void Approximate_lookups_do_not_trust_stored_text_of_formulas_they_cannot_calculate() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).Formula("UNSUPPORTED()");
+        ExcelGridCell stored = sheet.TryGetExistingCell(1, 1)!;
+        stored.ValueText = "A";
+        stored.ValueType = ExcelCellValueType.String;
+        sheet.Cell(1, 2).Formula("MATCH(\"B\",A1:A1,1)");
+
+        document.Calculate();
+
+        Assert.False(sheet.TryGetCachedFormulaValue(1, 2, out _));
     }
 
     [Fact]

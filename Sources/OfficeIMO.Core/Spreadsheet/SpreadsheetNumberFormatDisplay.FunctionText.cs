@@ -42,7 +42,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
             out int scalingCommas, out bool grouped, out bool fraction)) return null;
         bool scientific = items.Any(item => item.Kind == TextFormatItemKind.Exponent);
         // Beside an exponent, a percent sign and a comma are text: they do not scale the number.
-        if (!scientific) magnitude = magnitude * Math.Pow(100, percents) / Math.Pow(1000, scalingCommas);
+        if (!scientific && magnitude != 0) magnitude = magnitude * Math.Pow(100, percents) / Math.Pow(1000, scalingCommas);
         if (double.IsNaN(magnitude) || double.IsInfinity(magnitude)) return null;
         string? text = fraction ? FormatFractionFunctionText(magnitude, items)
             : scientific ? FormatScientificFunctionText(magnitude, items, grouped)
@@ -223,7 +223,8 @@ internal static partial class SpreadsheetNumberFormatDisplay {
 
         double whole = Math.Floor(magnitude), rest = magnitude - whole;
         (int top, int bottom) = fixedDenominator > 0
-            ? ((int)Math.Round(rest * fixedDenominator, MidpointRounding.AwayFromZero), fixedDenominator)
+            // 1.15 leaves slightly less than 0.15, which must not round differently from 0.15 itself.
+            ? ((int)Math.Round(Math.Round(rest * fixedDenominator, 12), MidpointRounding.AwayFromZero), fixedDenominator)
             : FindClosestFraction(rest, (int)Math.Pow(10, denominatorWidth) - 1);
         if (top == bottom) { whole++; top = 0; }
 

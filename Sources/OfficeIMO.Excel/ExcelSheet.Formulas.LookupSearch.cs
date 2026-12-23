@@ -147,6 +147,8 @@ namespace OfficeIMO.Excel {
         private static bool TryCompareLookupValues(FormulaArgumentValue left, FormulaArgumentValue right, out int comparison) {
             int kind = LookupValueKind(left), otherKind = LookupValueKind(right);
             if (kind != otherKind) { comparison = kind.CompareTo(otherKind); return true; }
+            // The stored text of a formula that could not be calculated has no reliable place in the order.
+            if (kind == 1 && (left.IsUnevaluatedFormulaCache || right.IsUnevaluatedFormulaCache)) { comparison = 0; return false; }
             if (kind == 1) return TryCompareText(left.Text ?? string.Empty, right.Text ?? string.Empty, out comparison);
             comparison = (left.Number ?? 0d).CompareTo(right.Number ?? 0d);
             return true;
