@@ -12,7 +12,7 @@ OfficeIMO keeps document engines first-party and optional integrations isolated.
 | CAB and passive MSI extraction | None | Managed Cabinet decoding, embedded MSI payload mapping, bounded extraction, and path validation |
 | JavaScript and browser assets | None | Strict TypeScript document layers, streaming XLSX/CSV and embedded portable scripts |
 | Apple iWork source reading | No third-party document engine | Bounded package, Snappy/IWA, protobuf-envelope, record-preservation, and Pages/Numbers/Keynote projection layers |
-| Word, Excel, PowerPoint | [Open XML SDK](https://github.com/dotnet/Open-XML-SDK) | Editable object models, lifecycle, validation, conversions, managed image export, and first-party `.doc`/`.xls`/`.ppt` support |
+| Word, Excel, PowerPoint | No third-party document engine | Package and XML layers, editable object models, lifecycle, validation, conversions, managed image export, and first-party `.doc`/`.xls`/`.ppt` support |
 | HTML document contracts (`OfficeIMO.Html.Core`) | None | Owned nodes, immutable snapshots, edits and parser/charset contracts |
 | HTML syntax provider (`OfficeIMO.Html.AngleSharp`) | AngleSharp and `System.Text.Encoding.CodePages` | Translation to owned nodes, selector/serialization services and charset-provider integration |
 | HTML conversion and rendering | [AngleSharp](https://github.com/AngleSharp/AngleSharp) and AngleSharp.Css | Resource policy, media filtering, layout scene, and PNG/JPEG/TIFF/SVG/WebP output; opt-in bridges add RTF, MHTML, email rendering, and PDF workflows |
@@ -205,7 +205,7 @@ _Dependency footprint:_ ChartForgeX.Markup.Mermaid, ChartForgeX.Drawio, and Offi
 - [x] Macro add/extract/remove, document protection, encrypted packages, digital-signature inspection, cleanup, repair, and feature preflight
 - [x] Managed document export to PNG, JPEG, TIFF, lossless WebP, and SVG; opt-in conversion packages add PDF, HTML, Markdown, RTF, ODT, and Google Docs
 
-_Dependency footprint:_ Open XML SDK plus `OfficeIMO.Core`; legacy `.doc` support and image export are OfficeIMO implementations. Apple Pages import is opt-in through `OfficeIMO.Word.IWork`.
+_Dependency footprint:_ `OfficeIMO.Core`, plus Microsoft compatibility packages on netstandard2.0 and net472 only; legacy `.doc` support and image export are OfficeIMO implementations. Apple Pages import is opt-in through `OfficeIMO.Word.IWork`.
 
 #### [OfficeIMO.Excel](../Sources/OfficeIMO.Excel/README.md)
 
@@ -230,7 +230,7 @@ _Dependency footprint:_ Open XML SDK plus `OfficeIMO.Core`; legacy `.doc` suppor
 - [x] Workbook, worksheet, and range export to PNG, JPEG, TIFF, lossless WebP, and SVG; adapters add PDF, HTML, ODS, and Google Sheets
 - [x] Reproducible read, write, edit, package-size, and feature-rich cross-library benchmark suites with output validation and platform provenance
 
-_Dependency footprint:_ Open XML SDK plus `OfficeIMO.Core`; legacy `.xls` support and image export are OfficeIMO implementations. Apple Numbers import is opt-in through `OfficeIMO.Excel.IWork`.
+_Dependency footprint:_ `OfficeIMO.Core`, plus Microsoft compatibility packages on netstandard2.0 and net472 only; legacy `.xls` support and image export are OfficeIMO implementations. Apple Numbers import is opt-in through `OfficeIMO.Excel.IWork`.
 
 #### [OfficeIMO.PowerPoint](../Sources/OfficeIMO.PowerPoint/README.md)
 
@@ -249,7 +249,7 @@ _Dependency footprint:_ Open XML SDK plus `OfficeIMO.Core`; legacy `.xls` suppor
 - [x] Encrypted presentation save/load and read-only, stream-backed, detached-load, and explicit-persistence lifecycles
 - [x] Slide export to PNG, JPEG, TIFF, lossless WebP, and SVG plus presentation-wide image export; adapters add PDF, HTML, and ODP
 
-_Dependency footprint:_ Open XML SDK plus `OfficeIMO.Core`; legacy binary support, composition, editing, charting, and managed image export are OfficeIMO implementations. Apple Keynote import is opt-in through `OfficeIMO.PowerPoint.IWork`.
+_Dependency footprint:_ `OfficeIMO.Core`, plus Microsoft compatibility packages on netstandard2.0 and net472 only; legacy binary support, composition, editing, charting, and managed image export are OfficeIMO implementations. Apple Keynote import is opt-in through `OfficeIMO.PowerPoint.IWork`.
 
 #### [OfficeIMO.Visio](../Sources/OfficeIMO.Visio/README.md)
 
@@ -767,7 +767,7 @@ _Dependency footprint:_ only OfficeIMO ADF and Markdown plus platform HTTP and `
 - [x] Headings, paragraphs, styles, lists, tables, captions, links, images/SVG, form controls, notes, comments, sections, headers, and footers
 - [x] CSS, base URI, local/remote resource policy, limits, language metadata, and conversion diagnostics
 
-_Dependency footprint:_ OfficeIMO Word, HTML, and Drawing plus the Open XML SDK already used by Word; no separate conversion engine.
+_Dependency footprint:_ `OfficeIMO.Core`, `OfficeIMO.Html`, and `OfficeIMO.Word`; no separate conversion engine.
 
 #### [Additional legacy word formats in OfficeIMO.Word](officeimo.word-guide.md#import-additional-legacy-word-processing-formats)
 

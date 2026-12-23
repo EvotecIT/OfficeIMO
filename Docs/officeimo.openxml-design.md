@@ -1,6 +1,6 @@
 # OfficeIMO Open XML layer design
 
-OfficeIMO's Word engine is built on the Open XML SDK; the Excel and PowerPoint engines have moved onto OfficeIMO's own layer and no longer reference it. This document describes the layer that replaces the SDK one measured part at a time: what it owns, the contract each part keeps, and the thresholds a part must meet before an engine moves onto it. The SDK stays as the test reference throughout: it checks that output is identical, it validates, and it is the benchmark baseline.
+OfficeIMO's Word, Excel and PowerPoint engines are built on OfficeIMO's own Open XML layer and don't reference the Open XML SDK. This document describes that layer, which replaced the SDK one measured part at a time: what it owns, the contract each part keeps, and the thresholds a part must meet before an engine moves onto it. The SDK stays as the test reference: it checks that output is identical, it validates, and it is the benchmark baseline.
 
 ## Thresholds
 
@@ -32,7 +32,7 @@ Fidelity is part of the bar:
 | Editable element tree, UTF-8 writer, editable package | `OfficeIMO.Core` (`OfficeXmlTree`, `OfficeXmlUtf8Writer`, `OfficeOpcEditablePackage`) |
 | Typed views over the tree | Generated into the engine that uses them by `Build/Generate-OpenXmlViews.ps1` from the ISO/IEC 29500-4 transitional schemas, which are passed in and not stored in the repository |
 | Package security inspection | `OfficePackageSecurityInspector`, sharing the part-name rules above |
-| Validation | The Open XML SDK, as an opt-in and as the test reference |
+| Validation | `ExcelDocument.ValidateDocument` and `PowerPointDocument.ValidateDocument` check a subset of the schemas; the Open XML SDK is the test reference |
 
 Engines call the layer; they don't parse ZIP or XML themselves. Code that behaves differently on errors keeps its own policy until its owner moves: the Excel raw reader falls back to the workbook model, and `WordZipPackage` and the provenance ZIP parser accept inputs the strict reader rejects.
 
@@ -87,10 +87,10 @@ On `netstandard2.0` and `net472` the layer saves through `ZipArchive`, which rec
 
 ### Public API
 
-About 40 public members expose SDK types.
+No public member takes or returns an SDK type.
 
-- **Escape hatches** (raw access to parts and elements) move to an `OfficeIMO.*.OpenXmlSdk` interop package of extension methods, so the core assemblies don't reference the SDK.
-- **Other members**, which expose SDK types only for convenience, get OfficeIMO types in the major version that removes the SDK, with a migration note.
+- **Raw access to parts** goes through OfficeIMO types: `WordDocument.PackageParts`, `ExcelDocument.Parts` and `PowerPointDocument.PackageParts`.
+- **Code that needs the SDK** adds its own reference to `DocumentFormat.OpenXml`, saves the document with `ToBytes()`, edits those bytes with the SDK, and loads the result as a new document.
 
 ### Validation
 
@@ -98,7 +98,7 @@ Word uses `OpenXmlValidator` in tests and build helpers. Those checks reopen pac
 
 ## Open decisions
 
-- **Reader model fallback.** The Reader's Word and PowerPoint handlers stream text without the SDK and fall back to the model when a document uses something the streamed pass doesn't read. The fallback stays built in. Whether it becomes opt-in is undecided. That decision sets the NativeAOT size of apps built on the Reader handlers: the SDK stays in the image while the fallback is reachable.
+- **Reader model fallback.** The Reader's Word and PowerPoint handlers stream text without the document model and fall back to it when a document uses something the streamed pass doesn't read. The fallback stays built in. Whether it becomes opt-in is undecided. That decision sets the NativeAOT size of apps built on the Reader handlers: the model stays in the image while the fallback is reachable.
 
 ## Order of work
 
@@ -109,7 +109,7 @@ The read layer comes first, then a PowerPoint prototype of the model. The protot
 - the validator passing;
 - no SDK in the NativeAOT image of an app that uses only the model.
 
-Engines move only after that, one feature per change, PowerPoint first. The SDK leaves the runtime dependencies in a major version.
+Engines move only after that, one feature per change, PowerPoint first. Word, Excel and PowerPoint have all moved, and the SDK left the runtime dependencies in 4.0.
 
 ### Moving an engine
 
