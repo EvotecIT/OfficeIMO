@@ -64,7 +64,8 @@ public static partial class PowerPointPdfConverterExtensions {
             fallbackFeatures,
             reservedFontSlots,
             options.PdfOptions.ResourcePolicy.AllowSystemFontEmbedding,
-            preserveConfiguredFontSlots);
+            preserveConfiguredFontSlots,
+            scriptText: EnumeratePresentationFallbackText(presentation, options));
     }
 
     private static bool PresentationRequiresConservativeTextFallbacks(
