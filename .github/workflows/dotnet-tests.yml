@@ -737,6 +737,7 @@ jobs:
           New-Item -ItemType Directory -Force -Path $feed | Out-Null
           $projects = @(
             'Sources/OfficeIMO.Core/OfficeIMO.Core.csproj',
+            'Sources/OfficeIMO.Json/OfficeIMO.Json.csproj',
             'Sources/OfficeIMO.Yaml/OfficeIMO.Yaml.csproj',
             'Sources/OfficeIMO.Toml/OfficeIMO.Toml.csproj',
             'Sources/OfficeIMO.Markdown/OfficeIMO.Markdown.csproj',
@@ -808,6 +809,7 @@ jobs:
           $localMapping.SetAttribute('key', 'OfficeIMOLocal')
           foreach ($packageId in @(
             'OfficeIMO.Core',
+            'OfficeIMO.Json',
             'OfficeIMO.Yaml',
             'OfficeIMO.Toml',
             'OfficeIMO.Markdown',

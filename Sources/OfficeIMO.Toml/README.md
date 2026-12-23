@@ -1,6 +1,6 @@
 # OfficeIMO.Toml
 
-OfficeIMO's own TOML 1.1 engine. It reads, edits and writes TOML without changing anything you didn't change, has no runtime dependencies beyond `OfficeIMO.Core`, and targets .NET Standard 2.0, .NET Framework 4.7.2 and .NET 10.
+OfficeIMO's own TOML 1.1 engine. It reads, edits and writes TOML without changing anything you didn't change, has no runtime dependencies beyond `OfficeIMO.Core` and `OfficeIMO.Json`, and targets .NET Standard 2.0, .NET Framework 4.7.2 and .NET 10.
 
 The package provides `TomlDocument`, a lossless editable model, `TomlReader`, a forward-only pull reader, `TomlWriter`, a forward-only emitter, and `TomlSerializer`, which maps .NET objects to TOML with a NativeAOT source generator.
 

@@ -7,7 +7,7 @@ points each finding back at the line and column of the source file.
 
 ## Shape
 
-One format-neutral validator in `OfficeIMO.Core`, namespace `OfficeIMO.Json`, and a thin adapter per format.
+One format-neutral validator in the `OfficeIMO.Json` package, which references no other package, and a thin adapter per format.
 
 | Type | Job |
 |---|---|
@@ -136,7 +136,7 @@ later one that reaches it throw the same way. Validation findings otherwise neve
 
 ## Qualification
 
-`Sources/OfficeIMO.Yaml.Tests/JsonSchema/JsonSchemaTestSuiteTests` runs the official
+`Sources/OfficeIMO.Json.Tests/JsonSchemaTestSuiteTests` runs the official
 [JSON-Schema-Test-Suite](https://github.com/json-schema-org/JSON-Schema-Test-Suite) (MIT), vendored at a pinned commit in
 `Sources/OfficeIMO.TestAssets/Json/JSON-Schema-Test-Suite` by `Update-JsonSchemaTestSuite.ps1`, for drafts 4, 7, 2019-09 and 2020-12
 with the suite's compatibility rules; format-assertion cases run with `ValidateFormats` on and format-annotation cases

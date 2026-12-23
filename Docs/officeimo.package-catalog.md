@@ -589,6 +589,16 @@ _Dependency footprint:_ only `OfficeIMO.Core`; external schemas are identified b
 
 _Dependency footprint:_ BCL compatibility packages only; no third-party CSV parser.
 
+#### [OfficeIMO.Json](../Sources/OfficeIMO.Json/README.md)
+
+- [x] JSON Schema validation for drafts 2020-12, 2019-09, 7, 6 and 4, checked against the official test suite, with the line and column of every finding
+- [x] JSON Patch (RFC 6902) and JSON Merge Patch (RFC 7396): apply a patch to an immutable value, or build one from two documents
+- [x] JSON Pointer (RFC 6901) and JSONPath (RFC 9535) queries that return each value with its normalized path and pointer
+- [x] `JsonData` values with exact decimals at any precision and their position in the source text
+- [x] Limits on nesting, steps, copies and regular expression time for schemas, queries and patches from untrusted sources
+
+_Dependency footprint:_ no other OfficeIMO package; `System.Buffers`/`System.Memory` on .NET Standard 2.0 and .NET Framework only.
+
 #### [OfficeIMO.Yaml](../Sources/OfficeIMO.Yaml/README.md)
 
 - [x] YAML 1.2.2 reading checked against the yaml-test-suite, with Failsafe, JSON, Core and YAML 1.1 schemas, anchors, aliases, merge keys, tags and multi-document streams
@@ -599,7 +609,7 @@ _Dependency footprint:_ BCL compatibility packages only; no third-party CSV pars
 - [x] `YamlSerializer` with a packaged source generator for trimming and NativeAOT, plus reflection metadata
 - [x] De-facto YAML by default with positioned warnings, `Strict` for the specification's exact rules, duplicate-key policy, resource limits, cancellation and stable error codes
 
-_Dependency footprint:_ only `OfficeIMO.Core`, plus `System.Buffers`/`System.Memory` on .NET Standard 2.0 and .NET Framework; no third-party YAML parser.
+_Dependency footprint:_ only `OfficeIMO.Core` and `OfficeIMO.Json`, plus `System.Buffers`/`System.Memory` on .NET Standard 2.0 and .NET Framework; no third-party YAML parser.
 
 #### [OfficeIMO.Yaml.Configuration](../Sources/OfficeIMO.Yaml.Configuration/README.md)
 
@@ -618,7 +628,7 @@ _Dependency footprint:_ `OfficeIMO.Yaml` plus `Microsoft.Extensions.Configuratio
 - [x] Depth, node, string-length and input-size limits with `UntrustedDefaults`, and cancellation
 - [x] All toml-test 1.1.0 valid and invalid cases, and byte-exact round trips of a real-world corpus
 
-_Dependency footprint:_ only `OfficeIMO.Core`; no third-party TOML parser.
+_Dependency footprint:_ only `OfficeIMO.Core` and `OfficeIMO.Json`; no third-party TOML parser.
 
 #### [OfficeIMO.Toml.Configuration](../Sources/OfficeIMO.Toml.Configuration/README.md)
 

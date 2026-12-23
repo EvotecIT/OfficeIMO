@@ -1,0 +1,6 @@
+{
+  "kind": "changed",
+  "pr": 0,
+  "packages": ["OfficeIMO.Json", "OfficeIMO.Core"],
+  "description": "JSON data and JSON Schema validation have their own package, `OfficeIMO.Json`, which needs no other OfficeIMO package. Names and namespaces are the same. Projects that use `OfficeIMO.Yaml` or `OfficeIMO.Toml` get it automatically; projects that reference only `OfficeIMO.Core` add `OfficeIMO.Json`. Libraries compiled against the 4.0.1 types have to be rebuilt."
+}

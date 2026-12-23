@@ -387,6 +387,7 @@
         "../Sources/OfficeIMO.Printing/OfficeIMO.Printing.csproj",
         "../Sources/OfficeIMO.Project/OfficeIMO.Project.csproj",
         "../Sources/OfficeIMO.Opml/OfficeIMO.Opml.csproj",
+        "../Sources/OfficeIMO.Json/OfficeIMO.Json.csproj",
         "../Sources/OfficeIMO.Yaml/OfficeIMO.Yaml.csproj",
         "../Sources/OfficeIMO.Provenance.C2pa/OfficeIMO.Provenance.C2pa.csproj",
         "../Sources/OfficeIMO.Security/OfficeIMO.Security.csproj",
@@ -2227,6 +2228,17 @@
           "docsHome": "/docs/capabilities/packages/",
           "includeNamespace": "OfficeIMO",
           "packageId": "OfficeIMO.Opml"
+        },
+        {
+          "id": "json",
+          "xml": "../Sources/OfficeIMO.Json/bin/Release/net10.0/OfficeIMO.Json.xml",
+          "assembly": "../Sources/OfficeIMO.Json/bin/Release/net10.0/OfficeIMO.Json.dll",
+          "out": "./_site/api/json",
+          "title": "OfficeIMO.Json API Reference",
+          "baseUrl": "/api/json",
+          "docsHome": "/docs/capabilities/packages/",
+          "includeNamespace": "OfficeIMO",
+          "packageId": "OfficeIMO.Json"
         },
         {
           "id": "yaml",

@@ -44,6 +44,7 @@ jobs:
           - OfficeIMO.Email.Tests
           - OfficeIMO.Project.Tests
           - OfficeIMO.Access.Tests
+          - OfficeIMO.Json.Tests
           - OfficeIMO.Yaml.Tests
           - OfficeIMO.Toml.Tests
     runs-on: ubuntu-latest

@@ -1,6 +1,6 @@
 # OfficeIMO.Yaml
 
-OfficeIMO's own YAML 1.2 engine. It has no runtime dependencies beyond `OfficeIMO.Core` and targets .NET Standard 2.0, .NET Framework 4.7.2 and .NET 10.
+OfficeIMO's own YAML 1.2 engine. It has no runtime dependencies beyond `OfficeIMO.Core` and `OfficeIMO.Json` and targets .NET Standard 2.0, .NET Framework 4.7.2 and .NET 10.
 
 The package provides `YamlDocument`, a lossless document model you can edit, `YamlReader`, a forward-only pull reader, `YamlWriter`, a forward-only emitter, and `YamlSerializer`, which converts objects with generated or reflection metadata.
 
