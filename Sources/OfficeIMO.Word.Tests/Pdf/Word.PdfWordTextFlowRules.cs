@@ -192,6 +192,15 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_MovedParagraphKeepsItsNumberWithoutCountingInItsList() {
+        const string item = "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr>{0}</w:pPr><w:r><w:t>{1}</w:t></w:r></w:p>";
+        using PdfPigDocument pdf = RenderTextFlow(
+            string.Format(item, "<w:rPr><w:moveFrom w:id=\"1\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"/></w:rPr>", "Moved") + string.Format(item, string.Empty, "Next"),
+            string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(2, pdf.GetPage(1).Letters.Count(letter => letter.Value == "1"));
+    }
+
+    [Fact]
     public void SaveAsPdf_AutomaticSpacingSeparatesAListFromTheTextAroundIt() {
         const string item = "<w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:spacing w:beforeAutospacing=\"1\" w:afterAutospacing=\"1\"/></w:pPr>";
         using PdfPigDocument pdf = RenderTextFlow(
