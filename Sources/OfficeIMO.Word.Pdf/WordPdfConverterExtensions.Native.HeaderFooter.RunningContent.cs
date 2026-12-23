@@ -238,7 +238,9 @@ public static partial class WordPdfConverterExtensions {
         WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) &&
         TryResolveNativeAnchoredImagePlacement(paragraph._document, drawing, layout, section, GetNativePageSize(section, options),
             // The section margins alone: header expansion asks this admission again.
-            GetNativeMargins(section, options, (0D, 0D)), layout.WidthPoints, layout.HeightPoints, out _);
+            GetNativeMargins(section, options, (0D, 0D)),
+            // A straight line has no extent across it.
+            Math.Max(layout.WidthPoints, 0.001D), Math.Max(layout.HeightPoints, 0.001D), out _);
 
     private static bool IsNativeRunningFloatingShapeFallback(OfficeXmlNode picture) =>
         picture.Ancestor(WordXml.Mc, "Fallback").Parent is { Exists: true } alternate &&
