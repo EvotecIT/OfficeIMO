@@ -265,7 +265,7 @@ internal static class AdfToMarkdownConverter {
                 "mention" => node.GetStringAttribute("text") ?? "@" + node.GetStringAttribute("id"),
                 "emoji" => node.GetStringAttribute("text") ?? node.GetStringAttribute("shortName"),
                 "status" => node.GetStringAttribute("text"),
-                "date" => RenderDate(node.GetStringAttribute("timestamp")),
+                "date" => RenderDate(node.GetStringAttribute("timestamp"), options.Culture),
                 _ => null
             };
             if (visible != null) {
@@ -375,9 +375,9 @@ internal static class AdfToMarkdownConverter {
         else builder.Append("[Card]");
     }
 
-    private static string? RenderDate(string? timestamp) {
+    private static string? RenderDate(string? timestamp, System.Globalization.CultureInfo? culture) {
         if (!long.TryParse(timestamp, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out long milliseconds)) return timestamp;
-        try { return DateTimeOffset.FromUnixTimeMilliseconds(milliseconds).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture); }
+        try { return OfficeIMO.Internal.OfficeDateText.Format(DateTimeOffset.FromUnixTimeMilliseconds(milliseconds).DateTime, culture, "yyyy-MM-dd", "d"); }
         catch (ArgumentOutOfRangeException) { return timestamp; }
     }
 

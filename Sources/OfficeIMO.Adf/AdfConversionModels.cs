@@ -130,6 +130,7 @@ internal sealed class AdfConversionOptions {
     internal Func<string, string>? LocalIdFactory { get; set; }
     internal AdfValidationOptions? DestinationValidation { get; set; }
     internal OfficeLossPolicy LossPolicy { get; set; }
+    internal System.Globalization.CultureInfo? Culture { get; set; }
     internal long MaxOutputBytes { get; set; } = OfficeOutputOptions.DefaultMaxOutputBytes;
 
     /// <summary>Validates the caller's options and returns the snapshot one conversion works on, with the operation's token on its limits.</summary>
@@ -138,6 +139,7 @@ internal sealed class AdfConversionOptions {
         return new AdfConversionOptions {
             Limits = AdfProcessingOptions.Snapshot(limits ?? new AdfProcessingOptions(), cancellationToken),
             LossPolicy = options?.LossPolicy ?? OfficeLossPolicy.Report,
+            Culture = options?.Culture,
             MaxOutputBytes = options?.MaxOutputBytes ?? OfficeOutputOptions.DefaultMaxOutputBytes
         };
     }

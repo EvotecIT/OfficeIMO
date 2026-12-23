@@ -35,6 +35,21 @@ public sealed class AdfVisibleContentTests {
     }
 
     [Fact]
+    public void DatesFollowTheCultureOfTheExport() {
+        var paragraph = new AdfNode("paragraph");
+        paragraph.AddContent(new AdfNode("date").SetAttribute("timestamp", "1798070400000"));
+        var document = AdfDocuments.Of(new[] { paragraph });
+        var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+
+        Assert.Contains("2026-12-24", document.ToMarkdown().ToMarkdown());
+        Assert.Contains("24.12.2026", document.ToMarkdown(new AdfMarkdownExportOptions { Culture = german }).ToMarkdown());
+        Assert.Contains("24.12.2026", document.ToHtml(new AdfHtmlExportOptions { Culture = german }));
+        // The Hijri calendar has no date this early, so the ISO form stays.
+        paragraph.Content[0].SetAttribute("timestamp", "-62135596800000");
+        Assert.Contains("0001-01-01", document.ToMarkdown(new AdfMarkdownExportOptions { Culture = System.Globalization.CultureInfo.GetCultureInfo("ar-SA") }).ToMarkdown());
+    }
+
+    [Fact]
     public void NestedTasksMediaAndRichTableCellsKeepTheirVisibleContent() {
         AdfNode Task(string id, string text) => new AdfNode("taskItem", new[] { AdfNode.TextNode(text) }).SetAttribute("localId", id).SetAttribute("state", "DONE");
         var tasks = new AdfNode("taskList").SetAttribute("localId", "list");
