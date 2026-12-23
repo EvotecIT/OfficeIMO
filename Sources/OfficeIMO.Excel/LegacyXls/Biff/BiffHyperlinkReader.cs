@@ -104,8 +104,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 firstColumn + 1,
                 lastRow + 1,
                 lastColumn + 1,
-                hyperlinkTarget,
-                string.IsNullOrWhiteSpace(displayName) ? null : displayName,
+                OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(hyperlinkTarget),
+                string.IsNullOrWhiteSpace(displayName) ? null : OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(displayName!),
                 isExternal);
             return true;
         }

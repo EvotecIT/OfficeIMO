@@ -52,7 +52,7 @@ public sealed class OdpSlide {
             string? value = chain.Select(candidate => (string?)candidate.Element
                 .Element(OdfNamespaces.Style + "drawing-page-properties")?.Attribute(OdfNamespaces.Draw + "fill-color"))
                 .FirstOrDefault(color => color != null);
-            return value == null ? (OdfColor?)null : OdfColor.Parse(value);
+            return OdfColor.TryParse(value, out OdfColor parsed) ? parsed : (OdfColor?)null;
         }
         set {
             OdfStyle style = EnsureDrawingPageStyle();

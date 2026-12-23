@@ -84,6 +84,7 @@ namespace OfficeIMO.Access {
                 bool unsupportedEncoding = Layout.IsJet3 && (native.Type == 10 || native.Type == 12) && native.CodePage != 0 && !QualifiedJet3CodePage(native.CodePage);
                 AccessDataType dataType = DataType(native);
                 int? maxLength = dataType == AccessDataType.ShortText ? native.Size / (Layout.IsJet3 ? 1 : 2) : (int?)null;
+                if (maxLength < 1 || maxLength > 255) throw new InvalidDataException("Native Access text column length is out of range.");
                 AccessColumn column = columns.FirstOrDefault(c => c.Name == native.Name) ?? new AccessColumn(table, native.Name, dataType, maxLength);
                 column.DataType = dataType; column.MaxLength = maxLength;
                 column.IsAutoNumber = (native.Flags & 0x44) != 0; column.AutoNumberSeed = null;
@@ -145,6 +146,7 @@ namespace OfficeIMO.Access {
                     if (!_catalog.Any(x => (x.Type == 1 || x.Type == 4 || x.Type == 6) && StringComparer.OrdinalIgnoreCase.Equals(x.Name, fields[0].ParentTable))
                         || !_catalog.Any(x => (x.Type == 1 || x.Type == 4 || x.Type == 6) && StringComparer.OrdinalIgnoreCase.Equals(x.Name, fields[0].ChildTable))) throw new InvalidDataException("Native Access relationship refers to a missing table.");
                     if (!_tables.TryGetValue(fields[0].ParentTable, out AccessNativeTable? parent) || parent.Model == null || !_tables.TryGetValue(fields[0].ChildTable, out AccessNativeTable? child) || child.Model == null) continue;
+                    if (fields.Any(x => !HasColumn(parent.Model, x.ParentColumn) || !HasColumn(child.Model, x.ChildColumn))) throw new InvalidDataException("Native Access relationship refers to a missing column.");
                     AccessRelationshipField[] mappings = fields.Select(x => new AccessRelationshipField(parent.Model.Columns[x.ParentColumn!], child.Model.Columns[x.ChildColumn!])).ToArray();
                     _document.Relationships.AddNativeItem(identities?.Relationship(pair.Key, mappings, fields[0].Flags) ??
                         new AccessRelationship(_document, pair.Key, mappings, fields[0].Flags));
@@ -152,6 +154,8 @@ namespace OfficeIMO.Access {
             }
             _document.Relationships.CatalogStatus = AccessCatalogStatus.Decoded;
         }
+        private static bool HasColumn(AccessTable table, string? name) =>
+            table.Columns.Items.Any(x => StringComparer.OrdinalIgnoreCase.Equals(x.Name, name));
         internal static string? RedactConnection(string? connection) {
             if (connection == null) return null;
             // DbConnectionStringBuilder handles quoted semicolons and escaped credential values without provider activation.

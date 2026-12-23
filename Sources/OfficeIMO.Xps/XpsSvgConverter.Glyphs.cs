@@ -38,7 +38,8 @@ internal sealed partial class XpsSvgConverter {
         }
         double size = XpsPackage.Number((string?)e.Attribute("FontRenderingEmSize"));
         if (size == 0) return null;
-        XpsPage.ValidateDimension(size);
+        try { XpsPage.ValidateDimension(size); }
+        catch (ArgumentOutOfRangeException exception) { throw new InvalidDataException("XPS glyph font size is out of range.", exception); }
         double x = XpsPackage.Number((string?)e.Attribute("OriginX")); double y = XpsPackage.Number((string?)e.Attribute("OriginY"));
         int bidi = ParseInt((string?)e.Attribute("BidiLevel") ?? "0");
         bool rtl = (bidi & 1) == 1;

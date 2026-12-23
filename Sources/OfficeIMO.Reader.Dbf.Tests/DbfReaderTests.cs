@@ -33,6 +33,14 @@ namespace OfficeIMO.Reader.Dbf.Tests {
         }
 
         [Fact]
+        public void TextOutsideTheTableCodePageIsReportedAsInvalidData() {
+            byte[] bytes = File.ReadAllBytes(Fixture("plain.dbf"));
+            bytes[29] = 0; // No declared code page, so the accented name is outside the default one.
+            var reader = new OfficeDocumentReaderBuilder().AddDbfHandler().Build();
+            Assert.Throws<InvalidDataException>(() => reader.ReadDocument(bytes, "plain.dbf"));
+        }
+
+        [Fact]
         public void RegistrationCopiesSettingsAndHonorsNativeAndCoreLimits() {
             var options = new ReaderDbfOptions { ChunkRows = 20, ReadOptions = new DbfReadOptions { IncludeDeletedRecords = true } };
             var reader = new OfficeDocumentReaderBuilder().AddDbfHandler(options).Build();

@@ -193,7 +193,7 @@ public sealed class OdfStyle {
     public OfficeColor? Color {
         get {
             string? value = (string?)TextProperties?.Attribute(OdfNamespaces.Fo + "color");
-            return value == null ? (OdfColor?)null : OdfColor.Parse(value);
+            return OdfColor.TryParse(value, out OdfColor parsed) ? parsed : (OdfColor?)null;
         }
         set => SetAttribute(GetProperties(OdfNamespaces.Style + "text-properties"), OdfNamespaces.Fo + "color", OdfColor.Format(value));
     }
@@ -534,7 +534,7 @@ public sealed class OdfStyle {
 
     private static OdfLength? ReadLength(XElement? element, XName attribute) {
         string? value = (string?)element?.Attribute(attribute);
-        return value == null ? (OdfLength?)null : OdfLength.Parse(value);
+        return string.IsNullOrWhiteSpace(value) ? (OdfLength?)null : OdfLength.Parse(value!);
     }
 
     private static bool TryReadColorOverride(XElement? element, XName attribute, out OdfColor? color) {
@@ -543,9 +543,8 @@ public sealed class OdfStyle {
             color = null;
             return false;
         }
-        color = string.Equals(value, "transparent", StringComparison.OrdinalIgnoreCase)
-            ? (OdfColor?)null
-            : OdfColor.Parse(value);
+        // "transparent" and values that are no color both leave the element without one.
+        color = OdfColor.TryParse(value, out OdfColor parsed) ? parsed : (OdfColor?)null;
         return true;
     }
 

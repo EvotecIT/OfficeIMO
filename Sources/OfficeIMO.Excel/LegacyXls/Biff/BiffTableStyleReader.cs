@@ -148,7 +148,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             string value = System.Text.Encoding.Unicode.GetString(record.Payload, offset, byteCount);
             offset += byteCount;
-            return value;
+            return OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(value);
         }
 
         private static string GetElementTypeName(uint elementType) {

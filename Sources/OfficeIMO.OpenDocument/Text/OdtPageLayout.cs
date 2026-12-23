@@ -145,7 +145,7 @@ public sealed class OdtPageLayout {
     private OfficeLength ReadLength(XName name, string fallback, bool useCommonMargin = true) {
         string? value = (string?)_properties.Attribute(name);
         if (value == null && useCommonMargin) value = (string?)_properties.Attribute(OdfNamespaces.Fo + "margin");
-        return OdfLength.Parse(value ?? fallback).ToOfficeLength();
+        return OdfLength.ParseOfficeLength(value) ?? OdfLength.Parse(fallback).ToOfficeLength();
     }
 
     private void Set(XName name, string value) {

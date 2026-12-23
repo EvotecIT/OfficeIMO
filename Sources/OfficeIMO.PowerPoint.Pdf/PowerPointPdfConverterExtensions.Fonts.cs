@@ -17,6 +17,8 @@ public static partial class PowerPointPdfConverterExtensions {
             pdfOptions.PageSetup.Size = options.PageLayout switch {
                 PowerPointPdfPageLayout.NotesPages => new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(612D), OfficeIMO.OfficeLength.Points(792D)),
                 PowerPointPdfPageLayout.Handouts => new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(792D), OfficeIMO.OfficeLength.Points(612D)),
+                _ when presentation.SlideSize.Width.ToEmus() <= 0 || presentation.SlideSize.Height.ToEmus() <= 0 =>
+                    throw new InvalidDataException("The presentation has no usable slide size."),
                 _ => new global::OfficeIMO.OfficePageSize(presentation.SlideSize.Width, presentation.SlideSize.Height)
             };
         }

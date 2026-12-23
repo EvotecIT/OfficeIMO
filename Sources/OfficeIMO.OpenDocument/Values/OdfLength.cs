@@ -3,6 +3,8 @@ namespace OfficeIMO.OpenDocument;
 /// <summary>Preserves an ODF length's invariant lexical representation.</summary>
 /// <remarks>Public members take <see cref="OfficeLength"/>; this type keeps authored units for round trips.</remarks>
 internal readonly struct OdfLength : IEquatable<OdfLength> {
+    // Lengths past the 32-bit twip range (about 37 km) cannot describe a document and overflow Word's units.
+    private const double MaximumPoints = int.MaxValue / 20D;
     private readonly string? _value;
 
     private OdfLength(string value) {
@@ -100,7 +102,7 @@ internal readonly struct OdfLength : IEquatable<OdfLength> {
             default: points = 0D; return false;
         }
         points = value * factor;
-        if (!double.IsNaN(points) && !double.IsInfinity(points)) return true;
+        if (Math.Abs(points) <= MaximumPoints) return true;
         points = 0D;
         return false;
     }

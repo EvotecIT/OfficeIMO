@@ -211,8 +211,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             _sheet.AddComment(new LegacyXlsComment(
                 note.Row,
                 note.Column,
-                text!,
-                note.Author,
+                OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(text!),
+                OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(note.Author),
                 objectId,
                 note.Visible,
                 runs,

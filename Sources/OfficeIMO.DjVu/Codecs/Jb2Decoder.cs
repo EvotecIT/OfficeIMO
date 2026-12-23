@@ -25,6 +25,11 @@ internal sealed class Jb2Decoder {
     }
 
     internal Jb2Image Decode(bool dictionary = false) {
+        try { return DecodeRecords(dictionary); }
+        catch (OverflowException exception) { throw new InvalidDataException("JB2 coordinates are out of range.", exception); }
+    }
+
+    private Jb2Image DecodeRecords(bool dictionary) {
         bool started = false, inheritedSeen = false;
         int records = 0;
         while (true) {

@@ -152,7 +152,7 @@ internal static partial class ProjectNativeCodec {
             throw new OfficeLimitExceededException(OfficeLimitOwners.Project, nameof(ProjectLoadOptions.MaxEntities), options.MaxEntities, message: "Native combined entity budget exceeded.");
     }
     private static ProjectWork? Work(ProjectNativeRecord record, uint id) {
-        decimal? value = record.Number(id); return value.HasValue ? new ProjectWork(value.Value / 1000m) : (ProjectWork?)null;
+        decimal? value = record.Number(id); return value.HasValue ? new ProjectWork(Math.Max(0m, value.Value) / 1000m) : (ProjectWork?)null;
     }
     internal static ProjectDuration? Duration(ProjectNativeRecord record, uint id, uint formatId, ProjectDocument document) {
         int? value = record.Integer(id);

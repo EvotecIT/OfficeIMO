@@ -33,6 +33,7 @@ namespace OfficeIMO.Tests {
         [Theory]
         [InlineData("ppt-text-control-characters.ppt.gz")]
         [InlineData("ppt-property-name-control-characters.ppt.gz")]
+        [InlineData("ppt-shape-name-control-characters.ppt.gz")]
         public void LegacyPpt_ControlCharactersBecomeReplacementCharacters(string fixture) {
             using PowerPointDocument document = PowerPointDocument.Load(Fixture(fixture));
 

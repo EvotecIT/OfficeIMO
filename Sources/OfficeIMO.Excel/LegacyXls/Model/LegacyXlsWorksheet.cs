@@ -421,6 +421,7 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         public int? FirstVisibleColumn { get; private set; }
 
         internal void AddCell(LegacyXlsCell cell) {
+            if (cell.Column > ExcelA1.MaxColumns) throw new InvalidDataException("A legacy XLS cell lies outside the worksheet columns.");
             _cells.Add(cell);
         }
 
