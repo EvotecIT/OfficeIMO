@@ -402,8 +402,11 @@ namespace OfficeIMO.Word.Pdf {
                 nativeFontMap);
             if (height > 0D) {
                 NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
-                double fitHeight = ResolveNativeParagraphLayoutFontSize(paragraph, nativeDefaults, styleDefaults) *
-                    ResolveNativeParagraphSingleLineHeight(paragraph, nativeDefaults, styleDefaults, nativeFontMap: nativeFontMap);
+                // Only the extra distance of multiple spacing may pass the page's end; an exact or minimum line fits whole.
+                double fitHeight = ResolveNativeParagraphLineSpacing(paragraph, styleDefaults, nativeDefaults).Rule is null or "auto"
+                    ? ResolveNativeParagraphLayoutFontSize(paragraph, nativeDefaults, styleDefaults) *
+                        ResolveNativeParagraphSingleLineHeight(paragraph, nativeDefaults, styleDefaults, nativeFontMap: nativeFontMap)
+                    : height;
                 pdf.ParagraphSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints());
                 pdf.EmptyLine(height, fitHeight, style.SuppressLineNumbers);
                 pdf.ParagraphSpacingAfter((style.SpacingAfter?.ToPoints()) ?? nativeDefaults.ParagraphSpacingAfter);
