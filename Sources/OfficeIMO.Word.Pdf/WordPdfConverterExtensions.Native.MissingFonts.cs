@@ -18,8 +18,12 @@ namespace OfficeIMO.Word.Pdf {
         /// closest to its PANOSE classification, or Calibri when it has neither a usable classification nor a family.
         /// </summary>
         private static IReadOnlyList<string> GetNativeLatinSubstitutes(OfficeXmlNode font) {
+            // Word leaves the classification of a font recorded with the Macintosh character set aside.
+            if (font.WChild("charset").WAttr("val") == "4D" && !font.WChild("altName").Exists &&
+                font.WChild("family").WVal() is null or "auto" or "swiss")
+                return new[] { "Calibri" };
             if (font.WChild("altName").Exists || font.WChild("pitch").WVal() == "fixed" ||
-                font.WChild("charset").WAttr("val") is not (null or "00" or "01" or "4D")) return Array.Empty<string>();
+                !IsNativeAlphabeticCharset(font.WChild("charset").WAttr("val"))) return Array.Empty<string>();
             if (ReadNativeTextPanose(font.WChild("panose1").WVal()) is { } panose) {
                 return NativePanoseCandidates.Where(candidate => candidate.Panose[1] >= 11 == panose[1] >= 11)
                     .OrderBy(candidate => GetNativePanoseDistance(candidate.Panose, panose))
@@ -27,6 +31,11 @@ namespace OfficeIMO.Word.Pdf {
             }
             return font.WChild("family").WVal() is null or "auto" ? new[] { "Calibri" } : Array.Empty<string>();
         }
+
+        // ANSI and default, then the Greek, Turkish, Vietnamese, Baltic, Cyrillic and Central European
+        // sets, which name such fonts as Times New Roman CYR: text faces that the classification describes.
+        private static bool IsNativeAlphabeticCharset(string? value) =>
+            value is null or "00" or "01" or "A1" or "A2" or "A3" or "BA" or "CC" or "EE";
 
         // Family kind 2 is Latin text, and serif styles 2 to 15 say whether it has serifs (up to 10) or not.
         private static byte[]? ReadNativeTextPanose(string? value) {

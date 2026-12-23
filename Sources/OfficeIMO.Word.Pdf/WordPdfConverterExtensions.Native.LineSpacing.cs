@@ -113,13 +113,16 @@ namespace OfficeIMO.Word.Pdf {
             }
             if (minimum.HasValue) return minimum.Value;
             OfficeXmlNode markProperties = paragraph.Node().WChild("pPr").WChild("rPr");
+            NativeCharacterStyleDefaults markStyle = GetNativeCharacterStyleDefaults(paragraph._document, markProperties);
+            // The mark of a right-to-left paragraph is complex-script text, so an empty line takes that size.
+            if (ResolveNativeComplexScriptFontSize(null, markProperties, markStyle, styleDefaults, tableRunStyleDefaults,
+                nativeDefaults, IsNativeBiDiParagraph(paragraph)) is { } complexScriptSize) return complexScriptSize;
             string? markSize = markProperties.WChild("sz").WVal();
             if (int.TryParse(markSize, NumberStyles.Integer, CultureInfo.InvariantCulture, out int halfPoints) && halfPoints > 0)
                 return halfPoints / 2D;
-            if (GetNativeCharacterStyleDefaults(paragraph._document, markProperties).FontSize is { } characterStyleSize) return characterStyleSize;
+            if (markStyle.FontSize is { } characterStyleSize) return characterStyleSize;
             // With no visible text, hidden run sizes cannot enlarge the mark's line.
-            return Math.Max(styleDefaults.FontSize ?? nativeDefaults.FontSize,
-                tableRunStyleDefaults.FontSize ?? 0D);
+            return styleDefaults.FontSize ?? tableRunStyleDefaults.FontSize ?? nativeDefaults.FontSize;
         }
     }
 }

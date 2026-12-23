@@ -195,6 +195,8 @@ namespace OfficeIMO.Word.Pdf {
                 !IsNativeHiddenTextRun(run, paragraph) && HasNativeNoteContent(run, footnoteNumbersById, nativeDefaults));
             bool shouldRenderDirectContent = ShouldRenderNativeDirectText(paragraph, runs, content);
             string renderContent = hasRenderableRuns || shouldRenderDirectContent ? content : string.Empty;
+            if (nativeDefaults.RunningContentContext != null && !hasRenderableRuns)
+                ClearNativeUnusableRunningIndents(style, nativeDefaults.RunningContentSection, options);
             List<int> paragraphFootnoteNumbers = GetNativeParagraphFootnoteNumbers(paragraph, runs, footnoteNumbers, footnoteNumbersById);
             bool needsAnchorLine = style.AnchoredCanvas != null && !hasRenderableRuns &&
                 string.IsNullOrEmpty(renderContent) && marker == null && paragraphFootnoteNumbers.Count == 0;
@@ -205,7 +207,7 @@ namespace OfficeIMO.Word.Pdf {
             bool runningStory = nativeDefaults.RunningContentContext != null;
             // Inline charts and shapes in a paragraph with text flow with that text in source order.
             Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> inlineObjects = CreateNativeInlineObjects(paragraph, runs, options,
-                supported: !hasEquationContent && !runningStory &&
+                supported: !hasEquationContent &&
                 runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrWhiteSpace(run.Text)));
             if (currentChartRun?.Chart is { } currentChart && inlineObjects.ContainsKey(currentChart.DrawingNode())) currentChartRun = null;
             // Every floating or unprojected shape of the paragraph is drawn, not only one in its first run.
@@ -283,7 +285,9 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
 
-            if (!needsAnchorLine && inlineImages.Count == 0 && !hasRenderableRuns && string.IsNullOrEmpty(renderContent) && marker == null &&
+            // A list paragraph hidden with its mark shows no number either, so it takes no line.
+            if (!needsAnchorLine && inlineImages.Count == 0 && !hasRenderableRuns && string.IsNullOrEmpty(renderContent) &&
+                (marker == null || !ShouldRenderNativeEmptyParagraphLineBox(paragraph)) &&
                 paragraphFootnoteNumbers.Count == 0 && checkboxControls.Count == 0 && formFieldControls.Count == 0 && repeatingSectionControls.Count == 0) {
                 // A flow object already occupies this paragraph's line. A real empty
                 // paragraph following it still contributes its own visible mark.

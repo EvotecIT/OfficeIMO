@@ -34,6 +34,32 @@ public partial class Word {
         Assert.Equal(20D, visibleSpaced - visible, 3);
     }
 
+    [Fact]
+    public void SaveAsPdf_EmptyRightToLeftParagraphTakesTheComplexScriptSize() {
+        double small = Gap(false, "20", "60"), large = Gap(false, "60", "60"), rightToLeft = Gap(true, "20", "60");
+        Assert.True(large - small > 20D);
+        Assert.Equal(large, rightToLeft, 3);
+
+        static double Gap(bool bidi, string size, string complexScriptSize) {
+            using WordDocument document = WordDocument.Create();
+            document.AddParagraph("A");
+            WordParagraph blank = document.AddParagraph();
+            blank.Edit(p => {
+                p.RemoveAllChildren<W.Run>();
+                p.ParagraphProperties = new W.ParagraphProperties(new W.BiDi { Val = bidi }, new W.ParagraphMarkRunProperties(
+                    new W.FontSize { Val = size }, new W.FontSizeComplexScript { Val = complexScriptSize }));
+            });
+            document.AddParagraph("B");
+            using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
+                IncludePageNumbers = false, UseExactPlacement = true,
+                PdfOptions = { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() }
+            }).ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+            var letters = pdf.GetPage(1).Letters;
+            return Assert.Single(letters, letter => letter.Value == "A").StartBaseLine.Y -
+                Assert.Single(letters, letter => letter.Value == "B").StartBaseLine.Y;
+        }
+    }
+
     private static double EmptyMarkGap(bool nativeDoc, bool table, string kind, bool followingTable = false, double spacingAfter = 0D) {
         using WordDocument source = WordDocument.Create();
         WordPartXml.EditStyles(source, styles => {

@@ -33,9 +33,10 @@ namespace OfficeIMO.Word.Pdf {
                 foreach (WordShape shape in run.EnumerateShapes()) {
                     OfficeXmlNode key = GetNativeInlineShapeKey(shape);
                     if (key.IsNone || objects.ContainsKey(key) || shape.Hidden == true) continue;
-                    if (GetNativeShapeDimensions(shape) is not { Width: > 0D, Height: > 0D } size) continue;
+                    // A straight line has no extent across it, and still sits on its text line.
+                    if (GetNativeShapeDimensions(shape) is not { } size || size.Width <= 0D && size.Height <= 0D) continue;
                     if (CreateNativeShape(shape) is not { } nativeShape) continue;
-                    var drawing = new OfficeDrawing(size.Width, size.Height);
+                    var drawing = new OfficeDrawing(Math.Max(size.Width, MinimumNativeShapeSceneExtent), Math.Max(size.Height, MinimumNativeShapeSceneExtent));
                     drawing.AddShape(nativeShape, 0D, 0D);
                     objects[key] = CreateNativeInlineDrawingRun(drawing);
                 }

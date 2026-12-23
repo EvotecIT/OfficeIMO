@@ -7,7 +7,8 @@ public static partial class WordPdfConverterExtensions {
     private static bool IsNativeInlineVmlPicture(OfficeXmlNode shape) {
         if (shape.IsNone || !shape.Is(V, "shape") || !(shape.Parent.IsW("pict") || shape.Parent.IsW("object")) ||
             shape.Attr("type") != "#_x0000_t75" || shape.Ancestor(V, "group").Exists ||
-            shape.Elements().Any(child => !child.Is(V, "imagedata") && child.LocalName != "lock") ||
+            shape.Elements().Any(child => !child.Is(V, "imagedata") && child.LocalName != "lock" &&
+                !(child.LocalName == "wrap" && child.Attr("type") == "inline")) ||
             shape.Elements(V, "imagedata").Count() != 1 ||
             WordVmlImageGeometry.ReadDimension(shape.Attr("style"), "width") is not double width || width <= 0D ||
             WordVmlImageGeometry.ReadDimension(shape.Attr("style"), "height") is not double height || height <= 0D)
@@ -16,7 +17,8 @@ public static partial class WordPdfConverterExtensions {
         // Current image style mapping has no VML crop/effect or floating-frame
         // projection. Such sources retain their established bounded fallback.
         // The picture shape type is unfilled, so a fill colour alone paints nothing.
-        if (shape.Attributes().Any(attribute => attribute.LocalName is not ("id" or "spid" or "type" or "style" or "alt" or "ole" or "fillcolor")) ||
+        if (shape.Attributes().Any(attribute => attribute.LocalName is not ("id" or "spid" or "type" or "style" or "alt" or "ole" or "fillcolor") &&
+                !(attribute.LocalName == "stroked" && attribute.Value is "f" or "false")) ||
             shape.Child(V, "imagedata").Attributes().Any(attribute => attribute.LocalName is not ("id" or "title"))) return false;
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (string declaration in (shape.Attr("style") ?? string.Empty).Split(';')) {
@@ -29,6 +31,10 @@ public static partial class WordPdfConverterExtensions {
                 "visibility" => value == "visible",
                 "mso-wrap-style" => value == "square",
                 "mso-width-percent" or "mso-height-percent" => value == "0",
+                // These describe a floating frame, and a picture without an absolute position has none.
+                "margin-left" or "margin-top" => value.TrimEnd('p', 't') == "0",
+                "mso-position-horizontal" or "mso-position-vertical" or "mso-position-horizontal-relative" or
+                    "mso-position-vertical-relative" or "z-index" => true,
                 _ => false
             };
             if (!plain) return false;

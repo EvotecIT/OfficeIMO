@@ -110,6 +110,7 @@ namespace OfficeIMO.Word.Pdf {
             if (allowSystemFontEmbedding) pdfOptions.ApplyDefaultFontEmbedding(standardMetrics: true);
             else pdfOptions.EmbedDefaultFonts = false;
             PrepareNativeMathFont(document, pdfOptions, nativeFontMap, options?.CancellationToken ?? default);
+            pdfOptions.UseHorizontalHeaderLineMetrics = !UsesNativeWindowsEdition(options);
             nativeFontMap.AttachResolvedOptions(pdfOptions);
             return pdfOptions;
         }
@@ -697,7 +698,7 @@ namespace OfficeIMO.Word.Pdf {
             bool allowSystemFontEmbedding, NativeFontMap nativeFontMap) {
             IReadOnlyList<string> alternates = nativeFontMap.GetDeclaredFontAlternates(sourceFamily)
                 .Concat(nativeFontMap.GetFontTableSubstitutes(sourceFamily))
-                .Concat(allowSystemFontEmbedding ? nativeFontMap.GetLatinSubstitutes(sourceFamily) : Array.Empty<string>()).ToArray();
+                .Concat(nativeFontMap.GetLatinSubstitutes(sourceFamily, pdfOptions)).ToArray();
             IReadOnlyList<string> listedFamilies = OfficeFontFamilyParser.Parse(sourceFamily, allowSemicolonSeparators: true);
             if (alternates.Count == 0 && listedFamilies.Count == 1 &&
                 string.Equals(listedFamilies[0], sourceFamily, StringComparison.Ordinal)) return false;

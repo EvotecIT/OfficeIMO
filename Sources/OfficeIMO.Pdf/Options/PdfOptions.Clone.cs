@@ -106,6 +106,7 @@ public sealed partial class PdfCreateOptions {
             DefaultTextFeatureSettings = DefaultTextFeatureSettings,
             TextShapingProvider = TextShapingProvider,
             TextShapingLanguageOverride = TextShapingLanguageOverride,
+            UseHorizontalHeaderLineMetrics = UseHorizontalHeaderLineMetrics,
             _diagnosticsReport = _diagnosticsReport,
             _diagnosticsConverter = _diagnosticsConverter,
             TableCellDiagnosticSummary = TableCellDiagnosticSummary,
