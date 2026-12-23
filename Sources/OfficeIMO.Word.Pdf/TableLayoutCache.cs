@@ -31,6 +31,15 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
+            float[]? storedGridWidths = gridColumnWidths.Count == columnCount && columnCount > 0 && gridWidths.All(width => width > 0F) &&
+                GridRecordsCellWidths(table, rows, rowStartColumns, gridWidths) ? gridWidths : null;
+            // A fixed table has exactly its own width, so the grid says how Word shared it.
+            OfficeXmlNode tableWidth = table.PropertiesNode().WChild("tblW");
+            if (storedGridWidths != null && table.PropertiesNode().WChild("tblLayout").WAttr("type") == "fixed" &&
+                WordTableWidthNative.ResolveType(tableWidth) == "dxa" &&
+                WordTableWidthNative.NumericValue(tableWidth) is int twips && Math.Abs(twips / 20D - gridWidths.Sum()) <= 1D)
+                return new TableLayout(rows, gridWidths, rowStartColumns, rowTrailingColumns) { StoredGridWidths = storedGridWidths };
+
             for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
                 IReadOnlyList<WordTableCell> row = rows[rowIndex];
                 int logicalColumn = rowStartColumns[rowIndex];
@@ -126,8 +135,39 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
-            TableLayout layout = new(rows, widths, rowStartColumns, rowTrailingColumns);
-            return layout;
+            return new TableLayout(rows, widths, rowStartColumns, rowTrailingColumns) { StoredGridWidths = storedGridWidths };
+        }
+
+        /// <summary>
+        /// Whether the stored grid is the layout that Word saved for these cell widths: either the cells ask for the
+        /// grid's widths, or they ask for more than the whole table has and the grid records how Word shared the
+        /// table between them. A program that changes cell widths without laying the table out leaves another grid,
+        /// and Word fits such a table again from its cells.
+        /// </summary>
+        private static bool GridRecordsCellWidths(WordTable table, List<IReadOnlyList<WordTableCell>> rows, int[] rowStartColumns, float[] gridWidths) {
+            const double tolerance = 1D;
+            bool hasTableWidth = WordTableWidthNative.ResolveType(table.PropertiesNode().WChild("tblW")) is "dxa" or "pct";
+            double gridTotal = gridWidths.Sum();
+            var requested = new double[gridWidths.Length];
+            bool agrees = true;
+            for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
+                int column = rowStartColumns[rowIndex];
+                foreach (WordTableCell cell in rows[rowIndex]) {
+                    if (cell.HorizontalMerge == WordCellMerge.Continue) continue;
+                    int span = Math.Max(1, cell.ColumnSpan);
+                    double gridWidth = gridWidths.Skip(column).Take(span).Sum();
+                    OfficeXmlNode cellWidth = cell.PropertiesNode().WChild("tcW");
+                    double? width = hasTableWidth && WordTableWidthNative.ResolveCellType(cellWidth) == "pct"
+                        ? WordTableWidthNative.Percentage(cellWidth.WAttr("w")) * gridTotal
+                        : WordTableWidthNative.AbsoluteCellPoints(cell);
+                    if (!width.HasValue && WordTableWidthNative.PreservesCellGrid(cell)) width = gridWidth;
+                    if (!width.HasValue) return false;
+                    agrees &= Math.Abs(gridWidth - width.Value) <= tolerance * span;
+                    if (span == 1 && column < requested.Length) requested[column] = Math.Max(requested[column], width.Value);
+                    column += span;
+                }
+            }
+            return agrees || requested.Sum() > gridTotal + tolerance;
         }
 
         private static int ResolveColumnCount(WordTable table, List<IReadOnlyList<WordTableCell>> rows, int[] rowStartColumns, int[] rowTrailingColumns) {
