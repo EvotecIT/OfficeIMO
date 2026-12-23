@@ -752,12 +752,18 @@ _modules.set("f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208",
 return _exports;
 })();
 
-const _m18 = _modules.get("c9fde2c438e186da56f740105fcd41c265fdfdd855a4f1b811d556a02387479b") ?? (() => {
+const _m18 = _modules.get("2654860e24431b5e1b02da717d4f8fc9820c2075fbce15b84bc8e9120989e57e") ?? (() => {
+const reduced = 2 ** -64;
+/** Sums and averages use compensated (Neumaier) summation, so a small value survives between large ones and
+ * the result does not collect one rounding error per row. */
 class NumericAggregate {
     operation;
     count = 0;
     sum = 0;
-    mean = 0;
+    correction = 0;
+    magnitude = 0;
+    // Values whose absolute sum leaves the finite range continue at a reduced scale.
+    scale = 1;
     min = Infinity;
     max = -Infinity;
     constructor(operation) {
@@ -767,14 +773,19 @@ class NumericAggregate {
         if (!this.operation || typeof value !== "number" || !Number.isFinite(value))
             return;
         this.count++;
-        if (this.operation === "sum") {
-            this.sum += value;
-            if (!Number.isFinite(this.sum))
+        if (this.operation === "sum" || this.operation === "average") {
+            if (this.magnitude + Math.abs(value * this.scale) === Infinity) {
+                this.scale = reduced;
+                this.sum *= reduced;
+                this.correction *= reduced;
+                this.magnitude *= reduced;
+            }
+            const next = value * this.scale, sum = this.sum, total = sum + next;
+            if (this.operation === "sum" && !Number.isFinite(total / this.scale))
                 throw new RangeError("Numeric total exceeds finite number range.");
-        }
-        else if (this.operation === "average") {
-            const delta = value - this.mean;
-            this.mean = this.count === 1 ? value : Number.isFinite(delta) ? this.mean + delta / this.count : this.mean * ((this.count - 1) / this.count) + value / this.count;
+            this.correction += Math.abs(sum) >= Math.abs(next) ? sum - total + next : next - total + sum;
+            this.sum = total;
+            this.magnitude += Math.abs(next);
         }
         else if (this.operation === "min")
             this.min = Math.min(this.min, value);
@@ -782,7 +793,29 @@ class NumericAggregate {
             this.max = Math.max(this.max, value);
     }
     value() {
-        return this.operation === "count" ? this.count : this.operation === "sum" ? this.sum : !this.count ? null : this.operation === "average" ? this.mean : this.operation === "min" ? this.min : this.max;
+        if (this.operation === "count")
+            return this.count;
+        if (this.operation === "sum")
+            return (this.sum + this.correction) / this.scale;
+        if (!this.count)
+            return null;
+        if (this.operation === "average") {
+            const average = (this.sum + this.correction) / this.count / this.scale;
+            return Number.isFinite(average) ? average : Math.sign(average) * Number.MAX_VALUE;
+        }
+        return this.operation === "min" ? this.min : this.max;
+    }
+    /** Whether another producer's total over the same rows can differ from this one by rounding alone. Counts, minima
+     * and maxima are exact. A sum of n doubles, added in any order or by group, is off by at most n - 1 roundings of the
+     * summed absolute values; the rest covers operand conversion, averages recombined from group averages and this total. */
+    matches(total) {
+        const own = this.value();
+        if (own === null || own === total)
+            return own === total;
+        if (this.operation !== "sum" && this.operation !== "average")
+            return false;
+        const difference = Math.abs(total * this.scale - own * this.scale), bound = (this.count + 4) * (Number.EPSILON / 2) * this.magnitude;
+        return difference <= (this.operation === "average" ? bound / this.count : bound);
     }
 }
 function createTotals(columns, totals = {}) {
@@ -796,11 +829,11 @@ function createTotals(columns, totals = {}) {
     return keys.map(key => new NumericAggregate(Object.prototype.hasOwnProperty.call(totals, key) ? totals[key] : undefined));
 }
 const _exports = Object.freeze({ NumericAggregate: NumericAggregate, createTotals: createTotals });
-_modules.set("c9fde2c438e186da56f740105fcd41c265fdfdd855a4f1b811d556a02387479b", _exports);
+_modules.set("2654860e24431b5e1b02da717d4f8fc9820c2075fbce15b84bc8e9120989e57e", _exports);
 return _exports;
 })();
 
-const _m17 = _modules.get("046b305cdccf817d847addb75a778131622de23f2840830bbe1c0c26053a68c0") ?? (() => {
+const _m17 = _modules.get("ba6f05e8a37b33c793f70c99d0f700d705eea6721f7a915ab1eda0c522c48408") ?? (() => {
 const { ExportCell, assertScalar } = _m6;
 
 const { isDate } = _m7;
@@ -876,9 +909,7 @@ function identity(value) {
     return { key: value, id: typeof value + ":" + text, text };
 }
 function eventKey(value) { return isDate(value) ? new Date(Date.prototype.getTime.call(value)) : value; }
-function result(aggregates) {
-    return Object.freeze(aggregates.map(aggregate => aggregate.operation === undefined ? null : aggregate.value()));
-}
+const ownTotals = aggregates => aggregates.map(aggregate => aggregate.operation === undefined ? null : aggregate.value());
 function groupingLevels(input, keys, groupLabel) {
     const selected = typeof input === "string" ? [input] : Array.isArray(input) ? Array.from(input) : undefined;
     if (!selected || selected.length < 1 || selected.length > 4)
@@ -928,6 +959,10 @@ function labelText(format, key, fallback) {
  * Equality is locale independent: strings are exact, numbers and booleans retain their types, dates compare
  * by UTC instant, and null/undefined share one group. No sorting or complete group-body retention occurs. */
 function createGroupedReport(rows, options) {
+    return groupedReport(rows, options, ownTotals);
+}
+/** @internal A host capture carries its own totals; its adapter checks them against the rows and reports them to every writer. */
+function groupedReport(rows, options, resolveTotals) {
     if (!options || typeof options !== "object")
         throw new TypeError("Grouped report options are required.");
     // Capture configuration before validation so accessors cannot select different columns in later stages.
@@ -961,6 +996,7 @@ function createGroupedReport(rows, options) {
             budget.reserve(0, group.length);
         Object.freeze(column);
     }
+    const result = (aggregates, groupIndex) => Object.freeze([...resolveTotals(aggregates, groupIndex)]);
     let consumed = false;
     const eventsFor = (signal) => Object.freeze({ [Symbol.asyncIterator]() {
             if (consumed)
@@ -1023,7 +1059,7 @@ function createGroupedReport(rows, options) {
             while (active.length > common) {
                 checkAbort(signal);
                 const path = groupPath(active), ending = active.pop();
-                yield Object.freeze({ kind: "groupEnd", ...path.at(-1), path, rows: ending.rows, totals: result(ending.aggregates) });
+                yield Object.freeze({ kind: "groupEnd", ...path.at(-1), path, rows: ending.rows, totals: result(ending.aggregates, ending.group.groupIndex) });
             }
             for (const opening of pending) {
                 checkAbort(signal);
@@ -1052,21 +1088,21 @@ function createGroupedReport(rows, options) {
         while (active.length) {
             checkAbort(signal);
             const path = groupPath(active), ending = active.pop();
-            yield Object.freeze({ kind: "groupEnd", ...path.at(-1), path, rows: ending.rows, totals: result(ending.aggregates) });
+            yield Object.freeze({ kind: "groupEnd", ...path.at(-1), path, rows: ending.rows, totals: result(ending.aggregates, ending.group.groupIndex) });
         }
         checkAbort(signal);
-        yield Object.freeze({ kind: "complete", rows: rowCount, groups, totals: result(grand) });
+        yield Object.freeze({ kind: "complete", rows: rowCount, groups, totals: result(grand, undefined) });
     }
     const source = Object.freeze({ columns: portable, groupBy: Object.freeze(levels.map(level => level.key)), totals, events });
     sources.set(source, { signal: sourceSignal, events: eventsFor });
     return source;
 }
-const _exports = Object.freeze({ assertGroupedReportSource: assertGroupedReportSource, groupedReportEvents: groupedReportEvents, groupedReportOperation: groupedReportOperation, createGroupedReport: createGroupedReport });
-_modules.set("046b305cdccf817d847addb75a778131622de23f2840830bbe1c0c26053a68c0", _exports);
+const _exports = Object.freeze({ assertGroupedReportSource: assertGroupedReportSource, groupedReportEvents: groupedReportEvents, groupedReportOperation: groupedReportOperation, createGroupedReport: createGroupedReport, groupedReport: groupedReport });
+_modules.set("ba6f05e8a37b33c793f70c99d0f700d705eea6721f7a915ab1eda0c522c48408", _exports);
 return _exports;
 })();
 
-const _m16 = _modules.get("81b3d47c02b7d8443b79e02b3cfb52032d6b73d9a3fb592b777ebe028ad0ef00") ?? (() => {
+const _m16 = _modules.get("30701a060a6a5124d6d0c74d7337d4c7ceefd1972658190d1cc52686db97dfb8") ?? (() => {
 
 
 
@@ -1111,11 +1147,11 @@ function saveBlob(blob, fileName) {
     }
 }
 const _exports = Object.freeze({ OfficeIMOError: _m3.OfficeIMOError, NotSupportedError: _m3.NotSupportedError, BlobByteSink: _m2.BlobByteSink, ChunkedTextSink: _m2.ChunkedTextSink, writeBytes: _m2.writeBytes, ExportCell: _m6.ExportCell, createGroupedReport: _m17.createGroupedReport, checkAbort: _m1.checkAbort, withAbort: _m1.withAbort, inputRows: _m1.inputRows, pause: _m1.pause, detectFeatures: detectFeatures, saveBlob: saveBlob });
-_modules.set("81b3d47c02b7d8443b79e02b3cfb52032d6b73d9a3fb592b777ebe028ad0ef00", _exports);
+_modules.set("30701a060a6a5124d6d0c74d7337d4c7ceefd1972658190d1cc52686db97dfb8", _exports);
 return _exports;
 })();
 
-const _m0 = _modules.get("406ac6c93ee68eae70c6f52a1e6f4c56b84f43cae12576040c766dcc5598a580") ?? (() => {
+const _m0 = _modules.get("8be7ad8258be8ed80aa64e7b04503a4ea1b74935342b6d32d0bcd4edf710d3f3") ?? (() => {
 const { beginTask, checkAbort, consumeRows, taskYieldDue, withAbort } = _m1;
 
 const { BlobByteSink, ChunkedTextSink, withDestination } = _m2;
@@ -1265,7 +1301,7 @@ async function writeCsv(rows, configuration) {
     }
 }
 const _exports = Object.freeze({ saveBlob: _m16.saveBlob, ExportCell: _m6.ExportCell, writeCsvTo: writeCsvTo, writeCsv: writeCsv });
-_modules.set("406ac6c93ee68eae70c6f52a1e6f4c56b84f43cae12576040c766dcc5598a580", _exports);
+_modules.set("8be7ad8258be8ed80aa64e7b04503a4ea1b74935342b6d32d0bcd4edf710d3f3", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0, { core: _m16, csv: _m0 });

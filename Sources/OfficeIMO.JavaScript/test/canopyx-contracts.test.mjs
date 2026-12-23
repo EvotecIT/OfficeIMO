@@ -122,57 +122,108 @@ function groupedCapture(values, operation, expected) {
     groups: [{ key: '["string","A"]', value: "A", text: "A", offset: 0, count: rows.length, aggregates: { metric: expected } }]
   } });
 }
-test("producer-wire aggregates are verified exactly while native caches retain their own arithmetic", async () => {
-  for (const scenario of [
-    { operation: "sum", values: [0.1, 0.2, 0.3], expected: 0.6, native: 0.6000000000000001 },
-    { operation: "sum", values: [1e15, 0.1, -1e15], expected: 0.1, native: 1e15 + 0.1 - 1e15 },
-    { operation: "average", values: [0.1, 0.2, 0.3], expected: 0.6 / 3, native: 0.2 },
-    { operation: "sum", values: [null, null], expected: null, native: 0 },
-    { operation: "count", values: [null, 2, 1, null], expected: 2, native: 2 },
-    { operation: "minimum", values: [null, 2, 1, null], expected: 1, native: 1 },
-    { operation: "maximum", values: [null, 2, 1, null], expected: 2, native: 2 }
+// The grid's own accumulation: inline CanopyX summaries and CanopyX.Data's in-memory provider add this way.
+function gridTotal(operation, values) {
+  let sum = 0, correction = 0, count = 0;
+  for (const value of values) {
+    if (value === null) continue;
+    const total = sum + value;
+    correction += Math.abs(sum) >= Math.abs(value) ? sum - total + value : value - total + sum;
+    sum = total; count++;
+  }
+  return !count ? null : operation === "sum" ? sum + correction : (sum + correction) / count;
+}
+const plainSum = values => values.reduce((sum, value) => sum + (value ?? 0), 0);
+const cents = Array.from({ length: 2000 }, (_, index) => (index * 7919 % 100003 - 40000) / 100);
+const summaryCells = xml => [...xml.matchAll(/<f>([^<]*)<\/f>(?:<v>([^<]*)<\/v>)?/g)].map(([, formula, value]) => ({ formula, value: value ? Number(value) : null }));
+
+test("grouped Canopy totals equal the grid's in the workbook, the PDF and label callbacks", async () => {
+  const large = Number.MAX_SAFE_INTEGER;
+  for (const [operation, values, total = gridTotal(operation, values)] of [
+    ["sum", [1e15, 0.1, -1e15], 0.1],
+    ["sum", [0.1, 0.2, 0.3], 0.6],
+    ["sum", [large, 0.5, -large, 1e-300, null]],
+    ["sum", cents],
+    ["sum", [null, null], null],
+    ["average", [1e15, 0.1, -1e15]],
+    ["average", [0.1, null, 0.2, 0.3]],
+    ["average", cents],
+    ["average", [null], null],
+    ["count", [null, 2, 1, null], 2],
+    ["minimum", [null, 2, -large], -large],
+    ["maximum", [null, 2, 1, null], 2],
+    // Hosted summaries: a store adds doubles in its own order, and an empty store sum can be zero.
+    ["sum", [0.1, 0.2, 0.3], 0.1 + 0.2 + 0.3],
+    ["sum", [1e15, 0.1, -1e15], 1e15 + 0.1 - 1e15],
+    ["sum", cents, plainSum([...cents].reverse())],
+    ["average", cents, plainSum(cents) / cents.length],
+    ["sum", [null, null], 0]
   ]) {
-    const { xml } = await worksheet(groupedCapture(scenario.values, scenario.operation, scenario.expected));
-    const caches = [...xml.matchAll(/<f>[\s\S]*?<\/f><v>([^<]+)<\/v>/g)].map(match => Number(match[1]));
-    assert.deepEqual(caches, [scenario.native, scenario.native], scenario.operation + " native subtotal/grand caches");
+    const name = operation + " of " + values.slice(0, 5) + " as " + total;
+    for (const format of ["xlsx", "pdf"]) {
+      const labelled = [], note = event => { labelled.push(event.totals[1]); return "Total"; };
+      const options = { grouped: { subtotalLabel: note, grandTotalLabel: note } };
+      if (format === "xlsx") {
+        const summaries = summaryCells((await worksheet(groupedCapture(values, operation, total), options)).xml);
+        assert.deepEqual(summaries.map(cell => cell.value), [total, total], name);
+        // Excel recalculates on load: a blank grid total needs a formula that stays blank, not an empty sum's zero.
+        if (total === null) assert.ok(summaries.every(cell => cell.formula.startsWith("IF(SUBTOTAL(2,")), name);
+      } else {
+        const lines = (await inspectPdf(await exportCanopy(groupedCapture(values, operation, total), format, options))).pages.flatMap(page => page.lines);
+        if (total !== null) assert.ok(lines.filter(line => line === String(total)).length >= 2, name);
+        else assert.ok(!lines.includes("0"), name);
+      }
+      assert.deepEqual(labelled, [total, total], name + " labels in " + format);
+    }
   }
-  for (const part of ["group", "grand"]) {
-    const input = groupedCapture([0.1, 0.2, 0.3], "sum", 0.6);
-    if (part === "group") input.request.grouping.groups[0].aggregates.metric = 1.6;
-    else input.request.grouping.totals.metric = 1.6;
-    await assert.rejects(exportCanopy(input, "xlsx"), /captured aggregate differs/);
-  }
-  const invalidRange = groupedCapture([0.1, 0.2, 0.3], "sum", 0.6);
-  invalidRange.request.grouping.groups[0].count = 2;
-  await assert.rejects(exportCanopy(invalidRange, "xlsx"), /complete exported detail range/);
+});
+
+test("nested Canopy groups verify every level against its own records", async () => {
+  const members = [["A", "x", [1e15, 0.1, -1e15]], ["A", "y", [10.1, 20.2]], ["B", "x", [30.3, null, 70.7]]];
+  const rows = members.flatMap(([region, site, values]) => values.map((amount, index) => record(region + site + index, { region, site, amount })));
+  const of = (...picked) => ({ metric: gridTotal("sum", picked.flatMap(index => members[index][2])) });
+  const group = (value, offset, count, aggregates, groups) => ({ key: value + offset, value, text: value, offset, count, aggregates, ...(groups ? { groups } : {}) });
+  const nested = change => {
+    const grouping = { levels: ["region", "site"].map(name => ({ column: name, direction: "asc", title: name })),
+      aggregates: [{ id: "metric", column: "amount", operation: "sum", label: "Metric" }], totals: of(0, 1, 2),
+      groups: [group("A", 0, 5, of(0, 1), [group("x", 0, 3, of(0)), group("y", 3, 2, of(1))]), group("B", 5, 3, of(2), [group("x", 5, 3, of(2))])] };
+    change?.(grouping);
+    return capture([column("region", "text"), column("site", "text"), column("amount")], rows, { grouping });
+  };
+  const expected = [of(0), of(1), of(0, 1), of(2), of(2), of(0, 1, 2)].map(item => item.metric);
+  const { xml } = await worksheet(nested());
+  assert.deepEqual(summaryCells(xml).map(cell => cell.value), expected);
+  const observed = [], note = event => { observed.push(event.totals[2]); return "Total"; };
+  await exportCanopy(nested(), "pdf", { grouped: { subtotalLabel: note, grandTotalLabel: note } });
+  assert.deepEqual(observed, expected);
+  // Another group's total is a wrong capture and not rounding.
+  for (const change of [grouping => { grouping.groups[0].aggregates = of(2); }, grouping => { grouping.groups[0].groups[1].aggregates = of(2); }, grouping => { grouping.totals = of(0, 1); }])
+    for (const format of ["xlsx", "pdf"]) await assert.rejects(exportCanopy(nested(change), format), /captured aggregate differs/);
+});
+
+test("a Canopy total outside its rows' rounding error rejects the export", async () => {
+  const total = gridTotal("sum", cents), rejected = async (values, operation, wrong) => {
+    for (const part of ["group", "grand"]) for (const format of ["xlsx", "pdf"]) {
+      const input = groupedCapture(values, operation, gridTotal(operation, values) ?? 0);
+      if (!["sum", "average"].includes(operation)) input.request.grouping.totals.metric = input.request.grouping.groups[0].aggregates.metric = { count: 2, minimum: 1, maximum: 2 }[operation];
+      if (part === "group") input.request.grouping.groups[0].aggregates.metric = wrong; else input.request.grouping.totals.metric = wrong;
+      await assert.rejects(exportCanopy(input, format), /captured aggregate differs/, operation + " " + part + " " + format);
+    }
+  };
+  await rejected(cents, "sum", total + 1e-6);
+  await rejected(cents, "average", total / cents.length + 1e-9);
+  await rejected([0.1, 0.2, 0.3], "sum", 0.6 + 1e-14);
+  await rejected([0.1, 0.2, 0.3], "sum", null);
+  await rejected([null, null], "sum", 1e-300);
+  await rejected([1, 2], "count", 2 + 1e-15 * 2);
+  await rejected([1, 2], "minimum", 1 - Number.EPSILON);
+  await rejected([1, 2], "maximum", 2 + 2 * Number.EPSILON);
+  const range = groupedCapture([0.1, 0.2, 0.3], "sum", 0.6);
+  range.request.grouping.groups[0].count = 2;
+  await assert.rejects(exportCanopy(range, "xlsx"), /complete exported detail range/);
   const textCount = groupedCapture([1, 2], "count", 2);
   textCount.request.columns[1].kind = "text";
   await assert.rejects(exportCanopy(textCount, "xlsx"), /raw numeric column/);
-});
-
-test("grouped Canopy workbook labels receive the verified producer totals", async () => {
-  for (const total of [0.1, 0.6]) {
-    const observed = [], note = event => { observed.push(event.totals[1]); return "Total"; };
-    await exportCanopy(groupedCapture(total === 0.6 ? [0.1, 0.2, 0.3] : [1e15, 0.1, -1e15], "sum", total), "xlsx", { grouped: { subtotalLabel: note, grandTotalLabel: note } });
-    assert.deepEqual(observed, [total, total]);
-  }
-});
-
-test("grouped Canopy PDF paints the verified producer totals and passes them to label callbacks", async () => {
-  for (const scenario of [{ values: [0.1, 0.2, 0.3], total: 0.6, text: "0.6" }, { values: [null, null], total: null }]) {
-    const observed = [];
-    const pdf = await inspectPdf(await exportCanopy(groupedCapture(scenario.values, "sum", scenario.total), "pdf", {
-      grouped: { subtotalLabel(group) { observed.push(group.totals[1]); return "Subtotal"; },
-        grandTotalLabel(summary) { observed.push(summary.totals[1]); return "Grand total"; } }
-    }));
-    assert.deepEqual(observed, [scenario.total, scenario.total]);
-    const lines = pdf.pages.flatMap(page => page.lines);
-    assert.ok(lines.includes("Subtotal") && lines.includes("Grand total"));
-    if (scenario.text) assert.equal(lines.filter(line => line === scenario.text).length, 2);
-    else assert.ok(!lines.includes("0"));
-  }
-  const mismatch = groupedCapture([0.1, 0.2, 0.3], "sum", 0.6000000000000001);
-  await assert.rejects(exportCanopy(mismatch, "pdf"), /captured aggregate differs/);
 });
 
 test("a stop masks later columns and gates a later bar with one native stop rule", async () => {

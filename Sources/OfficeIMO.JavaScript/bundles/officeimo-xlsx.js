@@ -2525,12 +2525,18 @@ _modules.set("ff917e8e0eb56459e848a74d95b04ce13e5b0dbadd3d5218fffc8e3df230397f",
 return _exports;
 })();
 
-const _m34 = _modules.get("c9fde2c438e186da56f740105fcd41c265fdfdd855a4f1b811d556a02387479b") ?? (() => {
+const _m34 = _modules.get("2654860e24431b5e1b02da717d4f8fc9820c2075fbce15b84bc8e9120989e57e") ?? (() => {
+const reduced = 2 ** -64;
+/** Sums and averages use compensated (Neumaier) summation, so a small value survives between large ones and
+ * the result does not collect one rounding error per row. */
 class NumericAggregate {
     operation;
     count = 0;
     sum = 0;
-    mean = 0;
+    correction = 0;
+    magnitude = 0;
+    // Values whose absolute sum leaves the finite range continue at a reduced scale.
+    scale = 1;
     min = Infinity;
     max = -Infinity;
     constructor(operation) {
@@ -2540,14 +2546,19 @@ class NumericAggregate {
         if (!this.operation || typeof value !== "number" || !Number.isFinite(value))
             return;
         this.count++;
-        if (this.operation === "sum") {
-            this.sum += value;
-            if (!Number.isFinite(this.sum))
+        if (this.operation === "sum" || this.operation === "average") {
+            if (this.magnitude + Math.abs(value * this.scale) === Infinity) {
+                this.scale = reduced;
+                this.sum *= reduced;
+                this.correction *= reduced;
+                this.magnitude *= reduced;
+            }
+            const next = value * this.scale, sum = this.sum, total = sum + next;
+            if (this.operation === "sum" && !Number.isFinite(total / this.scale))
                 throw new RangeError("Numeric total exceeds finite number range.");
-        }
-        else if (this.operation === "average") {
-            const delta = value - this.mean;
-            this.mean = this.count === 1 ? value : Number.isFinite(delta) ? this.mean + delta / this.count : this.mean * ((this.count - 1) / this.count) + value / this.count;
+            this.correction += Math.abs(sum) >= Math.abs(next) ? sum - total + next : next - total + sum;
+            this.sum = total;
+            this.magnitude += Math.abs(next);
         }
         else if (this.operation === "min")
             this.min = Math.min(this.min, value);
@@ -2555,7 +2566,29 @@ class NumericAggregate {
             this.max = Math.max(this.max, value);
     }
     value() {
-        return this.operation === "count" ? this.count : this.operation === "sum" ? this.sum : !this.count ? null : this.operation === "average" ? this.mean : this.operation === "min" ? this.min : this.max;
+        if (this.operation === "count")
+            return this.count;
+        if (this.operation === "sum")
+            return (this.sum + this.correction) / this.scale;
+        if (!this.count)
+            return null;
+        if (this.operation === "average") {
+            const average = (this.sum + this.correction) / this.count / this.scale;
+            return Number.isFinite(average) ? average : Math.sign(average) * Number.MAX_VALUE;
+        }
+        return this.operation === "min" ? this.min : this.max;
+    }
+    /** Whether another producer's total over the same rows can differ from this one by rounding alone. Counts, minima
+     * and maxima are exact. A sum of n doubles, added in any order or by group, is off by at most n - 1 roundings of the
+     * summed absolute values; the rest covers operand conversion, averages recombined from group averages and this total. */
+    matches(total) {
+        const own = this.value();
+        if (own === null || own === total)
+            return own === total;
+        if (this.operation !== "sum" && this.operation !== "average")
+            return false;
+        const difference = Math.abs(total * this.scale - own * this.scale), bound = (this.count + 4) * (Number.EPSILON / 2) * this.magnitude;
+        return difference <= (this.operation === "average" ? bound / this.count : bound);
     }
 }
 function createTotals(columns, totals = {}) {
@@ -2569,7 +2602,7 @@ function createTotals(columns, totals = {}) {
     return keys.map(key => new NumericAggregate(Object.prototype.hasOwnProperty.call(totals, key) ? totals[key] : undefined));
 }
 const _exports = Object.freeze({ NumericAggregate: NumericAggregate, createTotals: createTotals });
-_modules.set("c9fde2c438e186da56f740105fcd41c265fdfdd855a4f1b811d556a02387479b", _exports);
+_modules.set("2654860e24431b5e1b02da717d4f8fc9820c2075fbce15b84bc8e9120989e57e", _exports);
 return _exports;
 })();
 
@@ -2610,7 +2643,7 @@ _modules.set("1a94d0ec20acc4d7fc7a4fde2e4f54e8ae7a99616adb6076b0dc73f6eb259cd5",
 return _exports;
 })();
 
-const _m32 = _modules.get("006db90573c80759e0032ef56c6446c56c4f3f5ddb94531be6c3f1db0a85cd26") ?? (() => {
+const _m32 = _modules.get("fe900fc730eeb4f84e7773dc18033ab15950c4b3887633d4994dac27d388613e") ?? (() => {
 const { ExportCell } = _m22;
 
 const { isDate } = _m13;
@@ -2807,7 +2840,7 @@ function printXml(options, policy) {
             (options.footer === undefined ? "" : '<oddFooter>' + escapeOoxmlAttribute("&C" + options.footer.replace(/&/g, "&&"), policy) + '</oddFooter>') + '</headerFooter>' : "");
 }
 const _exports = Object.freeze({ ComputedTotal: ComputedTotal, ReportLayout: ReportLayout, totalFormula: totalFormula, printXml: printXml });
-_modules.set("006db90573c80759e0032ef56c6446c56c4f3f5ddb94531be6c3f1db0a85cd26", _exports);
+_modules.set("fe900fc730eeb4f84e7773dc18033ab15950c4b3887633d4994dac27d388613e", _exports);
 return _exports;
 })();
 
@@ -3252,7 +3285,7 @@ _modules.set("9b22b490776664fd007d7689260c73cdf79268bb3d7ef0a81050bfebeeeda26e",
 return _exports;
 })();
 
-const _m29 = _modules.get("3b77c5eb8b4636dcdca84a3b4e722b9f84ca9b9833c6c98984e08ce61780305d") ?? (() => {
+const _m29 = _modules.get("9bfb00f5c7dae5cf97a8289f21a7d23ab22e21a2e9503c768615a8f7ea482b3e") ?? (() => {
 const { checkAbort, consumeRows, inputRows, pause, taskYieldDue } = _m2;
 
 const { ChunkedTextSink, BlobByteSink } = _m5;
@@ -4045,11 +4078,11 @@ class Worksheet {
     async discard(error) { this.failed = true; this.error = error; this.pending = []; this.pendingCharacters = 0; this.prepared = undefined; this.buffer = undefined; this.nativeCharts.length = 0; this.chartSources.length = 0; this.output.discard(); await this.entry?.discard(error); }
 }
 const _exports = Object.freeze({ Worksheet: Worksheet });
-_modules.set("3b77c5eb8b4636dcdca84a3b4e722b9f84ca9b9833c6c98984e08ce61780305d", _exports);
+_modules.set("9bfb00f5c7dae5cf97a8289f21a7d23ab22e21a2e9503c768615a8f7ea482b3e", _exports);
 return _exports;
 })();
 
-const _m40 = _modules.get("a94a2f1769a7efcfa26315cb1b061b2a4b9a3c59161745cceb7cb43cd3ce1964") ?? (() => {
+const _m40 = _modules.get("c91161deb02036f75bb981d17507de7b77d5c0ef18d27938d96d5c2a6d9270c6") ?? (() => {
 const { escapeOoxmlAttribute, escapeXml, xmlDeclaration } = _m11;
 
 const { cellText, columnName } = _m21;
@@ -4092,7 +4125,7 @@ function tableXml(table, rowCount, policy, headerRow = 1, footer) {
         '" showColumnStripes="' + (options.bandedColumns ? 1 : 0) + '"/></table>';
 }
 const _exports = Object.freeze({ defineTable: defineTable, tableXml: tableXml });
-_modules.set("a94a2f1769a7efcfa26315cb1b061b2a4b9a3c59161745cceb7cb43cd3ce1964", _exports);
+_modules.set("c91161deb02036f75bb981d17507de7b77d5c0ef18d27938d96d5c2a6d9270c6", _exports);
 return _exports;
 })();
 
@@ -4490,7 +4523,7 @@ _modules.set("a3ad9ca9df8d3510db18470e899cf09535a83b99aa0f8378d8a69f58a2af1188",
 return _exports;
 })();
 
-const _m1 = _modules.get("f5d1beb25fa510317e158f4a52f9d4f19e5d2c687037cbe3903f866ee179fc79") ?? (() => {
+const _m1 = _modules.get("157f6660c9be77849c729fa474774de78d63bea83510fa3f76e1834e969e036e") ?? (() => {
 const { beginTask, checkAbort, pause, taskYieldDue } = _m2;
 
 const { OfficeIMOError } = _m3;
@@ -4990,7 +5023,7 @@ class Workbook {
     }
 }
 const _exports = Object.freeze({ Workbook: Workbook });
-_modules.set("f5d1beb25fa510317e158f4a52f9d4f19e5d2c687037cbe3903f866ee179fc79", _exports);
+_modules.set("157f6660c9be77849c729fa474774de78d63bea83510fa3f76e1834e969e036e", _exports);
 return _exports;
 })();
 
@@ -5047,7 +5080,7 @@ _modules.set("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2",
 return _exports;
 })();
 
-const _m45 = _modules.get("479ea2b702bf2ad5b0c5e485fb5a842485c074f8a04a18e3461097e8c99feae0") ?? (() => {
+const _m45 = _modules.get("e89be91175a9af644504c1f1a860f1d8604434d4c3fb32c4f1e82da849c088ab") ?? (() => {
 const { withDestination } = _m5;
 
 const { copyColumns } = _m26;
@@ -5102,11 +5135,11 @@ async function writeXlsxTo(rows, destination, configuration) {
     });
 }
 const _exports = Object.freeze({ writeXlsx: writeXlsx, writeXlsxTo: writeXlsxTo });
-_modules.set("479ea2b702bf2ad5b0c5e485fb5a842485c074f8a04a18e3461097e8c99feae0", _exports);
+_modules.set("e89be91175a9af644504c1f1a860f1d8604434d4c3fb32c4f1e82da849c088ab", _exports);
 return _exports;
 })();
 
-const _m48 = _modules.get("046b305cdccf817d847addb75a778131622de23f2840830bbe1c0c26053a68c0") ?? (() => {
+const _m48 = _modules.get("ba6f05e8a37b33c793f70c99d0f700d705eea6721f7a915ab1eda0c522c48408") ?? (() => {
 const { ExportCell, assertScalar } = _m22;
 
 const { isDate } = _m13;
@@ -5182,9 +5215,7 @@ function identity(value) {
     return { key: value, id: typeof value + ":" + text, text };
 }
 function eventKey(value) { return isDate(value) ? new Date(Date.prototype.getTime.call(value)) : value; }
-function result(aggregates) {
-    return Object.freeze(aggregates.map(aggregate => aggregate.operation === undefined ? null : aggregate.value()));
-}
+const ownTotals = aggregates => aggregates.map(aggregate => aggregate.operation === undefined ? null : aggregate.value());
 function groupingLevels(input, keys, groupLabel) {
     const selected = typeof input === "string" ? [input] : Array.isArray(input) ? Array.from(input) : undefined;
     if (!selected || selected.length < 1 || selected.length > 4)
@@ -5234,6 +5265,10 @@ function labelText(format, key, fallback) {
  * Equality is locale independent: strings are exact, numbers and booleans retain their types, dates compare
  * by UTC instant, and null/undefined share one group. No sorting or complete group-body retention occurs. */
 function createGroupedReport(rows, options) {
+    return groupedReport(rows, options, ownTotals);
+}
+/** @internal A host capture carries its own totals; its adapter checks them against the rows and reports them to every writer. */
+function groupedReport(rows, options, resolveTotals) {
     if (!options || typeof options !== "object")
         throw new TypeError("Grouped report options are required.");
     // Capture configuration before validation so accessors cannot select different columns in later stages.
@@ -5267,6 +5302,7 @@ function createGroupedReport(rows, options) {
             budget.reserve(0, group.length);
         Object.freeze(column);
     }
+    const result = (aggregates, groupIndex) => Object.freeze([...resolveTotals(aggregates, groupIndex)]);
     let consumed = false;
     const eventsFor = (signal) => Object.freeze({ [Symbol.asyncIterator]() {
             if (consumed)
@@ -5329,7 +5365,7 @@ function createGroupedReport(rows, options) {
             while (active.length > common) {
                 checkAbort(signal);
                 const path = groupPath(active), ending = active.pop();
-                yield Object.freeze({ kind: "groupEnd", ...path.at(-1), path, rows: ending.rows, totals: result(ending.aggregates) });
+                yield Object.freeze({ kind: "groupEnd", ...path.at(-1), path, rows: ending.rows, totals: result(ending.aggregates, ending.group.groupIndex) });
             }
             for (const opening of pending) {
                 checkAbort(signal);
@@ -5358,21 +5394,21 @@ function createGroupedReport(rows, options) {
         while (active.length) {
             checkAbort(signal);
             const path = groupPath(active), ending = active.pop();
-            yield Object.freeze({ kind: "groupEnd", ...path.at(-1), path, rows: ending.rows, totals: result(ending.aggregates) });
+            yield Object.freeze({ kind: "groupEnd", ...path.at(-1), path, rows: ending.rows, totals: result(ending.aggregates, ending.group.groupIndex) });
         }
         checkAbort(signal);
-        yield Object.freeze({ kind: "complete", rows: rowCount, groups, totals: result(grand) });
+        yield Object.freeze({ kind: "complete", rows: rowCount, groups, totals: result(grand, undefined) });
     }
     const source = Object.freeze({ columns: portable, groupBy: Object.freeze(levels.map(level => level.key)), totals, events });
     sources.set(source, { signal: sourceSignal, events: eventsFor });
     return source;
 }
-const _exports = Object.freeze({ assertGroupedReportSource: assertGroupedReportSource, groupedReportEvents: groupedReportEvents, groupedReportOperation: groupedReportOperation, createGroupedReport: createGroupedReport });
-_modules.set("046b305cdccf817d847addb75a778131622de23f2840830bbe1c0c26053a68c0", _exports);
+const _exports = Object.freeze({ assertGroupedReportSource: assertGroupedReportSource, groupedReportEvents: groupedReportEvents, groupedReportOperation: groupedReportOperation, createGroupedReport: createGroupedReport, groupedReport: groupedReport });
+_modules.set("ba6f05e8a37b33c793f70c99d0f700d705eea6721f7a915ab1eda0c522c48408", _exports);
 return _exports;
 })();
 
-const _m49 = _modules.get("7c5979812d1ac8b77c54515f1ef7231bb826ba4ccb58c050c8861d542ff1a170") ?? (() => {
+const _m49 = _modules.get("6f32535ed98c358352d019b66f6927e9a4f6691686cf45d067926354479533f5") ?? (() => {
 const { assertGroupedReportSource } = _m48;
 
 const { captureFields } = _m7;
@@ -5461,11 +5497,11 @@ function prepareGroupedSheet(report, configuration, maxConditionalFormats = 1000
         ...(options.grandTotalStyle ? { grandTotalStyle: copyStylePatch(options.grandTotalStyle) } : {}) };
 }
 const _exports = Object.freeze({ groupedOptionFields: groupedOptionFields, prepareGroupedSheet: prepareGroupedSheet });
-_modules.set("7c5979812d1ac8b77c54515f1ef7231bb826ba4ccb58c050c8861d542ff1a170", _exports);
+_modules.set("6f32535ed98c358352d019b66f6927e9a4f6691686cf45d067926354479533f5", _exports);
 return _exports;
 })();
 
-const _m47 = _modules.get("10b5b582d121a913d3701b30e36ab5ad476c61c872b525d69100c2f11f7db097") ?? (() => {
+const _m47 = _modules.get("d908e8f1189bbad2934478ddac7277fbd0d7ae62af9ae6e5fe4c3ee3cd1bc0f9") ?? (() => {
 const { groupedReportOperation } = _m48;
 
 const { checkAbort, withAbort } = _m2;
@@ -5498,7 +5534,8 @@ function label(value) {
 function subtotal(operation, letter, first, last, cached) {
     const range = letter + first + ":" + letter + last;
     const expression = "SUBTOTAL(" + subtotalOperations[operation] + "," + range + ")";
-    return new FormulaCell(operation === "average" || operation === "min" || operation === "max"
+    // A blank cached sum stays blank after Excel recalculates; an ordinary empty sum is cached and calculated as zero.
+    return new FormulaCell(operation === "average" || operation === "min" || operation === "max" || cached === null
         ? "IF(SUBTOTAL(2," + range + ")=0,\"\"," + expression + ")" : expression, cached, operation === "count" ? 0 : undefined);
 }
 async function append(book, report, options, operation, accepted) {
@@ -5638,11 +5675,11 @@ async function writeGroupedXlsxTo(report, destination, options) {
     return withDestination(destination, async (sink) => (await write(report, prepared, sink)).result);
 }
 const _exports = Object.freeze({ addGroupedXlsx: addGroupedXlsx, writeGroupedXlsx: writeGroupedXlsx, writeGroupedXlsxTo: writeGroupedXlsxTo });
-_modules.set("10b5b582d121a913d3701b30e36ab5ad476c61c872b525d69100c2f11f7db097", _exports);
+_modules.set("d908e8f1189bbad2934478ddac7277fbd0d7ae62af9ae6e5fe4c3ee3cd1bc0f9", _exports);
 return _exports;
 })();
 
-const _m50 = _modules.get("81b3d47c02b7d8443b79e02b3cfb52032d6b73d9a3fb592b777ebe028ad0ef00") ?? (() => {
+const _m50 = _modules.get("30701a060a6a5124d6d0c74d7337d4c7ceefd1972658190d1cc52686db97dfb8") ?? (() => {
 
 
 
@@ -5687,14 +5724,14 @@ function saveBlob(blob, fileName) {
     }
 }
 const _exports = Object.freeze({ OfficeIMOError: _m3.OfficeIMOError, NotSupportedError: _m3.NotSupportedError, BlobByteSink: _m5.BlobByteSink, ChunkedTextSink: _m5.ChunkedTextSink, writeBytes: _m5.writeBytes, ExportCell: _m22.ExportCell, createGroupedReport: _m48.createGroupedReport, checkAbort: _m2.checkAbort, withAbort: _m2.withAbort, inputRows: _m2.inputRows, pause: _m2.pause, detectFeatures: detectFeatures, saveBlob: saveBlob });
-_modules.set("81b3d47c02b7d8443b79e02b3cfb52032d6b73d9a3fb592b777ebe028ad0ef00", _exports);
+_modules.set("30701a060a6a5124d6d0c74d7337d4c7ceefd1972658190d1cc52686db97dfb8", _exports);
 return _exports;
 })();
 
-const _m0 = _modules.get("0af8bfee9b426764c7be42eb050541333881cd09ffb5c8ac466bb52f45eebd1c") ?? (() => {
+const _m0 = _modules.get("fed1a95c4086a49a16c1818363d5803d86f0053bc13e7fef8468ac74f14b0244") ?? (() => {
 
 const _exports = Object.freeze({ Workbook: _m1.Workbook, writeXlsx: _m45.writeXlsx, writeXlsxTo: _m45.writeXlsxTo, writeGroupedXlsx: _m47.writeGroupedXlsx, writeGroupedXlsxTo: _m47.writeGroupedXlsxTo, addGroupedXlsx: _m47.addGroupedXlsx, createGroupedReport: _m48.createGroupedReport, Worksheet: _m29.Worksheet, Cell: _m21.Cell, FormulaCell: _m24.FormulaCell, StyleRegistry: _m18.StyleRegistry, NumberFormats: _m18.NumberFormats, saveBlob: _m50.saveBlob, ExportCell: _m22.ExportCell });
-_modules.set("0af8bfee9b426764c7be42eb050541333881cd09ffb5c8ac466bb52f45eebd1c", _exports);
+_modules.set("fed1a95c4086a49a16c1818363d5803d86f0053bc13e7fef8468ac74f14b0244", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0, { core: _m50, zip: _m14, xml: _m11, opc: _m8, xlsx: _m0 });

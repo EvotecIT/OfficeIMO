@@ -5,14 +5,14 @@ const officeimo = root.OfficeIMO || (root.OfficeIMO = {});
 const cacheKey = Symbol.for("@evotecit/officeimo/modules");
 const _modules = officeimo[cacheKey];
 const _core = key => { const value = _modules && _modules.get(key); if (!value) throw new Error("officeimo-chartforgex-adapter.js needs officeimo.js or officeimo.min.js from the same OfficeIMO build, loaded first."); return value; };
-const _c0 = _core("81b3d47c02b7d8443b79e02b3cfb52032d6b73d9a3fb592b777ebe028ad0ef00");
+const _c0 = _core("30701a060a6a5124d6d0c74d7337d4c7ceefd1972658190d1cc52686db97dfb8");
 const _c1 = _core("50b3c10b690ceff693c8c5f809195ba6845b20e60f408e791a750d2ecbd5c669");
 const _c2 = _core("42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3671");
 const _c3 = _core("f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208");
 const _c4 = _core("6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02");
 const _c5 = _core("fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96");
-const _c6 = _core("0af8bfee9b426764c7be42eb050541333881cd09ffb5c8ac466bb52f45eebd1c");
-const _c7 = _core("1b042b950a9960171cb24ad6fc7bdbcbd1d7d7e6385e18200e11b1dd1c23c038");
+const _c6 = _core("fed1a95c4086a49a16c1818363d5803d86f0053bc13e7fef8468ac74f14b0244");
+const _c7 = _core("d7bfb1f3a85e69c5150a5fdf415ad3bc5ccb98d62c26763b25ec239bc2b2a8fa");
 const _c8 = _core("d5c945064d81fdd257960f48c421125e106e5f270427d170bb05587dd96a44ea");
 const _c9 = _core("87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3");
 const _c10 = _core("e716b8b1da464094622f5f671518493c78e63ff22a029d61544d2d193b63ce8f");
@@ -1911,7 +1911,7 @@ _modules.set("4989c1c341afb2d7a0e05c2105c59a5090c1a9ff1fade7c153d7842272a09bfd",
 return _exports;
 })();
 
-const _m0 = _modules.get("2c2d12bc7b85a09ba3cac1366a602fbe8ea36c43373a7e87444de4c3d2df923c") ?? (() => {
+const _m0 = _modules.get("520deb354dc5d9f933d0e97effb15fcba34fdf1549014226cd18ac086cf57b34") ?? (() => {
 const { BlobByteSink, checkAbort } = _c0;
 
 const { captureFields } = _c1;
@@ -2012,7 +2012,7 @@ async function exportChartForgeX(capture, format, options = {}) {
     }
 }
 const _exports = Object.freeze({ PdfFont: _c16.PdfFont, chartForgeXDrawing: chartForgeXDrawing, writeChartForgeXTo: writeChartForgeXTo, exportChartForgeX: exportChartForgeX });
-_modules.set("2c2d12bc7b85a09ba3cac1366a602fbe8ea36c43373a7e87444de4c3d2df923c", _exports);
+_modules.set("520deb354dc5d9f933d0e97effb15fcba34fdf1549014226cd18ac086cf57b34", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

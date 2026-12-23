@@ -593,11 +593,17 @@ return _exports;
 })();
 
 const _m15 = (() => {
+const reduced = 2 ** -64;
+/** Sums and averages use compensated (Neumaier) summation, so a small value survives between large ones and
+ * the result does not collect one rounding error per row. */
 class NumericAggregate {
     operation;
     count = 0;
     sum = 0;
-    mean = 0;
+    correction = 0;
+    magnitude = 0;
+    // Values whose absolute sum leaves the finite range continue at a reduced scale.
+    scale = 1;
     min = Infinity;
     max = -Infinity;
     constructor(operation) {
@@ -607,14 +613,19 @@ class NumericAggregate {
         if (!this.operation || typeof value !== "number" || !Number.isFinite(value))
             return;
         this.count++;
-        if (this.operation === "sum") {
-            this.sum += value;
-            if (!Number.isFinite(this.sum))
+        if (this.operation === "sum" || this.operation === "average") {
+            if (this.magnitude + Math.abs(value * this.scale) === Infinity) {
+                this.scale = reduced;
+                this.sum *= reduced;
+                this.correction *= reduced;
+                this.magnitude *= reduced;
+            }
+            const next = value * this.scale, sum = this.sum, total = sum + next;
+            if (this.operation === "sum" && !Number.isFinite(total / this.scale))
                 throw new RangeError("Numeric total exceeds finite number range.");
-        }
-        else if (this.operation === "average") {
-            const delta = value - this.mean;
-            this.mean = this.count === 1 ? value : Number.isFinite(delta) ? this.mean + delta / this.count : this.mean * ((this.count - 1) / this.count) + value / this.count;
+            this.correction += Math.abs(sum) >= Math.abs(next) ? sum - total + next : next - total + sum;
+            this.sum = total;
+            this.magnitude += Math.abs(next);
         }
         else if (this.operation === "min")
             this.min = Math.min(this.min, value);
@@ -622,7 +633,29 @@ class NumericAggregate {
             this.max = Math.max(this.max, value);
     }
     value() {
-        return this.operation === "count" ? this.count : this.operation === "sum" ? this.sum : !this.count ? null : this.operation === "average" ? this.mean : this.operation === "min" ? this.min : this.max;
+        if (this.operation === "count")
+            return this.count;
+        if (this.operation === "sum")
+            return (this.sum + this.correction) / this.scale;
+        if (!this.count)
+            return null;
+        if (this.operation === "average") {
+            const average = (this.sum + this.correction) / this.count / this.scale;
+            return Number.isFinite(average) ? average : Math.sign(average) * Number.MAX_VALUE;
+        }
+        return this.operation === "min" ? this.min : this.max;
+    }
+    /** Whether another producer's total over the same rows can differ from this one by rounding alone. Counts, minima
+     * and maxima are exact. A sum of n doubles, added in any order or by group, is off by at most n - 1 roundings of the
+     * summed absolute values; the rest covers operand conversion, averages recombined from group averages and this total. */
+    matches(total) {
+        const own = this.value();
+        if (own === null || own === total)
+            return own === total;
+        if (this.operation !== "sum" && this.operation !== "average")
+            return false;
+        const difference = Math.abs(total * this.scale - own * this.scale), bound = (this.count + 4) * (Number.EPSILON / 2) * this.magnitude;
+        return difference <= (this.operation === "average" ? bound / this.count : bound);
     }
 }
 function createTotals(columns, totals = {}) {
@@ -736,9 +769,7 @@ function identity(value) {
     return { key: value, id: typeof value + ":" + text, text };
 }
 function eventKey(value) { return isDate(value) ? new Date(Date.prototype.getTime.call(value)) : value; }
-function result(aggregates) {
-    return Object.freeze(aggregates.map(aggregate => aggregate.operation === undefined ? null : aggregate.value()));
-}
+const ownTotals = aggregates => aggregates.map(aggregate => aggregate.operation === undefined ? null : aggregate.value());
 function groupingLevels(input, keys, groupLabel) {
     const selected = typeof input === "string" ? [input] : Array.isArray(input) ? Array.from(input) : undefined;
     if (!selected || selected.length < 1 || selected.length > 4)
@@ -788,6 +819,10 @@ function labelText(format, key, fallback) {
  * Equality is locale independent: strings are exact, numbers and booleans retain their types, dates compare
  * by UTC instant, and null/undefined share one group. No sorting or complete group-body retention occurs. */
 function createGroupedReport(rows, options) {
+    return groupedReport(rows, options, ownTotals);
+}
+/** @internal A host capture carries its own totals; its adapter checks them against the rows and reports them to every writer. */
+function groupedReport(rows, options, resolveTotals) {
     if (!options || typeof options !== "object")
         throw new TypeError("Grouped report options are required.");
     // Capture configuration before validation so accessors cannot select different columns in later stages.
@@ -821,6 +856,7 @@ function createGroupedReport(rows, options) {
             budget.reserve(0, group.length);
         Object.freeze(column);
     }
+    const result = (aggregates, groupIndex) => Object.freeze([...resolveTotals(aggregates, groupIndex)]);
     let consumed = false;
     const eventsFor = (signal) => Object.freeze({ [Symbol.asyncIterator]() {
             if (consumed)
@@ -883,7 +919,7 @@ function createGroupedReport(rows, options) {
             while (active.length > common) {
                 checkAbort(signal);
                 const path = groupPath(active), ending = active.pop();
-                yield Object.freeze({ kind: "groupEnd", ...path.at(-1), path, rows: ending.rows, totals: result(ending.aggregates) });
+                yield Object.freeze({ kind: "groupEnd", ...path.at(-1), path, rows: ending.rows, totals: result(ending.aggregates, ending.group.groupIndex) });
             }
             for (const opening of pending) {
                 checkAbort(signal);
@@ -912,16 +948,16 @@ function createGroupedReport(rows, options) {
         while (active.length) {
             checkAbort(signal);
             const path = groupPath(active), ending = active.pop();
-            yield Object.freeze({ kind: "groupEnd", ...path.at(-1), path, rows: ending.rows, totals: result(ending.aggregates) });
+            yield Object.freeze({ kind: "groupEnd", ...path.at(-1), path, rows: ending.rows, totals: result(ending.aggregates, ending.group.groupIndex) });
         }
         checkAbort(signal);
-        yield Object.freeze({ kind: "complete", rows: rowCount, groups, totals: result(grand) });
+        yield Object.freeze({ kind: "complete", rows: rowCount, groups, totals: result(grand, undefined) });
     }
     const source = Object.freeze({ columns: portable, groupBy: Object.freeze(levels.map(level => level.key)), totals, events });
     sources.set(source, { signal: sourceSignal, events: eventsFor });
     return source;
 }
-const _exports = Object.freeze({ assertGroupedReportSource: assertGroupedReportSource, groupedReportEvents: groupedReportEvents, groupedReportOperation: groupedReportOperation, createGroupedReport: createGroupedReport });
+const _exports = Object.freeze({ assertGroupedReportSource: assertGroupedReportSource, groupedReportEvents: groupedReportEvents, groupedReportOperation: groupedReportOperation, createGroupedReport: createGroupedReport, groupedReport: groupedReport });
 return _exports;
 })();
 

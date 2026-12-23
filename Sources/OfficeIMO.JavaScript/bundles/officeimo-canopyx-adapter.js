@@ -5,25 +5,25 @@ const officeimo = root.OfficeIMO || (root.OfficeIMO = {});
 const cacheKey = Symbol.for("@evotecit/officeimo/modules");
 const _modules = officeimo[cacheKey];
 const _core = key => { const value = _modules && _modules.get(key); if (!value) throw new Error("officeimo-canopyx-adapter.js needs officeimo.js or officeimo.min.js from the same OfficeIMO build, loaded first."); return value; };
-const _c0 = _core("81b3d47c02b7d8443b79e02b3cfb52032d6b73d9a3fb592b777ebe028ad0ef00");
+const _c0 = _core("30701a060a6a5124d6d0c74d7337d4c7ceefd1972658190d1cc52686db97dfb8");
 const _c1 = _core("4eea31c4336d3c43bc743739843a3ef31803d8f0ed553f5645ee9de2554eb244");
 const _c2 = _core("50b3c10b690ceff693c8c5f809195ba6845b20e60f408e791a750d2ecbd5c669");
 const _c3 = _core("42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3671");
 const _c4 = _core("f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208");
 const _c5 = _core("6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02");
 const _c6 = _core("fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96");
-const _c7 = _core("0af8bfee9b426764c7be42eb050541333881cd09ffb5c8ac466bb52f45eebd1c");
-const _c8 = _core("406ac6c93ee68eae70c6f52a1e6f4c56b84f43cae12576040c766dcc5598a580");
-const _c9 = _core("1b042b950a9960171cb24ad6fc7bdbcbd1d7d7e6385e18200e11b1dd1c23c038");
-const _c10 = _core("4a7d51a74247c957a999d78e978eb3845a31b19f1c0371ca328520a9cb785422");
+const _c7 = _core("fed1a95c4086a49a16c1818363d5803d86f0053bc13e7fef8468ac74f14b0244");
+const _c8 = _core("8be7ad8258be8ed80aa64e7b04503a4ea1b74935342b6d32d0bcd4edf710d3f3");
+const _c9 = _core("d7bfb1f3a85e69c5150a5fdf415ad3bc5ccb98d62c26763b25ec239bc2b2a8fa");
+const _c10 = _core("f9b998462062b5aa845697cabd7fc9191a4cfd45aedc96e434f6f02b113fd66f");
 const _c11 = _core("0391fe35ea7d02b25804ab4d0e7543136d6bb615f368f268c74aa135f23aa6bc");
 const _c12 = _core("732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5");
 const _c13 = _core("204def412284dfb11df9aececd57c8c0455db2927ebdb483dd255e7b29f6f359");
 const _c14 = _core("1ef90142638438d2c0de3947e1547737bb23f8c88b7fd56fb18a44cbb902f1a7");
 const _c15 = _core("117b39256debcb31748725a19f23b7b734e5da3df93c7ad7ed007b98d68fc678");
-const _c16 = _core("046b305cdccf817d847addb75a778131622de23f2840830bbe1c0c26053a68c0");
+const _c16 = _core("ba6f05e8a37b33c793f70c99d0f700d705eea6721f7a915ab1eda0c522c48408");
 const _c17 = _core("87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3");
-const _c18 = _core("c9fde2c438e186da56f740105fcd41c265fdfdd855a4f1b811d556a02387479b");
+const _c18 = _core("2654860e24431b5e1b02da717d4f8fc9820c2075fbce15b84bc8e9120989e57e");
 const _c19 = _core("b037f213f5ebb64073ca583338a962b6cefa2b5a0202293d39ff55c6386297cd");
 const _c20 = _core("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2");
 const _c21 = _core("5337d1e3bd5ae0c1d10a476fcd31540d20337ccf7aa93c7e9e26c2b1a7dab92b");
@@ -349,7 +349,7 @@ _modules.set("01e09c0e0b6e295c4ee2436a5e3278c4a19c402d051f1ccb0f2d99025638de83",
 return _exports;
 })();
 
-const _m14 = _modules.get("95824c5af2b6f6a1cea750b93595192d2a428f11017bcfdbfe8ffae883ad777c") ?? (() => {
+const _m14 = _modules.get("cc68f94310846a960df888b4215d742d6d8e9dc41b6d4368647c6623d1edca24") ?? (() => {
 const { ExportCell, checkAbort, inputRows } = _c0;
 
 const { canopyPivot, pivotNumberFormat } = _m15;
@@ -568,7 +568,7 @@ function prepareCanopyExport(capture, format, options = {}) {
     return Object.freeze({ source, request: Object.freeze({ ...request, columns: Object.freeze(specs.map(spec => spec.input)) }), report, tones, pivot, ruleOperands, rulePaint });
 }
 const _exports = Object.freeze({ canopyBadgeSplit: canopyBadgeSplit, canopyIdentityValue: canopyIdentityValue, createCanopyExport: createCanopyExport, prepareCanopyExport: prepareCanopyExport });
-_modules.set("95824c5af2b6f6a1cea750b93595192d2a428f11017bcfdbfe8ffae883ad777c", _exports);
+_modules.set("cc68f94310846a960df888b4215d742d6d8e9dc41b6d4368647c6623d1edca24", _exports);
 return _exports;
 })();
 
@@ -1529,8 +1529,8 @@ _modules.set("dcc8cf4d1249746af7501fe0496a758d4482eab7c9d11f5f51a39c150597e53a",
 return _exports;
 })();
 
-const _m29 = _modules.get("e2ad4d7af5806323c24c2272f102dda6f5a82f8499af04c39a36ca991eb3a002") ?? (() => {
-const { createGroupedReport } = _c16;
+const _m29 = _modules.get("5da404c25218776d5c63733cc4c5bb85efa4683bf1313a4897eb117cb8c6f369") ?? (() => {
+const { groupedReport } = _c16;
 
 const { checkAbort } = _c17;
 
@@ -1546,7 +1546,7 @@ const identity = (value) => value instanceof Date ? "date:" + value.getTime() : 
 const scalar = canopyIdentityValue;
 const instant = (value) => typeof value === "string" || value instanceof Date ? canopyInstant(value) : undefined;
 /** Validate captured ranges, then use the owned grouping factory and its existing writers.
- * Only ranges, labels and at most four active aggregate vectors are retained; no detail body is buffered. */
+ * Only ranges, labels and captured totals are retained; no detail body is buffered. */
 function canopyGrouped(source, request, options, limits, report, format) {
     const input = request.grouping;
     if (input === undefined)
@@ -1601,7 +1601,9 @@ function canopyGrouped(source, request, options, limits, report, format) {
         return Object.freeze(snapshot);
     };
     const grandExpected = expected(grouping.totals), byDepth = levels.map(() => []), labels = levels.map(() => new Map());
-    let groups = 0, characters = 0;
+    // In captured pre-order, the order in which the report opens and numbers its groups.
+    const groupExpected = [];
+    let characters = 0;
     const ranges = (inputs, offset, end, depth) => {
         if (!Array.isArray(inputs))
             throw new TypeError("Canopy groups must be ordered arrays.");
@@ -1626,11 +1628,11 @@ function canopyGrouped(source, request, options, limits, report, format) {
             labels[depth].set(key, text);
             keys.add(group.key);
             values.add(key);
-            if (++groups > 1000 || (characters += group.key.length + key.length + text.length) > 1000000)
+            if (groupExpected.push(expected(group.aggregates)) > 1000 || (characters += group.key.length + key.length + text.length) > 1000000)
                 throw new RangeError("Canopy group metadata exceeds the existing bounded report profile.");
             const next = group.offset + group.count;
-            byDepth[depth].push(Object.freeze({ index: groups - 1, offset: group.offset, end: next, value, text,
-                instant: levelDates[depth] && levels[depth].bucket === undefined ? instant(value) : undefined, expected: expected(group.aggregates) }));
+            byDepth[depth].push(Object.freeze({ offset: group.offset, end: next, value, text,
+                instant: levelDates[depth] && levels[depth].bucket === undefined ? instant(value) : undefined }));
             if (depth + 1 < levels.length)
                 ranges(group.groups ?? [], group.offset, next, depth + 1);
             else if (group.groups !== undefined && group.groups.length)
@@ -1641,35 +1643,7 @@ function canopyGrouped(source, request, options, limits, report, format) {
             throw new TypeError("Canopy grouping does not cover its complete exported detail range.");
     };
     ranges(grouping.groups, 0, source.rowCount, 0);
-    // Validate the producer's wire arithmetic separately from the grouped writer's native formula caches.
-    // Canopy sum/average use compensated accumulation and return null without numeric inputs.
-    const wireTotals = () => {
-        const ordinary = createTotals(source.columns, totals), sums = source.columns.map(() => 0), corrections = source.columns.map(() => 0), counts = source.columns.map(() => 0);
-        return {
-            accept(values) {
-                for (let index = 0; index < values.length; index++) {
-                    const value = scalar(values[index]), operation = totals[source.columns[index].key];
-                    if (operation !== "sum" && operation !== "average") {
-                        ordinary[index].accept(value);
-                        continue;
-                    }
-                    if (typeof value !== "number" || !Number.isFinite(value))
-                        continue;
-                    counts[index] = counts[index] + 1;
-                    // The larger operand decides which rounding error is kept, exactly as the grid adds, so equal rows give an equal total.
-                    const sum = sums[index], total = sum + value;
-                    corrections[index] += Math.abs(sum) >= Math.abs(value) ? sum - total + value : value - total + sum;
-                    sums[index] = total;
-                }
-            },
-            value(index) {
-                const operation = totals[source.columns[index].key];
-                return operation === "sum" || operation === "average" ? !counts[index] ? null
-                    : operation === "sum" ? sums[index] + corrections[index] : (sums[index] + corrections[index]) / counts[index] : ordinary[index].value();
-            }
-        };
-    };
-    const indexes = levels.map(() => 0), active = levels.map(() => undefined);
+    const indexes = levels.map(() => 0);
     const at = (depth, row) => {
         const list = byDepth[depth];
         while (list[indexes[depth]] && list[indexes[depth]].end <= row)
@@ -1680,22 +1654,23 @@ function canopyGrouped(source, request, options, limits, report, format) {
         return range;
     };
     const positions = declarations.map(declaration => source.columns.findIndex(column => column.key === declaration.column));
-    const verify = (actual, expected) => {
-        const verified = source.columns.map(() => null);
+    // The grid shows the captured totals, so every writer reports them; the consumed rows only confirm that they belong to them.
+    // Inline summaries add exactly as the report does. A hosted summary may add in a store's order and arithmetic.
+    const verifiedTotals = (aggregates, groupIndex) => {
+        const expected = groupIndex === undefined ? grandExpected : groupExpected[groupIndex], verified = source.columns.map(() => null);
         for (const [index, declaration] of declarations.entries()) {
-            const position = positions[index], observed = actual.value(position), declared = expected[declaration.id];
-            // Exact producer-wire comparison retains wrong-scope rejection without rounding native caches or applying an epsilon.
-            if (observed !== declared)
+            const position = positions[index], actual = aggregates[position], declared = expected[declaration.id];
+            // Without numeric inputs a total is blank; a store's empty sum may also be zero.
+            const matches = actual.count === 0 && actual.operation !== "count" ? declared === null || declared === 0 && actual.operation === "sum"
+                : declared !== null && actual.matches(declared);
+            if (!matches)
                 throw new TypeError("Canopy captured aggregate differs from its consumed rows: " + declaration.id + ".");
             verified[position] = declared;
         }
-        return Object.freeze(verified);
+        return verified;
     };
-    const verifiedGroups = new Map();
-    let verifiedGrand;
     async function* rows() {
         let index = 0;
-        const grand = wireTotals();
         for await (const values of source.rows()) {
             checkAbort(options.signal);
             for (let depth = 0; depth < levels.length; depth++) {
@@ -1709,23 +1684,10 @@ function canopyGrouped(source, request, options, limits, report, format) {
                             throw new TypeError("Canopy detail value disagrees with its captured group range.");
                     }
                 }
-                if (range.offset === index)
-                    active[depth] = { range, aggregates: wireTotals() };
             }
-            grand.accept(values);
-            for (const group of active)
-                group.aggregates.accept(values);
             index++;
-            for (let depth = levels.length - 1; depth >= 0; depth--) {
-                const group = active[depth];
-                if (group.range.end === index) {
-                    verifiedGroups.set(group.range.index, verify(group.aggregates, group.range.expected));
-                    active[depth] = undefined;
-                }
-            }
             yield values;
         }
-        verifiedGrand = verify(grand, grandExpected);
     }
     // The factory's hidden fields keep raw group identity separate from projected
     // detail labels. Never override a declared output column's value getter.
@@ -1748,20 +1710,11 @@ function canopyGrouped(source, request, options, limits, report, format) {
         ...(limits.maxCells === undefined ? {} : { maxCells: limits.maxCells }),
         ...(limits.maxTextCharacters === undefined ? {} : { maxTextCharacters: limits.maxTextCharacters })
     };
-    const groupedReport = createGroupedReport(rows(), { columns: source.columns, groupBy, totals,
-        ...(options.signal === undefined ? {} : { signal: options.signal }), ...(sourceLimits === undefined ? {} : { limits: sourceLimits }) });
-    return { report: groupedReport, verifiedTotals(event) {
-            // The core opens groups in the capture's validated pre-order. Values are admitted only after the final detail.
-            const verified = event.kind === "complete" ? verifiedGrand : verifiedGroups.get(event.groupIndex);
-            if (!verified)
-                throw new TypeError("Missing verified Canopy aggregate data.");
-            if (event.kind === "groupEnd")
-                verifiedGroups.delete(event.groupIndex);
-            return verified;
-        } };
+    return groupedReport(rows(), { columns: source.columns, groupBy, totals,
+        ...(options.signal === undefined ? {} : { signal: options.signal }), ...(sourceLimits === undefined ? {} : { limits: sourceLimits }) }, verifiedTotals);
 }
 const _exports = Object.freeze({ canopyGrouped: canopyGrouped });
-_modules.set("e2ad4d7af5806323c24c2272f102dda6f5a82f8499af04c39a36ca991eb3a002", _exports);
+_modules.set("5da404c25218776d5c63733cc4c5bb85efa4683bf1313a4897eb117cb8c6f369", _exports);
 return _exports;
 })();
 
@@ -1824,7 +1777,7 @@ _modules.set("f8238738a4dc0e989d8f8950cf85a8b027e764f2f4f40976473bfd31eef04de6",
 return _exports;
 })();
 
-const _m35 = _modules.get("76ff72c759a78b8b88008c987b9bbe2afe6332775dff66b377e563e63780bba2") ?? (() => {
+const _m35 = _modules.get("91be6bc4fbff48cdffb2e4e223cab6b3631493f51b5dc1c5b19ae7934cc8fea7") ?? (() => {
 const { Workbook, addGroupedXlsx } = _c7;
 
 const { portableWorkbook } = _c20;
@@ -1832,8 +1785,8 @@ const { portableWorkbook } = _c20;
 const { withDestination } = _c21;
 
 /** Compose only the adapter's data/grouped sheet and optional metadata sheet in the existing workbook owner. */
-async function writeCanopyWorkbook(source, captured, destination, options, labels, about) {
-    const grouped = captured?.report, { sheet: sheetSettings = {}, columns: _columns, ...settings } = options;
+async function writeCanopyWorkbook(source, grouped, destination, options, labels, about) {
+    const { sheet: sheetSettings = {}, columns: _columns, ...settings } = options;
     const { name = "Data", ...sheet } = sheetSettings;
     if (about && name.toLowerCase() === "about")
         throw new TypeError("The optional About worksheet needs a distinct data-sheet name.");
@@ -1845,14 +1798,12 @@ async function writeCanopyWorkbook(source, captured, destination, options, label
         const book = grouped ? new Workbook(workbookOptions) : Workbook.forTable(workbookOptions);
         try {
             let rows, columns;
-            if (captured && grouped) {
-                // Labels state the totals the grid showed, not the running sum the worksheet formulas are cached with.
-                const subtotalLabel = labels?.subtotalLabel ?? (group => group.label + " total"), grandTotalLabel = labels?.grandTotalLabel ?? (() => "Grand total");
+            if (grouped) {
                 const { conditionalFormats, ...groupedSheet } = sheet;
                 const written = await addGroupedXlsx(book, grouped, {
                     labelColumn: { header: labels?.labelColumn?.header ?? "Group", width: 18 },
-                    subtotalLabel: group => subtotalLabel({ ...group, totals: captured.verifiedTotals(group) }),
-                    grandTotalLabel: summary => grandTotalLabel({ ...summary, totals: captured.verifiedTotals(summary) }),
+                    subtotalLabel: labels?.subtotalLabel ?? (group => group.label + " total"),
+                    grandTotalLabel: labels?.grandTotalLabel ?? (() => "Grand total"),
                     ...(labels?.includeGrandTotal === undefined ? {} : { includeGrandTotal: labels.includeGrandTotal }),
                     sheet: { ...groupedSheet, name }, ...(conditionalFormats === undefined ? {} : { conditionalFormats })
                 });
@@ -1883,11 +1834,11 @@ async function writeCanopyWorkbook(source, captured, destination, options, label
     });
 }
 const _exports = Object.freeze({ writeCanopyWorkbook: writeCanopyWorkbook });
-_modules.set("76ff72c759a78b8b88008c987b9bbe2afe6332775dff66b377e563e63780bba2", _exports);
+_modules.set("91be6bc4fbff48cdffb2e4e223cab6b3631493f51b5dc1c5b19ae7934cc8fea7", _exports);
 return _exports;
 })();
 
-const _m41 = _modules.get("d7f59c77fdb9b089ab60b91cedc432c40618dab69f9206c80fb4a0695bc31db5") ?? (() => {
+const _m41 = _modules.get("65584bb94f39fa7d7d1a4cdd2e56655a4f7da42ede361b90b5698471bf7d2eb2") ?? (() => {
 const { ExportCell } = _c0;
 
 const { canopyBadgeSplit } = _m14;
@@ -2012,11 +1963,11 @@ function canopyPdfNumbers(sample, columns) {
     });
 }
 const _exports = Object.freeze({ canopyPdfNumbers: canopyPdfNumbers });
-_modules.set("d7f59c77fdb9b089ab60b91cedc432c40618dab69f9206c80fb4a0695bc31db5", _exports);
+_modules.set("65584bb94f39fa7d7d1a4cdd2e56655a4f7da42ede361b90b5698471bf7d2eb2", _exports);
 return _exports;
 })();
 
-const _m38 = _modules.get("dd282f13dddd597a578d81fb10fa05c7976bdfdb8892fed9a7b43cc7b73e258a") ?? (() => {
+const _m38 = _modules.get("2dcf7e3f1d8ff3397f70a67647af1c4a32dc0e77f3988864ff8448b92cd7b0f7") ?? (() => {
 const { ExportCell, NotSupportedError, OfficeIMOError } = _c0;
 
 const { inputRows, checkAbort, pause, taskYieldDue } = _c17;
@@ -2121,11 +2072,11 @@ async function withCanopyPdfLayout(source, captured, options, write) {
     }
 }
 const _exports = Object.freeze({ withCanopyPdfLayout: withCanopyPdfLayout });
-_modules.set("dd282f13dddd597a578d81fb10fa05c7976bdfdb8892fed9a7b43cc7b73e258a", _exports);
+_modules.set("2dcf7e3f1d8ff3397f70a67647af1c4a32dc0e77f3988864ff8448b92cd7b0f7", _exports);
 return _exports;
 })();
 
-const _m0 = _modules.get("6974a5f36aedfabcae65d8f3eab5cb727c5f63b95927334604bdab3b13673433") ?? (() => {
+const _m0 = _modules.get("11d361399ec09f4ecd458afbfb49864976fd17c197d59d3ddc6eff61adc518dc") ?? (() => {
 const { BlobByteSink } = _c0;
 
 const { notifyProgress, notifySynchronously } = _c1;
@@ -2140,7 +2091,7 @@ const { writeCsvTo } = _c8;
 
 const { writePdfTo } = _c9;
 
-const { writeGroupedPdfToWithVerifiedTotals } = _c10;
+const { writeGroupedPdfTo } = _c10;
 
 const { canopyDiagnostics } = _m13;
 
@@ -2242,14 +2193,14 @@ async function writeCanopyTo(capture, format, destination, options = {}) {
             if (pdf.headerRows !== undefined || pdf.footer !== undefined)
                 throw new TypeError("Grouped Canopy PDF owns heading and summary rows.");
             const { headerRows: _headers, footer: _footer, ...groupedSettings } = settings;
-            return writeGroupedPdfToWithVerifiedTotals(grouped.report, destination, { ...groupedSettings,
+            return writeGroupedPdfTo(grouped, destination, { ...groupedSettings,
                 ...(widths === undefined ? {} : { columnWidths: [72, ...widths] }),
                 labelColumn: { header: capturedLabels?.labelColumn?.header ?? "Group", width: 12 },
                 subtotalLabel: capturedLabels?.subtotalLabel ?? (group => group.label + " total"),
                 grandTotalLabel: capturedLabels?.grandTotalLabel ?? (() => "Grand total"),
                 ...(capturedLabels?.includeGrandTotal === undefined ? {} : { includeGrandTotal: capturedLabels.includeGrandTotal }),
                 ...(capturedLabels?.continuationLabel === undefined ? {} : { continuationLabel: capturedLabels.continuationLabel }),
-                ...(capturedLabels?.groupHeadingLevel === undefined ? {} : { groupHeadingLevel: capturedLabels.groupHeadingLevel }) }, grouped.verifiedTotals);
+                ...(capturedLabels?.groupHeadingLevel === undefined ? {} : { groupHeadingLevel: capturedLabels.groupHeadingLevel }) });
         }
         return withCanopyPdfLayout(prepared.source, request.columns, settings, async (rows, layout, captured) => {
             const counted = async function* () { for await (const row of rows) {
@@ -2275,7 +2226,7 @@ async function exportCanopy(capture, format, options = {}) {
     }
 }
 const _exports = Object.freeze({ createCanopyExport: _m14.createCanopyExport, ExportCell: _c12.ExportCell, PdfFont: _c22.PdfFont, writeCanopyTo: writeCanopyTo, exportCanopy: exportCanopy });
-_modules.set("6974a5f36aedfabcae65d8f3eab5cb727c5f63b95927334604bdab3b13673433", _exports);
+_modules.set("11d361399ec09f4ecd458afbfb49864976fd17c197d59d3ddc6eff61adc518dc", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);
