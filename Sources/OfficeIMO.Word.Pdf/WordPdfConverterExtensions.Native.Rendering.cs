@@ -836,6 +836,7 @@ namespace OfficeIMO.Word.Pdf {
                     }
                     List<PdfCore.PdfTextRun>? objectsAfterText = null;
                     if (TryGetNativeInlineObject(inlineImages, run, out List<PdfCore.PdfTextRun> inlineObjects)) {
+                        inlineObjects = StyleNativeInlinePictures(inlineObjects, run, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap);
                         if (!string.IsNullOrEmpty(run.Text) && IsNativeRunTextBeforeDrawing(run)) objectsAfterText = inlineObjects;
                         else builder.AddRuns(inlineObjects);
                         if (string.IsNullOrEmpty(run.Text)) continue;
@@ -844,7 +845,7 @@ namespace OfficeIMO.Word.Pdf {
                         if (inlineImages != null) {
                             foreach (WordImage image in run.EnumerateImages())
                                 if (inlineImages.TryGetValue(image.OccurrenceNode(), out PdfCore.PdfTextRun? inline))
-                                    builder.AddRuns(new[] { inline });
+                                    builder.AddRuns(StyleNativeInlinePictures(new[] { inline }, run, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap));
                         }
                         continue;
                     }
@@ -888,11 +889,7 @@ namespace OfficeIMO.Word.Pdf {
             bool preserveEmptyLine = marker != null ||
                 (builder.Runs.Count > bodyRunStart && ShouldRenderNativeEmptyParagraphLineBox(paragraph));
             bool needsParagraphMark = NeedsNativeParagraphMarkStrut(builder.Runs.Skip(bodyRunStart), preserveEmptyLine);
-            bool hasBodyPicture = inlineImages?.Values.Any(run =>
-                run.InlineElement is PdfCore.PdfInlineImage { AllowFrameOverflow: true }) == true;
-            bool pictureNeedsMinimumMark = hasBodyPicture && !builder.Runs.Skip(bodyRunStart).Any(run =>
-                run.InlineElement is PdfCore.PdfInlineFormWidget ||
-                (run.InlineElement == null && !run.IsLineBoxStrut && !string.IsNullOrWhiteSpace(run.Text)));
+            bool pictureNeedsMinimumMark = inlineImages?.Count > 0 && EndsWithNativePicture(builder.Runs.Skip(bodyRunStart));
             if (needsParagraphMark || pictureNeedsMinimumMark) {
                 PdfCore.PdfTextRun mark = CreateNativeParagraphMarkStrut(paragraph,
                     NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap);

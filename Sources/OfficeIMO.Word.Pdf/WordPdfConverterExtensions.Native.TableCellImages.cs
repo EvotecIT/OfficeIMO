@@ -30,6 +30,16 @@ namespace OfficeIMO.Word.Pdf {
             return inline.WithFrameMargin(Side("l"), Side("t"), Side("r"));
         }
 
+        /// <summary>
+        /// Gives inline pictures the font, colour, underline, strike and review markup of the run that holds them.
+        /// </summary>
+        private static List<PdfCore.PdfTextRun> StyleNativeInlinePictures(IEnumerable<PdfCore.PdfTextRun> pictures, WordParagraph run,
+            NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {
+            PdfCore.PdfTextRun style = CreateNativeCellTextRun(string.Empty, run, tableStyleDefaults, nativeDefaults, nativeFontMap);
+            return pictures.Select(picture => picture.InlineElement is PdfCore.PdfInlineImage image
+                ? PdfCore.PdfTextRun.Inline(image, style).WithLayoutAnchor(style.LayoutAnchor) : picture).ToList();
+        }
+
         private static bool TryCreateNativeCellInlineImage(WordImage image, out PdfCore.PdfTextRun? run, WordPdfExportOptions? options = null,
             System.Threading.CancellationToken cancellationToken = default, bool reportPreparationWarnings = true,
             bool clipToParagraphFragment = false, string? linkUri = null, bool allowFrameOverflow = false) {
