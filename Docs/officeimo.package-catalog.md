@@ -591,7 +591,7 @@ _Dependency footprint:_ BCL compatibility packages only; no third-party CSV pars
 
 #### [OfficeIMO.Json](../Sources/OfficeIMO.Json/README.md)
 
-- [x] JSON Schema validation for drafts 2020-12, 2019-09, 7, 6 and 4, checked against the official test suite, with the line and column of every finding
+- [x] JSON Schema validation for drafts 2020-12, 2019-09, 7 and 4, checked against the official test suite; draft 6 is read with draft 7 rules, and every finding has its line and column
 - [x] JSON Patch (RFC 6902) and JSON Merge Patch (RFC 7396): apply a patch to an immutable value, or build one from two documents
 - [x] JSON Pointer (RFC 6901) and JSONPath (RFC 9535) queries that return each value with its normalized path and pointer
 - [x] `JsonData` values with exact decimals at any precision and their position in the source text

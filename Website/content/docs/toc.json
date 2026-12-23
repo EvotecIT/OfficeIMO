@@ -167,7 +167,7 @@
         "href": "/docs/formats/open-formats/"
       },
       {
-        "title": "CSV, YAML and TOML",
+        "title": "CSV, JSON, YAML and TOML",
         "path": "formats/data-formats/index.md",
         "href": "/docs/formats/data-formats/"
       },
