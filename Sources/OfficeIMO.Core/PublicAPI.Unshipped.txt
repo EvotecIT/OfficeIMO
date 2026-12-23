@@ -3690,6 +3690,9 @@ OfficeIMO.Drawing.OfficeTiffEncodeOptionsFluent
 OfficeIMO.Drawing.OfficeWebpEncodeOptionsFluent
 OfficeIMO.Entities.EntityFinderOptionsFluent
 OfficeIMO.Entities.EntityMaskOptionsFluent
+OfficeIMO.Json.JsonSchemaOptions.FormatChecker.get -> System.Func<string!, string!, bool?>?
+OfficeIMO.Json.JsonSchemaOptions.FormatChecker.set -> void
+OfficeIMO.Json.JsonSchemaOptionsFluent
 OfficeIMO.Legacy.LegacyImportLimitsFluent
 OfficeIMO.OfficeChartImageExportOptionsFluent
 OfficeIMO.OfficeChartOptionsFluent

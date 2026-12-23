@@ -289,6 +289,24 @@ public class JsonSchemaEdgeCaseTests {
     }
 
     [Fact]
+    public void CustomFormatsAreCheckedBeforeBuiltInOnes() {
+        var options = new JsonSchemaOptions {
+            FormatChecker = (format, text) => format switch {
+                "color" => text.StartsWith("#", StringComparison.Ordinal),
+                "email" => text.EndsWith("@example.com", StringComparison.Ordinal),
+                _ => null
+            }
+        };
+        JsonSchema schema = JsonSchema.Parse("""{"prefixItems":[{"format":"color"},{"format":"email"},{"format":"date"},{"format":"size"}]}""", options);
+
+        JsonSchemaValidationResult result = schema.Validate(JsonData.Parse("[\"red\",\"a@example.org\",\"today\",\"XL\"]"));
+
+        Assert.Equal(new[] { "/0", "/1", "/2" }, result.Findings.Select(finding => finding.InstancePath));
+        Assert.Equal(new[] { "size" }, result.UncheckedFormats);
+        Assert.True(schema.IsValid(JsonData.Parse("[\"#f00\",\"a@example.com\"]")));
+    }
+
+    [Fact]
     public void EmbeddedResourcesKeepTheirOwnDialect() {
         JsonSchema schema = JsonSchema.Parse("""
             {

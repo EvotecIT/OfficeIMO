@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "pr": 0,
+  "packages": ["OfficeIMO.Core"],
+  "description": "`JsonSchemaOptions.FormatChecker` checks custom JSON Schema `format` values, or replaces the check of a built-in one."
+}

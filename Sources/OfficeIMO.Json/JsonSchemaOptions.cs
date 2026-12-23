@@ -53,6 +53,14 @@ public sealed class JsonSchemaOptions {
     /// </summary>
     public bool ValidateFormats { get; set; } = true;
 
+    /// <summary>
+    /// Gets or sets the callback that checks <c>format</c> values of your own. It receives the format name and the text,
+    /// and returns whether the text is valid, or null to leave the format to the validator. It is asked before the
+    /// built-in formats, so it can replace one, and only while <see cref="ValidateFormats"/> is on. A schema used from
+    /// several threads calls it from each of them.
+    /// </summary>
+    public Func<string, string, bool?>? FormatChecker { get; set; }
+
     /// <summary>Gets or sets the number of findings after which validation stops. The default is 100.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The value is less than 1.</exception>
     public int MaxErrors {

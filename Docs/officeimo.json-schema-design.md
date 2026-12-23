@@ -95,6 +95,8 @@ because a broken reference cannot count as a mismatch that turns into a pass.
 `ValidateFormats` (on by default) asserts `date-time`, `date`, `time`, `duration`, `email`, `idn-email`, `hostname`,
 `idn-hostname`, `ipv4`, `ipv6`, `uri`, `uri-reference`, `iri`, `iri-reference`, `uri-template`, `uuid`, `regex`,
 `json-pointer` and `relative-json-pointer`. Other format values are annotations, listed in `UncheckedFormats`.
+`JsonSchemaOptions.FormatChecker` adds formats or replaces built-in ones: it receives the format name and the text, and
+returns null for a format it leaves to the validator.
 Host names check A-labels by decoding Punycode; IDNA2008 code point validity, contextual rules, the Bidi rule and the
 UTS 46 mapping are approximated from Unicode categories and script ranges rather than the full IDNA tables.
 

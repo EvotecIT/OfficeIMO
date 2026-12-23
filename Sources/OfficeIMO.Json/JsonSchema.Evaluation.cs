@@ -308,7 +308,8 @@ public sealed partial class JsonSchema {
             }
         }
         if (node.Format is not null) {
-            bool? formatValid = cx.Options.ValidateFormats ? JsonSchemaFormats.Check(node.Format, text, cx.Options.RegexTimeout, node.Resource.Draft) : null;
+            bool? formatValid = !cx.Options.ValidateFormats ? null
+                : cx.Options.FormatChecker?.Invoke(node.Format, text) ?? JsonSchemaFormats.Check(node.Format, text, cx.Options.RegexTimeout, node.Resource.Draft);
             if (formatValid is null) {
                 cx.NoteUnchecked(node.Format);
             } else if (formatValid == false) {
