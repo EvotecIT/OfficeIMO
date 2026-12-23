@@ -70,23 +70,22 @@ internal sealed class PdfFontResourceCache {
             Evict(fonts, oldest);
         }
 
-        var entry = new CachedFont(font, created, estimatedBytes);
+        var entry = new CachedFont(this, font, created, estimatedBytes);
         LinkedListNode<CachedFont> node = _recency.AddFirst(entry);
         fonts.Add(font, node);
         _estimatedRetainedFontBytes += estimatedBytes;
-        // A font kept by a text span outlives the document, so these observers hold the cache and its entry weakly.
-        var owner = new WeakReference<PdfFontResourceCache>(this);
+        // A font kept by a text span outlives the document, so these observers hold the cache's entry weakly.
         var current = new WeakReference<LinkedListNode<CachedFont>>(node);
-        created.ObserveDrawingResolution(resolved => Recharge(owner, current, resolved));
-        created.ObserveEmbeddedProgramDecoded(() => Recharge(owner, current, created));
+        created.ObserveDrawingResolution(resolved => Recharge(current, resolved));
+        created.ObserveEmbeddedProgramDecoded(() => Recharge(current, created));
         return created;
     }
 
     // Charges the entry what it retains now: a drawing program once drawing resolves, or the decoded program once
     // text extraction or drawing decodes it. An entry that no longer fits the budget is evicted.
-    private static void Recharge(WeakReference<PdfFontResourceCache> owner, WeakReference<LinkedListNode<CachedFont>> current,
-        PdfFontResource retained) {
-        if (!owner.TryGetTarget(out PdfFontResourceCache? cache) || !current.TryGetTarget(out LinkedListNode<CachedFont>? node)) return;
+    private static void Recharge(WeakReference<LinkedListNode<CachedFont>> current, PdfFontResource retained) {
+        if (!current.TryGetTarget(out LinkedListNode<CachedFont>? node)) return;
+        PdfFontResourceCache cache = node.Value.Owner;
         lock (cache._sync) {
             Dictionary<PdfDictionary, LinkedListNode<CachedFont>>? fonts = cache._fonts;
             if (fonts == null || !fonts.TryGetValue(node.Value.Font, out LinkedListNode<CachedFont>? cached) ||
@@ -110,12 +109,14 @@ internal sealed class PdfFontResourceCache {
     }
 
     private sealed class CachedFont {
-        internal CachedFont(PdfDictionary font, PdfFontResource resource, long estimatedBytes) {
+        internal CachedFont(PdfFontResourceCache owner, PdfDictionary font, PdfFontResource resource, long estimatedBytes) {
+            Owner = owner;
             Font = font;
             Resource = resource;
             EstimatedBytes = estimatedBytes;
         }
 
+        internal PdfFontResourceCache Owner { get; }
         internal PdfDictionary Font { get; }
         internal PdfFontResource Resource { get; }
         internal long EstimatedBytes { get; set; }
