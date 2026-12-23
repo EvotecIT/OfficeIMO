@@ -1,3 +1,4 @@
+using OfficeIMO.Excel;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
@@ -5,6 +6,29 @@ using OfficeIMO.Word.Pdf;
 namespace OfficeIMO.Tests;
 
 public sealed class OfficeBatchRendererSettingsTests {
+    [Fact]
+    public async Task ResumableBatchReusesOutputsOnlyForTheSameCulture() {
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-batch-culture-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try {
+            string input = Path.Combine(root, "source.xlsx"), output = Path.Combine(root, "pdf");
+            using (var workbook = ExcelDocument.Create()) { workbook.AddSheet("Data").Cell(1, 1).Value(1234.5); workbook.Save(input); }
+
+            OfficeBatchReport first = await Convert("de-DE");
+            Assert.Equal(1, first.Summary.Completed);
+            using (var pdf = PdfDocument.Load(Assert.Single(first.Items).OutputPath!)) Assert.Contains("1234,5", pdf.Read().Text, StringComparison.Ordinal);
+            Assert.True((await Convert("de-DE")).Succeeded);
+            Assert.False((await Convert("fr-FR")).Succeeded);
+
+            Task<OfficeBatchReport> Convert(string culture) => OfficeConverter.ConvertBatchAsync(new OfficeBatchOptions {
+                InputPaths = [input], OutputDirectory = output, ResumeFrom = Path.Combine(root, "state", "plan.json"),
+                ConversionOptions = new() { ExcelPdf = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions {
+                    Culture = System.Globalization.CultureInfo.GetCultureInfo(culture)
+                } }
+            });
+        } finally { Directory.Delete(root, true); }
+    }
+
     [Fact]
     public async Task SavedWordPdfRendererRetainsPhysicalGeometryMetadataAndPageNumberSettings() {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-batch-renderer-" + Guid.NewGuid().ToString("N"));
