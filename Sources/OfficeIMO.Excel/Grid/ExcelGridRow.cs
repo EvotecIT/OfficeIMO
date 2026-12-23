@@ -286,7 +286,8 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>
-        /// Adds a stored cell after the row's last one. A grid without compact rows turns it into markup when it takes the row.
+        /// Adds a stored cell after the last one of a row no grid has yet. A grid without compact rows turns the row's cells
+        /// into markup when it takes the row, so cells added later would be missing from its markup.
         /// </summary>
         internal void AppendCompactCell(in ExcelStoredCell cell, int initialCapacity) =>
             InsertCompactCell(CompactCount, cell, initialCapacity);

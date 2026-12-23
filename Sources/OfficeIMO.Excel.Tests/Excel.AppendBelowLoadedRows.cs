@@ -58,6 +58,35 @@ public sealed class ExcelAppendBelowLoadedRowsTests {
         Assert.Equal(new DateTime(2026, 1, 3), savedSheet.Cell(5, 4).GetValue<DateTime>());
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Values_appended_to_a_sheet_with_a_comment_in_its_markup_are_saved(bool addTable) {
+        using var input = CreateWorkbookWithExtendedRow("<!-- kept -->");
+        using var output = new MemoryStream();
+        using (ExcelDocument document = ExcelDocument.Load(input)) {
+            ExcelSheet sheet = document["Data"];
+            var cells = new List<(int Row, int Column, object Value)>();
+            for (int row = 3; row < 13; row++) {
+                cells.Add((row, 1, "line " + row + "\nnext"));
+                cells.Add((row, 2, new DateTime(2026, 1, row)));
+                if (row == 12) cells.Add((row, 3, 42));
+            }
+            sheet.SetValues(cells);
+            if (addTable) sheet.AddTable("A3:B11", hasHeaderRow: false, name: "Values");
+            document.Save(output);
+        }
+
+        output.Position = 0;
+        using ExcelDocument saved = ExcelDocument.Load(output);
+        ExcelSheet savedSheet = saved["Data"];
+        for (int row = 3; row < 13; row++) {
+            Assert.Equal("line " + row + "\nnext", Text(savedSheet, row, 1));
+            Assert.Equal(new DateTime(2026, 1, row), savedSheet.Cell(row, 2).GetValue<DateTime>());
+        }
+        Assert.Equal("42", Text(savedSheet, 12, 3));
+    }
+
     private static DataTable CreateRows() {
         var table = new DataTable("Rows");
         table.Columns.Add("Name", typeof(string));
@@ -71,7 +100,7 @@ public sealed class ExcelAppendBelowLoadedRowsTests {
     private static string Text(ExcelSheet sheet, int row, int column) =>
         sheet.TryGetCellText(row, column, out string? text) ? text ?? string.Empty : string.Empty;
 
-    private static MemoryStream CreateWorkbookWithExtendedRow() {
+    private static MemoryStream CreateWorkbookWithExtendedRow(string beforeRows = "") {
         var package = new MemoryStream();
         using (ExcelDocument document = ExcelDocument.Create(package)) {
             document.AddSheet("Data");
@@ -83,16 +112,16 @@ public sealed class ExcelAppendBelowLoadedRowsTests {
             string name = entry.FullName;
             entry.Delete();
             using var writer = new StreamWriter(archive.CreateEntry(name).Open(), new UTF8Encoding(false));
-            writer.Write(Worksheet());
+            writer.Write(Worksheet(beforeRows));
         }
         package.Position = 0;
         return package;
     }
 
-    private static string Worksheet() =>
+    private static string Worksheet(string beforeRows = "") =>
         $"<worksheet xmlns=\"{Main}\" xmlns:mc=\"http://schemas.openxmlformats.org/markup-compatibility/2006\" "
         + "xmlns:x14ac=\"http://schemas.microsoft.com/office/spreadsheetml/2009/9/ac\" mc:Ignorable=\"x14ac\">"
-        + $"<sheetData>{ExtendedRow}</sheetData></worksheet>";
+        + $"<sheetData>{beforeRows}{ExtendedRow}</sheetData></worksheet>";
 
     private static XElement ParseExtendedRow() => XElement.Parse(Worksheet()).Descendants(Main + "row").Single();
 

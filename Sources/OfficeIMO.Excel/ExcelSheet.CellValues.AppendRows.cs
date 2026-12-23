@@ -17,7 +17,7 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryApplyPlainCellsByAppendingRowsCore(IReadOnlyList<(int Row, int Column, object Value)> source, CancellationToken ct) {
-            if (!TryGetPlainAppendLayout(source, out int firstRow, out int minColumn, out int maxColumn, out int rowCells)) {
+            if (!TryGetPlainAppendLayout(source, out int firstRow, out int minColumn, out int maxColumn)) {
                 return false;
             }
 
@@ -70,6 +70,7 @@ namespace OfficeIMO.Excel {
             List<ExcelGridRow> pendingRows = new List<ExcelGridRow>();
             ExcelGridRow? row = null;
             int rowIndex = 0;
+            int rowCells = 0;
             bool canCancel = ct.CanBeCanceled;
 
             for (int i = 0; i < source.Count; i++) {
@@ -86,6 +87,7 @@ namespace OfficeIMO.Excel {
 
                     rowIndex = item.Row;
                     row = new ExcelGridRow(rowIndex);
+                    rowCells = CountRowCells(source, i);
                 }
 
                 var (cellValue, cellType) = CoercePlainAppendValue(item.Value, ref sharedStringIndexes, useDirectStringCells);
@@ -121,15 +123,19 @@ namespace OfficeIMO.Excel {
             }
         }
 
+        /// <summary>How many cells the row that starts at <paramref name="first"/> has in a list ordered by row.</summary>
+        private static int CountRowCells(IReadOnlyList<(int Row, int Column, object Value)> source, int first) {
+            int end = first + 1;
+            while (end < source.Count && source[end].Row == source[first].Row) end++;
+            return end - first;
+        }
+
         private bool TryGetPlainAppendLayout(
             IReadOnlyList<(int Row, int Column, object Value)> source,
             out int firstRow,
             out int minColumn,
-            out int maxColumn,
-            out int rowCells) {
+            out int maxColumn) {
             firstRow = source[0].Row;
-            rowCells = 0;
-            int cellsInRow = 0;
             minColumn = int.MaxValue;
             maxColumn = 0;
             int currentRow = 0;
@@ -148,7 +154,6 @@ namespace OfficeIMO.Excel {
                 if (item.Row != currentRow) {
                     currentRow = item.Row;
                     currentColumn = 0;
-                    cellsInRow = 0;
                 }
 
                 if (item.Column <= currentColumn) {
@@ -156,7 +161,6 @@ namespace OfficeIMO.Excel {
                 }
 
                 currentColumn = item.Column;
-                rowCells = Math.Max(rowCells, ++cellsInRow);
                 if (item.Column < minColumn) {
                     minColumn = item.Column;
                 }

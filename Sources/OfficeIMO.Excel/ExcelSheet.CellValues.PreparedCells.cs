@@ -45,7 +45,6 @@ namespace OfficeIMO.Excel {
             int currentColumn = 0;
             int maxColumn = 0;
             int rowCells = 0;
-            int cellsInRow = 0;
 
             for (int i = 0; i < prepared.Length; i++) {
                 var p = prepared[i];
@@ -56,7 +55,6 @@ namespace OfficeIMO.Excel {
                 if (p.Row != currentRow) {
                     currentRow = p.Row;
                     currentColumn = 0;
-                    cellsInRow = 0;
                 }
 
                 if (p.Col <= currentColumn) {
@@ -64,7 +62,6 @@ namespace OfficeIMO.Excel {
                 }
 
                 currentColumn = p.Col;
-                rowCells = Math.Max(rowCells, ++cellsInRow);
                 if (p.Col > maxColumn) {
                     maxColumn = p.Col;
                 }
@@ -100,9 +97,11 @@ namespace OfficeIMO.Excel {
             for (int i = 0; i < prepared.Length; i++) {
                 var p = prepared[i];
                 if (p.Row != rowIndex) {
+                    // A grid that keeps source markup writes a row's cells out when it takes the row, so rows are filled first.
+                    if (row != null) sheetData.Append(row);
                     rowIndex = p.Row;
                     row = new ExcelGridRow(rowIndex);
-                    sheetData.Append(row);
+                    rowCells = CountRowCells(source, i);
                 }
 
                 uint? style = needsAutomaticFormatting
@@ -116,6 +115,7 @@ namespace OfficeIMO.Excel {
                     : null;
                 row!.AppendCompactCell(ExcelStoredCell.Create(p.Col, style, p.Type, p.Val), rowCells);
             }
+            if (row != null) sheetData.Append(row);
 
             _excelDocument.MarkFormulaInputMutation();
             ClearHeaderCache();
