@@ -154,7 +154,7 @@ public static partial class WordIWorkConverter {
                         ulong identifier = run.InlineObject!.Drawable.RecordIdentifier;
                         if (AddInlineObject(document, paragraph, drawableLookup[identifier],
                                 nativeLists, contentWidth, contentHeight, cellComments, standaloneInlineTables,
-                                projection.PageLayout, cancellationToken)
+                                projection.PageLayout, settings.Culture, cancellationToken)
                             && pageHosts.TryGetValue(currentPageIndex, out WordParagraph? host) && host == paragraph) {
                             pageHosts.Remove(currentPageIndex);
                         }
@@ -185,7 +185,7 @@ public static partial class WordIWorkConverter {
                                     ? anchor
                                     : null;
                             WordTable? insertedTable = AddTable(document,
-                                sourceDrawable.Table!, nativeLists, pageHost, priorTable, cellComments, cancellationToken);
+                                sourceDrawable.Table!, nativeLists, pageHost, priorTable, cellComments, settings.Culture, cancellationToken);
                             if (sourceDrawable.PageIndex.HasValue && insertedTable != null) {
                                 pageTableAnchors[sourceDrawable.PageIndex.Value] = insertedTable;
                             }

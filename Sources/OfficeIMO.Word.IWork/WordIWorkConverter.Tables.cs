@@ -6,7 +6,7 @@ namespace OfficeIMO.Word.IWork;
 public static partial class WordIWorkConverter {
     private static WordTable? AddTable(WordDocument document, IWorkTable source,
         IWorkNativeListCatalog nativeLists,
-        WordParagraph? pageHost, WordTable? tableHost, List<WordCellComment> cellComments, CancellationToken cancellationToken) {
+        WordParagraph? pageHost, WordTable? tableHost, List<WordCellComment> cellComments, System.Globalization.CultureInfo? culture, CancellationToken cancellationToken) {
         if (source.RowCount == 0 || source.ColumnCount == 0) return null;
         WordTable table = pageHost == null
             ? document.AddTable(source.RowCount, source.ColumnCount, WordTableStyle.TableGrid)
@@ -102,7 +102,7 @@ public static partial class WordIWorkConverter {
                     return paragraph;
                 }, nativeLists, cancellationToken: cancellationToken, defaultStyle: defaultStyle);
             } else {
-                sourceCell.TryGetFormattedNumber(out string cellText, out string? numericColor);
+                sourceCell.TryGetFormattedNumber(out string cellText, out string? numericColor, culture);
                 WordParagraph paragraph = target.AddParagraph(cellText,
                     removeExistingParagraphs: true);
                 InitializeParagraphSpacing(paragraph);

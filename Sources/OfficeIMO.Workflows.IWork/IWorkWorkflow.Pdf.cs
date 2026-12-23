@@ -46,6 +46,8 @@ public static partial class IWorkWorkflow {
             using IWorkDocument source = IWorkDocument.Load(input, IWorkDocumentKind.Keynote, Bound(settings?.ReadOptions ?? reading, limits), cancellationToken: token);
             using PowerPointDocument editable = Convert(CompleteEditableOptions(settings?.ConversionOptions ?? conversion), options => source.ToPowerPoint(options, token), out IWorkConversionReport report);
             report.RequireCompleteEditableReconstruction();
+            // The table text already has the culture of the conversion; native charts take it here unless the PDF has its own.
+            if (settings?.ConversionOptions?.Culture is { } culture && options.Culture == null) (options = options.Clone()).Culture = culture;
             return SavePdf(() => editable.ConvertToPdfWithEvidence(options, token), report, source, output, token,
                 allowSpeakerNotesOmission: slidesOnly && !options.Content.HasFlag(PowerPointPdfContent.SpeakerNotes));
         });
