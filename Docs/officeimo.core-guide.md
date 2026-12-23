@@ -1014,7 +1014,7 @@ using Stream webpOutput = File.Create("photo.webp");
 image.Save(webpOutput, OfficeImageExportFormat.Webp, webpOptions);
 ```
 
-Lossy quality ranges from 1 through 100 and defaults to 85. VP8 uses 4:2:0 chroma sampling, so quality 100 still changes color samples; alpha remains exact at every quality. Transparent output stores filtered, uncompressed alpha. Lossy images accept dimensions up to 16,383 pixels on either axis; lossless VP8L accepts 16,384. Invalid quality or unsupported dimensions fail explicitly. Both modes support cancellation and the shared encoded-byte and managed working-memory limits. The encoder writes one static image; animated WebP encoding is outside its contract.
+Lossy quality ranges from 1 through 100 and defaults to 85. VP8 uses 4:2:0 chroma sampling, so quality 100 still changes color samples; alpha remains exact at every quality. Transparent output compresses alpha losslessly with the selected `Effort` (images over 4 million pixels store it uncompressed), and the color of fully transparent pixels is not kept. Lossy images accept dimensions up to 16,383 pixels on either axis; lossless VP8L accepts 16,384. Invalid quality or unsupported dimensions fail explicitly. Both modes support cancellation and the shared encoded-byte and managed working-memory limits. The encoder writes one static image; animated WebP encoding is outside its contract.
 
 Set `OfficeRasterEncodingOptions.Webp` to pass `OfficeWebpEncodeOptions` to `ToBytes` or `Save`. WebP options omit physical resolution metadata by default. Set `WritePhysicalResolution` to `true` and supply `DpiX` and `DpiY` to include EXIF density; format-neutral encoding applies explicitly assigned shared DPI values ahead of the WebP-specific values.
 

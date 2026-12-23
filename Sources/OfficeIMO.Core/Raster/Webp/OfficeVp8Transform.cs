@@ -1,6 +1,11 @@
 // Adapted from CodeGlyphX, commit fc25e2fcf795d9c9a09b88708c47bdfeed5c446d.
 // OfficeIMO's copy is licensed under the repository's MIT license by the original author.
 // OfficeIMO adaptation removes diagnostic scaffolding and adds bounded cancellation/resource handling.
+#if NET10_0_OR_GREATER
+using System.Runtime.CompilerServices;
+using System.Runtime.Intrinsics;
+#endif
+
 namespace OfficeIMO.Drawing;
 
 /// <summary>Integer reconstruction transforms shared by VP8 encoding and decoding.</summary>
@@ -17,7 +22,12 @@ internal static class OfficeVp8Transform {
     }
 
     internal static void InverseTransform4x4(int[] input, int[] temp, int[] output) {
-
+#if NET10_0_OR_GREATER
+        if (Vector128.IsHardwareAccelerated) {
+            InverseTransformVector(input, output);
+            return;
+        }
+#endif
         for (var i = 0; i < BlockSize; i++) {
             var ip0 = input[i];
             var ip4 = input[i + 4];
@@ -62,6 +72,52 @@ internal static class OfficeVp8Transform {
         }
 
     }
+
+#if NET10_0_OR_GREATER
+    private static void InverseTransformVector(ReadOnlySpan<int> input, Span<int> output) {
+        Vector128<int> x0 = Vector128.Create(input), x1 = Vector128.Create(input[4..]);
+        Vector128<int> x2 = Vector128.Create(input[8..]), x3 = Vector128.Create(input[12..]);
+        InversePass(ref x0, ref x1, ref x2, ref x3);
+        // Both passes keep 16 bits of every value, as the scalar transform does; transposing in 16 bits applies that.
+        Transpose(ref x0, ref x1, ref x2, ref x3);
+        x0 += Vector128.Create(4);
+        InversePass(ref x0, ref x1, ref x2, ref x3);
+        x0 >>= 3;
+        x1 >>= 3;
+        x2 >>= 3;
+        x3 >>= 3;
+        Transpose(ref x0, ref x1, ref x2, ref x3);
+        x0.CopyTo(output);
+        x1.CopyTo(output[4..]);
+        x2.CopyTo(output[8..]);
+        x3.CopyTo(output[12..]);
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void InversePass(ref Vector128<int> x0, ref Vector128<int> x1, ref Vector128<int> x2, ref Vector128<int> x3) {
+        Vector128<int> sum = x0 + x2, difference = x0 - x2;
+        Vector128<int> c = ((x1 * IdctSinpi8Sqrt2) >> 16) - (x3 + ((x3 * IdctCospi8Sqrt2Minus1) >> 16));
+        Vector128<int> d = x1 + ((x1 * IdctCospi8Sqrt2Minus1) >> 16) + ((x3 * IdctSinpi8Sqrt2) >> 16);
+        x0 = sum + d;
+        x1 = difference + c;
+        x2 = difference - c;
+        x3 = sum - d;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void Transpose(ref Vector128<int> x0, ref Vector128<int> x1, ref Vector128<int> x2, ref Vector128<int> x3) {
+        Vector128<short> interleave = Vector128.Create((short)0, 4, 1, 5, 2, 6, 3, 7);
+        Vector128<int> upper = Vector128.Shuffle(Vector128.Narrow(x0, x1), interleave).AsInt32();
+        Vector128<int> lower = Vector128.Shuffle(Vector128.Narrow(x2, x3), interleave).AsInt32();
+        Vector128<int> pairs = Vector128.Create(0, 2, 1, 3);
+        Vector128<short> left = Vector128.Shuffle(Vector128.Create(upper.GetLower(), lower.GetLower()), pairs).AsInt16();
+        Vector128<short> right = Vector128.Shuffle(Vector128.Create(upper.GetUpper(), lower.GetUpper()), pairs).AsInt16();
+        x0 = Vector128.WidenLower(left);
+        x1 = Vector128.WidenUpper(left);
+        x2 = Vector128.WidenLower(right);
+        x3 = Vector128.WidenUpper(right);
+    }
+#endif
 
     internal static int[] InverseWalshTransform4x4(int[] input) {
         var temp = new int[CoefficientsPerBlock];

@@ -6,7 +6,7 @@ namespace OfficeIMO.Drawing;
 
 internal static partial class OfficeWebpCodec {
     /// <summary>Encodes an image with an explicit lossless or lossy WebP compression mode.</summary>
-    /// <remarks>Lossy mode preserves alpha exactly and supports dimensions from 1 through 16,383 pixels.</remarks>
+    /// <remarks>Lossy mode preserves alpha exactly, does not keep the color of fully transparent pixels, and supports dimensions from 1 through 16,383 pixels.</remarks>
     public static byte[] Encode(OfficeRasterImage image, OfficeWebpEncodeOptions options) {
         return Encode(image, options, CancellationToken.None);
     }
@@ -89,14 +89,18 @@ internal static partial class OfficeWebpCodec {
         OfficeRasterOutput.TryGetMemoryStream(destination, out MemoryStream? outputStream);
         long retainedOutputBytes = outputStream == null ? 0L
             : checked(OfficeRasterOutput.GetMemoryStreamBackingBytes(outputStream) + 24L);
-        // Reserve source/padded/reconstructed planes, raw alpha and block scratch up front.
+        // Reserve source/padded/reconstructed planes, buffered tokens, raw alpha and block scratch up front.
+        // The planes are released before alpha is compressed, which checks its own working set.
         // Entropy buffers account for growth as it occurs, and the completed file determines
         // the MemoryStream growth/final-copy reserve before any container bytes are written.
         long workingBytes = checked(options.RetainedManagedBytes + pixels.LongLength + paddedPixels * 5L +
             alphaBytes * 2L + 128L * 1024L + retainedOutputBytes);
         var memory = new OfficeVp8EncodingMemory(workingBytes);
-        OfficeVp8Encoder.EncodeRgba32(pixels, image.Width, image.Height, options.Quality,
-            payloadCeiling, memory, cancellationToken, checkpointObserver, out byte[] vp8, out byte[] alpha);
+        byte[] vp8 = OfficeVp8Encoder.EncodeRgba32(pixels, image.Width, image.Height, hasAlpha, options.Quality,
+            payloadCeiling, memory, cancellationToken, checkpointObserver);
+        byte[] alpha = hasAlpha
+            ? EncodeVp8Alpha(pixels, image.Width, image.Height, options, vp8.Length, cancellationToken, checkpointObserver)
+            : Array.Empty<byte>();
         byte[]? exif = writeResolution ? CreateResolutionExif(image.Width, image.Height, dpiX!.Value, dpiY!.Value) : null;
         int length = checked(12 + 8 + vp8.Length + (vp8.Length & 1) +
             ((alpha.Length > 0 || exif != null) ? 18 : 0) +

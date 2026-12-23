@@ -56,6 +56,52 @@ public sealed class DrawingWebpLossyEncodingTests {
         }
     }
 
+    // A soft-edged picture on a transparent background with noise behind it: storing the alpha plane as it is, or
+    // coding colors nobody sees, takes several times this size.
+    [Fact]
+    public void TransparentPicturesSpendNothingOnHiddenColorsAndCompressTheirAlpha() {
+        const int size = 256;
+        OfficeRasterImage image = CreateImage(size, size, withAlpha: false);
+        uint random = 0x5D1B27C3U;
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                random ^= random << 13; random ^= random >> 17; random ^= random << 5;
+                int alpha = Math.Max(0, Math.Min(255, (100 - Math.Abs(x - 128)) * 16));
+                OfficeColor color = image.GetPixel(x, y);
+                image.SetPixel(x, y, alpha == 0
+                    ? OfficeColor.FromRgba((byte)random, (byte)(random >> 8), (byte)(random >> 16), 0)
+                    : OfficeColor.FromRgba(color.R, color.G, color.B, (byte)alpha));
+            }
+        }
+
+        byte[] bytes = OfficeWebpCodec.Encode(image, Lossy(85));
+
+        Assert.True(bytes.Length < size * size / 8, $"Expected a small file, got {bytes.Length} bytes.");
+        Assert.True(OfficeWebpCodec.TryDecode(bytes, out OfficeRasterImage? decoded));
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) Assert.Equal(image.GetPixel(x, y).A, decoded!.GetPixel(x, y).A);
+        }
+    }
+
+    // Noise needs more coefficients than the encoder keeps before it settles their probabilities, so the rest of the
+    // image is written with probabilities fitted to its beginning.
+    [Fact]
+    public void GrayNoiseAtFullQualityStaysCloseToTheSource() {
+        var image = new OfficeRasterImage(160, 160);
+        uint random = 0x2F6E2B1U;
+        for (int y = 0; y < image.Height; y++) {
+            for (int x = 0; x < image.Width; x++) {
+                random ^= random << 13; random ^= random >> 17; random ^= random << 5;
+                byte gray = (byte)random;
+                image.SetPixel(x, y, OfficeColor.FromRgba(gray, gray, gray, 255));
+            }
+        }
+
+        Assert.True(OfficeWebpCodec.TryDecode(OfficeWebpCodec.Encode(image, Lossy(100)), out OfficeRasterImage? decoded));
+
+        Assert.True(ColorError(image, decoded!) < 6D, $"Mean squared error was {ColorError(image, decoded!)}.");
+    }
+
     [Fact]
     public void GenericWebpEncodingCarriesModeDensityAndCallerOwnedStream() {
         OfficeRasterImage source = CreateImage(33, 25, withAlpha: true);

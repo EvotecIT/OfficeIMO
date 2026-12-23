@@ -42,32 +42,29 @@ internal static partial class OfficeVp8Prediction {
     }
 
     /// <summary>
-    /// Finds the 4x4 mode closest to the source; the first listed wins a tie. The edge must be loaded in the
-    /// scratch, and the block must lie inside the source plane.
+    /// Predicts a 4x4 block with every mode, 16 pixels each, and compares each prediction with the source. The edge must
+    /// be loaded in the scratch, and the block must lie inside the source plane.
     /// </summary>
-    internal static int ChooseSubblockMode(byte[] source, int position, int stride, OfficeVp8DecodeScratch scratch, out int bestCost) {
+    internal static void PredictSubblockModes(byte[] source, int position, int stride, OfficeVp8DecodeScratch scratch,
+        byte[] predictions, int[] costs) {
         byte[] edge = scratch.SubblockEdge;
 #if NET10_0_OR_GREATER
         if (Vector128.IsHardwareAccelerated) {
-            return ChooseSubblockModeVector(source.AsSpan(position, 3 * stride + 4), stride, edge, out bestCost);
+            PredictSubblockModesVector(source.AsSpan(position, 3 * stride + 4), stride, edge, predictions, costs);
+            return;
         }
 #endif
         byte[] predicted = scratch.Predicted;
-        int bestMode = 0;
-        bestCost = int.MaxValue;
         for (int mode = 0; mode < SubblockModeCount; mode++) {
             PredictSubblock(edge, mode, predicted, scratch.FilteredEdge);
+            Buffer.BlockCopy(predicted, 0, predictions, mode * 16, 16);
             int cost = 0;
             for (int row = 0; row < 4; row++) {
                 int at = position + row * stride;
                 for (int col = 0; col < 4; col++) cost += Math.Abs(source[at + col] - predicted[row * 4 + col]);
             }
-            if (cost < bestCost) {
-                bestCost = cost;
-                bestMode = mode;
-            }
+            costs[mode] = cost;
         }
-        return bestMode;
     }
 
 #if NET10_0_OR_GREATER
@@ -97,7 +94,7 @@ internal static partial class OfficeVp8Prediction {
         costs[ModeTMPred] += SumLanes(gradient);
     }
 
-    private static int ChooseSubblockModeVector(ReadOnlySpan<byte> source, int stride, byte[] edge, out int bestCost) {
+    private static void PredictSubblockModesVector(ReadOnlySpan<byte> source, int stride, byte[] edge, byte[] predictions, int[] costs) {
         Vector128<byte> sample = Vector128.Create(
             MemoryMarshal.Read<uint>(source),
             MemoryMarshal.Read<uint>(source[stride..]),
@@ -114,54 +111,46 @@ internal static partial class OfficeVp8Prediction {
             Average3(Vector128.WidenUpper(previous), Vector128.WidenUpper(current), Vector128.WidenUpper(next)));
         Vector128<byte> two = (current | next) - ((current ^ next) >>> 1);
 
-        bestCost = Cost(sample, Vector128.Create(SubblockDc(edge)));
-        int bestMode = 0;
+        Store(0, Vector128.Create(SubblockDc(edge)), sample, predictions, costs);
         int corner = edge[EdgeCorner];
         Vector128<short> topRow = Vector128.Create(edge[5], edge[6], edge[7], edge[8], edge[5], edge[6], edge[7], (short)edge[8]);
         Vector128<short> upper = topRow + Vector128.Create(Vector64.Create((short)(edge[3] - corner)), Vector64.Create((short)(edge[2] - corner)));
         Vector128<short> lower = topRow + Vector128.Create(Vector64.Create((short)(edge[1] - corner)), Vector64.Create((short)(edge[0] - corner)));
-        Consider(BModeTMPred, Vector128.Narrow(Clamp(upper), Clamp(lower)), sample, ref bestCost, ref bestMode);
-        Consider(BModeVEPred, Vector128.Shuffle(three, Vector128.Create((byte)5, 6, 7, 8, 5, 6, 7, 8, 5, 6, 7, 8, 5, 6, 7, 8)),
-            sample, ref bestCost, ref bestMode);
-        Consider(BModeHEPred, Vector128.Shuffle(three, Vector128.Create((byte)3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0)),
-            sample, ref bestCost, ref bestMode);
-        Consider(BModeLDPred, Vector128.Shuffle(three, Vector128.Create((byte)6, 7, 8, 9, 7, 8, 9, 10, 8, 9, 10, 11, 9, 10, 11, 12)),
-            sample, ref bestCost, ref bestMode);
-        Consider(BModeRDPred, Vector128.Shuffle(three, Vector128.Create((byte)4, 5, 6, 7, 3, 4, 5, 6, 2, 3, 4, 5, 1, 2, 3, 4)),
-            sample, ref bestCost, ref bestMode);
+        Store(BModeTMPred, Vector128.Narrow(Clamp(upper), Clamp(lower)), sample, predictions, costs);
+        Store(BModeVEPred, Vector128.Shuffle(three, Vector128.Create((byte)5, 6, 7, 8, 5, 6, 7, 8, 5, 6, 7, 8, 5, 6, 7, 8)),
+            sample, predictions, costs);
+        Store(BModeHEPred, Vector128.Shuffle(three, Vector128.Create((byte)3, 3, 3, 3, 2, 2, 2, 2, 1, 1, 1, 1, 0, 0, 0, 0)),
+            sample, predictions, costs);
+        Store(BModeLDPred, Vector128.Shuffle(three, Vector128.Create((byte)6, 7, 8, 9, 7, 8, 9, 10, 8, 9, 10, 11, 9, 10, 11, 12)),
+            sample, predictions, costs);
+        Store(BModeRDPred, Vector128.Shuffle(three, Vector128.Create((byte)4, 5, 6, 7, 3, 4, 5, 6, 2, 3, 4, 5, 1, 2, 3, 4)),
+            sample, predictions, costs);
         // The other modes mix both averages; an index past the vector reads zero.
-        Consider(BModeVRPred,
+        Store(BModeVRPred,
             Vector128.Shuffle(three, Vector128.Create((byte)255, 255, 255, 255, 4, 5, 6, 7, 3, 255, 255, 255, 2, 4, 5, 6)) |
             Vector128.Shuffle(two, Vector128.Create((byte)4, 5, 6, 7, 255, 255, 255, 255, 255, 4, 5, 6, 255, 255, 255, 255)),
-            sample, ref bestCost, ref bestMode);
-        Consider(BModeVLPred,
+            sample, predictions, costs);
+        Store(BModeVLPred,
             Vector128.Shuffle(three, Vector128.Create((byte)255, 255, 255, 255, 6, 7, 8, 9, 255, 255, 255, 10, 7, 8, 9, 11)) |
             Vector128.Shuffle(two, Vector128.Create((byte)5, 6, 7, 8, 255, 255, 255, 255, 6, 7, 8, 255, 255, 255, 255, 255)),
-            sample, ref bestCost, ref bestMode);
-        Consider(BModeHDPred,
+            sample, predictions, costs);
+        Store(BModeHDPred,
             Vector128.Shuffle(three, Vector128.Create((byte)255, 4, 5, 6, 255, 3, 255, 4, 255, 2, 255, 3, 255, 1, 255, 2)) |
             Vector128.Shuffle(two, Vector128.Create((byte)3, 255, 255, 255, 2, 255, 3, 255, 1, 255, 2, 255, 0, 255, 1, 255)),
-            sample, ref bestCost, ref bestMode);
+            sample, predictions, costs);
         // The pixels past the lowest left one repeat it, which its two-tap position 12 cannot give, so it comes from the edge.
-        Consider(BModeHUPred,
+        Store(BModeHUPred,
             Vector128.Shuffle(three, Vector128.Create((byte)255, 2, 255, 1, 255, 1, 255, 0, 255, 0, 255, 255, 255, 255, 255, 255)) |
             Vector128.Shuffle(two, Vector128.Create((byte)2, 255, 1, 255, 1, 255, 0, 255, 0, 255, 255, 255, 255, 255, 255, 255)) |
             Vector128.Shuffle(raw, Vector128.Create((byte)255, 255, 255, 255, 255, 255, 255, 255, 255, 255, 0, 0, 0, 0, 0, 0)),
-            sample, ref bestCost, ref bestMode);
-        return bestMode;
+            sample, predictions, costs);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void Consider(int mode, Vector128<byte> predicted, Vector128<byte> sample, ref int bestCost, ref int bestMode) {
-        int cost = Cost(sample, predicted);
-        if (cost < bestCost) {
-            bestCost = cost;
-            bestMode = mode;
-        }
+    private static void Store(int mode, Vector128<byte> predicted, Vector128<byte> sample, byte[] predictions, int[] costs) {
+        predicted.CopyTo(predictions, mode * 16);
+        costs[mode] = SumLanes(PairDifferences(sample, predicted));
     }
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int Cost(Vector128<byte> first, Vector128<byte> second) => SumLanes(PairDifferences(first, second));
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Vector128<ushort> PairDifferences(Vector128<byte> first, Vector128<byte> second) {
