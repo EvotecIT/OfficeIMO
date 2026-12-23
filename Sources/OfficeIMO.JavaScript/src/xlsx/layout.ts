@@ -15,14 +15,26 @@ import { StructuredRows } from "./structured-rows.js";
 
 /** @internal A computed formula with a numeric cache; no public arbitrary-formula input. */
 export class ComputedTotal { constructor(readonly value: number | null, readonly formula: string, readonly operation: TotalOperation) {} }
-/** Text as wide as a date serial number shows in this format, or undefined when the format is not a date or time. */
-function serialDateText(format: string | undefined): string | undefined {
-  if (!format) return undefined;
-  const literals = /"([^"]*)"|\\(.)/g, brackets = /\[(?!h+\]|m+\]|s+\])[^\]]*\]/gi;
-  const section = format.slice(0, 255).split(";")[0]!.replace(brackets, "");
-  if (!/[ymdhs]/i.test(section.replace(literals, ""))) return undefined;
-  // Month and weekday names are longer than their codes: September, Wednesday.
-  return section.replace(/m{4,}|d{4,}/gi, "Wednesday").replace(literals, "$1$2");
+/** Text at least as wide as a date serial number shows in this format, one line per format section, or "" when the format has no date or time. */
+function serialDateText(value: number, format: string | undefined): string {
+  if (!format) return "";
+  let date = false;
+  const text = format.slice(0, 255).replace(/"([^"]*)"|\\(.)|[_*].|\[(h+|m+|s+)\]|\[[^\]]*\]|AM\/PM|A\/P|;|y+|m+|d+|h+|s+/gi,
+    (part: string, quoted?: string, escaped?: string, elapsed?: string) => {
+      if (part === ";") return "\n";
+      if (quoted !== undefined || escaped !== undefined) return quoted ?? escaped!;
+      if (elapsed) {
+        date = true;
+        return String(Math.floor(Math.abs(value) * { h: 24, m: 1440, s: 86400 }[elapsed[0]!.toLowerCase() as "h" | "m" | "s"])).padStart(elapsed.length, "0");
+      }
+      if (part[0] === "[") return "";
+      if (part[0] === "_" || part[0] === "*") return " ";
+      if (/^a/i.test(part)) return part.slice(0, part.indexOf("/"));
+      date = true;
+      // Month and weekday names are longer than their codes, and a single-letter field can show two digits.
+      return /^[md]{4,}$/i.test(part) ? "Wednesday" : part.padEnd(2, part[0]);
+    });
+  return date ? text : "";
 }
 /** @internal Bounded report layout and incremental numeric aggregates. */
 export class ReportLayout {
@@ -104,8 +116,9 @@ export class ReportLayout {
       if (!this.columns[i] || this.columns[i]!.width !== undefined) return;
       const raw = value instanceof FormulaCell ? value.cachedValue : value instanceof ExportCell ? value.text ?? value.value : value instanceof Cell ? value.value : value;
       const format = (value instanceof ExportCell ? value.presentation?.numberFormat : undefined) ?? this.columns[i]!.format;
+      // The raw number stays the minimum: a cell style or another format section can still show it as a number.
       const text = isDate(raw) ? Number.isFinite(raw.getTime()) ? raw.toISOString() : "" : raw == null ? ""
-        : typeof raw === "number" ? serialDateText(format) ?? String(raw) : String(raw);
+        : typeof raw === "number" ? raw + "\n" + serialDateText(raw, format) : String(raw);
       // Inspect at most a small prefix. A single long value cannot make a huge sampling allocation.
       const length = Math.max(0, ...text.slice(0, Math.ceil(max * 4)).split(/\r?\n/).map(line => [...line].length));
       this.widths[i] = Math.max(this.widths[i] ?? min, Math.min(max, length + 2));

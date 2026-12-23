@@ -2660,7 +2660,7 @@ _modules.set("1a94d0ec20acc4d7fc7a4fde2e4f54e8ae7a99616adb6076b0dc73f6eb259cd5",
 return _exports;
 })();
 
-const _m32 = _modules.get("0dc2f6f1f5391d97bde761624e822185c2699d3b5df79ca22f4712697b0ac57b") ?? (() => {
+const _m32 = _modules.get("ac4ec6efa6d513d2710ab944757e0e3bc8b7d245257b8951f83ac3e054ec9cc5") ?? (() => {
 const { ExportCell } = _m22;
 
 const { isDate } = _m13;
@@ -2690,16 +2690,31 @@ class ComputedTotal {
         this.operation = operation;
     }
 }
-/** Text as wide as a date serial number shows in this format, or undefined when the format is not a date or time. */
-function serialDateText(format) {
+/** Text at least as wide as a date serial number shows in this format, one line per format section, or "" when the format has no date or time. */
+function serialDateText(value, format) {
     if (!format)
-        return undefined;
-    const literals = /"([^"]*)"|\\(.)/g, brackets = /\[(?!h+\]|m+\]|s+\])[^\]]*\]/gi;
-    const section = format.slice(0, 255).split(";")[0].replace(brackets, "");
-    if (!/[ymdhs]/i.test(section.replace(literals, "")))
-        return undefined;
-    // Month and weekday names are longer than their codes: September, Wednesday.
-    return section.replace(/m{4,}|d{4,}/gi, "Wednesday").replace(literals, "$1$2");
+        return "";
+    let date = false;
+    const text = format.slice(0, 255).replace(/"([^"]*)"|\\(.)|[_*].|\[(h+|m+|s+)\]|\[[^\]]*\]|AM\/PM|A\/P|;|y+|m+|d+|h+|s+/gi, (part, quoted, escaped, elapsed) => {
+        if (part === ";")
+            return "\n";
+        if (quoted !== undefined || escaped !== undefined)
+            return quoted ?? escaped;
+        if (elapsed) {
+            date = true;
+            return String(Math.floor(Math.abs(value) * { h: 24, m: 1440, s: 86400 }[elapsed[0].toLowerCase()])).padStart(elapsed.length, "0");
+        }
+        if (part[0] === "[")
+            return "";
+        if (part[0] === "_" || part[0] === "*")
+            return " ";
+        if (/^a/i.test(part))
+            return part.slice(0, part.indexOf("/"));
+        date = true;
+        // Month and weekday names are longer than their codes, and a single-letter field can show two digits.
+        return /^[md]{4,}$/i.test(part) ? "Wednesday" : part.padEnd(2, part[0]);
+    });
+    return date ? text : "";
 }
 /** @internal Bounded report layout and incremental numeric aggregates. */
 class ReportLayout {
@@ -2811,8 +2826,9 @@ class ReportLayout {
                 return;
             const raw = value instanceof FormulaCell ? value.cachedValue : value instanceof ExportCell ? value.text ?? value.value : value instanceof Cell ? value.value : value;
             const format = (value instanceof ExportCell ? value.presentation?.numberFormat : undefined) ?? this.columns[i].format;
+            // The raw number stays the minimum: a cell style or another format section can still show it as a number.
             const text = isDate(raw) ? Number.isFinite(raw.getTime()) ? raw.toISOString() : "" : raw == null ? ""
-                : typeof raw === "number" ? serialDateText(format) ?? String(raw) : String(raw);
+                : typeof raw === "number" ? raw + "\n" + serialDateText(raw, format) : String(raw);
             // Inspect at most a small prefix. A single long value cannot make a huge sampling allocation.
             const length = Math.max(0, ...text.slice(0, Math.ceil(max * 4)).split(/\r?\n/).map(line => [...line].length));
             this.widths[i] = Math.max(this.widths[i] ?? min, Math.min(max, length + 2));
@@ -2870,7 +2886,7 @@ function printXml(options, policy) {
             (options.footer === undefined ? "" : '<oddFooter>' + escapeOoxmlAttribute("&C" + options.footer.replace(/&/g, "&&"), policy) + '</oddFooter>') + '</headerFooter>' : "");
 }
 const _exports = Object.freeze({ ComputedTotal: ComputedTotal, ReportLayout: ReportLayout, totalFormula: totalFormula, printXml: printXml });
-_modules.set("0dc2f6f1f5391d97bde761624e822185c2699d3b5df79ca22f4712697b0ac57b", _exports);
+_modules.set("ac4ec6efa6d513d2710ab944757e0e3bc8b7d245257b8951f83ac3e054ec9cc5", _exports);
 return _exports;
 })();
 
@@ -3315,7 +3331,7 @@ _modules.set("9b22b490776664fd007d7689260c73cdf79268bb3d7ef0a81050bfebeeeda26e",
 return _exports;
 })();
 
-const _m29 = _modules.get("985185b129ea717954480ead5ba1d448cd46323f3cec2ffcbc5b4fd653fcde7a") ?? (() => {
+const _m29 = _modules.get("83d88f0b1500a994ec94fdb12ebaa9e62bd4dfdb196b1f7eec4b2c15b4ec0008") ?? (() => {
 const { checkAbort, consumeRows, inputRows, pause, taskYieldDue } = _m2;
 
 const { ChunkedTextSink, BlobByteSink } = _m5;
@@ -4108,11 +4124,11 @@ class Worksheet {
     async discard(error) { this.failed = true; this.error = error; this.pending = []; this.pendingCharacters = 0; this.prepared = undefined; this.buffer = undefined; this.nativeCharts.length = 0; this.chartSources.length = 0; this.output.discard(); await this.entry?.discard(error); }
 }
 const _exports = Object.freeze({ Worksheet: Worksheet });
-_modules.set("985185b129ea717954480ead5ba1d448cd46323f3cec2ffcbc5b4fd653fcde7a", _exports);
+_modules.set("83d88f0b1500a994ec94fdb12ebaa9e62bd4dfdb196b1f7eec4b2c15b4ec0008", _exports);
 return _exports;
 })();
 
-const _m40 = _modules.get("9ea39a9d0f90317fe4c303a660c7b5b3bf24780a885dcd012706a3d0048e53f0") ?? (() => {
+const _m40 = _modules.get("f5eb4f5a1a2b225471ce169743448d7bb4714a2e507e4fa0fb63032e389d2846") ?? (() => {
 const { escapeOoxmlAttribute, escapeXml, xmlDeclaration } = _m11;
 
 const { cellText, columnName } = _m21;
@@ -4155,7 +4171,7 @@ function tableXml(table, rowCount, policy, headerRow = 1, footer) {
         '" showColumnStripes="' + (options.bandedColumns ? 1 : 0) + '"/></table>';
 }
 const _exports = Object.freeze({ defineTable: defineTable, tableXml: tableXml });
-_modules.set("9ea39a9d0f90317fe4c303a660c7b5b3bf24780a885dcd012706a3d0048e53f0", _exports);
+_modules.set("f5eb4f5a1a2b225471ce169743448d7bb4714a2e507e4fa0fb63032e389d2846", _exports);
 return _exports;
 })();
 
@@ -4553,7 +4569,7 @@ _modules.set("a3ad9ca9df8d3510db18470e899cf09535a83b99aa0f8378d8a69f58a2af1188",
 return _exports;
 })();
 
-const _m1 = _modules.get("d53697d8a232f5e71c966b1247660b5a637416d109b0d58858bf44e11fae82e3") ?? (() => {
+const _m1 = _modules.get("1633ca724c494bb5bfb5980f4258ef2a85c32e3555df2b8c07275cdcd31e5dc2") ?? (() => {
 const { beginTask, checkAbort, pause, taskYieldDue } = _m2;
 
 const { OfficeIMOError } = _m3;
@@ -5053,7 +5069,7 @@ class Workbook {
     }
 }
 const _exports = Object.freeze({ Workbook: Workbook });
-_modules.set("d53697d8a232f5e71c966b1247660b5a637416d109b0d58858bf44e11fae82e3", _exports);
+_modules.set("1633ca724c494bb5bfb5980f4258ef2a85c32e3555df2b8c07275cdcd31e5dc2", _exports);
 return _exports;
 })();
 
@@ -5110,7 +5126,7 @@ _modules.set("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2",
 return _exports;
 })();
 
-const _m45 = _modules.get("5dbd1d170dccd4091e029e56e25bf0075e4477e332a0f71a31146e6a2aa496b3") ?? (() => {
+const _m45 = _modules.get("22b1b4a229ad02dd79ec468da444c98ed7eea629d0ad494528c00d983ff02c15") ?? (() => {
 const { withDestination } = _m5;
 
 const { copyColumns } = _m26;
@@ -5165,7 +5181,7 @@ async function writeXlsxTo(rows, destination, configuration) {
     });
 }
 const _exports = Object.freeze({ writeXlsx: writeXlsx, writeXlsxTo: writeXlsxTo });
-_modules.set("5dbd1d170dccd4091e029e56e25bf0075e4477e332a0f71a31146e6a2aa496b3", _exports);
+_modules.set("22b1b4a229ad02dd79ec468da444c98ed7eea629d0ad494528c00d983ff02c15", _exports);
 return _exports;
 })();
 
@@ -5531,7 +5547,7 @@ _modules.set("3cd71378f297023883f4ec6554fb20f97ed15551bc76e9a1fef62efb96a1c322",
 return _exports;
 })();
 
-const _m47 = _modules.get("d3024ab780b94a46b66cee79e3d196206443f1d1ca2e81d0fd070a931e5b57da") ?? (() => {
+const _m47 = _modules.get("485a1124a8d83e43497a31ddf7a0b484469d260b99353fcab70486870e91c902") ?? (() => {
 const { groupedReportOperation } = _m48;
 
 const { checkAbort, withAbort } = _m2;
@@ -5705,7 +5721,7 @@ async function writeGroupedXlsxTo(report, destination, options) {
     return withDestination(destination, async (sink) => (await write(report, prepared, sink)).result);
 }
 const _exports = Object.freeze({ addGroupedXlsx: addGroupedXlsx, writeGroupedXlsx: writeGroupedXlsx, writeGroupedXlsxTo: writeGroupedXlsxTo });
-_modules.set("d3024ab780b94a46b66cee79e3d196206443f1d1ca2e81d0fd070a931e5b57da", _exports);
+_modules.set("485a1124a8d83e43497a31ddf7a0b484469d260b99353fcab70486870e91c902", _exports);
 return _exports;
 })();
 
@@ -5758,10 +5774,10 @@ _modules.set("dff0c3acbc45e18386e0d6089bc64080af043e53f3e817c13a29b03e29f89184",
 return _exports;
 })();
 
-const _m0 = _modules.get("7bb131b534f3cc450e9971a6dbe6a3b34f615db9b7070a4485641434f9eeff42") ?? (() => {
+const _m0 = _modules.get("5bd8b6c115e5e7c217afa1dcc7b1d19082f1e24853bee23059804620f53904f2") ?? (() => {
 
 const _exports = Object.freeze({ Workbook: _m1.Workbook, writeXlsx: _m45.writeXlsx, writeXlsxTo: _m45.writeXlsxTo, writeGroupedXlsx: _m47.writeGroupedXlsx, writeGroupedXlsxTo: _m47.writeGroupedXlsxTo, addGroupedXlsx: _m47.addGroupedXlsx, createGroupedReport: _m48.createGroupedReport, Worksheet: _m29.Worksheet, Cell: _m21.Cell, FormulaCell: _m24.FormulaCell, StyleRegistry: _m18.StyleRegistry, NumberFormats: _m18.NumberFormats, saveBlob: _m50.saveBlob, ExportCell: _m22.ExportCell });
-_modules.set("7bb131b534f3cc450e9971a6dbe6a3b34f615db9b7070a4485641434f9eeff42", _exports);
+_modules.set("5bd8b6c115e5e7c217afa1dcc7b1d19082f1e24853bee23059804620f53904f2", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0, { core: _m50, zip: _m14, xml: _m11, opc: _m8, xlsx: _m0 });
