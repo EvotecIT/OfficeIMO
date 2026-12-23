@@ -15,6 +15,8 @@ public sealed class PdfTabStop {
     // How far a right-aligned stop may lie past the end of the line, for paragraphs whose last field stands in their
     // end indent. Zero keeps the stop on the line.
     internal double LineEndAllowance { get; set; }
+    // Before Word 2013 a stop past the end of the line keeps the tabs that follow on that line.
+    internal bool KeepsTabsOnFullLine { get; set; }
 
     /// <summary>
     /// Creates a paragraph tab stop at the specified position.
@@ -79,7 +81,7 @@ public sealed class PdfTabStop {
 
     /// <summary>Creates a copy of this tab stop.</summary>
     public PdfTabStop Clone() => new PdfTabStop(Position, Alignment, Leader) {
-        DecimalSeparator = DecimalSeparator, IsFrameRightRelative = IsFrameRightRelative, LineEndAllowance = LineEndAllowance,
+        DecimalSeparator = DecimalSeparator, IsFrameRightRelative = IsFrameRightRelative, LineEndAllowance = LineEndAllowance, KeepsTabsOnFullLine = KeepsTabsOnFullLine,
         BarWidth = BarWidth, BarColor = BarColor
     };
 

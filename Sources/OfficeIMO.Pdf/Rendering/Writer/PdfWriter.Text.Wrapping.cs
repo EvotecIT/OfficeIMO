@@ -468,6 +468,14 @@ internal static partial class PdfWriter {
             return Math.Min(advance, Math.Max(0D, ascent + descent));
         }
 
+        // A tab at the end of a full line goes to the next line, unless a stop past the line's end holds it there.
+        bool StartsPastLineEnd() {
+            double end = CurrentMaxWidth(), cursor = CurrentLineOriginOffset() + lineWidth;
+            return lines[lines.Count - 1].Count > 0 && lineWidth >= end - RichTextWidthTolerance &&
+                explicitTabStops?.Any(stop => stop.Position.ToPoints() > cursor + .001D && (stop.KeepsTabsOnFullLine ||
+                    stop.Position.ToPoints() - CurrentLineOriginOffset() - end <= stop.LineEndAllowance + RichTextWidthTolerance)) != true;
+        }
+
         PdfTabStop? ResolveNextExplicitTabStop() {
             PdfTabStop? stop = TakeNextParagraphTabStop(explicitTabStops, CurrentLineOriginOffset() + lineWidth, ref nextExplicitTabStopIndex);
             if (stop is { Alignment: PdfTabAlignment.Right, LineEndAllowance: > 0D } && tabPastLineEndLine != lines.Count - 1) {
@@ -597,6 +605,7 @@ internal static partial class PdfWriter {
 
         void SetPendingSeparator(bool hadTab, double spaceW, PdfTabAlignment tabAlignment, PdfTabLeaderStyle tabLeader) {
             if (hadTab && (pendingLeadingIsTab || pendingTabSourceStyle?.LeadingIsTab == true)) CommitPendingTab();
+            if (hadTab && StartsPastLineEnd()) StartNewLine();
             oversizedWordContinuation = false;
             pendingLeadingSeparator = true;
             pendingLeadingIsOrdinarySpace = !hadTab;

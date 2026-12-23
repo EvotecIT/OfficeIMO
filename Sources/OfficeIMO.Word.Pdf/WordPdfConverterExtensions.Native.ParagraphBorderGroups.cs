@@ -107,8 +107,12 @@ public static partial class WordPdfConverterExtensions {
     private static bool HasNativeBorderGroupText(OfficeXmlNode paragraph) =>
         paragraph.DescendantElements(WordXml.W, "t").Any(text => !string.IsNullOrEmpty(text.InnerText));
 
+    // A picture standing in the text is content of its paragraph like a word is.
+    private static bool HasNativeBorderGroupPicture(OfficeXmlNode paragraph) =>
+        paragraph.DescendantElements(WordXml.W, "drawing").Any(drawing => drawing.Child(WordXml.Wp, "inline").Exists);
+
     private static bool CanJoinNativeParagraphBorderGroup(WordParagraph paragraph) =>
-        paragraph.Node() is { Exists: true } source && (HasNativeBorderGroupText(source) || DrawsNativeEmptyParagraphPanel(paragraph)) &&
+        paragraph.Node() is { Exists: true } source && (HasNativeBorderGroupText(source) || HasNativeBorderGroupPicture(source) || DrawsNativeEmptyParagraphPanel(paragraph)) &&
         GetHeadingLevel(paragraph) == 0 &&
         // Mixed text boxes emit separate flow segments. Numbering can use a list
         // block or change the frame indents after paragraph style resolution.

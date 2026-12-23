@@ -249,6 +249,7 @@ internal static partial class PdfWriter {
             }
             pageStarts?.Clear();
             int nextPageRow = -1;
+            double spacingBefore = source is RichParagraphBlock paragraph ? GetParagraphSpacingBefore(EffectiveParagraphStyle(paragraph)) : 0D;
             var wrapped = compose((row, completed, required, minimumWidth, clearance) => {
                 double left = row == 0 ? textFrame.FirstLineX : textFrame.X;
                 double available = row == 0 ? textFrame.FirstLineWidth : textFrame.Width;
@@ -261,6 +262,10 @@ internal static partial class PdfWriter {
                     : ClearTextRowOfFloats(left, available, flowTop, required, clearance, exclusions);
                 RichTextRowFrame? resolved = pageStarts != null && rowTop - required < pageBottom
                     ? null : ResolveFlowRowFrame(left, available, rowTop, required, minimumWidth, exclusions, column);
+                // A paragraph that finds no room beside a floating table starts below it, with its spacing before.
+                if (row == 0 && spacingBefore > 0D && resolved is { Gap: > 0D } moved &&
+                    floatingTables.Any(table => ReferenceEquals(table.Page, currentPage) && Math.Abs(rowTop - moved.Gap - table.Bottom) <= .001D))
+                    resolved = moved with { Gap = moved.Gap + spacingBefore };
                 if (pageStarts != null && (resolved == null || rowTop - resolved.Gap - required < pageBottom)) {
                     nextPageRow = row;
                     pageStarts.Add(row);

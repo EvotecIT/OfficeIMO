@@ -394,16 +394,19 @@ public sealed class WordPdfBarTabTests {
             new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(0D), OfficeLength.Points(0D), OfficeLength.Points(16D), OfficeLength.Points(8D)) { FillColor = OfficeColor.Parse("00FF00") },
             new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(16D), OfficeLength.Points(0D), OfficeLength.Points(16D), OfficeLength.Points(8D)) { FillColor = OfficeColor.Parse("00FF00") }
         }, OfficeLength.Points(180D), OfficeLength.Points(30D));
-        if (anchored) {
-            middle.Edit(p => {
-                var anchor = p.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.Anchor>()
-                    .Single(candidate => candidate.Descendants<DocumentFormat.OpenXml.Drawing.GraphicData>()
-                        .Any(data => data.Uri?.Value == "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup"));
-                anchor.BehindDoc = true;
-                anchor.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Wordprocessing.WrapSquare>();
-                anchor.AddChild(new DocumentFormat.OpenXml.Drawing.Wordprocessing.WrapNone(), true);
-            });
-        }
+        middle.Edit(p => {
+            var anchor = p.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.Anchor>()
+                .Single(candidate => candidate.Descendants<DocumentFormat.OpenXml.Drawing.GraphicData>()
+                    .Any(data => data.Uri?.Value == "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup"));
+            if (!anchored) {
+                // A group measured from its line has no fixed place, so it flows.
+                anchor.VerticalPosition!.RelativeFrom = DocumentFormat.OpenXml.Drawing.Wordprocessing.VerticalRelativePositionValues.Line;
+                return;
+            }
+            anchor.BehindDoc = true;
+            anchor.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Wordprocessing.WrapSquare>();
+            anchor.AddChild(new DocumentFormat.OpenXml.Drawing.Wordprocessing.WrapNone(), true);
+        });
         SetTabs(middle, Tab(W.TabStopValues.Bar));
         // Required field flow admits the group before ordinary running-story
         // drawing exclusions. The group floats behind the text or beside it, and its paragraph keeps a line.
