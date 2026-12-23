@@ -63,7 +63,7 @@ public static partial class WordPdfConverterExtensions {
     }
 
     /// <summary>
-    /// The lines whose leading the pictures of a paragraph stand on, by picture source node. The text of a line carries
+    /// The lines whose leading the pictures and inline text boxes of a paragraph stand on, by source node. The text of a line carries
     /// the line's leading, and so does the break that ends it. Only a line of pictures, plain spaces and tabs has nothing
     /// to carry it.
     /// </summary>
@@ -77,11 +77,17 @@ public static partial class WordPdfConverterExtensions {
             if (IsNativeHiddenTextRun(run, paragraph)) continue;
             int count = pictures.Count;
             pictures.AddRange(run.EnumerateImages().Select(image => image.OccurrenceNode()));
+            List<WordTextBox> boxes = run.GetTextBoxes().ToList();
+            pictures.AddRange(boxes.Select(box => box.DrawingNode())
+                .Where(drawing => drawing.Child(WordXml.Wp, "inline").Exists));
             if (pictures.Count > count) {
                 NativeInlineObjectLine own = MeasureNativeInlineObjectLine(run, paragraph, defaults, fontMap, table);
                 if (own.Height > line.Height) line = own;
             }
-            foreach (char character in run.Text) {
+            // The text of a run includes that of its boxes, which is not on this line.
+            string text = boxes.Count == 0 ? run.Text : string.Concat(run.EffectiveRunContentNodes().Where(child => !child.IsW("rPr"))
+                .Select(child => CreateNativeRunContentView(run, new[] { child })).Where(view => !view.GetTextBoxes().Any()).Select(view => view.Text));
+            foreach (char character in text) {
                 if (character is not (' ' or '\t')) hasText = true;
                 if (character is '\n' or '\u2028') EndLine();
             }

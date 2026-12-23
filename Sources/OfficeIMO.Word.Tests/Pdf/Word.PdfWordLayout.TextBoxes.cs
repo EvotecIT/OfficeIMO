@@ -284,6 +284,41 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Single(pdf.GetPages());
     }
 
+    // The text of the line already carries its leading, whether it stands before or after the box.
+    [Theory]
+    [InlineData("<w:t>ONE</w:t></w:r><w:r>{box}")]
+    [InlineData("{box}</w:r><w:r><w:t>ONE</w:t>")]
+    public void SaveAsPdf_TextBoxBesideTextAddsNoLeadingOfItsOwn(string content) {
+        using PdfPigDocument lines = Render(Paragraph("TOP", 240) + Paragraph("LAST", 240));
+        double pitch = Baseline(lines, "TOP") - Baseline(lines, "LAST");
+        Assert.Equal(pitch, Height(480) - Height(240), 0.15D);
+
+        double Height(int line) {
+            using PdfPigDocument pdf = Render(Paragraph("TOP", 240) + Paragraph(null, line, content.Replace("{box}", InlineBox(0D, "<a:noFill/>"))) + Paragraph("BOTTOM", 240));
+            return Baseline(pdf, "TOP") - Baseline(pdf, "BOTTOM");
+        }
+    }
+
+    // The room around a box moves to the next page with it, and none of the room below it is carried over without it.
+    [Fact]
+    public void SaveAsPdf_EffectExtentOfATextBoxStaysOnThePageOfTheBox() {
+        string box = Paragraph(null, 240, InlineBox(10D, "<a:noFill/>")), bottom = Paragraph("BOTTOM", 240);
+        double alone, next;
+        using (PdfPigDocument pdf = Render(box + bottom)) alone = Baseline(pdf, "BOX");
+        using (PdfPigDocument pdf = Render(bottom)) next = Baseline(pdf, "BOTTOM");
+        int moved = 0, cut = 0;
+        // Step the box over the page end, two points at a time.
+        for (int space = 0; space <= 90; space += 2) {
+            string filler = Paragraph("TOP", 240) + $"<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"{(665 + space) * 20}\" w:lineRule=\"exact\"/></w:pPr></w:p>";
+            using PdfPigDocument pdf = Render(filler + box + bottom);
+            if (pdf.NumberOfPages == 1) continue;
+            bool boxMoved = pdf.GetPage(2).GetWords().Any(word => word.Text == "BOX");
+            if (boxMoved) { Assert.Equal(alone, Baseline(pdf.GetPage(2), "BOX"), 0.15D); moved++; }
+            else { Assert.Equal(next, Baseline(pdf.GetPage(2), "BOTTOM"), 0.15D); cut++; }
+        }
+        Assert.True(moved > 0 && cut > 0);
+    }
+
     private static string PageContent(byte[] bytes) {
         using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
         return string.Join("\n", pdf.GetPage(1).Operations.Select(operation => {

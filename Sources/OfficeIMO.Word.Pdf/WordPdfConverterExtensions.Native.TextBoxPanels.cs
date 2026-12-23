@@ -12,7 +12,7 @@ public static partial class WordPdfConverterExtensions {
     /// insets; an inline one also keeps its stored height and follows its paragraph's alignment and indents, as Word lays it out.
     /// </summary>
     private static PdfCore.PdfPanelStyle CreateNativeTextBoxPanelStyle(WordTextBox textBox, WordParagraph host,
-        PdfCore.PdfParagraphStyle hostStyle) {
+        PdfCore.PdfParagraphStyle hostStyle, double leading) {
         var style = new PdfCore.PdfPanelStyle {
             Background = textBox.FillColor,
             BorderColor = OfficeColor.Black,
@@ -23,7 +23,7 @@ public static partial class WordPdfConverterExtensions {
         };
         double width = textBox.Width.ToPoints(), height = textBox.Height.ToPoints();
         if (!textBox.DrawingNode().IsNone && width > 0D && height > 0D)
-            ApplyNativeTextBoxSourcePanel(style, textBox, width, height, host, hostStyle);
+            ApplyNativeTextBoxSourcePanel(style, textBox, width, height, host, hostStyle, leading);
         if (width > 0D) {
             style.MaxWidth = OfficeLength.Points(width);
             // A text box narrower than its padding keeps a sliver of text width.
@@ -34,7 +34,7 @@ public static partial class WordPdfConverterExtensions {
     }
 
     private static void ApplyNativeTextBoxSourcePanel(PdfCore.PdfPanelStyle style, WordTextBox textBox, double width, double height,
-        WordParagraph host, PdfCore.PdfParagraphStyle hostStyle) {
+        WordParagraph host, PdfCore.PdfParagraphStyle hostStyle, double leading) {
         OfficeXmlNode properties = textBox.ShapePropertiesNode();
         double corner = GetNativePlacedTextBoxCornerRadius(properties, width, height);
         OfficeShape? decoration = CreateNativeTextBoxDecoration(textBox, width, height, corner);
@@ -60,7 +60,11 @@ public static partial class WordPdfConverterExtensions {
         style.LeftInset = OfficeLength.Points(hostStyle.IndentStart.ToPoints() + hostStyle.FirstLineIndent.ToPoints() + GetNativeInlineEffectExtent(inline, "l"));
         style.RightInset = OfficeLength.Points(hostStyle.IndentEnd.ToPoints() + GetNativeInlineEffectExtent(inline, "r"));
         style.FitInsetsToFrame = true;
-        style.SpacingAfter = OfficeLength.Zero;
+        // The box sits in its line with its effect extents, over the line's own leading. Both stay on the page of the box.
+        style.SpacingBefore = OfficeLength.Points(GetNativeInlineEffectExtent(inline, "t"));
+        style.ApplySpacingBeforeAtTop = true;
+        style.SpacingAfter = OfficeLength.Points(GetNativeInlineEffectExtent(inline, "b") + leading);
+        style.ClipSpacingAfterAtFrameEnd = true;
         style.Alignment = ResolveNativeParagraphAlign(host, allowJustify: false);
         // A box that resizes to its text takes the height of that text.
         if (!body.IsNone && body.Child(WordXml.A, "spAutoFit").Exists) return;

@@ -1070,12 +1070,12 @@ namespace OfficeIMO.Word.Pdf {
             return string.IsNullOrWhiteSpace(textBoxText) ? null : textBoxText;
         }
 
-        private static void RenderNativeTextBox(INativePdfFlow pdf, WordTextBox textBox, Func<WordParagraph, (int Level, string Marker)?> getMarker, NativeNoteNumbering footnoteNumbersById, WordPdfExportOptions? options, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap, string? fallbackText, int depth, WordParagraph host, PdfCore.PdfParagraphStyle hostStyle) {
+        private static void RenderNativeTextBox(INativePdfFlow pdf, WordTextBox textBox, Func<WordParagraph, (int Level, string Marker)?> getMarker, NativeNoteNumbering footnoteNumbersById, WordPdfExportOptions? options, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap, string? fallbackText, int depth, WordParagraph host, PdfCore.PdfParagraphStyle hostStyle, double leading) {
             if (depth > MaximumNativeHeaderFooterTextBoxNestingDepth)
                 throw new InvalidDataException($"Text-box nesting exceeds the supported limit of {MaximumNativeHeaderFooterTextBoxNestingDepth} levels.");
             IReadOnlyList<WordParagraph> paragraphs = GetNativeTextBoxParagraphs(textBox);
             if (paragraphs.Count == 0 && !string.IsNullOrWhiteSpace(fallbackText)) {
-                PdfCore.PdfPanelStyle fallbackStyle = CreateNativeTextBoxPanelStyle(textBox, host, hostStyle);
+                PdfCore.PdfPanelStyle fallbackStyle = CreateNativeTextBoxPanelStyle(textBox, host, hostStyle, leading);
                 pdf.PanelParagraph(builder => builder.AddText(NormalizeNativeDirectText(fallbackText)), fallbackStyle, global::OfficeIMO.OfficeAlignment.Left);
                 return;
             }
@@ -1084,7 +1084,7 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
 
-            PdfCore.PdfPanelStyle style = CreateNativeTextBoxPanelStyle(textBox, host, hostStyle);
+            PdfCore.PdfPanelStyle style = CreateNativeTextBoxPanelStyle(textBox, host, hostStyle, leading);
             pdf.Panel(contentBuilder => {
                 for (int index = 0; index < paragraphs.Count; index++) {
                     WordParagraph paragraph = paragraphs[index];

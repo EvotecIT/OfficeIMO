@@ -31,6 +31,9 @@ public static partial class WordPdfConverterExtensions {
             ApplyNativeInlineListIndent(paragraph, boxStyle);
             boxStyle.FirstLineIndent = OfficeLength.Zero;
         }
+        // The marker of a list item is text of its first line.
+        IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>? lines = marker is { Marker.Length: > 0 } ? null
+            : MeasureNativePictureLines(paragraph, runs, defaults, fontMap);
         bool first = true;
         bool emittedOwnParagraph = false;
         foreach (WordParagraph run in GetNativeMixedTextBoxContentRuns(paragraph, runs, cancellationToken)) {
@@ -83,15 +86,10 @@ public static partial class WordPdfConverterExtensions {
                 }
                 Flush();
                 foreach (WordTextBox box in boxes) {
-                    // An inline box sits in its line with its effect extents, over the line's own leading.
-                    OfficeXmlNode inline = box.DrawingNode().Child(WordXml.Wp, "inline");
-                    double above = GetNativeInlineEffectExtent(inline, "t");
-                    if (above > 0D) pdf.Spacer(above);
+                    NativeInlineObjectLine line = default;
+                    lines?.TryGetValue(box.DrawingNode(), out line);
                     RenderNativeTextBox(pdf, box, getMarker, notes, options, defaults, fontMap,
-                        GetNativeTextBoxPlainText(paragraph, box), depth + 1, paragraph, boxStyle);
-                    double below = inline.IsNone ? 0D
-                        : GetNativeInlineEffectExtent(inline, "b") + MeasureNativeInlineObjectLine(run, paragraph, defaults, fontMap).Leading;
-                    if (below > 0D) pdf.Spacer(below);
+                        GetNativeTextBoxPlainText(paragraph, box), depth + 1, paragraph, boxStyle, line.Leading);
                 }
             }
         }
