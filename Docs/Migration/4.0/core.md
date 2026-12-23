@@ -41,7 +41,7 @@ The individual codecs, renderers and format helpers are internal; use the format
 | `OfficeIconEncoder.Encode(...)` | `new OfficeRasterFrames(frames).Save(stream, OfficeImageExportFormat.Icon, options)` |  |
 | `OfficeDrawingRasterRenderer.Render(drawing, ...)` | `drawing.ToRasterImage(options)` |  |
 | `ToPng(...)` | `drawing.ToImage(OfficeImageExportFormat.Png).Bytes` |  |
-| `OfficeRasterCanvas` | `OfficeDrawing` | Build an `OfficeDrawing` with `AddText`, `AddRichText` or `AddBorderBox` and export it. The same applies to the other renderers below. |
+| `OfficeRasterCanvas` | `OfficeDrawing` | Build an `OfficeDrawing` with `AddText`, `AddRichText` or `AddBorderBox` and export it. The same applies to the other renderers below. To draw images, lines, polygon outlines or rectangles onto a decoded `OfficeRasterImage`, use its `DrawImage`, `DrawLine`, `DrawPolygon` and `FillRectangle` methods, available from 4.0.2. |
 | `OfficeRasterRenderTarget` | `OfficeDrawing` |  |
 | `OfficeTextBlockRenderer` | `OfficeDrawing` |  |
 | `OfficeBorderBoxRenderer` | `OfficeDrawing` |  |

@@ -127,6 +127,97 @@ public sealed partial class OfficeRasterImage {
         OfficeRasterTextOptions? options = null, CancellationToken cancellationToken = default) =>
         OfficeRasterText.Draw(this, text, x, y, width, height, color, options ?? new OfficeRasterTextOptions(), cancellationToken);
 
+    /// <summary>Draws another image, scaled into a rectangle, onto this image.</summary>
+    /// <remarks>
+    /// This image is changed; whatever falls outside it is cut off. An image can be drawn onto itself. Cancellation can leave
+    /// the image partly drawn. The same applies to the other drawing methods.
+    /// </remarks>
+    /// <param name="image">Image to draw.</param>
+    /// <param name="x">Left edge of the rectangle in pixels.</param>
+    /// <param name="y">Top edge of the rectangle in pixels.</param>
+    /// <param name="width">Rectangle width in pixels; nothing is drawn when zero.</param>
+    /// <param name="height">Rectangle height in pixels; nothing is drawn when zero.</param>
+    /// <param name="opacity">Opacity from 0 to 1.</param>
+    /// <param name="cancellationToken">Cancels drawing.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
+    public void DrawImage(OfficeRasterImage image, double x, double y, double width, double height, double opacity = 1D,
+        CancellationToken cancellationToken = default) {
+#pragma warning restore RS0026
+        ArgumentNullException.ThrowIfNull(image);
+        RequireFinite(x, nameof(x));
+        RequireFinite(y, nameof(y));
+        RequireSize(width, nameof(width));
+        RequireSize(height, nameof(height));
+        DrawImage(image, new OfficeTransform(width / image.Width, 0D, 0D, height / image.Height, x, y), opacity, cancellationToken);
+    }
+
+    /// <summary>Draws another image through a transform, such as a move, a scale or a rotation, onto this image.</summary>
+    /// <param name="image">Image to draw.</param>
+    /// <param name="transform">Maps pixels of <paramref name="image"/> to pixels of this image.</param>
+    /// <param name="opacity">Opacity from 0 to 1.</param>
+    /// <param name="cancellationToken">Cancels drawing.</param>
+#pragma warning disable RS0026 // Overloads differ by required parameters; optional ones stay last.
+    public void DrawImage(OfficeRasterImage image, OfficeTransform transform, double opacity = 1D, CancellationToken cancellationToken = default) =>
+#pragma warning restore RS0026
+        CreateCanvas(cancellationToken).DrawAffineImage(image, transform, opacity);
+
+    /// <summary>Draws a line onto this image.</summary>
+    /// <param name="x1">Horizontal start in pixels.</param>
+    /// <param name="y1">Vertical start in pixels.</param>
+    /// <param name="x2">Horizontal end in pixels.</param>
+    /// <param name="y2">Vertical end in pixels.</param>
+    /// <param name="color">Line color.</param>
+    /// <param name="thickness">Line thickness in pixels.</param>
+    /// <param name="cancellationToken">Cancels drawing.</param>
+    public void DrawLine(double x1, double y1, double x2, double y2, OfficeColor color, double thickness = 1D,
+        CancellationToken cancellationToken = default) {
+        RequireFinite(x1, nameof(x1));
+        RequireFinite(y1, nameof(y1));
+        RequireFinite(x2, nameof(x2));
+        RequireFinite(y2, nameof(y2));
+        RequireSize(thickness, nameof(thickness));
+        CreateCanvas(cancellationToken).DrawLine(x1, y1, x2, y2, color, thickness);
+    }
+
+    /// <summary>Draws the closed outline of a polygon onto this image.</summary>
+    /// <param name="points">Corners in pixels; two points give a line.</param>
+    /// <param name="color">Outline color.</param>
+    /// <param name="thickness">Outline thickness in pixels.</param>
+    /// <param name="cancellationToken">Cancels drawing.</param>
+    public void DrawPolygon(IReadOnlyList<OfficePoint> points, OfficeColor color, double thickness = 1D, CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(points);
+        RequireSize(thickness, nameof(thickness));
+        CreateCanvas(cancellationToken).DrawPolygon(points, color, thickness);
+    }
+
+    /// <summary>Fills a rectangle on this image; a translucent color blends with the pixels below it.</summary>
+    /// <param name="x">Left edge in pixels.</param>
+    /// <param name="y">Top edge in pixels.</param>
+    /// <param name="width">Width in pixels; nothing is drawn when zero.</param>
+    /// <param name="height">Height in pixels; nothing is drawn when zero.</param>
+    /// <param name="color">Fill color.</param>
+    /// <param name="cancellationToken">Cancels drawing.</param>
+    public void FillRectangle(double x, double y, double width, double height, OfficeColor color, CancellationToken cancellationToken = default) {
+        RequireFinite(x, nameof(x));
+        RequireFinite(y, nameof(y));
+        RequireSize(width, nameof(width));
+        RequireSize(height, nameof(height));
+        CreateCanvas(cancellationToken).FillRectangle(x, y, width, height, color);
+    }
+
+    private OfficeRasterCanvas CreateCanvas(CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        return new OfficeRasterCanvas(this, font: null, fonts: null, cancellationToken: cancellationToken);
+    }
+
+    private static void RequireFinite(double value, string name) {
+        if (double.IsNaN(value) || double.IsInfinity(value)) throw new ArgumentOutOfRangeException(name, value, "The value must be a finite number.");
+    }
+
+    private static void RequireSize(double value, string name) {
+        if (!(value >= 0D) || double.IsInfinity(value)) throw new ArgumentOutOfRangeException(name, value, "The value must be a finite number that is not negative.");
+    }
+
     /// <summary>Measures text with the same fonts and layout <see cref="DrawText"/> uses.</summary>
     /// <param name="text">Text to measure.</param>
     /// <param name="options">Font and layout; 16-pixel default font when null.</param>
