@@ -77,7 +77,9 @@ internal static partial class WordRunFormatting {
 
     private static IEnumerable<OfficeXmlNode> ReadStyleChain(OfficeXmlNode styles, string? styleId, string expectedType) {
         IEnumerable<OfficeXmlNode> definitions = styles.SelectedChildren().Where(node => node.Is(WordXml.W, "style"));
-        if (string.IsNullOrWhiteSpace(styleId)) {
+        // A paragraph that names a missing style, or a style of another type, takes the default paragraph style.
+        if (string.IsNullOrWhiteSpace(styleId) || expectedType == "paragraph" && !definitions.Any(node =>
+                node.WAttr("styleId") == styleId && (node.WAttr("type") ?? expectedType) == expectedType)) {
             styleId = definitions.FirstOrDefault(style => style.WAttr("type") == expectedType &&
                 OfficeXmlViewValues.ParseOnOff(style.WAttr("default")) == true).WAttr("styleId");
         }
