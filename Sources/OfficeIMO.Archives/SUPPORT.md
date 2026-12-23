@@ -601,7 +601,8 @@ bits of files; setuid, setgid and sticky bits are never applied, and folders kee
 - Symbolic links from Unix hosts are listed with their target and follow
   `ArchiveExtractionOptions.Links`. A link inside a solid group is listed without its target.
 - The marker is searched in the first 1 MiB and must be followed by a valid main header. In a
-  volume set the first volume can be the self-extracting file, named `.exe` or `.sfx`. Other data after
+  volume set the first volume can be the self-extracting file, named `.exe` or `.sfx`, when it is a path or a
+  seekable stream. Other data after
   the end record is accepted only behind such a module.
 - Unsupported compressed profiles return the `RAR_LEGACY_COMPRESSION` inspection diagnostic.
   The [independent fixture provenance](../OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/README.md)

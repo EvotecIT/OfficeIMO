@@ -31,6 +31,15 @@ public sealed class RarLegacyEverydayTests {
         Assert.Equal(nameof(ArchiveReaderOptions.MaxWindowBytes), limit.LimitName);
     }
 
+    [Fact]
+    public void ACommentOverTheWindowLimitDoesNotStopTheArchive() {
+        string[] paths = Enumerable.Range(1, 3).Select(part => Fixture("service-X.part0" + part + ".rar")).ToArray();
+        using (var archive = ArchiveReader.Open(paths)) Assert.NotNull(archive.Comment);
+        using var limited = ArchiveReader.Open(paths, new ArchiveReaderOptions { MaxWindowBytes = 1 });
+        Assert.Null(limited.Comment);
+        Assert.Equal(4, limited.Entries.Count(entry => entry.Kind == ArchiveEntryKind.File));
+    }
+
     [Theory]
     [InlineData("Vn0.part0", 5, 2, MixedVolumes)]
     [InlineData("Vsh0.part0", 5, 2, MixedVolumes)]

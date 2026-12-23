@@ -9,11 +9,15 @@ internal sealed partial class RarLegacyArchive {
             || member.Length > _limits.Expanded - _budget.Expanded) return null;
         long work = member.ReadWork + KeyWork(ordinal, new HashSet<string>(StringComparer.Ordinal));
         if (!_budget.Allows(member.Length, work)) return null;
-        return ReadLinkTarget(member, output => {
+        // The listing leaves out a target that needs more than a limit allows. Extracting the link still reports the limit.
+        try { return ReadLinkTarget(member, CopyListed); }
+        catch (OfficeLimitExceededException) { return null; }
+
+        void CopyListed(Stream output) {
             _budget.Charge(member.Length, member.ReadWork);
             if (member.SolidGroupOrdinal < 0) Transfer(member, output, token);
             else CopySolidVersion29Member(member, new Rar29Decoder.SolidState(member.Identity.DictionaryBytes, member.Length, _budget.MaximumWindow), output, token);
-        });
+        }
     }
 
     /// <summary>Reads a verified link target. Its bytes have no recorded encoding, and a backslash is an ordinary character.</summary>

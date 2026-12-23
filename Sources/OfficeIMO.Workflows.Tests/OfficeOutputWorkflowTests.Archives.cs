@@ -116,8 +116,8 @@ public sealed partial class OfficeOutputWorkflowTests {
 
     [Theory]
     [InlineData("control-vm-marker.rar", true, false, null)]
-    [InlineData("control-vm-marker.rar", true, true, "filter command")]
-    [InlineData("control-vm-marker.rar", false, false, "filter command")]
+    [InlineData("control-vm-marker.rar", true, true, "uses a filter")]
+    [InlineData("control-vm-marker.rar", false, false, "uses a filter")]
     [InlineData("control-packed-trimmed.rar", true, false, "truncated")]
     public async Task DiscoverySkipsOnlyDeferredUnsupportedLegacyRarProfiles(string fixture, bool ignore,
         bool explicitlySelected, string? expectedError) {

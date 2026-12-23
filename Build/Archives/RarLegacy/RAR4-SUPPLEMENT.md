@@ -20,8 +20,9 @@ Every rule carries an evidence tag:
 The 7zz build used has no RAR decompressor. It confirms framing, names, stored
 members and decryption. It cannot confirm any compressed member.
 
-The archives named below are in `witnesses/`. `witnesses/manifest.json` gives
-their hashes, passwords, expected members and more key vectors.
+The archives named below were built to test one rule each. The ones kept as test
+fixtures are described, with their hashes, in the
+[fixture list](../../../Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/README.md).
 
 ## 0. File-header field order used below
 

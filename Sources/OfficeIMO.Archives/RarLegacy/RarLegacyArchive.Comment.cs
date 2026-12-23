@@ -50,6 +50,7 @@ internal sealed partial class RarLegacyArchive {
             else return;
         } catch (OfficeInvalidFileException) { return; }
         catch (Rar29Decoder.UnsupportedProfileException) { return; }
+        catch (OfficeLimitExceededException) { return; }
         finally {
             data.Dispose();
             source.Position = position;

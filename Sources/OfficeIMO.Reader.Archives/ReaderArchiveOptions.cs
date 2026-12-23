@@ -16,7 +16,8 @@ public sealed class ReaderArchiveOptions {
     /// <summary>Password for encrypted ZIP, 7z, RAR5 and legacy RAR members.</summary>
     public string? Password { get; set; }
 
-    /// <summary>Code page for ZIP names without the UTF-8 flag and legacy RAR names that are not valid UTF-8. Defaults to IBM437.</summary>
+    /// <summary>Code page for ZIP names without the UTF-8 flag and legacy RAR names that are not valid UTF-8, such as 437.
+    /// Without one, an archive with such a name is refused.</summary>
     public int? ZipLegacyCodePage { get; set; }
 
     /// <summary>Code page for TAR names that are not valid UTF-8. Without one, such an archive is refused.</summary>
