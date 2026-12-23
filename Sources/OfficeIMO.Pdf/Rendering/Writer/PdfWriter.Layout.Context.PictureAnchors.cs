@@ -104,8 +104,11 @@ internal static partial class PdfWriter {
         private bool ReachesBodyFromRunningStory(PictureAnchorPlacement placement) {
             if (isRunningContent || pictureStory != "Body" || placement.Key.Story is not ("Header" or "Footer") ||
                 placement.Key.StoryPage != PicturePage) return false;
-            TextExclusionBounds bounds = GetPictureTextExclusion(placement);
-            return bounds.Bottom < yStart - .001D && bounds.Top > currentOpts.MarginBottom.ToPoints() + .001D;
+            // Text keeps clear of a wrap polygon, which can reach past the picture, and tables of the whole box.
+            return ReachesBody(GetPictureTextExclusion(placement)) || ReachesBody(GetPictureTextExclusion(placement, wholeBox: true));
+
+            bool ReachesBody(TextExclusionBounds bounds) =>
+                bounds.Bottom < yStart - .001D && bounds.Top > currentOpts.MarginBottom.ToPoints() + .001D;
         }
 
         /// <summary>
