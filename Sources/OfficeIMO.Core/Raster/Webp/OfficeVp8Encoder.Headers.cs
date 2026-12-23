@@ -1,165 +1,100 @@
-// Adapted from CodeGlyphX commit 3c9103da07623e15804450ec0bca284bfcbf4a2c.
-// OfficeIMO's copy is licensed under the repository's MIT license by the original author.
-// OfficeIMO adaptation adds bounded output, cancellation, and shared prediction/reconstruction.
-
 namespace OfficeIMO.Drawing;
 
 internal sealed partial class OfficeVp8Encoder {
-    private void WriteControlHeader(OfficeVp8BoolEncoder writer) {
-        writer.WriteBool(128, false); // color space
-        writer.WriteBool(128, false); // clamp type
-    }
+    private const int LumaModeCount = 5;
+    private const int SubblockModeCount = 10;
+    private const int LumaModeSubblocks = 4;
 
-    private void WriteSegmentation(
-        OfficeVp8BoolEncoder writer,
-        bool enabled,
-        int[] quantizerDeltas,
-        int[] segmentProbabilities) {
-        writer.WriteBool(128, enabled);
-        if (!enabled) return;
+    // For every mode, the branches from the root of its tree: the probability's position and the direction taken.
+    private static readonly byte[][] LumaModePaths = CreatePaths(OfficeVp8Tables.KeyframeYModeTree, LumaModeCount);
+    private static readonly byte[][] ChromaModePaths = CreatePaths(OfficeVp8Tables.UvModeTree, OfficeVp8Prediction.BlockModeCount);
+    private static readonly byte[][] SubblockModePaths = CreatePaths(OfficeVp8Tables.BModeTree, SubblockModeCount);
 
-        writer.WriteBool(128, true); // update map
-        writer.WriteBool(128, true); // update data
-        writer.WriteBool(128, false); // absolute deltas disabled
+    private static readonly int[] LumaModeCosts = CreateModeCosts(LumaModePaths, OfficeVp8Tables.KeyframeYModeProbs);
+    private static readonly int[] ChromaModeCosts = CreateModeCosts(ChromaModePaths, OfficeVp8Tables.KeyframeUvModeProbs);
+    /// <summary>Costs of the 4x4 modes, ten for each pair of modes above and to the left.</summary>
+    private static readonly int[] SubblockModeCosts = CreateModeCosts(SubblockModePaths, OfficeVp8Tables.KeyframeBModeProbs);
+    private static readonly int MinimumSubblockModeCost = SubblockModeCosts.Min();
 
-        for (var i = 0; i < SegmentCount; i++) {
-            writer.WriteBool(128, true); // update quantizer for segment
-            var delta = (quantizerDeltas != null && i < quantizerDeltas.Length) ? quantizerDeltas[i] : 0;
-            WriteSignedLiteral(writer, ClampSegmentDelta(delta), 7);
-        }
+    private static byte[][] CreatePaths(int[] tree, int modes) {
+        var paths = new byte[modes][];
+        Visit(0, new List<byte>());
+        return paths;
 
-        for (var i = 0; i < SegmentCount; i++) {
-            writer.WriteBool(128, false); // no filter delta updates
-        }
-
-        for (var i = 0; i < SegmentProbCount; i++) {
-            writer.WriteBool(128, true);
-            var prob = (segmentProbabilities != null && i < segmentProbabilities.Length)
-                ? NormalizeSegmentProbability(segmentProbabilities[i])
-                : 128;
-            writer.WriteLiteral(prob, 8);
-        }
-    }
-
-    private void WriteSegmentId(OfficeVp8BoolEncoder writer, int[] probabilities, int segmentId) {
-        if ((uint)segmentId >= SegmentCount) segmentId = 0;
-        writer.WriteBool(probabilities[0], segmentId >= 2);
-        writer.WriteBool(probabilities[segmentId >= 2 ? 2 : 1], (segmentId & 1) != 0);
-    }
-
-    private int NormalizeSegmentProbability(int probability) {
-        if (probability < 0 || probability > 255) return 128;
-        return probability;
-    }
-
-    private void WriteSignedLiteral(OfficeVp8BoolEncoder writer, int value, int bits) {
-        if (value < 0) {
-            writer.WriteLiteral(-value, bits);
-            writer.WriteBool(128, true);
-        } else {
-            writer.WriteLiteral(value, bits);
-            writer.WriteBool(128, false);
-        }
-    }
-
-    private void WriteLoopFilter(OfficeVp8BoolEncoder writer, int baseQIndex, int quality) {
-        var level = baseQIndex * 63 / 127;
-        if (level < 0) level = 0;
-        if (level > 63) level = 63;
-
-        var sharpness = quality >= 85 ? 4 : quality >= 60 ? 2 : 0;
-        if (sharpness > 7) sharpness = 7;
-
-        writer.WriteBool(128, false); // filter type (normal)
-        writer.WriteLiteral(level, 6);
-        writer.WriteLiteral(sharpness, 3);
-        writer.WriteBool(128, false); // delta enabled
-    }
-
-    private void WriteQuantization(OfficeVp8BoolEncoder writer, int baseQIndex) {
-        writer.WriteLiteral(baseQIndex, 7);
-        for (var i = 0; i < 5; i++) {
-            writer.WriteBool(128, false); // no delta updates
-        }
-    }
-
-    private void WriteCoefficientProbabilityUpdates(OfficeVp8BoolEncoder writer) {
-        var totalCount = CoeffBlockTypes * CoeffBands * CoeffPrevContexts * CoeffEntropyNodes;
-        for (var i = 0; i < totalCount; i++) {
-            var prob = OfficeVp8Tables.CoeffUpdateProbs[i];
-            writer.WriteBool(prob, false);
-        }
-    }
-
-    private void WriteKeyframeYMode(OfficeVp8BoolEncoder writer, int mode) {
-        WriteTree(writer, OfficeVp8Tables.KeyframeYModeTree, OfficeVp8Tables.KeyframeYModeProbs, mode);
-    }
-
-    private void WriteKeyframeUvMode(OfficeVp8BoolEncoder writer, int mode) {
-        if ((uint)mode >= IntraUvModeCount) mode = ModeDcPred;
-        WriteTree(writer, OfficeVp8Tables.UvModeTree, OfficeVp8Tables.KeyframeUvModeProbs, mode);
-    }
-
-    private void WriteKeyframeBMode(OfficeVp8BoolEncoder writer, int aboveMode, int leftMode, int mode) {
-        if ((uint)aboveMode >= Intra4x4ModeCount) aboveMode = BModeDcPred;
-        if ((uint)leftMode >= Intra4x4ModeCount) leftMode = BModeDcPred;
-        if ((uint)mode >= Intra4x4ModeCount) mode = BModeDcPred;
-
-        var node = 0;
-        while (true) {
-            var probIndex = node >> 1;
-            var prob = OfficeVp8Tables.KeyframeBModeProbs[((aboveMode * Intra4x4ModeCount) + leftMode) * 9 + probIndex];
-            var left = OfficeVp8Tables.BModeTree[node];
-            var right = OfficeVp8Tables.BModeTree[node + 1];
-
-            if (ContainsTreeValue(OfficeVp8Tables.BModeTree, left, mode)) {
-                writer.WriteBool(prob, false);
-                if (left <= 0) return;
-                node = left;
-            } else {
-                writer.WriteBool(prob, true);
-                if (right <= 0) return;
-                node = right;
+        void Visit(int node, List<byte> path) {
+            for (int bit = 0; bit < 2; bit++) {
+                var next = new List<byte>(path) { (byte)(node | bit) };
+                int target = tree[node + bit];
+                if (target <= 0) paths[-target] = next.ToArray();
+                else Visit(target, next);
             }
         }
     }
 
-    private void WriteTree(OfficeVp8BoolEncoder writer, int[] tree, byte[] probs, int value) {
-        var node = 0;
-        while (true) {
-            var probIndex = node >> 1;
-            if ((uint)probIndex >= (uint)probs.Length) return;
-            var left = tree[node];
-            var right = tree[node + 1];
+    private static int[] CreateModeCosts(byte[][] paths, byte[] probabilities) {
+        int nodes = paths.Length - 1, contexts = probabilities.Length / nodes;
+        var costs = new int[contexts * paths.Length];
+        for (int context = 0; context < contexts; context++) {
+            for (int mode = 0; mode < paths.Length; mode++) {
+                foreach (byte step in paths[mode]) {
+                    costs[context * paths.Length + mode] += BranchCost(probabilities[context * nodes + (step >> 1)], step & 1);
+                }
+            }
+        }
+        return costs;
+    }
 
-            if (ContainsTreeValue(tree, left, value)) {
-                writer.WriteBool(probs[probIndex], false);
-                if (left <= 0) return;
-                node = left;
-            } else {
-                writer.WriteBool(probs[probIndex], true);
-                if (right <= 0) return;
-                node = right;
+    private static void WriteMode(OfficeVp8BoolEncoder writer, byte[] path, byte[] probabilities, int offset = 0) {
+        foreach (byte step in path) writer.WriteBool(probabilities[offset + (step >> 1)], (step & 1) != 0);
+    }
+
+    private void WriteFrameHeader(OfficeVp8BoolEncoder writer, int quantizerIndex) {
+        writer.WriteLiteral(0, 1); // color space
+        writer.WriteLiteral(0, 1); // clamping required
+        writer.WriteLiteral(0, 1); // no segments
+        writer.WriteLiteral(0, 1); // normal loop filter
+        writer.WriteLiteral(GetLoopFilterLevel(quantizerIndex), 6);
+        writer.WriteLiteral(0, 3); // sharpness
+        writer.WriteLiteral(0, 1); // no loop filter deltas
+        writer.WriteLiteral(0, 2); // one token partition
+        writer.WriteLiteral(quantizerIndex, 7);
+        writer.WriteLiteral(0, 5); // no quantizer deltas
+        writer.WriteLiteral(0, 1); // probabilities are not kept for another frame
+        for (int index = 0; index < ProbabilityCount; index++) {
+            bool changed = _probabilities[index] != OfficeVp8Tables.DefaultCoeffProbs[index];
+            writer.WriteBool(OfficeVp8Tables.CoeffUpdateProbs[index], changed);
+            if (changed) writer.WriteLiteral(_probabilities[index], 8);
+        }
+    }
+
+    private void WriteMacroblockHeaders(OfficeVp8BoolEncoder writer) {
+        int coded = 0;
+        foreach (bool skipped in _skipped) if (!skipped) coded++;
+        int codedProbability = FitProbability(coded, _skipped.Length - coded);
+        writer.WriteLiteral(1, 1);
+        writer.WriteLiteral(codedProbability, 8);
+
+        var above = _aboveSubblockModes;
+        var left = _leftSubblockModes;
+        Array.Clear(above, 0, above.Length);
+        for (int row = 0; row < _rows; row++) {
+            _cancellationToken.ThrowIfCancellationRequested();
+            Array.Clear(left, 0, left.Length);
+            for (int column = 0; column < _columns; column++) {
+                int macroblock = row * _columns + column, mode = _lumaModes[macroblock];
+                writer.WriteBool(codedProbability, _skipped[macroblock]);
+                WriteMode(writer, LumaModePaths[mode], OfficeVp8Tables.KeyframeYModeProbs);
+                for (int block = 0; block < SubblockCount; block++) {
+                    int across = column * BlockSize + (block & 3), down = block >> 2;
+                    byte subblockMode = _subblockModes[macroblock * SubblockCount + block];
+                    if (mode == LumaModeSubblocks) {
+                        WriteMode(writer, SubblockModePaths[subblockMode], OfficeVp8Tables.KeyframeBModeProbs,
+                            (above[across] * SubblockModeCount + left[down]) * (SubblockModeCount - 1));
+                    }
+                    above[across] = left[down] = subblockMode;
+                }
+                WriteMode(writer, ChromaModePaths[_chromaModes[macroblock]], OfficeVp8Tables.KeyframeUvModeProbs);
             }
         }
     }
-
-    private bool ContainsTreeValue(int[] tree, int nodeValue, int value) {
-        if (nodeValue <= 0) {
-            return -nodeValue == value;
-        }
-        var left = tree[nodeValue];
-        var right = tree[nodeValue + 1];
-        return ContainsTreeValue(tree, left, value) || ContainsTreeValue(tree, right, value);
-    }
-
-    private int[] BuildDefaultProbabilities() {
-        var totalCount = CoeffBlockTypes * CoeffBands * CoeffPrevContexts * CoeffEntropyNodes;
-        var probs = new int[totalCount];
-        for (var i = 0; i < totalCount; i++) {
-            probs[i] = OfficeVp8Tables.DefaultCoeffProbs[i];
-        }
-        return probs;
-    }
-
 }

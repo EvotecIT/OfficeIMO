@@ -140,9 +140,9 @@ function identity(value: CellValue): { key: CellValue; id: string; text: string 
 }
 
 function eventKey(value: CellValue): CellValue { return isDate(value) ? new Date(Date.prototype.getTime.call(value)) : value; }
-function result(aggregates: readonly NumericAggregate[]): readonly (number | null)[] {
-  return Object.freeze(aggregates.map(aggregate => aggregate.operation === undefined ? null : aggregate.value()));
-}
+/** @internal Decide the totals of a closed group, or of the whole report when groupIndex is undefined, from its accepted rows. */
+export type GroupedReportTotals = (aggregates: readonly NumericAggregate[], groupIndex: number | undefined) => readonly (number | null)[];
+const ownTotals: GroupedReportTotals = aggregates => aggregates.map(aggregate => aggregate.operation === undefined ? null : aggregate.value());
 
 interface CapturedLevel<T> {
   readonly key: string;
@@ -200,6 +200,10 @@ function labelText(format: GroupedReportLevel["label"], key: CellValue, fallback
  * Equality is locale independent: strings are exact, numbers and booleans retain their types, dates compare
  * by UTC instant, and null/undefined share one group. No sorting or complete group-body retention occurs. */
 export function createGroupedReport<T>(rows: Iterable<T> | AsyncIterable<T>, options: GroupedReportOptions<T>): GroupedReportSource {
+  return groupedReport(rows, options, ownTotals);
+}
+/** @internal A host capture carries its own totals; its adapter checks them against the rows and reports them to every writer. */
+export function groupedReport<T>(rows: Iterable<T> | AsyncIterable<T>, options: GroupedReportOptions<T>, resolveTotals: GroupedReportTotals): GroupedReportSource {
   if (!options || typeof options !== "object") throw new TypeError("Grouped report options are required.");
   // Capture configuration before validation so accessors cannot select different columns in later stages.
   const { columns: selected, groupBy, totals: selectedTotals, groupLabel, maxGroups: requestedGroups,
@@ -231,6 +235,7 @@ export function createGroupedReport<T>(rows: Iterable<T> | AsyncIterable<T>, opt
     for (const group of column.groups ?? []) budget.reserve(0, group.length);
     Object.freeze(column);
   }
+  const result: GroupedReportTotals = (aggregates, groupIndex) => Object.freeze([...resolveTotals(aggregates, groupIndex)]);
   let consumed = false;
   const eventsFor = (signal?: AbortSignal): AsyncIterable<GroupedReportEvent> => Object.freeze({ [Symbol.asyncIterator]() {
       if (consumed) throw new TypeError("A grouped report source can be consumed only once.");
@@ -285,7 +290,7 @@ export function createGroupedReport<T>(rows: Iterable<T> | AsyncIterable<T>, opt
       while (active.length > common) {
         checkAbort(signal);
         const path = groupPath(active), ending = active.pop()!;
-        yield Object.freeze({ kind: "groupEnd", ...path.at(-1)!, path, rows: ending.rows, totals: result(ending.aggregates) });
+        yield Object.freeze({ kind: "groupEnd", ...path.at(-1)!, path, rows: ending.rows, totals: result(ending.aggregates, ending.group.groupIndex) });
       }
       for (const opening of pending) {
         checkAbort(signal); active.push(opening);
@@ -308,10 +313,10 @@ export function createGroupedReport<T>(rows: Iterable<T> | AsyncIterable<T>, opt
     while (active.length) {
       checkAbort(signal);
       const path = groupPath(active), ending = active.pop()!;
-      yield Object.freeze({ kind: "groupEnd", ...path.at(-1)!, path, rows: ending.rows, totals: result(ending.aggregates) });
+      yield Object.freeze({ kind: "groupEnd", ...path.at(-1)!, path, rows: ending.rows, totals: result(ending.aggregates, ending.group.groupIndex) });
     }
     checkAbort(signal);
-    yield Object.freeze({ kind: "complete", rows: rowCount, groups, totals: result(grand) });
+    yield Object.freeze({ kind: "complete", rows: rowCount, groups, totals: result(grand, undefined) });
   }
   const source = Object.freeze({ columns: portable, groupBy: Object.freeze(levels.map(level => level.key)), totals, events }) as GroupedReportSource;
   sources.set(source, { signal: sourceSignal, events: eventsFor });

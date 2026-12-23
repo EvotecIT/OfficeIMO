@@ -8,29 +8,8 @@ namespace OfficeIMO.Drawing;
 /// VP8 boolean encoder for managed VP8 bitstreams.
 /// </summary>
 internal sealed class OfficeVp8BoolEncoder {
-    private static readonly byte[] Norm = {
-        7, 6, 6, 5, 5, 5, 5, 4, 4, 4, 4, 4, 4, 4, 4,
-        3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3, 3,
-        2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-        2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2,
-        1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-        1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-        1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-        1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1,
-        0,
-    };
-
-    private static readonly byte[] NewRange = {
-        127, 127, 191, 127, 159, 191, 223, 127, 143, 159, 175, 191, 207, 223, 239,
-        127, 135, 143, 151, 159, 167, 175, 183, 191, 199, 207, 215, 223, 231, 239,
-        247, 127, 131, 135, 139, 143, 147, 151, 155, 159, 163, 167, 171, 175, 179,
-        183, 187, 191, 195, 199, 203, 207, 211, 215, 219, 223, 227, 231, 235, 239,
-        243, 247, 251, 127, 129, 131, 133, 135, 137, 139, 141, 143, 145, 147, 149,
-        151, 153, 155, 157, 159, 161, 163, 165, 167, 169, 171, 173, 175, 177, 179,
-        181, 183, 185, 187, 189, 191, 193, 195, 197, 199, 201, 203, 205, 207, 209,
-        211, 213, 215, 217, 219, 221, 223, 225, 227, 229, 231, 233, 235, 237, 239,
-        241, 243, 245, 247, 249, 251, 253, 127,
-    };
+    /// <summary>How far each range, which is kept one too small, shifts left to reach 128 again.</summary>
+    private static readonly byte[] Shifts = CreateShifts();
 
     private readonly int _maximumBytes;
     private readonly CancellationToken _cancellationToken;
@@ -41,6 +20,14 @@ internal sealed class OfficeVp8BoolEncoder {
     private int _nbBits;
     private byte[] _buffer;
     private int _pos;
+
+    private static byte[] CreateShifts() {
+        var shifts = new byte[256];
+        for (int range = 0; range < 127; range++) {
+            while ((range + 1) << shifts[range] < 128) shifts[range]++;
+        }
+        return shifts;
+    }
 
     internal OfficeVp8BoolEncoder(int expectedSize, int maximumBytes, CancellationToken cancellationToken, OfficeVp8EncodingMemory memory) {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumBytes);
@@ -70,15 +57,43 @@ internal sealed class OfficeVp8BoolEncoder {
             _range = split;
         }
 
-        if (_range < 127) {
-            var shift = Norm[_range];
-            _range = NewRange[_range];
-            _value <<= shift;
-            _nbBits += shift;
-            if (_nbBits > 0) {
-                Flush();
-            }
+        Renormalize();
+    }
+
+    private void Renormalize() {
+        int shift = Shifts[_range];
+        _range = ((_range + 1) << shift) - 1;
+        _value <<= shift;
+        _nbBits += shift;
+        if (_nbBits > 0) Flush();
+    }
+
+    /// <summary>Writes branches that each hold twice the position of their probability plus the direction taken.</summary>
+    internal void WriteTokens(ushort[] tokens, int count, byte[] probabilities) {
+        // The state stays in locals between the bytes that leave it.
+        int range = _range, value = _value, bits = _nbBits;
+        byte[] shifts = Shifts;
+        for (int index = 0; index < count; index++) {
+            int token = tokens[index];
+            int split = (range * probabilities[token >> 1]) >> 8;
+            // The directions are close to random, so they are applied without a branch.
+            int taken = -(token & 1);
+            value += (split + 1) & taken;
+            range = split + ((range - 2 * split - 1) & taken);
+            int shift = shifts[range];
+            range = ((range + 1) << shift) - 1;
+            value <<= shift;
+            bits += shift;
+            if (bits <= 0) continue;
+            _value = value;
+            _nbBits = bits;
+            Flush();
+            value = _value;
+            bits = _nbBits;
         }
+        _range = range;
+        _value = value;
+        _nbBits = bits;
     }
 
     public void WriteLiteral(int value, int bits) {
@@ -110,14 +125,7 @@ internal sealed class OfficeVp8BoolEncoder {
             _range = split;
         }
 
-        if (_range < 127) {
-            _range = NewRange[_range];
-            _value <<= 1;
-            _nbBits += 1;
-            if (_nbBits > 0) {
-                Flush();
-            }
-        }
+        Renormalize();
     }
 
     private void Flush() {

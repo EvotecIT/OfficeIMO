@@ -32,7 +32,8 @@ function label(value: unknown): string {
 function subtotal(operation: keyof typeof subtotalOperations, letter: string, first: number, last: number, cached: number | null): FormulaCell {
   const range = letter + first + ":" + letter + last;
   const expression = "SUBTOTAL(" + subtotalOperations[operation] + "," + range + ")";
-  return new FormulaCell(operation === "average" || operation === "min" || operation === "max"
+  // A blank cached sum stays blank after Excel recalculates; an ordinary empty sum is cached and calculated as zero.
+  return new FormulaCell(operation === "average" || operation === "min" || operation === "max" || cached === null
     ? "IF(SUBTOTAL(2," + range + ")=0,\"\"," + expression + ")" : expression, cached, operation === "count" ? 0 : undefined);
 }
 

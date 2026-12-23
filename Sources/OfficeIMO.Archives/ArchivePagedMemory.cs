@@ -98,7 +98,7 @@ internal sealed class ArchivePagedMemory : Stream {
                 size = FirstPageBytes;
                 while (size < needed) size *= 2;
             }
-            _pages.Add(new byte[size]);
+            _pages.Add(ArchiveBuffers.Allocate(size));
         } else if (_pages[index].Length < needed) {
             byte[] page = _pages[index];
             Array.Resize(ref page, Math.Min(PageBytes, Math.Max(needed, page.Length * 2)));

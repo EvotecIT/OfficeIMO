@@ -4,7 +4,8 @@ using System.Runtime.Intrinsics;
 
 namespace OfficeIMO.Archives.Compression;
 
-/// <summary>Transforms and writes individual bzip2 blocks using workspace reused throughout one member.</summary>
+/// <summary>Transforms and writes individual bzip2 blocks using workspace reused between blocks. Nothing carries over from
+/// one block to the next, and a larger capacity than a block needs doesn't change its output.</summary>
 internal sealed class BZip2BlockEncoder {
     private const int MaximumRunLength = 255;
 
@@ -17,11 +18,14 @@ internal sealed class BZip2BlockEncoder {
     private readonly BZip2HuffmanEncoder _huffman;
 
     internal BZip2BlockEncoder(int capacity, int iterations) {
+        Capacity = capacity;
         _runs = new byte[capacity];
         _tokens = new ushort[capacity + 1];
         _bwt = new BZip2BwtEncoder(capacity);
         _huffman = new BZip2HuffmanEncoder(iterations);
     }
+
+    internal int Capacity { get; }
 
     internal int WriteBlock(byte[] input, int count, BZip2BitEncoder output, CancellationToken token, out uint crc) {
         int length = EncodeRuns(input, count, out int consumed);

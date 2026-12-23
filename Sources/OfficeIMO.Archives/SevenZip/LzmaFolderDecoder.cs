@@ -3,7 +3,7 @@ namespace OfficeIMO.Archives.SevenZip;
 internal enum LzmaEndMode { OptionalMarker, RequireMarker, NoMarker }
 
 /// <summary>Decodes LZMA and LZMA2 streams through a sliding dictionary that writes completed output to a sink.</summary>
-internal sealed class LzmaFolderDecoder {
+internal sealed partial class LzmaFolderDecoder {
     private const int PositionContextCount = 16;
     private const int LiteralModelSize = 768;
     private const int MaxMatchLength = 273;
@@ -93,7 +93,7 @@ internal sealed class LzmaFolderDecoder {
             int nextSlice = _position + (int)Math.Min(remaining, StreamingSlice);
             int outputEnd = _position + (int)Math.Min(remaining, _output.Length - _position);
             while (_position < nextSlice) {
-                if (!DecodeSymbol(reader, outputEnd))
+                if (!DecodeBufferedSymbols(reader, nextSlice, outputEnd) || _position < nextSlice && !DecodeSymbol(reader, outputEnd))
                     throw ArchiveCorruption.Create("The LZMA stream ended before its declared output size.");
             }
         }
@@ -264,7 +264,7 @@ internal sealed class LzmaFolderDecoder {
                 token.ThrowIfCancellationRequested();
                 nextCheck = _position + Math.Min(8192, end - _position);
             }
-            if (!DecodeSymbol(reader, end)) throw ArchiveCorruption.Create("The LZMA stream ended before its declared output size.");
+            if (!DecodeBufferedSymbols(reader, nextCheck, end) || _position < end && !DecodeSymbol(reader, end)) throw ArchiveCorruption.Create("The LZMA stream ended before its declared output size.");
         }
         if (!reader.Finished)
             throw ArchiveCorruption.Create("The LZMA stream does not finish at its declared packed size.");
@@ -304,11 +304,17 @@ internal sealed class LzmaFolderDecoder {
             if (!shortRepeat) length = _repeatLength.Read(reader, context);
             _state = _state < 7 ? (shortRepeat ? 9 : 8) : 11;
         }
+        CopyMatch(length, end, expansion);
+        return true;
+    }
+
+    /// <summary>Copies a match from the last distance.</summary>
+    private void CopyMatch(int length, int end, ArchiveBlockBudget? expansion = null) {
         if (length > end - _position) throw OutputEnd("An LZMA match exceeds its declared output size.");
         int from = HistoryOffset(_recent[0]);
         expansion?.Charge(length, 0);
-        for (int i = 0; i < length; i++) _output[_position++] = _output[from++];
-        return true;
+        ArchiveBuffers.CopyMatch(_output, _position, _position - from, length);
+        _position += length;
     }
 
     private OfficeInvalidFileException OutputEnd(string message) {
@@ -411,10 +417,10 @@ internal sealed class LzmaFolderDecoder {
     private static int ReadChunkSize(Stream stream) => (Octet(stream) << 8) + Octet(stream) + 1;
 
     private static void Center(ushort[] weights) {
-        for (int i = 0; i < weights.Length; i++) weights[i] = 1024;
+        new Span<ushort>(weights).Fill(1024);
     }
 
-    private sealed class LengthModel {
+    private sealed partial class LengthModel {
         private readonly ushort[] _tiers = new ushort[2];
         private readonly ushort[] _positions = new ushort[2 * PositionContextCount * 8];
         private readonly ushort[] _long = new ushort[256];

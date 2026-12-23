@@ -13,7 +13,7 @@ internal sealed class ZstandardBackwardBits {
     private long _position;
 
     /// <summary>Bits left before the start of the stream. Negative after reading past the start.</summary>
-    internal long Remaining => _position;
+    internal long Remaining { get => _position; set => _position = value; }
 
     internal bool Overflowed => _position < 0;
 
@@ -37,7 +37,7 @@ internal sealed class ZstandardBackwardBits {
     /// Decodes Huffman symbols into <paramref name="output"/> from <paramref name="index"/> up to <paramref name="end"/>.
     /// Four symbols come from one 64-bit load while their codes, at most 11 bits each, lie inside the stream.
     /// </summary>
-    internal void DecodeHuffman(byte[] symbols, byte[] lengths, int maxBits, byte[] output, int index, int end) {
+    internal void DecodeHuffman(ushort[] entries, int maxBits, byte[] output, int index, int end) {
         uint mask = (1U << maxBits) - 1;
         long position = _position;
         while (end - index >= 4) {
@@ -46,17 +46,17 @@ internal sealed class ZstandardBackwardBits {
             ulong word = Load(_start + (int)(low >> 3)) >> (int)(low & 7);
             int bits = (int)(position - low);
             for (int symbol = 0; symbol < 4; symbol++) {
-                uint code = (uint)(word >> (bits - maxBits)) & mask;
-                output[index++] = symbols[code];
-                bits -= lengths[code];
+                ushort entry = entries[(uint)(word >> (bits - maxBits)) & mask];
+                output[index++] = (byte)(entry >> 8);
+                bits -= entry & 0xff;
             }
             position = low + bits;
         }
         _position = position;
         for (; index < end; index++) {
-            uint code = Peek(maxBits);
-            output[index] = symbols[code];
-            Skip(lengths[code]);
+            ushort entry = entries[Peek(maxBits)];
+            output[index] = (byte)(entry >> 8);
+            Skip(entry & 0xff);
         }
     }
 
@@ -105,9 +105,10 @@ internal struct ZstandardForwardBits {
     internal int BytesConsumed => (int)((Position + 7) >> 3);
 
     internal uint Peek(int count) {
+        // Fields are at most 10 bits long, so with the bits already read from the first byte they span three bytes.
         int index = _start + (int)(Position >> 3);
         ulong value = 0;
-        for (int shift = 0; shift < 64 && index < _end; index++, shift += 8) value |= (ulong)_data[index] << shift;
+        for (int shift = 0; shift < 24 && index < _end; index++, shift += 8) value |= (ulong)_data[index] << shift;
         return (uint)((value >> (int)(Position & 7)) & ((1UL << count) - 1));
     }
 

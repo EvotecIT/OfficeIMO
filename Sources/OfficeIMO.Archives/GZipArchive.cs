@@ -249,6 +249,67 @@ internal static class GZipContent {
     }
 #endif
 
+    /// <summary>Decodes one gzip member that fills the source from its current position, in a single pass sized by the
+    /// member's stored length.</summary>
+    /// <remarks>Returns null when the input is anything else, including damaged, or a limit might not allow it. Nothing is
+    /// charged then, and the source is back at its start, but <paramref name="destination"/> can hold part of the content.
+    /// The caller empties it and lets <see cref="Decompress"/> measure each member, which finds the exact problem.
+    /// Content of at most <paramref name="memoryLimit"/> bytes from an input in memory is returned in
+    /// <paramref name="content"/> instead, and nothing is written to <paramref name="destination"/>.</remarks>
+    internal static GZipReadResult? TryDecompressOnce(Stream source, Stream destination, long maximumOutput, long memoryLimit,
+        ArchiveBlockBudget budget, CancellationToken token, out byte[]? content) {
+        content = null;
+        long origin = source.Position;
+        GZipReadResult? result = null;
+        try {
+            Header header = ReadHeader(source);
+            long start = source.Position, packed = source.Length - start - 8;
+            if (packed < 2) return null;
+            var trailer = new byte[8];
+            source.Position = start + packed;
+            if (ReadFully(source, trailer) != 8) return null;
+            uint checksum = ArchiveLittleEndian.Read32(trailer, 0);
+            long size = ArchiveLittleEndian.Read32(trailer, 4);
+            // Deflate can't pack tighter than 258 bytes into two bits, and a stored length wraps at 4 GiB.
+            if (size == 0 || size > 1032 * packed || size > maximumOutput || !budget.Allows(size, packed + size)) return null;
+            uint crc;
+#if NET8_0_OR_GREATER
+            if (size <= memoryLimit && source is MemoryStream memory && memory.TryGetBuffer(out ArraySegment<byte> input)) {
+                byte[] output = ArchiveBuffers.Allocate((int)size);
+                if (!OfficeDeflateStreamValidator.TryInflateExact(input.Array!, input.Offset + (int)start, (int)packed, output, output.Length,
+                        publish: null, token)) return null;
+                crc = OfficeCrc32.Compute(output, 0, output.Length);
+                content = output;
+            } else
+#endif
+            {
+                crc = OfficeCrc32.Begin();
+                var buffer = new byte[81920];
+                using Stream inflater = OfficeDeflateStreamValidator.OpenInflateStream(
+                    new SeekableReadWindowStream(source, start, packed, cancellationToken: token), size, token);
+                int read;
+                while ((read = inflater.Read(buffer, 0, buffer.Length)) > 0) {
+                    token.ThrowIfCancellationRequested();
+                    crc = OfficeCrc32.Append(crc, buffer, 0, read);
+                    destination.Write(buffer, 0, read);
+                }
+                crc = OfficeCrc32.Complete(crc);
+            }
+            if (crc != checksum) return null;
+            budget.Charge(size, packed + size);
+            source.Position = source.Length;
+            result = new GZipReadResult(header.FileName, header.ModificationTime, 1, size);
+            return result;
+        } catch (Exception error) when (error is InvalidDataException or OfficeInvalidFileException or OfficeLimitExceededException or NotSupportedException) {
+            return null;
+        } finally {
+            if (result == null) {
+                content = null;
+                source.Position = origin;
+            }
+        }
+    }
+
     /// <summary>Decompresses all members from the current position of a seekable stream.</summary>
     /// <remarks>Normal reads write nothing of a member that fails validation. With <c>keepDamagedPrefix</c>, for
     /// recovery, what a damaged member still decodes is written before the error is thrown.</remarks>

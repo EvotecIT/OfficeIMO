@@ -71,6 +71,7 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
     private readonly LittleEndianWriter _header = new();
     private ArchiveSpillStream? _staging;
     private ArchiveDeflateEncoder? _deflater;
+    private ArchiveEncoderCache? _encoders;
     private byte[] _copyBuffer = Array.Empty<byte>();
     private bool _finished;
     private bool _faulted;
@@ -239,6 +240,7 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
         if (_finished) return;
         ThrowIfUnavailable();
         _finished = true;
+        _encoders = null;
         WriteEnd();
     }
 
@@ -294,6 +296,7 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
             FinishOnDispose();
         } finally {
             _disposed = true;
+            _encoders = null;
             _staging?.Dispose();
             if (!_leaveOpen) _destination.Dispose();
         }
@@ -349,6 +352,8 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
         entry.Abandon();
         _staging?.Dispose();
     }
+
+    private ArchiveEncoderCache Encoders => _encoders ??= new ArchiveEncoderCache();
 
     private void Complete(EntryStream entry) {
         _open = null;
@@ -517,8 +522,8 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
             _cancellationToken = cancellationToken;
             if (record.Aes) _encrypted = new ZipEncryption.WinZipAesOutput(target, owner._aesPassword!);
             _framed = record.Method switch {
-                ZipEncryption.BZip2 => new BZip2WriteStream(target, leaveOpen: true, owner._compressionLevel, cancellationToken),
-                ZipEncryption.Zstandard => new ZstandardWriteStream(target, leaveOpen: true, owner._compressionLevel, owner._options.Parts, cancellationToken),
+                ZipEncryption.BZip2 => new BZip2WriteStream(target, leaveOpen: true, owner._compressionLevel, cancellationToken, owner.Encoders),
+                ZipEncryption.Zstandard => new ZstandardWriteStream(target, leaveOpen: true, owner._compressionLevel, owner._options.Parts, cancellationToken, encoders: owner.Encoders),
                 _ => null
             };
         }
@@ -549,7 +554,7 @@ internal sealed partial class ZipArchiveWriter : ArchiveWriter {
                     _cancellationToken.ThrowIfCancellationRequested();
                     if ((Record.Flags & 8) != 0) _owner.WriteLocalHeader(Record);
                     _framed = new XzWriteStream(Target, leaveOpen: true, _owner._compressionLevel, _cancellationToken, _owner._options.Parts,
-                        _knownLength ?? long.MaxValue);
+                        _knownLength ?? long.MaxValue, _owner.Encoders);
                 }
                 if (Record.Method == (ushort)ZipCompressionMethod.Deflate) Deflater().Write(buffer, offset, count);
                 else (_framed ?? _encrypted ?? Target).Write(buffer, offset, count);

@@ -71,7 +71,7 @@ public sealed partial class ArchiveReader {
         ArchiveEntry entry = Entries[ordinal];
         ArchiveLimits.Check(entry.Length, int.MaxValue, nameof(ArchiveReaderOptions.MaxEntryBytes));
         if (_reservedTarOrdinals?.Remove(ordinal) != true) ReserveTarRead(entry);
-        var bytes = new byte[entry.Length];
+        byte[] bytes = ArchiveBuffers.Allocate((int)entry.Length);
         using var payload = OpenTarPayload(entry, token);
         TarArchiveContent.ReadExactly(payload, bytes, token);
         RecordSeekableRead(payload);
