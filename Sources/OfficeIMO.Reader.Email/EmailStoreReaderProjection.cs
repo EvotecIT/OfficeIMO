@@ -79,7 +79,11 @@ internal static class EmailStoreReaderProjection {
                 IncludeOrphanedItems = storeOptions.IncludeOrphanedItems,
                 MaxItems = probeLimit
             }, cancellationToken)
-            : session.EnumerateMatches(query, cancellationToken).Select(result => result.Reference).ToArray();
+            : session.EnumerateMatches(query, (reference, exception) => {
+                if (!CanSkip(adapterOptions, exception)) return false;
+                itemDiagnostics.Add(CreateSkippedDiagnostic(reference, exception));
+                return true;
+            }, cancellationToken).Select(result => result.Reference).ToArray();
         int attempted = 0;
         int associatedItemCount = 0;
         bool selectionLimitReached = false;
@@ -99,19 +103,8 @@ internal static class EmailStoreReaderProjection {
                 documents.Add(item.Document);
                 logicalPaths.Add(BuildItemPath(sourceName, folderPath, reference.Id.Value, reference.IsAssociated, reference.IsOrphaned));
                 if (reference.IsAssociated) associatedItemCount++;
-            } catch (Exception exception) when (
-                exception is InvalidDataException ||
-                exception is NotSupportedException ||
-                exception is KeyNotFoundException ||
-                exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) {
-                if (!adapterOptions.ContinueOnItemError) throw;
-                itemDiagnostics.Add(new EmailDiagnostic(
-                    "EMAIL_STORE_READER_ITEM_SKIPPED",
-                    exception.Message,
-                    exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }
-                        ? OfficeDiagnosticSeverity.Warning
-                        : OfficeDiagnosticSeverity.Error,
-                    string.Concat("item/", reference.Id.Value)));
+            } catch (Exception exception) when (CanSkip(adapterOptions, exception)) {
+                itemDiagnostics.Add(CreateSkippedDiagnostic(reference, exception));
             }
         }
         if (query != null && attempted >= query.MaxResults) selectionLimitReached = true;
@@ -290,6 +283,22 @@ internal static class EmailStoreReaderProjection {
                 : OfficeDiagnosticSeverity.Warning;
         return new EmailDiagnostic(diagnostic.Code, diagnostic.Message, severity, diagnostic.Location);
     }
+
+    internal static bool CanSkip(ReaderEmailStoreOptions options, Exception exception) =>
+        options.ContinueOnItemError &&
+        (exception is InvalidDataException ||
+         exception is NotSupportedException ||
+         exception is KeyNotFoundException ||
+         exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore });
+
+    internal static EmailDiagnostic CreateSkippedDiagnostic(EmailStoreItemReference reference, Exception exception) =>
+        new EmailDiagnostic(
+            "EMAIL_STORE_READER_ITEM_SKIPPED",
+            exception.Message,
+            exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }
+                ? OfficeDiagnosticSeverity.Warning
+                : OfficeDiagnosticSeverity.Error,
+            string.Concat("item/", reference.Id.Value));
 
     internal static EmailStoreQuery CopyQuery(EmailStoreQuery query, int maxResults) =>
         new EmailStoreQuery(

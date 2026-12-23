@@ -86,24 +86,32 @@ public static class EmailStoreItemReader {
                 ? null
                 : EmailStoreReaderProjection.CopyQuery(adapterOptions.Query,
                     Math.Min(adapterOptions.Query.MaxResults, adapterOptions.MaxItems));
+            // Items the query could not be tested against are returned as skipped results and don't count toward MaxItems.
+            var unreadable = new Queue<(EmailStoreItemReference Reference, Exception Error)>();
             IEnumerable<EmailStoreItemReference> references = query == null
                 ? session.EnumerateItems(new EmailStoreEnumerationOptions {
                     IncludeAssociatedItems = EmailStoreReaderProjection.GetStoreOptions(adapterOptions).IncludeAssociatedItems,
                     IncludeOrphanedItems = EmailStoreReaderProjection.GetStoreOptions(adapterOptions).IncludeOrphanedItems,
                     MaxItems = probeLimit
                 }, cancellationToken)
-                : session.EnumerateMatches(query, cancellationToken).Select(result => result.Reference);
+                : session.EnumerateMatches(query, (reference, exception) => {
+                    if (!EmailStoreReaderProjection.CanSkip(adapterOptions, exception)) return false;
+                    unreadable.Enqueue((reference, exception));
+                    return true;
+                }, cancellationToken).Select(result => result.Reference);
 
             var cursor = new EmailDocumentProjectionCursor();
             int attempted = 0;
+            int itemIndex = 0;
             foreach (EmailStoreItemReference reference in references) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (attempted >= adapterOptions.MaxItems) yield break;
-                int itemIndex = attempted++;
+                attempted++;
+                while (unreadable.Count > 0) yield return SkipUnreadable(unreadable.Dequeue());
                 yield return ProjectReference(
                     session,
                     reference,
-                    itemIndex,
+                    itemIndex++,
                     path,
                     readerOptions,
                     adapterOptions,
@@ -113,6 +121,12 @@ public static class EmailStoreItemReader {
                     ref diagnosticCursor,
                     cancellationToken);
             }
+            while (unreadable.Count > 0) yield return SkipUnreadable(unreadable.Dequeue());
+
+            ReaderEmailStoreItemResult SkipUnreadable((EmailStoreItemReference Reference, Exception Error) item) =>
+                CreateSkippedResult(session, item.Reference, summary: null,
+                    BuildLogicalPath(path, item.Reference, folderPaths), item.Error,
+                    itemIndex++ == 0 ? openingDiagnostics : null, ref diagnosticCursor);
         }
     }
 
@@ -178,11 +192,7 @@ public static class EmailStoreItemReader {
         EmailDocumentProjectionCursor cursor,
         ref int diagnosticCursor,
         CancellationToken cancellationToken) {
-        string folderPath = folderPaths.TryGetValue(reference.FolderId.Value, out string? value)
-            ? value
-            : "_unknown-folder";
-        string logicalPath = EmailStoreReaderProjection.BuildItemPath(
-            path, folderPath, reference.Id.Value, reference.IsAssociated, reference.IsOrphaned);
+        string logicalPath = BuildLogicalPath(path, reference, folderPaths);
         EmailStoreItemSummary? summary = reference.Summary;
         try {
             summary = summary ?? session.ReadSummary(reference, cancellationToken);
@@ -203,26 +213,30 @@ public static class EmailStoreItemReader {
             return new ReaderEmailStoreItemResult(
                 reference, summary, logicalPath, chunks, projectedDiagnostics,
                 itemIndex == 0 ? openingDiagnostics : null);
-        } catch (Exception exception) when (
-            adapterOptions.ContinueOnItemError &&
-            (exception is InvalidDataException ||
-             exception is NotSupportedException ||
-             exception is KeyNotFoundException ||
-             exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore })) {
-            var itemDiagnostics = new List<EmailDiagnostic>();
-            AddNewStoreDiagnostics(session, itemDiagnostics, ref diagnosticCursor);
-            itemDiagnostics.Add(new EmailDiagnostic(
-                "EMAIL_STORE_READER_ITEM_SKIPPED",
-                exception.Message,
-                exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }
-                    ? OfficeDiagnosticSeverity.Warning
-                    : OfficeDiagnosticSeverity.Error,
-                string.Concat("item/", reference.Id.Value)));
-            return new ReaderEmailStoreItemResult(
-                reference, summary, logicalPath,
-                Array.Empty<ReaderChunk>(), itemDiagnostics,
-                itemIndex == 0 ? openingDiagnostics : null);
+        } catch (Exception exception) when (EmailStoreReaderProjection.CanSkip(adapterOptions, exception)) {
+            return CreateSkippedResult(session, reference, summary, logicalPath, exception,
+                itemIndex == 0 ? openingDiagnostics : null, ref diagnosticCursor);
         }
+    }
+
+    private static string BuildLogicalPath(string path, EmailStoreItemReference reference,
+        IReadOnlyDictionary<string, string> folderPaths) {
+        string folderPath = folderPaths.TryGetValue(reference.FolderId.Value, out string? value)
+            ? value
+            : "_unknown-folder";
+        return EmailStoreReaderProjection.BuildItemPath(
+            path, folderPath, reference.Id.Value, reference.IsAssociated, reference.IsOrphaned);
+    }
+
+    private static ReaderEmailStoreItemResult CreateSkippedResult(EmailStoreSession session,
+        EmailStoreItemReference reference, EmailStoreItemSummary? summary, string logicalPath, Exception exception,
+        IReadOnlyList<EmailDiagnostic>? openingDiagnostics, ref int diagnosticCursor) {
+        var itemDiagnostics = new List<EmailDiagnostic>();
+        AddNewStoreDiagnostics(session, itemDiagnostics, ref diagnosticCursor);
+        itemDiagnostics.Add(EmailStoreReaderProjection.CreateSkippedDiagnostic(reference, exception));
+        return new ReaderEmailStoreItemResult(
+            reference, summary, logicalPath,
+            Array.Empty<ReaderChunk>(), itemDiagnostics, openingDiagnostics);
     }
 
     private static void AddNewStoreDiagnostics(EmailStoreSession session,

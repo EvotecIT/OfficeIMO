@@ -1,4 +1,5 @@
 using OfficeIMO.Email.Store;
+using OfficeIMO.Reader;
 using OfficeIMO.Reader.Email;
 
 namespace OfficeIMO.Email.Tests;
@@ -92,7 +93,9 @@ public sealed partial class DbxStoreReaderTests {
             File.WriteAllBytes(path, database);
 
             using (IEnumerator<ReaderEmailStoreItemResult> items = EmailStoreItemReader.Read(path,
-                emailStoreOptions: new ReaderEmailStoreOptions { Query = new EmailStoreQuery() }).GetEnumerator()) {
+                emailStoreOptions: new ReaderEmailStoreOptions {
+                    Query = new EmailStoreQuery(), ContinueOnItemError = false
+                }).GetEnumerator()) {
                 Assert.True(items.MoveNext());
                 Assert.Equal("Archived receipt", items.Current.Summary!.Subject);
                 Assert.Throws<InvalidDataException>(() => items.MoveNext());
@@ -100,6 +103,39 @@ public sealed partial class DbxStoreReaderTests {
 
             Assert.Single(EmailStoreItemReader.Read(path,
                 emailStoreOptions: new ReaderEmailStoreOptions { Query = new EmailStoreQuery(), MaxItems = 1 }));
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(FirstFragment, "Other message")]
+    [InlineData(OtherMessage, "Archived receipt")]
+    public void QueriedReadsReportAndSkipAnItemWhoseSummaryIsUnreadable(int damagedMessage, string readableSubject) {
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-dbx-skipped-summary-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try {
+            byte[] database = CreateDatabase();
+            UInt32(database, damagedMessage, 0);
+            string path = Path.Combine(root, "Inbox.dbx");
+            File.WriteAllBytes(path, database);
+            var options = new ReaderEmailStoreOptions { Query = new EmailStoreQuery() };
+
+            ReaderEmailStoreItemResult[] items = EmailStoreItemReader.Read(path, emailStoreOptions: options).ToArray();
+            Assert.Equal(2, items.Length);
+            Assert.Equal(readableSubject, Assert.Single(items, item => item.Succeeded).Summary!.Subject);
+            ReaderEmailStoreItemResult skipped = Assert.Single(items, item => !item.Succeeded);
+            Assert.Null(skipped.Summary);
+            Assert.Contains(skipped.ItemDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_READER_ITEM_SKIPPED");
+
+            OfficeDocumentReadResult document = new OfficeDocumentReaderBuilder()
+                .AddEmailStoreHandler(options).Build().ReadDocument(path);
+            Assert.Contains(document.Chunks, chunk => chunk.Text.Contains(readableSubject));
+            Assert.Single(document.Diagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_READER_ITEM_SKIPPED");
+
+            options.ContinueOnItemError = false;
+            OfficeDocumentReader strict = new OfficeDocumentReaderBuilder().AddEmailStoreHandler(options).Build();
+            Assert.Throws<InvalidDataException>(() => strict.ReadDocument(path));
         } finally {
             Directory.Delete(root, recursive: true);
         }
