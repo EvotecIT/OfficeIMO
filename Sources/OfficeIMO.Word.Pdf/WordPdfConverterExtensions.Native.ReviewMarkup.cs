@@ -556,7 +556,9 @@ namespace OfficeIMO.Word.Pdf {
                             continue;
                         }
                     }
-                    double height = scale * (barBottom - barTop);
+                    // Text in a floating box can reach past the page edge; the bar stops there.
+                    barTop = Math.Max(0D, barTop);
+                    double height = scale * (Math.Min(barBottom, page.PageHeight) - barTop);
                     if (height > 0D)
                         canvas.Shape(Filled(OfficeShape.Rectangle(scale * ChangeBarWidth, height), OfficeColor.Black),
                             OfficeLength.Points(x), OfficeLength.Points(top + scale * barTop));

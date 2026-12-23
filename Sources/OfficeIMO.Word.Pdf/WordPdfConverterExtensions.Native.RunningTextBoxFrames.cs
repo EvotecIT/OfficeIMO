@@ -26,9 +26,10 @@ public static partial class WordPdfConverterExtensions {
             : IsNativePlainBodyParagraph(paragraph) && CanPlaceNativeBodyTextBoxes(paragraph._document, options)
                 ? paragraph.GetBodySection() : null;
         var pictures = new List<WordImage>();
+        var shapes = new List<WordShape>();
         if (section == null ||
             !TryCollectNativePlacedRunningTextBoxes(pdf.PageSize, paragraph, runs, section, options,
-                out List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, out List<WordParagraph> own, defaults, pictures)) return false;
+                out List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, out List<WordParagraph> own, defaults, pictures, shapes)) return false;
         var anchored = new PdfCore.PdfPageCanvas();
         // Pictures beside the boxes take the ordinary anchored picture route on the same canvas.
         foreach (WordImage picture in pictures) {
@@ -110,6 +111,8 @@ public static partial class WordPdfConverterExtensions {
         if (defaults.RunningContentContext == null && RenderNativeDocumentStartSpacing(pdf, paragraph, style.SpacingBefore.GetValueOrDefault().ToPoints()))
             style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
         if (anchored.Items.Count > 0) style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(anchored.Items);
+        // Shapes beside the boxes, such as the arrows of a flow chart, join the same stacking order.
+        foreach (WordShape shape in shapes) TryAddNativeAnchoredShape(pdf, shape, style, section, options);
         WordParagraph[] selected = own.ToArray();
         bool visible = selected.Any(run => IsNativeRenderableTextRun(run, paragraph));
         List<int> references = GetNativeMixedTextBoxNoteNumbers(selected, notes, new HashSet<NativeNoteKey>());
@@ -225,7 +228,7 @@ public static partial class WordPdfConverterExtensions {
     private static bool TryCollectNativePlacedRunningTextBoxes(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph,
         IReadOnlyList<WordParagraph> runs, WordSection section, WordPdfExportOptions? options,
         out List<(WordTextBox Box, NativePlacedTextBoxFrame Frame)> boxes, out List<WordParagraph> own,
-        NativeDocumentDefaults? defaults = null, List<WordImage>? pictures = null) {
+        NativeDocumentDefaults? defaults = null, List<WordImage>? pictures = null, List<WordShape>? shapes = null) {
         boxes = new List<(WordTextBox, NativePlacedTextBoxFrame)>();
         own = new List<WordParagraph>();
         // A framed anchor paragraph is positioned by its own frame; keep the bounded flow for it.
@@ -264,6 +267,13 @@ public static partial class WordPdfConverterExtensions {
                     // Past the paragraph image limit the paragraph takes the bounded route, which rejects it.
                     if (++pictureCount > pictureLimit) return false;
                     pictures?.Add(picture);
+                    continue;
+                }
+                // So does a body shape without text that leaves the text alone.
+                if (view.Shape is { } sibling && !view.IsImage && view.Chart == null && !view.GetGroupTextBoxes().Any() &&
+                    IsNativePlainBodyParagraph(paragraph) && !HasNativeParagraphShapeGroups(new[] { view }) &&
+                    TryPrepareNativeAnchoredShape(sibling, section, options, pageSize, out _, out _, out _, out _)) {
+                    shapes?.Add(sibling);
                     continue;
                 }
                 // Other drawables keep their established routes.
