@@ -44,13 +44,21 @@ namespace OfficeIMO.Word.Pdf {
                     hasFixed = true;
                 } else {
                     minimums[row] = points + bottom + top +
-                        GetNativeTableRowBorderInset(layout, style, row, top: true) +
-                        GetNativeTableRowBorderInset(layout, style, row, top: false);
+                        GetNativeTableRowEdgeInset(layout, style, row, top: true) +
+                        GetNativeTableRowEdgeInset(layout, style, row, top: false);
                     hasMinimum = true;
                 }
             }
             if (hasFixed) style.FixedRowHeights = (fixedHeights) is { } lengths2322 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths2322, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
             if (hasMinimum) style.RowMinHeights = (minimums) is { } lengths2386 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths2386, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
+        }
+
+        /// <summary>Rows share the rule between them, whichever of the two rows declares it.</summary>
+        private static double GetNativeTableRowEdgeInset(TableLayout layout, PdfCore.PdfTableStyle style, int row, bool top) {
+            double own = GetNativeTableRowBorderInset(layout, style, row, top);
+            int neighbour = top ? row - 1 : row + 1;
+            return neighbour < 0 || neighbour >= layout.Rows.Count ? own
+                : Math.Max(own, GetNativeTableRowBorderInset(layout, style, neighbour, !top));
         }
 
         private static double GetNativeTableRowBorderInset(TableLayout layout, PdfCore.PdfTableStyle style, int row, bool top) {
