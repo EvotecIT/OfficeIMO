@@ -57,6 +57,30 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(extra, End("single") - End(style), 1);
     }
 
+    // A border set to none is not drawn, yet the text after it stays below its space. Matching paragraphs share it.
+    [Fact]
+    public void SaveAsPdf_UndrawnBottomBorderKeepsItsSpace() {
+        double End(string border, string next) {
+            using PdfPigDocument pdf = Render(Line(border + Exact20, "FIRST") + Line(next + Exact20, "SECOND") + Line(Exact20, "END"));
+            return Baseline(pdf, "END");
+        }
+        const string none = "<w:pBdr><w:bottom w:val=\"none\" w:sz=\"0\" w:space=\"10\" w:color=\"auto\"/></w:pBdr>";
+        Assert.Equal(10D, End(string.Empty, string.Empty) - End(none, string.Empty), 1);
+        Assert.Equal(10D, End(string.Empty, string.Empty) - End(none, none), 1);
+    }
+
+    // Word names a thick and thin border from the bottom up.
+    [Theory]
+    [InlineData("thinThickSmallGap", true)]
+    [InlineData("thickThinSmallGap", false)]
+    public void SaveAsPdf_ThickAndThinBorderStartsFromTheBottom(string style, bool thickAbove) {
+        using PdfPigDocument pdf = Render(Line($"<w:pBdr><w:bottom w:val=\"{style}\" w:sz=\"24\" w:space=\"1\" w:color=\"auto\"/></w:pBdr>" + Exact20, "TEXT"));
+        var lines = pdf.GetPage(1).Paths.OrderByDescending(path => path.GetBoundingRectangle()!.Value.Bottom)
+            .Select(path => path.IsStroked ? (double)path.LineWidth : path.GetBoundingRectangle()!.Value.Height).ToList();
+        Assert.Equal(2, lines.Count);
+        Assert.Equal(thickAbove, lines[0] > lines[1]);
+    }
+
     // A paragraph's frame settings add to those of its style, except that a position replaces the style's alignment.
     [Fact]
     public void SaveAsPdf_FrameSettingsAddToThoseOfTheStyle() {

@@ -143,6 +143,43 @@ public sealed class WordPdfJustificationPolicyTests {
         return bytes;
     }
 
+    // The first line needs 34 Courier characters, 4.8pt more than the frame, from the three spaces before "bbbb".
+    [Theory]
+    [InlineData("14", true, true, true)]
+    [InlineData("14", true, false, false)]
+    [InlineData("14", false, true, false)]
+    [InlineData("15", true, true, false)]
+    // A justified line squeezes only to end the paragraph; with more text after it, it stretches instead.
+    [InlineData("14", true, true, true, "both", "aaaaaaaaa aaaaaaaaa aaaaaaaaa bbbb")]
+    [InlineData("14", true, true, false, "both")]
+    [InlineData("14", true, false, false, "both", "aaaaaaaaa aaaaaaaaa aaaaaaaaa bbbb")]
+    public void SaveAsPdf_OlderEastAsianSpacingSqueezesALineThatDoesNotStretch(string mode, bool compress, bool balance, bool onFirstLine,
+        string alignment = "left", string text = "aaaaaaaaa aaaaaaaaa aaaaaaaaa bbbb cccc") {
+        using WordDocument document = WordDocument.Create();
+        document.CompatibilitySettings.CompatibilityMode = mode == "14" ? WordCompatibilityMode.Word2010 : WordCompatibilityMode.Word2013;
+        WordPartXml.EditSettings(document, settings => {
+            W.Compatibility compatibility = settings.GetFirstChild<W.Compatibility>()!;
+            settings.RemoveAllChildren<W.CharacterSpacingControl>();
+            compatibility.InsertBeforeSelf(new W.CharacterSpacingControl {
+                Val = compress ? W.CharacterSpacingValues.CompressPunctuation : W.CharacterSpacingValues.DoNotCompress });
+            if (balance) compatibility.PrependChild(new W.BalanceSingleByteDoubleByteWidth());
+        });
+        document.AddParagraph();
+        WordPartXml.EditBody(document, body => {
+            W.Paragraph target = body.Elements<W.Paragraph>().Last();
+            target.InsertAfterSelf(new W.Paragraph(
+                new W.ParagraphProperties(new W.Justification { Val = alignment == "both" ? W.JustificationValues.Both : W.JustificationValues.Left }),
+                new W.Run(
+                new W.RunProperties(new W.RunFonts { Ascii = "Courier", HighAnsi = "Courier" }, new W.FontSize { Val = "24" }),
+                new W.Text(text))));
+            target.Remove();
+        });
+
+        using var pdf = PdfPigDocument.Open(ConvertJustificationPolicyDocument(document));
+        var words = pdf.GetPage(1).GetWords().ToList();
+        Assert.Equal(onFirstLine, words.First().Letters[0].StartBaseLine.Y - words.Single(word => word.Text == "bbbb").Letters[0].StartBaseLine.Y < 1D);
+    }
+
     // 240pt holds 33 Courier characters at 12pt.
     // 35 characters with two spaces overflow by 12pt, one em: WordPerfect justification squeezes "bbb" in.
     // 35 characters with four spaces need 12pt, more than the spaces' own 7.2pt allowance but within the fixed one.
@@ -152,12 +189,15 @@ public sealed class WordPdfJustificationPolicyTests {
     [InlineData(false, "aaaaaaaaaaaaaaa aaaaaaaaaaaaaaa bbb cccc dddd eeee ffff gggg", "bbb", false)]
     [InlineData(true, "aaaaaaaa aaaaaaaa aaaaaa aaaaaa bbb cccc dddd eeee ffff", "bbb", true)]
     [InlineData(true, "aaaaaaaaaaaaaaaaaaaa bbbbbbbbbbbbbb cccc dddd eeee ffff", "bbbbbbbbbbbbbb", false)]
-    public void SaveAsPdf_WordPerfectJustificationSqueezesAnOverflowingWordOntoTheLine(bool wordPerfect, string text, string word, bool onFirstLine) {
+    // A frame five points narrower makes the overflow 17pt, more than Word squeezes in.
+    [InlineData(true, "aaaaaaaa aaaaaaaa aaaaaa aaaaaa bbb cccc dddd eeee ffff", "bbb", false, "100")]
+    public void SaveAsPdf_WordPerfectJustificationSqueezesAnOverflowingWordOntoTheLine(bool wordPerfect, string text, string word,
+        bool onFirstLine, string rightIndent = "0") {
         using WordDocument document = WordDocument.Create();
         if (wordPerfect)
             WordPartXml.EditSettings(document, settings => settings.GetFirstChild<W.Compatibility>()!.PrependChild(new W.WordPerfectJustification()));
         var paragraph = new W.Paragraph(
-            new W.ParagraphProperties(new W.Justification { Val = W.JustificationValues.Both }),
+            new W.ParagraphProperties(new W.Indentation { Right = rightIndent }, new W.Justification { Val = W.JustificationValues.Both }),
             new W.Run(new W.RunProperties(new W.RunFonts { Ascii = "Courier", HighAnsi = "Courier" }, new W.FontSize { Val = "24" }),
                 new W.Text(text)));
         document.AddParagraph();

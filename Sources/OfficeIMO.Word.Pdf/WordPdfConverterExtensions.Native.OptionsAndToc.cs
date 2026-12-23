@@ -20,6 +20,7 @@ namespace OfficeIMO.Word.Pdf {
             pdfOptions.LineSpaceMayRunIntoFootnotes = !UsesModernNativeWordLayout(document);
             if (UsesNativeWordPerfectJustification(document))
                 pdfOptions.WordJustificationOverflowEms = NativeWordPerfectJustificationOverflowEms;
+            pdfOptions.CompressLastJustifiedLine = CompressesNativeUnjustifiedSpaces(document);
             // With font fallbacks turned off the caller asked for strict output, so uncovered text still fails.
             pdfOptions.SubstituteUncoveredText = pdfOptions.TextFallbacks != PdfCore.PdfTextFallbackFeatures.None;
             ConfigureNativeReviewMarkupOverlay(pdfOptions);

@@ -201,6 +201,17 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_BookmarkAfterAPageBreakTakesNoLineOnTheNextPage() {
+        double Top(string bookmark) {
+            using PdfPigDocument pdf = RenderTextFlow(
+                $"<w:p><w:r><w:t>First</w:t></w:r></w:p><w:p><w:r><w:br w:type=\"page\"/></w:r>{bookmark}</w:p><w:p><w:r><w:t>Second</w:t></w:r></w:p>",
+                string.Format(TextFlowDefaults, string.Empty), compatibilityMode: 15);
+            return TextFlowWord(pdf, "Second").Y;
+        }
+        Assert.Equal(Top(string.Empty), Top("<w:bookmarkStart w:id=\"1\" w:name=\"Target\"/><w:bookmarkEnd w:id=\"1\"/>"), 1);
+    }
+
+    [Fact]
     public void SaveAsPdf_AutomaticSpacingSeparatesAListFromTheTextAroundIt() {
         const string item = "<w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:spacing w:beforeAutospacing=\"1\" w:afterAutospacing=\"1\"/></w:pPr>";
         using PdfPigDocument pdf = RenderTextFlow(
@@ -300,6 +311,21 @@ public partial class Word {
         double lines = (TextFlowWord(pdf, "Top").Y - TextFlowWord(pdf, "After").Y) / (30D * 1.15D);
         Assert.Equal(2, pdf.GetPages().First(page => page.GetWords().Any(word => word.Text == "After")).Number);
         Assert.Equal(Math.Round(lines), lines, 1);
+    }
+
+    // The run that anchors the shape is 20pt and the paragraph mark 8pt: the line takes the taller of the two.
+    [Fact]
+    public void SaveAsPdf_EmptyParagraphLineCountsTheRunThatAnchorsAShape() {
+        double After(int markSize, int runSize) {
+            using PdfPigDocument pdf = RenderTextFlow($"<w:p><w:pPr><w:rPr><w:sz w:val=\"{markSize}\"/></w:rPr></w:pPr><w:r><w:rPr><w:sz w:val=\"{runSize}\"/></w:rPr>" +
+                "<w:pict><v:rect xmlns:v=\"urn:schemas-microsoft-com:vml\" style=\"position:absolute;margin-left:0;margin-top:0;width:20pt;height:5pt;z-index:1\"/></w:pict></w:r></w:p>" +
+                "<w:p><w:r><w:t>After</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+            return TextFlowWord(pdf, "After").Y;
+        }
+        double tall = After(40, 40);
+        Assert.Equal(tall, After(16, 40), 1);
+        Assert.Equal(tall, After(40, 16), 1);
+        Assert.True(After(16, 16) > tall + 5D);
     }
 
     private static (double X, double Y) TextFlowWord(PdfPigDocument pdf, string text) {

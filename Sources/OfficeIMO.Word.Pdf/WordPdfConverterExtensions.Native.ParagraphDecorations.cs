@@ -143,13 +143,16 @@ namespace OfficeIMO.Word.Pdf {
         // The thin line of a thick and thin border, and the small gap beside it, keep this width at every border size.
         private const double NativeThinBorderLinePoints = 0.75D;
 
-        /// <summary>The widths of a border's lines and of the gaps between them, from the top down.</summary>
+        /// <summary>
+        /// The widths of a border's lines and of the gaps between them, from the top down. Word names a thick and thin
+        /// border from the bottom up, for a top border as for a bottom one.
+        /// </summary>
         private static double[] GetNativeBorderStrokes(NativeParagraphBorderSide border) {
             double width = (border.Size ?? 4U) / 8D;
             return border.Style switch {
                 "double" => new[] { width, width, width },
-                "thinThickSmallGap" => new[] { NativeThinBorderLinePoints, NativeThinBorderLinePoints, width },
-                "thickThinSmallGap" => new[] { width, NativeThinBorderLinePoints, NativeThinBorderLinePoints },
+                "thinThickSmallGap" => new[] { width, NativeThinBorderLinePoints, NativeThinBorderLinePoints },
+                "thickThinSmallGap" => new[] { NativeThinBorderLinePoints, NativeThinBorderLinePoints, width },
                 _ => new[] { width }
             };
         }

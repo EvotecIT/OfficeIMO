@@ -331,6 +331,16 @@ namespace OfficeIMO.Word.Pdf {
                 if (ReferenceEquals(paragraphStyle, style)) paragraphStyle = style.Clone();
                 paragraphStyle.SpacingAfter = OfficeLength.Zero;
             }
+            PdfCore.PdfPanelStyle? panelStyle = renderHeading ? null : CreateNativeParagraphPanelStyle(paragraph, paragraphStyle);
+            double undrawnBorderSpace = marker == null && bottomBorderRuleStyle == null && panelStyle == null
+                ? GetNativeUndrawnBottomBorderSpace(paragraph) : 0D;
+            double? spacingBelowBorder = null;
+            if (undrawnBorderSpace > 0D) {
+                // The border space belongs to the paragraph, so the spacing after collapses below it.
+                spacingBelowBorder = paragraphStyle.SpacingAfter?.ToPoints() ?? nativeDefaults.ParagraphSpacingAfter;
+                if (ReferenceEquals(paragraphStyle, style)) paragraphStyle = style.Clone();
+                paragraphStyle.SpacingAfter = global::OfficeIMO.OfficeLength.Points(undrawnBorderSpace);
+            }
 
             // Numbered headings retain paragraph flow but still own generated TOC destinations.
             if (paragraph.Node() is { Exists: true } headingSource && !GetNativeParagraphBookmarkNames(paragraph).Any() &&
@@ -344,6 +354,7 @@ namespace OfficeIMO.Word.Pdf {
                     paragraphStyle.UseWordJustificationSpacing ? align : objectAlign,
                     headingColor, paragraph, paragraphStyle, nativeDefaults, nativeFontMap);
                 if (bottomBorderRuleStyle != null) RenderNativeParagraphBottomBorder(pdf, bottomBorderRuleStyle, paragraph);
+                if (spacingBelowBorder is { } headingSpacing) pdf.ParagraphSpacingAfter(headingSpacing);
 
                 RenderNativeFormFields(pdf, formFieldControls, objectAlign);
                 RenderNativeCheckBoxes(pdf, checkboxControls, objectAlign);
@@ -351,7 +362,6 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
 
-            PdfCore.PdfPanelStyle? panelStyle = CreateNativeParagraphPanelStyle(paragraph, paragraphStyle);
             if (panelStyle != null) {
                 paragraphStyle = JoinNativeAdjacentParagraphShading(nextParagraph, paragraphStyle, panelStyle, nativeDefaults);
                 double? markerColumnWidth = inlineListMarker
@@ -380,6 +390,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             if (bottomBorderRuleStyle != null) RenderNativeParagraphBottomBorder(pdf, bottomBorderRuleStyle, paragraph);
+            if (spacingBelowBorder is { } spacing) pdf.ParagraphSpacingAfter(spacing);
 
             RenderNativeFormFields(pdf, formFieldControls, objectAlign);
             RenderNativeCheckBoxes(pdf, checkboxControls, objectAlign);
@@ -424,10 +435,11 @@ namespace OfficeIMO.Word.Pdf {
             if (height > 0D) {
                 NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
                 // Only the extra distance of multiple spacing may pass the page's end; an exact or minimum line fits whole.
-                double fitHeight = ResolveNativeParagraphLineSpacing(paragraph, styleDefaults, nativeDefaults).Rule is null or "auto"
-                    ? ResolveNativeParagraphLayoutFontSize(paragraph, nativeDefaults, styleDefaults) *
-                        ResolveNativeParagraphSingleLineHeight(paragraph, nativeDefaults, styleDefaults, nativeFontMap: nativeFontMap)
-                    : height;
+                double fitHeight = height;
+                if (ResolveNativeParagraphLineSpacing(paragraph, styleDefaults, nativeDefaults).Rule is null or "auto") {
+                    (double fontSize, double naturalLineHeight) = ResolveNativeEmptyLineTypography(paragraph, nativeDefaults, styleDefaults, nativeFontMap);
+                    fitHeight = fontSize * naturalLineHeight;
+                }
                 pdf.ParagraphSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints());
                 pdf.EmptyLine(height, fitHeight, style.SuppressLineNumbers);
                 pdf.ParagraphSpacingAfter((style.SpacingAfter?.ToPoints()) ?? nativeDefaults.ParagraphSpacingAfter);
@@ -439,15 +451,29 @@ namespace OfficeIMO.Word.Pdf {
             NativeDocumentDefaults nativeDefaults,
             NativeFontMap nativeFontMap) {
             NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
-            double fontSize = ResolveNativeParagraphLayoutFontSize(paragraph, nativeDefaults, styleDefaults);
-            double lineHeight = ResolveNativeParagraphLineHeight(
-                paragraph,
-                fontSize,
-                nativeDefaults,
-                styleDefaults,
-                nativeFontMap);
+            (double fontSize, double naturalLineHeight) = ResolveNativeEmptyLineTypography(paragraph, nativeDefaults, styleDefaults, nativeFontMap);
+            double lineHeight = ResolveNativeParagraphLineSpacing(paragraph, styleDefaults, nativeDefaults)
+                .Resolve(fontSize, naturalLineHeight) ?? nativeDefaults.ParagraphLineHeight;
             double height = fontSize * lineHeight;
             return double.IsNaN(height) || double.IsInfinity(height) ? 0D : Math.Max(0D, height);
+        }
+
+        /// <summary>
+        /// The font size and natural line height of a paragraph without text. A run that only anchors a floating object
+        /// has no width, but its font still takes part in the line, so the taller of it and the paragraph mark counts.
+        /// </summary>
+        private static (double FontSize, double LineHeight) ResolveNativeEmptyLineTypography(WordParagraph paragraph,
+            NativeDocumentDefaults nativeDefaults, NativeParagraphStyleDefaults styleDefaults, NativeFontMap nativeFontMap) {
+            (double FontSize, double LineHeight) line = (ResolveNativeParagraphLayoutFontSize(paragraph, nativeDefaults, styleDefaults),
+                ResolveNativeParagraphSingleLineHeight(paragraph, nativeDefaults, styleDefaults, nativeFontMap: nativeFontMap));
+            foreach (WordParagraph run in GetNativeRuns(paragraph)) {
+                if (IsNativeHiddenTextRun(run, paragraph) ||
+                    !run.EffectiveRunContentNodes().Any(node => node.IsW("drawing") || node.IsW("pict"))) continue;
+                double fontSize = ResolveNativeTextRunStyle(run, paragraph, NativeTableRunStyleDefaults.Empty, nativeDefaults).FontSize ?? nativeDefaults.FontSize;
+                double lineHeight = ResolveNativeRunSingleLineHeight(run, nativeDefaults, styleDefaults, NativeTableRunStyleDefaults.Empty, nativeFontMap);
+                if (fontSize * lineHeight > line.FontSize * line.LineHeight) line = (fontSize, lineHeight);
+            }
+            return line;
         }
 
         private static double MeasureNativeEmptyParagraphHeight(WordParagraph paragraph, PdfCore.PdfParagraphStyle style,
@@ -1402,7 +1428,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
                 return;
             }
-            AddNativeRun(builder, run.Text, run, paragraphStyleFallback, tabStops, ref tabIndex, options, nativeDefaults, nativeFontMap);
+            AddNativeRun(builder, run.GetTextWithNonTextBreakReplacement('\n'), run, paragraphStyleFallback, tabStops, ref tabIndex, options, nativeDefaults, nativeFontMap);
         }
 
         private static void AddNativeRun(
@@ -1623,8 +1649,7 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
-                // Word shows a literal line separator as a line break, so it is laid out as one rather than drawn as a glyph.
-                if (ch == '\n' || ch == '\u2028') {
+                if (ch == '\n') {
                     Flush();
                     addLineBreak();
                     resetTabs();
@@ -1637,7 +1662,8 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
-                buffer.Append(ch);
+                // Word prints a literal line separator as a blank character and stays on the line.
+                buffer.Append(ch == '\u2028' ? ' ' : ch);
             }
 
             Flush();

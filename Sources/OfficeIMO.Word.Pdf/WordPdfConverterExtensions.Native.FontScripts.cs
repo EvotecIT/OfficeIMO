@@ -17,7 +17,8 @@ namespace OfficeIMO.Word.Pdf {
                 ? FirstNonWhiteSpace(ResolveNativeThemeScriptFontFamily(paragraph._document, fonts.WAttr("eastAsiaTheme"), "ea"), fonts.WAttr("eastAsia"))
                 : null;
             string? complexScript = complexRun || scripts.ComplexScript
-                ? FirstNonWhiteSpace(ResolveNativeThemeScriptFontFamily(paragraph._document, fonts.WAttr("cstheme"), "cs"), fonts.WAttr("cs"))
+                ? FirstNonWhiteSpace(ResolveNativeThemeScriptFontFamily(paragraph._document, fonts.WAttr("cstheme"), "cs"), fonts.WAttr("cs"),
+                    GetNativeMissingDefaultsComplexScriptFont(paragraph))
                 : null;
             IEnumerable<string?> latin = EnumerateNativeRunFontFamilies(paragraph._document, fonts);
             IEnumerable<string?> ordered = complexRun || (scripts.ComplexScript && !scripts.Latin)
@@ -28,6 +29,17 @@ namespace OfficeIMO.Word.Pdf {
             foreach (string? familyName in ordered) {
                 if (!string.IsNullOrWhiteSpace(familyName)) yield return familyName!;
             }
+        }
+
+        /// <summary>
+        /// The complex-script font of Word's own blank document, for a document without docDefaults whose styles name none.
+        /// </summary>
+        private static string? GetNativeMissingDefaultsComplexScriptFont(WordParagraph run) {
+            if (run._document.SourceFormat == WordFileFormat.Doc || WordStyleCatalog.For(run._document).DocumentDefaultsNode().Exists) return null;
+            return GetNativeParagraphStyleChain(run._document, WordRunFormatting.GetParagraphStyleId(run))
+                .Concat(GetNativeCharacterStyleChain(run._document, GetNativeRunProperties(run).WChild("rStyle").WVal()))
+                .Select(style => style.WChild("rPr").WChild("rFonts"))
+                .Any(fonts => fonts.WAttr("cs") != null || fonts.WAttr("cstheme") != null) ? null : NativeMissingDefaultsComplexScriptFont;
         }
 
         /// <summary>
