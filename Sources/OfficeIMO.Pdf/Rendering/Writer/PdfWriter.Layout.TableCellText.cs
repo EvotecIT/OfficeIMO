@@ -119,8 +119,7 @@ internal static partial class PdfWriter {
             paragraphs.Any(paragraph => paragraph.AnchoredCanvas != null) ? new() : null;
         TableCellTextLayout Compose() => ComposeTableCellParagraphs(paragraphs, wrapWidth, cellInnerWidth, baseFont, fontSize, leading, options, purpose, exclusions, cancellationToken);
         TableCellTextLayout layout = Compose();
-        // A drawing can rise over the paragraphs before its own, which then go around it and move it in turn. When that
-        // never ends, the last layout stays, as it does for the drawings of the page.
+        // A drawing can rise over the paragraphs before its own, which then go around it and move it in turn.
         while (exclusions is { IsSettled: false } && exclusions.NextPass() is { } next) {
             exclusions = next;
             layout = Compose();

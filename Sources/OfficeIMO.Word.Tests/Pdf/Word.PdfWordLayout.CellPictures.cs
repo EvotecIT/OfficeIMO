@@ -175,15 +175,22 @@ public sealed partial class WordPdfWordLayoutTests {
     }
 
     // A picture that rises above its own paragraph takes room from the lines of the paragraph before it as well.
-    [Fact]
-    public void SaveAsPdf_CellTextGoesAroundAPictureThatRisesFromALaterParagraph() {
+    // Going around it can move the picture in turn, which depends on how full the last line is.
+    [Theory]
+    [InlineData(36)]
+    [InlineData(38)]
+    [InlineData(40)]
+    [InlineData(42)]
+    [InlineData(44)]
+    [InlineData(46)]
+    public void SaveAsPdf_CellTextGoesAroundAPictureThatRisesFromALaterParagraph(int count) {
         string picture = AnchoredPicture(60D, 30D, 0D, -30D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0, "column");
-        string words = string.Join(" ", Enumerable.Range(10, 42).Select(number => "word" + number));
+        string words = string.Join(" ", Enumerable.Range(10, count).Select(number => "word" + number));
         using PdfPigDocument pdf = Render(Table(200D, Row(Cell(200D, Paragraph(words, 240) + Paragraph("ANCHOR", 240, picture)))) + Paragraph("END", 240));
 
         var image = Assert.Single(pdf.GetPage(1).GetImages()).BoundingBox;
         var text = pdf.GetPage(1).GetWords().Where(word => word.Text.StartsWith("word", StringComparison.Ordinal)).ToArray();
-        Assert.Equal(42, text.Length);
+        Assert.Equal(count, text.Length);
         Assert.DoesNotContain(text, word => word.BoundingBox.Left < image.Right - 0.5D && word.BoundingBox.Top > image.Bottom + 0.5D && word.BoundingBox.Bottom < image.Top - 0.5D);
         Assert.Contains(text, word => word.BoundingBox.Left > image.Right && word.BoundingBox.Bottom < image.Top && word.BoundingBox.Top > image.Bottom);
     }

@@ -7,7 +7,8 @@ internal static partial class PdfWriter {
         /// corner; like the page, they grow upward, so everything in the cell lies below zero.
         /// </summary>
         internal sealed class TableCellTextExclusions {
-            private const int MaximumPasses = 4;
+            // The passes that follow the drawings, and the ones that also keep every place the drawings have taken.
+            private const int FollowingPasses = 4, MaximumPasses = 12;
             private readonly List<TextExclusionBounds> regions = new();
             // Drawings that rise above their own paragraph, and the ones the previous pass left for the text before them.
             private readonly List<(int Paragraph, TextExclusionBounds Region)> rising = new();
@@ -23,14 +24,19 @@ internal static partial class PdfWriter {
             }
 
             /// <summary>Whether the text was laid out around the drawings where its own layout puts them.</summary>
-            internal bool IsSettled => rising.Count == expected.Count && rising.Zip(expected, (found, before) =>
-                found.Paragraph == before.Paragraph && Math.Abs(found.Region.Top - before.Region.Top) <= .001D).All(same => same);
+            internal bool IsSettled => (pass > FollowingPasses || rising.Count == expected.Count) && rising.All(IsExpected);
+
+            private bool IsExpected((int Paragraph, TextExclusionBounds Region) found) => expected.Any(before => found.Paragraph == before.Paragraph &&
+                Math.Abs(found.Region.Top - before.Region.Top) <= .001D && Math.Abs(found.Region.Left - before.Region.Left) <= .001D);
 
             /// <summary>
-            /// The exclusions for laying the cell out again, now that the drawings of later paragraphs are known, or null
-            /// when text and drawings keep moving each other.
+            /// The exclusions for laying the cell out again, now that the drawings of later paragraphs are known. Text and
+            /// drawings can keep moving each other; the text then stays out of every place the drawings have taken, so
+            /// they do not end up over it.
             /// </summary>
-            internal TableCellTextExclusions? NextPass() => pass < MaximumPasses ? new(rising, pass + 1) : null;
+            internal TableCellTextExclusions? NextPass() =>
+                pass < FollowingPasses ? new(rising, pass + 1) :
+                pass < MaximumPasses ? new(expected.Concat(rising.Where(found => !IsExpected(found))).ToArray(), pass + 1) : null;
 
             /// <summary>The depth of the lowest drawing, which Word makes the row hold.</summary>
             internal double Depth { get; private set; }
