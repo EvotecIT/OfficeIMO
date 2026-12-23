@@ -120,7 +120,8 @@ public static partial class WordPdfConverterExtensions {
     private static bool DrawsNativeEmptyParagraphPanel(WordParagraph paragraph) {
         if (IsSectionMarkOnly(paragraph.Node()) || !ShouldRenderNativeEmptyParagraphLineBox(paragraph)) return false;
         NativeParagraphBorders borders = GetNativeEffectiveParagraphBorders(paragraph);
-        if (HasNativeBorder(borders.Left.Style) || HasNativeBorder(borders.Right.Style)) return true;
+        if (HasNativeBorder(borders.Left.Style) || HasNativeBorder(borders.Right.Style) ||
+            HasNativeBorder(borders.Top.Style) && HasNativeBorder(borders.Bottom.Style)) return true;
         return !HasNativeParagraphBorder(borders) && ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)).HasValue;
     }
 
