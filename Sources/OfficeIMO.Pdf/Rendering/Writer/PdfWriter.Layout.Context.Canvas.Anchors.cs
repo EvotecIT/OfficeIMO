@@ -6,11 +6,11 @@ internal static partial class PdfWriter {
         private readonly List<(long ZOrder, string Content)> inFrontOfTextCanvases = new();
         private double? paragraphCanvasTop;
 
-        private void RenderParagraphCanvas(PdfCanvasBlock canvas, double top) {
-            double? previous = paragraphCanvasTop;
-            paragraphCanvasTop = top;
+        private void RenderParagraphCanvas(PdfCanvasBlock canvas, double top, double spaceBefore) {
+            (double? previous, double previousSpace) = (paragraphCanvasTop, paragraphCanvasSpaceAbove);
+            (paragraphCanvasTop, paragraphCanvasSpaceAbove) = (top, spaceBefore + canvas.SpaceAbove);
             try { RenderCanvasItems(canvas.Items); }
-            finally { paragraphCanvasTop = previous; }
+            finally { (paragraphCanvasTop, paragraphCanvasSpaceAbove) = (previous, previousSpace); }
         }
 
         private void RenderBehindTextCanvas(PdfCanvasBehindTextItem item) {

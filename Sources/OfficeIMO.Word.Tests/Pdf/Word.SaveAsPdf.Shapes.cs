@@ -425,7 +425,8 @@ namespace OfficeIMO.Tests {
             }
 
             string content = PdfOperatorSearchText.From(File.ReadAllBytes(pdfPath));
-            Assert.Contains(" re S", content);
+            // The box sets no outline, fill or shape style, so nothing is drawn around its text.
+            Assert.DoesNotContain(" re S", content);
         }
     }
 }

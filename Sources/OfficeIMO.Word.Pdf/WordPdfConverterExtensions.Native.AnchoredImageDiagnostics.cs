@@ -44,7 +44,7 @@ public static partial class WordPdfConverterExtensions {
                     if (supported && mapped) {
                         RecordNativeWrappedImagePageClipping(options, drawing, source, pageSize,
                             layout.WidthPoints, layout.HeightPoints, new PdfCore.PdfAnchoredImagePosition(
-                                placement.X, placement.Y, placement.MarginX, margins.Left.ToPoints(), placement.ParagraphY));
+                                placement.X, placement.Y, placement.MarginX, margins.Left.ToPoints(), placement.ParagraphY, placement.FirstLineY));
                         continue;
                     }
                     RecordNativeImageWrapApproximation(options, drawing, source,

@@ -29,6 +29,28 @@ public partial class Word {
         Assert.InRange(intro.Bottom - body.Bottom, 30D, 60D);
     }
 
+    // Word stores the height a growing box was last fitted to, so the box floats like one of a fixed size.
+    [Fact]
+    public void SaveAsPdf_FittedWrappingTextBoxKeepsItsPosition() {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph("INTRO");
+        WordTextBox box = document.AddParagraph().AddTextBox("REFERENCE", new WordTextBoxOptions { Wrapping = WordTextWrapping.Square });
+        box.RelativeWidthPercentage = 0;
+        box.RelativeHeightPercentage = 0;
+        box.Width = OfficeIMO.OfficeLength.Points(120);
+        box.Height = OfficeIMO.OfficeLength.Points(24);
+        box.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
+        box.HorizontalPositionOffset = OfficeIMO.OfficeLength.Points(360);
+        box.AutoFit = WordTextBoxAutoFitType.ResizeShapeToFitText;
+        document.AddParagraph("BODY");
+
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+        var words = pdf.GetPage(1).GetWords().ToList();
+        Assert.InRange(Assert.Single(words, word => word.Text == "REFERENCE").BoundingBox.Left, 360D, 380D);
+        double intro = Assert.Single(words, word => word.Text == "INTRO").BoundingBox.Bottom, body = Assert.Single(words, word => word.Text == "BODY").BoundingBox.Bottom;
+        Assert.InRange(intro - body, 30D, 60D);
+    }
+
     // A wrapping box that grows to fit its text keeps body text out of all of that text, not just its stored height.
     [Fact]
     public void SaveAsPdf_GrowingWrappingTextBoxKeepsBodyTextOutOfItsText() {

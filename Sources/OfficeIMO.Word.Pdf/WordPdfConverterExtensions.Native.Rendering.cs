@@ -157,21 +157,28 @@ namespace OfficeIMO.Word.Pdf {
             List<WordTextBox> textBoxes = GetNativeVisibleTextBoxes(paragraph, runs);
             if (textBoxes.Count > 0 && nativeDefaults.RunningContentContext != null &&
                 DrawsNativeRunningGroupTextBoxes(pdf.PageSize, paragraph, nativeDefaults.RunningContentSection, options)) textBoxes.Clear();
+            PdfCore.PdfCanvasBlock? textBoxCanvas = null;
             List<OfficeDrawing> smartArtDrawings = PrepareNativeRunSmartArt(paragraph, runs, options,
                 nativeDefaults.RunningContentContext == null ? "body paragraph SmartArt" : "header/footer SmartArt",
                 isHeaderFooter: nativeDefaults.RunningContentContext != null,
                 reportDiagnostics: nativeDefaults.RunningContentContext == null);
             if (textBoxes.Count > 0) {
                 RenderNativeSmartArt(pdf, smartArtDrawings, ResolveNativeParagraphAlign(paragraph, allowJustify: false));
+                smartArtDrawings.Clear();
                 if (TryRenderNativePlacedRunningTextBoxParagraph(pdf, paragraph, runs, marker, getMarker,
                         footnoteNumbersById, options, nativeDefaults, nativeFontMap, nextParagraph)) return;
-                RenderNativeMixedTextBoxes(pdf, paragraph, runs, marker, getMarker,
-                    footnoteNumbersById, options, nativeDefaults, nativeFontMap, 0, nextParagraph);
-                return;
+                if (!TryPrepareNativeBodyTextBoxCanvas(pdf, paragraph, runs, getMarker, footnoteNumbersById, options,
+                        nativeDefaults, nativeFontMap, out textBoxCanvas, out List<WordParagraph> ownRuns)) {
+                    RenderNativeMixedTextBoxes(pdf, paragraph, runs, marker, getMarker,
+                        footnoteNumbersById, options, nativeDefaults, nativeFontMap, 0, nextParagraph);
+                    return;
+                }
+                runs = ownRuns;
             }
 
             global::OfficeIMO.OfficeAlignment objectAlign = ResolveNativeParagraphAlign(paragraph, allowJustify: false);
             PdfCore.PdfParagraphStyle style = CreateNativeParagraphStyle(paragraph, nativeDefaults, nativeFontMap);
+            if (textBoxCanvas != null) style.AnchoredCanvas = textBoxCanvas;
             if (marker is { Marker.Length: 0 }) ApplyNativeMarkerlessListIndent(paragraph, style);
             bool inlineListMarker = marker is { Marker.Length: > 0 };
             if (inlineListMarker) {
@@ -235,7 +242,7 @@ namespace OfficeIMO.Word.Pdf {
 
             int groupedImageCount = 0;
             bool renderedFlowObject = RenderNativeParagraphShapeGroups(pdf, paragraph, runs, objectAlign, options, style, ref groupedImageCount, objectSpacing,
-                runningStory, nativeDefaults.RunningContentSection);
+                runningStory, nativeDefaults.RunningContentSection, inlineObjects);
             renderedFlowObject |= RenderNativeSmartArt(pdf, smartArtDrawings, objectAlign, objectSpacing);
             foreach (WordShape blockShape in blockShapes) {
                 if (TryAddNativeAnchoredShape(pdf, blockShape, style, paragraph.GetBodySection() ?? nativeDefaults.RunningContentSection, options))
@@ -303,8 +310,10 @@ namespace OfficeIMO.Word.Pdf {
             // A heading style without visible heading text still needs ordinary
             // paragraph flow for its pictures and other inline content.
             bool renderHeading = !string.IsNullOrWhiteSpace(headingText);
-            if (RenderNativeDocumentStartSpacing(pdf, paragraph, style.SpacingBefore.GetValueOrDefault().ToPoints()))
+            if (RenderNativeDocumentStartSpacing(pdf, paragraph, style.SpacingBefore.GetValueOrDefault().ToPoints())) {
+                KeepNativeAnchorsAboveStartSpacing(style, style.SpacingBefore.GetValueOrDefault().ToPoints());
                 style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
+            }
             global::OfficeIMO.OfficeColor? headingColor = GetNativeHeadingColor(headingLevel, defaultColor);
             PdfCore.PdfHorizontalRuleStyle? topBorderRuleStyle = marker == null ? CreateNativeTopBorderRuleStyle(paragraph, style) : null;
             PdfCore.PdfParagraphStyle paragraphStyle = topBorderRuleStyle == null ? style : style.Clone();

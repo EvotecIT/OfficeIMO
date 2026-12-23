@@ -173,21 +173,31 @@ namespace OfficeIMO.Word {
         /// <summary>Retains the source story's field state on detached pagination fragments.</summary>
         internal static void PreserveFragmentContext(OfficeXmlNode source, OfficeXmlNode before, OfficeXmlNode after, OfficeXmlNode boundary) {
             WordComplexFieldRunVisibility visibility = ForParagraph(source);
-            RememberFragment(before, visibility.CurrentState);
+            RememberFragment(before, source, visibility.CurrentState);
             foreach (OfficeXmlNode element in WordFieldInventory.EnumerateFieldContent(source)) {
                 if (element == boundary) break;
                 if (element.Is(W, "fldChar") && IsObservedFieldMarker(element, source)) visibility.Observe(element);
             }
-            RememberFragment(after, visibility.CurrentState);
+            RememberFragment(after, source, visibility.CurrentState);
         }
 
-        private static void RememberFragment(OfficeXmlNode fragment, FieldState? state) {
+        /// <summary>The story paragraph a detached pagination fragment was split from, or none for other elements.</summary>
+        internal static OfficeXmlNode FragmentSource(OfficeXmlNode fragment) =>
+            IdentityOwner(fragment) is { } owner && FragmentPrefixes.TryGetValue(owner, out var fragments) &&
+            fragments.TryGetValue(fragment, out FragmentPrefix? prefix) ? prefix.Source : default;
+
+        private static void RememberFragment(OfficeXmlNode fragment, OfficeXmlNode source, FieldState? state) {
             object owner = IdentityOwner(fragment)!;
-            FragmentPrefixes.GetValue(owner, _ => new Dictionary<OfficeXmlNode, FragmentPrefix>())[fragment] = new FragmentPrefix(state);
+            FragmentPrefixes.GetValue(owner, _ => new Dictionary<OfficeXmlNode, FragmentPrefix>())[fragment] = new FragmentPrefix(source, state);
         }
 
         private sealed class FragmentPrefix {
-            internal FragmentPrefix(FieldState? state) => State = state;
+            internal FragmentPrefix(OfficeXmlNode source, FieldState? state) {
+                Source = source;
+                State = state;
+            }
+
+            internal OfficeXmlNode Source { get; }
             internal FieldState? State { get; }
         }
 
