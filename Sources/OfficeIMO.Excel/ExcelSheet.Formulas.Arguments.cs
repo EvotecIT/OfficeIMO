@@ -263,11 +263,12 @@ namespace OfficeIMO.Excel {
         private static IReadOnlyList<string> SplitFormulaArguments(string args, bool preserveEmpty = false) {
             ExcelFormulaSyntaxCache? cache = ExcelFormulaSyntaxCache.Current;
             if (cache == null) return SplitFormulaArgumentsCore(args, preserveEmpty);
-            if (!cache.TryGetArguments(args, preserveEmpty, out string[] arguments)) {
-                IReadOnlyList<string> split = SplitFormulaArgumentsCore(args, preserveEmpty);
-                arguments = split as string[] ?? ((List<string>)split).ToArray();
-                cache.AddArguments(args, preserveEmpty, arguments);
-            }
+            ExcelFormulaSyntaxCache.Entry entry = cache.Get(args);
+            if ((preserveEmpty ? entry.ArgumentsWithEmpty : entry.Arguments) is { } known) return known;
+            IReadOnlyList<string> split = SplitFormulaArgumentsCore(args, preserveEmpty);
+            string[] arguments = split as string[] ?? ((List<string>)split).ToArray();
+            if (preserveEmpty) entry.ArgumentsWithEmpty = arguments;
+            else entry.Arguments = arguments;
             return arguments;
         }
 

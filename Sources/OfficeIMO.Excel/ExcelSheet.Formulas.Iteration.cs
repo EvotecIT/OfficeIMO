@@ -103,16 +103,14 @@ namespace OfficeIMO.Excel {
             maximumChange = 0;
             if (iteration.Dependents.Count == 0 || iteration.AtIterationLimit || result.IsError) return true;
             FormulaCalculationContext context = _formulaCalculationContext!;
-            var preview = new Dictionary<long, (FormulaArgumentValue? Value, int? Depth)>();
+            var preview = new Dictionary<long, (FormulaArgumentValue Value, int Depth)?>();
             context.IterationPreview = preview;
             context.ForgetRanges();
             context.RememberPreviewCacheEntry(iterativeKey);
-            context.Cache[iterativeKey] = result;
-            context.DepthCache[iterativeKey] = 1;
+            context.Cache[iterativeKey] = (result, 1);
             foreach (FormulaIterationDependent dependent in iteration.Dependents) {
                 context.RememberPreviewCacheEntry(dependent.Key);
                 context.Cache.Remove(dependent.Key);
-                context.DepthCache.Remove(dependent.Key);
             }
             bool previousBlock = context.GuardState.DependencyGuardBlocked;
             FormulaEvaluationDepthFrame previewFrame = FormulaEvaluationDepthFrame.Rent();
@@ -144,10 +142,8 @@ namespace OfficeIMO.Excel {
                 context.GuardState.DependencyGuardBlocked = previousBlock;
                 context.IterationPreview = null;
                 foreach (var entry in preview) {
-                    if (entry.Value.Value is FormulaArgumentValue value) context.Cache[entry.Key] = value;
+                    if (entry.Value is { } original) context.Cache[entry.Key] = original;
                     else context.Cache.Remove(entry.Key);
-                    if (entry.Value.Depth is int depth) context.DepthCache[entry.Key] = depth;
-                    else context.DepthCache.Remove(entry.Key);
                 }
                 context.ForgetRanges();
             }

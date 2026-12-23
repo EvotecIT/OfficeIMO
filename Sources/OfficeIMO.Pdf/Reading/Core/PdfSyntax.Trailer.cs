@@ -115,7 +115,26 @@ internal static partial class PdfSyntax {
             (searchIndex, limits.MaxObjectCharacters, limits.MaxTokensPerObject, limits.MaxObjectNestingDepth);
     }
 
-    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<string, TrailerChainCache> TrailerChains = new();
+    // Long chains are found by a table that follows their lifetime. Each entry of such a table costs the garbage
+    // collector a handle to track, which shows when many small documents are read, so the thread keeps the last few
+    // short chains itself instead.
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<string, TrailerChainCache> LongTrailerChains = new();
+    private const int MaximumRecentTrailerCharacters = 2048;
+    private const int RecentTrailerChainCount = 4;
+    [ThreadStatic] private static (string? Raw, TrailerChainCache? Cache)[]? t_recentTrailerChains;
+    [ThreadStatic] private static int t_nextRecentTrailerChain;
+
+    private static TrailerChainCache GetTrailerChainCache(string raw) {
+        if (raw.Length > MaximumRecentTrailerCharacters) return LongTrailerChains.GetValue(raw, static _ => new TrailerChainCache());
+        (string? Raw, TrailerChainCache? Cache)[] recent = t_recentTrailerChains ??= new (string?, TrailerChainCache?)[RecentTrailerChainCount];
+        foreach ((string? recentRaw, TrailerChainCache? recentCache) in recent) {
+            if (ReferenceEquals(recentRaw, raw)) return recentCache!;
+        }
+        var cache = new TrailerChainCache();
+        recent[t_nextRecentTrailerChain] = (raw, cache);
+        t_nextRecentTrailerChain = (t_nextRecentTrailerChain + 1) % RecentTrailerChainCount;
+        return cache;
+    }
 
     private static PdfReference CopyReference(PdfReference reference) =>
         new PdfReference(reference.ObjectNumber, reference.Generation);
@@ -129,7 +148,7 @@ internal static partial class PdfSyntax {
         dictionary = null!;
         cancellationToken.ThrowIfCancellationRequested();
         if (searchIndex >= raw.Length) return false;
-        TrailerChainCache cache = TrailerChains.GetValue(raw, static _ => new TrailerChainCache());
+        TrailerChainCache cache = GetTrailerChainCache(raw);
         if (cache.TryGet(searchIndex, limits, out (int Next, PdfDictionary? Dictionary) cached)) {
             if (cached.Dictionary is null) return false;
             dictionary = cached.Dictionary;

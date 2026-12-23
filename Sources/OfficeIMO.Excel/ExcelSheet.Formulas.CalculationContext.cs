@@ -8,7 +8,6 @@ namespace OfficeIMO.Excel {
             internal bool IsWorkbookPass { get; }
 
             internal FormulaEvaluationResults Cache { get; } = new();
-            internal Dictionary<long, int> DepthCache { get; } = new();
             internal HashSet<long> Stack { get; } = new();
             internal Stack<FormulaEvaluationDepthFrame> DepthFrames { get; } = new();
             internal FormulaEvaluationGuardState GuardState { get; } = new();
@@ -55,7 +54,7 @@ namespace OfficeIMO.Excel {
             internal bool CircularGroupCandidate { get; set; }
             internal bool CircularGroupsAttempted { get; set; }
             internal HashSet<long>? CircularSweepInputs { get; set; }
-            internal Dictionary<long, (FormulaArgumentValue? Value, int? Depth)>? IterationPreview { get; set; }
+            internal Dictionary<long, (FormulaArgumentValue Value, int Depth)?>? IterationPreview { get; set; }
 
             private FormulaIterationOptions? _iterationOptions;
             private bool _readIterationOptions;
@@ -66,8 +65,7 @@ namespace OfficeIMO.Excel {
 
             internal void RememberPreviewCacheEntry(long key) {
                 if (IterationPreview == null || IterationPreview.ContainsKey(key)) return;
-                IterationPreview.Add(key, (Cache.TryGetValue(key, out var value) ? value : null,
-                    DepthCache.TryGetValue(key, out int depth) ? depth : null));
+                IterationPreview.Add(key, Cache.TryGetValue(key, out var value) ? value : null);
             }
 
             internal FormulaIterationOptions? GetIterationOptions(ExcelDocument document) {
@@ -82,14 +80,13 @@ namespace OfficeIMO.Excel {
                 _iterationGraph ??= document.InspectFormulas(evaluateSupport: false).DependencyGraph;
 
             /// <summary>
-            /// Sizes the per-cell caches for the formulas a sheet is about to evaluate. Growing them one doubling at a
-            /// time copies each cache several times over, and for a few thousand formulas every copy is a large object.
+            /// Sizes the per-cell cache for the formulas a sheet is about to evaluate. Growing it one doubling at a
+            /// time copies it several times over, and for a few thousand formulas every copy is a large object.
             /// </summary>
             internal void ReserveFormulaCells(string sheetName, int formulaCells) {
 #if NET8_0_OR_GREATER
                 if (formulaCells <= 0) return;
                 Cache.EnsureCapacity(Cache.Count + formulaCells);
-                DepthCache.EnsureCapacity(DepthCache.Count + formulaCells);
 #endif
             }
 

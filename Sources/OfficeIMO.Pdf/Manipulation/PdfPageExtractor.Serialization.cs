@@ -97,12 +97,29 @@ internal static partial class PdfPageExtractor {
     // The serialized body always ends with an EOL, so the final bytes match WrapIndirectObjectCancellable.
     private static StringBuilder StartIndirectObject(int objectNumber) {
         if (objectNumber < 1) throw new ArgumentOutOfRangeException(nameof(objectNumber), "PDF object number must be positive.");
-        return new StringBuilder().Append(objectNumber.ToString(CultureInfo.InvariantCulture)).Append(" 0 obj\n");
+        return TakeObjectBuilder().Append(objectNumber.ToString(CultureInfo.InvariantCulture)).Append(" 0 obj\n");
+    }
+
+    // A rewrite serializes every object through a builder, so one per thread is reused instead of growing a new one per object.
+    [ThreadStatic]
+    private static StringBuilder? t_objectBuilder;
+    private const int MaximumRetainedObjectBuilderCapacity = 16 * 1024;
+
+    private static StringBuilder TakeObjectBuilder() {
+        StringBuilder builder = t_objectBuilder ?? new StringBuilder(256);
+        t_objectBuilder = null;
+        return builder.Clear();
+    }
+
+    private static void ReleaseObjectBuilder(StringBuilder builder) {
+        if (builder.Capacity <= MaximumRetainedObjectBuilderCapacity) t_objectBuilder = builder;
     }
 
     private static PdfSerializedObject FinishIndirectObject(StringBuilder sb, SerializationContext context) {
         sb.Append("endobj\n");
-        return PdfSerializedObject.FromBytes(PdfEncoding.Latin1GetBytesCancellable(sb, context.CancellationToken));
+        byte[] bytes = PdfEncoding.Latin1GetBytesCancellable(sb, context.CancellationToken);
+        ReleaseObjectBuilder(sb);
+        return PdfSerializedObject.FromBytes(bytes);
     }
     
     internal static byte[] SerializeObject(PdfObject value, SerializationContext context) {
@@ -111,10 +128,12 @@ internal static partial class PdfPageExtractor {
             return SerializeStream(stream, context);
         }
     
-        var sb = new StringBuilder();
+        StringBuilder sb = TakeObjectBuilder();
         AppendObject(sb, value, context);
         sb.Append('\n');
-        return PdfEncoding.Latin1GetBytesCancellable(sb, context.CancellationToken);
+        byte[] bytes = PdfEncoding.Latin1GetBytesCancellable(sb, context.CancellationToken);
+        ReleaseObjectBuilder(sb);
+        return bytes;
     }
 
     /// <summary>Serializes an indirect object without buffering a stream body a second time.</summary>
@@ -314,7 +333,7 @@ internal static partial class PdfPageExtractor {
     
     private static string BuildStreamDictionary(PdfStream stream, SerializationContext context) {
         context.CancellationToken.ThrowIfCancellationRequested();
-        var sb = new StringBuilder();
+        StringBuilder sb = TakeObjectBuilder();
         sb.Append("<< ");
         foreach (var entry in stream.Dictionary.Items) {
             context.CancellationToken.ThrowIfCancellationRequested();
@@ -327,7 +346,9 @@ internal static partial class PdfPageExtractor {
             .Append(stream.DataLength.ToString(CultureInfo.InvariantCulture))
             .Append(" >>");
     
-        return PdfEncoding.StringBuilderToStringCancellable(sb, 0, sb.Length, context.CancellationToken);
+        string dictionary = PdfEncoding.StringBuilderToStringCancellable(sb, 0, sb.Length, context.CancellationToken);
+        ReleaseObjectBuilder(sb);
+        return dictionary;
     }
     
     private static byte[] SerializeStreamBody(string dictionary, byte[] data) {
@@ -337,12 +358,24 @@ internal static partial class PdfPageExtractor {
     private static void AppendDictionaryEntry(StringBuilder sb, string key, PdfObject value, SerializationContext context) {
         context.CancellationToken.ThrowIfCancellationRequested();
         sb.Append('/');
-        PdfSyntaxEscaper.AppendName(sb, key, context.CancellationToken);
+        AppendName(sb, key, context.CancellationToken);
         sb.Append(' ');
         AppendObject(sb, value, context);
         sb.Append(' ');
     }
     
+    // Nearly every name is written as it is; only one with a character to escape is copied character by character.
+    private static void AppendName(StringBuilder sb, string name, CancellationToken cancellationToken) {
+        for (int index = 0; index < name.Length; index++) {
+            char character = name[index];
+            if (character <= 0x20 || character >= 0x7F || IsNameDelimiter(character) || index >= 1024) {
+                PdfSyntaxEscaper.AppendName(sb, name, cancellationToken);
+                return;
+            }
+        }
+        sb.Append(name);
+    }
+
     private static void AppendObject(StringBuilder sb, PdfObject value, SerializationContext context) {
         context.CancellationToken.ThrowIfCancellationRequested();
         switch (value) {
@@ -354,7 +387,7 @@ internal static partial class PdfPageExtractor {
                 break;
             case PdfName name:
                 sb.Append('/');
-                PdfSyntaxEscaper.AppendName(sb, name.Name, context.CancellationToken);
+                AppendName(sb, name.Name, context.CancellationToken);
                 break;
             case PdfStringObj text:
                 if (context.PreserveRawStringBytes) {

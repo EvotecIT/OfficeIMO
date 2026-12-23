@@ -9,6 +9,8 @@ namespace OfficeIMO.Excel {
         /// as the plain error it evaluates to. Text literals stay unchanged.
         /// </summary>
         private static string ReduceDeletedReferences(string formula) {
+            // Nearly every formula has no deleted reference, and one character tells.
+            if (formula.IndexOf('#') < 0) return formula;
             int next = formula.IndexOf(DeletedReference, StringComparison.OrdinalIgnoreCase);
             if (next < 0 || formula.Length == DeletedReference.Length) return formula;
 

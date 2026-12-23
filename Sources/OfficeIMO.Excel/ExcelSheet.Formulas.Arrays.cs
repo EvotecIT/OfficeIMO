@@ -514,13 +514,20 @@ namespace OfficeIMO.Excel {
                         FormulaArgumentValue leftValue = byColumns ? input.At(key, left) : input.At(left, key);
                         FormulaArgumentValue rightValue = byColumns ? input.At(key, right) : input.At(right, key);
                         comparison = leftKind == ArraySortKeyKind.Text
-                            ? string.Compare(leftValue.Text, rightValue.Text, StringComparison.OrdinalIgnoreCase)
+                            ? CompareSortText(leftValue.Text!, rightValue.Text!, out _)
                             : leftValue.Number!.Value.CompareTo(rightValue.Number!.Value);
                     }
                     comparison = Math.Sign(comparison) * (int)order;
                 }
                 return comparison == 0 ? left.CompareTo(right) : comparison;
             });
+            for (int i = 1; i < vectors; i++) {
+                int left = selected[i - 1], right = selected[i];
+                if (keyKinds[left] != ArraySortKeyKind.Text || keyKinds[right] != ArraySortKeyKind.Text) continue;
+                CompareSortText((byColumns ? input.At(key, left) : input.At(left, key)).Text!,
+                    (byColumns ? input.At(key, right) : input.At(right, key)).Text!, out bool settled);
+                if (!settled) return false;
+            }
             array = SelectArrayVectors(input, selected, byColumns);
             return true;
         }
@@ -538,14 +545,47 @@ namespace OfficeIMO.Excel {
                 return true;
             }
             if (value.Text == null || value.Text.Length == 0) return false;
+            bool ordered = false;
             foreach (char character in value.Text) {
-                if (!((character >= 'A' && character <= 'Z')
-                    || (character >= 'a' && character <= 'z')
-                    || (character >= '0' && character <= '9')))
-                    return false;
+                if (IsIgnoredWhenSorting(character)) continue;
+                if (GetTextWeight(character) < 0) return false;
+                ordered = true;
             }
             kind = ArraySortKeyKind.Text;
-            return true;
+            return ordered;
+        }
+
+        // Excel documents that sorting passes over these, and that text differing only by a hyphen puts the hyphen last.
+        private static bool IsIgnoredWhenSorting(char character) => character is '-' or '\'';
+
+        /// <summary>
+        /// Orders two text keys in Excel's documented sort order, without regard to case. The order is always complete,
+        /// but <paramref name="settled"/> is false for a pair whose real order depends on the language or isn't
+        /// documented: a digit against punctuation, or text that differs only in where hyphens and apostrophes are.
+        /// Such a pair in a list always leaves an unsettled pair next to each other once the list is sorted, so
+        /// checking neighbours is enough.
+        /// </summary>
+        private static int CompareSortText(string left, string right, out bool settled) {
+            settled = true;
+            int leftIndex = 0, rightIndex = 0;
+            while (true) {
+                while (leftIndex < left.Length && IsIgnoredWhenSorting(left[leftIndex])) leftIndex++;
+                while (rightIndex < right.Length && IsIgnoredWhenSorting(right[rightIndex])) rightIndex++;
+                bool leftEnds = leftIndex == left.Length, rightEnds = rightIndex == right.Length;
+                if (leftEnds || rightEnds) {
+                    if (leftEnds != rightEnds) return leftEnds ? -1 : 1;
+                    break;
+                }
+                int first = GetTextWeight(left[leftIndex++]), second = GetTextWeight(right[rightIndex++]);
+                if (first == second) continue;
+                settled = !(first < 10 && second is >= 20 and < 100 || second < 10 && first is >= 20 and < 100);
+                return first.CompareTo(second);
+            }
+
+            if (string.Equals(left, right, StringComparison.OrdinalIgnoreCase)) return 0;
+            bool leftPlain = left.IndexOf('-') < 0 && left.IndexOf('\'') < 0, rightPlain = right.IndexOf('-') < 0 && right.IndexOf('\'') < 0;
+            settled = leftPlain && right.IndexOf('\'') < 0 || rightPlain && left.IndexOf('\'') < 0;
+            return leftPlain != rightPlain ? leftPlain ? -1 : 1 : string.Compare(left, right, StringComparison.OrdinalIgnoreCase);
         }
 
         private bool TryArrayFlag(IReadOnlyList<string> args, int index, out bool flag) {

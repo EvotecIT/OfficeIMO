@@ -99,7 +99,7 @@ namespace OfficeIMO.Pdf {
             if (descendant is null) return false;
             double defaultWidth = descendant.Get<PdfNumber>("DW")?.Value ?? 1000D;
             PdfArray? widths = ResolveArray(descendant.Items.TryGetValue("W", out PdfObject? value) ? value : null, objects);
-            Dictionary<int, CidWidthEntry> entries = new Dictionary<int, CidWidthEntry>();
+            Dictionary<int, CidWidthEntry> entries = new Dictionary<int, CidWidthEntry>(CountListedCidWidths(widths));
             List<CidWidthRange> ranges = new List<CidWidthRange>();
             if (widths != null) {
                 // W contains either start [widths...] or start end constant-width. Only the
@@ -126,6 +126,18 @@ namespace OfficeIMO.Pdf {
             }
             map = new CidWidthMap(defaultWidth, entries, ranges);
             return true;
+        }
+
+        // Lists can overlap or run past the last CID, so only a small reservation is made; larger maps grow as they fill.
+        private const int MaxReservedCidWidths = 1024;
+
+        private static int CountListedCidWidths(PdfArray? widths) {
+            if (widths == null) return 0;
+            int count = 0;
+            foreach (PdfObject item in widths.Items) {
+                if (item is PdfArray list) count = Math.Min(MaxReservedCidWidths, count + Math.Min(MaxReservedCidWidths, list.Items.Count));
+            }
+            return count;
         }
 
         private static double SumWidthsCid(byte[] bytes, CidWidthMap map) {

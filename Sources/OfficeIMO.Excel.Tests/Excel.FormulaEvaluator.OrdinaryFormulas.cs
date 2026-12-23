@@ -501,4 +501,21 @@ public sealed class ExcelOrdinaryFormulaTests {
         Assert.True(reader.TryGetCachedFormulaValue(1, 1, out string? value));
         Assert.Equal("101", value);
     }
+
+    [Theory]
+    [InlineData("SUM(TREND(A1:A3+B1:B3,C1:C3))")]
+    [InlineData("SUM(TREND(Data!A1:A3+Data!B1:B3,Data!C1:C3))")]
+    public void ArrayRegression_LeavesAComputedInputOfAnOrdinaryFormulaToExcel(string formula) {
+        // Excel reads one cell of each range here unless the formula is entered as an array formula.
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        for (int row = 1; row <= 3; row++) {
+            sheet.CellValue(row, 1, row);
+            sheet.CellValue(row, 2, row * row);
+            sheet.CellValue(row, 3, row + 2);
+        }
+        sheet.Cell(1, 5).Formula(formula);
+
+        Assert.Equal(0, document.Calculate());
+    }
 }

@@ -109,11 +109,44 @@ internal static partial class PdfSyntax {
         int start,
         int limit,
         out bool isStream,
-        System.Threading.CancellationToken cancellationToken = default) =>
+        System.Threading.CancellationToken cancellationToken = default) {
+        if (!text.TryGetWholeArray(out byte[]? array)) {
+            return IndexOfStreamOrEndObjectOutsideLiteralString<PdfByteContentText>(text, start, limit, out isStream, cancellationToken);
+        }
+
+        var bytes = new PdfByteArrayContentText(array!);
+#if NET8_0_OR_GREATER
+        if (TryFindNearbyStreamOrEndObject(bytes, array!, start, limit, out int nearby, out isStream)) return nearby;
+#endif
         // This loop reads every byte of the file once; array input is scanned without the other inputs' checks.
-        text.TryGetWholeArray(out byte[]? array)
-            ? IndexOfStreamOrEndObjectOutsideLiteralString(new PdfByteArrayContentText(array!), start, limit, out isStream, cancellationToken)
-            : IndexOfStreamOrEndObjectOutsideLiteralString<PdfByteContentText>(text, start, limit, out isStream, cancellationToken);
+        return IndexOfStreamOrEndObjectOutsideLiteralString(bytes, start, limit, out isStream, cancellationToken);
+    }
+
+#if NET8_0_OR_GREATER
+    // Most objects are short and hold no literal string before their first stream or endobj, so that keyword is the
+    // boundary. A parenthesis before it, or a keyword that is only part of a longer word, is left to the full scan.
+    private static bool TryFindNearbyStreamOrEndObject(PdfByteArrayContentText text, byte[] array, int start, int limit,
+        out int index, out bool isStream) {
+        const int Window = 1024;
+        index = -1;
+        isStream = false;
+        if (start < 0 || limit > array.Length || start >= limit) return false;
+        ReadOnlySpan<byte> window = array.AsSpan(start, Math.Min(Window, limit - start));
+        int found = window.IndexOf("endobj"u8);
+        if (found >= 0) window = window.Slice(0, found);
+        int stream = window.IndexOf("stream"u8);
+        if (stream >= 0) {
+            found = stream;
+            window = window.Slice(0, stream);
+        }
+        if (found < 0 || window.Contains((byte)'(') ||
+            !HasKeywordBoundary(text, start + found - 1, start, limit) ||
+            !HasKeywordBoundary(text, start + found + 6, start, limit)) return false;
+        index = start + found;
+        isStream = stream >= 0;
+        return true;
+    }
+#endif
 
     private static int IndexOfStreamOrEndObjectOutsideLiteralString<TText>(
         TText text,
@@ -1009,12 +1042,29 @@ internal static partial class PdfSyntax {
         System.Threading.CancellationToken cancellationToken = default) =>
         FindDictEnd(new PdfStringContentText(text), dictStart, limit, cancellationToken);
 
+    private static int FindDictEnd(PdfByteContentText text, int dictStart, int limit,
+        System.Threading.CancellationToken cancellationToken) =>
+        text.TryGetWholeArray(out byte[]? array)
+            ? FindDictEnd(new PdfByteArrayContentText(array!), dictStart, limit, cancellationToken, text.Source)
+            : FindDictEnd<PdfByteContentText>(text, dictStart, limit, cancellationToken);
+
+    // lineEndsKey is the identity that line ends are remembered under when it isn't the text itself: a borrowed array
+    // can be edited in place between two reads, so its line ends belong to the view of one read.
     private static int FindDictEnd<TText>(TText text, int dictStart, int limit,
-        System.Threading.CancellationToken cancellationToken) where TText : struct, IPdfContentText {
+        System.Threading.CancellationToken cancellationToken, object? lineEndsKey = null) where TText : struct, IPdfContentText {
         int depth = 0;
         // Once a literal string or comment runs to the limit, later ones would too; they are scanned as plain bytes.
         bool literalsEnd = true, commentsEnd = true;
         for (int i = dictStart; i + 1 < limit; i++) {
+#if NET8_0_OR_GREATER
+            if (typeof(TText) == typeof(PdfByteArrayContentText)) {
+                // No other character changes what the scan does, so names, numbers and references are passed over at once.
+                cancellationToken.ThrowIfCancellationRequested();
+                int next = ((byte[])text.Source).AsSpan(i, limit - 1 - i).IndexOfAny("<>(%"u8);
+                if (next < 0) return -1;
+                i += next;
+            }
+#endif
             if ((i & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
             char c = text[i]; char n = text[i + 1];
             if (c == '<' && n == '<') { depth++; i++; continue; }
@@ -1025,16 +1075,16 @@ internal static partial class PdfSyntax {
             int skipped = -1;
             if (c == '<') skipped = FindHexStringEnd(text, i, limit, cancellationToken);
             else if (c == '(' && literalsEnd) literalsEnd = (skipped = FindLiteralStringEnd(text, i, limit, cancellationToken)) > i;
-            else if (c == '%' && commentsEnd) commentsEnd = (skipped = FindCommentEnd(text, i, limit, cancellationToken)) > i;
+            else if (c == '%' && commentsEnd) commentsEnd = (skipped = FindCommentEnd(text, lineEndsKey ?? text.Source, i, limit, cancellationToken)) > i;
             if (skipped > i) i = skipped - 1;
         }
         return -1;
     }
 
     // Kept apart from FindDictEnd so that only a dictionary holding a comment allocates the index lookup's closure.
-    private static int FindCommentEnd<TText>(TText text, int start, int limit, System.Threading.CancellationToken cancellationToken)
+    private static int FindCommentEnd<TText>(TText text, object lineEndsKey, int start, int limit, System.Threading.CancellationToken cancellationToken)
         where TText : struct, IPdfContentText {
-        CommentLineEndIndex lineEnds = CommentLineEnds.GetValue(text.Source,
+        CommentLineEndIndex lineEnds = CommentLineEnds.GetValue(lineEndsKey,
             _ => CommentLineEndIndex.Create(text, cancellationToken));
         return lineEnds.FindEnd(text, start, limit, cancellationToken);
     }

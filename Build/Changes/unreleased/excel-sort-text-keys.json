@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 4708,
+  "packages": [
+    "OfficeIMO.Excel",
+    "PSWriteOffice"
+  ],
+  "description": "`SORT` and `SORTBY` calculate lists whose text has spaces, punctuation, hyphens or apostrophes, such as names and addresses, in the order Excel documents. Such formulas kept their stored value before. Letters outside A to Z still do, because their order depends on the language."
+}

@@ -14,15 +14,12 @@ namespace OfficeIMO.Excel {
         [ThreadStatic]
         private static ExcelFormulaSyntaxCache? _current;
 
-        private readonly Dictionary<string, ExcelFormulaFunctionCallSyntax?> _calls = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, string[]> _arguments = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, string[]> _argumentsWithEmpty = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, object?> _scalars = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, object?> _arrays = new(StringComparer.Ordinal);
-        private readonly Dictionary<string, ExcelSheet.FormulaReferenceSyntax> _references = new(StringComparer.Ordinal);
+        private readonly Dictionary<string, Entry> _texts = new(StringComparer.Ordinal);
         private readonly Dictionary<string, string> _shapes = new(StringComparer.Ordinal);
+        // Cells of one shape ask about the same string instances over and over, so an instance finds its entry again
+        // without hashing its characters. A slot another instance took only costs the dictionary lookup.
+        private readonly (string? Text, Entry? Entry)[] _instances = new (string?, Entry?)[1024];
         private char[] _shapeBuffer = new char[256];
-        private int _entries;
         private long _keyCharacters;
 
         /// <summary>The cache installed for the calling thread's calculation pass, if one is running.</summary>
@@ -35,42 +32,32 @@ namespace OfficeIMO.Excel {
             return new Scope(previous);
         }
 
-        internal bool TryGetCall(string text, out ExcelFormulaFunctionCallSyntax? call) => _calls.TryGetValue(text, out call);
-
-        internal void AddCall(string text, ExcelFormulaFunctionCallSyntax? call) {
-            Reserve(text);
-            _calls[text] = call;
+        /// <summary>What is known about one text; each part is filled in when it is first asked for.</summary>
+        internal sealed class Entry {
+            /// <summary>The text as a function call, or null when <see cref="HasCall"/> records that it is none.</summary>
+            internal ExcelFormulaFunctionCallSyntax? Call;
+            internal bool HasCall;
+            /// <summary>The text as an argument list, without and with its empty arguments.</summary>
+            internal string[]? Arguments, ArgumentsWithEmpty;
+            /// <summary>The compiled scalar expression, or null when <see cref="HasScalar"/> records that the compiler does not accept the text.</summary>
+            internal object? Scalar;
+            internal bool HasScalar;
+            /// <summary>The expression compiled for array evaluation, which also accepts array constants as operands.</summary>
+            internal object? Array;
+            internal bool HasArray;
+            internal System.Runtime.CompilerServices.StrongBox<ExcelSheet.FormulaReferenceSyntax>? Reference;
         }
 
-        internal bool TryGetArguments(string text, bool preserveEmpty, out string[] arguments) =>
-            (preserveEmpty ? _argumentsWithEmpty : _arguments).TryGetValue(text, out arguments!);
-
-        internal void AddArguments(string text, bool preserveEmpty, string[] arguments) {
-            Reserve(text);
-            (preserveEmpty ? _argumentsWithEmpty : _arguments)[text] = arguments;
-        }
-
-        /// <summary>Compiled scalar expressions; a null entry records text the compiler does not accept.</summary>
-        internal bool TryGetScalar(string text, out object? compiled) => _scalars.TryGetValue(text, out compiled);
-
-        internal void AddScalar(string text, object? compiled) {
-            Reserve(text);
-            _scalars[text] = compiled;
-        }
-
-        /// <summary>Expressions compiled for array evaluation, which also accept array constants as operands.</summary>
-        internal bool TryGetArray(string text, out object? compiled) => _arrays.TryGetValue(text, out compiled);
-
-        internal void AddArray(string text, object? compiled) {
-            Reserve(text);
-            _arrays[text] = compiled;
-        }
-
-        internal bool TryGetReference(string text, out ExcelSheet.FormulaReferenceSyntax syntax) => _references.TryGetValue(text, out syntax);
-
-        internal void AddReference(string text, ExcelSheet.FormulaReferenceSyntax syntax) {
-            Reserve(text);
-            _references[text] = syntax;
+        /// <summary>The entry of a text, new when the text has not been seen.</summary>
+        internal Entry Get(string text) {
+            ref (string? Text, Entry? Entry) slot = ref _instances[System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(text) & (_instances.Length - 1)];
+            if (ReferenceEquals(slot.Text, text)) return slot.Entry!;
+            if (!_texts.TryGetValue(text, out Entry? entry)) {
+                Reserve(text);
+                _texts.Add(text, entry = new Entry());
+            }
+            slot = (text, entry);
+            return entry;
         }
 
         /// <summary>
@@ -93,18 +80,12 @@ namespace OfficeIMO.Excel {
         }
 
         private void Reserve(string text) {
-            if (_entries >= MaxEntries || _keyCharacters + text.Length > MaximumKeyCharacters) {
-                _calls.Clear();
-                _arguments.Clear();
-                _argumentsWithEmpty.Clear();
-                _scalars.Clear();
-                _arrays.Clear();
-                _references.Clear();
+            if (_texts.Count + _shapes.Count >= MaxEntries || _keyCharacters + text.Length > MaximumKeyCharacters) {
+                _texts.Clear();
                 _shapes.Clear();
-                _entries = 0;
+                Array.Clear(_instances, 0, _instances.Length);
                 _keyCharacters = 0;
             }
-            _entries++;
             _keyCharacters += text.Length;
         }
 

@@ -1994,10 +1994,8 @@ internal static partial class TextContentParser {
             byte[] bytes;
             double[] kerning;
             if (totalBytes < KernedRunScratchLengths) {
-                kernedRunBytes ??= new byte[KernedRunScratchLengths][];
-                kernedRunKerning ??= new double[KernedRunScratchLengths][];
-                bytes = kernedRunBytes[totalBytes] ??= new byte[totalBytes];
-                kerning = kernedRunKerning[totalBytes] ??= new double[totalBytes];
+                bytes = GetRunScratch(ref kernedRunBytes, totalBytes);
+                kerning = GetRunScratch(ref kernedRunKerning, totalBytes);
                 Array.Clear(kerning, 0, kerning.Length);
             } else {
                 bytes = new byte[totalBytes];
@@ -2049,8 +2047,7 @@ internal static partial class TextContentParser {
             if (!args.IsString(index)) return ToBytes(args[index]);
             int length = args.StringLength(index);
             if (length == 0 || length >= KernedRunScratchLengths) return ToBytes(args[index]);
-            kernedRunBytes ??= new byte[KernedRunScratchLengths][];
-            byte[] scratch = kernedRunBytes[length] ??= new byte[length];
+            byte[] scratch = GetRunScratch(ref kernedRunBytes, length);
             args.CopyStringTo(index, scratch, 0);
             return scratch;
         }
@@ -2321,6 +2318,16 @@ internal static partial class TextContentParser {
     }
 
     private const int KernedRunScratchLengths = 512;
+
+    // Most runs are short, so the table of arrays by length starts small and grows to the longest run.
+    private static T[] GetRunScratch<T>(ref T[]?[]? arraysByLength, int length) {
+        if (arraysByLength is null || length >= arraysByLength.Length) {
+            int lengths = Math.Max(32, arraysByLength?.Length ?? 0);
+            while (lengths <= length) lengths *= 2;
+            Array.Resize(ref arraysByLength, lengths);
+        }
+        return arraysByLength![length] ??= new T[length];
+    }
 
     private static bool IsNullOrEmptyDecodedGlyph(string? value) {
         if (string.IsNullOrEmpty(value)) return true;

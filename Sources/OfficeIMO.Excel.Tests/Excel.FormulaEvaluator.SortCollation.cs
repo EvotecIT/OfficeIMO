@@ -19,6 +19,7 @@ namespace OfficeIMO.Tests {
         [InlineData("TextCaseTies", "SORT(A1:B3,1,1)")]
         [InlineData("DigitText", "SORT(A1:B5,1,1)")]
         [InlineData("NumericText", "SORT(A1:B5,1,1)")]
+        [InlineData("PunctuationText", "SORT(A1:B5,1,1)")]
         public void ArraySort_MatchesExcelProducedCachesAfterNewCalculationAndReopen(string caseName, string formula) {
             string source = Path.Combine(AppDomain.CurrentDomain.BaseDirectory,
                 "Documents", "ExcelFormulaCorpus", "sort-collation.xlsx");
@@ -56,6 +57,27 @@ namespace OfficeIMO.Tests {
                         $"{caseName} {(char)('G' + column)}{row + 1}: Excel={expected[row, column] ?? "<blank>"}; OfficeIMO={actual[row, column] ?? "<blank>"}");
                 }
             }
+        }
+
+        // The expected orders follow the sort order Microsoft documents: a space and punctuation before letters, hyphens
+        // and apostrophes passed over, and the hyphenated text last when nothing else differs.
+        [Theory]
+        [InlineData("SORT({\"New York\";\"Newark\";\"New Delhi\"})", "New Delhi;New York;Newark")]
+        [InlineData("SORT({\"O'Neil\";\"Ortiz\";\"Olsen\";\"co-op\";\"coop\";\"cop\"})", "coop;co-op;cop;Olsen;O'Neil;Ortiz")]
+        [InlineData("SORTBY({1;2;3},{\"North East\";\"North\";\"North (old)\"},-1)", "1;3;2")]
+        // Languages disagree about these, so the stored value stays.
+        [InlineData("SORT({\"b\";\"a\u00e9\"})", null)]
+        [InlineData("SORT({\"a1\";\"ab\";\"a b\"})", null)]
+        [InlineData("SORT({\"a-bc\";\"ab-c\"})", null)]
+        [InlineData("SORTBY({1;2;3},{1;1;2},1,{\"a1\";\"a b\";\"c\"})", null)]
+        public void ArraySort_OrdersTextOnlyWhereTheLanguageDoesNotMatter(string formula, string? expected) {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Sort");
+            sheet.Cell(1, 1).Formula("TEXTJOIN(\";\",TRUE," + formula + ")");
+
+            Assert.Equal(expected == null ? 0 : 1, document.Calculate());
+            sheet.TryGetCachedFormulaValue(1, 1, out string? value);
+            Assert.Equal(expected, value);
         }
     }
 }
