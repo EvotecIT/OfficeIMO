@@ -847,7 +847,7 @@ namespace OfficeIMO.Word.Pdf {
                         if (inlineImages != null) {
                             foreach (WordImage image in run.EnumerateImages())
                                 if (inlineImages.TryGetValue(image.OccurrenceNode(), out PdfCore.PdfTextRun? inline))
-                                    builder.AddRuns(new[] { inline });
+                                    builder.AddRuns(WithNativeInsertedPictureStrut(inline, run, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap));
                         }
                         continue;
                     }
@@ -892,7 +892,7 @@ namespace OfficeIMO.Word.Pdf {
                 (builder.Runs.Count > bodyRunStart && ShouldRenderNativeEmptyParagraphLineBox(paragraph));
             bool needsParagraphMark = NeedsNativeParagraphMarkStrut(builder.Runs.Skip(bodyRunStart), preserveEmptyLine);
             bool hasBodyPicture = inlineImages?.Values.Any(run =>
-                run.InlineElement is PdfCore.PdfInlineImage { AllowFrameOverflow: true }) == true;
+                run.InlineElement is PdfCore.PdfInlineImage { AllowFrameOverflow: true } or PdfCore.PdfInlineImage { ClipToParagraphFragment: true }) == true;
             bool pictureNeedsMinimumMark = hasBodyPicture && !builder.Runs.Skip(bodyRunStart).Any(run =>
                 run.InlineElement is PdfCore.PdfInlineFormWidget ||
                 (run.InlineElement == null && !run.IsLineBoxStrut && !string.IsNullOrWhiteSpace(run.Text)));

@@ -23,7 +23,12 @@ namespace OfficeIMO.Word.Pdf {
                 story.IsW("body") || story.IsW("footnote") || story.IsW("endnote"));
             bool clipToParagraphFragment = ordinaryStoryParagraph && paragraphNode.Ancestors().Any(story =>
                 story.IsW("hdr") || story.IsW("ftr"));
-            if (!allowFrameOverflow && !runs.Any(run => IsNativeRenderableTextRun(run, paragraph))) return images;
+            if (!allowFrameOverflow && !runs.Any(run => IsNativeRenderableTextRun(run, paragraph))) {
+                // A running paragraph with only a picture is a line of text when the picture is shown as inserted.
+                if (!clipToParagraphFragment || CurrentNativeReviewMarkup is not { } markup ||
+                    !runs.Any(run => run.IsImage && markup.IsInserted(run.RunNode()))) return images;
+                allowFrameOverflow = true;
+            }
             int limit = options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph;
             int count = 0;
             foreach (WordParagraph run in runs) {

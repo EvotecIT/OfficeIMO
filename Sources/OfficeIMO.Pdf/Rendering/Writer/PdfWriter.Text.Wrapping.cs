@@ -747,6 +747,16 @@ internal static partial class PdfWriter {
                 out currentRunAscent, out currentRunDescent);
             if (!currentRunContributesDescent) currentRunDescent = 0D;
             if (run.IsLineBoxStrut) {
+                // A tab after a picture that no stop on the line can take moves to the next line with the paragraph mark.
+                if (pendingLeadingIsTab && lines[lines.Count - 1].Any(segment => segment.InlineElement is PdfInlineImage) &&
+                    (pendingLeadingTabStop is { } stop ? stop.Position.ToPoints() - CurrentLineOriginOffset()
+                        : (Math.Floor(lineWidth / tabStopWidth) + 1D) * tabStopWidth) > CurrentMaxWidth() + RichTextWidthTolerance) {
+                    StartNewLine();
+                    ResetPendingLeading();
+                    currentRunContributesDescent = true;
+                    GetRichRunLineMetrics(fontForRun, currentRunNamedFont, runLineBoxSize, baseline, options, lineSpacing,
+                        out currentRunAscent, out currentRunDescent);
+                }
                 // An empty numbered paragraph still has its body-font paragraph
                 // mark. It contributes metrics without adding ink or text advance.
                 PrepareLineFrame(RunLineHeight(runLineBoxSize));
