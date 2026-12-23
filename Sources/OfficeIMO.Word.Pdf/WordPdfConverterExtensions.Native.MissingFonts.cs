@@ -19,7 +19,8 @@ namespace OfficeIMO.Word.Pdf {
         /// </summary>
         private static IReadOnlyList<string> GetNativeLatinSubstitutes(OfficeXmlNode font) {
             // Word leaves the classification of a font recorded with the Macintosh character set aside.
-            if (font.WChild("charset").WAttr("val") == "4D" && !font.WChild("altName").Exists && font.WChild("family").WVal() == "swiss")
+            if (font.WChild("charset").WAttr("val") == "4D" && !font.WChild("altName").Exists &&
+                font.WChild("family").WVal() is null or "auto" or "swiss")
                 return new[] { "Calibri" };
             if (font.WChild("altName").Exists || font.WChild("pitch").WVal() == "fixed" ||
                 !IsNativeAlphabeticCharset(font.WChild("charset").WAttr("val"))) return Array.Empty<string>();
