@@ -209,7 +209,6 @@ namespace OfficeIMO.Word.Pdf {
             double naturalLineHeight = ResolveNativeParagraphSingleLineHeight(paragraph, nativeDefaults, styleDefaults, nativeFontMap: nativeFontMap);
             NativeLineSpacing lineSpacing = ResolveNativeParagraphLineSpacing(paragraph, styleDefaults, nativeDefaults);
             double lineHeight = lineSpacing.Resolve(fontSize, naturalLineHeight) ?? nativeDefaults.ParagraphLineHeight;
-            OfficeXmlNode directSpacing = paragraph.Node().WChild("pPr").WChild("spacing");
             double markerFontSize = info.MarkerFontSize ?? fontSize;
 
             var style = new PdfCore.PdfListStyle {
@@ -233,30 +232,9 @@ namespace OfficeIMO.Word.Pdf {
             style.LayoutLineSpacing = lineSpacing.ToPdfLineSpacing(naturalLineHeight);
             style.FontSize = global::OfficeIMO.OfficeLength.Points(ResolveNativeParagraphLayoutFontSize(paragraph, nativeDefaults, styleDefaults));
 
-            var spacingInLines = ResolveNativeParagraphSpacingInLines(paragraph, styleDefaults, nativeDefaults);
-            if (spacingInLines.Before.HasValue) {
-                style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingInLines.Before.Value);
-            } else if (paragraph.SpacingBefore.HasValue) {
-                style.SpacingBefore = paragraph.SpacingBefore.Value;
-            } else if (GetNativeSpacingBeforePoints(directSpacing, fontSize, lineHeight) is { } directSpacingBefore) {
-                style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(directSpacingBefore);
-            } else if (styleDefaults.SpacingBefore.HasValue) {
-                style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(styleDefaults.SpacingBefore.Value);
-            } else if (nativeDefaults.ParagraphSpacingBeforeDeclared) {
-                style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(nativeDefaults.ParagraphSpacingBefore);
-            }
-
-            if (spacingInLines.After.HasValue) {
-                style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(spacingInLines.After.Value);
-            } else if (paragraph.SpacingAfter.HasValue) {
-                style.SpacingAfter = paragraph.SpacingAfter.Value;
-            } else if (GetNativeSpacingAfterPoints(directSpacing, fontSize, lineHeight) is { } directSpacingAfter) {
-                style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(directSpacingAfter);
-            } else if (styleDefaults.SpacingAfter.HasValue) {
-                style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(styleDefaults.SpacingAfter.Value);
-            } else {
-                style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(nativeDefaults.ParagraphSpacingAfter);
-            }
+            PdfCore.PdfParagraphStyle paragraphStyle = CreateNativeParagraphStyle(paragraph, nativeDefaults, nativeFontMap);
+            style.SpacingBefore = paragraphStyle.SpacingBefore;
+            style.SpacingAfter = paragraphStyle.SpacingAfter;
 
             // Each item is a Word paragraph. Its before/after spacing collapses
             // to the larger gap even when several paragraphs share a PDF list.

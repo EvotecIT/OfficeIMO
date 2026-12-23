@@ -148,7 +148,7 @@ namespace OfficeIMO.Word.Pdf {
         private static bool IsNativeAdjacentListItem(WordParagraph paragraph, bool next) {
             if (!paragraph.IsListItem) return false;
             OfficeXmlNode sibling = next ? paragraph.Node().NextSibling : paragraph.Node().PreviousSibling;
-            return sibling.IsW("p") && paragraph._document.ParagraphView(sibling).IsListItem;
+            return sibling.IsW("p") && paragraph._listNumberId is { } list && paragraph._document.ParagraphView(sibling)._listNumberId == list;
         }
 
         private static bool UsesNativeContextualSpacing(WordParagraph paragraph) =>

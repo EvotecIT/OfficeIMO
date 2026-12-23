@@ -89,6 +89,17 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_AutomaticSpacingSeparatesAListFromTheTextAroundIt() {
+        const string item = "<w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:spacing w:beforeAutospacing=\"1\" w:afterAutospacing=\"1\"/></w:pPr>";
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:r><w:t>Plain</w:t></w:r></w:p><w:p>{item}<w:r><w:t>One</w:t></w:r></w:p><w:p>{item}<w:r><w:t>Two</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty));
+        double line = TextFlowWord(pdf, "One").Y - TextFlowWord(pdf, "Two").Y;
+        Assert.Equal(11.5D, line, 1);
+        Assert.Equal(line + 14D, TextFlowWord(pdf, "Plain").Y - TextFlowWord(pdf, "One").Y, 0);
+    }
+
+    [Fact]
     public void SaveAsPdf_BoxedHeadingTakesTheRoomOfItsBorders() {
         double Step(string borders) {
             using PdfPigDocument pdf = RenderTextFlow(
