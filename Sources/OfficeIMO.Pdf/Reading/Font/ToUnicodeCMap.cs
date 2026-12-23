@@ -6,6 +6,7 @@ internal sealed class ToUnicodeCMap {
     private const int MaxSourceCodeBytes = 4;
     private const int MaxDestinationTextCharacters = 4096;
     private const int MaxReverseMappingTextCharacters = 64;
+    private const int MaxReservedMappings = 512;
     private const int MaxReverseMapNodes = 65536;
     private const int MaxDestinationHexCharactersWithWhitespace = MaxDestinationTextCharacters * 8;
 
@@ -399,9 +400,10 @@ internal sealed class ToUnicodeCMap {
     }
 
     // An entry such as "<0041> <0041>" takes 14 characters with its line end, so the body bounds what is reserved for it.
+    // The rest of the body can be padding, so only a small reservation is made; larger maps grow as they fill.
     private void ReserveMappings(int bodyLength) {
         if (_reversibleMappings.Count > 0) return;
-        _twoByteCapacity = Math.Min(bodyLength / 14, MaxMappings);
+        _twoByteCapacity = Math.Min(bodyLength / 14, MaxReservedMappings);
         _reversibleMappings.Capacity = Math.Max(_reversibleMappings.Capacity, _twoByteCapacity);
     }
 
