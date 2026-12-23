@@ -35,6 +35,17 @@ internal sealed class ArchiveBlockBudget {
         Work = next;
     }
 
+    /// <summary>Whether <see cref="Charge"/> would accept these amounts now, without charging them.</summary>
+    internal bool Allows(long expanded, long work) {
+        if (_shared != null || work > _limits.DecompressionWork.MaxBytes - _previousWork - Work) return false;
+        try {
+            _limits.Operation.CheckRead(0, _expansionReserved ? 0 : expanded, work);
+            return true;
+        } catch (OfficeLimitExceededException) {
+            return false;
+        }
+    }
+
     internal void Charge(long expanded, long work, long? selected = null) {
         long next = Work;
         ArchiveLimits.Add(ref next, work, _shared == null ? _limits.DecompressionWork.MaxBytes - _previousWork : long.MaxValue,

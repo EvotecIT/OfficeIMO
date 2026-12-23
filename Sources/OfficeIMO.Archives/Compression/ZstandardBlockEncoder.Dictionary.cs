@@ -11,7 +11,7 @@ internal sealed partial class ZstandardBlockEncoder {
     internal void RestartFromDictionary() {
         ZstandardDictionaryData dictionary = _dictionary ?? throw new InvalidOperationException("The encoder has no dictionary.");
         int prefix = Math.Min(dictionary.Content.Length, _window);
-        if (_source.Length < prefix + _blockSize + Slack) _source = Allocate(prefix + _blockSize + Slack);
+        if (_source.Length < prefix + _blockSize + Slack) _source = ArchiveBuffers.Allocate(prefix + _blockSize + Slack);
         Buffer.BlockCopy(dictionary.Content, dictionary.Content.Length - prefix, _source, 0, prefix);
         _end = prefix;
         _base = 1;

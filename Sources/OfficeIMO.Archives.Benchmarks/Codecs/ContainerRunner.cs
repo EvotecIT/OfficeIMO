@@ -47,14 +47,16 @@ internal static class ContainerRunner {
                     }
                     foreach (ReadLane reader in formatReaders) _ = Check(reader, archives[index], input, formatCreators[index].Library, notes);
                 }
-                Console.Error.WriteLine($"validated {format} {input.Name}: {formatCreators.Length} writers x {formatReaders.Length} readers");
+                byte[] archive = reference.Create(input);
+                ListLane[] listers = ContainerLanes.Listers().Where(lane => lane.Format == format && CheckListing(lane, archive, input, format, notes)).ToArray();
+                Console.Error.WriteLine($"validated {format} {input.Name}: {formatCreators.Length} writers x {formatReaders.Length} readers, {listers.Length} listers");
                 if (validateOnly) continue;
 
                 int repeat = LaneTimer.RepeatFor(input.TotalBytes), rounds = LaneTimer.RoundsFor(input.TotalBytes);
-                byte[] archive = reference.Create(input);
                 ReadLane[] timedReaders = formatReaders.Where(reader => Check(reader, archive, input, reference.Library, notes)).ToArray();
                 LaneTimer.Measurement[] read = LaneTimer.Measure(timedReaders.Select(reader => (Action)(() => reader.ReadAll(archive))).ToArray(), rounds, repeat);
                 for (int index = 0; index < timedReaders.Length; index++) readRows.AppendLine(Row(format, input, timedReaders[index].Library, read[index]));
+                AppendListing(listRows, format, input, archive, listers, rounds, repeat);
                 LaneTimer.Measurement[] created = LaneTimer.Measure(formatCreators.Select(creator => (Action)(() => creator.Create(input))).ToArray(), rounds, repeat);
                 for (int index = 0; index < formatCreators.Length; index++) {
                     double ratio = (double)archives[index].Length / input.TotalBytes;
@@ -95,11 +97,7 @@ internal static class ContainerRunner {
             int repeat = LaneTimer.RepeatFor(input.TotalBytes), rounds = LaneTimer.RoundsFor(input.TotalBytes);
             LaneTimer.Measurement[] read = LaneTimer.Measure(formatReaders.Select(reader => (Action)(() => reader.ReadAll(archive))).ToArray(), rounds, repeat);
             for (int index = 0; index < formatReaders.Length; index++) readRows.AppendLine(Row(format, input, formatReaders[index].Library, read[index]));
-            LaneTimer.Measurement[] listed2 = LaneTimer.Measure(formatListers.Select(lister => (Action)(() => lister.List(archive))).ToArray(), rounds, Math.Max(repeat, 16));
-            for (int index = 0; index < formatListers.Length; index++) {
-                listRows.AppendLine(string.Create(CultureInfo.InvariantCulture,
-                    $"| {format} | {input.Name} | {input.Files.Count} | {formatListers[index].Library} | {listed2[index].Milliseconds:F3} | {listed2[index].AllocatedBytes / 1048576D:F3} |"));
-            }
+            AppendListing(listRows, format, input, archive, formatListers, rounds, repeat);
             Console.Error.WriteLine($"timed {format} {input.Name}");
         }
 
@@ -112,6 +110,14 @@ internal static class ContainerRunner {
         string? output = CodecRunner.ReadOption(args, "--output");
         if (output != null) File.WriteAllText(Path.GetFullPath(output), report);
         return 0;
+    }
+
+    private static void AppendListing(StringBuilder rows, string format, ContainerInput input, byte[] archive, ListLane[] listers, int rounds, int repeat) {
+        LaneTimer.Measurement[] listed = LaneTimer.Measure(listers.Select(lister => (Action)(() => lister.List(archive))).ToArray(), rounds, Math.Max(repeat, 16));
+        for (int index = 0; index < listers.Length; index++) {
+            rows.AppendLine(string.Create(CultureInfo.InvariantCulture,
+                $"| {format} | {input.Name} | {input.Files.Count} | {listers[index].Library} | {listed[index].Milliseconds:F3} | {listed[index].AllocatedBytes / 1048576D:F3} |"));
+        }
     }
 
     // OfficeIMO failing to read stops the run; any other reader failing is recorded, including on OfficeIMO-written output.

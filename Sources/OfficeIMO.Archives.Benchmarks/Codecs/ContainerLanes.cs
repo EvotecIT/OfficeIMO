@@ -1,5 +1,6 @@
 using System.Formats.Tar;
 using System.IO.Compression;
+using System.Runtime.InteropServices;
 using ICSharpCode.SharpZipLib.Tar;
 using ICSharpCode.SharpZipLib.Zip;
 using RecursiveAI.OneArchive;
@@ -35,7 +36,7 @@ internal sealed record ReadLane(string Format, string Library, Func<byte[], IRea
 internal sealed record ListLane(string Format, string Library, Func<byte[], IReadOnlyList<(string Path, long Length)>> List);
 
 internal static class ContainerLanes {
-    internal static readonly string[] CreatedFormats = { "zip-stored", "zip-deflate", "7z-lzma2", "tar.gz", "tar.zst" };
+    internal static readonly string[] CreatedFormats = { "zip-stored", "zip-deflate", "7z-lzma2", "tar", "tar.gz", "tar.zst" };
     private static readonly DateTimeOffset Timestamp = new(2026, 1, 2, 3, 4, 6, TimeSpan.Zero);
 
     static ContainerLanes() {
@@ -72,6 +73,9 @@ internal static class ContainerLanes {
         new("7z-lzma2", "OneArchive", input => OneWrite(input, new ArchiveCreateOptions { LeaveOpen = true, Format = RecursiveAI.OneArchive.ArchiveFormat.SevenZip, SevenZip = new() { Method = RecursiveAI.OneArchive.SevenZip.SevenZipMethod.Lzma2 } })),
         new("7z-lzma2", "Meziantou", MzSevenZip),
 
+        new("tar", "OfficeIMO", input => OfficeWrite(input, OfficeArchiveFormat.Tar)),
+        new("tar", "System.Formats.Tar", input => DotnetTar(input, stream => stream)),
+
         new("tar.gz", "OfficeIMO", input => OfficeWrite(input, OfficeArchiveFormat.TarGZip)),
         new("tar.gz", "System.Formats.Tar + GZipStream", input => DotnetTar(input, stream => new GZipStream(stream, CompressionLevel.Optimal, leaveOpen: true))),
         new("tar.gz", "SharpCompress", input => ScWrite(input, ScArchiveType.Tar, new SharpCompress.Writers.Tar.TarWriterOptions(CompressionType.GZip, true, default))),
@@ -98,6 +102,11 @@ internal static class ContainerLanes {
         lanes.Add(new("7z-lzma2", "OneArchive", OneRead));
         lanes.Add(new("7z-lzma2", "Meziantou", MzArchiveRead));
 
+        lanes.Add(new("tar", "OfficeIMO", OfficeRead));
+        lanes.Add(new("tar", "System.Formats.Tar", data => DotnetTarRead(new MemoryStream(data, writable: false))));
+        lanes.Add(new("tar", "SharpCompress", ScReaderRead));
+        lanes.Add(new("tar", "Meziantou", MzForwardRead));
+
         lanes.Add(new("tar.gz", "OfficeIMO", OfficeRead));
         lanes.Add(new("tar.gz", "System.Formats.Tar + GZipStream", data => DotnetTarRead(new GZipStream(new MemoryStream(data), CompressionMode.Decompress))));
         lanes.Add(new("tar.gz", "SharpCompress", ScReaderRead));
@@ -123,7 +132,7 @@ internal static class ContainerLanes {
 
     internal static IReadOnlyList<ListLane> Listers() {
         var lanes = new List<ListLane>();
-        foreach (string format in new[] { "rar5", "cab" }) {
+        foreach (string format in CreatedFormats.Append("rar5").Append("cab")) {
             lanes.Add(new(format, "OfficeIMO", static data => {
                 using ArchiveReader inspection = ArchiveReader.Open(new MemoryStream(data, writable: false), OfficeInspection);
                 return inspection.Entries.Where(static entry => entry.Kind == global::OfficeIMO.Archives.ArchiveEntryKind.File).Select(static entry => (entry.Path, entry.Length)).ToList();
@@ -132,16 +141,31 @@ internal static class ContainerLanes {
                 using Archive archive = Archive.Open(new MemoryStream(data, writable: false), OneOpen);
                 return archive.EnumerateEntries().Where(static entry => entry.Kind == OneEntryKind.File).Select(static entry => (entry.Name, entry.Size)).ToList();
             }));
-            if (format == "rar5") {
-                lanes.Add(new(format, "Meziantou", static data => {
-                    using Mz.Archive archive = Mz.ArchiveFile.Open(new MemoryStream(data, writable: false), leaveOpen: false);
-                    return archive.Entries.Where(static entry => !entry.IsDirectory).Select(static entry => (entry.FullName, entry.Length)).ToList();
-                }));
-                lanes.Add(new(format, "SharpCompress", static data => {
-                    using var archive = ScArchiveFactory.Open(new MemoryStream(data, writable: false), new ScReaderOptions());
-                    return archive.Entries.Where(static entry => !entry.IsDirectory).Select(static entry => (entry.Key!, entry.Size)).ToList();
+            if (format == "tar") {
+                lanes.Add(new(format, "System.Formats.Tar", static data => {
+                    using var tar = new TarReader(new MemoryStream(data, writable: false));
+                    var files = new List<(string, long)>();
+                    for (System.Formats.Tar.TarEntry? entry = tar.GetNextEntry(); entry != null; entry = tar.GetNextEntry())
+                        if (entry.EntryType is TarEntryType.RegularFile or TarEntryType.V7RegularFile) files.Add((entry.Name, entry.Length));
+                    return files;
                 }));
             }
+            if (format.StartsWith("zip", StringComparison.Ordinal)) {
+                lanes.Add(new(format, "System.IO.Compression", static data => {
+                    using var archive = new SioZipArchive(new MemoryStream(data, writable: false), ZipArchiveMode.Read);
+                    return archive.Entries.Where(static entry => !entry.FullName.EndsWith('/')).Select(static entry => (entry.FullName, entry.Length)).ToList();
+                }));
+            }
+            // These two keep a directory of entries only for formats that have one; TAR is read forward instead.
+            if (format == "cab" || format.StartsWith("tar", StringComparison.Ordinal)) continue;
+            lanes.Add(new(format, "Meziantou", static data => {
+                using Mz.Archive archive = Mz.ArchiveFile.Open(new MemoryStream(data, writable: false), leaveOpen: false);
+                return archive.Entries.Where(static entry => !entry.IsDirectory).Select(static entry => (entry.FullName, entry.Length)).ToList();
+            }));
+            lanes.Add(new(format, "SharpCompress", static data => {
+                using var archive = ScArchiveFactory.Open(new MemoryStream(data, writable: false), new ScReaderOptions());
+                return archive.Entries.Where(static entry => !entry.IsDirectory).Select(static entry => (entry.Key!, entry.Size)).ToList();
+            }));
         }
         return lanes;
     }
@@ -150,6 +174,7 @@ internal static class ContainerLanes {
     internal static string ReferenceCreator(string format) => format switch {
         "zip-stored" or "zip-deflate" => "System.IO.Compression",
         "7z-lzma2" => "OneArchive",
+        "tar" => "System.Formats.Tar",
         "tar.gz" => "System.Formats.Tar + GZipStream",
         "tar.zst" => "System.Formats.Tar + ZstdSharp",
         _ => throw new ArgumentOutOfRangeException(nameof(format))
@@ -170,8 +195,13 @@ internal static class ContainerLanes {
 
     private static IReadOnlyList<(string, byte[])> OfficeRead(byte[] data) {
         using ArchiveReader inspection = ArchiveReader.Open(new MemoryStream(data, writable: false), OfficeInspection);
-        return inspection.ReadFiles(static entry => entry.Kind == global::OfficeIMO.Archives.ArchiveEntryKind.File).Select(static file => (file.Entry.Path, file.Bytes.ToArray())).ToList();
+        return inspection.ReadFiles(static entry => entry.Kind == global::OfficeIMO.Archives.ArchiveEntryKind.File).Select(static file => (file.Entry.Path, OwnedArray(file.Bytes))).ToList();
     }
+
+    // ReadFiles hands its content over to the caller, so copying it again would charge OfficeIMO for bytes a caller already has.
+    private static byte[] OwnedArray(ReadOnlyMemory<byte> bytes) =>
+        MemoryMarshal.TryGetArray(bytes, out ArraySegment<byte> segment) && segment.Offset == 0 && segment.Count == segment.Array!.Length
+            ? segment.Array : bytes.ToArray();
 
     private static byte[] SioZip(ContainerInput input, CompressionLevel level) {
         using var output = new MemoryStream();
