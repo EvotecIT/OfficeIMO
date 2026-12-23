@@ -327,6 +327,16 @@ namespace OfficeIMO.Word.Pdf {
                 if (ReferenceEquals(paragraphStyle, style)) paragraphStyle = style.Clone();
                 paragraphStyle.SpacingAfter = OfficeLength.Zero;
             }
+            PdfCore.PdfPanelStyle? panelStyle = renderHeading ? null : CreateNativeParagraphPanelStyle(paragraph, paragraphStyle);
+            double undrawnBorderSpace = marker == null && bottomBorderRuleStyle == null && panelStyle == null
+                ? GetNativeUndrawnBottomBorderSpace(paragraph) : 0D;
+            double? spacingBelowBorder = null;
+            if (undrawnBorderSpace > 0D) {
+                // The border space belongs to the paragraph, so the spacing after collapses below it.
+                spacingBelowBorder = paragraphStyle.SpacingAfter?.ToPoints() ?? nativeDefaults.ParagraphSpacingAfter;
+                if (ReferenceEquals(paragraphStyle, style)) paragraphStyle = style.Clone();
+                paragraphStyle.SpacingAfter = global::OfficeIMO.OfficeLength.Points(undrawnBorderSpace);
+            }
 
             // Numbered headings retain paragraph flow but still own generated TOC destinations.
             if (paragraph.Node() is { Exists: true } headingSource && !GetNativeParagraphBookmarkNames(paragraph).Any() &&
@@ -340,6 +350,7 @@ namespace OfficeIMO.Word.Pdf {
                     paragraphStyle.UseWordJustificationSpacing ? align : objectAlign,
                     headingColor, paragraph, paragraphStyle, nativeDefaults, nativeFontMap);
                 if (bottomBorderRuleStyle != null) RenderNativeParagraphBottomBorder(pdf, bottomBorderRuleStyle, paragraph);
+                if (spacingBelowBorder is { } headingSpacing) pdf.ParagraphSpacingAfter(headingSpacing);
 
                 RenderNativeFormFields(pdf, formFieldControls, objectAlign);
                 RenderNativeCheckBoxes(pdf, checkboxControls, objectAlign);
@@ -347,7 +358,6 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
 
-            PdfCore.PdfPanelStyle? panelStyle = CreateNativeParagraphPanelStyle(paragraph, paragraphStyle);
             if (panelStyle != null) {
                 paragraphStyle = JoinNativeAdjacentParagraphShading(nextParagraph, paragraphStyle, panelStyle, nativeDefaults);
                 double? markerColumnWidth = inlineListMarker
@@ -376,6 +386,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             if (bottomBorderRuleStyle != null) RenderNativeParagraphBottomBorder(pdf, bottomBorderRuleStyle, paragraph);
+            if (spacingBelowBorder is { } spacing) pdf.ParagraphSpacingAfter(spacing);
 
             RenderNativeFormFields(pdf, formFieldControls, objectAlign);
             RenderNativeCheckBoxes(pdf, checkboxControls, objectAlign);
@@ -443,17 +454,6 @@ namespace OfficeIMO.Word.Pdf {
             return double.IsNaN(height) || double.IsInfinity(height) ? 0D : Math.Max(0D, height);
         }
 
-        private static double MeasureNativeEmptyParagraphHeight(WordParagraph paragraph, PdfCore.PdfParagraphStyle style,
-            NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) =>
-            style.SpacingBefore.GetValueOrDefault().ToPoints() + MeasureNativeEmptyParagraphLineHeight(paragraph, nativeDefaults, nativeFontMap) +
-            ((style.SpacingAfter?.ToPoints()) ?? nativeDefaults.ParagraphSpacingAfter);
-
-        private static void RenderNativeFormFields(INativePdfFlow pdf, IReadOnlyList<OfficeXmlNode> formFieldControls, global::OfficeIMO.OfficeAlignment align) {
-            for (int index = 0; index < formFieldControls.Count; index++) {
-                OfficeXmlNode formFieldNode = formFieldControls[index];
-                OfficeXmlNode formField = formFieldNode;
-                double spacingBefore = index == 0 ? 0D : 2D;
-                if (IsNativeDatePickerControl(formField)) {
         /// <summary>
         /// The font size and natural line height of a paragraph without text. A run that only anchors a floating object
         /// has no width, but its font still takes part in the line, so the taller of it and the paragraph mark counts.
@@ -472,6 +472,17 @@ namespace OfficeIMO.Word.Pdf {
             return line;
         }
 
+        private static double MeasureNativeEmptyParagraphHeight(WordParagraph paragraph, PdfCore.PdfParagraphStyle style,
+            NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) =>
+            style.SpacingBefore.GetValueOrDefault().ToPoints() + MeasureNativeEmptyParagraphLineHeight(paragraph, nativeDefaults, nativeFontMap) +
+            ((style.SpacingAfter?.ToPoints()) ?? nativeDefaults.ParagraphSpacingAfter);
+
+        private static void RenderNativeFormFields(INativePdfFlow pdf, IReadOnlyList<OfficeXmlNode> formFieldControls, global::OfficeIMO.OfficeAlignment align) {
+            for (int index = 0; index < formFieldControls.Count; index++) {
+                OfficeXmlNode formFieldNode = formFieldControls[index];
+                OfficeXmlNode formField = formFieldNode;
+                double spacingBefore = index == 0 ? 0D : 2D;
+                if (IsNativeDatePickerControl(formField)) {
                     pdf.TextField(
                         GetNativeContentControlFieldName(formField, index, "WordDatePicker"),
                         width: 150D,
