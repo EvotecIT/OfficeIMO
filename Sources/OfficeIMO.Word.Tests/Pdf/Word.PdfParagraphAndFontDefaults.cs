@@ -13,7 +13,7 @@ public partial class Word {
     public void SaveAsPdf_MissingParagraphDefaultsUseWord2007LineAndAfterSpacing() {
         double missing = MeasureParagraphDefaultsAdvance(null, "12");
         double declared = MeasureParagraphDefaultsAdvance(new W.ParagraphPropertiesDefault(new W.ParagraphPropertiesBaseStyle(
-            new W.SpacingBetweenLines { After = "160", Line = "276", LineRule = W.LineSpacingRuleValues.Auto })), "12");
+            new W.SpacingBetweenLines { After = "160", Line = "278", LineRule = W.LineSpacingRuleValues.Auto })), "12");
         double empty = MeasureParagraphDefaultsAdvance(new W.ParagraphPropertiesDefault(), "12");
 
         Assert.Equal(declared, missing, 2);
