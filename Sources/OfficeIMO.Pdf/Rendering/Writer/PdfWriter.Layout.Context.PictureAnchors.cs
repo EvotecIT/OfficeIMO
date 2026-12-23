@@ -195,7 +195,8 @@ internal static partial class PdfWriter {
                 double rowTop = clearance == PdfFloatClearance.None ? flowTop
                     : ClearTextRowOfFloats(left, available, flowTop, required, clearance, exclusions);
                 RichTextRowFrame? resolved = pageStarts != null && rowTop - required < pageBottom
-                    ? null : ResolveTextRowFrame(left, available, rowTop, required, minimumWidth, exclusions);
+                    ? null : ResolveTextRowFrame(left, available, rowTop, required,
+                        minimumWidth > 0D ? minimumWidth : MinimumWrappedLineWidth, exclusions);
                 if (pageStarts != null && (resolved == null || rowTop - resolved.Gap - required < pageBottom)) {
                     nextPageRow = row;
                     pageStarts.Add(row);
