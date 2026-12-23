@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4687,
   "packages": ["OfficeIMO.Excel", "PSWriteOffice"],
   "description": "More Excel formulas calculate the value Excel gives. `TEXT` writes fractions, percent signs beside an exponent and elapsed times the way Excel does, `@` and `#` references work as operands, `CHOOSE({1,2},...)` builds a lookup table, and approximate lookups follow Excel's order for spaces and punctuation. `SUMIF` can total whole columns that include its own cell as long as it does not select that cell. `NPV` skips blanks and text in ranges, and `SUBSTITUTE`, `NETWORKDAYS` and `FREQUENCY` return `#VALUE!` for arguments Excel rejects. `InspectFormulas` is about ten times faster on workbooks with many formulas that read large ranges."
 }
