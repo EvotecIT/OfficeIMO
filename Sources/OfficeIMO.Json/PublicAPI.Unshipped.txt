@@ -46,7 +46,9 @@ OfficeIMO.Json.JsonSchema.IsValid(OfficeIMO.Json.JsonData! instance) -> bool
 OfficeIMO.Json.JsonSchema.Root.get -> OfficeIMO.Json.JsonData!
 OfficeIMO.Json.JsonSchema.Validate(OfficeIMO.Json.JsonData! instance) -> OfficeIMO.Json.JsonSchemaValidationResult!
 OfficeIMO.Json.JsonSchemaDraft
+OfficeIMO.Json.JsonSchemaDraft.Draft201909 = 2 -> OfficeIMO.Json.JsonSchemaDraft
 OfficeIMO.Json.JsonSchemaDraft.Draft202012 = 0 -> OfficeIMO.Json.JsonSchemaDraft
+OfficeIMO.Json.JsonSchemaDraft.Draft4 = 3 -> OfficeIMO.Json.JsonSchemaDraft
 OfficeIMO.Json.JsonSchemaDraft.Draft7 = 1 -> OfficeIMO.Json.JsonSchemaDraft
 OfficeIMO.Json.JsonSchemaException
 OfficeIMO.Json.JsonSchemaException.JsonSchemaException(string! message) -> void
@@ -64,6 +66,8 @@ OfficeIMO.Json.JsonSchemaOptions.BaseUri.get -> string?
 OfficeIMO.Json.JsonSchemaOptions.BaseUri.set -> void
 OfficeIMO.Json.JsonSchemaOptions.Draft.get -> OfficeIMO.Json.JsonSchemaDraft?
 OfficeIMO.Json.JsonSchemaOptions.Draft.set -> void
+OfficeIMO.Json.JsonSchemaOptions.FormatChecker.get -> System.Func<string!, string!, bool?>?
+OfficeIMO.Json.JsonSchemaOptions.FormatChecker.set -> void
 OfficeIMO.Json.JsonSchemaOptions.JsonSchemaOptions() -> void
 OfficeIMO.Json.JsonSchemaOptions.MaxDepth.get -> int
 OfficeIMO.Json.JsonSchemaOptions.MaxDepth.set -> void

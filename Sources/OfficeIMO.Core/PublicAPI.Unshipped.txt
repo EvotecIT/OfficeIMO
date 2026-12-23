@@ -1936,8 +1936,6 @@ OfficeIMO.IOfficeDiagnostic.Message.get -> string!
 OfficeIMO.IOfficeDiagnostic.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
 OfficeIMO.IOfficeDocument
 OfficeIMO.IOfficeDocument.Format.get -> OfficeIMO.OfficeDocumentFormat
-OfficeIMO.Json.JsonSchemaDraft.Draft201909 = 2 -> OfficeIMO.Json.JsonSchemaDraft
-OfficeIMO.Json.JsonSchemaDraft.Draft4 = 3 -> OfficeIMO.Json.JsonSchemaDraft
 OfficeIMO.Legacy.LegacyImportLimits
 OfficeIMO.Legacy.LegacyImportLimits.Clone() -> OfficeIMO.Legacy.LegacyImportLimits!
 OfficeIMO.Legacy.LegacyImportLimits.LegacyImportLimits() -> void
@@ -3690,9 +3688,6 @@ OfficeIMO.Drawing.OfficeTiffEncodeOptionsFluent
 OfficeIMO.Drawing.OfficeWebpEncodeOptionsFluent
 OfficeIMO.Entities.EntityFinderOptionsFluent
 OfficeIMO.Entities.EntityMaskOptionsFluent
-OfficeIMO.Json.JsonSchemaOptions.FormatChecker.get -> System.Func<string!, string!, bool?>?
-OfficeIMO.Json.JsonSchemaOptions.FormatChecker.set -> void
-OfficeIMO.Json.JsonSchemaOptionsFluent
 OfficeIMO.Legacy.LegacyImportLimitsFluent
 OfficeIMO.OfficeChartImageExportOptionsFluent
 OfficeIMO.OfficeChartOptionsFluent
