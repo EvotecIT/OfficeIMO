@@ -1,6 +1,6 @@
 {
   "kind": "added",
-  "pr": 0,
+  "pr": 4695,
   "packages": ["OfficeIMO.Archives", "OfficeIMO.Reader.Archives"],
   "description": "`ArchiveReader` opens, verifies and extracts XAR archives, including flat macOS installer packages (`.pkg`) and the outer container of `.xip` files. With `OpenPkgAsPackage` a package opens as the files it installs, from gzip or pbzx payloads. Scripts are never run and signatures are not verified. Members of cpio archives now report their numeric owner and group."
 }
