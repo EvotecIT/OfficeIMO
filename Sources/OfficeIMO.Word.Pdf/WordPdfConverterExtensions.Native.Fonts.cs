@@ -33,6 +33,7 @@ namespace OfficeIMO.Word.Pdf {
                         if (!string.IsNullOrWhiteSpace(primary)) {
                             _eastAsianSubstitutes[NormalizeNativeFontFamily(primary!)] =
                                 GetNativeEastAsianSubstitutes(primary!, font.WChild("charset").WAttr("val"), font.WChild("family").WVal());
+                            _latinSubstitutes[NormalizeNativeFontFamily(primary!)] = GetNativeLatinSubstitutes(font);
                         }
                         string? alternateNames = font.WChild("altName").WVal();
                         if (string.IsNullOrWhiteSpace(primary) || string.IsNullOrWhiteSpace(alternateNames)) continue;
@@ -59,6 +60,14 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             private readonly Dictionary<string, IReadOnlyList<string>> _eastAsianSubstitutes = new(StringComparer.OrdinalIgnoreCase);
+            private readonly Dictionary<string, IReadOnlyList<string>> _latinSubstitutes = new(StringComparer.OrdinalIgnoreCase);
+
+            /// <summary>The installed fonts Word draws an unknown Latin font with; empty for a family the PDF fonts stand in for.</summary>
+            public IReadOnlyList<string> GetLatinSubstitutes(string familyName) =>
+                !UsesInstalledFonts || PdfCore.PdfStandardFontMapper.TryMapFontFamily(OfficeFontFamilyParser.Quote(familyName), out _)
+                    ? Array.Empty<string>()
+                    : _latinSubstitutes.TryGetValue(NormalizeNativeFontFamily(familyName), out IReadOnlyList<string>? substitutes)
+                        ? substitutes : NativeUndescribedFontSubstitutes;
 
             /// <summary>The installed fonts Word draws a missing font with, from the character set its font-table entry declares.</summary>
             public IReadOnlyList<string> GetFontTableSubstitutes(string familyName) =>

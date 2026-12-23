@@ -691,7 +691,8 @@ namespace OfficeIMO.Word.Pdf {
         private static bool TryRegisterNativeDeclaredFontCandidate(string sourceFamily, PdfCore.PdfCreateOptions pdfOptions,
             bool allowSystemFontEmbedding, NativeFontMap nativeFontMap) {
             IReadOnlyList<string> alternates = nativeFontMap.GetDeclaredFontAlternates(sourceFamily)
-                .Concat(nativeFontMap.GetFontTableSubstitutes(sourceFamily)).ToArray();
+                .Concat(nativeFontMap.GetFontTableSubstitutes(sourceFamily))
+                .Concat(allowSystemFontEmbedding ? nativeFontMap.GetLatinSubstitutes(sourceFamily) : Array.Empty<string>()).ToArray();
             IReadOnlyList<string> listedFamilies = OfficeFontFamilyParser.Parse(sourceFamily, allowSemicolonSeparators: true);
             if (alternates.Count == 0 && listedFamilies.Count == 1 &&
                 string.Equals(listedFamilies[0], sourceFamily, StringComparison.Ordinal)) return false;
