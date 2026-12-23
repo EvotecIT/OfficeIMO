@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4688,
   "packages": ["OfficeIMO.Excel", "OfficeIMO.Pdf"],
   "description": "Grouped JavaScript exports of CanopyX grids store the grid's own totals in Excel as well as in PDF, and no longer refuse server-computed sums and averages that differ only by floating-point rounding. Totals in all JavaScript reports use compensated summation."
 }
