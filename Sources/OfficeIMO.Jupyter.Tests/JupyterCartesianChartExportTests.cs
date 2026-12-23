@@ -82,6 +82,25 @@ public sealed class JupyterCartesianChartExportTests {
         Assert.All(Figures(localized), figure => { Assert.Matches(@"\d,\d", figure); Assert.DoesNotMatch(@"\d\.\d", figure); });
         Assert.Contains("1.5", WebUtility.HtmlDecode(localized), StringComparison.Ordinal);
         Assert.Matches(@"\d,\d", Figures(await MarkdownAsync(german))[0]);
+        Assert.DoesNotMatch(@"\d,\d", PdfText(null));
+        Assert.Matches(@"\d,\d", PdfText(german));
+        Assert.Equal(WordPictures(null), WordPictures(CultureInfo.InvariantCulture));
+        Assert.NotEqual(WordPictures(null), WordPictures(german));
+
+        string PdfText(CultureInfo? culture) {
+            using var pdf = OfficeIMO.Jupyter.Pdf.JupyterPdfConverterExtensions.ToPdf(notebook, new OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions { Culture = culture });
+            return OfficeIMO.Pdf.PdfDocument.Load(pdf.ToBytes()).Read().Text;
+        }
+        string WordPictures(CultureInfo? culture) {
+            using var word = OfficeIMO.Jupyter.Word.JupyterWordConverterExtensions.ToWord(notebook, new OfficeIMO.Jupyter.Word.JupyterWordExportOptions { Culture = culture });
+            using var package = new System.IO.Compression.ZipArchive(new MemoryStream(word.ToBytes()));
+            return string.Join("|", package.Entries.Where(entry => entry.FullName.Contains("media/", StringComparison.Ordinal))
+                .OrderBy(entry => entry.FullName, StringComparer.Ordinal).Select(entry => {
+                    using var data = new MemoryStream();
+                    using (Stream part = entry.Open()) part.CopyTo(data);
+                    return Convert.ToBase64String(data.ToArray());
+                }));
+        }
 
         string Html(CultureInfo? culture) => notebook.ToHtml(new JupyterHtmlExportOptions { Culture = culture });
         async Task<string> MarkdownAsync(CultureInfo culture) {

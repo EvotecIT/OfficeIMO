@@ -24,6 +24,7 @@
     <ProjectReference Include="..\OfficeIMO.Jupyter.Markdown\OfficeIMO.Jupyter.Markdown.csproj" />
     <ProjectReference Include="..\OfficeIMO.Jupyter.Pdf\OfficeIMO.Jupyter.Pdf.csproj" />
     <ProjectReference Include="..\OfficeIMO.Jupyter.Html\OfficeIMO.Jupyter.Html.csproj" />
+    <ProjectReference Include="..\OfficeIMO.Jupyter.Word\OfficeIMO.Jupyter.Word.csproj" />
     <ProjectReference Include="..\OfficeIMO.Jupyter.Excel\OfficeIMO.Jupyter.Excel.csproj" />
     <ProjectReference Include="..\OfficeIMO.Jupyter.Import\OfficeIMO.Jupyter.Import.csproj" />
     <None Include="..\..\Build\PackageSmoke\OfficeIMO.Html\Assets\FixtureMath.ttf" Link="Fixtures\FixtureMath.ttf" CopyToOutputDirectory="PreserveNewest" />
