@@ -52,14 +52,14 @@ internal sealed partial class ZstandardBlockEncoder {
         _chainMask = _chain.Length - 1;
         _blockSize = blockSize;
         _capacity = 2 * window + blockSize + Slack;
-        _source = Allocate(prefix + blockSize + Slack);
+        _source = ArchiveBuffers.Allocate(prefix + blockSize + Slack);
         int sequenceCapacity = blockSize / MinimumMatch + 1;
         _sequences = new Sequence[sequenceCapacity];
         _literalCodes = new byte[sequenceCapacity];
         _offsetCodes = new byte[sequenceCapacity];
         _matchCodes = new byte[sequenceCapacity];
-        _literals = Allocate(blockSize + 16);
-        _payload = Allocate(blockSize + 512);
+        _literals = ArchiveBuffers.Allocate(blockSize + 16);
+        _payload = ArchiveBuffers.Allocate(blockSize + 512);
         if (dictionary != null) StartFromDictionary(dictionary, prefix);
     }
 

@@ -166,7 +166,7 @@ internal sealed partial class ZstandardBlockEncoder {
     /// <summary>The code a dictionary's Huffman table gives each literal, to repeat in a block.</summary>
     private static LiteralTree LiteralTreeFrom(ZstandardHuffmanTable table) {
         var lengths = new byte[256];
-        for (int state = 0; state < table.Symbols.Length; state++) lengths[table.Symbols[state]] = table.Lengths[state];
+        foreach (ushort entry in table.Entries) lengths[entry >> 8] = (byte)entry;
         return LiteralTreeFrom(lengths, describe: false)!;
     }
 

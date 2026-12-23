@@ -28,6 +28,11 @@ internal static class ZstandardSequenceTables {
         12, 13, 14, 15, 16
     };
 
+    /// <summary>An offset code is the number of extra bits, added to that power of two.</summary>
+    internal static readonly byte[] OffsetExtraBits = Enumerable.Range(0, 32).Select(code => (byte)code).ToArray();
+
+    internal static readonly int[] OffsetBaselines = Enumerable.Range(0, 32).Select(code => 1 << code).ToArray();
+
     internal static readonly ZstandardFseTable DefaultLiteralLengths = ZstandardFseTable.Build(new short[] {
         4, 3, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 3, 2, 1, 1, 1, 1, 1,
         -1, -1, -1, -1

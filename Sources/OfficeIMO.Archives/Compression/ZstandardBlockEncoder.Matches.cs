@@ -81,7 +81,7 @@ internal sealed partial class ZstandardBlockEncoder {
             return;
         }
         if (!PoolHistory && needed <= _capacity) {
-            byte[] grown = Allocate(Math.Min(_capacity, Math.Max(needed, 2 * _source.Length)));
+            byte[] grown = ArchiveBuffers.Allocate(Math.Min(_capacity, Math.Max(needed, 2 * _source.Length)));
             Buffer.BlockCopy(_source, 0, grown, 0, _end);
             _source = grown;
             return;
@@ -92,15 +92,6 @@ internal sealed partial class ZstandardBlockEncoder {
         Buffer.BlockCopy(_source, shift, _source, 0, keep);
         _end = keep;
         Advance(shift);
-    }
-
-    /// <summary>A buffer whose bytes are written before they are read, so it needn't be cleared.</summary>
-    private static byte[] Allocate(int length) {
-#if NET8_0_OR_GREATER
-        return GC.AllocateUninitializedArray<byte>(length);
-#else
-        return new byte[length];
-#endif
     }
 
     /// <summary>Adds the first <paramref name="length"/> bytes of history to the tables the level searches. Positions

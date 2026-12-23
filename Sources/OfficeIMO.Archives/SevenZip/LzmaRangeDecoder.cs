@@ -1,3 +1,6 @@
+#if NET8_0_OR_GREATER
+using System.Runtime.CompilerServices;
+#endif
 namespace OfficeIMO.Archives.SevenZip;
 
 /// <summary>Binary arithmetic decoder for one bounded LZMA range-coded segment.</summary>
@@ -83,6 +86,61 @@ internal sealed class LzmaRangeDecoder {
         return result;
     }
 
+#if NET8_0_OR_GREATER
+    internal bool StrictRange => _strictRange;
+
+    /// <summary>The input that is already buffered.</summary>
+    internal ReadOnlySpan<byte> Buffered => new(_buffer, _next, _buffered - _next);
+
+    /// <summary>The coder state, for a decoder that keeps it in locals while it works through <see cref="Buffered"/>.</summary>
+    internal (uint Interval, uint Value) State => (_interval, _value);
+
+    /// <summary>Takes back the state and the number of buffered bytes that were used.</summary>
+    internal void Advance(uint interval, uint value, int used) {
+        _interval = interval;
+        _value = value;
+        _next += used;
+        _remaining -= used;
+    }
+
+    /// <summary>The same step as <see cref="Bit(ushort[], int)"/> on state kept in locals. The caller checked that a byte is left.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static int Bit(ref ushort model, ref uint interval, ref uint value, ref byte input, ref nint next) {
+        uint weight = model;
+        uint split = (interval / ProbabilityScale) * weight;
+        int bit;
+        if (value < split) {
+            model = (ushort)(weight + (ProbabilityScale - weight) / 32);
+            interval = split;
+            bit = 0;
+        } else {
+            model = (ushort)(weight - weight / 32);
+            value -= split;
+            interval -= split;
+            bit = 1;
+        }
+        if (interval < MinimumRange) {
+            interval <<= 8;
+            value = (value << 8) | Unsafe.Add(ref input, next++);
+        }
+        return bit;
+    }
+
+    /// <summary>One bit of even odds, as in <see cref="Bypass"/>.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static uint BypassBit(ref uint interval, ref uint value, ref byte input, ref nint next) {
+        interval /= 2;
+        // All ones when the code lies in the upper half.
+        uint upper = ~(uint)(((long)value - interval) >> 63);
+        value -= interval & upper;
+        if (interval < MinimumRange) {
+            interval <<= 8;
+            value = (value << 8) | Unsafe.Add(ref input, next++);
+        }
+        return upper & 1;
+    }
+
+#endif
     private void Refill() {
         if (_interval >= MinimumRange) return;
         _interval <<= 8;
