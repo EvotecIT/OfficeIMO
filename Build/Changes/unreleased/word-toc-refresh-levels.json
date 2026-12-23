@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "pr": 4685,
+  "packages": ["OfficeIMO.Word", "OfficeIMO.Word.Pdf"],
+  "description": "Refreshing a large table of contents no longer slows down sharply. The table's level range was read from its field once for every heading, and each read went through the whole table, so refreshing a table of 3,000 entries took about 13 seconds; it now takes under a tenth of a second."
+}
