@@ -25,7 +25,7 @@ internal sealed class ZstandardDecoder {
     private readonly ZstandardDecoderSettings _settings;
     // Word copies and the block's first bytes may be read a little past the end of short content.
     private const int Slack = 16;
-    private const int LargestPooledHistory = 1024 * 1024;
+    private const int LargestPooledHistory = 4 * 1024 * 1024;
     // Sized by the blocks seen, so a small frame costs no full block.
     private byte[] _block = Array.Empty<byte>();
     private byte[] _literals = Array.Empty<byte>();
@@ -76,6 +76,11 @@ internal sealed class ZstandardDecoder {
             // A failed block can have written past the last complete one, so then everything is cleared.
             ReleaseHistory(completed ? Math.Max(_historyUsed, _position) + Slack : int.MaxValue);
         }
+    }
+
+    private static byte[] AllocateHistory(int size, out bool rented) {
+        rented = size <= LargestPooledHistory;
+        return rented ? System.Buffers.ArrayPool<byte>.Shared.Rent(size) : ArchiveBuffers.Allocate(size);
     }
 
     /// <summary>Returns a pooled history without the decoded content it held.</summary>
@@ -281,8 +286,7 @@ internal sealed class ZstandardDecoder {
         _historyUsed = Math.Max(_historyUsed, _position);
         if (_historySize < initial) {
             ReleaseHistory(_historyUsed + Slack);
-            _historyRented = initial <= LargestPooledHistory;
-            _history = _historyRented ? System.Buffers.ArrayPool<byte>.Shared.Rent(initial) : ArchiveBuffers.Allocate(initial);
+            _history = AllocateHistory(initial, out _historyRented);
             _historySize = initial;
             _historyUsed = 0;
         }
@@ -313,14 +317,16 @@ internal sealed class ZstandardDecoder {
     private void EnsureRoom(int needed) {
         if (_historySize - _position >= needed) return;
         if (_historySize < _capacity) {
-            long grown = Math.Min(_capacity, Math.Max(2L * _historySize, (long)_position + needed));
-            // Growing copies the whole buffer, so the copy is charged as work first. Doubling keeps the copies below the output.
+            long grown = Math.Min(_capacity, Math.Max(4L * _historySize, (long)_position + needed));
+            // Growing copies the whole buffer, so the copy is charged as work first. Growing fourfold keeps the copies well below the output.
             Charge(0, _historySize);
-            byte[] history = ArchiveBuffers.Allocate((int)grown);
+            byte[] history = AllocateHistory((int)grown, out bool rented);
             Buffer.BlockCopy(_history, 0, history, 0, _position);
             ReleaseHistory(Math.Max(_historyUsed, _position) + Slack);
             _history = history;
-            _historySize = history.Length;
+            _historyRented = rented;
+            _historySize = (int)grown;
+            _historyUsed = 0;
             if (_historySize - _position >= needed) return;
         }
         int keep = (int)Math.Min(_position, _window);

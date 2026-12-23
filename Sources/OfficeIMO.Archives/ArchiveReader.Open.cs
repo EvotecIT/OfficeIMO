@@ -261,7 +261,8 @@ public sealed partial class ArchiveReader {
     }
 
     private static void CopySnapshot(Stream source, Stream destination, long length, CancellationToken token) {
-        var buffer = new byte[65536];
+        // Chunks above the buffer of a temporary file go to it directly.
+        var buffer = ArchiveBuffers.Allocate((int)Math.Min(1024 * 1024, Math.Max(1, length)));
         long remaining = length;
         while (remaining > 0) {
             token.ThrowIfCancellationRequested();

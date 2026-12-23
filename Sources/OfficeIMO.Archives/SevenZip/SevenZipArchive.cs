@@ -167,7 +167,7 @@ internal sealed partial class SevenZipArchive : IDisposable {
         try {
             _folders[folder].DecodeTo(_source, maximum, _budget, extent => {
                 if (!extents.TryGetValue(extent, out Member member)) return null;
-                var content = new byte[(int)member.Entry.Length];
+                var content = ArchiveBuffers.Allocate((int)member.Entry.Length);
                 contents.Add(member.Entry.Ordinal, content);
                 return new MemoryStream(content, writable: true);
             }, leaveOutputOpen: false, token, subject!);

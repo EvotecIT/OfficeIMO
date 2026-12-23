@@ -2,6 +2,22 @@ namespace OfficeIMO.Archives.Tests {
 
     public sealed class ArchivePortablePathTests {
         [Theory]
+        [InlineData("a/deep/ONE")]
+        [InlineData("a/Deep/three")]
+        [InlineData("a/deep/one/child")]
+        [InlineData("a/deep")]
+        [InlineData("new/folder/../x")]
+        public void PathsThatClashAreRefusedWhenFoldersAlternate(string clash) {
+            var paths = new ArchivePaths(new ArchiveLimits(new ArchiveExtractionOptions()));
+            foreach (string path in new[] { "a/deep/one", "b/one", "a/deep/two", "b/two", "a/one" }) Assert.Equal(path, paths.Add(path));
+
+            Assert.Throws<OfficeInvalidFileException>(() => paths.Add(clash));
+
+            // A refused path registers nothing, neither itself nor its folders.
+            foreach (string path in new[] { "a/deep/three", "b/three", "new" }) Assert.Equal(path, paths.Add(path));
+        }
+
+        [Theory]
         [InlineData(false)]
         [InlineData(true)]
         public void Utf8ByteOversizedSegmentsAreRejectedBeforeCabinetSelection(bool supplementary) {

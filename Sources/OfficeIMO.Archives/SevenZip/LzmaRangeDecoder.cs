@@ -89,6 +89,19 @@ internal sealed class LzmaRangeDecoder {
 #if NET8_0_OR_GREATER
     internal bool StrictRange => _strictRange;
 
+    /// <summary>Reads further ahead when fewer than <paramref name="needed"/> bytes are buffered and the segment has more.
+    /// A source that ends early is reported when its missing byte is needed.</summary>
+    internal void Prepare(int needed) {
+        int left = _buffered - _next;
+        if (_buffer == null || left >= needed || left >= _remaining) return;
+        Buffer.BlockCopy(_buffer, _next, _buffer, 0, left);
+        _next = 0;
+        _buffered = left;
+        int read;
+        while (_buffered < needed && (read = _source.Read(_buffer, _buffered, (int)Math.Min(_remaining - _buffered, _buffer.Length - _buffered))) > 0)
+            _buffered += read;
+    }
+
     /// <summary>The input that is already buffered.</summary>
     internal ReadOnlySpan<byte> Buffered => new(_buffer, _next, _buffered - _next);
 
@@ -106,24 +119,31 @@ internal sealed class LzmaRangeDecoder {
     /// <summary>The same step as <see cref="Bit(ushort[], int)"/> on state kept in locals. The caller checked that a byte is left.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int Bit(ref ushort model, ref uint interval, ref uint value, ref byte input, ref nint next) {
-        uint weight = model;
+        nint bit = 0;
+        Step(ref model, ref bit, ref interval, ref value, ref input, ref next);
+        return (int)bit;
+    }
+
+    /// <summary>Follows a bit tree whose root is <paramref name="model"/> by one bit.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void Step(ref ushort model, ref nint node, ref uint interval, ref uint value, ref byte input, ref nint next) {
+        ref ushort entry = ref Unsafe.Add(ref model, node);
+        uint weight = entry;
         uint split = (interval / ProbabilityScale) * weight;
-        int bit;
+        node += node;
         if (value < split) {
-            model = (ushort)(weight + (ProbabilityScale - weight) / 32);
+            entry = (ushort)(weight + (ProbabilityScale - weight) / 32);
             interval = split;
-            bit = 0;
         } else {
-            model = (ushort)(weight - weight / 32);
+            entry = (ushort)(weight - weight / 32);
             value -= split;
             interval -= split;
-            bit = 1;
+            node++;
         }
         if (interval < MinimumRange) {
             interval <<= 8;
             value = (value << 8) | Unsafe.Add(ref input, next++);
         }
-        return bit;
     }
 
     /// <summary>One bit of even odds, as in <see cref="Bypass"/>.</summary>

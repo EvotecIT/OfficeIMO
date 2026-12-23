@@ -82,15 +82,18 @@ public sealed partial class ArchiveReader {
     /// Directories and links are not returned. The selected member paths pass the same path, device-name, portable-segment
     /// and collision checks as extraction, so a returned path is a safe relative path. A member that cannot be read, an
     /// unsafe or colliding selected path, or any limit of this inspection fails the call without returning partial
-    /// content.</summary>
+    /// content. Files that the archive stores uncompressed can share one buffer when they make up at least half of it, so
+    /// copy the bytes of a file that should outlive the others.</summary>
     /// <param name="include">Optional filter; null reads every file member.</param>
     /// <param name="cancellationToken">Cancellation for decoding and copying.</param>
     public IReadOnlyList<ArchiveEntryData> ReadFiles(Func<ArchiveEntry, bool>? include = null,
         CancellationToken cancellationToken = default) {
         try {
             ThrowIfDisposed();
-            var ordinals = new List<int>();
+            var ordinals = new List<int>(include == null ? Entries.Count : 0);
             var paths = new ArchivePaths(_limits, _limits.Metadata);
+            // A filter may select little of a large archive.
+            if (include == null || Entries.Count <= 65536) paths.Reserve(Entries.Count);
             foreach (ArchiveEntry entry in Entries) {
                 if (entry.Kind != ArchiveEntryKind.File || entry.IsAssociatedFile || include != null && !include(entry)) continue;
                 paths.Add(entry.Path);

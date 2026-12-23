@@ -87,6 +87,7 @@ internal static class OfficeCrc32 {
     // A carry-less multiply of two bit-reversed 64-bit operands returns the product one position low, so each
     // constant is taken one power of x lower: x^(D+63) for the first half and x^(D-1) for the second, held in
     // the upper 32 bits of a lane in the same reflected form as the CRC register.
+    private static readonly Vector128<ulong> FoldBy1024 = FoldConstants(1024);
     private static readonly Vector128<ulong> FoldBy512 = FoldConstants(512);
     private static readonly Vector128<ulong> FoldBy128 = FoldConstants(128);
 
@@ -113,7 +114,27 @@ internal static class OfficeCrc32 {
         Vector128<ulong> d = Load(ref source, 48);
         int position = 64;
         Vector128<ulong> wide = FoldBy512;
-        // Subtracting from the length can't overflow, as adding to the position could near 2 GiB.
+        // A step waits for the one before it, so twice as many of them at a time keep a wide processor busy.
+        if (data.Length >= 256) {
+            Vector128<ulong> wider = FoldBy1024;
+            Vector128<ulong> e = Load(ref source, 64), f = Load(ref source, 80), g = Load(ref source, 96), h = Load(ref source, 112);
+            // Subtracting from the length can't overflow, as adding to the position could near 2 GiB.
+            for (position = 128; position <= data.Length - 128; position += 128) {
+                ref byte block = ref Unsafe.Add(ref source, position);
+                a = Multiply(a, wider) ^ Load(ref block, 0);
+                b = Multiply(b, wider) ^ Load(ref block, 16);
+                c = Multiply(c, wider) ^ Load(ref block, 32);
+                d = Multiply(d, wider) ^ Load(ref block, 48);
+                e = Multiply(e, wider) ^ Load(ref block, 64);
+                f = Multiply(f, wider) ^ Load(ref block, 80);
+                g = Multiply(g, wider) ^ Load(ref block, 96);
+                h = Multiply(h, wider) ^ Load(ref block, 112);
+            }
+            a = Multiply(a, wide) ^ e;
+            b = Multiply(b, wide) ^ f;
+            c = Multiply(c, wide) ^ g;
+            d = Multiply(d, wide) ^ h;
+        }
         for (; position <= data.Length - 64; position += 64) {
             a = Multiply(a, wide) ^ Load(ref source, position);
             b = Multiply(b, wide) ^ Load(ref source, position + 16);
