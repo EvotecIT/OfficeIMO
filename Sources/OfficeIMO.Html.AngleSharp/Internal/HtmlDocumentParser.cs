@@ -44,6 +44,9 @@ internal static class HtmlDocumentParser {
             ? parser.ParseDocumentAsync(normalized, cancellationToken).GetAwaiter().GetResult()
             : parser.ParseDocument(normalized);
         sourceCapture?.Attach(document.ChildNodes);
+        // The document keeps its finished tree builder, whose pooled text buffer is as long as the source.
+        // The tree holds its own strings, so the buffer can go back to the pool now.
+        ((AngleSharp.Html.Construction.IConstructableDocument)document).Builder?.Dispose();
         return document;
     }
 

@@ -202,7 +202,7 @@ internal static partial class JupyterPlotlyChart {
         double HorizontalGap, double VerticalGap, string? LabelFormat);
     private sealed record HeatAxis(double[] Centers, double[] Edges, string[]? Labels, double Minimum, double Maximum, bool Reversed) {
         internal string Label(int index, bool precise = false) => Labels?[index] ??
-            Centers[index].ToString(precise ? "G" : "G4", CultureInfo.InvariantCulture);
+            Centers[index].ToString(precise ? "G" : "G4", LabelCulture);
         internal double Fraction(double value) => Reversed ? 1 - (value - Minimum) / (Maximum - Minimum) :
             (value - Minimum) / (Maximum - Minimum);
     }

@@ -307,8 +307,8 @@ internal static class HtmlRenderCssValues {
         foreach (string declaration in SplitTopLevel(value, ';')) {
             int separator = declaration.IndexOf(':');
             if (separator <= 0) continue;
-            string name = declaration.Substring(0, separator).Trim();
-            string content = declaration.Substring(separator + 1).Trim();
+            string name = TrimmedSubstring(declaration, 0, separator);
+            string content = TrimmedSubstring(declaration, separator + 1, declaration.Length);
             if (name.Length > 0 && content.Length > 0) declarations[name] = content;
         }
         return declarations;
@@ -507,13 +507,22 @@ internal static class HtmlRenderCssValues {
             } else if (current == ')' && depth > 0) {
                 depth--;
             } else if (current == separator && depth == 0) {
-                parts.Add(text.Substring(start, index - start).Trim());
+                parts.Add(TrimmedSubstring(text, start, index));
                 start = index + 1;
             }
+            // A slash is a base64 character, so a split at slashes reads the payload.
+            if (current == ',' && separator != '/') index = HtmlInlinePayload.SkipFrom(text, index);
         }
 
-        parts.Add(text.Substring(start).Trim());
+        parts.Add(TrimmedSubstring(text, start, text.Length));
         return parts.AsReadOnly();
+    }
+
+    // A declaration can embed a font or an image, so its text is trimmed before it is copied.
+    private static string TrimmedSubstring(string text, int start, int end) {
+        while (start < end && char.IsWhiteSpace(text[start])) start++;
+        while (end > start && char.IsWhiteSpace(text[end - 1])) end--;
+        return text.Substring(start, end - start);
     }
 
     internal static OfficeColor ApplyOpacity(OfficeColor color, double opacity) {

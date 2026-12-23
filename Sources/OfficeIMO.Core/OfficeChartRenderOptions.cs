@@ -40,8 +40,15 @@ public sealed class OfficeChartRenderOptions {
         Fidelity = Fidelity,
         Style = Style,
         Layout = Layout,
-        ExpandToMinimumCanvas = ExpandToMinimumCanvas
+        ExpandToMinimumCanvas = ExpandToMinimumCanvas,
+        Culture = Culture
     };
+
+    /// <summary>
+    /// The culture of the export the chart is drawn for, which formats axis, data and trendline labels. Exports set it
+    /// from <see cref="OfficeOutputOptions.Culture"/>; null writes invariant text.
+    /// </summary>
+    internal System.Globalization.CultureInfo? Culture { get; set; }
 
     internal void Validate() {
         if (!Enum.IsDefined(typeof(OfficeChartFidelity), Fidelity))

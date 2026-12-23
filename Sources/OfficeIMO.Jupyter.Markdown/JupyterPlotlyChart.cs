@@ -7,6 +7,20 @@ namespace OfficeIMO.Jupyter.Markdown;
 /// <summary>Projects a bounded subset of saved Plotly Cartesian figures to the shared chart renderer.</summary>
 internal static partial class JupyterPlotlyChart {
     private const int MaxTraces = 12;
+    [ThreadStatic] private static CultureInfo? _labelCulture;
+
+    /// <summary>Formats the values written on a chart and in its inspection labels. Parsing saved specifications stays invariant.</summary>
+    private static CultureInfo LabelCulture => _labelCulture ?? CultureInfo.InvariantCulture;
+
+    /// <summary>Draws the charts of this thread with a culture until disposed; null writes invariant labels.</summary>
+    internal static IDisposable UseLabelCulture(CultureInfo? culture) => new LabelCultureScope(culture);
+
+    private sealed class LabelCultureScope : IDisposable {
+        private readonly CultureInfo? _previous = _labelCulture;
+        internal LabelCultureScope(CultureInfo? culture) => _labelCulture = culture;
+        public void Dispose() => _labelCulture = _previous;
+    }
+
     private const int MaxPoints = 2048;
     private const int MaxWebGlPoints = 8192;
     private const int MaxBarCategories = 64;

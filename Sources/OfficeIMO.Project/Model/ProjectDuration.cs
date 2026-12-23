@@ -97,7 +97,8 @@ public readonly struct ProjectDuration : IEquatable<ProjectDuration> {
     /// <inheritdoc />
     public override int GetHashCode() => Value.GetHashCode() ^ ((int)Unit << 4) ^ (IsElapsed ? 128 : 0) ^ (IsEstimated ? 256 : 0);
     /// <summary>Returns the value and unit in invariant culture, for example "3 days", "2 elapsed hours" or "1 week?" when estimated.</summary>
-    public override string ToString() => Value.ToString("0.######", CultureInfo.InvariantCulture) + (IsElapsed ? " elapsed " : " ")
+    public override string ToString() => ToText(CultureInfo.InvariantCulture);
+    internal string ToText(CultureInfo culture) => Value.ToString("0.######", culture) + (IsElapsed ? " elapsed " : " ")
         + Unit.ToString().ToLowerInvariant() + (Value == 1 ? "" : "s") + (IsEstimated ? "?" : "");
 }
 

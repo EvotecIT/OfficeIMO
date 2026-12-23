@@ -49,6 +49,7 @@ public static partial class HtmlResourcePipeline {
             return;
         }
 
+        string sourceText = css;
         css = StripCssCommentsOutsideStrings(css);
         bool requiresComputedStyles = CssUrlExpression.IsMatch(css)
             || CssVarExpression.IsMatch(css)
@@ -93,9 +94,12 @@ public static partial class HtmlResourcePipeline {
             }
         }
 
+        IReadOnlyList<string> embeddedUrls = options.LoadsFontFaces && scanImports
+            ? FontFaceSheets.GetEmbeddedUrls(sourceText, options.Limits)
+            : Array.Empty<string>();
         foreach (Match match in CssUrlExpression.Matches(css)) {
             if (!IsValidCssUrlMatch(css, match)) continue;
-            string source = DecodeCssEscapes(ReadCssUrl(css, match));
+            string source = ReadCssUrl(css, match, embeddedUrls);
             if (!string.IsNullOrWhiteSpace(source)
                 && !IsFragmentOnlyReference(source)
                 && IsCssFunctionNameAt(css, match.Index, "url")

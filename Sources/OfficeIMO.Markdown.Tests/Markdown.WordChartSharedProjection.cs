@@ -22,6 +22,19 @@ namespace OfficeIMO.Tests {
                 snapshot.Height.ToPoints().ToString(System.Globalization.CultureInfo.InvariantCulture) + "\"", svg);
         }
 
+        [Fact]
+        public void WordToMarkdown_ChartLabelsFollowTheCulture() {
+            using var document = WordDocument.Create();
+            document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A" }, new[] { new OfficeSeries("Values", new[] { 0.35d }) }))
+                .DataLabels(new OfficeChartDataLabelTemplate { ShowValue = true, NumberFormat = "0.00" });
+            string markdown = document.ToMarkdown(new WordMarkdownExportOptions {
+                VisualFallbackMode = WordMarkdownVisualFallbackMode.SvgDataUri, Culture = System.Globalization.CultureInfo.GetCultureInfo("de-DE")
+            }).ToMarkdown();
+            const string prefix = "data:image/svg+xml;base64,";
+            int start = markdown.IndexOf(prefix, StringComparison.Ordinal) + prefix.Length;
+            Assert.Contains(">0,35<", Encoding.UTF8.GetString(Convert.FromBase64String(markdown.Substring(start, markdown.IndexOf(')', start) - start))));
+        }
+
         [Theory]
         [InlineData(false)]
         [InlineData(true)]

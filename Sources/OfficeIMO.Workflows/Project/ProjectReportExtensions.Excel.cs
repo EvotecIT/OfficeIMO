@@ -39,7 +39,7 @@ public static partial class ProjectReportExtensions {
             for (int r = 0; r < view.Links.Count; r++) {
                 token.ThrowIfCancellationRequested(); var link = view.Links[r];
                 dependencies.Cell(r + 2, 1).Value(link.PredecessorUid); dependencies.Cell(r + 2, 2).Value(link.SuccessorUid);
-                dependencies.Cell(r + 2, 3).Value(DependencyText(link.Type)); dependencies.Cell(r + 2, 4).Value(link.LagText);
+                dependencies.Cell(r + 2, 3).Value(DependencyText(link.Type)); dependencies.Cell(r + 2, 4).Value(link.GetLagText(view.Culture));
             }
             FinishSheet(dependencies, token, view.Links.Count + 1);
         }

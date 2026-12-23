@@ -131,7 +131,7 @@ public static partial class HtmlResourcePipeline {
             definitions = activeFaces;
         }
         foreach (HtmlCssFontFaceDefinition definition in definitions) {
-            foreach (string source in ExtractFontFaceUrls(definition.Source)) {
+            foreach (string source in definition.Urls) {
                 string resolved = HtmlUrlPolicyEvaluator.ResolveUrl(source, baseUri, resourcePolicy);
                 bool allowed = !string.IsNullOrWhiteSpace(resolved) && IsResourceKindSchemeAllowed(HtmlResourceKind.Font, resolved);
                 fontResources.Add(new HtmlResourceReference(

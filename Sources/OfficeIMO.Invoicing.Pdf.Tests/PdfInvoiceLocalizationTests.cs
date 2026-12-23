@@ -51,6 +51,32 @@ public class PdfInvoiceLocalizationTests {
     }
 
     [Fact]
+    public void ExportCultureFormatsAmountsAndDatesWithoutChangingTheLayoutOptions() {
+        Invoice invoice = InvoiceFixture.Create();
+        invoice.IssueDate = new DateTime(2026, 7, 18);
+        invoice.Lines[0].UnitPrice = 1234.56m;
+        var layout = new InvoicePdfLayoutOptions();
+        PdfInvoiceDocument document = PdfInvoiceDocument.Create(invoice, Contract(), layout);
+        var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+        byte[] xml = document.ToXmlBytes();
+
+        string localized = Text(german);
+        string invariant = Text(null);
+
+        Assert.Contains("18.07.2026", localized, StringComparison.Ordinal);
+        Assert.Contains("1.234,56", localized, StringComparison.Ordinal);
+        Assert.Contains("2026-07-18", invariant, StringComparison.Ordinal);
+        Assert.Contains("1,234.56", invariant, StringComparison.Ordinal);
+        Assert.Equal(System.Globalization.CultureInfo.InvariantCulture, layout.FormattingCulture);
+        Assert.Equal("yyyy-MM-dd", layout.DateFormat);
+        Assert.Equal(xml, document.ToXmlBytes());
+
+        string Text(System.Globalization.CultureInfo? culture) => PdfDocument.Load(new System.IO.MemoryStream(document.ToPdf(new InvoicePdfExportOptions {
+            PdfOptions = MultilingualOptions(), EmbedInvoiceXml = false, Culture = culture
+        }).ToBytes())).ExtractUnwrappedText();
+    }
+
+    [Fact]
     public void MultilingualLongMixedScriptLayoutPreservesExactXmlAndVisibleMeaning() {
         Invoice invoice = InvoiceFixture.Create();
         const string mixed = "Usługa wielojęzyczna — 日本語 — العربية — हिन्दी";

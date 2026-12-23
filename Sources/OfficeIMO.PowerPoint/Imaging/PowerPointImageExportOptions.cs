@@ -4,7 +4,8 @@ namespace OfficeIMO.PowerPoint {
     /// <summary>
     /// Options controlling dependency-free PowerPoint slide image export.
     /// </summary>
-    /// <remarks>Slide sizes are measured in points; <see cref="OfficeImageExportOptions.Scale"/> 1 renders at 96 DPI.</remarks>
+    /// <remarks>Slide sizes are measured in points; <see cref="OfficeImageExportOptions.Scale"/> 1 renders at 96 DPI.
+    /// <see cref="OfficeOutputOptions.Culture"/> formats chart labels; null keeps them invariant. Other slide text is drawn as stored.</remarks>
     [PowerForge.Fluent.Fluent]
     public sealed class PowerPointImageExportOptions : OfficeImageExportOptions {
         /// <summary>Default maximum bytes read from one embedded image during export.</summary>
@@ -46,6 +47,9 @@ namespace OfficeIMO.PowerPoint {
             target.MaxTotalEmbeddedImageBytes = MaxTotalEmbeddedImageBytes;
             return target;
         }
+
+        /// <inheritdoc />
+        internal override bool FormatsCultureValues => true;
 
         /// <inheritdoc />
         protected override void ValidateCore() {

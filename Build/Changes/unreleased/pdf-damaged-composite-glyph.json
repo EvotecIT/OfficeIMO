@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 4709,
+  "packages": [
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "A damaged TrueType font whose accented letters refer to a missing glyph no longer stops the export with an `IndexOutOfRangeException`. The missing part stays empty."
+}

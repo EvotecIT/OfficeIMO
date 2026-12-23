@@ -4,6 +4,7 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Email;
 using OfficeIMO.Html;
 using OfficeIMO.Rtf;
+using System.Globalization;
 using System.Net;
 
 namespace OfficeIMO.Email;
@@ -98,9 +99,10 @@ public static partial class EmailImageExportExtensions {
         EmailImageExportOptions renderOptions = options.Clone();
         renderOptions.LossPolicy = OfficeLossPolicy.Report;
         renderOptions.Progress = null;
+        renderOptions.Culture = null;
         EmailMessageHtml message = PrepareMessage(source, new EmailMessageLayout(
             options.IncludeMessageHeaders, IncludeAttachmentList: false, Print: false, options.PreferHtmlBody,
-            options.IncludeInlineResources), renderOptions);
+            options.IncludeInlineResources, options.Culture), renderOptions);
         return new EmailRenderPreparation(
             message.Document,
             renderOptions,
@@ -167,23 +169,23 @@ public static partial class EmailImageExportExtensions {
             .Append(".officeimo-email-attachment-meta{color:#667085}")
             .Append("img{max-width:100%;height:auto}table{max-width:100%}")
             .Append("</style></head><body><main class=\"officeimo-email\">");
-        if (layout.IncludeMessageHeaders) AppendHeaders(builder, source);
+        if (layout.IncludeMessageHeaders) AppendHeaders(builder, source, layout.Culture);
         builder.Append("<section class=\"officeimo-email-body\">")
             .Append(body)
             .Append("</section>");
-        if (layout.IncludeAttachmentList) AppendAttachments(builder, source);
+        if (layout.IncludeAttachmentList) AppendAttachments(builder, source, layout.Culture ?? CultureInfo.InvariantCulture);
         builder.Append("</main></body></html>");
         return builder.ToString();
     }
 
     // Lists file attachments; hidden parts, contact photos and inline body resources are not separate attachments.
-    private static void AppendAttachments(StringBuilder builder, EmailDocument source) {
+    private static void AppendAttachments(StringBuilder builder, EmailDocument source, CultureInfo culture) {
         EmailAttachment[] attachments = source.Attachments.Where(attachment => !attachment.IsHidden && !attachment.IsContactPhoto
             && !((attachment.IsInline || attachment.IsMimeRelated) && (!string.IsNullOrEmpty(attachment.ContentId)
                 || !string.IsNullOrEmpty(attachment.ContentLocation)))).ToArray();
         if (attachments.Length == 0) return;
         builder.Append("<section class=\"officeimo-email-attachments\"><h2>Attachments (")
-            .Append(attachments.Length.ToString(System.Globalization.CultureInfo.InvariantCulture))
+            .Append(attachments.Length.ToString(culture))
             .Append(")</h2><ul>");
         foreach (EmailAttachment attachment in attachments) {
             string name = attachment.FileName is { Length: > 0 } fileName ? fileName
@@ -192,7 +194,7 @@ public static partial class EmailImageExportExtensions {
             var meta = new List<string>(2);
             if (!string.IsNullOrWhiteSpace(attachment.ContentType)) meta.Add(attachment.ContentType!);
             long length = attachment.Length > 0 ? attachment.Length : attachment.Content?.LongLength ?? 0;
-            if (length > 0) meta.Add(FormatSize(length));
+            if (length > 0) meta.Add(FormatSize(length, culture));
             if (meta.Count > 0)
                 builder.Append(" <span class=\"officeimo-email-attachment-meta\">(")
                     .Append(WebUtility.HtmlEncode(string.Join(", ", meta))).Append(")</span>");
@@ -201,8 +203,7 @@ public static partial class EmailImageExportExtensions {
         builder.Append("</ul></section>");
     }
 
-    private static string FormatSize(long bytes) {
-        var culture = System.Globalization.CultureInfo.InvariantCulture;
+    private static string FormatSize(long bytes, CultureInfo culture) {
         if (bytes < 1024) return bytes.ToString(culture) + " B";
         if (bytes < 1024 * 1024) return (bytes / 1024d).ToString("0.#", culture) + " KB";
         return (bytes / (1024d * 1024d)).ToString("0.#", culture) + " MB";
@@ -233,7 +234,7 @@ public static partial class EmailImageExportExtensions {
         return escaped.ToString();
     }
 
-    private static void AppendHeaders(StringBuilder builder, EmailDocument source) {
+    private static void AppendHeaders(StringBuilder builder, EmailDocument source, CultureInfo? culture) {
         builder.Append("<header class=\"officeimo-email-header\"><h1 class=\"officeimo-email-subject\">")
             .Append(WebUtility.HtmlEncode(
                 string.IsNullOrWhiteSpace(source.Subject)
@@ -243,11 +244,14 @@ public static partial class EmailImageExportExtensions {
         AppendField(builder, "From", source.From?.ToString());
         AppendField(builder, "To", JoinRecipients(source, EmailRecipientKind.To));
         AppendField(builder, "Cc", JoinRecipients(source, EmailRecipientKind.Cc));
-        AppendField(
-            builder,
-            "Date",
-            source.Date?.ToString("u", System.Globalization.CultureInfo.InvariantCulture));
+        AppendField(builder, "Date", source.Date is { } date ? FormatDate(date, culture) : null);
         builder.Append("</header>");
+    }
+
+    private static string FormatDate(DateTimeOffset date, CultureInfo? culture) {
+        if (Internal.OfficeDateText.CultureFor(date.DateTime, culture) is not { } supported)
+            return date.ToString("u", CultureInfo.InvariantCulture);
+        return date.ToString(supported.DateTimeFormat.ShortDatePattern + " " + supported.DateTimeFormat.ShortTimePattern + " zzz", supported);
     }
 
     private static void AppendField(
@@ -419,12 +423,13 @@ public static partial class EmailImageExportExtensions {
     }
 
     private sealed class EmailMessageLayout(bool IncludeMessageHeaders, bool IncludeAttachmentList, bool Print,
-        bool PreferHtmlBody, bool IncludeInlineResources) {
+        bool PreferHtmlBody, bool IncludeInlineResources, CultureInfo? Culture) {
         internal bool IncludeMessageHeaders { get; } = IncludeMessageHeaders;
         internal bool IncludeAttachmentList { get; } = IncludeAttachmentList;
         internal bool Print { get; } = Print;
         internal bool PreferHtmlBody { get; } = PreferHtmlBody;
         internal bool IncludeInlineResources { get; } = IncludeInlineResources;
+        internal CultureInfo? Culture { get; } = Culture;
     }
 
     private sealed class EmailMessageHtml(HtmlConversionDocument document, IReadOnlyList<EmailDiagnostic> diagnostics) {

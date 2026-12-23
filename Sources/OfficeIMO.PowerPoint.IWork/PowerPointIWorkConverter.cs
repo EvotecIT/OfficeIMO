@@ -112,7 +112,7 @@ public static partial class PowerPointIWorkConverter {
                                 }
                                 break;
                             case IWorkKeynoteDrawableKind.Table:
-                                AddEditableTable(slide, drawable.Table!, cancellationToken, ResolveHyperlink);
+                                AddEditableTable(slide, drawable.Table!, settings.Culture, cancellationToken, ResolveHyperlink);
                                 break;
                             case IWorkKeynoteDrawableKind.Image:
                                 AddEditableImage(slide, drawable.Image!, canvasWidth, canvasHeight, ResolveHyperlink);

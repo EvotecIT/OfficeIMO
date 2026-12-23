@@ -62,11 +62,11 @@ internal static partial class JupyterPlotlyChart {
                 if (marks != null) {
                     string label = "x: " + heat.X.Label(column, precise: true) +
                         " · y: " + heat.Y.Label(row, precise: true) +
-                        " · z: " + value.ToString("G", CultureInfo.InvariantCulture);
+                        " · z: " + value.ToString("G", LabelCulture);
                     marks.Add(new JupyterChartMark(left, top, width, height, label));
                 }
                 if (heat.LabelFormat != null && width > 19 && height > 12) {
-                    string label = value.ToString(heat.LabelFormat, CultureInfo.InvariantCulture);
+                    string label = value.ToString(heat.LabelFormat, LabelCulture);
                     int luminance = 299 * color.R + 587 * color.G + 114 * color.B;
                     OfficeColor textColor = luminance > 141000 ? OfficeColor.Black : OfficeColor.White;
                     PaintSceneLabel(drawing, label, left + width / 2, top + height / 2, width - 3, 10, textColor);

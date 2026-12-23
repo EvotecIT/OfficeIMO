@@ -175,7 +175,8 @@ public static class HtmlRenderEngine {
             DefaultFontSize = resolved.DefaultFontSize,
             MediaFeatures = resolved.MediaFeatures.Clone(),
             IncludeDocumentIcons = false,
-            DeferPageMarginBackgrounds = true
+            DeferPageMarginBackgrounds = true,
+            LoadsFontFaces = true
         };
         HtmlResourceManifest manifest = HtmlResourcePipeline.BuildManifest(document, resourceOptions);
         cancellationToken.ThrowIfCancellationRequested();
@@ -371,7 +372,8 @@ public static class HtmlRenderEngine {
             DefaultFontSize = resolved.DefaultFontSize,
             MediaFeatures = resolved.MediaFeatures.Clone(),
             IncludeDocumentIcons = false,
-            DeferPageMarginBackgrounds = true
+            DeferPageMarginBackgrounds = true,
+            LoadsFontFaces = true
         };
         HtmlResourceManifest manifest = HtmlResourcePipeline.BuildManifest(document, resourceOptions);
         diagnostics.AddRange(manifest.Diagnostics);

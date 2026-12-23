@@ -6,8 +6,8 @@ namespace OfficeIMO.Adf;
 /// <remarks>
 /// <see cref="OfficeOutputOptions.LossPolicy"/> defaults to <see cref="OfficeLossPolicy.Report"/>, and
 /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the projected Markdown text as UTF-8. The conversion returns a value in memory, so
-/// <see cref="OfficeOutputOptions.FileConflict"/> has no effect, and <see cref="OfficeOutputOptions.Culture"/> and
-/// <see cref="OfficeOutputOptions.Progress"/> must stay null. <see cref="OfficeOutputOptions.OnReport"/> receives an <see cref="AdfConversionReport"/>.
+/// <see cref="OfficeOutputOptions.FileConflict"/> has no effect, and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// <see cref="OfficeOutputOptions.Culture"/> writes ADF dates with its short date pattern; null writes yyyy-MM-dd. <see cref="OfficeOutputOptions.OnReport"/> receives an <see cref="AdfConversionReport"/>.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class AdfMarkdownExportOptions : OfficeOutputOptions {
@@ -38,7 +38,6 @@ public sealed class AdfMarkdownExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        RejectCulture("ADF");
         AdfExportOptionsValidation.ValidateRead(this, Limits, UnsupportedContent);
     }
 
@@ -53,8 +52,8 @@ public sealed class AdfMarkdownExportOptions : OfficeOutputOptions {
 /// <summary>Options for <see cref="AdfDocument.ToHtml(AdfHtmlExportOptions?, CancellationToken)"/>, which renders ADF through the OfficeIMO Markdown model.</summary>
 /// <remarks>
 /// The report always includes a warning for the intermediate Markdown projection, so <see cref="OfficeLossPolicy.Fail"/> always rejects this conversion.
-/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the HTML text as UTF-8; <see cref="OfficeOutputOptions.Culture"/> and
-/// <see cref="OfficeOutputOptions.Progress"/> must stay null. <see cref="OfficeOutputOptions.OnReport"/> receives an <see cref="AdfConversionReport"/>.
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the HTML text as UTF-8; <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// <see cref="OfficeOutputOptions.Culture"/> writes ADF dates with its short date pattern; null writes yyyy-MM-dd. <see cref="OfficeOutputOptions.OnReport"/> receives an <see cref="AdfConversionReport"/>.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class AdfHtmlExportOptions : OfficeOutputOptions {
@@ -92,7 +91,6 @@ public sealed class AdfHtmlExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        RejectCulture("ADF");
         AdfExportOptionsValidation.ValidateRead(this, Limits, UnsupportedContent);
     }
 

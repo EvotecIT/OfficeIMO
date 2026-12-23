@@ -5,8 +5,11 @@ namespace OfficeIMO.Invoicing.Pdf;
 /// <summary>Controls how a captured invoice is written to PDF.</summary>
 /// <remarks>
 /// <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the written PDF; without it an invoice stops at
-/// <see cref="PdfInvoiceDocument.DefaultMaxGeneratedOutputBytes"/>. The invoice formats its own labels and reports no progress,
-/// so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// <see cref="PdfInvoiceDocument.DefaultMaxGeneratedOutputBytes"/>. <see cref="OfficeOutputOptions.Culture"/>
+/// formats amounts and dates in place of <see cref="InvoicePdfLayoutOptions.FormattingCulture"/> for the call, with its short
+/// date pattern unless <see cref="InvoicePdfLayoutOptions.DateFormat"/> is set; null keeps the layout's culture. Labels follow
+/// <see cref="InvoicePdfLayoutOptions.Languages"/>. The export reports no progress, so <see cref="OfficeOutputOptions.Progress"/>
+/// must stay null.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class InvoicePdfExportOptions : OfficeOutputOptions {
@@ -39,7 +42,6 @@ public sealed class InvoicePdfExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        RejectCulture("Invoice to PDF");
         if (Progress != null) throw new ArgumentException("Invoice to PDF reports no progress, so Progress must stay null.", nameof(Progress));
         if (PdfOptions.MaxGeneratedOutputBytes != null)
             throw new ArgumentException("Set MaxOutputBytes on InvoicePdfExportOptions instead of PdfOptions.MaxGeneratedOutputBytes.", nameof(PdfOptions));

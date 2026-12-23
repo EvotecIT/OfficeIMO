@@ -5,7 +5,7 @@ using OfficeIMO.Markdown;
 namespace OfficeIMO.Confluence;
 
 /// <summary>Options for <see cref="ConfluencePage.ToMarkdown(ConfluenceMarkdownExportOptions?, CancellationToken)"/>.</summary>
-/// <remarks><see cref="OfficeOutputOptions.OnReport"/> receives an <see cref="AdfConversionReport"/>. <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the text produced, as UTF-8. <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.</remarks>
+/// <remarks><see cref="OfficeOutputOptions.OnReport"/> receives an <see cref="AdfConversionReport"/>. <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the text produced, as UTF-8. <see cref="OfficeOutputOptions.Culture"/> writes ADF dates with its short date pattern; null writes yyyy-MM-dd. <see cref="OfficeOutputOptions.Progress"/> must stay null.</remarks>
 public sealed class ConfluenceMarkdownExportOptions : OfficeOutputOptions {
     /// <summary>Creates an independent copy.</summary>
     public ConfluenceMarkdownExportOptions Clone() => (ConfluenceMarkdownExportOptions)CloneCore();
@@ -16,7 +16,7 @@ public sealed class ConfluenceMarkdownExportOptions : OfficeOutputOptions {
 }
 
 /// <summary>Options for <see cref="ConfluencePage.ToHtml(ConfluenceHtmlExportOptions?, CancellationToken)"/>.</summary>
-/// <remarks><see cref="OfficeOutputOptions.OnReport"/> receives an <see cref="AdfConversionReport"/>. <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the text produced, as UTF-8. <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.</remarks>
+/// <remarks><see cref="OfficeOutputOptions.OnReport"/> receives an <see cref="AdfConversionReport"/>. <see cref="OfficeOutputOptions.MaxOutputBytes"/> limits the text produced, as UTF-8. <see cref="OfficeOutputOptions.Culture"/> writes the dates of an ADF body with its short date pattern; null writes yyyy-MM-dd, and a storage body stays as stored. <see cref="OfficeOutputOptions.Progress"/> must stay null.</remarks>
 public sealed class ConfluenceHtmlExportOptions : OfficeOutputOptions {
     /// <summary>Creates an independent copy.</summary>
     public ConfluenceHtmlExportOptions Clone() => (ConfluenceHtmlExportOptions)CloneCore();
@@ -68,11 +68,11 @@ public sealed partial class ConfluencePage {
         var diagnostics = new List<AdfConversionDiagnostic>();
         MarkdownDocument markdown;
         if (!string.IsNullOrWhiteSpace(Body.AtlasDocFormat?.Value)) {
-            markdown = AdfDocument.Parse(Body.AtlasDocFormat!.Value!).ToMarkdown(new AdfMarkdownExportOptions { MaxOutputBytes = ConfluenceContentConversions.Limit(options), OnReport = r => Collect(r, diagnostics) }, cancellationToken);
+            markdown = AdfDocument.Parse(Body.AtlasDocFormat!.Value!).ToMarkdown(new AdfMarkdownExportOptions { Culture = options?.Culture, MaxOutputBytes = ConfluenceContentConversions.Limit(options), OnReport = r => Collect(r, diagnostics) }, cancellationToken);
         } else if (!string.IsNullOrWhiteSpace(Body.Storage?.Value)) {
             AdfDocument adf = HtmlConversionDocument.Parse(Body.Storage!.Value!, cancellationToken: cancellationToken)
                 .ToAdf(new HtmlAdfExportOptions { MaxOutputBytes = ConfluenceContentConversions.Limit(options), OnReport = r => Collect(r, diagnostics) }, cancellationToken);
-            markdown = adf.ToMarkdown(new AdfMarkdownExportOptions { MaxOutputBytes = ConfluenceContentConversions.Limit(options), OnReport = r => Collect(r, diagnostics) }, cancellationToken);
+            markdown = adf.ToMarkdown(new AdfMarkdownExportOptions { Culture = options?.Culture, MaxOutputBytes = ConfluenceContentConversions.Limit(options), OnReport = r => Collect(r, diagnostics) }, cancellationToken);
         } else {
             throw new InvalidOperationException("The Confluence page does not contain an ADF or storage body.");
         }
@@ -88,7 +88,7 @@ public sealed partial class ConfluencePage {
         if (!string.IsNullOrWhiteSpace(storage)) {
             html = storage!;
         } else if (!string.IsNullOrWhiteSpace(Body?.AtlasDocFormat?.Value)) {
-            html = AdfDocument.Parse(Body!.AtlasDocFormat!.Value!).ToHtml(new AdfHtmlExportOptions { MaxOutputBytes = ConfluenceContentConversions.Limit(options), OnReport = r => Collect(r, diagnostics) }, cancellationToken);
+            html = AdfDocument.Parse(Body!.AtlasDocFormat!.Value!).ToHtml(new AdfHtmlExportOptions { Culture = options?.Culture, MaxOutputBytes = ConfluenceContentConversions.Limit(options), OnReport = r => Collect(r, diagnostics) }, cancellationToken);
         } else {
             throw new InvalidOperationException("The Confluence page does not contain an ADF or storage body.");
         }
@@ -156,7 +156,7 @@ public static class ConfluenceContentConversions {
     }
 
     internal static void ValidateOptions(OfficeOutputOptions options) {
-        if (options.Culture != null) throw new ArgumentException("Confluence content conversion has no culture-dependent values, so Culture must stay null.", nameof(OfficeOutputOptions.Culture));
+        if (options.Culture != null && options is not (ConfluenceMarkdownExportOptions or ConfluenceHtmlExportOptions)) throw new ArgumentException("Confluence page bodies have no culture-dependent values, so Culture must stay null.", nameof(OfficeOutputOptions.Culture));
         if (options.Progress != null) throw new ArgumentException("Confluence content conversion reports no progress, so Progress must stay null.", nameof(OfficeOutputOptions.Progress));
     }
 }

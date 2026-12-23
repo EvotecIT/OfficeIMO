@@ -17,14 +17,15 @@ public class ExcelAllSeverityBatch21Tests {
             1,
             1,
             new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc),
+            System.Globalization.CultureInfo.InvariantCulture,
             false,
             null
         };
 
         Assert.True((bool)parser.Invoke(sheet, arguments)!);
-        Assert.NotNull(arguments[5]);
-        object section = arguments[5]!;
-        Assert.Equal(parser.GetParameters()[5].ParameterType.GetElementType(), section.GetType());
+        Assert.NotNull(arguments[6]);
+        object section = arguments[6]!;
+        Assert.Equal(parser.GetParameters()[6].ParameterType.GetElementType(), section.GetType());
         string text = (string)section.GetType()
             .GetProperty("Text", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)!
             .GetValue(section)!;

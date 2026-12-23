@@ -56,6 +56,16 @@ foreach (EmailStoreSearchResult match in report.Results) {
 }
 ```
 
+`Search` returns once the scan ends, so an item that cannot be read fails the whole search. Use
+`EnumerateMatches` to receive each match as it is found; in a damaged store, the exception follows the matches
+found before the unreadable item:
+
+```csharp
+foreach (EmailStoreSearchResult match in session.EnumerateMatches(new EmailStoreQuery(subjectContains: "quarterly report"))) {
+    Console.WriteLine(match.Summary.Subject);
+}
+```
+
 Opening and enumerating a PST/OST does not load the complete NBT, BBT, folder contents, message bodies, or
 attachments. The default source limit is 1 TiB and can be changed explicitly. The default cache retains at most
 512 B-tree pages. One selected item is still subject to per-item, property, and attachment limits; use

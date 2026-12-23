@@ -63,6 +63,32 @@ public sealed class PdfCompressedSubsetCacheTests {
         Assert.Throws<OperationCanceledException>(() => program.BuildSubsetFontFile(false, out _, cancellation.Token));
     }
 
+    [Fact]
+    public void ADamagedCompositeGlyphLeavesItsMissingComponentEmpty() {
+        byte[] font = ReadBundledFont();
+        PdfTrueTypeFontProgram intact = PdfTrueTypeFontProgram.Parse((byte[])font.Clone(), "Intact composite");
+        Assert.True(intact.TryGetGlyphId('\u00E9', out int glyph));
+        int glyf = Table("glyf"), loca = Table("loca");
+        bool longOffsets = Read16(Table("head") + 50) == 1;
+        int outline = glyf + (longOffsets ? (Read16(loca + glyph * 4) << 16) | Read16(loca + glyph * 4 + 2) : Read16(loca + glyph * 2) * 2);
+        Assert.True((short)Read16(outline) < 0, "The accented letter should be a composite glyph.");
+        font[outline + 12] = 0xFF;
+        font[outline + 13] = 0xFE;
+
+        PdfTrueTypeFontProgram damaged = PdfTrueTypeFontProgram.Parse(font, "Damaged composite");
+        damaged.RecordGlyphUsage(glyph, '\u00E9');
+
+        PdfTrueTypeFontProgram subset = PdfTrueTypeFontProgram.Parse(damaged.BuildSubsetFontFile(), "Damaged subset");
+        Assert.True(subset.TryGetGlyphId('\u00E9', out _));
+
+        int Read16(int offset) => (font[offset] << 8) | font[offset + 1];
+        int Table(string tag) {
+            for (int record = 12; ; record += 16) {
+                if (System.Text.Encoding.ASCII.GetString(font, record, 4) == tag) return (Read16(record + 8) << 16) | Read16(record + 10);
+            }
+        }
+    }
+
     private static byte[] ReadBundledFont() {
         string? path = PdfComplianceTestFonts.FindBundledTrueTypeFont();
         Assert.NotNull(path);

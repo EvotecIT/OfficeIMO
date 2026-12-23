@@ -69,7 +69,8 @@ internal static class OfficeChartImageExporter {
         OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions {
             ExpandToMinimumCanvas = false,
             Style = options.ChartRendering.Style,
-            Layout = options.ChartRendering.Layout
+            Layout = options.ChartRendering.Layout,
+            Culture = options.Culture
         }, diagnostics);
         drawing.Fonts.AddRange(options.Fonts);
         drawing.AppendFontDiagnostics(diagnostics, source);

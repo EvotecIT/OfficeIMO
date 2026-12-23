@@ -21,7 +21,8 @@ namespace OfficeIMO.Spreadsheet {
                     : "." + new string('0', precision.Required) + new string('#', precision.Optional));
                 string numericCode = mantissa + token + sign + new string('0', digits);
                 double numericValue = selectedSection == 1 ? Math.Abs(value) : value;
-                text = ApplyNumericAffixes(formatCode, numericValue.ToString(numericCode, provider ?? CultureInfo.InvariantCulture));
+                var numberFormat = NumberFormatInfo.GetInstance(provider ?? CultureInfo.InvariantCulture);
+                text = ApplyNumericAffixes(formatCode, numericValue.ToString(numericCode, numberFormat), numberFormat);
                 return true;
             }
             return false;

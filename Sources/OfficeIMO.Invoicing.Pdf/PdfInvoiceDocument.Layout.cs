@@ -87,7 +87,9 @@ public sealed partial class PdfInvoiceDocument {
             .Where(value => !string.IsNullOrWhiteSpace(value)).Distinct(StringComparer.Ordinal));
         return description.Length == 0 ? code : description;
     }
-    private string Date(DateTime? value) => value?.ToString(_layout.DateFormat, _layout.FormattingCulture) ?? string.Empty;
+    private string Date(DateTime? value) => value is not { } date ? string.Empty
+        : _layout.FormattingCulture.Equals(System.Globalization.CultureInfo.InvariantCulture) ? date.ToString(_layout.DateFormat, _layout.FormattingCulture)
+        : OfficeIMO.Internal.OfficeDateText.Format(date, _layout.FormattingCulture, "yyyy-MM-dd", _layout.DateFormat);
     private string? Period(InvoicePeriod? period) => period == null ? null :
         period.Start.HasValue && period.End.HasValue ? Date(period.Start) + " " + Label(InvoicePdfText.To) + " " + Date(period.End) :
         period.Start.HasValue ? Label(InvoicePdfText.From) + " " + Date(period.Start) : period.End.HasValue ? Label(InvoicePdfText.Until) + " " + Date(period.End) : null;

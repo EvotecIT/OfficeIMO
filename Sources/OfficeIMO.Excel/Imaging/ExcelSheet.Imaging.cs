@@ -266,6 +266,7 @@ namespace OfficeIMO.Excel {
                 includePrintTitlesUnsupported: !allowMultipleResults,
                 includeHeaderFooterUnsupported: !allowMultipleResults || !CanRenderHeaderFooterTextChrome(
                     options.HeaderFooterDateTime ?? DateTime.Now,
+                    options.Culture ?? System.Globalization.CultureInfo.CurrentCulture,
                     options.Includes(ExcelImageExportContent.HeaderFooterWorkbookPath)));
             if (!allowMultipleResults) {
                 return ranges

@@ -88,7 +88,6 @@ internal static class HtmlRenderFontFaceLoader {
             return;
         }
 
-        IReadOnlyList<string> sources = HtmlResourcePipeline.ExtractFontFaceUrls(definition.Source);
         if (!TryResolveDescriptor(definition, out OfficeFontFaceDescriptor descriptor)) {
             Report(HtmlRenderDiagnosticCodes.FontFaceInvalid,
                 "An @font-face rule has an unsupported weight, stretch, or style descriptor.",
@@ -108,7 +107,7 @@ internal static class HtmlRenderFontFaceLoader {
             }
             ranges = parsedRanges;
         }
-        foreach (string source in sources) {
+        foreach (string source in definition.Urls) {
             string resolved = HtmlUrlPolicyEvaluator.ResolveUrl(
                 source,
                 baseUri,

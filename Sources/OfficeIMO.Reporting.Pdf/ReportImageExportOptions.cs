@@ -16,16 +16,7 @@ public sealed class ReportImageExportOptions : OfficeImageExportOptions {
     protected override OfficeOutputOptions CloneCore() => CopyImageExportOptionsTo(new ReportImageExportOptions());
 
     /// <inheritdoc />
-    protected override void ValidateCore() {
-        // Unlike other image exports, a report formats its values while rendering, so it accepts a culture.
-        var culture = Culture;
-        Culture = null;
-        try {
-            base.ValidateCore();
-        } finally {
-            Culture = culture;
-        }
-    }
+    internal override bool FormatsCultureValues => true;
 
     internal static ReportImageExportOptions CreateEffective(ReportImageExportOptions? options) {
         var effective = options?.Clone() ?? new ReportImageExportOptions();

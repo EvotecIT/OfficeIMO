@@ -6,9 +6,14 @@ using System.Text.RegularExpressions;
 namespace OfficeIMO.Html;
 
 internal sealed class HtmlCssFontFaceDefinition {
+    // An embedded font is most of its descriptor, so the descriptor is kept in parts that share
+    // the URL string instead of holding the payload twice.
+    private readonly string[] _sourceParts;
+
     internal HtmlCssFontFaceDefinition(string familyName, string source, string weight, string stretch, string style, string unicodeRange) {
         FamilyName = CleanFamilyName(familyName);
-        Source = source ?? string.Empty;
+        Urls = HtmlResourcePipeline.ExtractCssUrls(source);
+        _sourceParts = SplitSource(source ?? string.Empty, Urls);
         Weight = weight ?? string.Empty;
         Stretch = stretch ?? string.Empty;
         Style = style ?? string.Empty;
@@ -16,20 +21,30 @@ internal sealed class HtmlCssFontFaceDefinition {
     }
 
     internal string FamilyName { get; }
-    internal string Source { get; }
+    internal string Source => string.Concat(_sourceParts);
+    /// <summary>The URLs of the source descriptor in fallback order.</summary>
+    internal IReadOnlyList<string> Urls { get; }
     internal string Weight { get; }
     internal string Stretch { get; }
     internal string Style { get; }
     internal string UnicodeRange { get; }
 
-    internal HtmlCssFontFaceDefinition WithRawDescriptors(IReadOnlyDictionary<string, string> declarations) =>
-        new HtmlCssFontFaceDefinition(
-            declarations.TryGetValue("font-family", out string? family) ? family : FamilyName,
-            declarations.TryGetValue("src", out string? source) ? source : Source,
-            declarations.TryGetValue("font-weight", out string? weight) ? weight : Weight,
-            declarations.TryGetValue("font-stretch", out string? stretch) ? stretch : Stretch,
-            declarations.TryGetValue("font-style", out string? style) ? style : Style,
-            declarations.TryGetValue("unicode-range", out string? range) ? range : UnicodeRange);
+    private static string[] SplitSource(string source, IReadOnlyList<string> urls) {
+        List<string>? parts = null;
+        int cursor = 0;
+        foreach (string url in urls) {
+            if (!HtmlResourcePipeline.IsEmbeddedPayload(url)) continue;
+            int start = source.IndexOf(url, cursor, StringComparison.Ordinal);
+            if (start < 0) continue;
+            parts ??= new List<string>();
+            parts.Add(source.Substring(cursor, start - cursor));
+            parts.Add(url);
+            cursor = start + url.Length;
+        }
+        if (parts == null) return new[] { source };
+        parts.Add(source.Substring(cursor));
+        return parts.ToArray();
+    }
 
     private static string CleanFamilyName(string value) {
         string family = (value ?? string.Empty).Trim();
@@ -67,7 +82,13 @@ public static partial class HtmlResourcePipeline {
         private FontFaceSheet(int maximumNestingDepth, IReadOnlyList<(HtmlCssFontFaceDefinition, FontFaceCondition[])> faces) {
             _maximumNestingDepth = maximumNestingDepth;
             _faces = faces;
+            // A URL that decoding leaves alone stands for every occurrence of the same text.
+            EmbeddedUrls = faces.SelectMany(static face => face.Item1.Urls)
+                .Where(static url => IsEmbeddedPayload(url) && ReferenceEquals(DecodeCssEscapes(url), url)).ToArray();
         }
+
+        /// <summary>The embedded font URLs of the sheet, which other readers of the same text share.</summary>
+        internal IReadOnlyList<string> EmbeddedUrls { get; }
 
         internal static FontFaceSheet Parse(string css, HtmlConversionLimits? limits) {
             // The validation scan also yields the rule blocks that raw descriptor recovery needs.
@@ -80,9 +101,23 @@ public static partial class HtmlResourcePipeline {
                 return new FontFaceSheet(maximumDepth, faces);
             }
 
+            int[] fontFaceBlocks = closures.Keys.Where(open => HtmlCssRuleBlockScanner.IsFontFaceBlock(css, open))
+                .OrderBy(static open => open).ToArray();
+            IReadOnlyList<IReadOnlyDictionary<string, string>> rawRules = ExtractRawFontFaceDescriptors(css, closures, fontFaceBlocks);
+            // The provider supplies the rule structure and the descriptors come from the text itself, so the
+            // provider does not need the embedded fonts. If it has to describe such a face after all, it reads the whole text.
+            string outline = ShortenFontPayloads(css, closures, fontFaceBlocks);
+            if (!TryReadFaces(outline, rawRules, isOutline: !ReferenceEquals(outline, css), faces)) {
+                faces.Clear();
+                TryReadFaces(css, rawRules, isOutline: false, faces);
+            }
+            return new FontFaceSheet(maximumDepth, faces);
+        }
+
+        private static bool TryReadFaces(string css, IReadOnlyList<IReadOnlyDictionary<string, string>> rawRules, bool isOutline,
+            List<(HtmlCssFontFaceDefinition, FontFaceCondition[])> faces) {
             CssParser parser = HtmlCssProviderParsers.Declarations;
             ICssStyleSheet stylesheet = parser.ParseStyleSheet(css);
-            IReadOnlyList<IReadOnlyDictionary<string, string>> rawRules = ExtractRawFontFaceDescriptors(css, closures);
             var rawDescriptors = new Dictionary<ICssFontFaceRule, IReadOnlyDictionary<string, string>>();
             int rawRuleIndex = 0;
             foreach (ICssRule rule in stylesheet.Rules) {
@@ -90,9 +125,30 @@ public static partial class HtmlResourcePipeline {
             }
             var conditions = new List<FontFaceCondition>();
             foreach (ICssRule rule in stylesheet.Rules) {
-                CollectFontFaces(rule, faces, conditions, rawDescriptors);
+                if (!TryCollectFontFaces(rule, faces, conditions, rawDescriptors, isOutline)) return false;
             }
-            return new FontFaceSheet(maximumDepth, faces);
+            return true;
+        }
+
+        private const int ShortenedPayloadLength = 64;
+
+        // Drops the end of each long base64 payload in a font-face block. The payload is lexically inert
+        // and what remains is still a payload, so the text keeps its rules, declarations and conditions.
+        private static string ShortenFontPayloads(string css, IReadOnlyDictionary<int, int> closures, int[] fontFaceBlocks) {
+            StringBuilder? outline = null;
+            int copied = 0;
+            foreach (int open in fontFaceBlocks) {
+                int close = closures[open];
+                for (int comma = css.IndexOf(',', Math.Max(open, copied)); comma >= 0 && comma < close; comma = css.IndexOf(',', comma + 1)) {
+                    int last = HtmlInlinePayload.SkipFrom(css, comma);
+                    if (last - comma < EmbeddedPayloadMinimumLength) continue;
+                    outline ??= new StringBuilder();
+                    outline.Append(css, copied, comma + 1 + ShortenedPayloadLength - copied);
+                    copied = last + 1;
+                    comma = last;
+                }
+            }
+            return outline == null ? css : outline.Append(css, copied, css.Length - copied).ToString();
         }
 
         /// <summary>Replays the scan's limit check, then adds the faces whose media and supports conditions apply.</summary>
@@ -115,11 +171,12 @@ public static partial class HtmlResourcePipeline {
 
         // Mirrors the environment-dependent traversal: a face applies when every enclosing media
         // and supports rule applies, in the same document order.
-        private static void CollectFontFaces(
+        private static bool TryCollectFontFaces(
             ICssRule rule,
             List<(HtmlCssFontFaceDefinition, FontFaceCondition[])> faces,
             List<FontFaceCondition> conditions,
-            IReadOnlyDictionary<ICssFontFaceRule, IReadOnlyDictionary<string, string>> rawDescriptors) {
+            IReadOnlyDictionary<ICssFontFaceRule, IReadOnlyDictionary<string, string>> rawDescriptors,
+            bool isOutline) {
             int added = 0;
             if (rule is ICssMediaRule mediaRule) {
                 conditions.Add(new FontFaceCondition(true, mediaRule.ConditionText));
@@ -131,28 +188,39 @@ public static partial class HtmlResourcePipeline {
             }
             try {
                 if (rule is ICssFontFaceRule fontFace) {
+                    rawDescriptors.TryGetValue(fontFace, out IReadOnlyDictionary<string, string>? raw);
                     var definition = new HtmlCssFontFaceDefinition(
-                        fontFace.Family,
-                        fontFace.Source,
-                        fontFace.Weight,
-                        fontFace.Stretch,
-                        fontFace.Style,
-                        fontFace.Range);
-                    faces.Add((rawDescriptors.TryGetValue(fontFace, out IReadOnlyDictionary<string, string>? raw)
-                        ? definition.WithRawDescriptors(raw)
-                        : definition, conditions.ToArray()));
-                    return;
+                        ReadRaw(raw, "font-family") ?? fontFace.Family,
+                        ReadRaw(raw, "src") ?? fontFace.Source,
+                        ReadRaw(raw, "font-weight") ?? fontFace.Weight,
+                        ReadRaw(raw, "font-stretch") ?? fontFace.Stretch,
+                        ReadRaw(raw, "font-style") ?? fontFace.Style,
+                        ReadRaw(raw, "unicode-range") ?? fontFace.Range);
+                    if (isOutline && MayHoldShortenedPayload(fontFace, raw)) return false;
+                    faces.Add((definition, conditions.ToArray()));
+                    return true;
                 }
 
                 if (rule is ICssGroupingRule groupingRule) {
                     foreach (ICssRule child in groupingRule.Rules) {
-                        CollectFontFaces(child, faces, conditions, rawDescriptors);
+                        if (!TryCollectFontFaces(child, faces, conditions, rawDescriptors, isOutline)) return false;
                     }
                 }
+                return true;
             } finally {
                 conditions.RemoveRange(conditions.Count - added, added);
             }
         }
+
+        private static bool MayHoldShortenedPayload(ICssFontFaceRule fontFace, IReadOnlyDictionary<string, string>? raw) {
+            return IsLong("font-family", fontFace.Family) || IsLong("src", fontFace.Source) || IsLong("font-weight", fontFace.Weight)
+                || IsLong("font-stretch", fontFace.Stretch) || IsLong("font-style", fontFace.Style) || IsLong("unicode-range", fontFace.Range);
+
+            bool IsLong(string name, string? value) => ReadRaw(raw, name) == null && value?.Length >= ShortenedPayloadLength;
+        }
+
+        private static string? ReadRaw(IReadOnlyDictionary<string, string>? descriptors, string name) =>
+            descriptors != null && descriptors.TryGetValue(name, out string? value) ? value : null;
     }
 
     private readonly struct FontFaceCondition {
@@ -176,7 +244,13 @@ public static partial class HtmlResourcePipeline {
         private const int MinimumLength = 64 * 1024;
         private const long MaximumRetainedCharacters = 32L * 1024 * 1024;
         private readonly OfficeIMO.Drawing.OfficeSizedLruCache<string, FontFaceSheet> _sheets =
-            new(MaximumRetainedCharacters, static (css, _) => css.Length, StringComparer.Ordinal);
+            new(MaximumRetainedCharacters, static (css, _) => css.Length, new SheetTextComparer());
+
+        /// <summary>The embedded font URLs of a sheet whose fonts this conversion loads as well.</summary>
+        internal IReadOnlyList<string> GetEmbeddedUrls(string css, HtmlConversionLimits? limits) =>
+            css.Length < MinimumLength || css.Length > MaximumRetainedCharacters
+                ? Array.Empty<string>()
+                : GetOrParse(css, limits).EmbeddedUrls;
 
         internal FontFaceSheet GetOrParse(string css, HtmlConversionLimits? limits) {
             if (css.Length < MinimumLength || css.Length > MaximumRetainedCharacters) return FontFaceSheet.Parse(css, limits);
@@ -186,24 +260,42 @@ public static partial class HtmlResourcePipeline {
             _sheets.Add(css, sheet);
             return sheet;
         }
+
+        // Hashing reads a sample of the text and equality reads all of it. Texts that share a hash cost
+        // no more than comparing the retained characters once, which the cache already bounds.
+        private sealed class SheetTextComparer : IEqualityComparer<string> {
+            private const int Samples = 64;
+
+            public bool Equals(string? left, string? right) => string.Equals(left, right, StringComparison.Ordinal);
+
+            public int GetHashCode(string css) {
+                unchecked {
+                    int hash = css.Length;
+                    int step = Math.Max(1, css.Length / Samples);
+                    for (int index = css.Length - 1; index >= 0; index -= step) hash = (hash * 397) ^ css[index];
+                    return hash;
+                }
+            }
+        }
     }
 
-    internal static IReadOnlyList<string> ExtractFontFaceUrls(string source) {
-        return ExtractCssUrls(source);
-    }
+    // Shorter URLs cost less to copy than to look up.
+    private const int EmbeddedPayloadMinimumLength = 4096;
 
-    internal static IReadOnlyList<string> ExtractCssUrls(string source) {
+    internal static bool IsEmbeddedPayload(string url) => url.Length >= EmbeddedPayloadMinimumLength;
+
+    internal static IReadOnlyList<string> ExtractCssUrls(string? source) {
         var urls = new List<string>();
         if (string.IsNullOrWhiteSpace(source)) {
             return urls.AsReadOnly();
         }
 
-        foreach (Match match in CssUrlExpression.Matches(source)) {
-            if (!IsValidCssUrlMatch(source, match) || !IsCssFunctionNameAt(source, match.Index, "url") || IsInsideCssString(source, match.Index)) {
+        foreach (Match match in CssUrlExpression.Matches(source!)) {
+            if (!IsValidCssUrlMatch(source!, match) || !IsCssFunctionNameAt(source!, match.Index, "url") || IsInsideCssString(source!, match.Index)) {
                 continue;
             }
 
-            string value = DecodeCssEscapes(ReadCssUrl(source, match));
+            string value = ReadCssUrl(source!, match, Array.Empty<string>());
             if (!string.IsNullOrWhiteSpace(value) && !IsFragmentOnlyReference(value)) {
                 urls.Add(value);
             }
@@ -212,15 +304,24 @@ public static partial class HtmlResourcePipeline {
         return urls.AsReadOnly();
     }
 
-    /// <summary>Reads a matched URL without its quotes, copying it once: an embedded resource can be megabytes long.</summary>
-    private static string ReadCssUrl(string css, Match match) {
+    /// <summary>
+    /// Reads and decodes a matched URL without its quotes. An embedded resource can be megabytes long, so its
+    /// text is copied at most once, and not at all when <paramref name="embeddedUrls"/> already holds it.
+    /// </summary>
+    private static string ReadCssUrl(string css, Match match, IReadOnlyList<string> embeddedUrls) {
         Group url = match.Groups["url"];
         int start = url.Index, end = url.Index + url.Length;
         while (start < end && char.IsWhiteSpace(css[start])) start++;
         while (end > start && char.IsWhiteSpace(css[end - 1])) end--;
         while (start < end && css[start] is ('\'' or '"')) start++;
         while (end > start && css[end - 1] is ('\'' or '"')) end--;
-        return css.Substring(start, end - start);
+        int length = end - start;
+        if (length >= EmbeddedPayloadMinimumLength) {
+            foreach (string known in embeddedUrls) {
+                if (known.Length == length && string.CompareOrdinal(css, start, known, 0, length) == 0) return known;
+            }
+        }
+        return DecodeCssEscapes(css.Substring(start, length));
     }
 
     internal static string RebaseExternalStylesheetUrls(string css, Uri baseUri, HtmlUrlPolicy policy,
@@ -249,7 +350,7 @@ public static partial class HtmlResourcePipeline {
     private static IEnumerable<(int Start, int Length, string Source)> ReadRebaseUrls(string css) {
         foreach (Match match in CssUrlExpression.Matches(css)) {
             if (!IsValidCssUrlMatch(css, match) || !IsCssFunctionNameAt(css, match.Index, "url") || IsInsideCssString(css, match.Index)) continue;
-            string source = DecodeCssEscapes(ReadCssUrl(css, match));
+            string source = ReadCssUrl(css, match, Array.Empty<string>());
             if (!string.IsNullOrWhiteSpace(source) && !IsFragmentOnlyReference(source)) yield return (match.Index, match.Length, source);
         }
     }
@@ -275,11 +376,10 @@ public static partial class HtmlResourcePipeline {
         return false;
     }
 
-    private static IReadOnlyList<IReadOnlyDictionary<string, string>> ExtractRawFontFaceDescriptors(string css, IReadOnlyDictionary<int, int> closures) {
+    private static IReadOnlyList<IReadOnlyDictionary<string, string>> ExtractRawFontFaceDescriptors(string css, IReadOnlyDictionary<int, int> closures, int[] fontFaceBlocks) {
         var rawRules = new List<IReadOnlyDictionary<string, string>>();
-        foreach (KeyValuePair<int, int> closure in closures.OrderBy(item => item.Key)) {
-            if (!HtmlCssRuleBlockScanner.IsFontFaceBlock(css, closure.Key)) continue;
-            string body = css.Substring(closure.Key + 1, closure.Value - closure.Key - 1);
+        foreach (int open in fontFaceBlocks) {
+            string body = css.Substring(open + 1, closures[open] - open - 1);
             rawRules.Add(HtmlRenderCssValues.ParseInlineStyleDeclarations(body));
         }
         return rawRules.AsReadOnly();

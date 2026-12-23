@@ -124,13 +124,13 @@ namespace OfficeIMO.Spreadsheet {
                 if (_textPlaceholder) return value.ToString(provider);
                 if (_literalOnly) return _literal;
                 if (IsZeroValue(value) && _onlyOptional)
-                    return Affix(InsertInteriorLiterals(string.Empty, _interior, NumberFormatInfo.GetInstance(provider)));
-                if (_fraction && TryFormatFraction(value, _normalized, selectedSection, out string fractionText)) {
+                    return Affix(InsertInteriorLiterals(string.Empty, _interior, NumberFormatInfo.GetInstance(provider)), NumberFormatInfo.GetInstance(provider));
+                if (_fraction && TryFormatFraction(value, _normalized, selectedSection, out string fractionText, provider)) {
                     return ApplyFractionAffixes(_normalized, fractionText);
                 }
                 if (_scientificCode != null) {
                     double scientificValue = selectedSection == 1 ? Math.Abs(value) : value;
-                    return Affix(scientificValue.ToString(_scientificCode, provider));
+                    return Affix(scientificValue.ToString(_scientificCode, provider), NumberFormatInfo.GetInstance(provider));
                 }
 
                 double displayValue = value;
@@ -148,12 +148,13 @@ namespace OfficeIMO.Spreadsheet {
                 string text = rounded.ToString(_numericFormat, numberFormat);
                 if (_decimals.Optional > 0) text = TrimOptionalDecimalPlaces(text, _decimals.Required, numberFormat);
                 text = PadRequiredIntegerDigits(text, _requiredIntegerDigits, _thousands, numberFormat);
-                return Affix(InsertInteriorLiterals(text, _interior, numberFormat));
+                return Affix(InsertInteriorLiterals(text, _interior, numberFormat), numberFormat);
             }
 
-            private string Affix(string numericText) {
-                if (_currencyPrefix && numericText.Length > 0 && numericText[0] == '-') {
-                    return "-" + _prefix + numericText.Substring(1) + _suffix;
+            private string Affix(string numericText, NumberFormatInfo numberFormat) {
+                string negative = numberFormat.NegativeSign;
+                if (_currencyPrefix && negative.Length > 0 && numericText.StartsWith(negative, StringComparison.Ordinal)) {
+                    return negative + _prefix + numericText.Substring(negative.Length) + _suffix;
                 }
                 return _prefix + numericText + _suffix;
             }
@@ -163,17 +164,18 @@ namespace OfficeIMO.Spreadsheet {
             private string AffixFormatted(double rounded, NumberFormatInfo numberFormat) {
                 Span<char> buffer = stackalloc char[128];
                 if (!rounded.TryFormat(buffer, out int written, _numericFormat, numberFormat)) {
-                    return Affix(rounded.ToString(_numericFormat, numberFormat));
+                    return Affix(rounded.ToString(_numericFormat, numberFormat), numberFormat);
                 }
                 ReadOnlySpan<char> number = buffer.Slice(0, written);
-                if (_currencyPrefix && number.Length > 0 && number[0] == '-') {
-                    return string.Concat("-", _prefix, string.Concat(number.Slice(1), _suffix.AsSpan()));
+                string negative = numberFormat.NegativeSign;
+                if (_currencyPrefix && negative.Length > 0 && number.StartsWith(negative.AsSpan(), StringComparison.Ordinal)) {
+                    return string.Concat(negative, _prefix, string.Concat(number.Slice(negative.Length), _suffix.AsSpan()));
                 }
                 return string.Concat(_prefix.AsSpan(), number, _suffix.AsSpan());
             }
 #else
             private string AffixFormatted(double rounded, NumberFormatInfo numberFormat) =>
-                Affix(rounded.ToString(_numericFormat, numberFormat));
+                Affix(rounded.ToString(_numericFormat, numberFormat), numberFormat);
 #endif
 
             /// <summary>Precomputes the .NET pattern the scientific formatter would build for every value.</summary>
@@ -233,6 +235,7 @@ namespace OfficeIMO.Spreadsheet {
             internal static TemporalSectionPlan? Compile(string section, IFormatProvider provider) {
                 var syntax = SpreadsheetNumberFormatSyntax.Parse(section);
                 if (!syntax.IsValid || syntax.Tokens.Any(token => ElapsedUnit(token) != '\0')) return null;
+                string decimalSeparator = NumberFormatInfo.GetInstance(provider).NumberDecimalSeparator;
                 provider = ResolveTemporalProvider(syntax, provider);
                 bool twelveHour = syntax.Tokens.Select((_, index) => index).Any(index => TryReadMeridiem(syntax, index, out _, out _));
                 var ops = new List<Op>();
@@ -298,6 +301,8 @@ namespace OfficeIMO.Spreadsheet {
                     } else if (IsFractionalSecond(syntax.Tokens, index)) {
                         if (token.Text.Length > 7) return null;
                         AddPattern(token.Text.Length == 1 ? "%f" : new string('f', token.Text.Length));
+                    } else if (IsFractionalSecond(syntax.Tokens, index + 1)) {
+                        AddLiteral(decimalSeparator);
                     } else {
                         literalBuilder.Clear();
                         if (!AppendTemporalLiteral(literalBuilder, token)) return null;

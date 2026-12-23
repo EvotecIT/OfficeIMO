@@ -73,18 +73,23 @@ internal static class EmailStoreReaderProjection {
         EmailStoreQuery? query = adapterOptions.Query == null
             ? null
             : CopyQuery(adapterOptions.Query, Math.Min(adapterOptions.Query.MaxResults, probeLimit));
-        IEnumerable<EmailStoreItemReference> references = query == null
+        IEnumerable<EmailStoreSearchCandidate> candidates = query == null
             ? session.EnumerateItems(new EmailStoreEnumerationOptions {
                 IncludeAssociatedItems = storeOptions.IncludeAssociatedItems,
                 IncludeOrphanedItems = storeOptions.IncludeOrphanedItems,
                 MaxItems = probeLimit
-            }, cancellationToken)
-            : session.Search(query, probeBeyondResultLimit: false, cancellationToken).Results.Select(result => result.Reference);
+            }, cancellationToken).Select(reference => new EmailStoreSearchCandidate(reference))
+            : session.EnumerateCandidates(query, exception => CanSkip(adapterOptions, exception), cancellationToken);
         int attempted = 0;
         int associatedItemCount = 0;
         bool selectionLimitReached = false;
-        foreach (EmailStoreItemReference reference in references) {
+        foreach (EmailStoreSearchCandidate candidate in candidates) {
             cancellationToken.ThrowIfCancellationRequested();
+            EmailStoreItemReference reference = candidate.Reference;
+            if (candidate.Error != null) {
+                itemDiagnostics.Add(CreateSkippedDiagnostic(reference, candidate.Error));
+                continue;
+            }
             if (attempted >= maximumItems) {
                 selectionLimitReached = true;
                 break;
@@ -99,19 +104,8 @@ internal static class EmailStoreReaderProjection {
                 documents.Add(item.Document);
                 logicalPaths.Add(BuildItemPath(sourceName, folderPath, reference.Id.Value, reference.IsAssociated, reference.IsOrphaned));
                 if (reference.IsAssociated) associatedItemCount++;
-            } catch (Exception exception) when (
-                exception is InvalidDataException ||
-                exception is NotSupportedException ||
-                exception is KeyNotFoundException ||
-                exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }) {
-                if (!adapterOptions.ContinueOnItemError) throw;
-                itemDiagnostics.Add(new EmailDiagnostic(
-                    "EMAIL_STORE_READER_ITEM_SKIPPED",
-                    exception.Message,
-                    exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }
-                        ? OfficeDiagnosticSeverity.Warning
-                        : OfficeDiagnosticSeverity.Error,
-                    string.Concat("item/", reference.Id.Value)));
+            } catch (Exception exception) when (CanSkip(adapterOptions, exception)) {
+                itemDiagnostics.Add(CreateSkippedDiagnostic(reference, exception));
             }
         }
         if (query != null && attempted >= query.MaxResults) selectionLimitReached = true;
@@ -290,6 +284,22 @@ internal static class EmailStoreReaderProjection {
                 : OfficeDiagnosticSeverity.Warning;
         return new EmailDiagnostic(diagnostic.Code, diagnostic.Message, severity, diagnostic.Location);
     }
+
+    internal static bool CanSkip(ReaderEmailStoreOptions options, Exception exception) =>
+        options.ContinueOnItemError &&
+        (exception is InvalidDataException ||
+         exception is NotSupportedException ||
+         exception is KeyNotFoundException ||
+         exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore });
+
+    internal static EmailDiagnostic CreateSkippedDiagnostic(EmailStoreItemReference reference, Exception exception) =>
+        new EmailDiagnostic(
+            "EMAIL_STORE_READER_ITEM_SKIPPED",
+            exception.Message,
+            exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.EmailStore }
+                ? OfficeDiagnosticSeverity.Warning
+                : OfficeDiagnosticSeverity.Error,
+            string.Concat("item/", reference.Id.Value));
 
     internal static EmailStoreQuery CopyQuery(EmailStoreQuery query, int maxResults) =>
         new EmailStoreQuery(
