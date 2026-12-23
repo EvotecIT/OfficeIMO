@@ -9,8 +9,11 @@ public static partial class WordPdfConverterExtensions {
     private static void ApplyNativeInlineTablePlacement(WordTable table, TableLayout layout,
         PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults, bool containedTable = false) {
         if (layout.Rows.Count == 0 || layout.Rows[0].Count == 0 || style.CellSpacing.ToPoints() > 0D ||
-            style.BorderFrame?.Border != null ||
-            IsNativeFloatingTablePosition(table.PropertiesNode().WChild("tblpPr"))) return;
+            style.BorderFrame?.Border != null) return;
+        if (IsNativeFloatingTablePosition(table.PropertiesNode().WChild("tblpPr"))) {
+            ApplyNativeLegacyFloatingTableHang(table, layout, style, containedTable);
+            return;
+        }
 
         // Body legacy placement translates its text margin into a page grid.
         // A contained table already receives its physical cell content frame.
@@ -59,6 +62,22 @@ public static partial class WordPdfConverterExtensions {
                 column += GetNativeCellColumnSpan(cell);
             }
         }
+    }
+
+    /// <summary>
+    /// Before Word 2013 layout, a floating table's position places the text of its first cell, so the
+    /// grid starts one cell margin to the left. Centered and right-aligned tables keep their position.
+    /// </summary>
+    private static void ApplyNativeLegacyFloatingTableHang(WordTable table, TableLayout layout,
+        PdfCore.PdfTableStyle style, bool containedTable) {
+        if (containedTable || style.Position == null || UsesModernNativeWordLayout(table.Document) ||
+            MapNativeTableAlignment(ResolveNativeTablePositionAlignment(table.PropertiesNode().WChild("tblpPr"))) !=
+                global::OfficeIMO.OfficeAlignment.Left) return;
+        int firstColumn = GetNativeTableRowStartColumn(layout, 0);
+        double border = GetNativeTableCellBorderInset(style, 0, firstColumn, right: false);
+        // The floating placement itself moves the grid clear of the outer border.
+        style.HorizontalOffset -= global::OfficeIMO.OfficeLength.Points(
+            Math.Max(GetNativeTableCellHorizontalMargin(style, 0, firstColumn, right: false), border) + border);
     }
 
     private static double GetNativeTableCellHorizontalMargin(PdfCore.PdfTableStyle style, int row, int column, bool right) {
