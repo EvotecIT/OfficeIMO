@@ -64,11 +64,11 @@ public sealed class ExcelExportCultureTests {
     public void PdfFillsAColumnWithHashesByTheWidthOfTheLocalizedText() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Dates");
-        // "1 May 2026" fits this column; its Finnish form "1 toukokuuta 2026" does not.
-        sheet.Cell(1, 1).Value(new DateTime(2026, 5, 1)).NumberFormat("d mmmm yyyy");
-        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(12));
+        // "May" fits this column with any font; its Finnish form "toukokuu" does not.
+        sheet.Cell(1, 1).Value(new DateTime(2026, 5, 1)).NumberFormat("mmmm");
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(5));
 
-        Assert.Contains("1 May 2026", PdfText(document, null));
+        Assert.Contains("May", PdfText(document, null));
         string finnish = PdfText(document, CultureInfo.GetCultureInfo("fi-FI"));
         Assert.Contains("##", finnish);
         Assert.DoesNotContain("touko", finnish);
