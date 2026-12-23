@@ -7,7 +7,11 @@ public enum JsonSchemaDraft : byte {
     /// <summary>Draft 2020-12, the default for schemas without a recognised <c>$schema</c>.</summary>
     Draft202012 = 0,
     /// <summary>Draft 7 (also used for draft 6 schemas): <c>definitions</c>, array-form <c>items</c> with <c>additionalItems</c>, <c>dependencies</c>, and <c>$ref</c> that overrides its sibling keywords.</summary>
-    Draft7
+    Draft7,
+    /// <summary>Draft 2019-09: like draft 2020-12, but with <c>$recursiveRef</c> and <c>$recursiveAnchor</c>, array-form <c>items</c> with <c>additionalItems</c>, and <c>contains</c> that does not count for <c>unevaluatedItems</c>.</summary>
+    Draft201909,
+    /// <summary>Draft 4: like draft 7, but with <c>id</c> instead of <c>$id</c>, boolean <c>exclusiveMinimum</c> and <c>exclusiveMaximum</c>, and without <c>const</c>, <c>contains</c>, <c>propertyNames</c> and <c>if</c>.</summary>
+    Draft4
 }
 
 /// <summary>How <see cref="JsonSchema"/> reads a schema and how far validation may go.</summary>
@@ -22,7 +26,10 @@ public sealed class JsonSchemaOptions {
     private long _maxEvaluationSteps = 10_000_000;
     private TimeSpan _regexTimeout = TimeSpan.FromSeconds(1);
 
-    /// <summary>Gets or sets the dialect. When null, the root schema's <c>$schema</c> decides, and draft 2020-12 is used when it is absent or not recognised.</summary>
+    /// <summary>
+    /// Gets or sets the dialect. When null, the root schema's <c>$schema</c> decides, and draft 2020-12 is used when it
+    /// is absent or not recognised. Embedded and referenced schemas with their own <c>$schema</c> keep their own dialect.
+    /// </summary>
     public JsonSchemaDraft? Draft { get; set; }
 
     /// <summary>
@@ -147,6 +154,10 @@ public sealed class JsonSchemaValidationResult {
     /// <summary>Gets whether validation stopped at <see cref="JsonSchemaOptions.MaxErrors"/>, so more findings may exist.</summary>
     public bool IsTruncated { get; }
 
-    /// <summary>Gets the <c>format</c> values that applied to a string but were only annotated, because the validator does not know them or format assertion is off.</summary>
+    /// <summary>
+    /// Gets the <c>format</c> values that applied to a string but were only annotated, because the validator does not know
+    /// them or format assertion is off. A <c>$schema</c> that names a dialect the validator does not know is listed too,
+    /// as <c>$schema: </c> and its URI: that schema was read with the rules of another dialect.
+    /// </summary>
     public IReadOnlyList<string> UncheckedFormats { get; }
 }

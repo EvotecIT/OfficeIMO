@@ -6,9 +6,11 @@ namespace OfficeIMO.Json;
 
 /// <summary>A schema resource: a document or an embedded schema with its own <c>$id</c>, and the anchors inside it.</summary>
 internal sealed class JsonSchemaResource {
-    public JsonSchemaResource(string uri, JsonData root) {
+    public JsonSchemaResource(string uri, JsonData root, JsonSchemaDraft draft, string? unknownDialect) {
         Uri = uri;
         Root = root;
+        Draft = draft;
+        UnknownDialect = unknownDialect;
     }
 
     /// <summary>The absolute URI without fragment, or a relative or empty one when no base is known.</summary>
@@ -16,9 +18,22 @@ internal sealed class JsonSchemaResource {
 
     public JsonData Root { get; }
 
+    /// <summary>The dialect of every schema in the resource.</summary>
+    public JsonSchemaDraft Draft { get; }
+
+    /// <summary>The <c>$schema</c> that names no dialect the validator knows, or null; <see cref="Draft"/> is then a substitute.</summary>
+    public string? UnknownDialect { get; }
+
+    /// <summary>Drafts 4 to 7: <c>$ref</c> makes a schema ignore its other keywords, and <c>$id</c> fragments are anchors.</summary>
+    public bool IsLegacy => Draft is JsonSchemaDraft.Draft4 or JsonSchemaDraft.Draft7;
+
     public Dictionary<string, JsonData> Anchors { get; } = new Dictionary<string, JsonData>(StringComparer.Ordinal);
 
+    /// <summary>Anchors by name; draft 2019-09's nameless <c>$recursiveAnchor</c> is stored under the empty name.</summary>
     public Dictionary<string, JsonData>? DynamicAnchors { get; set; }
+
+    public void AddDynamicAnchor(string name, JsonData schema) =>
+        (DynamicAnchors ??= new Dictionary<string, JsonData>(StringComparer.Ordinal))[name] = schema;
 }
 
 [Flags]
@@ -69,14 +84,15 @@ internal sealed class JsonSchemaNode {
     public JsonSchemaNode? Not, If, Then, Else;
 
     public string? Ref, DynamicRef;
-    /// <summary>Draft 7: <c>$ref</c> makes the schema ignore its other keywords.</summary>
+    /// <summary>Drafts 4 to 7: <c>$ref</c> makes the schema ignore its other keywords.</summary>
     public bool RefOnly;
     /// <summary>
-    /// The keywords the item and dependency schemas came from, for schema paths. Draft 7's array <c>items</c> and
-    /// <c>additionalItems</c> map to <see cref="PrefixItems"/> and <see cref="Items"/>, and its <c>dependencies</c> to
-    /// <see cref="DependentRequired"/> and <see cref="DependentSchemas"/>.
+    /// The keywords the item and dependency schemas and the dynamic reference came from, for schema paths. Before draft
+    /// 2020-12, array <c>items</c> and <c>additionalItems</c> map to <see cref="PrefixItems"/> and <see cref="Items"/>,
+    /// <c>dependencies</c> to <see cref="DependentRequired"/> and <see cref="DependentSchemas"/>, and draft 2019-09's
+    /// <c>$recursiveRef</c> to <see cref="DynamicRef"/>.
     /// </summary>
-    public string PrefixItemsKeyword = "prefixItems", ItemsKeyword = "items", DependentRequiredKeyword = "dependentRequired", DependentSchemasKeyword = "dependentSchemas";
+    public string PrefixItemsKeyword = "prefixItems", ItemsKeyword = "items", DependentRequiredKeyword = "dependentRequired", DependentSchemasKeyword = "dependentSchemas", DynamicRefKeyword = "$dynamicRef";
 
     // Reference targets resolved on first use; a failed resolution keeps its message.
     public JsonSchemaNode? RefTarget, DynamicRefTarget;

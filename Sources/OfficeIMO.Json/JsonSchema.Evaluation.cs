@@ -54,7 +54,7 @@ public sealed partial class JsonSchema {
             Aborted = true;
         }
 
-        public void NoteUncheckedFormat(string format) {
+        public void NoteUnchecked(string format) {
             _unchecked ??= new List<string>();
             if (!_unchecked.Contains(format)) _unchecked.Add(format);
         }
@@ -80,7 +80,10 @@ public sealed partial class JsonSchema {
             if (report) cx.Add(ip, sp, "false", "No value is allowed here.", instance);
             return false;
         }
-        if (scope is null || !ReferenceEquals(scope.Resource, node.Resource)) scope = new ScopeEntry(scope, node.Resource);
+        if (scope is null || !ReferenceEquals(scope.Resource, node.Resource)) {
+            scope = new ScopeEntry(scope, node.Resource);
+            if (node.Resource.UnknownDialect is string dialect) cx.NoteUnchecked("$schema: " + dialect);
+        }
         JsonSchemaAnnotations? local = instance.Kind is JsonDataKind.Object or JsonDataKind.Array ? new JsonSchemaAnnotations() : null;
         bool valid = true;
 
@@ -108,11 +111,11 @@ public sealed partial class JsonSchema {
                 // An unresolvable reference is a broken schema, not a failed assertion: inside a probe such as 'not' it
                 // stops validation rather than counting as a mismatch that the probe could turn into success.
                 if (!report) {
-                    cx.Abort(ip, Child(sp, "$dynamicRef"), "$dynamicRef", error!, instance);
+                    cx.Abort(ip, Child(sp, node.DynamicRefKeyword), node.DynamicRefKeyword, error!, instance);
                     return false;
                 }
-                if (!cx.Add(ip, Child(sp, "$dynamicRef"), "$dynamicRef", error!, instance)) return false;
-            } else if (!Evaluate(target, instance, ip, Child(sp, "$dynamicRef"), report, local, scope, depth + 1, cx)) {
+                if (!cx.Add(ip, Child(sp, node.DynamicRefKeyword), node.DynamicRefKeyword, error!, instance)) return false;
+            } else if (!Evaluate(target, instance, ip, Child(sp, node.DynamicRefKeyword), report, local, scope, depth + 1, cx)) {
                 valid = false;
                 if (!report || cx.Aborted) return false;
             }
@@ -169,7 +172,7 @@ public sealed partial class JsonSchema {
                 if (local!.IsItemEvaluated(i)) continue;
                 if (node.UnevaluatedItems.Boolean == false) {
                     valid = false;
-                    if (!report || !cx.Add(Child(ip, i), Child(sp, "unevaluatedItems"), "unevaluatedItems", "Item " + i.ToString(CultureInfo.InvariantCulture) + " is not allowed: no schema in 'prefixItems', 'items' or 'contains' covers it.", items[i])) return false;
+                    if (!report || !cx.Add(Child(ip, i), Child(sp, "unevaluatedItems"), "unevaluatedItems", "Item " + i.ToString(CultureInfo.InvariantCulture) + " is not allowed: no schema in " + (node.Resource.Draft == JsonSchemaDraft.Draft201909 ? "'items' or 'additionalItems'" : "'prefixItems', 'items' or 'contains'") + " covers it.", items[i])) return false;
                 } else if (!Evaluate(node.UnevaluatedItems, items[i], Child(ip, i), Child(sp, "unevaluatedItems"), report, null, scope, depth + 1, cx)) {
                     valid = false;
                     if (!report || cx.Aborted) return false;
@@ -218,9 +221,10 @@ public sealed partial class JsonSchema {
         lock (_sync) {
             if (!node.DynamicRefResolved) {
                 node.DynamicRefTarget = ResolveReference(node, node.DynamicRef!, out node.DynamicRefError);
-                // The reference is dynamic only when it names an anchor that its initial target declares as dynamic.
+                // The reference is dynamic only when it names an anchor that its initial target declares as dynamic;
+                // $recursiveRef names the resource root, whose $recursiveAnchor has the empty name.
                 string fragment = JsonSchemaUri.Fragment(JsonSchemaUri.Resolve(node.Resource.Uri, node.DynamicRef!));
-                if (node.DynamicRefTarget is not null && fragment.Length != 0 && fragment[0] != '/'
+                if (node.DynamicRefTarget is not null && (fragment.Length == 0 || fragment[0] != '/')
                     && node.DynamicRefTarget.Resource.DynamicAnchors is not null
                     && node.DynamicRefTarget.Resource.DynamicAnchors.TryGetValue(fragment, out JsonData? declared)
                     && ReferenceEquals(declared, node.DynamicRefTarget.Data)) {
@@ -303,9 +307,9 @@ public sealed partial class JsonSchema {
             }
         }
         if (node.Format is not null) {
-            bool? formatValid = cx.Options.ValidateFormats ? JsonSchemaFormats.Check(node.Format, text, cx.Options.RegexTimeout) : null;
+            bool? formatValid = cx.Options.ValidateFormats ? JsonSchemaFormats.Check(node.Format, text, cx.Options.RegexTimeout, node.Resource.Draft) : null;
             if (formatValid is null) {
-                cx.NoteUncheckedFormat(node.Format);
+                cx.NoteUnchecked(node.Format);
             } else if (formatValid == false) {
                 valid = false;
                 if (!report || !cx.Add(ip, Child(sp, "format"), "format", "Text is not a valid " + node.Format + ".", instance)) return false;
@@ -390,7 +394,8 @@ public sealed partial class JsonSchema {
             for (int i = 0; i < count; i++) {
                 if (Evaluate(node.Contains, items[i], Child(ip, i), Child(sp, "contains"), false, null, scope, depth + 1, cx)) {
                     matches++;
-                    (local.ContainedItems ??= new HashSet<int>()).Add(i);
+                    // Draft 2019-09 does not count items that match 'contains' as evaluated.
+                    if (node.Resource.Draft == JsonSchemaDraft.Draft202012) (local.ContainedItems ??= new HashSet<int>()).Add(i);
                 }
                 if (cx.Aborted) return false;
             }

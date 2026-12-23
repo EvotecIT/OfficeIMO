@@ -11,7 +11,8 @@ namespace OfficeIMO.Json;
 internal static class JsonSchemaHostnames {
     private static readonly char[] IdnSeparators = { '.', '。', '．', '｡' };
 
-    public static bool IsHostname(string value) => IsName(value, new[] { '.' }, international: false);
+    /// <summary>Checks an ASCII host name; draft 4 reads labels such as <c>ab--cd</c> and <c>xn--a</c> as plain RFC 1034 names, before IDNA gave them meaning.</summary>
+    public static bool IsHostname(string value, bool checkALabels = true) => IsName(value, new[] { '.' }, international: false, checkALabels);
 
     /// <summary>Checks an internationalized host name after the UTS 46 mapping, approximated as removing ignored code points, NFKC and lowercasing.</summary>
     public static bool IsIdnHostname(string value) => !HasUnpairedSurrogate(value) && IsName(MapUts46(value), IdnSeparators, international: true);
@@ -33,14 +34,14 @@ internal static class JsonSchemaHostnames {
         return text.ToString().Normalize(NormalizationForm.FormKC).ToLowerInvariant();
     }
 
-    private static bool IsName(string value, char[] separators, bool international) {
+    private static bool IsName(string value, char[] separators, bool international, bool checkALabels = true) {
         if (value.Length == 0) return false;
         string[] labels = value.Split(separators);
         var unicodeLabels = new List<string>(labels.Length);
         int asciiLength = labels.Length - 1;
         foreach (string label in labels) {
             if (label.Length == 0) return false;
-            string? ascii = ToAsciiLabel(label, international, out string? unicode);
+            string? ascii = ToAsciiLabel(label, international, checkALabels, out string? unicode);
             if (ascii is null || ascii.Length > 63) return false;
             asciiLength += ascii.Length;
             unicodeLabels.Add(unicode ?? label);
@@ -56,7 +57,7 @@ internal static class JsonSchemaHostnames {
     }
 
     /// <summary>Validates one label and returns its ASCII form, or null when it is invalid.</summary>
-    private static string? ToAsciiLabel(string label, bool international, out string? unicode) {
+    private static string? ToAsciiLabel(string label, bool international, bool checkALabels, out string? unicode) {
         unicode = null;
         bool ascii = label.All(c => c < 0x80);
         if (!ascii) {
@@ -69,7 +70,7 @@ internal static class JsonSchemaHostnames {
         foreach (char c in label) {
             if (!(IsAsciiLetterOrDigit(c) || c == '-')) return null;
         }
-        if (label.Length >= 4 && label[2] == '-' && label[3] == '-') {
+        if (label.Length >= 4 && label[2] == '-' && label[3] == '-' && checkALabels) {
             if (!label.StartsWith("xn--", StringComparison.OrdinalIgnoreCase)) return null;
             string? decoded = Punycode.Decode(label.Substring(4));
             // An A-label must decode to a non-ASCII U-label that encodes back to the same text.

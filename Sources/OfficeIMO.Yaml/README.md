@@ -170,7 +170,7 @@ deployment.Save();
 
 ## Validating with JSON Schema
 
-`Validate` checks the first document against a JSON Schema (draft 2020-12 or draft 7). `ValidateAll` checks each document independently and returns one result per document in source order. Each finding includes the JSON Pointer, a message and the line and column in the input stream. Schema findings also identify the failing keyword's path in the schema.
+`Validate` checks the first document against a JSON Schema (draft 2020-12, 2019-09, 7 or 4). `ValidateAll` checks each document independently and returns one result per document in source order. Each finding includes the JSON Pointer, a message and the line and column in the input stream. Schema findings also identify the failing keyword's path in the schema.
 
 ```csharp
 using OfficeIMO.Json;

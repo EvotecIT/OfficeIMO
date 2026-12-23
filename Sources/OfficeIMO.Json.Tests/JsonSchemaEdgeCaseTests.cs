@@ -269,6 +269,54 @@ public class JsonSchemaEdgeCaseTests {
         Assert.Throws<JsonSchemaException>(() => schema.Validate(JsonData.CreateString("abc")));
     }
 
+    // The suite passes the dialect as an option; schemas in the wild name it in $schema.
+    [Theory]
+    [InlineData("http://json-schema.org/draft-04/schema#", JsonSchemaDraft.Draft4, true)]
+    [InlineData("http://json-schema.org/draft-07/schema#", JsonSchemaDraft.Draft7, true)]
+    [InlineData("https://json-schema.org/draft/2019-09/schema", JsonSchemaDraft.Draft201909, true)]
+    [InlineData("https://json-schema.org/draft/2020-12/schema", JsonSchemaDraft.Draft202012, true)]
+    [InlineData("http://json-schema.org/draft-03/schema#", JsonSchemaDraft.Draft202012, false)]
+    [InlineData("https://example.com/my-dialect", JsonSchemaDraft.Draft202012, false)]
+    [InlineData("https://example.com/draft-04/extended", JsonSchemaDraft.Draft4, false)]
+    public void SchemaKeywordSelectsTheDialectAndUnknownOnesAreReported(string uri, JsonSchemaDraft draft, bool known) {
+        JsonSchema schema = JsonSchema.Parse("{\"$schema\":\"" + uri + "\",\"type\":\"integer\"}");
+
+        JsonSchemaValidationResult result = schema.Validate(JsonData.CreateNumber(1));
+
+        Assert.Equal(draft, schema.Draft);
+        Assert.True(result.IsValid);
+        Assert.Equal(known ? Array.Empty<string>() : new[] { "$schema: " + uri }, result.UncheckedFormats);
+    }
+
+    [Fact]
+    public void EmbeddedResourcesKeepTheirOwnDialect() {
+        JsonSchema schema = JsonSchema.Parse("""
+            {
+              "$schema": "https://json-schema.org/draft/2020-12/schema",
+              "properties": {
+                "old": { "$ref": "https://example.com/old" },
+                "odd": { "not": { "$ref": "https://example.com/odd" } },
+                "new": { "exclusiveMaximum": 10 }
+              },
+              "$defs": {
+                "old": {
+                  "$schema": "http://json-schema.org/draft-04/schema#", "id": "https://example.com/old",
+                  "items": [{ "maximum": 10, "exclusiveMaximum": true }], "additionalItems": false
+                },
+                "odd": { "$schema": "https://example.com/dialect", "$id": "https://example.com/odd", "type": "string" }
+              }
+            }
+            """);
+
+        JsonSchemaValidationResult result = schema.Validate(JsonData.Parse("{\"old\":[10,1],\"new\":10}"));
+
+        Assert.Equal(new[] { "/properties/old/$ref/items/0/exclusiveMaximum", "/properties/old/$ref/additionalItems", "/properties/new/exclusiveMaximum" },
+            result.Findings.Select(finding => finding.SchemaPath));
+        Assert.Empty(result.UncheckedFormats);
+        // An unknown dialect counts only once a value reaches it, inside 'not' as well.
+        Assert.Equal(new[] { "$schema: https://example.com/dialect" }, schema.Validate(JsonData.Parse("{\"odd\":1}")).UncheckedFormats);
+    }
+
     [Fact]
     public void ReusedAnchorsCountTheirFullDepth() {
         var yaml = new StringBuilder("n0: &n0 [0]\n");

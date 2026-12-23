@@ -92,7 +92,7 @@ keeps each format's native drawing defaults.
 ## JSON data and JSON Schema
 
 
-`OfficeIMO.Json` holds a format-neutral JSON data model and a JSON Schema validator (draft 2020-12 and draft 7) with no dependencies. `JsonData` values carry the line, column and source node they came from; `JsonData.Parse` reads JSON text, and `OfficeIMO.Yaml` and `OfficeIMO.Toml` convert their documents with `ToJsonData()`. Numbers keep their exact decimal value at any precision.
+`OfficeIMO.Json` holds a format-neutral JSON data model and a JSON Schema validator (drafts 2020-12, 2019-09, 7 and 4) with no dependencies. `JsonData` values carry the line, column and source node they came from; `JsonData.Parse` reads JSON text, and `OfficeIMO.Yaml` and `OfficeIMO.Toml` convert their documents with `ToJsonData()`. Numbers keep their exact decimal value at any precision.
 
 ```csharp
 using OfficeIMO.Json;
