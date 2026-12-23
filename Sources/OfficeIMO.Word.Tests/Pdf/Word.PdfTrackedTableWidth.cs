@@ -1,0 +1,30 @@
+using OfficeIMO.Pdf;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+public partial class Word {
+    // After a tracked change of the table's width, the grid mixes old and new column edges. Word lays the cells out
+    // at their current widths, unless the grid is wider than the table; then the grid itself is used.
+    [Theory]
+    [InlineData("w:w=\"0\" w:type=\"auto\"", 3000, 3000, 1000, 100D)]
+    [InlineData("w:w=\"6000\" w:type=\"dxa\"", 3000, 3000, 4000, 100D)]
+    [InlineData("w:w=\"6000\" w:type=\"dxa\"", 3000, 5000, 4000, 150D)]
+    // A word that needs more room breaks instead of widening the column.
+    [InlineData("w:w=\"0\" w:type=\"auto\"", 3000, 3000, 9000, 100D)]
+    public void SaveAsPdf_TrackedTableWidthRefitsTheCurrentCells(string width, int firstGrid, int secondGrid, int secondCell, double expected) {
+        string first = secondCell == 9000 ? new string('n', 30) : "L";
+        using WordDocument document = LoadReviewMarkupDocument(
+            "<w:tbl><w:tblPr><w:tblW " + width + "/><w:tblPrChange w:id=\"1\" w:author=\"A\"><w:tblPr>" +
+            "<w:tblW w:w=\"8000\" w:type=\"dxa\"/></w:tblPr></w:tblPrChange></w:tblPr>" +
+            "<w:tblGrid><w:gridCol w:w=\"" + firstGrid + "\"/><w:gridCol w:w=\"" + secondGrid + "\"/></w:tblGrid><w:tr>" +
+            StoredGridCell(2000, first) + StoredGridCell(secondCell, "R") + "</w:tr></w:tbl><w:p/>");
+        using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false });
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        var letters = pdf.GetPage(1).Letters;
+        Assert.Equal(expected, Assert.Single(letters, letter => letter.Value == "R").StartBaseLine.X -
+            letters.First(letter => letter.Value == first.Substring(0, 1)).StartBaseLine.X, 1);
+    }
+}
