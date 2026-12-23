@@ -747,6 +747,8 @@ internal static partial class PdfWriter {
                 out currentRunAscent, out currentRunDescent);
             if (!currentRunContributesDescent) currentRunDescent = 0D;
             if (run.IsLineBoxStrut) {
+                // The mark after a picture sizes the line only when no text shares it.
+                if (!currentRunContributesDescent && currentLineBodyTextAscent > 0D) continue;
                 // An empty numbered paragraph still has its body-font paragraph
                 // mark. It contributes metrics without adding ink or text advance.
                 PrepareLineFrame(RunLineHeight(runLineBoxSize));
