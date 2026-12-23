@@ -953,11 +953,13 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>
         /// Tells whether a cell paragraph shows any non-white-space text. Capitalization can't
         /// change that answer, so this skips the run style resolution the displayed text needs.
-        /// It reads every run: the view that stands for a paragraph can be a blank hyperlink
-        /// with the visible text in the runs after it.
+        /// The view that stands for a paragraph is a hyperlink's when the paragraph starts with one.
+        /// Its text counts, including the cached text of a content control in it, which the runs
+        /// leave out. When it is blank, the visible text can be in the runs after it, so every run is read.
         /// </summary>
         private static bool HasNativeCellParagraphVisibleText(WordParagraph paragraph) =>
-            !string.IsNullOrWhiteSpace(GetNativeCellParagraphText(paragraph, applyTextTransform: false, everyRun: true));
+            !string.IsNullOrWhiteSpace(GetNativeCellParagraphText(paragraph, applyTextTransform: false)) ||
+            paragraph.IsHyperlink && !string.IsNullOrWhiteSpace(GetNativeCellParagraphText(paragraph, applyTextTransform: false, everyRun: true));
 
         private static string GetNativeCellParagraphText(WordParagraph paragraph, bool applyTextTransform = true, bool everyRun = false) {
             List<WordParagraph> runs = GetNativeRuns(paragraph);

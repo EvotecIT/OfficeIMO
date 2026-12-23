@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
@@ -77,31 +78,60 @@ public partial class Word {
 
     [Fact]
     public void SaveAsPdf_TableCellAlignmentReadsTextAfterABlankHyperlink() {
+        // The visible text is in the run after the blank hyperlink.
+        OfficeAlignment alignment = GetLeadingHyperlinkCellAlignment(
+            _ => {
+                _.AddHyperlink(" ", new Uri("https://example.com/"));
+                _.AddText("Linked");
+            },
+            _ => _);
+
+        Assert.Equal(OfficeAlignment.Center, alignment);
+    }
+
+    [Fact]
+    public void SaveAsPdf_TableCellAlignmentReadsTheDropDownTextInAHyperlink() {
+        // The only visible text is the cached text of a drop-down list in the hyperlink, which the cell's runs leave out.
+        OfficeAlignment alignment = GetLeadingHyperlinkCellAlignment(
+            _ => {
+                _.AddHyperlink("Choice", new Uri("https://example.com/"));
+                _.AddText(" ");
+            },
+            _ => Regex.Replace(_, "(<w:hyperlink [^>]*>)(.*?)(</w:hyperlink>)",
+                "$1<w:sdt><w:sdtPr><w:dropDownList><w:listItem w:displayText=\"Choice\" w:value=\"Choice\"/></w:dropDownList></w:sdtPr>" +
+                "<w:sdtContent>$2</w:sdtContent></w:sdt>$3"));
+
+        Assert.Equal(OfficeAlignment.Center, alignment);
+    }
+
+    /// <summary>
+    /// The alignment of a centered cell whose paragraph starts with a hyperlink. A paragraph Word saves starts with the
+    /// hyperlink, without the empty run a new cell paragraph has, so the hyperlink's view stands for the paragraph.
+    /// </summary>
+    private static OfficeAlignment GetLeadingHyperlinkCellAlignment(Action<WordParagraph> build, Func<string, string> rewrite) {
         using WordDocument source = WordDocument.Create();
         WordParagraph paragraph = source.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
         paragraph.Alignment = OfficeAlignment.Center;
-        paragraph.AddHyperlink(" ", new Uri("https://example.com/"));
-        paragraph.AddText("Linked");
+        build(paragraph);
 
-        // A paragraph Word saves starts with the hyperlink, without the empty run a new cell paragraph has, so the
-        // blank hyperlink's view is the one that stands for the paragraph. The visible text is in the run after it.
-        using WordDocument loaded = WordDocument.Load(new MemoryStream(RemoveEmptyRunBeforeCellHyperlink(source.ToBytes())));
+        byte[] bytes = RewriteTableCellDocumentXml(source.ToBytes(), _ => rewrite(_.Replace("<w:r/><w:hyperlink", "<w:hyperlink")));
+        using WordDocument loaded = WordDocument.Load(new MemoryStream(bytes));
         WordTableCell cell = loaded.Tables[0].Rows[0].Cells[0];
         Assert.True(cell.Paragraphs[0].IsHyperlink);
 
         MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("GetNativeCellHorizontalAlignment",
             BindingFlags.NonPublic | BindingFlags.Static, binder: null, new[] { typeof(WordTableCell) }, modifiers: null)!;
-        Assert.Equal(OfficeAlignment.Center, method.Invoke(null, new object[] { cell }));
+        return (OfficeAlignment)method.Invoke(null, new object[] { cell })!;
     }
 
-    private static byte[] RemoveEmptyRunBeforeCellHyperlink(byte[] source) {
+    private static byte[] RewriteTableCellDocumentXml(byte[] source, Func<string, string> rewrite) {
         var output = new MemoryStream();
         output.Write(source, 0, source.Length);
         using (var archive = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) {
             ZipArchiveEntry entry = archive.GetEntry("word/document.xml")!;
             string xml;
             using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
-            string rewritten = xml.Replace("<w:r/><w:hyperlink", "<w:hyperlink");
+            string rewritten = rewrite(xml);
             Assert.NotEqual(xml, rewritten);
             entry.Delete();
             using var writer = new StreamWriter(archive.CreateEntry("word/document.xml").Open());
