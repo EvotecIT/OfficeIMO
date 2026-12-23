@@ -27,7 +27,8 @@ public sealed partial class ArchiveReader {
                     }
                     if (name == null && entry.IsDirectory) continue;
                     if (name == null) throw ArchiveCorruption.Create("A regular archive member is missing its relative path.");
-                    if (Kind is (ArchiveFormatKind.Cpio or ArchiveFormatKind.Rpm or ArchiveFormatKind.Iso9660 or ArchiveFormatKind.Wim) && entry.IsDirectory) name = name.TrimEnd('/', '\\');
+                    if (Kind is (ArchiveFormatKind.Cpio or ArchiveFormatKind.Rpm or ArchiveFormatKind.Iso9660 or ArchiveFormatKind.Wim
+                            or ArchiveFormatKind.Xar or ArchiveFormatKind.Pkg) && entry.IsDirectory) name = name.TrimEnd('/', '\\');
                     results[entry.Ordinal] = entry.IsDirectory ? paths.AddDirectory(name) : paths.Add(name);
                 }
                 return Array.AsReadOnly(results);

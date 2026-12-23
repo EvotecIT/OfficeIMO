@@ -1,4 +1,5 @@
 using OfficeIMO.Archives.LinuxPackages;
+using OfficeIMO.Archives.Xar;
 
 namespace OfficeIMO.Archives;
 
@@ -12,6 +13,17 @@ internal static partial class ArchiveExtractor {
         }
         ExtractPackage(PackageArchiveIndex.Open(source, limits, format, boundDeclaredMembers: false, token), format, staging, limits, extracted,
             ref total, token);
+    }
+
+    /// <summary>Extracts an indexed XAR archive, or the files that an installer package installs. Its scripts are not written.</summary>
+    private static void ExtractXar(PackageArchiveIndex xar, ArchiveFormatKind format, string staging, ArchiveLimits limits,
+        List<ExtractedArchiveFile> files, ref long total, CancellationToken token) {
+        if (format == ArchiveFormatKind.Xar) {
+            ExtractPackage(xar, format, staging, limits, files, ref total, token);
+            return;
+        }
+        PackageArchiveIndex installed = InstallerPackage.Open(xar, limits, boundDeclaredMembers: false, token, out Stream payload);
+        using (payload) ExtractPackage(installed, format, staging, limits, files, ref total, token);
     }
 
     /// <summary>Extracts the files a Debian package installs. Its control files and scripts are not written.</summary>

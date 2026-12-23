@@ -77,6 +77,8 @@ internal sealed class PackageHash {
             or System.Reflection.TargetInvocationException) { return null; }
     }
 
+    internal bool IsSameAs(PackageHash? other) => other != null && Algorithm == other.Algorithm && _value.AsSpan().SequenceEqual(other._value);
+
     internal bool Matches(IncrementalHash hash) => hash.GetHashAndReset().AsSpan().SequenceEqual(_value);
 
     internal OfficeInvalidFileException Mismatch(string subject) =>

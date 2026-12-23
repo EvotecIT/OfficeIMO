@@ -29,7 +29,11 @@ public enum ArchiveContainer {
     /// <summary>A Debian binary package opened with <see cref="ArchiveReaderOptions.OpenDebAsPackage"/>, listed as the files it installs.</summary>
     Deb,
     /// <summary>A Windows Imaging file (.wim) or split set (.swm).</summary>
-    Wim
+    Wim,
+    /// <summary>A XAR archive, including the outer container of a flat macOS installer package.</summary>
+    Xar,
+    /// <summary>A macOS installer package opened with <see cref="ArchiveReaderOptions.OpenPkgAsPackage"/>, listed as the files it installs.</summary>
+    Pkg
 }
 
 /// <summary>A compression method: of a whole stream wrapped around a container, of a member, or of a member's folder.
@@ -125,6 +129,10 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
     public static ArchiveFormat Deb => new(ArchiveContainer.Deb, ArchiveCompression.Stored);
     /// <summary>A Windows Imaging file.</summary>
     public static ArchiveFormat Wim => new(ArchiveContainer.Wim, ArchiveCompression.Stored);
+    /// <summary>A XAR archive.</summary>
+    public static ArchiveFormat Xar => new(ArchiveContainer.Xar, ArchiveCompression.Stored);
+    /// <summary>A macOS installer package opened with <see cref="ArchiveReaderOptions.OpenPkgAsPackage"/>.</summary>
+    public static ArchiveFormat Pkg => new(ArchiveContainer.Pkg, ArchiveCompression.Stored);
     /// <summary>An uncompressed TAR archive.</summary>
     public static ArchiveFormat Tar => new(ArchiveContainer.Tar, ArchiveCompression.Stored);
     /// <summary>A gzip-compressed TAR archive (.tar.gz, .tgz).</summary>
@@ -183,6 +191,7 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
         (".tar.lz", TarLzip), (".tar.Z", TarUnixCompress), (".taz", TarUnixCompress), (".tar.br", TarBrotli),
         (".tar", Tar), (".zip", Zip), (".7z", SevenZip), (".rar", Rar5), (".cab", Cab), (".msi", Msi), (".a", Ar),
         (".ar", Ar), (".deb", Ar), (".rpm", Rpm), (".cpio", Cpio), (".iso", Iso9660), (".wim", Wim), (".swm", Wim), (".esd", Wim),
+        (".xar", Xar), (".pkg", Xar), (".mpkg", Xar), (".xip", Xar),
         (".gz", GZip), (".bz2", BZip2), (".xz", Xz),
         (".zst", Zstandard), (".lz4", Lz4), (".lz", Lzip), (".lzma", LzmaAlone), (".Z", UnixCompress), (".br", Brotli)
     };
@@ -192,7 +201,7 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
     /// <exception cref="FormatException">The name is not a known format.</exception>
     public static ArchiveFormat Parse(string name) {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        for (ArchiveFormatKind kind = ArchiveFormatKind.Cab; kind <= ArchiveFormatKind.Deb; kind++) {
+        for (ArchiveFormatKind kind = ArchiveFormatKind.Cab; kind <= ArchiveFormatKind.Pkg; kind++) {
             if (string.Equals(kind.ToString(), name.Trim(), StringComparison.OrdinalIgnoreCase)) return From(kind);
         }
         throw new FormatException("'" + name + "' is not an archive format.");
@@ -200,8 +209,8 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
 
     /// <summary>Returns the format its file name's extension conventionally names, such as <see cref="TarGZip"/> for
     /// <c>.tar.gz</c> and <c>.tgz</c>, or null when the extension is not an archive's. A <c>.rar</c> name maps to
-    /// <see cref="Rar5"/>; reading detects the RAR generation from content. A <c>.deb</c> name maps to <see cref="Ar"/>, the
-    /// format it opens as by default.</summary>
+    /// <see cref="Rar5"/>; reading detects the RAR generation from content. A <c>.deb</c> name maps to <see cref="Ar"/> and
+    /// a <c>.pkg</c> name to <see cref="Xar"/>, the formats they open as by default.</summary>
     public static ArchiveFormat? FromFileName(string fileName) {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         foreach ((string suffix, ArchiveFormat format) in FileSuffixes) {
@@ -223,12 +232,13 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
         ArchiveFormatKind.BZip2 => BZip2, ArchiveFormatKind.RarLegacy => RarLegacy, ArchiveFormatKind.LzmaAlone => LzmaAlone,
         ArchiveFormatKind.TarUnixCompress => TarUnixCompress, ArchiveFormatKind.UnixCompress => UnixCompress,
         ArchiveFormatKind.Iso9660 => Iso9660, ArchiveFormatKind.Wim => Wim, ArchiveFormatKind.Rpm => Rpm, ArchiveFormatKind.Deb => Deb,
+        ArchiveFormatKind.Xar => Xar, ArchiveFormatKind.Pkg => Pkg,
         ArchiveFormatKind.Brotli => Brotli, ArchiveFormatKind.TarBrotli => TarBrotli,
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
     internal bool TryGetKind(out ArchiveFormatKind kind) {
-        for (kind = ArchiveFormatKind.Cab; kind <= ArchiveFormatKind.Deb; kind++) {
+        for (kind = ArchiveFormatKind.Cab; kind <= ArchiveFormatKind.Pkg; kind++) {
             if (From(kind) == this) return true;
         }
         kind = default;
