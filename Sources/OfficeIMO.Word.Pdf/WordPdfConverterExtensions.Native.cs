@@ -284,9 +284,8 @@ namespace OfficeIMO.Word.Pdf {
                     // would otherwise drop the space before. New-page sections keep it, and so do
                     // continuous sections that cannot share the previous group, whether Word
                     // starts them on a new page (paper size) or continues on the same one.
-                    bool preserveSectionStartSpacing = true;
                     double? incomingSectionSpacingAfter = previousSectionSpacingAfter;
-                    if (preserveSectionStartSpacing) collapseFlow.PreserveNextSpacingBefore(incomingSectionSpacingAfter);
+                    collapseFlow.PreserveNextSpacingBefore(incomingSectionSpacingAfter);
                     previousSectionSpacingAfter = null;
                     INativePdfFlow flow = collapseFlow;
 
@@ -339,7 +338,7 @@ namespace OfficeIMO.Word.Pdf {
                                 CanMergeNativeContinuousSection(section, sections[sectionGroupEnd], options, listMarkers, canContinueRunningStories),
                             // A continuous column section below earlier text starts a fresh column
                             // frame, but Word collapses its first paragraph with the text above.
-                            preserveSpacingBefore: currentSectionIndex > sectionIndex || preserveSectionStartSpacing,
+                            preserveSpacingBefore: true,
                             incomingSpacingAfter: currentSectionIndex > sectionIndex ? collapseFlow.PendingSpacingAfter : incomingSectionSpacingAfter,
                             captureOutgoingSpacingAfter: spacingAfter => previousSectionSpacingAfter = spacingAfter)) {
                             // The column body used the carried spacing; a continuous section that
