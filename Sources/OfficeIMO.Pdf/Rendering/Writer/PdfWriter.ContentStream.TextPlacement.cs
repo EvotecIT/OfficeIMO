@@ -3,6 +3,7 @@ namespace OfficeIMO.Pdf;
 internal sealed partial class ContentStreamBuilder {
     // A glyph is moved onto the grid once the pen is more than this many steps away, so most glyphs need no adjustment.
     private const double GridPenTolerance = 0.35D;
+    private const double GridStartTolerance = 0.1D;
     // The painted line may run this many steps ahead of or behind the layout before a glyph takes up the difference.
     private const double GridLayoutTolerance = 1.2D;
     // Smaller same-line moves restate the layout position between runs rather than move the text.
@@ -14,13 +15,13 @@ internal sealed partial class ContentStreamBuilder {
     /// unrounded layout position. Returns false, writing nothing, for text that is not on a grid or not upright.
     /// </summary>
     private bool TryWriteGridGlyphs(IReadOnlyList<PdfGlyphInfo> glyphs, PdfTextShowCommand command, double fontSize, double textRise, int start, int limit) {
-        double unit = command.Pinner?.TextPlacementUnit ?? 0D;
-        if (unit <= 0D || !T._positionKnown || T._fontResource == null || T._textA != 1D || T._textB != 0D) return false;
+        if (command.Pinner?.TextPlacement is not { } placement || !T._positionKnown || T._fontResource == null || T._textA != 1D || T._textB != 0D) return false;
         for (int index = start; index < limit; index++) {
             PdfGlyphInfo glyph = glyphs[index];
             if (glyph.OffsetY1000 != 0 || glyph.AdvanceWidth1000 < 0) return false;
         }
-        double painted = Math.Max(1D, Math.Round(fontSize / unit)) * unit;
+        double unit = placement.Unit;
+        double painted = placement.SnapFontSize(fontSize);
         UsePaintedFontSize(painted);
 
         double scale = T._textScale;
@@ -29,9 +30,11 @@ internal sealed partial class ContentStreamBuilder {
         double layout = T._textE;
         double pen = layout + T._penOffset;
         if (!T._onGrid || Math.Abs(T._gridPosition - layout / unit) > GridLayoutTolerance + 1D) {
-            T._gridPosition = Math.Round(layout / unit);
+            T._gridPosition = placement.GetGridLine(layout);
             T._onGrid = true;
         }
+        // The first glyph of a run sits exactly on the grid, as there is room for the adjustment.
+        double tolerance = GridStartTolerance * unit;
         bool open = false;
         for (int index = start; index < limit;) {
             int clusterStart = index;
@@ -51,12 +54,13 @@ internal sealed partial class ContentStreamBuilder {
             open = true;
             for (int glyphIndex = clusterStart; glyphIndex < index; glyphIndex++) {
                 PdfGlyphInfo glyph = glyphs[glyphIndex];
-                double target = T._gridPosition * unit + glyph.OffsetX1000 * fontSize / 1000D * scale;
-                if (Math.Abs(target - pen) > GridPenTolerance * unit) {
+                double target = (placement.WholeAdvances ? placement.GetPosition(T._gridPosition) : layout) + glyph.OffsetX1000 * fontSize / 1000D * scale;
+                if (Math.Abs(target - pen) > tolerance) {
                     double adjustment = Math.Round((pen - target) * 1000D / painted / scale);
                     ShowNumberElement(adjustment);
                     pen -= adjustment * painted / 1000D * scale;
                 }
+                tolerance = GridPenTolerance * unit;
                 ShowGlyphElement(codes[glyphIndex - clusterStart]);
                 double extra = T._textCharacterSpacing * scale + command.GetJustificationAdvance(glyphIndex)
                     + (command.TrackingBoundaries != null && command.TrackingBoundaries[glyphIndex] ? tracking : 0D);

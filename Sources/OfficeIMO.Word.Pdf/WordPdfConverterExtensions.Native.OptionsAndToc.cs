@@ -14,7 +14,7 @@ namespace OfficeIMO.Word.Pdf {
             WordSection? firstSection = document.Sections.FirstOrDefault();
             PdfCore.PdfCreateOptions pdfOptions = options?.PdfOptions.Clone() ?? PdfCore.PdfCreateOptions.CreateConversionSnapshot(null);
             pdfOptions.UseFontUnitTextLayout = true;
-            if (UsesNativeWindowsEdition(options)) pdfOptions.TextPlacementUnit = NativeWindowsTextUnit;
+            pdfOptions.TextPlacement = UsesNativeWindowsEdition(options) ? NativeWindowsTextPlacement : NativeMacTextPlacement;
             pdfOptions.KeepLastUnstableAnchoredPictureLayout = true;
             if (UsesNativeWordPerfectJustification(document))
                 pdfOptions.WordJustificationOverflowEms = NativeWordPerfectJustificationOverflowEms;

@@ -38,7 +38,7 @@ internal static partial class PdfWriter {
                 decorationColor: source.DecorationColor, featureSettings: source.FeatureSettings,
                 textDirection: source.TextDirection, leadingUnderlineStyle: source.LeadingUnderlineStyle,
                 leadingDecorationColor: source.LeadingDecorationColor, leadingDecorationFontSize: source.LeadingDecorationFontSize,
-                leadingDecorationTextRise: source.LeadingDecorationTextRise,
+                leadingDecorationTextRise: source.LeadingDecorationTextRise, leadingStrikethroughStyle: source.LeadingStrikethroughStyle,
                 horizontalTextScaling: source.HorizontalTextScaling, characterSpacing: source.CharacterSpacing,
                 fontMetricScale: source.FontMetricScale, leadingSpaceCount: count,
                 leadingSpaceRemainder: remainder, leadingSpaceUnitAdvance: unit,

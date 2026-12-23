@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
@@ -7,8 +8,10 @@ namespace OfficeIMO.Word.Pdf {
         private const string NativeBalloonTextFont = "Segoe UI";
         private const double NativeBalloonTextSize = 9D;
 
-        // Word for Windows lays text out for a 600 dpi device and keeps that grid in its PDFs; Word for Mac does not.
-        private const double NativeWindowsTextUnit = 72D / 600D;
+        // Word for Windows writes text for a 600 dpi device, one glyph at a time. Word for Mac writes it for 300 dpi, but
+        // keeps each line's exact glyph spacing.
+        private static readonly PdfCore.PdfTextPlacement NativeWindowsTextPlacement = new(72D / 600D, 0.17D, WholeAdvances: true);
+        private static readonly PdfCore.PdfTextPlacement NativeMacTextPlacement = new(72D / 300D, 0D, WholeAdvances: false);
 
         private static bool UsesNativeWindowsEdition(WordPdfExportOptions? options) =>
             NativeMarkupPaneLayout.For(options?.WordEdition ?? WordPdfWordEdition.Automatic).IsWindows;

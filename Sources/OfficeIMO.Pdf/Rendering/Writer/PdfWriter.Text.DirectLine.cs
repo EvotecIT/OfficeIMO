@@ -36,7 +36,8 @@ internal static partial class PdfWriter {
                     segment.Baseline != OfficeTextBaseline.Normal || segment.LineAlignmentRise != 0D ||
                     HasRichTextSpacing(segment.HorizontalTextScaling, segment.CharacterSpacing)) return false;
                 if (segment.LeadingSpace && (segment.LeadingIsTab || segment.LeadingTabLeader != PdfTabLeaderStyle.None ||
-                    segment.LeadingUnderlineStyle != OfficeIMO.OfficeTextDecorationStyle.None)) return false;
+                    segment.LeadingUnderlineStyle != OfficeIMO.OfficeTextDecorationStyle.None ||
+                    segment.LeadingStrikethroughStyle != OfficeIMO.OfficeTextDecorationStyle.None)) return false;
             }
         }
         return ResolveRichParagraphBidiLevel(lines, 0, lines.Count) == null;
@@ -69,7 +70,7 @@ internal static partial class PdfWriter {
             OfficeAlignment lineAlign = ResolveRichLineAlignment(paragraphAlign, lineAlignments, li);
             double lineWidthUsed = ResolveRichLineWidth(widthUsed, null, lineWidths, li);
             RichLineJustification plan = PlanRichLineJustification(line, lineAlign, style, lineWidthUsed, li == lines.Count - 1, opts);
-            double lineY = AdjustRichLineBaseline(startY - yOffset, line, opts, fontSize, baselineFont);
+            double lineY = SnapTextBaseline(AdjustRichLineBaseline(startY - yOffset, line, opts, fontSize, baselineFont), opts);
             double lineXOrigin = ResolveRichLineXOrigin(xOrigin, null, lineXOffsets, li);
             List<RichSeg> segs = plan.Segments;
             double wordSpacing = plan.WordSpacing;

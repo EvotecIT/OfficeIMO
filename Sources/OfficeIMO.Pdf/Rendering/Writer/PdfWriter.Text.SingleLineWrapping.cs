@@ -115,6 +115,7 @@ internal static partial class PdfWriter {
                 leadingDecorationColor: first ? null : runUnderlineColor,
                 leadingDecorationFontSize: first ? 0D : decorationFontSize,
                 leadingDecorationTextRise: first ? 0D : decorationTextRise,
+                leadingStrikethroughStyle: first || !strike ? OfficeIMO.OfficeTextDecorationStyle.None : RunStrikethroughStyle(strikethroughStyle),
                 leadingIsTab: false, leadingTabAlignment: PdfTabAlignment.Left, leadingSpaceCount: first ? 0 : 1,
                 leadingIsOrdinarySpace: !first).WithSourceTabRun(null));
             lineWidth += tokenWidth + leadingAdvance;
