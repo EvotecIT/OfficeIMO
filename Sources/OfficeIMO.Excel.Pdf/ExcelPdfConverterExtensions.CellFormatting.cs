@@ -21,8 +21,7 @@ namespace OfficeIMO.Excel.Pdf {
             }
 
             // A date outside the range of the culture's calendar has no text in that calendar.
-            if (value is DateTime date && culture?.DateTimeFormat.Calendar is { } calendar &&
-                (date < calendar.MinSupportedDateTime || date > calendar.MaxSupportedDateTime)) culture = null;
+            if (value is DateTime date) culture = OfficeIMO.Internal.OfficeDateText.CultureFor(date, culture);
             if (value is IFormattable formattable) {
                 return formattable.ToString(null, culture ?? CultureInfo.InvariantCulture) ?? emptyCellText;
             }

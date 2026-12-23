@@ -201,8 +201,7 @@ public static class EmailHtmlExportExtensions {
         var header = new StringBuilder();
         AppendHeaderField(header, "From", document.From?.ToString());
         // A date outside the range of the culture's calendar has no text in that calendar.
-        if (document.Date is { } sent && culture?.DateTimeFormat.Calendar is { } calendar &&
-            (sent.DateTime < calendar.MinSupportedDateTime || sent.DateTime > calendar.MaxSupportedDateTime)) culture = null;
+        if (document.Date is { } sent) culture = Internal.OfficeDateText.CultureFor(sent.DateTime, culture);
         AppendHeaderField(header, "Date", document.Date?.ToString("dddd, d MMMM yyyy HH:mm zzz", culture ?? System.Globalization.CultureInfo.InvariantCulture));
         AppendHeaderField(header, "To", FormatRecipients(document, EmailRecipientKind.To));
         AppendHeaderField(header, "Cc", FormatRecipients(document, EmailRecipientKind.Cc));

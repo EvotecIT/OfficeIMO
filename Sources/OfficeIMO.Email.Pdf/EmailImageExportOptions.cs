@@ -8,6 +8,7 @@ namespace OfficeIMO.Email;
 /// <see cref="HtmlRenderOptions.MaxResourceBytes"/> and <see cref="HtmlRenderOptions.MaxTotalResourceBytes"/>. Network
 /// references in the body are kept only when <see cref="HtmlRenderOptions.ResourceResolver"/> is set, and then only those that
 /// <see cref="HtmlRenderOptions.ResourceUrlPolicy"/> admits are passed to it; without a resolver they are removed.
+/// <see cref="OfficeOutputOptions.Culture"/> formats the message date, in the time zone it was sent from; null writes it in UTC.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class EmailImageExportOptions : HtmlRenderOptions {
@@ -22,6 +23,9 @@ public sealed class EmailImageExportOptions : HtmlRenderOptions {
 
     /// <summary>Allows MIME related attachments to satisfy content-id and content-location image references.</summary>
     public bool IncludeInlineResources { get; set; } = true;
+
+    /// <inheritdoc />
+    internal override bool FormatsCultureValues => true;
 
     /// <summary>Creates an independent copy of these settings, including nested options. Values are validated when an export uses them.</summary>
     public new EmailImageExportOptions Clone() => (EmailImageExportOptions)CloneCore();
