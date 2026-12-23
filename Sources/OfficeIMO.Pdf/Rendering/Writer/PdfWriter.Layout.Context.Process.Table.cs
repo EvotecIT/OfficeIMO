@@ -229,6 +229,7 @@ internal static partial class PdfWriter {
                     // The room below the picture holds the row but not its footnote as well.
                     y = top;
                     xOrigin = left;
+                    if (TryLayPageOverPictures()) ClearPictures(rowIndex, startLine);
                     return;
                 }
                 clearedFrameTop = y;

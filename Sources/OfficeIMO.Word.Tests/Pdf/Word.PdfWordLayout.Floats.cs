@@ -109,13 +109,15 @@ public sealed partial class WordPdfWordLayoutTests {
     }
 
     // Below the picture there is room for the text but not for its footnote as well. No page has more room, so the page is laid
-    // out over the picture: the text starts at its top and the note stands at its end.
+    // out over the picture: the text starts at its top, the next paragraph follows it and the note stands at the page's end.
     [Theory]
     [InlineData("text")]
+    [InlineData("spaced text")]
     [InlineData("heading")]
     [InlineData("table")]
     public void SaveAsPdf_FootnoteWithoutRoomBelowAHeaderPictureStaysWithItsText(string kind) {
         string noted = Paragraph("NOTED", 240);
+        if (kind == "spaced text") noted = noted.Replace("w:before=\"0\"", "w:before=\"240\"");
         if (kind == "heading") noted = noted.Replace("<w:spacing", "<w:pStyle w:val=\"Heading1\"/><w:spacing");
         using WordDocument document = Load((kind == "table" ? Table(400D, Row(Cell(400D, noted))) : noted) + Paragraph("END", 240),
             Paragraph("HEAD", 240, AnchoredPicture(530D, 740D, 0D, 20D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0)));
@@ -125,16 +127,19 @@ public sealed partial class WordPdfWordLayoutTests {
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.True(Baseline(pdf.GetPage(1), "NOTED") > 750D);
         Assert.InRange(Baseline(pdf.GetPage(1), "NOTE"), 36D, 60D);
-        Assert.Single(pdf.GetPages().SelectMany(page => page.GetWords()), word => word.Text == "END");
+        Assert.InRange(Baseline(pdf.GetPage(1), "END"), 700D, Baseline(pdf.GetPage(1), "NOTED") - 5D);
+        Assert.Equal(1, pdf.NumberOfPages);
     }
 
     // The picture reaches past the bottom of every page. Word still puts one line on each of them, at its end.
     [Theory]
     [InlineData("text")]
+    [InlineData("spaced text")]
     [InlineData("table")]
     [InlineData("kept panel")]
     public void SaveAsPdf_HeaderPictureThatReachesThePageEndLeavesALineOnEachPage(string kind) {
         string middle = Paragraph("MIDDLE", 240), first = Paragraph("FIRST", 240);
+        if (kind == "spaced text") first = first.Replace("w:before=\"0\"", "w:before=\"240\"");
         if (kind == "table") middle = Table(400D, Row(Cell(400D, middle)));
         if (kind == "kept panel") first = first.Replace("<w:pPr>", "<w:pPr><w:keepNext/><w:keepLines/><w:pBdr><w:top w:val=\"single\" w:sz=\"8\" w:space=\"1\"/>" +
             "<w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"1\"/></w:pBdr>");

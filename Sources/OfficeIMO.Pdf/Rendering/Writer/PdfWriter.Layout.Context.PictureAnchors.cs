@@ -261,10 +261,21 @@ internal static partial class PdfWriter {
         /// footnote when the room those pictures leave cannot hold the note as well. Bookmarks do not count as content.
         /// </summary>
         private bool TryLayPageOverPictures() {
-            if (pageHasBodyContent || HasPageFootnotes || y < GetCurrentFramePageStartY() - .001D || !HasRunningPictureExclusions) return false;
+            if (!IsPageStillEmpty || !HasRunningPictureExclusions) return false;
             pageOverPictures = PicturePage;
             return true;
         }
+
+        private bool IsPageStillEmpty => !pageHasBodyContent && !HasPageFootnotes && y >= GetCurrentFramePageStartY() - .001D;
+
+        /// <summary>
+        /// Whether a header or footer picture covers the place that the space at the start of a page leads to. The
+        /// picture moves the text down in any case, and the text still starts its page there.
+        /// </summary>
+        private bool IsSpaceUnderRunningPicture(double height) => IsPageStillEmpty && HasRunningPictureExclusions &&
+            ResolveTextRowFrame(currentOpts.MarginLeft.ToPoints(), width, y - height, currentOpts.DefaultFontSize.ToPoints(),
+                Math.Min(WordMinimumEmptyLineWidth, width), CurrentPictureExclusions().Where(picture => !IsOwnStory(picture))
+                    .Select(GetPictureTextExclusion).ToArray()).Gap > .001D;
 
         private double MeasurePictureParagraph(RichParagraphBlock paragraph, double frameX, double frameWidth,
             double fontSize, bool firstVisualOnly = false) {
