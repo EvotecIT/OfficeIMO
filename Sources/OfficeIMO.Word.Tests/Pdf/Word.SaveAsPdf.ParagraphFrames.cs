@@ -252,7 +252,8 @@ public partial class Word {
         document.AddParagraph("BELOW");
         using PdfPigDocument pdf = RenderFramePdf(document);
         double Baseline(string token) => FindFrameWord(pdf, token).Letters[0].StartBaseLine.Y;
-        Assert.Equal(Baseline("ABOVE") - Baseline("INLINE"), Baseline("INLINE") - Baseline("BELOW"), 1);
+        double above = Baseline("ABOVE") - Baseline("INLINE"), below = Baseline("INLINE") - Baseline("BELOW");
+        Assert.InRange(above - below, -0.05D, 0.05D);
     }
 
     [Fact]

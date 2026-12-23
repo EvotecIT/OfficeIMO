@@ -8461,6 +8461,12 @@
               "type": "WordPdfMarkupView",
               "mandatory": false,
               "pipeline": "none"
+            },
+            {
+              "name": "WordEdition",
+              "type": "WordPdfWordEdition",
+              "mandatory": false,
+              "pipeline": "none"
             }
           ]
         }
