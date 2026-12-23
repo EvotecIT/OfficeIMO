@@ -27,12 +27,13 @@ namespace OfficeIMO.Word.Pdf {
             return (left, right);
         }
 
-        private static void ApplyNativeAutomaticTableFrameWidth(TableLayout layout, PdfCore.PdfTableStyle style, double? contentWidth) {
+        private static void ApplyNativeAutomaticTableFrameWidth(TableLayout layout, PdfCore.PdfTableStyle style, double? contentWidth, double legacyMargins) {
             if (!style.AutoFitUnspecifiedWidthToContent || style.PreferredWidth.HasValue ||
                 style.AutoFitColumnPreferredWidthPoints == null || !contentWidth.HasValue) return;
             var (left, right) = GetNativeTableOuterBorderInsets(layout, style);
-            double width = contentWidth.Value - style.IndentStart.ToPoints() - left - right -
+            double width = contentWidth.Value + legacyMargins - style.IndentStart.ToPoints() - left - right -
                 (style.BorderFrame == null ? 0D : 2D * style.CellSpacing.ToPoints());
+            if (legacyMargins > 0D) style.AllowWidthBeyondFrame = true;
             if (!style.AutoFitColumns) {
                 // A fixed automatic frame can overflow its container. Its
                 // source preferences and physical cell minima remain usable.
