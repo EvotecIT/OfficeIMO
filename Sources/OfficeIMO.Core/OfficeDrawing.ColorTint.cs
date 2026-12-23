@@ -89,6 +89,8 @@ public sealed partial class OfficeDrawing {
                     tile, pattern.Area, pattern.HorizontalStep, pattern.VerticalStep,
                     pattern.RepeatX, pattern.RepeatY, pattern.Transform,
                     pattern.OriginX, pattern.OriginY, pattern.MaxTileCount, tint.Opacity(pattern.Opacity));
+            } else if (tint.FullOpacity && current is OfficeDrawingImage { IsSoftMasked: true } masked) {
+                replacement = masked.CreateFrameCoverage();
             } else if (tint.FullOpacity && current is OfficeDrawingImage { Opacity: < 1D } image) {
                 replacement = image.WithOpacity(tint.Opacity(image.Opacity));
             } else if (tint.FullOpacity && current is OfficeDrawingImagePattern { Opacity: < 1D } imagePattern) {

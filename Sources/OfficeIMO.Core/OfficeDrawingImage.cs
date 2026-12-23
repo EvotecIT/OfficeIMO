@@ -73,14 +73,26 @@ public sealed class OfficeDrawingImage : OfficeDrawingElement {
     /// <summary>Whether renderers may smooth pixels while scaling the image.</summary>
     public bool Interpolate { get; }
 
+    /// <summary>Whether the transparency of the pixels is a soft mask of the source, which leaves the whole frame covered.</summary>
+    internal bool IsSoftMasked { get; set; }
+
     internal byte[] EncodedBytes => _bytes;
 
     /// <summary>Returns a copy at another projection that keeps the payload, accessibility text, opacity and interpolation.</summary>
     internal OfficeDrawingImage WithProjection(OfficeImageProjection projection) =>
-        new OfficeDrawingImage(_bytes, ContentType, projection, AltText, Opacity, Interpolate, useDataSnapshot: true, AltTextTitle, Decorative);
+        new OfficeDrawingImage(_bytes, ContentType, projection, AltText, Opacity, Interpolate, useDataSnapshot: true, AltTextTitle, Decorative) { IsSoftMasked = IsSoftMasked };
 
     internal OfficeDrawingImage WithOpacity(double opacity) =>
-        new OfficeDrawingImage(_bytes, ContentType, Projection, AltText, opacity, Interpolate, useDataSnapshot: true, AltTextTitle, Decorative);
+        new OfficeDrawingImage(_bytes, ContentType, Projection, AltText, opacity, Interpolate, useDataSnapshot: true, AltTextTitle, Decorative) { IsSoftMasked = IsSoftMasked };
+
+    /// <summary>An opaque image in the same frame.</summary>
+    internal OfficeDrawingImage CreateFrameCoverage() => new OfficeDrawingImage(OpaquePixel.Value, "image/png",
+        new OfficeImageProjection(new OfficeImagePlacement(Projection.X, Projection.Y, Projection.Width, Projection.Height), default,
+            Projection.RotationDegrees, Projection.RotationCenterX, Projection.RotationCenterY),
+        null, 1D, interpolate: false, useDataSnapshot: true);
+
+    private static readonly System.Lazy<byte[]> OpaquePixel = new System.Lazy<byte[]>(() =>
+        OfficeRasterImageEncoder.Encode(new OfficeRasterImage(1, 1, OfficeColor.Black), OfficeImageExportFormat.Png));
 
     internal override OfficeDrawingElement CloneElement() => WithProjection(Projection);
 }

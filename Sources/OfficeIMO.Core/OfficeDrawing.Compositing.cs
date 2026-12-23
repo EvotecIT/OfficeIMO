@@ -45,7 +45,7 @@ public sealed partial class OfficeDrawing {
         OfficeDrawingShape { Shape: var shape } => IsOpaque(shape.FillColor) && IsOpaque(shape.StrokeColor) &&
             (shape.FillOpacity ?? 1D) >= 1D && (shape.StrokeOpacity ?? 1D) >= 1D && shape.Shadow == null && shape.Glow == null,
         OfficeDrawingText text => IsOpaque(text.Color) && IsOpaque(text.DecorationColor) && IsOpaque(text.OutlineStrokeColor),
-        OfficeDrawingImage image => image.Opacity >= 1D,
+        OfficeDrawingImage image => image.Opacity >= 1D && !image.IsSoftMasked,
         OfficeDrawingImagePattern pattern => pattern.Opacity >= 1D,
         OfficeDrawingTilingPattern tiling => tiling.Opacity >= 1D && tiling.InnerTile.PaintsOnlyOpaqueNormal(),
         OfficeDrawingGroup group => group.InnerDrawing.PaintsOnlyOpaqueNormal(),
@@ -61,7 +61,7 @@ public sealed partial class OfficeDrawing {
         internal PaintTint(OfficeColor color, bool fullOpacity) { Color = color; FullOpacity = fullOpacity; }
         internal OfficeColor Color { get; }
         internal bool FullOpacity { get; }
-        internal double Opacity(double opacity) => FullOpacity && opacity > 0D ? 1D : opacity;
+        internal double Opacity(double opacity) => FullOpacity ? 1D : opacity;
         internal OfficeColor Apply(OfficeColor source) =>
             OfficeColor.FromRgba(Color.R, Color.G, Color.B, FullOpacity && source.A > 0 ? (byte)255 : source.A);
     }

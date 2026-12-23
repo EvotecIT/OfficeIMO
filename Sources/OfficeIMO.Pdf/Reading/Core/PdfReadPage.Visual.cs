@@ -3619,7 +3619,7 @@ public sealed partial class PdfReadPage {
             return;
         }
 
-        drawing.AddImageSharedWithInterpolation(drawingBytes, image.ContentType, projection, image.Interpolate, opacity: placement.AuthoredOpacity ?? 1D);
+        drawing.AddImageSharedWithInterpolation(drawingBytes, image.ContentType, projection, image.Interpolate, opacity: placement.AuthoredOpacity ?? 1D, softMasked: IsSoftMasked(image));
     }
 
     // An image projection expresses rotation and flips only. A sheared image matrix is painted as a
@@ -3665,6 +3665,8 @@ public sealed partial class PdfReadPage {
             Math.Max(Math.Max(p0.X, p1.X), Math.Max(p2.X, p3.X)), Math.Max(Math.Max(p0.Y, p1.Y), Math.Max(p2.Y, p3.Y)));
     }
 
+    private static bool IsSoftMasked(PdfExtractedImage image) => image.TransparencyMaskKind is "soft-mask" or "embedded-soft-mask";
+
     // Paints an image full-frame inside a group whose transform maps the image unit square onto
     // unitSquare in drawing space, under an optional drawing-space clip.
     private static bool TryAddFullMatrixImage(OfficeDrawing drawing, PdfExtractedImage image, byte[] drawingBytes,
@@ -3672,7 +3674,7 @@ public sealed partial class PdfReadPage {
         var inner = new OfficeDrawing(image.Width, image.Height);
         inner.AddImageSharedWithInterpolation(drawingBytes, image.ContentType,
             new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, image.Width, image.Height)), image.Interpolate,
-            opacity: opacity);
+            opacity: opacity, softMasked: IsSoftMasked(image));
         OfficeTransform transform = OfficeTransform.Scale(1D / image.Width, 1D / image.Height).Then(unitSquare);
         if (!clipPath.HasValue) {
             drawing.AddEffectDrawing(inner, transform);
@@ -3724,7 +3726,7 @@ public sealed partial class PdfReadPage {
             return false;
         }
 
-        drawing.AddClippedImageSharedWithInterpolation(drawingBytes, image.ContentType, projection, image.Interpolate, clip.X, clip.Y, clipPath, opacity: placement.AuthoredOpacity ?? 1D);
+        drawing.AddClippedImageSharedWithInterpolation(drawingBytes, image.ContentType, projection, image.Interpolate, clip.X, clip.Y, clipPath, opacity: placement.AuthoredOpacity ?? 1D, softMasked: IsSoftMasked(image));
         return true;
     }
 

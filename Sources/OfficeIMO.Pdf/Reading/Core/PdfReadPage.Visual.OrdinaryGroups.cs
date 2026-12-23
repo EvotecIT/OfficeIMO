@@ -58,8 +58,11 @@ public sealed partial class PdfReadPage {
         }
         if (ResolveDictionary(resources.Items.TryGetValue("XObject", out PdfObject? xObjects) ? xObjects : null) is PdfDictionary objects) {
             foreach (KeyValuePair<string, PdfObject> entry in objects.Items) {
-                if (!MayUse(entry.Key) || ResolveEffectObject(entry.Value) is not PdfStream stream ||
-                    ResolveEffectObject(stream.Dictionary.Items.TryGetValue("Subtype", out PdfObject? subtype) ? subtype : null) is not PdfName { Name: "Form" }) continue;
+                if (!MayUse(entry.Key) || ResolveEffectObject(entry.Value) is not PdfStream stream) continue;
+                if (requireOpaque && (PdfImageMaskSemantics.HasSoftMask(stream.Dictionary, _objects) ||
+                    stream.Dictionary.Items.TryGetValue("SMaskInData", out PdfObject? embedded) &&
+                    ResolveEffectObject(embedded) is not (PdfNull or PdfNumber { Value: 0D }))) return false;
+                if (ResolveEffectObject(stream.Dictionary.Items.TryGetValue("Subtype", out PdfObject? subtype) ? subtype : null) is not PdfName { Name: "Form" }) continue;
                 // A deep chain of Forms is not worth following on the caller's stack.
                 if (visited.Count > 32 ||
                     !PaintsOnlyWithNormalBlending(ResolveDictionary(stream.Dictionary.Items.TryGetValue("Resources", out PdfObject? own) ? own : null) ?? resources,

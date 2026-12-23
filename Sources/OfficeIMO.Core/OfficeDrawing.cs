@@ -350,16 +350,16 @@ public sealed partial class OfficeDrawing {
     }
 
     internal OfficeDrawing AddImageSharedWithInterpolation(byte[] bytes, string? contentType, OfficeImageProjection projection,
-        bool interpolate, string? altText = null, double opacity = 1D) {
+        bool interpolate, string? altText = null, double opacity = 1D, bool softMasked = false) {
         return AddImageCore(bytes, contentType, projection, altText, opacity, interpolate,
-            allowOverflow: false, useDataSnapshot: true);
+            allowOverflow: false, useDataSnapshot: true, softMasked: softMasked);
     }
 
-    internal OfficeDrawing AddClippedImageSharedWithInterpolation(byte[] bytes, string? contentType, OfficeImageProjection projection, bool interpolate, double clipX, double clipY, OfficeClipPath clipPath, string? altText = null, double opacity = 1D) =>
-        AddClippedImageCore(bytes, contentType, projection, interpolate, clipX, clipY, clipPath, altText, opacity, useDataSnapshot: true);
+    internal OfficeDrawing AddClippedImageSharedWithInterpolation(byte[] bytes, string? contentType, OfficeImageProjection projection, bool interpolate, double clipX, double clipY, OfficeClipPath clipPath, string? altText = null, double opacity = 1D, bool softMasked = false) =>
+        AddClippedImageCore(bytes, contentType, projection, interpolate, clipX, clipY, clipPath, altText, opacity, useDataSnapshot: true, softMasked: softMasked);
 
     private OfficeDrawing AddClippedImageCore(byte[] bytes, string? contentType, OfficeImageProjection projection, bool interpolate, double clipX, double clipY, OfficeClipPath clipPath, string? altText, double opacity, bool useDataSnapshot,
-        string? altTextTitle = null, bool decorative = false) {
+        string? altTextTitle = null, bool decorative = false, bool softMasked = false) {
         ArgumentNullException.ThrowIfNull(clipPath);
 
         ValidateFiniteNonNegative(clipX, nameof(clipX));
@@ -370,7 +370,7 @@ public sealed partial class OfficeDrawing {
 
         var clipped = new OfficeDrawing(Math.Max(0.01D, clipPath.Width), Math.Max(0.01D, clipPath.Height));
         clipped.AddImageCore(bytes, contentType, projection.Translate(-clipX, -clipY), altText, opacity, interpolate, allowOverflow: true, useDataSnapshot: useDataSnapshot,
-            altTextTitle, decorative);
+            altTextTitle, decorative, softMasked);
         return AddClippedDrawing(clipped, clipX, clipY, clipPath);
     }
 
@@ -490,9 +490,9 @@ public sealed partial class OfficeDrawing {
 
     private OfficeDrawing AddImageCore(byte[] bytes, string? contentType, OfficeImageProjection projection,
         string? altText, double opacity, bool interpolate, bool allowOverflow, bool useDataSnapshot = false,
-        string? altTextTitle = null, bool decorative = false) {
+        string? altTextTitle = null, bool decorative = false, bool softMasked = false) {
         var item = new OfficeDrawingImage(bytes, contentType, projection, altText, opacity,
-            interpolate, useDataSnapshot, altTextTitle, decorative);
+            interpolate, useDataSnapshot, altTextTitle, decorative) { IsSoftMasked = softMasked };
         (double left, double top, double right, double bottom) = item.Projection.GetDestinationBounds();
         if (!allowOverflow && (left < 0D || top < 0D || right > Width || bottom > Height)) {
             throw new ArgumentOutOfRangeException(nameof(projection), "Drawing images must fit inside the drawing bounds.");
@@ -838,7 +838,7 @@ public sealed partial class OfficeDrawing {
             _elements.Add(item);
         } else {
             AddImageCore(image.EncodedBytes, image.ContentType, projection, image.AltText, image.Opacity, image.Interpolate,
-                allowOverflow: false, useDataSnapshot: false, image.AltTextTitle, image.Decorative);
+                allowOverflow: false, useDataSnapshot: false, image.AltTextTitle, image.Decorative, image.IsSoftMasked);
         }
     }
 

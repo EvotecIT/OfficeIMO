@@ -127,6 +127,27 @@ public partial class PdfPageImageRendererTests {
             $"({actual.R},{actual.G},{actual.B}) is not ({r},{g},{b}).");
     }
 
+    [Theory]
+    // A mask or an opacity of zero hides the member, and what it covers is still knocked out.
+    [InlineData("/Im0 Do", "80", 255, 166, 64)]
+    [InlineData("/Im0 Do", "00", 255, 128, 128)]
+    [InlineData("/Z gs /Fm1 Do", "80", 255, 128, 128)]
+    public void RenderPages_KnocksOutTheWholeAreaOfAMaskedOrTransparentMember(string member, string mask, int r, int g, int b) {
+        byte[] pdf = BuildSingleStreamPdf("1 .5 .5 rg 0 0 240 200 re f /Fm0 Do", "<< /XObject << /Fm0 5 0 R >> >>",
+            BuildStreamObject(5, "<< /Type /XObject /Subtype /Form /BBox [0 0 240 200] /Group << /S /Transparency /I true /K true >>" +
+                " /Resources << /ExtGState << /Z << /ca 0 >> >> /XObject << /Im0 6 0 R /Fm1 8 0 R >> >>",
+                "0 .6 1 rg 0 0 240 200 re f q 120 0 0 200 120 0 cm " + (member[1] == 'I' ? member : "") + " Q " + (member[1] == 'I' ? "" : member)),
+            BuildStreamObject(6, "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /SMask 7 0 R", "FFCC00>"),
+            BuildStreamObject(7, "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode", mask + ">"),
+            BuildStreamObject(8, "<< /Type /XObject /Subtype /Form /BBox [0 0 240 200] /Group << /S /Transparency /I true >>", "1 .8 0 rg 120 0 120 200 re f"));
+
+        OfficeRasterImage raster = OfficeRasterImageDecoder.Decode(Assert.Single(PdfPageImageRenderer.RenderPages(pdf)).Bytes!);
+
+        OfficeColor left = raster.GetPixel(raster.Width / 4, raster.Height / 2), right = raster.GetPixel(raster.Width * 3 / 4, raster.Height / 2);
+        Assert.Equal((0, 153, 255), (left.R, left.G, left.B));
+        Assert.True(Math.Abs(right.R - r) <= 2 && Math.Abs(right.G - g) <= 2 && Math.Abs(right.B - b) <= 2, $"({right.R},{right.G},{right.B})");
+    }
+
     [Fact]
     public void RenderPages_PaintsDeeplyNestedKnockoutGroupsInsteadOfExceedingTheWorkLimit() {
         const int depth = 20;
