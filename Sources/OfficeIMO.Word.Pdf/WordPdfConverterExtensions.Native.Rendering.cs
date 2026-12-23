@@ -420,10 +420,11 @@ namespace OfficeIMO.Word.Pdf {
             if (height > 0D) {
                 NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
                 // Only the extra distance of multiple spacing may pass the page's end; an exact or minimum line fits whole.
-                double fitHeight = ResolveNativeParagraphLineSpacing(paragraph, styleDefaults, nativeDefaults).Rule is null or "auto"
-                    ? ResolveNativeParagraphLayoutFontSize(paragraph, nativeDefaults, styleDefaults) *
-                        ResolveNativeParagraphSingleLineHeight(paragraph, nativeDefaults, styleDefaults, nativeFontMap: nativeFontMap)
-                    : height;
+                double fitHeight = height;
+                if (ResolveNativeParagraphLineSpacing(paragraph, styleDefaults, nativeDefaults).Rule is null or "auto") {
+                    (double fontSize, double naturalLineHeight) = ResolveNativeEmptyLineTypography(paragraph, nativeDefaults, styleDefaults, nativeFontMap);
+                    fitHeight = fontSize * naturalLineHeight;
+                }
                 pdf.ParagraphSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints());
                 pdf.EmptyLine(height, fitHeight, style.SuppressLineNumbers);
                 pdf.ParagraphSpacingAfter((style.SpacingAfter?.ToPoints()) ?? nativeDefaults.ParagraphSpacingAfter);
@@ -435,13 +436,9 @@ namespace OfficeIMO.Word.Pdf {
             NativeDocumentDefaults nativeDefaults,
             NativeFontMap nativeFontMap) {
             NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
-            double fontSize = ResolveNativeParagraphLayoutFontSize(paragraph, nativeDefaults, styleDefaults);
-            double lineHeight = ResolveNativeParagraphLineHeight(
-                paragraph,
-                fontSize,
-                nativeDefaults,
-                styleDefaults,
-                nativeFontMap);
+            (double fontSize, double naturalLineHeight) = ResolveNativeEmptyLineTypography(paragraph, nativeDefaults, styleDefaults, nativeFontMap);
+            double lineHeight = ResolveNativeParagraphLineSpacing(paragraph, styleDefaults, nativeDefaults)
+                .Resolve(fontSize, naturalLineHeight) ?? nativeDefaults.ParagraphLineHeight;
             double height = fontSize * lineHeight;
             return double.IsNaN(height) || double.IsInfinity(height) ? 0D : Math.Max(0D, height);
         }
@@ -457,6 +454,24 @@ namespace OfficeIMO.Word.Pdf {
                 OfficeXmlNode formField = formFieldNode;
                 double spacingBefore = index == 0 ? 0D : 2D;
                 if (IsNativeDatePickerControl(formField)) {
+        /// <summary>
+        /// The font size and natural line height of a paragraph without text. A run that only anchors a floating object
+        /// has no width, but its font still takes part in the line, so the taller of it and the paragraph mark counts.
+        /// </summary>
+        private static (double FontSize, double LineHeight) ResolveNativeEmptyLineTypography(WordParagraph paragraph,
+            NativeDocumentDefaults nativeDefaults, NativeParagraphStyleDefaults styleDefaults, NativeFontMap nativeFontMap) {
+            (double FontSize, double LineHeight) line = (ResolveNativeParagraphLayoutFontSize(paragraph, nativeDefaults, styleDefaults),
+                ResolveNativeParagraphSingleLineHeight(paragraph, nativeDefaults, styleDefaults, nativeFontMap: nativeFontMap));
+            foreach (WordParagraph run in GetNativeRuns(paragraph)) {
+                if (IsNativeHiddenTextRun(run, paragraph) ||
+                    !run.EffectiveRunContentNodes().Any(node => node.IsW("drawing") || node.IsW("pict"))) continue;
+                double fontSize = ResolveNativeTextRunStyle(run, paragraph, NativeTableRunStyleDefaults.Empty, nativeDefaults).FontSize ?? nativeDefaults.FontSize;
+                double lineHeight = ResolveNativeRunSingleLineHeight(run, nativeDefaults, styleDefaults, NativeTableRunStyleDefaults.Empty, nativeFontMap);
+                if (fontSize * lineHeight > line.FontSize * line.LineHeight) line = (fontSize, lineHeight);
+            }
+            return line;
+        }
+
                     pdf.TextField(
                         GetNativeContentControlFieldName(formField, index, "WordDatePicker"),
                         width: 150D,

@@ -251,19 +251,11 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
-                NativeCharacterStyleDefaults characterStyle =
-                    GetNativeCharacterStyleDefaults(run._document, GetNativeRunProperties(run));
                 // This is the floor shared by every line. The PDF layout grows each
                 // line to the ascent and descent of the faces actually on that line.
                 lineHeight = Math.Min(
                     lineHeight ?? double.PositiveInfinity,
-                    ResolveNativeWordSingleLineHeight(
-                        nativeFontMap,
-                        ReadNativeOnOff(GetNativeRunProperties(run).WChild("b")) ?? characterStyle.Bold ?? styleDefaults.Bold ?? tableRunStyleDefaults.Bold ?? nativeDefaults.RunStyle.Bold ?? false,
-                        ReadNativeOnOff(GetNativeRunProperties(run).WChild("i")) ?? characterStyle.Italic ?? styleDefaults.Italic ?? tableRunStyleDefaults.Italic ?? nativeDefaults.RunStyle.Italic ?? false,
-                        EnumerateNativeParagraphOwnFontFamilies(run).Concat(EnumerateNativeStyleFontFamilies(
-                            characterStyle, styleDefaults, tableRunStyleDefaults, nativeDefaults,
-                            nativeFontMap?.UsePdfDefaultForDocumentDefaultFont != true)).ToArray()));
+                    ResolveNativeRunSingleLineHeight(run, nativeDefaults, styleDefaults, tableRunStyleDefaults, nativeFontMap));
             }
 
             if (lineHeight.HasValue) return lineHeight.Value;
@@ -276,6 +268,19 @@ namespace OfficeIMO.Word.Pdf {
                 ReadNativeOnOff(markProperties.WChild("i")) ?? markStyle.Italic ?? styleDefaults.Italic ?? tableRunStyleDefaults.Italic ?? nativeDefaults.RunStyle.Italic ?? false,
                 EnumerateNativeRunFontFamilies(paragraph._document, markFonts).Concat(EnumerateNativeStyleFontFamilies(
                     markStyle, styleDefaults, tableRunStyleDefaults, nativeDefaults,
+                    nativeFontMap?.UsePdfDefaultForDocumentDefaultFont != true)).ToArray());
+        }
+
+        private static double ResolveNativeRunSingleLineHeight(WordParagraph run, NativeDocumentDefaults nativeDefaults,
+            NativeParagraphStyleDefaults styleDefaults, NativeTableRunStyleDefaults tableRunStyleDefaults, NativeFontMap? nativeFontMap) {
+            NativeCharacterStyleDefaults characterStyle =
+                GetNativeCharacterStyleDefaults(run._document, GetNativeRunProperties(run));
+            return ResolveNativeWordSingleLineHeight(
+                nativeFontMap,
+                ReadNativeOnOff(GetNativeRunProperties(run).WChild("b")) ?? characterStyle.Bold ?? styleDefaults.Bold ?? tableRunStyleDefaults.Bold ?? nativeDefaults.RunStyle.Bold ?? false,
+                ReadNativeOnOff(GetNativeRunProperties(run).WChild("i")) ?? characterStyle.Italic ?? styleDefaults.Italic ?? tableRunStyleDefaults.Italic ?? nativeDefaults.RunStyle.Italic ?? false,
+                EnumerateNativeParagraphOwnFontFamilies(run).Concat(EnumerateNativeStyleFontFamilies(
+                    characterStyle, styleDefaults, tableRunStyleDefaults, nativeDefaults,
                     nativeFontMap?.UsePdfDefaultForDocumentDefaultFont != true)).ToArray());
         }
 
