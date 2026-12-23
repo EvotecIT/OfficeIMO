@@ -24,6 +24,44 @@ public partial class Html {
     }
 
     [Fact]
+    public void LargeEmbeddedFontsKeepTheirDescriptorsConditionsAndFallbackOrder() {
+        string first = "data:font/woff2;base64," + new string('A', 70000) + "/+0=";
+        string second = "data:font/woff2;base64," + new string('A', 70000) + "/+1=";
+        string css = "/* embedded */@font-face{font-family:\"One\";font-weight:400;font-weight:300 700;src:local(One), url(" + first
+            + ") format('woff2'), url( '" + second + "' );unicode-range:U+41-5A}"
+            + "@media print{@font-face{font-family:Two;src:url(\"" + second + "\")}}"
+            + "@media (min-width:99999px){@font-face{font-family:Three;src:url(" + first + ")}}"
+            // The provider reads this family differently from its text, so the provider's own source is used.
+            + "@font-face{font-family:T\\77o;src:url(" + first + ")}p{color:red}";
+        var options = new HtmlResourcePipelineOptions { MediaContext = HtmlCssMediaContext.Print, MediaWidth = 800, MediaHeight = 600 };
+
+        IReadOnlyList<HtmlCssFontFaceDefinition> faces = HtmlResourcePipeline.ExtractFontFaces(css, options);
+
+        Assert.Equal(3, faces.Count);
+        Assert.Equal("One", faces[0].FamilyName);
+        Assert.Equal("300 700", faces[0].Weight);
+        Assert.Equal("U+41-5A", faces[0].UnicodeRange);
+        Assert.Equal("local(One), url(" + first + ") format('woff2'), url( '" + second + "' )", faces[0].Source);
+        Assert.Equal(new[] { first, second }, faces[0].Urls);
+        Assert.Equal("Two", faces[1].FamilyName);
+        Assert.Equal(new[] { second }, faces[1].Urls);
+        Assert.Equal(new[] { first }, faces[2].Urls);
+    }
+
+    [Fact]
+    public void ParsedDocumentsKeepTheirTextWhenLaterDocumentsReuseTheParserBuffer() {
+        string Source(int index) => "<title>T" + index + "</title><style>p{--n:" + index + "}</style><!--c" + index + "--><p title='a" + index + "'>"
+            + new string((char)('a' + index), 5000) + "&amp;" + index + "</p>";
+        HtmlConversionDocument[] documents = Enumerable.Range(0, 12).AsParallel().AsOrdered()
+            .Select(index => HtmlConversionDocument.Parse(Source(index))).ToArray();
+
+        for (int index = 0; index < documents.Length; index++) {
+            Assert.Equal("<html><head><title>T" + index + "</title><style>p{--n:" + index + "}</style><!--c" + index + "--></head><body><p title=\"a" + index
+                + "\">" + new string((char)('a' + index), 5000) + "&amp;" + index + "</p></body></html>", documents[index].Document.DocumentElement!.OuterHtml);
+        }
+    }
+
+    [Fact]
     public void ComputedStyleNamesIgnoreCaseExceptForCustomProperties() {
         HtmlConversionDocument document = HtmlConversionDocument.Parse(
             "<style>p{COLOR:rgb(1,2,3);--Accent:upper;--accent:lower;--\u017C\u00F3\u0142ty:named}</style><p>Text</p>");
