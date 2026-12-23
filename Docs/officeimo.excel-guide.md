@@ -2051,9 +2051,11 @@ or selected return cell remains a typed error.
 | Wildcards | Exact legacy lookup modes and modern match mode `2` recognize `*`, `?` and tilde escapes. Modern exact mode `0` treats these characters literally. |
 | Array inputs/results | Ranges, rectangular literal arrays and supported generated arrays can supply lookup inputs. `XLOOKUP` can select an entire matching row or column from a wider return array. |
 
-Ordered text search uses the qualified case-insensitive ASCII letter-and-digit
-profile shared with array `SORT`. Locale-dependent punctuation and Unicode
-ordering remain unevaluated; exact and wildcard searches do not require sorting.
+Ordered text search ignores ASCII case and follows Excel's sort order: spaces and
+punctuation come before letters, and so do digits. Searches that have to order a
+digit against punctuation, or text with a hyphen, an apostrophe or characters
+outside ASCII, remain unevaluated because that order depends on the locale.
+Exact and wildcard searches do not require sorting.
 Wildcard matching uses linear search; combining wildcard match mode with binary
 search returns typed `#VALUE!`.
 Invalid shapes return typed errors; unsupported signatures and resource limits
@@ -2158,8 +2160,9 @@ takes one cell where a function or operator expects one value: `SUM(LEN(C1:C5))`
 measures `C2`, and a formula outside rows 1 to 5 gives `#VALUE!`. `Calculate` follows the same
 rule. `SUMPRODUCT((C1:C5="apple")*A1:A5)` and the other functions that take arrays, such as
 `MMULT`, `FREQUENCY`, `CORREL` and `LOOKUP`, calculate every element in an ordinary formula
-too, unless an `IF` stands in between. Ordinary formulas whose result depends on finer rules,
-such as `SUMPRODUCT(IF(A1:A5>2,A1:A5))` and `MATCH(1,(A1:A5>2)*(C1:C5="fig"),0)`, stay uncalculated.
+too. An `IF` in between still tests one cell and hands on the whole branch it selects, so
+`SUMPRODUCT(IF(A1:A5>2,A1:A5))` in row 3 adds all five cells. Ordinary formulas whose result
+depends on finer rules, such as `MATCH(1,(A1:A5>2)*(C1:C5="fig"),0)`, stay uncalculated.
 
 Use `SetDynamicArrayFormula` to specify a dynamic result explicitly, including for expressions whose outer function can return either a scalar or an array.
 

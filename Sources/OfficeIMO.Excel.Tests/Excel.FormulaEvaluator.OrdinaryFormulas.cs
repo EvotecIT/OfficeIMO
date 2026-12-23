@@ -206,8 +206,10 @@ public sealed class ExcelOrdinaryFormulaTests {
     [InlineData("SUM(A1:A5*{1,10})", "22")]
     [InlineData("INT(E1:E7)", "46082")]
     [InlineData("CONCATENATE(C1:C5,\"!\")", "pear!")]
+    // IF tests one cell here even inside a function that takes arrays.
+    [InlineData("SUMPRODUCT(IF(A1:A5>2,A1:A5))", "0")]
+    [InlineData("SUMPRODUCT(IF(A1:A5>1,A1:A5))", "15")]
     // What Excel gives for these depends on the functions, so they are not calculated.
-    [InlineData("SUMPRODUCT(IF(A1:A5>2,A1:A5))", null)]
     [InlineData("MATCH(1,(C1:C5=\"apple\")*(A1:A5>1),0)", null)]
     [InlineData("SUM(ABS(IF({1,0},A1)))", null)]
     public void Ordinary_formulas_read_the_cell_beside_them(string formula, string? expected) {
@@ -259,7 +261,7 @@ public sealed class ExcelOrdinaryFormulaTests {
     [InlineData("SUM(MOD(IF(,1,0),2))", null)]
     [InlineData("CONCAT(A4:XFD100000)", "TRUE8")]
     [InlineData("TEXTJOIN(\",\",FALSE,A4:XFD100000)", "#VALUE!")]
-    [InlineData("TEXT(0.125,\"0.00E+00%\")", "1.25E+01%")]
+    [InlineData("TEXT(0.125,\"0.00E+00%\")", "1.25E-01%")]
     [InlineData("TEXT(123456789012,\"[Red]General\")", "1.23457E+11")]
     public void Values_keep_their_type_in_criteria_and_totals(string formula, string? expected) {
         using var document = ExcelDocument.Create();
@@ -423,7 +425,13 @@ public sealed class ExcelOrdinaryFormulaTests {
     [InlineData("0.5", "$.00", "$.50")]
     [InlineData("1.5", "0.0??|", "1.5  |")]
     [InlineData("0.75", "0 ?/?", "0 3/4")]
-    [InlineData("0.75", "#-?/#", null)]
+    [InlineData("0.75", "#-?/#", " 3/4")]
+    [InlineData("1.5", "#/#", "3/2")]
+    [InlineData("1.25", "# ?/8", "1 2/8")]
+    [InlineData("1.15", "# ?/10", "1 2/10")]
+    [InlineData("10000.15", "# ?/10", "10000 2/10")]
+    [InlineData("0.5", "0/000", "1/002")]
+    [InlineData("90062/86400", "s:m [hh]", "2:1 25")]
     [InlineData("0.25", "h:mm am/pm", "6:00 AM")]
     [InlineData("1.5", "[h]:mm \"or\" h", "36:00 or 36")]
     [InlineData("TRUE", "0;;;\"text: \"@", "text: TRUE")]

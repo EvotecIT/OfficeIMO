@@ -144,8 +144,10 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (tokens.Count == 4) {
-                    if (!TryGetTextWholeNumberArgument(tokens[3], out int occurrence) || occurrence < 1) {
-                        return false;
+                    if (!TryGetTextWholeNumberArgument(tokens[3], out int occurrence)) return false;
+                    if (occurrence < 1) {
+                        result = FormulaArgumentValue.Error("#VALUE!");
+                        return true;
                     }
 
                     result = new FormulaArgumentValue(null, SubstituteTextOccurrence(text, oldText, newText, occurrence));

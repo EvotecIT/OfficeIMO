@@ -157,7 +157,8 @@ internal static partial class SpreadsheetNumberFormatDisplay {
                 // A unit the section counts in full, as in [h]:mm "of" h, shows its whole count wherever it appears.
                 if (token.Text.Length <= 2 && syntax.Tokens.Any(other => ElapsedUnit(other) == unit)) component = duration.Ticks / unitTicks;
                 else if (unit == 'h' && token.Text.Length <= 2) component = duration.Hours;
-                else if (unit == 'm' && token.Text.Length <= 2 && IsTemporalMinute(syntax.Tokens, index)) component = duration.Minutes;
+                else if (unit == 'm' && token.Text.Length <= 2 && (IsTemporalMinute(syntax.Tokens, index)
+                    || AdjacentTemporalUnit(syntax.Tokens, index, -1) == 's')) component = duration.Minutes;
                 else if (unit == 's' && token.Text.Length <= 2) component = duration.Seconds;
                 else return false;
                 builder.Append(component.ToString("D" + token.Text.Length.ToString(CultureInfo.InvariantCulture), CultureInfo.InvariantCulture));
