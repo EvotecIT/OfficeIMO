@@ -455,7 +455,8 @@ public sealed partial class OfficeWorkflowRunner {
                 if (!isAssemblySource && !isPotentialHtmlDependency) continue;
                 if (entry.Kind != ArchiveEntryKind.File)
                     throw new InvalidDataException("An assembly archive entry is a link or other special member: " + path);
-                if (ignoreUnsupportedLegacy && entry.Diagnostic?.Code is RarLegacyArchive.CompressionDiagnostic or "RAR_LEGACY_STORED_VERSION")
+                if (ignoreUnsupportedLegacy && entry.Diagnostic?.Code is RarLegacyArchive.CompressionDiagnostic or RarLegacyArchive.EncryptionDiagnostic
+                    or "RAR_LEGACY_STORED_VERSION")
                     continue;
                 if (entry.Length > request.Options.MaxArchiveEntryBytes)
                     throw new OfficeLimitExceededException("workflow", "MaxArchiveEntryBytes", request.Options.MaxArchiveEntryBytes, message: "An archive entry exceeds the configured uncompressed-size limit.");

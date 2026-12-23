@@ -1,4 +1,3 @@
-using System.Text;
 using OfficeIMO.Archives.Rar5;
 using OfficeIMO.Drawing;
 
@@ -7,6 +6,8 @@ namespace OfficeIMO.Archives.RarLegacy;
 internal sealed partial class RarLegacyArchive {
     private const byte MainHeader = 0x73;
     private const byte FileHeader = 0x74;
+    private const byte CommentBlock = 0x75;
+    private const byte ServiceHeader = 0x7a;
     private const byte EndHeader = 0x7b;
     private const int HeaderPrefixSize = 7;
     private const int SplitBefore = 1;
@@ -16,12 +17,26 @@ internal sealed partial class RarLegacyArchive {
     private const int SolidArchive = 8;
     private const int NewNaming = 0x10;
     private const int FirstVolume = 0x100;
-    private const int MainFlags = VolumeFlag | SolidArchive | NewNaming | FirstVolume;
+    private const int MainComment = 2;
+    private const int RecoveryRecord = 0x40;
+    private const int EncryptedHeaders = 0x80;
+    private const int EncryptionVersion = 0x200;
+    /// <summary>Main flags that say nothing about how members are compressed or split.</summary>
+    private const int NeutralMainFlags = MainComment | RecoveryRecord | EncryptedHeaders | EncryptionVersion;
+    private const int MainFlags = VolumeFlag | SolidArchive | NewNaming | FirstVolume | NeutralMainFlags;
+    private const int MainHeaderSize = 13;
+    private const int EncryptedMember = 4;
+    private const int FileComment = 8;
+    private const int UnicodeName = 0x200;
+    private const int SaltField = 0x400;
+    private const int OldVersion = 0x800;
+    /// <summary>File flags for the name, comment and cipher, which leave the packed stream itself unchanged.</summary>
+    private const int NeutralFileFlags = EncryptedMember | FileComment | UnicodeName | SaltField | OldVersion;
     private const int DirectoryDictionary = 0xe0;
     private const int LargeSizes = 0x100;
     private const int ExtendedTime = 0x1000;
     private const int LongBlock = 0x8000;
-    private const int FileFlags = SplitBefore | SplitAfter | SolidFile | DirectoryDictionary | LargeSizes | ExtendedTime | LongBlock;
+    private const int FileFlags = SplitBefore | SplitAfter | SolidFile | DirectoryDictionary | LargeSizes | ExtendedTime | LongBlock | NeutralFileFlags;
     private const int EndFlags = 0x400f;
     private long _metadata;
 
@@ -31,37 +46,99 @@ internal sealed partial class RarLegacyArchive {
         Fill(source, marker, 0, marker.Length, token);
         if (!Rar5Signature.IsRar4(marker, marker.Length))
             throw new NotSupportedException("A legacy RAR volume beginning with the RAR 4 marker is required.");
-        byte[] header = ReadHeader(source, token);
-        if (header[2] != MainHeader || header.Length < 13) throw Invalid("The legacy RAR main header is missing or truncated.");
+        byte[] header = ReadPlainHeader(source, token);
+        if (header[2] != MainHeader || header.Length < MainHeaderSize) throw Invalid("The legacy RAR main header is missing or truncated.");
         int flags = U16(header, 3);
-        if ((flags & ~MainFlags) != 0 || header.Length != 13)
+        bool comment = (flags & MainComment) != 0;
+        if (comment && !IsCommentBlock(header, MainHeaderSize)) throw UnsupportedComment();
+        // An embedded comment is outside the checksum. Readers disagree about a trailing encryption-version byte.
+        if (!Matches(header, MainHeaderSize) && (comment || !Matches(header, header.Length))) throw InvalidHeaderChecksum();
+        if ((flags & ~MainFlags) != 0 || !comment && header.Length != MainHeaderSize
+            && !((flags & EncryptionVersion) != 0 && header.Length == MainHeaderSize + 1))
             throw new NotSupportedException("The legacy RAR main header has unsupported flags or extensions.");
+        if (comment) RememberEmbeddedComment(header, MainHeaderSize);
         return flags;
     }
 
-    private byte[] ReadHeader(Stream source, CancellationToken token) {
+    private byte[] ReadPlainHeader(Stream source, CancellationToken token) {
         var prefix = new byte[HeaderPrefixSize];
         Fill(source, prefix, 0, prefix.Length, token);
         int size = U16(prefix, 5);
         if (size < prefix.Length || size - prefix.Length > source.Length - source.Position)
             throw Invalid("The legacy RAR block header has an invalid or truncated extent.");
-        int flags = U16(prefix, 3);
-        // Historical embedded comments use narrower CRC coverage than this reader's header profile.
-        if (prefix[2] == MainHeader && (flags & 2) != 0 || prefix[2] == FileHeader && (flags & 8) != 0)
-            throw new NotSupportedException("Legacy RAR embedded comments are unsupported.");
-        ArchiveLimits.Add(ref _metadata, 96 + 2L * size, _limits.Metadata, nameof(ArchiveExtractionOptions.MaxMetadataBytes));
-        var header = new byte[size];
+        var header = AllocateHeader(size);
         Buffer.BlockCopy(prefix, 0, header, 0, prefix.Length);
         Fill(source, header, prefix.Length, size - prefix.Length, token);
-        if ((HeaderChecksum(header) & 0xffff) != U16(header, 0))
-            throw Invalid("The legacy RAR block header checksum does not match.");
         return header;
     }
+
+    private byte[] AllocateHeader(int size) {
+        ArchiveLimits.Add(ref _metadata, 96 + 2L * size, _limits.Metadata, nameof(ArchiveExtractionOptions.MaxMetadataBytes));
+        return new byte[size];
+    }
+
+    /// <summary>Reads and checks one block after the main header. The checksum coverage of the old blocks 0x75 to 0x79 is
+    /// not published, so a mismatch there is only treated as damage behind encryption, where it means a wrong password.</summary>
+    private byte[] ReadBlock(Stream source, bool encrypted, CancellationToken token) {
+        long offset = source.Position;
+        byte[] header = encrypted ? ReadEncryptedHeader(source, token) : ReadPlainHeader(source, token);
+        if (IsOldBlock(header[2]) && !encrypted) return header;
+        bool whole = Matches(header, header.Length);
+        if (header[2] is not (FileHeader or ServiceHeader)) {
+            if (whole) return header;
+        } else {
+            int end = FieldsEnd(header);
+            if (header[2] == FileHeader && (U16(header, 3) & FileComment) != 0) {
+                if (end < 0 || !IsCommentBlock(header, end)) throw UnsupportedComment();
+                if (Matches(header, end)) return header;
+            } else if (whole || end >= 0 && Matches(header, end)) {
+                return header;
+            }
+        }
+        throw encrypted ? RejectedHeader(offset) : InvalidHeaderChecksum();
+    }
+
+    /// <summary>Skips a service record or an old block with its data by the declared sizes. Neither is a member.</summary>
+    private static void SkipBlock(byte[] header, Stream source) {
+        int flags = U16(header, 3);
+        bool service = header[2] == ServiceHeader, large = service && (flags & LargeSizes) != 0;
+        long data = 0;
+        if (service || (flags & LongBlock) != 0) {
+            if (header.Length < (large ? 40 : service ? 32 : 11)) throw Invalid("The legacy RAR service block header is truncated.");
+            data = ReadExtent(header, 7, large ? 32 : null);
+        }
+        if (data > source.Length - source.Position) throw Invalid("The legacy RAR service block extends beyond its volume.");
+        source.Position += data;
+    }
+
+    private static bool IsOldBlock(byte type) => type is >= CommentBlock and < ServiceHeader;
+
+    /// <summary>The offset after the last known field of a file or service header, or -1 when a field lies outside it.</summary>
+    private static int FieldsEnd(byte[] header) {
+        if (header.Length < 32) return -1;
+        int flags = U16(header, 3);
+        int end = ((flags & LargeSizes) != 0 ? 40 : 32) + U16(header, 26) + ((flags & SaltField) != 0 ? RarLegacyKeys.SaltBytes : 0);
+        if (end > header.Length) return -1;
+        return (flags & ExtendedTime) != 0 ? ExtendedTimeEnd(header, end) : end;
+    }
+
+    private static bool IsCommentBlock(byte[] header, int offset) => header.Length - offset >= 13
+        && header[offset + 2] == CommentBlock && U16(header, offset + 5) == header.Length - offset;
+
+    private static bool Matches(byte[] header, int end) => (Checksum(header, 2, end - 2) & 0xffff) == U16(header, 0);
+
+    private static uint Checksum(byte[] data, int offset, int count) =>
+        OfficeCrc32.Complete(OfficeCrc32.Append(OfficeCrc32.Begin(), data, offset, count));
+
+    private static OfficeInvalidFileException InvalidHeaderChecksum() => Invalid("The legacy RAR block header checksum does not match.");
+
+    private static NotSupportedException UnsupportedComment() =>
+        new("The legacy RAR header declares an embedded comment in an unsupported layout.");
 
     private FileRecord ReadFile(byte[] header, Stream source) {
         int flags = U16(header, 3);
         if ((flags & ~FileFlags) != 0)
-            throw new NotSupportedException("The legacy RAR file header has unsupported flags, including Unicode, encryption or comments.");
+            throw new NotSupportedException("The legacy RAR file header has unsupported flags.");
         if (header.Length < 32 || (flags & LongBlock) == 0)
             throw Invalid("The legacy RAR file header is truncated or missing its packed-size flag.");
         bool large = (flags & LargeSizes) != 0;
@@ -69,22 +146,21 @@ internal sealed partial class RarLegacyArchive {
         int nameSize = U16(header, 26);
         if (nameSize == 0 || nameStart > header.Length || nameSize > header.Length - nameStart)
             throw Invalid("The legacy RAR member name lies outside its header.");
-        ArchiveLimits.Check(nameSize, _limits.PathLength, nameof(ArchiveExtractionOptions.MaxPathLength));
         int end = nameStart + nameSize;
-        int fieldsEnd = (flags & ExtendedTime) != 0 ? ReadExtendedTimeEnd(header, end) : end;
-        if (fieldsEnd != header.Length)
-            throw new NotSupportedException("The legacy RAR file header has unsupported extra fields.");
-        int independentFlags = flags & ~(SolidFile | SplitBefore | SplitAfter | DirectoryDictionary);
-        bool version29Header = independentFlags == LongBlock ||
-            (independentFlags == (LongBlock | ExtendedTime) && U16(header, end) is 0xc000 or 0xf000);
-        int depth = 1;
-        for (int i = nameStart; i < end; i++) {
-            if (header[i] < 0x20 || header[i] > 0x7e)
-                throw new NotSupportedException("Legacy RAR filenames must use the supported ASCII encoding.");
-            if (header[i] is (byte)'/' or (byte)'\\') depth++;
+        byte[]? salt = null;
+        if ((flags & SaltField) != 0) {
+            if (header.Length - end < RarLegacyKeys.SaltBytes) throw Invalid("The legacy RAR member salt lies outside its header.");
+            salt = new byte[RarLegacyKeys.SaltBytes];
+            Buffer.BlockCopy(header, end, salt, 0, salt.Length);
+            end += salt.Length;
         }
-        ArchiveLimits.Check(depth, _limits.Depth, nameof(ArchiveExtractionOptions.MaxPathDepth));
-        string name = Encoding.ASCII.GetString(header, nameStart, nameSize);
+        // Bytes after the known fields have no published meaning and were covered by the checksum rule.
+        if ((flags & ExtendedTime) != 0 && ExtendedTimeEnd(header, end) < 0)
+            throw Invalid(header.Length - end < 2 ? "The legacy RAR extended-time descriptor is truncated."
+                : "The legacy RAR extended-time fields are truncated.");
+        string name = RarLegacyNames.DecodeName(header, nameStart, nameSize, (flags & UnicodeName) != 0, _limits.ZipLegacyCodePage);
+        ArchiveLimits.Check(name.Length, _limits.PathLength, nameof(ArchiveExtractionOptions.MaxPathLength));
+        ArchiveLimits.Check(name.Count(character => character is '/' or '\\') + 1, _limits.Depth, nameof(ArchiveExtractionOptions.MaxPathDepth));
         long packed = ReadExtent(header, 7, large ? 32 : null);
         long unpacked = ReadExtent(header, 11, large ? 36 : null);
         if (!_limits.DeferRarLegacyEntrySizeLimitUntilRead) _limits.CheckEntry(unpacked);
@@ -100,19 +176,19 @@ internal sealed partial class RarLegacyArchive {
         if (host > 5)
             throw new NotSupportedException("The legacy RAR member host system is unsupported.");
         uint unixType = host == 3 ? attributes & 0xf000 : 0;
-        if (host == 3 && unixType is not (0 or 0x4000 or 0x8000) ||
+        if (host == 3 && unixType is not (0 or 0x4000 or 0x8000 or 0xa000) ||
             host <= 2 && (attributes & 8) != 0)
-            throw new NotSupportedException("Legacy RAR links, volume labels and special files are unsupported.");
-        if (unixType == 0x4000 && !directory || unixType == 0x8000 && directory ||
+            throw new NotSupportedException("Legacy RAR volume labels and special files are unsupported.");
+        if (unixType == 0x4000 && !directory || unixType is 0x8000 or 0xa000 && directory ||
             host <= 2 && (attributes & 0x10) != 0 && !directory)
             throw Invalid("The legacy RAR member kind disagrees with its host attributes.");
         return new FileRecord(name, packed, unpacked, U32(header, 16), U32(header, 20), host,
-            attributes, header[24], method, flags, directory, version29Header);
+            attributes, header[24], method, flags, directory,
+            (flags & EncryptedMember) != 0 ? salt ?? Array.Empty<byte>() : null);
     }
 
-    private static int ReadExtendedTimeEnd(byte[] header, int cursor) {
-        if (header.Length - cursor < 2)
-            throw Invalid("The legacy RAR extended-time descriptor is truncated.");
+    private static int ExtendedTimeEnd(byte[] header, int cursor) {
+        if (header.Length - cursor < 2) return -1;
         int descriptor = U16(header, cursor);
         cursor += 2;
         // The high nibble uses the fixed DOS modification time. Other present slots carry their own DOS value.
@@ -120,9 +196,7 @@ internal sealed partial class RarLegacyArchive {
             int field = (descriptor >> shift) & 0x0f;
             if ((field & 8) != 0) cursor += (shift == 12 ? 0 : 4) + (field & 3);
         }
-        if (cursor > header.Length)
-            throw Invalid("The legacy RAR extended-time fields are truncated.");
-        return cursor;
+        return cursor > header.Length ? -1 : cursor;
     }
 
     private static Footer ReadFooter(byte[] header, long offset, int volumeIndex) {
@@ -156,9 +230,6 @@ internal sealed partial class RarLegacyArchive {
         return (long)value;
     }
 
-    private static uint HeaderChecksum(byte[] header) =>
-        OfficeCrc32.Complete(OfficeCrc32.Append(OfficeCrc32.Begin(), header, 2, header.Length - 2));
-
     private static int U16(byte[] bytes, int offset) => bytes[offset] | (bytes[offset + 1] << 8);
 
     private static uint U32(byte[] bytes, int offset) =>
@@ -177,8 +248,14 @@ internal sealed partial class RarLegacyArchive {
     private static OfficeInvalidFileException Invalid(string message) => ArchiveCorruption.Create(message);
 
     internal readonly record struct FileRecord(string Name, long Packed, long Unpacked, uint Crc, uint Time,
-        byte Host, uint Attributes, byte Version, byte Method, int Flags, bool IsDirectory, bool Version29Header) {
+        byte Host, uint Attributes, byte Version, byte Method, int Flags, bool IsDirectory, byte[]? Salt) {
         internal int DictionaryBytes => 65536 << ((Flags & DirectoryDictionary) >> 5);
+        internal ArchiveEntryKind Kind => IsDirectory ? ArchiveEntryKind.Directory
+            : Host == 3 && (Attributes & 0xf000) == 0xa000 ? ArchiveEntryKind.SymbolicLink : ArchiveEntryKind.File;
+        /// <summary>The salt says that the data is encrypted. It is empty when the header carries none.</summary>
+        internal bool IsEncrypted => Salt != null;
+        /// <summary>Version 29 introduced AES. Earlier versions name older ciphers, for stored data too.</summary>
+        internal bool UsesAes => IsEncrypted && Version is 29 or 36;
         internal bool StartsContinuation => (Flags & SplitBefore) != 0;
         internal bool HasContinuation => (Flags & SplitAfter) != 0;
         internal bool HasSolidDependency => (Flags & SolidFile) != 0;
@@ -186,8 +263,8 @@ internal sealed partial class RarLegacyArchive {
 
         internal bool Matches(FileRecord other) => string.Equals(Name, other.Name, StringComparison.Ordinal) &&
             Unpacked == other.Unpacked && Time == other.Time && Host == other.Host && Attributes == other.Attributes &&
-            Version == other.Version && Method == other.Method && (Flags & ~(SplitBefore | SplitAfter)) ==
-            (other.Flags & ~(SplitBefore | SplitAfter));
+            Version == other.Version && Method == other.Method && (Flags & ~(SplitBefore | SplitAfter | FileComment)) ==
+            (other.Flags & ~(SplitBefore | SplitAfter | FileComment)) && (Salt == null || Salt.SequenceEqual(other.Salt!));
     }
 
     private readonly record struct Footer(long Offset, uint? Crc, int Flags) {

@@ -13,7 +13,7 @@ namespace OfficeIMO.Archives {
         /// <exception cref="ArgumentException">The selection repeats an ordinal or exceeds the inventory count.</exception>
         /// <exception cref="ArgumentOutOfRangeException">An ordinal is outside the inventory.</exception>
         /// <exception cref="NotSupportedException">A selected source or compression is unsupported.</exception>
-        /// <exception cref="OfficePasswordException">A selected encrypted ZIP, 7z or RAR5 member has no password.</exception>
+        /// <exception cref="OfficePasswordException">A selected encrypted ZIP, 7z or RAR member has no password.</exception>
         public ArchiveReadPlan PlanRead(IReadOnlyList<int> ordinals, CancellationToken cancellationToken = default) {
             try { return PlanRead(ordinals, cancellationToken, out _, out _); } catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
         }
@@ -28,6 +28,7 @@ namespace OfficeIMO.Archives {
                 var seen = new HashSet<int>();
                 var folders = new HashSet<(string Cabinet, int Folder)>();
                 HashSet<(int Power, string Salt)>? plannedSevenZipKeys = null;
+                HashSet<string>? plannedLegacyKeys = null;
                 long selected = 0, decoded = 0, compressed = 0, work = 0, frames = 0;
                 for (int index = 0; index < entries.Length; index++) {
                     cancellationToken.ThrowIfCancellationRequested();
@@ -40,6 +41,7 @@ namespace OfficeIMO.Archives {
                     if (entry.Diagnostic?.Code == SevenZipAes.PasswordRequired) throw SevenZipAes.MissingPassword(entry.RawName);
                     if (entry.Diagnostic?.Code == Rar5EncryptionRecord.PasswordRequired)
                         throw Rar5EncryptionRecord.MissingPassword(entry.RawName);
+                    if (entry.Diagnostic?.Code == RarLegacyArchive.PasswordRequired) throw RarLegacyArchive.MissingPassword(entry.RawName);
                     if (entry.Diagnostic is { Code: ZipArchiveContent.PasswordRequired } password)
                         throw new OfficePasswordException(OfficeLimitOwners.Archives, OfficePasswordFailureReason.Required, password.Message, item: entry.RawName);
                     if (entry.Diagnostic != null) throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
@@ -65,7 +67,7 @@ namespace OfficeIMO.Archives {
                         _limits.CheckEntry(entry.Length);
                         decoded = checked(decoded + entry.Length);
                         compressed = checked(compressed + entry.CompressedLength!.Value);
-                        work = checked(work + _rarLegacy.MemberWork(ordinal));
+                        work = checked(work + _rarLegacy.MemberWork(ordinal) + _rarLegacy.KeyWork(ordinal, plannedLegacyKeys ??= new()));
                         if (index == 0) work = checked(work + _rarLegacy.PendingFooterWork);
                     } else if (_sevenZip != null) {
                         _limits.CheckEntry(entry.Length);

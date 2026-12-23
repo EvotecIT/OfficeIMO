@@ -9,7 +9,8 @@ internal sealed partial class Rar29Decoder {
         private const int FirstShort = 263;
         private const int FirstNormal = 271;
         private static readonly Operand[] LengthSlots = BuildSlots(28, 2, static slot => slot < 8 ? 0 : 1 + (slot - 8) / 4);
-        private static readonly Operand[] DistanceSlots = BuildSlots(34, 1, static slot => slot < 4 ? 0 : 1 + (slot - 4) / 2);
+        private static readonly Operand[] DistanceSlots = BuildSlots(DistanceCount, 1,
+            static slot => slot < 4 ? 0 : slot < 36 ? 1 + (slot - 4) / 2 : slot < 48 ? 16 : 18);
         private static readonly Operand[] ShortSlots = {
             new(1, 2), new(5, 2), new(9, 3), new(17, 4), new(33, 5), new(65, 6), new(129, 6), new(193, 6)
         };
@@ -18,6 +19,9 @@ internal sealed partial class Rar29Decoder {
         private Match _previous;
         private int _lowNibble;
         private int _lowReuse;
+
+        /// <summary>The filter programs, which carry over like the matches. Null until a command needs them.</summary>
+        internal FilterPrograms? Programs { get; set; }
 
         internal void ResetLowDistance() {
             _lowNibble = 0;
@@ -46,6 +50,7 @@ internal sealed partial class Rar29Decoder {
                 length = LengthSlots[symbol - FirstNormal].Read(bits) + 1;
                 distance = ReadDistance(tables, bits);
                 if (distance >= 8192) length++;
+                if (distance >= 262144) length++;
             }
             for (int i = recentIndex; i > 0; i--) _recent[i] = _recent[i - 1];
             _recent[0] = distance;
@@ -55,7 +60,6 @@ internal sealed partial class Rar29Decoder {
 
         private int ReadDistance(Tables tables, PackedBits bits) {
             int slot = ReadSecondary(tables.Distance, bits, "distance");
-            if (slot >= DistanceSlots.Length) throw new UnsupportedProfileException("A legacy RAR distance exceeds the supported 128 KiB history.");
             Operand operand = DistanceSlots[slot];
             if (operand.Width < 4) return operand.Read(bits);
 

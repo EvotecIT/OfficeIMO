@@ -58,7 +58,9 @@ internal sealed class RarLegacyVolumeSources : IDisposable {
         ArgumentException.ThrowIfNullOrWhiteSpace(paths[0]);
         string first = Path.GetFileName(paths[0]);
         string stem = Path.GetFileNameWithoutExtension(first);
-        if (!string.Equals(Path.GetExtension(first), ".rar", StringComparison.OrdinalIgnoreCase) || stem.Length == 0)
+        string extension = Path.GetExtension(first);
+        // Only the first volume can be a self-extracting file.
+        if (!new[] { ".rar", ".exe", ".sfx" }.Contains(extension, StringComparer.OrdinalIgnoreCase) || stem.Length == 0)
             throw InvalidNames();
         int part = stem.LastIndexOf(".part", StringComparison.OrdinalIgnoreCase);
         string digits = part > 0 ? stem.Substring(part + 5) : string.Empty;
@@ -88,5 +90,5 @@ internal sealed class RarLegacyVolumeSources : IDisposable {
     }
 
     private static ArgumentException InvalidNames() =>
-        new("Supply legacy RAR paths from the first volume in contiguous .partNN.rar or .rar/.rNN order.", "volumePaths");
+        new("Supply legacy RAR paths from the first volume in contiguous .partNN.rar or .rar/.rNN order. A self-extracting first volume can end in .exe or .sfx.", "volumePaths");
 }
