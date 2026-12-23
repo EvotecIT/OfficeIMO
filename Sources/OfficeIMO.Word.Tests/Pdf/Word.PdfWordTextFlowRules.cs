@@ -163,6 +163,14 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_EmptyParagraphTakesTheCharacterStyleOfItsMark() {
+        string styles = string.Format(TextFlowDefaults, string.Empty) + "<w:style w:type=\"character\" w:styleId=\"Tall\"><w:name w:val=\"Tall\"/><w:rPr><w:sz w:val=\"60\"/></w:rPr></w:style>";
+        using PdfPigDocument styled = RenderTextFlow("<w:p><w:pPr><w:rPr><w:rStyle w:val=\"Tall\"/></w:rPr></w:pPr></w:p><w:p><w:r><w:t>After</w:t></w:r></w:p>", styles);
+        using PdfPigDocument sized = RenderTextFlow("<w:p><w:pPr><w:rPr><w:sz w:val=\"60\"/></w:rPr></w:pPr></w:p><w:p><w:r><w:t>After</w:t></w:r></w:p>", styles);
+        Assert.Equal(TextFlowWord(sized, "After").Y, TextFlowWord(styled, "After").Y, 1);
+    }
+
+    [Fact]
     public void SaveAsPdf_AutomaticSpacingSeparatesAListFromTheTextAroundIt() {
         const string item = "<w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:spacing w:beforeAutospacing=\"1\" w:afterAutospacing=\"1\"/></w:pPr>";
         using PdfPigDocument pdf = RenderTextFlow(
