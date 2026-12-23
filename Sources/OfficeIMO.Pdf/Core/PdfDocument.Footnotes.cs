@@ -106,11 +106,6 @@ public sealed partial class PdfDocument {
     internal static void ValidateFootnoteBodyProfile(IPdfBlock block, PdfCreateOptions options) {
         if (block is MultiColumnBlock or RowBlock or PdfCanvasBlock)
             throw new NotSupportedException("Page-associated footnotes require single-column body flow without page-canvas content.");
-        if (block is RichParagraphBlock paragraph && (paragraph.Style ?? options.DefaultParagraphStyleSnapshot)?.AnchoredCanvas != null ||
-            block is HeadingBlock { Style.AnchoredCanvas: not null })
-            throw new NotSupportedException("Page-associated footnotes do not support anchored canvas body content.");
-        if (block is ContainerBlock { Style.AnchoredCanvas: not null })
-            throw new NotSupportedException("Page-associated footnotes do not support anchored canvas body content.");
         if (block is TableBlock or DeferredTableBlock) {
             PdfTableStyle? style = (block is TableBlock table ? table.Style : ((DeferredTableBlock)block).Style)
                 ?? options.DefaultTableStyleSnapshot;

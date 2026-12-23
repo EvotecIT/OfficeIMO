@@ -3,8 +3,8 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf;
 
 public static partial class WordPdfConverterExtensions {
-    // The PDF owner currently qualifies one single-column body without canvas or
-    // non-flow table peers. Select the existing Word fallback before attaching any
+    // The PDF owner currently qualifies one single-column body without in-flow text
+    // boxes or non-flow table peers. Select the existing Word fallback before attaching any
     // definitions, including when an unsupported peer is in a different section.
     private static string? GetNativePageFootnoteBodyProfileGap(IReadOnlyList<WordSection> sections,
         WordPdfExportOptions? options) {
@@ -51,11 +51,12 @@ public static partial class WordPdfConverterExtensions {
                 if (CanRenderNativeParagraphFrame(paragraph) &&
                     ResolveNativeParagraphFrame(paragraph).WAttr("wrap") != "notBeside")
                     return "The document body contains a floating paragraph frame, outside the current page-note body profile.";
+                // Anchored drawings paint with their paragraph and leave the note area alone. Text boxes that keep the
+                // bounded flow are built from panels and rows, which page notes do not follow.
                 List<WordParagraph> runs = GetNativeRuns(paragraph, includeInlineContentControls: true)
                     .Where(run => !IsNativeHiddenTextRun(run, paragraph)).ToList();
-                if (GetNativeVisibleTextBoxes(paragraph, runs).Count > 0 || HasNativeParagraphShapeGroups(runs) ||
-                    runs.SelectMany(run => run.EffectiveRunContentNodes()).Any(drawing => drawing.IsW("drawing") && drawing.Child(WordXml.Wp, "anchor").Exists))
-                    return "The document body contains anchored graphics, shape groups or text boxes, outside the current page-note body profile.";
+                if (GetNativeVisibleTextBoxes(paragraph, runs).Count > 0 && !CanPlaceNativeBodyTextBoxes(paragraph._document, options))
+                    return "The document body contains text boxes that stay in its flow, outside the current page-note body profile.";
             }
         }
         return null;
