@@ -135,7 +135,7 @@ internal static partial class PdfWriter {
             PdfParagraphStyle? style = EffectiveParagraphStyle(paragraph);
             double leading = GetParagraphLeading(style, fontSize);
             var textFrame = GetParagraphTextFrame(style, frameX, frameWidth);
-            return WrapPictureText(paragraph, style?.AnchoredCanvas, textFrame, fontSize, paragraphTop, pageStarts,
+            return WrapPictureText(paragraph, style?.AnchoredCanvas, textFrame, (frameX, frameWidth), fontSize, paragraphTop, pageStarts,
                 rowLayout => WrapRichRunsCoreWithFirstLineOrigin(paragraph.Runs, textFrame.Width, fontSize,
                     ChooseNormal(currentOpts.DefaultFont), leading, textFrame.FirstLineWidth,
                     textFrame.FirstLineX - textFrame.X, GetParagraphTabStopWidth(style), currentOpts,
@@ -143,6 +143,22 @@ internal static partial class PdfWriter {
                     textWhitespaceMode: style?.TextWhitespaceMode,
                     wordJustificationMode: style?.WordCompressionMode(paragraph.Alignment),
                     rowLayout: rowLayout, cancellationToken: cancellationToken));
+        }
+
+        /// <summary>
+        /// A row that no word sizes needs an inch beside the picture, measured across the column: the paragraph's
+        /// indents then narrow the row inside that room.
+        /// </summary>
+        private static RichTextRowFrame ResolveColumnRowFrame(double left, double width, (double X, double Width) column,
+            double top, double height, IReadOnlyList<TextExclusionBounds> exclusions) {
+            RichTextRowFrame row = ResolveTextRowFrame(Math.Min(column.X, left), Math.Max(column.X + column.Width, left + width) - Math.Min(column.X, left),
+                top, height, MinimumWrappedLineWidth, exclusions);
+            RichTextInterval[] inside = row.Intervals.Select(slot => {
+                double start = Math.Max(left, slot.X);
+                return new RichTextInterval(start, Math.Min(left + width, slot.X + slot.Width) - start);
+            }).Where(slot => slot.Width > RichTextWidthTolerance).ToArray();
+            return inside.Length > 0 ? new RichTextRowFrame(inside, row.Gap)
+                : ResolveTextRowFrame(left, width, top, height, MinimumWrappedLineWidth, exclusions);
         }
 
         /// <summary>Retains heading policy while composing the same picture-aware rows used by paragraph flow.</summary>
@@ -154,7 +170,7 @@ internal static partial class PdfWriter {
                     leading, null, DefaultParagraphTabStopWidth, currentOpts, style, heading.Alignment,
                     cancellationToken: cancellationToken);
             return WrapPictureText(heading, style?.AnchoredCanvas,
-                (frameX, frameWidth, frameX, frameWidth), fontSize, top, null,
+                (frameX, frameWidth, frameX, frameWidth), (frameX, frameWidth), fontSize, top, null,
                 rowLayout => WrapRichHeadingRuns(runs, frameWidth, fontSize, ChooseNormal(currentOpts.DefaultFont),
                     leading, null, DefaultParagraphTabStopWidth, currentOpts, style, heading.Alignment, rowLayout,
                     cancellationToken));
@@ -168,7 +184,7 @@ internal static partial class PdfWriter {
         /// </summary>
         private (List<List<RichSeg>> Lines, List<double> LineHeights) WrapPictureText(
             IPdfBlock source, PdfCanvasBlock? canvas,
-            (double X, double Width, double FirstLineX, double FirstLineWidth) textFrame,
+            (double X, double Width, double FirstLineX, double FirstLineWidth) textFrame, (double X, double Width) column,
             double fontSize, double top, HashSet<int>? pageStarts,
             Func<RichRowLayout,
                 (List<List<RichSeg>> Lines, List<double> LineHeights)> compose) {
@@ -197,8 +213,8 @@ internal static partial class PdfWriter {
                 double rowTop = clearance == PdfFloatClearance.None ? flowTop
                     : ClearTextRowOfFloats(left, available, flowTop, required, clearance, exclusions);
                 RichTextRowFrame? resolved = pageStarts != null && rowTop - required < pageBottom
-                    ? null : ResolveTextRowFrame(left, available, rowTop, required,
-                        minimumWidth > 0D ? minimumWidth : MinimumWrappedLineWidth, exclusions);
+                    ? null : minimumWidth > 0D ? ResolveTextRowFrame(left, available, rowTop, required, minimumWidth, exclusions)
+                    : ResolveColumnRowFrame(left, available, column, rowTop, required, exclusions);
                 if (pageStarts != null && (resolved == null || rowTop - resolved.Gap - required < pageBottom)) {
                     nextPageRow = row;
                     pageStarts.Add(row);
