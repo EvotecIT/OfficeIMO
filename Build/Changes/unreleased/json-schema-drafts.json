@@ -1,6 +1,6 @@
 {
   "kind": "added",
-  "pr": 0,
+  "pr": 4719,
   "packages": ["OfficeIMO.Json", "OfficeIMO.Yaml", "OfficeIMO.Toml"],
   "description": "JSON Schema validation reads draft 4 and draft 2019-09 schemas with their own rules instead of draft 2020-12's, and embedded or referenced schemas keep the dialect their `$schema` names. A `$schema` with an unknown dialect is listed in `UncheckedFormats`."
 }
