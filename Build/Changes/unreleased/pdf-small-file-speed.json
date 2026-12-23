@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 4706,
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Small PDFs read, merge and split faster: opening one and extracting its text takes about 14% less time and allocates up to a quarter less memory, and merging or splitting takes 11 to 20% less time in measurements on ARM64. Merged and split files stay byte for byte the same."
+}

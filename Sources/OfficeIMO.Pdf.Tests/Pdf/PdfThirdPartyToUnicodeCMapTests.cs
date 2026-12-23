@@ -119,4 +119,23 @@ public sealed class PdfCompactToUnicodeCMapTests {
         Assert.NotNull(cmap);
         Assert.Equal("Are", cmap.MapBytes(new byte[] { 0x00, 0x24, 0x00, 0x55, 0x00, 0x48 }));
     }
+
+    [Fact]
+    public void ToUnicodeCMap_Reads_mixed_code_lengths_replacements_and_odd_digits_in_file_order() {
+        const string source = "beginbfchar <41><0061> <4><0062> <0042><0063> <010203><0064> <41><0065> endbfchar\n"
+            + "beginbfrange <0050><0052><0078> <0060><0061>[<0061><00660066>] endbfrange";
+
+        Assert.True(ToUnicodeCMap.TryParse(Encoding.ASCII.GetBytes(source), out ToUnicodeCMap? cmap));
+        Assert.Equal(new[] {
+            "04=b", "41=e", "0042=c", "0050=x", "0051=y", "0052=z", "0060=a", "0061=ff", "010203=d"
+        }, cmap!.Mappings.Select(static mapping => mapping.Key + "=" + mapping.Value)
+            .OrderBy(static mapping => mapping.IndexOf('=')).ThenBy(static mapping => mapping, StringComparer.Ordinal));
+
+        // Text is written with the first code the file gave it, also when that code was mapped again later.
+        Assert.True(cmap.TryEncodeText("ae", out string encoded));
+        Assert.Equal("4141", encoded);
+        Assert.True(cmap.TryEncodeText("ffz", out encoded));
+        Assert.Equal("00610052", encoded);
+        Assert.False(cmap.TryEncodeText("q", out _));
+    }
 }

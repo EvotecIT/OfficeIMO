@@ -9,37 +9,53 @@ internal sealed class ToUnicodeCMap {
     private const int MaxReverseMapNodes = 65536;
     private const int MaxDestinationHexCharactersWithWhitespace = MaxDestinationTextCharacters * 8;
 
-    // Keyed by source-code byte count and value so lookups never format the code bytes as hex text.
-    // A balanced tree bounds lookup cost for untrusted codes, including colliding integer hashes.
-    private readonly SortedDictionary<ulong, string> _map = new();
     // Text is decoded one glyph at a time, so lookups dominate. One- and two-byte codes, the common
-    // case, are mirrored in tables with bounded lookups: a direct array and an integer-keyed dictionary
+    // case, live in tables with bounded lookups: a direct array and an integer-keyed dictionary
     // whose 65,536 possible keys cannot be made to share a hash bucket chain beyond its prime modulus.
     private string?[]? _oneByteMap;
     private Dictionary<int, string>? _twoByteMap;
-    private readonly ReverseMapNode _reverseMapRoot = new();
+    // Longer codes are keyed by source-code byte count and value. A balanced tree bounds lookup cost
+    // for untrusted codes, including colliding integer hashes.
+    private SortedDictionary<ulong, string>? _longMap;
+    private int _twoByteCapacity;
+    private int _oneByteCount;
     private int _maxKeyBytes = 1;
     private int _processedMappings;
+    private long _retainedMappingTextCharacters;
+
+    // Only editing needs codes for text, so reading a document just notes the mappings that can answer it, in file
+    // order. The first code declared for a text wins and stays usable when its code is mapped again later.
+    private readonly List<KeyValuePair<ulong, string>> _reversibleMappings = new();
+    private long _retainedReverseTextCharacters;
+    private long _retainedReverseCodeCharacters;
+    private ReverseMapNode? _reverseMapRoot;
     private int _reverseMapNodeCount = 1;
     private bool _reverseMapBudgetExhausted;
-    private long _retainedMappingTextCharacters;
-    private long _retainedReverseCodeCharacters;
-    private int _reverseMapTerminalCount;
 
-    internal int MappingCount => _map.Count;
+    internal int MappingCount => _oneByteCount + (_twoByteMap?.Count ?? 0) + (_longMap?.Count ?? 0);
 
     /// <summary>Conservative retained-size estimate used when admitting a font to the document cache.</summary>
-    /// <remarks>Allowances cover mapping entries and strings, plus reverse nodes, sparse child dictionaries
-    /// and their capacity. Reverse terminal strings can outlive replacement of a forward mapping.</remarks>
+    /// <remarks>Allowances cover mapping entries and strings, plus the reverse nodes, sparse child dictionaries
+    /// and their capacity that looking up codes for text would add. Noted mappings can outlive replacement of a
+    /// forward mapping.</remarks>
     internal long EstimatedRetainedBytes =>
-        _map.Count * 128L + _retainedMappingTextCharacters * sizeof(char) +
-        _reverseMapNodeCount * 256L + _reverseMapTerminalCount * 24L +
-        _retainedReverseCodeCharacters * sizeof(char);
+        MappingCount * 128L + _retainedMappingTextCharacters * sizeof(char) +
+        Math.Min(_retainedReverseTextCharacters + 1L, MaxReverseMapNodes) * 256L + _reversibleMappings.Count * 24L +
+        (_retainedReverseTextCharacters + _retainedReverseCodeCharacters) * sizeof(char);
 
     /// <summary>Source code hex strings and their mapped text.</summary>
     internal IEnumerable<KeyValuePair<string, string>> Mappings {
         get {
-            foreach (KeyValuePair<ulong, string> mapping in _map) {
+            for (int code = 0; code < (_oneByteMap?.Length ?? 0); code++) {
+                if (_oneByteMap![code] is string text) yield return new KeyValuePair<string, string>(FormatKey(CreateKey(1, (uint)code)), text);
+            }
+            if (_twoByteMap != null) {
+                foreach (KeyValuePair<int, string> mapping in _twoByteMap.OrderBy(static mapping => mapping.Key)) {
+                    yield return new KeyValuePair<string, string>(FormatKey(CreateKey(2, (uint)mapping.Key)), mapping.Value);
+                }
+            }
+            if (_longMap == null) yield break;
+            foreach (KeyValuePair<ulong, string> mapping in _longMap) {
                 yield return new KeyValuePair<string, string>(FormatKey(mapping.Key), mapping.Value);
             }
         }
@@ -59,8 +75,9 @@ internal sealed class ToUnicodeCMap {
         int position = 0;
         while (TryFindSection(s, "beginbfchar", "endbfchar", ref position, out int bodyStart, out int bodyEnd)) {
             int entry = bodyStart;
+            ReserveMappings(bodyEnd - bodyStart);
             while (!HasReachedMappingLimit() && TryMatchHexEntry(s, ref entry, bodyEnd, 2, out HexGroups groups)) {
-                AddMap(groups.Value(s, 0), groups.Value(s, 1));
+                AddMapSlice(s, groups.Start0, groups.End0, s, groups.Start1, groups.End1);
             }
 
             if (HasReachedMappingLimit()) {
@@ -74,29 +91,16 @@ internal sealed class ToUnicodeCMap {
                 break;
             }
 
-            string body = s.Substring(bodyStart, bodyEnd - bodyStart);
-            string sequentialBody = RemoveRangeArrayEntries(body);
-            int entry = 0;
-            while (!HasReachedMappingLimit() && TryMatchHexEntry(sequentialBody, ref entry, sequentialBody.Length, 3, out HexGroups groups)) {
-                string fromHex = RemoveHexWhitespace(groups.Value(sequentialBody, 0));
-                uint from = Convert.ToUInt32(fromHex, 16);
-                uint to = Convert.ToUInt32(RemoveHexWhitespace(groups.Value(sequentialBody, 1)), 16);
-                string dstHex = RemoveHexWhitespace(groups.Value(sequentialBody, 2));
-                ulong rangeLength = to >= from ? (ulong)to - from + 1 : 0;
-                if (rangeLength == 0 || rangeLength > MaxRangeMappings || rangeLength > (ulong)(MaxMappings - _processedMappings)) {
-                    continue;
-                }
-
-                int keyBytes = fromHex.Length / 2; // bytes per code
-                // Bound iterations by the validated count, including a range ending at FFFFFFFF.
-                for (int index = 0; index < (int)rangeLength; index++) {
-                    uint code = from + (uint)index;
-                    string srcHex = code.ToString("X", System.Globalization.CultureInfo.InvariantCulture).PadLeft(keyBytes * 2, '0');
-                    AddMap(srcHex, OffsetRangeDestination(dstHex, (uint)index));
-                }
+            ReserveMappings(bodyEnd - bodyStart);
+            if (s.IndexOf('[', bodyStart, bodyEnd - bodyStart) < 0) {
+                AddSequentialRanges(s, bodyStart, bodyEnd);
+                continue;
             }
 
-            entry = 0;
+            string body = s.Substring(bodyStart, bodyEnd - bodyStart);
+            string sequentialBody = RemoveRangeArrayEntries(body);
+            AddSequentialRanges(sequentialBody, 0, sequentialBody.Length);
+            int entry = 0;
             while (!HasReachedMappingLimit() && TryMatchRangeArrayEntry(body, ref entry, out HexGroups groups, out int destinationsStart, out int destinationsEnd)) {
                 string fromHex = RemoveHexWhitespace(groups.Value(body, 0));
                 uint from = Convert.ToUInt32(fromHex, 16);
@@ -121,6 +125,136 @@ internal sealed class ToUnicodeCMap {
             }
         }
     }
+
+    private void AddSequentialRanges(string text, int entry, int end) {
+        while (!HasReachedMappingLimit() && TryMatchHexEntry(text, ref entry, end, 3, out HexGroups groups)) {
+            uint from = ReadCode(text, groups.Start0, groups.End0, out int fromDigits);
+            uint to = ReadCode(text, groups.Start1, groups.End1, out _);
+            ulong rangeLength = to >= from ? (ulong)to - from + 1 : 0;
+            if (rangeLength == 0 || rangeLength > MaxRangeMappings || rangeLength > (ulong)(MaxMappings - _processedMappings)) {
+                continue;
+            }
+
+            _processedMappings += (int)rangeLength;
+            int destinationDigits = CountHexDigits(text, groups.Start2, groups.End2);
+            if (destinationDigits > MaxDestinationTextCharacters * 4) continue;
+
+            // ISO 32000-1, 9.10.3: a bfrange destination advances by incrementing its last byte. A multi-character
+            // destination such as <005b00310035005d> ("[15]") is wider than 32 bits, so only its final UTF-16 unit advances.
+            uint first = 0;
+            char[]? destination = null;
+            if (destinationDigits <= 8) {
+                TryReadCode(text, groups.Start2, groups.End2, out first, out _);
+            } else {
+                destination = ReadHexUnits(text, groups.Start2, groups.End2, destinationDigits);
+                first = destination[destination.Length - 1];
+            }
+
+            // Bound iterations by the validated count, including a range ending at FFFFFFFF.
+            for (int index = 0; index < (int)rangeLength; index++) {
+                uint code = from + (uint)index;
+                int keyBytes = GetRangeKeyBytes(fromDigits, code);
+                if (keyBytes > MaxSourceCodeBytes) continue;
+                uint value = unchecked(first + (uint)index);
+                string mapped;
+                if (destination != null) {
+                    destination[destination.Length - 1] = (char)(value & 0xFFFFU);
+                    mapped = new string(destination);
+                } else if (value <= 0xFFFFU) {
+                    mapped = CreateText((char)value);
+                } else {
+                    mapped = new string(new[] { (char)(value >> 16), (char)(value & 0xFFFFU) });
+                }
+                SetMapping(keyBytes, code, mapped);
+            }
+        }
+    }
+
+    /// <summary>Reads a source code of a range. A code without digits or beyond 32 bits makes the whole CMap unreadable.</summary>
+    private static uint ReadCode(string text, int start, int end, out int digits) {
+        if (!TryReadCode(text, start, end, out uint code, out digits) || digits == 0) {
+            throw new FormatException("A ToUnicode range code is not a 32-bit hexadecimal number.");
+        }
+        return code;
+    }
+
+    private static bool TryReadCode(string text, int start, int end, out uint code, out int digits) {
+        code = 0;
+        digits = 0;
+        for (int index = start; index < end; index++) {
+            if (IsHexPadding(text[index])) continue;
+            if (code > 0x0FFFFFFFU) return false;
+            code = (code << 4) | (uint)ReadHexDigit(text[index]);
+            digits++;
+        }
+        return true;
+    }
+
+    /// <summary>Bytes of a code in a range: those of the declared start, or as many as the value needs.</summary>
+    private static int GetRangeKeyBytes(int fromDigits, uint code) {
+        int valueBytes = code > 0xFFFFFFU ? 4 : code > 0xFFFFU ? 3 : code > 0xFFU ? 2 : 1;
+        return Math.Max(fromDigits / 2, valueBytes);
+    }
+
+    private static bool IsHexPadding(char value) => value == '\0' || char.IsWhiteSpace(value);
+
+    /// <summary>Value of a hexadecimal digit, or -1 for any other character.</summary>
+    private static int ReadHexDigit(char value) =>
+        value is >= '0' and <= '9' ? value - '0'
+            : value is >= 'A' and <= 'F' ? value - 'A' + 10
+            : value is >= 'a' and <= 'f' ? value - 'a' + 10 : -1;
+
+    private static int CountHexDigits(string text, int start, int end) {
+        int digits = 0;
+        for (int index = start; index < end; index++) {
+            if (!IsHexPadding(text[index])) digits++;
+        }
+        return digits;
+    }
+
+    /// <summary>Reads mapped text, which may hold several code points, as UTF-16.</summary>
+    private static string ReadText(string text, int start, int end, int digits) {
+        if (digits is > 0 and <= 4) {
+            int unit = 0;
+            for (int index = start; index < end && unit >= 0; index++) {
+                if (IsHexPadding(text[index])) continue;
+                int digit = ReadHexDigit(text[index]);
+                unit = digit < 0 ? -1 : (unit << 4) | digit;
+            }
+            if (unit >= 0) return CreateText((char)unit);
+        }
+
+        return new string(ReadHexUnits(text, start, end, digits));
+    }
+
+    /// <summary>Reads 16-bit big-endian units; a value that does not fill its first unit is padded on the left.</summary>
+    private static char[] ReadHexUnits(string text, int start, int end, int digits) {
+        if (digits == 0) return Array.Empty<char>();
+        var units = new char[(digits + 3) / 4];
+        int position = units.Length * 4 - digits;
+        for (int index = start; index < end; index++) {
+            if (IsHexPadding(text[index])) continue;
+            int digit = ReadHexDigit(text[index]);
+            // Destinations inside range arrays can hold any character.
+            if (digit < 0) return ConvertUnits(RemoveHexWhitespace(text.Substring(start, end - start)));
+            units[position >> 2] = (char)((units[position >> 2] << 4) | digit);
+            position++;
+        }
+        return units;
+    }
+
+    // The number parser decides which malformed units still have a value; one without a value makes the CMap unreadable.
+    private static char[] ConvertUnits(string hex) {
+        hex = hex.PadLeft(((hex.Length + 3) / 4) * 4, '0');
+        var units = new char[hex.Length / 4];
+        for (int index = 0; index < units.Length; index++) units[index] = (char)Convert.ToUInt16(hex.Substring(index * 4, 4), 16);
+        return units;
+    }
+
+    private static readonly string[] AsciiText = PdfEncoding.CreateSingleCharacterStrings(
+        Enumerable.Range(0, 128).Select(static value => (char)value).ToArray());
+
+    private static string CreateText(char value) => value < 128 ? AsciiText[value] : value.ToString();
 
     // The CMap is scanned directly instead of with regular expressions. Each scan reproduces the matches
     // of the patterns it replaced: sections are "begin...end" keywords matched without regard to case
@@ -241,55 +375,81 @@ internal sealed class ToUnicodeCMap {
         return remaining.ToString();
     }
 
-    private void AddMap(string srcHex, string dstHex) {
+    private void AddMap(string srcHex, string dstHex) => AddMapSlice(srcHex, 0, srcHex.Length, dstHex, 0, dstHex.Length);
+
+    private void AddMapSlice(string source, int sourceStart, int sourceEnd, string destination, int destinationStart, int destinationEnd) {
         if (HasReachedMappingLimit()) {
             return;
         }
 
         _processedMappings++;
 
-        if (dstHex.Length > MaxDestinationHexCharactersWithWhitespace) {
+        if (destinationEnd - destinationStart > MaxDestinationHexCharactersWithWhitespace) {
             return;
         }
 
-        srcHex = RemoveHexWhitespace(srcHex);
-        dstHex = RemoveHexWhitespace(dstHex);
-        if (srcHex.Length % 2 != 0) srcHex = "0" + srcHex;
-        if (srcHex.Length == 0 || srcHex.Length / 2 > MaxSourceCodeBytes || dstHex.Length > MaxDestinationTextCharacters * 4) {
+        int destinationDigits = CountHexDigits(destination, destinationStart, destinationEnd);
+        if (destinationDigits > MaxDestinationTextCharacters * 4 ||
+            !TryReadCode(source, sourceStart, sourceEnd, out uint code, out int sourceDigits) ||
+            sourceDigits == 0 || sourceDigits > MaxSourceCodeBytes * 2) {
             return;
         }
 
-        int keyBytes = srcHex.Length / 2;
+        SetMapping((sourceDigits + 1) / 2, code, ReadText(destination, destinationStart, destinationEnd, destinationDigits));
+    }
+
+    // An entry such as "<0041> <0041>" takes 14 characters with its line end, so the body bounds what is reserved for it.
+    private void ReserveMappings(int bodyLength) {
+        if (_reversibleMappings.Count > 0) return;
+        _twoByteCapacity = Math.Min(bodyLength / 14, MaxMappings);
+        _reversibleMappings.Capacity = Math.Max(_reversibleMappings.Capacity, _twoByteCapacity);
+    }
+
+    private void SetMapping(int keyBytes, uint code, string text) {
         _maxKeyBytes = Math.Max(_maxKeyBytes, keyBytes);
-        ulong key = CreateKey(keyBytes, Convert.ToUInt32(srcHex, 16));
-        // dst may be multi-codepoints; keep as UTF-16 string
-        string s = HexToString(dstHex);
-        if (_map.TryGetValue(key, out string? previous)) _retainedMappingTextCharacters -= previous.Length;
-        else _retainedMappingTextCharacters += srcHex.Length;
-        _retainedMappingTextCharacters += s.Length;
-        _map[key] = s;
-        uint code = (uint)key;
+        string? previous;
         if (keyBytes == 1) {
-            (_oneByteMap ??= new string?[256])[code] = s;
+            _oneByteMap ??= new string?[256];
+            previous = _oneByteMap[code];
+            if (previous == null) _oneByteCount++;
+            _oneByteMap[code] = text;
         } else if (keyBytes == 2) {
-            (_twoByteMap ??= new Dictionary<int, string>())[(int)code] = s;
+            _twoByteMap ??= new Dictionary<int, string>(_twoByteCapacity);
+            _twoByteMap.TryGetValue((int)code, out previous);
+            _twoByteMap[(int)code] = text;
+        } else {
+            _longMap ??= new SortedDictionary<ulong, string>();
+            _longMap.TryGetValue(CreateKey(keyBytes, code), out previous);
+            _longMap[CreateKey(keyBytes, code)] = text;
         }
-        if (!_reverseMapBudgetExhausted && s.Length > 0 && s.Length <= MaxReverseMappingTextCharacters) {
-            ReverseMapNode node = _reverseMapRoot;
-            for (int index = 0; index < s.Length; index++) {
-                if (!node.TryGetOrAdd(s[index], ref _reverseMapNodeCount, MaxReverseMapNodes, out node)) {
-                    _reverseMapBudgetExhausted = true;
-                    return;
-                }
-            }
 
-            if (node.CodeHex is null) {
-                node.CodeHex = srcHex.ToUpperInvariant();
-                // Reverse terminals and partially created branches survive forward-map replacement.
-                // Charge their source strings separately, including conservative string-object overhead.
-                _retainedReverseCodeCharacters += srcHex.Length;
-                _reverseMapTerminalCount++;
+        _retainedMappingTextCharacters += text.Length - (previous?.Length ?? -keyBytes * 2);
+        if (text.Length > 0 && text.Length <= MaxReverseMappingTextCharacters) {
+            _reversibleMappings.Add(new KeyValuePair<ulong, string>(CreateKey(keyBytes, code), text));
+            _retainedReverseTextCharacters += text.Length;
+            _retainedReverseCodeCharacters += keyBytes * 2;
+        }
+    }
+
+    private ReverseMapNode GetReverseMap() {
+        ReverseMapNode? root = Volatile.Read(ref _reverseMapRoot);
+        if (root != null) return root;
+        lock (_reversibleMappings) {
+            if (_reverseMapRoot != null) return _reverseMapRoot;
+            root = new ReverseMapNode();
+            foreach (KeyValuePair<ulong, string> mapping in _reversibleMappings) {
+                ReverseMapNode node = root;
+                foreach (char character in mapping.Value) {
+                    if (node.TryGetOrAdd(character, ref _reverseMapNodeCount, MaxReverseMapNodes, out node)) continue;
+                    _reverseMapBudgetExhausted = true;
+                    break;
+                }
+
+                if (_reverseMapBudgetExhausted) break;
+                node.CodeHex ??= FormatKey(mapping.Key);
             }
+            Volatile.Write(ref _reverseMapRoot, root);
+            return root;
         }
     }
 
@@ -334,31 +494,6 @@ internal sealed class ToUnicodeCMap {
             yield return body.Substring(start + 1, end - start - 1);
             index = end + 1;
         }
-    }
-
-    // ISO 32000-1, 9.10.3: a bfrange destination advances by incrementing its last byte. A multi-character
-    // destination such as <005b00310035005d> ("[15]") is wider than 32 bits, so only its final UTF-16 unit advances.
-    private static string OffsetRangeDestination(string dstHex, uint offset) {
-        if (dstHex.Length <= 8) {
-            uint first = dstHex.Length == 0 ? 0U : Convert.ToUInt32(dstHex, 16);
-            return unchecked(first + offset).ToString("X", System.Globalization.CultureInfo.InvariantCulture);
-        }
-
-        if (offset == 0U) return dstHex;
-        int lastUnit = dstHex.Length - 4;
-        uint unit = unchecked(Convert.ToUInt32(dstHex.Substring(lastUnit), 16) + offset) & 0xFFFFU;
-        return dstHex.Remove(lastUnit) + unit.ToString("X4", System.Globalization.CultureInfo.InvariantCulture);
-    }
-
-    private static string HexToString(string hex) {
-        // Interpret as sequence of 16-bit big-endian code points
-        if (hex.Length % 4 != 0) hex = hex.PadLeft(((hex.Length + 3) / 4) * 4, '0');
-        var chars = new List<char>(hex.Length / 4);
-        for (int i = 0; i < hex.Length; i += 4) {
-            ushort code = Convert.ToUInt16(hex.Substring(i, 4), 16);
-            chars.Add((char)code);
-        }
-        return new string(chars.ToArray());
     }
 
     public string MapBytes(byte[] bytes) => MapBytes(bytes, PdfReadLimits.DefaultMaxDecodedTextCharacters);
@@ -477,10 +612,11 @@ internal sealed class ToUnicodeCMap {
         Guard.NotNull(text, nameof(text));
 
         var codes = new List<string>();
+        ReverseMapNode reverseMap = GetReverseMap();
         for (int index = 0; index < text.Length;) {
             string? codeHex = null;
             int matchedLength = 0;
-            ReverseMapNode node = _reverseMapRoot;
+            ReverseMapNode node = reverseMap;
             int maxLength = Math.Min(MaxReverseMappingTextCharacters, text.Length - index);
             for (int length = 1; length <= maxLength; length++) {
                 if (!node.TryGet(text[index + length - 1], out node)) {
@@ -549,7 +685,8 @@ internal sealed class ToUnicodeCMap {
             mapped = null;
             return _twoByteMap != null && _twoByteMap.TryGetValue((bytes[start] << 8) | bytes[start + 1], out mapped);
         }
-        return _map.TryGetValue(CreateKey(bytes, start, byteCount), out mapped);
+        mapped = null;
+        return _longMap != null && _longMap.TryGetValue(CreateKey(bytes, start, byteCount), out mapped);
     }
 
     private static readonly string[] KeyFormats = { "X0", "X2", "X4", "X6", "X8" };

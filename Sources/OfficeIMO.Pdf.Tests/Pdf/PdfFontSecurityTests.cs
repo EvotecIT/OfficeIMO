@@ -117,6 +117,9 @@ endbfchar
             addMap.Invoke(cmap, new object[] { index.ToString("X4"), destination });
         }
 
+        // The reverse index is built by the first lookup.
+        Assert.True(cmap.TryEncodeText(string.Concat(Enumerable.Repeat("\u0001", 64)), out string firstCode));
+        Assert.Equal("0001", firstCode);
         Assert.True((bool)budgetExhausted.GetValue(cmap)!);
         Assert.InRange((int)nodeCount.GetValue(cmap)!, 1, 65536);
     }

@@ -1,4 +1,5 @@
 using System.Text;
+using System.Text.RegularExpressions;
 using OfficeIMO.Pdf;
 using Xunit;
 
@@ -93,5 +94,53 @@ public sealed class PdfDictionaryBoundaryTests {
         PdfDocument encrypted = PdfDocument.Load(result.Pdf, new PdfLoadOptions { Password = "open" });
         Assert.Single(encrypted.TextEditor.Find("Kept"));
         Assert.True(result.PreservationReport.IsPreserved);
+    }
+
+    [Fact]
+    public void Object_keywords_inside_strings_names_and_long_dictionaries_do_not_end_an_object_when_pages_are_merged() {
+        // No cross-reference table: every object boundary comes from the scan. The page also separates the parts of a
+        // reference with a comment and uses names that need escapes.
+        const string content = "BT /F#201 12 Tf 50 200 Td (Kept text) Tj ET";
+        string padding = string.Concat(Enumerable.Range(0, 200).Select(static index => "/Key" + index + " " + index));
+        string pdf = string.Join("\n", new[] {
+            "%PDF-1.7",
+            "1 0 obj",
+            "<</Type/Catalog/Pages 2 0 R>>",
+            "endobj",
+            "2 0 obj",
+            "<</Type/Pages/Count 1/Kids[3 0 R]>>",
+            "endobj",
+            "3 0 obj",
+            "<</Type/Page/Parent 2 0 R/MediaBox[0 0 300 300]/PieceInfo<</Studio<</Private(1 endobj 2 stream 3)/xstream 7/A#23B#2F 8" + padding + ">>>>",
+            "/Resources<</Font<</F#201 5 % the font",
+            "0 R>>>>/Contents 4 0 R>>",
+            "endobj",
+            "4 0 obj",
+            $"<</Length {content.Length}>>",
+            "stream",
+            content,
+            "endstream",
+            "endobj",
+            "5 0 obj",
+            "<</Type/Font/Subtype/Type1/BaseFont/Helvetica>>",
+            "endobj",
+            "trailer",
+            "<</Root 1 0 R/Size 6>>",
+            "%%EOF"
+        });
+        byte[] bytes = Encoding.ASCII.GetBytes(pdf);
+
+        using PdfDocument merged = PdfDocument.Load(bytes);
+        using PdfDocument second = PdfDocument.Load(bytes);
+        merged.Append(second);
+        byte[] output = merged.ToBytes();
+
+        using PdfDocument reread = PdfDocument.Load(output);
+        Assert.Equal(2, Regex.Matches(reread.ExtractText(), "Kept text").Count);
+        string raw = Encoding.ASCII.GetString(output);
+        Assert.Equal(2, Regex.Matches(raw, @"/Private \(1 endobj 2 stream 3\)").Count);
+        Assert.Equal(2, Regex.Matches(raw, "/A#23B#2F 8").Count);
+        Assert.Equal(2, Regex.Matches(raw, "/Key199 199").Count);
+        Assert.Equal(2, Regex.Matches(raw, @"/F#201 \d+ 0 R").Count);
     }
 }

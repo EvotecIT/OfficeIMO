@@ -114,7 +114,9 @@ internal static partial class PdfSyntax {
                 case CompleteTokenKind.Hex:
                     return CreateString(PdfTextString.DecodeHexBytes(_text, token.Start + 1, token.Length - 2, _cancellationToken), token);
                 case CompleteTokenKind.Bare:
-                    if (TryReadReference(token, out int objectNumber, out int generation)) return new PdfReference(objectNumber, generation);
+                    if (TryReadShortInteger(token, out int integer)) {
+                        return TryReadRestOfReference(out int generation) ? new PdfReference(integer, generation) : new PdfNumber(integer);
+                    }
                     if (IsPdfNumberStart(_text[token.Start]))
                         return token.AsText.TryParseDouble(_text, out double number, _cancellationToken) ? new PdfNumber(number) : null;
                     if (token.AsText.Equals(_text, "true")) return new PdfBoolean(true);
@@ -176,8 +178,8 @@ internal static partial class PdfSyntax {
                 case CompleteTokenKind.Hex:
                     return true;
                 case CompleteTokenKind.Bare:
-                    if (TryReadReference(token, out int objectNumber, out int generation)) {
-                        scan.AddReference(objectNumber, generation, topLevelKey);
+                    if (TryReadShortInteger(token, out int integer)) {
+                        if (TryReadRestOfReference(out int generation)) scan.AddReference(integer, generation, topLevelKey);
                         return true;
                     }
                     if (IsPdfNumberStart(_text[token.Start])) return token.AsText.IsNumber(_text, _cancellationToken);
@@ -190,10 +192,11 @@ internal static partial class PdfSyntax {
         private bool IsTopLevelEnd(CompleteToken token) =>
             token.Kind == CompleteTokenKind.End || token.Kind == CompleteTokenKind.CloseDictionary && Next().Kind == CompleteTokenKind.End;
 
-        // Other integer spellings that would also form a reference reach the R as a value and are refused there.
-        private bool TryReadReference(CompleteToken token, out int objectNumber, out int generation) {
+        // Reads the generation and R after an object number. Other integer spellings that would also form a reference
+        // reach the R as a value and are refused there.
+        private bool TryReadRestOfReference(out int generation) {
             generation = 0;
-            if (!TryReadShortInteger(token, out objectNumber)) return false;
+            if (!MayContinueReference()) return false;
             int position = _position, tokens = _tokens;
             if (TryReadShortInteger(Next(), out generation)) {
                 CompleteToken keyword = Next();
@@ -202,6 +205,25 @@ internal static partial class PdfSyntax {
             _position = position;
             _tokens = tokens;
             return false;
+        }
+
+        // Most integers are followed by another value, not by a generation and an R. This look ahead turns those away
+        // without reading the next tokens twice; it leaves comments between the parts to the tokens.
+        private readonly bool MayContinueReference() {
+            TText text = _text;
+            int position = SkipPlainWhiteSpace(text, _position, _end);
+            if (position < _end && text[position] == '%') return true;
+            int digits = position;
+            while (position < _end && (uint)(text[position] - '0') <= 9) position++;
+            if (position == digits || position == _end) return false;
+            if (text[position] == '%') return true;
+            int keyword = SkipPlainWhiteSpace(text, position, _end);
+            return keyword > position && keyword < _end && text[keyword] is 'R' or '%';
+        }
+
+        private static int SkipPlainWhiteSpace(TText text, int position, int end) {
+            while (position < end && text[position] is var character && character < 256 && WhiteSpaceCharacters[character]) position++;
+            return position;
         }
 
         private readonly bool TryReadShortInteger(CompleteToken token, out int value) {
@@ -216,11 +238,14 @@ internal static partial class PdfSyntax {
         }
 
         private CompleteToken Next() {
+            // Locals keep the loops free of reads through this reader.
+            TText text = _text;
+            int end = _end;
             int position = _position;
-            while (position < _end) {
-                char skipped = _text[position];
+            while (position < end) {
+                char skipped = text[position];
                 if (skipped == '%') {
-                    while (position < _end && _text[position] is not ('\n' or '\r')) {
+                    while (position < end && text[position] is not ('\n' or '\r')) {
                         if ((position & 4095) == 0) _cancellationToken.ThrowIfCancellationRequested();
                         position++;
                     }
@@ -230,13 +255,13 @@ internal static partial class PdfSyntax {
                     break;
                 }
             }
-            if (position >= _end) {
+            if (position >= end) {
                 _position = position;
                 return default;
             }
             if (++_tokens > _limits.MaxTokensPerObject) return Unsupported();
             int start = position;
-            char first = _text[position++];
+            char first = text[position++];
             CompleteTokenKind kind;
             switch (first) {
                 case '[':
@@ -246,30 +271,30 @@ internal static partial class PdfSyntax {
                     kind = CompleteTokenKind.CloseArray;
                     break;
                 case '>':
-                    if (position >= _end || _text[position++] != '>') return Unsupported();
+                    if (position >= end || text[position++] != '>') return Unsupported();
                     kind = CompleteTokenKind.CloseDictionary;
                     break;
                 case '<':
-                    if (position < _end && _text[position] == '<') {
+                    if (position < end && text[position] == '<') {
                         position++;
                         kind = CompleteTokenKind.OpenDictionary;
                         break;
                     }
                     kind = CompleteTokenKind.Hex;
-                    while (position < _end && _text[position] != '>') {
+                    while (position < end && text[position] != '>') {
                         if ((position & 4095) == 0) _cancellationToken.ThrowIfCancellationRequested();
-                        char digit = _text[position++];
+                        char digit = text[position++];
                         if (!char.IsWhiteSpace(digit) && !TryHexNibble(digit, out _)) return Unsupported();
                     }
-                    if (position++ >= _end) return Unsupported();
+                    if (position++ >= end) return Unsupported();
                     break;
                 case '(':
                     kind = CompleteTokenKind.Literal;
                     for (int depth = 1; depth > 0;) {
-                        if (position >= _end || depth > _limits.MaxObjectNestingDepth) return Unsupported();
+                        if (position >= end || depth > _limits.MaxObjectNestingDepth) return Unsupported();
                         // An escape moves two characters, so a run of them can step over every multiple of 4096.
                         if ((position & 4095) <= 1) _cancellationToken.ThrowIfCancellationRequested();
-                        char character = _text[position++];
+                        char character = text[position++];
                         if (character == '\\') position++;
                         else if (character == '(') depth++;
                         else if (character == ')') depth--;
@@ -279,7 +304,7 @@ internal static partial class PdfSyntax {
                     return Unsupported();
                 default:
                     kind = first == '/' ? CompleteTokenKind.Name : CompleteTokenKind.Bare;
-                    while (position < _end && !EndsBareToken(_text[position])) position++;
+                    while (position < end && !EndsBareToken(text[position])) position++;
                     break;
             }
             _position = position;
