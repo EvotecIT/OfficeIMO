@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "pr": 4709,
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf"
+  ],
+  "description": "HTML to PDF and HTML to image conversion copies less data when a document embeds its fonts. A one-page report with embedded fonts now allocates about 45% less memory, and converting a stylesheet for the first time takes less than half as long. The output is unchanged."
+}

@@ -402,12 +402,8 @@ public sealed partial class HtmlResourceSession {
         HtmlResourceKind kind,
         string source,
         string canonicalSource,
-        HtmlResolvedResource resource) {
-        byte[] digest;
-        using (SHA256 sha = SHA256.Create()) digest = sha.ComputeHash(resource.EncodedBytes);
-        string digestText = BitConverter.ToString(digest).Replace("-", string.Empty).ToLowerInvariant();
-        return new HtmlResourceSessionEntry(kind, source, canonicalSource, resource.ContentType, resource.Length, digestText);
-    }
+        HtmlResolvedResource resource) =>
+        new(kind, source, canonicalSource, resource);
 
     private void ValidateLimits() {
         if (ResourceTimeout <= TimeSpan.Zero || ResourceTimeout == Timeout.InfiniteTimeSpan) throw new ArgumentOutOfRangeException(nameof(ResourceTimeout));
@@ -439,14 +435,17 @@ public sealed partial class HtmlResourceSession {
 
 /// <summary>Immutable accepted-resource identity and evidence.</summary>
 public sealed class HtmlResourceSessionEntry {
+    private readonly HtmlResolvedResource _resource;
+    private string? _sha256;
+
     internal HtmlResourceSessionEntry(HtmlResourceKind kind, string source, string canonicalSource,
-        string contentType, long length, string sha256) {
+        HtmlResolvedResource resource) {
         Kind = kind;
         Source = source;
         CanonicalSource = canonicalSource;
-        ContentType = contentType;
-        Length = length;
-        Sha256 = sha256;
+        ContentType = resource.ContentType;
+        Length = resource.Length;
+        _resource = resource;
     }
 
     /// <summary>Resource kind requested by the document.</summary>
@@ -460,7 +459,14 @@ public sealed class HtmlResourceSessionEntry {
     /// <summary>Accepted encoded byte length.</summary>
     public long Length { get; }
     /// <summary>Lower-case SHA-256 content digest.</summary>
-    public string Sha256 { get; }
+    /// <remarks>Computed from the accepted snapshot when first read; rendering itself does not need it.</remarks>
+    public string Sha256 => _sha256 ??= ComputeSha256(_resource.EncodedBytes);
+
+    private static string ComputeSha256(byte[] bytes) {
+        byte[] digest;
+        using (SHA256 sha = SHA256.Create()) digest = sha.ComputeHash(bytes);
+        return BitConverter.ToString(digest).Replace("-", string.Empty).ToLowerInvariant();
+    }
 }
 
 internal static partial class HtmlRenderResourceLoader {
