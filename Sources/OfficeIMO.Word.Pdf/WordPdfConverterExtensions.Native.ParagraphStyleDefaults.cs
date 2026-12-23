@@ -94,11 +94,17 @@ namespace OfficeIMO.Word.Pdf {
             // The document defaults apply even without a paragraph style, as with a missing style.
             OfficeXmlNode documentParagraph = WordStyleCatalog.For(paragraph._document).DocumentDefaultsNode().WChild("pPrDefault").WChild("pPr");
             bool? documentBidi = ReadNativeOnOff(documentParagraph.WChild("bidi"));
+            string? documentAlignment = documentParagraph.WChild("jc").WVal();
+            bool? documentKeepTogether = ReadNativeOnOff(documentParagraph.WChild("keepLines"));
+            bool? documentKeepWithNext = ReadNativeOnOff(documentParagraph.WChild("keepNext"));
             bool? suppressAutoHyphens = null;
             bool? suppressLineNumbers = ReadNativeOnOff(documentParagraph.WChild("suppressLineNumbers"));
             IReadOnlyList<OfficeXmlNode> styleChain = GetNativeParagraphStyleChain(paragraph._document, styleId);
             if (styleChain.Count == 0) {
-                return NativeParagraphStyleDefaults.Empty with { BiDi = documentBidi, SuppressLineNumbers = suppressLineNumbers };
+                return NativeParagraphStyleDefaults.Empty with {
+                    BiDi = documentBidi, SuppressLineNumbers = suppressLineNumbers, Alignment = documentAlignment,
+                    KeepTogether = documentKeepTogether, KeepWithNext = documentKeepWithNext
+                };
             }
 
             NativeDocumentDefaults documentDefaults = GetNativeDocumentDefaults(paragraph._document);
@@ -128,10 +134,10 @@ namespace OfficeIMO.Word.Pdf {
             double? firstLineIndent = null;
             double? listLeftIndent = null;
             double? listFirstLineIndent = null;
-            string? alignment = null;
+            string? alignment = documentAlignment;
             bool? pageBreakBefore = null;
-            bool? keepTogether = null;
-            bool? keepWithNext = null;
+            bool? keepTogether = documentKeepTogether;
+            bool? keepWithNext = documentKeepWithNext;
             bool? widowControl = null;
             bool? contextualSpacing = null;
             bool? bidi = documentBidi;

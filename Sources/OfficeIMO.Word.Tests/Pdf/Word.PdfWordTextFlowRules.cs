@@ -154,6 +154,15 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_DocumentDefaultAlignmentAppliesUntilAParagraphReplacesIt() {
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:r><w:t>Inherited</w:t></w:r></w:p><w:p><w:pPr><w:jc w:val=\"left\"/></w:pPr><w:r><w:t>Own</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, "<w:jc w:val=\"right\"/>"));
+        Assert.Equal(595.3D - 72D, pdf.GetPage(1).Letters.Single(letter => letter.Value == "d").EndBaseLine.X, 0);
+        Assert.Equal(72D, TextFlowWord(pdf, "Own").X, 0);
+    }
+
+    [Fact]
     public void SaveAsPdf_AutomaticSpacingSeparatesAListFromTheTextAroundIt() {
         const string item = "<w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:spacing w:beforeAutospacing=\"1\" w:afterAutospacing=\"1\"/></w:pPr>";
         using PdfPigDocument pdf = RenderTextFlow(
