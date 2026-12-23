@@ -50,7 +50,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
                 date);
         }
 
-        /// <summary>A <c>w:date</c> value read the way the Open XML SDK's <c>DateTimeValue</c> parsed it: as UTC.</summary>
+        /// <summary>A <c>w:date</c> value read as UTC.</summary>
         private static DateTime? ReadRevisionDate(string? value) =>
             value == null ? (DateTime?)null : System.Xml.XmlConvert.ToDateTime(value, System.Xml.XmlDateTimeSerializationMode.Utc);
 

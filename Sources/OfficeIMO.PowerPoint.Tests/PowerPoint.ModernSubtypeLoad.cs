@@ -51,7 +51,6 @@ public sealed class PowerPointModernSubtypeLoadTests {
         });
         using var deck = PowerPointDocument.Load(new MemoryStream(prepared, writable: false),
             new PowerPointLoadOptions { PackageOptions = new OfficeOpenXmlPackageOptions {
-                CompatibilityLevel = OfficeOpenXmlCompatibilityLevel.Version220,
                 MarkupCompatibilityTargetVersion = OfficeOpenXmlFileFormatVersion.Office2021
             } });
         Assert.Equal(".potx", deck.SourceFormatDescriptor.Extension);

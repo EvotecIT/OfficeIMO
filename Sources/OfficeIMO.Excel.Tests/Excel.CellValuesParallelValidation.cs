@@ -38,9 +38,6 @@ namespace OfficeIMO.Tests {
             var policy = new ExcelExecutionPolicy { WorksheetValidation = ExcelWorksheetValidationMode.Always };
             var error = Assert.Throws<InvalidOperationException>(() => WorksheetIntegrityValidator.Validate(sheet, policy));
             Assert.Contains("out-of-order", error.Message, StringComparison.OrdinalIgnoreCase);
-
-            policy.UseOpenXmlValidatorInDebug = false;
-            WorksheetIntegrityValidator.Validate(sheet, policy);
         }
 #endif
 

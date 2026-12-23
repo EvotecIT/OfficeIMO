@@ -222,7 +222,7 @@ internal static class OpenXmlDifferentialProbe {
     }
 
     // The Reader's text projection (the streamed path, falling back to the model when it declines) against the
-    // text-and-metadata projection, which always reads through the SDK-backed model.
+    // text-and-metadata projection, which always reads through the document model.
     private static CorpusOpenXmlLane CompareProjection(string name, byte[] snapshot, string sourceName, long maxFileBytes, bool includeText) {
         return CompareLines(name,
             () => ReadProjection(snapshot, sourceName, maxFileBytes, ReaderProjection.TextAndMetadata),

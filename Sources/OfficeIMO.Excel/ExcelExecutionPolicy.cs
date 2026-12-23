@@ -79,11 +79,6 @@ namespace OfficeIMO.Excel {
         public bool SaveWorksheetAfterAutoFit { get; set; } = true;
 
         /// <summary>
-        /// Checks worksheet element ordering in <c>DEBUG</c> builds when worksheet validation is enabled.
-        /// </summary>
-        public bool UseOpenXmlValidatorInDebug { get; set; } = true;
-
-        /// <summary>
         /// Helper to invoke the timing callback if configured.
         /// </summary>
         internal void ReportTiming(string operation, TimeSpan elapsed)
