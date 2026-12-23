@@ -705,7 +705,8 @@ namespace OfficeIMO.Word.Pdf {
                 mark.ContributesLineBoxDescent = false;
                 result.Add(mark);
             }
-            return ApplyNativeCharacterGrid(paragraph, result, nativeDefaults, tableStyleDefaults, offGrid.Runs);
+            return ApplyNativeEastAsianSpacing(paragraph,
+                ApplyNativeCharacterGrid(paragraph, result, nativeDefaults, tableStyleDefaults, offGrid.Runs), nativeDefaults, tableStyleDefaults);
         }
 
         private static void AddNativeCellRun(List<PdfCore.PdfTextRun> target, WordParagraph run, NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap, IReadOnlyList<WordTabStop> tabStops, ref int tabIndex) {

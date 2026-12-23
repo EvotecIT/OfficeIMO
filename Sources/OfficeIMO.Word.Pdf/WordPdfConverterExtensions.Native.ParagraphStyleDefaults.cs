@@ -41,7 +41,7 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>The style's own value. A table style comes between it and the document default.</summary>
             public bool? SuppressAutoHyphens { get; init; }
             public bool? SuppressLineNumbers { get; init; }
-            public NativeLatinFontFamilies FontFamilies { get; init; }
+            public NativeRunFontFamilies FontFamilies { get; init; }
             public NativeComplexScriptDefaults ComplexScript { get; init; }
             public NativeTextSpacing TextSpacing { get; init; }
             public NativeLineSpacing LineSpacing { get; init; }
@@ -77,7 +77,7 @@ namespace OfficeIMO.Word.Pdf {
             string? ColorHex,
             string? Highlight) {
             public bool? SmallCaps { get; init; }
-            public NativeLatinFontFamilies FontFamilies { get; init; }
+            public NativeRunFontFamilies FontFamilies { get; init; }
             public NativeComplexScriptDefaults ComplexScript { get; init; }
             public NativeTextSpacing TextSpacing { get; init; }
             public static NativeCharacterStyleDefaults Empty { get; } = new(null, null, null, null, null, null, null, null, null, null, null);
@@ -112,7 +112,7 @@ namespace OfficeIMO.Word.Pdf {
             NativeTextSpacing textSpacing = default;
             double? fontSize = null;
             string? fontFamily = null;
-            NativeLatinFontFamilies fontFamilies = default;
+            NativeRunFontFamilies fontFamilies = default;
             bool? bold = null;
             bool? italic = null;
             OfficeTextDecorationStyle? underlineStyle = null;
@@ -300,7 +300,7 @@ namespace OfficeIMO.Word.Pdf {
             NativeTextSpacing textSpacing = default;
             double? fontSize = null;
             string? fontFamily = null;
-            NativeLatinFontFamilies fontFamilies = default;
+            NativeRunFontFamilies fontFamilies = default;
             bool? bold = null;
             bool? italic = null;
             OfficeTextDecorationStyle? underlineStyle = null;

@@ -10,7 +10,7 @@ namespace OfficeIMO.Word.Pdf {
             public string? NoteBodyLabel { get; init; }
             /// <summary>The width a display equation may fill, or null where the layout does not know it.</summary>
             public double? EquationWidth { get; init; }
-            public NativeLatinFontFamilies FontFamilies { get; init; }
+            public NativeRunFontFamilies FontFamilies { get; init; }
             public NativeComplexScriptDefaults ComplexScript { get; init; }
             public NativeTextSpacing TextSpacing { get; init; }
             /// <summary>Automatic hyphenation settings, or null when the document does not hyphenate.</summary>
@@ -44,6 +44,11 @@ namespace OfficeIMO.Word.Pdf {
         private const double NativeMissingParagraphDefaultLine = 278D;
         private const double NativeMissingParagraphDefaultAfter = 8D;
 
+        // A document without docDefaults takes the font of Word's own blank document. Defaults that name no font leave
+        // the font at Times New Roman, the value Word gives an unset font.
+        private const string NativeMissingDefaultsFont = "Aptos";
+        private const string NativeUnsetDefaultFont = "Times New Roman";
+
         private static NativeDocumentDefaults GetNativeDocumentDefaults(
             WordDocument? document,
             NativeFontMap? nativeFontMap = null) {
@@ -51,12 +56,13 @@ namespace OfficeIMO.Word.Pdf {
             double? defaultTabStopWidth = GetNativeDefaultTabStopWidth(document);
             if (defaults.IsNone) {
                 bool wordDefaults = document != null && document.SourceFormat != WordFileFormat.Doc;
+                string? missingFont = wordDefaults ? NativeMissingDefaultsFont : null;
                 return new NativeDocumentDefaults(
-                    NativeDocumentDefaults.WordDefault.FontFamily,
+                    missingFont,
                     GetNativeDocumentLanguage(document, default),
                     NativeDocumentDefaults.WordDefault.FontSize,
                     wordDefaults
-                        ? Math.Max(0.01D, ResolveNativeWordSingleLineHeight(nativeFontMap, (string?)null) * NativeMissingParagraphDefaultLine / 240D)
+                        ? Math.Max(0.01D, ResolveNativeWordSingleLineHeight(nativeFontMap, missingFont) * NativeMissingParagraphDefaultLine / 240D)
                         : NativeDocumentDefaults.WordDefault.ParagraphLineHeight,
                     NativeDocumentDefaults.WordDefault.ParagraphSpacingBefore,
                     NativeDocumentDefaults.WordDefault.ParagraphSpacingBeforeDeclared,
@@ -64,13 +70,15 @@ namespace OfficeIMO.Word.Pdf {
                     wordDefaults || NativeDocumentDefaults.WordDefault.ParagraphSpacingAfterDeclared,
                     NativeDocumentDefaults.WordDefault.ParagraphWidowControl,
                     defaultTabStopWidth) {
+                    FontFamilies = new NativeRunFontFamilies(missingFont, missingFont),
                     LineSpacing = wordDefaults ? new NativeLineSpacing(NativeMissingParagraphDefaultLine, "auto") : default,
                     OpenTypeFeaturesEnabled = AreNativeOpenTypeFeaturesEnabled(document),
                     Hyphenation = NativeHyphenation.Create(document, GetNativeDocumentLanguage(document, default))
                 };
             }
 
-            NativeLatinFontFamilies fontFamilies = GetNativeRunFontFamilies(document, defaults.WChild("rPrDefault").WChild("rPr").WChild("rFonts"));
+            NativeRunFontFamilies fontFamilies = GetNativeRunFontFamilies(document, defaults.WChild("rPrDefault").WChild("rPr").WChild("rFonts"))
+                .Inherit(new NativeRunFontFamilies(NativeUnsetDefaultFont, NativeUnsetDefaultFont));
             string? fontFamily = fontFamilies.Primary;
             string? language = GetNativeDocumentLanguage(document, defaults);
             // Word treats an existing docDefaults with no declared size as 10pt.

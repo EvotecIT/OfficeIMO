@@ -34,6 +34,7 @@ public sealed partial class PdfCreateOptions {
             _defaultFont = _defaultFont,
             _defaultFontSize = _defaultFontSize,
             UseFontUnitTextLayout = UseFontUnitTextLayout,
+            BreaksBetweenIdeographs = BreaksBetweenIdeographs,
             TextPlacement = TextPlacement,
             SubstituteUncoveredText = SubstituteUncoveredText,
             _textWhitespaceMode = _textWhitespaceMode,

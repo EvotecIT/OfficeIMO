@@ -5,8 +5,10 @@ internal readonly struct OfficeOpenTypeLineMetrics {
     private OfficeOpenTypeLineMetrics(double horizontalAdvance, double ascent, double descent, OfficeOpenTypeDeviceMetrics? deviceMetrics,
         double hheaAscent, double hheaDescent, double hheaLineGap, bool isFixedPitch, bool isEastAsian) {
         IsFixedPitch = isFixedPitch;
-        EastAsianLeadingRatio = isEastAsian ? horizontalAdvance * EastAsianLeading : 0D;
-        HorizontalAdvanceRatio = horizontalAdvance + EastAsianLeadingRatio;
+        // That leading replaces the external leading the font asks for, which SimSun, PMingLiU and Yu Gothic all have.
+        EastAsianLeadingRatio = isEastAsian ? (ascent + descent) * EastAsianLeading : 0D;
+        HorizontalAdvanceRatio = isEastAsian ? ascent + descent + EastAsianLeadingRatio : horizontalAdvance;
+        _ownAdvanceRatio = horizontalAdvance;
         AscentRatio = ascent;
         DescentRatio = descent;
         _deviceMetrics = deviceMetrics;
@@ -16,8 +18,9 @@ internal readonly struct OfficeOpenTypeLineMetrics {
     }
 
     private readonly OfficeOpenTypeDeviceMetrics? _deviceMetrics;
+    private readonly double _ownAdvanceRatio;
 
-    // Word gives a font made for Chinese, Japanese or Korean text three tenths more than its own line height,
+    // Word gives a font made for Chinese, Japanese or Korean text three tenths more than its ascent and descent,
     // half of it above the glyphs and half below. The font decides, so Latin text set in it gets the same line.
     private const double EastAsianLeading = 0.3D;
 
@@ -34,7 +37,7 @@ internal readonly struct OfficeOpenTypeLineMetrics {
     /// East Asian text without being the East Asian font Word would have measured.
     /// </summary>
     internal OfficeOpenTypeLineMetrics WithoutEastAsianLeading() => EastAsianLeadingRatio == 0D ? this
-        : this with { EastAsianLeadingRatio = 0D, HorizontalAdvanceRatio = HorizontalAdvanceRatio - EastAsianLeadingRatio };
+        : this with { EastAsianLeadingRatio = 0D, HorizontalAdvanceRatio = _ownAdvanceRatio };
 
     internal double AscentRatio { get; }
     internal double DescentRatio { get; }

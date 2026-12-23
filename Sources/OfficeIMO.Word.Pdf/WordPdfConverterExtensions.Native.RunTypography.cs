@@ -18,6 +18,8 @@ namespace OfficeIMO.Word.Pdf {
             global::OfficeIMO.OfficeColor? BackgroundColor) {
             public bool SmallCaps { get; init; }
             public NativeTextSpacing TextSpacing { get; init; }
+            /// <summary>Fonts for the run's non-ASCII characters, or null when its own font draws them all.</summary>
+            public NativeScriptFonts? ScriptFonts { get; init; }
             public NativeTextSpacing ListMarkerTextSpacing { get; init; }
             /// <summary>The marker's inherited color, resolved without the run background it is not painted on.</summary>
             public global::OfficeIMO.OfficeColor? MarkerColor { get; init; }
@@ -161,6 +163,8 @@ namespace OfficeIMO.Word.Pdf {
                     tableRunStyleDefaults.SuppressAutoHyphens) };
             return new NativeResolvedTextStyle(bold, underlineStyle, italic, strikeStyle, allCaps, baseline, fontSize, font, fontFamily, color, background) {
                 SmallCaps = smallCaps,
+                ScriptFonts = ResolveNativeScriptFonts(paragraph, ResolveNativeEffectiveFontFamilies(paragraph,
+                    characterStyleDefaults, styleDefaults, tableRunStyleDefaults, resolvedNativeDefaults), nativeFontMap),
                 MarkerColor = markerColor,
                 EffectiveFontSize = fontSize ?? nativeFontMap?.DefaultFontSize ?? resolvedNativeDefaults.FontSize,
                 TextSpacing = textSpacing,

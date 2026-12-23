@@ -14,6 +14,7 @@ namespace OfficeIMO.Word.Pdf {
             WordSection? firstSection = document.Sections.FirstOrDefault();
             PdfCore.PdfCreateOptions pdfOptions = options?.PdfOptions.Clone() ?? PdfCore.PdfCreateOptions.CreateConversionSnapshot(null);
             pdfOptions.UseFontUnitTextLayout = true;
+            pdfOptions.BreaksBetweenIdeographs = UsesNativeEastAsianLayout(document);
             pdfOptions.TextPlacement = ResolveNativeTextPlacement(options);
             pdfOptions.KeepLastUnstableAnchoredPictureLayout = true;
             pdfOptions.LineSpaceMayRunIntoFootnotes = !UsesModernNativeWordLayout(document);
@@ -97,6 +98,8 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             bool preserveConfiguredFontSlots = appliedNativeDefaultFont || hasConfiguredPdfOptions;
+            // Fonts or fallbacks the caller chose keep covering the characters the document's fonts lack.
+            nativeFontMap.UsesInstalledFonts = !hasConfiguredPdfOptions && pdfOptions.EmbeddedFontFallbacks == null;
             HashSet<PdfCore.PdfStandardFont> registeredFontSlots = RegisterNativeDocumentFonts(document, pdfOptions, preserveConfiguredFontSlots, allowDocumentFontEmbedding, nativeFontMap);
             ApplyNativeTextFallbacks(document, options, pdfOptions, registeredFontSlots, allowSystemFontEmbedding, listMarkers);
             pdfOptions.BackgroundColor = document.Background?.Color;
@@ -474,7 +477,7 @@ namespace OfficeIMO.Word.Pdf {
             List<WordParagraph> runs = GetNativeRuns(paragraph, includeInlineContentControls: true);
             OfficeXmlNode markFonts = GetNativeEmptyParagraphMarkFonts(paragraph, runs);
             if (markFonts.Exists) {
-                RegisterNativeFontCandidates(EnumerateNativeLatinFontFamilies(paragraph._document, markFonts),
+                RegisterNativeFontCandidates(EnumerateNativeRunFontFamilies(paragraph._document, markFonts),
 
                     pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
             }
@@ -572,6 +575,10 @@ namespace OfficeIMO.Word.Pdf {
                 registeredFontSlots,
                 allowSystemFontEmbedding,
                 nativeFontMap);
+            if (HasNativeNonAsciiText(paragraph.Text))
+                RegisterNativeScriptFonts(paragraph, ResolveNativeEffectiveFontFamilies(paragraph, characterStyleDefaults,
+                    paragraphStyleDefaults, tableRunStyleDefaults, GetNativeDocumentDefaults(paragraph._document)),
+                    pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
         }
 
         private static void RegisterNativeFontCandidate(string? familyName, PdfCore.PdfCreateOptions pdfOptions, HashSet<string> registeredFamilies, HashSet<PdfCore.PdfStandardFont> registeredFontSlots, bool allowSystemFontEmbedding, NativeFontMap nativeFontMap) {
@@ -687,7 +694,9 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>Tries the literal source, explicit fallback list and declared alternates before implicit substitution.</summary>
         private static bool TryRegisterNativeDeclaredFontCandidate(string sourceFamily, PdfCore.PdfCreateOptions pdfOptions,
             bool allowSystemFontEmbedding, NativeFontMap nativeFontMap) {
-            IReadOnlyList<string> alternates = nativeFontMap.GetDeclaredFontAlternates(sourceFamily);
+            IReadOnlyList<string> alternates = nativeFontMap.GetDeclaredFontAlternates(sourceFamily)
+                .Concat(nativeFontMap.GetFontTableSubstitutes(sourceFamily))
+                .Concat(allowSystemFontEmbedding ? nativeFontMap.GetLatinSubstitutes(sourceFamily) : Array.Empty<string>()).ToArray();
             IReadOnlyList<string> listedFamilies = OfficeFontFamilyParser.Parse(sourceFamily, allowSemicolonSeparators: true);
             if (alternates.Count == 0 && listedFamilies.Count == 1 &&
                 string.Equals(listedFamilies[0], sourceFamily, StringComparison.Ordinal)) return false;

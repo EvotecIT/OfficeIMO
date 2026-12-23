@@ -1054,7 +1054,9 @@ internal static partial class PdfWriter {
                 // A list prefix consumes part of the wider hanging first line.
                 // Plan its first word against the remaining frame so a later
                 // hyphen/CJK chunk can use the narrower continuation frame.
-                if (!completeWordFits && lastLine.Count > 0 && pendingLeadingAdvance == 0D && lineWidth + tokenW > currentMaxWidth &&
+                // Imported text without East Asian line breaks moves the word to the next line instead.
+                if (!completeWordFits && lastLine.Count > 0 && pendingLeadingAdvance == 0D &&
+                    !(options?.UseFontUnitTextLayout == true && !options.BreaksBetweenIdeographs && token.Any(IsEastAsianText)) && lineWidth + tokenW > currentMaxWidth &&
                     lastLine[lastLine.Count - 1].InlineElement is PdfInlineBox { IsTextSpacer: true } &&
                     TryAppendMultilingualLongToken(token, bold, italic, underline, strike, underlineStyle, strikethroughStyle,
                         color, backgroundColor, uri, destinationName, contents, fontForRun, runFontSize, baseline,

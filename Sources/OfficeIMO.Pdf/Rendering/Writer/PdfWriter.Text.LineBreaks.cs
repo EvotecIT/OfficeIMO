@@ -132,7 +132,8 @@ internal static partial class PdfWriter {
         consumed = 0;
         addedHyphen = false;
         if (available <= 0D) return false;
-        SortedDictionary<int, bool> candidates = GetLineEndBreakPositions(token, precedingText, dashBreaksOnly, cancellationToken);
+        SortedDictionary<int, bool> candidates = GetLineEndBreakPositions(token, precedingText, dashBreaksOnly,
+            options?.BreaksBetweenIdeographs == true, cancellationToken);
         foreach (int position in GetValidHyphenationBreakpoints(token, options, hyphenation, wordStart)) {
             if (!candidates.ContainsKey(position)) candidates[position] = true;
         }
@@ -162,15 +163,16 @@ internal static partial class PdfWriter {
 
     // Positions in the token; the text before it in the same word decides whether a hyphen that starts the token ends a line.
     private static SortedDictionary<int, bool> GetLineEndBreakPositions(string token, string precedingText, bool dashBreaksOnly,
-        System.Threading.CancellationToken cancellationToken) {
+        bool ideographicBreaks, System.Threading.CancellationToken cancellationToken) {
         var candidates = new SortedDictionary<int, bool>();
         if (dashBreaksOnly && precedingText.Length > 0) {
-            foreach (int position in GetLineEndBreakPositions(precedingText + token, "", dashBreaksOnly, cancellationToken).Keys)
+            foreach (int position in GetLineEndBreakPositions(precedingText + token, "", dashBreaksOnly, ideographicBreaks, cancellationToken).Keys)
                 if (position > precedingText.Length) candidates[position - precedingText.Length] = false;
             return candidates;
         }
         foreach (int position in OfficeTextLineBreaks.GetBreakPositions(token, allowCjkBreaks: true, cancellationToken)) {
-            if (!dashBreaksOnly || position > 0 && position <= token.Length && IsLineEndDash(token[position - 1])) candidates[position] = false;
+            if (!dashBreaksOnly || position > 0 && position <= token.Length && (IsLineEndDash(token[position - 1]) ||
+                ideographicBreaks && (IsEastAsianText(token[position - 1]) || position < token.Length && IsEastAsianText(token[position])))) candidates[position] = false;
         }
         if (dashBreaksOnly) {
             // Word also breaks after a hyphen between a letter or digit and a following digit (2023-|2024,
@@ -185,6 +187,13 @@ internal static partial class PdfWriter {
         return candidates;
     }
 
+    // CJK symbols, kana, ideographs, compatibility and full-width forms, and the surrogates of supplementary ideographs.
+    // Hangul separates words with spaces, so its words stay whole.
+    private static bool IsEastAsianText(char value) =>
+        value >= '\u2E80' && value <= '\uA4CF' ||
+        value >= '\uD840' && value <= '\uD8BF' || value >= '\uF900' && value <= '\uFAFF' ||
+        value >= '\uFE30' && value <= '\uFE6F' || value >= '\uFF00' && value <= '\uFFEF';
+
     // The last position in a word made of several runs where Word may end the line after a hyphen or dash that still
     // fits: a position in the token, or beyond its length when the break is in one of the following runs. 0 without one.
     private static int FindDashBreakAcrossRuns(string token, double tokenWidth, IReadOnlyList<RichSeg>? parts, double available,
@@ -194,7 +203,7 @@ internal static partial class PdfWriter {
         // A word this long has no line of its own; its pieces are placed one by one.
         if (word.Length > 4096) return 0;
         int found = 0;
-        foreach (int position in GetLineEndBreakPositions(word, precedingText, dashBreaksOnly: true, cancellationToken).Keys) {
+        foreach (int position in GetLineEndBreakPositions(word, precedingText, dashBreaksOnly: true, options?.BreaksBetweenIdeographs == true, cancellationToken).Keys) {
             if (position <= 0 || position >= word.Length) continue;
             double width = position < token.Length ? measureToken(word.Substring(0, position)) : tokenWidth;
             int start = token.Length;
