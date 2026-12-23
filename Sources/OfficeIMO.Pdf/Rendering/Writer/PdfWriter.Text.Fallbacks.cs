@@ -60,10 +60,22 @@ internal static partial class PdfWriter {
                 }
             }
 
-            normalized.AddRange(expansion);
+            if (!run.ContributesLineBoxDescent && !string.IsNullOrEmpty(run.Text)) AddFallbackLabelRuns(normalized, expansion);
+            else normalized.AddRange(expansion);
         }
 
         return normalized ?? source;
+    }
+
+    // A numbering label sizes its line from the numbering font, which a separate strut carries when it is not
+    // the painted font. A glyph that a fallback font paints in its place adds no height of its own.
+    private static void AddFallbackLabelRuns(System.Collections.Generic.List<PdfTextRun> target,
+        System.Collections.Generic.IReadOnlyList<PdfTextRun> painted) {
+        foreach (PdfTextRun part in painted) {
+            PdfTextRun copy = part.WithHorizontalOffset(part.HorizontalOffset);
+            copy.ScriptLineBoxSize = double.Epsilon;
+            target.Add(copy);
+        }
     }
 
     // Imported Word documents size and place superscript and subscript text from the font's OS/2

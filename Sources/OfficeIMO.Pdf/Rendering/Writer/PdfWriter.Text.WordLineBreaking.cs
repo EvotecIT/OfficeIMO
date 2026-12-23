@@ -12,9 +12,10 @@ internal static partial class PdfWriter {
         double expansion = availableWidth - precedingNaturalWidth;
         double compression = candidateNaturalWidth - availableWidth;
         if (!IsFiniteWordBreakMetric(expansion) || !IsFiniteWordBreakMetric(compression) ||
-            expansion < 0D || compression <= 0D || !preceding.Any(segment => segment.Text.Length > 0))
+            compression <= 0D || !preceding.Any(segment => segment.Text.Length > 0))
             return false;
-        if (expansion == 0D) return true;
+        // A line that is full, or already compressed, takes no further word.
+        if (expansion <= 0D) return true;
 
         double preferred = 0D;
         for (int index = WordCompressionStart(preceding); index < preceding.Count; index++)

@@ -222,7 +222,6 @@ namespace OfficeIMO.Word.Pdf {
             double lineHeight = lineSpacing.Resolve(fontSize, naturalLineHeight) ?? nativeDefaults.ParagraphLineHeight;
             OfficeXmlNode directSpacing = paragraph.Node().WChild("pPr").WChild("spacing");
             double markerFontSize = info.MarkerFontSize ?? fontSize;
-            bool itemSpacingDeclared = false;
 
             var style = new PdfCore.PdfListStyle {
                 IndentStart = global::OfficeIMO.OfficeLength.Points(markerIndent),
@@ -260,28 +259,19 @@ namespace OfficeIMO.Word.Pdf {
 
             if (spacingInLines.After.HasValue) {
                 style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(spacingInLines.After.Value);
-                itemSpacingDeclared = true;
             } else if (paragraph.SpacingAfter.HasValue) {
                 style.SpacingAfter = paragraph.SpacingAfter.Value;
-                itemSpacingDeclared = true;
             } else if (GetNativeSpacingAfterPoints(directSpacing, fontSize, lineHeight) is { } directSpacingAfter) {
                 style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(directSpacingAfter);
-                itemSpacingDeclared = true;
             } else if (styleDefaults.SpacingAfter.HasValue) {
                 style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(styleDefaults.SpacingAfter.Value);
-                itemSpacingDeclared = true;
-            } else if (nativeDefaults.ParagraphSpacingAfterDeclared) {
-                style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(nativeDefaults.ParagraphSpacingAfter);
-                itemSpacingDeclared = true;
             } else {
                 style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(nativeDefaults.ParagraphSpacingAfter);
             }
 
-            if (itemSpacingDeclared || style.SpacingBefore.GetValueOrDefault().ToPoints() > 0D) {
-                // Each item is a Word paragraph. Its before/after spacing collapses
-                // to the larger gap even when several paragraphs share a PDF list.
-                style.ItemSpacing = global::OfficeIMO.OfficeLength.Points(Math.Max(style.SpacingBefore.GetValueOrDefault().ToPoints(), (style.SpacingAfter?.ToPoints()) ?? 0D));
-            }
+            // Each item is a Word paragraph. Its before/after spacing collapses
+            // to the larger gap even when several paragraphs share a PDF list.
+            style.ItemSpacing = global::OfficeIMO.OfficeLength.Points(Math.Max(style.SpacingBefore.GetValueOrDefault().ToPoints(), style.SpacingAfter?.ToPoints() ?? 0D));
 
             style.KeepTogether = paragraph.Node().WChild("pPr").WChild("keepLines").OnOff() ?? styleDefaults.KeepTogether ?? false;
             style.KeepTogetherOverflow = UsesModernNativeWordLayout(paragraph._document)
@@ -619,6 +609,12 @@ namespace OfficeIMO.Word.Pdf {
                         AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, element, frame.Hyperlink,
                             visibleRun == element ? default : visibleRun, visibleSourceChildren));
                     if (visibleBeforeRun) AddNativeLegacyFormFieldRun(runs, paragraph, element, frame.Hyperlink);
+                } else if (element.IsW("br")) {
+                    // Some producers write a break beside the runs instead of inside one. Word still breaks there.
+                    if (!fieldVisibility.IsVisible) continue;
+                    OfficeXmlNode breakRun = paragraphNode.CreateElement(WordXml.W, "r");
+                    breakRun.Append(element.Clone());
+                    AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, breakRun, frame.Hyperlink));
                 } else if (element.IsW("hyperlink")) {
                     nested = element;
                     nestedHyperlink = element;

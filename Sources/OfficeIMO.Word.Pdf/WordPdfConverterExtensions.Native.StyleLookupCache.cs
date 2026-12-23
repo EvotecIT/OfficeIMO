@@ -24,6 +24,7 @@ namespace OfficeIMO.Word.Pdf {
             internal NativeStyleLookupCache(WordStyleCatalog styles) {
                 string? defaultParagraphStyleId = null;
                 string? defaultTableStyleId = null;
+                string? normalStyleId = null;
                 foreach (WordStyleDefinitionsReader.StyleDefinition style in styles.Definitions) {
                     string? styleId = style.StyleId;
                     if (string.IsNullOrEmpty(styleId)) {
@@ -36,6 +37,9 @@ namespace OfficeIMO.Word.Pdf {
                             ParagraphStyles.Add(styleId!, style);
                             if (defaultParagraphStyleId == null && style.IsDefault) {
                                 defaultParagraphStyleId = styleId;
+                            }
+                            if (normalStyleId == null && string.Equals(style.Name, "Normal", StringComparison.OrdinalIgnoreCase)) {
+                                normalStyleId = styleId;
                             }
                         }
                     } else if (IsNativeStyleType(style, "character") && !CharacterStyles.ContainsKey(styleId!)) {
@@ -50,7 +54,8 @@ namespace OfficeIMO.Word.Pdf {
                     }
                 }
 
-                DefaultParagraphStyleId = defaultParagraphStyleId;
+                // A document that marks no default paragraph style still takes Word's built-in one, known by its name.
+                DefaultParagraphStyleId = defaultParagraphStyleId ?? normalStyleId;
                 DefaultTableStyleId = defaultTableStyleId;
             }
 

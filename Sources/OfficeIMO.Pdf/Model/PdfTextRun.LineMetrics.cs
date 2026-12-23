@@ -31,7 +31,8 @@ public sealed partial class PdfTextRun {
     }
 
     /// <summary>Stated size of imported superscript or subscript text set at its reduced size, or 0.</summary>
-    /// <remarks>Word-processor line boxes measure script text at its stated size, so a line set only in it keeps its baseline.</remarks>
+    /// <remarks>Word-processor line boxes measure script text at its stated size, so a line set only in it keeps its baseline.
+    /// <see cref="double.Epsilon"/> marks a glyph that adds no height, such as a fallback glyph of a numbering label.</remarks>
     internal double ScriptLineBoxSize { get; set; }
 
     /// <summary>Copies this run as baseline text at an explicit size, raised or lowered by <paramref name="baselineShift"/>.</summary>

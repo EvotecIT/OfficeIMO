@@ -271,7 +271,7 @@ namespace OfficeIMO.Word.Pdf {
                     ? collapse.ResolveSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints())
                     : style.SpacingBefore.GetValueOrDefault().ToPoints();
                 horizontalRuleStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(Math.Max(0D, ruleSpacingBefore));
-                pdf.HR(style: horizontalRuleStyle);
+                RenderNativeBorderRule(pdf, horizontalRuleStyle, GetNativeEffectiveParagraphBorders(paragraph).Bottom);
                 return;
             }
 
@@ -310,7 +310,7 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfParagraphStyle paragraphStyle = topBorderRuleStyle == null ? style : style.Clone();
             if (topBorderRuleStyle != null) {
                 paragraphStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0);
-                pdf.HR(style: topBorderRuleStyle);
+                RenderNativeBorderRule(pdf, topBorderRuleStyle, GetNativeEffectiveParagraphBorders(paragraph).Top);
             }
             PdfCore.PdfHorizontalRuleStyle? bottomBorderRuleStyle = marker == null ? CreateNativeBottomBorderRuleStyle(paragraph, paragraphStyle) : null;
             if (bottomBorderRuleStyle != null) {
@@ -329,7 +329,7 @@ namespace OfficeIMO.Word.Pdf {
                         renderContent, paragraphFootnoteNumbers, footnoteNumbersById, options, nativeDefaults, nativeFontMap, inlineImages: inlineImages),
                     paragraphStyle.UseWordJustificationSpacing ? align : objectAlign,
                     headingColor, paragraph, paragraphStyle, nativeDefaults, nativeFontMap);
-                if (bottomBorderRuleStyle != null) RenderNativeParagraphBottomBorder(pdf, bottomBorderRuleStyle);
+                if (bottomBorderRuleStyle != null) RenderNativeParagraphBottomBorder(pdf, bottomBorderRuleStyle, paragraph);
 
                 RenderNativeFormFields(pdf, formFieldControls, objectAlign);
                 RenderNativeCheckBoxes(pdf, checkboxControls, objectAlign);
@@ -365,7 +365,7 @@ namespace OfficeIMO.Word.Pdf {
                 }, align, defaultColor, paragraphStyle);
             }
 
-            if (bottomBorderRuleStyle != null) RenderNativeParagraphBottomBorder(pdf, bottomBorderRuleStyle);
+            if (bottomBorderRuleStyle != null) RenderNativeParagraphBottomBorder(pdf, bottomBorderRuleStyle, paragraph);
 
             RenderNativeFormFields(pdf, formFieldControls, objectAlign);
             RenderNativeCheckBoxes(pdf, checkboxControls, objectAlign);
@@ -401,11 +401,11 @@ namespace OfficeIMO.Word.Pdf {
                 nativeDefaults,
                 nativeFontMap);
             if (height > 0D) {
+                NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
+                double fitHeight = ResolveNativeParagraphLayoutFontSize(paragraph, nativeDefaults, styleDefaults) *
+                    ResolveNativeParagraphSingleLineHeight(paragraph, nativeDefaults, styleDefaults, nativeFontMap: nativeFontMap);
                 pdf.ParagraphSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints());
-                NativeLineSpacing spacing = ResolveNativeParagraphLineSpacing(paragraph, GetNativeParagraphStyleDefaults(paragraph), nativeDefaults);
-                double frameFitHeight = spacing.GridPitch == null && spacing.Rule is null or "auto" && spacing.Value > 240D
-                    ? height * 240D / spacing.Value.Value : height;
-                pdf.EmptyLine(height, style.SuppressLineNumbers, frameFitHeight);
+                pdf.EmptyLine(height, fitHeight, style.SuppressLineNumbers);
                 pdf.ParagraphSpacingAfter((style.SpacingAfter?.ToPoints()) ?? nativeDefaults.ParagraphSpacingAfter);
             }
         }

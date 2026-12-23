@@ -9,12 +9,13 @@ internal sealed class SpacerBlock : IPdfBlock {
     /// <summary>Whether the space is the line of an empty paragraph rather than space between paragraphs.</summary>
     public bool IsEmptyLine { get; init; }
 
+    /// <summary>The part of an empty paragraph's line that has to fit in the frame; the distance to the next line may pass its end.</summary>
+    public double FitHeight { get; init; }
+
+    /// <summary>Whether the space precedes a paragraph, and so disappears at the start of a page or column.</summary>
+    public bool PrecedesParagraph { get; init; }
+
     public bool SuppressLineNumber { get; init; }
-
-    /// <summary>The part of an empty line that must fit on its page; line spacing below the mark can run past the end.</summary>
-    public double? FrameFitHeight { get; init; }
-
-    public SpacerBlock ClippedAtFrameEnd() => new(Height, clipsAtFrameEnd: true) { IsEmptyLine = IsEmptyLine, SuppressLineNumber = SuppressLineNumber };
 
     public SpacerBlock(double height, bool clipsAtFrameEnd = false) {
         Guard.NonNegative(height, nameof(height));

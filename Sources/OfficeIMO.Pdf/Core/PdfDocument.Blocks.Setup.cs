@@ -93,9 +93,15 @@ public sealed partial class PdfDocument {
         return this;
     }
 
-    /// <summary>Adds the line of an empty paragraph, in points.</summary>
-    internal PdfDocument EmptyLine(double height, bool suppressLineNumber = false, double? frameFitHeight = null) {
-        AddBlock(new SpacerBlock(height) { IsEmptyLine = true, SuppressLineNumber = suppressLineNumber, FrameFitHeight = frameFitHeight });
+    /// <summary>Adds the space before a paragraph, in points. It is dropped at the start of a page and never continues on the next one.</summary>
+    internal PdfDocument SpaceBeforeParagraph(double height) {
+        AddBlock(new SpacerBlock(height, clipsAtFrameEnd: true) { PrecedesParagraph = true });
+        return this;
+    }
+
+    /// <summary>Adds the line of an empty paragraph, in points. A line that does not fit starts the next page.</summary>
+    internal PdfDocument EmptyLine(double height, bool suppressLineNumber = false, double? fitHeight = null) {
+        AddBlock(new SpacerBlock(height) { IsEmptyLine = true, SuppressLineNumber = suppressLineNumber, FitHeight = Math.Min(height, fitHeight ?? height) });
         return this;
     }
 
