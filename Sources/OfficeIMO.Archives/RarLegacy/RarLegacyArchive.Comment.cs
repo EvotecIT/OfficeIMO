@@ -35,7 +35,8 @@ internal sealed partial class RarLegacyArchive {
         var text = new byte[(int)length];
         using var output = new MemoryStream(text, writable: true);
         long position = source.Position;
-        long work = packed + length + (salt == null ? 0 : _keys.UncachedWork(salt, new HashSet<string>(StringComparer.Ordinal)));
+        bool compressed = method is >= 0x31 and <= 0x35 && version == 29;
+        long work = packed + length + (compressed ? Rar29Decoder.TableWork : 0) + (salt == null ? 0 : _keys.UncachedWork(salt, new HashSet<string>(StringComparer.Ordinal)));
         if (!_budget.Allows(0, work)) return;
         Stream data = new SeekableReadWindowStream(source, position, packed, cancellationToken: token);
         try {
@@ -45,7 +46,7 @@ internal sealed partial class RarLegacyArchive {
                 data = new Rar5CbcReadStream(data, packed, keys.Key, keys.Iv, token);
             }
             if (method == Stored && (packed == length || salt != null && packed > length)) CopyStored(data, length, crc, output, token);
-            else if (method is >= 0x31 and <= 0x35 && version == 29)
+            else if (compressed)
                 Rar29Decoder.CopyVerified(data, salt == null ? 0 : CipherBlock - 1, 65536 << ((flags & DirectoryDictionary) >> 5), length, crc, output, _budget, token);
             else return;
         } catch (OfficeInvalidFileException) { return; }
