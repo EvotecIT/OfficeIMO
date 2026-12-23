@@ -77,7 +77,7 @@ public static class EmailStoreItemReader {
             EmailDiagnostic[] openingDiagnostics = hierarchyDiagnostics
                 .Concat(session.Diagnostics.Select(EmailStoreReaderProjection.MapDiagnostic))
                 .ToArray();
-            // Taken before the eager search so warnings it records reach the projected items.
+            // Taken before the selection starts so warnings it records reach the next projected item.
             int diagnosticCursor = session.Diagnostics.Count;
             int probeLimit = adapterOptions.MaxItems == int.MaxValue
                 ? int.MaxValue
@@ -85,14 +85,14 @@ public static class EmailStoreItemReader {
             EmailStoreQuery? query = adapterOptions.Query == null
                 ? null
                 : EmailStoreReaderProjection.CopyQuery(adapterOptions.Query,
-                    Math.Min(adapterOptions.Query.MaxResults, probeLimit));
+                    Math.Min(adapterOptions.Query.MaxResults, adapterOptions.MaxItems));
             IEnumerable<EmailStoreItemReference> references = query == null
                 ? session.EnumerateItems(new EmailStoreEnumerationOptions {
                     IncludeAssociatedItems = EmailStoreReaderProjection.GetStoreOptions(adapterOptions).IncludeAssociatedItems,
                     IncludeOrphanedItems = EmailStoreReaderProjection.GetStoreOptions(adapterOptions).IncludeOrphanedItems,
                     MaxItems = probeLimit
                 }, cancellationToken)
-                : session.EnumerateMatches(query, cancellationToken).Select(result => result.Reference).ToArray();
+                : session.EnumerateMatches(query, cancellationToken).Select(result => result.Reference);
 
             var cursor = new EmailDocumentProjectionCursor();
             int attempted = 0;

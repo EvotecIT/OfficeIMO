@@ -259,7 +259,10 @@ internal sealed partial class PstStoreReader {
             uint folderNid = ParseId(folderId.Value);
             if (_mailboxMigrationFolders.Contains(folderNid)) {
                 foreach (EmailStoreItemReference reference in EnumerateMailboxMigrationFolder(folderNid, options.MaxItems,
-                             cancellationToken)) yield return reference;
+                             cancellationToken)) {
+                    yield return reference;
+                    _cancellationToken = cancellationToken;
+                }
                 yield break;
             }
         }
@@ -271,6 +274,8 @@ internal sealed partial class PstStoreReader {
             cancellationToken.ThrowIfCancellationRequested();
             if (++count > options.MaxItems) yield break;
             yield return CreateItemReference(selection);
+            // The caller can read items with another token before asking for the next reference.
+            _cancellationToken = cancellationToken;
         }
     }
 

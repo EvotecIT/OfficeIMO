@@ -1,4 +1,5 @@
 using OfficeIMO.Email.Store;
+using OfficeIMO.Reader.Email;
 
 namespace OfficeIMO.Email.Tests;
 
@@ -78,6 +79,30 @@ public sealed partial class DbxStoreReaderTests {
 
         Assert.Single(session.EnumerateMatches(new EmailStoreQuery(maxResults: 1)));
         Assert.Single(session.EnumerateMatches(new EmailStoreQuery(maxItemsScanned: 1)));
+    }
+
+    [Fact]
+    public void ItemReaderReturnsMatchesBeforeAnUnreadableItem() {
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-dbx-item-reader-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try {
+            byte[] database = CreateDatabase();
+            UInt32(database, OtherMessage, 0);
+            string path = Path.Combine(root, "Inbox.dbx");
+            File.WriteAllBytes(path, database);
+
+            using (IEnumerator<ReaderEmailStoreItemResult> items = EmailStoreItemReader.Read(path,
+                emailStoreOptions: new ReaderEmailStoreOptions { Query = new EmailStoreQuery() }).GetEnumerator()) {
+                Assert.True(items.MoveNext());
+                Assert.Equal("Archived receipt", items.Current.Summary!.Subject);
+                Assert.Throws<InvalidDataException>(() => items.MoveNext());
+            }
+
+            Assert.Single(EmailStoreItemReader.Read(path,
+                emailStoreOptions: new ReaderEmailStoreOptions { Query = new EmailStoreQuery(), MaxItems = 1 }));
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
     }
 
     [Fact]
