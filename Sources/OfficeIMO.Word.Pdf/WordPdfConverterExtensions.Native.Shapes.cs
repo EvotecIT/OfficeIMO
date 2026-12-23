@@ -152,7 +152,10 @@ namespace OfficeIMO.Word.Pdf {
                         return null;
                     }
                 } else {
-                    nativeShape = OfficeShape.Rectangle(width, height);
+                    OfficeXmlNode properties = GetNativeWpsShapeProperties(shape.WpsShapeNode());
+                    OfficeXmlNode transform = properties.IsNone ? default : properties.Child(A, "xfrm");
+                    nativeShape = CreateNativeCustomGeometryShape(properties, width, height,
+                        ParseBoolean(transform.Attr("flipH")) == true, ParseBoolean(transform.Attr("flipV")) == true) ?? OfficeShape.Rectangle(width, height);
                 }
             }
 
