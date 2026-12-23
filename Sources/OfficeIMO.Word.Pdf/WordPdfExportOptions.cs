@@ -167,7 +167,7 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>
         /// Selects whether pages follow Word for Windows or Word for Mac where their PDF output differs: the grid text is
-        /// set on and the markup pane of <see cref="WordPdfMarkupView.AllMarkup"/>. Defaults to <see cref="WordPdfWordEdition.Automatic"/>, which follows the system the export runs
+        /// set on, the font metrics that give a line its height and the markup pane of <see cref="WordPdfMarkupView.AllMarkup"/>. Defaults to <see cref="WordPdfWordEdition.Automatic"/>, which follows the system the export runs
         /// on; choose one Word to get the same pages on every system.
         /// </summary>
         public WordPdfWordEdition WordEdition { get; set; }
