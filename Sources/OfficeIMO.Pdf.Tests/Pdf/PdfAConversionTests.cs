@@ -857,6 +857,8 @@ public class PdfAConversionTests {
         { "xfa", PdfAConversionRefusalReason.DynamicXfaForm, PdfComplianceProfile.PdfA2B },
         { "no attachment", PdfAConversionRefusalReason.EmbeddedFileRequired, PdfComplianceProfile.PdfA4F },
         { "resource only the page defines", PdfAConversionRefusalReason.ContentNotCompliant, PdfComplianceProfile.PdfA2B },
+        { "marked content defined twice", PdfAConversionRefusalReason.ContentNotCompliant, PdfComplianceProfile.PdfA2B },
+        { "type3 width beyond the range", PdfAConversionRefusalReason.FontMetricsMismatch, PdfComplianceProfile.PdfA2B },
         { "conflicting spot colours", PdfAConversionRefusalReason.ContentNotCompliant, PdfComplianceProfile.PdfA2B },
         { "spot colours that differ in a narrow range", PdfAConversionRefusalReason.ContentNotCompliant, PdfComplianceProfile.PdfA2B },
         { "two channel soft mask", PdfAConversionRefusalReason.UnsupportedStream, PdfComplianceProfile.PdfA2B },
@@ -934,6 +936,19 @@ public class PdfAConversionTests {
         // Viewers disagree on whether the form may use a name that its own resources leave out.
         "resource only the page defines" => RawPdf.Build("/X Do\n", resources: "/ExtGState << /G << /ca 0.5 >> >> /XObject << /X 5 0 R >>",
             extraObjects: new[] { RawPdf.Stream("/Type /XObject /Subtype /Form /BBox [0 0 100 100] /Resources << /ProcSet [/PDF] >>", "/G gs 0 g 0 0 50 50 re f") }),
+        "marked content defined twice" => RawPdf.Build("/A Do /B Do\n", resources: "/XObject << /A 5 0 R /B 6 0 R >>",
+            extraObjects: new[] {
+                RawPdf.Stream("/Type /XObject /Subtype /Form /BBox [0 0 100 100] /Resources << /XObject << /F 7 0 R >> /Properties << /P << /ActualText (first) >> >> >>", "/F Do"),
+                RawPdf.Stream("/Type /XObject /Subtype /Form /BBox [0 0 100 100] /Resources << /XObject << /F 7 0 R >> /Properties << /P << /ActualText (second) >> >> >>", "/F Do"),
+                RawPdf.Stream("/Type /XObject /Subtype /Form /BBox [0 0 100 100] /Resources << /ProcSet [/PDF] >>", "/Span /P BDC 0 g 0 0 50 50 re f EMC")
+            }),
+        // Covering code 66 with its width would move the visible text after it.
+        "type3 width beyond the range" => RawPdf.Build("BT /F1 12 Tf 10 10 Td 3 Tr (B) Tj 0 Tr (A) Tj ET\n", resources: "/Font << /F1 5 0 R >>",
+            extraObjects: new[] {
+                "<< /Type /Font /Subtype /Type3 /FontBBox [0 0 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /g1 6 0 R >> " +
+                    "/Encoding << /Type /Encoding /Differences [65 /g1 /g1] >> /FirstChar 65 /LastChar 65 /Widths [1000 1000] /Resources << >> >>",
+                RawPdf.Stream(string.Empty, "1000 0 0 0 1000 1000 d1 0 0 1000 1000 re f")
+            }),
         "conflicting spot colours" => RawPdf.Build("/S cs 0.5 scn 0 0 50 50 re f /T cs 0.5 scn 50 50 99 99 re f\n",
             resources: "/ColorSpace << /S [/Separation /Spot /DeviceRGB 5 0 R] /T [/Separation /Spot /DeviceRGB 6 0 R] >>",
             extraObjects: new[] {

@@ -44,8 +44,12 @@ internal sealed partial class PdfAConverter {
             PdfDictionary? context = _resourceContexts[index];
             if (ReferenceEquals(context, resources) || ResolveResourceObject(context, category, name) is not PdfObject inherited) continue;
             if (category == "Properties" && resources is not null && ResolveDictionary(inherited) is PdfDictionary list && GetName(list, "Type") is not ("OCG" or "OCMD")) {
-                if (ResolveResourceObject(resources, category, name) is null &&
-                    Change(PdfAConversionChangeKind.StructureUpdated, location, "Listed the marked-content properties /" + name +
+                if (ResolveResourceObject(resources, category, name) is PdfObject listed) {
+                    if (SameValue(listed, inherited)) return;
+                    AddViolation(PdfAConversionRefusalReason.ContentNotCompliant, location,
+                        "The content uses the marked-content properties /" + name + ", which the pages that draw it define differently. " +
+                        "PDF/A requires it to define its resources itself.", owner);
+                } else if (Change(PdfAConversionChangeKind.StructureUpdated, location, "Listed the marked-content properties /" + name +
                         " in the resources of the content that uses them, as PDF/A requires.", owner)) {
                     CopyResource(context!, resources, category, name);
                 }

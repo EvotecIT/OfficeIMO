@@ -28,9 +28,7 @@ internal static partial class HtmlRenderSystemFontLoader {
                         IEnumerable<string> candidates = InstalledFamiliesFor(script);
                         if (allowDocumentFamilies) {
                             // The document's own names share one limit, since each can search the installed fonts.
-                            string[] authored = fonts.GetParsedFamilyNames(families).Take(MaximumFamilyAttempts - documentAttempts).ToArray();
-                            documentAttempts += authored.Length;
-                            candidates = authored.Concat(candidates);
+                            candidates = fonts.GetParsedFamilyNames(families).TakeWhile(_ => documentAttempts++ < MaximumFamilyAttempts).Concat(candidates);
                         }
                         family = candidates.FirstOrDefault(candidate => CanShape(candidate, text, options, resources, cancellationToken));
                         selected.Add(script, family);

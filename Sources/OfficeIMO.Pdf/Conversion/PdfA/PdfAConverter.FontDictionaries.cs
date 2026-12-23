@@ -48,15 +48,23 @@ internal sealed partial class PdfAConverter {
     /// </summary>
     private void CheckType3Widths(FontUse use, string location) {
         PdfDictionary font = use.Font;
-        if (use.VisibleCodes.Count == 0 || ResolveDictionary(font.Items.TryGetValue("CharProcs", out PdfObject? value) ? value : null) is not PdfDictionary procedures) return;
+        if (use.Codes.Count == 0 || ResolveDictionary(font.Items.TryGetValue("CharProcs", out PdfObject? value) ? value : null) is not PdfDictionary procedures) return;
         string?[] names = BuildEmbeddedSimpleEncoding(font, new string?[256]);
         double scale = Resolve(font.Items.TryGetValue("FontMatrix", out PdfObject? matrixValue) ? matrixValue : null) is PdfArray { Items.Count: > 0 } matrix &&
             Resolve(matrix.Items[0]) is PdfNumber horizontal ? Math.Abs(horizontal.Value) * 1000D : 1D;
         int first = (int)(ReadNumber(font, "FirstChar") ?? 0D);
         int count = Resolve(font.Items.TryGetValue("Widths", out PdfObject? widthsValue) ? widthsValue : null) is PdfArray widths ? widths.Items.Count : 0;
+        int end = first + count;
         // Viewers that follow LastChar do not advance past the codes it covers, so widths beyond it do not count.
         if (ReadNumber(font, "LastChar") is double last && last >= first) count = Math.Min(count, (int)Math.Min(last, 255D) - first + 1);
-        foreach (int code in use.VisibleCodes) {
+        foreach (int code in use.Codes) {
+            // Text that is not visible still moves what follows it, so covering its code with a width would move that too.
+            if (code >= first + count && code < end) {
+                AddViolation(PdfAConversionRefusalReason.FontMetricsMismatch, location,
+                    "The Type 3 font uses code " + FormatCode(code) + " beyond its LastChar, and PDF/A requires LastChar to cover all of its widths.", font);
+                return;
+            }
+            if (!use.VisibleCodes.Contains(code)) continue;
             if (names[code] is not string name || !procedures.Items.TryGetValue(name, out PdfObject? procedure) || Resolve(procedure) is not PdfStream glyph) continue;
             if (code < first || code >= first + count) {
                 AddViolation(PdfAConversionRefusalReason.FontMetricsMismatch, location,
