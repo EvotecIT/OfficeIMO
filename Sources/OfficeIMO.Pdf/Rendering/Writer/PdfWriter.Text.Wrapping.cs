@@ -1057,7 +1057,7 @@ internal static partial class PdfWriter {
                 // An imported word wider than the line, such as a web address, starts on the current line when a part of it
                 // that ends in a hyphen fits there.
                 bool startsHyphenated = (currentRunHyphenation != null || preserveWhitespace) && !completeWordFits && tokenW > wordCapacity + RichTextWidthTolerance &&
-                    lastLine.Count > 0 && !continuesOversizedWord && !pendingLeadingIsTab && continuation.Width <= 0D &&
+                    lastLine.Count > 0 && !continuesOversizedWord && !pendingLeadingIsTab && (preserveWhitespace || continuation.Width <= 0D) &&
                     TrySplitTokenAtLineEnd(token, currentMaxWidth + RichTextWidthTolerance + HyphenationCompression(tokenProbe) - lineWidth -
                             (pendingLeadingSeparator ? pendingLeadingAdvance : runKerning.MeasureBoundary(lastLine, tokenProbe)), options,
                         whitespaceMode == PdfTextWhitespaceMode.Preserve,
@@ -1217,9 +1217,9 @@ internal static partial class PdfWriter {
                     ? runKerning.MeasureBoundary(lastLine, tokenProbe) : 0D;
                 // The line can also end at a hyphen or dash in a later run of the word: the text up to it stays on this line.
                 string unfinishedWord = preserveWhitespace && !pendingLeadingSeparator ? GetUnfinishedWord(lastLine) : string.Empty;
-                int acrossRunsBreak = preserveWhitespace && continuation.Width > 0D && wrappingWidth > tokenW && token.Length > 0 &&
+                int acrossRunsBreak = preserveWhitespace && continuation.Width > 0D && token.Length > 0 &&
                     lastLine.Count > 0 && !pendingLeadingIsTab && !preferEarlierWordBreak && options?.SplitWordsAtLineEnd != false &&
-                    MinimumCandidateWidth(tokenProbe, continuation.Parts, lineWidth + pendingLeadingAdvance + wrappingWidth + boundaryAdvance) > currentMaxWidth + RichTextWidthTolerance
+                    MinimumCandidateWidth(tokenProbe, continuation.Parts, lineWidth + pendingLeadingAdvance + wordWidth + boundaryAdvance) > currentMaxWidth + RichTextWidthTolerance
                         ? FindDashBreakAcrossRuns(token, tokenW, continuation.Parts, currentMaxWidth + RichTextWidthTolerance - lineWidth - boundaryAdvance -
                                 (pendingLeadingSeparator ? pendingLeadingAdvance : 0D), unfinishedWord,
                             part => MeasureRichText(part, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing),
