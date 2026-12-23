@@ -78,7 +78,7 @@ public sealed class ArchiveStoredReadTests {
             Assert.True(MemoryMarshal.TryGetArray(bytes, out ArraySegment<byte> array));
             held.Add(array.Array!);
             Assert.Equal(size, bytes.Length);
-            Assert.True(bytes.Span.IndexOfAnyExcept((byte)member.Entry.Ordinal) < 0);
+            Assert.True(bytes.Span.SequenceEqual(Enumerable.Repeat((byte)member.Entry.Ordinal, size).ToArray()));
         }
         Assert.InRange(held.Sum(array => (long)array.Length), 1, 2L * count * size);
     }
