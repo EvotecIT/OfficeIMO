@@ -12,18 +12,21 @@ public static partial class WordPdfConverterExtensions {
         WordDrawingLayoutInfo layout, WordSection? section, global::OfficeIMO.OfficePageSize pageSize, global::OfficeIMO.OfficeInsets margins,
         double width, double height, out NativeAnchoredImagePlacement placement) {
         placement = default;
-        if (layout.WrapKind != WordDrawingWrapKind.None) return false;
+        if (layout.WrapKind != WordDrawingWrapKind.None || width <= 0D || height <= 0D) return false;
         return TryResolveNativeAnchoredImageGeometry(document, drawing, layout, section, pageSize, margins, width, height,
             out placement);
     }
 
-    /// <summary>Resolves source anchor geometry independently of the wrapping admission policy.</summary>
+    /// <summary>
+    /// Resolves source anchor geometry independently of the wrapping admission policy. A straight line has no extent
+    /// across it, so one of the two lengths can be zero.
+    /// </summary>
     private static bool TryResolveNativeAnchoredImageGeometry(WordDocument document, OfficeXmlNode drawing,
         WordDrawingLayoutInfo layout, WordSection? section, global::OfficeIMO.OfficePageSize pageSize, global::OfficeIMO.OfficeInsets margins,
         double width, double height, out NativeAnchoredImagePlacement placement) {
         placement = default;
         if (layout.Placement != WordDrawingPlacementKind.Anchored ||
-            width <= 0D || height <= 0D || double.IsNaN(width) || double.IsInfinity(width) ||
+            width < 0D || height < 0D || width == 0D && height == 0D || double.IsNaN(width) || double.IsInfinity(width) ||
             double.IsNaN(height) || double.IsInfinity(height)) return false;
         bool marginX = layout.HorizontalRelativeFrom is "margin" or "column";
         bool marginY = layout.VerticalRelativeFrom == "margin";

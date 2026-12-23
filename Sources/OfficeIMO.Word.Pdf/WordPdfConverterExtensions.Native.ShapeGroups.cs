@@ -329,8 +329,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (childTransform.Is(A, "xfrm") && (childTransform.Int32Attr("rot") is > 0 or < 0 ||
                         ParseBoolean(childTransform.Attr("flipH")) == true || ParseBoolean(childTransform.Attr("flipV")) == true)) return false;
                     string? preset = properties.IsNone ? null : properties.Child(A, "prstGeom").Attr("prst");
-                    OfficeShape? shape = CreateNativeDrawingPresetShape(preset, w, h);
-                    if (shape == null || child.FirstDescendantSkippingExtLst(Wps, "txbx").Exists) return false;
+                    if (!OfficeShapePresets.TryCreate(preset, w, h, out OfficeShape? shape) || shape == null || child.FirstDescendantSkippingExtLst(Wps, "txbx").Exists) return false;
                     WordShape wordShape = WordConverterNodes.CreateGroupChildShape(run, drawing, child);
                     ApplyNativeShapeStyle(shape, wordShape, theme);
                     scene.AddShape(shape, x, y);

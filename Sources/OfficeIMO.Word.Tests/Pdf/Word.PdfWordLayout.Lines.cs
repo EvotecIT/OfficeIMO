@@ -1,0 +1,156 @@
+using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
+using Xunit;
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+
+namespace OfficeIMO.Tests;
+
+// Anchored lines and connectors.
+public sealed partial class WordPdfWordLayoutTests {
+    private static string AnchoredShape(string preset, double width, double height, string transform = "", string lineEnds = "", string? align = null) =>
+        "<w:drawing><wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\"><wp:simplePos x=\"0\" y=\"0\"/>" +
+        $"<wp:positionH relativeFrom=\"page\">{(align == null ? $"<wp:posOffset>{Emus(100D)}</wp:posOffset>" : $"<wp:align>{align}</wp:align>")}</wp:positionH>" +
+        $"<wp:positionV relativeFrom=\"page\"><wp:posOffset>{Emus(150D)}</wp:posOffset></wp:positionV>" +
+        $"<wp:extent cx=\"{Emus(width)}\" cy=\"{Emus(height)}\"/><wp:wrapNone/><wp:docPr id=\"1\" name=\"Line\"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">" +
+        $"<wps:wsp><wps:cNvCnPr/><wps:spPr><a:xfrm{transform}><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{Emus(width)}\" cy=\"{Emus(height)}\"/></a:xfrm><a:prstGeom prst=\"{preset}\"><a:avLst/></a:prstGeom><a:noFill/>" +
+        $"<a:ln w=\"12700\"><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>{lineEnds}</a:ln></wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing>";
+
+    private static UglyToad.PdfPig.Graphics.PdfPath RedPath(PdfPigDocument pdf) =>
+        Assert.Single(pdf.GetPage(1).Paths, path => path.IsStroked && path.StrokeColor.ToRGBValues() == (1D, 0D, 0D));
+
+    // A line runs between two corners of its frame, which has no height or no width when the line is straight.
+    [Theory]
+    [InlineData("line", 200D, 0D, "", false)]
+    [InlineData("line", 200D, 0D, " flipV=\"1\"", false)]
+    [InlineData("line", 0D, 80D, "", false)]
+    [InlineData("line", 200D, 80D, "", false)]
+    [InlineData("line", 200D, 80D, " flipV=\"1\"", true)]
+    [InlineData("line", 200D, 80D, " flipH=\"1\" flipV=\"1\"", false)]
+    [InlineData("straightConnector1", 200D, 0D, "", false)]
+    [InlineData("straightConnector1", 200D, 80D, " flipH=\"1\"", true)]
+    public void SaveAsPdf_AnchoredLineRunsBetweenTheCornersOfItsFrame(string preset, double width, double height, string flip, bool rising) {
+        string line = AnchoredShape(preset, width, height, flip);
+        string text = Paragraph("BODY", 240), withLine = Paragraph("LINE", 240, line);
+        foreach (string story in new[] { "body", "header", "footer" }) {
+            using PdfPigDocument pdf = story switch {
+                "header" => Render(text, header: withLine),
+                "footer" => Render(text, footer: withLine),
+                _ => Render(withLine)
+            };
+            var path = RedPath(pdf);
+            var box = path.GetBoundingRectangle()!.Value;
+            Assert.Equal(100D, box.Left, 0.5D);
+            Assert.Equal(150D, pdf.GetPage(1).Height - box.Top, 0.5D);
+            Assert.Equal(width, box.Width, 0.5D);
+            Assert.Equal(height, box.Height, 0.5D);
+            var segment = Assert.Single(path.SelectMany(part => part.Commands).OfType<UglyToad.PdfPig.Core.PdfSubpath.Line>());
+            if (width > 0D && height > 0D) Assert.Equal(rising, (segment.To.X - segment.From.X) * (segment.To.Y - segment.From.Y) > 0D);
+        }
+    }
+
+    // A vertical line has no width, so its alignment puts it exactly on the edge or in the middle of the page.
+    [Theory]
+    [InlineData("left", 0D)]
+    [InlineData("center", 297.65D)]
+    [InlineData("right", 595.3D)]
+    public void SaveAsPdf_VerticalLineIsAlignedOnThePage(string align, double left) {
+        using PdfPigDocument pdf = Render(Paragraph("LINE", 240, AnchoredShape("line", 0D, 80D, align: align)));
+        Assert.Equal(left, RedPath(pdf).GetBoundingRectangle()!.Value.Left, 0.05D);
+    }
+
+    // A turned line turns about the center of its frame, also when the frame has no height or no width.
+    [Theory]
+    [InlineData(200D, 0D, 90, 200D, 50D, 0D, 200D)]
+    [InlineData(200D, 0D, 45, 129.3D, 79.3D, 141.4D, 141.4D)]
+    [InlineData(0D, 80D, 270, 60D, 190D, 80D, 0D)]
+    [InlineData(200D, 80D, 90, 160D, 90D, 80D, 200D)]
+    public void SaveAsPdf_AnchoredLineIsTurned(double width, double height, int degrees, double left, double top, double spanX, double spanY) {
+        using PdfPigDocument pdf = Render(Paragraph("LINE", 240, AnchoredShape("line", width, height, $" rot=\"{degrees * 60000}\"")));
+        var box = RedPath(pdf).GetBoundingRectangle()!.Value;
+        Assert.Equal(left, box.Left, 0.5D);
+        Assert.Equal(top, pdf.GetPage(1).Height - box.Top, 0.5D);
+        Assert.Equal(spanX, box.Width, 0.5D);
+        Assert.Equal(spanY, box.Height, 0.5D);
+    }
+
+    // Text wraps around the room of a line: its frame with the text distances. A straight line without distances has no room.
+    [Theory]
+    [InlineData("<wp:wrapTopAndBottom/>", 200D, 0D, 0D, 0D)]
+    [InlineData("<wp:wrapTopAndBottom/>", 200D, 0D, 6D, 56D)]
+    [InlineData("<wp:wrapTopAndBottom/>", 200D, 80D, 0D, 130D)]
+    [InlineData("<wp:wrapTopAndBottom/>", 0D, 80D, 6D, 0D)]
+    [InlineData("<wp:wrapSquare wrapText=\"bothSides\"/>", 200D, 0D, 0D, 0D)]
+    public void SaveAsPdf_TextWrapsAroundTheRoomOfALine(string wrap, double width, double height, double distance, double below) {
+        string line = AnchoredShape("line", width, height).Replace("<wp:wrapNone/>", wrap)
+            .Replace("distT=\"0\" distB=\"0\"", $"distT=\"{Emus(distance)}\" distB=\"{Emus(distance)}\"")
+            .Replace("<wp:positionV relativeFrom=\"page\"><wp:posOffset>" + Emus(150D), "<wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>" + Emus(50D));
+        string rest = string.Concat(Enumerable.Range(0, 12).Select(row => Paragraph("ROW" + row, 240)));
+        using PdfPigDocument with = Render(Paragraph("ANCHOR", 240, line) + rest);
+        using PdfPigDocument without = Render(Paragraph("ANCHOR", 240) + rest);
+        var page = with.GetPage(1);
+        double top = page.Height - 36D;
+        var box = RedPath(with).GetBoundingRectangle()!.Value;
+        Assert.Equal(100D, box.Left, 0.5D);
+        Assert.Equal(50D, top - box.Top, 0.5D);
+        double Moved(int row) => Baseline(without, "ROW" + row) - Baseline(with, "ROW" + row);
+        Assert.Equal(0D, Moved(0), 0.1D);
+        if (below == 0D) {
+            Assert.Equal(0D, Moved(11), 0.1D);
+            return;
+        }
+        // The rows that would meet the room start below it.
+        Assert.True(Moved(11) > 1D);
+        Assert.All(page.GetWords().Where(word => word.Text.StartsWith("ROW", StringComparison.Ordinal)), word =>
+            Assert.True(top - word.BoundingBox.Bottom < 50D - distance + 0.5D || top - word.BoundingBox.Top > below - 0.5D, word.Text + " stands in the room of the line."));
+    }
+
+    // A line without a color of its own takes the one that its style gives it; its own color wins.
+    [Theory]
+    [InlineData("", "accent2")]
+    [InlineData("<a:ln w=\"12700\"/>", "accent2")]
+    [InlineData("<a:ln w=\"12700\"><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill></a:ln>", null)]
+    public void SaveAsPdf_LineTakesTheColorOfItsStyle(string outline, string? scheme) {
+        string shape = AnchoredShape("line", 200D, 0D);
+        int start = shape.IndexOf("<a:ln ", StringComparison.Ordinal), end = shape.IndexOf("</a:ln>", StringComparison.Ordinal) + "</a:ln>".Length;
+        shape = (shape.Substring(0, start) + outline + shape.Substring(end)).Replace("</wps:spPr>",
+            "</wps:spPr><wps:style><a:lnRef idx=\"1\"><a:schemeClr val=\"accent2\"/></a:lnRef><a:fillRef idx=\"0\"><a:schemeClr val=\"accent2\"/></a:fillRef>" +
+            "<a:effectRef idx=\"0\"><a:schemeClr val=\"accent2\"/></a:effectRef><a:fontRef idx=\"minor\"><a:schemeClr val=\"tx1\"/></a:fontRef></wps:style>");
+        using PdfPigDocument pdf = Render(Paragraph("LINE", 240, shape));
+        var color = Assert.Single(pdf.GetPage(1).Paths, path => path.IsStroked).StrokeColor.ToRGBValues();
+        Assert.Equal(scheme == null, color == (1D, 0D, 0D));
+        Assert.NotEqual((0D, 0D, 0D), color);
+    }
+
+    // A mirrored shape has its corners mirrored inside its frame.
+    [Theory]
+    [InlineData("", 0D, 60D)]
+    [InlineData(" flipH=\"1\"", 100D, 60D)]
+    [InlineData(" flipV=\"1\"", 0D, 0D)]
+    public void SaveAsPdf_AnchoredShapeIsMirrored(string flip, double cornerX, double cornerY) {
+        // The right angle of the triangle is the only corner with a vertical and a horizontal side.
+        using PdfPigDocument pdf = Render(Paragraph("LINE", 240, AnchoredShape("rtTriangle", 100D, 60D, flip)));
+        var page = pdf.GetPage(1);
+        var points = RedPath(pdf).SelectMany(part => part.Commands).OfType<UglyToad.PdfPig.Core.PdfSubpath.Line>()
+            .SelectMany(line => new[] { line.From, line.To }).Select(point => (X: Math.Round(point.X - 100D), Y: Math.Round(page.Height - 150D - point.Y))).Distinct().ToList();
+        Assert.Equal(3, points.Count);
+        var corner = Assert.Single(points, point => points.Count(other => other.X == point.X) == 2 && points.Count(other => other.Y == point.Y) == 2);
+        Assert.Equal((cornerX, cornerY), (corner.X, corner.Y));
+    }
+
+    // An outline that gives no width is 0.75 pt wide.
+    [Fact]
+    public void SaveAsPdf_LineWithoutAWidthTakesTheDefaultOne() {
+        using PdfPigDocument pdf = Render(Paragraph("LINE", 240, AnchoredShape("line", 200D, 0D).Replace("<a:ln w=\"12700\">", "<a:ln>")));
+        Assert.Equal(0.75D, RedPath(pdf).LineWidth, 0.01D);
+    }
+
+    // Arrow heads are not drawn, which the report says.
+    [Theory]
+    [InlineData("<a:tailEnd type=\"triangle\"/>", true)]
+    [InlineData("<a:headEnd type=\"none\"/>", false)]
+    [InlineData("", false)]
+    public void SaveAsPdf_LineWithArrowHeadsIsReported(string lineEnds, bool reported) {
+        using WordDocument document = Load(Paragraph("LINE", 240, AnchoredShape("straightConnector1", 200D, 0D, lineEnds: lineEnds)));
+        Assert.Equal(reported, document.ConvertToPdfWithEvidence().Report.Warnings.Any(warning => warning.Code == "native-line-end-approximated"));
+    }
+}

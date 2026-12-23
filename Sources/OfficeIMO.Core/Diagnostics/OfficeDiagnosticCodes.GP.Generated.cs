@@ -370,6 +370,8 @@ public static partial class OfficeDiagnosticCodes {
     public const string NativeImageCropApproximated = "native-image-crop-approximated";
     /// <summary>Stable code: <c>native-inline-control-background-static</c>.</summary>
     public const string NativeInlineControlBackgroundStatic = "native-inline-control-background-static";
+    /// <summary>Stable code: <c>native-line-end-approximated</c>.</summary>
+    public const string NativeLineEndApproximated = "native-line-end-approximated";
     /// <summary>Stable code: <c>native-mixed-drawable-unsupported</c>.</summary>
     public const string NativeMixedDrawableUnsupported = "native-mixed-drawable-unsupported";
     /// <summary>Stable code: <c>native-mixed-text-box-layout-approximated</c>.</summary>
