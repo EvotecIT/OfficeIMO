@@ -23,7 +23,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private readonly record struct NativeTableRunStyleDefaults(double? FontSize, string? FontFamily, bool? Bold, bool? Italic, OfficeTextDecorationStyle? UnderlineStyle, OfficeTextDecorationStyle? StrikeStyle, bool? AllCaps, string? Baseline, string? ColorHex, string? Highlight, global::OfficeIMO.OfficeColor? Color) {
             public bool? SmallCaps { get; init; }
-            public NativeLatinFontFamilies FontFamilies { get; init; }
+            public NativeRunFontFamilies FontFamilies { get; init; }
             public NativeComplexScriptDefaults ComplexScript { get; init; }
             public NativeTextSpacing TextSpacing { get; init; }
             /// <summary>A paragraph property of the table style, kept here because hyphenation is resolved per run.</summary>
@@ -33,7 +33,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private readonly record struct NativeTableConditionalStyleDefaults(global::OfficeIMO.OfficeColor? CellFill, OfficeXmlNode CellBorders, PdfCore.PdfCellPadding? CellPadding, global::OfficeIMO.OfficeTextVerticalAlignment? CellVerticalAlignment, global::OfficeIMO.OfficeColor? TextColor, double? FontSize, string? FontFamily, bool? Bold, bool? Italic, OfficeTextDecorationStyle? UnderlineStyle, OfficeTextDecorationStyle? StrikeStyle, bool? AllCaps, string? Baseline, string? Highlight, double? ParagraphLineHeight, double? ParagraphLineSpacingPoints, string? ParagraphLineSpacingRule, double? ParagraphSpacingBefore, double? ParagraphSpacingAfter, string? ParagraphAlignment, double? ParagraphLeftIndent, double? ParagraphRightIndent, double? ParagraphFirstLineIndent) {
             public bool? SmallCaps { get; init; }
-            public NativeLatinFontFamilies FontFamilies { get; init; }
+            public NativeRunFontFamilies FontFamilies { get; init; }
             public NativeLineSpacing LineSpacing { get; init; }
             public NativeParagraphSpacing ParagraphSpacing { get; init; }
             public NativeComplexScriptDefaults ComplexScript { get; init; }
@@ -93,7 +93,7 @@ namespace OfficeIMO.Word.Pdf {
             bool? suppressAutoHyphens = null;
             double? fontSize = null;
             string? fontFamily = null;
-            NativeLatinFontFamilies fontFamilies = default;
+            NativeRunFontFamilies fontFamilies = default;
             bool? bold = null;
             bool? italic = null;
             OfficeTextDecorationStyle? underlineStyle = null;
@@ -295,7 +295,7 @@ namespace OfficeIMO.Word.Pdf {
                 foreach (OfficeXmlNode style in styleChain) {
                     foreach (OfficeXmlNode properties in style.WElements("tblStylePr").Where(properties => properties.WAttr("type") == type)) {
                         OfficeXmlNode runs = properties.WChild("rPr");
-                        NativeLatinFontFamilies fonts = GetNativeRunFontFamilies(document, runs.WChild("rFonts")).Inherit(defaults.FontFamilies);
+                        NativeRunFontFamilies fonts = GetNativeRunFontFamilies(document, runs.WChild("rFonts")).Inherit(defaults.FontFamilies);
                         defaults = defaults with {
                             FontSize = GetNativeRunPropertiesBaseStyleFontSize(runs) ?? defaults.FontSize,
                             FontFamily = fonts.Primary ?? defaults.FontFamily,
@@ -318,7 +318,7 @@ namespace OfficeIMO.Word.Pdf {
                 global::OfficeIMO.OfficeTextVerticalAlignment? cellVerticalAlignment = MapNativeNullableCellVerticalAlign(cellProperties.ChildVal("vAlign"));
 
                 OfficeXmlNode runProperties = properties.WChild("rPr");
-                NativeLatinFontFamilies fontFamilies = GetNativeRunFontFamilies(document, runProperties.WChild("rFonts")).Inherit(result.FontFamilies);
+                NativeRunFontFamilies fontFamilies = GetNativeRunFontFamilies(document, runProperties.WChild("rFonts")).Inherit(result.FontFamilies);
                 string? fontFamily = fontFamilies.Primary;
                 OfficeXmlNode textColorDeclaration = runProperties.WChild("color");
                 global::OfficeIMO.OfficeColor? textColor = ParseNativeColor(WordConverterNodes.ResolveColorHex(textColorDeclaration, document));

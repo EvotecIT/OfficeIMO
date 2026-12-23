@@ -62,6 +62,8 @@ No new packages. Codecs live in `OfficeIMO.Archives` and `OfficeIMO.Core`:
 | ar | System V/GNU and BSD `ar` format descriptions | Written specification |
 | RPM | [RPM package format 3, 4 and 6, header, tag and large-file references](https://rpm.org/docs/latest/manual/format_v4.html) | Written specification; stripped payload records follow SVR4 cpio where it is silent |
 | Debian packages | [deb(5)](https://manpages.debian.org/unstable/dpkg-dev/deb.5.en.html), deb-control(5), deb822(5), deb-md5sums(5), deb-conffiles(5), deb-version(7) | Written specification |
+| XAR | [XAR file format](https://github.com/mackyle/xar/wiki/xarformat) | Written description; header numbers for SHA-256 and SHA-512 and hard links confirmed against the macOS xar tool as a black box |
+| macOS installer packages | pkgbuild(1), productbuild(1) and pkgutil(1) name the parts; the payload layouts have no published specification | Payload chunks, attribute files, hard links and segmented files described from the output of pkgbuild and productbuild and checked against pkgutil. LZFSE payloads are not covered. |
 | 7z, AES | `7zFormat.txt`; [independent AES wire specification](../Build/Archives/SevenZipAes/7Z-AES-WIRE.md) | Qualified AES payload and encrypted-header reader profiles |
 | bzip2 | Published format descriptions and reference binaries | [Qualified wire specification](officeimo.bzip2-wire-specification.md) |
 | Deflate64 | APPNOTE names method 9; [independent wire evidence](../Build/Archives/SevenZipDeflate/README.md) | Qualified ZIP method 9 and 7z data folders |

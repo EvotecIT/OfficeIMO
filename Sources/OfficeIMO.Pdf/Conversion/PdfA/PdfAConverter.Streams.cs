@@ -29,6 +29,7 @@ internal sealed partial class PdfAConverter {
             }
             if (value is PdfArray array) {
                 if (!visited.Add(array)) continue;
+                if (_part != 4) RepairSmallNumbers(array, "object " + (objectNumber?.ToString(CultureInfo.InvariantCulture) ?? "(direct)"));
                 foreach (PdfObject item in array.Items) pending.Push((item, objectNumber));
                 continue;
             }
@@ -36,6 +37,7 @@ internal sealed partial class PdfAConverter {
             PdfDictionary? dictionary = stream?.Dictionary ?? value as PdfDictionary;
             if (dictionary is null || !visited.Add(dictionary)) continue;
 
+            if (_part != 4) RepairSmallNumbers(dictionary, "object " + (objectNumber?.ToString(CultureInfo.InvariantCulture) ?? "(direct)"));
             if (stream is not null) ScanStream(stream, objectNumber);
             ScanDictionary(dictionary, stream, objectNumber, catalog);
             foreach (KeyValuePair<string, PdfObject> entry in dictionary.Items) {
@@ -113,6 +115,21 @@ internal sealed partial class PdfAConverter {
         }
     }
 
+    private static readonly HashSet<string> StreamFilters = new(StringComparer.Ordinal) {
+        "ASCIIHexDecode", "ASCII85Decode", "FlateDecode", "RunLengthDecode", "CCITTFaxDecode", "JBIG2Decode", "DCTDecode", "JPXDecode", "LZWDecode"
+    };
+
+    private static string ToFullFilterName(string filter) => filter switch {
+        "AHx" => "ASCIIHexDecode",
+        "A85" => "ASCII85Decode",
+        "LZW" => "LZWDecode",
+        "Fl" => "FlateDecode",
+        "RL" => "RunLengthDecode",
+        "CCF" => "CCITTFaxDecode",
+        "DCT" => "DCTDecode",
+        _ => filter
+    };
+
     private void ScanStream(PdfStream stream, int? objectNumber) {
         PdfDictionary dictionary = stream.Dictionary;
         string location = "object " + (objectNumber?.ToString(CultureInfo.InvariantCulture) ?? "(direct)");
@@ -133,6 +150,18 @@ internal sealed partial class PdfAConverter {
             AddViolation(PdfAConversionRefusalReason.UnsupportedStream, location, "The stream uses a Crypt filter, which PDF/A forbids.", stream);
             return;
         }
+        List<string> named = filters.ConvertAll(ToFullFilterName);
+        if (named.FirstOrDefault(static filter => !StreamFilters.Contains(filter)) is string unknown) {
+            AddViolation(PdfAConversionRefusalReason.UnsupportedStream, location, "The stream uses the filter /" + unknown + ", which PDF/A does not allow.", stream);
+            return;
+        }
+        if (!named.SequenceEqual(filters) &&
+            Change(PdfAConversionChangeKind.StreamReencoded, location, "Wrote the full names of the stream's filters, which PDF/A requires outside inline images.", stream)) {
+            var names = new PdfArray();
+            foreach (string name in named) names.Items.Add(new PdfName(name));
+            dictionary.Items["Filter"] = resolvedFilter is PdfName ? names.Items[0] : names;
+        }
+        filters = named;
         int lastLzw = filters.LastIndexOf("LZWDecode");
         if (lastLzw < 0) return;
         for (int index = 0; index <= lastLzw; index++) {

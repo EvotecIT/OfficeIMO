@@ -207,6 +207,9 @@ internal static partial class PdfWriter {
                     firstBodyAllowsFooterOverlap: paragraphStyle?.AllowFirstLineOverlapWithRunningFooter == true && activeColumnFlow == null,
                     firstBodyAllowsExactOverflow: CanOverflowImportedExactLine(paragraphStyle) ||
                         CanOverflowImportedPictureLine(lines[lineIndex]));
+                WrapForCurrentFrame();
+            }
+            void WrapForCurrentFrame() {
                 frameStart = GetCurrentFramePageStartY();
                 textFrame = GetParagraphTextFrame(paragraphStyle, currentOpts.MarginLeft.ToPoints(), width);
                 bool hadExclusions = pictureWrapping;
@@ -260,8 +263,9 @@ internal static partial class PdfWriter {
                     if (TryAdvanceForRunningContent(ref runningAdmission, minimumLineHeight,
                         preserve => NewParagraphPage(preserve), GetMaximumParagraphContinuationHeight())) continue;
                     if (floatingLineGaps != null && floatingLineGaps[lineIndex] > 0D) {
-                        // The next page offers a fresh start, and an anchoring line takes its picture there.
-                        if (y < frameStart - .001D && CurrentPictureExclusions().All(IsOwnStory)) {
+                        // The next page offers a fresh start when only a header or footer picture is in the way, and an
+                        // anchoring line takes its own picture there.
+                        if (y < frameStart - .001D && (!HasFloatingTables && !HasOwnPictureExclusions || CurrentPictureExclusions().All(IsOwnStory))) {
                             NewParagraphPage();
                             continue;
                         }
@@ -334,6 +338,7 @@ internal static partial class PdfWriter {
                     IsKeptInCurrentFrame() ? lines.Count - lineIndex : paragraphStyle == null ? 1 : ResolveMinimumOrphanLines(paragraphStyle),
                     paragraphStyle == null ? 0 : ResolveMinimumWidowLines(paragraphStyle), segmentSpacingBefore,
                     GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter), ref take, ref heightSum);
+                if (!noteSliceFits && TryLayPageOverPictures()) { WrapForCurrentFrame(); continue; }
                 if (!noteSliceFits && !HasCurrentPageBodyContent())
                     throw new ArgumentException("The paragraph reference and first footnote fragment exceed the available page body height.");
                 if (!noteSliceFits) { NewParagraphPage(); firstSegment = false; continue; }
@@ -369,7 +374,7 @@ internal static partial class PdfWriter {
                     y -= segmentSpacingBefore;
                 }
                 bool admittedNewFootnote = HasUnscheduledFootnote(lines.Skip(lineIndex).Take(take).SelectMany(line => line));
-                RequireFootnoteSlice(lines, lineIndex, take, y - heightSum - (lineIndex + take == lines.Count ? GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter) : 0D));
+                RequireFootnoteSlice(lines, lineHeights, lineIndex, take, y - heightSum - (lineIndex + take == lines.Count ? GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter) : 0D));
 
                 var sliceLines = new System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>>();
                 var sliceHeights = new System.Collections.Generic.List<double>();

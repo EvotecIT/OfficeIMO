@@ -40,6 +40,9 @@ internal static partial class PdfWriter {
                 }, hb, blockList, blockIndex);
                 NewPage(preserveEmptyPage: preserveEmptyPage);
                 appliedSpacingBefore = 0D;
+                WrapForCurrentFrame();
+            }
+            void WrapForCurrentFrame() {
                 frameStart = GetCurrentFramePageStartY();
                 pictureWrapping |= HasPictureExclusions;
                 if (pictureWrapping || activeColumnFlow != null && Math.Abs(wrappedWidth - width) > 0.001D) {
@@ -112,6 +115,7 @@ internal static partial class PdfWriter {
                     take++;
                 }
                 bool noteSliceFits = ConstrainFootnoteSlice(lines, lineHeights, lineIndex, 1, 0, 0D, GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter), ref take, ref heightSum);
+                if (!noteSliceFits && TryLayPageOverPictures()) { WrapForCurrentFrame(); continue; }
                 if (!noteSliceFits && !HasCurrentPageBodyContent())
                     throw new ArgumentException("The heading reference and first footnote fragment exceed the available page body height.");
                 if (!noteSliceFits) { NewHeadingFrame(); continue; }
@@ -129,7 +133,7 @@ internal static partial class PdfWriter {
                 var sliceLines = lines.GetRange(lineIndex, take);
                 var sliceHeights = lineHeights.GetRange(lineIndex, take);
                 bool admittedNewFootnote = HasUnscheduledFootnote(sliceLines.SelectMany(line => line));
-                RequireFootnoteSlice(lines, lineIndex, take, y - heightSum - (lineIndex + take == lines.Count ? GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter) : 0D));
+                RequireFootnoteSlice(lines, lineHeights, lineIndex, take, y - heightSum - (lineIndex + take == lines.Count ? GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter) : 0D));
                 EnsurePage();
                 double firstTextTop = y - lineGaps[lineIndex];
                 RecordFlowPlacement(firstTextTop);

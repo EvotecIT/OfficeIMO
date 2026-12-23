@@ -205,6 +205,7 @@ internal static partial class PdfWriter {
                 y = PositionTableY(verticalPosition, Math.Min(maxContentHeight, tableContentHeight));
                 // Word keeps such a frame on the page, moving it up rather than past the edge.
                 if (unboundedFloat) y = Math.Max(y, Math.Min(tableContentHeight, currentOpts.PageHeight.ToPoints()));
+                else if (LiftSplitPageTable(verticalPosition, rowHeights, rowGapPx, flowYBeforeTable, FootnoteBodyBottom)) pageBounded = false;
                 AvoidFloatingTable(verticalPosition, xOrigin, tableWidth, tableContentHeight);
             }
             int[] viewportRowGroups = GetTableViewportRowGroups(tb, cols);
@@ -216,14 +217,24 @@ internal static partial class PdfWriter {
                 if (style.Position != null || rowIndex >= rowHeights.Length || startLine >= rowLineCounts[rowIndex]) return;
                 double headers = rowIndex >= headerRowCount && rowIndex > 0 && hasRepeatableHeader ? repeatHeaderHeight : 0D;
                 double required = headers + GetRequiredSegmentHeight(rowIndex, startLine, !GetTableRowAllowBreakAcrossPages(style, rowIndex));
-                double top = y;
+                double top = y, left = xOrigin;
                 bool atFrameTop = !IsBelowFrameTop(y);
                 // An indented table can have a frame of its own, so its indent is measured from the column.
                 double indent = tb.Alignment == OfficeAlignment.Left ? xOrigin - (activeColumnFlow?.FrameOptions ?? PageAnchorOptions).MarginLeft.ToPoints() : 0D;
                 xOrigin = ClearTableOfPictures(xOrigin, tableWidth, startLine == 0 ? headers + rowHeights[rowIndex] : required, required,
                     TableBottom(), indent, room => tb.Alignment == OfficeAlignment.Left ? room.X + indent
                         : ResolveTableX(tb.Alignment, style, room.X, room.Width, tableWidth));
-                if (atFrameTop && y < top) clearedFrameTop = y;
+                if (!atFrameTop || y >= top) return;
+                if ((tableHasFootnotes || HasPageFootnotes) && !TryReserveTableFragment(rowIndex, startLine,
+                    GetRequiredSegmentLineCount(rowIndex, startLine, !GetTableRowAllowBreakAcrossPages(style, rowIndex)), required - headers, commit: false,
+                    headers + (rowIndex == tb.Rows.Count - 1 ? GetClosingTextPadding(style.SpacingAfter.ToPoints()) : 0D))) {
+                    // The room below the picture holds the row but not its footnote as well.
+                    y = top;
+                    xOrigin = left;
+                    if (TryLayPageOverPictures()) ClearPictures(rowIndex, startLine);
+                    return;
+                }
+                clearedFrameTop = y;
             }
             if (logicalTopBoundary) ClearPictures(0);
             void AdvanceInitialTablePage(bool preserveEmptyPage) => AdvanceInitialTableFrame(preserveEmptyPage, physical: false);
@@ -696,7 +707,9 @@ internal static partial class PdfWriter {
                         if (startLine > 0)
                             continuationHeight += MeasureTableRowSegmentHeight(rowIndex, startLine, rowLineCounts[rowIndex] - startLine, suppressCellObjects: false) - rowHeights[rowIndex];
                         if (hasRepeatableHeader && rowIndex >= headerRowCount) continuationHeight += repeatHeaderHeight;
-                        y = PositionTableY(continuationPosition, Math.Min(maxContentHeight, continuationHeight));
+                        // A page-anchored table that split at the text area goes on from the top of the next one.
+                        if (pageBounded || continuationPosition.VerticalAnchor != PdfTableAnchor.Page)
+                            y = PositionTableY(continuationPosition, Math.Min(maxContentHeight, continuationHeight));
                     }
                     ClearPictures(rowIndex, startLine);
                 }

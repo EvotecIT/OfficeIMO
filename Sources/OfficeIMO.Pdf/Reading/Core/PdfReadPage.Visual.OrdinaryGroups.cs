@@ -3,52 +3,56 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfReadPage {
-    private bool IsSupportedOrdinaryTransparencyGroup(PdfDictionary form, PdfDictionary? resources, PdfPageXObjectInvocation invocation) {
+    private bool IsSupportedOrdinaryTransparencyGroup(PdfDictionary form, PdfDictionary? resources, string content, PdfPageXObjectInvocation invocation) {
         if (ResolveEffectObject(form.Items.TryGetValue("Group", out var groupObject) ? groupObject : null) is not PdfDictionary group ||
             !HasOrdinaryTransparencyGroupDeclaration(group)) return false;
-        if (group.Items.TryGetValue("K", out var knockout) && ResolveEffectObject(knockout) is not PdfNull and not PdfBoolean { Value: false }) return false;
+        bool knockout = group.Items.TryGetValue("K", out var knockoutObject) &&
+            ResolveEffectObject(knockoutObject) is not PdfNull and not PdfBoolean { Value: false };
         bool isolated = ResolveEffectObject(group.Items.TryGetValue("I", out var isolatedObject) ? isolatedObject : null) is PdfBoolean { Value: true };
         PdfObject? color = group.Items.TryGetValue("CS", out var colorObject) ? ResolveEffectObject(colorObject) : null;
-        bool deviceRgb = color is null or PdfNull or PdfName { Name: "DeviceRGB" };
-        if (isolated && deviceRgb) return TryReadFormMatrix(form, out _);
+        if (isolated && !knockout && (color is null or PdfNull or PdfName { Name: "DeviceRGB" })) return TryReadFormMatrix(form, out _);
         // A group composited through a blend mode or constant alpha must be painted as one surface:
-        // applying the invocation effect to each member is replaced by the members' own graphics state.
-        // Members that paint only with Normal blending give the same result whether or not the group
-        // is isolated, and an RGB ICC blending space is treated like DeviceRGB.
+        // applying the invocation effect to each member shows the members through each other, and the
+        // members' own graphics state replaces it. Members that paint only with Normal blending give the
+        // same result whether or not the group is isolated, and nearly the same one in every blending space.
         if (invocation.BlendMode == OfficeBlendMode.Normal && (invocation.FillOpacity ?? 1D) >= 1D) return false;
-        if (!deviceRgb && !IsThreeComponentIccColorSpace(color)) return false;
-        if (!isolated && !PaintsOnlyWithNormalBlending(resources)) return false;
+        if ((!isolated || knockout) && !PaintsOnlyWithNormalBlending(resources, content, new HashSet<PdfDictionary>())) return false;
         return TryReadFormMatrix(form, out _);
     }
 
-    private bool IsThreeComponentIccColorSpace(PdfObject? color) =>
-        color is PdfArray { Items.Count: 2 } array &&
-        ResolveEffectObject(array.Items[0]) is PdfName { Name: "ICCBased" } &&
-        ResolveEffectObject(array.Items[1]) is PdfStream profile &&
-        ResolveEffectObject(profile.Dictionary.Items.TryGetValue("N", out PdfObject? components) ? components : null) is PdfNumber { Value: 3D };
+    private bool IsType3Font(PdfObject value) => ResolveEffectObject(value) is PdfDictionary font &&
+        ResolveEffectObject(font.Items.TryGetValue("Subtype", out PdfObject? subtype) ? subtype : null) is PdfName { Name: "Type3" };
 
-    // Conservative: every graphics state the Form can select from its effective resources (its own,
-    // or those it inherits) keeps Normal blending and no soft mask, and the Form invokes no nested
-    // Forms or Type3 glyph procedures whose own states would also apply.
-    private bool PaintsOnlyWithNormalBlending(PdfDictionary? resources) {
-        if (resources == null) return true;
+    // Conservative: every graphics state the Form's content can name in its effective resources (its own,
+    // or those it inherits) keeps Normal blending and no soft mask, and so do the nested Forms it can name.
+    // Type3 glyph procedures have states of their own, so a Form that can name such a font does not qualify.
+    private bool PaintsOnlyWithNormalBlending(PdfDictionary? resources, string? content, HashSet<PdfDictionary> visited) {
+        if (resources == null || content == null && !visited.Add(resources)) return true;
+        // Without the content, or with names that can be written in more than one way, every declared resource counts as used.
+        bool MayUse(string name) => content == null || content.Contains('#') || name.Any(static character => character > '~') || content.Contains("/" + name);
         if (ResolveDictionary(resources.Items.TryGetValue("ExtGState", out PdfObject? statesObject) ? statesObject : null) is PdfDictionary states) {
-            foreach (PdfObject stateObject in states.Items.Values) {
-                if (ResolveEffectObject(stateObject) is not PdfDictionary state) return false;
+            foreach (KeyValuePair<string, PdfObject> entry in states.Items) {
+                if (!MayUse(entry.Key)) continue;
+                if (ResolveEffectObject(entry.Value) is not PdfDictionary state) return false;
                 if (state.Items.ContainsKey("BM") && ReadBlendMode(state) != OfficeBlendMode.Normal) return false;
                 if (state.Items.TryGetValue("SMask", out PdfObject? mask) && ResolveEffectObject(mask) is not PdfName { Name: "None" }) return false;
-            }
-        }
-        if (ResolveDictionary(resources.Items.TryGetValue("XObject", out PdfObject? xObjects) ? xObjects : null) is PdfDictionary objects) {
-            foreach (PdfObject value in objects.Items.Values) {
-                if (ResolveEffectObject(value) is PdfStream stream &&
-                    ResolveEffectObject(stream.Dictionary.Items.TryGetValue("Subtype", out PdfObject? subtype) ? subtype : null) is PdfName { Name: "Form" }) return false;
+                if (state.Items.TryGetValue("Font", out PdfObject? selection) && ResolveEffectObject(selection) is PdfArray { Items.Count: > 0 } fontAndSize &&
+                    IsType3Font(fontAndSize.Items[0])) return false;
             }
         }
         if (ResolveDictionary(resources.Items.TryGetValue("Font", out PdfObject? fontsObject) ? fontsObject : null) is PdfDictionary fonts) {
-            foreach (PdfObject value in fonts.Items.Values) {
-                if (ResolveEffectObject(value) is PdfDictionary font &&
-                    ResolveEffectObject(font.Items.TryGetValue("Subtype", out PdfObject? fontSubtype) ? fontSubtype : null) is PdfName { Name: "Type3" }) return false;
+            foreach (KeyValuePair<string, PdfObject> entry in fonts.Items) {
+                if (MayUse(entry.Key) && IsType3Font(entry.Value)) return false;
+            }
+        }
+        if (ResolveDictionary(resources.Items.TryGetValue("XObject", out PdfObject? xObjects) ? xObjects : null) is PdfDictionary objects) {
+            foreach (KeyValuePair<string, PdfObject> entry in objects.Items) {
+                if (!MayUse(entry.Key) || ResolveEffectObject(entry.Value) is not PdfStream stream ||
+                    ResolveEffectObject(stream.Dictionary.Items.TryGetValue("Subtype", out PdfObject? subtype) ? subtype : null) is not PdfName { Name: "Form" }) continue;
+                // A deep chain of Forms is not worth following on the caller's stack.
+                if (visited.Count > 32 ||
+                    !PaintsOnlyWithNormalBlending(ResolveDictionary(stream.Dictionary.Items.TryGetValue("Resources", out PdfObject? own) ? own : null) ?? resources,
+                        null, visited)) return false;
             }
         }
         return true;

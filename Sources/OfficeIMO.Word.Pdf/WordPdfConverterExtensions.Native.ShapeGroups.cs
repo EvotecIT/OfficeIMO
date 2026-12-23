@@ -101,7 +101,8 @@ namespace OfficeIMO.Word.Pdf {
                     TryAddNativeBodyShapeGroup(pageSize, paragraph, drawing, layout, native ? scene : null, options, style, ref imageCount)) continue;
                 // A header or footer story stacks its in-front groups over its own text, as Word does.
                 if (!TryGetNativeGroupPosition(pageSize, paragraph, layout, options, out double x, out double y,
-                        out bool paragraphRelative, out double? horizontalMarginOrigin, drawing.Child(Wp, "anchor"), allowInFrontOfText: runningStory, anchorSection)) {
+                        out bool paragraphRelative, out double? horizontalMarginOrigin, drawing.Child(Wp, "anchor"), allowInFrontOfText: runningStory, anchorSection) ||
+                    !TryReadNativeRunningGroupExclusion(drawing, layout, out PdfCore.PdfImageTextExclusion? exclusion)) {
                     if (native) {
                         renderFlowObject?.Invoke(scene);
                         renderedFlowObject = true;
@@ -111,6 +112,12 @@ namespace OfficeIMO.Word.Pdf {
                 }
 
                 var canvas = new PdfCore.PdfPageCanvas();
+                PdfCore.PdfAnchoredImagePosition? wrapped = null;
+                if (exclusion != null) {
+                    // A wrapping group is painted from its own corner; layout places it once and keeps text out of it.
+                    wrapped = new PdfCore.PdfAnchoredImagePosition(x, y, horizontalMarginOrigin.HasValue, horizontalMarginOrigin ?? 0D, paragraphRelative);
+                    x = y = 0D;
+                }
                 // The group may start above or left of the page; the translated child canvas accepts that signed origin.
                 if (native) canvas.Effect(OfficeTransform.Translate(x, y), 1D, target => target.Drawing(scene, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(scene.Width), global::OfficeIMO.OfficeLength.Points(scene.Height)));
                 else {
@@ -123,7 +130,7 @@ namespace OfficeIMO.Word.Pdf {
                     (double cw, double ch) = GetNativeVmlCoordSize(fallback, scene.Width, scene.Height);
                     (double cx, double cy) = GetNativeVmlCoordOrigin(fallback);
                     bool rendered = false;
-                    if (paragraphRelative || horizontalMarginOrigin != null) {
+                    if (paragraphRelative || horizontalMarginOrigin != null || wrapped != null) {
                         // The paragraph's page position is known only after pagination, and a margin-anchored group can
                         // still be shifted by mirrored margins, so the group keeps its own frame until then.
                         var frame = new NativeVmlFrame(0D, 0D, scene.Width, scene.Height, cw, ch, cx, cy);
@@ -141,6 +148,15 @@ namespace OfficeIMO.Word.Pdf {
                         continue;
                     }
                     WarnNativeGroup(options, "native-shape-group-vml-fallback", "The shape group was rendered through its VML fallback because its DrawingML geometry or transforms are unsupported.");
+                }
+                if (wrapped is { } position) {
+                    var combined = new PdfCore.PdfPageCanvas();
+                    if (style.AnchoredCanvas != null) combined.AddItems(style.AnchoredCanvas.Items);
+                    combined.AddItems(new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasAnchoredImageItem(drawing,
+                        new PdfCore.PdfCanvasBlock(new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasInFrontOfTextItem(canvas.Items, layout.RelativeHeight) }),
+                        scene.Width, scene.Height, position, exclusion!) });
+                    style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(combined.Items);
+                    continue;
                 }
                 AddNativeGroupCanvas(style, canvas, paragraphRelative, layout.RelativeHeight, horizontalMarginOrigin,
                     inFrontOfText: !layout.BehindDocument);
@@ -315,7 +331,8 @@ namespace OfficeIMO.Word.Pdf {
             x = y = 0D;
             horizontalMarginOrigin = null;
             paragraphRelative = layout.VerticalRelativeFrom == "paragraph";
-            if (layout.WrapKind != WordDrawingWrapKind.None || !layout.BehindDocument && !allowInFrontOfText) return false;
+            // A header or footer also places a group that wraps its text, by the group's rectangle.
+            if (!allowInFrontOfText && (layout.WrapKind != WordDrawingWrapKind.None || !layout.BehindDocument)) return false;
             global::OfficeIMO.OfficeInsets margins = global::OfficeIMO.OfficeInsets.Uniform(OfficeIMO.OfficeLength.Points(0D));
             WordSection? bodySection = paragraph.Parent as WordSection;
             WordSection? section = bodySection ?? anchorSection;
@@ -327,7 +344,8 @@ namespace OfficeIMO.Word.Pdf {
                     (WordXml.ParseInt16(columns.WAttr("num")) > 1 || columns.Elements().Count() > 1)) return false;
                 horizontal = "margin";
             }
-            if (horizontal == "margin" || layout.VerticalRelativeFrom == "margin") {
+            if (horizontal is "margin" or "leftMargin" or "rightMargin" ||
+                layout.VerticalRelativeFrom is "margin" or "topMargin" or "bottomMargin") {
                 if (section == null) return false;
                 // Header and footer stories read the authored margins: the expanded body margins are measured from them.
                 margins = bodySection != null ? GetNativeMargins(bodySection, options) : GetNativeMargins(section, options, (0D, 0D));
@@ -342,6 +360,16 @@ namespace OfficeIMO.Word.Pdf {
                 (paragraphRelative || y < pageSize.Height.ToPoints() && y + layout.HeightPoints > 0D);
         }
 
+        private static bool TryReadNativeRunningGroupExclusion(OfficeXmlNode drawing, WordDrawingLayoutInfo layout,
+            out PdfCore.PdfImageTextExclusion? exclusion) {
+            exclusion = null;
+            if (layout.WrapKind == WordDrawingWrapKind.None) return true;
+            OfficeXmlNode anchor = drawing.Child(Wp, "anchor");
+            if (anchor.IsNone || !TryReadNativePlacedTextBoxExclusion(anchor, out exclusion)) return false;
+            if (exclusion != null) exclusion = AddNativeEffectExtentToExclusion(anchor, exclusion);
+            return true;
+        }
+
         /// <summary>
         /// Places a drawing on one axis from its distance or its alignment. Word aligns across the page with the room it
         /// records beside the drawing for effects such as a shadow, which <paramref name="anchor"/> supplies.
@@ -351,9 +379,13 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode anchor = default) {
             position = 0D;
             bool paragraph = vertical && reference == "paragraph";
-            if (reference != "page" && reference != "margin" && !paragraph) return false;
-            double origin = reference == "margin" ? leadingMargin : 0D;
-            double available = reference == "margin" ? pageLength - leadingMargin - trailingMargin : pageLength;
+            // A position can also be measured in one of the page's margin strips.
+            bool leadingStrip = reference == (vertical ? "topMargin" : "leftMargin");
+            bool trailingStrip = reference == (vertical ? "bottomMargin" : "rightMargin");
+            if (reference != "page" && reference != "margin" && !paragraph && !leadingStrip && !trailingStrip) return false;
+            double origin = reference == "margin" ? leadingMargin : trailingStrip ? pageLength - trailingMargin : 0D;
+            double available = reference == "margin" ? pageLength - leadingMargin - trailingMargin
+                : leadingStrip ? leadingMargin : trailingStrip ? trailingMargin : pageLength;
             if (offset.HasValue) { position = origin + offset.Value; return true; }
             if (paragraph) return false;
             double Extent(string side) => anchor.IsNone ? 0D : Math.Max(0L, anchor.Child(Wp, "effectExtent").Int64Attr(side) ?? 0L) / NativeEmusPerPoint;

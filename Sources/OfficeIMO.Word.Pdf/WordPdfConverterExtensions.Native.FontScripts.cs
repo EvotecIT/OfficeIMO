@@ -19,7 +19,7 @@ namespace OfficeIMO.Word.Pdf {
             string? complexScript = complexRun || scripts.ComplexScript
                 ? FirstNonWhiteSpace(ResolveNativeThemeScriptFontFamily(paragraph._document, fonts.WAttr("cstheme"), "cs"), fonts.WAttr("cs"))
                 : null;
-            IEnumerable<string?> latin = EnumerateNativeLatinFontFamilies(paragraph._document, fonts);
+            IEnumerable<string?> latin = EnumerateNativeRunFontFamilies(paragraph._document, fonts);
             IEnumerable<string?> ordered = complexRun || (scripts.ComplexScript && !scripts.Latin)
                 ? new[] { complexScript }.Concat(latin).Concat(new[] { eastAsian })
                 : eastAsianOnly
@@ -60,7 +60,37 @@ namespace OfficeIMO.Word.Pdf {
             string normalized = NormalizeNativeFontFamily(themeValue!);
             string? collection = normalized.StartsWith("major", StringComparison.OrdinalIgnoreCase) ? "majorFont"
                 : normalized.StartsWith("minor", StringComparison.OrdinalIgnoreCase) ? "minorFont" : null;
-            return collection == null ? null : fontScheme.Child(WordXml.A, collection).Child(WordXml.A, script).Attr("typeface");
+            if (collection == null) return null;
+            OfficeXmlNode fonts = fontScheme.Child(WordXml.A, collection);
+            string? typeface = fonts.Child(WordXml.A, script).Attr("typeface");
+            if (!string.IsNullOrWhiteSpace(typeface)) return typeface;
+            // A theme leaves its East Asian and complex-script faces empty and lists one face per script; the
+            // document's theme language for that script picks among them.
+            OfficeXmlNode languages = document.SettingsNode().WChild("themeFontLang");
+            string? language = script == "ea" ? GetNativeThemeEastAsianScript(languages.WAttr("eastAsia"))
+                : GetNativeThemeComplexScript(languages.WAttr("bidi"));
+            return language == null ? null : fonts.Elements(WordXml.A, "font")
+                .FirstOrDefault(font => font.Attr("script") == language).Attr("typeface");
+        }
+
+        private static string? GetNativeThemeEastAsianScript(string? language) {
+            if (string.IsNullOrWhiteSpace(language)) return null;
+            string tag = language!.Trim().ToLowerInvariant();
+            if (tag.StartsWith("ja", StringComparison.Ordinal)) return "Jpan";
+            if (tag.StartsWith("ko", StringComparison.Ordinal)) return "Hang";
+            if (!tag.StartsWith("zh", StringComparison.Ordinal)) return null;
+            return tag is "zh-tw" or "zh-hk" or "zh-mo" || tag.StartsWith("zh-hant", StringComparison.Ordinal) ? "Hant" : "Hans";
+        }
+
+        // Arabic is Word's complex-script language when a document names none.
+        private static string? GetNativeThemeComplexScript(string? language) {
+            string tag = string.IsNullOrWhiteSpace(language) ? "ar" : language!.Trim().ToLowerInvariant().Split('-')[0];
+            return tag switch {
+                "ar" or "fa" or "ur" or "ps" or "sd" => "Arab", "he" or "yi" => "Hebr", "th" => "Thai",
+                "hi" or "mr" or "ne" or "sa" => "Deva", "bn" or "as" => "Beng", "ta" => "Taml", "te" => "Telu",
+                "gu" => "Gujr", "kn" => "Knda", "ml" => "Mlym", "pa" => "Guru", "or" => "Orya", "si" => "Sinh",
+                "km" => "Khmr", "lo" => "Laoo", "dv" => "Thaa", "syr" => "Syrc", _ => null
+            };
         }
 
         private readonly record struct NativeRunScripts(bool Latin, bool EastAsian, bool ComplexScript);

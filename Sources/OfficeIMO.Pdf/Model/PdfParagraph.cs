@@ -127,6 +127,16 @@ public sealed class PdfParagraph {
         for (int i = start; i < _runs.Count; i++) _runs[i] = map(_runs[i]);
     }
 
+    /// <summary>Replaces the runs from <paramref name="start"/> onwards with the runs made from all of them.</summary>
+    internal void ReplaceRunsFrom(int start, System.Func<System.Collections.Generic.List<PdfTextRun>, System.Collections.Generic.List<PdfTextRun>> replace) {
+        if (start >= _runs.Count) return;
+        System.Collections.Generic.List<PdfTextRun> source = _runs.GetRange(start, _runs.Count - start);
+        System.Collections.Generic.List<PdfTextRun> result = replace(source);
+        if (ReferenceEquals(result, source)) return;
+        _runs.RemoveRange(start, source.Count);
+        _runs.AddRange(result);
+    }
+
     internal RichParagraphBlock CreateBlock(PdfParagraphStyle? style = null) => new RichParagraphBlock(this, style);
 
     private PdfTextRun CreateRun(string text, PdfTabLeaderStyle tabLeader = PdfTabLeaderStyle.None, PdfTabAlignment tabAlignment = PdfTabAlignment.Left) {

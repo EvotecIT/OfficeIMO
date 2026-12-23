@@ -162,6 +162,22 @@ internal static partial class PdfWriter {
             return top - alignment - position.VerticalOffset.ToPoints();
         }
 
+        /// <summary>
+        /// Moves a table placed at an offset from the page top, and too tall to end on the page, up until the rows
+        /// that end on it stand on the bottom of the text area. It never rises over
+        /// the text before it: rows that find no room below that text go to the next page. Returns false for a table that keeps its place.
+        /// </summary>
+        private bool LiftSplitPageTable(PdfTablePosition position, double[] rowHeights, double rowGap, double flowTop, double bodyBottom) {
+            if (position.VerticalAnchor != PdfTableAnchor.Page || position.VerticalAlignment != PdfTableVerticalAlignment.Top) return false;
+            double top = Math.Max(y, flowTop), bottom = y;
+            int row = 0;
+            for (; row < rowHeights.Length && bottom - rowHeights[row] >= Math.Max(0D, bodyBottom - (top - y)) - .001D; row++)
+                bottom -= rowHeights[row] + GetTableRowGapAfter(row, rowHeights.Length, rowGap);
+            if (row == 0 || row == rowHeights.Length) return false;
+            y = Math.Max(y, Math.Min(top, y + bodyBottom - bottom));
+            return true;
+        }
+
         private static bool KeepsFloatOnPage(PdfTablePosition position) =>
             position.StaysOnPage && position.VerticalAnchor != PdfTableAnchor.Flow;
 

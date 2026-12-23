@@ -13,13 +13,17 @@ public static partial class WordPdfConverterExtensions {
         public bool? BeforeAuto { get; init; }
         public bool? AfterAuto { get; init; }
         public bool? SnapToGrid { get; init; }
+        public bool? AutoSpaceLetters { get; init; }
+        public bool? AutoSpaceDigits { get; init; }
 
         public NativeParagraphSpacing Inherit(NativeParagraphSpacing inherited) => new() {
             BeforeLines = BeforeLines ?? inherited.BeforeLines,
             AfterLines = AfterLines ?? inherited.AfterLines,
             BeforeAuto = BeforeAuto ?? inherited.BeforeAuto,
             AfterAuto = AfterAuto ?? inherited.AfterAuto,
-            SnapToGrid = SnapToGrid ?? inherited.SnapToGrid
+            SnapToGrid = SnapToGrid ?? inherited.SnapToGrid,
+            AutoSpaceLetters = AutoSpaceLetters ?? inherited.AutoSpaceLetters,
+            AutoSpaceDigits = AutoSpaceDigits ?? inherited.AutoSpaceDigits
         };
 
         public NativeParagraphSpacing Merge(OfficeXmlNode properties) {
@@ -29,7 +33,9 @@ public static partial class WordPdfConverterExtensions {
                 AfterLines = ReadLineUnits(spacing.WAttr("afterLines")),
                 BeforeAuto = WordXml.ParseOnOff(spacing.WAttr("beforeAutospacing")),
                 AfterAuto = WordXml.ParseOnOff(spacing.WAttr("afterAutospacing")),
-                SnapToGrid = ReadNativeOnOff(properties.WChild("snapToGrid"))
+                SnapToGrid = ReadNativeOnOff(properties.WChild("snapToGrid")),
+                AutoSpaceLetters = ReadNativeOnOff(properties.WChild("autoSpaceDE")),
+                AutoSpaceDigits = ReadNativeOnOff(properties.WChild("autoSpaceDN"))
             }.Inherit(this);
         }
 

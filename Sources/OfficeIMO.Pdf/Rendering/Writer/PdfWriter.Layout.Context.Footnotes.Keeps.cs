@@ -31,9 +31,11 @@ internal static partial class PdfWriter {
             double height = MeasureKeepWithNextChainHeight(blocks, start, currentOpts.MarginLeft.ToPoints(), width, currentOpts.DefaultFontSize.ToPoints(), 0D);
             if (height > GetMaximumBlockContinuationHeight() + .001D) return;
             while (!TryReserveFootnotes(references, y - height, commit: false)) {
-                if (!HasCurrentPageBodyContent())
-                    throw new ArgumentException("The kept body group and first footnote fragments exceed the available page body height.");
-                NewBlockFrame();
+                if (!TryLayPageOverPictures()) {
+                    if (!HasCurrentPageBodyContent())
+                        throw new ArgumentException("The kept body group and first footnote fragments exceed the available page body height.");
+                    NewBlockFrame();
+                }
                 height = MeasureKeepWithNextChainHeight(blocks, start, currentOpts.MarginLeft.ToPoints(), width, currentOpts.DefaultFontSize.ToPoints(), 0D);
                 if (height > GetMaximumBlockContinuationHeight() + .001D) return;
             }
@@ -98,9 +100,11 @@ internal static partial class PdfWriter {
             if (!HasUnscheduledFootnote(references)) return;
             double bodyHeight = measureBodyHeight();
             while (!TryReserveFootnotes(references, y - bodyHeight, commit: false)) {
-                if (!HasCurrentPageBodyContent())
-                    throw new ArgumentException("The kept body group and first footnote fragments exceed the available page body height.");
-                advance();
+                if (!TryLayPageOverPictures()) {
+                    if (!HasCurrentPageBodyContent())
+                        throw new ArgumentException("The kept body group and first footnote fragments exceed the available page body height.");
+                    advance();
+                }
                 bodyHeight = measureBodyHeight();
             }
             TryReserveFootnotes(references, y - bodyHeight, commit: true);

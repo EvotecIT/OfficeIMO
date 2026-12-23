@@ -70,8 +70,10 @@ namespace OfficeIMO.Word.Pdf {
 
         private static void ApplyNativeColumnWidths(WordTable table, TableLayout layout, PdfCore.PdfTableStyle style, double? contentWidth) {
             ApplyNativeAbsoluteNoWrapMinimums(layout, style);
-            if (style.AutoFitColumns && layout.StoredGridWidths != null && style.CellSpacing.ToPoints() <= 0D)
+            if (style.AutoFitColumns && layout.StoredGridWidths != null && style.CellSpacing.ToPoints() <= 0D) {
                 style.StoredColumnWidths = layout.StoredGridWidths.Select(width => (double)width).ToList();
+                style.StoredColumnWidthsAreFinal = layout.StoredWidthsAreFinal;
+            }
             if (style.AutoFitColumns) {
                 style.AutoFitCellPreferredWidthPoints =
                     EnumerateNativeTableCellPositions(layout)

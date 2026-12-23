@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, RPM, Debian packages, ar, ASCII cpio, ISO 9660 (including UDF and El Torito boot images), Windows imaging files (WIM) and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP or LZX CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members and 7z AES-256 archives, updates ZIP archives while preserving retained compressed payloads, and rewrites TAR and 7z archives with added, removed, renamed or replaced members. MSI operations inspect and extract payloads without executing installer actions.
+OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, RPM, Debian packages, XAR, macOS installer packages, ar, ASCII cpio, ISO 9660 (including UDF and El Torito boot images), Windows imaging files (WIM) and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP or LZX CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members and 7z AES-256 archives, updates ZIP archives while preserving retained compressed payloads, and rewrites TAR and 7z archives with added, removed, renamed or replaced members. MSI operations inspect and extract payloads without executing installer actions.
 
 ## Install
 
@@ -687,6 +687,26 @@ foreach (LinuxPackageScript script in metadata.Scripts)
 
 Scripts are never run and OpenPGP signatures are never verified; `IsSigned` only says that an RPM carries one. See the
 [supported package profile](SUPPORT.md#rpm-and-debian-packages).
+
+## Read XAR archives and macOS installer packages
+
+A flat macOS installer package is a XAR archive and opens as one, with members such as `PackageInfo`, `Scripts` and `Payload`.
+Set `OpenPkgAsPackage` to list the files it installs instead:
+
+```csharp
+using var package = ArchiveReader.Open("sample.pkg", new ArchiveReaderOptions { OpenPkgAsPackage = true });
+foreach (ArchiveEntry file in package.Entries.Where(entry => !entry.IsAssociatedFile))
+    Console.WriteLine($"{file.Path} {file.Length}");
+
+ArchiveReader.Extract("sample.pkg", "sample-files", new ArchiveExtractionOptions {
+    OpenPkgAsPackage = true,
+    Links = ArchiveExtractionLink.Skip
+});
+```
+
+The files of a product package are below the folder of the component they belong to, for example `tools.pkg/usr/local/bin/tool`.
+Nothing is installed, scripts are never run and signatures are never verified. See the
+[supported profile](SUPPORT.md#xar-archives-and-macos-installer-packages).
 
 ## Read installer metadata
 

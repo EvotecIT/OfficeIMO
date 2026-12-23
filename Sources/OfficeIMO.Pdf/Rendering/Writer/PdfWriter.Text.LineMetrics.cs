@@ -215,6 +215,12 @@ internal static partial class PdfWriter {
     private static OfficeIMO.Drawing.OfficeOpenTypeLineMetrics? ResolveFontLineMetrics(
         PdfStandardFont font, PdfNamedFontFace? namedFont, PdfCreateOptions? options) {
         if (options == null) return null;
+        OfficeIMO.Drawing.OfficeOpenTypeLineMetrics? metrics = ReadFontLineMetrics(font, namedFont, options);
+        return options.UseHorizontalHeaderLineMetrics ? metrics?.WithHorizontalHeaderLine() : metrics;
+    }
+
+    private static OfficeIMO.Drawing.OfficeOpenTypeLineMetrics? ReadFontLineMetrics(
+        PdfStandardFont font, PdfNamedFontFace? namedFont, PdfCreateOptions options) {
         if (namedFont.HasValue) {
             if (options.IsAutomaticFallbackFamily(namedFont.Value.FamilyKey))
                 return ResolveNamedFontLineMetrics(namedFont.Value, options)?.WithoutEastAsianLeading();

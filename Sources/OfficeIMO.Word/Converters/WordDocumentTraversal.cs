@@ -145,7 +145,7 @@ namespace OfficeIMO.Word {
                 : this(level, ordered, markerVisible: true, start, format, text, leftIndentTwips, hangingIndentTwips, markerFontFamily, markerBold, markerItalic, markerColorHex, markerFontSize: null, levelJustification, levelSuffix, pictureBulletId: null) {
             }
 
-            internal ListInfo(int level, bool ordered, bool markerVisible, int start, WordNumberFormat? format, string? text, int? leftIndentTwips, int? hangingIndentTwips, string? markerFontFamily, bool? markerBold, bool? markerItalic, string? markerColorHex, double? markerFontSize, OfficeHorizontalAlignment? levelJustification, WordListLevelSuffix? levelSuffix, int? pictureBulletId, long? markerCharacterScale = null, int? markerCharacterSpacingTwips = null, OfficeXmlNode levelTabStops = default, bool legalNumbering = false) {
+            internal ListInfo(int level, bool ordered, bool markerVisible, int start, WordNumberFormat? format, string? text, int? leftIndentTwips, int? hangingIndentTwips, string? markerFontFamily, bool? markerBold, bool? markerItalic, string? markerColorHex, double? markerFontSize, OfficeHorizontalAlignment? levelJustification, WordListLevelSuffix? levelSuffix, int? pictureBulletId, long? markerCharacterScale = null, int? markerCharacterSpacingTwips = null, OfficeXmlNode levelTabStops = default, bool legalNumbering = false, int? firstLineIndentTwips = null, (int Space, int Indent)? legacySpacing = null) {
                 Level = level;
                 Ordered = ordered;
                 MarkerVisible = markerVisible;
@@ -166,10 +166,16 @@ namespace OfficeIMO.Word {
                 PictureBulletId = pictureBulletId;
                 LevelTabStops = levelTabStops;
                 LegalNumbering = legalNumbering;
+                FirstLineIndentTwips = firstLineIndentTwips;
+                LegacySpacing = legacySpacing;
             }
 
             internal bool LegalNumbering { get; }
             internal OfficeXmlNode LevelTabStops { get; }
+            /// <summary>First line offset of a level that does not hang its marker, in twentieths of a point, when defined.</summary>
+            internal int? FirstLineIndentTwips { get; }
+            /// <summary>Space after the marker and least marker width of a level in Word 95's numbering, which uses no tab.</summary>
+            internal (int Space, int Indent)? LegacySpacing { get; }
 
             internal OfficeXmlNode LevelTabStopsNode() => LevelTabStops;
 
@@ -292,6 +298,8 @@ namespace OfficeIMO.Word {
             int? pictureBulletId = null;
             OfficeXmlNode levelTabStops = default;
             bool legalNumbering = false;
+            int? firstLineIndentTwips = null;
+            (int Space, int Indent)? legacySpacing = null;
 
             ListNumberingDefinition? definition = null;
             definitions.TryGetValue(numbering.NumberId, out definition);
@@ -321,6 +329,8 @@ namespace OfficeIMO.Word {
                 levelSuffix = levelDefinition.LevelSuffix;
                 pictureBulletId = levelDefinition.PictureBulletId;
                 levelTabStops = levelDefinition.LevelTabStops;
+                firstLineIndentTwips = levelDefinition.FirstLineIndentTwips;
+                legacySpacing = levelDefinition.LegacySpacing;
             }
 
             bool markerVisible = pictureBulletId.HasValue || numberFormat != WordNumberFormat.None;
@@ -331,7 +341,7 @@ namespace OfficeIMO.Word {
                     WordListStyle.BulletedChars => false,
                     _ => true,
                 };
-            return new ListInfo(level, ordered, markerVisible, start, numberFormat, levelText, leftIndentTwips, hangingIndentTwips, markerFontFamily, markerBold, markerItalic, markerColorHex, markerFontSize, levelJustification, levelSuffix, pictureBulletId, markerCharacterScale, markerCharacterSpacingTwips, levelTabStops, legalNumbering);
+            return new ListInfo(level, ordered, markerVisible, start, numberFormat, levelText, leftIndentTwips, hangingIndentTwips, markerFontFamily, markerBold, markerItalic, markerColorHex, markerFontSize, levelJustification, levelSuffix, pictureBulletId, markerCharacterScale, markerCharacterSpacingTwips, levelTabStops, legalNumbering, firstLineIndentTwips, legacySpacing);
         }
 
         /// <summary>
@@ -446,6 +456,7 @@ namespace OfficeIMO.Word {
             WordListLevelSuffix? suffix = WordOpenXmlValueTypeExtensions.TryParseOpenXmlValue(
                 effectiveLevel.ChildVal("suff") ?? string.Empty, out WordListLevelSuffix parsedSuffix) ? parsedSuffix : null;
 
+            OfficeXmlNode legacy = effectiveLevel.Child(W, "legacy");
             OfficeXmlNode fonts = markerProperties.Child(W, "rFonts");
             return new ListLevelDefinition(
                 level: level,
@@ -467,7 +478,10 @@ namespace OfficeIMO.Word {
                 pictureBulletId: effectiveLevel.Child(W, "lvlPicBulletId").WInt32("val"),
                 restartLevel: restartLevel,
                 levelTabStops: levelTabStops,
-                legalNumbering: effectiveLevel.Child(W, "isLgl").OnOff() == true);
+                legalNumbering: effectiveLevel.Child(W, "isLgl").OnOff() == true,
+                firstLineIndentTwips: indentation.WInt32("firstLine"),
+                legacySpacing: OfficeXmlViewValues.ParseOnOff(legacy.WAttr("legacy")) == true
+                    ? (legacy.WInt32("legacySpace") ?? 0, legacy.WInt32("legacyIndent") ?? 0) : null);
         }
 
         private static IEnumerable<IEnumerable<OfficeXmlNode>> EnumerateListStories(WordDocument document) {
@@ -537,7 +551,9 @@ namespace OfficeIMO.Word {
                 int? pictureBulletId,
                 int? restartLevel,
                 OfficeXmlNode levelTabStops,
-                bool legalNumbering) {
+                bool legalNumbering,
+                int? firstLineIndentTwips,
+                (int Space, int Indent)? legacySpacing) {
                 Level = level;
                 Start = start;
                 NumberFormat = numberFormat;
@@ -558,6 +574,8 @@ namespace OfficeIMO.Word {
                 RestartLevel = restartLevel;
                 LevelTabStops = levelTabStops;
                 LegalNumbering = legalNumbering;
+                FirstLineIndentTwips = firstLineIndentTwips;
+                LegacySpacing = legacySpacing;
             }
 
             internal int Level { get; }
@@ -581,6 +599,8 @@ namespace OfficeIMO.Word {
             internal int? RestartLevel { get; }
             internal bool LegalNumbering { get; }
             internal OfficeXmlNode LevelTabStops { get; }
+            internal int? FirstLineIndentTwips { get; }
+            internal (int Space, int Indent)? LegacySpacing { get; }
         }
 
         private static double? ResolveListMarkerFontSize(string? value) {

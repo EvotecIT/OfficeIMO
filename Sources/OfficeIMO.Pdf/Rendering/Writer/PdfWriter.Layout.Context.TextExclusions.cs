@@ -69,16 +69,34 @@ internal static partial class PdfWriter {
         /// <summary>Lowers the flow position to where an empty line of this height stands clear of floating tables and wrapped pictures.</summary>
         private void ClearEmptyLineOfExclusions(double height, double frameX, double frameWidth) {
             if (height <= 0D || !HasTextExclusions) return;
-            y -= ResolveTextRowFrame(frameX, frameWidth, y, height,
+            y -= ResolveFlowRowFrame(frameX, frameWidth, y, height,
                 Math.Min(WordMinimumEmptyLineWidth, frameWidth), GetCurrentTextExclusions().ToArray()).Gap;
         }
 
-        private IEnumerable<TextExclusionBounds> GetCurrentPictureTextExclusions() =>
-            CurrentPictureExclusions().Select(picture => GetPictureTextExclusion(picture));
+        /// <summary>
+        /// Resolves a row of the current frame. The next page can hold the same header or footer picture, so when it leaves
+        /// no room for the first row of a frame, that row stands at the end of the frame over the picture, as in Word.
+        /// </summary>
+        private RichTextRowFrame ResolveFlowRowFrame(double left, double width, double top, double height, double minimumWidth,
+            IReadOnlyList<TextExclusionBounds> exclusions, (double X, double Width)? column = null) {
+            // A row that no word sizes measures the room beside a picture across its column.
+            RichTextRowFrame Resolve(IReadOnlyList<TextExclusionBounds> around) => minimumWidth <= 0D && column is { } bounds
+                ? ResolveColumnRowFrame(left, width, bounds, top, height, around)
+                : ResolveTextRowFrame(left, width, top, height, minimumWidth, around);
+            RichTextRowFrame row = Resolve(exclusions);
+            double lastGap = Math.Max(0D, top - height - FootnoteBodyBottom - GetClosingContainerPadding());
+            if (row.Gap <= lastGap + .001D || top < GetCurrentFramePageStartY() - .001D) return row;
+            TextExclusionBounds[] running = CurrentPictureExclusions().Where(picture => !IsOwnStory(picture)).Select(GetPictureTextExclusion).ToArray();
+            return running.Length == 0 || Resolve(running).Gap <= lastGap + .001D
+                ? row : new RichTextRowFrame(new[] { new RichTextInterval(left, width) }, lastGap);
+        }
 
-        private static TextExclusionBounds GetPictureTextExclusion(PictureAnchorPlacement picture, bool wholeBox = false) {
+        private IEnumerable<TextExclusionBounds> GetCurrentPictureTextExclusions() =>
+            CurrentPictureExclusions().Select(GetPictureTextExclusion);
+
+        private static TextExclusionBounds GetPictureTextExclusion(PictureAnchorPlacement picture) {
             PdfImageTextExclusion wrap = picture.Exclusion!;
-            if (wholeBox || wrap.Polygon is not { } polygon)
+            if (wrap.Polygon is not { } polygon)
                 return new TextExclusionBounds(picture.X - wrap.DistanceLeft,
                     picture.X + picture.Width + wrap.DistanceRight, picture.Top + wrap.DistanceTop,
                     picture.Top - picture.Height - wrap.DistanceBottom, wrap.Kind, Side: wrap.Side);
