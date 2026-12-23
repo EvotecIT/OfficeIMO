@@ -29,7 +29,8 @@ internal static partial class PdfWriter {
     private static (System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>> Lines, System.Collections.Generic.List<double> LineHeights) WrapRichRunsGeneral(System.Collections.Generic.IEnumerable<PdfTextRun> runs, double maxWidthPts, double fontSize, PdfStandardFont baseFont, double lineHeight, double? firstLineWidthPts, double? firstLineOriginOffsetPts, double tabStopWidth, PdfCreateOptions? options, System.Collections.Generic.IReadOnlyList<PdfTabStop>? tabStops = null, Func<int, double, double, double, (double Width, double Origin, double Gap)>? lineLayout = null, double? minimumLineHeight = null, PdfLineSpacing? lineSpacing = null, PdfTextWhitespaceMode? textWhitespaceMode = null, RichWrapPurpose purpose = RichWrapPurpose.Layout, double? inlineRuleWidth = null, double? firstLineInlineRuleWidth = null, PdfJustificationMode? wordJustificationMode = null, RichRowLayout? rowLayout = null, bool runsNormalized = false, System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         PdfTextWhitespaceMode whitespaceMode = textWhitespaceMode ?? options?.TextWhitespaceMode ?? PdfTextWhitespaceMode.Collapse;
-        bool compressWordSpaces = wordJustificationMode.HasValue && purpose == RichWrapPurpose.Layout;
+        bool compressFinalWordOnly = !wordJustificationMode.HasValue && options?.CompressLastJustifiedLine == true;
+        bool compressWordSpaces = (wordJustificationMode.HasValue || compressFinalWordOnly) && purpose == RichWrapPurpose.Layout;
         double fixedCompression = compressWordSpaces ? Math.Max(0D, options?.WordJustificationOverflowEms ?? 0D) * fontSize : 0D;
         var rowComposition = rowLayout == null ? null : new RichRowComposition(rowLayout);
         (double Width, double Origin, double Gap)? ResolveCurrentFrame(int index, double completed,
@@ -44,6 +45,8 @@ internal static partial class PdfWriter {
         bool preformattedWhitespace = whitespaceMode == PdfTextWhitespaceMode.Preformatted;
         System.Collections.Generic.IReadOnlyList<PdfTextRun> effectiveRuns = runsNormalized
             ? (System.Collections.Generic.IReadOnlyList<PdfTextRun>)runs : NormalizeFallbackRuns(runs, baseFont, options);
+        int finalWordRun = compressFinalWordOnly ? FindFinalWordRun(effectiveRuns) : -1;
+        bool atFinalWord = false;
         var runKerning = new RichRunKerning(options);
         PdfTextRun? currentTextRun = null;
         var wordContinuations = MeasureRichWordContinuations(effectiveRuns, baseFont, fontSize, options);
@@ -129,7 +132,7 @@ internal static partial class PdfWriter {
         double CurrentLineOriginOffset() => currentFrame?.Origin ?? (lines.Count == 1 ? firstLineOriginOffsetPts ?? 0D : 0D);
         double MinimumLineWidth(IReadOnlyList<RichSeg> candidate, double naturalWidth) => compressWordSpaces
             ? naturalWidth - LineCompression(MeasureWordCompressionCapacity(candidate)) : naturalWidth;
-        double LineCompression(double spaceCapacity) => EffectiveWordCompression(spaceCapacity, fixedCompression);
+        double LineCompression(double spaceCapacity) => compressFinalWordOnly && !atFinalWord ? 0D : EffectiveWordCompression(spaceCapacity, fixedCompression);
         double CompressionCandidateCapacity(RichSeg probe, IReadOnlyList<RichSeg>? continuation) {
             bool includeLeading = lines[lines.Count - 1].Count > 0 || preserveWhitespace || pendingLeadingIsTab;
             return MeasureWordCompressionCandidateCapacity(lines[lines.Count - 1],
@@ -940,6 +943,7 @@ internal static partial class PdfWriter {
                     hadNewline = text[nextWs] == '\n';
                     idx = nextWs + 1;
                 }
+                if (compressFinalWordOnly) atFinalWord = IsFinalWord(effectiveRuns, finalWordRun, runIndex, text, idx, nextWs < 0);
                 double tokenW = MeasureRichText(token, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
                 var continuation = nextWs < 0 && runIndex + 1 < effectiveRuns.Count ? wordContinuations[runIndex + 1] : default;
                 // Only kerning and word-space compression read the probe; boundaries need kern on both sides.

@@ -1,6 +1,20 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
+    /// <summary>The run that holds the end of the last word, or -1 when something other than text ends the paragraph.</summary>
+    private static int FindFinalWordRun(IReadOnlyList<PdfTextRun> runs) {
+        for (int index = runs.Count - 1; index >= 0; index--) {
+            if (runs[index].InlineElement != null) return -1;
+            if (!string.IsNullOrWhiteSpace(runs[index].Text)) return index;
+        }
+        return -1;
+    }
+
+    /// <summary>Whether only spaces follow the word read up to <paramref name="next"/>, which may end in the next run.</summary>
+    private static bool IsFinalWord(IReadOnlyList<PdfTextRun> runs, int finalWordRun, int run, string text, int next, bool continues) =>
+        run >= finalWordRun ? finalWordRun >= 0 && string.IsNullOrWhiteSpace(text.Substring(next))
+            : continues && run + 1 == finalWordRun && runs[finalWordRun].Text.TrimEnd().IndexOfAny(TokenSplitChars) < 0;
+
     /// <summary>
     /// Chooses between a legal expanded prefix and a feasible compressed whole-word candidate
     /// in the same fixed frame. Uses the actual preferred source-space resources, excluding
