@@ -50,7 +50,7 @@ public sealed class ArchiveDecompressionOptions {
     /// Brotli checks its RFC 7932 window declaration before allocating history.
     /// Unix compress bounds its dictionary and phrase workspace at eight bytes per code slot.
     /// RAR5 also enforces the reader’s separate dictionary limit. It bounds retained history by the group starter's dictionary
-    /// and the unpacked size of the required prefix. Legacy RAR version 29 retains at most 128 KiB of history under this limit.</summary>
+    /// and the unpacked size of the required prefix. Legacy RAR version 29 retains at most 4 MiB of history under this limit.</summary>
     public long MaxWindowBytes { get; set; } = DefaultMaxWindowBytes;
 
     internal ArchiveLimits Limits() => new(new ArchiveExtractionOptions {

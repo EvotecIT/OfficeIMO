@@ -55,7 +55,7 @@ officeimo archive list wrapped.zip --max-zip-prefix-bytes 262144
 
 `--max-zip-prefix-bytes` opts into supported single-disk ZIP and ZIP64 layouts after up to that many prepended bytes. The archive engine treats the prefix as opaque data.
 
-For supported encrypted ZIP, 7z and RAR5 archives, set the password in an environment variable and pass its name with `--password-env` to `list`, `verify` or `extract`. This also works with ordered volumes. A variable set to an empty value supplies an empty password where the format supports it.
+For supported encrypted ZIP, 7z, RAR5 and legacy RAR archives, set the password in an environment variable and pass its name with `--password-env` to `list`, `verify` or `extract`. This also works with ordered volumes. A variable set to an empty value supplies an empty password where the format supports it.
 
 ```shell
 officeimo archive verify private.7z --password-env OFFICEIMO_ARCHIVE_PASSWORD

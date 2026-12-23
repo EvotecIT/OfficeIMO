@@ -10,6 +10,8 @@ public sealed partial class ArchiveReader {
 
     private RarLegacyVolumeSources? _rarLegacySnapshots;
     private RarLegacyArchive? _rarLegacy;
+    // Kept apart from the archive, so the comment stays readable after Dispose like the rest of the listing.
+    private string? _rarLegacyComment;
 
     internal bool HasRarGroupedReads => _rar5 != null || _rarLegacy?.HasSolidGroups == true;
 
@@ -39,23 +41,42 @@ public sealed partial class ArchiveReader {
         }
     }
 
-    private static IReadOnlyList<ArchiveEntry> ReadRarLegacyInventory(RarLegacyArchive archive, CancellationToken token) {
+    private IReadOnlyList<ArchiveEntry> ReadRarLegacyInventory(RarLegacyArchive archive, CancellationToken token) {
+        _rarLegacyComment = archive.Comment;
         var entries = new List<ArchiveEntry>(archive.Members.Count);
         foreach (var member in archive.Members) {
             token.ThrowIfCancellationRequested();
             ArchiveInspectionDiagnostic? diagnostic = member.IsDirectory
                 ? new ArchiveInspectionDiagnostic("ARCHIVE_MEMBER_KIND", "This legacy RAR directory has no regular file payload.")
                 : member.StructuralIssue is { } problem ? new ArchiveInspectionDiagnostic(RarLegacyArchive.StructuralDiagnostic, problem)
+                : member.Identity is { IsEncrypted: true, UsesAes: false } ? new ArchiveInspectionDiagnostic(RarLegacyArchive.EncryptionDiagnostic,
+                    "The legacy RAR member uses a cipher older than AES, which is unsupported.")
+                : member.CanRead && archive.NeedsPassword(member) ? new ArchiveInspectionDiagnostic(RarLegacyArchive.PasswordRequired, RarLegacyArchive.CredentialMessage)
                 : member.CanRead ? null
                 : member.Method != RarLegacyArchive.Stored
                     ? new ArchiveInspectionDiagnostic(RarLegacyArchive.CompressionDiagnostic, member.UnsupportedReason ?? $"Legacy RAR method 0x{member.Method:x2} is unsupported.")
                     : new ArchiveInspectionDiagnostic("RAR_LEGACY_STORED_VERSION", "The legacy RAR stored-member version is unsupported.");
             ArchiveCompression compression = member.Method == RarLegacyArchive.Stored ? ArchiveCompression.Stored
                 : member.CanRead ? ArchiveCompression.RarLegacy : ArchiveCompression.Unknown;
+            string? linkTarget = null;
+            if (member.Kind == ArchiveEntryKind.SymbolicLink && diagnostic == null) {
+                diagnostic = new ArchiveInspectionDiagnostic("ARCHIVE_MEMBER_KIND", "This legacy RAR symbolic link has no regular file payload.");
+                try {
+                    linkTarget = archive.ReadListedLinkTarget(member.Ordinal, token);
+                } catch (OfficePasswordException error) {
+                    diagnostic = new ArchiveInspectionDiagnostic(RarLegacyArchive.PasswordRejected, error.Message);
+                } catch (OfficeInvalidFileException error) {
+                    diagnostic = new ArchiveInspectionDiagnostic(RarLegacyArchive.StructuralDiagnostic, error.Message);
+                } catch (NotSupportedException error) {
+                    diagnostic = new ArchiveInspectionDiagnostic(RarLegacyArchive.CompressionDiagnostic, error.Message);
+                }
+            }
             entries.Add(new ArchiveEntry(entries.Count, member.Name, null, member.RelativePath, member.Length,
                 null, null, null, compression,
-                member.Method, null, null, null, null, null, diagnostic, isDirectory: member.IsDirectory,
-                compressedLength: member.PackedLength));
+                member.Method, null, null, null, null, null, diagnostic, compressedLength: member.PackedLength,
+                kind: member.Kind, linkTarget: linkTarget) {
+                LinkKind = member.Kind == ArchiveEntryKind.SymbolicLink ? ArchiveLinkKind.SymbolicLink : null
+            });
         }
         return entries.AsReadOnly();
     }

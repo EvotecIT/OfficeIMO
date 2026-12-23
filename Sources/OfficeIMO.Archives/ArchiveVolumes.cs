@@ -1,4 +1,5 @@
 using OfficeIMO.Archives.Rar5;
+using OfficeIMO.Archives.RarLegacy;
 using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives;
@@ -25,8 +26,17 @@ internal static class ArchiveVolumes {
             using var first = new FileStream(volumePaths[0], FileMode.Open, FileAccess.Read, FileShare.Read);
             if (IsCabinetSlice(first)) return null;
         }
+        if (format == null) {
+            using var first = new FileStream(volumePaths[0], FileMode.Open, FileAccess.Read, FileShare.Read);
+            if (IsSelfExtractingRar(first, token)) return ArchiveFormatKind.RarLegacy;
+        }
         return format;
     }
+
+    /// <summary>Whether a first volume is an executable module followed by a legacy RAR volume. A single archive cut into byte
+    /// slices has no volume flag and stays unidentified here. Leaves the stream at its position.</summary>
+    private static bool IsSelfExtractingRar(Stream first, CancellationToken token) =>
+        RarLegacySignature.TryFind(first, token, out _, out bool isVolume) && isVolume;
 
     /// <summary>A cabinet volume holds its whole declared size; a first part shorter than that is a byte slice of one
     /// cabinet, such as the <c>.001</c> parts <see cref="ArchiveWriter"/> writes. Leaves the stream at its beginning.</summary>
@@ -93,6 +103,8 @@ internal static class ArchiveVolumes {
         }
         if (replaced != null) volumes = replaced;
         ArchiveFormatKind? format = scan.Result();
+        // A nonseekable module would have to be buffered whole, so only a seekable first volume is searched.
+        if (format == null && volumes[0].CanSeek && IsSelfExtractingRar(volumes[0], token)) return ArchiveFormatKind.RarLegacy;
         if (format != ArchiveFormatKind.Cab) return format;
         if (volumes[0].CanSeek) return IsCabinetSlice(volumes[0]) ? null : format;
         // A nonseekable first part has no length to compare, but every volume of a cabinet set starts with its own

@@ -122,12 +122,31 @@ public sealed class RarLegacyMultiMemberTests {
     }
 
     [Fact]
+    public void OpensMoreMembersThanTheTablesItKeeps() {
+        byte[] single = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentRarLegacy", "general-v29", "native-short-256.rar"));
+        byte[] record = single.Skip(20).Take(single.Length - 27).ToArray();
+        using var many = new MemoryStream();
+        many.Write(single, 0, 20);
+        for (int i = 0; i < 20000; i++) many.Write(record, 0, record.Length);
+        many.Write(single, single.Length - 7, 7);
+        many.Position = 0;
+
+        using var archive = ArchiveReader.Open(many);
+        Assert.Equal(20000, archive.Entries.Count);
+        using var first = new MemoryStream();
+        using var last = new MemoryStream();
+        archive.CopyTo(0, first);
+        archive.CopyTo(19999, last);
+        Assert.Equal(first.ToArray(), last.ToArray());
+    }
+
+    [Fact]
     public void DiscoveryStagesVerifiedSiblingsOnceAroundADeferredUnsupportedMember() {
         const int boundaryBeforeLast = 869;
         byte[] mixed = File.ReadAllBytes(Fixture("native-mixed"));
-        byte[] vm = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentRarLegacy", "general-v29", "control-vm-marker.rar"));
+        byte[] filtered = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentRarLegacy", "filters", "refuse-unknown-program.rar"));
         // The fixed-size source main and footer are excluded. The known file record and its checked packed extent are unchanged.
-        byte[] combined = mixed.Take(boundaryBeforeLast).Concat(vm.Skip(20).Take(vm.Length - 27)).Concat(mixed.Skip(boundaryBeforeLast)).ToArray();
+        byte[] combined = mixed.Take(boundaryBeforeLast).Concat(filtered.Skip(20).Take(filtered.Length - 27)).Concat(mixed.Skip(boundaryBeforeLast)).ToArray();
         int[] ordinals = { 3, 2, 0 };
         using var strict = ArchiveReader.Open(new MemoryStream(combined, writable: false));
         Assert.True(strict.Entries[2].CanRead);

@@ -12,10 +12,14 @@ internal static partial class ArchiveFormatReader {
         return ArchiveExtractor.DetectLeadingMagic(snapshot, token) switch {
             ArchiveFormatKind.Zip => (ArchiveFormatKind.Zip, Read(snapshot, limits, token, inputAdmitted: true)),
             ArchiveFormatKind.SevenZip => (ArchiveFormatKind.SevenZip, ReadSevenZip(snapshot, limits, token)),
-            ArchiveFormatKind.RarLegacy => (ArchiveFormatKind.RarLegacy,
-                ReadRarLegacy(RarLegacyArchive.Open(new[] { snapshot }, limits, token), limits, token)),
+            ArchiveFormatKind.RarLegacy => (ArchiveFormatKind.RarLegacy, ReadLegacy()),
             _ => (ArchiveFormatKind.Rar5, ReadRar5(Rar5Archive.Open(snapshot, limits, token), token))
         };
+
+        IReadOnlyList<ArchiveMemberData> ReadLegacy() {
+            using var archive = RarLegacyArchive.Open(new[] { snapshot }, limits, token);
+            return ReadRarLegacy(archive, limits, token);
+        }
     }
 
     /// <summary>Lists the authoritative file headers of a RAR5 archive in file order. The source remains open.</summary>

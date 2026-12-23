@@ -65,7 +65,8 @@ public sealed class RarLegacyGeneralLzTests {
     [InlineData("control-packed-extra-byte", ArchiveVerificationStatus.Invalid, "extra packed bytes")]
     [InlineData("control-packed-trimmed", ArchiveVerificationStatus.Invalid, "truncated")]
     [InlineData("control-missing-recent", ArchiveVerificationStatus.Invalid, "recent distance")]
-    [InlineData("control-vm-marker", ArchiveVerificationStatus.Unsupported, "filter")]
+    [InlineData("control-vm-marker", ArchiveVerificationStatus.Invalid, "truncated")]
+    [InlineData("../filters/refuse-unknown-program", ArchiveVerificationStatus.Unsupported, "filter")]
     public void KeepsFailedGeneralLzPayloadsPrivate(string fixture, ArchiveVerificationStatus status, string reason) {
         string path = Fixture(fixture);
         using var inspection = ArchiveReader.Open(path);
