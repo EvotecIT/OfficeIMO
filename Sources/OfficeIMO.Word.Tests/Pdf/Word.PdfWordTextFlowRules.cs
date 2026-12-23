@@ -170,6 +170,19 @@ public partial class Word {
         Assert.Equal(TextFlowWord(sized, "After").Y, TextFlowWord(styled, "After").Y, 1);
     }
 
+    [Theory]
+    [InlineData(15, 680, 2)]
+    [InlineData(15, 690, 3)]
+    [InlineData(14, 690, 2)]
+    public void SaveAsPdf_PageBreakWithoutRoomForItsLineLeavesABlankPageInWord2013Layout(int compatibilityMode, int usedPoints, int expectedPages) {
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:pPr><w:spacing w:line=\"{usedPoints * 20}\" w:lineRule=\"exact\"/></w:pPr><w:r><w:t>First</w:t></w:r></w:p>" +
+            "<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p><w:p><w:r><w:t>Second</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty), compatibilityMode: compatibilityMode);
+        Assert.Equal(expectedPages, pdf.NumberOfPages);
+        Assert.Contains("Second", pdf.GetPage(expectedPages).Text);
+    }
+
     [Fact]
     public void SaveAsPdf_AutomaticSpacingSeparatesAListFromTheTextAroundIt() {
         const string item = "<w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:spacing w:beforeAutospacing=\"1\" w:afterAutospacing=\"1\"/></w:pPr>";
