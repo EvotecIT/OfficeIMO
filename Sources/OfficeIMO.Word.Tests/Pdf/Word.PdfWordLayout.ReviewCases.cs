@@ -61,7 +61,7 @@ public sealed partial class WordPdfWordLayoutTests {
     [Fact]
     public void SaveAsPdf_PictureWithEffectsKeepsTheLeadingOfItsLine() {
         double Advance(double extent, int line) {
-            using PdfPigDocument pdf = Render(Paragraph("TOP", 240) + Paragraph(null, line, InlinePicture(extent)) + Paragraph("END", 240));
+            using PdfPigDocument pdf = Render(Paragraph("TOP", 240) + Table(200D, Row(Cell(200D, Paragraph(null, line, "<w:rPr><w:sz w:val=\"60\"/></w:rPr>" + InlinePicture(extent))))) + Paragraph("END", 240));
             return Baseline(pdf, "TOP") - Baseline(pdf, "END");
         }
 
