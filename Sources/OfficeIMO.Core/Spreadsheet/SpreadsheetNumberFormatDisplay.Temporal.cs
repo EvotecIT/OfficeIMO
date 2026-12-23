@@ -11,7 +11,6 @@ internal static partial class SpreadsheetNumberFormatDisplay {
             sectionValue, out _);
         var syntax = SpreadsheetNumberFormatSyntax.Parse(section);
         if (!syntax.IsValid) return null;
-        IFormatProvider caller = provider;
         provider = ResolveTemporalProvider(syntax, provider);
         if (!TryRoundTemporalTicks(date.Ticks, syntax.Tokens, out long roundedDateTicks)) return null;
         try {
@@ -28,7 +27,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         for (int index = 0; index < syntax.Tokens.Count; index++) {
             var token = syntax.Tokens[index];
             if (TryReadMeridiem(syntax, index, out string meridiem, out int lastIndex)) {
-                string[] halves = MeridiemNames(meridiem, caller, provider);
+                string[] halves = meridiem.Split('/');
                 builder.Append(halves[date.Hour < 12 ? 0 : 1]);
                 index = lastIndex;
             } else if (token.Kind == SpreadsheetNumberFormatTokenKind.DateTimeSymbol) {
@@ -238,18 +237,6 @@ internal static partial class SpreadsheetNumberFormatDisplay {
                 return true;
             default: return false;
         }
-    }
-
-    /// <summary>
-    /// The two texts an AM/PM marker shows. AM/PM follows the names of the caller's culture, or of the section's own
-    /// locale, when the caller chose a culture; A/P, other casing and invariant output keep the text of the format code.
-    /// </summary>
-    private static string[] MeridiemNames(string marker, IFormatProvider caller, IFormatProvider resolved) {
-        string[] halves = marker.Split('/');
-        if (marker != "AM/PM" || DateTimeFormatInfo.GetInstance(caller) == DateTimeFormatInfo.InvariantInfo) return halves;
-        var names = DateTimeFormatInfo.GetInstance(resolved);
-        return names.AMDesignator.Length == 0 || names.PMDesignator.Length == 0
-            ? halves : new[] { names.AMDesignator, names.PMDesignator };
     }
 
     private static bool TryReadMeridiem(SpreadsheetNumberFormatSyntax syntax, int index, out string marker, out int lastIndex) {

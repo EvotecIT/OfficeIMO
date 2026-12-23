@@ -235,7 +235,6 @@ namespace OfficeIMO.Spreadsheet {
             internal static TemporalSectionPlan? Compile(string section, IFormatProvider provider) {
                 var syntax = SpreadsheetNumberFormatSyntax.Parse(section);
                 if (!syntax.IsValid || syntax.Tokens.Any(token => ElapsedUnit(token) != '\0')) return null;
-                IFormatProvider caller = provider;
                 provider = ResolveTemporalProvider(syntax, provider);
                 bool twelveHour = syntax.Tokens.Select((_, index) => index).Any(index => TryReadMeridiem(syntax, index, out _, out _));
                 var ops = new List<Op>();
@@ -272,7 +271,7 @@ namespace OfficeIMO.Spreadsheet {
                     var token = syntax.Tokens[index];
                     if (TryReadMeridiem(syntax, index, out string meridiem, out int lastIndex)) {
                         FlushPattern();
-                        string[] halves = MeridiemNames(meridiem, caller, provider);
+                        string[] halves = meridiem.Split('/');
                         ops.Add(new Op(OpKind.Meridiem, halves[0], halves[1]));
                         index = lastIndex;
                     } else if (token.Kind == SpreadsheetNumberFormatTokenKind.DateTimeSymbol) {

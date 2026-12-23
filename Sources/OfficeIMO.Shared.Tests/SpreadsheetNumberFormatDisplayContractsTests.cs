@@ -9,7 +9,7 @@ public class SpreadsheetNumberFormatDisplayContractsTests {
     [InlineData("en-IN", 1234567d, "#,##0", "12,34,567")]
     [InlineData("en-IN", 4567d, "#,##0000000", "00,04,567")]
     [InlineData("de-DE", 0.5d, "h:mm AM/PM", "12:00 PM")]
-    [InlineData("zh-CN", 0.5d, "h:mm AM/PM", "12:00 \u4e0b\u5348")]
+    [InlineData("zh-CN", 0.5d, "h:mm AM/PM", "12:00 PM")]
     [InlineData("zh-CN", 0.5d, "h:mm A/P", "12:00 P")]
     [InlineData("", 0.5d, "h:mm AM/PM", "12:00 PM")]
     public void GroupSizesAndDayPeriodsComeFromTheCulture(string culture, double value, string format, string expected) {

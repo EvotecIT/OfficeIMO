@@ -246,7 +246,7 @@ public class ExcelDisplayReviewRegressionTests {
     [Theory]
     [InlineData("h:mm", false, "12:00")]
     [InlineData("[$-401]h:mm", true, "12:00")]
-    [InlineData("h:mm AM/PM", false, "12:00 \u0645")]
+    [InlineData("h:mm AM/PM", false, "12:00 PM")]
     [InlineData("h:mm\" d\"", false, "12:00 d")]
     public void TimeOnlyDisplayDoesNotRequireTheAnchorDateToFitTheLocaleCalendar(string format, bool invariant, string expected) {
         using var document = ExcelDocument.Create();
