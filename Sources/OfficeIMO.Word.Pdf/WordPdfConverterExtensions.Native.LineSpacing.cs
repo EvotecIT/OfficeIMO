@@ -118,8 +118,7 @@ namespace OfficeIMO.Word.Pdf {
                 return halfPoints / 2D;
             if (GetNativeCharacterStyleDefaults(paragraph._document, markProperties).FontSize is { } characterStyleSize) return characterStyleSize;
             // With no visible text, hidden run sizes cannot enlarge the mark's line.
-            return Math.Max(styleDefaults.FontSize ?? nativeDefaults.FontSize,
-                tableRunStyleDefaults.FontSize ?? 0D);
+            return styleDefaults.FontSize ?? tableRunStyleDefaults.FontSize ?? nativeDefaults.FontSize;
         }
     }
 }
