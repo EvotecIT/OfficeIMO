@@ -136,4 +136,22 @@ public partial class Word {
         Assert.Contains(hiddenParagraph ? "VISIBLE" : "VISIBLE1", text);
         if (hiddenParagraph) Assert.DoesNotContain("1", text);
     }
+
+    [Fact]
+    public void HeaderBlockBoundToAPropertyKeepsTheFormattingOfItsStoredText() {
+        using WordDocument document = CreateJoinedParagraphDocument();
+        document.Properties.Title = "BoundTitle";
+        document.AddParagraph("BODY");
+        ((WordHeader)document.PageSetup.Header).Edit(document, header => header.PrependChild(new W.SdtBlock(
+            new W.SdtProperties(new W.SdtAlias { Val = "Title" }, new W.DataBinding {
+                PrefixMappings = "xmlns:ns0='http://purl.org/dc/elements/1.1/' xmlns:ns1='http://schemas.openxmlformats.org/package/2006/metadata/core-properties'",
+                XPath = "/ns1:coreProperties[1]/ns0:title[1]", StoreItemId = "{6C3C8BC8-F283-45AE-878A-BAB7291924A1}"
+            }),
+            new W.SdtContentBlock(new W.Paragraph(new W.Run(new W.RunProperties(new W.FontSize { Val = "60" }), new W.Text("BoundTitle")))))));
+
+        using var pdf = OpenJoinedParagraphPdf(document);
+        var letter = pdf.GetPage(1).Letters.First();
+        Assert.Equal("B", letter.Value);
+        Assert.Equal(30D, letter.PointSize, 1);
+    }
 }

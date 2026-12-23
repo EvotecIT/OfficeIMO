@@ -156,8 +156,13 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             value = GetNativeBuiltInPropertyValue(document, properties);
-            return !string.IsNullOrWhiteSpace(value);
+            // Content that already shows the property's value keeps its own paragraphs and formatting.
+            return !string.IsNullOrWhiteSpace(value) && !HasSameNativeText(value!, string.Concat(
+                sdtBlock.WChild("sdtContent").DescendantElements(WordXml.W, "t").Select(text => text.InnerText)));
         }
+
+        private static bool HasSameNativeText(string left, string right) =>
+            left.Where(character => !char.IsWhiteSpace(character)).SequenceEqual(right.Where(character => !char.IsWhiteSpace(character)));
 
         private static bool IsNativePropertyBoundStructuredBlock(OfficeXmlNode properties) {
             OfficeXmlNode binding = properties.WChild("dataBinding");
