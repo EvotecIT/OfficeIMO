@@ -61,7 +61,8 @@ MAPI metadata, attachments, and the original Message-ID are not inherited.
 
 `Forward` starts with no recipients or attachments; add the intended recipients and attachments explicitly.
 These builders quote the plain-text alternative, with a 256 KiB character limit and Unicode-safe truncation.
-HTML-only messages return a missing-plain-body diagnostic. Inspect the result before handing a draft to a
+HTML-only messages return a missing-plain-body diagnostic, and a quoted body that could not be decoded returns
+`EMAIL_BODY_CONTENT_NOT_DECODED`. Inspect the result before handing a draft to a
 transport such as Mailozaurr.
 
 ## Create a field-selected share copy
@@ -82,7 +83,8 @@ extra headers, attachments, HTML/RTF, raw source, MAPI/TNEF metadata and protect
 addresses or omits them with a null replacement; display names require `KeepDisplayNames`.
 `RetainedHeaderNames` selects extra headers, while envelope (including `Resent-*`), MIME and integrity headers remain
 owned by the new artifact. `Changes` records copied, replaced and omitted field paths without
-original values. Diagnostics explain removed integrity evidence and unavailable plain bodies.
+original values. Diagnostics explain removed integrity evidence, unavailable plain bodies, and copied bodies or
+attachments that could not be decoded.
 
 Select ordinary attachment indexes explicitly through `AttachmentIndexes`. Selected payload bytes
 are copied independently and remain unchanged; generic filenames are used unless explicitly retained

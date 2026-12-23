@@ -33,4 +33,9 @@ internal sealed class MimeUndecodedBody {
 
     internal MimeUndecodedBody? IfUnchanged(string? text) =>
         string.Equals(text, _text, StringComparison.Ordinal) ? this : null;
+
+    /// <summary>Reports that another message received the encoded source of this body where a reader expects its text.</summary>
+    internal static EmailDiagnostic CreateCopiedDiagnostic(string kind) => new EmailDiagnostic("EMAIL_BODY_CONTENT_NOT_DECODED",
+        string.Concat("The ", kind, " body could not be decoded when the message was read, so its encoded source was copied instead of its text."),
+        location: string.Concat("body/", kind));
 }
