@@ -1228,6 +1228,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             int row = BiffRecordReader.ReadUInt16(payload, 0) + 1;
             int column = BiffRecordReader.ReadUInt16(payload, 2) + 1;
+            // A string result is added with the next record, so the column is checked before that record can be blamed for it.
+            LegacyXlsWorksheet.RequireColumn(column);
             ushort styleIndex = BiffRecordReader.ReadUInt16(payload, 4);
             BiffFormulaValue formulaValue = BiffFormulaValueReader.Read(payload, 6);
             payload = sharedFormulaState.ToBiff8(payload, 20, row - 1, column - 1);

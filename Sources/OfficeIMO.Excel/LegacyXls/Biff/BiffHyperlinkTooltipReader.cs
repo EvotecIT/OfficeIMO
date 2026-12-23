@@ -28,7 +28,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return false;
             }
 
-            string text = Encoding.Unicode.GetString(payload, FrtRefHeaderNoGrbitLength, textByteCount).TrimEnd('\0');
+            string text = OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(Encoding.Unicode.GetString(payload, FrtRefHeaderNoGrbitLength, textByteCount).TrimEnd('\0'));
             if (string.IsNullOrWhiteSpace(text)) {
                 return false;
             }

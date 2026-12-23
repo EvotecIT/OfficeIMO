@@ -520,6 +520,7 @@ public static partial class ExcelOdsConverterExtensions {
                         if (TryGetPoints(columnRun.Width, out double points)) {
                             double characters = PointsToExcelWidth(points);
                             if (characters > 0D) columnWidths[excelColumn] = ExcelColumnWidth.Characters(characters);
+                            else sheet.ColumnWidth(excelColumn, ExcelColumnWidth.Characters(characters));
                         }
                         else unsupportedMeasurements++;
                     }

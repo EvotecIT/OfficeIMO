@@ -142,9 +142,21 @@ public sealed class OdtPageLayout {
         return element == null ? null : new OdtHeaderFooter(_document, element);
     }
 
+    /// <summary>How many page sizes and margins hold a value that is no absolute length, and so read as their default.</summary>
+    internal int CountUnreadableLengths() {
+        int count = 0;
+        foreach (string name in new[] { "page-width", "page-height", "margin-top", "margin-bottom", "margin-left", "margin-right" }) {
+            string? value = GetLengthText(OdfNamespaces.Fo + name, useCommonMargin: name.StartsWith("margin", StringComparison.Ordinal));
+            if (value != null && OdfLength.ParseOfficeLength(value) == null) count++;
+        }
+        return count;
+    }
+
+    private string? GetLengthText(XName name, bool useCommonMargin) =>
+        (string?)_properties.Attribute(name) ?? (useCommonMargin ? (string?)_properties.Attribute(OdfNamespaces.Fo + "margin") : null);
+
     private OfficeLength ReadLength(XName name, string fallback, bool useCommonMargin = true) {
-        string? value = (string?)_properties.Attribute(name);
-        if (value == null && useCommonMargin) value = (string?)_properties.Attribute(OdfNamespaces.Fo + "margin");
+        string? value = GetLengthText(name, useCommonMargin);
         return OdfLength.ParseOfficeLength(value) ?? OdfLength.Parse(fallback).ToOfficeLength();
     }
 

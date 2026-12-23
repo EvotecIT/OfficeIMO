@@ -23,6 +23,9 @@ internal static class EmailStoreConfigurationXml {
             }
         } catch (XmlException exception) {
             throw new InvalidDataException(string.Concat(description, " is not valid bounded XML."), exception);
+        } catch (OfficeLimitExceededException exception) {
+            // Callers keep the item and its raw bytes when the store reports the limit.
+            throw EmailStoreLimit.Exceeded(exception.LimitName, exception.Actual, exception.Limit);
         }
     }
 

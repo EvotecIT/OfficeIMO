@@ -229,7 +229,7 @@ public static partial class WordOdtConverterExtensions {
         report.Add("page-layout", unsupportedPageMeasurements == 0
             ? OdfConversionMappingStatus.Converted
             : OdfConversionMappingStatus.Approximated, 1,
-            unsupportedPageMeasurements == 0 ? null : "Relative page measurements were omitted while absolute layout values were retained.");
+            unsupportedPageMeasurements == 0 ? null : "Relative or unreadable page measurements were replaced by defaults while absolute layout values were retained.");
 
         int headerFooterParagraphs = sourceHeaderFooters.Sum(part => part.Paragraphs.Count);
         int displayedHeaderFooterParagraphs = sourceHeaderFooters.Where(part => part.IsDisplayed).Sum(part => part.Paragraphs.Count);
@@ -748,7 +748,7 @@ public static partial class WordOdtConverterExtensions {
     }
 
     private static int ApplyOdtPageLayout(OdtPageLayout source, WordSection target) {
-        int unsupported = 0;
+        int unsupported = source.CountUnreadableLengths();
         if (TryPoints(source.Width, out double width) && width >= 0D) target.PageSetup.Size.Width = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(width * 20D))) / 20D); else unsupported++;
         if (TryPoints(source.Height, out double height) && height >= 0D) target.PageSetup.Size.Height = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(height * 20D))) / 20D); else unsupported++;
         if (TryPoints(source.MarginTop, out double top)) target.PageSetup.Margins.Top = global::OfficeIMO.OfficeLength.Points((checked((int)Math.Round(top * 20D))) / 20D); else unsupported++;

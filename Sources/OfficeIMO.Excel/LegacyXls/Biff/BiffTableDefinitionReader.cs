@@ -162,7 +162,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             int styleNameOffset = List12HeaderSize + 2;
             string styleName;
             try {
-                styleName = BiffStringReader.ReadUnicodeString(record.Payload, ref styleNameOffset);
+                styleName = OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(BiffStringReader.ReadUnicodeString(record.Payload, ref styleNameOffset));
             } catch (InvalidDataException ex) {
                 AddWarning(record, sheet.Name, diagnostics, "xls-biff-list12-style-invalid", "The List12 table-style name could not be read. " + ex.Message);
                 return false;

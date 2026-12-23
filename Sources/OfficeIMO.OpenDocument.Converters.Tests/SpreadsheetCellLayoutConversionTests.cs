@@ -57,6 +57,19 @@ public sealed class SpreadsheetCellLayoutConversionTests {
     }
 
     [Fact]
+    public void ZeroWidthColumnDoesNotTakeTheDefaultWidth() {
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Layout");
+        sheet.Column(0).Width = OfficeLength.Centimeters(1);
+        sheet.Column(1).Width = OfficeLength.Zero;
+
+        using ExcelDocument output = source.ConvertToExcelWithEvidence().Value;
+
+        ExcelColumnInfo column = Assert.Single(output.Sheets.Single().GetColumnDefinitions(), item => item.StartIndex <= 2 && item.EndIndex >= 2);
+        Assert.Null(column.Width);
+    }
+
+    [Fact]
     public void RepeatedHiddenRowsRespectIndividualLayoutBudget() {
         OdsDocument source = OdsDocument.Create();
         OdsSheet sheet = source.AddSheet("Layout");
