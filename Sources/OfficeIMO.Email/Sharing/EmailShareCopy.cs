@@ -29,6 +29,8 @@ public static class EmailShareCopy {
         changes.Add(new EmailShareFieldChange("threading", "omitted"));
         if (effective.ReplacementBodyText == null && body == null && (!string.IsNullOrEmpty(source.Body.Html) || !string.IsNullOrEmpty(source.Body.Rtf)))
             diagnostics.Add(new EmailDiagnostic("EMAIL_SHARE_PLAIN_BODY_UNAVAILABLE", "No plain body was copied. Supply replacement text or use the optional HTML indexing projection."));
+        if (effective.ReplacementBodyText == null && source.Body.UndecodedText != null)
+            diagnostics.Add(MimeUndecodedBody.CreateCopiedDiagnostic("text"));
         if (Has(EmailShareFields.Author) && source.From != null) copy.From = CopyAddress(source.From, "from");
         else changes.Add(new EmailShareFieldChange("from", "omitted"));
         for (int index = 0; index < source.Recipients.Count; index++) {
@@ -76,6 +78,9 @@ public static class EmailShareCopy {
             copy.AttachmentList.Add(new EmailAttachment { FileName = name, ContentType = attachment.ContentType ?? "application/octet-stream",
                 Content = ReferenceEquals(content, attachment.Content) ? (byte[])content.Clone() : content, Length = content.LongLength });
             changes.Add(new EmailShareFieldChange("attachments/" + index.ToString(CultureInfo.InvariantCulture), "copied"));
+            if (attachment.HasUndecodedContent) diagnostics.Add(new EmailDiagnostic("EMAIL_ATTACHMENT_CONTENT_NOT_DECODED",
+                "The attachment could not be decoded when the message was read, so its encoded source was copied as its content.",
+                location: "attachments/" + index.ToString(CultureInfo.InvariantCulture)));
             changes.Add(new EmailShareFieldChange("attachments/" + index.ToString(CultureInfo.InvariantCulture) + "/name",
                 effective.KeepAttachmentNames && !effective.AttachmentNames.ContainsKey(index) ? "copied" : "replaced"));
         }

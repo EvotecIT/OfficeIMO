@@ -48,6 +48,9 @@ public static class EmailIndexText {
                 Walk(document.Body ?? (HtmlNode)document, builder, EmailIndexRegionKind.Unclassified, "unclassified", false);
             }
         }
+        if (kind == EmailBodySourceKind.PlainText && source.Body.UndecodedText != null) diagnostics.Add(MimeUndecodedBody.CreateCopiedDiagnostic("text"));
+        else if (kind == EmailBodySourceKind.Html && source.Body.UndecodedHtml != null) diagnostics.Add(MimeUndecodedBody.CreateCopiedDiagnostic("html"));
+        else if (kind == EmailBodySourceKind.Rtf && source.Body.UndecodedRtf != null) diagnostics.Add(MimeUndecodedBody.CreateCopiedDiagnostic("rtf"));
         if (builder.Truncated) diagnostics.Add(new EmailDiagnostic("EMAIL_INDEX_TEXT_TRUNCATED", "Indexing text reached its character limit.", location: "message/body"));
         EmailIndexTextResult result = builder.Build(kind, effective.ExcludeQuotes, effective.ExcludeSignatures, diagnostics.AsReadOnly());
         result.ContentSafety = safety;
