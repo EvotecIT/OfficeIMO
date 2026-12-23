@@ -34,6 +34,26 @@ test("a ChartForgeX capture becomes a typed wide sheet with captions beside unde
   assert.match(zip.get("xl/workbook.xml").content, /<sheet name="Chart data"/);
 });
 
+test("a column of serial dates is wide enough for the date it shows", async () => {
+  const width = async (format, y = 46082.25) => {
+    const blob = await exportChartForgeX({ version: 1, x: { kind: "number", title: "Observation" },
+      series: [{ id: "x", name: "X", ...(format ? { format } : {}), points: [{ x: 1, y }] }] }, "xlsx");
+    const entries = await readZip(blob);
+    return Number(/<col min="2" max="2" width="([\d.]+)"/.exec(entries.get("xl/worksheets/sheet1.xml").content)[1]);
+  };
+  assert.equal(await width("yyyy-mm-dd hh:mm:ss"), 21);
+  assert.equal(await width("yyyy-mm-dd"), 12);
+  assert.equal(await width("d mmmm yyyy"), 19);
+  assert.equal(await width("d/m/yyyy h:m:s"), 21);
+  assert.equal(await width("h:mm AM/PM"), 10);
+  assert.equal(await width('"Shift: "AM/PM', 0.5), 11);
+  assert.equal(await width("[s]", 50000), 12);
+  // Colours, literal text, spacing and plain numbers are not dates.
+  for (const format of [undefined, "0.00", "[Red]0.00", '0.00 "days in a month"', "0_m", "0*d"]) assert.equal(await width(format), 10);
+  // Another section can show the number itself, so a date format never makes a column narrower.
+  assert.equal(await width("hh:mm;0", -123456789012345), 18);
+});
+
 test("repeated x values and categories choose the long or first-seen layout and keep series identities", async () => {
   const scatter = [{ id: "a", name: "Hosts", points: [{ x: 1, y: 2 }, { x: 1, y: 3, caption: "3 ms" }] }, { id: "b", name: "Hosts", points: [{ x: 0.5, y: 4 }] }];
   const long = await sheet(await exportChartForgeX(capture(scatter, { kind: "number", format: "0.00" }), "xlsx"));

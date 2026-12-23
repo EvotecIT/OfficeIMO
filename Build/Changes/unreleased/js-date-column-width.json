@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Excel"],
+  "description": "Automatic column widths in JavaScript Excel exports fit dates and times stored as Excel serial numbers, so they no longer show as `#####`."
+}
