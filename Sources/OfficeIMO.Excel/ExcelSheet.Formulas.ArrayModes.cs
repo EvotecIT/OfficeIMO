@@ -92,27 +92,26 @@ namespace OfficeIMO.Excel {
 
         /// <summary>
         /// Whether a conditional function in the argument of a function that takes arrays has a condition calculated over
-        /// ranges. SUMPRODUCT(IF(A1:A3>1,B1:B3)) needs an array formula in Excel, while an array constant works in any.
+        /// ranges. SUMPRODUCT(IF(A1:A3>1,B1:B3)) needs an array formula in Excel to test every element and tests the cell
+        /// beside the formula in an ordinary one, while an array constant works in any.
         /// </summary>
-        private bool HasUnsettledCondition(string condition) {
+        private bool HasIntersectedCondition(string condition) {
             if (t_formulaArrayMode != FormulaArrayMode.ArrayArgument || !YieldsArray(condition)) return false;
             using var ordinary = new FormulaArrayModeScope(FormulaArrayMode.Ordinary);
             return !OperandYieldsArray(condition, 0);
         }
 
         /// <summary>
-        /// Calculates a function of an ordinary formula whose value arguments are ranges from the cells beside the formula.
+        /// Calculates a function of an ordinary formula whose value arguments are ranges from the cells beside the formula,
+        /// and one whose value argument is a calculated array, as ROUND(TREND(A1:A9),2), from the array's first element.
         /// </summary>
         private bool TryEvaluateIntersectedCall(ExcelFormulaFunctionCallSyntax call, out FormulaArgumentValue result) {
             result = default;
             if (t_formulaArrayMode != FormulaArrayMode.Ordinary || _formulaEvaluationGuardState?.Suspended != null) return false;
             string function = GetArrayFunctionName(call.Name);
             IReadOnlyList<string> tokens = SplitFormulaArguments(call.Arguments, preserveEmpty: true);
-            bool anyRange = false;
-            for (int index = 0; index < tokens.Count && !anyRange; index++)
-                anyRange = IsElementwiseArgument(function, index) && MayBeRange(tokens[index]) && YieldsArray(tokens[index])
-                    && !OperandYieldsArray(tokens[index], 0);
-            if (!anyRange || !TryEvaluateElementwiseCall(call.Name, function, tokens, 0, out FormulaArrayValue array) || array.Length != 1) return false;
+            if (!HasElementwiseArray(function, tokens)
+                || !TryEvaluateElementwiseCall(call.Name, function, tokens, 0, out FormulaArrayValue array)) return false;
             result = array.First;
             return true;
         }
@@ -152,6 +151,7 @@ namespace OfficeIMO.Excel {
         private bool TryIntersectRange(string expression, out FormulaArgumentValue value, out bool isRange) {
             value = FormulaArgumentValue.UnresolvedFormula();
             isRange = false;
+            if (expression.Length > 0 && expression[0] == '(' && expression.IndexOf(',') >= 0 && TryReduceUnion(expression, out value)) return isRange = true;
             if (!MayBeRange(expression) || _formulaEvaluationCellReference == null
                 || !TryParseCellReference(_formulaEvaluationCellReference, out int row, out int column)
                 || !TryResolveFormulaRangeReferenceWithError(expression, out ExcelSheet sheet,
@@ -165,12 +165,24 @@ namespace OfficeIMO.Excel {
             return !value.IsUnresolvedFormula;
         }
 
+        /// <summary>A list of several references, as in (A1,C1)+1, has no value where one belongs, only an error.</summary>
+        private bool TryReduceUnion(string expression, out FormulaArgumentValue value) {
+            value = FormulaArgumentValue.UnresolvedFormula();
+            string text = StripReferenceParentheses(expression);
+            if (SplitFormulaArguments(text).Count < 2) return false;
+            var areas = new List<FormulaArea>();
+            int budget = MaxResolvedFormulaRangeCells;
+            if (!TryResolveFormulaAreas("(" + text + ")", this, 0, areas, ref budget, out FormulaArgumentValue error)) return false;
+            value = error.IsError ? error : FormulaArgumentValue.Error("#VALUE!");
+            return true;
+        }
+
         // Literals and the calls that give no reference are the operands most formulas repeat.
         private static bool MayBeRange(string expression) {
             string text = expression.Trim();
             if (text.Length == 0 || text[0] is '"' or '{' or '(' || text[0] >= '0' && text[0] <= '9' && text.IndexOf(':') < 0) return false;
             return !ExcelFormulaExpressionParser.TryParseFunctionCall(text, out ExcelFormulaFunctionCallSyntax? call)
-                || GetArrayFunctionName(call!.Name) is "INDEX" or "OFFSET" or "INDIRECT";
+                || GetArrayFunctionName(call!.Name) is "INDEX" or "OFFSET" or "INDIRECT" or "ANCHORARRAY";
         }
 
         /// <summary>
@@ -178,8 +190,14 @@ namespace OfficeIMO.Excel {
         /// </summary>
         private bool TrySelectRangeBranch(string expression, out string branch) {
             branch = string.Empty;
-            if (!SelectsRange(expression, 0) || !ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call)) return false;
-            IReadOnlyList<string> tokens = SplitFormulaArguments(call!.Arguments, preserveEmpty: true);
+            return SelectsRange(expression, 0) && ExcelFormulaExpressionParser.TryParseFunctionCall(expression, out ExcelFormulaFunctionCallSyntax? call)
+                && TrySelectBranch(call!, out branch);
+        }
+
+        /// <summary>Finds the argument an IF or CHOOSE with a single condition or number hands on.</summary>
+        private bool TrySelectBranch(ExcelFormulaFunctionCallSyntax call, out string branch) {
+            branch = string.Empty;
+            IReadOnlyList<string> tokens = SplitFormulaArguments(call.Arguments, preserveEmpty: true);
             int selected;
             if (GetArrayFunctionName(call.Name) == "CHOOSE") {
                 if (!TryGetLookupIntegerArgument(tokens[0], out selected, out FormulaArgumentValue error) || error.IsError) return false;

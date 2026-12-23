@@ -151,11 +151,123 @@ public sealed class ExcelDocumentedFormulaValueTests {
         Assert.Equal(expected, Evaluate(document, formula));
     }
 
+    // "@", and arithmetic in an ordinary formula, take the cell in the formula's own row. The formulas sit in row 2.
+    [Theory]
+    [InlineData("_xlfn.SINGLE(Data!A1:A3)*10", "20")]
+    [InlineData("SUM(_xlfn.SINGLE(Data!A1:A3),1)", "3")]
+    [InlineData("(INDEX(Data!A1:A3,0))+1", "3")]
+    [InlineData("_xlfn.SINGLE(Data!A4:A5)", "#VALUE!")]
+    [InlineData("SUM(_xlfn.ANCHORARRAY(Data!D1)*2)", "40")]
+    [InlineData("SUM(_xlfn.ANCHORARRAY((Data!D1)))", "60")]
+    [InlineData("SUM(_xlfn.ANCHORARRAY(Data!A1))", "#REF!")]
+    public void Single_and_spill_operators_choose_their_cells(string formula, string expected) {
+        using ExcelDocument document = CreateColumns(new object?[] { 1d, 2d, 3d, 4d, 5d });
+        document["Data"].SetDynamicArrayFormula("D1", "SEQUENCE(3,1,10,10)");
+        Assert.Equal(expected, Evaluate(document, formula, row: 2, column: 6));
+    }
+
+    // CHOOSE with an array of numbers puts columns side by side, the documented way to look up to the left.
+    [Theory]
+    [InlineData("VLOOKUP(\"b\",CHOOSE({1,2},Data!B1:B3,Data!A1:A3),2,FALSE)", "2")]
+    [InlineData("SUM(CHOOSE(2,Data!A1:A3,Data!C1:C3))", "60")]
+    [InlineData("SUM(Data!A1:CHOOSE(2,Data!A1,Data!A3))", "6")]
+    [InlineData("SUM(IF(TRUE,Data!A1):Data!A2)", "3")]
+    [InlineData("SUM((IF(TRUE,Data!A1:A2),CHOOSE(1,Data!C3)))", "33")]
+    public void Choose_and_if_hand_on_arrays_and_references(string formula, string expected) {
+        using ExcelDocument document = CreateColumns(new object?[] { 1d, 2d, 3d }, new object?[] { "a", "b", "c" }, new object?[] { 10d, 20d, 30d });
+        Assert.Equal(expected, Evaluate(document, formula));
+    }
+
+    // Excel sorts a space first, then other punctuation, then letters.
+    [Theory]
+    [InlineData("MATCH(\"a b\",Data!A1:A4)", "2")]
+    [InlineData("LOOKUP(\"a_z\",Data!A1:A4,Data!B1:B4)", "30")]
+    [InlineData("MATCH(\"a!\",Data!A1:A4,1)", "2")]
+    public void Approximate_text_lookups_follow_the_sort_order(string formula, string expected) {
+        using ExcelDocument document = CreateColumns(new object?[] { "a", "a b", "a_b", "ab" }, new object?[] { 10d, 20d, 30d, 40d });
+        Assert.Equal(expected, Evaluate(document, formula));
+    }
+
+    [Fact]
+    public void A_name_that_chooses_a_reference_reads_its_condition_on_its_own_sheet() {
+        using ExcelDocument document = CreateColumns(new object?[] { 1d }, new object?[] { 10d, 20d }, new object?[] { 100d });
+        document["Data"].SetNamedFormula("Pick", "IF($A$1,$B$2,($B$1,$C$1))", save: false);
+
+        Assert.Equal("1", Evaluate(document, "AREAS(Data!Pick)"));
+    }
+
+    [Theory]
+    [InlineData("MATCH(\"B\",A1:A1,1)")]
+    [InlineData("MATCH(\"A\",A1:A1,1)")]
+    [InlineData("XMATCH(\"A\",A1:A1,-1)")]
+    public void Approximate_lookups_do_not_trust_stored_text_of_formulas_they_cannot_calculate(string formula) {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(1, 1).Formula("UNSUPPORTED()");
+        ExcelGridCell stored = sheet.TryGetExistingCell(1, 1)!;
+        stored.ValueText = "A";
+        stored.ValueType = ExcelCellValueType.String;
+        sheet.Cell(1, 2).Formula(formula);
+
+        document.Calculate();
+
+        Assert.False(sheet.TryGetCachedFormulaValue(1, 2, out _));
+    }
+
+    [Fact]
+    public void SumIf_depends_only_on_the_cells_it_selects() {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Ledger");
+        for (int row = 1; row <= 4; row++) {
+            sheet.Cell(row, 1).Value(row % 2 == 0 ? "in" : "out");
+            sheet.Cell(row, 2).Value((double)row);
+        }
+        sheet.Cell(6, 2).Formula("SUMIF(A:A,\"in\",B:B)");
+        sheet.Cell(7, 2).Formula("SUMIF(A:A,\"out\",B:B)");
+        sheet.Cell(8, 1).Value("own");
+        sheet.Cell(8, 2).Formula("SUMIF(A:A,\"own\",B:B)");
+
+        Assert.Equal(2, document.Calculate());
+        Assert.True(sheet.TryGetCachedFormulaValue(6, 2, out string? received));
+        Assert.True(sheet.TryGetCachedFormulaValue(7, 2, out string? sent));
+        Assert.Equal(("6", "4"), (received, sent));
+        // A total that selects its own cell is a circular reference.
+        Assert.False(sheet.TryGetCachedFormulaValue(8, 2, out _));
+    }
+
+    [Theory]
+    [InlineData("NPV(0.1,-100,Data!A1:A4)", "18.78")]
+    [InlineData("SUBSTITUTE(\"aaa\",\"a\",\"b\",0)", "#VALUE!")]
+    [InlineData("NETWORKDAYS(\"n/a\",45000)", "#VALUE!")]
+    [InlineData("SUM(FREQUENCY(FALSE,Data!A1:A4))", "#VALUE!")]
+    [InlineData("ROUND(TREND(Data!B1:B3,Data!C1:C3,Data!C1:C3),2)", "2")]
+    public void Functions_read_ranges_and_reject_arguments_as_documented(string formula, string expected) {
+        using ExcelDocument document = CreateColumns(
+            new object?[] { 60d, null, "text", 80d }, new object?[] { 2d, 4d, 6d }, new object?[] { 1d, 2d, 3d });
+        string? value = Evaluate(document, formula);
+        if (formula.StartsWith("NPV", StringComparison.Ordinal))
+            value = Math.Round(double.Parse(value!, System.Globalization.CultureInfo.InvariantCulture), 2).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Equal(expected, value);
+    }
+
+    [Fact]
+    public void Npv_discounts_every_number_an_array_repeats() {
+        using ExcelDocument document = CreateColumns(new object?[] { 1d });
+        ExcelSheet sheet = document["Calc"];
+        sheet.SetArrayFormula("B1:B1", "NPV(0,Data!A1:A5000+1)");
+
+        document.Calculate();
+
+        Assert.True(sheet.TryGetCachedFormulaValue(1, 2, out string? value));
+        Assert.Equal("5001", value);
+    }
+
     [Theory]
     [InlineData("_xlfn.CONCAT(\"_xlfn.\",\"a\")", "=CONCAT(\"_xlfn.\",\"a\")")]
     [InlineData("SUM(_xlfn._xlws.SORT(Data!A1:A3))", "=SUM(SORT(Data!A1:A3))")]
     [InlineData("_xlfn.LET(_xlpm.x,1,_xlpm.x+1)", "=LET(x,1,x+1)")]
     [InlineData("SUM(_xlfn.ANCHORARRAY(Data!A1))", "=SUM(Data!A1#)")]
+    [InlineData("_xlfn.SINGLE(Data!A1:A3)+1", "=@Data!A1:A3+1")]
     [InlineData("_xlfn.LET(_xlpm.single,1,_xlpm.single+SUM(Data!A1:A2))", "=LET(single,1,single+SUM(Data!A1:A2))")]
     public void FormulaText_shows_the_formula_as_typed(string stored, string expected) {
         using ExcelDocument document = CreateColumns(new object?[] { 1d, 2d, 3d });

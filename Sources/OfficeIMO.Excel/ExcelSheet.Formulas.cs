@@ -471,6 +471,7 @@ namespace OfficeIMO.Excel {
                     result = plan.Array.First.AsReferencedValue();
                     return true;
                 }
+                if (TryGetIntersectionOperand(literal, out string intersected)) return TryEvaluateImplicitIntersection(intersected, out result);
                 ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(formula, out functionCall);
             }
             if (functionCall != null) {
@@ -484,7 +485,12 @@ namespace OfficeIMO.Excel {
                     }
                     if (HasUnsettledArrayArgument(function, args)) return false;
                     if (functionCall.IsNumericCoreCall) goto NumericCore;
-                    if (function == "IF") return TryEvaluateIfValue(args, out result);
+                    if (function == "IF") {
+                        if (t_formulaArrayMode != FormulaArrayMode.ArrayArgument
+                            || !HasIntersectedCondition(SplitFormulaArguments(args, preserveEmpty: true)[0])) return TryEvaluateIfValue(args, out result);
+                        using var ordinary = new FormulaArrayModeScope(FormulaArrayMode.Ordinary);
+                        return TryEvaluateIfValue(args, out result);
+                    }
                     if (function == "MATCH" || function == "XMATCH") return TryEvaluateMatchValue(function, args, out result);
                     if (IsRegexTextFunction(function)) return TryEvaluateRegexTextScalar(function, args, out result);
                     if (function is "INT" or "MOD" or "SQRT" or "SIGN" or "TRUNC" or "ROUNDUP" or "ROUNDDOWN" or "EXP" or "LN" or "LOG" or "LOG10" or "CEILING" or "FLOOR" or "EVEN" or "ODD" or "FACT" or "COMBIN")

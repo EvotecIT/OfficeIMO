@@ -161,8 +161,17 @@ namespace OfficeIMO.Excel {
             int period = 1;
             int remainingCellBudget = MaxResolvedFormulaRangeCells;
             for (int index = 1; index < tokens.Count; index++) {
-                if (!TryResolveFormulaArgumentNumbers(tokens[index], out var values, ref remainingCellBudget)
-                    || (values.Count == 0 && !_formulaReferenceError.IsError)) {
+                List<double> values;
+                if (TryResolveFormulaRange(tokens[index], out var cells, ref remainingCellBudget, out bool isReference)) {
+                    // A reference adds only the numbers in it; empty cells, text and logical values take up no period.
+                    // An array can end in equal numbers that are stored once, and each of them takes one.
+                    if (ContainsUnresolvedFormula(cells)) return false;
+                    values = new List<double>();
+                    foreach (FormulaArgumentValue cell in GetAggregateValues(cells)) {
+                        if (cell.IsError) return FailFormula(cell.ErrorCode!);
+                        if (cell.IsNumericAggregateValue && !cell.IsBoolean) values.Add(cell.Number!.Value);
+                    }
+                } else if (isReference || !TryResolveFormulaArgumentNumbers(tokens[index], out values, ref remainingCellBudget)) {
                     return false;
                 }
 
