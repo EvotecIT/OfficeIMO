@@ -37,6 +37,14 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(60D, Baseline(pdf, "SECOND") - Baseline(pdf, "THIRD"), 2);
     }
 
+    [Fact]
+    public void SaveAsPdf_ZeroLineUnitsLeaveTheSpacingInPoints() {
+        const string spaced = "<w:spacing w:before=\"600\" w:beforeLines=\"0\" w:after=\"200\" w:afterLines=\"0\" w:line=\"400\" w:lineRule=\"exact\"/>";
+        using PdfPigDocument pdf = Render(Line(Exact20, "FIRST") + Line(spaced, "SECOND") + Line(Exact20, "THIRD"));
+        Assert.Equal(50D, Baseline(pdf, "FIRST") - Baseline(pdf, "SECOND"), 2);
+        Assert.Equal(30D, Baseline(pdf, "SECOND") - Baseline(pdf, "THIRD"), 2);
+    }
+
     // The picture is 100 by 60 points at the paragraph's top left corner; the lines are 20 points high.
     [Theory]
     [InlineData("all", 60D)]

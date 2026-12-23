@@ -44,11 +44,12 @@ public static partial class WordPdfConverterExtensions {
     private static (double? Before, double? After) ResolveNativeParagraphSpacingInLines(WordParagraph paragraph,
         NativeParagraphStyleDefaults styles, NativeDocumentDefaults defaults, NativeTableStyleDefaults? table = null) {
         NativeParagraphSpacing spacing = ResolveNativeParagraphSpacing(paragraph, styles, defaults, table);
+        // Zero line units turn an inherited line-unit spacing off and leave the point value in charge.
         // Word uses the section's line-grid pitch even when this paragraph
         // disables snapping. Without an active grid one line unit is 12pt.
         double unit = GetNativeSectionLineGridPitch(paragraph, defaults.NoteContentSection) ?? 12D;
-        return (spacing.BeforeAuto != true && spacing.BeforeLines.HasValue ? spacing.BeforeLines.Value / 100D * unit : null,
-            spacing.AfterAuto != true && spacing.AfterLines.HasValue ? spacing.AfterLines.Value / 100D * unit : null);
+        return (spacing.BeforeAuto != true && spacing.BeforeLines > 0 ? spacing.BeforeLines.Value / 100D * unit : null,
+            spacing.AfterAuto != true && spacing.AfterLines > 0 ? spacing.AfterLines.Value / 100D * unit : null);
     }
 
     private static double? GetNativeSectionLineGridPitch(WordParagraph paragraph, WordSection? sourceSection = null) {
