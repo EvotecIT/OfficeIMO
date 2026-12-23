@@ -54,6 +54,8 @@ internal sealed partial class PdfAConverter {
             Resolve(matrix.Items[0]) is PdfNumber horizontal ? Math.Abs(horizontal.Value) * 1000D : 1D;
         int first = (int)(ReadNumber(font, "FirstChar") ?? 0D);
         int count = Resolve(font.Items.TryGetValue("Widths", out PdfObject? widthsValue) ? widthsValue : null) is PdfArray widths ? widths.Items.Count : 0;
+        // Viewers that follow LastChar do not advance past the codes it covers, so widths beyond it do not count.
+        if (ReadNumber(font, "LastChar") is double last && last >= first) count = Math.Min(count, (int)Math.Min(last, 255D) - first + 1);
         foreach (int code in use.VisibleCodes) {
             if (names[code] is not string name || !procedures.Items.TryGetValue(name, out PdfObject? procedure) || Resolve(procedure) is not PdfStream glyph) continue;
             if (code < first || code >= first + count) {

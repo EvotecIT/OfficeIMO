@@ -20,25 +20,29 @@ public sealed partial class PdfReadPage {
         return TryReadFormMatrix(form, out _);
     }
 
+    private bool IsType3Font(PdfObject value) => ResolveEffectObject(value) is PdfDictionary font &&
+        ResolveEffectObject(font.Items.TryGetValue("Subtype", out PdfObject? subtype) ? subtype : null) is PdfName { Name: "Type3" };
+
     // Conservative: every graphics state the Form's content can name in its effective resources (its own,
     // or those it inherits) keeps Normal blending and no soft mask, and so do the nested Forms it can name.
     // Type3 glyph procedures have states of their own, so a Form that can name such a font does not qualify.
     private bool PaintsOnlyWithNormalBlending(PdfDictionary? resources, string? content, HashSet<PdfDictionary> visited) {
         if (resources == null || content == null && !visited.Add(resources)) return true;
-        // Without the content, or with escaped names in it, every declared resource counts as used.
-        bool MayUse(string name) => content == null || content.Contains('#') || content.Contains("/" + name);
+        // Without the content, or with names that can be written in more than one way, every declared resource counts as used.
+        bool MayUse(string name) => content == null || content.Contains('#') || name.Any(static character => character > '~') || content.Contains("/" + name);
         if (ResolveDictionary(resources.Items.TryGetValue("ExtGState", out PdfObject? statesObject) ? statesObject : null) is PdfDictionary states) {
             foreach (KeyValuePair<string, PdfObject> entry in states.Items) {
                 if (!MayUse(entry.Key)) continue;
                 if (ResolveEffectObject(entry.Value) is not PdfDictionary state) return false;
                 if (state.Items.ContainsKey("BM") && ReadBlendMode(state) != OfficeBlendMode.Normal) return false;
                 if (state.Items.TryGetValue("SMask", out PdfObject? mask) && ResolveEffectObject(mask) is not PdfName { Name: "None" }) return false;
+                if (state.Items.TryGetValue("Font", out PdfObject? selection) && ResolveEffectObject(selection) is PdfArray { Items.Count: > 0 } fontAndSize &&
+                    IsType3Font(fontAndSize.Items[0])) return false;
             }
         }
         if (ResolveDictionary(resources.Items.TryGetValue("Font", out PdfObject? fontsObject) ? fontsObject : null) is PdfDictionary fonts) {
             foreach (KeyValuePair<string, PdfObject> entry in fonts.Items) {
-                if (MayUse(entry.Key) && ResolveEffectObject(entry.Value) is PdfDictionary font &&
-                    ResolveEffectObject(font.Items.TryGetValue("Subtype", out PdfObject? fontSubtype) ? fontSubtype : null) is PdfName { Name: "Type3" }) return false;
+                if (MayUse(entry.Key) && IsType3Font(entry.Value)) return false;
             }
         }
         if (ResolveDictionary(resources.Items.TryGetValue("XObject", out PdfObject? xObjects) ? xObjects : null) is PdfDictionary objects) {

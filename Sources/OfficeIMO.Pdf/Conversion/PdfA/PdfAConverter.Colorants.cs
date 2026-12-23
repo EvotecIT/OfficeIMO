@@ -43,6 +43,8 @@ internal sealed partial class PdfAConverter {
     }
 
     private bool HasSameTints(PdfArray first, PdfArray second) {
+        // Samples only prove equality for functions without detail between them.
+        if (!IsSmoothTint(first.Items[3]) || !IsSmoothTint(second.Items[3])) return false;
         int outputs = GetComponentCount(first.Items[2]);
         if (!TryReadTint(first.Items[3], 1, outputs, out PdfColorSpaceTintTransform firstTint) ||
             !TryReadTint(second.Items[3], 1, outputs, out PdfColorSpaceTintTransform secondTint)) return false;
@@ -58,6 +60,18 @@ internal sealed partial class PdfAConverter {
             }
         }
         return true;
+    }
+
+    private bool IsSmoothTint(PdfObject function) {
+        PdfObject? resolved = Resolve(function);
+        PdfDictionary? dictionary = resolved is PdfStream stream ? stream.Dictionary : resolved as PdfDictionary;
+        if (dictionary is null) return false;
+        return ReadNumber(dictionary, "FunctionType") switch {
+            0 => !dictionary.Items.ContainsKey("Encode") && Resolve(dictionary.Items.TryGetValue("Size", out PdfObject? sizes) ? sizes : null) is PdfArray { Items.Count: 1 } size &&
+                Resolve(size.Items[0]) is PdfNumber { Value: <= TintSamples },
+            2 => ReadNumber(dictionary, "N") is >= 1D and <= 16D,
+            _ => false
+        };
     }
 
     private bool TryReadTint(PdfObject function, int inputs, int outputs, out PdfColorSpaceTintTransform tint) =>

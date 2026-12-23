@@ -858,6 +858,7 @@ public class PdfAConversionTests {
         { "no attachment", PdfAConversionRefusalReason.EmbeddedFileRequired, PdfComplianceProfile.PdfA4F },
         { "resource only the page defines", PdfAConversionRefusalReason.ContentNotCompliant, PdfComplianceProfile.PdfA2B },
         { "conflicting spot colours", PdfAConversionRefusalReason.ContentNotCompliant, PdfComplianceProfile.PdfA2B },
+        { "spot colours that differ in a narrow range", PdfAConversionRefusalReason.ContentNotCompliant, PdfComplianceProfile.PdfA2B },
         { "two channel soft mask", PdfAConversionRefusalReason.UnsupportedStream, PdfComplianceProfile.PdfA2B },
         { "undefined resource", PdfAConversionRefusalReason.ContentNotCompliant, PdfComplianceProfile.PdfA4 },
         { "page output intents", PdfAConversionRefusalReason.ConflictingOutputIntents, PdfComplianceProfile.PdfA4 }
@@ -938,6 +939,13 @@ public class PdfAConversionTests {
             extraObjects: new[] {
                 RawPdf.Stream("/FunctionType 4 /Domain [0 1] /Range [0 1 0 1 0 1]", "{ dup 1 }"),
                 RawPdf.Stream("/FunctionType 4 /Domain [0 1] /Range [0 1 0 1 0 1]", "{ 1 exch sub dup 1 }")
+            }),
+        // The two functions differ only between 0.5001 and 0.5002, where the page paints.
+        "spot colours that differ in a narrow range" => RawPdf.Build("/S cs 0.50015 scn 0 0 50 50 re f /T cs 0.50015 scn 50 50 99 99 re f\n",
+            resources: "/ColorSpace << /S [/Separation /Spot /DeviceGray 5 0 R] /T [/Separation /Spot /DeviceGray 6 0 R] >>",
+            extraObjects: new[] {
+                "<< /FunctionType 2 /Domain [0 1] /N 1 /C0 [0] /C1 [0] >>",
+                "<< /FunctionType 3 /Domain [0 1] /Bounds [0.5001 0.5002] /Encode [0 1 0 1 0 1] /Functions [5 0 R << /FunctionType 2 /Domain [0 1] /N 1 /C0 [1] /C1 [1] >> 5 0 R] >>"
             }),
         "two channel soft mask" => RawPdf.Build("q 90 0 0 90 10 10 cm /I Do Q\n", resources: "/XObject << /I 5 0 R >>",
             extraObjects: new[] {

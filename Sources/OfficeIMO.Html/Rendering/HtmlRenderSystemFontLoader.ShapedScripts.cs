@@ -14,15 +14,24 @@ internal static partial class HtmlRenderSystemFontLoader {
         bool allowDocumentFamilies, HtmlDisclosureState disclosures, CancellationToken cancellationToken) {
         var selected = new Dictionary<string, string?>(StringComparer.Ordinal);
         var styled = new HashSet<(string Family, OfficeFontFaceDescriptor Descriptor)>();
+        int documentAttempts = 0;
         foreach ((IElement element, string families, OfficeFontFaceDescriptor descriptor) in requests) {
             foreach (IText node in element.ChildNodes.OfType<IText>()) {
                 if (disclosures.IsClosedChild(node)) continue;
                 foreach ((string script, string text) in EnumerateIndicRuns(node.Data)) {
                     cancellationToken.ThrowIfCancellationRequested();
+                    bool covered = fonts.TryResolveFaceForText(text, families, out OfficeFontFace? face, descriptor);
+                    // A face the document supplies in the requested style keeps its place.
+                    if (covered && face!.Descriptor == descriptor) continue;
                     if (!selected.TryGetValue(script, out string? family)) {
-                        if (fonts.TryResolveFaceForText(text, families, out _, descriptor)) continue;
+                        if (covered) continue;
                         IEnumerable<string> candidates = InstalledFamiliesFor(script);
-                        if (allowDocumentFamilies) candidates = fonts.GetParsedFamilyNames(families).Concat(candidates);
+                        if (allowDocumentFamilies) {
+                            // The document's own names share one limit, since each can search the installed fonts.
+                            string[] authored = fonts.GetParsedFamilyNames(families).Take(MaximumFamilyAttempts - documentAttempts).ToArray();
+                            documentAttempts += authored.Length;
+                            candidates = authored.Concat(candidates);
+                        }
                         family = candidates.FirstOrDefault(candidate => CanShape(candidate, text, options, resources, cancellationToken));
                         selected.Add(script, family);
                         if (family != null && Register(family, OfficeFontFaceDescriptor.Regular)) fonts.AddFallbackFamily(family);

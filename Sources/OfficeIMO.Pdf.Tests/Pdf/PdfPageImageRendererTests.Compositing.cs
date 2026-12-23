@@ -56,6 +56,7 @@ public partial class PdfPageImageRendererTests {
     [Theory]
     [InlineData("page-state")]
     [InlineData("type3-glyph-state")]
+    [InlineData("type3-font-in-state")]
     public void RenderPages_MultipliesNonIsolatedGroupMemberOntoPageBackdrop(string memberState) {
         // A member of a non-isolated group multiplies blue onto the red page backdrop, giving black;
         // the group then covers the backdrop at 80% opacity: 0.2 * red. The Multiply state comes from
@@ -69,8 +70,9 @@ public partial class PdfPageImageRendererTests {
             formResources = string.Empty;
             formContent = "/GS2 gs 0 0 1 rg 0 0 120 200 re f";
         } else {
-            formResources = " /Resources << /Font << /T3 8 0 R >> >>";
-            formContent = "BT /T3 200 Tf 0 0 Td (A) Tj ET";
+            bool fontInState = memberState == "type3-font-in-state";
+            formResources = fontInState ? " /Resources << /ExtGState << /GF << /Font [8 0 R 200] >> >> >>" : " /Resources << /Font << /T3 8 0 R >> >>";
+            formContent = "BT " + (fontInState ? "/GF gs" : "/T3 200 Tf") + " 0 0 Td (A) Tj ET";
             objects.Add("8 0 obj\n<< /Type /Font /Subtype /Type3 /FontBBox [0 0 600 1000] /FontMatrix [0.001 0 0 0.001 0 0]" +
                 " /CharProcs << /A 9 0 R >> /Encoding << /Differences [65 /A] >> /FirstChar 65 /LastChar 65 /Widths [600]" +
                 " /Resources << /ExtGState << /GM 7 0 R >> >> >>\nendobj");

@@ -104,11 +104,16 @@ internal sealed partial class PdfAConverter {
     }
 
     /// <summary>True when two values are the same object or are written the same.</summary>
-    private bool SameValue(PdfObject? first, PdfObject? second, int depth = 0) {
+    private bool SameValue(PdfObject? first, PdfObject? second) =>
+        SameValue(first, second, new HashSet<(PdfObject Content, PdfObject? Resources)>(new ContentKeyComparer()), 0);
+
+    // One difference ends the whole comparison, so a pair that was already met needs no second look.
+    private bool SameValue(PdfObject? first, PdfObject? second, HashSet<(PdfObject Content, PdfObject? Resources)> met, int depth) {
         first = Resolve(first);
         second = Resolve(second);
         if (ReferenceEquals(first, second)) return true;
         if (first is null || second is null || depth > 32) return false;
+        if (first is PdfArray or PdfDictionary or PdfStream && !met.Add((first, second))) return true;
         switch (first) {
             case PdfNumber number:
                 return second is PdfNumber otherNumber && number.Value.Equals(otherNumber.Value);
@@ -121,23 +126,23 @@ internal sealed partial class PdfAConverter {
             case PdfArray array:
                 if (second is not PdfArray otherArray || array.Items.Count != otherArray.Items.Count) return false;
                 for (int index = 0; index < array.Items.Count; index++) {
-                    if (!SameValue(array.Items[index], otherArray.Items[index], depth + 1)) return false;
+                    if (!SameValue(array.Items[index], otherArray.Items[index], met, depth + 1)) return false;
                 }
                 return true;
             case PdfStream stream:
                 return second is PdfStream otherStream && stream.DataLength == otherStream.DataLength &&
-                    SameEntries(stream.Dictionary, otherStream.Dictionary, depth) && stream.Data.SequenceEqual(otherStream.Data);
+                    SameEntries(stream.Dictionary, otherStream.Dictionary, met, depth) && stream.Data.SequenceEqual(otherStream.Data);
             case PdfDictionary dictionary:
-                return second is PdfDictionary otherDictionary && SameEntries(dictionary, otherDictionary, depth);
+                return second is PdfDictionary otherDictionary && SameEntries(dictionary, otherDictionary, met, depth);
             default:
                 return false;
         }
     }
 
-    private bool SameEntries(PdfDictionary first, PdfDictionary second, int depth) {
+    private bool SameEntries(PdfDictionary first, PdfDictionary second, HashSet<(PdfObject Content, PdfObject? Resources)> met, int depth) {
         if (first.Items.Count != second.Items.Count) return false;
         foreach (KeyValuePair<string, PdfObject> entry in first.Items) {
-            if (!second.Items.TryGetValue(entry.Key, out PdfObject? other) || !SameValue(entry.Value, other, depth + 1)) return false;
+            if (!second.Items.TryGetValue(entry.Key, out PdfObject? other) || !SameValue(entry.Value, other, met, depth + 1)) return false;
         }
         return true;
     }
