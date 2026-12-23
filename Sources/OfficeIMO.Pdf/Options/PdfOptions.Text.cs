@@ -34,6 +34,12 @@ public sealed partial class PdfCreateOptions {
     internal bool UseFontUnitTextLayout { get; set; }
 
     /// <summary>
+    /// Whether imported text may end a line between ideographs or kana. Without it, preserved text breaks inside a
+    /// word only after a hyphen or dash, and an unspaced East Asian stretch moves to the next line as one word.
+    /// </summary>
+    internal bool BreaksBetweenIdeographs { get; set; }
+
+    /// <summary>
     /// The grid painted glyphs, font sizes and text rules snap to, or null to paint them where layout puts them.
     /// Line breaks and later positions always follow the unrounded layout.
     /// </summary>
