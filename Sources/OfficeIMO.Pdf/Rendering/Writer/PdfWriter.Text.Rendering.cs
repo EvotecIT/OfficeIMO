@@ -67,9 +67,9 @@ internal static partial class PdfWriter {
                 block,
                 block.Style ?? new PdfImageStyle(),
                 inlineImage.TableTextRotation == 0 ? x + margin.Left : x + (inlineElement.Width.ToPoints() - inlineElement.Height.ToPoints()) / 2D,
-                inlineImage.TableTextRotation == 0 ? bottom : bottom + (inlineElement.Height.ToPoints() - inlineElement.Width.ToPoints()) / 2D,
+                inlineImage.TableTextRotation == 0 ? bottom + margin.Bottom : bottom + (inlineElement.Height.ToPoints() - inlineElement.Width.ToPoints()) / 2D,
                 inlineImage.TableTextRotation == 0 ? inlineElement.Width.ToPoints() - margin.Left - margin.Right : inlineElement.Height.ToPoints(),
-                inlineImage.TableTextRotation == 0 ? inlineElement.Height.ToPoints() - margin.Top : inlineElement.Width.ToPoints());
+                inlineImage.TableTextRotation == 0 ? inlineElement.Height.ToPoints() - margin.Top - margin.Bottom : inlineElement.Width.ToPoints());
             if (inlineImage.TableTextRotation != 0) {
                 pageImage.RotationAngle -= inlineImage.TableTextRotation;
                 pageImage.RotationCenterX = x + inlineElement.Width.ToPoints() / 2D;
