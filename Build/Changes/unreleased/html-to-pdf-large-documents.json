@@ -6,5 +6,5 @@
     "OfficeIMO.Html",
     "OfficeIMO.Pdf"
   ],
-  "description": "Converting long HTML reports and large tables to PDF takes less time and noticeably less memory. Pages whose stylesheets define hundreds of CSS custom properties now render many times faster, as PDF and as images. The output is unchanged."
+  "description": "Converting long HTML reports and large tables to PDF takes less time and noticeably less memory. Pages whose stylesheets define hundreds of CSS custom properties now render many times faster, as PDF and as images, and long forms no longer slow down with every added field. The output is unchanged."
 }
