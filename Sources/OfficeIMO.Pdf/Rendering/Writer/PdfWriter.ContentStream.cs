@@ -91,7 +91,7 @@ internal sealed partial class ContentStreamBuilder {
 
     public ContentStreamBuilder LineWidth(double width, bool preciseCoordinates = false) {
         if (preciseCoordinates) {
-            _sb.Append(PdfNumberFormatter.Precise(width)).Append(" w\n");
+            _sb.AppendPrecise(width).Append(" w\n");
             return this;
         }
         _sb.Append(F(width)).Append(" w\n");
@@ -134,8 +134,8 @@ internal sealed partial class ContentStreamBuilder {
 
     public ContentStreamBuilder Rectangle(double x, double y, double width, double height, bool preciseCoordinates = false) {
         if (preciseCoordinates) {
-            _sb.Append(PdfNumberFormatter.Precise(x)).Append(' ').Append(PdfNumberFormatter.Precise(y)).Append(' ')
-                .Append(PdfNumberFormatter.Precise(width)).Append(' ').Append(PdfNumberFormatter.Precise(height)).Append(" re");
+            _sb.AppendPrecise(x).Append(' ').AppendPrecise(y).Append(' ')
+                .AppendPrecise(width).Append(' ').AppendPrecise(height).Append(" re");
             return this;
         }
         _sb.Append(F(x)).Append(' ').Append(F(y)).Append(' ').Append(F(width)).Append(' ').Append(F(height)).Append(" re");
@@ -159,7 +159,7 @@ internal sealed partial class ContentStreamBuilder {
 
     public ContentStreamBuilder MoveTo(double x, double y, bool preciseCoordinates = false) {
         if (preciseCoordinates) {
-            _sb.Append(PdfNumberFormatter.Precise(x)).Append(' ').Append(PdfNumberFormatter.Precise(y)).Append(" m");
+            _sb.AppendPrecise(x).Append(' ').AppendPrecise(y).Append(" m");
             return this;
         }
         _sb.Append(F(x)).Append(' ').Append(F(y)).Append(" m");
@@ -173,7 +173,7 @@ internal sealed partial class ContentStreamBuilder {
 
     public ContentStreamBuilder LineTo(double x, double y, bool preciseCoordinates = false) {
         if (preciseCoordinates) {
-            _sb.Append(' ').Append(PdfNumberFormatter.Precise(x)).Append(' ').Append(PdfNumberFormatter.Precise(y)).Append(" l");
+            _sb.Append(' ').AppendPrecise(x).Append(' ').AppendPrecise(y).Append(" l");
             return this;
         }
         _sb.Append(' ').Append(F(x)).Append(' ').Append(F(y)).Append(" l");
@@ -219,9 +219,9 @@ internal sealed partial class ContentStreamBuilder {
 
     private static void AppendTransformMatrix(StringBuilder output, double a, double b, double c, double d, double e, double f, bool preciseCoordinates) {
         if (preciseCoordinates) {
-            output.Append(PdfNumberFormatter.Precise(a)).Append(' ').Append(PdfNumberFormatter.Precise(b)).Append(' ')
-                .Append(PdfNumberFormatter.Precise(c)).Append(' ').Append(PdfNumberFormatter.Precise(d)).Append(' ')
-                .Append(PdfNumberFormatter.Precise(e)).Append(' ').Append(PdfNumberFormatter.Precise(f)).Append(" cm\n");
+            output.AppendPrecise(a).Append(' ').AppendPrecise(b).Append(' ')
+                .AppendPrecise(c).Append(' ').AppendPrecise(d).Append(' ')
+                .AppendPrecise(e).Append(' ').AppendPrecise(f).Append(" cm\n");
             return;
         }
         output.Append(MatrixNumber(a)).Append(' ')
@@ -295,7 +295,7 @@ internal sealed partial class ContentStreamBuilder {
             T._fontPrecise == preserveLogicalPrecision && string.Equals(T._fontResource, resourceName, StringComparison.Ordinal)) return this;
         ApplySyntheticWeight(size, syntheticBold);
         _sb.Append('/').Append(resourceName).Append(' ');
-        if (preserveLogicalPrecision) _sb.Append(PdfNumberFormatter.Precise(size));
+        if (preserveLogicalPrecision) _sb.AppendPrecise(size);
         else _sb.Append(F(size));
         _sb.Append(" Tf\n");
         if (T._inText) {
@@ -344,7 +344,7 @@ internal sealed partial class ContentStreamBuilder {
             .Append(F(c)).Append(' ')
             .Append(F(d)).Append(' ');
         if (precisePosition) {
-            _sb.Append(PdfNumberFormatter.Precise(e)).Append(' ').Append(PdfNumberFormatter.Precise(f));
+            _sb.AppendPrecise(e).Append(' ').AppendPrecise(f);
         } else {
             _sb.Append(F(e)).Append(' ').Append(F(f));
         }

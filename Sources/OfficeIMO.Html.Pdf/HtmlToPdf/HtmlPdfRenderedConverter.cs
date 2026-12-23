@@ -543,7 +543,7 @@ internal static partial class HtmlPdfRenderedConverter {
             AddVisual(anonymousContent, visual, webFonts, imageResources, conversionReport, surfaceWidth, surfaceHeight,
                 interactiveFormControls, cancellationToken, textAsSpan: true, activeClip, logicalTextOwned, pagePaint);
             if (HasCanvasContent(anonymousContent.Items))
-                canvas.Structure(PdfCore.PdfCanvasStructureRole.Paragraph, nested => nested.AddItems(anonymousContent.Items),
+                canvas.AddStructure(PdfCore.PdfCanvasStructureRole.Paragraph, anonymousContent,
                     new PdfCore.PdfCanvasStructureOptions { LogicalOrder = visual.SemanticSourceOrder, IsAnonymousBlock = true });
             else canvas.AddItems(anonymousContent.Items);
             return;
@@ -869,6 +869,11 @@ internal static partial class HtmlPdfRenderedConverter {
         PdfCore.PdfConversionReport conversionReport,
         CancellationToken cancellationToken,
         bool suppressLink) {
+        PdfCore.DrawingBlock? sharedBlock = imageResources.FindShapeBlock(visual);
+        if (sharedBlock != null && visual.LinkUri == null && visual.X >= 0D && visual.Y >= 0D) {
+            AddShapeBlock(canvas, sharedBlock, visual, visual.X * PointsPerCssPixel, visual.Y * PointsPerCssPixel);
+            return;
+        }
         var drawing = new OfficeDrawing(visual.Width, visual.Height);
         // InnerShape is a private immutable snapshot; public Shape reads clone it.
         // This scene stays private and neither the adapter nor writer edits the descriptor.
@@ -880,7 +885,10 @@ internal static partial class HtmlPdfRenderedConverter {
         double drawingY = Math.Max(0D, y);
         OfficeTransform transform = OfficeTransform.Translate(Math.Min(0D, x), Math.Min(0D, y));
         bool fragmentLink = !suppressLink && IsFragmentLink(visual.LinkUri);
-        if (transform == OfficeTransform.Identity) {
+        if (transform == OfficeTransform.Identity && visual.LinkUri == null) {
+            // A table repeats the same few backgrounds and borders in every cell, so they share one block.
+            AddShapeBlock(canvas, imageResources.AddShapeBlock(visual, drawing), visual, drawingX, drawingY);
+        } else if (transform == OfficeTransform.Identity) {
             // Most box and grid paint lies on the page; add it without a deferred callback per shape.
             AddShapeDrawing(canvas, drawing, drawingX, drawingY, visual, suppressLink, fragmentLink);
         } else {
@@ -896,6 +904,10 @@ internal static partial class HtmlPdfRenderedConverter {
                 visual.Source);
         }
     }
+
+    private static void AddShapeBlock(PdfCore.PdfPageCanvas canvas, PdfCore.DrawingBlock block, HtmlRenderShape visual, double x, double y) =>
+        canvas.DrawingBlockShared(block, global::OfficeIMO.OfficeLength.Points(x), global::OfficeIMO.OfficeLength.Points(y),
+            global::OfficeIMO.OfficeLength.Points(visual.Width * PointsPerCssPixel), global::OfficeIMO.OfficeLength.Points(visual.Height * PointsPerCssPixel));
 
     // Captures live here so the ordinary untransformed path allocates no closure.
     private static void AddTransformedShapeDrawing(PdfCore.PdfPageCanvas canvas, OfficeTransform transform, OfficeDrawing drawing,

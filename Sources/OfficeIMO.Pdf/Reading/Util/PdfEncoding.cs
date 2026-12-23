@@ -317,18 +317,26 @@ internal static class PdfEncoding {
     // Page content streams are large and built in a StringBuilder, so skipping the ToString() saves a
     // full-length string allocation per page.
     public static byte[] Latin1GetBytes(StringBuilder sb) {
-#if NET6_0_OR_GREATER
         var bytes = new byte[sb.Length];
+        Latin1GetBytes(sb, bytes);
+        return bytes;
+    }
+
+    /// <summary>Encodes into a buffer with room for every character and returns the number of bytes written.</summary>
+    internal static int Latin1GetBytes(StringBuilder sb, byte[] bytes) {
+#if NET6_0_OR_GREATER
         int pos = 0;
         foreach (System.ReadOnlyMemory<char> chunk in sb.GetChunks()) {
             System.ReadOnlySpan<char> span = chunk.Span;
             for (int i = 0; i < span.Length; i++) bytes[pos++] = (byte)(span[i] & 0xFF);
         }
-        return bytes;
+        return pos;
 #else
         // GetChunks is unavailable here and the StringBuilder indexer walks the chunk linked list per
         // access (super-linear), so decode via a single string, matching the original ToString() path.
-        return Latin1GetBytes(sb.ToString());
+        string text = sb.ToString();
+        Latin1GetBytes(text, bytes, 0);
+        return text.Length;
 #endif
     }
 }

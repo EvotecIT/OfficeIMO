@@ -92,6 +92,22 @@ internal static partial class HtmlPdfRenderedConverter {
             };
         }
 
+        private readonly Dictionary<OfficeShape, PdfCore.DrawingBlock> _shapeBlocks = new();
+
+        /// <summary>Finds the block an earlier shape with the same descriptor and box was painted with.</summary>
+        internal PdfCore.DrawingBlock? FindShapeBlock(HtmlRenderShape visual) =>
+            _shapeBlocks.TryGetValue(visual.InnerShape, out PdfCore.DrawingBlock? block)
+            && block.Drawing.Width == visual.Width && block.Drawing.Height == visual.Height ? block : null;
+
+        /// <summary>Prepares a decorative block for a shape without a link and keeps it for the shapes that repeat it.</summary>
+        internal PdfCore.DrawingBlock AddShapeBlock(HtmlRenderShape visual, OfficeDrawing drawing) {
+            PdfCore.DrawingBlock block = PdfCore.PdfDocument.CreateDrawingBlock(drawing, OfficeAlignment.Left,
+                spacingBefore: 0D, spacingAfter: 0D, new PdfCore.PdfDrawingStyle { Decorative = true },
+                linkUri: null, linkContents: null, allowClippedOverflow: false, useDrawingSnapshot: true);
+            _shapeBlocks[visual.InnerShape] = block;
+            return block;
+        }
+
         internal void BeginSection(PdfCore.PdfConversionReport conversionReport, CancellationToken cancellationToken) {
             _conversionReport = conversionReport;
             _decodeOptions.CancellationToken = cancellationToken;
