@@ -49,7 +49,7 @@ internal static class LinuxPackagePayload {
         _ => ArchiveCompression.Stored
     };
 
-    private sealed class Sink(Stream destination, long maximum, string limitName, IReadOnlyList<IncrementalHash> hashes) : Stream {
+    internal sealed class Sink(Stream destination, long maximum, string limitName, IReadOnlyList<IncrementalHash> hashes) : Stream {
         private long _written;
 
         public override void Write(byte[] buffer, int offset, int count) {

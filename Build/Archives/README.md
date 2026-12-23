@@ -314,3 +314,11 @@ OFFICEIMO_RUN_PACKAGE_ARCHIVE_TOOL_INTEROP=1 dotnet test Sources/OfficeIMO.Archi
 To regenerate the independent reader fixtures with GNU ar, GNU cpio, GCC,
 bsdtar and dpkg-deb, run `sh Build/Archives/New-PackageContainerFixtures.sh Sources/OfficeIMO.Archives.Tests/Fixtures/IndependentPackages`.
 The fixture manifest records the producer versions and SHA-256 values.
+
+## XAR archives and macOS installer packages
+
+On a Mac, `python3 Build/Archives/New-MacPackageFixtures.py` regenerates the fixtures in
+`Sources/OfficeIMO.Archives.Tests/Fixtures/Xar` with pkgbuild, productbuild and xar.
+Its manifest holds the listing and SHA-256 values of what pkgutil and xar expand them to.
+The script needs no signing identity, installs nothing and replaces the owner, inode and
+time fields that describe the build machine.

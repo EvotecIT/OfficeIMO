@@ -78,6 +78,7 @@ _Dependency footprint:_ no third-party runtime dependencies; Microsoft's `System
 - [x] Reproducible ZIP, TAR, .tar.gz and gzip creation with a managed Deflate encoder that gives identical bytes on every platform
 - [x] ISO 9660 images with Joliet and Rock Ridge names, links and permissions: reading, extraction and deterministic writing
 - [x] Windows imaging files (WIM), uncompressed or with XPRESS or LZX, including several images and split sets: reading and extraction
+- [x] XAR archives, and the files that flat macOS installer packages (.pkg) install: reading and extraction
 - [x] Opt-in recovery of verified members from damaged ZIPs, with a report of skipped ranges
 - [x] Public CRC-32, CRC-32C, CRC-64, Adler-32, xxHash32 and xxHash64, and corruption errors that give the byte offset
 
