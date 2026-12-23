@@ -450,10 +450,17 @@ public static partial class WordPdfConverterExtensions {
         bool inCell = paragraph.Node().Ancestor(WordXml.W, "tc").Exists;
         foreach (WordParagraph run in runs) {
             if (IsNativeHiddenTextRun(run, paragraph)) continue;
-            foreach (WordShape shape in run.EnumerateShapes())
-                // A floating shape in a table cell is not drawn.
-                if ((!inCell || !GetNativeInlineShapeKey(shape).IsNone) && CreateNativeShape(shape) != null)
-                    ReportNativeLineEnds(shape, options);
+            if (run.TextBox == null) {
+                foreach (WordShape shape in run.EnumerateShapes())
+                    if (IsDrawn(shape)) ReportNativeLineEnds(shape, options);
+                continue;
+            }
+            // A run that also holds a text box names no shapes of its own: its drawings are drawn one by one.
+            foreach (OfficeXmlNode child in run.EffectiveRunContentNodes()) {
+                if (child.IsW("rPr")) continue;
+                if (CreateNativeRunContentView(run, new[] { child }).Shape is { } shape && IsDrawn(shape))
+                    ReportNativeLineEnds(shape, options, child);
+            }
         }
         global::OfficeIMO.OfficePageSize pageSize = GetNativePageSize(section, options);
         if (!CanPlaceNativeRunningShapeGroups(pageSize, paragraph, section, options)) return;
@@ -462,6 +469,10 @@ public static partial class WordPdfConverterExtensions {
         ProjectNativeParagraphShapeGroups(pageSize, paragraph, runs, projection, new PdfCore.PdfParagraphStyle(), null, ref imageCount,
             runningStory: true, anchorSection: section);
         foreach (OfficeXmlNode line in projection.ReportedLineEnds) WarnNativeLineEnds(line, options);
+
+        // A table cell draws only shapes in the line of text that have both a width and a height.
+        bool IsDrawn(WordShape shape) => CreateNativeShape(shape) != null && (!inCell ||
+            !GetNativeInlineShapeKey(shape).IsNone && GetNativeShapeDimensions(shape) is { Width: > 0D, Height: > 0D });
     }
 
     private static void RecordNativeRunningStoryJoinDiagnostics(IReadOnlyList<WordElement> elements,

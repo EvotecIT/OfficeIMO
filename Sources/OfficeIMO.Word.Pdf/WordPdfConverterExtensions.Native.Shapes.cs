@@ -245,14 +245,17 @@ namespace OfficeIMO.Word.Pdf {
         private static bool IsNativeLinePreset(string? preset) => preset?.Trim() is { } name &&
             (string.Equals(name, "line", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "straightConnector1", StringComparison.OrdinalIgnoreCase));
 
-        /// <summary>Reports the arrow heads of a line, which is drawn without them.</summary>
-        private static void ReportNativeLineEnds(WordShape shape, WordPdfExportOptions? options) {
+        /// <summary>
+        /// Reports the arrow heads of a line, which is drawn without them. <paramref name="source"/> identifies the line
+        /// when <paramref name="shape"/> is a copy made for drawing.
+        /// </summary>
+        private static void ReportNativeLineEnds(WordShape shape, WordPdfExportOptions? options, OfficeXmlNode source = default) {
             if (options == null || shape.Hidden == true || !IsNativeDrawingLine(shape)) return;
             OfficeXmlNode outline = GetNativeWpsShapeProperties(shape.WpsShapeNode()).Child(A, "ln");
             if (outline.Child(A, "noFill").Exists) return;
             if (outline.Child(A, "headEnd").Attr("type") is { } head && head != "none" ||
                 outline.Child(A, "tailEnd").Attr("type") is { } tail && tail != "none")
-                WarnNativeLineEnds(shape.WpsShapeNode(), options);
+                WarnNativeLineEnds(source.IsNone ? shape.WpsShapeNode() : source, options);
         }
 
         private static void WarnNativeLineEnds(OfficeXmlNode line, WordPdfExportOptions options) {

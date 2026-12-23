@@ -189,7 +189,9 @@ public sealed partial class WordPdfWordLayoutTests {
     [InlineData("footer")]
     [InlineData("header group")]
     [InlineData("header table cell")]
-    public void SaveAsPdf_LineWithArrowHeadsIsReportedOnce(string place) {
+    [InlineData("header in the run of a text box")]
+    [InlineData("header table cell without a height", 0)]
+    public void SaveAsPdf_LineWithArrowHeadsIsReportedOnce(string place, int reports = 1) {
         const string heads = "<a:tailEnd type=\"triangle\"/>";
         string anchored = AnchoredShape("straightConnector1", 200D, 0D, lineEnds: heads);
         string inline = InText(AnchoredShape("straightConnector1", 100D, 20D, lineEnds: heads));
@@ -206,14 +208,16 @@ public sealed partial class WordPdfWordLayoutTests {
             "header" => withLine,
             "header group" => Paragraph("LINE", 240, group),
             "header table cell" => cell,
+            "header in the run of a text box" => Paragraph("LINE", 240, anchored + LineTextBox(anchored)) + Table(300D, Row(Cell(300D, plain))) + plain,
+            "header table cell without a height" => Table(300D, Row(Cell(300D, Paragraph("LINE", 240, InText(anchored))))) + plain,
             _ => null
         };
         // Two pages draw the header and the footer twice.
         using WordDocument document = Load(body + Paragraph("NEXT", 240).Replace("<w:pPr>", "<w:pPr><w:pageBreakBefore/>"), header, place == "footer" ? withLine : null);
         var conversion = document.ConvertToPdfWithEvidence();
-        Assert.Single(conversion.Report.Warnings, warning => warning.Code == "native-line-end-approximated");
+        Assert.Equal(reports, conversion.Report.Warnings.Count(warning => warning.Code == "native-line-end-approximated"));
         conversion.ToBytes();
-        Assert.Single(conversion.Report.Warnings, warning => warning.Code == "native-line-end-approximated");
+        Assert.Equal(reports, conversion.Report.Warnings.Count(warning => warning.Code == "native-line-end-approximated"));
     }
 
     /// <summary>The same drawing in the line of text.</summary>
