@@ -17,7 +17,7 @@ namespace OfficeIMO.Excel {
         }
 
         private bool TryApplyPlainCellsByAppendingRowsCore(IReadOnlyList<(int Row, int Column, object Value)> source, CancellationToken ct) {
-            if (!TryGetPlainAppendLayout(source, out int firstRow, out int minColumn, out int maxColumn)) {
+            if (!TryGetPlainAppendLayout(source, out int firstRow, out int minColumn, out int maxColumn, out int rowCells)) {
                 return false;
             }
 
@@ -65,17 +65,11 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            var columnNames = new string[maxColumn + 1];
-            for (int column = 1; column <= maxColumn; column++) {
-                columnNames[column] = GetColumnName(column);
-            }
-
             Dictionary<string, int>? sharedStringIndexes = null;
             bool useDirectStringCells = source.Count >= 4096 && maxColumn > 1;
             List<ExcelGridRow> pendingRows = new List<ExcelGridRow>();
             ExcelGridRow? row = null;
             int rowIndex = 0;
-            string rowReference = string.Empty;
             bool canCancel = ct.CanBeCanceled;
 
             for (int i = 0; i < source.Count; i++) {
@@ -91,18 +85,11 @@ namespace OfficeIMO.Excel {
                     }
 
                     rowIndex = item.Row;
-                    rowReference = InvariantNumberText.Get(rowIndex);
-                    row = new ExcelGridRow { RowIndex = (uint)rowIndex };
+                    row = new ExcelGridRow(rowIndex);
                 }
 
                 var (cellValue, cellType) = CoercePlainAppendValue(item.Value, ref sharedStringIndexes, useDirectStringCells);
-                string? typeToken = cellType == ExcelCellValueType.Number ? null : cellType.ToOpenXmlToken();
-                if (sheetData.UsesCompactRows && ExcelStoredCell.TryGetType(typeToken, out ExcelStoredCellType storedType)) {
-                    row!.InsertCompactCell(row.CompactCount, new ExcelStoredCell(item.Column, 0U, false, storedType, cellValue),
-                        _storedRowWidthHint);
-                } else {
-                    AppendTabularCell(row!, columnNames[item.Column] + rowReference, cellValue, cellType);
-                }
+                AppendTabularCell(row!, item.Column, cellValue, cellType, style: null, rowCells);
             }
 
             if (row != null) {
@@ -138,8 +125,11 @@ namespace OfficeIMO.Excel {
             IReadOnlyList<(int Row, int Column, object Value)> source,
             out int firstRow,
             out int minColumn,
-            out int maxColumn) {
+            out int maxColumn,
+            out int rowCells) {
             firstRow = source[0].Row;
+            rowCells = 0;
+            int cellsInRow = 0;
             minColumn = int.MaxValue;
             maxColumn = 0;
             int currentRow = 0;
@@ -158,6 +148,7 @@ namespace OfficeIMO.Excel {
                 if (item.Row != currentRow) {
                     currentRow = item.Row;
                     currentColumn = 0;
+                    cellsInRow = 0;
                 }
 
                 if (item.Column <= currentColumn) {
@@ -165,6 +156,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 currentColumn = item.Column;
+                rowCells = Math.Max(rowCells, ++cellsInRow);
                 if (item.Column < minColumn) {
                     minColumn = item.Column;
                 }

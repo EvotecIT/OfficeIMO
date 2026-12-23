@@ -429,46 +429,10 @@ namespace OfficeIMO.Excel {
             directRows = collectDirectRows ? CreateDirectDataReaderRowBuffer() : null;
 
             var sheetData = GetOrCreateSheetData();
-            int minExistingRow = int.MaxValue;
-            int minExistingColumn = int.MaxValue;
-            int maxExistingRow = 0;
-            int maxExistingColumn = 0;
-            foreach (var existingRow in sheetData.Rows) {
-                if (existingRow.RowIndex == null) {
-                    return false;
-                }
-
-                int existingRowIndex = checked((int)(existingRow.RowIndex ?? 0U));
-                if (existingRowIndex >= startRow) {
-                    return false;
-                }
-
-                if (existingRowIndex <= 0 || !RowHasCells(existingRow)) {
-                    continue;
-                }
-
-                NormalizeReadRuleRow(existingRow);
-
-                foreach (var existingCell in existingRow.Cells()) {
-                    int existingColumnIndex = 0;
-                    string? reference = existingCell.Reference;
-                    if (!string.IsNullOrEmpty(reference)) {
-                        existingColumnIndex = ExcelA1.ParseColumnIndexFromCellReference(reference!);
-                    }
-
-                    if (existingColumnIndex <= 0) {
-                        continue;
-                    }
-
-                    if (existingRowIndex < minExistingRow) minExistingRow = existingRowIndex;
-                    if (existingRowIndex > maxExistingRow) maxExistingRow = existingRowIndex;
-                    if (existingColumnIndex < minExistingColumn) minExistingColumn = existingColumnIndex;
-                    if (existingColumnIndex > maxExistingColumn) maxExistingColumn = existingColumnIndex;
-                }
-            }
+            if (!TryGetEarlierTabularBounds(sheetData, startRow,
+                out int minExistingRow, out int minExistingColumn, out int maxExistingRow, out int maxExistingColumn)) return false;
 
             int columnCount = headers.Count;
-            string[] columnReferencePrefixes = BuildColumnReferencePrefixes(startColumn, columnCount);
 
             string?[] numberFormats = BuildReaderNumberFormats(fieldTypes);
             var stylePlanner = new StylePlanner();
@@ -511,13 +475,16 @@ namespace OfficeIMO.Excel {
 
             Dictionary<string, int>? sharedStringIndexes = null;
             bool useDirectStringCells = collectDirectRows && columnCount > 1;
+            var styles = new TabularAppendStyles(styleIndexes, objectDateTimeStyleIndex, objectTimeSpanStyleIndex);
+            // Readers may return another type than they declare, so each value is written as what it is.
+            var columnKinds = new TabularAppendColumnKind[columnCount];
             int rowIndex = startRow;
             int appendedRowCount = 0;
             bool canCancel = ct.CanBeCanceled;
             List<ExcelGridRow> pendingRows = new List<ExcelGridRow>();
 
             if (includeHeaderRow) {
-                ExcelGridRow headerRow = CreateDataReaderHeaderRow(rowIndex++, columnReferencePrefixes, headers, useDirectStringCells, ref sharedStringIndexes, canCancel, ct);
+                ExcelGridRow headerRow = CreateTabularHeaderRow(rowIndex++, startColumn, columnCount, offset => headers[offset], useDirectStringCells, ref sharedStringIndexes, ct);
                 pendingRows.Add(headerRow);
                 appendedRowCount++;
             }
@@ -538,9 +505,7 @@ namespace OfficeIMO.Excel {
                     : reusableValues ??= new object?[columnCount];
                 FillDataReaderValues(reader, values, columnCount, ref useBulkRead);
 
-                ExcelGridRow valueRow = canCancel
-                    ? CreateDataReaderValueRow(rowIndex++, columnReferencePrefixes, values, styleIndexes, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, useDirectStringCells, ref sharedStringIndexes, canCancel, ct)
-                    : CreateDataReaderValueRow(rowIndex++, columnReferencePrefixes, values, styleIndexes, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, useDirectStringCells, ref sharedStringIndexes);
+                ExcelGridRow valueRow = CreateTabularRowSourceValueRow(rowIndex++, startColumn, values, 0, columnKinds, styles, useDirectStringCells, ref sharedStringIndexes, ct, preserveMissingValues: true);
                 pendingRows.Add(valueRow);
                 appendedRowCount++;
                 dataRows++;
@@ -571,86 +536,6 @@ namespace OfficeIMO.Excel {
             }
 
             return true;
-        }
-
-        private ExcelGridRow CreateDataReaderHeaderRow(
-            int rowIndex,
-            string[] columnReferencePrefixes,
-            IReadOnlyList<string> headers,
-            bool useDirectStringCells,
-            ref Dictionary<string, int>? sharedStringIndexes,
-            bool canCancel,
-            CancellationToken ct) {
-            string rowReference = InvariantNumberText.Get(rowIndex);
-            var row = new ExcelGridRow { RowIndex = (uint)rowIndex };
-            for (int offset = 0; offset < headers.Count; offset++) {
-                if (canCancel) {
-                    ct.ThrowIfCancellationRequested();
-                }
-
-                var (cellValue, cellType) = CoerceDataTableAppendValue(headers[offset], useDirectStringCells, ref sharedStringIndexes);
-                AppendTabularCell(row, columnReferencePrefixes[offset] + rowReference, cellValue, cellType);
-            }
-
-            return row;
-        }
-
-        private ExcelGridRow CreateDataReaderValueRow(
-            int rowIndex,
-            string[] columnReferencePrefixes,
-            IReadOnlyList<object?> values,
-            IReadOnlyList<uint?> styleIndexes,
-            uint? objectDateTimeStyleIndex,
-            uint? objectTimeSpanStyleIndex,
-            bool useDirectStringCells,
-            ref Dictionary<string, int>? sharedStringIndexes,
-            bool canCancel,
-            CancellationToken ct) {
-            string rowReference = InvariantNumberText.Get(rowIndex);
-            bool hasObjectValueStyles = objectDateTimeStyleIndex.HasValue || objectTimeSpanStyleIndex.HasValue;
-            var row = new ExcelGridRow { RowIndex = (uint)rowIndex };
-            for (int offset = 0; offset < values.Count; offset++) {
-                if (canCancel) {
-                    ct.ThrowIfCancellationRequested();
-                }
-
-                object? value = values[offset];
-                var cell = AppendTabularValueCell(row, columnReferencePrefixes[offset] + rowReference, value, TabularAppendColumnKind.General, useDirectStringCells, ref sharedStringIndexes);
-
-                if (offset < styleIndexes.Count && styleIndexes[offset] is uint styleIndex) {
-                    cell.StyleIndex = styleIndex;
-                } else if (hasObjectValueStyles && TryGetObjectDataTableValueStyleIndex(value, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, out uint objectValueStyleIndex)) {
-                    cell.StyleIndex = objectValueStyleIndex;
-                }
-            }
-
-            return row;
-        }
-
-        private ExcelGridRow CreateDataReaderValueRow(
-            int rowIndex,
-            string[] columnReferencePrefixes,
-            IReadOnlyList<object?> values,
-            IReadOnlyList<uint?> styleIndexes,
-            uint? objectDateTimeStyleIndex,
-            uint? objectTimeSpanStyleIndex,
-            bool useDirectStringCells,
-            ref Dictionary<string, int>? sharedStringIndexes) {
-            string rowReference = InvariantNumberText.Get(rowIndex);
-            bool hasObjectValueStyles = objectDateTimeStyleIndex.HasValue || objectTimeSpanStyleIndex.HasValue;
-            var row = new ExcelGridRow { RowIndex = (uint)rowIndex };
-            for (int offset = 0; offset < values.Count; offset++) {
-                object? value = values[offset];
-                var cell = AppendTabularValueCell(row, columnReferencePrefixes[offset] + rowReference, value, TabularAppendColumnKind.General, useDirectStringCells, ref sharedStringIndexes);
-
-                if (offset < styleIndexes.Count && styleIndexes[offset] is uint styleIndex) {
-                    cell.StyleIndex = styleIndex;
-                } else if (hasObjectValueStyles && TryGetObjectDataTableValueStyleIndex(value, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, out uint objectValueStyleIndex)) {
-                    cell.StyleIndex = objectValueStyleIndex;
-                }
-            }
-
-            return row;
         }
 
         private void RegisterDirectDataReaderSaveCandidateIfPossible(

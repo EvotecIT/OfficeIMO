@@ -796,6 +796,12 @@ namespace OfficeIMO.Excel {
                 }
 
                 NormalizeReadRuleRow(row);
+                if (HasOnlyStoredCells(row)) {
+                    for (int columnIndex = startColumnIndex; columnIndex <= endColumnIndex; columnIndex++) {
+                        if (row.FindStoredCell(columnIndex) < 0) GetCell(rowIndex, columnIndex);
+                    }
+                    continue;
+                }
                 if (useBitMask) {
                     ulong existingMask = 0UL;
                     foreach (var cell in row.Cells()) {
@@ -872,10 +878,21 @@ namespace OfficeIMO.Excel {
             return expectedRow > endRowIndex;
         }
 
+        /// <summary>True for a row whose cells are all stored values in column order, which can be read without giving them markup.</summary>
+        private static bool HasOnlyStoredCells(ExcelGridRow row) =>
+            row.CompactCount > 0 && row.HasOrderedCells && !row.HasStoredFormulas && row.MarkupCellsBesideStoredFormulas.Count == 0;
+
         private static bool RowHasExactContiguousCells(ExcelGridRow row, int startColumnIndex, int endColumnIndex, int expectedColumnCount) {
             int expectedColumn = startColumnIndex;
             int cellCount = 0;
             NormalizeReadRuleRow(row);
+
+            if (HasOnlyStoredCells(row)) {
+                // Stored cells are in column order without repeats, so the first and last ones place the rest.
+                return row.CompactCount == expectedColumnCount
+                    && row.CompactCellAt(0).Column == startColumnIndex
+                    && row.CompactCellAt(row.CompactCount - 1).Column == endColumnIndex;
+            }
 
             foreach (var cell in row.Cells()) {
                 string? cellReference = cell.Reference;

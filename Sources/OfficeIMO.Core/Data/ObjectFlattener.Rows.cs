@@ -54,6 +54,7 @@ namespace OfficeIMO.Data {
             var discoveredColumns = new List<string>();
             var discoveredColumnSet = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
             List<string>? explicitColumns = null;
+            var state = new FlatteningState();
             bool hasExplicitColumns = options.Columns != null && options.Columns.Length > 0;
             if (hasExplicitColumns && hasKnownRowCount) {
                 explicitColumns = ResolveExplicitColumns(options, consumerName, columnLimitGuidance);
@@ -90,7 +91,7 @@ namespace OfficeIMO.Data {
                 }
                 Dictionary<string, object?> row;
                 try {
-                    row = FlattenPrepared(item, options);
+                    row = FlattenPrepared(item, options, state);
                 } catch (OfficeLimitExceededException exception) {
                     if (!TryGetRawColumnLimit(exception, out int requiredColumns, out int columnLimit)) {
                         throw;

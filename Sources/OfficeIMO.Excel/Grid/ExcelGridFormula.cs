@@ -7,10 +7,7 @@ namespace OfficeIMO.Excel {
     internal sealed class ExcelGridFormula {
         internal ExcelGridFormula(OfficeXmlNode markup) => Markup = markup;
 
-        internal ExcelGridFormula() {
-            OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), OfficeXmlNamespaces.SpreadsheetML, "f", 4);
-            Markup = new OfficeXmlNode(tree, tree.Root);
-        }
+        internal ExcelGridFormula() => Markup = ExcelGridMarkup.CreateDetached("f", 4);
 
         internal ExcelGridFormula(string text) : this() => Text = text;
 

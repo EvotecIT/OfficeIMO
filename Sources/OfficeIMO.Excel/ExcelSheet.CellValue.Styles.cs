@@ -416,8 +416,8 @@ namespace OfficeIMO.Excel {
                 || value is string s && (s.Contains("\n") || s.Contains("\r"));
         }
 
-        private void ApplyAutomaticCellFormattingForAppendedCell(
-            ExcelGridCell cell,
+        /// <summary>The style an appended cell takes for its value, or null when the value needs none.</summary>
+        private uint? GetAppendedCellStyleIndex(
             object? value,
             bool wroteNumber,
             uint baseStyleIndex,
@@ -425,18 +425,16 @@ namespace OfficeIMO.Excel {
             ref Dictionary<uint, uint>? durationStyleIndexes,
             ref Dictionary<uint, uint>? wrapStyleIndexes) {
             if (wroteNumber && (value is DateTime || value is DateTimeOffset)) {
-                cell.StyleIndex = GetOrAddBuiltInNumberFormatStyleIndex(ref dateStyleIndexes, baseStyleIndex, 14);
-                return;
+                return GetOrAddBuiltInNumberFormatStyleIndex(ref dateStyleIndexes, baseStyleIndex, 14);
             }
 
             if (value is TimeSpan) {
-                cell.StyleIndex = GetOrAddBuiltInNumberFormatStyleIndex(ref durationStyleIndexes, baseStyleIndex, 46);
-                return;
+                return GetOrAddBuiltInNumberFormatStyleIndex(ref durationStyleIndexes, baseStyleIndex, 46);
             }
 
-            if (value is string s && (s.Contains("\n") || s.Contains("\r"))) {
-                cell.StyleIndex = GetOrAddWrapTextStyleIndex(ref wrapStyleIndexes, baseStyleIndex);
-            }
+            return value is string s && (s.Contains("\n") || s.Contains("\r"))
+                ? GetOrAddWrapTextStyleIndex(ref wrapStyleIndexes, baseStyleIndex)
+                : null;
         }
 
         private uint GetOrAddBuiltInNumberFormatStyleIndex(ref Dictionary<uint, uint>? styleIndexes, uint baseStyleIndex, uint builtInFormatId) {

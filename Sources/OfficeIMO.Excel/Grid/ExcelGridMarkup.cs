@@ -4,6 +4,26 @@ using System.Text;
 
 namespace OfficeIMO.Excel {
     internal static class ExcelGridMarkup {
+        private static readonly OfficeXmlNamespaces.Table DetachedNames = CreateDetachedNames();
+
+        /// <summary>
+        /// Creates a row, cell or cell child that belongs to no worksheet yet. Its tree starts from the names worksheet
+        /// cells use, so building one registers none of them again.
+        /// </summary>
+        internal static OfficeXmlNode CreateDetached(string localName, int capacity) {
+            OfficeXmlTree tree = OfficeXmlTree.Create(DetachedNames.Copy(), OfficeXmlNamespaces.SpreadsheetML, localName, capacity);
+            return new OfficeXmlNode(tree, tree.Root);
+        }
+
+        private static OfficeXmlNamespaces.Table CreateDetachedNames() {
+            var names = new OfficeXmlNamespaces.Table();
+            OfficeXmlTree tree = OfficeXmlTree.Create(names, OfficeXmlNamespaces.SpreadsheetML, "row", 8);
+            var row = new OfficeXmlNode(tree, tree.Root);
+            foreach (string element in new[] { "c", "f", "v", "is", "t" }) row.CreateElement(OfficeXmlNamespaces.SpreadsheetML, element);
+            foreach (string attribute in new[] { "r", "s", "t" }) row.SetAttribute(attribute, "1");
+            return names;
+        }
+
         internal static OfficeXmlNode TerminalExtension(OfficeXmlNode parent) {
             OfficeXmlNode last = parent.LastChild;
             return last.Is(OfficeXmlNamespaces.SpreadsheetML, "extLst") ? last : default;
@@ -15,10 +35,7 @@ namespace OfficeIMO.Excel {
             return count;
         }
 
-        internal static OfficeXmlNode CreateInlineString() {
-            OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), OfficeXmlNamespaces.SpreadsheetML, "is", 8);
-            return new OfficeXmlNode(tree, tree.Root);
-        }
+        internal static OfficeXmlNode CreateInlineString() => CreateDetached("is", 8);
 
         internal static void AppendInlineText(OfficeXmlNode parent, string value) {
             OfficeXmlNode text = parent.Append(parent.CreateElement(OfficeXmlNamespaces.SpreadsheetML, "t"));
