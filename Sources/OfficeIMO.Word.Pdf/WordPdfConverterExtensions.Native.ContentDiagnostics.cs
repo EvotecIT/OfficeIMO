@@ -142,7 +142,7 @@ namespace OfficeIMO.Word.Pdf {
 
             string message = count.ToString(CultureInfo.InvariantCulture) + " comment(s), replies included, are not shown in the PDF.";
             // Word for Mac draws no balloon for a comment that crosses a table boundary, in any view.
-            int crossing = System.Math.Min(count, NativeReviewMarkup.CountCommentsCrossingTables(document, markup, options.MarkupLayout));
+            int crossing = System.Math.Min(count, NativeReviewMarkup.CountCommentsCrossingTables(document, markup, options.WordEdition));
             if (crossing > 0)
                 message += " " + crossing.ToString(CultureInfo.InvariantCulture) +
                     " of them cross a table boundary, and Word for Mac draws no balloon for such a comment.";

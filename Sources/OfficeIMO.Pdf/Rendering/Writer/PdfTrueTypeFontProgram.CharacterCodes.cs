@@ -5,6 +5,12 @@ internal sealed partial class PdfTrueTypeFontProgram {
     // alias codes (glyph count + scalar) keep characters that share a nominal glyph distinct.
     internal IPdfGlyphTextPinner TextPinner => _textPins;
 
+    /// <summary>Sets the step this document's glyphs snap to when painted.</summary>
+    internal PdfTrueTypeFontProgram WithTextPlacementUnit(double unit) {
+        _textPins.TextPlacementUnit = unit;
+        return this;
+    }
+
     internal IReadOnlyList<(int CharacterCode, int GlyphId, string UnicodeText)> GetAliasCharacterMappings() => _textPins.GetAliases();
 
     internal IReadOnlyList<(int CharacterCode, string UnicodeText)> GetCharacterCodeToUnicodeMappings() {

@@ -164,7 +164,7 @@ public sealed partial class PdfCreateOptions {
         }
 
         try {
-            fontProgram = PdfFontProgramCache.GetTrueType(data, fontName);
+            fontProgram = PdfFontProgramCache.GetTrueType(data, fontName).WithTextPlacementUnit(TextPlacementUnit);
         } catch (Exception exception) when (PdfFontDiagnostics.IsFontProgramException(exception)) {
             AddNamedFontFailure(face, data, fontName, exception);
             (_namedFontProgramFailures ??= new HashSet<PdfNamedFontFace>()).Add(face);
@@ -190,7 +190,7 @@ public sealed partial class PdfCreateOptions {
         }
 
         try {
-            fontProgram = PdfFontProgramCache.GetTrueType(data, fontName);
+            fontProgram = PdfFontProgramCache.GetTrueType(data, fontName).WithTextPlacementUnit(TextPlacementUnit);
         } catch (Exception exception) when (PdfFontDiagnostics.IsFontProgramException(exception)) {
             AddNamedFontFailure(face, data, fontName, exception);
             throw;
@@ -217,7 +217,7 @@ public sealed partial class PdfCreateOptions {
         }
 
         try {
-            fontProgram = PdfFontProgramCache.GetOpenTypeCff(data, fontName);
+            fontProgram = PdfFontProgramCache.GetOpenTypeCff(data, fontName).WithTextPlacementUnit(TextPlacementUnit);
         } catch (Exception exception) when (PdfFontDiagnostics.IsFontProgramException(exception)) {
             AddNamedFontFailure(face, data, fontName, exception);
             (_namedFontProgramFailures ??= new HashSet<PdfNamedFontFace>()).Add(face);
@@ -244,7 +244,7 @@ public sealed partial class PdfCreateOptions {
         }
 
         try {
-            fontProgram = PdfFontProgramCache.GetOpenTypeCff(data, fontName);
+            fontProgram = PdfFontProgramCache.GetOpenTypeCff(data, fontName).WithTextPlacementUnit(TextPlacementUnit);
         } catch (Exception exception) when (PdfFontDiagnostics.IsFontProgramException(exception)) {
             AddNamedFontFailure(face, data, fontName, exception);
             throw;

@@ -14,7 +14,7 @@ namespace OfficeIMO.Word.Pdf {
         /// </summary>
         private static IDisposable UseNativeReviewMarkup(WordDocument document, WordPdfExportOptions options) =>
             UseNativeReviewMarkup(options.Markup == WordPdfMarkupView.Final ? null
-                : new NativeReviewMarkup(document, options.Markup, options.MarkupLayout));
+                : new NativeReviewMarkup(document, options.Markup, options.WordEdition));
 
         private static IDisposable UseNativeReviewMarkup(NativeReviewMarkup? markup) {
             NativeReviewMarkup? previous = NativeReviewMarkupScope.Value;
@@ -104,7 +104,7 @@ namespace OfficeIMO.Word.Pdf {
             private readonly Dictionary<string, NativeComment> _deletedCells = new(StringComparer.Ordinal);
             private bool _hasRevisions;
 
-            internal NativeReviewMarkup(WordDocument document, WordPdfMarkupView view, WordPdfMarkupLayout layout) {
+            internal NativeReviewMarkup(WordDocument document, WordPdfMarkupView view, WordPdfWordEdition layout) {
                 _view = view;
                 _layout = NativeMarkupPaneLayout.For(layout);
                 _labelFont = NativeMacBalloonLabelFont;
@@ -325,7 +325,7 @@ namespace OfficeIMO.Word.Pdf {
             /// range of the comment they answer, crosses a table boundary. Comments the All Markup pane can draw are not
             /// counted in any view, so a reply with its own range under a crossing comment stays out of the subtotal.
             /// </summary>
-            internal static int CountCommentsCrossingTables(WordDocument document, NativeReviewMarkup? markup, WordPdfMarkupLayout layout) {
+            internal static int CountCommentsCrossingTables(WordDocument document, NativeReviewMarkup? markup, WordPdfWordEdition layout) {
                 OfficeXmlNode body = document.BodyNode();
                 if (body.IsNone || NativeMarkupPaneLayout.For(layout).IsWindows) return 0;
                 var crossing = new HashSet<string>(FindCommentsCrossingTables(body), StringComparer.Ordinal);

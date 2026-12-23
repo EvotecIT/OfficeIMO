@@ -7,6 +7,12 @@ namespace OfficeIMO.Word.Pdf {
         private const string NativeBalloonTextFont = "Segoe UI";
         private const double NativeBalloonTextSize = 9D;
 
+        // Word for Windows lays text out for a 600 dpi device and keeps that grid in its PDFs; Word for Mac does not.
+        private const double NativeWindowsTextUnit = 72D / 600D;
+
+        private static bool UsesNativeWindowsEdition(WordPdfExportOptions? options) =>
+            NativeMarkupPaneLayout.For(options?.WordEdition ?? WordPdfWordEdition.Automatic).IsWindows;
+
         /// <summary>
         /// The markup pane as one Word draws it, measured on its PDF export. The page shrinks so that the text column, the
         /// pane and its gutters fit the paper width, in steps of 1/<see cref="ScaleSteps"/>. Lengths are in page points
@@ -25,9 +31,9 @@ namespace OfficeIMO.Word.Pdf {
                 BalloonGap = 1.1D, IsWindows = true
             };
 
-            internal static NativeMarkupPaneLayout For(WordPdfMarkupLayout layout) => layout switch {
-                WordPdfMarkupLayout.WordForWindows => Windows,
-                WordPdfMarkupLayout.WordForMac => Mac,
+            internal static NativeMarkupPaneLayout For(WordPdfWordEdition layout) => layout switch {
+                WordPdfWordEdition.WordForWindows => Windows,
+                WordPdfWordEdition.WordForMac => Mac,
                 _ => RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? Mac : Windows
             };
 

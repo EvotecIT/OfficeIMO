@@ -34,6 +34,12 @@ public sealed partial class PdfCreateOptions {
     internal bool UseFontUnitTextLayout { get; set; }
 
     /// <summary>
+    /// The step, in points, that painted glyphs and font sizes snap to, or zero to paint them where layout puts them.
+    /// Line breaks and later positions always follow the unrounded layout.
+    /// </summary>
+    internal double TextPlacementUnit { get; set; }
+
+    /// <summary>
     /// Draws text that no configured font or fallback covers as a covered compatibility form or a visible
     /// missing-glyph mark, and reports it, instead of refusing the document. Imported documents use this, as
     /// their source application draws such characters with a missing-glyph box.
