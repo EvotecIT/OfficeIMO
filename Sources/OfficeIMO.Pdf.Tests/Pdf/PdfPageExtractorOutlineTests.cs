@@ -77,7 +77,7 @@ public sealed class PdfPageExtractorOutlineTests {
 
         IReadOnlyList<PdfDocument> parts = document.Pages.Split();
 
-        string[][] expected = { new[] { "chapter.1", "part.1" }, Array.Empty<string>(), new[] { "chapter.1", "chapter.3" } };
+        string[][] expected = { new[] { "chapter.1", "part.1", "part.2" }, Array.Empty<string>(), new[] { "chapter.1", "chapter.3" } };
         for (int index = 0; index < expected.Length; index++) {
             byte[] output = parts[index].ToBytes();
             Assert.Equal(expected[index], PdfInspector.Inspect(output).NamedDestinations.Select(destination => destination.Name).OrderBy(name => name, StringComparer.Ordinal));
@@ -152,7 +152,8 @@ public sealed class PdfPageExtractorOutlineTests {
             (26, "<< /Title (Project site) /Parent 24 0 R /Prev 25 0 R /A << /S /URI /URI (https://example.com/) >> >>"),
             (30, "<< /Kids [31 0 R 32 0 R] >>"),
             (31, nestedNames ? "<< /Limits [(chapter.1) (chapter.3)] /Kids [" + chapters + "] >>" : chapters),
-            (32, "<< /Limits [(part.1) (part.1)] /Names [(part.1) [3 0 R /XYZ 0 792 0]] >>")
+            (32, nestedNames ? "<< /Limits [(part.1) (part.2)] /Names [(part.1) [3 0 R /XYZ 0 792 0]] /Kids [<< /Limits [(part.2) (part.2)] /Names [(part.2) [3 0 R /Fit]] >>] >>"
+                : "<< /Limits [(part.1) (part.1)] /Names [(part.1) [3 0 R /XYZ 0 792 0]] >>")
         };
         string[] pageText = { "Page one", "Page two", "Page three" };
         const int objectStream = 10;

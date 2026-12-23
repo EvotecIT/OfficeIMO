@@ -220,7 +220,10 @@ internal static partial class PdfSyntax {
             while (position < _end) {
                 char skipped = _text[position];
                 if (skipped == '%') {
-                    while (position < _end && _text[position] is not ('\n' or '\r')) position++;
+                    while (position < _end && _text[position] is not ('\n' or '\r')) {
+                        if ((position & 4095) == 0) _cancellationToken.ThrowIfCancellationRequested();
+                        position++;
+                    }
                 } else if (skipped < 256 && WhiteSpaceCharacters[skipped]) {
                     position++;
                 } else {
@@ -264,7 +267,8 @@ internal static partial class PdfSyntax {
                     kind = CompleteTokenKind.Literal;
                     for (int depth = 1; depth > 0;) {
                         if (position >= _end || depth > _limits.MaxObjectNestingDepth) return Unsupported();
-                        if ((position & 4095) == 0) _cancellationToken.ThrowIfCancellationRequested();
+                        // An escape moves two characters, so a run of them can step over every multiple of 4096.
+                        if ((position & 4095) <= 1) _cancellationToken.ThrowIfCancellationRequested();
                         char character = _text[position++];
                         if (character == '\\') position++;
                         else if (character == '(') depth++;
