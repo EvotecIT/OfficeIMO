@@ -67,6 +67,15 @@ public sealed partial class ArchiveReader {
             ? new ZstandardSeekableStream(_snapshot!, table, _limits, _tar.SeekableWork!, ownsSource: false, token)
             : new SeekableReadWindowStream(_tar.Stream, 0, entry.Length, cancellationToken: token));
 
+    /// <summary>Returns a member that needs no decoding or checking from a shared range of the TAR, or null.</summary>
+    private ArchiveMemberContent? ShareTarMember(ArchiveEntry entry, ArchiveMemberRanges ranges, CancellationToken token) {
+        TarArchiveEntry member = _tarMembers![entry.Ordinal];
+        if (member.Kind != ArchiveEntryKind.File || member.IsSparse || member.Digest != null
+            || !ranges.TryGet(member.DataOffset, entry.Length, token, out ArraySegment<byte> held)) return null;
+        if (_reservedTarOrdinals?.Remove(entry.Ordinal) != true) ReserveTarRead(entry);
+        return new ArchiveMemberContent(held);
+    }
+
     private Stream OpenTarMember(int ordinal, CancellationToken token) {
         ArchiveEntry entry = Entries[ordinal];
         ArchiveLimits.Check(entry.Length, int.MaxValue, nameof(ArchiveReaderOptions.MaxEntryBytes));
@@ -142,12 +151,14 @@ public sealed partial class ArchiveReader {
             nameof(ArchiveReaderOptions.MaxDecompressionWorkBytes));
         _limits.Operation.CheckRead(plan.SelectedBytes, plan.DecodedBytes, plan.DecompressionWorkBytes);
 
+        ArchiveMemberRanges? ranges = _tar is { IsTar: true } tar ? ArchiveMemberRanges.For(tar.Stream, plan.SelectedBytes) : null;
         var members = new List<ArchiveReadMember>(plan.Entries.Count);
         long legacyWorkBefore = _rarLegacy?.Work ?? 0, workBefore = MemberReadWork;
         try {
             foreach (ArchiveEntry entry in plan.Entries) {
                 token.ThrowIfCancellationRequested();
-                members.Add(new ArchiveReadMember(entry, OpenMember(entry.Ordinal, token, allowSpill: false)));
+                members.Add(new ArchiveReadMember(entry, (ranges == null ? null : ShareTarMember(entry, ranges, token))
+                    ?? OpenMember(entry.Ordinal, token, allowSpill: false)));
             }
             token.ThrowIfCancellationRequested();
             // Members are decoded before this returns, so the work their frames charged is measured rather than planned.

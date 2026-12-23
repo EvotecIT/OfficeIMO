@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 4702,
+  "packages": [
+    "OfficeIMO.Archives"
+  ],
+  "description": "TAR archives and ZIP archives with uncompressed members take 25 to 70% less time to read in measurements on ARM64, with about half the memory when the archive is up to 64 MiB. `.tar.zst` archives read up to a third faster and 7z archives slightly faster, and most of them need less memory. Files that `ReadFiles` returns from a TAR or an uncompressed ZIP can share one buffer, which stays in memory for as long as any of them is used. Every checksum, limit and path check still runs."
+}

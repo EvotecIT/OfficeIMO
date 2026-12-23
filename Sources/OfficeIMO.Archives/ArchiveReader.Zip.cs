@@ -46,9 +46,12 @@ namespace OfficeIMO.Archives {
             return entries.AsReadOnly();
         }
 
-        private Stream OpenZipMember(int ordinal, CancellationToken token) {
+        private Stream OpenZipMember(int ordinal, CancellationToken token, ArchiveMemberRanges? ranges = null) {
             var record = _zipRecords![ordinal];
             ReserveZipRead(record);
+            if (ranges != null && !Entries[ordinal].IsDirectory
+                && ZipArchiveContent.TryShareStored(_zipSource!, ranges, record, token, out ArraySegment<byte> held))
+                return new ArchiveMemberContent(held);
             byte[] bytes = ZipArchiveContent.ReadVerified(_zipSource!, record, _limits, Entries[ordinal].RawName, ref _zipWorkBytes, token);
             if (Entries[ordinal].IsDirectory && bytes.Length != 0) throw ArchiveCorruption.Create("ZIP directory member has content.");
             return new ArchiveMemberContent(bytes);
@@ -72,8 +75,8 @@ namespace OfficeIMO.Archives {
             if (maximum < 0) throw new ArgumentOutOfRangeException("maxSelectedBytes");
             if (ordinals.Count > Entries.Count) throw new ArgumentException("The request exceeds the inventory count.", nameof(ordinals));
             var selected = new int[ordinals.Count];
-            var seen = new HashSet<int>();
-            long bytes = 0;
+            var seen = new ArchiveOrdinalCheck(selected);
+            long bytes = 0, stored = 0;
             long work = 0;
             for (int index = 0; index < selected.Length; index++) {
                 token.ThrowIfCancellationRequested();
@@ -85,7 +88,7 @@ namespace OfficeIMO.Archives {
                 _limits.CheckEntry(entry.Length);
                 ArchiveLimits.Add(ref bytes, entry.Length, maximum, "maxSelectedBytes");
                 ArchiveLimits.Add(ref work, ZipArchiveContent.Work(_zipRecords![ordinal]), long.MaxValue, "Operation.MaxDecompressionWorkBytes");
-                selected[index] = ordinal;
+                if (_zipRecords[ordinal].CompressionMethod == 0) stored += entry.Length;
             }
             ArchiveLimits.Check(bytes, _limits.Expanded - _readBytes, "MaxExpandedBytes");
             ArchiveLimits.Check(work, _limits.DecompressionWork.MaxBytes - _zipWorkBytes,
@@ -93,11 +96,12 @@ namespace OfficeIMO.Archives {
             _limits.Operation.CheckRead(bytes, bytes, work);
             long before = _readBytes;
             long workBefore = _zipWorkBytes;
+            ArchiveMemberRanges? ranges = ArchiveMemberRanges.For(_zipSource!, stored);
             var members = new List<ArchiveReadMember>(selected.Length);
             try {
                 foreach (int ordinal in selected) {
                     token.ThrowIfCancellationRequested();
-                    members.Add(new ArchiveReadMember(Entries[ordinal], OpenZipMember(ordinal, token)));
+                    members.Add(new ArchiveReadMember(Entries[ordinal], OpenZipMember(ordinal, token, ranges)));
                 }
                 token.ThrowIfCancellationRequested();
                 return new ArchiveReadBatch(members, bytes, _readBytes - before, _zipWorkBytes - workBefore);

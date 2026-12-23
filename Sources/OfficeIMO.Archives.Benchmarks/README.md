@@ -74,6 +74,15 @@ writing stored and Deflate ZIP and LZMA2 7z archives, and in reading ZIP, 7z, RA
 tar.gz and tar.zst. It has no gzip, zstd or LZ4 encoder on .NET 10 and does not
 write tar.
 
+Every ZIP reading lane checks each file's CRC-32, and a run stops if one accepts a
+wrong checksum. System.IO.Compression, SharpCompress and SharpZipLib return ZIP
+content without that check, so their lanes make it with `System.IO.Hashing`. Two
+differences remain. OfficeIMO first copies the input, so that a stream that changes
+later cannot change what was checked, and it checks every path, limit and collision;
+the other lanes read the caller's stream directly. System.Formats.Tar, Meziantou and
+SharpCompress also accept a TAR header whose checksum is wrong, which OfficeIMO and
+OneArchive reject.
+
 Use a task-owned scratch directory for output and `TMPDIR`/`TEMP` for spool files.
 The short job uses one launch, one warmup and three measured iterations; results
 are workload- and host-specific. The [qualification record](../../Build/Archives/README.md)

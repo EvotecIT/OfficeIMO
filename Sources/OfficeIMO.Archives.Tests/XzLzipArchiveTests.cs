@@ -310,9 +310,11 @@ public sealed class XzLzipArchiveTests {
     [Fact]
     public void HistoryGrowthStopsAtTheArrayLimitInsteadOfRejectingTheBlock() {
         long limit = LzmaFolderDecoder.MaxHistoryBytes;
-        // A full 1 GiB buffer for a 3 GiB dictionary needs only a little more; doubling would pass the array limit.
+        // A full 1 GiB buffer for a 3 GiB dictionary needs only a little more; growing it as usual would pass the array limit.
         Assert.Equal(limit, LzmaFolderDecoder.GrowthTarget(1 << 30, (1L << 30) + 4096, 3u << 30));
-        Assert.Equal(2L << 20, LzmaFolderDecoder.GrowthTarget(1 << 20, (1L << 20) + 1, 64u << 20));
+        Assert.Equal(4L << 20, LzmaFolderDecoder.GrowthTarget(1 << 20, (1L << 20) + 1, 64u << 20));
+        // Known output needs no room past its end.
+        Assert.Equal(3L << 20, LzmaFolderDecoder.GrowthTarget(1 << 20, (1L << 20) + 1, 64u << 20, 3L << 20));
         Assert.Throws<NotSupportedException>(() => LzmaFolderDecoder.GrowthTarget(1 << 30, limit + 1, 3u << 30));
     }
 
