@@ -25,9 +25,14 @@ internal static partial class PdfWriter {
 
         /// <summary>Advances past an empty line. A numbered one stands whole in its column, so its number does not run into the next line's.</summary>
         private void ConsumeEmptyLine(SpacerBlock line) {
+            ClearEmptyLineOfExclusions(line.Height, currentOpts.MarginLeft.ToPoints(), width);
             bool numbered = NumbersLines && !line.SuppressLineNumber && currentPageBaseOptions.LineNumbering != null;
-            if (numbered && !line.ClipsAtFrameEnd && line.Height > y - FootnoteBodyBottom + 0.001D && y < yStart - 0.001D && line.Height <= yStart - FootnoteBodyBottom)
+            // A line that was moved below the frame starts on the next page, which can have pictures of its own at the top.
+            bool movesOn = y - FootnoteBodyBottom <= 0.001D || numbered && line.Height > y - FootnoteBodyBottom + 0.001D && line.Height <= yStart - FootnoteBodyBottom;
+            if (movesOn && !line.ClipsAtFrameEnd && y < yStart - 0.001D) {
                 NewPage();
+                ClearEmptyLineOfExclusions(line.Height, currentOpts.MarginLeft.ToPoints(), width);
+            }
             ConsumeSpacer(line.ClipsAtFrameEnd ? Math.Min(line.Height, Math.Max(0D, y - FootnoteBodyBottom)) : line.Height);
             // An empty line has no glyphs to stand on; its number takes the usual share of the line below the baseline.
             if (numbered) NumberLine(y + line.Height * .22D);
