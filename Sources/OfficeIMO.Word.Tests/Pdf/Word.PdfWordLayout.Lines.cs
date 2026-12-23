@@ -88,4 +88,27 @@ public sealed partial class WordPdfWordLayoutTests {
         double baseline = Assert.Single(pdf.GetPage(2).GetWords()).Letters[0].StartBaseLine.Y;
         Assert.Equal(PageHeight - Margin - expected - 16D, baseline, 2);
     }
+
+    // Word's single line of an East Asian font is 1.3 times the font's own, with the extra split above and below.
+    [Fact]
+    public void SaveAsPdf_EastAsianFontHasATallerSingleLine() {
+        static (double First, double Step) Measure(bool eastAsian) {
+            int[] letters = Enumerable.Range(32, 95).ToArray();
+            var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+            options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily("Arial", eastAsian
+                ? ManagedTextShapingTestAssets.CreateEastAsianFontWithLineBoxMetrics(800, -200, 0, 200, letters)
+                : ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(800, -200, 0, 200, letters)));
+            string body = string.Concat(new[] { "FIRST", "SECOND" }.Select(text =>
+                "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr>" +
+                $"<w:r><w:rPr><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\"/><w:sz w:val=\"40\"/></w:rPr><w:t>{text}</w:t></w:r></w:p>"));
+            using WordDocument document = Load(body);
+            using PdfPigDocument pdf = Export(document, options);
+            return (Baseline(pdf, "FIRST"), Baseline(pdf, "FIRST") - Baseline(pdf, "SECOND"));
+        }
+        var latin = Measure(false);
+        var eastAsian = Measure(true);
+        Assert.Equal(20D, latin.Step, 2);
+        Assert.Equal(26D, eastAsian.Step, 2);
+        Assert.Equal(3D, latin.First - eastAsian.First, 2);
+    }
 }

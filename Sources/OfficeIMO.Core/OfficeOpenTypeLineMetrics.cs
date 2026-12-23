@@ -3,9 +3,10 @@ namespace OfficeIMO.Drawing;
 /// <summary>Font-unit line metrics used by document layout, independently of PDF descriptor rounding.</summary>
 internal readonly struct OfficeOpenTypeLineMetrics {
     private OfficeOpenTypeLineMetrics(double horizontalAdvance, double ascent, double descent, OfficeOpenTypeDeviceMetrics? deviceMetrics,
-        double hheaAscent, double hheaDescent, double hheaLineGap, bool isFixedPitch = false) {
+        double hheaAscent, double hheaDescent, double hheaLineGap, bool isFixedPitch, bool isEastAsian) {
         IsFixedPitch = isFixedPitch;
-        HorizontalAdvanceRatio = horizontalAdvance;
+        EastAsianLeadingRatio = isEastAsian ? horizontalAdvance * EastAsianLeading : 0D;
+        HorizontalAdvanceRatio = horizontalAdvance + EastAsianLeadingRatio;
         AscentRatio = ascent;
         DescentRatio = descent;
         _deviceMetrics = deviceMetrics;
@@ -15,7 +16,26 @@ internal readonly struct OfficeOpenTypeLineMetrics {
     }
 
     private readonly OfficeOpenTypeDeviceMetrics? _deviceMetrics;
-    internal double HorizontalAdvanceRatio { get; }
+
+    // Word gives a font made for Chinese, Japanese or Korean text three tenths more than its own line height,
+    // half of it above the glyphs and half below. The font decides, so Latin text set in it gets the same line.
+    private const double EastAsianLeading = 0.3D;
+
+    private double EastAsianLeadingRatio { get; init; }
+
+    /// <summary>The height of a single line in Word, per point of font size.</summary>
+    internal double HorizontalAdvanceRatio { get; private init; }
+
+    /// <summary>The part of that single line below the baseline.</summary>
+    internal double LineBoxDescentRatio => DescentRatio + EastAsianLeadingRatio / 2D;
+
+    /// <summary>
+    /// The metrics of a font that only stands in for characters the document's font lacks: it can cover
+    /// East Asian text without being the East Asian font Word would have measured.
+    /// </summary>
+    internal OfficeOpenTypeLineMetrics WithoutEastAsianLeading() => EastAsianLeadingRatio == 0D ? this
+        : this with { EastAsianLeadingRatio = 0D, HorizontalAdvanceRatio = HorizontalAdvanceRatio - EastAsianLeadingRatio };
+
     internal double AscentRatio { get; }
     internal double DescentRatio { get; }
 
@@ -44,7 +64,10 @@ internal readonly struct OfficeOpenTypeLineMetrics {
         // Some version-zero OS/2 tables end before the Windows metrics. Never
         // read those fields from the following table or beyond the font bytes.
         int descent = Math.Abs((int)reader.Descender);
+        bool eastAsian = false;
         if (reader.TryGetTable("OS/2", out int offset, out int length)) {
+            // Code page bits 17 to 21: Japanese, Chinese simplified and traditional, and the two Korean sets.
+            eastAsian = length >= 82 && reader.ReadUInt16(offset) >= 1 && (reader.ReadUInt16(offset + 78) & 0x3E) != 0;
             if (length >= 78) {
                 descent = reader.ReadUInt16(offset + 76);
                 ascent = reader.ReadUInt16(offset + 74);
@@ -90,7 +113,7 @@ internal readonly struct OfficeOpenTypeLineMetrics {
                 reader.Ascender / (double)reader.UnitsPerEm, -reader.Descender / (double)reader.UnitsPerEm,
                 reader.LineGap / (double)reader.UnitsPerEm,
                 reader.TryGetTable("post", out int postOffset, out int postLength) && postLength >= 16 &&
-                    (reader.ReadUInt16(postOffset + 12) != 0 || reader.ReadUInt16(postOffset + 14) != 0))
+                    (reader.ReadUInt16(postOffset + 12) != 0 || reader.ReadUInt16(postOffset + 14) != 0), eastAsian)
             : null;
     }
 }
