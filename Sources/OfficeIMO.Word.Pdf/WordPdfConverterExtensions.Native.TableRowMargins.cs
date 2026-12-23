@@ -43,9 +43,11 @@ namespace OfficeIMO.Word.Pdf {
                     fixedHeights[row] = points + bottom;
                     hasFixed = true;
                 } else {
-                    minimums[row] = points + bottom + top +
-                        GetNativeTableRowEdgeInset(layout, style, row, top: true) +
+                    double rule = GetNativeTableRowEdgeInset(layout, style, row, top: true) +
                         GetNativeTableRowEdgeInset(layout, style, row, top: false);
+                    // A row's own top rule adds to its top margin; a rule left to the row above lies within that margin.
+                    bool declaresTop = GetNativeTableRowBorderInset(layout, style, row, top: true) > 0D;
+                    minimums[row] = points + bottom + (declaresTop ? top + rule : Math.Max(top, rule));
                     hasMinimum = true;
                 }
             }
