@@ -133,6 +133,19 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_EmptyParagraphsKeptWithNextMoveToItsPage() {
+        // The page holds 60 lines. After 56 of them the kept paragraphs fit, but not with the line that follows them.
+        const string kept = "<w:pPr><w:keepNext/><w:spacing w:after=\"120\"/></w:pPr>";
+        string document = string.Concat(Enumerable.Repeat("<w:p><w:r><w:t>Line</w:t></w:r></w:p>", 56)) +
+            $"<w:p>{kept}</w:p><w:p>{kept}</w:p><w:p>{kept}<w:r><w:t>Title</w:t></w:r></w:p><w:p><w:r><w:t>Body</w:t></w:r></w:p>" +
+            string.Concat(Enumerable.Repeat("<w:p><w:r><w:t>Line</w:t></w:r></w:p>", 8));
+        using PdfPigDocument pdf = RenderTextFlow(document, string.Format(TextFlowDefaults, string.Empty));
+        using PdfPigDocument plain = RenderTextFlow($"<w:p>{kept}</w:p><w:p>{kept}</w:p><w:p>{kept}<w:r><w:t>Title</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        double titleTop = plain.GetPage(1).GetWords().Single().BoundingBox.Bottom;
+        Assert.Equal(titleTop, pdf.GetPage(2).GetWords().Single(word => word.Text == "Title").BoundingBox.Bottom, 1);
+    }
+
+    [Fact]
     public void SaveAsPdf_AutomaticSpacingSeparatesAListFromTheTextAroundIt() {
         const string item = "<w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:spacing w:beforeAutospacing=\"1\" w:afterAutospacing=\"1\"/></w:pPr>";
         using PdfPigDocument pdf = RenderTextFlow(

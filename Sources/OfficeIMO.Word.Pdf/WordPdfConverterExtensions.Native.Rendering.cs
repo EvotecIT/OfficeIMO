@@ -396,6 +396,13 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
 
+            // Only a paragraph block can stay on the page of the paragraph after it.
+            if (style.KeepWithNext) {
+                PdfCore.PdfTextRun mark = CreateNativeParagraphMarkStrut(paragraph, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap);
+                pdf.Paragraph(builder => builder.AddRuns(new[] { mark }), ResolveNativeParagraphAlign(paragraph), null, style);
+                return;
+            }
+
             double height = MeasureNativeEmptyParagraphLineHeight(
                 paragraph,
                 nativeDefaults,
