@@ -173,6 +173,27 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_HeaderLineWithOnlyAPictureKeepsItsLineSpacing() {
+        // Word multiplies the line of a lone inline picture like a line of text, so 1.5 lines push the body lower.
+        double single = MeasureBodyBelowHeaderPicture(1D);
+        Assert.True(MeasureBodyBelowHeaderPicture(1.5D) - single > 4D);
+    }
+
+    private double MeasureBodyBelowHeaderPicture(double lines) {
+        using WordDocument document = CreateFrameDocument();
+        WordParagraph header = document.PageSetup.Header.AddParagraph();
+        header.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(80));
+        header.Edit(xml => (xml.ParagraphProperties ??= new DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties()).AddChild(
+            new DocumentFormat.OpenXml.Wordprocessing.SpacingBetweenLines {
+                Before = "0", After = "0", Line = (lines * 240D).ToString("0", System.Globalization.CultureInfo.InvariantCulture),
+                LineRule = DocumentFormat.OpenXml.Wordprocessing.LineSpacingRuleValues.Auto
+            }, true));
+        document.AddParagraph("BODY");
+        using PdfPigDocument pdf = RenderFramePdf(document);
+        return pdf.GetPage(1).Height - FindFrameWord(pdf, "BODY").BoundingBox.Top;
+    }
+
+    [Fact]
     public void SaveAsPdf_FramedHeadingKeepsItsOutlineEntry() {
         using WordDocument document = CreateFrameDocument();
         WordParagraph heading = document.AddParagraph("FRAMEDHEADING");

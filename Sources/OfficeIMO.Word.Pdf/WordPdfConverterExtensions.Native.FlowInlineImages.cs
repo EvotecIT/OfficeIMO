@@ -24,9 +24,8 @@ namespace OfficeIMO.Word.Pdf {
             bool clipToParagraphFragment = ordinaryStoryParagraph && paragraphNode.Ancestors().Any(story =>
                 story.IsW("hdr") || story.IsW("ftr"));
             if (!allowFrameOverflow && !runs.Any(run => IsNativeRenderableTextRun(run, paragraph))) {
-                // A running paragraph with only a picture is a line of text when the picture is shown as inserted.
-                if (!clipToParagraphFragment || CurrentNativeReviewMarkup is not { } markup ||
-                    !runs.Any(run => run.IsImage && markup.IsInserted(run.RunNode()))) return images;
+                // A running paragraph with only a picture is a line of text, with the paragraph's line spacing.
+                if (!clipToParagraphFragment) return images;
                 allowFrameOverflow = true;
             }
             int limit = options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph;
