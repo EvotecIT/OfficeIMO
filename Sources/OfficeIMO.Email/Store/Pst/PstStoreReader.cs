@@ -290,6 +290,8 @@ internal sealed partial class PstStoreReader {
         string location = string.Concat("item/", reference.Id.Value, "/summary");
         IReadOnlyList<MapiProperty> properties = ReadProperties(
             node.DataBid, node.SubnodeBid, location, includedPropertyIds: GetSummaryPropertyIds());
+        // Unreadable properties are reported as a diagnostic and come back empty; the folder row still describes the item.
+        if (properties.Count == 0 && reference.Summary is { } row) return row;
         return CreateSummary(properties, location);
     }
 

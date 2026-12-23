@@ -35,6 +35,34 @@ public sealed class PstItemReaderSummaryTests {
             () => EmailStoreItemReader.Read(path, emailStoreOptions: options).ToArray());
     });
 
+    [Fact]
+    public void ItemWithUnreadablePropertiesKeepsItsFolderRowSummary() => WithStore(path => {
+        DamageItemProperties(path);
+
+        ReaderEmailStoreItemResult item = Assert.Single(EmailStoreItemReader.Read(path));
+        AssertFolderRow(item);
+        Assert.Contains(item.ItemDiagnostics, diagnostic => diagnostic.Code == "EMAIL_STORE_PST_PROPERTY_CONTEXT");
+
+        AssertFolderRow(Assert.Single(EmailStoreItemReader.Read(path, emailStoreOptions: new ReaderEmailStoreOptions {
+            Query = new EmailStoreQuery()
+        })));
+        AssertFolderRow(EmailStoreItemReader.ReadById(OfficeDocumentReader.Default, path, item.Reference.Id.Value));
+    });
+
+    private static void AssertFolderRow(ReaderEmailStoreItemResult item) {
+        Assert.Equal("Partial row", item.Summary!.Subject);
+        Assert.Equal("Sender", item.Summary.From?.DisplayName);
+    }
+
+    /// <summary>Overwrites the property-context signature of the only block that stores the sender address.</summary>
+    private static void DamageItemProperties(string path) {
+        byte[] store = File.ReadAllBytes(path);
+        int block = store.AsSpan().IndexOf(Encoding.Unicode.GetBytes(SenderAddress)) / 64 * 64;
+        while (store[block + 2] != 0xEC || store[block + 3] != 0xBC) block -= 64;
+        store[block + 3] = 0;
+        File.WriteAllBytes(path, store);
+    }
+
     private static void AssertComplete(ReaderEmailStoreItemResult item) {
         Assert.True(item.Succeeded);
         EmailStoreItemSummary row = item.Reference.Summary!;
