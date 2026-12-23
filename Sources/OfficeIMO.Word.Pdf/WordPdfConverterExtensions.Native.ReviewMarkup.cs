@@ -568,7 +568,8 @@ namespace OfficeIMO.Word.Pdf {
                             continue;
                         }
                     }
-                    // A line box can reach a fraction of a point past the paper.
+                    // Text in a floating box can reach past the page edge, and any line box a fraction past it; the bar stops there.
+                    barTop = Math.Max(0D, barTop);
                     double height = scale * (Math.Min(barBottom, page.PageHeight) - barTop);
                     if (height > 0D)
                         canvas.Shape(Filled(OfficeShape.Rectangle(scale * ChangeBarWidth, height), OfficeColor.Black),

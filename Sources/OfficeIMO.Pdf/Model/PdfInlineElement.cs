@@ -55,12 +55,34 @@ public sealed class PdfInlineImage : PdfInlineElement {
     internal PdfInlineEquation? EquationSource { get; init; }
     /// <summary>White space at the end of the frame, in points, that may hang past the end of the line.</summary>
     internal double HangingSpace { get; init; }
+    /// <summary>Space the frame keeps around the picture, in points, as part of its advance and height.</summary>
+    internal (double Left, double Top, double Right) FrameMargin { get; private init; }
+
+    /// <summary>Keeps space around the picture inside its line, the way an imported drawing's effect extent does.</summary>
+    internal PdfInlineImage WithFrameMargin(double left, double top, double right) =>
+        left == 0D && top == 0D && right == 0D ? this : new PdfInlineImage(this,
+            global::OfficeIMO.OfficeLength.Points(Width.ToPoints() + left + right),
+            global::OfficeIMO.OfficeLength.Points(Height.ToPoints() + top)) { FrameMargin = (left, top, right) };
+
+    private PdfInlineImage(PdfInlineImage source, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height)
+        : base(width, height, source.BaselineOffset, source.AltText) {
+        Block = source.Block;
+        Fit = source.Fit;
+        _drawing = source._drawing;
+        AllowFrameOverflow = source.AllowFrameOverflow;
+        ClipToParagraphFragment = source.ClipToParagraphFragment;
+        EquationText = source.EquationText;
+        EquationSource = source.EquationSource;
+        HangingSpace = source.HangingSpace;
+    }
 
     /// <summary>Projects the inline frame onto turned text axes without decoding or changing the image payload.</summary>
     internal PdfInlineImage ForTableTextRotation(int rotation) => rotation == 0 ? this : new PdfInlineImage(this, rotation);
 
     private PdfInlineImage(PdfInlineImage source, int rotation)
-        : base(source.Height, source.Width, source.BaselineOffset, source.AltText) {
+        : base(global::OfficeIMO.OfficeLength.Points(source.Height.ToPoints() - source.FrameMargin.Top),
+            global::OfficeIMO.OfficeLength.Points(source.Width.ToPoints() - source.FrameMargin.Left - source.FrameMargin.Right),
+            source.BaselineOffset, source.AltText) {
         Block = source.Block;
         Fit = source.Fit;
         TableTextRotation = rotation;

@@ -18,17 +18,12 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         /// <summary>
-        /// The strut beside an inline picture shown as inserted. Word underlines the picture as it does inserted text,
-        /// so its line keeps the room below the baseline that a line with only a picture otherwise goes without.
+        /// Whether the paragraph's last visible content is a picture. Text before it can wrap onto its own line and
+        /// leave the picture alone with the paragraph mark.
         /// </summary>
-        private static System.Collections.Generic.IEnumerable<PdfCore.PdfTextRun> WithNativeInsertedPictureStrut(PdfCore.PdfTextRun picture,
-            WordParagraph run, NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {
-            yield return picture;
-            if (CurrentNativeReviewMarkup?.IsInserted(run.RunNode()) != true) yield break;
-            PdfCore.PdfTextRun strut = CreateNativeCellTextRun(string.Empty, run, tableStyleDefaults, nativeDefaults, nativeFontMap);
-            strut.IsLineBoxStrut = true;
-            yield return strut;
-        }
+        private static bool EndsWithNativePicture(System.Collections.Generic.IEnumerable<PdfCore.PdfTextRun> runs) =>
+            runs.LastOrDefault(run => run.InlineElement != null || !run.IsLineBoxStrut && !string.IsNullOrWhiteSpace(run.Text))?
+                .InlineElement is PdfCore.PdfInlineImage { EquationText: null, EquationSource: null };
 
         private static PdfCore.PdfTextRun CreateNativeParagraphMarkStrut(WordParagraph paragraph,
             NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {

@@ -763,6 +763,8 @@ internal static partial class PdfWriter {
                     GetRichRunLineMetrics(fontForRun, currentRunNamedFont, runLineBoxSize, baseline, options, lineSpacing,
                         out currentRunAscent, out currentRunDescent);
                 }
+                // The mark after a picture sizes the line only when no text shares it.
+                if (!currentRunContributesDescent && currentLineBodyTextAscent > 0D) continue;
                 // An empty numbered paragraph still has its body-font paragraph
                 // mark. It contributes metrics without adding ink or text advance.
                 PrepareLineFrame(RunLineHeight(runLineBoxSize));
@@ -770,6 +772,8 @@ internal static partial class PdfWriter {
                     null, null, null, null, null, fontForRun, runFontSize, baseline, 0D,
                     namedFont: currentRunNamedFont, contributesLineBoxDescent: currentRunContributesDescent,
                     isLineBoxStrut: true, formField: run.FormField, layoutAnchor: run.LayoutAnchor, sourceText: run.SourceText, baselineShift: run.BaselineShift, scriptLineBoxSize: run.ScriptLineBoxSize));
+                if (!currentRunContributesDescent && currentLineInlineAscent > 0D && currentLineBodyTextAscent == 0D)
+                    currentLineInlineDescent += ResolvePictureLineMarkLeading(fontForRun, currentRunNamedFont, runFontSize, options, lineSpacing);
                 RegisterLineHeight(runLineBoxSize);
                 continue;
             }
@@ -810,9 +814,10 @@ internal static partial class PdfWriter {
                     inlineHeight = RunLineHeight(runLineBoxSize);
                 } else {
                     currentRunAscent = Math.Max(0D, inlineElement.BaselineOffset.ToPoints() + inlineElement.Height.ToPoints());
-                    currentRunDescent = Math.Max(0D, -inlineElement.BaselineOffset.ToPoints());
+                    currentRunDescent = ResolveInlineLineDescent(inlineElement, fontForRun, currentRunNamedFont, runFontSize,
+                        underline, options, lineSpacing);
                     inlineHeight = Math.Max(GetAscenderForOptions(baseFont, fontSize, options), inlineElement.BaselineOffset.ToPoints() + inlineElement.Height.ToPoints())
-                        + Math.Max(GetDescenderForOptions(baseFont, fontSize, options), -inlineElement.BaselineOffset.ToPoints());
+                        + Math.Max(GetDescenderForOptions(baseFont, fontSize, options), currentRunDescent);
                     if (lineSpacing?.FontLineBoxMultiplier != null)
                         inlineHeight = Math.Max(lineHeight, currentRunAscent + currentRunDescent);
                 }

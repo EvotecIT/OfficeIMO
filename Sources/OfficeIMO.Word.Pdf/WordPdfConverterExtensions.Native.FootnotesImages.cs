@@ -303,7 +303,7 @@ namespace OfficeIMO.Word.Pdf {
                     svgFailed = true;
                 }
                 bytes = System.Array.Empty<byte>();
-                if (unsupportedReason == null || image.DrawingNode().Child(WordXml.Wp, "inline").IsNone) {
+                if (unsupportedReason == null || image.DrawingNode().Child(WordXml.Wp, "inline").IsNone && !IsNativeInlineVmlPicture(image.VmlShapeNode())) {
                     if (options != null) AddNativeExportWarning(options, unsupportedCode, source,
                         "Word image was not exported because the shared PDF image pipeline could not prepare it. " + unsupportedReason);
                     return false;

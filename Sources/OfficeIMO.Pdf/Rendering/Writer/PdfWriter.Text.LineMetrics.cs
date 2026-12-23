@@ -103,7 +103,8 @@ internal static partial class PdfWriter {
             } else if (segment.InlineElement is { } inline && !UsesInlineRunTextMetrics(inline)) {
                 ascent = Math.Max(ascent, inline.BaselineOffset.ToPoints() + inline.Height.ToPoints());
                 inlineAscent = Math.Max(inlineAscent, inline.BaselineOffset.ToPoints() + inline.Height.ToPoints());
-                descent = Math.Max(descent, -inline.BaselineOffset.ToPoints());
+                descent = Math.Max(descent, ResolveInlineLineDescent(inline, segment.Font, segment.NamedFont, segment.FontSize,
+                    segment.Underline, options, spacing));
             } else {
                 GetRichRunLineMetrics(segment.Font, segment.NamedFont,
                     ResolveScriptLineBoxSize(segment.FontSize, segment.ScriptLineBoxSize, spacing), segment.Baseline,
@@ -112,6 +113,8 @@ internal static partial class PdfWriter {
                 if (segment.ContributesLineBoxDescent) {
                     bodyAscent = Math.Max(bodyAscent, runAscent);
                     descent = Math.Max(descent, runDescent);
+                } else if (segment.IsLineBoxStrut && inlineAscent > 0D && bodyAscent == 0D) {
+                    descent += ResolvePictureLineMarkLeading(segment.Font, segment.NamedFont, segment.FontSize, options, spacing);
                 }
             }
         }
@@ -128,6 +131,32 @@ internal static partial class PdfWriter {
         if (spacing == null && bodyAscent > 0D && inlineAscent == 0D && bodyAscent < fallbackAscent &&
             smallestTextSize >= fontSize * 0.85D && smallestTextSize != double.MaxValue) ascent = Math.Max(ascent, fallbackAscent);
         return ascent;
+    }
+
+    /// <summary>The room an inline object keeps below the baseline of its line.</summary>
+    /// <remarks>
+    /// Under font line-box spacing a picture stands on the baseline and its run adds no descent. An underlined picture
+    /// keeps the font's descent, where the underline is drawn.
+    /// </remarks>
+    private static double ResolveInlineLineDescent(PdfInlineElement inline, PdfStandardFont font, PdfNamedFontFace? namedFont,
+        double fontSize, bool underlined, PdfCreateOptions? options, PdfLineSpacing? spacing) {
+        double below = Math.Max(0D, -inline.BaselineOffset.ToPoints());
+        if (inline is not PdfInlineImage { EquationText: null, EquationSource: null } ||
+            spacing?.FontLineBoxMultiplier == null || spacing.IsExact || !underlined) return below;
+        GetRichRunLineMetrics(font, namedFont, fontSize, OfficeTextBaseline.Normal, options, spacing, out _, out double descent);
+        return Math.Max(below, descent);
+    }
+
+    /// <summary>
+    /// The distance multiple spacing adds below a line of pictures that ends its paragraph: the paragraph mark's font
+    /// line is spaced as text is, so its extra leading stays below the pictures.
+    /// </summary>
+    private static double ResolvePictureLineMarkLeading(PdfStandardFont font, PdfNamedFontFace? namedFont,
+        double fontSize, PdfCreateOptions? options, PdfLineSpacing? spacing) {
+        if (spacing?.FontLineBoxMultiplier is not double natural || spacing.Rule != OfficeLineSpacingRule.Multiple ||
+            spacing.LineGridPitch.HasValue) return 0D;
+        GetRichRunLineMetrics(font, namedFont, fontSize, OfficeTextBaseline.Normal, options, spacing, out double ascent, out double descent);
+        return Math.Max(0D, (ascent + descent) * (spacing.MultipleValue!.Value / natural - 1D));
     }
 
     // Imported script text is resized before layout; under font line-box spacing its line box, and so the

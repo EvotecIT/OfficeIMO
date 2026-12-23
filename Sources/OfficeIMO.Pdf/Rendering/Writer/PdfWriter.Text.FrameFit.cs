@@ -20,6 +20,11 @@ internal static partial class PdfWriter {
                 }
             } else if (segment.InlineElement is { } inline && !UsesInlineRunTextMetrics(inline)) {
                 descent = Math.Max(descent, -inline.BaselineOffset.ToPoints());
+                if (inline is PdfInlineImage && segment.Underline) {
+                    GetRichRunLineMetrics(segment.Font, segment.NamedFont, segment.FontSize, OfficeTextBaseline.Normal,
+                        options, spacing, out _, out double pictureDescent);
+                    descent = Math.Max(descent, pictureDescent);
+                }
                 hasDescent = true;
             } else if (segment.ContributesLineBoxDescent) {
                 GetRichRunLineMetrics(segment.Font, segment.NamedFont,

@@ -62,13 +62,14 @@ internal static partial class PdfWriter {
             }
 
             ImageBlock block = inlineImage.Block;
+            var margin = inlineImage.FrameMargin;
             PageImage pageImage = CreatePageImage(
                 block,
                 block.Style ?? new PdfImageStyle(),
-                inlineImage.TableTextRotation == 0 ? x : x + (inlineElement.Width.ToPoints() - inlineElement.Height.ToPoints()) / 2D,
+                inlineImage.TableTextRotation == 0 ? x + margin.Left : x + (inlineElement.Width.ToPoints() - inlineElement.Height.ToPoints()) / 2D,
                 inlineImage.TableTextRotation == 0 ? bottom : bottom + (inlineElement.Height.ToPoints() - inlineElement.Width.ToPoints()) / 2D,
-                inlineImage.TableTextRotation == 0 ? inlineElement.Width.ToPoints() : inlineElement.Height.ToPoints(),
-                inlineImage.TableTextRotation == 0 ? inlineElement.Height.ToPoints() : inlineElement.Width.ToPoints());
+                inlineImage.TableTextRotation == 0 ? inlineElement.Width.ToPoints() - margin.Left - margin.Right : inlineElement.Height.ToPoints(),
+                inlineImage.TableTextRotation == 0 ? inlineElement.Height.ToPoints() - margin.Top : inlineElement.Width.ToPoints());
             if (inlineImage.TableTextRotation != 0) {
                 pageImage.RotationAngle -= inlineImage.TableTextRotation;
                 pageImage.RotationCenterX = x + inlineElement.Width.ToPoints() / 2D;
@@ -551,6 +552,20 @@ internal static partial class PdfWriter {
                         textStructElementIndex,
                         suppressInlineAccessibility);
                     if (pictureClip) new ContentStreamBuilder(sb).RestoreState();
+                    if (s.InlineElement is PdfInlineImage) {
+                        // A picture takes its run's underline where text has it and its strike through the middle.
+                        double pictureEnd = inlineX + s.InlineElement.Width.ToPoints();
+                        var decoration = (s.DecorationColor ?? s.Color ?? block.DefaultColor ?? opts.DefaultTextColor) ?? global::OfficeIMO.OfficeColor.Black;
+                        if (s.Underline && s.UnderlineStyle != OfficeIMO.OfficeTextDecorationStyle.Words)
+                            (underlines ??= new System.Collections.Generic.List<(double X1, double X2, double Y, global::OfficeIMO.OfficeColor Color, OfficeIMO.OfficeTextDecorationStyle Style)>())
+                                .Add((inlineX, pictureEnd, lineY - runFontSize * 0.15, decoration, s.UnderlineStyle));
+                        if (s.Strike)
+                            (strikes ??= new System.Collections.Generic.List<(double X1, double X2, double Y, global::OfficeIMO.OfficeColor Color, OfficeIMO.OfficeTextDecorationStyle Style)>())
+                                .Add((inlineX, pictureEnd, lineY + s.InlineElement.BaselineOffset.ToPoints() + s.InlineElement.Height.ToPoints() / 2D, decoration, s.StrikethroughStyle));
+                        if (s.LayoutAnchor != null)
+                            AddLayoutAnchorRectangle(annots, s.LayoutAnchor, inlineX, lineY - GetDescenderForOptions(s.Font, s.NamedFont, runFontSize, opts),
+                                pictureEnd, lineY + s.InlineElement.BaselineOffset.ToPoints() + s.InlineElement.Height.ToPoints());
+                    }
                     xCursor += s.InlineElement.Width.ToPoints() + s.JustificationAdvance;
                     content = new ContentStreamBuilder(sb)
                         .BeginText()

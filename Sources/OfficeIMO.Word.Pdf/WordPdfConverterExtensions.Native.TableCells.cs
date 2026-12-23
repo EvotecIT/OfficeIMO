@@ -620,6 +620,7 @@ namespace OfficeIMO.Word.Pdf {
                     }
                     List<PdfCore.PdfTextRun>? objectsAfterText = null;
                     if (TryGetNativeInlineObject(inlineImages, run, out List<PdfCore.PdfTextRun> inlineObjects)) {
+                        inlineObjects = StyleNativeInlinePictures(inlineObjects, run, tableStyleDefaults, nativeDefaults, nativeFontMap);
                         if (!string.IsNullOrEmpty(run.Text) && IsNativeRunTextBeforeDrawing(run)) objectsAfterText = inlineObjects;
                         else result.AddRange(inlineObjects);
                         if (string.IsNullOrEmpty(run.Text)) continue;
@@ -628,7 +629,7 @@ namespace OfficeIMO.Word.Pdf {
                         if (inlineImages != null) {
                             foreach (WordImage image in run.EnumerateImages())
                                 if (inlineImages.TryGetValue(image.OccurrenceNode(), out PdfCore.PdfTextRun? inline))
-                                    result.AddRange(WithNativeInsertedPictureStrut(inline, run, tableStyleDefaults, nativeDefaults, nativeFontMap));
+                                    result.AddRange(StyleNativeInlinePictures(new[] { inline }, run, tableStyleDefaults, nativeDefaults, nativeFontMap));
                         }
                         continue;
                     }
@@ -695,6 +696,10 @@ namespace OfficeIMO.Word.Pdf {
             if ((hasOnlySpacing && ShouldRenderNativeEmptyParagraphLineBox(paragraph)) ||
                 NeedsNativeParagraphMarkStrut(result, WordDocumentTraversal.GetListInfo(paragraph)?.MarkerVisible == true)) {
                 result.Add(CreateNativeParagraphMarkStrut(paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap));
+            } else if (EndsWithNativePicture(result)) {
+                PdfCore.PdfTextRun mark = CreateNativeParagraphMarkStrut(paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap);
+                mark.ContributesLineBoxDescent = false;
+                result.Add(mark);
             }
             return ApplyNativeCharacterGrid(paragraph, result, nativeDefaults, tableStyleDefaults, offGrid.Runs);
         }
