@@ -28,7 +28,21 @@ internal sealed partial class PdfAConverter {
         Func<int, int>? glyphForCode;
         Func<int, double?> advance;
         int glyphCount;
-        if (Resolve(descriptor.Items.TryGetValue("FontFile2", out PdfObject? trueType) ? trueType : null) is PdfStream trueTypeStream) {
+        if (composite && TryReadTrueTypeProgram(descriptor, out byte[] sfnt)) {
+            // The CIDs of a composite TrueType font select glyphs through its CIDToGIDMap alone.
+            byte[]? glyphMap = ResourceResolver.TryReadCidToGlyphMap(use.Font, _objects);
+            if (glyphMap is null || !SfntMetrics.TryRead(sfnt, out SfntMetrics metrics)) {
+                if (use.Visible) {
+                    AddViolation(PdfAConversionRefusalReason.FontNotEmbeddable, location,
+                        glyphMap is null ? "The CIDToGIDMap of the composite font cannot be read, so the glyphs it draws cannot be checked."
+                            : "The embedded font program has no readable glyph metrics, so its widths cannot be checked.", use.Font);
+                }
+                return;
+            }
+            glyphForCode = cid => MapCid(glyphMap, cid);
+            advance = glyph => metrics.GetAdvance1000(glyph);
+            glyphCount = metrics.GlyphCount;
+        } else if (TrueTypeProgramOf(descriptor) is PdfStream trueTypeStream) {
             PdfDrawingFontProgram? drawing;
             try {
                 drawing = ResourceResolver.CreateFontResource(use.ResourceName, use.Font, _objects).ForDrawing(_cancellationToken).DrawingProgram;
@@ -38,25 +52,39 @@ internal sealed partial class PdfAConverter {
             }
             if (drawing is null || !SfntMetrics.TryRead(drawing.Program, out SfntMetrics metrics)) {
                 // Some programs cannot be drawn as they are but still tell which glyph each code of a simple font selects.
-                if (composite || !Filters.StreamDecoder.TryDecode(trueTypeStream, _document.ReadOptions.Limits.MaxDecodedStreamBytes, out byte[] data, _objects)) return;
+                if (!Filters.StreamDecoder.TryDecode(trueTypeStream, _document.ReadOptions.Limits.MaxDecodedStreamBytes, out byte[] data, _objects)) return;
                 // Text recognition adds searchable text in glyphless fonts, whose only glyph is empty and not a missing one.
-                if (SfntMetrics.TryRead(data, out SfntMetrics raw) && raw.GlyphCount == 1) return;
-                List<int> unmapped = codes.Where(code => PdfTrueTypeUnicodeCmap.ResolveSymbolicCodeGlyph(data, code) == 0 &&
-                    PdfTrueTypeUnicodeCmap.ResolveNamedCodeGlyph(data, code, CreateNameDecoder(use.Font)) == 0).ToList();
+                bool measurable = SfntMetrics.TryRead(data, out SfntMetrics raw);
+                if (measurable && raw.GlyphCount == 1) return;
+                Func<byte, string> decode = CreateNameDecoder(use.Font);
+                bool symbolic = ((int)(ReadNumber(descriptor, "Flags") ?? 0D) & 4) != 0;
+                int SelectGlyph(int code) {
+                    int byCode = PdfTrueTypeUnicodeCmap.ResolveSymbolicCodeGlyph(data, code);
+                    if (symbolic && byCode != 0) return byCode;
+                    int byName = PdfTrueTypeUnicodeCmap.ResolveNamedCodeGlyph(data, code, decode);
+                    return byName != 0 ? byName : byCode;
+                }
+                List<int> unmapped = codes.Where(code => SelectGlyph(code) == 0).ToList();
                 if (unmapped.Count > 0) {
                     AddViolation(PdfAConversionRefusalReason.FontGlyphMissing, location,
                         "The character maps of the embedded font program have no glyph for the drawn code(s) " + FormatCodes(unmapped) + ".", use.Font);
+                    return;
                 }
-                return;
+                if (!measurable) return;
+                glyphForCode = SelectGlyph;
+                metrics = raw;
+            } else {
+                glyphForCode = drawing.GlyphForCode;
             }
-            glyphForCode = drawing.GlyphForCode;
             advance = glyph => metrics.GetAdvance1000(glyph);
             glyphCount = metrics.GlyphCount;
         } else if (TryReadCompactProgram(descriptor, out PdfCffFontProgram? program, out string?[]? type1Encoding)) {
             double scale = program!.FontMatrix[0] * 1000D;
             glyphCount = program.GlyphCount;
             advance = glyph => program.GetAdvance(glyph) is double units ? units * scale : null;
-            if (composite) {
+            if (composite && GetName(descendant!, "Subtype") == "CIDFontType2" && ResourceResolver.TryReadCidToGlyphMap(use.Font, _objects) is byte[] outlineMap) {
+                glyphForCode = cid => MapCid(outlineMap, cid);
+            } else if (composite) {
                 glyphForCode = code => program.TryGetGlyphForCid(code, out int glyph) ? glyph : 0;
             } else {
                 string?[] builtin = type1Encoding ?? BuiltinGlyphNames(program);
@@ -64,6 +92,9 @@ internal sealed partial class PdfAConverter {
                 glyphForCode = code => code < names.Length && names[code] is string name ? program.TryGetGlyph(name, out int glyph) ? glyph : 0 : 0;
             }
         } else {
+            if (use.Visible) {
+                AddViolation(PdfAConversionRefusalReason.FontNotEmbeddable, location, "The embedded font program cannot be read, so its glyphs and widths cannot be checked.", use.Font);
+            }
             return;
         }
 
@@ -77,7 +108,9 @@ internal sealed partial class PdfAConverter {
             if (code < 0) continue;
             int glyph = glyphForCode(code);
             if (glyph < 0) continue;
-            if (glyph == 0 || glyph >= glyphCount) {
+            // Text recognition adds invisible text whose CIDs all map to one empty glyph, which is not a missing one.
+            bool mappedToEmpty = composite && glyph == 0 && code != 0 && !visibleCodes.Contains(code);
+            if (glyph == 0 && !mappedToEmpty || glyph >= glyphCount) {
                 notdef.Add(code);
                 continue;
             }
@@ -125,6 +158,23 @@ internal sealed partial class PdfAConverter {
             }
         }
         return cids;
+    }
+
+    private PdfStream? TrueTypeProgramOf(PdfDictionary descriptor) =>
+        Resolve(descriptor.Items.TryGetValue("FontFile2", out PdfObject? file) ? file : null) as PdfStream ??
+        (TryReadTrueTypeProgram(descriptor, out _) ? Resolve(descriptor.Items["FontFile3"]) as PdfStream : null);
+
+    /// <summary>The glyph a CIDToGIDMap selects; an empty map is the identity, and a CID beyond the map has no glyph.</summary>
+    private static int MapCid(byte[] map, int cid) =>
+        map.Length == 0 ? cid : cid * 2 + 1 < map.Length ? (map[cid * 2] << 8) | map[cid * 2 + 1] : int.MaxValue;
+
+    /// <summary>Reads a program with TrueType outlines from FontFile2 or, as an OpenType font, from FontFile3.</summary>
+    private bool TryReadTrueTypeProgram(PdfDictionary descriptor, out byte[] data) {
+        data = Array.Empty<byte>();
+        return (Resolve(descriptor.Items.TryGetValue("FontFile2", out PdfObject? file) ? file : null) ??
+                Resolve(descriptor.Items.TryGetValue("FontFile3", out PdfObject? openType) ? openType : null)) is PdfStream stream &&
+            Filters.StreamDecoder.TryDecode(stream, _document.ReadOptions.Limits.MaxDecodedStreamBytes, out data, _objects) && data.Length >= 4 &&
+            (data[0] == 0 && data[1] == 1 && data[2] == 0 && data[3] == 0 || data[0] == 't' && data[1] == 'r' && data[2] == 'u' && data[3] == 'e');
     }
 
     /// <summary>Reads a FontFile3 CFF or OpenType program, or a FontFile Type 1 program converted to CFF.</summary>

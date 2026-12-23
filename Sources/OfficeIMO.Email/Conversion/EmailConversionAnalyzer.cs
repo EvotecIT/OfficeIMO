@@ -83,7 +83,7 @@ internal static class EmailConversionAnalyzer {
             // Only the outer RFC message has an EMLX envelope for its Apple metadata.
             foreach (EmailDiagnostic diagnostic in AnalyzeArchiveMetadata(item.Document,
                          preservesAppleMailMetadata && item.Depth == 0, options.LossPolicy)) Add(diagnostic);
-            foreach (EmailDiagnostic diagnostic in AnalyzeUndecodedAttachments(item.Document,
+            foreach (EmailDiagnostic diagnostic in AnalyzeUndecodedContent(item.Document,
                          targetFormat == EmailFileFormat.Eml, options.LossPolicy)) Add(diagnostic);
             IList<EmailAttachment> attachments = targetFormat == EmailFileFormat.Eml ? item.Document.AttachmentList :
                 OutlookTaskCommunicationAttachmentProjection.GetAttachmentsForPreflight(item.Document);
@@ -109,9 +109,15 @@ internal static class EmailConversionAnalyzer {
         }
     }
 
-    /// <summary>Reports attachments whose encoded source would be written as if it were their content.</summary>
-    internal static IEnumerable<EmailDiagnostic> AnalyzeUndecodedAttachments(EmailDocument document, bool writesMime,
+    /// <summary>Reports bodies and attachments whose encoded source would be written as if it were their content.</summary>
+    internal static IEnumerable<EmailDiagnostic> AnalyzeUndecodedContent(EmailDocument document, bool writesMime,
         OfficeLossPolicy lossPolicy) {
+        // MIME output keeps an undecoded body in its original transfer encoding.
+        if (!writesMime) {
+            if (document.Body.UndecodedText != null) yield return CreateBodyDiagnostic("text");
+            if (document.Body.UndecodedHtml != null) yield return CreateBodyDiagnostic("html");
+            if (document.Body.UndecodedRtf != null) yield return CreateBodyDiagnostic("rtf");
+        }
         for (int index = 0; index < document.Attachments.Count; index++) {
             EmailAttachment attachment = document.Attachments[index];
             if (!attachment.HasUndecodedContent ||
@@ -122,6 +128,10 @@ internal static class EmailConversionAnalyzer {
                 "The attachment could not be decoded when the message was read, so its encoded source is written as its content.",
                 string.Concat("attachment/", index.ToString(CultureInfo.InvariantCulture), "/content"));
         }
+
+        EmailDiagnostic CreateBodyDiagnostic(string kind) => CreateLossDiagnostic(lossPolicy, "EMAIL_BODY_CONTENT_NOT_DECODED",
+            string.Concat("The ", kind, " body could not be decoded when the message was read, so its encoded source is written as its content."),
+            string.Concat("body/", kind));
     }
 
     private static void AnalyzePortableEnvelope(EmailDocument document, EmailSaveOptions options,

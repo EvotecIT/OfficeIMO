@@ -11,10 +11,19 @@ internal sealed partial class PdfAConverter {
     /// </summary>
     private void FixTrueTypeEncoding(FontUse use, PdfDictionary descriptor, string location) {
         PdfDictionary font = use.Font;
-        if (GetName(font, "Subtype") != "TrueType" || Resolve(descriptor.Items.TryGetValue("FontFile2", out PdfObject? file) ? file : null) is not PdfStream program) return;
+        if (GetName(font, "Subtype") != "TrueType" || TrueTypeProgramOf(descriptor) is not PdfStream program) return;
         int flags = Resolve(descriptor.Items.TryGetValue("Flags", out PdfObject? flagValue) ? flagValue : null) is PdfNumber number ? (int)number.Value : 0;
         if ((flags & 4) != 0) {
             FixSymbolicTrueTypeEncoding(use, program, location);
+            return;
+        }
+        if (StreamDecoder.TryDecode(program, _document.ReadOptions.Limits.MaxDecodedStreamBytes, out byte[] data, _objects) && ReadCmapEncodings(data) is { Count: 1 } maps && maps[0] == (3, 0)) {
+            // Viewers find the glyphs of this program by code already, so the font is a symbolic one.
+            if (Change(PdfAConversionChangeKind.FontDescriptorUpdated, location,
+                    "Marked the TrueType font as symbolic, as PDF/A requires of a program whose only character map is a symbol one; every code selects the same glyph.", font)) {
+                descriptor.Items["Flags"] = new PdfNumber((flags | 4) & ~32);
+                FixSymbolicTrueTypeEncoding(use, program, location);
+            }
             return;
         }
         PdfObject? encoding = Resolve(font.Items.TryGetValue("Encoding", out PdfObject? encodingValue) ? encodingValue : null);
@@ -137,17 +146,17 @@ internal sealed partial class PdfAConverter {
     }
 
     /// <summary>
-    /// PDF/A-4 (6.2.10.6) requires a non-symbolic TrueType program to carry a (3,1) or (1,0) cmap. A program whose Unicode
+    /// PDF/A validators find the glyphs of a non-symbolic TrueType program only through a (3,1) or (1,0) cmap. A program whose Unicode
     /// cmap uses only the Unicode platform gets a (3,1) record pointing at that same subtable, so every glyph lookup is unchanged.
     /// </summary>
     private void AddWindowsUnicodeCmapRecord(FontUse use, PdfDictionary descriptor, string location) {
-        if (_part != 4 || !use.Visible || GetName(use.Font, "Subtype") != "TrueType") return;
+        if (!use.Visible || GetName(use.Font, "Subtype") != "TrueType") return;
         int flags = Resolve(descriptor.Items.TryGetValue("Flags", out PdfObject? flagValue) ? flagValue : null) is PdfNumber number ? (int)number.Value : 0;
         if ((flags & 4) != 0 || !descriptor.Items.TryGetValue("FontFile2", out PdfObject? fileValue) || Resolve(fileValue) is not PdfStream program ||
             !StreamDecoder.TryDecode(program, _document.ReadOptions.Limits.MaxDecodedStreamBytes, out byte[] data, _objects)) return;
         if (PdfTrueTypeUnicodeCmap.TryAddWindowsUnicodeRecord(data) is not byte[] patched) return;
         if (!Change(PdfAConversionChangeKind.FontDescriptorUpdated, location,
-                "Listed the font program's Unicode cmap under the Windows Unicode platform, as PDF/A-4 requires; glyph selection is unchanged.", program)) return;
+                "Listed the font program's Unicode cmap under the Windows Unicode platform, as PDF/A requires; glyph selection is unchanged.", program)) return;
         program.Dictionary.Items.Remove("DecodeParms");
         program.Dictionary.Items["Length1"] = new PdfNumber(patched.Length);
         ReplaceStreamData(program, ObjectNumberOf(fileValue), PdfFlateEncoder.Compress(patched, _cancellationToken), new PdfName("FlateDecode"));

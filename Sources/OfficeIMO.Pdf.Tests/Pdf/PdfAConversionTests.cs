@@ -422,12 +422,14 @@ public class PdfAConversionTests {
         Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Report.Violations));
         Assert.Contains(result.Report.Changes, change => change.Kind == PdfAConversionChangeKind.AnnotationAppearanceUpdated && change.ObjectNumber == 8);
         Assert.Equal(((char)letter).ToString(), PdfReadDocument.Open(result.ToBytes()).ExtractText().Trim());
-        // The conversion must keep the program's own glyphs, which a correctly filed program draws.
-        AssertRendersSame(kind switch {
+        // The conversion and the renderer must both use the program's own glyphs, which a correctly filed program draws.
+        byte[] filed = kind switch {
             "cff" => Build("FontFile3", "/Subtype /Type1C"),
             "opentype" => Build("FontFile3", "/Subtype /OpenType"),
             _ => source
-        }, result.ToBytes());
+        };
+        AssertRendersSame(filed, result.ToBytes());
+        AssertRendersSame(filed, source);
         AssertVeraPdfPasses(result.ToBytes(), "2b");
     }
 
@@ -493,6 +495,22 @@ public class PdfAConversionTests {
     }
 
     [Fact]
+    public void ConvertToPdfA_DropsWidthsPastTheLastOneByteCode() {
+        byte[] source = RawPdf.Build("BT /F1 12 Tf 10 10 Td (A) Tj ET\n", resources: "/Font << /F1 5 0 R >>",
+            extraObjects: new[] {
+                "<< /Type /Font /Subtype /Type3 /FontBBox [0 0 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /g1 6 0 R >> " +
+                    "/Encoding << /Type /Encoding /Differences [65 /g1] >> /FirstChar 65 /LastChar 65 /Widths [" +
+                    string.Join(" ", Enumerable.Repeat("1000", 192)) + "] /Resources << >> >>",
+                RawPdf.Stream(string.Empty, "1000 0 0 0 1000 1000 d1 0 0 1000 1000 re f")
+            });
+
+        string converted = RawPdf.Latin1(PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA().ToBytes());
+
+        Assert.Contains("/LastChar 255", converted, StringComparison.Ordinal);
+        Assert.DoesNotContain("/LastChar 256", converted, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ConvertToPdfA_KeepsDifferencesThatAnotherFontWithTheSameEncodingDraws() {
         byte[] program = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledTrueTypeFont()!);
         const string font = "<< /Type /Font /Subtype /TrueType /BaseFont /Carlito /FirstChar 65 /LastChar 66 /Widths [578.613 543.945] /Encoding 8 0 R /FontDescriptor 6 0 R >>";
@@ -511,8 +529,10 @@ public class PdfAConversionTests {
         Assert.Contains(result.Report.Violations, static violation => violation.Reason == PdfAConversionRefusalReason.FontEncodingNotCompliant);
     }
 
-    [Fact]
-    public void ConvertToPdfA_IgnoresWidthsOfInvisibleTextInAFontWithItsOwnCMap() {
+    [Theory]
+    [InlineData(" /ToUnicode 10 0 R")]
+    [InlineData("")]
+    public void ConvertToPdfA_ChecksOnlyTheWidthsOfVisibleTextInAFontWithItsOwnCMap(string toUnicode) {
         byte[] program = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledTrueTypeFont()!);
         int metrics = FindTable(program, "hmtx", out _);
         double width = ((program[metrics + 40] << 8) | program[metrics + 41]) * 1000D / 2048D;
@@ -520,7 +540,7 @@ public class PdfAConversionTests {
         // Code 1 draws glyph 10 with its own width; code 2 draws glyph 11, whose width in the font dictionary is wrong.
         byte[] Build(string invisible) => RawPdf.Build("BT /F1 24 Tf 20 100 Td <01> Tj " + invisible + " <02> Tj ET\n", resources: "/Font << /F1 5 0 R >>",
             extraObjects: new[] {
-                "<< /Type /Font /Subtype /Type0 /BaseFont /Carlito /Encoding 6 0 R /DescendantFonts [7 0 R] /ToUnicode 10 0 R >>",
+                "<< /Type /Font /Subtype /Type0 /BaseFont /Carlito /Encoding 6 0 R /DescendantFonts [7 0 R]" + toUnicode + " >>",
                 RawPdf.Stream("/Type /CMap /CMapName /Own " + systemInfo, "/CIDInit /ProcSet findresource begin 12 dict begin begincmap\n" +
                     systemInfo + " def\n/CMapName /Own def /CMapType 1 def /WMode 0 def\n1 begincodespacerange\n<00> <FF>\nendcodespacerange\n" +
                     "1 begincidrange\n<01> <02> 10\nendcidrange\nendcmap CMapName currentdict /CMap defineresource pop end end"),
@@ -537,6 +557,37 @@ public class PdfAConversionTests {
         AssertVeraPdfPasses(result.ToBytes(), "2b");
         Assert.Contains(PdfDocument.Load(new MemoryStream(Build("0 Tr"))).TryConvertToPdfA().Report.Violations,
             violation => violation.Reason == PdfAConversionRefusalReason.FontMetricsMismatch);
+    }
+
+    // Files that viewers draw without trouble but that PDF/A does not allow as they are.
+    [Theory]
+    [InlineData("form without resources")]
+    [InlineData("DeviceN without colorants")]
+    [InlineData("JPEG 2000 with two channels")]
+    [InlineData("crop box beyond the limits")]
+    public void ConvertToPdfA_RepairsWhatViewersTolerateWithoutChangingThePage(string name) {
+        byte[] source = name switch {
+            "form without resources" => RawPdf.Build("/X Do\n", resources: "/ExtGState << /G << /ca 0.5 >> >> /XObject << /X 5 0 R >>",
+                extraObjects: new[] { RawPdf.Stream("/Type /XObject /Subtype /Form /BBox [0 0 100 100]", "/G gs 1 0 0 rg 10 10 50 50 re f") }),
+            "DeviceN without colorants" => RawPdf.Build("/C cs 0.5 0.7 scn 10 10 90 90 re f\n",
+                resources: "/ColorSpace << /C [/DeviceN [/SpotA /SpotB] /DeviceRGB 5 0 R] >>",
+                extraObjects: new[] { RawPdf.Stream("/FunctionType 4 /Domain [0 1 0 1] /Range [0 1 0 1 0 1]", "{ 1 exch sub exch 1 exch sub 1 }") }),
+            "JPEG 2000 with two channels" => RawPdf.Build("q 90 0 0 90 10 10 cm /I Do Q\n", resources: "/XObject << /I 5 0 R >>",
+                extraObjects: new[] { Jpeg2000GrayAlpha("/ColorSpace /DeviceGray") }),
+            _ => RawPdf.Build("1 0 0 rg 10 10 50 50 re f\n", pageEntries: "/CropBox [-20000 -20000 20000 20000]")
+        };
+
+        PdfAAttempt result = PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA();
+
+        Assert.True(result.Succeeded, string.Join(Environment.NewLine, result.Report.Violations));
+        AssertRendersSame(source, result.ToBytes());
+        AssertVeraPdfPasses(result.ToBytes(), "2b");
+    }
+
+    private static string Jpeg2000GrayAlpha(string entries) {
+        byte[] image = File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Images", "Jpeg2000",
+            "kakadu-lossless-gray-alpha-u8-prog1-layers1-res6.jp2"));
+        return RawPdf.Stream("/Type /XObject /Subtype /Image /Filter /JPXDecode /Width 119 /Height 101 " + entries, RawPdf.Latin1(image));
     }
 
     [Theory]
@@ -821,6 +872,12 @@ public class PdfAConversionTests {
         { "operator", PdfAConversionRefusalReason.ContentNotCompliant, PdfComplianceProfile.PdfA2B },
         { "xfa", PdfAConversionRefusalReason.DynamicXfaForm, PdfComplianceProfile.PdfA2B },
         { "no attachment", PdfAConversionRefusalReason.EmbeddedFileRequired, PdfComplianceProfile.PdfA4F },
+        { "resource only the page defines", PdfAConversionRefusalReason.ContentNotCompliant, PdfComplianceProfile.PdfA2B },
+        { "marked content defined twice", PdfAConversionRefusalReason.ContentNotCompliant, PdfComplianceProfile.PdfA2B },
+        { "type3 width beyond the range", PdfAConversionRefusalReason.FontMetricsMismatch, PdfComplianceProfile.PdfA2B },
+        { "conflicting spot colours", PdfAConversionRefusalReason.ContentNotCompliant, PdfComplianceProfile.PdfA2B },
+        { "spot colours that differ in a narrow range", PdfAConversionRefusalReason.ContentNotCompliant, PdfComplianceProfile.PdfA2B },
+        { "two channel soft mask", PdfAConversionRefusalReason.UnsupportedStream, PdfComplianceProfile.PdfA2B },
         { "undefined resource", PdfAConversionRefusalReason.ContentNotCompliant, PdfComplianceProfile.PdfA4 },
         { "page output intents", PdfAConversionRefusalReason.ConflictingOutputIntents, PdfComplianceProfile.PdfA4 }
     };
@@ -891,6 +948,40 @@ public class PdfAConversionTests {
                 "<< /Type /Font /Subtype /Type3 /FontBBox [0 0 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /g1 6 0 R >> " +
                     "/Encoding << /Type /Encoding /Differences [65 /g1] >> /FirstChar 65 /LastChar 65 /Widths [1000] /Resources << >> >>",
                 RawPdf.Stream(string.Empty, "1000 0 0 0 1000 1000 d1 0 0 1000 1000 re f")
+            }),
+        // Viewers disagree on whether the form may use a name that its own resources leave out.
+        "resource only the page defines" => RawPdf.Build("/X Do\n", resources: "/ExtGState << /G << /ca 0.5 >> >> /XObject << /X 5 0 R >>",
+            extraObjects: new[] { RawPdf.Stream("/Type /XObject /Subtype /Form /BBox [0 0 100 100] /Resources << /ProcSet [/PDF] >>", "/G gs 0 g 0 0 50 50 re f") }),
+        "marked content defined twice" => RawPdf.Build("/A Do /B Do\n", resources: "/XObject << /A 5 0 R /B 6 0 R >>",
+            extraObjects: new[] {
+                RawPdf.Stream("/Type /XObject /Subtype /Form /BBox [0 0 100 100] /Resources << /XObject << /F 7 0 R >> /Properties << /P << /ActualText (first) >> >> >>", "/F Do"),
+                RawPdf.Stream("/Type /XObject /Subtype /Form /BBox [0 0 100 100] /Resources << /XObject << /F 7 0 R >> /Properties << /P << /ActualText (second) >> >> >>", "/F Do"),
+                RawPdf.Stream("/Type /XObject /Subtype /Form /BBox [0 0 100 100] /Resources << /ProcSet [/PDF] >>", "/Span /P BDC 0 g 0 0 50 50 re f EMC")
+            }),
+        // Covering code 66 with its width would move the visible text after it.
+        "type3 width beyond the range" => RawPdf.Build("BT /F1 12 Tf 10 10 Td 3 Tr (B) Tj 0 Tr (A) Tj ET\n", resources: "/Font << /F1 5 0 R >>",
+            extraObjects: new[] {
+                "<< /Type /Font /Subtype /Type3 /FontBBox [0 0 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /g1 6 0 R >> " +
+                    "/Encoding << /Type /Encoding /Differences [65 /g1 /g1] >> /FirstChar 65 /LastChar 65 /Widths [1000 1000] /Resources << >> >>",
+                RawPdf.Stream(string.Empty, "1000 0 0 0 1000 1000 d1 0 0 1000 1000 re f")
+            }),
+        "conflicting spot colours" => RawPdf.Build("/S cs 0.5 scn 0 0 50 50 re f /T cs 0.5 scn 50 50 99 99 re f\n",
+            resources: "/ColorSpace << /S [/Separation /Spot /DeviceRGB 5 0 R] /T [/Separation /Spot /DeviceRGB 6 0 R] >>",
+            extraObjects: new[] {
+                RawPdf.Stream("/FunctionType 4 /Domain [0 1] /Range [0 1 0 1 0 1]", "{ dup 1 }"),
+                RawPdf.Stream("/FunctionType 4 /Domain [0 1] /Range [0 1 0 1 0 1]", "{ 1 exch sub dup 1 }")
+            }),
+        // The two functions differ only between 0.5001 and 0.5002, where the page paints.
+        "spot colours that differ in a narrow range" => RawPdf.Build("/S cs 0.50015 scn 0 0 50 50 re f /T cs 0.50015 scn 50 50 99 99 re f\n",
+            resources: "/ColorSpace << /S [/Separation /Spot /DeviceGray 5 0 R] /T [/Separation /Spot /DeviceGray 6 0 R] >>",
+            extraObjects: new[] {
+                "<< /FunctionType 2 /Domain [0 1] /N 1 /C0 [0] /C1 [0] >>",
+                "<< /FunctionType 3 /Domain [0 1] /Bounds [0.5001 0.5002] /Encode [0 1 0 1 0 1] /Functions [5 0 R << /FunctionType 2 /Domain [0 1] /N 1 /C0 [1] /C1 [1] >> 5 0 R] >>"
+            }),
+        "two channel soft mask" => RawPdf.Build("q 90 0 0 90 10 10 cm /I Do Q\n", resources: "/XObject << /I 5 0 R >>",
+            extraObjects: new[] {
+                RawPdf.Stream("/Type /XObject /Subtype /Image /Width 1 /Height 1 /BitsPerComponent 8 /ColorSpace /DeviceGray /SMask 6 0 R", "0"),
+                Jpeg2000GrayAlpha("/ColorSpace /DeviceGray")
             }),
         "cmyk" => RawPdf.Build("0 0 0 1 k 0 0 10 10 re f\n"),
         "icc" => RawPdf.Build("/CS0 cs 0.5 0.5 0.5 sc 0 0 10 10 re f\n", resources: "/ColorSpace << /CS0 [/ICCBased 5 0 R] >>",

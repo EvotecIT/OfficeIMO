@@ -3,12 +3,18 @@ using OfficeIMO.Core.Internal;
 namespace OfficeIMO.Archives;
 
 public static partial class ArchiveRecovery {
+    private static ArchiveReader OpenListed(Stream data, ArchiveFormatKind kind, ArchiveExtractionOptions options, ArchiveLimits limits,
+        CancellationToken token) {
+        try { return ArchiveReader.OpenAdmitted(data, options, limits, kind, token); }
+        catch (InvalidDataException error) { throw ArchiveCorruption.From(error); }
+    }
+
     /// <summary>Keeps every member that the archive's own directory lists and that passes verification. Directories and
     /// links are written first, then file content one CAB or 7z folder or RAR solid group at a time, so each group is
     /// decoded once more after verification.</summary>
     private static (string?, long?) RecoverListed(Stream data, ArchiveFormatKind kind, ArchiveExtractionOptions options, ArchiveLimits limits,
         Sink sink, CancellationToken token) {
-        using ArchiveReader reader = ArchiveReader.OpenAdmitted(data, options, limits, kind, token);
+        using ArchiveReader reader = OpenListed(data, kind, options, limits, token);
         // With a deferred size check the directory can list members over MaxEntryBytes; they are reported rather than
         // verified, so they do not stop the rest.
         var candidates = new List<int>();

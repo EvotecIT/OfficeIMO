@@ -25,7 +25,7 @@ namespace OfficeIMO.Archives {
         Checksum = 2,
         /// <summary>The encrypted member's authentication code was verified with the supplied password.</summary>
         Authentication = 4,
-        /// <summary>The digest that an RPM or Debian package or a WIM declares for the file was verified. It detects damage, not tampering.</summary>
+        /// <summary>The digest that an RPM or Debian package, a WIM or a XAR declares for the file, or for the installer payload it is in, was verified. It detects damage, not tampering.</summary>
         Digest = 8
     }
 

@@ -4857,6 +4857,19 @@ public partial class PdfPageImageRendererTests {
         Assert.True(clippedCorner.R > 240 && clippedCorner.G > 240 && clippedCorner.B > 240);
     }
 
+    [Theory]
+    [InlineData("/DA (/Helv 14 Tf 1 0 0 rg)")]
+    [InlineData("/DS (font: 14pt Helvetica; color:#FF0000) /RC (<body xmlns=\"http://www.w3.org/1999/xhtml\"><p>Visible</p></body>)")]
+    public void RenderPage_ShowsFreeTextWhoseBoxIsLowerThanItsFont(string style) {
+        byte[] pdf = BuildSingleStreamPdfWithPageEntries("", "<< >>", "/Annots [5 0 R]",
+            "5 0 obj\n<< /Type /Annot /Subtype /FreeText /Rect [50 70 150 80] /F 4 /Contents (Visible) " + style + " >>\nendobj");
+
+        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf));
+        OfficeRasterImage raster = OfficeRasterImageDecoder.Decode(result.Bytes!);
+
+        Assert.Contains(OfficeColor.Red, from x in Enumerable.Range(0, raster.Width) from y in Enumerable.Range(0, raster.Height) select raster.GetPixel(x, y));
+    }
+
     [Fact]
     public void RenderPage_ProjectsAnnotationNormalAppearanceStream() {
         string annotationObject = "5 0 obj\n<< /Type /Annot /Subtype /FreeText /Rect [50 70 150 110] /F 4 /AP << /N 6 0 R >> >>\nendobj";

@@ -5,7 +5,7 @@ namespace OfficeIMO.Archives;
 public sealed partial class ArchiveReader {
     private ArchiveSnapshotLease? _lease;
 
-    /// <summary>Opens a stored member in place when nothing has to be decoded or verified first: ar, ISO 9660 and cpio
+    /// <summary>Opens a stored member in place when nothing has to be decoded or verified first: ar, ISO 9660, XAR, installer package and cpio
     /// members without a byte-sum checksum or declared digest, and non-sparse members of an uncompressed TAR. A single Zstandard-compressed
     /// file with a seek table is opened the same way, decoding and verifying each frame when it is read. Returns null otherwise.
     /// The member is charged like any read, but its size is bounded only by <see cref="ArchiveReaderOptions.MaxEntryBytes"/>,
@@ -15,7 +15,7 @@ public sealed partial class ArchiveReader {
         if (entry.Kind != ArchiveEntryKind.File || _snapshot == null) return null;
         IReadOnlyList<(long Offset, long Length)> extents;
         if (_package != null) {
-            if (_package.HasChecksum(ordinal) || _package.HasDigest(ordinal)) return null;
+            if (!_package.IsStoredRange(ordinal)) return null;
             extents = _package.Extents(ordinal);
             ReservePackageMember(ordinal, token);
         } else if (_tar is { Compressed: false, IsTar: true } && _tarMembers is { } members
