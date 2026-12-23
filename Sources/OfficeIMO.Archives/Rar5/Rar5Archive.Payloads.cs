@@ -41,7 +41,7 @@ internal sealed partial class Rar5Archive {
     /// <summary>Preflights the complete selection before asking the staging consumer to create files. Selected symbolic
     /// and hard links go to the optional link consumer (path, kind, target); without one they fail as unreadable.</summary>
     internal void CopySelection(Action<string, long, DateTimeOffset?, Action<Stream>> stage, Action<string> directory, CancellationToken token,
-        Action<string, ArchiveEntryKind, string>? link = null) {
+        Action<string, ArchiveEntryKind, string, bool>? link = null) {
         string?[] targets = SelectPaths(token);
         ReadSelection plan = PlanSelectedMembers(targets, _limits.Entry, token, link);
         AdmitSelection(plan, token);
@@ -60,14 +60,14 @@ internal sealed partial class Rar5Archive {
         ordinal => (_members[ordinal].Fields.Name, _members[ordinal].Path, _members[ordinal].Kind), token);
 
     private ReadSelection PlanSelectedMembers(string?[] targets, long maxEntryBytes, CancellationToken token,
-        Action<string, ArchiveEntryKind, string>? link = null) {
+        Action<string, ArchiveEntryKind, string, bool>? link = null) {
         var selected = new List<int>();
         long total = 0;
         foreach (Member member in _members) {
             token.ThrowIfCancellationRequested();
             if (member.Kind == ArchiveEntryKind.Directory || targets[member.Ordinal] is not { } path) continue;
             if (link != null && member.Kind is ArchiveEntryKind.SymbolicLink or ArchiveEntryKind.HardLink) {
-                link(path, member.Kind, member.Extras.Redirection!.Target);
+                link(path, member.Kind, member.Extras.Redirection!.Target, member.Extras.Redirection.TargetIsDirectory);
                 continue;
             }
             CheckReadable(member);

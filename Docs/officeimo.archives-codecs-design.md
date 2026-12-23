@@ -56,6 +56,7 @@ No new packages. Codecs live in `OfficeIMO.Archives` and `OfficeIMO.Core`:
 | ZIP, zip64, ZipCrypto | PKWARE APPNOTE 6.3.10 | Written specification |
 | WinZip AES | WinZip AE-1/AE-2 specification | Written specification |
 | ISO 9660, Joliet, Rock Ridge | ECMA-119, Joliet specification, IEEE P1281 SUSP and P1282 RRIP | Written specification |
+| WIM with XPRESS or LZX | Microsoft's *Windows Imaging File Format (WIM)* paper, [MS-XCA] for XPRESS Huffman, [MS-PATCH] for LZX | Written specification; WIM's differences from CAB LZX are confirmed against 7-Zip as a black box. LZMS is not covered. |
 | TAR, sparse | POSIX pax/ustar, GNU tar manual (sparse formats 0.0, 0.1, 1.0) | Written specification |
 | cpio | POSIX odc, SVR4 newc/crc descriptions | Written specification |
 | ar | System V/GNU and BSD `ar` format descriptions | Written specification |

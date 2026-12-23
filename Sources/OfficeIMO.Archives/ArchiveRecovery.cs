@@ -104,7 +104,7 @@ public sealed class ArchiveRecoveryResult {
 /// present. A compressed TAR is decoded as far as its stream allows and the decoded bytes are scanned. TAR stores no
 /// content checksum, so TAR members are checked for structure only, unless the whole compressed stream decoded and
 /// matched its own checksum. A member whose extended header was lost is recovered under the name in its own header.</para>
-/// <para>7z, RAR, CAB, MSI, ar, cpio and ISO input is read through its own directory, and every member that passes
+/// <para>7z, RAR, CAB, MSI, ar, cpio, ISO and WIM input is read through its own directory, and every member that passes
 /// <see cref="ArchiveReader.Verify"/> is kept. When the directory itself cannot be read, there is nothing to recover
 /// from and the read error is thrown.</para>
 /// <para>ZIP input is rewritten as ZIP and TAR input as TAR with the same compression (a <c>.tar.Z</c> becomes a plain

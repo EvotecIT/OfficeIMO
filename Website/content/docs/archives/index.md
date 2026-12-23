@@ -6,7 +6,7 @@ meta.seo_title: "Create and extract ZIP, TAR, CAB and MSI files in C#"
 verified: 2026-12-08
 ---
 
-`OfficeIMO.Archives` inspects ZIP and Microsoft Cabinet archives and ordinary Windows Installer (MSI) databases, reads complete verified members into memory and extracts payloads to disk. It also reads and extracts 7z, RAR5, TAR, .tar.gz and gzip files and ISO 9660 disc images, including UDF file systems and El Torito boot images, creates ZIP, TAR, 7z, CAB, ar, cpio, ISO 9660 and single compressed files, and edits ZIP, TAR and 7z archives in place. Unencrypted ZIP, TAR and gzip output depends only on its input; WinZip AES encryption adds random salts, so encrypted ZIP bytes differ between runs. It is fully managed, needs no native archive tools and never runs installer actions, scripts or custom actions.
+`OfficeIMO.Archives` inspects ZIP and Microsoft Cabinet archives and ordinary Windows Installer (MSI) databases, reads complete verified members into memory and extracts payloads to disk. It also reads and extracts 7z, RAR5, TAR, .tar.gz and gzip files and ISO 9660 disc images, including UDF file systems and El Torito boot images, and Windows imaging files (WIM), creates ZIP, TAR, 7z, CAB, ar, cpio, ISO 9660 and single compressed files, and edits ZIP, TAR and 7z archives in place. Unencrypted ZIP, TAR and gzip output depends only on its input; WinZip AES encryption adds random salts, so encrypted ZIP bytes differ between runs. It is fully managed, needs no native archive tools and never runs installer actions, scripts or custom actions.
 
 ```shell
 dotnet add package OfficeIMO.Archives

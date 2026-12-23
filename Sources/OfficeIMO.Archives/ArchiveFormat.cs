@@ -27,7 +27,9 @@ public enum ArchiveContainer {
     /// <summary>An RPM package, listed as the files in its payload.</summary>
     Rpm,
     /// <summary>A Debian binary package opened with <see cref="ArchiveReaderOptions.OpenDebAsPackage"/>, listed as the files it installs.</summary>
-    Deb
+    Deb,
+    /// <summary>A Windows Imaging file (.wim) or split set (.swm).</summary>
+    Wim
 }
 
 /// <summary>A compression method: of a whole stream wrapped around a container, of a member, or of a member's folder.
@@ -80,7 +82,9 @@ public enum ArchiveCompression {
     /// <summary>ZIP Implode (method 6).</summary>
     Implode,
     /// <summary>PPMd, as variant H in 7z and variant I revision 1 in ZIP (method 98).</summary>
-    Ppmd
+    Ppmd,
+    /// <summary>XPRESS with Huffman coding, as used by WIM.</summary>
+    Xpress
 }
 
 /// <summary>A detected archive format: its member container and the compression wrapped around the whole stream.
@@ -119,6 +123,8 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
     public static ArchiveFormat Rpm => new(ArchiveContainer.Rpm, ArchiveCompression.Stored);
     /// <summary>A Debian binary package opened with <see cref="ArchiveReaderOptions.OpenDebAsPackage"/>.</summary>
     public static ArchiveFormat Deb => new(ArchiveContainer.Deb, ArchiveCompression.Stored);
+    /// <summary>A Windows Imaging file.</summary>
+    public static ArchiveFormat Wim => new(ArchiveContainer.Wim, ArchiveCompression.Stored);
     /// <summary>An uncompressed TAR archive.</summary>
     public static ArchiveFormat Tar => new(ArchiveContainer.Tar, ArchiveCompression.Stored);
     /// <summary>A gzip-compressed TAR archive (.tar.gz, .tgz).</summary>
@@ -176,7 +182,8 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
         (".tar.xz", TarXz), (".txz", TarXz), (".tar.zst", TarZstandard), (".tzst", TarZstandard), (".tar.lz4", TarLz4),
         (".tar.lz", TarLzip), (".tar.Z", TarUnixCompress), (".taz", TarUnixCompress), (".tar.br", TarBrotli),
         (".tar", Tar), (".zip", Zip), (".7z", SevenZip), (".rar", Rar5), (".cab", Cab), (".msi", Msi), (".a", Ar),
-        (".ar", Ar), (".deb", Ar), (".rpm", Rpm), (".cpio", Cpio), (".iso", Iso9660), (".gz", GZip), (".bz2", BZip2), (".xz", Xz),
+        (".ar", Ar), (".deb", Ar), (".rpm", Rpm), (".cpio", Cpio), (".iso", Iso9660), (".wim", Wim), (".swm", Wim), (".esd", Wim),
+        (".gz", GZip), (".bz2", BZip2), (".xz", Xz),
         (".zst", Zstandard), (".lz4", Lz4), (".lz", Lzip), (".lzma", LzmaAlone), (".Z", UnixCompress), (".br", Brotli)
     };
 
@@ -215,7 +222,7 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
         ArchiveFormatKind.Ar => Ar, ArchiveFormatKind.Cpio => Cpio, ArchiveFormatKind.TarBZip2 => TarBZip2,
         ArchiveFormatKind.BZip2 => BZip2, ArchiveFormatKind.RarLegacy => RarLegacy, ArchiveFormatKind.LzmaAlone => LzmaAlone,
         ArchiveFormatKind.TarUnixCompress => TarUnixCompress, ArchiveFormatKind.UnixCompress => UnixCompress,
-        ArchiveFormatKind.Iso9660 => Iso9660, ArchiveFormatKind.Rpm => Rpm, ArchiveFormatKind.Deb => Deb,
+        ArchiveFormatKind.Iso9660 => Iso9660, ArchiveFormatKind.Wim => Wim, ArchiveFormatKind.Rpm => Rpm, ArchiveFormatKind.Deb => Deb,
         ArchiveFormatKind.Brotli => Brotli, ArchiveFormatKind.TarBrotli => TarBrotli,
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };

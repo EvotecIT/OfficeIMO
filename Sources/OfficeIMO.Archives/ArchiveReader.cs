@@ -110,7 +110,7 @@ public sealed partial class ArchiveReader : IDisposable {
                 _tarOffset = deb.DataOffset;
                 _tarWorkBytes = deb.Work;
                 Entries = ReadTarInventory(_tar, _tar.Codec, sourceName, boundDeclaredTarMembers, token);
-            } else if (format is ArchiveFormatKind.Ar or ArchiveFormatKind.Cpio or ArchiveFormatKind.Iso9660) {
+            } else if (format is ArchiveFormatKind.Ar or ArchiveFormatKind.Cpio or ArchiveFormatKind.Iso9660 or ArchiveFormatKind.Wim) {
                 _package = PackageArchiveIndex.Open(snapshot, limits, format, boundDeclaredTarMembers, token);
                 Entries = _package.Entries;
             } else {

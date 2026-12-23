@@ -1,0 +1,53 @@
+{
+  "7zip-tree.wim": {
+    "producer": "7-Zip 26.06, 7zz a -twim -snl -snh",
+    "sha256": "f998fd473900f85df7d017a8030f0a0c8916a407bd48c681d969fe114be94f82",
+    "modified": "2020-01-02T02:04:05+00:00",
+    "members": {
+      "docs/": {
+        "kind": "Directory"
+      },
+      "docs/copy.txt": {
+        "kind": "File",
+        "length": 35,
+        "sha256": "30b6fab2f26008ac085371d0dfceea241346346affa76945cd3da2c39160919e",
+        "mode": "755"
+      },
+      "docs/data.bin": {
+        "kind": "File",
+        "length": 6000,
+        "sha256": "0b69182ec823a7d0a0dbce9ee30dd546e02a8fa06fc2ee190d060a6e8fe01a5a",
+        "mode": "644"
+      },
+      "docs/empty/": {
+        "kind": "Directory"
+      },
+      "docs/hard.txt": {
+        "kind": "HardLink",
+        "target": "readme.txt"
+      },
+      "docs/link": {
+        "kind": "SymbolicLink",
+        "target": "../readme.txt"
+      },
+      "docs/zażółć.txt": {
+        "kind": "File",
+        "length": 27,
+        "sha256": "0a9882a6d99dd792b9e677745b552cba3d75fd19c516918859d92da4fad748a1",
+        "mode": "644"
+      },
+      "docs/zero.bin": {
+        "kind": "File",
+        "length": 0,
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+        "mode": "644"
+      },
+      "readme.txt": {
+        "kind": "File",
+        "length": 35,
+        "sha256": "30b6fab2f26008ac085371d0dfceea241346346affa76945cd3da2c39160919e",
+        "mode": "644"
+      }
+    }
+  }
+}
