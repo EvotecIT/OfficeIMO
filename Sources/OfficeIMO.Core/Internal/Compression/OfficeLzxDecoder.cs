@@ -1,7 +1,7 @@
 namespace OfficeIMO;
 
 /// <summary>
-/// Decodes LZX frames from Cabinet folders and materialized CHM reset groups.
+/// Decodes LZX frames from Cabinet folders, materialized CHM reset groups and WIM chunks.
 /// The implementation follows the LZX block, tree, match, and E8-translation
 /// structures published in Microsoft Open Specifications MS-PATCH and MS-CAB.
 /// </summary>
@@ -17,7 +17,11 @@ internal sealed class OfficeLzxDecoder {
     private const int UncompressedBlock = 3;
     private const int MaximumTranslatedFrames = 32768;
 
-    private readonly CancellationToken _cancellationToken;
+    private const int WimChunkBytes = 32768;
+    private const int WimTranslationSize = 12_000_000;
+
+    private CancellationToken _cancellationToken;
+    private bool _wim;
     private readonly int _windowSize;
     private readonly int[] _positionBase;
     private readonly int[] _positionFooterBits;
@@ -58,6 +62,23 @@ internal sealed class OfficeLzxDecoder {
         _frame = new byte[Math.Min(32768, outputLength)];
         _expectedOutputBytes = outputLength;
         _cancellationToken = cancellationToken;
+    }
+
+    /// <summary>Creates a decoder for the LZX variant of WIM files: independent 32 KiB chunks without a stream header, whose
+    /// blocks can declare the default size of 32768 in one bit and whose output is always E8-translated.</summary>
+    internal static OfficeLzxDecoder ForWimChunks() => new(WimChunkBytes, 15, CancellationToken.None) { _wim = true };
+
+    /// <summary>Decodes one WIM chunk. The returned buffer is valid only until the next call.</summary>
+    internal byte[] DecodeWimChunk(byte[] data, int count, int expandedSize, CancellationToken cancellationToken) {
+        _cancellationToken = cancellationToken;
+        Array.Clear(_mainPathLengths, 0, _mainPathLengths.Length);
+        Array.Clear(_lengthPathLengths, 0, _lengthPathLengths.Length);
+        _recentOffset0 = _recentOffset1 = _recentOffset2 = 1;
+        _outputOffset = _blockBytesRemaining = _frameIndex = 0;
+        _uncompressedBlockNeedsPadding = _uncompressedPaddingPending = false;
+        _streamHeaderRead = true;
+        _translationFileSize = WimTranslationSize;
+        return DecodeFrame(data, 0, count, expandedSize);
     }
 
     /// <summary>Returns a complete materialized reset group for CHM using the same frame decoder.
@@ -135,7 +156,8 @@ internal sealed class OfficeLzxDecoder {
         if (_outputOffset != frameEnd) {
             throw Error("LZX_CORRUPT", "An LZX token crosses a 32-KB LZX frame boundary.");
         }
-        reader.ValidateFrameEnd();
+        // The checksum of a WIM resource covers what its chunks decode to, so their padding is not checked.
+        if (!_wim) reader.ValidateFrameEnd();
         if (_translationFileSize > 0 && _frameIndex < MaximumTranslatedFrames)
             ReverseE8Translation(_frame, _frameStart, expandedSize, _translationFileSize);
         _frameIndex++;
@@ -157,7 +179,8 @@ internal sealed class OfficeLzxDecoder {
         }
 
         _blockType = (int)reader.ReadBits(3);
-        _blockBytesRemaining = checked((int)((reader.ReadBits(16) << 8) | reader.ReadBits(8)));
+        _blockBytesRemaining = !_wim ? (int)((reader.ReadBits(16) << 8) | reader.ReadBits(8))
+            : reader.ReadBits(1) != 0 ? WimChunkBytes : (int)reader.ReadBits(16);
         if (_blockBytesRemaining == 0 || (_blockType != VerbatimBlock && _blockType != AlignedOffsetBlock && _blockType != UncompressedBlock)) {
             throw Error("LZX_CORRUPT", "The LZX block header contains an invalid type or size.");
         }

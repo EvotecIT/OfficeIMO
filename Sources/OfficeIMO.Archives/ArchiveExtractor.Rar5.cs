@@ -54,7 +54,7 @@ internal static partial class ArchiveExtractor {
             ArchivePaths.RejectLinks(target, staging);
             Directory.CreateDirectory(target);
             ArchivePaths.RejectLinks(target, staging);
-        }, token, (path, kind, target) => limits.LinkPlan.Add(limits.Links, path, kind, target, "RAR5"));
+        }, token, (path, kind, target, directory) => limits.LinkPlan.Add(limits.Links, path, kind, target, "RAR5", directory));
         return staged;
     }
 }

@@ -1,6 +1,6 @@
 # OfficeIMO.Archives
 
-OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, RPM, Debian packages, ar, ASCII cpio, ISO 9660 (including UDF and El Torito boot images) and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP or LZX CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members and 7z AES-256 archives, updates ZIP archives while preserving retained compressed payloads, and rewrites TAR and 7z archives with added, removed, renamed or replaced members. MSI operations inspect and extract payloads without executing installer actions.
+OfficeIMO.Archives inventories, verifies, reads and extracts ZIP, 7z, RAR5, qualified legacy RAR, CAB, ordinary MSI, RPM, Debian packages, ar, ASCII cpio, ISO 9660 (including UDF and El Torito boot images), Windows imaging files (WIM) and TAR. It reads gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress and Brotli as standalone files or TAR wrappers. It also reads standalone LZMA (.lzma) and unencrypted LZMA files within ZIP archives. It creates deterministic ZIP, Copy or LZMA2 7z, MSZIP or LZX CAB, ar, cpio, ISO 9660, TAR, gzip, Zstandard, xz, lzip, LZ4, bzip2 and Brotli files, including .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2 and .tar.br. It also writes WinZip AES-256 ZIP members and 7z AES-256 archives, updates ZIP archives while preserving retained compressed payloads, and rewrites TAR and 7z archives with added, removed, renamed or replaced members. MSI operations inspect and extract payloads without executing installer actions.
 
 ## Install
 
@@ -47,7 +47,7 @@ foreach (var member in batch.Members) {
 
 `Entries` preserves ZIP central-directory order, CAB CFFILE order or MSI File-table row order. ZIP entries retain raw decoded paths, compressed lengths, compression methods, directory flags and DOS timestamps. `RawName` retains the ZIP/CAB member name or MSI File identifier. MSI entries also retain the unmodified `FileName` field, File sequence, Media cabinet reference and assembled authored target path. Aliases and duplicate CAB names stay separate and are selected by ordinal. Reading preserves names such as traversal paths because it never uses member names to write files. The filesystem safety checks below apply to extraction.
 
-ZIP, plain TAR, CAB, MSI, 7z, RAR5, ar, cpio and ISO 9660 inventory checks structure and declared member bounds without decoding file payloads. For compressed TAR and standalone wrappers, inventory decodes the stream and checks the wrapper's available checksums. `CanRead` means the declared source and compression are supported. `OpenRead` checks member length and applicable integrity before returning a read-only stream. CAB/MSI reads also check the complete containing folder. `FolderFrameCount` and `FolderChecksumFrameCount` describe that folder and its nonzero checksum declarations. A successful read checks those nonzero frame checksums. A caller can hash the complete returned stream.
+ZIP, plain TAR, CAB, MSI, 7z, RAR5, ar, cpio, ISO 9660 and WIM inventory checks structure and declared member bounds without decoding file payloads. For compressed TAR and standalone wrappers, inventory decodes the stream and checks the wrapper's available checksums. `CanRead` means the declared source and compression are supported. `OpenRead` checks member length and applicable integrity before returning a read-only stream. CAB/MSI reads also check the complete containing folder. `FolderFrameCount` and `FolderChecksumFrameCount` describe that folder and its nonzero checksum declarations. A successful read checks those nonzero frame checksums. A caller can hash the complete returned stream.
 
 `ReadMembers(ordinals, maxSelectedBytes, storage, cancellationToken)` reads selected members together. It decodes each selected cabinet folder once, including its gaps and unselected siblings, and preserves the requested ordinal order. The selected payload byte sum, distinct ordinals, supported sources and remaining expansion allowance are checked before decoding. Duplicate names and aliases retain their separate inventory identities; repeating the same ordinal in a request is an error. A corruption, cancellation or work-limit failure returns no batch or partial member. With the default `ArchiveMemberStorage.Memory`, each call retains its complete selected payloads in memory under the explicit `maxSelectedBytes` bound. `SelectedBytes`, `DecodedBytes` and `DecompressionWorkBytes` report retained payload, complete folder expansion and charged frame-processing work respectively. These limits bound parser buffers and retained payloads; they do not establish a hard process peak-memory limit.
 
@@ -146,6 +146,16 @@ Joliet and Rock Ridge are enabled by default. The primary view uses Level 1
 8.3 aliases unless you set `Level` to `Iso9660InterchangeLevel.Level2`. The
 writer accepts regular files smaller than 4 GiB and directories. See
 [ISO 9660 support](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md#iso-9660-images) for naming limits and profiles.
+
+## Read Windows imaging files
+
+`ArchiveReader.Open("install.wim")` lists the files of every image in a WIM. A file
+with one image shows its paths as they are; with several, each image is a folder
+named by its number: `1/Windows/...`, `2/Windows/...`. Uncompressed, XPRESS and LZX
+files are supported, and each file is checked against its SHA-1 as it is read. Open a
+split set by passing all of its `.swm` parts in order. LZMS compression, which `.esd`
+files use, is not supported. See
+[WIM support](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md#windows-imaging-files).
 
 ## Create archives
 
@@ -513,7 +523,7 @@ Reading and extraction never guess past damage. `ArchiveRecovery.Recover` is the
 
 - **ZIP** is scanned for local headers, so it recovers without its central directory. A member is kept only when its stored or Deflate payload decodes completely and matches its CRC-32; sizes can come from the local header, a ZIP64 extra field, a Deflate data descriptor or a signed Store descriptor at a record boundary.
 - **TAR**, plain or compressed with gzip, Zstandard, xz, lzip, LZ4, bzip2 or Unix compress, is scanned for checksum-valid headers on 512-byte boundaries, so members after a damaged header or body are still found. A compressed TAR is decoded as far as its stream allows; `DecodingError` says where it stopped. TAR stores no content checksum, so its members carry only `ArchiveIntegrityChecks.Structure` unless the whole compressed stream decoded and matched its own checksum. A member whose extended header was lost is recovered under the shorter name in its own header.
-- **7z, RAR, CAB, MSI, ar, cpio and ISO** are read through their own directory, and every member that passes `ArchiveReader.Verify` is kept; `SkippedMembers` lists the rest with their verification codes. If the directory itself cannot be read, there is nothing to recover from and the read error is thrown.
+- **7z, RAR, CAB, MSI, ar, cpio, ISO and WIM** are read through their own directory, and every member that passes `ArchiveReader.Verify` is kept; `SkippedMembers` lists the rest with their verification codes. If the directory itself cannot be read, there is nothing to recover from and the read error is thrown.
 
 Set `ArchiveExtractionOptions.IncludeFile` to select normalized paths. The predicate receives files and links once each. With a filter, explicit directories are omitted. `ExcludedPaths` reports these omissions separately from damage. `Progress` reports each file written. Use `ArchiveExtractionLink.Skip` to omit links. ZIP stores Unix link types in its central directory. Without a usable directory, local records only identify files and directories, so a link target can be recovered as regular file data. Recovery writes archive records, so filesystem conflict and permission settings do not apply.
 

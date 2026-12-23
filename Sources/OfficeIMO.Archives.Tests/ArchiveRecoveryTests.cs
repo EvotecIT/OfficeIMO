@@ -827,6 +827,44 @@ public sealed class ArchiveRecoveryTests {
         }
     }
 
+    [Theory]
+    [InlineData(ArchiveContainer.Cpio)]
+    [InlineData(ArchiveContainer.Iso9660)]
+    public void SymbolicLinksOfListedFormatsAreKept(ArchiveContainer container) {
+        using var source = new MemoryStream();
+        using (ArchiveWriter writer = ArchiveWriter.Create(source, container == ArchiveContainer.Cpio ? ArchiveFormat.Cpio : ArchiveFormat.Iso9660,
+            new ArchiveWriterOptions { LeaveOpen = true })) {
+            writer.Add(ArchiveWriteEntry.SymbolicLink("link", "target", Time));
+            writer.Complete();
+        }
+        source.Position = 0;
+        using var output = new MemoryStream();
+
+        ArchiveRecoveryResult result = ArchiveRecovery.Recover(source, output);
+
+        Assert.Empty(result.SkippedMembers);
+        Assert.Equal(ArchiveEntryKind.SymbolicLink, Assert.Single(result.Members).Kind);
+    }
+
+    [Fact]
+    public void ALinkThatFailsItsChecksumIsReported() {
+        using var source = new MemoryStream();
+        using (ArchiveWriter writer = ArchiveWriter.Create(source, ArchiveFormat.Cpio, new CpioArchiveWriterOptions { Format = CpioArchiveFormat.Crc })) {
+            writer.Add(ArchiveWriteEntry.SymbolicLink("good", "target", Time));
+            writer.Add(ArchiveWriteEntry.SymbolicLink("damaged", "target", Time));
+            writer.Complete();
+        }
+        byte[] archive = source.ToArray();
+        archive[archive.AsSpan().LastIndexOf(Encoding.ASCII.GetBytes("target"))] = (byte)'x';
+
+        ArchiveRecoveryResult result = ArchiveRecovery.Recover(new MemoryStream(archive), new MemoryStream());
+
+        Assert.Equal("good", Assert.Single(result.Members).Path);
+        Assert.Equal("damaged", Assert.Single(result.SkippedMembers).Path);
+        using var reader = ArchiveReader.Open(new MemoryStream(archive));
+        Assert.Equal(ArchiveVerificationStatus.Invalid, reader.Verify().Members[1].Status);
+    }
+
     private static void SetLinkName(byte[] tar, int header, string target) => SetField(tar, header, 157, target, 100);
 
     /// <summary>Writes an ASCII header field and recomputes the header checksum.</summary>

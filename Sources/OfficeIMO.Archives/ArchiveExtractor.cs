@@ -119,6 +119,7 @@ internal static partial class ArchiveExtractor {
                 case ArchiveFormatKind.Zip: ExtractZip(source, staging, limits, files, ref total, cancellationToken, zipVolumeStarts); break;
                 case ArchiveFormatKind.Ar:
                 case ArchiveFormatKind.Cpio:
+                case ArchiveFormatKind.Wim:
                 case ArchiveFormatKind.Rpm:
                 case ArchiveFormatKind.Iso9660: ExtractPackage(source, format, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormatKind.Deb: ExtractDeb(source, staging, limits, files, ref total, cancellationToken); break;
@@ -296,7 +297,7 @@ internal static partial class ArchiveExtractor {
             if (headerLength >= 8 && Rar5Signature.TryFind(source, token)) return ArchiveFormatKind.Rar5;
             if (cpio) return ArchiveFormatKind.Cpio;
             if (TarArchiveContent.MayBeEmptyArchive(source, header, headerLength)) return ArchiveFormatKind.Tar;
-            throw new NotSupportedException("The package is not a supported ZIP, 7z, RAR5, legacy RAR, Cabinet, Windows Installer, RPM, TAR, ar, cpio, ISO 9660, gzip, Zstandard, xz, lzip or LZ4 container.");
+            throw new NotSupportedException("The package is not a supported ZIP, 7z, RAR5, legacy RAR, Cabinet, Windows Installer, RPM, TAR, ar, cpio, ISO 9660, WIM, gzip, Zstandard, xz, lzip or LZ4 container.");
         } finally {
             source.Position = originalPosition;
         }
@@ -329,6 +330,7 @@ internal static partial class ArchiveExtractor {
         if (RpmPackage.HasSignature(bytes, length)) { format = ArchiveFormatKind.Rpm; return true; }
         if (CpioArchiveDirectory.HasSignature(bytes, length)) { format = ArchiveFormatKind.Cpio; return true; }
         if (SevenZipArchive.HasSignature(bytes, length)) { format = ArchiveFormatKind.SevenZip; return true; }
+        if (WimArchiveDirectory.HasSignature(bytes, length)) { format = ArchiveFormatKind.Wim; return true; }
         if (Rar5Signature.IsRar5(bytes, length)) { format = ArchiveFormatKind.Rar5; return true; }
         if (Rar5Signature.IsRar4(bytes, length)) { format = ArchiveFormatKind.RarLegacy; return true; }
         format = ArchiveFormatKind.Zip;

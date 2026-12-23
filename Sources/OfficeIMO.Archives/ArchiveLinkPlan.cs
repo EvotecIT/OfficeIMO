@@ -22,7 +22,7 @@ internal sealed class ArchiveLinkPlan {
     }
 
     // Walk is the target joined to the link's folder before any ".." is applied, for the link-traversal check.
-    private readonly record struct Link(string Path, bool Hard, string Target, string Resolved, string Walk);
+    private readonly record struct Link(string Path, bool Hard, string Target, string Resolved, string Walk, bool Directory);
 
     internal int Count => _links.Count;
 
@@ -32,8 +32,9 @@ internal sealed class ArchiveLinkPlan {
     /// <summary>The names chosen for this extraction, when members can be renamed or left out.</summary>
     internal ArchivePaths? Names { get; set; }
 
-    /// <summary>Applies the link policy to one selected link member: refuses it, leaves it out, or records it.</summary>
-    internal void Add(ArchiveExtractionLink policy, string path, ArchiveEntryKind kind, string? target, string format) {
+    /// <summary>Applies the link policy to one selected link member: refuses it, leaves it out, or records it. <paramref name="directory"/>
+    /// is set when the archive says a symbolic link leads to a folder.</summary>
+    internal void Add(ArchiveExtractionLink policy, string path, ArchiveEntryKind kind, string? target, string format, bool directory = false) {
         string description = kind == ArchiveEntryKind.HardLink ? "hard link" : "symbolic link";
         if (policy == ArchiveExtractionLink.Skip) return;
         if (policy == ArchiveExtractionLink.Refuse)
@@ -47,7 +48,7 @@ internal sealed class ArchiveLinkPlan {
             nameof(ArchiveExtractionOptions.MaxPathDepth));
         bool hard = kind == ArchiveEntryKind.HardLink;
         string walk = hard ? target.Replace('\\', '/') : Join(path, target, path);
-        _links.Add(new Link(path, hard, target, Normalize(walk, path), walk));
+        _links.Add(new Link(path, hard, target, Normalize(walk, path), walk, directory));
     }
 
     /// <summary>Checks the recorded links against each other and against the staged files, before publication.</summary>
@@ -148,9 +149,9 @@ internal sealed class ArchiveLinkPlan {
         string? target = names.Locate(resolved, link.Hard);
         if (target == null) return null;
         if (unchanged && target == link.Resolved) return link;
-        if (link.Hard) return new Link(link.Path, true, target, target, target);
+        if (link.Hard) return link with { Target = target, Resolved = target, Walk = target };
         string relative = Relative(link.Path, target);
-        return new Link(link.Path, false, relative, target, Join(link.Path, relative, link.Path));
+        return link with { Target = relative, Resolved = target, Walk = Join(link.Path, relative, link.Path) };
     }
 
     private static string Parent(string path) => path.Substring(0, Math.Max(path.LastIndexOf('/'), 0));
@@ -236,7 +237,9 @@ internal sealed class ArchiveLinkPlan {
                 CreateHardLink(path, target);
             } else {
                 // The written target uses the separators validation walked: on Unix a backslash would otherwise stay part of a name.
-                CreateSymbolicLink(path, link.Target.Replace('\\', '/').Replace('/', Path.DirectorySeparatorChar), Directory.Exists(target));
+                // The kind the archive declares counts only while nothing is at the target.
+                CreateSymbolicLink(path, link.Target.Replace('\\', '/').Replace('/', Path.DirectorySeparatorChar),
+                    Directory.Exists(target) || link.Directory && !File.Exists(target));
             }
             created.Add(link.Path);
         }

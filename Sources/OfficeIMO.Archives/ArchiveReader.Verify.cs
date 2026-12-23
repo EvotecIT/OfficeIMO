@@ -28,7 +28,7 @@ namespace OfficeIMO.Archives {
                         // Verify stored 7z pack integrity before requiring a password.
                         if (entry.Diagnostic is { } issue && issue.Code != SevenZipAes.PasswordRequired) {
                             var status = issue.Code switch {
-                                Rar5StructuralDiagnostic => ArchiveVerificationStatus.Invalid,
+                                Rar5StructuralDiagnostic or PackageArchiveIndex.LinkChecksumDiagnostic => ArchiveVerificationStatus.Invalid,
                                 ZipArchiveContent.PasswordRequired or Rar5EncryptionRecord.PasswordRequired => ArchiveVerificationStatus.PasswordRequired,
                                 _ => ArchiveVerificationStatus.Unsupported
                             };

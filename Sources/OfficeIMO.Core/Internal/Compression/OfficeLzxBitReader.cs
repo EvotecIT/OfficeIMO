@@ -8,8 +8,9 @@ internal sealed class OfficeLzxBitReader {
     private readonly byte[] _data;
     private readonly int _end;
     private int _nextWordOffset;
-    private ushort _word;
-    private int _bitsRemaining;
+    // The low _bitCount bits are unread. Whole words are buffered ahead, so _bitCount modulo 16 is what the current word has left.
+    private ulong _bits;
+    private int _bitCount;
 
     internal OfficeLzxBitReader(byte[] data, int offset, int count) {
         _data = data ?? throw new ArgumentNullException(nameof(data));
@@ -28,45 +29,38 @@ internal sealed class OfficeLzxBitReader {
     internal uint ReadBits(int count) {
         ArgumentOutOfRangeException.ThrowIfNegative(count);
         ArgumentOutOfRangeException.ThrowIfGreaterThan(count, 32);
-        uint value = 0;
-        int remaining = count;
-        while (remaining > 0) {
-            if (_bitsRemaining == 0) LoadWord();
-            int take = Math.Min(remaining, _bitsRemaining);
-            int shift = _bitsRemaining - take;
-            uint mask = take == 32 ? uint.MaxValue : (1u << take) - 1u;
-            value = (value << take) | ((uint)(_word >> shift) & mask);
-            _bitsRemaining -= take;
-            remaining -= take;
+        if (_bitCount < count) {
+            Fill();
+            if (_bitCount < count) throw new OfficeLzxException("LZX_TRUNCATED", "The LZX bitstream ended inside a 16-bit word.");
         }
-        return value;
+        _bitCount -= count;
+        return (uint)((_bits >> _bitCount) & ((1UL << count) - 1));
     }
 
-    internal void AlignToWord() {
-        _bitsRemaining = 0;
+    /// <summary>Returns the next bits without consuming them, with zeros past the end of the data.</summary>
+    internal int PeekBits(int count) {
+        if (_bitCount < count) Fill();
+        ulong value = _bitCount >= count ? _bits >> (_bitCount - count) : _bits << (count - _bitCount);
+        return (int)(value & ((1UL << count) - 1));
     }
 
     internal void AlignUncompressedHeader() {
         // Uncompressed headers require 1-16 padding bits, whereas frame
         // alignment permits 0-15. An already aligned header consumes a word.
-        if (_bitsRemaining == 0) LoadWord();
-        ValidateZeroPadding();
-        _bitsRemaining = 0;
+        int padding = (_bitCount & 15) == 0 ? 16 : _bitCount & 15;
+        if (ReadBits(padding) != 0) throw NonzeroPadding();
+        ReturnWords();
     }
 
     /// <summary>Consumes only the permitted zero bits in the last word of a CFDATA frame.</summary>
     internal void ValidateFrameEnd() {
-        ValidateZeroPadding();
+        if (ReadBits(_bitCount & 15) != 0) throw NonzeroPadding();
+        ReturnWords();
         if (_nextWordOffset != _end)
             throw new OfficeLzxException("LZX_CORRUPT", "The LZX frame contains trailing compressed bytes.");
-        _bitsRemaining = 0;
     }
 
-    private void ValidateZeroPadding() {
-        uint mask = (1u << _bitsRemaining) - 1u;
-        if ((_word & mask) != 0)
-            throw new OfficeLzxException("LZX_CORRUPT", "The LZX alignment padding is nonzero.");
-    }
+    private static OfficeLzxException NonzeroPadding() => new("LZX_CORRUPT", "The LZX alignment padding is nonzero.");
 
     internal byte ReadRawByte() {
         EnsureByteAligned();
@@ -96,19 +90,22 @@ internal sealed class OfficeLzxBitReader {
         _nextWordOffset += count;
     }
 
-    private void LoadWord() {
-        if (_nextWordOffset > _end - 2) {
-            throw new OfficeLzxException("LZX_TRUNCATED", "The LZX bitstream ended inside a 16-bit word.");
-        }
-        _word = (ushort)(_data[_nextWordOffset] | (_data[_nextWordOffset + 1] << 8));
-        _nextWordOffset += 2;
-        _bitsRemaining = 16;
+    private void Fill() {
+        for (; _bitCount <= 48 && _nextWordOffset <= _end - 2; _nextWordOffset += 2, _bitCount += 16)
+            _bits = _bits << 16 | (uint)(_data[_nextWordOffset] | _data[_nextWordOffset + 1] << 8);
+    }
+
+    /// <summary>Drops the rest of the current word and gives back the whole words read ahead.</summary>
+    private void ReturnWords() {
+        _nextWordOffset -= _bitCount >> 4 << 1;
+        _bitCount = 0;
     }
 
     private void EnsureByteAligned() {
-        if (_bitsRemaining != 0) {
+        if ((_bitCount & 15) != 0) {
             throw new OfficeLzxException("LZX_CORRUPT", "The LZX stream entered byte mode without word alignment.");
         }
+        ReturnWords();
     }
 
     private void EnsureRawBytes(int count) {

@@ -23,6 +23,9 @@ public static partial class ArchiveRecovery {
         var verified = new Dictionary<int, ArchiveIntegrityChecks>();
         foreach (ArchiveMemberVerification outcome in reader.Verify(candidates, token).Members) {
             if (outcome.Status == ArchiveVerificationStatus.Verified) verified.Add(outcome.Entry.Ordinal, outcome.IntegrityChecks);
+            // A symbolic link has no content to verify; its target was read with the directory.
+            else if (outcome.Entry is { Kind: ArchiveEntryKind.SymbolicLink, LinkTarget: not null } && outcome.Code == "ARCHIVE_MEMBER_KIND")
+                verified.Add(outcome.Entry.Ordinal, ArchiveIntegrityChecks.Structure);
             else sink.SkippedMembers.Add(new ArchiveSkippedMember(outcome.Entry.Ordinal, outcome.Entry.Path,
                 outcome.Message ?? outcome.Status.ToString(), outcome.Code, outcome.ErrorOffset));
         }
@@ -44,7 +47,7 @@ public static partial class ArchiveRecovery {
             }
             ArchiveWriteEntry? written = entry.Kind switch {
                 ArchiveEntryKind.Directory => ArchiveWriteEntry.Directory(entry.Path, entry.LastWriteTime, Mode(entry)),
-                ArchiveEntryKind.SymbolicLink when entry.LinkTarget != null => ArchiveWriteEntry.SymbolicLink(entry.Path, entry.LinkTarget, entry.LastWriteTime),
+                ArchiveEntryKind.SymbolicLink when PortableTarget(entry) is { } target => ArchiveWriteEntry.SymbolicLink(entry.Path, target, entry.LastWriteTime),
                 ArchiveEntryKind.HardLink when entry.LinkTarget != null => ArchiveWriteEntry.HardLink(entry.Path, entry.LinkTarget, entry.LastWriteTime),
                 _ => null
             };
@@ -79,6 +82,13 @@ public static partial class ArchiveRecovery {
             }
         }
         return (null, null);
+    }
+
+    /// <summary>The target as a ZIP stores it, or null for a Windows link to an absolute path, which has no portable form.</summary>
+    private static string? PortableTarget(ArchiveEntry entry) {
+        if (entry.LinkKind is not (ArchiveLinkKind.WindowsSymbolicLink or ArchiveLinkKind.WindowsJunction)) return entry.LinkTarget;
+        string? target = entry.LinkTarget?.Replace('\\', '/');
+        return target == null || target.StartsWith("/", StringComparison.Ordinal) || target.IndexOf(':') >= 0 ? null : target;
     }
 
     private static int? Mode(ArchiveEntry entry) => entry.UnixMode is { } mode ? mode & 0xfff : null;

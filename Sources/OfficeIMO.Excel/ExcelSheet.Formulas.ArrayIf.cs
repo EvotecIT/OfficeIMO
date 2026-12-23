@@ -16,8 +16,12 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateIfArray(string arguments, int depth, out FormulaArrayValue array) {
             array = null!;
             IReadOnlyList<string> tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
-            if (tokens.Count < 2 || tokens.Count > 3 || HasUnsettledCondition(tokens[0])
-                || !TryReadConditionalArrayOperand(tokens[0], depth, out FormulaArrayValue condition, isCondition: true)) return false;
+            if (tokens.Count < 2 || tokens.Count > 3) return false;
+            if (HasIntersectedCondition(tokens[0])) {
+                using var ordinary = new FormulaArrayModeScope(FormulaArrayMode.Ordinary);
+                return TryEvaluateIfArray(arguments, depth, out array);
+            }
+            if (!TryReadConditionalArrayOperand(tokens[0], depth, out FormulaArrayValue condition, isCondition: true)) return false;
             return TryEvaluateIfArray(tokens, condition, depth, out array);
         }
 
@@ -57,6 +61,46 @@ namespace OfficeIMO.Excel {
                     if (decision.IsError) { results[row * columns + column] = decision; continue; }
                     FormulaArrayValue selected = (decision.Number!.Value != 0 ? whenTrue : whenFalse)!;
                     results[row * columns + column] = ReadConditionalElement(selected, row, column);
+                }
+            }
+            array = new FormulaArrayValue(rows, columns, results);
+            return true;
+        }
+
+        /// <summary>CHOOSE whose choices or index are arrays. An array index takes each element from the choice it numbers.</summary>
+        private bool TryEvaluateChooseArray(string arguments, int depth, out FormulaArrayValue array) {
+            array = null!;
+            IReadOnlyList<string> tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
+            if (tokens.Count < 2 || HasIntersectedCondition(tokens[0])
+                || !TryReadConditionalArrayOperand(tokens[0], depth, out FormulaArrayValue selector, isCondition: true)) return false;
+            var choices = new FormulaArrayValue?[tokens.Count];
+            var decisions = new FormulaArgumentValue[selector.StoredValues.Length];
+            int rows = selector.Rows, columns = selector.Columns;
+            for (int index = 0; index < decisions.Length; index++) {
+                FormulaArgumentValue number = selector.StoredValues[index];
+                number = number.IsBoolean ? FormulaArgumentValue.FromNumber(number.Number!.Value) : ConvertFormulaValue(number);
+                if (!number.IsError && number.Number is not (>= 1 and < 255)) number = FormulaArgumentValue.Error("#VALUE!");
+                int choice = number.IsError ? 0 : (int)number.Number!.Value;
+                if (choice >= tokens.Count) number = FormulaArgumentValue.Error("#VALUE!");
+                decisions[index] = number.IsError ? number : FormulaArgumentValue.FromNumber(choice);
+                if (number.IsError || choices[choice] != null) continue;
+                if (!TryReadConditionalBranch(tokens[choice], depth, out FormulaArrayValue values)) return false;
+                if (selector.IsScalarArgument) { array = values; return true; }
+                choices[choice] = values;
+                rows = Math.Max(rows, values.Rows);
+                columns = Math.Max(columns, values.Columns);
+            }
+            if (selector.IsScalarArgument) { array = ConditionalScalar(decisions[0]); return true; }
+            if ((long)rows * columns > MaxResolvedFormulaRangeCells) return false;
+            var selection = new FormulaArrayValue(selector.Rows, selector.Columns, decisions);
+            int storedRows = selection.GetStoredRows(rows);
+            foreach (FormulaArrayValue? choice in choices) storedRows = Math.Max(storedRows, choice?.GetStoredRows(rows) ?? 1);
+            var results = new FormulaArgumentValue[storedRows * columns];
+            for (int row = 0; row < storedRows; row++) {
+                for (int column = 0; column < columns; column++) {
+                    FormulaArgumentValue decision = ReadConditionalElement(selection, row, column);
+                    results[row * columns + column] = decision.IsError ? decision
+                        : ReadConditionalElement(choices[(int)decision.Number!.Value]!, row, column);
                 }
             }
             array = new FormulaArrayValue(rows, columns, results);

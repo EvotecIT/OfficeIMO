@@ -3,8 +3,8 @@ namespace OfficeIMO.Excel {
         private bool TryEvaluateNetworkDays(IReadOnlyList<string> tokens, out double result) {
             result = 0;
             if (tokens.Count < 2 || tokens.Count > 3
-                || !TryEvaluateFormulaOrNumeric(tokens[0], out double startSerial)
-                || !TryEvaluateFormulaOrNumeric(tokens[1], out double endSerial)
+                || !TryReadWorkday(tokens[0], out double startSerial)
+                || !TryReadWorkday(tokens[1], out double endSerial)
                 || !TryGetDateFromSerial(startSerial, out DateTime startDate)
                 || !TryGetDateFromSerial(endSerial, out DateTime endDate)) {
                 return false;
@@ -32,6 +32,14 @@ namespace OfficeIMO.Excel {
 
             result = days * direction;
             return true;
+        }
+
+        /// <summary>Reads a start or end date. Text that is no date makes the whole result <c>#VALUE!</c>.</summary>
+        private bool TryReadWorkday(string token, out double serial) {
+            if (TryEvaluateFormulaOrNumeric(token, out serial)) return true;
+            if (!TryReadFormulaDateArgument(token, out int date, out FormulaArgumentValue error)) return false;
+            serial = date;
+            return !error.IsError || FailFormula(error.ErrorCode!);
         }
 
         private bool TryResolveHolidayDates(string token, HashSet<double> holidays) {

@@ -76,17 +76,21 @@ namespace OfficeIMO.Excel {
                 string name = GetArrayFunctionName(call!.Name);
                 if (name is "INDEX" or "OFFSET" or "INDIRECT" or "XLOOKUP" || ExcelFormulaCapabilities.IsArrayFunction(name)
                     || IsTrimRangeFunction(name)) return true;
+                IReadOnlyList<string> tokens = SplitFormulaArguments(call.Arguments, preserveEmpty: true);
+                if (name == "IF" && tokens.Count > 0 && HasIntersectedCondition(tokens[0])) {
+                    using var intersected = new FormulaArrayModeScope(FormulaArrayMode.Ordinary);
+                    return tokens.Skip(1).Any(token => YieldsArray(token, depth));
+                }
                 bool ordinary = t_formulaArrayMode == FormulaArrayMode.Ordinary;
                 if (ordinary && name is "ROW" or "COLUMN") return false;
-                bool anyArgument = name is "IF" or "ROW" or "COLUMN" || IsSupportedArrayCall(text);
+                bool anyArgument = name is "IF" or "CHOOSE" or "ROW" or "COLUMN" || IsSupportedArrayCall(text);
                 bool wholeRanges = IsInformationProjection(name);
-                IReadOnlyList<string> tokens = SplitFormulaArguments(call.Arguments, preserveEmpty: true);
                 for (int index = 0; index < tokens.Count; index++)
                     if ((anyArgument || IsElementwiseArgument(name, index))
                         && (wholeRanges ? YieldsArray(tokens[index], depth) : OperandYieldsArray(tokens[index], depth))) return true;
                 return false;
             }
-            if (text.IndexOf('(') >= 0) return false;
+            if (text.IndexOf('(') >= 0) return text[0] != '(' && HasReferenceOperator(text);
             // A span of sheets is an argument of a few aggregates, not an array.
             if (MayBeDirectFormulaSheetSpan(text) && ExcelReference.TryParse(text, out ExcelReference? span)
                 && ExcelReference.TryGetThreeDimensionalSheetRange(span!.Qualifier, out _, out _)) return false;
@@ -98,7 +102,8 @@ namespace OfficeIMO.Excel {
                 FormulaArgumentValue previousError = _formulaReferenceError;
                 int? currentRow = _formulaEvaluationCellReference != null
                     && TryParseCellReference(_formulaEvaluationCellReference, out int row, out _) ? row : null;
-                bool resolved = TryResolveTableReferenceRange(text, currentRow, out _, out int r1, out int c1, out int r2, out int c2);
+                bool resolved = TryResolveTableReferenceRange(text, currentRow, out _, out int r1, out int c1, out int r2, out int c2)
+                    || TryResolveUnqualifiedTableReferenceRange(text, currentRow, out _, out r1, out c1, out r2, out c2);
                 _formulaReferenceError = previousError;
                 return resolved && (r1 != r2 || c1 != c2);
             }
@@ -162,7 +167,7 @@ namespace OfficeIMO.Excel {
             }
             // SUMPRODUCT(IFERROR(A1:A3,0)) needs an array formula in Excel.
             if (!scalar && t_formulaArrayMode == FormulaArrayMode.ArrayArgument && function is "IFERROR" or "IFNA"
-                && HasUnsettledCondition(tokens[0])) return false;
+                && HasIntersectedCondition(tokens[0])) return false;
             if (!TryGetFormulaRangeCellCount(1, 1, rows, columns, out _)) return false;
 
             int storedRows = 1;

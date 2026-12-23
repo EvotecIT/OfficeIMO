@@ -263,10 +263,10 @@ namespace OfficeIMO.Excel {
                 var previousSharedDefinitionsBySheet = _formulaEvaluationSharedDefinitionsBySheet;
                 _formulaEvaluationCache = context.Cache;
                 _formulaCalculationContext = context;
-                _formulaEvaluationDepthCache = new Dictionary<long, int>();
-                _formulaEvaluationStack = new HashSet<long>();
-                _formulaEvaluationDepthFrames = new Stack<FormulaEvaluationDepthFrame>();
-                _formulaEvaluationGuardState = new FormulaEvaluationGuardState();
+                _formulaEvaluationDepthCache = context.DepthCache;
+                _formulaEvaluationStack = context.Stack;
+                _formulaEvaluationDepthFrames = context.DepthFrames;
+                _formulaEvaluationGuardState = context.GuardState;
                 _formulaEvaluationSharedDefinitions = sharedFormulaDefinitions;
                 _formulaEvaluationSharedDefinitionsBySheet = new Dictionary<string, IReadOnlyDictionary<uint, SharedFormulaDefinition>>(
                     StringComparer.OrdinalIgnoreCase) {
