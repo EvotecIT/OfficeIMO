@@ -81,6 +81,15 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_HiddenParagraphLeavesNoSpacingOrBorder() {
+        const string hidden = "<w:p><w:pPr><w:pBdr><w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"3\" w:color=\"auto\"/></w:pBdr><w:spacing w:before=\"400\" w:after=\"400\"/><w:rPr><w:vanish/></w:rPr></w:pPr><w:r><w:rPr><w:vanish/></w:rPr><w:t>Hidden</w:t></w:r></w:p>";
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:r><w:t>Above</w:t></w:r></w:p>{hidden}<w:p><w:r><w:t>Below</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(11.5D, TextFlowWord(pdf, "Above").Y - TextFlowWord(pdf, "Below").Y, 1);
+        Assert.Empty(pdf.GetPage(1).Paths);
+    }
+
+    [Fact]
     public void SaveAsPdf_DoubleParagraphBorderTakesThreeTimesItsLineWidth() {
         double Step(string style) {
             using PdfPigDocument pdf = RenderTextFlow(
