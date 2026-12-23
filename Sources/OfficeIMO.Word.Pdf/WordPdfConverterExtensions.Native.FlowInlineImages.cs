@@ -60,10 +60,10 @@ namespace OfficeIMO.Word.Pdf {
                 double height = image.Height?.ToPoints() ?? 144D;
                 PdfCore.PdfImageStyle style = CreateNativeImageStyle(image, options, "inline image");
                 style.ScaleDownToFit = false;
-                inline = PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(prepared, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height), style, global::OfficeIMO.OfficeLength.Points(GetNativeInlineImageBottomExtent(image)),
+                inline = PdfCore.PdfTextRun.Inline(WithNativeInlineImageMargin(image, new PdfCore.PdfInlineImage(prepared, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height), style, global::OfficeIMO.OfficeLength.Points(GetNativeInlineImageBottomExtent(image)),
                     linkUri: GetNativeImageLink(image)) {
                     AllowFrameOverflow = true
-                });
+                }));
                 return true;
             } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }) {
                 // The ordinary image path owns unavailable/linked-image diagnostics.
