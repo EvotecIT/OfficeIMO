@@ -6,8 +6,8 @@ namespace OfficeIMO.Jupyter.Pdf;
 /// <summary>Controls presentation and layout when converting saved notebook cells to PDF.</summary>
 /// <remarks>
 /// <see cref="OfficeOutputOptions.LossPolicy"/> and the other shared settings on this object apply to the whole call.
-/// The route reports no progress and formats no culture-dependent values, so <see cref="OfficeOutputOptions.Progress"/>
-/// and <see cref="OfficeOutputOptions.Culture"/> must stay null.
+/// <see cref="OfficeOutputOptions.Culture"/> formats the values written on charts; null keeps them invariant. Saved text is
+/// written as stored. The route reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class JupyterPdfExportOptions : OfficeOutputOptions {
@@ -50,7 +50,6 @@ public sealed class JupyterPdfExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        RejectCulture("Jupyter PDF");
         if (Progress != null) throw new ArgumentException("Jupyter to PDF reports no progress, so Progress must stay null.", nameof(Progress));
         _markdownOptions.Validate();
     }
@@ -70,6 +69,7 @@ public sealed class JupyterPdfExportOptions : OfficeOutputOptions {
         // A notebook shows its document title and author above the first cell, as it always has.
         Title = MarkdownOptions.PdfOptions.Properties.Title,
         Author = MarkdownOptions.PdfOptions.Properties.Author,
-        MaxImageBytes = MarkdownOptions.MaxDataUriImageBytes
+        MaxImageBytes = MarkdownOptions.MaxDataUriImageBytes,
+        Culture = Culture
     };
 }

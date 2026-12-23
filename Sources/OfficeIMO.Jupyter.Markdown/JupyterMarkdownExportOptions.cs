@@ -4,8 +4,9 @@ namespace OfficeIMO.Jupyter.Markdown;
 
 /// <summary>Controls presentation of stored notebook cells and outputs in Markdown.</summary>
 /// <remarks>
-/// The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/>
-/// and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// <see cref="OfficeOutputOptions.Culture"/> formats the values written on charts drawn from saved specifications; null keeps
+/// them invariant. Saved text and execution counts are written as stored. The conversion reports no progress, so
+/// <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class JupyterMarkdownExportOptions : OfficeOutputOptions {
@@ -58,7 +59,6 @@ public sealed class JupyterMarkdownExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        RejectCulture("Markdown");
         if (Progress != null) throw new ArgumentException("Jupyter to Markdown reports no progress, so Progress must stay null.", nameof(Progress));
         if (MaxImageBytes < 1) throw new ArgumentOutOfRangeException(nameof(MaxImageBytes), MaxImageBytes, "MaxImageBytes must be positive.");
     }

@@ -157,13 +157,13 @@ internal static partial class JupyterPlotlyChart {
     private static OfficePoint MixScenePoint(OfficePoint a, OfficePoint b, double t) =>
         new(a.X + (b.X - a.X) * t, a.Y + (b.Y - a.Y) * t);
 
-    private static string FormatSceneNumber(double value) => value.ToString("G4", CultureInfo.InvariantCulture);
+    private static string FormatSceneNumber(double value) => value.ToString("G4", LabelCulture);
 
     private static void AddSceneInspectMark(List<JupyterChartMark> chartMarks, OfficePoint position, SceneVector value, string name,
         bool approximate = false) {
         string format = approximate ? "G4" : "G";
-        string label = $"{name}, x {value.X.ToString(format, CultureInfo.InvariantCulture)}, y {value.Y.ToString(format, CultureInfo.InvariantCulture)}, " +
-            $"z {value.Z.ToString(format, CultureInfo.InvariantCulture)}";
+        string label = $"{name}, x {value.X.ToString(format, LabelCulture)}, y {value.Y.ToString(format, LabelCulture)}, " +
+            $"z {value.Z.ToString(format, LabelCulture)}";
         chartMarks.Add(new JupyterChartMark(position.X - 6, position.Y - 6, 12, 12, label));
     }
 

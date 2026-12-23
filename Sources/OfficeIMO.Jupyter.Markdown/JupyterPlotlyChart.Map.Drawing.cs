@@ -122,7 +122,7 @@ internal static partial class JupyterPlotlyChart {
             if (painted && marks != null && fill.A > 0 && TryFindMapRegionAnchor(view, region.Feature, out MapCoordinate anchor)) {
                 string name = region.Label;
                 string measure = data.ScaleTitle ?? "Value";
-                AddMapInspectMark(marks, view.Project(anchor), 12, name + " • " + measure + ": " + region.Value.ToString("G", CultureInfo.InvariantCulture));
+                AddMapInspectMark(marks, view.Project(anchor), 12, name + " • " + measure + ": " + region.Value.ToString("G", LabelCulture));
             }
         }
     }
@@ -156,8 +156,8 @@ internal static partial class JupyterPlotlyChart {
                 PaintSceneLabel(drawing, caption, location.X, location.Y - (data.Markers ? size / 2 + 8 : 3), Math.Min(116, drawing.Width), 9, textColor);
             if (marks != null) {
                 string label = data.Hover?[index] ?? data.Name ?? "Location";
-                string coordinate = "longitude " + position.Longitude.ToString("G", CultureInfo.InvariantCulture) +
-                    ", latitude " + position.Latitude.ToString("G", CultureInfo.InvariantCulture);
+                string coordinate = "longitude " + position.Longitude.ToString("G", LabelCulture) +
+                    ", latitude " + position.Latitude.ToString("G", LabelCulture);
                 AddMapInspectMark(marks, location, data.Markers ? Math.Max(size, 12) : 12, label + " • " + coordinate);
             }
         }
