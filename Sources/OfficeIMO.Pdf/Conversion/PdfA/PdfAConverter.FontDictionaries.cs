@@ -29,12 +29,22 @@ internal sealed partial class PdfAConverter {
         }
         double? declaredFirst = ReadNumber(font, "FirstChar");
         int first = declaredFirst is double number ? (int)number : 0;
-        int last = first + widths.Items.Count - 1;
-        if (declaredFirst == first && ReadNumber(font, "LastChar") == last) return;
+        // A code is one byte, so widths past code 255 are never used and readers reject a range that covers them.
+        int last = Math.Min(first + widths.Items.Count - 1, 255);
+        if (first < 0 || first > last) {
+            AddViolation(PdfAConversionRefusalReason.FontMetricsMismatch, location,
+                "The font dictionary's FirstChar is outside the one-byte codes its Widths can cover.", font);
+            return;
+        }
+        if (last - first + 1 == widths.Items.Count && declaredFirst == first && ReadNumber(font, "LastChar") == last) return;
         if (!Change(PdfAConversionChangeKind.FontDescriptorUpdated, location,
-                "Wrote the FirstChar and LastChar that the font's Widths cover, as PDF/A requires; the widths are unchanged.", font)) return;
+                "Wrote the FirstChar and LastChar that the font's Widths cover, as PDF/A requires; the widths of its codes are unchanged.", font)) return;
         font.Items["FirstChar"] = new PdfNumber(first);
         font.Items["LastChar"] = new PdfNumber(last);
+        if (last - first + 1 == widths.Items.Count) return;
+        var covered = new PdfArray();
+        for (int index = 0; index <= last - first; index++) covered.Items.Add(widths.Items[index]);
+        font.Items["Widths"] = covered;
     }
 
     private static bool IsStandard14Name(string? name) => name is

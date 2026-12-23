@@ -495,6 +495,22 @@ public class PdfAConversionTests {
     }
 
     [Fact]
+    public void ConvertToPdfA_DropsWidthsPastTheLastOneByteCode() {
+        byte[] source = RawPdf.Build("BT /F1 12 Tf 10 10 Td (A) Tj ET\n", resources: "/Font << /F1 5 0 R >>",
+            extraObjects: new[] {
+                "<< /Type /Font /Subtype /Type3 /FontBBox [0 0 1000 1000] /FontMatrix [0.001 0 0 0.001 0 0] /CharProcs << /g1 6 0 R >> " +
+                    "/Encoding << /Type /Encoding /Differences [65 /g1] >> /FirstChar 65 /LastChar 65 /Widths [" +
+                    string.Join(" ", Enumerable.Repeat("1000", 192)) + "] /Resources << >> >>",
+                RawPdf.Stream(string.Empty, "1000 0 0 0 1000 1000 d1 0 0 1000 1000 re f")
+            });
+
+        string converted = RawPdf.Latin1(PdfDocument.Load(new MemoryStream(source)).TryConvertToPdfA().ToBytes());
+
+        Assert.Contains("/LastChar 255", converted, StringComparison.Ordinal);
+        Assert.DoesNotContain("/LastChar 256", converted, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ConvertToPdfA_KeepsDifferencesThatAnotherFontWithTheSameEncodingDraws() {
         byte[] program = File.ReadAllBytes(PdfComplianceTestFonts.FindBundledTrueTypeFont()!);
         const string font = "<< /Type /Font /Subtype /TrueType /BaseFont /Carlito /FirstChar 65 /LastChar 66 /Widths [578.613 543.945] /Encoding 8 0 R /FontDescriptor 6 0 R >>";
