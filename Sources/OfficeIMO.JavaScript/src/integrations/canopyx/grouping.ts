@@ -64,7 +64,7 @@ export function canopyGrouped(source: CanopyExport, request: CanopyCapture["requ
   };
   const grandExpected = expected(grouping.totals), byDepth: Range[][] = levels.map(() => []), labels = levels.map(() => new Map<string, string>());
   // In captured pre-order, the order in which the report opens and numbers its groups.
-  const groupExpected: Readonly<Record<string, number | null>>[] = [];
+  const groupExpected: { readonly depth: number; readonly totals: Readonly<Record<string, number | null>> }[] = [];
   let characters = 0;
   const ranges = (inputs: readonly CanopyExportGroup[], offset: number, end: number, depth: number): void => {
     if (!Array.isArray(inputs)) throw new TypeError("Canopy groups must be ordered arrays.");
@@ -85,7 +85,7 @@ export function canopyGrouped(source: CanopyExport, request: CanopyCapture["requ
       const previousLabel = labels[depth]!.get(key);
       if (previousLabel !== undefined && previousLabel !== text) throw new TypeError("The same grouping value needs consistent captured text at one level.");
       labels[depth]!.set(key, text); keys.add(group.key); values.add(key);
-      if (groupExpected.push(expected(group.aggregates)) > 1000 || (characters += group.key.length + key.length + text.length) > 1000000)
+      if (groupExpected.push({ depth, totals: expected(group.aggregates) }) > 1000 || (characters += group.key.length + key.length + text.length) > 1000000)
         throw new RangeError("Canopy group metadata exceeds the existing bounded report profile.");
       const next = group.offset + group.count;
       byDepth[depth]!.push(Object.freeze({ offset: group.offset, end: next, value, text,
@@ -108,15 +108,20 @@ export function canopyGrouped(source: CanopyExport, request: CanopyCapture["requ
   const positions = declarations.map(declaration => source.columns.findIndex(column => column.key === declaration.column));
   // The grid shows the captured totals, so every writer reports them; the consumed rows only confirm that they belong to them.
   // Inline summaries add exactly as the report does. A hosted summary may add in a store's order and arithmetic.
+  // It may also combine the grand average from the first level's averages, so those groups' sums are kept.
+  const firstLevel = declarations.map(() => ({ groups: 0, sums: 0 }));
   const verifiedTotals: GroupedReportTotals = (aggregates, groupIndex) => {
-    const expected = groupIndex === undefined ? grandExpected : groupExpected[groupIndex]!, verified = source.columns.map((): number | null => null);
+    const group = groupIndex === undefined ? undefined : groupExpected[groupIndex]!, expected = group?.totals ?? grandExpected, verified = source.columns.map((): number | null => null);
     for (const [index, declaration] of declarations.entries()) {
       const position = positions[index]!, actual = aggregates[position]!, declared = expected[declaration.id]!;
       // Without numeric inputs a total is blank; a store's empty sum may also be zero.
       const matches = actual.count === 0 && actual.operation !== "count" ? declared === null || declared === 0 && actual.operation === "sum"
-        : declared !== null && actual.matches(declared);
+        : declared !== null && (group ? actual.matches(declared) : actual.matches(declared, firstLevel[index]!.groups, firstLevel[index]!.sums));
       if (!matches) throw new TypeError("Canopy captured aggregate differs from its consumed rows: " + declaration.id + ".");
       verified[position] = declared;
+      if (group?.depth === 0 && actual.operation === "average" && actual.count) {
+        firstLevel[index]!.groups++; firstLevel[index]!.sums += Math.abs(actual.value()! * actual.count);
+      }
     }
     return verified;
   };

@@ -2,16 +2,18 @@ import type { ProjectionColumn } from "./columns.js";
 
 /** Shared numeric report totals. Count follows spreadsheet COUNT and ignores nonnumeric cells. */
 export type TotalOperation = "sum" | "count" | "average" | "min" | "max";
-const reduced = 2 ** -64;
+const reduced = 2 ** -64, halfUlp = Number.EPSILON / 2;
 /** Sums and averages use compensated (Neumaier) summation, so a small value survives between large ones and
  * the result does not collect one rounding error per row. */
 export class NumericAggregate {
   count = 0;
   private sum = 0;
   private correction = 0;
-  private magnitude = 0;
-  // Values whose absolute sum leaves the finite range continue at a reduced scale.
+  // An average whose running sum leaves the finite range continues at a reduced scale. A sum never does.
   private scale = 1;
+  // One rounding of every absolute value: the accumulated magnitude in a form that cannot overflow.
+  private rounding = 0;
+  private integral = true;
   private min = Infinity;
   private max = -Infinity;
   constructor(readonly operation: TotalOperation | undefined) {}
@@ -19,35 +21,48 @@ export class NumericAggregate {
     if (!this.operation || typeof value !== "number" || !Number.isFinite(value)) return;
     this.count++;
     if (this.operation === "sum" || this.operation === "average") {
-      if (this.magnitude + Math.abs(value * this.scale) === Infinity) {
-        this.scale = reduced; this.sum *= reduced; this.correction *= reduced; this.magnitude *= reduced;
+      this.rounding += Math.abs(value) * halfUlp;
+      if (this.integral && !Number.isInteger(value)) this.integral = false;
+      let next = value * this.scale, total = this.sum + next;
+      if (!Number.isFinite(total)) {
+        if (this.operation === "sum") throw new RangeError("Numeric total exceeds finite number range.");
+        this.scale = reduced; this.sum *= reduced; this.correction *= reduced;
+        next = value * reduced; total = this.sum + next;
       }
-      const next = value * this.scale, sum = this.sum, total = sum + next;
-      if (this.operation === "sum" && !Number.isFinite(total / this.scale)) throw new RangeError("Numeric total exceeds finite number range.");
-      this.correction += Math.abs(sum) >= Math.abs(next) ? sum - total + next : next - total + sum;
-      this.sum = total; this.magnitude += Math.abs(next);
+      this.correction += Math.abs(this.sum) >= Math.abs(next) ? this.sum - total + next : next - total + this.sum;
+      this.sum = total;
     } else if (this.operation === "min") this.min = Math.min(this.min, value);
     else if (this.operation === "max") this.max = Math.max(this.max, value);
   }
   value(): number | null {
     if (this.operation === "count") return this.count;
-    if (this.operation === "sum") return (this.sum + this.correction) / this.scale;
-    if (!this.count) return null;
-    if (this.operation === "average") {
-      const average = (this.sum + this.correction) / this.count / this.scale;
+    if (this.operation === "sum" || this.operation === "average" && this.count) {
+      const total = this.sum + this.correction;
+      if (this.operation === "sum") {
+        if (!Number.isFinite(total)) throw new RangeError("Numeric total exceeds finite number range.");
+        return total;
+      }
+      // The correction alone can still carry an unscaled sum over the limit.
+      const average = Number.isFinite(total) ? total / this.count / this.scale
+        : (this.sum * reduced + this.correction * reduced) / this.count / reduced;
       return Number.isFinite(average) ? average : Math.sign(average) * Number.MAX_VALUE;
     }
+    if (!this.count) return null;
     return this.operation === "min" ? this.min : this.max;
   }
   /** Whether another producer's total over the same rows can differ from this one by rounding alone. Counts, minima
-   * and maxima are exact. A sum of n doubles, added in any order or by group, is off by at most n - 1 roundings of the
-   * summed absolute values; the rest covers operand conversion, averages recombined from group averages and this total. */
-  matches(total: number): boolean {
+   * and maxima are exact, and so are sums of integers within the safe range. Other sums of n doubles, added in any order
+   * or by group, are off by at most n - 1 roundings of the summed absolute values; the rest covers operand conversion,
+   * averages recombined from group averages and this total. An average of safe integers rounds only in its division and,
+   * when the producer combined it from the averages of groups, in putting those groups' sums back together. */
+  matches(total: number, groups = 0, groupSums = 0): boolean {
     const own = this.value();
     if (own === null || own === total) return own === total;
     if (this.operation !== "sum" && this.operation !== "average") return false;
-    const difference = Math.abs(total * this.scale - own * this.scale), bound = (this.count + 4) * (Number.EPSILON / 2) * this.magnitude;
-    return difference <= (this.operation === "average" ? bound / this.count : bound);
+    const exact = this.integral && this.rounding <= Number.MAX_SAFE_INTEGER * halfUlp;
+    if (this.operation === "sum") return !exact && Math.abs(total - own) <= (this.count + 4) * this.rounding;
+    return Math.abs(total - own) <= (exact ? Math.abs(own) * Number.EPSILON + (groups + 2) * halfUlp * groupSums / this.count
+      : (this.count + 4) * (this.rounding / this.count));
   }
 }
 export function createTotals(columns: readonly ProjectionColumn[], totals: Readonly<Record<string, TotalOperation>> = {}): NumericAggregate[] {

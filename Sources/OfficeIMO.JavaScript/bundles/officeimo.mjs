@@ -573,7 +573,7 @@ return _exports;
 })();
 
 const _m12 = (() => {
-const reduced = 2 ** -64;
+const reduced = 2 ** -64, halfUlp = Number.EPSILON / 2;
 /** Sums and averages use compensated (Neumaier) summation, so a small value survives between large ones and
  * the result does not collect one rounding error per row. */
 class NumericAggregate {
@@ -581,9 +581,11 @@ class NumericAggregate {
     count = 0;
     sum = 0;
     correction = 0;
-    magnitude = 0;
-    // Values whose absolute sum leaves the finite range continue at a reduced scale.
+    // An average whose running sum leaves the finite range continues at a reduced scale. A sum never does.
     scale = 1;
+    // One rounding of every absolute value: the accumulated magnitude in a form that cannot overflow.
+    rounding = 0;
+    integral = true;
     min = Infinity;
     max = -Infinity;
     constructor(operation) {
@@ -594,18 +596,21 @@ class NumericAggregate {
             return;
         this.count++;
         if (this.operation === "sum" || this.operation === "average") {
-            if (this.magnitude + Math.abs(value * this.scale) === Infinity) {
+            this.rounding += Math.abs(value) * halfUlp;
+            if (this.integral && !Number.isInteger(value))
+                this.integral = false;
+            let next = value * this.scale, total = this.sum + next;
+            if (!Number.isFinite(total)) {
+                if (this.operation === "sum")
+                    throw new RangeError("Numeric total exceeds finite number range.");
                 this.scale = reduced;
                 this.sum *= reduced;
                 this.correction *= reduced;
-                this.magnitude *= reduced;
+                next = value * reduced;
+                total = this.sum + next;
             }
-            const next = value * this.scale, sum = this.sum, total = sum + next;
-            if (this.operation === "sum" && !Number.isFinite(total / this.scale))
-                throw new RangeError("Numeric total exceeds finite number range.");
-            this.correction += Math.abs(sum) >= Math.abs(next) ? sum - total + next : next - total + sum;
+            this.correction += Math.abs(this.sum) >= Math.abs(next) ? this.sum - total + next : next - total + this.sum;
             this.sum = total;
-            this.magnitude += Math.abs(next);
         }
         else if (this.operation === "min")
             this.min = Math.min(this.min, value);
@@ -615,27 +620,38 @@ class NumericAggregate {
     value() {
         if (this.operation === "count")
             return this.count;
-        if (this.operation === "sum")
-            return (this.sum + this.correction) / this.scale;
-        if (!this.count)
-            return null;
-        if (this.operation === "average") {
-            const average = (this.sum + this.correction) / this.count / this.scale;
+        if (this.operation === "sum" || this.operation === "average" && this.count) {
+            const total = this.sum + this.correction;
+            if (this.operation === "sum") {
+                if (!Number.isFinite(total))
+                    throw new RangeError("Numeric total exceeds finite number range.");
+                return total;
+            }
+            // The correction alone can still carry an unscaled sum over the limit.
+            const average = Number.isFinite(total) ? total / this.count / this.scale
+                : (this.sum * reduced + this.correction * reduced) / this.count / reduced;
             return Number.isFinite(average) ? average : Math.sign(average) * Number.MAX_VALUE;
         }
+        if (!this.count)
+            return null;
         return this.operation === "min" ? this.min : this.max;
     }
     /** Whether another producer's total over the same rows can differ from this one by rounding alone. Counts, minima
-     * and maxima are exact. A sum of n doubles, added in any order or by group, is off by at most n - 1 roundings of the
-     * summed absolute values; the rest covers operand conversion, averages recombined from group averages and this total. */
-    matches(total) {
+     * and maxima are exact, and so are sums of integers within the safe range. Other sums of n doubles, added in any order
+     * or by group, are off by at most n - 1 roundings of the summed absolute values; the rest covers operand conversion,
+     * averages recombined from group averages and this total. An average of safe integers rounds only in its division and,
+     * when the producer combined it from the averages of groups, in putting those groups' sums back together. */
+    matches(total, groups = 0, groupSums = 0) {
         const own = this.value();
         if (own === null || own === total)
             return own === total;
         if (this.operation !== "sum" && this.operation !== "average")
             return false;
-        const difference = Math.abs(total * this.scale - own * this.scale), bound = (this.count + 4) * (Number.EPSILON / 2) * this.magnitude;
-        return difference <= (this.operation === "average" ? bound / this.count : bound);
+        const exact = this.integral && this.rounding <= Number.MAX_SAFE_INTEGER * halfUlp;
+        if (this.operation === "sum")
+            return !exact && Math.abs(total - own) <= (this.count + 4) * this.rounding;
+        return Math.abs(total - own) <= (exact ? Math.abs(own) * Number.EPSILON + (groups + 2) * halfUlp * groupSums / this.count
+            : (this.count + 4) * (this.rounding / this.count));
     }
 }
 function createTotals(columns, totals = {}) {
@@ -12024,6 +12040,6 @@ const _m0 = (() => {
 const _exports = Object.freeze({ core: _m1, zip: _m14, xml: _m18, opc: _m20, xlsx: _m23, csv: _m52, pdf: _m56, Workbook: _m23.Workbook, Worksheet: _m23.Worksheet, Cell: _m23.Cell, FormulaCell: _m23.FormulaCell, StyleRegistry: _m23.StyleRegistry, NumberFormats: _m23.NumberFormats, writeXlsx: _m23.writeXlsx, writeXlsxTo: _m23.writeXlsxTo, writeCsv: _m52.writeCsv, writeCsvTo: _m52.writeCsvTo, createGroupedReport: _m8.createGroupedReport, writeGroupedXlsx: _m50.writeGroupedXlsx, writeGroupedXlsxTo: _m50.writeGroupedXlsxTo, addGroupedXlsx: _m50.addGroupedXlsx, writeGroupedPdf: _m85.writeGroupedPdf, writeGroupedPdfTo: _m85.writeGroupedPdfTo, pdfGroupedTable: _m85.pdfGroupedTable, writePdf: _m56.writePdf, writePdfTo: _m56.writePdfTo, writePdfDocument: _m56.writePdfDocument, writePdfDocumentTo: _m56.writePdfDocumentTo, pdfTable: _m56.pdfTable, PdfFont: _m56.PdfFont, preflightPdfText: _m56.preflightPdfText, OfficeIMOError: _m1.OfficeIMOError, NotSupportedError: _m1.NotSupportedError, detectFeatures: _m1.detectFeatures, saveBlob: _m1.saveBlob, ExportCell: _m1.ExportCell });
 return _exports;
 })();
-const __officeimoModules = Object.freeze({ "30701a060a6a5124d6d0c74d7337d4c7ceefd1972658190d1cc52686db97dfb8": _m1, "4eea31c4336d3c43bc743739843a3ef31803d8f0ed553f5645ee9de2554eb244": _m25, "8be7ad8258be8ed80aa64e7b04503a4ea1b74935342b6d32d0bcd4edf710d3f3": _m52, "fed1a95c4086a49a16c1818363d5803d86f0053bc13e7fef8468ac74f14b0244": _m23, "d7bfb1f3a85e69c5150a5fdf415ad3bc5ccb98d62c26763b25ec239bc2b2a8fa": _m56, "d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2": _m49, "732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5": _m5, "d56b24243cff6f3552a2f7b45521af4491494375ec76117e9ac1ebb047ce02da": _m32, "87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3": _m4, "42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3671": _m9, "50b3c10b690ceff693c8c5f809195ba6845b20e60f408e791a750d2ecbd5c669": _m10, "0391fe35ea7d02b25804ab4d0e7543136d6bb615f368f268c74aa135f23aa6bc": _m11, "f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208": _m55, "6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02": _m58, "fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96": _m45, "d9c1509dff0538488752433e47cd0927ece5f93c559ad0e32dc56602dfd44596": _m65, "f9b998462062b5aa845697cabd7fc9191a4cfd45aedc96e434f6f02b113fd66f": _m85, "204def412284dfb11df9aececd57c8c0455db2927ebdb483dd255e7b29f6f359": _m27, "1ef90142638438d2c0de3947e1547737bb23f8c88b7fd56fb18a44cbb902f1a7": _m28, "117b39256debcb31748725a19f23b7b734e5da3df93c7ad7ed007b98d68fc678": _m29, "ba6f05e8a37b33c793f70c99d0f700d705eea6721f7a915ab1eda0c522c48408": _m8, "2654860e24431b5e1b02da717d4f8fc9820c2075fbce15b84bc8e9120989e57e": _m12, "b037f213f5ebb64073ca583338a962b6cefa2b5a0202293d39ff55c6386297cd": _m18, "5337d1e3bd5ae0c1d10a476fcd31540d20337ccf7aa93c7e9e26c2b1a7dab92b": _m3, "59911f0fe023545e9e97521b268551078bdc4c5f303e446a13b7d52f905e8070": _m69, "d5c945064d81fdd257960f48c421125e106e5f270427d170bb05587dd96a44ea": _m2, "e716b8b1da464094622f5f671518493c78e63ff22a029d61544d2d193b63ce8f": _m62, "32ca4982f963f400829c2e364b7d3479f36d91740dafb32d600f29b5cac487ec": _m87, "6b0244b5ec6d550c705b4e4cbb47997331f1ecd99e2bf8a06f7c646eebbffbf8": _m88, "297c79681cfe61ba78879af7fc09dce015dd46a25cae3d75b80e9d84eac6b8d6": _m26 });
+const __officeimoModules = Object.freeze({ "d3c80a29a5befe4ccaec05e85beb39d314f1874bff343a145b0db0b7fbf9c9ef": _m1, "4eea31c4336d3c43bc743739843a3ef31803d8f0ed553f5645ee9de2554eb244": _m25, "521daa5e7942545f4173ab38519dff661d2f1efa3473f704acd12bdb42c3511f": _m52, "95f665019a0a66f1072e6702589697396860d03004ee7a70c8bae4256ed5d779": _m23, "84ada04925d08791b118cf40d6eb24052b79d93accdf450f2b42b1b4caba4c9f": _m56, "d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2": _m49, "732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5": _m5, "d56b24243cff6f3552a2f7b45521af4491494375ec76117e9ac1ebb047ce02da": _m32, "87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3": _m4, "42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3671": _m9, "50b3c10b690ceff693c8c5f809195ba6845b20e60f408e791a750d2ecbd5c669": _m10, "0391fe35ea7d02b25804ab4d0e7543136d6bb615f368f268c74aa135f23aa6bc": _m11, "f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208": _m55, "6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02": _m58, "fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96": _m45, "d9c1509dff0538488752433e47cd0927ece5f93c559ad0e32dc56602dfd44596": _m65, "91c4bfc65939838ef27dbecda80d6c98ce4536116134133363650ed36a5cfc54": _m85, "204def412284dfb11df9aececd57c8c0455db2927ebdb483dd255e7b29f6f359": _m27, "1ef90142638438d2c0de3947e1547737bb23f8c88b7fd56fb18a44cbb902f1a7": _m28, "117b39256debcb31748725a19f23b7b734e5da3df93c7ad7ed007b98d68fc678": _m29, "5012aa7399d2ac088d045511e2aa0a37521ad17a9f0d663f74adbe0219db0ce0": _m8, "5fe14a6363dd8bdcf21f37a215783d949066df44f19a6d9079dfeedc715a5d79": _m12, "b037f213f5ebb64073ca583338a962b6cefa2b5a0202293d39ff55c6386297cd": _m18, "5337d1e3bd5ae0c1d10a476fcd31540d20337ccf7aa93c7e9e26c2b1a7dab92b": _m3, "59911f0fe023545e9e97521b268551078bdc4c5f303e446a13b7d52f905e8070": _m69, "d5c945064d81fdd257960f48c421125e106e5f270427d170bb05587dd96a44ea": _m2, "e716b8b1da464094622f5f671518493c78e63ff22a029d61544d2d193b63ce8f": _m62, "32ca4982f963f400829c2e364b7d3479f36d91740dafb32d600f29b5cac487ec": _m87, "6b0244b5ec6d550c705b4e4cbb47997331f1ecd99e2bf8a06f7c646eebbffbf8": _m88, "297c79681cfe61ba78879af7fc09dce015dd46a25cae3d75b80e9d84eac6b8d6": _m26 });
 const { core, zip, xml, opc, xlsx, csv, pdf, Workbook, Worksheet, Cell, FormulaCell, StyleRegistry, NumberFormats, writeXlsx, writeXlsxTo, writeCsv, writeCsvTo, createGroupedReport, writeGroupedXlsx, writeGroupedXlsxTo, addGroupedXlsx, writeGroupedPdf, writeGroupedPdfTo, pdfGroupedTable, writePdf, writePdfTo, writePdfDocument, writePdfDocumentTo, pdfTable, PdfFont, preflightPdfText, OfficeIMOError, NotSupportedError, detectFeatures, saveBlob, ExportCell } = _m0;
 export { core, zip, xml, opc, xlsx, csv, pdf, Workbook, Worksheet, Cell, FormulaCell, StyleRegistry, NumberFormats, writeXlsx, writeXlsxTo, writeCsv, writeCsvTo, createGroupedReport, writeGroupedXlsx, writeGroupedXlsxTo, addGroupedXlsx, writeGroupedPdf, writeGroupedPdfTo, pdfGroupedTable, writePdf, writePdfTo, writePdfDocument, writePdfDocumentTo, pdfTable, PdfFont, preflightPdfText, OfficeIMOError, NotSupportedError, detectFeatures, saveBlob, ExportCell, __officeimoModules };

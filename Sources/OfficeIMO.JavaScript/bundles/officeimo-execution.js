@@ -608,8 +608,8 @@ _modules.set("0391fe35ea7d02b25804ab4d0e7543136d6bb615f368f268c74aa135f23aa6bc",
 return _exports;
 })();
 
-const _m15 = _modules.get("2654860e24431b5e1b02da717d4f8fc9820c2075fbce15b84bc8e9120989e57e") ?? (() => {
-const reduced = 2 ** -64;
+const _m15 = _modules.get("5fe14a6363dd8bdcf21f37a215783d949066df44f19a6d9079dfeedc715a5d79") ?? (() => {
+const reduced = 2 ** -64, halfUlp = Number.EPSILON / 2;
 /** Sums and averages use compensated (Neumaier) summation, so a small value survives between large ones and
  * the result does not collect one rounding error per row. */
 class NumericAggregate {
@@ -617,9 +617,11 @@ class NumericAggregate {
     count = 0;
     sum = 0;
     correction = 0;
-    magnitude = 0;
-    // Values whose absolute sum leaves the finite range continue at a reduced scale.
+    // An average whose running sum leaves the finite range continues at a reduced scale. A sum never does.
     scale = 1;
+    // One rounding of every absolute value: the accumulated magnitude in a form that cannot overflow.
+    rounding = 0;
+    integral = true;
     min = Infinity;
     max = -Infinity;
     constructor(operation) {
@@ -630,18 +632,21 @@ class NumericAggregate {
             return;
         this.count++;
         if (this.operation === "sum" || this.operation === "average") {
-            if (this.magnitude + Math.abs(value * this.scale) === Infinity) {
+            this.rounding += Math.abs(value) * halfUlp;
+            if (this.integral && !Number.isInteger(value))
+                this.integral = false;
+            let next = value * this.scale, total = this.sum + next;
+            if (!Number.isFinite(total)) {
+                if (this.operation === "sum")
+                    throw new RangeError("Numeric total exceeds finite number range.");
                 this.scale = reduced;
                 this.sum *= reduced;
                 this.correction *= reduced;
-                this.magnitude *= reduced;
+                next = value * reduced;
+                total = this.sum + next;
             }
-            const next = value * this.scale, sum = this.sum, total = sum + next;
-            if (this.operation === "sum" && !Number.isFinite(total / this.scale))
-                throw new RangeError("Numeric total exceeds finite number range.");
-            this.correction += Math.abs(sum) >= Math.abs(next) ? sum - total + next : next - total + sum;
+            this.correction += Math.abs(this.sum) >= Math.abs(next) ? this.sum - total + next : next - total + this.sum;
             this.sum = total;
-            this.magnitude += Math.abs(next);
         }
         else if (this.operation === "min")
             this.min = Math.min(this.min, value);
@@ -651,27 +656,38 @@ class NumericAggregate {
     value() {
         if (this.operation === "count")
             return this.count;
-        if (this.operation === "sum")
-            return (this.sum + this.correction) / this.scale;
-        if (!this.count)
-            return null;
-        if (this.operation === "average") {
-            const average = (this.sum + this.correction) / this.count / this.scale;
+        if (this.operation === "sum" || this.operation === "average" && this.count) {
+            const total = this.sum + this.correction;
+            if (this.operation === "sum") {
+                if (!Number.isFinite(total))
+                    throw new RangeError("Numeric total exceeds finite number range.");
+                return total;
+            }
+            // The correction alone can still carry an unscaled sum over the limit.
+            const average = Number.isFinite(total) ? total / this.count / this.scale
+                : (this.sum * reduced + this.correction * reduced) / this.count / reduced;
             return Number.isFinite(average) ? average : Math.sign(average) * Number.MAX_VALUE;
         }
+        if (!this.count)
+            return null;
         return this.operation === "min" ? this.min : this.max;
     }
     /** Whether another producer's total over the same rows can differ from this one by rounding alone. Counts, minima
-     * and maxima are exact. A sum of n doubles, added in any order or by group, is off by at most n - 1 roundings of the
-     * summed absolute values; the rest covers operand conversion, averages recombined from group averages and this total. */
-    matches(total) {
+     * and maxima are exact, and so are sums of integers within the safe range. Other sums of n doubles, added in any order
+     * or by group, are off by at most n - 1 roundings of the summed absolute values; the rest covers operand conversion,
+     * averages recombined from group averages and this total. An average of safe integers rounds only in its division and,
+     * when the producer combined it from the averages of groups, in putting those groups' sums back together. */
+    matches(total, groups = 0, groupSums = 0) {
         const own = this.value();
         if (own === null || own === total)
             return own === total;
         if (this.operation !== "sum" && this.operation !== "average")
             return false;
-        const difference = Math.abs(total * this.scale - own * this.scale), bound = (this.count + 4) * (Number.EPSILON / 2) * this.magnitude;
-        return difference <= (this.operation === "average" ? bound / this.count : bound);
+        const exact = this.integral && this.rounding <= Number.MAX_SAFE_INTEGER * halfUlp;
+        if (this.operation === "sum")
+            return !exact && Math.abs(total - own) <= (this.count + 4) * this.rounding;
+        return Math.abs(total - own) <= (exact ? Math.abs(own) * Number.EPSILON + (groups + 2) * halfUlp * groupSums / this.count
+            : (this.count + 4) * (this.rounding / this.count));
     }
 }
 function createTotals(columns, totals = {}) {
@@ -685,7 +701,7 @@ function createTotals(columns, totals = {}) {
     return keys.map(key => new NumericAggregate(Object.prototype.hasOwnProperty.call(totals, key) ? totals[key] : undefined));
 }
 const _exports = Object.freeze({ NumericAggregate: NumericAggregate, createTotals: createTotals });
-_modules.set("2654860e24431b5e1b02da717d4f8fc9820c2075fbce15b84bc8e9120989e57e", _exports);
+_modules.set("5fe14a6363dd8bdcf21f37a215783d949066df44f19a6d9079dfeedc715a5d79", _exports);
 return _exports;
 })();
 
@@ -711,7 +727,7 @@ _modules.set("e95bb0e3f342d1379b67a3d541fa808e06361da8460169a6aec152ee7deb69b2",
 return _exports;
 })();
 
-const _m11 = _modules.get("ba6f05e8a37b33c793f70c99d0f700d705eea6721f7a915ab1eda0c522c48408") ?? (() => {
+const _m11 = _modules.get("5012aa7399d2ac088d045511e2aa0a37521ad17a9f0d663f74adbe0219db0ce0") ?? (() => {
 const { ExportCell, assertScalar } = _m8;
 
 const { isDate } = _m9;
@@ -976,11 +992,11 @@ function groupedReport(rows, options, resolveTotals) {
     return source;
 }
 const _exports = Object.freeze({ assertGroupedReportSource: assertGroupedReportSource, groupedReportEvents: groupedReportEvents, groupedReportOperation: groupedReportOperation, createGroupedReport: createGroupedReport, groupedReport: groupedReport });
-_modules.set("ba6f05e8a37b33c793f70c99d0f700d705eea6721f7a915ab1eda0c522c48408", _exports);
+_modules.set("5012aa7399d2ac088d045511e2aa0a37521ad17a9f0d663f74adbe0219db0ce0", _exports);
 return _exports;
 })();
 
-const _m7 = _modules.get("30701a060a6a5124d6d0c74d7337d4c7ceefd1972658190d1cc52686db97dfb8") ?? (() => {
+const _m7 = _modules.get("d3c80a29a5befe4ccaec05e85beb39d314f1874bff343a145b0db0b7fbf9c9ef") ?? (() => {
 
 
 
@@ -1025,11 +1041,11 @@ function saveBlob(blob, fileName) {
     }
 }
 const _exports = Object.freeze({ OfficeIMOError: _m4.OfficeIMOError, NotSupportedError: _m4.NotSupportedError, BlobByteSink: _m3.BlobByteSink, ChunkedTextSink: _m3.ChunkedTextSink, writeBytes: _m3.writeBytes, ExportCell: _m8.ExportCell, createGroupedReport: _m11.createGroupedReport, checkAbort: _m2.checkAbort, withAbort: _m2.withAbort, inputRows: _m2.inputRows, pause: _m2.pause, detectFeatures: detectFeatures, saveBlob: saveBlob });
-_modules.set("30701a060a6a5124d6d0c74d7337d4c7ceefd1972658190d1cc52686db97dfb8", _exports);
+_modules.set("d3c80a29a5befe4ccaec05e85beb39d314f1874bff343a145b0db0b7fbf9c9ef", _exports);
 return _exports;
 })();
 
-const _m6 = _modules.get("f77bb876671875ace058ee0f505b9e8ac9cd974f3c18aa8324e4cda88e1c9b63") ?? (() => {
+const _m6 = _modules.get("146e5b1a6c63f94a255cd6b4381d6bb3d98d9d7720ff5fe814f8283c89e17be1") ?? (() => {
 const { ExportCell, NotSupportedError, OfficeIMOError } = _m7;
 
 const { assertExportValue, assertScalar, copyCellPresentation } = _m8;
@@ -1208,11 +1224,11 @@ function result(value) {
     return { rows: value.rows, columns: value.columns, bytes: value.bytes };
 }
 const _exports = Object.freeze({ protocol: protocol, message: message, bounds: bounds, captureInput: captureInput, captureRow: captureRow, restoreRows: restoreRows, captureProgress: captureProgress, wireError: wireError, restoreError: restoreError, result: result });
-_modules.set("f77bb876671875ace058ee0f505b9e8ac9cd974f3c18aa8324e4cda88e1c9b63", _exports);
+_modules.set("146e5b1a6c63f94a255cd6b4381d6bb3d98d9d7720ff5fe814f8283c89e17be1", _exports);
 return _exports;
 })();
 
-const _m1 = _modules.get("024d393cd5680c793e52ccbe4d7834db12ba41289c004fb1e1650f99a3b0bf9c") ?? (() => {
+const _m1 = _modules.get("b6d456a3571d77ea62f7f6de49943d99c10724fc4223a8a56b3a08382e3c6a21") ?? (() => {
 const { checkAbort, inputRows, withAbort } = _m2;
 
 const { withDestination } = _m3;
@@ -1409,11 +1425,11 @@ async function executeWorkerExport(endpoint, rows, destination, options = {}) {
     }
 }
 const _exports = Object.freeze({ executeWorkerExport: executeWorkerExport });
-_modules.set("024d393cd5680c793e52ccbe4d7834db12ba41289c004fb1e1650f99a3b0bf9c", _exports);
+_modules.set("b6d456a3571d77ea62f7f6de49943d99c10724fc4223a8a56b3a08382e3c6a21", _exports);
 return _exports;
 })();
 
-const _m17 = _modules.get("7472179620587505247fa96e9586c1322d271ba236e5010706a83fced735f16b") ?? (() => {
+const _m17 = _modules.get("a15cb93e65c75a5501945980d0446bdb84f242f88c496561833ef012e85355a2") ?? (() => {
 const { checkAbort, withAbort } = _m2;
 
 const { OfficeIMOError } = _m4;
@@ -1565,14 +1581,14 @@ function handleWorkerExports(endpoint, operation) {
         } };
 }
 const _exports = Object.freeze({ handleWorkerExports: handleWorkerExports });
-_modules.set("7472179620587505247fa96e9586c1322d271ba236e5010706a83fced735f16b", _exports);
+_modules.set("a15cb93e65c75a5501945980d0446bdb84f242f88c496561833ef012e85355a2", _exports);
 return _exports;
 })();
 
-const _m0 = _modules.get("64f8549254b1935d390eb75c21dd12551dcc8d8de77ac2c8225b5554404ff61a") ?? (() => {
+const _m0 = _modules.get("ff907ae870db812fc749d454da191b826db73b78ff1dcb7cb522f3b33fa044df") ?? (() => {
 
 const _exports = Object.freeze({ executeWorkerExport: _m1.executeWorkerExport, handleWorkerExports: _m17.handleWorkerExports });
-_modules.set("64f8549254b1935d390eb75c21dd12551dcc8d8de77ac2c8225b5554404ff61a", _exports);
+_modules.set("ff907ae870db812fc749d454da191b826db73b78ff1dcb7cb522f3b33fa044df", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

@@ -201,6 +201,21 @@ test("nested Canopy groups verify every level against its own records", async ()
     for (const format of ["xlsx", "pdf"]) await assert.rejects(exportCanopy(nested(change), format), /captured aggregate differs/);
 });
 
+test("a grand average combined from integer group averages is accepted within that rounding", async () => {
+  const members = { A: [1, 0], B: [15, ...Array(10).fill(0)] }, direct = 16 / 13, combined = (1 / 2 * 2 + 15 / 11 * 11) / 13;
+  const rows = Object.entries(members).flatMap(([region, values]) => values.map((amount, index) => record(region + index, { region, amount })));
+  const input = (grand, second = 15 / 11) => capture([column("region", "text"), column("amount")], rows, { grouping: {
+    levels: [{ column: "region", direction: "asc", title: "Region" }],
+    aggregates: [{ id: "metric", column: "amount", operation: "average", label: "Metric" }], totals: { metric: grand },
+    groups: [{ key: "A", value: "A", text: "A", offset: 0, count: 2, aggregates: { metric: 1 / 2 } }, { key: "B", value: "B", text: "B", offset: 2, count: 11, aggregates: { metric: second } }]
+  } });
+  assert.notEqual(combined, direct);
+  for (const format of ["xlsx", "pdf"]) {
+    for (const grand of [direct, combined]) await exportCanopy(input(grand), format);
+    for (const wrong of [input(direct + 2e-15), input(direct, 15 / 11 + 1e-15)]) await assert.rejects(exportCanopy(wrong, format), /captured aggregate differs/);
+  }
+});
+
 test("a Canopy total outside its rows' rounding error rejects the export", async () => {
   const total = gridTotal("sum", cents), rejected = async (values, operation, wrong) => {
     for (const part of ["group", "grand"]) for (const format of ["xlsx", "pdf"]) {
@@ -214,6 +229,10 @@ test("a Canopy total outside its rows' rounding error rejects the export", async
   await rejected(cents, "average", total / cents.length + 1e-9);
   await rejected([0.1, 0.2, 0.3], "sum", 0.6 + 1e-14);
   await rejected([0.1, 0.2, 0.3], "sum", null);
+  // Integers within the safe range add exactly in any order; only an average's division rounds.
+  await rejected([1e15, -1e15], "sum", 1);
+  await rejected([1e15, -1e15], "average", 0.5);
+  await rejected([1, 1, 2], "average", 4 / 3 + 1e-15);
   await rejected([null, null], "sum", 1e-300);
   await rejected([1, 2], "count", 2 + 1e-15 * 2);
   await rejected([1, 2], "minimum", 1 - Number.EPSILON);

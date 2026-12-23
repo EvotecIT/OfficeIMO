@@ -27,12 +27,14 @@ test("sums and averages keep small values between large ones and stay finite whi
   const largest = Number.MAX_VALUE;
   for (const [operation, values, expected] of [
     ["sum", [1e15, 0.1, -1e15], 0.1], ["sum", Array(10).fill(0.1), 1], ["sum", [largest, -largest, largest, 0.5], largest], ["sum", [null], 0],
+    ["sum", [1e308, -1e308, 1e-310], 1e-310], ["sum", [largest, -largest, 1e-305], 1e-305], ["sum", [largest, 2 ** 969], largest],
+    ["average", [1e308, -1e308, 1e-310], 1e-310 / 3], ["average", [largest, -largest, 1e-305], 1e-305 / 3], ["average", [largest, 2 ** 969, 2 ** 969], 2 ** 1022 / 3 * 4],
     ["average", Array(10).fill(0.1), 0.1], ["average", [largest, largest, largest], largest], ["average", [largest, largest, -largest, -largest, 5], 1], ["average", [null], null]
   ]) {
     const events = await collect(createGroupedReport(values.map(value => ["S", value]), { columns: columns.slice(0, 2), groupBy: "site", totals: { latency: operation } }));
     assert.deepEqual(events.slice(-2).map(event => event.totals[1]), [expected, expected], operation + " of " + values);
   }
-  await assert.rejects(collect(createGroupedReport([["S", largest], ["S", largest]], { columns: columns.slice(0, 2), groupBy: "site", totals: { latency: "sum" } })), RangeError);
+  for (const values of [[largest, largest], [largest, 2 ** 969, 2 ** 969]]) await assert.rejects(collect(createGroupedReport(values.map(value => ["S", value]), { columns: columns.slice(0, 2), groupBy: "site", totals: { latency: "sum" } })), RangeError);
 });
 
 test("group identity uses stable keys and exact typed values without heading or language inference", async () => {
