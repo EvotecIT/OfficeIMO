@@ -64,7 +64,7 @@ internal static partial class PdfWriter {
                 double closing = GetClosingContainerPadding();
                 double rowHeight = geometry.Rows.Heights[cursor?.Row ?? 0];
                 // The table keeps its place in the frame, so it goes below a header picture even when it would fit beside it.
-                ClearTableOfPictures(0D, frameWidth, rowHeight, rowHeight, FootnoteBodyBottom + closing, _ => 0D);
+                ClearTableOfPictures(0D, frameWidth, rowHeight, rowHeight, FootnoteBodyBottom + closing, 0D, _ => 0D);
                 TableFragmentPlan? fragment = PlanTableFragment(geometry, cursor, y - FootnoteBodyBottom - closing, GetFullPageContentHeight() - closing,
                     honorsRowPageBreaks: true);
                 if (fragment == null) {

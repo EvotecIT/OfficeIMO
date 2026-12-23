@@ -70,12 +70,17 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(6, pdf.GetPage(2).GetWords().Count(word => word.Text.StartsWith("KEPT", StringComparison.Ordinal)));
     }
 
-    // A bookmark that ends between two paragraphs of a footer leaves the footer's formatting alone.
-    [Fact]
-    public void SaveAsPdf_FooterBookmarkKeepsTheTextColor() {
+    // A bookmark, comment or similar range that ends between two paragraphs of a footer leaves the footer's formatting alone.
+    [Theory]
+    [InlineData("bookmark")]
+    [InlineData("commentRange")]
+    [InlineData("perm")]
+    [InlineData("moveToRange")]
+    public void SaveAsPdf_FooterRangeMarkerKeepsTheTextColor(string marker) {
         using PdfPigDocument pdf = Render(Paragraph("BODY", 240), Paragraph("HEAD", 240),
-            "<w:p><w:bookmarkStart w:id=\"1\" w:name=\"mark\"/><w:r><w:rPr><w:color w:val=\"FF0000\"/></w:rPr><w:t>COLORED</w:t></w:r></w:p>" +
-            "<w:bookmarkEnd w:id=\"1\"/>" + Paragraph("LAST", 240));
+            $"<w:p><w:{marker}Start w:id=\"1\"{(marker == "bookmark" || marker == "moveToRange" ? " w:name=\"mark\"" : null)}/>" +
+            "<w:r><w:rPr><w:color w:val=\"FF0000\"/></w:rPr><w:t>COLORED</w:t></w:r></w:p>" +
+            $"<w:{marker}End w:id=\"1\"/>" + Paragraph("LAST", 240));
         var word = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "COLORED");
         Assert.Equal((1D, 0D, 0D), word.Letters[0].Color.ToRGBValues());
     }
@@ -97,6 +102,39 @@ public sealed partial class WordPdfWordLayoutTests {
         var cell = Assert.Single(page.GetWords(), word => word.Text == "CELL").BoundingBox;
         Assert.InRange(cell.Left, expected - 1D, expected + 7D);
         Assert.Equal(side == "left", cell.Top < Assert.Single(page.GetImages()).BoundingBox.Bottom);
+    }
+
+    // The table keeps its indent beside the picture, and goes below when the room does not hold both.
+    [Theory]
+    [InlineData(200D, 30D, 216D, false)]
+    [InlineData(200D, -20D, 166D, false)]
+    [InlineData(340D, 30D, 216D, false)]
+    [InlineData(350D, 30D, 66D, true)]
+    public void SaveAsPdf_IndentedTableKeepsItsIndentBesideAPicture(double width, double indent, double expected, bool below) {
+        string table = Table(width, Row(Cell(width, Paragraph("CELL", 240))))
+            .Replace("<w:tblLayout", $"<w:tblInd w:w=\"{indent * 20D}\" w:type=\"dxa\"/><w:tblLayout");
+        using PdfPigDocument pdf = Render(table + Paragraph("END", 240),
+            Paragraph("HEAD", 240, AnchoredPicture(150D, 100D, 0D, 20D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0)));
+        var page = pdf.GetPage(1);
+        var cell = Assert.Single(page.GetWords(), word => word.Text == "CELL").BoundingBox;
+        Assert.InRange(cell.Left, expected - 1D, expected + 7D);
+        Assert.Equal(below, cell.Top < Assert.Single(page.GetImages()).BoundingBox.Bottom);
+    }
+
+    // Text follows the outline of a tight wrap, but a table stays clear of the picture's whole box.
+    [Theory]
+    [InlineData(200D, false)]
+    [InlineData(420D, true)]
+    public void SaveAsPdf_TableStaysClearOfTheWholeBoxOfATightPicture(double width, bool below) {
+        const string triangle = "<wp:wrapTight wrapText=\"bothSides\"><wp:wrapPolygon edited=\"0\"><wp:start x=\"10800\" y=\"0\"/>" +
+            "<wp:lineTo x=\"0\" y=\"21600\"/><wp:lineTo x=\"21600\" y=\"21600\"/><wp:lineTo x=\"10800\" y=\"0\"/></wp:wrapPolygon></wp:wrapTight>";
+        using PdfPigDocument pdf = Render(Table(width, Row(Cell(width, Paragraph("CELL", 240)))) + Paragraph("END", 240),
+            Paragraph("HEAD", 240, AnchoredPicture(150D, 100D, 0D, 20D, triangle, 0)));
+        var page = pdf.GetPage(1);
+        var picture = Assert.Single(page.GetImages()).BoundingBox;
+        var cell = Assert.Single(page.GetWords(), word => word.Text == "CELL").BoundingBox;
+        if (below) Assert.True(cell.Top < picture.Bottom, $"The cell starts at {cell.Top}, the picture ends at {picture.Bottom}.");
+        else Assert.True(cell.Left > picture.Right, $"The cell starts at {cell.Left}, the picture ends at {picture.Right}.");
     }
 
     // The header picture is on every page, so a table that continues starts below it each time.

@@ -217,8 +217,11 @@ internal static partial class PdfWriter {
                 double required = headers + GetRequiredSegmentHeight(rowIndex, startLine, !GetTableRowAllowBreakAcrossPages(style, rowIndex));
                 double top = y;
                 bool atFrameTop = !IsBelowFrameTop(y);
+                // An indented table can have a frame of its own, so its indent is measured from the column.
+                double indent = tb.Alignment == OfficeAlignment.Left ? xOrigin - (activeColumnFlow?.FrameOptions ?? PageAnchorOptions).MarginLeft.ToPoints() : 0D;
                 xOrigin = ClearTableOfPictures(xOrigin, tableWidth, startLine == 0 ? headers + rowHeights[rowIndex] : required, required,
-                    TableBottom(), room => ResolveTableX(tb.Alignment, style, room.X, room.Width, tableWidth));
+                    TableBottom(), indent, room => tb.Alignment == OfficeAlignment.Left ? room.X + indent
+                        : ResolveTableX(tb.Alignment, style, room.X, room.Width, tableWidth));
                 if (atFrameTop && y < top) clearedFrameTop = y;
             }
             if (logicalTopBoundary) ClearPictures(0);

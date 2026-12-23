@@ -114,17 +114,18 @@ internal static partial class PdfWriter {
         /// Returns the table's left edge and lowers the flow position when the table moves down.
         /// At the top of a frame the table stays where it is when the frame has no room for the row below the picture,
         /// because the next frame can hold the same header picture.
+        /// The room must hold the table's indent as well, and starts beside the whole box of a picture with a wrap polygon.
         /// </summary>
         private double ClearTableOfPictures(double left, double tableWidth, double rowHeight, double requiredHeight, double bottom,
-            Func<RichTextInterval, double> placeBeside) {
+            double indent, Func<RichTextInterval, double> placeBeside) {
             if (isRunningContent || rowHeight <= 0D || !HasPictureExclusions) return left;
             // A narrow table can have a frame of its own; the room beside a picture is the column's.
             PdfCreateOptions column = activeColumnFlow?.FrameOptions ?? PageAnchorOptions;
             double columnLeft = column.MarginLeft.ToPoints();
             double columnWidth = column.PageWidth.ToPoints() - columnLeft - column.MarginRight.ToPoints();
-            double needed = Math.Min(tableWidth, columnWidth);
+            double needed = Math.Min(tableWidth + indent, columnWidth);
             RichTextRowFrame row = ResolveTextRowFrame(columnLeft, columnWidth, y, rowHeight, needed,
-                GetCurrentPictureTextExclusions().ToArray());
+                GetCurrentPictureTextExclusions().Select(picture => picture with { Wrap = null }).ToArray());
             if (row.Gap > .001D && y >= GetCurrentFramePageStartY() - .001D && y - row.Gap - requiredHeight < bottom - .001D) return left;
             y -= row.Gap;
             RichTextInterval room = row.Intervals.First(interval => interval.Width + RichTextWidthTolerance >= needed);

@@ -1,5 +1,5 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
-  "description": "Word to PDF export keeps body text and tables clear of wrapped header and footer pictures, and moves an empty line below a floating table that leaves no room beside it. A bookmark between footer paragraphs no longer drops the footer's formatting."
+  "description": "Word to PDF export keeps body text and tables clear of wrapped header and footer pictures, and moves an empty line below a floating table that leaves no room beside it. A bookmark, comment or similar range marker between header or footer paragraphs no longer drops their formatting."
 }
