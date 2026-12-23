@@ -1,23 +1,5 @@
 namespace OfficeIMO;
 
-/// <summary>
-/// The package-writing behavior a loaded document keeps, named after the Open XML SDK lines whose output it matches.
-/// </summary>
-/// <remarks>
-/// PowerPoint writes package-rooted relationship targets for parts it adds or clones, and checks relationship subtypes
-/// when it saves an unchanged package, for any level other than <see cref="Version30"/>. Word and Excel ignore the level.
-/// </remarks>
-public enum OfficeOpenXmlCompatibilityLevel {
-    /// <summary>The current default behavior.</summary>
-    Default,
-
-    /// <summary>Writes packages the way OfficeIMO did on Open XML SDK 2.20.</summary>
-    Version220,
-
-    /// <summary>Writes packages the way OfficeIMO did on Open XML SDK 3.x; a document uses it unless told otherwise.</summary>
-    Version30
-}
-
 /// <summary>Controls how markup-compatibility elements are processed while loading an Open XML package.</summary>
 public enum OfficeOpenXmlMarkupCompatibilityMode {
     /// <summary>Do not process markup-compatibility elements.</summary>
@@ -58,8 +40,6 @@ public enum OfficeOpenXmlFileFormatVersion {
 [PowerForge.Fluent.Fluent]
 public sealed class OfficeOpenXmlPackageOptions {
         internal OfficeOpenXmlPackageOptions Snapshot() => (OfficeOpenXmlPackageOptions)MemberwiseClone();
-    /// <summary>Gets or sets the package-writing behavior the document keeps; see <see cref="OfficeOpenXmlCompatibilityLevel"/> for what each engine does with it.</summary>
-    public OfficeOpenXmlCompatibilityLevel CompatibilityLevel { get; set; } = OfficeOpenXmlCompatibilityLevel.Version30;
 
     /// <summary>Gets or sets how markup-compatibility elements are processed.</summary>
     public OfficeOpenXmlMarkupCompatibilityMode MarkupCompatibilityMode { get; set; } = OfficeOpenXmlMarkupCompatibilityMode.NoProcess;

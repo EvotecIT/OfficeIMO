@@ -13,10 +13,6 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
             ListLevel
         }
 
-        /// <summary>
-        /// The text an Open XML SDK enumeration value gave when interpolated into a message (its type name with empty
-        /// braces), or empty when the attribute is absent. Messages keep that wording.
-        /// </summary>
         private static LegacyDocWritableParagraphFormatting ReadSupportedParagraphFormatting(LegacyDocElement paragraphProperties, IReadOnlyDictionary<string, ushort> styleIndexes) =>
             ReadSupportedParagraphFormattingCore(paragraphProperties, styleIndexes, allowParagraphStyleId: true, kind: LegacyDocParagraphPropertiesKind.Paragraph);
 

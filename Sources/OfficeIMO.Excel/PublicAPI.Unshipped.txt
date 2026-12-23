@@ -1,4 +1,7 @@
 #nullable enable
+*REMOVED*OfficeIMO.Excel.ExcelExecutionPolicy.UseOpenXmlValidatorInDebug.get -> bool
+*REMOVED*OfficeIMO.Excel.ExcelExecutionPolicy.UseOpenXmlValidatorInDebug.set -> void
+*REMOVED*static OfficeIMO.Excel.ExcelExecutionPolicyFluent.UseOpenXmlValidatorInDebug(this OfficeIMO.Excel.ExcelExecutionPolicy! excelExecutionPolicy, bool value = true) -> OfficeIMO.Excel.ExcelExecutionPolicy!
 *REMOVED*OfficeIMO.Excel.ExcelAccessibilityOptions.MaximumCellCount.get -> int
 *REMOVED*OfficeIMO.Excel.ExcelAccessibilityOptions.MaximumCellCount.set -> void
 *REMOVED*OfficeIMO.Excel.ExcelAutoFilterInspectionInfo
