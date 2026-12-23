@@ -91,8 +91,12 @@ public static partial class WordPdfConverterExtensions {
             // An inline box stands on the baseline of its paragraph's line, which is as tall as the box.
             PdfCore.PdfTextRun mark = CreateNativeParagraphMarkStrut(paragraph, NativeTableStyleDefaults.Empty, defaults, fontMap);
             mark.ContributesLineBoxDescent = false;
+            // A box taller than the room below the document's opening space stays there and runs past the bottom margin.
+            global::OfficeIMO.OfficeInsets margins = GetNativeMargins(section!, options, (0D, 0D));
+            double room = pdf.PageSize.Height.ToPoints() - margins.Top.ToPoints() - margins.Bottom.ToPoints() - startSpacing;
+            double inlineHeight = startSpacing > 0D && room > 1D ? Math.Min(boxes[0].Frame.InlineHeight, room) : boxes[0].Frame.InlineHeight;
             build = builder => {
-                builder.AddInlineBox(global::OfficeIMO.OfficeLength.Points(0.01D), global::OfficeIMO.OfficeLength.Points(boxes[0].Frame.InlineHeight),
+                builder.AddInlineBox(global::OfficeIMO.OfficeLength.Points(0.01D), global::OfficeIMO.OfficeLength.Points(inlineHeight),
                     borderWidth: global::OfficeIMO.OfficeLength.Points(0D));
                 builder.AddRuns(new[] { mark });
             };
@@ -546,7 +550,7 @@ public static partial class WordPdfConverterExtensions {
             MarginOrigin: horizontalReference == "margin" ? margins.Left.ToPoints() : null,
             BehindDocument: IsNativeBehindText(layout), ZOrder: layout.RelativeHeight, Exclusion: exclusion, CornerRadius: corner,
             InlineHeight: inlineHeight, Rotation: (properties.Child(WordXml.A, "xfrm").Int32Attr("rot") ?? 0) / 60000D,
-            FirstLineRelative: layout.VerticalRelativeFrom == "line");
+            FirstLineRelative: inline.Exists || layout.VerticalRelativeFrom == "line");
         // Qualify the paragraphs at the width rendering gives them, inside the insets and the outline.
         double outline = GetNativePlacedTextBoxOutlineInset(CreateNativePlacedTextBoxDecoration(box, placed));
         if (!CanLayOutNativePlacedTextBoxContent(box, width - left - right - 2D * outline)) return false;
