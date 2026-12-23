@@ -26,4 +26,21 @@ public sealed class WordPdfUnsetDefaultFontTests {
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.All(pdf.GetPage(1).Letters, letter => Assert.Contains(expected, letter.FontName, StringComparison.Ordinal));
     }
+
+    [Fact]
+    public void ArabicTextWithoutDocumentDefaultsTakesArialLikeWordsBlankDocument() {
+        const string text = "\u0627\u0644 \u0627\u0644";
+        using WordDocument document = WordDocument.Create();
+        WordPartXml.EditStyles(document, styles => {
+            foreach (RunFonts fonts in styles.Descendants<RunFonts>().ToList()) fonts.Remove();
+            styles.DocDefaults!.Remove();
+        });
+        document.AddParagraph(text);
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        foreach (string family in new[] { "Aptos", "Times New Roman", "Arial" })
+            options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(family, ManagedTextShapingTestAssets.CreateFont(' ', '\u0627', '\u0644')));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        Assert.All(pdf.GetPage(1).Letters, letter => Assert.Contains("Arial", letter.FontName, StringComparison.Ordinal));
+    }
 }
