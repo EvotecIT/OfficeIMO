@@ -31,6 +31,29 @@ public partial class PdfPageImageRendererTests {
     }
 
     [Theory]
+    [InlineData("/K true")]
+    [InlineData("/I true /CS /DeviceCMYK")]
+    [InlineData("/I false")]
+    public void RenderPages_AppliesOpacityOnceToAGroupWhoseMembersOverlap(string group) {
+        // Red, then blue over part of it, both opaque: at half opacity the group shows no red under the blue.
+        // The Multiply state that the resources declare is never selected.
+        string form = BuildStreamObject(5,
+            "<< /Type /XObject /Subtype /Form /BBox [0 0 240 200] /Group << /S /Transparency " + group +
+            " >> /Resources << /ExtGState << /Unused << /BM /Multiply >> >> >>",
+            "1 0 0 rg 0 0 160 200 re f 0 0 1 rg 80 0 160 200 re f");
+        byte[] pdf = BuildSingleStreamPdf("/GS1 gs /Fm0 Do",
+            "<< /ExtGState << /GS1 << /ca 0.5 >> >> /XObject << /Fm0 5 0 R >> >>", form);
+
+        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf));
+        OfficeRasterImage raster = OfficeRasterImageDecoder.Decode(result.Bytes!);
+
+        OfficeColor overlap = raster.GetPixel(120, 100);
+        Assert.InRange(overlap.R, 126, 129);
+        Assert.InRange(overlap.G, 126, 129);
+        Assert.Equal(255, overlap.B);
+    }
+
+    [Theory]
     [InlineData("page-state")]
     [InlineData("type3-glyph-state")]
     public void RenderPages_MultipliesNonIsolatedGroupMemberOntoPageBackdrop(string memberState) {
