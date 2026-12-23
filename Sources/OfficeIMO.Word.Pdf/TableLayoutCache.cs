@@ -132,12 +132,9 @@ namespace OfficeIMO.Word.Pdf {
 
         private static int ResolveColumnCount(WordTable table, List<IReadOnlyList<WordTableCell>> rows, int[] rowStartColumns, int[] rowTrailingColumns) {
             var gridColumnWidths = table.GridColumnWidths;
-            if (gridColumnWidths.Count > 0) {
-                EnsureSupportedColumnCount(gridColumnWidths.Count);
-                return gridColumnWidths.Count;
-            }
-
-            int columnCount = 0;
+            // Word adds the columns its rows use beyond a grid that declares too few.
+            EnsureSupportedColumnCount(gridColumnWidths.Count);
+            int columnCount = gridColumnWidths.Count;
             for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
                 IReadOnlyList<WordTableCell> row = rows[rowIndex];
                 long rowColumns = (long)rowStartColumns[rowIndex] + rowTrailingColumns[rowIndex];

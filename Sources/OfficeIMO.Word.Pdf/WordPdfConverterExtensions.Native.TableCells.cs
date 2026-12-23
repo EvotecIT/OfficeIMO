@@ -290,7 +290,7 @@ namespace OfficeIMO.Word.Pdf {
                     tableStyleDefaults,
                     nativeFontMap);
                 double declaredSpacingAfter = spacingAfter;
-                if (useContextualSpacing && ShouldSuppressNativeContextualSpacingAfter(finalParagraph,
+                if (useContextualSpacing && UsesNativeContextualSpacing(finalParagraph) && ShouldSuppressNativeContextualSpacingAfter(finalParagraph,
                     GetNextNativeRenderableCellParagraph(cellElements, paragraphRunsByElement, lastIndex) ??
                     GetNativeNextCellParagraphInRow(cell, cellElements, paragraphRunsByElement, lastIndex))) {
                     spacingAfter = 0D;
@@ -394,7 +394,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         // Word compares the last paragraph of a cell with the paragraph that follows it in the document, which is the first
-        // paragraph of the next cell in the same row. The end of a row separates the rows, so the last cell keeps its spacing.
+        // paragraph of the next cell, of the next row or after the table.
         private static WordParagraph? GetNativeNextCellParagraphInRow(
             WordTableCell cell,
             IReadOnlyList<WordElement> elements,
@@ -413,8 +413,22 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode source = cell.Node();
             int position = -1;
             for (int i = 0; i < cells.Count; i++) if (cells[i].Node() == source) { position = i; break; }
-            if (position < 0 || position + 1 >= cells.Count) return null;
+            if (position < 0) return null;
+            if (position + 1 >= cells.Count) return GetNativeParagraphAfterRow(cell);
             return EnumerateNativeTableCellElements(cells[position + 1]).FirstOrDefault() as WordParagraph;
+        }
+
+        private static WordParagraph? GetNativeParagraphAfterRow(WordTableCell cell) {
+            WordTable table = cell.ParentTable;
+            OfficeXmlNode source = cell.Parent.Node();
+            IReadOnlyList<WordTableRow> rows = table.Rows;
+            for (int i = 0; i + 1 < rows.Count; i++) {
+                if (rows[i].Node() != source) continue;
+                return rows[i + 1].Cells.Count == 0 ? null
+                    : EnumerateNativeTableCellElements(rows[i + 1].Cells[0]).FirstOrDefault() as WordParagraph;
+            }
+            OfficeXmlNode next = table.Node().NextSibling;
+            return next.IsW("p") ? cell.Document.ParagraphView(next) : null;
         }
 
         private static string? ResolveNativeTableCellParagraphJustification(WordParagraph paragraph, NativeTableStyleDefaults tableStyleDefaults) =>
@@ -452,17 +466,17 @@ namespace OfficeIMO.Word.Pdf {
             double firstLineIndent = paragraph.FirstLineIndent?.ToPoints() ?? styleDefaults.FirstLineIndent ?? tableStyleDefaults.ParagraphFirstLineIndent ?? defaults.FirstLine ?? 0D;
             WordDocumentTraversal.ListInfo? listInfo = listItem ? WordDocumentTraversal.GetListInfo(paragraph) : null;
             if (listInfo != null) {
-                bool useParagraphStyleIndent = ShouldApplyNativeListParagraphStyleIndent(paragraph);
+                (double? Left, double? FirstLine) styleIndent = ResolveNativeListStyleIndent(paragraph, styleDefaults, listInfo.Value);
                 leftIndent = paragraph.IndentStart?.ToPoints() ??
-                    (useParagraphStyleIndent ? styleDefaults.LeftIndent : null) ??
+                    styleIndent.Left ??
                     ConvertNativeTwipsToPoints(listInfo.Value.LeftIndentTwips ?? ((listInfo.Value.Level + 1) * 720)) ?? leftIndent;
                 double hangingIndent = paragraph.HangingIndent?.ToPoints() ??
-                    (useParagraphStyleIndent ? GetNativeStyleHangingIndent(styleDefaults) : null) ??
+                    GetNativeStyleHangingIndent(styleIndent.FirstLine) ??
                     ConvertNativeTwipsToPoints(listInfo.Value.HangingIndentTwips ?? 360) ?? 0D;
                 firstLineIndent = paragraph.HangingIndent.HasValue
                     ? -hangingIndent
                     : paragraph.FirstLineIndent?.ToPoints() ??
-                        (useParagraphStyleIndent ? styleDefaults.FirstLineIndent : null) ?? -hangingIndent;
+                        styleIndent.FirstLine ?? -hangingIndent;
             }
             leftIndent = NormalizeNativeTableCellIndent(leftIndent);
             rightIndent = NormalizeNativeTableCellIndent(rightIndent);

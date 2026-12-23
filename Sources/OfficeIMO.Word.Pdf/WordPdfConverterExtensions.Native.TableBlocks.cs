@@ -226,7 +226,8 @@ namespace OfficeIMO.Word.Pdf {
                 includeConstrainedAutoFit: style.PreserveAuthoredPreferencesAtWidthLimit);
             ApplyNativeZeroSpacingCellMargins(layout, style);
             ApplyNativeFixedPercentageColumnPreferences(layout, style);
-            ApplyNativeAutomaticTableFrameWidth(layout, style, contentWidth);
+            ApplyNativeAutomaticTableFrameWidth(layout, style, contentWidth,
+                tableNestingDepth > 0 ? 0D : GetNativeLegacyFrameMargins(table, layout, style, tableStyleDefaults));
             ApplyNativeColumnWidths(table, layout, style, contentWidth);
             ApplyNativeCellMarginMinimumWidths(layout, style);
             style = CreateNativeNoteTableStyle(table, style, nativeDefaults);

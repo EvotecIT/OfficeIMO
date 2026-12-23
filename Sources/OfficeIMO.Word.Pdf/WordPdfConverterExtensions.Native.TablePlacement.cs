@@ -14,7 +14,7 @@ public static partial class WordPdfConverterExtensions {
 
         // Body legacy placement translates its text margin into a page grid.
         // A contained table already receives its physical cell content frame.
-        if (!containedTable) ApplyNativeLegacyPercentageTableDefaultIndent(table, layout, style, defaults);
+        if (!containedTable) ApplyNativeLegacyTableDefaultIndent(table, layout, style, defaults);
         int firstColumn = GetNativeTableRowStartColumn(layout, 0);
         global::OfficeIMO.OfficeAlignment alignment = MapNativeTableAlignment(ResolveNativeTableAlignment(table, defaults));
         double firstMargin = GetNativeTableCellHorizontalMargin(style, 0, firstColumn, right: false);

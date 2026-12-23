@@ -18,15 +18,9 @@ public static partial class WordPdfConverterExtensions {
         if (!percent.HasValue) return;
 
         var (leftBorder, rightBorder) = GetNativeTableOuterBorderInsets(layout, style);
-        double referenceWidth = contentWidth.Value - leftBorder - rightBorder;
-        bool legacyFrame = !UsesModernNativeWordLayout(table.Document) &&
-            !UsesNativeSeparateTableCellBorders(table, style, defaults) && layout.Rows.Count > 0 && layout.Rows[0].Count > 0;
-        if (legacyFrame) {
-            int firstColumn = GetNativeTableRowStartColumn(layout, 0);
-            int lastColumn = GetNativeTableLastCellStartColumn(layout, 0);
-            referenceWidth += GetNativeTableCellHorizontalMargin(style, 0, firstColumn, right: false) +
-                GetNativeTableCellHorizontalMargin(style, 0, lastColumn, right: true);
-        }
+        bool legacyFrame = UsesNativeLegacyTableFrame(table, layout, style, defaults);
+        double referenceWidth = contentWidth.Value - leftBorder - rightBorder +
+            GetNativeLegacyFrameMargins(table, layout, style, defaults);
 
         double width = referenceWidth * percent.Value;
         if (width <= 0D) return;
@@ -39,23 +33,29 @@ public static partial class WordPdfConverterExtensions {
         }
     }
 
+    private static bool UsesNativeLegacyTableFrame(WordTable table, TableLayout layout,
+        PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults) =>
+        !UsesModernNativeWordLayout(table.Document) &&
+        !UsesNativeSeparateTableCellBorders(table, style, defaults) && layout.Rows.Count > 0 && layout.Rows[0].Count > 0;
+
+    /// <summary>The outer cell margins that Word lets a table hang into the page margins before Word 2013 layout.</summary>
+    private static double GetNativeLegacyFrameMargins(WordTable table, TableLayout layout,
+        PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults) =>
+        !UsesNativeLegacyTableFrame(table, layout, style, defaults) ? 0D
+            : GetNativeTableCellHorizontalMargin(style, 0, GetNativeTableRowStartColumn(layout, 0), right: false) +
+                GetNativeTableCellHorizontalMargin(style, 0, GetNativeTableLastCellStartColumn(layout, 0), right: true);
+
     /// <summary>
-    /// An unstyled legacy percentage table defaults its text indent to the
-    /// first cell margin. An effective table style supplies its own zero or
+    /// An unstyled legacy table in a document without Normal Table defaults its text
+    /// indent to the first cell margin. An effective table style supplies its own zero or
     /// authored indent, even when Normal Table's other child formatting is ignored.
     /// </summary>
-    private static void ApplyNativeLegacyPercentageTableDefaultIndent(WordTable table, TableLayout layout,
+    private static void ApplyNativeLegacyTableDefaultIndent(WordTable table, TableLayout layout,
         PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults) {
         if (UsesModernNativeWordLayout(table.Document) ||
             MapNativeTableAlignment(ResolveNativeTableAlignment(table, defaults)) != global::OfficeIMO.OfficeAlignment.Left ||
             GetNativeTableLeftIndent(table.PropertiesNode().WChild("tblInd")).HasValue || defaults.LeftIndent.HasValue)
             return;
-
-        OfficeXmlNode sourceWidth = table.PropertiesNode().WChild("tblW");
-        if (ResolveNativeTablePreferredWidthType(sourceWidth) != "pct")
-            sourceWidth = defaults.PreferredWidth;
-        if (sourceWidth.IsNone || ResolveNativeTablePreferredWidthType(sourceWidth) != "pct" ||
-            !GetNativeTablePreferredWidthPercent(sourceWidth).HasValue) return;
 
         NativeStyleLookupCache? styles = GetNativeStyleLookupCache(table.Document);
         string? styleId = styles?.ResolveTableStyleId(GetNativeTableStyleId(table));
