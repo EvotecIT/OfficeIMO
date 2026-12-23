@@ -38,6 +38,22 @@ internal static partial class PdfWriter {
                 .FillPath()
                 .RestoreState();
         }
+
+        /// <summary>Fills the outline of a rectangle as four such lines, whose ends meet in full corners.</summary>
+        internal void FillFrame(StringBuilder sb, global::OfficeIMO.OfficeColor color, double strokeWidth, double x, double y, double width, double height) {
+            double thickness = Placement.SnapLength(strokeWidth), half = strokeWidth / 2D;
+            double left = Snap(x - half), right = Snap(x + width - half) + thickness;
+            double top = PageHeight - Snap(PageHeight - y - height - half), bottom = PageHeight - Snap(PageHeight - y - half) - thickness;
+            new ContentStreamBuilder(sb)
+                .SaveState()
+                .FillColor(color)
+                .Rectangle(left, top - thickness, right - left, thickness).PathSeparator()
+                .Rectangle(right - thickness, bottom, thickness, top - bottom).PathSeparator()
+                .Rectangle(left, bottom, right - left, thickness).PathSeparator()
+                .Rectangle(left, bottom, thickness, top - bottom)
+                .FillPath()
+                .RestoreState();
+        }
     }
 
     private sealed partial class LayoutContext {

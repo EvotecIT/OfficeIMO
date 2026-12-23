@@ -478,6 +478,7 @@ internal sealed partial class ContentStreamBuilder {
             return this;
         }
 
+        UseSelectedFontSize();
         bool marked = !suppressActualText && command.ActualText != null;
         if (marked) {
             _sb.Append("/Span << /ActualText ")

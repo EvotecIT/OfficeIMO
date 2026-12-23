@@ -24,7 +24,7 @@ internal static partial class PdfWriter {
         out double bottom,
         out double top) {
         var lines = BuildPageTextLineRuns(runs);
-        double[] baselines = BuildPageTextLineBaselines(lines, firstBaseline, defaultFontSize);
+        double[] baselines = BuildPageTextLineBaselines(lines, firstBaseline, defaultFontSize, options);
         bottom = double.PositiveInfinity;
         top = double.NegativeInfinity;
 
@@ -56,13 +56,15 @@ internal static partial class PdfWriter {
                 if (width > 0D && (run.Underline || run.Strikethrough)) {
                     double decorationWidth = System.Math.Max(0.45D, effectiveFontSize * 0.055D);
                     if (run.Underline) {
-                        double underlineY = runBaseline - System.Math.Max(0.8D, effectiveFontSize * 0.1D);
-                        IncludeDecorationVerticalBounds(run.UnderlineStyle, underlineY, decorationWidth, ref runBottom, ref runTop);
+                        (double offset, double thickness) = MeasureTextRule(runFont, namedFont, effectiveFontSize, underline: true, options,
+                            -System.Math.Max(0.8D, effectiveFontSize * 0.1D), decorationWidth);
+                        IncludeDecorationVerticalBounds(run.UnderlineStyle, runBaseline + offset, thickness, ref runBottom, ref runTop);
                     }
 
                     if (run.Strikethrough) {
-                        double strikeY = runBaseline + (effectiveFontSize * 0.28D);
-                        IncludeDecorationVerticalBounds(run.StrikethroughStyle, strikeY, decorationWidth, ref runBottom, ref runTop);
+                        (double offset, double thickness) = MeasureTextRule(runFont, namedFont, effectiveFontSize, underline: false, options,
+                            effectiveFontSize * 0.28D, decorationWidth);
+                        IncludeDecorationVerticalBounds(run.StrikethroughStyle, runBaseline + offset, thickness, ref runBottom, ref runTop);
                     }
                 }
 
@@ -86,14 +88,16 @@ internal static partial class PdfWriter {
         top = Math.Max(top, y + extra);
     }
 
+    /// <summary>The baselines the lines are painted on; the distances between them stay unrounded until each is placed.</summary>
     private static double[] BuildPageTextLineBaselines(
         System.Collections.Generic.List<System.Collections.Generic.IReadOnlyList<PdfTextRun>> lines,
         double firstBaseline,
-        double defaultFontSize) {
+        double defaultFontSize,
+        PdfCreateOptions options) {
         var baselines = new double[lines.Count];
         double baseline = firstBaseline;
         for (int index = 0; index < lines.Count; index++) {
-            baselines[index] = baseline;
+            baselines[index] = SnapTextBaseline(baseline, options);
             baseline -= GetPageTextLineLeading(lines[index], defaultFontSize);
         }
 

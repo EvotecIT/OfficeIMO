@@ -292,6 +292,27 @@ public partial class Word {
         return source;
     }
 
+    // Another font paints a label character the numbering font lacks. The line keeps the ascent of the numbering font.
+    [Fact]
+    public void SaveAsPdf_LabelPaintedByAFallbackFontKeepsTheNumberingFontAscent() {
+        double[] Gaps(string label) {
+            using WordDocument source = CreateNumberingMetricDocument(20D, WordListLevelSuffix.Nothing, grid: false, wrapped: false);
+            WordPartXml.EditNumbering(source, numbering => { foreach (LevelText text in numbering.Descendants<LevelText>()) if (text.Val == "gj") text.Val = label; });
+            var options = NumberingMetricPdfOptions();
+            options.RegisterEmbeddedFontFallbacks(new PdfEmbeddedFontFallbackSet(new[] { new PdfEmbeddedFontFallbackCandidate(
+                new PdfEmbeddedFontFamily("Label Fallback", ManagedTextShapingTestAssets.CreateFontWithLineBoxMetrics(600, -100, 0, 100, 0x0416))) }));
+            using var pdf = PdfPigDocument.Open(source.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false,
+                PdfOptions = options.With(configured => { configured.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic(); }) })
+                .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+            var letters = pdf.GetPage(1).Letters.Where(letter => letter.Value is "A" or "B" or "C").ToArray();
+            Assert.Equal(3, pdf.GetPage(1).Letters.Count(letter => letter.Value == label.Substring(0, 1)));
+            return new[] { letters[0].StartBaseLine.Y, letters[0].StartBaseLine.Y - letters[1].StartBaseLine.Y };
+        }
+        double[] painted = Gaps("gj"), replaced = Gaps("\u0416");
+        Assert.Equal(painted[0], replaced[0], 3);
+        Assert.Equal(painted[1], replaced[1], 3);
+    }
+
     // Word draws a Symbol bullet from the Symbol font, so its taller ascent raises the
     // first line. The marker paints as a Unicode bullet in the text font, but its line
     // keeps the numbering level's font metrics, without embedding that font.

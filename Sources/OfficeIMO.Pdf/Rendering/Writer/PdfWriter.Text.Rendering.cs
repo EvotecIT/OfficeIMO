@@ -457,7 +457,7 @@ internal static partial class PdfWriter {
                         content.TextMatrix(lineXOrigin + xCursor, lineY);
                     }
                     leadingGapStartX = xCursor;
-                    AddLeadingTextRules(ref textRules, s, opts, lineXOrigin + xCursor, gap, lineY, defaultRuleColor);
+                    AddLeadingTextRules(ref textRules, s, opts, lineXOrigin + xCursor, gap, lineY, defaultRuleColor, baselineFont ?? ChooseNormal(opts.DefaultFont));
 
                     if (s.InlineElement is PdfInlineFormWidget) {
                         // A control's measured separator has no ink. Icon-only

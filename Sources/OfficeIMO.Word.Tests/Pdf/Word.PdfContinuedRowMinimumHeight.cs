@@ -15,6 +15,28 @@ public partial class Word {
         Assert.InRange(plain - minimum, 34D, 40D);
     }
 
+    // The rest of the row leaves room for the notes it refers to before it takes its minimum height.
+    [Fact]
+    public void SaveAsPdf_RowContinuedOnTheNextPageLeavesRoomForItsFootnote() {
+        const string spacing = "<w:pPr><w:widowControl w:val=\"0\"/><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"exact\"/></w:pPr>";
+        string Line(string text, string? end = null) => "<w:p>" + spacing + "<w:r><w:t>" + text + "</w:t></w:r>" + end + "</w:p>";
+        // The page holds 20 lines, so the row's last line continues; its minimum height is all but five points of a page.
+        using WordDocument document = LoadReviewMarkupDocument(
+            "<w:tbl><w:tblPr><w:tblW w:w=\"4000\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr>" +
+            "<w:trPr><w:trHeight w:val=\"4700\"/></w:trPr><w:tc>" + string.Concat(Enumerable.Range(1, 20).Select(line => Line("Row" + line))) +
+            Line("Last", "<w:r><w:footnoteReference w:id=\"1\"/></w:r>") + "</w:tc></w:tr></w:tbl>" + Line("After"),
+            footnotesXml: "<w:footnote w:type=\"separator\" w:id=\"-1\"><w:p>" + spacing + "<w:r><w:separator/></w:r></w:p></w:footnote>" +
+                "<w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>" +
+                "<w:footnote w:id=\"1\">" + Line("Note") + "</w:footnote>",
+            sectionXml: "<w:pgSz w:w=\"12240\" w:h=\"6250\"/><w:pgMar w:top=\"720\" w:right=\"1440\" w:bottom=\"720\" w:left=\"1440\" w:header=\"300\" w:footer=\"300\" w:gutter=\"0\"/>");
+        using PdfDocument export = document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false });
+        using PdfPigDocument pdf = PdfPigDocument.Open(export.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        int Page(string text) => Assert.Single(pdf.GetPages(), page => page.GetWords().Any(word => word.Text.StartsWith(text, StringComparison.Ordinal))).Number;
+        Assert.Equal(2, Page("Last"));
+        Assert.Equal(2, Page("Note"));
+        Assert.Equal(3, Page("After"));
+    }
+
     private static double ContinuedRowFollowingBaseline(string? rowProperties) {
         const string spacing = "<w:pPr><w:widowControl w:val=\"0\"/><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"exact\"/></w:pPr>";
         string Line(string text) => "<w:p>" + spacing + "<w:r><w:t>" + text + "</w:t></w:r></w:p>";

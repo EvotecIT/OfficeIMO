@@ -73,11 +73,13 @@ internal static partial class PdfWriter {
 
     /// <summary>Continues the rules of the run a space or tab belongs to across its width.</summary>
     private static void AddLeadingTextRules(ref List<TextRule>? rules, RichSeg segment, PdfCreateOptions options, double x, double width,
-        double lineY, global::OfficeIMO.OfficeColor defaultColor) {
+        double lineY, global::OfficeIMO.OfficeColor defaultColor, PdfStandardFont baseFont) {
         if (segment.LeadingTabLeader != PdfTabLeaderStyle.None) return;
         OfficeIMO.OfficeTextDecorationStyle underline = segment.LeadingUnderlineStyle, strike = segment.LeadingStrikethroughStyle;
         global::OfficeIMO.OfficeColor color = segment.LeadingDecorationColor ?? defaultColor;
         double fontSize = segment.LeadingDecorationFontSize, rise = segment.LeadingDecorationTextRise;
+        PdfStandardFont font = segment.Font;
+        PdfNamedFontFace? namedFont = segment.NamedFont;
         if (segment.LeadingIsTab) {
             // Word processors rule tabs like the text around them.
             if (options.TextPlacement == null) return;
@@ -91,17 +93,23 @@ internal static partial class PdfWriter {
                 color = segment.DecorationColor ?? segment.Color ?? defaultColor;
             }
             if (underline == OfficeIMO.OfficeTextDecorationStyle.Words) underline = OfficeIMO.OfficeTextDecorationStyle.None;
-            fontSize = EffectiveRichFontSize(segment.FontSize, segment.Baseline);
-            rise = TextRiseForBaseline(segment.FontSize, segment.Baseline) + segment.LineAlignmentRise;
+            // The text after the tab can be set differently from the run that holds the tab.
+            if (segment.SourceTabRun is { } source && fontSize > 0D) {
+                font = ResolveFontForRun(source, baseFont);
+                namedFont = options.TryResolveNamedFontFace(source.FontFamily, source.Bold, source.Italic, out PdfNamedFontFace face) ? face : null;
+            } else {
+                fontSize = EffectiveRichFontSize(segment.FontSize, segment.Baseline);
+                rise = TextRiseForBaseline(segment.FontSize, segment.Baseline) + segment.LineAlignmentRise;
+            }
         } else if (!segment.LeadingSpaceIsExpandable) {
             return;
         }
         if (underline != OfficeIMO.OfficeTextDecorationStyle.None) {
-            (double offset, double thickness) = MeasureTextRule(segment.Font, segment.NamedFont, fontSize, underline: true, options, fontSize * -0.15D, 0.5D);
+            (double offset, double thickness) = MeasureTextRule(font, namedFont, fontSize, underline: true, options, fontSize * -0.15D, 0.5D);
             AddTextRule(ref rules, new TextRule(x, x + width, lineY + rise + offset, thickness, color, underline));
         }
         if (strike != OfficeIMO.OfficeTextDecorationStyle.None) {
-            (double offset, double thickness) = MeasureTextRule(segment.Font, segment.NamedFont, fontSize, underline: false, options, fontSize * 0.32D, 0.5D);
+            (double offset, double thickness) = MeasureTextRule(font, namedFont, fontSize, underline: false, options, fontSize * 0.32D, 0.5D);
             AddTextRule(ref rules, new TextRule(x, x + width, lineY + rise + offset, thickness, color, strike));
         }
     }

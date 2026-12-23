@@ -218,6 +218,7 @@ internal sealed partial class ContentStreamBuilder {
     private void WriteLogicalGlyphs(IReadOnlyList<PdfGlyphInfo> glyphs, PdfTextShowCommand command, double fontSize, double textRise, int startIndex = 0, int? endIndex = null) {
         int limit = endIndex ?? glyphs.Count;
         if (TryWriteGridGlyphs(glyphs, command, fontSize, textRise, startIndex, limit)) return;
+        UseSelectedFontSize();
         double tracking1000 = (command.Tracking?.GetAdjustment(fontSize / command.FontMetricScale) ?? 0D)
             * 1000D / command.UnitsPerEm * (command.NegativeTracking ? -1D : 1D);
         IPdfGlyphTextPinner? pinner = command.Pinner;

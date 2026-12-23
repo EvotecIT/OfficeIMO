@@ -1,13 +1,16 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
-    /// <summary>The run that holds the end of the last word, or -1 when something other than text ends the paragraph.</summary>
-    private static int FindFinalWordRun(IReadOnlyList<PdfTextRun> runs) {
-        for (int index = runs.Count - 1; index >= 0; index--) {
-            if (runs[index].InlineElement != null) return -1;
-            if (!string.IsNullOrWhiteSpace(runs[index].Text)) return index;
-        }
-        return -1;
+    /// <summary>The runs that hold the start and the end of the last word, or -1 when something other than text ends the paragraph.</summary>
+    private static (int Start, int End) FindFinalWordRuns(IReadOnlyList<PdfTextRun> runs) {
+        int end = runs.Count - 1;
+        while (end >= 0 && runs[end].InlineElement == null && string.IsNullOrWhiteSpace(runs[end].Text)) end--;
+        if (end < 0 || runs[end].InlineElement != null) return (-1, -1);
+        int start = end;
+        // The word goes on into the run before for as long as nothing in this one ends it.
+        while (start > 0 && runs[start - 1].InlineElement == null &&
+            (start == end ? runs[start].Text.TrimEnd() : runs[start].Text ?? string.Empty).IndexOfAny(TokenSplitChars) < 0) start--;
+        return (start, end);
     }
 
     private static bool IsWhiteSpaceFrom(string text, int start) {
@@ -16,10 +19,10 @@ internal static partial class PdfWriter {
         return true;
     }
 
-    /// <summary>Whether only spaces follow the word read up to <paramref name="next"/>, which may end in the next run.</summary>
-    private static bool IsFinalWord(IReadOnlyList<PdfTextRun> runs, int finalWordRun, int run, string text, int next, bool continues) =>
-        run >= finalWordRun ? finalWordRun >= 0 && IsWhiteSpaceFrom(text, next)
-            : continues && run + 1 == finalWordRun && runs[finalWordRun].Text.TrimEnd().IndexOfAny(TokenSplitChars) < 0;
+    /// <summary>Whether only spaces follow the word read up to <paramref name="next"/>, which may end in a later run.</summary>
+    private static bool IsFinalWord((int Start, int End) finalWordRuns, int run, string text, int next, bool continues) =>
+        run >= finalWordRuns.End ? finalWordRuns.End >= 0 && IsWhiteSpaceFrom(text, next)
+            : continues && run >= finalWordRuns.Start;
 
     /// <summary>
     /// Chooses between a legal expanded prefix and a feasible compressed whole-word candidate

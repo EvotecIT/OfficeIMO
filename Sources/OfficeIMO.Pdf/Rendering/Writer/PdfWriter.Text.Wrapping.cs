@@ -45,7 +45,7 @@ internal static partial class PdfWriter {
         bool preformattedWhitespace = whitespaceMode == PdfTextWhitespaceMode.Preformatted;
         System.Collections.Generic.IReadOnlyList<PdfTextRun> effectiveRuns = runsNormalized
             ? (System.Collections.Generic.IReadOnlyList<PdfTextRun>)runs : NormalizeFallbackRuns(runs, baseFont, options);
-        int finalWordRun = compressFinalWordOnly ? FindFinalWordRun(effectiveRuns) : -1;
+        (int Start, int End) finalWordRuns = compressFinalWordOnly ? FindFinalWordRuns(effectiveRuns) : (-1, -1);
         bool atFinalWord = false;
         var runKerning = new RichRunKerning(options);
         PdfTextRun? currentTextRun = null;
@@ -658,6 +658,8 @@ internal static partial class PdfWriter {
             pendingLeadingAdvance = CalculateTabAdvance(lineWidth, 0D, spaceW, pendingLeadingTabAlignment, tabStopWidth, options: options, maxWidth: CurrentMaxWidth(), explicitTabStop: pendingLeadingTabStop, lineOriginOffset: CurrentLineOriginOffset(), followingNamedFont: currentRunNamedFont, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing);
             pendingLeadingUnderlineStyle = OfficeIMO.OfficeTextDecorationStyle.None;
             pendingLeadingStrikethroughStyle = OfficeIMO.OfficeTextDecorationStyle.None;
+            pendingLeadingDecorationFontSize = currentRunDecorationFontSize;
+            pendingLeadingDecorationTextRise = currentRunDecorationTextRise;
             pendingLeadingIsExpandable = false;
             pendingLeadingIsTab = true;
             pendingTabSourceStyle = currentSpaceStyle?.WithSourceTabRun(currentTextRun);
@@ -959,7 +961,7 @@ internal static partial class PdfWriter {
                     hadNewline = text[nextWs] == '\n';
                     idx = nextWs + 1;
                 }
-                if (compressFinalWordOnly) atFinalWord = IsFinalWord(effectiveRuns, finalWordRun, runIndex, text, idx, nextWs < 0);
+                if (compressFinalWordOnly) atFinalWord = IsFinalWord(finalWordRuns, runIndex, text, idx, nextWs < 0);
                 double tokenW = MeasureRichText(token, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
                 var continuation = nextWs < 0 && runIndex + 1 < effectiveRuns.Count ? wordContinuations[runIndex + 1] : default;
                 // Only kerning and word-space compression read the probe; boundaries need kern on both sides.

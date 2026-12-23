@@ -115,6 +115,20 @@ internal static partial class PdfWriter {
         noWrap ? TableCellNoWrapWidth : innerWidth;
 
     private static TableCellTextLayout CreateTableCellParagraphTextLayout(System.Collections.Generic.IReadOnlyList<PdfTableCellParagraph> paragraphs, double wrapWidth, double cellInnerWidth, PdfStandardFont baseFont, double fontSize, double leading, PdfCreateOptions? options, RichWrapPurpose purpose = RichWrapPurpose.Layout, System.Threading.CancellationToken cancellationToken = default) {
+        LayoutContext.TableCellTextExclusions? exclusions = purpose == RichWrapPurpose.Layout && wrapWidth <= cellInnerWidth &&
+            paragraphs.Any(paragraph => paragraph.AnchoredCanvas != null) ? new() : null;
+        TableCellTextLayout Compose() => ComposeTableCellParagraphs(paragraphs, wrapWidth, cellInnerWidth, baseFont, fontSize, leading, options, purpose, exclusions, cancellationToken);
+        TableCellTextLayout layout = Compose();
+        // A drawing can rise over the paragraphs before its own, which then go around it and move it in turn. When that
+        // never ends, the last layout stays, as it does for the drawings of the page.
+        while (exclusions is { IsSettled: false } && exclusions.NextPass() is { } next) {
+            exclusions = next;
+            layout = Compose();
+        }
+        return layout;
+    }
+
+    private static TableCellTextLayout ComposeTableCellParagraphs(System.Collections.Generic.IReadOnlyList<PdfTableCellParagraph> paragraphs, double wrapWidth, double cellInnerWidth, PdfStandardFont baseFont, double fontSize, double leading, PdfCreateOptions? options, RichWrapPurpose purpose, LayoutContext.TableCellTextExclusions? exclusions, System.Threading.CancellationToken cancellationToken) {
         var lines = new System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>>();
         var lineHeights = new System.Collections.Generic.List<double>();
         var lineAlignments = new System.Collections.Generic.List<OfficeAlignment?>();
@@ -123,8 +137,6 @@ internal static partial class PdfWriter {
         var lineBoxHeights = new System.Collections.Generic.List<double>();
         var paragraphRanges = new System.Collections.Generic.List<TableCellParagraphRange>();
         double topSpacing = 0D;
-        LayoutContext.TableCellTextExclusions? exclusions = purpose == RichWrapPurpose.Layout && wrapWidth <= cellInnerWidth &&
-            paragraphs.Any(paragraph => paragraph.AnchoredCanvas != null) ? new() : null;
         for (int paragraphIndex = 0; paragraphIndex < paragraphs.Count; paragraphIndex++) {
             PdfTableCellParagraph paragraph = paragraphs[paragraphIndex];
             PdfParagraphStyle paragraphStyle = CreateTableCellParagraphStyle(paragraph, cellInnerWidth);
@@ -140,7 +152,7 @@ internal static partial class PdfWriter {
                 ? FitTableCellParagraphText(paragraph.Runs, alignmentFrame.FirstLineWidth, alignmentFrame.Width, baseFont, paragraphFontSize, options)
                 : paragraph.Runs;
             double lineDepth = exclusions == null ? 0D : paragraph.SpacingBefore.ToPoints() + topSpacing + lineHeights.Sum();
-            exclusions?.Add(paragraph, lineDepth);
+            exclusions?.Add(paragraph, paragraphIndex, lineDepth);
             var wrap = WrapRichRunsCoreWithFirstLineOrigin(
                 paragraphRuns,
                 paragraphFrame.Width,

@@ -60,7 +60,8 @@ internal static partial class PdfWriter {
                 }
             }
 
-            if (!run.ContributesLineBoxDescent && !string.IsNullOrEmpty(run.Text)) AddFallbackLabelRuns(normalized, expansion);
+            if (!run.ContributesLineBoxDescent && !string.IsNullOrEmpty(run.Text)) AddFallbackLabelRuns(normalized, run, expansion,
+                hasStrut: index + 1 < source.Count && source[index + 1] is { IsLineBoxStrut: true, ContributesLineBoxDescent: false });
             else normalized.AddRange(expansion);
         }
 
@@ -69,13 +70,16 @@ internal static partial class PdfWriter {
 
     // A numbering label sizes its line from the numbering font, which a separate strut carries when it is not
     // the painted font. A glyph that a fallback font paints in its place adds no height of its own.
-    private static void AddFallbackLabelRuns(System.Collections.Generic.List<PdfTextRun> target,
-        System.Collections.Generic.IReadOnlyList<PdfTextRun> painted) {
+    // Without that strut the label's own font is the numbering font, and an empty run keeps its ascent.
+    private static void AddFallbackLabelRuns(System.Collections.Generic.List<PdfTextRun> target, PdfTextRun label,
+        System.Collections.Generic.IReadOnlyList<PdfTextRun> painted, bool hasStrut) {
         foreach (PdfTextRun part in painted) {
             PdfTextRun copy = part.WithHorizontalOffset(part.HorizontalOffset);
             copy.ScriptLineBoxSize = double.Epsilon;
             target.Add(copy);
         }
+        if (!hasStrut) target.Add(new PdfTextRun(string.Empty, bold: label.Bold, italic: label.Italic, fontSize: label.FontSize,
+            standardFont: label.StandardFont, fontFamily: label.FontFamily) { IsLineBoxStrut = true, ContributesLineBoxDescent = false });
     }
 
     // Imported Word documents size and place superscript and subscript text from the font's OS/2

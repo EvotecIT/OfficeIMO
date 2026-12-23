@@ -84,9 +84,15 @@ internal sealed partial class ContentStreamBuilder {
         return true;
     }
 
+    /// <summary>Goes back from the size of text painted on the grid to the selected one, which all other text is spaced for.</summary>
+    private void UseSelectedFontSize() {
+        if (T._fontResource != null) UsePaintedFontSize(T._fontSize);
+    }
+
     private void UsePaintedFontSize(double painted) {
         if (Math.Abs(T._paintedFontSize - painted) < 0.0005D) return;
-        _sb.Append('/').Append(T._fontResource).Append(' ').Append(F(painted)).Append(" Tf\n");
+        _sb.Append('/').Append(T._fontResource).Append(' ')
+            .Append(T._fontPrecise && painted == T._fontSize ? PdfNumberFormatter.Precise(painted) : F(painted)).Append(" Tf\n");
         T._paintedFontSize = painted;
         OwnWrite();
     }

@@ -15,10 +15,9 @@ internal static partial class PdfWriter {
 
     private static void DrawRowRect(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, double x, double y, double w, double h, bool artifact = false, PaintGrid? grid = null) {
         if (grid != null) {
-            DrawHLine(sb, color, widthStroke, x, x + w, y + h, artifact, grid);
-            DrawVLine(sb, color, widthStroke, x + w, y + h, y, artifact, grid);
-            DrawHLine(sb, color, widthStroke, x, x + w, y, artifact, grid);
-            DrawVLine(sb, color, widthStroke, x, y + h, y, artifact, grid);
+            AppendArtifactBegin(sb, artifact);
+            grid.Value.FillFrame(sb, color, widthStroke, x, y, w, h);
+            AppendArtifactEnd(sb, artifact);
             return;
         }
         AppendArtifactBegin(sb, artifact);

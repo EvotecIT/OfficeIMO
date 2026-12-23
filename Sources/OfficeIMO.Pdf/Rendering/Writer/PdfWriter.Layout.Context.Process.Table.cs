@@ -813,13 +813,19 @@ internal static partial class PdfWriter {
 
             void DrawTableRowSegment(int rowIndex, bool renderAsHeader, int startLine, int lineCount, bool suppressCellObjects = false, PageStructElement? existingRowStructureElement = null, double? continuedSpanHeight = null) {
                 double rowHeight = continuedSpanHeight ?? MeasureTableRowSegmentHeight(rowIndex, startLine, lineCount, suppressCellObjects);
-                if (startLine > 0 && style.ContinuedRowsKeepMinimumHeight)
-                    rowHeight = Math.Max(rowHeight, Math.Min(GetTableRowMinHeight(style, rowIndex), y - TableBottom()));
                 double closing = rowIndex == tb.Rows.Count - 1 && startLine + lineCount == rowLineCounts[rowIndex]
                     ? GetClosingTextPadding(style.SpacingAfter.ToPoints()) : 0D;
                 if (!suppressCellObjects && (tableHasFootnotes || HasPageFootnotes) &&
                     !TryReserveTableFragment(rowIndex, startLine, lineCount, rowHeight, commit: true, closing))
                     throw new ArgumentException("The admitted table row fragment and its footnotes cannot fit within the page content frame.");
+                // The fragment was admitted at the height of its text, so its notes take their room before the minimum height does.
+                if (startLine > 0 && style.ContinuedRowsKeepMinimumHeight) {
+                    bool notes = tableHasFootnotes || HasPageFootnotes;
+                    double minimum = Math.Min(GetTableRowMinHeight(style, rowIndex), y - TableBottom() - (notes ? closing : 0D));
+                    // More height can let in lines of a merged cell, whose notes need room as well.
+                    if (minimum > rowHeight && (!notes || TryReserveTableFragment(rowIndex, startLine, lineCount, minimum, commit: true, closing)))
+                        rowHeight = minimum;
+                }
                 if (!suppressCellObjects) tableFrameHasBodyContent = true;
                 if (style.Position == null) RecordFlowPlacement(y);
                 else ResolveFloatingBookmarks(y);
