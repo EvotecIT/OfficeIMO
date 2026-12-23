@@ -770,9 +770,7 @@ namespace OfficeIMO.Word.Pdf {
             if (needsAnchorLine) {
                 // An image-only paragraph still participates in pagination and decoration. Its line is the mark's, as
                 // for an empty paragraph: a run that holds only a floating object does not size it.
-                builder.RunDefaults.FontSize = global::OfficeIMO.OfficeLength.Points(ResolveNativeParagraphLayoutFontSize(paragraph,
-                    nativeDefaults, GetNativeParagraphStyleDefaults(paragraph)));
-                builder.AddLineBreak();
+                builder.AddRuns(new[] { CreateNativeParagraphMarkStrut(paragraph, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap) });
                 return;
             }
             if (marker != null && !string.IsNullOrEmpty(marker.Value.Marker)) {
