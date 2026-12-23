@@ -27,7 +27,9 @@ internal static partial class PdfWriter {
         private void ConsumeEmptyLine(SpacerBlock line) {
             ClearEmptyLineOfExclusions(line.Height, currentOpts.MarginLeft.ToPoints(), width);
             bool numbered = NumbersLines && !line.SuppressLineNumber && currentPageBaseOptions.LineNumbering != null;
-            if (numbered && !line.ClipsAtFrameEnd && line.Height > y - FootnoteBodyBottom + 0.001D && y < yStart - 0.001D && line.Height <= yStart - FootnoteBodyBottom) {
+            // A line that was moved below the frame starts on the next page, which can have pictures of its own at the top.
+            bool movesOn = y - FootnoteBodyBottom <= 0.001D || numbered && line.Height > y - FootnoteBodyBottom + 0.001D && line.Height <= yStart - FootnoteBodyBottom;
+            if (movesOn && !line.ClipsAtFrameEnd && y < yStart - 0.001D) {
                 NewPage();
                 ClearEmptyLineOfExclusions(line.Height, currentOpts.MarginLeft.ToPoints(), width);
             }
