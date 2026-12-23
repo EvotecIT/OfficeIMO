@@ -1,4 +1,6 @@
 using System.Diagnostics;
+using System.IO.Compression;
+using System.Reflection;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
@@ -71,5 +73,40 @@ public partial class Word {
 #if WORD_PERFORMANCE_EVIDENCE
         Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(10), $"Conversion took {stopwatch.Elapsed}.");
 #endif
+    }
+
+    [Fact]
+    public void SaveAsPdf_TableCellAlignmentReadsTextAfterABlankHyperlink() {
+        using WordDocument source = WordDocument.Create();
+        WordParagraph paragraph = source.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
+        paragraph.Alignment = OfficeAlignment.Center;
+        paragraph.AddHyperlink(" ", new Uri("https://example.com/"));
+        paragraph.AddText("Linked");
+
+        // A paragraph Word saves starts with the hyperlink, without the empty run a new cell paragraph has, so the
+        // blank hyperlink's view is the one that stands for the paragraph. The visible text is in the run after it.
+        using WordDocument loaded = WordDocument.Load(new MemoryStream(RemoveEmptyRunBeforeCellHyperlink(source.ToBytes())));
+        WordTableCell cell = loaded.Tables[0].Rows[0].Cells[0];
+        Assert.True(cell.Paragraphs[0].IsHyperlink);
+
+        MethodInfo method = typeof(WordPdfConverterExtensions).GetMethod("GetNativeCellHorizontalAlignment",
+            BindingFlags.NonPublic | BindingFlags.Static, binder: null, new[] { typeof(WordTableCell) }, modifiers: null)!;
+        Assert.Equal(OfficeAlignment.Center, method.Invoke(null, new object[] { cell }));
+    }
+
+    private static byte[] RemoveEmptyRunBeforeCellHyperlink(byte[] source) {
+        var output = new MemoryStream();
+        output.Write(source, 0, source.Length);
+        using (var archive = new ZipArchive(output, ZipArchiveMode.Update, leaveOpen: true)) {
+            ZipArchiveEntry entry = archive.GetEntry("word/document.xml")!;
+            string xml;
+            using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+            string rewritten = xml.Replace("<w:r/><w:hyperlink", "<w:hyperlink");
+            Assert.NotEqual(xml, rewritten);
+            entry.Delete();
+            using var writer = new StreamWriter(archive.CreateEntry("word/document.xml").Open());
+            writer.Write(rewritten);
+        }
+        return output.ToArray();
     }
 }
