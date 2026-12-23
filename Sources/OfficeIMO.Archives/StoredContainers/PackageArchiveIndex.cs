@@ -1,10 +1,12 @@
 using System.Security.Cryptography;
 using System.Text;
 using OfficeIMO.Archives.LinuxPackages;
+using OfficeIMO.Archives.Xar;
+using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives;
 
-/// <summary>Indexes the independent members of one container: stored byte ranges, or WIM resources. The caller owns the seekable source.</summary>
+/// <summary>Indexes the independent members of one container: stored byte ranges, WIM resources or XAR heap data. The caller owns the seekable source.</summary>
 internal sealed class PackageArchiveIndex {
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
     private readonly Stream _source;
@@ -15,6 +17,9 @@ internal sealed class PackageArchiveIndex {
     private readonly Dictionary<int, IReadOnlyList<(long Offset, long Length)>> _splitPayloads = new();
     private WimResourceReader? _wim;
     private IReadOnlyList<WimResource?> _wimPayloads = Array.Empty<WimResource?>();
+    private IReadOnlyList<XarData?>? _xar;
+    // Where the container being read ends, when the source holds more than one.
+    private long? _end;
     // Digests that an RPM header declares for its files, by ordinal.
     private readonly Dictionary<int, PackageHash> _digests = new();
     private long _metadataBytes;
@@ -37,6 +42,7 @@ internal sealed class PackageArchiveIndex {
         if (format == ArchiveFormatKind.Ar) ArArchiveDirectory.Read(index, token);
         else if (format == ArchiveFormatKind.Cpio) CpioArchiveDirectory.Read(index, token);
         else if (format == ArchiveFormatKind.Wim) (index._wim, index._wimPayloads) = WimArchiveDirectory.Read(index, token);
+        else if (format == ArchiveFormatKind.Xar) index._xar = XarArchiveDirectory.Read(index, token);
         else Iso9660ArchiveDirectory.Read(index, token);
         if (boundDeclaredMembers) index.BoundDeclaredMembers(token);
         token.ThrowIfCancellationRequested();
@@ -55,7 +61,26 @@ internal sealed class PackageArchiveIndex {
         return index;
     }
 
-    private void BoundDeclaredMembers(CancellationToken token) {
+    /// <summary>Indexes the decompressed payloads of a macOS installer package. <paramref name="chargedWork"/> is the work the
+    /// operation budget has already admitted.</summary>
+    internal static PackageArchiveIndex OpenInstaller(Stream payloads, ArchiveLimits limits, IReadOnlyList<InstallerPayload> parts,
+        long chargedWork, bool checksummed, bool digested, bool boundDeclaredMembers, CancellationToken token) {
+        var index = new PackageArchiveIndex(payloads, limits, ArchiveFormatKind.Pkg) {
+            Work = chargedWork, Checksummed = checksummed, Digested = digested
+        };
+        foreach (InstallerPayload part in parts) {
+            index.Position = part.Start;
+            index._end = part.End;
+            CpioArchiveDirectory.Read(index, token, part);
+        }
+        index._end = null;
+        if (boundDeclaredMembers) index.BoundDeclaredMembers(token);
+        token.ThrowIfCancellationRequested();
+        return index;
+    }
+
+    /// <summary>Holds the declared sizes of all members to the entry and expansion limits.</summary>
+    internal void BoundDeclaredMembers(CancellationToken token) {
         foreach (ArchiveEntry entry in Entries) {
             token.ThrowIfCancellationRequested();
             _limits.CheckEntry(entry.Length);
@@ -65,14 +90,14 @@ internal sealed class PackageArchiveIndex {
 
     /// <summary>The path below the archive root that an entry's stored name stands for, or null for the root itself.</summary>
     internal static string? RelativeName(ArchiveFormatKind format, string name) => format switch {
-        ArchiveFormatKind.Cpio => CpioArchiveDirectory.RelativeName(name),
+        ArchiveFormatKind.Cpio or ArchiveFormatKind.Pkg => CpioArchiveDirectory.RelativeName(name),
         // Package paths are absolute; payload names spell them with or without the leading "./" or "/".
         ArchiveFormatKind.Rpm => LinuxPackageText.FileKey(name) is { Length: > 0 } key ? key : null,
         _ => name
     };
 
     internal long Position { get => _source.Position; set => _source.Position = value; }
-    internal long Length => _source.Length;
+    internal long Length => _end ?? _source.Length;
     internal int PathLength => _limits.PathLength;
     internal int PathDepth => _limits.Depth;
     internal long WindowLimit => _limits.Window;
@@ -97,11 +122,13 @@ internal sealed class PackageArchiveIndex {
     }
 
     internal void Add(string name, long offset, long length, ArchiveEntryKind kind, DateTimeOffset? time, int mode,
-        uint? checksum = null, string? linkTarget = null) {
+        uint? checksum = null, string? linkTarget = null, ArchiveOwner? owner = null) {
         ArchiveLimits.Check(_entries.Count + 1L, _limits.Entries, nameof(ArchiveReaderOptions.MaxEntryCount));
         ChargeMetadata(256 + 2L * (name.Length + (linkTarget?.Length ?? 0)));
         _limits.Operation.AdmitEntries(1);
-        _entries.Add(CreateEntry(_entries.Count, name, length, kind, time, mode, linkTarget));
+        ArchiveEntry entry = CreateEntry(_entries.Count, name, length, kind, time, mode, linkTarget);
+        entry.Owner = owner;
+        _entries.Add(entry);
         _payloads.Add((offset, checksum));
     }
 
@@ -113,6 +140,7 @@ internal sealed class PackageArchiveIndex {
         _entries[entry.Ordinal] = CreateEntry(entry.Ordinal, entry.RawName, entry.Length, entry.Kind, entry.LastWriteTime,
             entry.UnixMode!.Value, entry.LinkTarget, entry.CompressedLength,
             new ArchiveInspectionDiagnostic(LinkChecksumDiagnostic, "The link target does not match its cpio checksum."));
+        _entries[entry.Ordinal].Owner = entry.Owner;
     }
 
     internal long PayloadOffset(int ordinal) => _payloads[ordinal].Offset;
@@ -125,6 +153,19 @@ internal sealed class PackageArchiveIndex {
         ArchiveEntry entry = _entries[ordinal];
         _entries[ordinal] = CreateEntry(ordinal, entry.RawName, entry.Length, ArchiveEntryKind.HardLink, entry.LastWriteTime,
             entry.UnixMode!.Value, linkTarget);
+        _entries[ordinal].Owner = entry.Owner;
+    }
+
+    /// <summary>Adds another range to the last member, whose content continues in the next record.</summary>
+    internal void ExtendLastMember(long offset, long length) {
+        ChargeMetadata(64);
+        ArchiveEntry entry = _entries[_entries.Count - 1];
+        if (!_splitPayloads.TryGetValue(entry.Ordinal, out var extents))
+            _splitPayloads.Add(entry.Ordinal, extents = new List<(long, long)> { (_payloads[entry.Ordinal].Offset, entry.Length) });
+        ((List<(long, long)>)extents).Add((offset, length));
+        _entries[entry.Ordinal] = CreateEntry(entry.Ordinal, entry.RawName, checked(entry.Length + length), entry.Kind, entry.LastWriteTime,
+            entry.UnixMode!.Value, entry.LinkTarget);
+        _entries[entry.Ordinal].Owner = entry.Owner;
     }
 
     /// <summary>Replaces an entry with a fuller description of the same member.</summary>
@@ -147,19 +188,27 @@ internal sealed class PackageArchiveIndex {
             kind: kind, linkTarget: linkTarget, unixMode: mode);
     }
 
-    internal long WorkFor(int ordinal) => Entries[ordinal].Length;
+    /// <summary>The least work a read takes. bzip2, xz and LZMA data in a XAR charge their decoding on top.</summary>
+    internal long WorkFor(int ordinal) => _xar?[ordinal] is { Compression: not ArchiveCompression.Stored } data
+        ? checked(data.PackedSize + data.Size) : Entries[ordinal].Length;
     internal bool HasChecksum(int ordinal) => _payloads[ordinal].Checksum.HasValue;
-    internal bool HasDigest(int ordinal) => _digests.ContainsKey(ordinal) || _wim != null && _wimPayloads[ordinal]?.Hash != null;
+    internal bool HasDigest(int ordinal) => _digests.ContainsKey(ordinal) || _wim != null && _wimPayloads[ordinal]?.Hash != null
+        || _xar?[ordinal] is { } data && (data.Archived?.IsSupported == true || data.Extracted?.IsSupported == true);
+    /// <summary>Whether a member can be read in place: nothing has to be decoded or checked first.</summary>
+    internal bool IsStoredRange(int ordinal) => !HasChecksum(ordinal) && !HasDigest(ordinal)
+        && _xar?[ordinal] is null or { Compression: ArchiveCompression.Stored };
     /// <summary>The integrity checks that a complete read of the member performs.</summary>
     internal ArchiveIntegrityChecks Checks(int ordinal) => ArchiveIntegrityChecks.Structure
         | (Checksummed || HasChecksum(ordinal) ? ArchiveIntegrityChecks.Checksum : ArchiveIntegrityChecks.None)
-        | ((_digests.TryGetValue(ordinal, out PackageHash? digest) ? digest.IsSupported : HasDigest(ordinal)) ? ArchiveIntegrityChecks.Digest : ArchiveIntegrityChecks.None);
+        | ((_digests.TryGetValue(ordinal, out PackageHash? digest) ? digest.IsSupported : Digested || HasDigest(ordinal)) ? ArchiveIntegrityChecks.Digest : ArchiveIntegrityChecks.None);
     /// <summary>Whether the payload was decompressed under a checksum when the archive was opened.</summary>
     private bool Checksummed { get; set; }
-    /// <summary>Bytes a read adds to the expansion totals. An RPM payload was already counted when it was decompressed.</summary>
-    internal long ReadExpansion(int ordinal) => _format == ArchiveFormatKind.Rpm ? 0 : Entries[ordinal].Length;
+    /// <summary>Whether declared digests of the whole payload were verified when the archive was opened.</summary>
+    private bool Digested { get; set; }
+    /// <summary>Bytes a read adds to the expansion totals. An RPM or installer payload was already counted when it was decompressed.</summary>
+    internal long ReadExpansion(int ordinal) => _format is ArchiveFormatKind.Rpm or ArchiveFormatKind.Pkg ? 0 : Entries[ordinal].Length;
     /// <summary>Bytes a read takes from the container, which is less than its expansion for a compressed resource.</summary>
-    internal long ReadInput(int ordinal) => _format == ArchiveFormatKind.Rpm ? 0 : Entries[ordinal].CompressedLength ?? Entries[ordinal].Length;
+    internal long ReadInput(int ordinal) => _format is ArchiveFormatKind.Rpm or ArchiveFormatKind.Pkg ? 0 : Entries[ordinal].CompressedLength ?? Entries[ordinal].Length;
 
     internal void ReservePayload(int ordinal, CancellationToken token) {
         token.ThrowIfCancellationRequested();
@@ -174,6 +223,10 @@ internal sealed class PackageArchiveIndex {
     internal void CopyPayload(int ordinal, Stream destination, byte[] buffer, CancellationToken token) {
         if (_wim != null) {
             if (_wimPayloads[ordinal] is { } resource) _wim.Copy(resource, destination, token);
+        } else if (_xar != null) {
+            var budget = new ArchiveBlockBudget(_limits, Work, expansionReserved: true);
+            try { CopyEncoded(ordinal, destination, budget, token); }
+            finally { Work += budget.Work; }
         } else if (_splitPayloads.TryGetValue(ordinal, out var extents)) {
             foreach (var extent in extents) CopyExtent(extent.Offset, extent.Length, null, null, destination, buffer, token);
         } else {
@@ -184,6 +237,16 @@ internal sealed class PackageArchiveIndex {
             if (hash != null && !digest!.Matches(hash)) throw digest.Mismatch("The member " + Entries[ordinal].RawName);
         }
         token.ThrowIfCancellationRequested();
+    }
+
+    /// <summary>Decodes and checks one XAR member whose <see cref="WorkFor"/> the caller has charged. Further work goes to <paramref name="budget"/>.</summary>
+    internal void CopyEncoded(int ordinal, Stream destination, ArchiveBlockBudget budget, CancellationToken token) {
+        if (_xar![ordinal] is { } data) XarMemberReader.Copy(this, data, destination, _limits, budget, token);
+    }
+
+    internal SeekableReadWindowStream OpenWindow(long offset, long length, CancellationToken token) {
+        CheckSpan(offset, length);
+        return new SeekableReadWindowStream(_source, offset, length, cancellationToken: token);
     }
 
     private void CopyExtent(long offset, long remaining, uint? expected, IncrementalHash? hash, Stream destination, byte[] buffer,
@@ -262,5 +325,5 @@ internal sealed class PackageArchiveIndex {
 
     internal OfficeInvalidFileException Corrupt(long offset, string expected) => ArchiveCorruption.Create(FormatName, offset, expected);
     private string FormatName => _format switch { ArchiveFormatKind.Ar => "ar", ArchiveFormatKind.Cpio => "cpio",
-        ArchiveFormatKind.Rpm => "RPM payload", ArchiveFormatKind.Wim => WimArchiveDirectory.FormatName, _ => "ISO 9660" };
+        ArchiveFormatKind.Rpm => "RPM payload", ArchiveFormatKind.Pkg => "installer payload", ArchiveFormatKind.Xar => XarArchiveDirectory.FormatName, ArchiveFormatKind.Wim => WimArchiveDirectory.FormatName, _ => "ISO 9660" };
 }

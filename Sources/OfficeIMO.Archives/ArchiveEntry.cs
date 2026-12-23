@@ -84,8 +84,8 @@ public sealed class ArchiveEntry {
     public DateTimeOffset? LastAccessTime { get; internal set; }
     /// <summary>Owner and group recorded in the archive. Extraction never applies ownership.</summary>
     public ArchiveOwner? Owner { get; internal set; }
-    /// <summary>Whether this record is data associated with another file: an ISO 9660 associated file or a WIM named stream,
-    /// whose path is <c>file:stream</c>. Extraction leaves it out; read it by ordinal.</summary>
+    /// <summary>Whether this record is data associated with another file: an ISO 9660 associated file, a WIM named stream,
+    /// whose path is <c>file:stream</c>, or the <c>._name</c> file that holds the extended attributes of a file in a macOS installer package. Extraction leaves it out; read it by ordinal.</summary>
     public bool IsAssociatedFile { get; internal set; }
     /// <summary>POSIX link count from a Rock Ridge PX record, when present.</summary>
     public uint? UnixLinkCount { get; internal set; }

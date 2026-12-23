@@ -207,6 +207,9 @@ internal static partial class PdfWriter {
                     firstBodyAllowsFooterOverlap: paragraphStyle?.AllowFirstLineOverlapWithRunningFooter == true && activeColumnFlow == null,
                     firstBodyAllowsExactOverflow: CanOverflowImportedExactLine(paragraphStyle) ||
                         CanOverflowImportedPictureLine(lines[lineIndex]));
+                WrapForCurrentFrame();
+            }
+            void WrapForCurrentFrame() {
                 frameStart = GetCurrentFramePageStartY();
                 textFrame = GetParagraphTextFrame(paragraphStyle, currentOpts.MarginLeft.ToPoints(), width);
                 bool hadExclusions = pictureWrapping;
@@ -260,6 +263,11 @@ internal static partial class PdfWriter {
                     if (TryAdvanceForRunningContent(ref runningAdmission, minimumLineHeight,
                         preserve => NewParagraphPage(preserve), GetMaximumParagraphContinuationHeight())) continue;
                     if (floatingLineGaps != null && floatingLineGaps[lineIndex] > 0D) {
+                        if (y < frameStart - .001D && !HasFloatingTables && !HasOwnPictureExclusions) {
+                            // Only a header or footer picture is in the way, and the next page keeps its last line for this one.
+                            NewParagraphPage();
+                            continue;
+                        }
                         // A wrapped float taller than the page leaves no room beside or below it on any
                         // page, so the line keeps its own height and is laid over the float.
                         floatingLineGaps[lineIndex] = 0D;
@@ -329,6 +337,7 @@ internal static partial class PdfWriter {
                     IsKeptInCurrentFrame() ? lines.Count - lineIndex : paragraphStyle == null ? 1 : ResolveMinimumOrphanLines(paragraphStyle),
                     paragraphStyle == null ? 0 : ResolveMinimumWidowLines(paragraphStyle), segmentSpacingBefore,
                     GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter), ref take, ref heightSum);
+                if (!noteSliceFits && TryLayPageOverPictures()) { WrapForCurrentFrame(); continue; }
                 if (!noteSliceFits && !HasCurrentPageBodyContent())
                     throw new ArgumentException("The paragraph reference and first footnote fragment exceed the available page body height.");
                 if (!noteSliceFits) { NewParagraphPage(); firstSegment = false; continue; }

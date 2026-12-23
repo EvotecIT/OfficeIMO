@@ -37,6 +37,7 @@ internal sealed partial class PdfAConverter {
             _cancellationToken.ThrowIfCancellationRequested();
             PdfDictionary page = pages[pageIndex].PageDictionary;
             string location = "page " + (pageIndex + 1).ToString(CultureInfo.InvariantCulture);
+            RepairPageBoxes(page, location);
             ProcessAdditionalActions(page, location, "page", restrictTriggers: true);
             if (page.Items.ContainsKey("PresSteps") &&
                 Change(PdfAConversionChangeKind.StructureUpdated, location, "Removed presentation steps (PresSteps), which PDF/A forbids.", page, OfficeConversionLossKind.Omission)) {
@@ -120,9 +121,26 @@ internal sealed partial class PdfAConverter {
 
     private void ProcessAppearance(PdfDictionary annotation, string subtype, string location) {
         PdfDictionary? appearances = ResolveDictionary(annotation.Items.TryGetValue("AP", out PdfObject? ap) ? ap : null);
-        bool exempt = subtype is "Popup" or "Link" || (_part == 4 && subtype == "Projection") || HasZeroAreaRect(annotation);
+        bool exempt = subtype is "Popup" or "Link" || (_part == 4 && subtype == "Projection") || HasZeroAreaRect(annotation, bothSides: true);
         bool regenerate = subtype == "Widget" && _needAppearances && PdfFormFiller.IsVariableTextWidget(_objects, annotation);
-        if ((appearances is null && !exempt) || regenerate) {
+        if (appearances is null && !exempt && HasZeroAreaRect(annotation)) {
+            // Viewers draw a line or an icon even in a rectangle without area, which no appearance stream can do.
+            if (subtype is not ("Widget" or "Square" or "Circle" or "Highlight")) {
+                AddViolation(PdfAConversionRefusalReason.AnnotationAppearanceMissing, location,
+                    "The annotation has no appearance stream, and its rectangle has no area to draw one in. PDF/A requires one.", annotation);
+                return;
+            }
+            if (Change(PdfAConversionChangeKind.AnnotationAppearanceUpdated, location,
+                    "Stored an empty appearance for an annotation without area, which draws nothing; PDF/A requires an appearance stream.", annotation)) {
+                var form = new PdfDictionary();
+                form.Items["Type"] = new PdfName("XObject");
+                form.Items["Subtype"] = new PdfName("Form");
+                form.Items["BBox"] = NumberArray(0D, 0D, 1D, 1D);
+                appearances = new PdfDictionary();
+                appearances.Items["N"] = AddObject(new PdfStream(form, Array.Empty<byte>()));
+                annotation.Items["AP"] = appearances;
+            }
+        } else if ((appearances is null && !exempt) || regenerate) {
             if (TrySynthesizeAppearance(annotation, subtype, out PdfObject? synthesized)) {
                 if (Change(PdfAConversionChangeKind.AnnotationAppearanceUpdated, location,
                         regenerate
@@ -151,6 +169,8 @@ internal sealed partial class PdfAConverter {
         if (normal is null) {
             if (!exempt) {
                 AddViolation(PdfAConversionRefusalReason.AnnotationAppearanceMissing, location, "The annotation appearance has no normal (N) appearance.", annotation);
+            } else if (Change(PdfAConversionChangeKind.AnnotationAppearanceUpdated, location, "Removed an appearance dictionary without the normal appearance PDF/A requires in it.", annotation)) {
+                annotation.Items.Remove("AP");
             }
             return;
         }
@@ -234,10 +254,12 @@ internal sealed partial class PdfAConverter {
         return null;
     }
 
-    private bool HasZeroAreaRect(PdfDictionary annotation) {
+    private bool HasZeroAreaRect(PdfDictionary annotation, bool bothSides = false) {
         if (Resolve(annotation.Items.TryGetValue("Rect", out PdfObject? rect) ? rect : null) is not PdfArray array || array.Items.Count < 4) return false;
         double[] values = array.Items.Take(4).Select(item => Resolve(item) is PdfNumber value ? value.Value : 0D).ToArray();
-        return Math.Abs(values[2] - values[0]) < 1e-9 || Math.Abs(values[3] - values[1]) < 1e-9;
+        bool noWidth = Math.Abs(values[2] - values[0]) < 1e-9;
+        bool noHeight = Math.Abs(values[3] - values[1]) < 1e-9;
+        return bothSides ? noWidth && noHeight : noWidth || noHeight;
     }
 
     private bool HasVisibleAppearance(PdfDictionary annotation) {

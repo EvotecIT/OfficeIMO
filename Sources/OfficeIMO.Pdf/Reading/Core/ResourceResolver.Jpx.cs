@@ -30,7 +30,7 @@ internal static partial class ResourceResolver {
     }
 
     // Applies the filters before JPXDecode (ISO 32000-1 7.4.9: JPXDecode is the last filter) and returns the JPEG 2000 data.
-    private static bool TryDecodeJpxPrefix(PdfStream stream, Dictionary<int, PdfIndirectObject> objects, int maximumBytes,
+    internal static bool TryDecodeJpxPrefix(PdfStream stream, Dictionary<int, PdfIndirectObject> objects, int maximumBytes,
         out byte[] payload, CancellationToken cancellationToken) {
         payload = Array.Empty<byte>();
         PdfObject? resolved = PdfObjectLookup.ResolveChain(objects, stream.Dictionary.Items.TryGetValue("Filter", out PdfObject? value) ? value : null);
@@ -71,7 +71,7 @@ internal static partial class ResourceResolver {
     /// ICC) selects DeviceGray, DeviceRGB, DeviceCMYK or ICCBased. /Decode is ignored and /SMaskInData turns the
     /// opacity channel into a soft mask, un-premultiplied for value 2 (ISO 32000-1 8.9.5 and Table 89).
     /// </summary>
-    private static bool TryNormalizeJpxImage(PdfStream stream, Dictionary<int, PdfIndirectObject> objects,
+    internal static bool TryNormalizeJpxImage(PdfStream stream, Dictionary<int, PdfIndirectObject> objects,
         PdfObject? declaredColorSpace, int declaredColorCount, bool indexed, int maximumBytes,
         out PdfStream normalized, out PdfObject? colorSpaceObject, CancellationToken cancellationToken) {
         normalized = stream;

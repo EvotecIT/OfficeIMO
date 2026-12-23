@@ -17,7 +17,7 @@ internal sealed partial class PstStoreWriterCore {
         var emailDiagnostics = new List<EmailDiagnostic>();
         bool trailerRepresented = PstMailboxMetadata.IsAppleMailTrailerRepresented(document);
         emailDiagnostics.AddRange(EmailConversionAnalyzer.AnalyzeArchiveMetadata(document, trailerRepresented));
-        emailDiagnostics.AddRange(EmailConversionAnalyzer.AnalyzeUndecodedAttachments(document, writesMime: false,
+        emailDiagnostics.AddRange(EmailConversionAnalyzer.AnalyzeUndecodedContent(document, writesMime: false,
             OfficeLossPolicy.Report));
         PstMailboxMetadata.ReportLostFlags(document, emailDiagnostics);
         PstMailboxMetadata.ReportBookkeeping(document, emailDiagnostics);
