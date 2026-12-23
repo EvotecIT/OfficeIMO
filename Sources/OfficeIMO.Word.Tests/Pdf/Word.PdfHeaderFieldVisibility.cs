@@ -26,6 +26,35 @@ public partial class Word {
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HeaderPageFieldInsideATrackedChangeShowsTheCurrentPage(bool deleted) {
+        using WordDocument document = CreateJoinedParagraphDocument();
+        document.AddParagraph("BODY");
+        document.AddPageBreak();
+        document.AddParagraph("NEXT");
+        document.PageSetup.Header.AddParagraph().Edit(p => {
+            W.Run[] runs = {
+                new(deleted ? new W.DeletedText("Page") : new W.Text("Page")),
+                new(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
+                new(new W.RunProperties(new W.FontSize { Val = "40" }), deleted ? new W.DeletedFieldCode(" PAGE ") : new W.FieldCode(" PAGE ")),
+                new(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }),
+                new(new W.FieldChar { FieldCharType = W.FieldCharValues.End })
+            };
+            if (deleted) p.Append(new W.DeletedRun(runs) { Id = "1", Author = "Reviewer" });
+            else p.Append(new W.InsertedRun(runs) { Id = "1", Author = "Reviewer" });
+        });
+
+        using var pdf = OpenJoinedParagraphPdf(document);
+        for (int page = 1; page <= 2; page++) {
+            var letters = pdf.GetPage(page).Letters.Take(5).ToList();
+            Assert.Equal("Page" + page, string.Concat(letters.Select(letter => letter.Value)));
+            // Without a stored result the number takes the formatting of the field code.
+            Assert.Equal(20D, letters[4].PointSize, 1);
+        }
+    }
+
+    [Theory]
     [InlineData(false, false, false)]
     [InlineData(true, true, false)]
     [InlineData(false, true, true)]

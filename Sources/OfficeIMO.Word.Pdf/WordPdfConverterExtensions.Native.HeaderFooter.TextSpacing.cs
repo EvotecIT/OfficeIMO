@@ -38,7 +38,7 @@ namespace OfficeIMO.Word.Pdf {
             return TryBuildNativeHeaderFooterParagraphText(paragraph, out _, out _, serializedRuns)
                 ? serializedRuns.Select(item => {
                     OfficeXmlNode sourceParagraph = item.Run.Ancestor(WordXml.W, "p");
-                    WordParagraph run = paragraph._document.RunView(sourceParagraph.Exists ? sourceParagraph : paragraph.Node(), item.Run);
+                    WordParagraph run = paragraph._document.RunView(sourceParagraph.Exists ? sourceParagraph : paragraph.Node(), ApplyNativeTrackedChangeMarkup(item.Run));
                     return (item.SourceChild.IsNone ? run : CreateNativeRunContentView(run, new[] { item.SourceChild }), item.Text, item.IsField);
                 })
                 : GetNativeRuns(paragraph).Select(run => (run, run.Text, false));
