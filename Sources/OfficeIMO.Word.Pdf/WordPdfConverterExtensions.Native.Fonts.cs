@@ -62,12 +62,17 @@ namespace OfficeIMO.Word.Pdf {
             private readonly Dictionary<string, IReadOnlyList<string>> _eastAsianSubstitutes = new(StringComparer.OrdinalIgnoreCase);
             private readonly Dictionary<string, IReadOnlyList<string>> _latinSubstitutes = new(StringComparer.OrdinalIgnoreCase);
 
-            /// <summary>The installed fonts Word draws an unknown Latin font with; empty for a family the PDF fonts stand in for.</summary>
-            public IReadOnlyList<string> GetLatinSubstitutes(string familyName) =>
-                !UsesInstalledFonts || PdfCore.PdfStandardFontMapper.TryMapFontFamily(OfficeFontFamilyParser.Quote(familyName), out _)
-                    ? Array.Empty<string>()
-                    : _latinSubstitutes.TryGetValue(NormalizeNativeFontFamily(familyName), out IReadOnlyList<string>? substitutes)
-                        ? substitutes : NativeUndescribedFontSubstitutes;
+            /// <summary>
+            /// The fonts Word draws an unknown Latin font with; empty for a family the PDF fonts stand in for.
+            /// A caller that chose its own fonts gets only the ones it registered.
+            /// </summary>
+            public IEnumerable<string> GetLatinSubstitutes(string familyName, PdfCore.PdfCreateOptions options) {
+                if (PdfCore.PdfStandardFontMapper.TryMapFontFamily(OfficeFontFamilyParser.Quote(familyName), out _)) return Array.Empty<string>();
+                IReadOnlyList<string> candidates = _latinSubstitutes.TryGetValue(NormalizeNativeFontFamily(familyName), out IReadOnlyList<string>? substitutes)
+                    ? substitutes : NativeUndescribedFontSubstitutes;
+                return UsesInstalledFonts ? candidates
+                    : candidates.Where(candidate => options.TryResolveNamedOfficeFontFamily(OfficeFontFamilyParser.Quote(candidate), out _));
+            }
 
             /// <summary>The installed fonts Word draws a missing font with, from the character set its font-table entry declares.</summary>
             public IReadOnlyList<string> GetFontTableSubstitutes(string familyName) =>

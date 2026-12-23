@@ -1,4 +1,5 @@
 using OfficeIMO.Pdf;
+using OfficeIMO.TestAssets;
 using OfficeIMO.Word;
 using OfficeIMO.Word.Pdf;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
@@ -17,8 +18,7 @@ public sealed class WordPdfMissingFontSelectionTests {
     [InlineData("02020505000000020003", "roman", "Times New Roman")]
     [InlineData("00000000000000000000", "auto", "Calibri")]
     [InlineData(null, null, "Cambria")]
-    public void MissingFontTakesTheInstalledFaceItsDescriptionMatches(string? panose, string? family, string expected) {
-        if (!PdfEmbeddedFontFamily.TryFromSystem(expected, out _)) return;
+    public void MissingFontTakesTheAvailableFaceItsDescriptionMatches(string? panose, string? family, string expected) {
         using WordDocument document = WordDocument.Create();
         if (panose != null) WordPartXml.EditFonts(document, fonts => fonts.Append(new W.Font(
             new W.Panose1Number { Val = panose }, new W.FontCharSet { Val = "00" },
@@ -27,9 +27,14 @@ public sealed class WordPdfMissingFontSelectionTests {
         }));
         document.AddParagraph("Sample").EditRun(run => run.RunProperties =
             new W.RunProperties(new W.RunFonts { Ascii = Missing, HighAnsi = Missing }));
-        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
+        var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
+        foreach (string name in new[] { "Arial", "Calibri", "Cambria", "Segoe UI", "Times New Roman" })
+            options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(name, ManagedTextShapingTestAssets.CreateFont('S', 'a', 'm', 'p', 'l', 'e')));
+        using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
-        Assert.All(pdf.GetPage(1).Letters, letter =>
+        var letters = pdf.GetPage(1).Letters;
+        Assert.Equal(6, letters.Count);
+        Assert.All(letters, letter =>
             Assert.Contains(expected.Replace(" ", ""), letter.FontName!.Replace(" ", ""), StringComparison.Ordinal));
     }
 }
