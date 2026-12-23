@@ -224,6 +224,45 @@ public sealed class EmailLenientReadingTests {
         Assert.Equal(replacement, (kind == "plain" ? body.Text : kind == "html" ? body.Html : body.Rtf)!.Trim());
     }
 
+    [Theory]
+    [InlineData("plain")]
+    [InlineData("html")]
+    [InlineData("rtf")]
+    public void CopyingAnUndecodedBodyIntoAnotherMessageIsReportedUntilItIsReplaced(string kind) {
+        const string payload = "SGVsbG8*gd29ybGQ=";
+        using EmailDocument document = Load("From: a@example.test\r\nContent-Type: multipart/mixed; boundary=x\r\n\r\n--x\r\nContent-Type: text/" + kind +
+            "\r\nContent-Transfer-Encoding: base64\r\n\r\n" + payload + "\r\n" + Attachment("bad.bin", "base64", payload) + "--x--\r\n", out _);
+        string location = "body/" + (kind == "plain" ? "text" : kind);
+        var from = new EmailAddress("me@example.test");
+        string? Location(IEnumerable<EmailDiagnostic> diagnostics) =>
+            diagnostics.SingleOrDefault(item => item.Code == "EMAIL_BODY_CONTENT_NOT_DECODED")?.Location;
+
+        var draft = EmailHtmlComposer.Reply(document, from, "Hi");
+        Assert.Contains(payload, draft.Document.Body.Text, StringComparison.Ordinal);
+        Assert.Equal(location, Location(draft.Diagnostics));
+        Assert.Null(Location(EmailHtmlComposer.Reply(document, from, "Hi", new EmailHtmlCompositionOptions {
+            Composition = new EmailCompositionOptions { QuoteOriginal = false } }).Diagnostics));
+        Assert.Contains("EMAIL_BODY_CONTENT_NOT_DECODED", EmailHtmlShareCopy.Create(document).BodyDiagnosticCodes);
+        if (kind == "html") {
+            Assert.Contains("EMAIL_BODY_CONTENT_NOT_DECODED", EmailHtmlShareCopy.Create(document,
+                cleanupSelection: new OfficeIMO.ContentSafety.OfficeContentCleanupSelection(Array.Empty<string>())).BodyDiagnosticCodes);
+        }
+
+        var share = new EmailShareCopyOptions();
+        share.AttachmentIndexes.Add(0);
+        EmailShareCopyResult copy = EmailShareCopy.Create(document, share);
+        Assert.Equal("attachments/0", Assert.Single(copy.Diagnostics, item => item.Code == "EMAIL_ATTACHMENT_CONTENT_NOT_DECODED").Location);
+        // The core composer and share copy use only the plain-text body.
+        Assert.Equal(kind == "plain" ? location : null, Location(copy.Diagnostics));
+        Assert.Equal(kind == "plain" ? location : null, Location(EmailComposer.Forward(document, from, "Hi").Diagnostics));
+
+        if (kind == "plain") document.Body.Text = "Readable";
+        else if (kind == "html") document.Body.Html = "Readable";
+        else document.Body.Rtf = "{\\rtf1 Readable}";
+        Assert.Null(Location(EmailHtmlComposer.Reply(document, from, "Hi").Diagnostics));
+        Assert.Null(Location(EmailShareCopy.Create(document).Diagnostics));
+    }
+
     [Fact]
     public void SavingAnUndecodedBodyWithoutAFinalLineBreakDoesNotAddOne() {
         using EmailDocument document = Load("Subject: Damaged\r\nContent-Transfer-Encoding: base64\r\n\r\nSGVsbG8*gd29ybGQ=", out _);
