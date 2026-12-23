@@ -1332,9 +1332,13 @@ namespace OfficeIMO.Word.Pdf {
             // A heading's paragraph indent narrows its text frame, so it lines up with indented body text.
             style.LeftIndent = Math.Max(0D, paragraphStyle.IndentStart.ToPoints() + Math.Min(paragraphStyle.FirstLineIndent.ToPoints(), 0D));
             style.RightIndent = Math.Max(0D, paragraphStyle.IndentEnd.ToPoints());
-            foreach (PdfCore.PdfTabStop stop in ResolveNativeParagraphTabStops(paragraph, 0D, 0D)
-                .Where(stop => stop.Alignment == PdfCore.PdfTabAlignment.Bar))
+            style.DefaultTabStopWidth = paragraphStyle.DefaultTabStopWidth?.ToPoints();
+            foreach (PdfCore.PdfTabStop stop in ResolveNativeParagraphTabStops(paragraph, style.LeftIndent, 0D))
                 style.AddTabStop(stop);
+            // The frame starts at a hanging opening line, so the implicit stop sits where the other lines start.
+            double hanging = paragraphStyle.IndentStart.ToPoints() - style.LeftIndent;
+            if (hanging > 0.001D && !IgnoresNativeNumberingIndentStop(paragraph))
+                style.AddTabStop(new PdfCore.PdfTabStop(global::OfficeIMO.OfficeLength.Points(hanging)));
             style.KeepWithNext = paragraphStyle.KeepWithNext;
             foreach (string family in ResolveNativeParagraphStyleFontFamilies(paragraph._document, paragraph.StyleId)) {
                 if (nativeFontMap.TryGetNamedFontFamily(family, out string? registeredHeadingFamily)) {
