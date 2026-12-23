@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Globalization;
 using System.Text;
 
@@ -48,6 +49,7 @@ internal static class ContainerRunner {
                     foreach (ReadLane reader in formatReaders) _ = Check(reader, archives[index], input, formatCreators[index].Library, notes);
                 }
                 byte[] archive = reference.Create(input);
+                if (format.StartsWith("zip", StringComparison.Ordinal)) RequireChecksums(formatReaders, archive);
                 ListLane[] listers = ContainerLanes.Listers().Where(lane => lane.Format == format && CheckListing(lane, archive, input, format, notes)).ToArray();
                 Console.Error.WriteLine($"validated {format} {input.Name}: {formatCreators.Length} writers x {formatReaders.Length} readers, {listers.Length} listers");
                 if (validateOnly) continue;
@@ -81,7 +83,7 @@ internal static class ContainerRunner {
             byte[] archive = File.ReadAllBytes(rar5);
             // The fixture's own contents are its expected files: they come from the independent archiver's listing.
             ReadLane officeimo = readers.Single(static lane => lane.Format == "rar5" && lane.Library == "OfficeIMO");
-            readOnly.Add(("rar5", new ContainerInput("fixture", Path.GetFileName(rar5), officeimo.ReadAll(archive)), archive));
+            readOnly.Add(("rar5", new ContainerInput("fixture", Path.GetFileName(rar5), officeimo.ReadAll(archive).Select(static file => (file.Path, file.Data.ToArray())).ToList()), archive));
         }
         foreach ((string format, ContainerInput input, byte[] archive) in readOnly) {
             if (only != null && !string.Equals(only, format, StringComparison.OrdinalIgnoreCase)) continue;
@@ -151,8 +153,21 @@ internal static class ContainerRunner {
         return false;
     }
 
+    /// <summary>Stops the run if a ZIP lane returns a file whose recorded CRC-32 is wrong, so that all lanes do the same work.</summary>
+    private static void RequireChecksums(ReadLane[] readers, byte[] archive) {
+        byte[] damaged = (byte[])archive.Clone();
+        int directory = BinaryPrimitives.ReadInt32LittleEndian(damaged.AsSpan(damaged.Length - 6));
+        damaged[directory + 16] ^= 1;
+        damaged[BinaryPrimitives.ReadInt32LittleEndian(damaged.AsSpan(directory + 42)) + 14] ^= 1;
+        foreach (ReadLane reader in readers) {
+            bool rejected = false;
+            try { reader.ReadAll(damaged); } catch (Exception) { rejected = true; }
+            if (!rejected) throw new InvalidDataException($"{reader.Library} returned a {reader.Format} file with a wrong checksum.");
+        }
+    }
+
     private static void Require(ReadLane reader, byte[] archive, ContainerInput input, string writer) {
-        IReadOnlyList<(string Path, byte[] Data)> files;
+        IReadOnlyList<(string Path, ReadOnlyMemory<byte> Data)> files;
         try {
             files = reader.ReadAll(archive);
         } catch (Exception exception) {
@@ -164,8 +179,8 @@ internal static class ContainerRunner {
             throw new InvalidDataException($"{reader.Library} read {files.Count} files from the {reader.Format} that {writer} made of {input.Name}, expected {expected.Count}.");
         }
         // Each expected file is matched once, so a repeated path cannot stand in for a missing one.
-        foreach ((string path, byte[] data) in files) {
-            if (!expected.Remove(path, out byte[]? source) || !source.AsSpan().SequenceEqual(data)) {
+        foreach ((string path, ReadOnlyMemory<byte> data) in files) {
+            if (!expected.Remove(path, out byte[]? source) || !source.AsSpan().SequenceEqual(data.Span)) {
                 throw new InvalidDataException($"{reader.Library} read {path} from the {reader.Format} that {writer} made of {input.Name} with different contents.");
             }
         }

@@ -183,8 +183,7 @@ internal static partial class OfficeArchiveSafety {
             throw new InvalidDataException("ZIP compressed payload or name is outside its package bounds.");
         var name = new byte[nameLength];
         ReadExactlyAt(source, offset + 30, name, name.Length);
-        for (int index = 0; index < name.Length; index++)
-            if (name[index] != record.NameBytes[index]) throw new InvalidDataException("ZIP local and central names disagree.");
+        if (!name.AsSpan().SequenceEqual(record.NameBytes)) throw new InvalidDataException("ZIP local and central names disagree.");
         return offset + headerLength;
     }
 
@@ -199,7 +198,7 @@ internal static partial class OfficeArchiveSafety {
         bool volumeProfile = false, bool allowWideDescriptorForZip64Offset = false) {
         if (!encrypted && ReadZipUInt16(header, 8) == 0 && compressedSize != expandedSize)
             throw new InvalidDataException("A stored ZIP member has inconsistent compressed and expanded sizes.");
-        var extra = new byte[ReadZipUInt16(header, 28)];
+        byte[] extra = NewBytes(ReadZipUInt16(header, 28));
         ReadExactlyAt(source, offset + 30 + ReadZipUInt16(header, 26), extra, extra.Length);
         if (!TryFindZip64Extra(extra, 0, extra.Length, out int zip64Offset, out int zip64Length))
             throw new InvalidDataException("ZIP local extra fields are malformed or repeat ZIP64 metadata.");

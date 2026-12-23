@@ -1,6 +1,5 @@
 using System.Formats.Tar;
 using System.IO.Compression;
-using System.Runtime.InteropServices;
 using ICSharpCode.SharpZipLib.Tar;
 using ICSharpCode.SharpZipLib.Zip;
 using RecursiveAI.OneArchive;
@@ -28,9 +27,10 @@ internal sealed record CreateLane(string Format, string Library, Func<ContainerI
 
 /// <summary>
 /// One library's way to read every regular file of an archive into memory, returned as path and bytes in archive
-/// order. Reading to memory keeps disk speed out of the comparison.
+/// order. Reading to memory keeps disk speed out of the comparison. Every ZIP lane checks each file's CRC-32: where the
+/// library leaves that to its caller, the lane does it.
 /// </summary>
-internal sealed record ReadLane(string Format, string Library, Func<byte[], IReadOnlyList<(string Path, byte[] Data)>> ReadAll);
+internal sealed record ReadLane(string Format, string Library, Func<byte[], IReadOnlyList<(string Path, ReadOnlyMemory<byte> Data)>> ReadAll);
 
 /// <summary>One library's way to list an archive's regular files without reading their contents.</summary>
 internal sealed record ListLane(string Format, string Library, Func<byte[], IReadOnlyList<(string Path, long Length)>> List);
@@ -91,9 +91,9 @@ internal static class ContainerLanes {
         var lanes = new List<ReadLane>();
         foreach (string format in new[] { "zip-stored", "zip-deflate" }) {
             lanes.Add(new(format, "OfficeIMO", OfficeRead));
-            lanes.Add(new(format, "System.IO.Compression", SioZipRead));
-            lanes.Add(new(format, "SharpCompress", ScArchiveRead));
-            lanes.Add(new(format, "SharpZipLib", SzlZipRead));
+            lanes.Add(new(format, "System.IO.Compression + CRC-32", SioZipRead));
+            lanes.Add(new(format, "SharpCompress + CRC-32", ScArchiveRead));
+            lanes.Add(new(format, "SharpZipLib + CRC-32", SzlZipRead));
             lanes.Add(new(format, "OneArchive", OneRead));
             lanes.Add(new(format, "Meziantou", MzArchiveRead));
         }
@@ -193,15 +193,10 @@ internal static class ContainerLanes {
         return output.ToArray();
     }
 
-    private static IReadOnlyList<(string, byte[])> OfficeRead(byte[] data) {
+    private static IReadOnlyList<(string, ReadOnlyMemory<byte>)> OfficeRead(byte[] data) {
         using ArchiveReader inspection = ArchiveReader.Open(new MemoryStream(data, writable: false), OfficeInspection);
-        return inspection.ReadFiles(static entry => entry.Kind == global::OfficeIMO.Archives.ArchiveEntryKind.File).Select(static file => (file.Entry.Path, OwnedArray(file.Bytes))).ToList();
+        return inspection.ReadFiles(static entry => entry.Kind == global::OfficeIMO.Archives.ArchiveEntryKind.File).Select(static file => (file.Entry.Path, file.Bytes)).ToList();
     }
-
-    // ReadFiles hands its content over to the caller, so copying it again would charge OfficeIMO for bytes a caller already has.
-    private static byte[] OwnedArray(ReadOnlyMemory<byte> bytes) =>
-        MemoryMarshal.TryGetArray(bytes, out ArraySegment<byte> segment) && segment.Offset == 0 && segment.Count == segment.Array!.Length
-            ? segment.Array : bytes.ToArray();
 
     private static byte[] SioZip(ContainerInput input, CompressionLevel level) {
         using var output = new MemoryStream();
@@ -216,13 +211,13 @@ internal static class ContainerLanes {
         return output.ToArray();
     }
 
-    private static IReadOnlyList<(string, byte[])> SioZipRead(byte[] data) {
+    private static IReadOnlyList<(string, ReadOnlyMemory<byte>)> SioZipRead(byte[] data) {
         using var archive = new SioZipArchive(new MemoryStream(data, writable: false), ZipArchiveMode.Read);
-        var files = new List<(string, byte[])>(archive.Entries.Count);
+        var files = new List<(string, ReadOnlyMemory<byte>)>(archive.Entries.Count);
         foreach (System.IO.Compression.ZipArchiveEntry entry in archive.Entries) {
             if (entry.FullName.EndsWith('/')) continue;
             using Stream stream = entry.Open();
-            files.Add((entry.FullName, ReadExactly(stream, entry.Length)));
+            files.Add((entry.FullName, CheckCrc(ReadExactly(stream, entry.Length), entry.Crc32)));
         }
         return files;
     }
@@ -235,9 +230,9 @@ internal static class ContainerLanes {
         return output.ToArray();
     }
 
-    private static IReadOnlyList<(string, byte[])> ScArchiveRead(byte[] data) {
+    private static IReadOnlyList<(string, ReadOnlyMemory<byte>)> ScArchiveRead(byte[] data) {
         using var archive = ScArchiveFactory.Open(new MemoryStream(data, writable: false), new ScReaderOptions());
-        var files = new List<(string, byte[])>();
+        var files = new List<(string, ReadOnlyMemory<byte>)>();
         if (archive.IsSolid) {
             using IReader reader = archive.ExtractAllEntries();
             while (reader.MoveToNextEntry()) {
@@ -250,14 +245,15 @@ internal static class ContainerLanes {
         foreach (var entry in archive.Entries) {
             if (entry.IsDirectory) continue;
             using Stream stream = entry.OpenEntryStream();
-            files.Add((entry.Key!, ReadExactly(stream, entry.Size)));
+            byte[] content = ReadExactly(stream, entry.Size);
+            files.Add((entry.Key!, archive.Type == ScArchiveType.Zip ? CheckCrc(content, entry.Crc) : content));
         }
         return files;
     }
 
-    private static IReadOnlyList<(string, byte[])> ScReaderRead(byte[] data) {
+    private static IReadOnlyList<(string, ReadOnlyMemory<byte>)> ScReaderRead(byte[] data) {
         using IReader reader = ReaderFactory.Open(new MemoryStream(data, writable: false), new ScReaderOptions());
-        var files = new List<(string, byte[])>();
+        var files = new List<(string, ReadOnlyMemory<byte>)>();
         while (reader.MoveToNextEntry()) {
             if (reader.Entry.IsDirectory) continue;
             using Stream stream = reader.OpenEntryStream();
@@ -287,13 +283,13 @@ internal static class ContainerLanes {
         return output.ToArray();
     }
 
-    private static IReadOnlyList<(string, byte[])> SzlZipRead(byte[] data) {
+    private static IReadOnlyList<(string, ReadOnlyMemory<byte>)> SzlZipRead(byte[] data) {
         using var zip = new ICSharpCode.SharpZipLib.Zip.ZipFile(new MemoryStream(data, writable: false));
-        var files = new List<(string, byte[])>();
+        var files = new List<(string, ReadOnlyMemory<byte>)>();
         foreach (SzlZipEntry entry in zip) {
             if (!entry.IsFile) continue;
             using Stream stream = zip.GetInputStream(entry);
-            files.Add((entry.Name, ReadExactly(stream, entry.Size)));
+            files.Add((entry.Name, CheckCrc(ReadExactly(stream, entry.Size), entry.Crc)));
         }
         return files;
     }
@@ -314,9 +310,9 @@ internal static class ContainerLanes {
         return output.ToArray();
     }
 
-    private static IReadOnlyList<(string, byte[])> SzlTarGzRead(byte[] data) {
+    private static IReadOnlyList<(string, ReadOnlyMemory<byte>)> SzlTarGzRead(byte[] data) {
         using var tar = new TarInputStream(new SzlGZipInput(new MemoryStream(data, writable: false)), System.Text.Encoding.UTF8);
-        var files = new List<(string, byte[])>();
+        var files = new List<(string, ReadOnlyMemory<byte>)>();
         for (SzlTarEntry? entry = tar.GetNextEntry(); entry != null; entry = tar.GetNextEntry()) {
             if (entry.IsDirectory) continue;
             files.Add((entry.Name, ReadExactly(tar, entry.Size)));
@@ -336,13 +332,13 @@ internal static class ContainerLanes {
         return output.ToArray();
     }
 
-    private static IReadOnlyList<(string, byte[])> DotnetTarRead(Stream decompressed) {
+    private static IReadOnlyList<(string, ReadOnlyMemory<byte>)> DotnetTarRead(Stream decompressed) {
         using (decompressed)
         using (var tar = new TarReader(decompressed)) {
-            var files = new List<(string, byte[])>();
+            var files = new List<(string, ReadOnlyMemory<byte>)>();
             for (System.Formats.Tar.TarEntry? entry = tar.GetNextEntry(); entry != null; entry = tar.GetNextEntry()) {
                 if (entry.EntryType is not (TarEntryType.RegularFile or TarEntryType.V7RegularFile)) continue;
-                files.Add((entry.Name, entry.DataStream == null ? Array.Empty<byte>() : ReadExactly(entry.DataStream, entry.Length)));
+                files.Add((entry.Name, entry.DataStream == null ? ReadOnlyMemory<byte>.Empty : ReadExactly(entry.DataStream, entry.Length)));
             }
             return files;
         }
@@ -358,9 +354,9 @@ internal static class ContainerLanes {
         return output.ToArray();
     }
 
-    private static IReadOnlyList<(string, byte[])> OneRead(byte[] data) {
+    private static IReadOnlyList<(string, ReadOnlyMemory<byte>)> OneRead(byte[] data) {
         using Archive archive = Archive.Open(new MemoryStream(data, writable: false), OneOpen);
-        var files = new List<(string, byte[])>();
+        var files = new List<(string, ReadOnlyMemory<byte>)>();
         foreach (OneArchiveEntry entry in archive.Entries) {
             if (entry.Kind != OneEntryKind.File) continue;
             using Stream stream = archive.OpenEntry(entry);
@@ -394,9 +390,9 @@ internal static class ContainerLanes {
         return output.ToArray();
     }
 
-    private static IReadOnlyList<(string, byte[])> MzArchiveRead(byte[] data) {
+    private static IReadOnlyList<(string, ReadOnlyMemory<byte>)> MzArchiveRead(byte[] data) {
         using Mz.Archive archive = Mz.ArchiveFile.Open(new MemoryStream(data, writable: false), leaveOpen: false);
-        var files = new List<(string, byte[])>(archive.Entries.Count);
+        var files = new List<(string, ReadOnlyMemory<byte>)>(archive.Entries.Count);
         foreach (Mz.ArchiveEntry entry in archive.Entries) {
             if (entry.IsDirectory) continue;
             using Stream stream = entry.Open();
@@ -406,9 +402,9 @@ internal static class ContainerLanes {
     }
 
     // Tar has no directory of entries, so it is read with the library's forward-only reader.
-    private static IReadOnlyList<(string, byte[])> MzForwardRead(byte[] data) {
+    private static IReadOnlyList<(string, ReadOnlyMemory<byte>)> MzForwardRead(byte[] data) {
         using Mz.ArchiveReader reader = Mz.ArchiveReader.Create(new MemoryStream(data, writable: false));
-        var files = new List<(string, byte[])>();
+        var files = new List<(string, ReadOnlyMemory<byte>)>();
         while (reader.MoveToNextEntry()) {
             if (reader.Entry!.IsDirectory) continue;
             using Stream stream = reader.OpenEntryStream();
@@ -422,6 +418,11 @@ internal static class ContainerLanes {
         stream.ReadExactly(data);
         return data;
     }
+
+    // System.IO.Compression, SharpCompress and SharpZipLib return ZIP content without comparing it with the CRC-32 that the
+    // archive records. The other libraries always compare it.
+    private static byte[] CheckCrc(byte[] data, long recorded) =>
+        System.IO.Hashing.Crc32.HashToUInt32(data) == (uint)recorded ? data : throw new InvalidDataException("A ZIP file does not match its CRC-32.");
 
     private static ArchiveWriterOptions LeaveOpen(ArchiveWriterOptions? options) {
         ArchiveWriterOptions copy = options?.Clone() ?? new ArchiveWriterOptions();
