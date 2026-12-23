@@ -120,7 +120,7 @@ internal sealed class WimBuilder {
         writer.BaseStream.Position = parent + 16;
         writer.Write(start);
         for (int index = 0; index < children.Length; index++)
-            if ((children[index].Attributes & 0x410) == 0x10) Directory(writer, children[index].Children, entries[index]);
+            if ((children[index].Attributes & 0x410) == 0x10 || children[index].Children.Length != 0) Directory(writer, children[index].Children, entries[index]);
         writer.Seek(0, SeekOrigin.End);
     }
 

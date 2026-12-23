@@ -51,7 +51,9 @@ internal sealed partial class WimArchiveDirectory {
                     // A link is reported with its target; nothing below it belongs to the image.
                     Add(path, ArchiveEntryKind.SymbolicLink, entry, ReadLinkTarget(entry));
                 } else if (entry.IsDirectory) {
-                    Add(path + "/", ArchiveEntryKind.Directory, entry, null);
+                    // A folder with another kind of reparse data is more than a directory. What it holds is still listed.
+                    if (entry.IsReparse) Add(path, ArchiveEntryKind.Special, entry, null);
+                    else Add(path + "/", ArchiveEntryKind.Directory, entry, null);
                     if (entry.Children != 0) directories.Add((entry.Children, path + "/", depth + 1));
                 } else if (entry.IsReparse || entry.UnixType is not (0 or 0x8000)) {
                     Add(path, ArchiveEntryKind.Special, entry, null);

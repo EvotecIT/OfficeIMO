@@ -259,7 +259,7 @@ starts with the image number and each image has a directory record of its own (`
 | Times | Creation, last access and last write time |
 | Hard links | The first name in an image is the file; later names are `HardLink` members that point to it |
 | Symbolic links and junctions | `SymbolicLink` members with `LinkKind` and the target as stored; never followed |
-| Other reparse points | `Special` members without content |
+| Other reparse points | `Special` members without content. Files inside such a folder are listed and read as usual |
 | Named streams | `file:stream` members with `IsAssociatedFile`, readable by ordinal and left out of extraction |
 | Unix mode | Reported when the writer stored one, as 7-Zip does |
 

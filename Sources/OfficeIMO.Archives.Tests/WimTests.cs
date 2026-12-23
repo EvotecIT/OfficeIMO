@@ -132,6 +132,20 @@ public sealed class WimTests {
         Assert.Equal("link", Assert.Single(archive.Entries).Path);
     }
 
+    [Fact]
+    public void AFolderWithOtherReparseDataIsSpecialAndItsFilesAreListed() {
+        var builder = new WimBuilder();
+        builder.Images.Add(new[] {
+            new WimNode("cloud", new byte[] { 1 }, new WimNode("a", new byte[] { 2 })) { Attributes = 0x410, ReparseTag = 0x9000001A }
+        });
+
+        using var archive = ArchiveReader.Open(new MemoryStream(builder.Build()));
+
+        Assert.Equal(new[] { ("cloud", ArchiveEntryKind.Special), ("cloud/a", ArchiveEntryKind.File) },
+            archive.Entries.Select(entry => (entry.Path, entry.Kind)));
+        Assert.Equal(new byte[] { 2 }, Read(archive, archive.Entries[1]));
+    }
+
     [Theory]
     [InlineData(@"\??\")]
     [InlineData(@"\??\UNC\")]
