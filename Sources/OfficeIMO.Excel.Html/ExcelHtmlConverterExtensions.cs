@@ -237,7 +237,8 @@ public static partial class ExcelHtmlConverterExtensions {
                     if (options.IncludeCellPresentation) {
                         boxCss = CreateCellBoxCss(cellStyle, null, null);
                         // Sheets too large for the visual snapshot still follow the export culture.
-                        if (options.Culture != null && snapshot?.Kind is ExcelCellValueKind.Number or ExcelCellValueKind.DateTime or ExcelCellValueKind.Formula) {
+                        if (options.Culture != null && (snapshot?.OpenXmlType == ExcelCellValueType.Date ||
+                            snapshot?.Kind is ExcelCellValueKind.Number or ExcelCellValueKind.DateTime or ExcelCellValueKind.Formula)) {
                             invariantText = cellText;
                             cellText = sheet.GetCellFormattedText(cellRow, cellColumn, options.Culture);
                         }

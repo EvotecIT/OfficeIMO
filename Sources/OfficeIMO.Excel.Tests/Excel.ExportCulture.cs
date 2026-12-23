@@ -27,7 +27,7 @@ public sealed class ExcelExportCultureTests {
     private static string PdfText(ExcelDocument document, CultureInfo? culture) =>
         PdfReadDocument.Open(document.ToPdf(new ExcelPdfExportOptions {
             Culture = culture, IncludeSheetHeadings = false, HeaderRowCount = 0
-        }).ToBytes()).ExtractText();
+        }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })).ExtractText();
 
     [Fact]
     public void PdfCellsFollowTheCultureAndStayInvariantWithoutOne() {
@@ -72,6 +72,41 @@ public sealed class ExcelExportCultureTests {
         string finnish = PdfText(document, CultureInfo.GetCultureInfo("fi-FI"));
         Assert.Contains("##", finnish);
         Assert.DoesNotContain("touko", finnish);
+    }
+
+    [Fact]
+    public void PdfWritesDatesOutsideTheCalendarOfTheCultureInvariantly() {
+        var culture = new CultureInfo("ar-SA");
+        culture.DateTimeFormat.Calendar = new UmAlQuraCalendar();
+        using var source = new MemoryStream();
+        using (ExcelDocument created = ExcelDocument.Create()) {
+            ExcelSheet sheet = created.AddSheet("Dates");
+            sheet.Cell(1, 1).Value(0d).NumberFormat("yyyy-mm-dd");
+            sheet.ColumnWidth(1, ExcelColumnWidth.Characters(35));
+            created.Save(source);
+        }
+        source.Position = 0;
+        using (var package = DocumentFormat.OpenXml.Packaging.SpreadsheetDocument.Open(source, true)) {
+            var cell = package.WorkbookPart!.WorksheetParts.Single().Worksheet.Descendants<DocumentFormat.OpenXml.Spreadsheet.Cell>().Single();
+            cell.DataType = DocumentFormat.OpenXml.Spreadsheet.CellValues.Date;
+            cell.CellValue = new DocumentFormat.OpenXml.Spreadsheet.CellValue("2100-01-02T00:00:00");
+        }
+        source.Position = 0;
+        using ExcelDocument document = ExcelDocument.Load(source);
+        Assert.Contains("2100", PdfText(document, culture));
+    }
+
+    [Fact]
+    public void HtmlKeepsTheInvariantValueOfACellWithAConditionalFill() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Values");
+        sheet.Cell(1, 1).Value(1234).NumberFormat("0.0\"  x\"");
+        string plain = ValueAttribute(document);
+        sheet.Range("A1:A1").ConditionalFormat().Formula("A1>0", fillColor: OfficeColor.Parse("#FFFF00"));
+        Assert.Equal(plain, ValueAttribute(document));
+
+        static string ValueAttribute(ExcelDocument document) => System.Text.RegularExpressions.Regex.Match(
+            document.ToHtml(new ExcelHtmlExportOptions { Culture = German }), "data-officeimo-value=\"([^\"]*)\"").Groups[1].Value;
     }
 
     [Fact]

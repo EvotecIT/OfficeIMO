@@ -301,7 +301,8 @@ namespace OfficeIMO.Excel {
                         cell.CoveredByMerge,
                         cell.Hyperlink,
                         cell.RichTextRuns,
-                        cell.ValueKind));
+                        cell.ValueKind,
+                        cell.RuleText));
                     continue;
                 }
 

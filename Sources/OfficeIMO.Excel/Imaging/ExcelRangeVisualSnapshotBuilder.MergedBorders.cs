@@ -31,7 +31,7 @@ internal static partial class ExcelRangeVisualSnapshotBuilder {
             if (ReferenceEquals(border, origin.Style.Border)) continue;
             cells[index] = new ExcelVisualCell(origin.Row, origin.Column, origin.X, origin.Y, origin.Width, origin.Height,
                 origin.Text, origin.Style.CopyWithBorder(border), origin.CoveredByMerge, origin.Hyperlink,
-                origin.RichTextRuns, origin.ValueKind);
+                origin.RichTextRuns, origin.ValueKind, origin.RuleText);
 
             ExcelCellBorderInfo? BorderAt(int row, int column) {
                 if (row < firstRow || row > lastRow || column < firstColumn || column > lastColumn) return null;

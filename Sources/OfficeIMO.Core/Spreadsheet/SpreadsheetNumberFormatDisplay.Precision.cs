@@ -45,12 +45,16 @@ namespace OfficeIMO.Spreadsheet {
                 // Group sizes count from the decimal point; the last size repeats and 0 stops grouping.
                 int[] sizes = numberFormat.NumberGroupSizes;
                 int position = integer.Length;
+                var groups = new System.Collections.Generic.List<string>();
                 for (int group = 0; sizes.Length > 0; group++) {
                     int size = sizes[System.Math.Min(group, sizes.Length - 1)];
                     if (size == 0 || position <= size) break;
                     position -= size;
-                    integer = integer.Insert(position, numberFormat.NumberGroupSeparator);
+                    groups.Add(integer.Substring(position, size));
                 }
+                groups.Add(integer.Substring(0, position));
+                groups.Reverse();
+                integer = string.Join(numberFormat.NumberGroupSeparator, groups);
             }
             return text.Substring(0, start) + integer + text.Substring(end);
         }

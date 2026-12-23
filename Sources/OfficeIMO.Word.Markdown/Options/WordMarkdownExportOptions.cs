@@ -137,6 +137,8 @@ public sealed class WordMarkdownExportOptions : OfficeOutputOptions {
     internal static WordMarkdownExportOptions CreateEffective(WordMarkdownExportOptions? options) {
         WordMarkdownExportOptions effective = options?.Clone() ?? new WordMarkdownExportOptions();
         effective.CopyOutputOptionsTo(effective._output);
+        // The culture formats chart labels; the Markdown writer has no values to format with it.
+        effective._output.Culture = null;
         effective.Validate();
         return effective;
     }

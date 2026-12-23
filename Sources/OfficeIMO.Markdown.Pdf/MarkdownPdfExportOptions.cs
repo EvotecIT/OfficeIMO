@@ -188,6 +188,7 @@ public sealed class MarkdownPdfExportOptions : OfficeOutputOptions {
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
         var clone = (MarkdownPdfExportOptions)MemberwiseClone();
+        CopyOutputOptionsTo(clone);
         clone._pdfOptions = _pdfOptions.Clone();
         clone._theme = _theme?.Clone();
         clone._themeFromProfile = _themeFromProfile;
