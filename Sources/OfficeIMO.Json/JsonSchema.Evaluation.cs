@@ -275,6 +275,7 @@ public sealed partial class JsonSchema {
     }
 
     private static bool IsMultipleOf(JsonData value, JsonData divisor) {
+        if (value.TryGetSmallInteger(out long whole) && divisor.TryGetSmallInteger(out long wholeDivisor)) return whole % wholeDivisor == 0;
         if (value.HasExact && divisor.HasExact) return JsonExactNumber.IsMultipleOf(value.Exact, divisor.Exact);
         double quotient = value.DoubleValue / divisor.DoubleValue;
         if (double.IsInfinity(quotient) || double.IsNaN(quotient)) return false;

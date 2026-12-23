@@ -78,4 +78,32 @@ public class JsonDataParseTests {
         FormatException error = Assert.Throws<FormatException>(() => JsonData.Parse("{\n  \"a\": tru }"));
         Assert.Contains("line 2", error.Message, StringComparison.Ordinal);
     }
+
+    // Small numbers are stored differently from long ones, so equal values must still meet at the boundary.
+    [Theory]
+    [InlineData("1", "1.0")]
+    [InlineData("1200", "1.2e3")]
+    [InlineData("0.5", "5000e-4")]
+    [InlineData("0", "-0.0")]
+    [InlineData("999999999999999999", "999999999999999999.0")]
+    [InlineData("1000000000000000000", "1e18")]
+    [InlineData("0.0000000000000000000001", "1e-22")]
+    [InlineData("0.00000000000000000000001", "1e-23")]
+    public void EqualNumbersAreEqualHoweverTheyAreWritten(string left, string right) {
+        JsonData pair = JsonData.Parse("[" + left + "," + right + "]");
+
+        Assert.True(JsonData.DeepEquals(pair.Items[0], pair.Items[1]));
+        Assert.False(JsonSchema.Parse("{\"uniqueItems\":true}").IsValid(pair));
+    }
+
+    [Theory]
+    [InlineData(4)]
+    [InlineData(40)]
+    public void RepeatedNamesKeepTheirFirstPositionAndLastValue(int names) {
+        string Members(int offset) => string.Join(",", Enumerable.Range(0, names).Select(i => "\"n" + i + "\":" + (i + offset)));
+
+        JsonData data = JsonData.Parse("{" + Members(0) + "," + Members(100) + "}");
+
+        Assert.Equal("{" + Members(100) + "}", data.ToString());
+    }
 }

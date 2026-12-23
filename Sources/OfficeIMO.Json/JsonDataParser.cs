@@ -1,16 +1,31 @@
 using System.Globalization;
-using System.Text;
 namespace OfficeIMO.Json;
 
 /// <summary>A strict RFC 8259 parser that records the line and column of every value.</summary>
 internal sealed class JsonDataParser {
     internal const int MaxDepth = 512;
+    private const int NameSlots = 128, MaxSharedNameLength = 64;
+    private const long MaxDigitsBeforeNext = 100_000_000_000_000_000;
 
     private readonly string _text;
     private readonly bool _rejectDuplicateNames;
     private int _pos;
     private int _line = 1;
     private int _lineStart;
+
+    // Values of the arrays and objects still open, each container's own at the end, so only finished containers
+    // allocate and their arrays have the exact size.
+    private JsonData[] _items = new JsonData[8];
+    private KeyValuePair<string, JsonData>[] _properties = new KeyValuePair<string, JsonData>[8];
+    private int _itemCount, _propertyCount;
+    private Dictionary<string, int>? _seen;
+    private int _seenSize;
+    // Decoded text of strings with escapes, and of numbers that need rewriting.
+    private char[] _buffer = Array.Empty<char>();
+    private int _bufferLength;
+    // Names seen earlier by hash, so the objects of a list share their names. The first object has none to share.
+    private string?[]? _names;
+    private int _objects;
 
     public JsonDataParser(string text, bool rejectDuplicateNames = false) {
         _text = text;
@@ -50,90 +65,117 @@ internal sealed class JsonDataParser {
 
     private JsonData ParseObject(int depth, JsonDataLocation at) {
         _pos++;
-        var properties = new List<KeyValuePair<string, JsonData>>();
-        var names = _rejectDuplicateNames ? new HashSet<string>(StringComparer.Ordinal) : null;
+        int start = _propertyCount;
+        HashSet<string>? names = _rejectDuplicateNames ? new HashSet<string>(StringComparer.Ordinal) : null;
+        if (++_objects == 2) _names = new string?[NameSlots];
         SkipWhitespace();
         if (Peek() == '}') {
             _pos++;
-            return JsonData.CreateObject(properties, at);
+            return FinishObject(start, at);
         }
         while (true) {
             SkipWhitespace();
             if (Peek() != '"') throw Error("Expected a property name in double quotes");
-            string name = ParseString();
+            string name = ParseString(isName: true);
             if (names is not null && !names.Add(name)) throw Error("Duplicate JSON property name");
             SkipWhitespace();
             if (Peek() != ':') throw Error("Expected ':' after a property name");
             _pos++;
             SkipWhitespace();
-            properties.Add(new KeyValuePair<string, JsonData>(name, ParseValue(depth + 1)));
+            JsonData value = ParseValue(depth + 1);
+            if (_propertyCount == _properties.Length) Array.Resize(ref _properties, _propertyCount * 2);
+            _properties[_propertyCount++] = new KeyValuePair<string, JsonData>(name, value);
             SkipWhitespace();
             char next = Peek();
             _pos++;
             if (next == ',') continue;
-            if (next == '}') return JsonData.CreateObject(properties, at);
+            if (next == '}') return FinishObject(start, at);
             _pos--;
             throw Error("Expected ',' or '}' in an object");
         }
     }
 
+    private JsonData FinishObject(int start, JsonDataLocation at) {
+        int count = _propertyCount - start;
+        if (count <= JsonData.LinearLookupLimit) {
+            count = JsonData.MergeRepeatedNames(_properties, start, count, ref _seen);
+        } else {
+            // Clearing a dictionary takes time in proportion to its size, so one that grew for a far larger object is not reused.
+            if (_seenSize > count * 8) _seen = null;
+            _seenSize = _seen is null ? count : Math.Max(_seenSize, count);
+            count = JsonData.MergeRepeatedNames(_properties, start, count, ref _seen);
+            _seen!.Clear();
+        }
+        _propertyCount = start;
+        if (count == 0) return JsonData.FromProperties(Array.Empty<KeyValuePair<string, JsonData>>(), at);
+        var properties = new KeyValuePair<string, JsonData>[count];
+        Array.Copy(_properties, start, properties, 0, count);
+        return JsonData.FromProperties(properties, at);
+    }
+
     private JsonData ParseArray(int depth, JsonDataLocation at) {
         _pos++;
-        var items = new List<JsonData>();
+        int start = _itemCount;
         SkipWhitespace();
         if (Peek() == ']') {
             _pos++;
-            return JsonData.CreateArray(items, at);
+            return JsonData.FromItems(Array.Empty<JsonData>(), at);
         }
         while (true) {
             SkipWhitespace();
-            items.Add(ParseValue(depth + 1));
+            JsonData item = ParseValue(depth + 1);
+            if (_itemCount == _items.Length) Array.Resize(ref _items, _itemCount * 2);
+            _items[_itemCount++] = item;
             SkipWhitespace();
             char next = Peek();
             _pos++;
             if (next == ',') continue;
-            if (next == ']') return JsonData.CreateArray(items, at);
+            if (next == ']') {
+                var items = new JsonData[_itemCount - start];
+                Array.Copy(_items, start, items, 0, items.Length);
+                _itemCount = start;
+                return JsonData.FromItems(items, at);
+            }
             _pos--;
             throw Error("Expected ',' or ']' in an array");
         }
     }
 
-    private string ParseString() {
+    private string ParseString(bool isName = false) {
         _pos++;
         int start = _pos;
         while (_pos < _text.Length) {
             char c = _text[_pos];
-            if (c == '"') return FinishString(_text.Substring(start, _pos - start));
+            if (c == '"') return FinishString(isName ? ReadName(start, _pos - start) : _text.Substring(start, _pos - start));
             if (c == '\\') break;
             if (c < 0x20) throw Error("Control characters must be escaped in strings");
             _pos++;
         }
-        var text = new StringBuilder(_text, start, _pos - start, Math.Max(16, (_pos - start) * 2));
+        _bufferLength = 0;
+        for (int i = start; i < _pos; i++) Append(_text[i]);
         while (_pos < _text.Length) {
             char c = _text[_pos];
-            if (c == '"') return FinishString(text.ToString());
+            if (c == '"') return FinishString(new string(_buffer, 0, _bufferLength));
             if (c < 0x20) throw Error("Control characters must be escaped in strings");
             _pos++;
             if (c != '\\') {
-                text.Append(c);
+                Append(c);
                 continue;
             }
             if (_pos >= _text.Length) break;
             char escape = _text[_pos++];
             switch (escape) {
-                case '"': text.Append('"'); break;
-                case '\\': text.Append('\\'); break;
-                case '/': text.Append('/'); break;
-                case 'b': text.Append('\b'); break;
-                case 'f': text.Append('\f'); break;
-                case 'n': text.Append('\n'); break;
-                case 'r': text.Append('\r'); break;
-                case 't': text.Append('\t'); break;
+                case '"': Append('"'); break;
+                case '\\': Append('\\'); break;
+                case '/': Append('/'); break;
+                case 'b': Append('\b'); break;
+                case 'f': Append('\f'); break;
+                case 'n': Append('\n'); break;
+                case 'r': Append('\r'); break;
+                case 't': Append('\t'); break;
                 case 'u':
-                    if (_pos + 4 > _text.Length || !int.TryParse(_text.Substring(_pos, 4), NumberStyles.AllowHexSpecifier, CultureInfo.InvariantCulture, out int code)) {
-                        throw Error("Invalid \\u escape");
-                    }
-                    text.Append((char)code);
+                    if (!TryReadHex(out char code)) throw Error("Invalid \\u escape");
+                    Append(code);
                     _pos += 4;
                     break;
                 default:
@@ -144,6 +186,35 @@ internal sealed class JsonDataParser {
         throw Error("Unterminated string");
     }
 
+    private void Append(char c) {
+        if (_bufferLength == _buffer.Length) Array.Resize(ref _buffer, Math.Max(64, _bufferLength * 2));
+        _buffer[_bufferLength++] = c;
+    }
+
+    private bool TryReadHex(out char code) {
+        int value = 0;
+        code = '\0';
+        if (_pos + 4 > _text.Length) return false;
+        for (int i = _pos; i < _pos + 4; i++) {
+            char c = _text[i];
+            int digit = c >= '0' && c <= '9' ? c - '0' : c >= 'a' && c <= 'f' ? c - 'a' + 10 : c >= 'A' && c <= 'F' ? c - 'A' + 10 : -1;
+            if (digit < 0) return false;
+            value = value * 16 + digit;
+        }
+        code = (char)value;
+        return true;
+    }
+
+    /// <summary>Gets the name at a position, reusing the string of an equal name read before.</summary>
+    private string ReadName(int start, int length) {
+        if (_names is null || length > MaxSharedNameLength) return _text.Substring(start, length);
+        int hash = length;
+        for (int i = start; i < start + length; i++) hash = unchecked(hash * 31 + _text[i]);
+        ref string? slot = ref _names[(hash ^ hash >> 15) & NameSlots - 1];
+        if (slot is null || slot.Length != length || string.CompareOrdinal(slot, 0, _text, start, length) != 0) slot = _text.Substring(start, length);
+        return slot;
+    }
+
     private string FinishString(string value) {
         if (!JsonText.IsWellFormedUtf16(value)) throw Error("A JSON string contains an unpaired surrogate");
         _pos++;
@@ -152,26 +223,52 @@ internal sealed class JsonDataParser {
 
     private JsonData ParseNumber(JsonDataLocation at) {
         int start = _pos;
-        if (Peek() == '-') _pos++;
+        bool negative = Peek() == '-';
+        if (negative) _pos++;
+        // The digits as a whole number while they fit, which spares most numbers the way through text.
+        long digits = 0;
+        bool small = true;
         if (Peek() == '0') {
             _pos++;
         } else if (IsDigit(Peek())) {
-            while (IsDigit(Peek())) _pos++;
+            ReadDigits(ref digits, ref small);
         } else {
             throw Error("Invalid number");
         }
+        int wholeEnd = _pos, scale = 0;
         if (Peek() == '.') {
             _pos++;
             if (!IsDigit(Peek())) throw Error("Expected a digit after the decimal point");
-            while (IsDigit(Peek())) _pos++;
+            ReadDigits(ref digits, ref small);
+            scale = _pos - wholeEnd - 1;
         }
         if (Peek() is 'e' or 'E') {
             _pos++;
             if (Peek() is '+' or '-') _pos++;
             if (!IsDigit(Peek())) throw Error("Expected a digit in the exponent");
             while (IsDigit(Peek())) _pos++;
+            return JsonData.ParseNumber(_text.Substring(start, _pos - start), at);
         }
-        return JsonData.ParseNumber(_text.Substring(start, _pos - start), at);
+        // Negative zero keeps its sign, which a whole number cannot.
+        if (small && !(negative && digits == 0) && JsonData.TryCreateSmallNumber(negative ? -digits : digits, scale, at, out JsonData? number)) return number!;
+        if (scale == 0) return JsonData.ParseNumber(_text.Substring(start, _pos - start), at);
+        // The same value without a decimal point, which reads with fewer copies: 12.5 as 125e-1.
+        _bufferLength = 0;
+        for (int i = start; i < _pos; i++) {
+            if (i != wholeEnd) Append(_text[i]);
+        }
+        Append('e');
+        Append('-');
+        foreach (char c in scale.ToString(CultureInfo.InvariantCulture)) Append(c);
+        return JsonData.ParseNumber(new string(_buffer, 0, _bufferLength), at);
+    }
+
+    private void ReadDigits(ref long digits, ref bool small) {
+        for (char c = Peek(); IsDigit(c); c = Peek()) {
+            if (digits >= MaxDigitsBeforeNext) small = false;
+            else digits = digits * 10 + (c - '0');
+            _pos++;
+        }
     }
 
     private void ExpectWord(string word) {

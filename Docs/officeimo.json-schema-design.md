@@ -43,6 +43,10 @@ offset, so `time` and `date-time` reject them rather than assume a timezone.
 of their shortest round-trip text. Only infinities and NaN are inexact, and a finite number never equals one. Number
 text with an exponent beyond nine significant digits is rejected. Leading exponent zeros are ignored.
 
+A `JsonData` is one object of a fixed small size plus its text or list. Whole numbers of up to 18 digits and decimals of
+up to 15 digits are stored in the object itself; longer numbers keep their digits as text. `JsonData.Parse` gives equal
+property names one shared string, so a long list of similar objects does not repeat them.
+
 ## Dialects and keywords
 
 Draft 2020-12 is the default; `$schema` or `JsonSchemaOptions.Draft` selects another.

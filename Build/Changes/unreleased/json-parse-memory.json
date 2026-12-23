@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "pr": 0,
+  "packages": ["OfficeIMO.Core"],
+  "description": "`JsonData.Parse` needs about a third of the memory for typical JSON, such as lists of similar objects and schemas, and less time."
+}
