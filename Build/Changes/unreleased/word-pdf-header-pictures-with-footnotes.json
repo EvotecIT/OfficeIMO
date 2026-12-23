@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4696,
   "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
   "description": "Word to PDF export no longer fails or loses a line when a header picture leaves too little room for the text and its footnote, or reaches past the bottom of the page. Tables keep clear of a header picture's wrap outline, as in Word, and a page number in nested content controls is not followed by a second one."
 }
