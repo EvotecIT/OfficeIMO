@@ -15,7 +15,10 @@ public static partial class WordPdfConverterExtensions {
         IReadOnlyDictionary<OfficeXmlNode, string>? headingDestinations = null) {
         if (elements[index] is not WordParagraph first || !CanRenderNativeParagraphFrame(first) ||
             ResolveNativeParagraphFrame(first) is not { Exists: true } frame) return false;
-        bool notBeside = frame.WAttr("wrap") == "notBeside";
+        // A notBeside frame placed against the page or its margins is a float that text continues below;
+        // one that moves with the text keeps its own lines in the flow.
+        bool clearsBothSides = frame.WAttr("wrap") == "notBeside";
+        bool notBeside = clearsBothSides && !(pdf.SupportsPositionedTables && IsNativePagePlacedFrame(frame));
         if (!notBeside && !pdf.SupportsPositionedTables) return false;
 
         var paragraphs = new List<WordParagraph> { first };
@@ -24,7 +27,7 @@ public static partial class WordPdfConverterExtensions {
                CanRenderNativeParagraphFrame(next) && ResolveNativeParagraphFrame(next) is { Exists: true } nextFrame &&
                NativeFrameKey(nextFrame) == key) paragraphs.Add(next);
 
-        WordTable table = CreateNativeFrameTable(first._document, frame, paragraphs, notBeside);
+        WordTable table = CreateNativeFrameTable(first._document, frame, paragraphs, notBeside, clearsBothSides);
         foreach (WordParagraph paragraph in paragraphs) {
             OfficeXmlNode node = paragraph.Node();
             if (node.Exists) options?.DiagnosedFrameParagraphs.Add(node);
@@ -55,6 +58,9 @@ public static partial class WordPdfConverterExtensions {
                 if (node.Exists && !GetNativeParagraphBookmarkNames(paragraph).Any() &&
                     headingDestinations != null && headingDestinations.TryGetValue(node, out string? destination))
                     pdf.Bookmark(destination);
+                // A page-placed frame holds its headings outside the text; they keep their outline entries.
+                if (GetHeadingLevel(paragraph) is > 0 and int level && paragraph.Text is { } title && !string.IsNullOrWhiteSpace(title))
+                    pdf.Canvas(canvas => canvas.Outline(title, level, GetNativeFramePageTop(paragraph, frame)));
             }
         }
 
@@ -80,7 +86,7 @@ public static partial class WordPdfConverterExtensions {
             pdf.Table(block.Cells.Select(row => row.ToArray()), block.Alignment, block.Style);
         }
         if (collapseFlow != null && collapseState is { } state) {
-            if (!notBeside) {
+            if (!clearsBothSides) {
                 // A floating frame leaves the flow untouched: the next paragraph collapses its
                 // space before against the paragraph above the frame. At a section start Word
                 // drops that paragraph's space before, as the frame starts the page.
@@ -116,6 +122,19 @@ public static partial class WordPdfConverterExtensions {
     /// <summary>A frame without a vertical anchor is placed against the margins, as Word places it.</summary>
     private static string GetNativeFrameVerticalAnchor(OfficeXmlNode frame) => frame.WAttr("vAnchor") ?? "margin";
 
+    /// <summary>True when the frame's position doesn't depend on the text around it.</summary>
+    private static bool IsNativePagePlacedFrame(OfficeXmlNode frame) =>
+        GetNativeFrameVerticalAnchor(frame) != "text" && !IsNativeDropCapFrame(frame) &&
+        (frame.WAttr("y") != null || frame.WAttr("yAlign") != null);
+
+    private static OfficeLength GetNativeFramePageTop(WordParagraph paragraph, OfficeXmlNode frame) =>
+        OfficeLength.Points(Math.Max(0D, (ParseNativeFrameTwips(frame.WAttr("y")) ?? 0) / 20D +
+            (GetNativeFrameVerticalAnchor(frame) == "margin" ? (paragraph.GetBodySection()?.PageSetup.Margins.Top?.ToPoints() ?? 72D) : 0D)));
+
+    /// <summary>White paragraph shading shows nothing on a page, so it doesn't keep a paragraph out of its frame.</summary>
+    private static bool HasNativeVisibleFrameShading(WordParagraph paragraph) =>
+        GetNativeEffectiveParagraphShadingFill(paragraph) is { } fill && !string.Equals(fill, "FFFFFF", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>
     /// Frames are placed for paragraphs directly in the body or in a header or footer whose
     /// content the frame projection draws in full: text, fields, inline pictures and form
@@ -135,11 +154,11 @@ public static partial class WordPdfConverterExtensions {
         if (source.DescendantElements(WordXml.W, "br").Any(IsNativeFlowBreak))
             return false;
         if (!IsNativeFrameContextSupported(paragraph)) return false;
-        if (HasNativePageBreakBefore(paragraph) || GetNativeEffectiveParagraphShadingFill(paragraph) != null ||
+        if (HasNativePageBreakBefore(paragraph) || HasNativeVisibleFrameShading(paragraph) ||
             HasNativeFrameParagraphBorders(paragraph) || GetNativeRuns(paragraph).Any(run => run.Chart != null) ||
             HasNativeFrameUnsupportedContent(source, inBody)) return false;
-        // A framed heading keeps the heading route, which also owns its outline entry.
-        if (inBody && GetHeadingLevel(paragraph) > 0) return false;
+        // A framed heading keeps the heading route, which also owns its outline entry, unless its frame has a place of its own.
+        if (inBody && GetHeadingLevel(paragraph) > 0 && !IsNativePagePlacedFrame(ResolveNativeParagraphFrame(paragraph))) return false;
         return !inBody || (paragraph.GetBodySection()?.ColumnCount ?? 1) <= 1;
     }
 
@@ -250,8 +269,6 @@ public static partial class WordPdfConverterExtensions {
         foreach (OfficeXmlNode element in source.DescendantElements()) {
             if (element.NamespaceId != WordXml.W) continue;
             switch (element.LocalName) {
-                case "ins": case "del": case "moveFrom": case "moveTo":
-                case "rPrChange": case "pPrChange": case "numberingChange":
                 case "sdt": case "customXml":
                 case "rtl":
                     return false;
@@ -302,14 +319,17 @@ public static partial class WordPdfConverterExtensions {
         "dropCap", "lines", "w", "h", "hRule", "hSpace", "vSpace", "wrap", "hAnchor", "vAnchor", "x", "xAlign", "y", "yAlign", "anchorLock"
     };
 
-    /// <summary>Returns the effective frame of a paragraph: each setting from direct formatting first, then from its style chain.</summary>
+    /// <summary>
+    /// Returns the effective frame of a paragraph: each setting from direct formatting first, then from its style chain.
+    /// A frame aligned in line with the text is how Word takes a paragraph out of its style's frame, so it is none.
+    /// </summary>
     private static OfficeXmlNode ResolveNativeParagraphFrame(WordParagraph paragraph) {
         OfficeXmlNode source = paragraph.Node();
         if (source.IsNone) return default;
         List<OfficeXmlNode> frames = GetNativeParagraphStyleChain(paragraph._document, paragraph.StyleId).Reverse()
             .Select(style => style.WChild("pPr").WChild("framePr")).Prepend(source.WChild("pPr").WChild("framePr"))
             .Where(frame => frame.Exists).ToList();
-        if (frames.Count < 2) return frames.FirstOrDefault();
+        if (frames.Count < 2) return PlacedFrame(frames.FirstOrDefault());
 
         OfficeXmlNode merged = CreateNativeDetachedBodyElement(paragraph._document, "framePr");
         foreach (string name in NativeFrameAttributes) {
@@ -323,7 +343,9 @@ public static partial class WordPdfConverterExtensions {
                 if (other != null && frame.WAttr(other) != null) break;
             }
         }
-        return merged;
+        return PlacedFrame(merged);
+
+        static OfficeXmlNode PlacedFrame(OfficeXmlNode frame) => frame.WAttr("yAlign") == "inline" ? default : frame;
     }
 
     private static bool IsNativeDropCapFrame(OfficeXmlNode frame, string? location = null) =>
@@ -331,7 +353,7 @@ public static partial class WordPdfConverterExtensions {
         (location == null || dropCap == location);
 
     private static WordTable CreateNativeFrameTable(WordDocument document, OfficeXmlNode frame,
-        IReadOnlyList<WordParagraph> paragraphs, bool notBeside) {
+        IReadOnlyList<WordParagraph> paragraphs, bool notBeside, bool clearsBothSides) {
         int? width = ParseNativeFrameTwips(frame.WAttr("w"));
         OfficeXmlNode table = CreateNativeDetachedBodyElement(document, "tbl");
         // A reserved, undefined style keeps the document's default table style from formatting
@@ -391,8 +413,8 @@ public static partial class WordPdfConverterExtensions {
             OfficeXmlNode properties = clone.GetOrPrependChild(WordXml.W, "pPr");
             OfficeXmlNode copiedFrame = properties.WChild("framePr");
             if (copiedFrame.Exists) copiedFrame.Remove();
-            // A floating frame ends at its last line: the final space after is outside it.
-            if (i == paragraphs.Count - 1 && !notBeside) {
+            // A floating frame ends at its last line: the final space after is outside it, unless text continues below.
+            if (i == paragraphs.Count - 1 && !clearsBothSides) {
                 OfficeXmlNode spacing = properties.WChild("spacing");
                 if (spacing.IsNone) spacing = properties.InsertOrdered(properties.CreateElement(WordXml.W, "spacing"), WPPrView.Order);
                 spacing.SetAttribute(WordXml.W, "after", "0");
@@ -428,6 +450,8 @@ public static partial class WordPdfConverterExtensions {
             global::OfficeIMO.OfficeLength.Points(position.DistanceBottom.ToPoints() + 0.05D),
             position.MirrorHorizontalOnEvenPages, position.AllowOverlap) {
             WrapsText = frame.WAttr("wrap") != "none",
+            ClearsBothSides = frame.WAttr("wrap") == "notBeside",
+            StaysOnPage = true,
             AlignsInPageMargin = frame.WAttr("xAlign") is { } xAlign && xAlign != "center" ||
                 IsNativeDropCapFrame(frame, "margin")
         };

@@ -162,6 +162,32 @@ internal static partial class PdfWriter {
             return top - alignment - position.VerticalOffset.ToPoints();
         }
 
+        private static bool KeepsFloatOnPage(PdfTablePosition position) =>
+            position.StaysOnPage && position.VerticalAnchor != PdfTableAnchor.Flow;
+
+        /// <summary>
+        /// Adds the area text keeps clear of around a float. Word gives up on a frame that leaves no room for
+        /// its own following text: that text would leave the page and take the frame along.
+        /// </summary>
+        private void AddFloatingTableRegion(PdfTablePosition position, double left, double right, double top, double bottom, double flowTop) {
+            if (position.ClearsBothSides) {
+                left = Math.Min(left, 0D);
+                right = Math.Max(right, currentOpts.PageWidth.ToPoints());
+            }
+            if (KeepsFloatOnPage(position) && top >= flowTop - .001D && bottom <= currentOpts.MarginBottom.ToPoints() &&
+                left <= currentOpts.MarginLeft.ToPoints() + .001D && right >= currentOpts.MarginLeft.ToPoints() + width - .001D) return;
+            floatingTables.Add((currentPage, left, right, top, bottom, position.AllowOverlap));
+        }
+
+        /// <summary>The flow position after a float: text goes on below one that clears both of its sides.</summary>
+        private double ResolveFlowAfterFloat(PdfTablePosition? position, double flowTop) {
+            if (position is not { ClearsBothSides: true, WrapsText: true }) return flowTop;
+            foreach (var region in floatingTables)
+                if (ReferenceEquals(region.Page, currentPage) && region.Left <= 0D && region.Right >= currentOpts.PageWidth.ToPoints() &&
+                    flowTop <= region.Top + .001D && flowTop > region.Bottom) flowTop = region.Bottom;
+            return flowTop;
+        }
+
         private void AvoidFloatingTable(PdfTablePosition position, double left, double tableWidth, double height) {
             bool moved;
             do {
@@ -175,7 +201,7 @@ internal static partial class PdfWriter {
             } while (moved);
         }
 
-        private void ReserveFloatingTable(PdfTablePosition position, double left, double top, double tableWidth, double height, TableBlock table, PdfTableStyle style) {
+        private void ReserveFloatingTable(PdfTablePosition position, double left, double top, double tableWidth, double height, TableBlock table, PdfTableStyle style, double flowTop) {
             foreach (var capture in activeFloatingFlowCaptures)
                 capture.PaintedRegions.Add(new PdfLayoutRegion(pages.Count + 1, left, top - height, tableWidth, height));
             floatingTables.RemoveAll(region => !ReferenceEquals(region.Page, currentPage));
@@ -183,9 +209,9 @@ internal static partial class PdfWriter {
             if (!position.WrapsText) return;
             var outside = GetFloatingTableOutsideEdges(position, table, style);
             var distance = GetFloatingTableTextDistances(position);
-            floatingTables.Add((currentPage, left - outside.Left - distance.Left,
+            AddFloatingTableRegion(position, left - outside.Left - distance.Left,
                 left + tableWidth + outside.Right + distance.Right, top + position.DistanceTop.ToPoints(),
-                top - height - position.DistanceBottom.ToPoints(), position.AllowOverlap));
+                top - height - position.DistanceBottom.ToPoints(), flowTop);
         }
 
         private bool HasFloatingTables => floatingTables.Any(region => ReferenceEquals(region.Page, currentPage));

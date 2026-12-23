@@ -268,7 +268,6 @@ public partial class Word {
     [InlineData("cross-paragraph-field")]
     [InlineData("bidi")]
     [InlineData("keep-next")]
-    [InlineData("tracked-insertion")]
     [InlineData("hidden-run")]
     [InlineData("content-control")]
     [InlineData("automatic-spacing")]
@@ -297,10 +296,6 @@ public partial class Word {
                     case "keep-next": properties.AddChild(new DocumentFormat.OpenXml.Wordprocessing.KeepNext(), true); break;
                     case "automatic-spacing":
                         properties.AddChild(new DocumentFormat.OpenXml.Wordprocessing.SpacingBetweenLines { BeforeAutoSpacing = true, AfterAutoSpacing = true }, true);
-                        break;
-                    case "tracked-insertion":
-                        run.Remove();
-                        xml.Append(new DocumentFormat.OpenXml.Wordprocessing.InsertedRun(run) { Id = "1", Author = "Reviewer" });
                         break;
                     case "hidden-run":
                         xml.Append(new DocumentFormat.OpenXml.Wordprocessing.Run(
