@@ -277,7 +277,9 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
 
-            if (!needsAnchorLine && inlineImages.Count == 0 && !hasRenderableRuns && string.IsNullOrEmpty(renderContent) && marker == null &&
+            // A list paragraph hidden with its mark shows no number either, so it takes no line.
+            if (!needsAnchorLine && inlineImages.Count == 0 && !hasRenderableRuns && string.IsNullOrEmpty(renderContent) &&
+                (marker == null || !ShouldRenderNativeEmptyParagraphLineBox(paragraph)) &&
                 paragraphFootnoteNumbers.Count == 0 && checkboxControls.Count == 0 && formFieldControls.Count == 0 && repeatingSectionControls.Count == 0) {
                 // A flow object already occupies this paragraph's line. A real empty
                 // paragraph following it still contributes its own visible mark.
