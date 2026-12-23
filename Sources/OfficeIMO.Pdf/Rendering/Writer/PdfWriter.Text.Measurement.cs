@@ -83,7 +83,7 @@ internal static partial class PdfWriter {
         return MeasureEncodedRichTextWidth(command, effectiveFontSize, horizontalTextScaling, characterSpacing);
     }
 
-    private static double MeasureEncodedRichTextWidth(PdfTextShowCommand command, double effectiveFontSize,
+    internal static double MeasureEncodedRichTextWidth(PdfTextShowCommand command, double effectiveFontSize,
         double horizontalTextScaling, double characterSpacing) {
         double scaledWidth = command.FontUnitLayoutAdvanceWidth1000.HasValue
             ? command.FontUnitLayoutAdvanceWidth1000.Value * effectiveFontSize / 1000D

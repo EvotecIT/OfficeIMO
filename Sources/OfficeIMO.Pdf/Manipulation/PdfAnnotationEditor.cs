@@ -190,7 +190,8 @@ internal static partial class PdfAnnotationEditor {
             throw new ArgumentException("PDF annotation object was not found: " + objectNumber.ToString(System.Globalization.CultureInfo.InvariantCulture) + ".", nameof(objectNumber));
         }
 
-        IReadOnlyList<int> changedObjects = ApplyUpdates(objects, annotation, options);
+        var undrawnText = new List<PdfTextEncodingDiagnostic>();
+        IReadOnlyList<int> changedObjects = ApplyUpdates(objects, annotation, options, undrawnText);
         PdfObjectGraphPruner.PruneUnreachableObjects(objects, catalogObjectNumber, cancellationToken);
         byte[] rewritten = RewriteAllObjects(objects, catalogObjectNumber, PdfReadDocument.Open(pdf, readOptions, cancellationToken), pdf, out IReadOnlyDictionary<int, int> numberMap, cancellationToken);
         PdfGeneratedOutputGrowth generatedGrowth = BuildGeneratedOutputGrowth(
@@ -198,7 +199,7 @@ internal static partial class PdfAnnotationEditor {
             new[] { objectNumber }.Concat(changedObjects));
         PdfLoadOptions rewrittenReadOptions = PdfLoadOptions.ForGeneratedOutput(readOptions, pdf, rewritten, generatedGrowth);
         ValidateUpdatedAnnotation(rewritten, numberMap[objectNumber], options, rewrittenReadOptions);
-        return CreateFullRewriteResult(pdf, rewritten, 1, mutationPlan, annotationsChanged: false, readOptions: readOptions, rewrittenReadOptions: rewrittenReadOptions, objectNumberMap: numberMap, cancellationToken: cancellationToken);
+        return CreateFullRewriteResult(pdf, rewritten, 1, mutationPlan, annotationsChanged: false, readOptions: readOptions, rewrittenReadOptions: rewrittenReadOptions, objectNumberMap: numberMap, undrawnText: undrawnText, cancellationToken: cancellationToken);
     }
 
     private static PdfMutationPlan RequireAnnotationMutation(
@@ -322,7 +323,7 @@ internal static partial class PdfAnnotationEditor {
         }
     }
 
-    private static System.Collections.ObjectModel.ReadOnlyCollection<int> ApplyUpdates(Dictionary<int, PdfIndirectObject> objects, PdfDictionary annotation, PdfAnnotationUpdateOptions options) {
+    private static System.Collections.ObjectModel.ReadOnlyCollection<int> ApplyUpdates(Dictionary<int, PdfIndirectObject> objects, PdfDictionary annotation, PdfAnnotationUpdateOptions options, List<PdfTextEncodingDiagnostic> undrawnText) {
         if (options.ReviewState.HasValue &&
             !string.Equals(TryReadName(objects, annotation, "Subtype"), "Text", StringComparison.Ordinal)) {
             throw new NotSupportedException("PDF review states are supported only for Text annotations.");
@@ -410,7 +411,7 @@ internal static partial class PdfAnnotationEditor {
         }
 
         if (options.RegenerateAppearance) {
-            changedObjects.Add(PdfAnnotationFlattener.RegenerateNormalAppearance(objects, annotation));
+            changedObjects.AddRange(PdfAnnotationFlattener.RegenerateNormalAppearance(objects, annotation, undrawnText));
         } else if (invalidateAppearance && !options.PreserveAppearance) {
             annotation.Items.Remove("AP");
         }

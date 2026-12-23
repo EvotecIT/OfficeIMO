@@ -154,7 +154,7 @@ internal static partial class PdfAnnotationDictionaryBuilder {
         return content + "Q\n";
     }
 
-    internal static string BuildFreeTextRichAppearanceContent(double width, double height, IReadOnlyList<PdfFreeTextRichTextRun> runs, out IReadOnlyList<(string Name, PdfStandardFont Font)> fontResources, double fontSize = 10D, global::OfficeIMO.OfficeColor? textColor = null, global::OfficeIMO.OfficeColor? borderColor = null, double borderWidth = 1D, global::OfficeIMO.OfficeColor? fillColor = null, OfficeAlignment textAlign = OfficeAlignment.Left, double padding = 3D, double? lineHeight = null, IReadOnlyList<double>? borderDashPattern = null, PdfBorderStyle borderStyle = PdfBorderStyle.Solid, IReadOnlyList<PdfAnnotationPathPoint>? calloutLine = null, string? calloutLineEnding = null, IReadOnlyList<double>? rectangleDifferences = null, string? borderEffectStyle = null, double borderEffectIntensity = 0D) {
+    internal static string BuildFreeTextRichAppearanceContent(double width, double height, IReadOnlyList<PdfFreeTextRichTextRun> runs, out IReadOnlyList<(string Name, PdfStandardFont Font)> fontResources, double fontSize = 10D, global::OfficeIMO.OfficeColor? textColor = null, global::OfficeIMO.OfficeColor? borderColor = null, double borderWidth = 1D, global::OfficeIMO.OfficeColor? fillColor = null, OfficeAlignment textAlign = OfficeAlignment.Left, double padding = 3D, double? lineHeight = null, IReadOnlyList<double>? borderDashPattern = null, PdfBorderStyle borderStyle = PdfBorderStyle.Solid, IReadOnlyList<PdfAnnotationPathPoint>? calloutLine = null, string? calloutLineEnding = null, IReadOnlyList<double>? rectangleDifferences = null, string? borderEffectStyle = null, double borderEffectIntensity = 0D, PdfFreeTextFallbackFonts? fallbackFonts = null) {
         Guard.Positive(width, nameof(width));
         Guard.Positive(height, nameof(height));
         Guard.NotNull(runs, nameof(runs));
@@ -171,7 +171,7 @@ internal static partial class PdfAnnotationDictionaryBuilder {
         double effectiveLineHeight = lineHeight ?? fontSize * 1.2D;
         double availableWidth = Math.Max(0D, innerWidth - padding * 2D);
         double availableHeight = Math.Max(0D, innerHeight - padding * 2D);
-        List<List<PdfFreeTextRichTextRun>> lines = BuildFreeTextRichAppearanceLines(runs, fontSize, availableWidth);
+        List<List<PdfFreeTextRichTextRun>> lines = BuildFreeTextRichAppearanceLines(runs, fontSize, availableWidth, fallbackFonts);
         int maxVisibleLines = availableHeight > 0D ? Math.Max(1, (int)Math.Floor(availableHeight / effectiveLineHeight)) : 0;
         if (maxVisibleLines > 0 && lines.Count > maxVisibleLines) {
             lines = lines.GetRange(0, maxVisibleLines);
@@ -210,6 +210,12 @@ internal static partial class PdfAnnotationDictionaryBuilder {
         for (int i = 0; i < lines.Count && (i == 0 || baseline >= minimumBaseline); i++) {
             List<PdfFreeTextRichTextRun> line = lines[i];
             if (!CanEncodeFreeTextRichLine(line)) {
+                if (fallbackFonts != null) {
+                    List<(PdfFreeTextRichTextRun Run, PdfFreeTextFallbackFonts.Piece Piece)> pieces = LayoutFreeTextFallbackLine(line, fallbackFonts);
+                    double fallbackWidth = pieces.Sum(item => item.Piece.Measure(item.Run.FontSize ?? fontSize));
+                    AppendFreeTextFallbackLine(content, pieces, innerX + ResolveFreeTextLineX(textAlign, padding, availableWidth, fallbackWidth),
+                        Math.Max(0D, baseline), fontSize, resolvedTextColor, resources);
+                }
                 baseline -= effectiveLineHeight;
                 continue;
             }
@@ -473,7 +479,7 @@ internal static partial class PdfAnnotationDictionaryBuilder {
         return lines;
     }
 
-    private static List<List<PdfFreeTextRichTextRun>> BuildFreeTextRichAppearanceLines(IReadOnlyList<PdfFreeTextRichTextRun> runs, double defaultFontSize, double availableWidth) {
+    private static List<List<PdfFreeTextRichTextRun>> BuildFreeTextRichAppearanceLines(IReadOnlyList<PdfFreeTextRichTextRun> runs, double defaultFontSize, double availableWidth, PdfFreeTextFallbackFonts? fallbackFonts) {
         var lines = new List<List<PdfFreeTextRichTextRun>>();
         var current = new List<PdfFreeTextRichTextRun>();
         double currentWidth = 0D;
@@ -487,7 +493,7 @@ internal static partial class PdfAnnotationDictionaryBuilder {
                 continue;
             }
 
-            AppendFreeTextRichWrappedRun(lines, current, ref currentWidth, run, defaultFontSize, availableWidth);
+            AppendFreeTextRichWrappedRun(lines, current, ref currentWidth, run, defaultFontSize, availableWidth, fallbackFonts);
         }
 
         lines.Add(current);
@@ -498,7 +504,7 @@ internal static partial class PdfAnnotationDictionaryBuilder {
         return lines;
     }
 
-    private static void AppendFreeTextRichWrappedRun(List<List<PdfFreeTextRichTextRun>> lines, List<PdfFreeTextRichTextRun> current, ref double currentWidth, PdfFreeTextRichTextRun run, double defaultFontSize, double availableWidth) {
+    private static void AppendFreeTextRichWrappedRun(List<List<PdfFreeTextRichTextRun>> lines, List<PdfFreeTextRichTextRun> current, ref double currentWidth, PdfFreeTextRichTextRun run, double defaultFontSize, double availableWidth, PdfFreeTextFallbackFonts? fallbackFonts) {
         string text = run.Text.Replace("\r\n", "\n").Replace('\r', '\n');
         int tokenStart = 0;
         bool tokenIsSpace = false;
@@ -516,8 +522,10 @@ internal static partial class PdfAnnotationDictionaryBuilder {
 
             if (hasToken && (atEnd || isLineBreak || isSpace != tokenIsSpace)) {
                 string token = text.Substring(tokenStart, i - tokenStart);
-                AppendFreeTextRichToken(lines, current, ref currentWidth, run, tokenIsSpace ? " " : token, tokenIsSpace, defaultFontSize, availableWidth);
-                hasToken = false;
+                AppendFreeTextRichToken(lines, current, ref currentWidth, run, tokenIsSpace ? " " : token, tokenIsSpace, defaultFontSize, availableWidth, fallbackFonts);
+                hasToken = !atEnd && !isLineBreak;
+                tokenStart = i;
+                tokenIsSpace = isSpace;
             }
 
             if (isLineBreak) {
@@ -528,14 +536,25 @@ internal static partial class PdfAnnotationDictionaryBuilder {
         }
     }
 
-    private static void AppendFreeTextRichToken(List<List<PdfFreeTextRichTextRun>> lines, List<PdfFreeTextRichTextRun> current, ref double currentWidth, PdfFreeTextRichTextRun template, string token, bool isWhitespace, double defaultFontSize, double availableWidth) {
+    private static void AppendFreeTextRichToken(List<List<PdfFreeTextRichTextRun>> lines, List<PdfFreeTextRichTextRun> current, ref double currentWidth, PdfFreeTextRichTextRun template, string token, bool isWhitespace, double defaultFontSize, double availableWidth, PdfFreeTextFallbackFonts? fallbackFonts) {
         if (token.Length == 0 || (isWhitespace && current.Count == 0)) {
             return;
         }
 
-        double tokenWidth = EstimateWinAnsiTextWidth(token, template.FontSize ?? defaultFontSize);
+        double tokenWidth = MeasureFreeTextRichRun(token, template, defaultFontSize, fallbackFonts);
+        if (fallbackFonts != null && !isWhitespace && availableWidth > 0D && currentWidth + tokenWidth > availableWidth &&
+            PdfFreeTextFallbackFonts.IsNeededFor(token) && OfficeIMO.Drawing.OfficeTextLineBreaks.GetBreakPositions(token) is { Count: > 0 } breaks) {
+            // Text such as Chinese and Japanese has no spaces, so it wraps where its line breaking rules allow.
+            int start = 0;
+            foreach (int end in breaks.Concat(new[] { token.Length })) {
+                if (end > start) AppendFreeTextRichToken(lines, current, ref currentWidth, template, token.Substring(start, end - start), false, defaultFontSize, availableWidth, fallbackFonts);
+                start = end;
+            }
+            return;
+        }
+
         if (!isWhitespace && availableWidth > 0D && current.Count > 0 && currentWidth + tokenWidth > availableWidth) {
-            TrimTrailingWhitespace(current, ref currentWidth, defaultFontSize);
+            TrimTrailingWhitespace(current, ref currentWidth, defaultFontSize, fallbackFonts);
             lines.Add(new List<PdfFreeTextRichTextRun>(current));
             current.Clear();
             currentWidth = 0D;
@@ -546,11 +565,57 @@ internal static partial class PdfAnnotationDictionaryBuilder {
         currentWidth += tokenWidth;
     }
 
-    private static void TrimTrailingWhitespace(List<PdfFreeTextRichTextRun> line, ref double width, double defaultFontSize) {
+    private static void TrimTrailingWhitespace(List<PdfFreeTextRichTextRun> line, ref double width, double defaultFontSize, PdfFreeTextFallbackFonts? fallbackFonts) {
         while (line.Count > 0 && string.IsNullOrWhiteSpace(line[line.Count - 1].Text)) {
             PdfFreeTextRichTextRun run = line[line.Count - 1];
-            width -= EstimateWinAnsiTextWidth(run.Text, run.FontSize ?? defaultFontSize);
+            width -= MeasureFreeTextRichRun(run.Text, run, defaultFontSize, fallbackFonts);
             line.RemoveAt(line.Count - 1);
+        }
+    }
+
+    private static double MeasureFreeTextRichRun(string text, PdfFreeTextRichTextRun style, double defaultFontSize, PdfFreeTextFallbackFonts? fallbackFonts) =>
+        fallbackFonts != null && PdfFreeTextFallbackFonts.IsNeededFor(text)
+            ? fallbackFonts.Measure(text, style.Bold, style.Italic, style.FontSize ?? defaultFontSize)
+            : EstimateWinAnsiTextWidth(text, style.FontSize ?? defaultFontSize);
+
+    /// <summary>Splits a line into parts drawn with one font each, in the order they are seen from left to right.</summary>
+    private static List<(PdfFreeTextRichTextRun Run, PdfFreeTextFallbackFonts.Piece Piece)> LayoutFreeTextFallbackLine(List<PdfFreeTextRichTextRun> line, PdfFreeTextFallbackFonts fallbackFonts) {
+        // Wrapping cut the runs into words. Words with one style are joined again so that a font can shape them together.
+        var pieces = new List<(PdfFreeTextRichTextRun Run, PdfFreeTextFallbackFonts.Piece Piece)>();
+        for (int start = 0; start < line.Count;) {
+            PdfFreeTextRichTextRun run = line[start];
+            var text = new StringBuilder(run.Text);
+            int end = start + 1;
+            while (end < line.Count && line[end].Bold == run.Bold && line[end].Italic == run.Italic && line[end].Underline == run.Underline &&
+                line[end].Strike == run.Strike && Equals(line[end].Color, run.Color) && Nullable.Equals(line[end].FontSize, run.FontSize)) text.Append(line[end++].Text);
+            foreach (PdfFreeTextFallbackFonts.Piece piece in fallbackFonts.Layout(text.ToString(), run.Bold, run.Italic)) pieces.Add((run, piece));
+            start = end;
+        }
+
+        string whole = string.Concat(pieces.Select(static item => item.Piece.Text));
+        if (pieces.Count < 2 || !OfficeIMO.Drawing.OfficeUnicodeBidi.ContainsRightToLeft(whole)) return pieces;
+        byte[] levels = OfficeIMO.Drawing.OfficeUnicodeBidi.Resolve(OfficeIMO.Drawing.OfficeUnicodeBidi.ToScalars(whole, out int[] starts), null).Levels;
+        var pieceLevels = new int[pieces.Count];
+        int scalar = 0, offset = 0;
+        for (int index = 0; index < pieces.Count; index++) {
+            offset += pieces[index].Piece.Text.Length;
+            int level = int.MaxValue;
+            for (; scalar < starts.Length && starts[scalar] < offset; scalar++) level = Math.Min(level, levels[scalar]);
+            pieceLevels[index] = level == int.MaxValue ? 0 : level;
+        }
+        return OfficeIMO.Drawing.OfficeUnicodeBidi.ReorderItems(pieceLevels).Select(index => pieces[index]).ToList();
+    }
+
+    private static void AppendFreeTextFallbackLine(StringBuilder content, List<(PdfFreeTextRichTextRun Run, PdfFreeTextFallbackFonts.Piece Piece)> pieces, double x, double y, double defaultFontSize, global::OfficeIMO.OfficeColor defaultTextColor, List<(string Name, PdfStandardFont Font)> resources) {
+        foreach ((PdfFreeTextRichTextRun run, PdfFreeTextFallbackFonts.Piece piece) in pieces) {
+            if (piece.IsUndrawn) continue;
+            double fontSize = run.FontSize ?? defaultFontSize;
+            global::OfficeIMO.OfficeColor color = run.Color ?? defaultTextColor;
+            double width = piece.Measure(fontSize);
+            if (piece.IsStandard) AppendFreeTextRichText(content, piece.Text, run, x, y, fontSize, color, resources);
+            else piece.Append(content, x, y, fontSize, color);
+            if (run.Underline || run.Strike) AppendFreeTextRichDecoration(content, x, y, width, fontSize, color, run.Underline, run.Strike);
+            x += width;
         }
     }
 
@@ -583,29 +648,33 @@ internal static partial class PdfAnnotationDictionaryBuilder {
 
             double runFontSize = run.FontSize ?? defaultFontSize;
             global::OfficeIMO.OfficeColor runColor = run.Color ?? defaultTextColor;
-            PdfStandardFont font = ResolveFreeTextRichFont(run);
-            string resourceName = ResolveFreeTextRichFontResourceName(font);
-            RegisterFreeTextRichFontResource(resources, resourceName, font);
             double segmentWidth = EstimateWinAnsiTextWidth(run.Text, runFontSize);
-            content.Append("BT /")
-                .Append(PdfSyntaxEscaper.Name(resourceName))
-                .Append(' ')
-                .Append(FormatCoordinate(runFontSize))
-                .Append(" Tf ")
-                .Append(FormatColor(runColor))
-                .Append(" rg ")
-                .Append(FormatCoordinate(x + xCursor))
-                .Append(' ')
-                .Append(FormatCoordinate(y))
-                .Append(" Td ")
-                .Append(PdfSyntaxEscaper.WinAnsiHexString(run.Text))
-                .Append(" Tj ET\n");
+            AppendFreeTextRichText(content, run.Text, run, x + xCursor, y, runFontSize, runColor, resources);
             if (run.Underline || run.Strike) {
                 AppendFreeTextRichDecoration(content, x + xCursor, y, segmentWidth, runFontSize, runColor, run.Underline, run.Strike);
             }
 
             xCursor += segmentWidth;
         }
+    }
+
+    private static void AppendFreeTextRichText(StringBuilder content, string text, PdfFreeTextRichTextRun run, double x, double y, double fontSize, global::OfficeIMO.OfficeColor color, List<(string Name, PdfStandardFont Font)> resources) {
+        PdfStandardFont font = ResolveFreeTextFont(run.Bold, run.Italic);
+        string resourceName = ResolveFreeTextRichFontResourceName(font);
+        RegisterFreeTextRichFontResource(resources, resourceName, font);
+        content.Append("BT /")
+            .Append(PdfSyntaxEscaper.Name(resourceName))
+            .Append(' ')
+            .Append(FormatCoordinate(fontSize))
+            .Append(" Tf ")
+            .Append(FormatColor(color))
+            .Append(" rg ")
+            .Append(FormatCoordinate(x))
+            .Append(' ')
+            .Append(FormatCoordinate(y))
+            .Append(" Td ")
+            .Append(PdfSyntaxEscaper.WinAnsiHexString(text))
+            .Append(" Tj ET\n");
     }
 
     private static void AppendFreeTextRichDecoration(StringBuilder content, double x, double y, double width, double fontSize, global::OfficeIMO.OfficeColor color, bool underline, bool strike) {
@@ -631,16 +700,16 @@ internal static partial class PdfAnnotationDictionaryBuilder {
         }
     }
 
-    private static PdfStandardFont ResolveFreeTextRichFont(PdfFreeTextRichTextRun run) {
-        if (run.Bold && run.Italic) {
+    internal static PdfStandardFont ResolveFreeTextFont(bool bold, bool italic) {
+        if (bold && italic) {
             return PdfStandardFont.HelveticaBoldOblique;
         }
 
-        if (run.Bold) {
+        if (bold) {
             return PdfStandardFont.HelveticaBold;
         }
 
-        return run.Italic ? PdfStandardFont.HelveticaOblique : PdfStandardFont.Helvetica;
+        return italic ? PdfStandardFont.HelveticaOblique : PdfStandardFont.Helvetica;
     }
 
     private static string ResolveFreeTextRichFontResourceName(PdfStandardFont font) =>

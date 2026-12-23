@@ -14,15 +14,17 @@ internal static partial class PdfAnnotationEditor {
         cancellationToken = options?.CancellationToken ?? default;
         cancellationToken.ThrowIfCancellationRequested();
         PdfMutationPlan plan = PdfMutationPlanner.RequireFullRewrite(pdf, PdfMutationOperation.ModifyAnnotations, readOptions, cancellationToken: cancellationToken);
+        var undrawnText = new List<PdfTextEncodingDiagnostic>();
         byte[] output = PdfAnnotationFlattener.FlattenVisualAnnotations(
             pdf,
             options,
             readOptions,
             out PdfGeneratedOutputGrowth generatedGrowth,
             out IReadOnlyDictionary<int, int> objectNumberMap,
-            out int affected);
+            out int affected,
+            undrawnText);
         PdfLoadOptions outputReadOptions = PdfLoadOptions.ForGeneratedOutput(readOptions, pdf, output, generatedGrowth);
-        return CreateFullRewriteResult(pdf, output, affected, plan, annotationsChanged: affected > 0, readOptions: readOptions, rewrittenReadOptions: outputReadOptions, objectNumberMap: objectNumberMap, cancellationToken: cancellationToken);
+        return CreateFullRewriteResult(pdf, output, affected, plan, annotationsChanged: affected > 0, readOptions: readOptions, rewrittenReadOptions: outputReadOptions, objectNumberMap: objectNumberMap, undrawnText: undrawnText, cancellationToken: cancellationToken);
     }
 
 }

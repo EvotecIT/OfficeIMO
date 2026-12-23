@@ -141,12 +141,12 @@ internal sealed partial class PdfAConverter {
                 annotation.Items["AP"] = appearances;
             }
         } else if ((appearances is null && !exempt) || regenerate) {
-            if (TrySynthesizeAppearance(annotation, subtype, out PdfObject? synthesized)) {
+            if (TrySynthesizeAppearance(annotation, subtype, out PdfObject? synthesized, out string undrawnText)) {
                 if (Change(PdfAConversionChangeKind.AnnotationAppearanceUpdated, location,
                         regenerate
                             ? "Stored the field appearance viewers generate from its value, because NeedAppearances asked them to regenerate it."
-                            : "Stored the appearance viewers draw for this annotation, which had none; PDF/A requires an appearance stream.",
-                        annotation)) {
+                            : "Stored the appearance viewers draw for this annotation, which had none; PDF/A requires an appearance stream." + undrawnText,
+                        annotation, undrawnText.Length == 0 ? OfficeConversionLossKind.None : OfficeConversionLossKind.Omission)) {
                     var dictionary = new PdfDictionary();
                     dictionary.Items["N"] = synthesized!;
                     annotation.Items["AP"] = dictionary;
@@ -213,8 +213,10 @@ internal sealed partial class PdfAConverter {
     }
 
     /// <summary>Builds the appearance the renderer and viewers draw for an annotation without one.</summary>
-    private bool TrySynthesizeAppearance(PdfDictionary annotation, string subtype, out PdfObject? normal) {
+    private bool TrySynthesizeAppearance(PdfDictionary annotation, string subtype, out PdfObject? normal, out string undrawnText) {
         normal = null;
+        undrawnText = string.Empty;
+        var undrawn = new List<PdfTextEncodingDiagnostic>();
         PdfStream stream;
         if (subtype == "Widget") {
             PdfReadLimits limits = _document.ReadOptions.Limits;
@@ -228,8 +230,11 @@ internal sealed partial class PdfAConverter {
                 normal = states;
                 return true;
             }
-        } else if (!PdfAnnotationFlattener.TryCreateSyntheticAppearanceStream(_objects, annotation, out stream)) {
+        } else if (!PdfAnnotationFlattener.TryCreateSyntheticAppearanceStream(_objects, annotation, out stream, undrawn, _verifyOnly ? null : AddObject)) {
             return false;
+        }
+        if (undrawn.Count > 0) {
+            undrawnText = " No installed font can show " + string.Join(", ", undrawn.Select(static diagnostic => diagnostic.CodePoint)) + ", so the appearance leaves them out.";
         }
         normal = _verifyOnly ? stream : AddObject(stream);
         return true;

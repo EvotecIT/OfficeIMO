@@ -3255,7 +3255,8 @@ public sealed partial class PdfReadPage {
     private bool TryGetRenderableAnnotationAppearanceStream(
         PdfDictionary annotation,
         out PdfStream stream,
-        out bool synthesized, CancellationToken cancellationToken) {
+        out bool synthesized, CancellationToken cancellationToken,
+        ICollection<PdfTextEncodingDiagnostic>? undrawnText = null) {
         bool isWidget = string.Equals(annotation.Get<PdfName>("Subtype")?.Name, "Widget", StringComparison.Ordinal);
         PdfDictionary? acroForm = isWidget ? GetAcroForm() : null;
         // NeedAppearances asks viewers to regenerate variable-text widget appearances from the field values.
@@ -3280,7 +3281,7 @@ public sealed partial class PdfReadPage {
             return synthesized;
         }
 
-        synthesized = PdfAnnotationFlattener.TryCreateSyntheticAppearanceStream(_objects, annotation, out stream);
+        synthesized = PdfAnnotationFlattener.TryCreateSyntheticAppearanceStream(_objects, annotation, out stream, undrawnText);
         return synthesized;
     }
 

@@ -156,6 +156,7 @@ internal static class PdfRenderCapabilities {
     internal const string FormNestingStackId = "render.resource.form-nesting-stack-limit";
     internal const string RasterWorkLimitId = "render.raster.element-work-limit";
     internal const string SynthesizedAnnotationAppearanceId = "render.annotation.appearance-synthesized";
+    internal const string AnnotationTextId = "render.annotation.text-without-font";
     internal const string AnnotationAppearanceId = "render.resource.annotation-appearance-missing";
     internal const string UnsupportedImageId = "render.resource.image-unsupported";
 
@@ -172,6 +173,7 @@ internal static class PdfRenderCapabilities {
         var entries = new[] {
             Entry("render.annotation.appearance", "annotation", "Annotation appearance streams", PdfRenderSupportLevel.Supported, "Annotation appearance streams are projected when present."),
             Entry(SynthesizedAnnotationAppearanceId, "annotation", "Synthesized annotation appearances", PdfRenderSupportLevel.Simplified, "A bounded appearance was synthesized from supported annotation geometry and style, or from a form field's value, default appearance and border colours, because the annotation did not provide a usable appearance stream or the AcroForm sets NeedAppearances."),
+            Entry(AnnotationTextId, "annotation", "Free text without an installed font", PdfRenderSupportLevel.Unsupported, "The free text annotation has no appearance stream, and no installed font can show some of its characters, so they are left out."),
             Entry(AnnotationAppearanceId, "annotation", "Annotations without appearance streams", PdfRenderSupportLevel.Unsupported, "The annotation is skipped because it has no usable appearance stream."),
             Entry("render.colorspace.device", "color", "DeviceGray, DeviceRGB, and DeviceCMYK", PdfRenderSupportLevel.Supported, "Device color spaces are projected to shared Drawing colors."),
             Entry("render.colorspace.calibrated", "color", "CalGray, CalRGB, and Lab color spaces", PdfRenderSupportLevel.Simplified, "Calibrated colors are projected through managed device-color approximations."),

@@ -7,6 +7,7 @@ internal static partial class PdfAnnotationFlattener {
         PdfAnnotationFlattenOptions? options,
         Dictionary<int, int> pageNumbers,
         PdfLoadOptions? readOptions,
+        ICollection<PdfTextEncodingDiagnostic>? undrawnText,
         out PdfGeneratedOutputGrowth generatedGrowth) {
         var cancellationToken = options?.CancellationToken ?? default;
         cancellationToken.ThrowIfCancellationRequested();
@@ -47,7 +48,7 @@ internal static partial class PdfAnnotationFlattener {
                 }
 
                 if (!TryGetNormalAppearanceReference(objects, annotation, out PdfReference? appearanceReference)) {
-                    appearanceReference = CreateSyntheticAppearanceReference(objects, annotation, subtype, x, y, width, height, ref nextObjectNumber);
+                    appearanceReference = CreateSyntheticAppearanceReference(objects, annotation, subtype, x, y, width, height, ref nextObjectNumber, undrawnText);
                 }
 
                 // An appearance that encloses no area is flattened without drawing anything.
