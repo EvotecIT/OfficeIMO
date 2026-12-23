@@ -260,7 +260,7 @@ internal static partial class PdfWriter {
                 continue;
             }
 
-            double lineY = SnapTextBaseline(AdjustRichLineBaseline(startY - backgroundYOffset - (lineTopGaps != null ? lineTopGaps[li] : 0D), lines[li], opts, fontSize, baselineFont), opts);
+            double lineY = AdjustRichLineBaseline(startY - backgroundYOffset - (lineTopGaps != null ? lineTopGaps[li] : 0D), lines[li], opts, fontSize, baselineFont);
             double lineWidthUsed = ResolveRichLineWidth(widthUsed, firstLineWidthOverride, lineWidths, li);
             double lineXOrigin = ResolveRichLineXOrigin(xOrigin, firstLineXOverride, lineXOffsets, li);
             OfficeAlignment lineAlign = ResolveRichLineAlignment(ResolveParagraphAlignment(block), lineAlignments, li);
@@ -352,7 +352,7 @@ internal static partial class PdfWriter {
         double yOffset = 0D;
         StringBuilder? uprightCellImages = null;
         for (int li = 0; li < lines.Count; li++) {
-            double lineY = SnapTextBaseline(AdjustRichLineBaseline(startY - yOffset - (lineTopGaps != null ? lineTopGaps[li] : 0D), lines[li], opts, fontSize, baselineFont), opts);
+            double lineY = AdjustRichLineBaseline(startY - yOffset - (lineTopGaps != null ? lineTopGaps[li] : 0D), lines[li], opts, fontSize, baselineFont);
             double lineWidthUsed = ResolveRichLineWidth(widthUsed, firstLineWidthOverride, lineWidths, li);
             double lineXOrigin = ResolveRichLineXOrigin(xOrigin, firstLineXOverride, lineXOffsets, li);
             var segs = justification[li].Segments;

@@ -136,7 +136,9 @@ internal static partial class PdfWriter {
 
     private static double MeasureFirstCanvasLineTopOverhang(List<RichSeg> line, PdfStandardFont baseFont, double size,
         PdfCreateOptions options) {
-        double baseline = AdjustRichLineBaseline(-GetAscenderForOptions(baseFont, size, options), line, options, size, baseFont);
+        // Measured from the line's own top, so there is no page grid to place it on.
+        double baseline = line is RichLine rich ? -rich.BaselineOffset
+            : AdjustRichLineBaseline(-GetAscenderForOptions(baseFont, size, options), line, options, size, baseFont);
         double overhang = 0D;
         foreach (var segment in line) {
             if (segment.NamedFont is not null || segment.InlineElement is not null || segment.Text.Length == 0) continue;

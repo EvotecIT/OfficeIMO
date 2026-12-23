@@ -70,7 +70,7 @@ internal static partial class PdfWriter {
             OfficeAlignment lineAlign = ResolveRichLineAlignment(paragraphAlign, lineAlignments, li);
             double lineWidthUsed = ResolveRichLineWidth(widthUsed, null, lineWidths, li);
             RichLineJustification plan = PlanRichLineJustification(line, lineAlign, style, lineWidthUsed, li == lines.Count - 1, opts);
-            double lineY = SnapTextBaseline(AdjustRichLineBaseline(startY - yOffset, line, opts, fontSize, baselineFont), opts);
+            double lineY = AdjustRichLineBaseline(startY - yOffset, line, opts, fontSize, baselineFont);
             double lineXOrigin = ResolveRichLineXOrigin(xOrigin, null, lineXOffsets, li);
             List<RichSeg> segs = plan.Segments;
             double wordSpacing = plan.WordSpacing;

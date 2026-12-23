@@ -14,6 +14,22 @@ internal static partial class PdfWriter {
     }
 
     /// <summary>
+    /// Places a line of text on the grid the way Word does: the line's top, its height, its extra leading and the font's descent are each rounded,
+    /// and the baseline follows from them. The unrounded layout continues below, so rounding never adds up over a page.
+    /// </summary>
+    private static double SnapRichLineBaseline(double baseline, RichLine line, PdfCreateOptions options) {
+        if (options.TextPlacement is not { } placement) return baseline;
+        if (line.FontDescent is not { } descent) return SnapTextBaseline(baseline, options);
+        double pageHeight = options.PageHeight.ToPoints(), unit = placement.Unit;
+        static double Round(double value) => Math.Floor(value + 0.5D + 1E-6D);
+        // Multiple spacing rounds the whole line first, which can leave the text's own box one step taller.
+        double height = line.BaselineOffset + descent;
+        double steps = Math.Max(Round(height / unit), Round((height + line.FontLeading) / unit) - Round(line.FontLeading / unit));
+        double gridLine = Round((pageHeight - baseline - line.BaselineOffset) / unit) + steps - Round(descent / unit);
+        return pageHeight - placement.GetPosition(gridLine);
+    }
+
+    /// <summary>
     /// Measures a rule from the baseline to its centre. Text painted on a device grid takes the position and thickness the
     /// font asks for, where the position is the rule's upper edge; other text uses fixed proportions of the font size.
     /// </summary>
