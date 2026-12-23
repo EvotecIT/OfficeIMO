@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using OfficeIMO.Drawing;
 using OfficeIMO.Word;
 using Xunit;
 
@@ -18,12 +19,15 @@ public partial class Word {
         const int documentCount = 4;
         const int pictureCount = 3;
 #endif
-        byte[] picture = File.ReadAllBytes(Path.Combine(_directoryWithImages, "EvotecLogo.png"));
+        // Each picture has its own color, so a picture whose relationship maps to another picture's part shows up.
+        byte[][] pictures = Enumerable.Range(0, pictureCount)
+            .Select(_ => OfficePngWriter.Encode(new OfficeRasterImage(4, 4, OfficeColor.FromRgb((byte)_, 0, 0))))
+            .ToArray();
         byte[] source;
         using (WordDocument document = WordDocument.Create()) {
             document.AddParagraph("Source");
             document.PageSetup.Header.AddParagraph("Header");
-            for (int index = 0; index < pictureCount; index++) {
+            foreach (byte[] picture in pictures) {
                 document.AddParagraph().AddImage(picture, OfficeLength.Pixels(16), OfficeLength.Pixels(16));
             }
             source = document.ToBytes();
@@ -42,8 +46,9 @@ public partial class Word {
         stopwatch.Stop();
 
         using WordDocument merged = WordDocument.Load(new MemoryStream(destination.ToBytes()));
-        Assert.Equal(documentCount * pictureCount, merged.Images.Count);
-        Assert.All(merged.Images, _ => Assert.Equal(picture, _.ToBytes()));
+        Assert.Equal(
+            Enumerable.Range(0, documentCount).SelectMany(_ => pictures),
+            merged.Images.Select(_ => _.ToBytes()));
         Assert.Equal(
             new[] { "Destination" }.Concat(Enumerable.Range(0, documentCount).Select(_ => "Source " + _)),
             merged.Paragraphs.Select(_ => _.Text).Where(_ => _.Length != 0));
