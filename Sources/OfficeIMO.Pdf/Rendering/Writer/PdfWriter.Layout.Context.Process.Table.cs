@@ -779,6 +779,8 @@ internal static partial class PdfWriter {
 
             void DrawTableRowSegment(int rowIndex, bool renderAsHeader, int startLine, int lineCount, bool suppressCellObjects = false, PageStructElement? existingRowStructureElement = null, double? continuedSpanHeight = null) {
                 double rowHeight = continuedSpanHeight ?? MeasureTableRowSegmentHeight(rowIndex, startLine, lineCount, suppressCellObjects);
+                if (startLine > 0 && style.ContinuedRowsKeepMinimumHeight)
+                    rowHeight = Math.Max(rowHeight, Math.Min(GetTableRowMinHeight(style, rowIndex), y - TableBottom()));
                 double closing = rowIndex == tb.Rows.Count - 1 && startLine + lineCount == rowLineCounts[rowIndex]
                     ? GetClosingTextPadding(style.SpacingAfter.ToPoints()) : 0D;
                 if (!suppressCellObjects && (tableHasFootnotes || HasPageFootnotes) &&

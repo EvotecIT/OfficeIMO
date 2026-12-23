@@ -396,6 +396,8 @@ public sealed partial class PdfTableStyle {
     /// first-fragment group. Set by document converters that reproduce those compatibility modes.
     /// </summary>
     internal bool KeepsRepeatedHeaderWithWholeRowsOnly { get; set; }
+    /// <summary>Word gives the part of a row that continues on the next page the row's minimum height again.</summary>
+    internal bool ContinuedRowsKeepMinimumHeight { get; set; }
     /// <summary>
     /// Minimum number of body rows kept with leading header rows when a table starts on a partially occupied page and the group fits on one page.
     /// Repeated header rows always stay with at least the first fragment of the following body row, so a long row
@@ -739,6 +741,7 @@ public sealed partial class PdfTableStyle {
             HeaderRowCount = HeaderRowCount,
             RepeatHeaderRowCount = RepeatHeaderRowCount,
             KeepsRepeatedHeaderWithWholeRowsOnly = KeepsRepeatedHeaderWithWholeRowsOnly,
+            ContinuedRowsKeepMinimumHeight = ContinuedRowsKeepMinimumHeight,
             MinimumBodyRowsOnFirstPage = MinimumBodyRowsOnFirstPage,
             FooterRowCount = FooterRowCount,
             MinimumBodyRowsOnLastPage = MinimumBodyRowsOnLastPage,
