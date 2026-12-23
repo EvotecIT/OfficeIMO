@@ -12,8 +12,9 @@ namespace OfficeIMO.Word.Pdf {
         /// Opens the review markup of one conversion: reviewer colours, change bars and, in the All Markup view of a
         /// document with comments, the markup pane.
         /// </summary>
-        private static IDisposable UseNativeReviewMarkup(WordDocument document, WordPdfMarkupView view) =>
-            UseNativeReviewMarkup(view == WordPdfMarkupView.Final ? null : new NativeReviewMarkup(document, view));
+        private static IDisposable UseNativeReviewMarkup(WordDocument document, WordPdfExportOptions options) =>
+            UseNativeReviewMarkup(options.Markup == WordPdfMarkupView.Final ? null
+                : new NativeReviewMarkup(document, options.Markup, options.MarkupLayout));
 
         private static IDisposable UseNativeReviewMarkup(NativeReviewMarkup? markup) {
             NativeReviewMarkup? previous = NativeReviewMarkupScope.Value;
@@ -66,29 +67,18 @@ namespace OfficeIMO.Word.Pdf {
                 "D13438", "0078D4", "038387", "B146C2", "CA5010", "4E6AED", "0B6A0B", "881798", "6D5700", "8E562E", "CC3595", "005B70"
             };
             private const string UnknownAuthorColor = "605E5C";
-            // Word writes balloon labels in bold Times New Roman whatever the comment's own font.
-            private const string LabelFont = "Times New Roman";
             // Comment ids are numbers, so a deleted cell's balloon id cannot collide with one.
             private const string DeletedCellPrefix = "cellDel";
             private const string RevisionAnchor = "r";
             // Unrevised text, marked when the document has revisions so change bars break around it.
             private const string PlainAnchor = "p";
             private const string CommentAnchorPrefix = "c=";
+            // Marks the one run whose last line a Word for Windows balloon hangs from.
+            private const string BalloonAnchorSuffix = "!";
 
-            // Word's markup pane, measured on its PDF export: the page shrinks so that the text column, a fixed
-            // pane and its gutters fit the paper width, quantised to 1/300; balloons sit in the pane.
-            private const double PaneGap = 9.12D;
-            private const double PaneWidth = 257.28D;
-            private const double PaneSheetAllowance = 277.4D;
-            private const double PaneContentLeft = 0.96D;
-            private const double BalloonInset = 22.3D;
-            private const double BalloonWidth = 230.5D;
-            private const double BalloonTextScale = 0.912D;
-            private const double BalloonPaddingX = 4.55D;
-            private const double BalloonPaddingY = 2.1D;
+            // Balloon and connector details both Words draw alike; NativeMarkupPaneLayout has the rest.
             private const double BalloonCornerRadius = 4D;
             private const double BalloonBorderWidth = 0.48D;
-            private const double BalloonGap = 1D;
             private const double ConnectorWidth = 0.24D;
             private const double ConnectorReach = 4.4D;
             private const double ConnectorBalloonDrop = 6D;
@@ -97,9 +87,14 @@ namespace OfficeIMO.Word.Pdf {
             private static readonly OfficeColor ResolvedTextColor = OfficeColor.FromRgb(0xBF, 0xBF, 0xBF);
 
             private readonly WordPdfMarkupView _view;
+            private readonly NativeMarkupPaneLayout _layout;
+            private readonly string _labelFont;
+            // The size Word for Windows writes balloon text in; null keeps the comment's own size, as Word for Mac does.
+            private readonly double? _balloonFontSize;
             private readonly Dictionary<string, int> _authors = new(StringComparer.Ordinal);
             private readonly Dictionary<OfficeXmlNode, string> _runAnchors = new();
             private readonly Dictionary<OfficeXmlNode, string> _highlightedRuns = new();
+            private readonly Dictionary<string, List<OfficeXmlNode>> _coveredRuns = new(StringComparer.Ordinal);
             private readonly HashSet<string> _points = new(StringComparer.Ordinal);
             private readonly Dictionary<string, string> _borrowedAnchors = new(StringComparer.Ordinal);
             private readonly Dictionary<string, string> _parentIds = new(StringComparer.Ordinal);
@@ -109,8 +104,11 @@ namespace OfficeIMO.Word.Pdf {
             private readonly Dictionary<string, NativeComment> _deletedCells = new(StringComparer.Ordinal);
             private bool _hasRevisions;
 
-            internal NativeReviewMarkup(WordDocument document, WordPdfMarkupView view) {
+            internal NativeReviewMarkup(WordDocument document, WordPdfMarkupView view, WordPdfMarkupLayout layout) {
                 _view = view;
+                _layout = NativeMarkupPaneLayout.For(layout);
+                _labelFont = NativeMacBalloonLabelFont;
+                if (_layout.IsWindows) (_labelFont, _balloonFontSize) = GetNativeBalloonTextStyle(document);
                 Scan(document);
             }
 
@@ -133,6 +131,9 @@ namespace OfficeIMO.Word.Pdf {
             internal IEnumerable<WordParagraph> BalloonParagraphs => ShowsPane
                 ? _comments.Values.SelectMany(comment => comment.Source.Paragraphs)
                 : Enumerable.Empty<WordParagraph>();
+
+            /// <summary>The balloon labels' font when the pane is drawn, so it can be registered with the document's.</summary>
+            internal string? BalloonLabelFont => ShowsPane && _layout.IsWindows ? _labelFont : null;
 
             internal string GetAuthorColor(string? author) {
                 if (string.IsNullOrEmpty(author)) return UnknownAuthorColor;
@@ -165,7 +166,8 @@ namespace OfficeIMO.Word.Pdf {
                     ? document.Comments.Where(comment => comment.Id != null).GroupBy(comment => comment.Id!, StringComparer.Ordinal)
                         .ToDictionary(group => group.Key, group => group.First(), StringComparer.Ordinal)
                     : new Dictionary<string, WordComment>(StringComparer.Ordinal);
-                foreach (string id in FindCommentsCrossingTables(body)) commentsById.Remove(id);
+                if (!_layout.IsWindows)
+                    foreach (string id in FindCommentsCrossingTables(body)) commentsById.Remove(id);
                 var open = new List<string>();
                 var covered = new HashSet<string>(StringComparer.Ordinal);
                 OfficeXmlNode previousTextRun = default;
@@ -233,7 +235,22 @@ namespace OfficeIMO.Word.Pdf {
                     }
                 }
                 NumberComments();
+                if (_layout.IsWindows) AddBalloonAnchors();
                 if (pane) AddDeletedCellBalloons(document, body);
+            }
+
+            // Word for Windows hangs a comment's balloon from the end of the first paragraph the comment covers, and a reply's
+            // from the end of its own range, on that page only. Word for Mac follows the text to the last line on each page.
+            private void AddBalloonAnchors() {
+                foreach (KeyValuePair<string, List<OfficeXmlNode>> covered in _coveredRuns) {
+                    List<OfficeXmlNode> runs = covered.Value;
+                    OfficeXmlNode anchor = runs[runs.Count - 1];
+                    if (!_parentIds.ContainsKey(covered.Key)) {
+                        OfficeXmlNode firstParagraph = runs[0].Ancestor(WordXml.W, "p");
+                        anchor = runs.TakeWhile(run => run.Ancestor(WordXml.W, "p") == firstParagraph).Last();
+                    }
+                    _runAnchors[anchor] += "," + covered.Key + BalloonAnchorSuffix;
+                }
             }
 
             // Word gives each deleted table cell a balloon of its own, anchored at the cell's first visible text: not
@@ -267,7 +284,7 @@ namespace OfficeIMO.Word.Pdf {
                 return false;
             }
 
-            // Word draws no balloon for a comment whose range crosses a table boundary: it starts in a table and ends
+            // Word for Mac draws no balloon for a comment whose range crosses a table boundary: it starts in a table and ends
             // outside it, ends in a different table, or encloses a table. The comment stays in the document, but its
             // balloon, highlight and connector are left out of the export, and a document whose comments are all like
             // this gets no markup pane for them. Only a complete range counts: a start whose mark comes before any end
@@ -308,13 +325,13 @@ namespace OfficeIMO.Word.Pdf {
             /// range of the comment they answer, crosses a table boundary. Comments the All Markup pane can draw are not
             /// counted in any view, so a reply with its own range under a crossing comment stays out of the subtotal.
             /// </summary>
-            internal static int CountCommentsCrossingTables(WordDocument document, NativeReviewMarkup? markup) {
+            internal static int CountCommentsCrossingTables(WordDocument document, NativeReviewMarkup? markup, WordPdfMarkupLayout layout) {
                 OfficeXmlNode body = document.BodyNode();
-                if (body.IsNone) return 0;
+                if (body.IsNone || NativeMarkupPaneLayout.For(layout).IsWindows) return 0;
                 var crossing = new HashSet<string>(FindCommentsCrossingTables(body), StringComparer.Ordinal);
                 if (crossing.Count == 0) return 0;
                 // Eligibility comes from the All Markup pane, not from the selected view, which may draw no balloons.
-                NativeReviewMarkup pane = markup is { ShowsCommentsInPane: true } ? markup : new NativeReviewMarkup(document, WordPdfMarkupView.AllMarkup);
+                NativeReviewMarkup pane = markup is { ShowsCommentsInPane: true } ? markup : new NativeReviewMarkup(document, WordPdfMarkupView.AllMarkup, layout);
                 List<WordComment> comments = document.Comments.Where(comment => comment.Id != null).ToList();
                 var byId = new Dictionary<string, WordComment>(StringComparer.Ordinal);
                 var byParagraph = new Dictionary<string, string>(StringComparer.Ordinal);
@@ -367,6 +384,10 @@ namespace OfficeIMO.Word.Pdf {
 
             private void AddCommentAnchor(OfficeXmlNode run, string id, HashSet<string> covered) {
                 covered.Add(id);
+                if (_layout.IsWindows) {
+                    if (!_coveredRuns.TryGetValue(id, out List<OfficeXmlNode>? runs)) _coveredRuns[id] = runs = new List<OfficeXmlNode>();
+                    runs.Add(run);
+                }
                 _runAnchors.TryGetValue(run, out string? existing);
                 var ids = existing == null ? new List<string>() : existing.Substring(CommentAnchorPrefix.Length).Split(',').ToList();
                 if (!ids.Contains(id)) ids.Add(id);
@@ -396,7 +417,9 @@ namespace OfficeIMO.Word.Pdf {
                     roots.TryGetValue(comment, out NativeComment? root);
                     comment.Label = root == null
                         ? initials + number
-                        : initials + root.Sequence.ToString(CultureInfo.InvariantCulture) + "R" + number;
+                        : _layout.IsWindows
+                            ? initials + number + "R" + root.Sequence.ToString(CultureInfo.InvariantCulture)
+                            : initials + root.Sequence.ToString(CultureInfo.InvariantCulture) + "R" + number;
                     comment.Resolved = (root?.Source.IsResolved ?? comment.Source.IsResolved) == true;
                 }
             }
@@ -442,30 +465,37 @@ namespace OfficeIMO.Word.Pdf {
                         firstParagraph = false;
                         runs.AddRange(paragraphRuns.Where(run => run.InlineElement == null && run.FormField == null));
                     }
+                    if (_balloonFontSize.HasValue)
+                        runs = runs.Select(run => run.WithScaledFontSize(
+                            _balloonFontSize.Value / (run.FontSize?.ToPoints() ?? _balloonFontSize.Value), OfficeLength.Points(_balloonFontSize.Value))).ToList();
                     PdfCore.PdfTextRun? styleRun = runs.FirstOrDefault(run => run.Text.Trim().Length > 0);
-                    double size = (styleRun?.FontSize?.ToPoints()) ?? nativeDefaults.FontSize;
+                    double size = _balloonFontSize ?? (styleRun?.FontSize?.ToPoints()) ?? nativeDefaults.FontSize;
                     runs.Insert(0, CreateLabel("Commented [" + comment.Label + "]: ", size, nativeFontMap));
                     comment.Runs = runs;
-                    comment.FallbackFontSize = OfficeLength.Points(nativeDefaults.FontSize > 0 ? nativeDefaults.FontSize : 10D);
+                    comment.FallbackFontSize = OfficeLength.Points(_balloonFontSize ?? (nativeDefaults.FontSize > 0 ? nativeDefaults.FontSize : 10D));
                 }
                 foreach (NativeComment cell in _deletedCells.Values) {
-                    cell.Runs = new List<PdfCore.PdfTextRun> { CreateLabel("Deleted Cells", nativeDefaults.FontSize, nativeFontMap) };
-                    cell.FallbackFontSize = OfficeLength.Points(nativeDefaults.FontSize > 0 ? nativeDefaults.FontSize : 10D);
+                    cell.Runs = new List<PdfCore.PdfTextRun> { CreateLabel("Deleted Cells", _balloonFontSize ?? nativeDefaults.FontSize, nativeFontMap) };
+                    cell.FallbackFontSize = OfficeLength.Points(_balloonFontSize ?? (nativeDefaults.FontSize > 0 ? nativeDefaults.FontSize : 10D));
                 }
             }
 
+            // Word writes balloon labels in bold, in Times New Roman on the Mac and in the Balloon Text font on Windows. The
+            // Balloon Text font is used only when the export can embed it; otherwise the label falls back to Times New Roman.
             // The label takes the family that document text in Times New Roman resolves to, else a family the PDF settings
             // register or substitute for Times New Roman, else its standard font slot. The label is not document text, so it
             // adds no font of its own and reports no substitution. A slot without a font program is drawn unembedded, so when
             // the body font has one, as under a portable resource policy with only the body font registered, the label takes
             // the body font instead.
-            private static PdfCore.PdfTextRun CreateLabel(string text, double size, NativeFontMap nativeFontMap) {
+            private PdfCore.PdfTextRun CreateLabel(string text, double size, NativeFontMap nativeFontMap) {
                 OfficeLength fontSize = OfficeLength.Points(size);
-                if (nativeFontMap.TryGetNamedFontFamily(LabelFont, out string? family) ||
-                    nativeFontMap.TryResolveConfiguredFontFamily(LabelFont, out family)) {
+                if (nativeFontMap.TryGetNamedFontFamily(_labelFont, out string? family) ||
+                    nativeFontMap.TryResolveConfiguredFontFamily(_labelFont, out family) ||
+                    nativeFontMap.TryGetNamedFontFamily(NativeMacBalloonLabelFont, out family) ||
+                    nativeFontMap.TryResolveConfiguredFontFamily(NativeMacBalloonLabelFont, out family)) {
                     return new PdfCore.PdfTextRun(text, bold: true, fontSize: fontSize, fontFamily: family);
                 }
-                PdfCore.PdfStandardFont font = TryResolveNativeMappedFont(LabelFont, nativeFontMap, out PdfCore.PdfStandardFont mappedFont)
+                PdfCore.PdfStandardFont font = TryResolveNativeMappedFont(NativeMacBalloonLabelFont, nativeFontMap, out PdfCore.PdfStandardFont mappedFont)
                     ? mappedFont : PdfCore.PdfStandardFont.TimesRoman;
                 if (!nativeFontMap.HasEmbeddedFont(font) && nativeFontMap.DefaultFont is PdfCore.PdfStandardFont bodyFont &&
                     nativeFontMap.HasEmbeddedFont(bodyFont)) {
@@ -481,18 +511,19 @@ namespace OfficeIMO.Word.Pdf {
                 double left = 0D;
                 double top = 0D;
                 if (ShowsPane) {
-                    double sheet = Math.Max(1D, pageWidth - page.MarginRight + PaneSheetAllowance);
-                    scale = Math.Floor(300D * pageWidth / sheet) / 300D;
-                    if (scale <= 0D || scale > 1D) scale = Math.Min(1D, Math.Max(0.05D, pageWidth / sheet));
-                    left = PaneContentLeft;
+                    scale = _layout.GetPageScale(pageWidth, page.MarginRight);
+                    left = _layout.ContentLeft;
                     top = (pageHeight - scale * pageHeight) / 2D;
                 }
 
                 var content = new PdfCore.PdfPageCanvas();
                 if (ShowsPane) {
-                    double paneLeft = left + scale * (pageWidth - page.MarginRight + PaneGap);
-                    content.Shape(Filled(OfficeShape.Rectangle(scale * PaneWidth, scale * pageHeight), PaneColor),
-                        OfficeLength.Points(paneLeft), OfficeLength.Points(top));
+                    double paneLeft = left + scale * (pageWidth - page.MarginRight + _layout.PaneGap);
+                    // Word for Windows' pane can end a fraction of a point past the paper.
+                    double paneWidth = Math.Min(scale * _layout.PaneWidth, pageWidth - paneLeft);
+                    if (paneWidth > 0D)
+                        content.Shape(Filled(OfficeShape.Rectangle(paneWidth, scale * pageHeight), PaneColor),
+                            OfficeLength.Points(paneLeft), OfficeLength.Points(top));
                 }
                 DrawChangeBars(content, page, scale, left, top);
                 if (ShowsPane) DrawBalloons(content, page, scale, left, top);
@@ -537,11 +568,15 @@ namespace OfficeIMO.Word.Pdf {
                 return true;
             }
 
+            // A reply without a mark of its own hangs from the comment it answers.
+            private string BalloonAnchorId(string id) => (_borrowedAnchors.TryGetValue(id, out string? parent) ? parent : id) + BalloonAnchorSuffix;
+
             private NativeComment? FindBalloon(string id) =>
                 _comments.TryGetValue(id, out NativeComment? comment) ? comment : _deletedCells.TryGetValue(id, out NativeComment? cell) ? cell : null;
 
             private bool DrawBalloons(PdfCore.PdfPageCanvas canvas, PdfCore.PdfPageOverlayContext page, double scale, double left, double top) {
-                // Each comment's balloon starts level with the last line of its text on this page, where its connector leaves.
+                // Each comment's balloon starts level with the line its connector leaves: the last line of its text on this
+                // page or, as Word for Windows has it, the line its balloon anchor ends on.
                 var anchors = new Dictionary<string, (double Top, double Left, double FirstBottom, double Right, double Bottom)>(StringComparer.Ordinal);
                 foreach (PdfCore.PdfLayoutAnchorRectangle rectangle in page.Anchors) {
                     int start = rectangle.Anchor.IndexOf(CommentAnchorPrefix, StringComparison.Ordinal);
@@ -558,23 +593,25 @@ namespace OfficeIMO.Word.Pdf {
                 var balloons = anchors
                     .Select(pair => (Comment: FindBalloon(pair.Key), Anchor: pair.Value))
                     .Where(item => item.Comment?.Runs != null)
-                    .Select(item => (Comment: item.Comment!, item.Anchor))
+                    // A Windows balloon is drawn once, on the page its own anchor is on.
+                    .Where(item => !_layout.IsWindows || item.Comment!.IsDeletedCell || anchors.ContainsKey(BalloonAnchorId(item.Comment.Id)))
+                    .Select(item => (Comment: item.Comment!, Anchor: anchors.TryGetValue(BalloonAnchorId(item.Comment!.Id), out var own) ? own : item.Anchor))
                     .OrderBy(item => item.Anchor.Bottom).ThenBy(item => item.Comment.Sequence).ToList();
                 if (balloons.Count == 0) return false;
 
-                double paneLeft = left + scale * (page.PageWidth - page.MarginRight + PaneGap);
+                double paneLeft = left + scale * (page.PageWidth - page.MarginRight + _layout.PaneGap);
                 double paneTop = top;
                 double paneBottom = top + scale * page.PageHeight;
-                double balloonLeft = paneLeft + scale * BalloonInset;
-                double balloonWidth = scale * BalloonWidth;
-                double textScale = scale * BalloonTextScale;
+                double balloonLeft = paneLeft + scale * _layout.BalloonInset;
+                double balloonWidth = scale * _layout.BalloonWidth;
+                double textScale = scale * _layout.BalloonTextScale;
                 // Balloons that together are taller than the pane are drawn with smaller text until they fit, so they never overlap.
                 double paneHeight = paneBottom - paneTop;
                 double fit = 1D;
                 List<(NativeComment Comment, double Top, double Height, PdfCore.PdfCanvasTextBoxStyle Style, List<PdfCore.PdfTextRun> Runs)> placed;
                 for (int attempt = 0; ; attempt++) {
                     placed = PlaceBalloons(balloons, page, scale, textScale * fit, fit, top, paneTop, balloonWidth);
-                    double total = placed.Sum(balloon => balloon.Height) + scale * BalloonGap * (placed.Count - 1);
+                    double total = placed.Sum(balloon => balloon.Height) + scale * _layout.BalloonGap * (placed.Count - 1);
                     if (total <= paneHeight || attempt == 8) break;
                     fit *= Math.Max(0.5D, paneHeight / total * 0.98D);
                 }
@@ -584,7 +621,7 @@ namespace OfficeIMO.Word.Pdf {
                     var balloon = placed[index];
                     double balloonTop = Math.Max(paneTop, Math.Min(balloon.Top, limit - balloon.Height));
                     placed[index] = (balloon.Comment, balloonTop, balloon.Height, balloon.Style, balloon.Runs);
-                    limit = balloonTop - scale * BalloonGap;
+                    limit = balloonTop - scale * _layout.BalloonGap;
                 }
 
                 double reach = left + scale * (page.PageWidth - page.MarginRight + ConnectorReach);
@@ -595,14 +632,18 @@ namespace OfficeIMO.Word.Pdf {
                     double startX = left + scale * anchor.Left;
                     // A comment without text before its mark points at the start of the text that follows it.
                     double endX = left + scale * (_leadingPoints.Contains(balloon.Comment.Id) ? anchor.Left : anchor.Right);
+                    // The connector leaves from the balloon's own anchor, which can sit above the end of the commented text.
+                    if (!anchors.TryGetValue(BalloonAnchorId(balloon.Comment.Id), out var leave)) leave = anchor;
+                    double leaveX = left + scale * (_leadingPoints.Contains(balloon.Comment.Id) ? leave.Left : leave.Right);
+                    double leaveY = top + scale * leave.Bottom;
                     double lineTop = top + scale * anchor.Top;
                     double firstBottom = top + scale * anchor.FirstBottom;
                     double lineBottom = top + scale * anchor.Bottom;
                     if (!_borrowedAnchors.ContainsKey(balloon.Comment.Id)) {
                         if (!_points.Contains(balloon.Comment.Id)) Bracket(canvas, startX, lineTop, firstBottom, color, scale);
                         Bracket(canvas, endX, lineBottom - (firstBottom - lineTop), lineBottom, color, scale);
-                        Connector(canvas, endX, lineBottom, reach, lineBottom, color, scale);
-                        Connector(canvas, reach, lineBottom, balloonLeft, balloon.Top + scale * ConnectorBalloonDrop, color, scale);
+                        Connector(canvas, leaveX, leaveY, reach, leaveY, color, scale);
+                        Connector(canvas, reach, leaveY, balloonLeft, balloon.Top + scale * ConnectorBalloonDrop, color, scale);
                     }
                     canvas.TextBox(balloon.Runs, OfficeLength.Points(balloonLeft), OfficeLength.Points(balloon.Top),
                         OfficeLength.Points(balloonWidth), OfficeLength.Points(balloon.Height), balloon.Style);
@@ -627,15 +668,15 @@ namespace OfficeIMO.Word.Pdf {
                         BorderColor = comment.Resolved ? Tint(author) : author,
                         BorderWidth = OfficeLength.Points(scale * BalloonBorderWidth),
                         CornerRadius = OfficeLength.Points(scale * BalloonCornerRadius),
-                        PaddingLeft = OfficeLength.Points(scale * BalloonPaddingX),
-                        PaddingRight = OfficeLength.Points(scale * BalloonPaddingX),
-                        PaddingTop = OfficeLength.Points(scale * fit * BalloonPaddingY),
-                        PaddingBottom = OfficeLength.Points(scale * fit * BalloonPaddingY),
+                        PaddingLeft = OfficeLength.Points(scale * _layout.BalloonPaddingX),
+                        PaddingRight = OfficeLength.Points(scale * _layout.BalloonPaddingX),
+                        PaddingTop = OfficeLength.Points(scale * fit * _layout.BalloonPaddingY),
+                        PaddingBottom = OfficeLength.Points(scale * fit * _layout.BalloonPaddingY),
                         FontSize = OfficeLength.Points(comment.FallbackFontSize.ToPoints() * textScale)
                     };
                     double height = Math.Max(scale * fit * 8D, page.MeasureTextBoxHeight(runs, balloonWidth, style));
                     double desired = top + scale * (anchor.Bottom - (anchor.FirstBottom - anchor.Top));
-                    double previousBottom = placed.Count == 0 ? paneTop : placed[placed.Count - 1].Top + placed[placed.Count - 1].Height + scale * BalloonGap;
+                    double previousBottom = placed.Count == 0 ? paneTop : placed[placed.Count - 1].Top + placed[placed.Count - 1].Height + scale * _layout.BalloonGap;
                     placed.Add((comment, Math.Max(desired, previousBottom), height, style, runs));
                 }
                 return placed;

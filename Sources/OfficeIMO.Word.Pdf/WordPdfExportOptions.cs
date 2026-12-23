@@ -166,6 +166,13 @@ namespace OfficeIMO.Word.Pdf {
         public WordPdfMarkupView Markup { get; set; } = WordPdfMarkupView.AllMarkup;
 
         /// <summary>
+        /// Selects whether <see cref="WordPdfMarkupView.AllMarkup"/> lays out the markup pane as Word for Windows or as Word
+        /// for Mac does. Defaults to <see cref="WordPdfMarkupLayout.Automatic"/>, which follows the system the export runs
+        /// on; choose one Word to get the same pages on every system.
+        /// </summary>
+        public WordPdfMarkupLayout MarkupLayout { get; set; }
+
+        /// <summary>
         /// Applies shared deterministic typography resources to the first-party PDF engine.
         /// Word pagination and layout settings remain owned by this converter.
         /// </summary>
@@ -278,7 +285,8 @@ namespace OfficeIMO.Word.Pdf {
                 IncludePageNumbers = IncludePageNumbers,
                 PageNumberFormat = PageNumberFormat,
                 DefaultTableBorders = DefaultTableBorders,
-                Markup = Markup
+                Markup = Markup,
+                MarkupLayout = MarkupLayout
             };
             CopyOutputOptionsTo(clone);
             // The setter would forget what the rendering profile owns of the PDF settings, so the fields move directly.
@@ -310,6 +318,7 @@ namespace OfficeIMO.Word.Pdf {
                 throw new ArgumentException("CurrentDateTime applies only when DateTimeFields is Refresh.", nameof(CurrentDateTime));
             }
             if (!Enum.IsDefined(typeof(WordPdfMarkupView), Markup)) throw new ArgumentOutOfRangeException(nameof(Markup));
+            if (!Enum.IsDefined(typeof(WordPdfMarkupLayout), MarkupLayout)) throw new ArgumentOutOfRangeException(nameof(MarkupLayout));
             if (_pdfOptions.MaxGeneratedOutputBytes.HasValue) {
                 throw new ArgumentException("Set MaxOutputBytes on WordPdfExportOptions instead of PdfOptions.MaxGeneratedOutputBytes.", nameof(PdfOptions));
             }

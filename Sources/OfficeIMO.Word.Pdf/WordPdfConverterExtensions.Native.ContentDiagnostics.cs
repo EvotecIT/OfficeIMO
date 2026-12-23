@@ -141,11 +141,11 @@ namespace OfficeIMO.Word.Pdf {
             if (count <= 0) return;
 
             string message = count.ToString(CultureInfo.InvariantCulture) + " comment(s), replies included, are not shown in the PDF.";
-            // Word draws no balloon for a comment that crosses a table boundary, in any view.
-            int crossing = System.Math.Min(count, NativeReviewMarkup.CountCommentsCrossingTables(document, markup));
+            // Word for Mac draws no balloon for a comment that crosses a table boundary, in any view.
+            int crossing = System.Math.Min(count, NativeReviewMarkup.CountCommentsCrossingTables(document, markup, options.MarkupLayout));
             if (crossing > 0)
                 message += " " + crossing.ToString(CultureInfo.InvariantCulture) +
-                    " of them cross a table boundary, and Word draws no balloon for such a comment.";
+                    " of them cross a table boundary, and Word for Mac draws no balloon for such a comment.";
             int remaining = count - crossing;
             // With AllMarkup selected, every comment the pane can show is shown, so the rest sit where the pane has no anchor.
             if (remaining > 0 && (shown > 0 || options.Markup == WordPdfMarkupView.AllMarkup))

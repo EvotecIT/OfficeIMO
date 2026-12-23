@@ -370,6 +370,8 @@ namespace OfficeIMO.Word.Pdf {
 
             // Comment balloons in the markup pane use the comments' own fonts.
             if (CurrentNativeReviewMarkup is { } reviewMarkup) {
+                if (allowSystemFontEmbedding)
+                    RegisterNativeAvailableFont(reviewMarkup.BalloonLabelFont, pdfOptions, registeredFamilies, allowSystemFontEmbedding, nativeFontMap);
                 var balloonParagraphs = new HashSet<OfficeXmlNode>();
                 foreach (WordParagraph paragraph in reviewMarkup.BalloonParagraphs) {
                     if (!balloonParagraphs.Add(paragraph.ParagraphNode)) continue;
@@ -520,16 +522,16 @@ namespace OfficeIMO.Word.Pdf {
                     allowSystemFontEmbedding,
                     nativeFontMap);
             } else if (listInfo.HasValue) {
-                RegisterNativeListMarkerMetricsFont(listInfo.Value.MarkerFontFamily, pdfOptions,
+                RegisterNativeAvailableFont(listInfo.Value.MarkerFontFamily, pdfOptions,
                     registeredFamilies, allowSystemFontEmbedding, nativeFontMap);
             }
         }
 
         // A marker drawn in the text font still takes its line height from the numbering
-        // level's font. Only that font's metrics are needed, so it is used when it is registered
+        // level's font. Only that font's metrics are needed. A balloon label font is likewise optional. Each is used when it is registered
         // as itself, in a named family or its own font slot, or installed; never through a
         // substitution or a newly assigned slot.
-        private static void RegisterNativeListMarkerMetricsFont(string? familyName, PdfCore.PdfCreateOptions pdfOptions,
+        private static void RegisterNativeAvailableFont(string? familyName, PdfCore.PdfCreateOptions pdfOptions,
             HashSet<string> registeredFamilies, bool allowSystemFontEmbedding, NativeFontMap nativeFontMap) {
             if (string.IsNullOrWhiteSpace(familyName) || nativeFontMap.TryGetNamedFontFamily(familyName, out _) ||
                 nativeFontMap.TryGetFontSlot(familyName, out _) ||
