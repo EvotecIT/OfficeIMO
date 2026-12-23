@@ -81,7 +81,7 @@ internal static partial class PdfWriter {
             var definitions = new List<PdfFootnoteDefinition>();
             foreach (RichSeg segment in segments) {
                 if (segment.FootnoteReference is not { } definition || scheduledFootnotes.Contains(definition) || definitions.Contains(definition)) continue;
-                if (isRunningContent || paintingFootnotes || activeColumnFlow != null || HasFloatingTables)
+                if (isRunningContent || paintingFootnotes || activeColumnFlow != null)
                     throw new NotSupportedException("Page-associated footnotes require ordinary single-column body flow.");
                 definitions.Add(definition);
             }
@@ -137,9 +137,10 @@ internal static partial class PdfWriter {
                 PdfDocument.ValidateFootnoteBlocks(cursor.Note.Definition.ContinuationSeparator, currentOpts, allowTables: false);
                 PdfDocument.ValidateFootnoteBlocks(cursor.Note.Definition.ContinuationNotice, currentOpts, allowTables: false);
             }
+            // A note keeps the lines it started with, so it can continue on a wider page but not on a narrower one.
             double usableWidth = currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints();
-            if (continuedFootnotes.Any(cursor => Math.Abs(cursor.Note.UsableWidth - usableWidth) > .001D))
-                throw new NotSupportedException("A continued footnote cannot cross a change in usable page width. Finish the note before changing page geometry.");
+            if (continuedFootnotes.Any(cursor => cursor.Note.UsableWidth > usableWidth + .001D))
+                throw new NotSupportedException("A continued footnote cannot continue on a page with a smaller usable width. Finish the note before narrowing the page.");
             pageFootnoteSeparator = continuedFootnotes[0].Note.ContinuationSeparator;
             pageFootnoteContinuationNotice = continuedFootnotes[0].Note.ContinuationNotice;
             pageReserveContinuationNoticeSpaceOnFinalPage = continuedFootnotes[0].Note.Definition.ReserveContinuationNoticeSpaceOnFinalPage;

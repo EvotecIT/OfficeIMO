@@ -136,16 +136,40 @@ public partial class Word {
         Assert.Contains(words, word => word.Text == "a." && Math.Abs(word.Letters[0].StartBaseLine.Y - framedItem.Letters[0].StartBaseLine.Y) < .5D);
     }
 
-    [Fact]
-    public void SaveAsPdf_FloatingFrameWithPageFootnotesStillExports() {
+    [Theory]
+    [InlineData("frame")]
+    [InlineData("picture")]
+    [InlineData("landscape section")]
+    public void SaveAsPdf_FootnoteStaysAtThePageBottomBesideFloatsAndOtherPageWidths(string neighbor) {
         using WordDocument document = CreateFrameDocument();
-        AddFrameParagraph(document.AddParagraph("FRAMED"), "around", "text", "margin", x: 1, width: 2880);
+        if (neighbor == "frame") AddFrameParagraph(document.AddParagraph("FRAMED"), "around", "text", "margin", x: 1, width: 2880);
+        if (neighbor == "picture")
+            document.AddParagraph("Picture").AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(32),
+                OfficeIMO.OfficeLength.Pixels(32), new WordImageOptions { Wrapping = WordTextWrapping.Square });
         document.AddParagraph("Body with a note.").AddFootnote("NOTETEXT");
+        if (neighbor == "landscape section") {
+            WordSection next = document.AddSection();
+            next.PageSetup.Orientation = OfficeIMO.OfficePageOrientation.Landscape;
+            document.AddParagraph("Wide");
+        }
 
         using PdfPigDocument pdf = RenderFramePdf(document);
-        string text = string.Concat(pdf.GetPages().Select(page => page.Text));
-        Assert.Contains("FRAMED", text);
-        Assert.Contains("NOTETEXT", text);
+        var note = pdf.GetPage(1).GetWords().Single(word => word.Text.EndsWith("NOTETEXT", StringComparison.Ordinal));
+        Assert.InRange(note.BoundingBox.Bottom, FrameMargin, FrameMargin + 12D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_LongFootnoteBeforeANarrowerContinuousSectionStaysOnThePage() {
+        using WordDocument document = CreateFrameDocument();
+        document.AddParagraph("Body with a note.").AddFootnote("NOTESTART " + string.Concat(Enumerable.Repeat("words of a long note ", 600)) + "NOTEEND");
+        WordSection next = document.AddSection(WordSectionBreakType.Continuous);
+        next.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points(144D);
+        document.AddParagraph("NARROW");
+
+        using PdfPigDocument pdf = RenderFramePdf(document);
+        var words = pdf.GetPages().SelectMany(page => page.GetWords()).ToList();
+        Assert.Contains(words, word => word.Text == "NOTEEND");
+        Assert.All(words, word => Assert.InRange(word.BoundingBox.Right, 0D, 612D - FrameMargin + 1D));
     }
 
     [Fact]

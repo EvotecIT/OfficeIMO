@@ -250,13 +250,13 @@ internal static partial class PdfWriter {
             double initialAtomicFootnoteAfter = 0D;
             double MaximumContinuationHeight() => GetMaximumTableContinuationFrameHeight(style!, maxContentHeight);
             bool TryReserveTableFragment(int row, int start, int count, double height, bool commit, double extraBottom = 0D) =>
-                !tableHasFootnotes && !HasPageFootnotes ||
+                !tableHasFootnotes && (!HasPageFootnotes || style!.Position != null) ||
                 TryReserveFootnotes(tableHasFootnotes ? GetTableRowFootnoteSegments(tb, style, preparedRows, cols,
                     colPixel, colGapPx, rowGapPx, spanFlow, row, start, count, y, height, xOrigin,
                     Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight), GetClosingTextPadding(style.SpacingAfter.ToPoints())) : Array.Empty<RichSeg>(),
                     y - height - extraBottom, commit);
             bool TryReserveTableGroup(int firstRow, int count, double groupTop, double bodyBottom, bool commit) =>
-                !tableHasFootnotes && !HasPageFootnotes ||
+                !tableHasFootnotes && (!HasPageFootnotes || style!.Position != null) ||
                 TryReserveFootnotes(tableHasFootnotes ? GetTableGroupFootnoteSegments(tb, style, preparedRows, cols,
                     colPixel, colGapPx, rowGapPx, spanFlow, firstRow, count, groupTop, xOrigin,
                     Math.Max(0D, MaximumContinuationHeight() - repeatHeaderHeight), GetClosingTextPadding(style.SpacingAfter.ToPoints())) : Array.Empty<RichSeg>(),

@@ -93,15 +93,13 @@ public static partial class WordPdfConverterExtensions {
 
     private static bool TryPrepareNativePageFootnotes(INativePdfFlow flow, WordSection section,
         IReadOnlyList<WordElement> elements, NativeNoteNumbering notes, WordPdfExportOptions? options,
-        NativeDocumentDefaults defaults, NativeFontMap fonts, string? bodyProfileGap,
-        Lazy<bool[]> continuationWidths, int sectionIndex) {
+        NativeDocumentDefaults defaults, NativeFontMap fonts, string? bodyProfileGap) {
         List<OfficeXmlNode> references = EnumerateNativeNoteParagraphs(elements)
             .SelectMany(paragraph => EnumerateNativeVisibleNoteReferences(paragraph))
             .Where(reference => reference.IsW("footnoteReference") && WordXml.ParseInt64(reference.WAttr("id")) is long)
             .Distinct().ToList();
         if (references.Count == 0) return true;
-        bool stableContinuationWidth = continuationWidths.Value[sectionIndex];
-        bool qualified = bodyProfileGap == null && stableContinuationWidth && (section.ColumnCount ?? 1) == 1;
+        bool qualified = bodyProfileGap == null && (section.ColumnCount ?? 1) == 1;
         var sources = new List<(NativeNoteKey Key, OfficeXmlNode Source)>();
         foreach (OfficeXmlNode reference in references) {
             options?.CancellationToken.ThrowIfCancellationRequested();
@@ -119,9 +117,7 @@ public static partial class WordPdfConverterExtensions {
         }
         if (sources.Count == 0) return true;
         if (!qualified) {
-            notes.ReportPlacementFallback(bodyProfileGap ?? (!stableContinuationWidth
-                ? "A following section has a different usable page width; page-note continuation cannot yet reflow to that width."
-                : null));
+            notes.ReportPlacementFallback(bodyProfileGap);
             foreach (var source in sources) ReportNativeFootnoteFallbackContent(source.Source, options);
             return false;
         }
