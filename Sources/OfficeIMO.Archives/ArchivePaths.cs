@@ -11,6 +11,8 @@ internal sealed partial class ArchivePaths {
     private readonly long? _maximumIndexBytes;
     private readonly bool _writing;
     private long _indexBytes;
+    // The folder of the last path that was added, with its '/'. It passed every check and is registered, so are its parents.
+    private string _parent = string.Empty;
 
     /// <param name="limits">The path length and depth limits.</param>
     /// <param name="maximumIndexBytes">The bound on retained path index memory, or null.</param>
@@ -55,18 +57,44 @@ internal sealed partial class ArchivePaths {
         string path = authored.Replace('\\', '/');
         if (OfficeArchiveSafety.IsUnsafePath(path))
             throw Invalid(_writing, "Archive member has an unsafe or oversized relative path: " + authored);
-        string[] parts = path.Split('/');
-        foreach (string part in parts) ValidateSegment(part, _writing);
+        for (int start = InLastParent(path) ? _parent.Length : 0, end; start <= path.Length; start = end + 1) {
+            end = path.IndexOf('/', start);
+            if (end < 0) end = path.Length;
+            if (!IsPlainSegment(path, start, end)) ValidateSegment(path.Substring(start, end - start), _writing);
+        }
         CheckLimits(path);
         return path;
     }
     private void CheckLimits(string path) {
         ArchiveLimits.Check(path.Length, _limits.PathLength, "MaxPathLength");
-        ArchiveLimits.Check(path.Count(character => character == '/') + 1, _limits.Depth, "MaxPathDepth");
+        int depth = 1;
+        foreach (char character in path) if (character == '/') depth++;
+        ArchiveLimits.Check(depth, _limits.Depth, "MaxPathDepth");
+    }
+
+    /// <summary>Whether a path is directly inside the folder of the last added path. Folders keep the spelling they were
+    /// registered with and no file can take their name, so nothing about that folder needs checking or adding again.</summary>
+    private bool InLastParent(string path) => _parent.Length > 0 && path.StartsWith(_parent, StringComparison.Ordinal)
+        && path.IndexOf('/', _parent.Length) < 0;
+
+    /// <summary>Whether a segment certainly passes <see cref="ValidateSegment"/>. False only means that it needs the full check.</summary>
+    private static bool IsPlainSegment(string path, int start, int end) {
+        // A character takes at most three UTF-8 bytes, so 85 of them always fit in 255.
+        if (end == start || end - start > 85 || path[end - 1] is '.' or ' ') return false;
+        // Every device name starts with one of these letters.
+        if (path[start] is 'A' or 'a' or 'C' or 'c' or 'L' or 'l' or 'N' or 'n' or 'P' or 'p') {
+            int name = start;
+            while (name < end && path[name] is not ('.' or ' ')) name++;
+            if (name - start is >= 3 and <= 7) return false;
+        }
+        for (int index = start; index < end; index++)
+            if (path[index] is < ' ' or ':' or '<' or '>' or '"' or '|' or '?' or '*' or '\\') return false;
+        return true;
     }
     /// <summary>Rejects a path whose parents collide with registered paths before anything is registered, so a refused
     /// path leaves the set unchanged.</summary>
     private void CheckParents(string path, string authored) {
+        if (InLastParent(path)) return;
         for (int separator = path.IndexOf('/'); separator >= 0; separator = path.IndexOf('/', separator + 1)) {
             string parent = path.Substring(0, separator);
             string parentKey = parent.Normalize(NormalizationForm.FormC);
@@ -77,6 +105,7 @@ internal sealed partial class ArchivePaths {
     }
 
     private void AddParents(string path, string authored) {
+        if (InLastParent(path)) return;
         int separator = path.IndexOf('/');
         while (separator >= 0) {
             string parent = path.Substring(0, separator);
@@ -90,6 +119,7 @@ internal sealed partial class ArchivePaths {
             }
             separator = path.IndexOf('/', separator + 1);
         }
+        _parent = path.Substring(0, path.LastIndexOf('/') + 1);
     }
     private void ChargeIndex(string key, int originalLength) {
         if (!_maximumIndexBytes.HasValue) return;
