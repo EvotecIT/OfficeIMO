@@ -243,6 +243,10 @@ public sealed class EmailLenientReadingTests {
         Assert.Null(Location(EmailHtmlComposer.Reply(document, from, "Hi", new EmailHtmlCompositionOptions {
             Composition = new EmailCompositionOptions { QuoteOriginal = false } }).Diagnostics));
         Assert.Contains("EMAIL_BODY_CONTENT_NOT_DECODED", EmailHtmlShareCopy.Create(document).BodyDiagnosticCodes);
+        if (kind == "html") {
+            Assert.Contains("EMAIL_BODY_CONTENT_NOT_DECODED", EmailHtmlShareCopy.Create(document,
+                cleanupSelection: new OfficeIMO.ContentSafety.OfficeContentCleanupSelection(Array.Empty<string>())).BodyDiagnosticCodes);
+        }
 
         var share = new EmailShareCopyOptions();
         share.AttachmentIndexes.Add(0);
