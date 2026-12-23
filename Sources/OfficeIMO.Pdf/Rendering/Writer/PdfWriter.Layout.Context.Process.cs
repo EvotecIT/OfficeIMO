@@ -5,6 +5,15 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
+        /// <summary>Keeps an empty line whole, as a line of text: one that does not fit starts the next page.</summary>
+        private SpacerBlock PlaceEmptyLine(SpacerBlock line) {
+            double available = y - FootnoteBodyBottom;
+            if (line.ClipsAtFrameEnd || line.Height <= available + 0.001D || line.Height > yStart - FootnoteBodyBottom) return line;
+            if ((line.FrameFitHeight ?? line.Height) <= available + 0.001D) return line.ClippedAtFrameEnd();
+            if (y < yStart - 0.001D) NewPage();
+            return line;
+        }
+
         private void ProcessBlocks(System.Collections.Generic.IEnumerable<IPdfBlock> sequence, IPdfBlock? owner = null) {
             var blockList = sequence as System.Collections.Generic.IList<IPdfBlock> ?? sequence.ToList();
             RegisterFootnoteSourceOrder(blockList as IReadOnlyList<IPdfBlock> ?? blockList.ToList());
@@ -143,7 +152,7 @@ internal static partial class PdfWriter {
                     continue;
                 }
                 if (block is SpacerBlock spacer) {
-                    if (spacer.IsEmptyLine) ConsumeEmptyLine(spacer);
+                    if (spacer.IsEmptyLine) ConsumeEmptyLine(PlaceEmptyLine(spacer));
                     else ConsumeSpacer(spacer.ClipsAtFrameEnd ? Math.Min(spacer.Height, Math.Max(0D, y - FootnoteBodyBottom)) : spacer.Height);
                     continue;
                 }

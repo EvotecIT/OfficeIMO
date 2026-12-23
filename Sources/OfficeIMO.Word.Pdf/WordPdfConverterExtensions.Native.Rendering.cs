@@ -402,7 +402,10 @@ namespace OfficeIMO.Word.Pdf {
                 nativeFontMap);
             if (height > 0D) {
                 pdf.ParagraphSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints());
-                pdf.EmptyLine(height, style.SuppressLineNumbers);
+                NativeLineSpacing spacing = ResolveNativeParagraphLineSpacing(paragraph, GetNativeParagraphStyleDefaults(paragraph), nativeDefaults);
+                double frameFitHeight = spacing.GridPitch == null && spacing.Rule is null or "auto" && spacing.Value > 240D
+                    ? height * 240D / spacing.Value.Value : height;
+                pdf.EmptyLine(height, style.SuppressLineNumbers, frameFitHeight);
                 pdf.ParagraphSpacingAfter((style.SpacingAfter?.ToPoints()) ?? nativeDefaults.ParagraphSpacingAfter);
             }
         }

@@ -39,4 +39,18 @@ public sealed partial class WordPdfWordLayoutTests {
         using PdfPigDocument alone = Render(Line(Exact20, null, picture + lineBreak) + Line(Exact20, "NEXT"));
         Assert.Equal(PageHeight - Margin - expected - 20D - 16D, Baseline(alone, "NEXT"), 2);
     }
+
+    // An empty paragraph's line moves to the next page whole, but extra line spacing below it can run past the page's end.
+    [Theory]
+    [InlineData("w:line=\"400\" w:lineRule=\"exact\"", 20D)]
+    [InlineData("w:line=\"480\" w:lineRule=\"auto\"", 0D)]
+    public void SaveAsPdf_EmptyLineIsNotSplitBetweenPages(string spacing, double expected) {
+        // The first paragraph leaves 18 points of the 769.9 points between the margins.
+        string body = Line("<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"15038\" w:lineRule=\"exact\"/>", "FIRST") +
+            Line($"<w:spacing w:before=\"0\" w:after=\"0\" {spacing}/>", null) + Line(Exact20, "NEXT");
+        using PdfPigDocument pdf = Render(body);
+        Assert.Equal(2, pdf.NumberOfPages);
+        double baseline = Assert.Single(pdf.GetPage(2).GetWords()).Letters[0].StartBaseLine.Y;
+        Assert.Equal(PageHeight - Margin - expected - 16D, baseline, 2);
+    }
 }

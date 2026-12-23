@@ -61,7 +61,7 @@ namespace OfficeIMO.Word.Pdf {
             void PageBreak(bool preserveEmptyPage = false, PdfCore.PdfPageBreakMark mark = default);
             void ColumnBreak();
             void Spacer(double height);
-            void EmptyLine(double height, bool suppressLineNumber);
+            void EmptyLine(double height, bool suppressLineNumber, double frameFitHeight);
             void ParagraphSpacingBefore(double height);
             void ParagraphSpacingAfter(double height);
             void Bookmark(string name);
@@ -104,7 +104,7 @@ namespace OfficeIMO.Word.Pdf {
             public void PageBreak(bool preserveEmptyPage = false, PdfCore.PdfPageBreakMark mark = default) => _pdf.PageBreak(preserveEmptyPage, mark);
             public void ColumnBreak() => _pdf.PageBreak(preserveEmptyPage: true);
             public void Spacer(double height) => _pdf.Spacer(height);
-            public void EmptyLine(double height, bool suppressLineNumber) => _pdf.EmptyLine(height, suppressLineNumber);
+            public void EmptyLine(double height, bool suppressLineNumber, double frameFitHeight) => _pdf.EmptyLine(height, suppressLineNumber, frameFitHeight);
             public void ParagraphSpacingBefore(double height) { if (height > 0D) _pdf.Spacer(height); }
             // Word never carries a paragraph's space after onto the next page.
             public void ParagraphSpacingAfter(double height) { if (height > 0D) _pdf.Spacer(height, clipsAtFrameEnd: true); }
@@ -158,7 +158,7 @@ namespace OfficeIMO.Word.Pdf {
             public void PageBreak(bool preserveEmptyPage = false, PdfCore.PdfPageBreakMark mark = default) => _column.PageBreak(preserveEmptyPage, mark);
             public void ColumnBreak() => _column.ColumnBreak();
             public void Spacer(double height) => _column.Spacer(global::OfficeIMO.OfficeLength.Points(height));
-            public void EmptyLine(double height, bool suppressLineNumber) => _column.EmptyLine(global::OfficeIMO.OfficeLength.Points(height), suppressLineNumber);
+            public void EmptyLine(double height, bool suppressLineNumber, double frameFitHeight) => _column.EmptyLine(global::OfficeIMO.OfficeLength.Points(height), suppressLineNumber, frameFitHeight);
             public void ParagraphSpacingBefore(double height) { if (height > 0D) _column.Spacer(global::OfficeIMO.OfficeLength.Points(height)); }
             public void ParagraphSpacingAfter(double height) { if (height > 0D) _column.Spacer(global::OfficeIMO.OfficeLength.Points(height)); }
             public void Bookmark(string name) => _column.Bookmark(name);
