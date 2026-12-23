@@ -56,7 +56,9 @@ namespace OfficeIMO.Word.Pdf {
 
                 var scene = new OfficeDrawing(layout.WidthPoints, layout.HeightPoints);
                 var theme = GetNativeDrawingThemeColors(group);
-                bool native = TryAddNativeGroupChildren(scene, group, 0D, 0D, scene.Width, scene.Height, run, drawing, theme, options, 0);
+                var shapes = new List<WordShape>();
+                bool native = TryAddNativeGroupChildren(scene, group, 0D, 0D, scene.Width, scene.Height, run, drawing, theme, options, shapes, 0);
+                if (native) foreach (WordShape shape in shapes) ReportNativeLineEnds(shape, options);
                 if (layout.Placement == WordDrawingPlacementKind.Inline) {
                     if (native) {
                         renderFlowObject?.Invoke(scene);
@@ -296,7 +298,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool TryAddNativeGroupChildren(OfficeDrawing scene, OfficeXmlNode group,
             double left, double top, double width, double height, WordParagraph run, OfficeXmlNode drawing,
-            IReadOnlyDictionary<string, OfficeColor> theme, WordPdfExportOptions? options, int depth) {
+            IReadOnlyDictionary<string, OfficeColor> theme, WordPdfExportOptions? options, List<WordShape> shapes, int depth) {
             if (depth >= 32) throw new InvalidDataException("Word shape group nesting exceeds the PDF export limit of 32 levels.");
             OfficeXmlNode groupProperties = group.Elements().FirstOrDefault(child => child.LocalName == "grpSpPr");
             OfficeXmlNode transform = groupProperties.IsNone ? default : groupProperties.Child(A, "xfrm");
@@ -324,16 +326,16 @@ namespace OfficeIMO.Word.Pdf {
                 double w = ew * width / cw, h = eh * height / ch;
                 if (x < 0D || y < 0D || x + w > scene.Width + 0.001D || y + h > scene.Height + 0.001D) return false;
                 if (nested) {
-                    if (!TryAddNativeGroupChildren(scene, child, x, y, w, h, run, drawing, theme, options, depth + 1)) return false;
+                    if (!TryAddNativeGroupChildren(scene, child, x, y, w, h, run, drawing, theme, options, shapes, depth + 1)) return false;
                 } else {
                     if (childTransform.Is(A, "xfrm") && (childTransform.Int32Attr("rot") is > 0 or < 0 ||
                         ParseBoolean(childTransform.Attr("flipH")) == true || ParseBoolean(childTransform.Attr("flipV")) == true)) return false;
                     string? preset = properties.IsNone ? null : properties.Child(A, "prstGeom").Attr("prst");
-                    OfficeShape? shape = CreateNativeDrawingPresetShape(preset, w, h);
-                    if (shape == null || child.FirstDescendantSkippingExtLst(Wps, "txbx").Exists) return false;
+                    if (!OfficeShapePresets.TryCreate(preset, w, h, out OfficeShape? shape) || shape == null || child.FirstDescendantSkippingExtLst(Wps, "txbx").Exists) return false;
                     WordShape wordShape = WordConverterNodes.CreateGroupChildShape(run, drawing, child);
                     ApplyNativeShapeStyle(shape, wordShape, theme);
                     scene.AddShape(shape, x, y);
+                    shapes.Add(wordShape);
                 }
                 visible = true;
             }

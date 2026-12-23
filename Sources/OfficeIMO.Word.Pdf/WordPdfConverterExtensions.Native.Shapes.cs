@@ -8,6 +8,9 @@ namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         private const double MinimumNativeShapeSceneExtent = 0.75D;
 
+        // The width of an outline that gives none, in DrawingML and in VML.
+        private const double DefaultNativeOutlineWidth = 0.75D;
+
         private static bool RenderNativeShape(INativePdfFlow pdf, WordShape shape, double spacingAfter = 6D, NativeObjectParagraphSpacing? paragraphSpacing = null) {
             if (shape == null) {
                 return false;
@@ -43,24 +46,37 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         /// <summary>
-        /// Draws a floating DrawingML shape that leaves the text alone at its anchor position, behind or in front of the
-        /// text, as Word does, instead of placing it in the flow where it would push the following content down.
+        /// Draws a floating DrawingML shape at its anchor position, behind or in front of the text, as Word does, instead of
+        /// placing it in the flow where it would push the following content down. The shape leaves the text alone, or it is a
+        /// line that text wraps around.
         /// </summary>
         private static bool TryAddNativeAnchoredShape(INativePdfFlow pdf, WordShape shape, PdfCore.PdfParagraphStyle style,
             WordSection? section, WordPdfExportOptions? options) {
             OfficeXmlNode drawing = shape.DrawingNode();
             if (drawing.Child(Wp, "anchor").IsNone || shape.Hidden == true ||
-                !WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) ||
-                layout.WrapKind != WordDrawingWrapKind.None) return false;
-            if (GetNativeShapeDimensions(shape) is not { } size || CreateNativeShape(shape) is not { } nativeShape) return false;
+                !WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout)) return false;
+            if (GetNativeShapeDimensions(shape) is not { } size || !TryReadNativeShapeExclusion(drawing, layout, out PdfCore.PdfImageTextExclusion? exclusion) ||
+                CreateNativeShape(shape) is not { } nativeShape) return false;
             global::OfficeIMO.OfficeInsets margins = section == null
                 ? global::OfficeIMO.OfficeInsets.Uniform(global::OfficeIMO.OfficeLength.Points(0D))
                 : GetNativeMargins(section, options);
-            if (!TryResolveNativeAnchoredImagePlacement(shape._document, drawing, layout, section, pdf.PageSize, margins,
+            if (!TryResolveNativeAnchoredImageGeometry(shape._document, drawing, layout, section, pdf.PageSize, margins,
                     size.Width, size.Height, out NativeAnchoredImagePlacement placement)) return false;
             ReportNativeLineRelativeApproximation(shape._document, drawing, layout, options, "body shape", "shape");
 
             var canvas = new PdfCore.PdfPageCanvas();
+            if (exclusion != null) {
+                // The shared picture route places the line once and keeps the text out of its room.
+                canvas.Effect(OfficeTransform.Identity, 1D, content => content.Shape(nativeShape, OfficeLength.Zero, OfficeLength.Zero));
+                var item = new PdfCore.PdfCanvasAnchoredImageItem(drawing,
+                    new PdfCore.PdfCanvasBlock(new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasInFrontOfTextItem(canvas.Items, layout.RelativeHeight) }),
+                    // The text keeps its distance from the line itself, which has no extent across it; an item needs one above zero.
+                    Math.Max(size.Width, 0.001D), Math.Max(size.Height, 0.001D),
+                    new PdfCore.PdfAnchoredImagePosition(placement.X, placement.Y, placement.MarginX, placement.MarginX ? margins.Left.ToPoints() : 0D, placement.ParagraphY),
+                    exclusion);
+                style.AnchoredCanvas = new PdfCore.PdfCanvasBlock((style.AnchoredCanvas?.Items ?? Array.Empty<PdfCore.PdfCanvasItem>()).Append(item).ToArray());
+                return true;
+            }
             // An anchor may sit above or left of its origin, so the offset is a transform rather than a position.
             canvas.Effect(CreateNativeDrawingPlacement(placement.X, placement.Y, size.Width, size.Height,
                     GetNativeDrawingRotation(GetNativeWpsShapeProperties(shape.WpsShapeNode()))), 1D,
@@ -70,13 +86,31 @@ namespace OfficeIMO.Word.Pdf {
             return true;
         }
 
+        /// <summary>
+        /// Reads the room that an anchored shape keeps free of text, which is null when it leaves the text alone. Besides a
+        /// shape without wrapping, that is a straight line whose frame has no area with its text distances and effect extents.
+        /// Only lines are placed with the text wrapped around them.
+        /// </summary>
+        private static bool TryReadNativeShapeExclusion(OfficeXmlNode drawing, WordDrawingLayoutInfo layout, out PdfCore.PdfImageTextExclusion? exclusion) {
+            exclusion = null;
+            if (layout.WrapKind == WordDrawingWrapKind.None) return true;
+            OfficeXmlNode anchor = drawing.Child(Wp, "anchor"), properties = GetNativeWpsShapeProperties(drawing.FirstDescendantElement(Wps, "wsp"));
+            if (layout.WrapKind is not (WordDrawingWrapKind.Square or WordDrawingWrapKind.TopAndBottom) || !IsNativeLinePreset(properties.Child(A, "prstGeom").Attr("prst")) ||
+                !TryReadNativeAnchoredImageExclusion(anchor, out exclusion, out _) || exclusion == null) return false;
+            exclusion = AddNativeEffectExtentToExclusion(anchor, exclusion);
+            if (!(layout.WidthPoints + exclusion.DistanceLeft + exclusion.DistanceRight > 0D) ||
+                !(layout.HeightPoints + exclusion.DistanceTop + exclusion.DistanceBottom > 0D)) exclusion = null;
+            // Text wraps around the bounds of a turned line, which its frame does not give.
+            return exclusion == null || GetNativeDrawingRotation(properties) == 0D;
+        }
+
         /// <summary>Admits an anchored shape that leaves the text alone and whose position resolves without pagination.</summary>
         private static bool CanPlaceNativeBodyShape(WordShape shape, WordSection section, WordPdfExportOptions? options,
             global::OfficeIMO.OfficePageSize pageSize) {
             OfficeXmlNode drawing = shape.DrawingNode();
             if (drawing.Child(Wp, "anchor").IsNone || shape.Hidden == true ||
                 !WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) ||
-                layout.WrapKind != WordDrawingWrapKind.None || CreateNativeShape(shape) == null) return false;
+                !TryReadNativeShapeExclusion(drawing, layout, out PdfCore.PdfImageTextExclusion? exclusion) || exclusion != null || CreateNativeShape(shape) == null) return false;
             return GetNativeShapeDimensions(shape) is { } size &&
                 TryResolveNativeAnchoredImageGeometry(shape._document, drawing, layout, section, pageSize,
                     GetNativeMargins(section, options), size.Width, size.Height, out _);
@@ -141,10 +175,9 @@ namespace OfficeIMO.Word.Pdf {
                     double cornerRadius = Math.Min(width, height) * Math.Max(0D, Math.Min(1D, arcSize)) / 2D;
                     nativeShape = OfficeShape.RoundedRectangle(width, height, cornerRadius);
                 } else if (TryGetNativeDrawingPreset(shape, out string? presetName)) {
-                    nativeShape = CreateNativeDrawingPresetShape(presetName, width, height);
-                    if (nativeShape == null) {
-                        return null;
-                    }
+                    OfficeXmlNode transform = GetNativeWpsShapeProperties(shape.WpsShapeNode()).Child(A, "xfrm");
+                    if (!OfficeShapePresets.TryCreate(presetName, width, height, ParseBoolean(transform.Attr("flipH")) == true,
+                            ParseBoolean(transform.Attr("flipV")) == true, out nativeShape)) return null;
                 } else {
                     nativeShape = OfficeShape.Rectangle(width, height);
                 }
@@ -187,9 +220,9 @@ namespace OfficeIMO.Word.Pdf {
                 cx = frameExtent.Int64Attr("cx");
                 cy = frameExtent.Int64Attr("cy");
             }
-            if (!cx.HasValue || !cy.HasValue || cx.Value <= 0 || cy.Value <= 0) {
-                return null;
-            }
+            if (!cx.HasValue || !cy.HasValue || cx.Value < 0 || cy.Value < 0 || cx.Value == 0 && cy.Value == 0) return null;
+            // Only a straight line has no extent across it.
+            if ((cx.Value == 0 || cy.Value == 0) && !IsNativeDrawingLine(shape)) return null;
 
             return (ConvertNativeEmusToPoints(cx.Value), ConvertNativeEmusToPoints(cy.Value));
         }
@@ -206,24 +239,29 @@ namespace OfficeIMO.Word.Pdf {
         private static OfficeXmlNode GetNativeWpsShapeProperties(OfficeXmlNode wpsShape) =>
             wpsShape.IsNone ? default : wpsShape.Elements(Wps, "spPr").FirstOrDefault();
 
-        private static OfficeShape? CreateNativeDrawingPresetShape(string? presetName, double width, double height) {
-            if (IsNativeDrawingLinePreset(presetName)) {
-                double y = height / 2D;
-                return OfficeShape.Line(0D, y, width, y);
-            }
+        private static bool IsNativeDrawingLine(WordShape shape) =>
+            TryGetNativeDrawingPreset(shape, out string? preset) && IsNativeLinePreset(preset);
 
-            return OfficeShapePresets.TryCreate(presetName, width, height, out OfficeShape? shape)
-                ? shape
-                : null;
+        private static bool IsNativeLinePreset(string? preset) => preset?.Trim() is { } name &&
+            (string.Equals(name, "line", StringComparison.OrdinalIgnoreCase) || string.Equals(name, "straightConnector1", StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>
+        /// Reports the arrow heads of a line, which is drawn without them. <paramref name="source"/> identifies the line
+        /// when <paramref name="shape"/> is a copy made for drawing.
+        /// </summary>
+        private static void ReportNativeLineEnds(WordShape shape, WordPdfExportOptions? options, OfficeXmlNode source = default) {
+            if (options == null || shape.Hidden == true || !IsNativeDrawingLine(shape)) return;
+            OfficeXmlNode outline = GetNativeWpsShapeProperties(shape.WpsShapeNode()).Child(A, "ln");
+            if (outline.Child(A, "noFill").Exists) return;
+            if (outline.Child(A, "headEnd").Attr("type") is { } head && head != "none" ||
+                outline.Child(A, "tailEnd").Attr("type") is { } tail && tail != "none")
+                WarnNativeLineEnds(source.IsNone ? shape.WpsShapeNode() : source, options);
         }
 
-        private static bool IsNativeDrawingLinePreset(string? presetName) {
-            if (string.IsNullOrWhiteSpace(presetName)) {
-                return false;
-            }
-
-            string normalized = presetName!.Trim();
-            return string.Equals(normalized, "line", StringComparison.OrdinalIgnoreCase);
+        private static void WarnNativeLineEnds(OfficeXmlNode line, WordPdfExportOptions options) {
+            if (options.ReportedLineEnds.Add(line))
+                AddNativeExportWarning(options, "native-line-end-approximated", "paragraph shape",
+                    "The line is drawn without its arrow heads.");
         }
 
         private static bool TryCreateNativePolygonShape(string? pointsText, out OfficeShape? shape) {
@@ -290,6 +328,9 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
 
+            // A line without a color of its own takes the one of its style.
+            if (!hasDrawingStrokeColor && nativeShape.Kind == OfficeShapeKind.Line)
+                hasDrawingStrokeColor = TryGetNativeStyleOutlineColor(shapeProperties, themeColors, out drawingStroke);
             global::OfficeIMO.OfficeColor? stroke = hasDrawingStrokeColor ? drawingStroke : ParseNativeColor(wordShape.StrokeColorValue);
             OfficeColor strokeColor = stroke ?? OfficeColor.Black;
             // This native shape carries stroke alpha separately for running-canvas admission.
@@ -299,8 +340,20 @@ namespace OfficeIMO.Word.Pdf {
             // Running text-box admission also relies on this separate-opacity contract.
             if (hasDrawingStrokeColor) nativeShape.StrokeOpacity = drawingStroke.A / 255D;
             nativeShape.StrokeWidth = Math.Max(0D, wordShape.StrokeWidthPoints ??
-                (GetNativeThemeOutline(shapeProperties).Int64Attr("w") is >= 0L and var themeWidth ? themeWidth / 12700D : 1D));
+                (GetNativeThemeOutline(shapeProperties).Int64Attr("w") is >= 0L and var themeWidth ? themeWidth / 12700D : DefaultNativeOutlineWidth));
             nativeShape.StrokeDashStyle = MapNativeDrawingPresetDash(drawingOutline);
+        }
+
+        /// <summary>The color of the theme line that a shape's style refers to. The theme line can change the color that the style gives it.</summary>
+        private static bool TryGetNativeStyleOutlineColor(OfficeXmlNode shapeProperties, IReadOnlyDictionary<string, OfficeColor> themeColors, out OfficeColor color) {
+            color = default;
+            if (shapeProperties.IsNone) return false;
+            OfficeXmlNode reference = shapeProperties.Parent.Child(Wps, "style").Child(A, "lnRef");
+            if (ParseUInt32(reference.Attr("idx")) is not > 0U || !TryGetNativeDrawingColor(reference, out color, themeColors)) return false;
+            var colors = themeColors.ToDictionary(entry => entry.Key, entry => entry.Value, StringComparer.Ordinal);
+            colors["phClr"] = color;
+            if (TryGetNativeDrawingSolidFillColor(GetNativeThemeOutline(shapeProperties), out OfficeColor themed, colors)) color = themed;
+            return true;
         }
 
         /// <summary>The line of the theme that a shape's style refers to, or <see cref="OfficeXmlNode.None"/>.</summary>

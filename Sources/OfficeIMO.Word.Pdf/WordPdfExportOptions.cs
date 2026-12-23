@@ -132,6 +132,9 @@ namespace OfficeIMO.Word.Pdf {
 
         internal PdfCore.PdfConversionReport Report { get; } = new PdfCore.PdfConversionReport();
 
+        /// <summary>The lines whose missing arrow heads are reported. A header or footer is drawn again on every page.</summary>
+        internal HashSet<OfficeXmlNode> ReportedLineEnds { get; } = new HashSet<OfficeXmlNode>();
+
         internal NativeFieldResultDiagnosticIndex? FieldResultDiagnostics { get; set; }
         internal HashSet<OfficeXmlNode> DiagnosedFrameParagraphs { get; } = new();
         internal HashSet<OfficeXmlNode> DiagnosedCellTextBoxParagraphs { get; } = new();

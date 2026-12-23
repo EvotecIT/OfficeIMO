@@ -3052,6 +3052,14 @@
       ]
     },
     {
+      "oldCode": "NativeLineEndApproximated",
+      "catalogCode": "native-line-end-approximated",
+      "member": "NativeLineEndApproximated",
+      "origins": [
+        "OfficeIMO.Word.Pdf/WordPdfConverterExtensions.Native.Shapes.cs:205"
+      ]
+    },
+    {
       "oldCode": "NativeMixedDrawableUnsupported",
       "catalogCode": "native-mixed-drawable-unsupported",
       "member": "NativeMixedDrawableUnsupported",
