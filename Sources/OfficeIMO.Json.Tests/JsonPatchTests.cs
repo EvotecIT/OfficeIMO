@@ -150,6 +150,14 @@ public sealed class JsonPatchTests {
     }
 
     [Fact]
+    public void ATargetThatNeedsTooManyOperationsIsRefused() {
+        JsonData target = JsonData.CreateNull();
+        for (int i = 0; i < 1022; i++) target = JsonData.CreateArray(new[] { target });
+        for (int i = 0; i < 2; i++) target = JsonData.CreateArray(Enumerable.Repeat(target, 2_000));
+        Assert.Throws<InvalidOperationException>(() => JsonPatch.Create(JsonData.CreateNull(), target));
+    }
+
+    [Fact]
     public void PatchesCannotGrowADocumentWithoutLimit() {
         // Each copy of the whole document into itself doubles its size and adds a level.
         string doubling = "[" + string.Join(",", Enumerable.Repeat("""{"op":"copy","from":"","path":"/-"}""", 60)) + "]";

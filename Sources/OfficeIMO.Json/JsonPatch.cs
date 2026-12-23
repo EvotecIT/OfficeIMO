@@ -70,6 +70,7 @@ public sealed class JsonPatch {
     /// cause, are replaced as a whole.
     /// </summary>
     /// <exception cref="ArgumentNullException"><paramref name="source"/> or <paramref name="target"/> is null.</exception>
+    /// <exception cref="InvalidOperationException">The target is too deep to fit in one operation and has too many deep values to list.</exception>
     public static JsonPatch Create(JsonData source, JsonData target) {
         if (source is null) throw new ArgumentNullException(nameof(source));
         if (target is null) throw new ArgumentNullException(nameof(target));
@@ -308,6 +309,7 @@ public sealed class JsonPatch {
                 comparison._operations.Clear();
                 comparison._steps = 0;
                 comparison.Put("replace", null, target);
+                if (comparison._steps > MaxSteps) throw new InvalidOperationException("The patch would hold more operations than can be listed: the target is nested to the limit and repeats its deepest values too often.");
             }
             return comparison._operations;
         }

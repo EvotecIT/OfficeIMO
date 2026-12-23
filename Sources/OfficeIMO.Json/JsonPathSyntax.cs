@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using System.Globalization;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -429,7 +430,12 @@ internal sealed class JsonPathParser {
 /// <summary>Compiles the regular expressions of <c>match</c> and <c>search</c> (I-Regexp, RFC 9485).</summary>
 internal static class JsonPathRegex {
     private const string AnyPair = "[\\uD800-\\uDBFF][\\uDC00-\\uDFFF]";
+    // A Unicode category can take thousands of characters to spell out, so a pattern that repeats them has a limit.
+    private const int MaxLength = 1_000_000;
+    // The two-letter names in the order of UnicodeCategory.
+    private const string CategoryNames = "LuLlLtLmLoMnMcMeNdNlNoZsZlZpCcCfCsCoPcPdPsPePiPfPoSmScSkSoCn";
     private static readonly TimeSpan Timeout = TimeSpan.FromSeconds(1);
+    private static readonly ConcurrentDictionary<string, string> CategoryPairs = new ConcurrentDictionary<string, string>(StringComparer.Ordinal);
 
     /// <summary>Returns null for a pattern that is not valid, which makes the function false rather than fail.</summary>
     public static Regex? TryCreate(string pattern, bool whole) {
@@ -443,6 +449,14 @@ internal static class JsonPathRegex {
                     i = AppendClass(text, pattern, i + 1);
                     continue;
                 }
+                if (c == '\\' && i + 1 < pattern.Length && pattern[i + 1] is ('p' or 'P')) {
+                    // A category outside a class matches what a class with only that category does.
+                    int end = pattern.IndexOf('}', i) + 1;
+                    if (end == 0) throw new ArgumentException("The property name is not closed.");
+                    AppendClass(text, pattern.Substring(i, end - i) + "]", 0);
+                    i = end;
+                    continue;
+                }
                 i++;
                 if (c == '\\' && i < pattern.Length) text.Append(c).Append(pattern[i++]);
                 // The dot of I-Regexp leaves out only \n and \r; the ECMA-262 dot also leaves out U+2028 and U+2029.
@@ -452,6 +466,7 @@ internal static class JsonPathRegex {
                 else text.Append(c);
             }
             if (whole) text.Append(")$");
+            if (text.Length > MaxLength) throw new ArgumentException("The pattern is too long.");
             return JsonSchemaRegex.Create(text.ToString(), Timeout);
         } catch (ArgumentException) {
             return null;
@@ -468,11 +483,17 @@ internal static class JsonPathRegex {
         // The members in the Basic Multilingual Plane as they are written, and the pairs.
         var units = new StringBuilder();
         var pairs = new StringBuilder();
-        // \P{..} and its like hold the pairs as well, and so does a range across the surrogates.
+        // \D and its like hold every pair as well.
         bool anyPair = false, simple = !negated;
         int start = i;
         while (i < pattern.Length && pattern[i] != ']') {
             int low = ReadMember(pattern, ref i, out string written, out bool complement);
+            string categoryPairs = low < 0 ? GetCategoryPairs(written) : string.Empty;
+            if (categoryPairs.Length > 0) {
+                if (pairs.Length > 0) pairs.Append('|');
+                pairs.Append(categoryPairs);
+                if (pairs.Length > MaxLength) throw new ArgumentException("The pattern is too long.");
+            }
             anyPair |= complement;
             if (low < 0 || i + 1 >= pattern.Length || pattern[i] != '-' || pattern[i + 1] == ']') {
                 if (low > char.MaxValue) AppendPairs(pairs, low, low);
@@ -515,7 +536,7 @@ internal static class JsonPathRegex {
         complement = false;
         if (value == '\\' && i < pattern.Length) {
             char escaped = pattern[i++];
-            complement = escaped is 'P' or 'D' or 'W' or 'S';
+            complement = escaped is 'D' or 'W' or 'S';
             if (escaped is 'p' or 'P') i = pattern.IndexOf('}', i) + 1;
             if (i == 0) throw new ArgumentException("The property name is not closed.");
             value = escaped switch {
@@ -530,6 +551,57 @@ internal static class JsonPathRegex {
         // Escaped, as a circumflex that comes first would negate the class.
         written = value == '^' ? "\\^" : pattern.Substring(start, i - start);
         return value;
+    }
+
+    /// <summary>
+    /// Returns alternatives for the surrogate pairs in the category of <c>\p{..}</c>, or outside that of <c>\P{..}</c>.
+    /// The text is empty for other escapes, for categories without such characters and for names that do not exist.
+    /// </summary>
+    private static string GetCategoryPairs(string escape) {
+        if (escape.Length is < 5 or > 6 || escape[1] is not ('p' or 'P') || escape[2] != '{') return string.Empty;
+        if (CategoryPairs.TryGetValue(escape, out string? known)) return known;
+        string name = escape.Substring(3, escape.Length - 4);
+        var included = new bool[CategoryNames.Length / 2];
+        bool exists = false;
+        for (int category = 0; category < included.Length; category++) {
+            bool named = string.CompareOrdinal(CategoryNames, category * 2, name, 0, name.Length) == 0;
+            exists |= named;
+            included[category] = named == (escape[1] == 'p');
+        }
+        if (!exists) return string.Empty;
+
+        var pairs = new StringBuilder();
+        var characters = new char[2048];
+        var lows = new StringBuilder();
+        string previous = string.Empty;
+        char firstHigh = '\uD800';
+        for (int high = 0xD800; high <= 0xDC00; high++) {
+            lows.Clear();
+            if (high < 0xDC00) {
+                for (int i = 0; i < 1024; i++) {
+                    characters[2 * i] = (char)high;
+                    characters[2 * i + 1] = (char)(0xDC00 + i);
+                }
+                string text = new string(characters);
+                int start = -1;
+                for (int i = 0; i <= 1024; i++) {
+                    bool inside = i < 1024 && included[(int)CharUnicodeInfo.GetUnicodeCategory(text, 2 * i)];
+                    if (inside && start < 0) start = i;
+                    if (inside || start < 0) continue;
+                    lows.AppendFormat(CultureInfo.InvariantCulture, "\\u{0:X4}-\\u{1:X4}", 0xDC00 + start, 0xDC00 + i - 1);
+                    start = -1;
+                }
+            }
+            string current = lows.ToString();
+            if (current == previous) continue;
+            if (previous.Length > 0) {
+                if (pairs.Length > 0) pairs.Append('|');
+                pairs.AppendFormat(CultureInfo.InvariantCulture, "[\\u{0:X4}-\\u{1:X4}][", (int)firstHigh, high - 1).Append(previous).Append(']');
+            }
+            previous = current;
+            firstHigh = (char)high;
+        }
+        return CategoryPairs.GetOrAdd(escape, pairs.ToString());
     }
 
     /// <summary>Appends alternatives that match the surrogate pairs from one code point to another.</summary>
