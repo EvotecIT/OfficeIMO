@@ -132,7 +132,7 @@ public static partial class WordPdfConverterExtensions {
                 if (HasNativeParagraphShapeGroups(new[] { view })) {
                     // Supported anchored groups emit an actual owner line. Inline,
                     // flowed or unsupported groups remain separate flow objects.
-                    if (HasNativeParagraphShapeGroupAnchor(GetNativePageSize(section, options),
+                    if (HasNativeRunningShapeGroupAnchor(GetNativePageSize(section, options),
                         paragraph, new[] { view }, options)) return true;
                     continue;
                 }

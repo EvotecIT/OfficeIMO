@@ -406,7 +406,7 @@ public sealed class WordPdfBarTabTests {
         }
         SetTabs(middle, Tab(W.TabStopValues.Bar));
         // Required field flow admits the group before ordinary running-story
-        // drawing exclusions. The group itself is either anchored or flowed.
+        // drawing exclusions. The group floats behind the text or beside it, and its paragraph keeps a line.
         story.AddParagraph().AddField(WordFieldType.SectionPages);
         document.AddParagraph("BODY");
         string sourceXml = story.Xml().OuterXml;
@@ -417,15 +417,14 @@ public sealed class WordPdfBarTabTests {
         PdfConversionWarning warning = Assert.Single(result.Warnings,
             item => item.Code.StartsWith("native-paragraph-bar-tab-", StringComparison.Ordinal));
         using var pdf = PdfPigDocument.Open(result.ToBytes());
-        Assert.Equal(anchored ? 1 : 0, BarBounds(pdf).Length);
+        Assert.Single(BarBounds(pdf));
         Assert.Contains(pdf.GetPage(1).Paths,
             path => path.IsFilled && path.FillColor.ToRGBValues() == (0D, 1D, 0D));
         string text = string.Concat(pdf.GetPages().SelectMany(page => page.Letters).Select(letter => letter.Value));
         Assert.Contains("PREFIX", text, StringComparison.Ordinal);
         Assert.Contains("INNER", text, StringComparison.Ordinal);
-        Assert.Equal(anchored ? "native-paragraph-bar-tab-approximated" : "native-paragraph-bar-tab-omitted", warning.Code);
-        Assert.Equal(anchored ? OfficeIMO.OfficeConversionLossKind.Approximation : OfficeIMO.OfficeConversionLossKind.Omission,
-            warning.LossKind);
+        Assert.Equal("native-paragraph-bar-tab-approximated", warning.Code);
+        Assert.Equal(OfficeIMO.OfficeConversionLossKind.Approximation, warning.LossKind);
         Assert.ThrowsAny<OfficeConversionException>(() => result.ThrowIfLoss());
         Assert.ThrowsAny<OfficeConversionException>(() => result.Report.ThrowIfLoss());
         Assert.Equal(sourceXml, story.Xml().OuterXml);

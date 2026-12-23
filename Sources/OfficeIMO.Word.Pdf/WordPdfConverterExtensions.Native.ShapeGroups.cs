@@ -25,14 +25,14 @@ namespace OfficeIMO.Word.Pdf {
                         pdf.PageSize.Width.ToPoints() - margins.Left.ToPoints() - margins.Right.ToPoints(), align, style)),
                 picture => RenderNativeImage(pdf, picture, align, options, "inline shape group fallback picture", paragraphSpacing: paragraphSpacing), inlineObjects);
 
-        private static bool HasNativeParagraphShapeGroupAnchor(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph,
+        private static bool HasNativeRunningShapeGroupAnchor(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph,
             IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options) {
             var style = new PdfCore.PdfParagraphStyle();
             int imageCount = 0;
             // Keep cancellation, image limits and resource policy, while keeping
             // this read-only preparation's warnings out of the real operation.
             ProjectNativeParagraphShapeGroups(pageSize, paragraph, runs, options?.CloneForProjection(), style,
-                null, ref imageCount);
+                null, ref imageCount, runningStory: true);
             return style.AnchoredCanvas != null;
         }
 
