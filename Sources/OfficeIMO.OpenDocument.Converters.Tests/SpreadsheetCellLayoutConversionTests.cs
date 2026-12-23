@@ -33,6 +33,29 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Feature == "blank-cell-tail-styles");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RepeatedColumnRunsKeepTheirWidthAcrossTheWholeSheet(bool hidden) {
+        // A column limit stops the converter from using one default width, so the wide run is written column by column.
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Layout");
+        sheet.Column(0).Width = OfficeLength.Centimeters(1);
+        sheet.Column(1).Width = OfficeLength.Centimeters(4);
+        sheet.Column(1).Hidden = hidden;
+        XElement wide = sheet.Element.Elements(OdfNamespaces.Table + "table-column").Last();
+        wide.SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 16_382);
+        source.MarkPartDirty("content.xml");
+
+        using ExcelDocument output = source.ConvertToExcelWithEvidence(new OdsExcelExportOptions { MaxColumns = 16_383 }).Value;
+
+        IReadOnlyList<ExcelColumnInfo> columns = output.Sheets.Single().GetColumnDefinitions();
+        ExcelColumnInfo last = Assert.Single(columns, column => column.EndIndex == 16_383);
+        ExcelColumnInfo second = Assert.Single(columns, column => column.StartIndex <= 2 && column.EndIndex >= 2);
+        Assert.Equal(second.Width, last.Width);
+        Assert.Equal(hidden, last.Hidden);
+    }
+
     [Fact]
     public void RepeatedHiddenRowsRespectIndividualLayoutBudget() {
         OdsDocument source = OdsDocument.Create();

@@ -101,19 +101,21 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             var ranges = new List<LegacyDocParagraphFormatRange>();
             var dataContext = new LegacyDocDataPropertyContext(dataStream ?? Array.Empty<byte>(), options ?? new LegacyDocImportOptions());
 
+            // A page describes its own offsets, so reading one again for another bin adds nothing.
+            var readPages = new HashSet<int>();
             for (int binIndex = 0; binIndex < binCount; binIndex++) {
                 if (!TryConsumeParagraphWork(dataContext, 12, ref warning)) break;
                 int fcStart = LegacyDocFib.ReadInt32(tableStream, cpArrayOffset + (binIndex * 4));
                 int fcEnd = LegacyDocFib.ReadInt32(tableStream, cpArrayOffset + ((binIndex + 1) * 4));
                 int pageNumber = LegacyDocFib.ReadInt32(tableStream, bteArrayOffset + (binIndex * 4));
-                if (fcEnd <= fcStart) {
+                if (fcEnd <= fcStart || !readPages.Add(pageNumber)) {
                     continue;
                 }
 
                 long pageOffsetLong = (long)pageNumber * OleSectorSize;
                 if (pageOffsetLong < 0 || pageOffsetLong > wordDocumentStream.Length - (long)OleSectorSize) {
                     warning = "A paragraph-format bin table entry points outside the WordDocument stream.";
-                    return ranges;
+                    return OrderRanges(ranges);
                 }
 
                 int pageOffset = (int)pageOffsetLong;
@@ -121,10 +123,25 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 if (dataContext.WorkLimitExceeded) break;
             }
 
-            return ranges
+            return OrderRanges(ranges);
+        }
+
+        /// <summary>
+        /// Sorts the ranges and trims overlaps, so each offset keeps the first range that covers it
+        /// and readers can find it with a binary search.
+        /// </summary>
+        private static IReadOnlyList<LegacyDocParagraphFormatRange> OrderRanges(List<LegacyDocParagraphFormatRange> ranges) {
+            var ordered = new List<LegacyDocParagraphFormatRange>(ranges.Count);
+            int covered = int.MinValue;
+            foreach (LegacyDocParagraphFormatRange range in ranges
                 .OrderBy(range => range.FileOffsetStart)
-                .ThenBy(range => range.FileOffsetEnd)
-                .ToArray();
+                .ThenBy(range => range.FileOffsetEnd)) {
+                int start = Math.Max(range.FileOffsetStart, covered);
+                if (range.FileOffsetEnd <= start) continue;
+                ordered.Add(new LegacyDocParagraphFormatRange(start, range.FileOffsetEnd, range.Format));
+                covered = range.FileOffsetEnd;
+            }
+            return ordered;
         }
 
         private static void ReadPapxFkp(byte[] wordDocumentStream, int pageOffset, List<LegacyDocParagraphFormatRange> ranges,

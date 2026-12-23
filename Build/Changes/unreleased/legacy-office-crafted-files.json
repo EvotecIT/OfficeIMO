@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 0,
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel"
+  ],
+  "description": "A crafted `.doc` file with thousands of nested fields no longer crashes the process with a stack overflow; more than 256 open fields throw `OfficeLimitExceededException`. Out-of-order formatting ranges in `.doc` files and long formulas in `.xls` files no longer make reading take quadratic time."
+}

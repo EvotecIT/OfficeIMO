@@ -31,7 +31,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                     continue;
                 }
 
-                LegacyDocCharacterFormat format = GetFormatForFileOffset(formattingRanges, character.FileOffset);
+                LegacyDocCharacterFormat format = LegacyDocDocument.GetFormatForFileOffset(formattingRanges, character.FileOffset);
                 if (format.PictureDataOffset == null) {
                     continue;
                 }
@@ -197,18 +197,6 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
             payloadLength = checked((int)declaredLength);
             return true;
-        }
-
-        private static LegacyDocCharacterFormat GetFormatForFileOffset(
-            IReadOnlyList<LegacyDocCharacterFormatRange> ranges,
-            int fileOffset) {
-            for (int index = 0; index < ranges.Count; index++) {
-                if (ranges[index].Contains(fileOffset)) {
-                    return ranges[index].Format;
-                }
-            }
-
-            return LegacyDocCharacterFormat.Default;
         }
 
         private static bool CoversDataStream(IReadOnlyDictionary<int, int> ranges, int dataLength) {

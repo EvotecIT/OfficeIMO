@@ -27,7 +27,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             var bookmarks = new LegacyDocBookmarkProjectionTracker(Array.Empty<LegacyDocBookmark>());
             Text = BuildFormattedParagraphs(model.Body, model.Characters, model.Paragraphs,
                 Sections, bookmarks, new Dictionary<int, LegacyDocPicture>(),
-                options.ReportUnsupportedContent, orderedFormattingRanges: true, fieldMetadata: model.FieldMetadata);
+                options.ReportUnsupportedContent, fieldMetadata: model.FieldMetadata);
             AddFieldMetadataDiagnostics(model.FieldMetadata, options.ReportUnsupportedContent);
             cancellationToken.ThrowIfCancellationRequested();
 

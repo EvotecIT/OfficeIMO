@@ -192,6 +192,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 AddError("doc-piece-table-invalid", textError ?? "The legacy DOC piece table could not be decoded.");
                 return;
             }
+            LegacyDocField.ValidateNesting(textContent.AllCharacters);
             cancellationToken.ThrowIfCancellationRequested();
 
             var fieldMetadata = LegacyDocFieldMetadataReader.Read(tableStream, fib, textContent.AllCharacters, tableStreamName);
