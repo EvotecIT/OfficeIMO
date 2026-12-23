@@ -19,6 +19,8 @@ namespace OfficeIMO.Excel {
             internal Dictionary<(object Part, int R1, int C1, int R2, int C2), (FormulaArgumentValue[] Values, int Depth)> Ranges { get; } = new();
             /// <summary>Lookup ranges that hold formulas or array output, which lookups keep reading cell by cell.</summary>
             internal HashSet<(object Part, int R1, int C1, int R2, int C2)> LazyRanges { get; } = new();
+            /// <summary>The rows below the header of each active filter, by sheet, read when a subtotal meets a hidden row.</summary>
+            internal Dictionary<Uri, List<(int First, int Last)>> FilteredRows { get; } = new();
             private const int MaximumRememberedCells = 8 * 1024 * 1024;
             private int _rememberedCells;
 
@@ -136,10 +138,9 @@ namespace OfficeIMO.Excel {
                     evaluated = TryEvaluateScalarExpression(NormalizeSupportedFunctionPrefix(formula), out result);
                 } else {
                     evaluated = TryEvaluateFormulaValueCore(formula, out result);
-                    if (!evaluated && t_formulaArrayMode == FormulaArrayMode.Ordinary
-                        && ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(formula, out ExcelFormulaFunctionCallSyntax? call)) {
+                    if (!evaluated && ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(formula, out ExcelFormulaFunctionCallSyntax? call)) {
                         _formulaReferenceError = default;
-                        evaluated = TryEvaluateIntersectedCall(call!, out result);
+                        evaluated = TryEvaluateIntersectedCall(call!, out result) || TryEvaluateCoercedCall(call!, out result);
                     }
                 }
                 // A reference error is a result only after the owning expression

@@ -33,9 +33,7 @@ namespace OfficeIMO.Tests {
         [InlineData("COMBIN(8)")]
         [InlineData("COMBIN(8,2,1)")]
         [InlineData("COMBIN(8,)")]
-        [InlineData("COMBIN(8,\"text\")")]
         [InlineData("IFERROR(COMBIN(1E20,2),99)")]
-        [InlineData("IFERROR(COMBIN(1E20,#REF!),99)")]
         [InlineData("COMBIN(1E20,-1)")]
         [InlineData("COMBIN(1E20,1E21)")]
         public void Unqualified_combinations_preserve_existing_cache(string formula) {

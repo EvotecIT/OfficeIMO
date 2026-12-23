@@ -7,6 +7,10 @@ namespace OfficeIMO.Excel {
                 || !TryResolveFormulaArgument(tokens[0], out var dataField)) return false;
             if (dataField.IsError) { result = dataField; return true; }
             if (dataField.Number.HasValue || dataField.Text == null) return false;
+            // Pivot tables of .xls files are kept as records only, and the old form names its item inside one text.
+            if (_excelDocument.LegacyXlsUnsupportedFeatures.Any(feature => feature.Kind == Legacy.XlsUnsupportedFeatureKind.PivotTable)
+                || tokens.Count == 2 && !TryResolveFormulaRangeReference(tokens[1], out _, out _, out _, out _, out _)
+                    && TryResolveFormulaRangeReference(tokens[0], out _, out _, out _, out _, out _)) return false;
             var criteria = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
             for (int index = 2; index < tokens.Count; index += 2) {
                 if (!TryResolveFormulaArgument(tokens[index], out var field) || !TryResolveFormulaArgument(tokens[index + 1], out var item)) return false;

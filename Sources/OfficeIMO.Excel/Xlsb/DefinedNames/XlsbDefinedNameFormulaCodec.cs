@@ -163,10 +163,8 @@ namespace OfficeIMO.Excel.Xlsb.NameRecords {
                 reason = "rows outside XLSB worksheet limits";
                 return false;
             }
-            if ((firstColumnBits & 0xC000) != 0 || (lastColumnBits & 0xC000) != 0) {
-                reason = "relative defined-name references";
-                return false;
-            }
+            // The general formula reader keeps relative rows and columns.
+            if ((firstColumnBits & 0xC000) != 0 || (lastColumnBits & 0xC000) != 0) return false;
 
             int firstColumn = firstColumnBits & 0x3FFF;
             int lastColumn = lastColumnBits & 0x3FFF;

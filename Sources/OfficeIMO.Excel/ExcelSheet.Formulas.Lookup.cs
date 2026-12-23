@@ -24,7 +24,8 @@ namespace OfficeIMO.Excel {
             if (tokens.Count < 3 || tokens.Count > 4
                 || !TryResolveLookupArgument(tokens[0], out var lookupValue)
                 || lookupValue.IsUnresolvedFormula
-                || !TryGetLookupPositionArgument(tokens[2], out int resultIndex, out FormulaArgumentValue indexError)) {
+                || !TryResolveFormulaArgument(tokens[2], out FormulaArgumentValue indexValue)
+                || !TryGetLookupPosition(indexValue, out int resultIndex, out FormulaArgumentValue indexError)) {
                 return false;
             }
             FormulaArgumentValue modeValue = FormulaArgumentValue.Boolean(tokens.Count != 4 || tokens[3].Length > 0);
@@ -35,8 +36,12 @@ namespace OfficeIMO.Excel {
             if (!TryResolveLookupSource(tokens[1], ref budget, out FormulaLookupSource source)) return false;
             if (_formulaReferenceError.IsError) return true;
             if (lookupValue.IsError) { result = lookupValue; return true; }
-            if (indexError.IsError) { result = indexError; return true; }
             if (modeValue.IsError) { result = modeValue; return true; }
+            if (indexError.IsError) {
+                // An error as the column or row number counts as one the table lacks, while text is no number.
+                result = indexValue.IsError ? FormulaArgumentValue.Error("#REF!") : indexError;
+                return true;
+            }
             if (source.Error.IsError) { result = source.Error; return true; }
             lookupValue = NormalizeLookupResult(lookupValue);
             bool vertical = function == "VLOOKUP", approximate = modeValue.Number != 0d;
@@ -119,7 +124,8 @@ namespace OfficeIMO.Excel {
             error = default;
             if (!TryResolveFormulaValueArgument(token, out FormulaArgumentValue value)) return false;
             if (value.IsError) { error = value; return true; }
-            return value.Number.HasValue && TryGetWholeNumber(value.Number.Value, out number);
+            // A position is cut to its whole part.
+            return value.Number.HasValue && TryGetWholeNumber(Math.Truncate(value.Number.Value), out number);
         }
 
         private bool TryGetModernLookupMode(string token, bool search, out int mode, out FormulaArgumentValue error) {
@@ -148,7 +154,15 @@ namespace OfficeIMO.Excel {
             bool requireInteger = false, bool truncateNegativeFractions = false) {
             number = 0;
             error = default;
-            if (!TryResolveFormulaArgument(token, out FormulaArgumentValue value) || value.IsUnresolvedFormula) return false;
+            return TryResolveFormulaArgument(token, out FormulaArgumentValue value)
+                && TryGetLookupPosition(value, out number, out error, requireInteger, truncateNegativeFractions);
+        }
+
+        private static bool TryGetLookupPosition(FormulaArgumentValue value, out int number, out FormulaArgumentValue error,
+            bool requireInteger = false, bool truncateNegativeFractions = false) {
+            number = 0;
+            error = default;
+            if (value.IsUnresolvedFormula) return false;
             if (value.IsError) { error = value; return true; }
             double position = value.Number ?? 0d;
             if (value.HasValue && !value.Number.HasValue

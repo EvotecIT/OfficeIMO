@@ -199,7 +199,7 @@ public sealed class ExcelOrdinaryFormulaTests {
     [Theory]
     [InlineData("A1:A5", "2")]
     [InlineData("A3:A5", "#VALUE!")]
-    [InlineData("A1:B5", null)]
+    [InlineData("A1:B5", "#VALUE!")]
     [InlineData("SUM(IF(C1:C5=\"apple\",A1:A5,0))", "0")]
     [InlineData("SUM(IF(C1:C5=\"pear\",A1:A5,0))", "15")]
     [InlineData("SUM(LEN(C1:C5))", "4")]

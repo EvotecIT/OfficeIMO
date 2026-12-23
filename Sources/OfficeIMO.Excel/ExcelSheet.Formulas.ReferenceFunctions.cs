@@ -191,7 +191,7 @@ namespace OfficeIMO.Excel {
                     text = converted!;
                 }
                 if (TryResolveFormulaRangeReference(text, currentRow, out sheet, out r1, out c1, out r2, out c2,
-                    allowLexicalBinding: false)) return true;
+                    allowLexicalBinding: false, allowOperators: false)) return true;
                 // A name whose own reference is an error, such as an INDIRECT of invalid text, passes that error on.
                 if (TryTakeIndirectReferenceError(out error)) return true;
                 // A qualified reference whose sheet is missing names nothing.

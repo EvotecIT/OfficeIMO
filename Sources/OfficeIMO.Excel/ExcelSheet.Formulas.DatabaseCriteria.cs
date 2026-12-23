@@ -75,7 +75,7 @@ namespace OfficeIMO.Excel {
                         if (!IsEvaluatedDatabaseOperand(field)) return false;
                         matches = condition.Logical is bool logical
                             ? field.IsBoolean && (field.Number.GetValueOrDefault() != 0) == logical
-                            : MatchesDatabaseCriterion(field, condition.Criterion);
+                            : MatchesCriteria(field, condition.Criterion);
                     } else {
                         matches = false;
                     }
@@ -84,14 +84,6 @@ namespace OfficeIMO.Excel {
                 if (matches) { result = true; break; }
             }
             return true;
-        }
-
-        private static bool MatchesDatabaseCriterion(FormulaArgumentValue value, FormulaCriteria criterion) {
-            if (criterion.ErrorCode == null && criterion.Text.Length == 0) {
-                if (criterion.Kind == FormulaCriteriaOperator.Equal) return !value.HasValue;
-                if (criterion.Kind == FormulaCriteriaOperator.NotEqual) return value.HasValue;
-            }
-            return MatchesCriteria(value, criterion);
         }
     }
 }

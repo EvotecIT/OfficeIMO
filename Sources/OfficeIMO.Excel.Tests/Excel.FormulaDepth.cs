@@ -489,7 +489,7 @@ namespace OfficeIMO.Tests {
             Assert.Equal(new[] { "Unqualified Current Row!A2" }, second.FormulaDependencies);
             ExcelFormulaDependencyNode spaced = Assert.IsType<ExcelFormulaDependencyNode>(
                 graph.FindNode("Unqualified Current Row", "C2"));
-            Assert.Equal(new[] { "Unqualified Current Row!D2" }, spaced.Dependencies);
+            Assert.Equal(new[] { "Unqualified Current Row!D2:D3" }, spaced.Dependencies);
             Assert.Equal(new[] { "Unqualified Current Row!D2" }, spaced.FormulaDependencies);
             ExcelFormulaDependencyNode nested = Assert.IsType<ExcelFormulaDependencyNode>(
                 graph.FindNode("Unqualified Current Row", "D2"));
@@ -801,7 +801,7 @@ namespace OfficeIMO.Tests {
             sheet.Cell(1, 2).Formula("Alias");
             sheet.Cell(1, 3).Formula("First");
             using ExcelDocument document = EditWorkbookPackage(created, workbookPart => AppendDefinedNames(workbookPart,
-                new DefinedName("'Chained Names'!A1") { Name = "Base" },
+                new DefinedName("'Chained Names'!$A$1") { Name = "Base" },
                 new DefinedName("Base") { Name = "Alias" },
                 new DefinedName("Second") { Name = "First" },
                 new DefinedName("First") { Name = "Second" }));

@@ -158,7 +158,7 @@ namespace OfficeIMO.Excel {
         }
 
         /// <summary>Relocates a shared formula for evaluation and native serialization through the same reference rules.</summary>
-        internal string TranslateSharedFormula(string formula, int rowOffset, int columnOffset) {
+        internal string TranslateSharedFormula(string formula, int rowOffset, int columnOffset, bool wrap = false) {
             if (formula.Length == 0 || formula.Length > MaxSupportedFormulaLength
                 || (rowOffset == 0 && columnOffset == 0)) {
                 return formula;
@@ -167,7 +167,7 @@ namespace OfficeIMO.Excel {
             return ExcelFormulaReferenceRewriter.RewriteReferences(formula, reference =>
                 IsSharedFormulaFunctionToken(formula, reference)
                     ? reference.Text
-                    : TranslateSharedFormulaReference(reference, rowOffset, columnOffset));
+                    : TranslateSharedFormulaReference(reference, rowOffset, columnOffset, wrap));
         }
 
         private bool IsSharedFormulaFunctionToken(string formula, ExcelFormulaReferenceCandidate match) {
@@ -241,7 +241,8 @@ namespace OfficeIMO.Excel {
         private static string TranslateSharedFormulaReference(
             ExcelFormulaReferenceCandidate match,
             int rowOffset,
-            int columnOffset) {
+            int columnOffset,
+            bool wrap) {
             ExcelReference reference = match.Reference;
             string qualifier = reference.IsQualified ? reference.Qualifier + "!" : string.Empty;
             string start;
@@ -249,18 +250,18 @@ namespace OfficeIMO.Excel {
             switch (reference.Kind) {
                 case ExcelReferenceKind.Cell:
                 case ExcelReferenceKind.Range:
-                    start = TranslateSharedFormulaCell(reference.Start, rowOffset, columnOffset);
+                    start = TranslateSharedFormulaCell(reference.Start, rowOffset, columnOffset, wrap);
                     end = reference.End.Equals(reference.Start)
                         ? start
-                        : TranslateSharedFormulaCell(reference.End, rowOffset, columnOffset);
+                        : TranslateSharedFormulaCell(reference.End, rowOffset, columnOffset, wrap);
                     break;
                 case ExcelReferenceKind.WholeColumn:
-                    start = TranslateSharedFormulaColumn(reference.Start, columnOffset);
-                    end = TranslateSharedFormulaColumn(reference.End, columnOffset);
+                    start = TranslateSharedFormulaColumn(reference.Start, columnOffset, wrap);
+                    end = TranslateSharedFormulaColumn(reference.End, columnOffset, wrap);
                     break;
                 case ExcelReferenceKind.WholeRow:
-                    start = TranslateSharedFormulaRow(reference.Start, rowOffset);
-                    end = TranslateSharedFormulaRow(reference.End, rowOffset);
+                    start = TranslateSharedFormulaRow(reference.Start, rowOffset, wrap);
+                    end = TranslateSharedFormulaRow(reference.End, rowOffset, wrap);
                     break;
                 default:
                     return match.Text;
@@ -271,9 +272,12 @@ namespace OfficeIMO.Excel {
             return translated;
         }
 
-        private static string TranslateSharedFormulaCell(ExcelReferencePoint point, int rowOffset, int columnOffset) {
-            int targetRow = point.RowAbsolute ? point.Row : point.Row + rowOffset;
-            int targetColumn = point.ColumnAbsolute ? point.Column : point.Column + columnOffset;
+        /// <summary>References in defined names continue at the other side of the grid; shared formulas leave it.</summary>
+        private static int WrapSharedFormulaIndex(int index, int count, bool wrap) => wrap && index > count ? index - count : index;
+
+        private static string TranslateSharedFormulaCell(ExcelReferencePoint point, int rowOffset, int columnOffset, bool wrap) {
+            int targetRow = point.RowAbsolute ? point.Row : WrapSharedFormulaIndex(point.Row + rowOffset, ExcelA1.MaxRows, wrap);
+            int targetColumn = point.ColumnAbsolute ? point.Column : WrapSharedFormulaIndex(point.Column + columnOffset, ExcelA1.MaxColumns, wrap);
             if (targetRow <= 0 || targetRow > ExcelA1.MaxRows || targetColumn <= 0 || targetColumn > ExcelA1.MaxColumns) {
                 return "#REF!";
             }
@@ -284,15 +288,15 @@ namespace OfficeIMO.Excel {
                 + targetRow.ToString(CultureInfo.InvariantCulture);
         }
 
-        private static string TranslateSharedFormulaColumn(ExcelReferencePoint point, int columnOffset) {
-            int targetColumn = point.ColumnAbsolute ? point.Column : point.Column + columnOffset;
+        private static string TranslateSharedFormulaColumn(ExcelReferencePoint point, int columnOffset, bool wrap) {
+            int targetColumn = point.ColumnAbsolute ? point.Column : WrapSharedFormulaIndex(point.Column + columnOffset, ExcelA1.MaxColumns, wrap);
             return targetColumn <= 0 || targetColumn > ExcelA1.MaxColumns
                 ? "#REF!"
                 : (point.ColumnAbsolute ? "$" : string.Empty) + ExcelA1.ColumnIndexToLetters(targetColumn);
         }
 
-        private static string TranslateSharedFormulaRow(ExcelReferencePoint point, int rowOffset) {
-            int targetRow = point.RowAbsolute ? point.Row : point.Row + rowOffset;
+        private static string TranslateSharedFormulaRow(ExcelReferencePoint point, int rowOffset, bool wrap) {
+            int targetRow = point.RowAbsolute ? point.Row : WrapSharedFormulaIndex(point.Row + rowOffset, ExcelA1.MaxRows, wrap);
             return targetRow <= 0 || targetRow > ExcelA1.MaxRows
                 ? "#REF!"
                 : (point.RowAbsolute ? "$" : string.Empty) + targetRow.ToString(CultureInfo.InvariantCulture);
