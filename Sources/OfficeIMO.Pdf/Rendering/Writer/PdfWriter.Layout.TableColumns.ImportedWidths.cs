@@ -22,6 +22,7 @@ internal static partial class PdfWriter {
             double indents = layout.LineWidths != null
                 ? Math.Max(0D, TableCellNoWrapWidth - layout.LineWidths[lineIndex]) : 0D;
             double firstLineIndents = indents;
+            bool startsParagraph = false;
             if (wholeLine || cell.NoWrap) {
                 minimum = Math.Max(minimum, MeasureRichLineWidth(line, options) + indents);
                 continue;
@@ -30,8 +31,9 @@ internal static partial class PdfWriter {
                 while (paragraphIndex + 1 < ranges.Count && ranges[paragraphIndex + 1].StartLine <= lineIndex)
                     paragraphIndex++;
                 PdfTableCellParagraph paragraph = ranges[paragraphIndex].Paragraph;
-                // A hanging first line has extra room, but any word may need
-                // the narrower continuation frame at the full body indent.
+                startsParagraph = ranges[paragraphIndex].StartLine == lineIndex;
+                // Only the opening word of a hanging paragraph is sure to have the first line's
+                // extra room. Any later word may need the full body indent.
                 indents = Math.Max(indents, Math.Max(0D, paragraph.LeftIndent.ToPoints() + paragraph.RightIndent.ToPoints()));
             }
             if (objectsOnly) {
@@ -44,33 +46,38 @@ internal static partial class PdfWriter {
                 continue;
             }
             var word = new System.Collections.Generic.List<RichSeg>();
+            double MeasureWord() {
+                bool opensParagraph = startsParagraph && word.Count > 0;
+                if (opensParagraph) startsParagraph = false;
+                return MeasureImportedTableWordMinimumWithIndents(word, options, indents, firstLineIndents, opensParagraph);
+            }
             foreach (RichSeg segment in line) {
                 if (segment.InlineElement != null && segment.InlineElement is not PdfInlineBox { IsTextSpacer: true }) {
                     // Inline pictures can wrap independently of adjacent words;
                     // their own frame is the indivisible minimum, not the full
                     // text-and-picture sequence without spaces.
-                    minimum = Math.Max(minimum, MeasureImportedTableWordMinimumWithIndents(word, options, indents, firstLineIndents));
+                    minimum = Math.Max(minimum, MeasureWord());
                     minimum = Math.Max(minimum, GetRichSegmentWidth(segment) + indents);
                     word.Clear();
                     continue;
                 }
                 if (segment.LeadingSpace || segment.LeadingIsTab) {
-                    minimum = Math.Max(minimum, MeasureImportedTableWordMinimumWithIndents(word, options, indents, firstLineIndents));
+                    minimum = Math.Max(minimum, MeasureWord());
                     word.Clear();
                 }
                 word.Add(segment);
                 if (segment.EndsWithHardBreak || segment.EndsWithTextSeparator) {
-                    minimum = Math.Max(minimum, MeasureImportedTableWordMinimumWithIndents(word, options, indents, firstLineIndents));
+                    minimum = Math.Max(minimum, MeasureWord());
                     word.Clear();
                 }
             }
-            minimum = Math.Max(minimum, MeasureImportedTableWordMinimumWithIndents(word, options, indents, firstLineIndents));
+            minimum = Math.Max(minimum, MeasureWord());
         }
         return minimum;
     }
 
     private static double MeasureImportedTableWordMinimumWithIndents(System.Collections.Generic.IReadOnlyList<RichSeg> segments,
-        PdfCreateOptions? options, double continuationIndents, double firstLineIndents) {
+        PdfCreateOptions? options, double continuationIndents, double firstLineIndents, bool opensParagraph) {
         if (segments.Count == 0) return continuationIndents;
         string text = string.Concat(segments.Select(segment => segment.Text));
         if (text.Length == 0) return segments.Sum(GetRichSegmentWidth) +
@@ -118,9 +125,9 @@ internal static partial class PdfWriter {
             if (end < text.Length && lastSegment != null && Array.BinarySearch(hyphens, end) >= 0)
                 width += MeasureRichText("-", lastSegment.Font, lastSegment.NamedFont,
                     lastSegment.FontSize, lastSegment.Baseline, options, lastSegment.FeatureSettings, lastSegment.HorizontalTextScaling, lastSegment.CharacterSpacing);
-            // Only the chunk containing the marker spacer occupies the hanging
+            // Only the opening chunk or the one containing the marker spacer occupies the hanging
             // first-line frame. Later hyphen/CJK chunks need the full body indent.
-            minimum = Math.Max(minimum, width + (hasTextSpacer ? firstLineIndents : continuationIndents));
+            minimum = Math.Max(minimum, width + (hasTextSpacer || opensParagraph && start == 0 ? firstLineIndents : continuationIndents));
             start = end;
         }
         return minimum;

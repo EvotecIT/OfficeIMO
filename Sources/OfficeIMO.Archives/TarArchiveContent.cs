@@ -1,5 +1,8 @@
 using System.Globalization;
 using System.Text;
+#if NET8_0_OR_GREATER
+using System.Runtime.Intrinsics;
+#endif
 using OfficeIMO.Core.Internal;
 
 namespace OfficeIMO.Archives;
@@ -132,6 +135,9 @@ internal static class TarArchiveContent {
         private MemoryStream? _extensions;
         private string? _longName, _longLink;
         private ArchiveOwner? _owner;
+        // The last header's id fields and its magic and name fields, with the owner they gave. All zeros give none.
+        private readonly byte[] _ownerFields = new byte[88];
+        private ArchiveOwner? _fieldOwner;
         private long _metadata, _position, _bodyEnd;
         private readonly long _length;
         private int _count;
@@ -292,6 +298,19 @@ internal static class TarArchiveContent {
         /// <summary>Owner and group are descriptive, so a field that cannot be read is left out instead of failing the member.
         /// Neighbouring members usually share one owner, and then one object.</summary>
         private ArchiveOwner? ReadOwner(byte[] block, Dictionary<string, string>? pax) {
+            // The same fields under the same kind of header mean the same owner.
+            if (pax != null) return ParseOwner(block, pax);
+            var ids = new ReadOnlySpan<byte>(block, 108, 16);
+            var names = new ReadOnlySpan<byte>(block, 257, 72);
+            if (!ids.SequenceEqual(new ReadOnlySpan<byte>(_ownerFields, 0, 16)) || !names.SequenceEqual(new ReadOnlySpan<byte>(_ownerFields, 16, 72))) {
+                ids.CopyTo(_ownerFields);
+                names.CopyTo(new Span<byte>(_ownerFields, 16, 72));
+                _fieldOwner = ParseOwner(block, null);
+            }
+            return _fieldOwner;
+        }
+
+        private ArchiveOwner? ParseOwner(byte[] block, Dictionary<string, string>? pax) {
             // Only ustar and GNU headers have name fields; older ones may hold anything there.
             bool named = block[257] == 'u' && block[258] == 's' && block[259] == 't' && block[260] == 'a' && block[261] == 'r';
             string? user = Name("uname", 265), group = Name("gname", 297);
@@ -474,12 +493,29 @@ internal static class TarArchiveContent {
     }
 
     private static bool ChecksumMatches(byte[] block, long stored) {
-        long unsignedSum = 0, signedSum = 0;
-        for (int index = 0; index < Block; index++) {
-            byte value = index >= 148 && index < 156 ? (byte)' ' : block[index];
-            unsignedSum += value; signedSum += (sbyte)value;
+        // The checksum field itself counts as spaces. Old producers summed signed bytes.
+        long sum = SumBytes(block) + 8 * ' ', high = 0;
+        for (int index = 148; index < 156; index++) sum -= block[index];
+        if (stored == sum) return true;
+        for (int index = 0; index < Block; index++) if (block[index] >= 0x80 && (index < 148 || index >= 156)) high++;
+        return stored == sum - 256 * high;
+    }
+
+    private static long SumBytes(byte[] block) {
+#if NET8_0_OR_GREATER
+        if (Vector128.IsHardwareAccelerated) {
+            // 64 additions of at most 255 to each of the eight counters stay below 65,536.
+            Vector128<ushort> sums = Vector128<ushort>.Zero;
+            for (int offset = 0; offset < Block; offset += Vector128<byte>.Count) {
+                Vector128<byte> bytes = Vector128.Create(block, offset);
+                sums += Vector128.WidenLower(bytes) + Vector128.WidenUpper(bytes);
+            }
+            return Vector128.Sum(Vector128.WidenLower(sums) + Vector128.WidenUpper(sums));
         }
-        return stored == unsignedSum || stored == signedSum;
+#endif
+        long sum = 0;
+        for (int index = 0; index < Block; index++) sum += block[index];
+        return sum;
     }
 
     internal static long ParseNumber(byte[] block, int offset, int length, string field) {

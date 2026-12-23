@@ -5,7 +5,7 @@ namespace OfficeIMO.Word.Pdf;
 
 
 public static partial class WordPdfConverterExtensions {
-    private readonly record struct NativeAnchoredImagePlacement(double X, double Y, bool MarginX, bool ParagraphY);
+    private readonly record struct NativeAnchoredImagePlacement(double X, double Y, bool MarginX, bool ParagraphY, bool FirstLineY);
 
     /// <summary>Shares supported picture-anchor geometry between running-story admission and emission.</summary>
     private static bool TryResolveNativeAnchoredImagePlacement(WordDocument document, OfficeXmlNode drawing,
@@ -46,7 +46,7 @@ public static partial class WordPdfConverterExtensions {
                 pageSize.Width.ToPoints(), margins.Left.ToPoints(), margins.Right.ToPoints(), width, false, out double x) ||
             !TryGetNativeGroupAxis(vertical, layout.VerticalOffsetPoints, layout.VerticalAlignment,
                 pageSize.Height.ToPoints(), margins.Top.ToPoints(), margins.Bottom.ToPoints(), height, true, out double y)) return false;
-        placement = new NativeAnchoredImagePlacement(x, y, marginX, paragraphY);
+        placement = new NativeAnchoredImagePlacement(x, y, marginX, paragraphY, layout.VerticalRelativeFrom == "line");
         return true;
     }
 
@@ -127,7 +127,7 @@ public static partial class WordPdfConverterExtensions {
         });
         IReadOnlyList<PdfCore.PdfCanvasItem> items = imageCanvas.Items;
         if (placement.MarginX) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasMarginAnchorItem(items, margins.Left.ToPoints()) };
-        if (placement.ParagraphY) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasParagraphAnchorItem(items) };
+        if (placement.ParagraphY) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasParagraphAnchorItem(items, placement.FirstLineY) };
         if (behindText) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasBehindTextItem(items, layout.RelativeHeight) };
         else if (storyLayer) items = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasInFrontOfTextItem(items, layout.RelativeHeight) };
         PdfCore.PdfPageCanvas canvas = target ?? new PdfCore.PdfPageCanvas();

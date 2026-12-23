@@ -14,12 +14,12 @@ internal sealed partial class LzmaArchiveEncoder {
         // the slot apart without a look at their bytes, which are rarely in the processor's cache.
         private const int PositionBits = 25;
         private const uint PositionMask = (1u << PositionBits) - 1;
-        private readonly int _mediumShift;
-        private readonly int _groupShift;
+        private int _mediumShift;
+        private int _groupShift;
         // The latest position for each six-byte prefix.
-        private readonly uint[] _mediumHeads = Array.Empty<uint>();
+        private uint[] _mediumHeads = Array.Empty<uint>();
         // The latest positions for each eleven-byte prefix, newest first.
-        private readonly uint[] _groups = Array.Empty<uint>();
+        private uint[] _groups = Array.Empty<uint>();
 
         private Match SearchPrefixes(int position, int maximum) {
             byte[] bytes = _bytes;
@@ -30,13 +30,13 @@ internal sealed partial class LzmaArchiveEncoder {
             if (position + IndexedPrefixBytes > _end) {
                 // The end of the data isn't indexed until more follows, but a short match can still be found there.
                 if (position + 3 > _end) return default;
-                candidate = _shortHeads![ShortHash(bytes[position] | (uint)bytes[position + 1] << 8 | (uint)bytes[position + 2] << 16)];
+                candidate = _shortHeads[ShortHash(bytes[position] | (uint)bytes[position + 1] << 8 | (uint)bytes[position + 2] << 16)];
                 if (candidate >= limit && position - candidate <= ShortDistance) Take(bytes, candidate, position, maximum, ref longest, ref pairs);
                 return Found(longest, pairs);
             }
 
             HashPrefixes(position, out int recent, out ulong medium, out ulong distant);
-            ref int recentHead = ref _shortHeads![recent];
+            ref int recentHead = ref _shortHeads[recent];
             candidate = recentHead;
             recentHead = position;
             if (candidate >= limit && position - candidate <= ShortDistance) Take(bytes, candidate, position, maximum, ref longest, ref pairs);
@@ -88,7 +88,7 @@ internal sealed partial class LzmaArchiveEncoder {
 
         private void InsertPrefixes(int position) {
             HashPrefixes(position, out int recent, out ulong medium, out ulong distant);
-            _shortHeads![recent] = position;
+            _shortHeads[recent] = position;
             _mediumHeads[(int)(medium >> _mediumShift)] = (uint)medium & ~PositionMask | (uint)position;
             Span<uint> group = Group(distant);
             for (int i = group.Length - 1; i > 0; i--) group[i] = group[i - 1];

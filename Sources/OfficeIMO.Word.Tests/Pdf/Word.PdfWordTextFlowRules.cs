@@ -32,6 +32,215 @@ public partial class Word {
         Assert.Equal(line, TextFlowWord(pdf, "One").Y - TextFlowWord(pdf, "Two").Y, 1);
     }
 
+    [Theory]
+    // A level without an indent keeps its marker at the margin and its text at the next default stop, half an inch away.
+    [InlineData("", 0D, 36D)]
+    [InlineData("<w:pPr><w:ind w:left=\"720\" w:firstLine=\"360\"/></w:pPr>", 54D, 72D)]
+    // Word 95's numbering gives the marker a least width instead of a tab.
+    [InlineData("<w:legacy w:legacy=\"1\" w:legacySpace=\"0\" w:legacyIndent=\"274\"/>", 0D, 13.7D)]
+    [InlineData("<w:legacy w:legacy=\"0\" w:legacySpace=\"0\" w:legacyIndent=\"274\"/>", 0D, 36D)]
+    public void SaveAsPdf_NumberingLevelPlacesItsMarkerAndText(string level, double marker, double text) {
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:r><w:t>Margin</w:t></w:r></w:p><w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:t>Item</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty), numberingLevel: level);
+        var letters = pdf.GetPage(1).Letters;
+        double margin = letters[0].StartBaseLine.X;
+        Assert.Equal(marker, letters.First(letter => letter.Value == "1").StartBaseLine.X - margin, 1);
+        Assert.Equal(text, letters.First(letter => letter.Value == "I").StartBaseLine.X - margin, 1);
+    }
+
+    [Theory]
+    // A floating table on the page.
+    [InlineData("<w:tbl><w:tblPr><w:tblpPr w:horzAnchor=\"margin\" w:vertAnchor=\"text\" w:tblpX=\"5000\" w:tblpY=\"200\"/><w:tblW w:w=\"2000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/></w:tcPr><w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>", "")]
+    // A section of another width before this one.
+    [InlineData("<w:p><w:pPr><w:sectPr><w:pgSz w:w=\"16838\" w:h=\"11906\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/></w:sectPr></w:pPr><w:r><w:t>Wide</w:t></w:r></w:p>", "")]
+    // A field in the note itself.
+    [InlineData("", "<w:r><w:fldChar w:fldCharType=\"begin\"/></w:r><w:r><w:instrText> SEQ x </w:instrText></w:r><w:r><w:fldChar w:fldCharType=\"separate\"/></w:r><w:r><w:t>7</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/></w:r>")]
+    public void SaveAsPdf_FootnoteStaysAtTheBottomOfItsPage(string before, string inNote) {
+        using PdfPigDocument pdf = RenderTextFlow(
+            before + "<w:p><w:r><w:t>Reference</w:t></w:r><w:r><w:footnoteReference w:id=\"1\"/></w:r></w:p><w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>Later</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty),
+            footnotes: "<w:footnote w:id=\"1\"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t xml:space=\"preserve\"> Notetext </w:t></w:r>" + inNote + "</w:p></w:footnote>");
+        int PageOf(string text) => pdf.GetPages().Single(page => page.GetWords().Any(word => word.Text.Contains(text))).Number;
+        Assert.Equal(PageOf("Reference"), PageOf("Notetext"));
+        Assert.InRange(TextFlowWord(pdf, "Notetext").Y, 72D, 90D);
+    }
+
+    [Theory]
+    [InlineData(14, 10)]
+    [InlineData(15, 9)]
+    public void SaveAsPdf_LineSpaceBelowTheLastLineRunsIntoTheFootnotesInWord2010Layout(int compatibilityMode, int linesOnFirstPage) {
+        // Six-line spacing leaves 57 pt below each line's text. The tenth line's text ends 634 pt down the page, above the note,
+        // while its spacing would end 690 pt down, below the note's start.
+        const string wide = "<w:pPr><w:spacing w:line=\"1440\" w:lineRule=\"auto\"/></w:pPr>";
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p>{wide}<w:r><w:t>Line</w:t></w:r><w:r><w:footnoteReference w:id=\"1\"/></w:r></w:p>" + string.Concat(Enumerable.Repeat($"<w:p>{wide}<w:r><w:t>Line</w:t></w:r></w:p>", 12)),
+            string.Format(TextFlowDefaults, string.Empty),
+            footnotes: "<w:footnote w:id=\"1\"><w:p><w:r><w:footnoteRef/></w:r><w:r><w:t>Notetext</w:t></w:r></w:p></w:footnote>", compatibilityMode: compatibilityMode);
+        Assert.Equal(linesOnFirstPage, pdf.GetPage(1).GetWords().Count(word => word.Text.StartsWith("Line", StringComparison.Ordinal)));
+    }
+
+    [Fact]
+    public void SaveAsPdf_NumberingLevelWithEmptyTextShowsNoNumber() {
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:t>Item</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty), numberingLevel: "<w:lvlText w:val=\"\"/>");
+        Assert.Equal("Item", string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)).Trim());
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("<w:rPr><w:moveTo w:id=\"1\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"/></w:rPr>")]
+    public void SaveAsPdf_EmptyNumberedParagraphShowsItsNumber(string mark) {
+        const string numbering = "<w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr>";
+        string move = mark.Length == 0 ? string.Empty : "<w:moveToRangeStart w:id=\"2\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\" w:name=\"m\"/>";
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:pPr>{numbering}{mark}</w:pPr>{move}</w:p><w:p><w:pPr>{numbering}</w:pPr><w:r><w:t>Item</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty));
+        double Baseline(string text) => pdf.GetPage(1).Letters.First(letter => letter.Value == text).StartBaseLine.Y;
+        Assert.Equal(11.5D, Baseline("1") - Baseline("2"), 1);
+    }
+
+    [Fact]
+    public void SaveAsPdf_NumberTabPassesAParagraphStopWhenTheNumberFillsItsIndent() {
+        // The number is wider than the 10 pt it hangs, so its tab goes on to the paragraph's own stop at 54 pt.
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:r><w:t>Margin</w:t></w:r></w:p><w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:tabs><w:tab w:val=\"left\" w:pos=\"1080\"/></w:tabs><w:rPr><w:sz w:val=\"28\"/></w:rPr></w:pPr>" +
+            "<w:del w:id=\"1\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"><w:r><w:rPr><w:sz w:val=\"28\"/></w:rPr><w:delText>Item</w:delText></w:r></w:del></w:p>",
+            string.Format(TextFlowDefaults, string.Empty), numberingLevel: "<w:lvlText w:val=\"%1.11\"/><w:pPr><w:ind w:left=\"400\" w:hanging=\"200\"/></w:pPr>");
+        var letters = pdf.GetPage(1).Letters;
+        Assert.Equal(54D, letters.First(letter => letter.Value == "I").StartBaseLine.X - letters[0].StartBaseLine.X, 1);
+    }
+
+    [Fact]
+    public void SaveAsPdf_NumberTakesTheFormattingOfTheParagraphMark() {
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:rPr><w:sz w:val=\"28\"/></w:rPr></w:pPr><w:r><w:rPr><w:b/><w:sz w:val=\"16\"/></w:rPr><w:t>Item</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty));
+        var number = pdf.GetPage(1).Letters.First(letter => letter.Value == "1");
+        Assert.Equal(14D, number.PointSize, 1);
+        Assert.DoesNotContain("Bold", number.FontName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    [Fact]
+    public void SaveAsPdf_NestedListItemStartsAndWrapsAtItsOwnIndents() {
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"2\"/><w:numId w:val=\"1\"/></w:numPr><w:ind w:right=\"5000\"/></w:pPr><w:r><w:t>" + string.Join(" ", Enumerable.Repeat("words", 40)) + "</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty),
+            "<w:pPr/></w:lvl><w:lvl w:ilvl=\"2\"><w:start w:val=\"1\"/><w:numFmt w:val=\"decimal\"/><w:lvlText w:val=\"%3.\"/><w:pPr><w:ind w:left=\"1440\" w:hanging=\"360\"/></w:pPr>");
+        Assert.Equal(72D + 54D, pdf.GetPage(1).Letters.First(letter => letter.Value == "1").StartBaseLine.X, 1);
+        Assert.InRange(pdf.GetPage(1).Letters.Max(letter => letter.BoundingBox.Right), 230D, 595.3D - 72D - 250D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_EmptyParagraphsKeptWithNextMoveToItsPage() {
+        // The page holds 60 lines. After 56 of them the kept paragraphs fit, but not with the line that follows them.
+        const string kept = "<w:pPr><w:keepNext/><w:spacing w:after=\"120\"/></w:pPr>";
+        string document = string.Concat(Enumerable.Repeat("<w:p><w:r><w:t>Line</w:t></w:r></w:p>", 56)) +
+            $"<w:p>{kept}</w:p><w:p>{kept}</w:p><w:p>{kept}<w:r><w:t>Title</w:t></w:r></w:p><w:p><w:r><w:t>Body</w:t></w:r></w:p>" +
+            string.Concat(Enumerable.Repeat("<w:p><w:r><w:t>Line</w:t></w:r></w:p>", 8));
+        using PdfPigDocument pdf = RenderTextFlow(document, string.Format(TextFlowDefaults, string.Empty));
+        using PdfPigDocument plain = RenderTextFlow($"<w:p>{kept}</w:p><w:p>{kept}</w:p><w:p>{kept}<w:r><w:t>Title</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        double titleTop = plain.GetPage(1).GetWords().Single().BoundingBox.Bottom;
+        Assert.Equal(titleTop, pdf.GetPage(2).GetWords().Single(word => word.Text == "Title").BoundingBox.Bottom, 1);
+    }
+
+    [Fact]
+    public void SaveAsPdf_EmptyParagraphsShareTheBottomRuleOfTheTextAfterThem() {
+        const string rule = "<w:pPr><w:pBdr><w:bottom w:val=\"single\" w:sz=\"12\" w:space=\"10\" w:color=\"auto\"/></w:pBdr></w:pPr>";
+        using PdfPigDocument ruled = RenderTextFlow($"<w:p>{rule}</w:p><w:p>{rule}</w:p><w:p>{rule}<w:r><w:t>Title</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        using PdfPigDocument plain = RenderTextFlow("<w:p/><w:p/><w:p><w:r><w:t>Title</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(plain.GetPage(1).GetWords().Single().BoundingBox.Bottom, ruled.GetPage(1).GetWords().Single().BoundingBox.Bottom, 1);
+    }
+
+    [Fact]
+    public void SaveAsPdf_DocumentDefaultAlignmentAppliesUntilAParagraphReplacesIt() {
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:r><w:t>Inherited</w:t></w:r></w:p><w:p><w:pPr><w:jc w:val=\"left\"/></w:pPr><w:r><w:t>Own</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, "<w:jc w:val=\"right\"/>"));
+        Assert.Equal(595.3D - 72D, pdf.GetPage(1).Letters.Single(letter => letter.Value == "d").EndBaseLine.X, 0);
+        Assert.Equal(72D, TextFlowWord(pdf, "Own").X, 0);
+    }
+
+    [Fact]
+    public void SaveAsPdf_EmptyParagraphTakesTheCharacterStyleOfItsMark() {
+        string styles = string.Format(TextFlowDefaults, string.Empty) + "<w:style w:type=\"character\" w:styleId=\"Tall\"><w:name w:val=\"Tall\"/><w:rPr><w:sz w:val=\"60\"/></w:rPr></w:style>";
+        using PdfPigDocument styled = RenderTextFlow("<w:p><w:pPr><w:rPr><w:rStyle w:val=\"Tall\"/></w:rPr></w:pPr></w:p><w:p><w:r><w:t>After</w:t></w:r></w:p>", styles);
+        using PdfPigDocument sized = RenderTextFlow("<w:p><w:pPr><w:rPr><w:sz w:val=\"60\"/></w:rPr></w:pPr></w:p><w:p><w:r><w:t>After</w:t></w:r></w:p>", styles);
+        Assert.Equal(TextFlowWord(sized, "After").Y, TextFlowWord(styled, "After").Y, 1);
+    }
+
+    [Theory]
+    [InlineData(15, 680, 2)]
+    [InlineData(15, 690, 3)]
+    [InlineData(14, 690, 2)]
+    public void SaveAsPdf_PageBreakWithoutRoomForItsLineLeavesABlankPageInWord2013Layout(int compatibilityMode, int usedPoints, int expectedPages) {
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:pPr><w:spacing w:line=\"{usedPoints * 20}\" w:lineRule=\"exact\"/></w:pPr><w:r><w:t>First</w:t></w:r></w:p>" +
+            "<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p><w:p><w:r><w:t>Second</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty), compatibilityMode: compatibilityMode);
+        Assert.Equal(expectedPages, pdf.NumberOfPages);
+        Assert.Contains("Second", pdf.GetPage(expectedPages).Text);
+    }
+
+    [Fact]
+    public void SaveAsPdf_RightTabReachesItsStopPastTheRightIndent() {
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:pPr><w:tabs><w:tab w:val=\"right\" w:leader=\"dot\" w:pos=\"9000\"/></w:tabs><w:ind w:right=\"1440\"/></w:pPr><w:r><w:t>Entry</w:t></w:r><w:r><w:tab/><w:t>17</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(72D + 450D, pdf.GetPage(1).Letters.Single(letter => letter.Value == "7").EndBaseLine.X, 0);
+    }
+
+    [Fact]
+    public void SaveAsPdf_MovedParagraphKeepsItsNumberWithoutCountingInItsList() {
+        const string item = "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr>{0}</w:pPr><w:r><w:t>{1}</w:t></w:r></w:p>";
+        using PdfPigDocument pdf = RenderTextFlow(
+            string.Format(item, "<w:rPr><w:moveFrom w:id=\"1\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"/></w:rPr>", "Moved") + string.Format(item, string.Empty, "Next"),
+            string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(2, pdf.GetPage(1).Letters.Count(letter => letter.Value == "1"));
+    }
+
+    [Fact]
+    public void SaveAsPdf_AutomaticSpacingSeparatesAListFromTheTextAroundIt() {
+        const string item = "<w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:spacing w:beforeAutospacing=\"1\" w:afterAutospacing=\"1\"/></w:pPr>";
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:r><w:t>Plain</w:t></w:r></w:p><w:p>{item}<w:r><w:t>One</w:t></w:r></w:p><w:p>{item}<w:r><w:t>Two</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty));
+        double line = TextFlowWord(pdf, "One").Y - TextFlowWord(pdf, "Two").Y;
+        Assert.Equal(11.5D, line, 1);
+        Assert.Equal(line + 14D, TextFlowWord(pdf, "Plain").Y - TextFlowWord(pdf, "One").Y, 0);
+    }
+
+    [Fact]
+    public void SaveAsPdf_ShadedParagraphsKeepContextualSpacingClosed() {
+        const string shaded = "<w:pPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"DDDDDD\"/><w:spacing w:before=\"280\"/><w:contextualSpacing/></w:pPr>";
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p>{shaded}<w:r><w:t>One</w:t></w:r></w:p><w:p>{shaded}<w:r><w:t>Two</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(11.5D, TextFlowWord(pdf, "One").Y - TextFlowWord(pdf, "Two").Y, 1);
+    }
+
+    [Fact]
+    public void SaveAsPdf_BoxedHeadingTakesTheRoomOfItsBorders() {
+        double Step(string borders) {
+            using PdfPigDocument pdf = RenderTextFlow(
+                $"<w:p><w:r><w:t>Above</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val=\"H\"/><w:pBdr>{borders}</w:pBdr></w:pPr><w:r><w:t>Title</w:t></w:r></w:p><w:p><w:r><w:t>Below</w:t></w:r></w:p>",
+                string.Format(TextFlowDefaults, string.Empty) + "<w:style w:type=\"paragraph\" w:styleId=\"H\"><w:name w:val=\"heading 1\"/></w:style>");
+            return TextFlowWord(pdf, "Above").Y - TextFlowWord(pdf, "Below").Y;
+        }
+        string box = string.Concat(new[] { "top", "left", "bottom", "right" }.Select(side => $"<w:{side} w:val=\"single\" w:sz=\"8\" w:space=\"3\" w:color=\"auto\"/>"));
+        // One line width and the border space above the text and again below it.
+        Assert.Equal(8D, Step(box) - Step(string.Empty), 1);
+    }
+
+    [Fact]
+    public void SaveAsPdf_HiddenParagraphLeavesNoSpacingOrBorder() {
+        const string hidden = "<w:p><w:pPr><w:pBdr><w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"3\" w:color=\"auto\"/></w:pBdr><w:spacing w:before=\"400\" w:after=\"400\"/><w:rPr><w:vanish/></w:rPr></w:pPr><w:r><w:rPr><w:vanish/></w:rPr><w:t>Hidden</w:t></w:r></w:p>";
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:r><w:t>Above</w:t></w:r></w:p>{hidden}<w:p><w:r><w:t>Below</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(11.5D, TextFlowWord(pdf, "Above").Y - TextFlowWord(pdf, "Below").Y, 1);
+        Assert.Empty(pdf.GetPage(1).Paths);
+    }
+
     [Fact]
     public void SaveAsPdf_DoubleParagraphBorderTakesThreeTimesItsLineWidth() {
         double Step(string style) {
@@ -98,7 +307,8 @@ public partial class Word {
         return (letter.StartBaseLine.X, letter.StartBaseLine.Y);
     }
 
-    private static PdfPigDocument RenderTextFlow(string body, string styles) {
+    private static PdfPigDocument RenderTextFlow(string body, string styles,
+        string numberingLevel = "<w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr>", string? footnotes = null, int compatibilityMode = 15) {
         const string ns = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"";
         const string relations = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
         const string types = "application/vnd.openxmlformats-officedocument.wordprocessingml.";
@@ -109,12 +319,13 @@ public partial class Word {
                 writer.Write("<?xml version=\"1.0\" encoding=\"UTF-8\"?>" + xml);
             }
             Add("[Content_Types].xml", "<Types xmlns=\"http://schemas.openxmlformats.org/package/2006/content-types\"><Default Extension=\"rels\" ContentType=\"application/vnd.openxmlformats-package.relationships+xml\"/><Default Extension=\"xml\" ContentType=\"application/xml\"/>" +
-                $"<Override PartName=\"/word/document.xml\" ContentType=\"{types}document.main+xml\"/><Override PartName=\"/word/styles.xml\" ContentType=\"{types}styles+xml\"/><Override PartName=\"/word/numbering.xml\" ContentType=\"{types}numbering+xml\"/><Override PartName=\"/word/settings.xml\" ContentType=\"{types}settings+xml\"/>" + "</Types>");
+                $"<Override PartName=\"/word/document.xml\" ContentType=\"{types}document.main+xml\"/><Override PartName=\"/word/styles.xml\" ContentType=\"{types}styles+xml\"/><Override PartName=\"/word/footnotes.xml\" ContentType=\"{types}footnotes+xml\"/><Override PartName=\"/word/numbering.xml\" ContentType=\"{types}numbering+xml\"/><Override PartName=\"/word/settings.xml\" ContentType=\"{types}settings+xml\"/>" + "</Types>");
             Add("_rels/.rels", $"<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"{relations}officeDocument\" Target=\"word/document.xml\"/></Relationships>");
-            Add("word/_rels/document.xml.rels", $"<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"{relations}styles\" Target=\"styles.xml\"/><Relationship Id=\"rId2\" Type=\"{relations}numbering\" Target=\"numbering.xml\"/><Relationship Id=\"rId4\" Type=\"{relations}settings\" Target=\"settings.xml\"/>" + "</Relationships>");
+            Add("word/_rels/document.xml.rels", $"<Relationships xmlns=\"http://schemas.openxmlformats.org/package/2006/relationships\"><Relationship Id=\"rId1\" Type=\"{relations}styles\" Target=\"styles.xml\"/><Relationship Id=\"rId2\" Type=\"{relations}numbering\" Target=\"numbering.xml\"/><Relationship Id=\"rId4\" Type=\"{relations}settings\" Target=\"settings.xml\"/><Relationship Id=\"rId5\" Type=\"{relations}footnotes\" Target=\"footnotes.xml\"/>" + "</Relationships>");
             Add("word/styles.xml", $"<w:styles {ns}>{styles}</w:styles>");
-            Add("word/settings.xml", $"<w:settings {ns}><w:compat><w:compatSetting w:name=\"compatibilityMode\" w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"15\"/></w:compat></w:settings>");
-            Add("word/numbering.xml", $"<w:numbering {ns}><w:abstractNum w:abstractNumId=\"0\"><w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"decimal\"/><w:lvlText w:val=\"%1.\"/><w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr></w:lvl></w:abstractNum><w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num></w:numbering>");
+            Add("word/footnotes.xml", $"<w:footnotes {ns}><w:footnote w:type=\"separator\" w:id=\"-1\"><w:p><w:r><w:separator/></w:r></w:p></w:footnote><w:footnote w:type=\"continuationSeparator\" w:id=\"0\"><w:p><w:r><w:continuationSeparator/></w:r></w:p></w:footnote>{footnotes}</w:footnotes>");
+            Add("word/settings.xml", $"<w:settings {ns}><w:compat><w:compatSetting w:name=\"compatibilityMode\" w:uri=\"http://schemas.microsoft.com/office/word\" w:val=\"{compatibilityMode}\"/></w:compat></w:settings>");
+            Add("word/numbering.xml", $"<w:numbering {ns}><w:abstractNum w:abstractNumId=\"0\"><w:lvl w:ilvl=\"0\"><w:start w:val=\"1\"/><w:numFmt w:val=\"decimal\"/>{(numberingLevel.Contains("<w:lvlText") ? string.Empty : "<w:lvlText w:val=\"%1.\"/>")}{numberingLevel}</w:lvl></w:abstractNum><w:num w:numId=\"1\"><w:abstractNumId w:val=\"0\"/></w:num></w:numbering>");
             Add("word/document.xml", $"<w:document {ns}><w:body>{body}<w:sectPr><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/></w:sectPr></w:body></w:document>");
         }
         stream.Position = 0;

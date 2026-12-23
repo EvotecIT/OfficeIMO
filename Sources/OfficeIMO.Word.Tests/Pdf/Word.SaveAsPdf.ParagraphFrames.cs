@@ -214,6 +214,59 @@ public partial class Word {
         Assert.InRange(pdf.GetPage(1).Height - tall.BoundingBox.Top, FrameMargin, FrameMargin + 16D);
     }
 
+    [Theory]
+    [InlineData(15000, 2)]
+    [InlineData(1440, 60)]
+    public void SaveAsPdf_PagePlacedFrameMovesUpToStayOnItsPage(int y, int lines) {
+        // Word moves a frame that would run past the page up, and no higher than the top of the page.
+        using WordDocument document = CreateFrameDocument();
+        for (int line = 0; line < lines; line++)
+            AddFrameParagraph(document.AddParagraph(line == 0 ? "FIRST" : line == lines - 1 ? "LAST" : "Line"), "around", "page", "page", x: 6000, y: y, width: 2880);
+        document.AddParagraph("BODY");
+        using PdfPigDocument pdf = RenderFramePdf(document);
+        Assert.Equal(1, pdf.NumberOfPages);
+        double top = pdf.GetPage(1).Height - FindFrameWord(pdf, "FIRST").BoundingBox.Top;
+        if (lines > 2) Assert.InRange(top, 0D, 12D);
+        else Assert.InRange(FindFrameWord(pdf, "LAST").BoundingBox.Bottom, 0D, 15D);
+        Assert.InRange(pdf.GetPage(1).Height - FindFrameWord(pdf, "BODY").BoundingBox.Top, FrameMargin, FrameMargin + 16D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_TrackedChangeInsideAFrameKeepsTheFrame() {
+        using WordDocument document = CreateFrameDocument();
+        WordParagraph framed = document.AddParagraph("FRAMED");
+        framed.AddInsertedText("ADDED", "Reviewer", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        AddFrameParagraph(framed, "around", "page", "page", x: 5760, y: 7200, width: 2880);
+        document.AddParagraph("BODY");
+        using PdfPigDocument pdf = RenderFramePdf(document);
+        var letter = pdf.GetPage(1).GetWords().First(word => word.Text.StartsWith("FRAMED", StringComparison.Ordinal)).Letters[0];
+        Assert.Equal(288D, letter.StartBaseLine.X, 0);
+        Assert.InRange(pdf.GetPage(1).Height - 360D - letter.StartBaseLine.Y, 8D, 14D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_FrameAlignedInlineStaysInTheText() {
+        using WordDocument document = CreateFrameDocument();
+        document.AddParagraph("ABOVE");
+        AddFrameParagraph(document.AddParagraph("INLINE"), "around", "margin", "margin", width: 0, yAlign: "inline");
+        document.AddParagraph("BELOW");
+        using PdfPigDocument pdf = RenderFramePdf(document);
+        double Baseline(string token) => FindFrameWord(pdf, token).Letters[0].StartBaseLine.Y;
+        Assert.Equal(Baseline("ABOVE") - Baseline("INLINE"), Baseline("INLINE") - Baseline("BELOW"), 1);
+    }
+
+    [Fact]
+    public void SaveAsPdf_PagePlacedNotBesideFrameSitsAtItsPagePositionWithTextBelow() {
+        using WordDocument document = CreateFrameDocument();
+        foreach (string text in new[] { "FIRST", "SECOND", "THIRD" })
+            AddFrameParagraph(document.AddParagraph(text), "notBeside", "page", "page", x: 5760, y: 1000, width: 2880);
+        document.AddParagraph("BODY");
+        using PdfPigDocument pdf = RenderFramePdf(document);
+        double Baseline(string token) => pdf.GetPage(1).Height - FindFrameWord(pdf, token).Letters[0].StartBaseLine.Y;
+        Assert.InRange(Baseline("FIRST") - 50D, 8D, 14D);
+        Assert.InRange(Baseline("BODY") - Baseline("THIRD"), 10D, 30D);
+    }
+
     [Fact]
     public void SaveAsPdf_FrameSettingsThatStateTheirDefaultsShareOneFrame() {
         // No spacing and the margin and page anchors are the defaults, so Word keeps these paragraphs in one frame.
@@ -265,6 +318,7 @@ public partial class Word {
         };
         if (verticalAnchor != null)
             frame.VerticalPosition = verticalAnchor == "page" ? W.VerticalAnchorValues.Page : verticalAnchor == "margin" ? W.VerticalAnchorValues.Margin : W.VerticalAnchorValues.Text;
+        if (yAlign == "inline") frame.YAlign = W.VerticalAlignmentValues.Inline;
         if (yAlign == "bottom") frame.YAlign = W.VerticalAlignmentValues.Bottom;
         if (xAlign == "right") frame.XAlign = W.HorizontalAlignmentValues.Right;
         if (x.HasValue) frame.X = x.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);

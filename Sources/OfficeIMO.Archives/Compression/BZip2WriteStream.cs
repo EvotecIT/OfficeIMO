@@ -10,7 +10,7 @@ internal sealed class BZip2WriteStream : Stream, IAbortableWriteStream {
     private byte[] _input = Array.Empty<byte>();
     private readonly int _iterations;
     private BZip2BlockEncoder? _encoder;
-    private int _encoderCapacity;
+    private readonly ArchiveEncoderCache? _encoders;
     private int _buffered;
     private uint _combinedCrc;
     private bool _finished;
@@ -37,7 +37,8 @@ internal sealed class BZip2WriteStream : Stream, IAbortableWriteStream {
         return (bits + 7) / 8;
     }
 
-    internal BZip2WriteStream(Stream destination, bool leaveOpen, ArchiveCompressionLevel level, CancellationToken cancellationToken = default) {
+    internal BZip2WriteStream(Stream destination, bool leaveOpen, ArchiveCompressionLevel level, CancellationToken cancellationToken = default,
+        ArchiveEncoderCache? encoders = null) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
         cancellationToken.ThrowIfCancellationRequested();
@@ -48,8 +49,12 @@ internal sealed class BZip2WriteStream : Stream, IAbortableWriteStream {
         _output = new BZip2BitEncoder(destination);
         (int digit, _iterations) = Profile(level);
         _blockCapacity = digit * 100_000;
+        _encoders = encoders;
         byte[] header = { 0x42, 0x5a, 0x68, (byte)('0' + digit) };
         _destination.Write(header, 0, header.Length);
+        if (encoders == null) return;
+        _encoder = encoders.TakeBZip2(out byte[]? input);
+        if (input != null) _input = input;
     }
 
     public override bool CanRead => false;
@@ -138,6 +143,7 @@ internal sealed class BZip2WriteStream : Stream, IAbortableWriteStream {
             _output.Finish();
             _destination.Flush();
             _finished = true;
+            if (_encoder != null) _encoders?.Return(_encoder, _input);
             ReleaseWorkspace();
         } catch {
             Abort();
@@ -171,10 +177,7 @@ internal sealed class BZip2WriteStream : Stream, IAbortableWriteStream {
     private void WriteBlock() {
         _token.ThrowIfCancellationRequested();
         int required = Math.Min(_blockCapacity, _buffered + _buffered / 4);
-        if (_encoder == null || _encoderCapacity < required) {
-            _encoderCapacity = required;
-            _encoder = new BZip2BlockEncoder(required, _iterations);
-        }
+        if (_encoder == null || _encoder.Capacity < required) _encoder = new BZip2BlockEncoder(required, _iterations);
         int consumed = _encoder.WriteBlock(_input, _buffered, _output, _token, out uint blockCrc);
         _output.FlushBytes();
         _token.ThrowIfCancellationRequested();

@@ -28,19 +28,20 @@ internal sealed partial class LzmaArchiveEncoder {
         private readonly int _capacity;
         private const int MaximumShortHashBits = 16;
         private const int ShortDistance = 1 << 14;
-        private readonly int _hashShift;
-        private readonly int _shortHashShift;
-        private readonly int[] _heads;
+        private readonly int _chunk;
+        private int _hashShift;
+        private int _shortHashShift;
+        private int[] _heads = Array.Empty<int>();
         // The tree is keyed on four bytes, so the latest position for each three-byte prefix is kept beside it.
-        private readonly int[]? _shortHeads;
+        private int[] _shortHeads = Array.Empty<int>();
         // The size the content is expected to need, which growing buffers stop at first.
-        private readonly int _expected;
+        private int _expected;
         // Per position, the previous one with the same hash or, in the tree, its smaller and larger child side by side.
-        private int[] _links;
+        private int[] _links = Array.Empty<int>();
         private int _slots;
         // Content shorter than the window never wraps around the links, so they need no more slots than it has positions.
         private int _linkMask;
-        private byte[] _bytes;
+        private byte[] _bytes = Array.Empty<byte>();
         private int _end = 1;
         private int _nextIndex = 1;
         private readonly int[] _pairLengths = new int[MaximumMatch + 1];
@@ -57,37 +58,53 @@ internal sealed partial class LzmaArchiveEncoder {
             _window = window;
             _depth = depth;
             _search = search;
-            bool tree = search == SearchKind.Tree;
-            bool prefixes = search == SearchKind.Prefixes;
-            _indexedBytes = prefixes ? IndexedPrefixBytes : PrefixBytes;
+            _indexedBytes = search == SearchKind.Prefixes ? IndexedPrefixBytes : PrefixBytes;
             _capacity = 2 * window + chunk + 1;
+            _chunk = chunk;
+            Restart(expectedBytes);
+        }
+
+        /// <summary>Forgets the content and sizes the tables for the next one, reusing them where they are large enough.
+        /// Matches depend on the sizes in use and not on what the arrays could hold.</summary>
+        internal void Restart(long expectedBytes) {
+            bool prefixes = _search == SearchKind.Prefixes;
+            bool tree = _search == SearchKind.Tree;
+            _end = _nextIndex = 1;
             _expected = (int)Math.Min(_capacity, Math.Min(expectedBytes, int.MaxValue - 1) + 1);
             // A short input has fewer positions than the full tables, which would mostly be cleared for nothing.
             int hashBits = MinimumHashBits;
             while (hashBits < MaximumHashBits && 1L << hashBits < 2L * _expected) hashBits++;
             // Buffers take their final size at once when it is known, and otherwise double from one chunk.
             bool known = expectedBytes != long.MaxValue;
-            int links = known ? Math.Min(window, _expected) : Math.Min(window, chunk);
-            _linkMask = known && links < window ? int.MaxValue : links - 1;
+            int links = known ? Math.Min(_window, _expected) : Math.Min(_window, _chunk);
+            _linkMask = known && links < _window ? int.MaxValue : links - 1;
             _hashShift = 32 - hashBits;
-            _heads = prefixes ? Array.Empty<int>() : new int[1 << hashBits];
-            _bytes = new byte[known ? _expected : chunk + 1];
-            _slots = prefixes ? window : links;
-            _links = prefixes ? Array.Empty<int>() : new int[tree ? 2 * links : links];
+            _slots = prefixes ? _window : links;
+            int bytes = known ? _expected : _chunk + 1;
+            if (_bytes.Length < bytes) _bytes = new byte[bytes];
+            // Links are written before the heads lead to them, so they need no clearing.
+            int linkCount = prefixes ? 0 : tree ? 2 * links : links;
+            if (_links.Length < linkCount) _links = new int[linkCount];
+            if (!prefixes) Clear(ref _heads, 1 << hashBits);
             if (tree || prefixes) {
                 int shortHashBits = Math.Min(hashBits, MaximumShortHashBits);
                 _shortHashShift = 32 - shortHashBits;
-                _shortHeads = new int[1 << shortHashBits];
+                Clear(ref _shortHeads, 1 << shortHashBits);
             }
             if (prefixes) {
                 int mediumBits = Math.Min(hashBits, MaximumMediumHashBits);
                 _mediumShift = 64 - mediumBits;
-                _mediumHeads = new uint[1 << mediumBits];
+                Clear(ref _mediumHeads, 1 << mediumBits);
                 int groupBits = MinimumHashBits - 2;
-                while (groupBits < MaximumGroupBits && (long)depth << groupBits < _expected) groupBits++;
+                while (groupBits < MaximumGroupBits && (long)_depth << groupBits < _expected) groupBits++;
                 _groupShift = 64 - groupBits;
-                _groups = new uint[depth << groupBits];
+                Clear(ref _groups, _depth << groupBits);
             }
+        }
+
+        private static void Clear<T>(ref T[] table, int length) {
+            if (table.Length < length) table = new T[length];
+            else Array.Clear(table, 0, length);
         }
 
         internal byte[] Bytes => _bytes;
@@ -106,7 +123,7 @@ internal sealed partial class LzmaArchiveEncoder {
                 _nextIndex -= _window;
                 Rebase(_heads);
                 Rebase(_links);
-                if (_shortHeads != null) Rebase(_shortHeads);
+                Rebase(_shortHeads);
                 RebaseEntries(_mediumHeads);
                 RebaseEntries(_groups);
             }
@@ -129,7 +146,7 @@ internal sealed partial class LzmaArchiveEncoder {
         internal void Reset() {
             _end = _nextIndex = 1;
             Array.Clear(_heads, 0, _heads.Length);
-            if (_shortHeads != null) Array.Clear(_shortHeads, 0, _shortHeads.Length);
+            Array.Clear(_shortHeads, 0, _shortHeads.Length);
             Array.Clear(_mediumHeads, 0, _mediumHeads.Length);
             Array.Clear(_groups, 0, _groups.Length);
         }
@@ -220,7 +237,7 @@ internal sealed partial class LzmaArchiveEncoder {
             int pairs = 0;
             int compareLimit = Math.Min(_nice, _end - position);
             int shortHash = ShortHash((uint)(bytes[position] | bytes[position + 1] << 8 | bytes[position + 2] << 16));
-            int recent = _shortHeads![shortHash];
+            int recent = _shortHeads[shortHash];
             _shortHeads[shortHash] = position;
             if (maximum >= 3 && recent >= limit && position - recent <= ShortDistance) {
                 int length = Compare(bytes, recent, position, Math.Min(maximum, compareLimit));

@@ -573,11 +573,19 @@ return _exports;
 })();
 
 const _m12 = (() => {
+const reduced = 2 ** -64, halfUlp = Number.EPSILON / 2;
+/** Sums and averages use compensated (Neumaier) summation, so a small value survives between large ones and
+ * the result does not collect one rounding error per row. */
 class NumericAggregate {
     operation;
     count = 0;
     sum = 0;
-    mean = 0;
+    correction = 0;
+    // An average whose running sum leaves the finite range continues at a reduced scale. A sum never does.
+    scale = 1;
+    // The sum of absolute values, which limits how much another way of adding them can differ.
+    magnitude = 0;
+    integral = true;
     min = Infinity;
     max = -Infinity;
     constructor(operation) {
@@ -587,14 +595,22 @@ class NumericAggregate {
         if (!this.operation || typeof value !== "number" || !Number.isFinite(value))
             return;
         this.count++;
-        if (this.operation === "sum") {
-            this.sum += value;
-            if (!Number.isFinite(this.sum))
-                throw new RangeError("Numeric total exceeds finite number range.");
-        }
-        else if (this.operation === "average") {
-            const delta = value - this.mean;
-            this.mean = this.count === 1 ? value : Number.isFinite(delta) ? this.mean + delta / this.count : this.mean * ((this.count - 1) / this.count) + value / this.count;
+        if (this.operation === "sum" || this.operation === "average") {
+            this.magnitude = Math.min(Number.MAX_VALUE, this.magnitude + Math.abs(value));
+            if (this.integral && !Number.isInteger(value))
+                this.integral = false;
+            let next = value * this.scale, total = this.sum + next;
+            if (!Number.isFinite(total)) {
+                if (this.operation === "sum")
+                    throw new RangeError("Numeric total exceeds finite number range.");
+                this.scale = reduced;
+                this.sum *= reduced;
+                this.correction *= reduced;
+                next = value * reduced;
+                total = this.sum + next;
+            }
+            this.correction += Math.abs(this.sum) >= Math.abs(next) ? this.sum - total + next : next - total + this.sum;
+            this.sum = total;
         }
         else if (this.operation === "min")
             this.min = Math.min(this.min, value);
@@ -602,7 +618,41 @@ class NumericAggregate {
             this.max = Math.max(this.max, value);
     }
     value() {
-        return this.operation === "count" ? this.count : this.operation === "sum" ? this.sum : !this.count ? null : this.operation === "average" ? this.mean : this.operation === "min" ? this.min : this.max;
+        if (this.operation === "count")
+            return this.count;
+        if (this.operation === "sum" || this.operation === "average" && this.count) {
+            const total = this.sum + this.correction;
+            if (this.operation === "sum") {
+                if (!Number.isFinite(total))
+                    throw new RangeError("Numeric total exceeds finite number range.");
+                return total;
+            }
+            // The correction alone can still carry an unscaled sum over the limit.
+            const average = Number.isFinite(total) ? total / this.count / this.scale
+                : (this.sum * reduced + this.correction * reduced) / this.count / reduced;
+            return Number.isFinite(average) ? average : Math.sign(average) * Number.MAX_VALUE;
+        }
+        if (!this.count)
+            return null;
+        return this.operation === "min" ? this.min : this.max;
+    }
+    /** Whether another producer's total over the same rows can differ from this one by rounding alone. Counts, minima
+     * and maxima are exact, and so are sums of integers within the safe range. Other sums of n doubles, added in any order
+     * or by group, are off by at most n - 1 roundings of the summed absolute values; the rest covers operand conversion,
+     * averages recombined from group averages and this total. An average of safe integers rounds only in its division and,
+     * when the producer combined it from the averages of groups, in putting those groups' sums back together.
+     * Near zero a division rounds by up to half of the smallest number; sums need no such allowance, being exact there. */
+    matches(total, groups = 0, groupSums = 0) {
+        const own = this.value();
+        if (own === null || own === total)
+            return own === total;
+        if (this.operation !== "sum" && this.operation !== "average")
+            return false;
+        const exact = this.integral && this.magnitude <= Number.MAX_SAFE_INTEGER, bound = (this.count + 4) * halfUlp * this.magnitude;
+        if (this.operation === "sum")
+            return !exact && Math.abs(total - own) <= bound;
+        return Math.abs(total - own) <= (exact ? Math.abs(own) * Number.EPSILON + (groups + 2) * halfUlp * groupSums / this.count
+            : bound / this.count + 2 * Number.MIN_VALUE);
     }
 }
 function createTotals(columns, totals = {}) {
@@ -716,9 +766,7 @@ function identity(value) {
     return { key: value, id: typeof value + ":" + text, text };
 }
 function eventKey(value) { return isDate(value) ? new Date(Date.prototype.getTime.call(value)) : value; }
-function result(aggregates) {
-    return Object.freeze(aggregates.map(aggregate => aggregate.operation === undefined ? null : aggregate.value()));
-}
+const ownTotals = aggregates => aggregates.map(aggregate => aggregate.operation === undefined ? null : aggregate.value());
 function groupingLevels(input, keys, groupLabel) {
     const selected = typeof input === "string" ? [input] : Array.isArray(input) ? Array.from(input) : undefined;
     if (!selected || selected.length < 1 || selected.length > 4)
@@ -768,6 +816,10 @@ function labelText(format, key, fallback) {
  * Equality is locale independent: strings are exact, numbers and booleans retain their types, dates compare
  * by UTC instant, and null/undefined share one group. No sorting or complete group-body retention occurs. */
 function createGroupedReport(rows, options) {
+    return groupedReport(rows, options, ownTotals);
+}
+/** @internal A host capture carries its own totals; its adapter checks them against the rows and reports them to every writer. */
+function groupedReport(rows, options, resolveTotals) {
     if (!options || typeof options !== "object")
         throw new TypeError("Grouped report options are required.");
     // Capture configuration before validation so accessors cannot select different columns in later stages.
@@ -801,6 +853,7 @@ function createGroupedReport(rows, options) {
             budget.reserve(0, group.length);
         Object.freeze(column);
     }
+    const result = (aggregates, groupIndex) => Object.freeze([...resolveTotals(aggregates, groupIndex)]);
     let consumed = false;
     const eventsFor = (signal) => Object.freeze({ [Symbol.asyncIterator]() {
             if (consumed)
@@ -863,7 +916,7 @@ function createGroupedReport(rows, options) {
             while (active.length > common) {
                 checkAbort(signal);
                 const path = groupPath(active), ending = active.pop();
-                yield Object.freeze({ kind: "groupEnd", ...path.at(-1), path, rows: ending.rows, totals: result(ending.aggregates) });
+                yield Object.freeze({ kind: "groupEnd", ...path.at(-1), path, rows: ending.rows, totals: result(ending.aggregates, ending.group.groupIndex) });
             }
             for (const opening of pending) {
                 checkAbort(signal);
@@ -892,16 +945,16 @@ function createGroupedReport(rows, options) {
         while (active.length) {
             checkAbort(signal);
             const path = groupPath(active), ending = active.pop();
-            yield Object.freeze({ kind: "groupEnd", ...path.at(-1), path, rows: ending.rows, totals: result(ending.aggregates) });
+            yield Object.freeze({ kind: "groupEnd", ...path.at(-1), path, rows: ending.rows, totals: result(ending.aggregates, ending.group.groupIndex) });
         }
         checkAbort(signal);
-        yield Object.freeze({ kind: "complete", rows: rowCount, groups, totals: result(grand) });
+        yield Object.freeze({ kind: "complete", rows: rowCount, groups, totals: result(grand, undefined) });
     }
     const source = Object.freeze({ columns: portable, groupBy: Object.freeze(levels.map(level => level.key)), totals, events });
     sources.set(source, { signal: sourceSignal, events: eventsFor });
     return source;
 }
-const _exports = Object.freeze({ assertGroupedReportSource: assertGroupedReportSource, groupedReportEvents: groupedReportEvents, groupedReportOperation: groupedReportOperation, createGroupedReport: createGroupedReport });
+const _exports = Object.freeze({ assertGroupedReportSource: assertGroupedReportSource, groupedReportEvents: groupedReportEvents, groupedReportOperation: groupedReportOperation, createGroupedReport: createGroupedReport, groupedReport: groupedReport });
 return _exports;
 })();
 
@@ -5890,7 +5943,8 @@ function label(value) {
 function subtotal(operation, letter, first, last, cached) {
     const range = letter + first + ":" + letter + last;
     const expression = "SUBTOTAL(" + subtotalOperations[operation] + "," + range + ")";
-    return new FormulaCell(operation === "average" || operation === "min" || operation === "max"
+    // A blank cached sum stays blank after Excel recalculates; an ordinary empty sum is cached and calculated as zero.
+    return new FormulaCell(operation === "average" || operation === "min" || operation === "max" || cached === null
         ? "IF(SUBTOTAL(2," + range + ")=0,\"\"," + expression + ")" : expression, cached, operation === "count" ? 0 : undefined);
 }
 async function append(book, report, options, operation, accepted) {
@@ -11164,8 +11218,6 @@ const { captureWideTable } = _m16;
 
 const { presentation } = _m19;
 
-/** @internal Only the internal static-PDF adapter route supplies a verified totals resolver. */
-const verifiedGroupedPdfTotals = Symbol("verifiedGroupedPdfTotals");
 /** @internal Capture schemas shared by the block factory and standalone convenience writers. */
 const groupedPdfLabelFields = ["labelColumn", "subtotalLabel", "grandTotalLabel", "includeGrandTotal", "continuationLabel", "groupHeadingLevel"];
 /** @internal A grouped table may override presentation but not its document's resource/lifetime policy. */
@@ -11202,7 +11254,7 @@ function captureGroupedPdfTableOptions(configuration) {
         ...(captured.headerPresentation === undefined ? {} : { headerPresentation: presentation(captured.headerPresentation) }),
         ...(captured.footerPresentation === undefined ? {} : { footerPresentation: presentation(captured.footerPresentation) }) });
 }
-const _exports = Object.freeze({ verifiedGroupedPdfTotals: verifiedGroupedPdfTotals, groupedPdfLabelFields: groupedPdfLabelFields, groupedPdfTableFields: groupedPdfTableFields, pdfGroupedTable: pdfGroupedTable, captureGroupedPdfTableOptions: captureGroupedPdfTableOptions });
+const _exports = Object.freeze({ groupedPdfLabelFields: groupedPdfLabelFields, groupedPdfTableFields: groupedPdfTableFields, pdfGroupedTable: pdfGroupedTable, captureGroupedPdfTableOptions: captureGroupedPdfTableOptions });
 return _exports;
 })();
 
@@ -11213,7 +11265,7 @@ const { consumeRows } = _m4;
 
 const { ExportCell } = _m5;
 
-const { captureGroupedPdfTableOptions, verifiedGroupedPdfTotals } = _m93;
+const { captureGroupedPdfTableOptions } = _m93;
 
 const { settings } = _m16;
 
@@ -11226,14 +11278,8 @@ const { synchronousText } = _m71;
 /** @internal Render one analytical source in the existing document session. Retain one detail row and
  * at most four closing subtotals. All captions, rows, pages, bytes and fonts use the document owners. */
 async function renderGroupedPdfTable(block, context) {
-    const { report, [verifiedGroupedPdfTotals]: resolveTotals } = block, { pages, fonts, prepared, controller } = context;
+    const { report } = block, { pages, fonts, prepared, controller } = context;
     assertGroupedReportSource(report);
-    const resolveSummary = (event) => {
-        if (resolveTotals === undefined)
-            return event;
-        const summary = { ...event, totals: Object.freeze([...resolveTotals(event)]) };
-        return Object.freeze(summary);
-    };
     const semantic = prepared.options.tagged !== undefined;
     const captured = captureGroupedPdfTableOptions(block.options);
     const { labelColumn, subtotalLabel, grandTotalLabel, includeGrandTotal = true, continuationLabel, groupHeadingLevel = 2, ...input } = captured;
@@ -11447,8 +11493,8 @@ async function renderGroupedPdfTable(block, context) {
                 case "groupEnd": {
                     rowIndex = -1;
                     context.acceptRow(false);
-                    const separate = semantic && event.level !== report.groupBy.length - 1, summary = resolveSummary(event);
-                    const values = summaryValues(synchronousText(subtotalLabel(summary), "subtotalLabel"), summary.totals, separate ? aggregatePositions : undefined);
+                    const separate = semantic && event.level !== report.groupBy.length - 1;
+                    const values = summaryValues(synchronousText(subtotalLabel(event), "subtotalLabel"), event.totals, separate ? aggregatePositions : undefined);
                     const row = separate ? undefined : await layout.data(values, 0, true);
                     if (semantic)
                         await semanticSubtotal(row, event.level, values);
@@ -11457,7 +11503,7 @@ async function renderGroupedPdfTable(block, context) {
                     break;
                 }
                 case "complete":
-                    await complete(resolveSummary(event));
+                    await complete(event);
                     break;
             }
         });
@@ -11777,7 +11823,7 @@ const { pdfOptionFields } = _m16;
 
 const { captureFields } = _m10;
 
-const { pdfGroupedTable, groupedPdfLabelFields, groupedPdfTableFields, verifiedGroupedPdfTotals } = _m93;
+const { pdfGroupedTable, groupedPdfLabelFields, groupedPdfTableFields } = _m93;
 
 
 
@@ -11798,10 +11844,6 @@ async function writeGroupedPdf(report, configuration) {
  * Tagged output uses nested group sections and separately headed summary tables. Untagged oversized
  * detail/subtotal bundles use ordinary row pagination. */
 async function writeGroupedPdfTo(report, destination, configuration) {
-    return writeGroupedPdfToWithVerifiedTotals(report, destination, configuration);
-}
-/** @internal Render a verified host capture's static aggregates through the same grouped writer. */
-async function writeGroupedPdfToWithVerifiedTotals(report, destination, configuration, resolveTotals) {
     assertGroupedReportSource(report);
     if (!configuration || typeof configuration !== "object")
         throw new TypeError("Grouped PDF options are required.");
@@ -11813,11 +11855,9 @@ async function writeGroupedPdfToWithVerifiedTotals(report, destination, configur
     delete documentOptions.columns;
     delete documentOptions.headerRows;
     delete documentOptions.footer;
-    const table = pdfGroupedTable(report, tableOptions);
-    const block = resolveTotals === undefined ? table : Object.freeze({ ...table, [verifiedGroupedPdfTotals]: resolveTotals });
-    return writePdfDocumentTo([block], destination, documentOptions);
+    return writePdfDocumentTo([pdfGroupedTable(report, tableOptions)], destination, documentOptions);
 }
-const _exports = Object.freeze({ pdfGroupedTable: _m93.pdfGroupedTable, writeGroupedPdf: writeGroupedPdf, writeGroupedPdfTo: writeGroupedPdfTo, writeGroupedPdfToWithVerifiedTotals: writeGroupedPdfToWithVerifiedTotals });
+const _exports = Object.freeze({ pdfGroupedTable: _m93.pdfGroupedTable, writeGroupedPdf: writeGroupedPdf, writeGroupedPdfTo: writeGroupedPdfTo });
 return _exports;
 })();
 

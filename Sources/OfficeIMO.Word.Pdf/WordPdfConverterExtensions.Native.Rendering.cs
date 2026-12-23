@@ -157,21 +157,28 @@ namespace OfficeIMO.Word.Pdf {
             List<WordTextBox> textBoxes = GetNativeVisibleTextBoxes(paragraph, runs);
             if (textBoxes.Count > 0 && nativeDefaults.RunningContentContext != null &&
                 DrawsNativeRunningGroupTextBoxes(pdf.PageSize, paragraph, nativeDefaults.RunningContentSection, options)) textBoxes.Clear();
+            PdfCore.PdfCanvasBlock? textBoxCanvas = null;
             List<OfficeDrawing> smartArtDrawings = PrepareNativeRunSmartArt(paragraph, runs, options,
                 nativeDefaults.RunningContentContext == null ? "body paragraph SmartArt" : "header/footer SmartArt",
                 isHeaderFooter: nativeDefaults.RunningContentContext != null,
                 reportDiagnostics: nativeDefaults.RunningContentContext == null);
             if (textBoxes.Count > 0) {
                 RenderNativeSmartArt(pdf, smartArtDrawings, ResolveNativeParagraphAlign(paragraph, allowJustify: false));
+                smartArtDrawings.Clear();
                 if (TryRenderNativePlacedRunningTextBoxParagraph(pdf, paragraph, runs, marker, getMarker,
                         footnoteNumbersById, options, nativeDefaults, nativeFontMap, nextParagraph)) return;
-                RenderNativeMixedTextBoxes(pdf, paragraph, runs, marker, getMarker,
-                    footnoteNumbersById, options, nativeDefaults, nativeFontMap, 0, nextParagraph);
-                return;
+                if (!TryPrepareNativeBodyTextBoxCanvas(pdf, paragraph, runs, getMarker, footnoteNumbersById, options,
+                        nativeDefaults, nativeFontMap, out textBoxCanvas, out List<WordParagraph> ownRuns)) {
+                    RenderNativeMixedTextBoxes(pdf, paragraph, runs, marker, getMarker,
+                        footnoteNumbersById, options, nativeDefaults, nativeFontMap, 0, nextParagraph);
+                    return;
+                }
+                runs = ownRuns;
             }
 
             global::OfficeIMO.OfficeAlignment objectAlign = ResolveNativeParagraphAlign(paragraph, allowJustify: false);
             PdfCore.PdfParagraphStyle style = CreateNativeParagraphStyle(paragraph, nativeDefaults, nativeFontMap);
+            if (textBoxCanvas != null) style.AnchoredCanvas = textBoxCanvas;
             if (marker is { Marker.Length: 0 }) ApplyNativeMarkerlessListIndent(paragraph, style);
             bool inlineListMarker = marker is { Marker.Length: > 0 };
             if (inlineListMarker) {
@@ -235,7 +242,7 @@ namespace OfficeIMO.Word.Pdf {
 
             int groupedImageCount = 0;
             bool renderedFlowObject = RenderNativeParagraphShapeGroups(pdf, paragraph, runs, objectAlign, options, style, ref groupedImageCount, objectSpacing,
-                runningStory, nativeDefaults.RunningContentSection);
+                runningStory, nativeDefaults.RunningContentSection, inlineObjects);
             renderedFlowObject |= RenderNativeSmartArt(pdf, smartArtDrawings, objectAlign, objectSpacing);
             foreach (WordShape blockShape in blockShapes) {
                 if (TryAddNativeAnchoredShape(pdf, blockShape, style, paragraph.GetBodySection() ?? nativeDefaults.RunningContentSection, options))
@@ -263,6 +270,7 @@ namespace OfficeIMO.Word.Pdf {
             if (!needsAnchorLine && marker == null &&
                 paragraphFootnoteNumbers.Count == 0 &&
                 IsNativeHorizontalRuleParagraph(paragraph, runs, renderContent) &&
+                !HasNativeMatchingRuleAfter(paragraph, GetNativeEffectiveParagraphBorders(paragraph)) &&
                 CreateNativeHorizontalRuleStyle(paragraph, style, nativeDefaults, nativeFontMap) is { } horizontalRuleStyle) {
                 RecordNativeParagraphBarTabDiagnostics(paragraph, options, "horizontal-rule paragraph", omitted: true);
                 // Only the paragraph spacing collapses at a page or column start: it is the rule's own spacing
@@ -303,8 +311,10 @@ namespace OfficeIMO.Word.Pdf {
             // A heading style without visible heading text still needs ordinary
             // paragraph flow for its pictures and other inline content.
             bool renderHeading = !string.IsNullOrWhiteSpace(headingText);
-            if (RenderNativeDocumentStartSpacing(pdf, paragraph, style.SpacingBefore.GetValueOrDefault().ToPoints()))
+            if (RenderNativeDocumentStartSpacing(pdf, paragraph, style.SpacingBefore.GetValueOrDefault().ToPoints())) {
+                KeepNativeAnchorsAboveStartSpacing(style, style.SpacingBefore.GetValueOrDefault().ToPoints());
                 style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
+            }
             global::OfficeIMO.OfficeColor? headingColor = GetNativeHeadingColor(headingLevel, defaultColor);
             PdfCore.PdfHorizontalRuleStyle? topBorderRuleStyle = marker == null ? CreateNativeTopBorderRuleStyle(paragraph, style) : null;
             PdfCore.PdfParagraphStyle paragraphStyle = topBorderRuleStyle == null ? style : style.Clone();
@@ -393,6 +403,13 @@ namespace OfficeIMO.Word.Pdf {
                 panelParagraphStyle.IndentEnd -= panelStyle.RightInset;
                 PdfCore.PdfTextRun mark = CreateNativeParagraphMarkStrut(paragraph, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap);
                 pdf.PanelParagraph(builder => builder.AddRuns(new[] { mark }), panelStyle, ResolveNativeParagraphAlign(paragraph), null, panelParagraphStyle);
+                return;
+            }
+
+            // Only a paragraph block can stay on the page of the paragraph after it.
+            if (style.KeepWithNext) {
+                PdfCore.PdfTextRun mark = CreateNativeParagraphMarkStrut(paragraph, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap);
+                pdf.Paragraph(builder => builder.AddRuns(new[] { mark }), ResolveNativeParagraphAlign(paragraph), null, style);
                 return;
             }
 
@@ -774,13 +791,12 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
             if (marker != null && !string.IsNullOrEmpty(marker.Value.Marker)) {
-                builder.AddText(new string(' ', Math.Max(0, marker.Value.Level - 1) * 2));
                 WordDocumentTraversal.ListInfo? markerInfo = WordDocumentTraversal.GetListInfo(paragraph);
                 double leadingMarkerOffset = 0D;
                 double trailingMarkerOffset = 0D;
                 bool useAlignedMarkerColumn = false;
                 if (markerInfo.HasValue) {
-                    NativeResolvedTextStyle textStyle = ResolveNativeTextRunStyle(paragraph, nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
+                    NativeResolvedTextStyle textStyle = ResolveNativeListMarkerTextStyle(paragraph, default, nativeDefaults, nativeFontMap);
                     PdfCore.PdfTextRun measuredMarker = CreateNativeListMarkerTextRun(marker.Value.Marker,
                         paragraph, textStyle, nativeFontMap, includeSuffix: false);
                     if (inlineMarkerColumnWidth.HasValue && nativeFontMap.MeasureText(measuredMarker) is { } measuredWidth) {
@@ -1206,14 +1222,19 @@ namespace OfficeIMO.Word.Pdf {
                     build(builder);
                 }
                 : build;
-            if (ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)) is not { } fill) {
+            global::OfficeIMO.OfficeColor? fill = ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph));
+            NativeParagraphBorders borders = GetNativeEffectiveParagraphBorders(paragraph);
+            // A single rule above or below stays with the caller; any other border frames the heading as it does a paragraph.
+            PdfCore.PdfPanelStyle? frame = HasNativeOnlyTopParagraphBorder(borders) || HasNativeOnlyBottomParagraphBorder(borders) ||
+                !HasNativeParagraphBorder(borders) ? null : CreateNativeParagraphPanelStyle(paragraph, paragraphStyle);
+            if (fill == null && frame == null) {
                 pdf.Heading(level, normalizedText, content, align, color, style);
                 return;
             }
 
             // The shading fills the heading's text frame between its indents and excludes the spacing
             // around it, so the panel owns that spacing and the keep. Border rules stay with the caller.
-            var panelStyle = new PdfCore.PdfPanelStyle {
+            PdfCore.PdfPanelStyle panelStyle = frame ?? new PdfCore.PdfPanelStyle {
                 Background = fill,
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0D),
                 Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D)),
@@ -1230,8 +1251,8 @@ namespace OfficeIMO.Word.Pdf {
             };
             style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
             style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
-            style.LeftIndent = 0D;
-            style.RightIndent = 0D;
+            style.LeftIndent -= panelStyle.LeftInset.ToPoints();
+            style.RightIndent -= panelStyle.RightInset.ToPoints();
             // Automatic text resolves against the painted fill while the heading content is built here.
             global::OfficeIMO.OfficeColor? headingColor = color;
             if (ResolveNativeParagraphDefaultColor(paragraph) == null) {
@@ -1333,9 +1354,13 @@ namespace OfficeIMO.Word.Pdf {
             // A heading's paragraph indent narrows its text frame, so it lines up with indented body text.
             style.LeftIndent = Math.Max(0D, paragraphStyle.IndentStart.ToPoints() + Math.Min(paragraphStyle.FirstLineIndent.ToPoints(), 0D));
             style.RightIndent = Math.Max(0D, paragraphStyle.IndentEnd.ToPoints());
-            foreach (PdfCore.PdfTabStop stop in ResolveNativeParagraphTabStops(paragraph, 0D, 0D)
-                .Where(stop => stop.Alignment == PdfCore.PdfTabAlignment.Bar))
+            style.DefaultTabStopWidth = paragraphStyle.DefaultTabStopWidth?.ToPoints();
+            foreach (PdfCore.PdfTabStop stop in ResolveNativeParagraphTabStops(paragraph, style.LeftIndent, 0D))
                 style.AddTabStop(stop);
+            // The frame starts at a hanging opening line, so the implicit stop sits where the other lines start.
+            double hanging = paragraphStyle.IndentStart.ToPoints() - style.LeftIndent;
+            if (hanging > 0.001D && !IgnoresNativeNumberingIndentStop(paragraph))
+                style.AddTabStop(new PdfCore.PdfTabStop(global::OfficeIMO.OfficeLength.Points(hanging)));
             style.KeepWithNext = paragraphStyle.KeepWithNext;
             foreach (string family in ResolveNativeParagraphStyleFontFamilies(paragraph._document, paragraph.StyleId)) {
                 if (nativeFontMap.TryGetNamedFontFamily(family, out string? registeredHeadingFamily)) {

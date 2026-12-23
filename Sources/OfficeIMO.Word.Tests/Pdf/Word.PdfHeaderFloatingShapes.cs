@@ -12,8 +12,10 @@ namespace OfficeIMO.Tests;
 public partial class Word {
     // A floating shape in a header, such as a rule under it, sits on its own anchor and takes no space in the
     // header, so the header's text keeps its paragraph indent and its line.
-    [Fact]
-    public void SaveAsPdf_FloatingShapeInAHeaderKeepsTheHeaderTextLayout() {
+    [Theory]
+    [InlineData(2)]
+    [InlineData(0)]
+    public void SaveAsPdf_FloatingShapeInAHeaderKeepsTheHeaderTextLayout(int height) {
         using WordDocument document = WordDocument.Create();
         _ = document.PageSetup.Header;
         WordHeader header = RequireSectionHeader(document, 0, HeaderFooterValues.Default);
@@ -25,6 +27,7 @@ public partial class Word {
             DW.Anchor anchor = xml.Descendants<DW.Anchor>().Single();
             anchor.RemoveAllChildren<DW.WrapSquare>();
             if (anchor.GetFirstChild<DW.WrapNone>() == null) anchor.AddChild(new DW.WrapNone(), true);
+            anchor.Extent!.Cy = height * 12700L;
         });
         document.AddParagraph("BODY");
 

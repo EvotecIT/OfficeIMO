@@ -82,8 +82,16 @@ namespace OfficeIMO.Word {
 
         private static WordSection? FindBodySection(WordDocument document, OfficeXmlNode paragraph) {
             OfficeXmlNode child = paragraph;
-            while (!child.IsNone && !child.Parent.Is(W, "body")) child = child.Parent;
-            if (child.IsNone) return null;
+            OfficeXmlNode root = paragraph;
+            while (!child.IsNone && !child.Parent.Is(W, "body")) {
+                root = child;
+                child = child.Parent;
+            }
+            if (child.IsNone) {
+                // A paragraph split at a page or column break stays in the section of the paragraph it came from.
+                OfficeXmlNode source = WordComplexFieldRunVisibility.FragmentSource(root);
+                return source.IsNone ? null : FindBodySection(document, source);
+            }
 
             List<WordSection> sections = document.SectionList;
             if (sections.Count == 0) return null;

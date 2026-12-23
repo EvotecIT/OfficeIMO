@@ -1,4 +1,5 @@
 using System.Globalization;
+using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf;
 
@@ -75,5 +76,11 @@ public static partial class WordPdfConverterExtensions {
         // so normal page/column breaks continue to suppress spacing at the top.
         pdf.Spacer(spacingBefore);
         return true;
+    }
+
+    /// <summary>Drawings anchored to the document's first paragraph are measured from above the space reserved for it.</summary>
+    private static void KeepNativeAnchorsAboveStartSpacing(PdfCore.PdfParagraphStyle style, double spacing) {
+        if (spacing > 0D && style.AnchoredCanvas is { } canvas)
+            style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(canvas.Items) { SpaceAbove = spacing };
     }
 }

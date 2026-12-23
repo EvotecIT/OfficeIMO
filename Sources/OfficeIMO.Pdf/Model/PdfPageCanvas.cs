@@ -611,6 +611,9 @@ internal sealed class PdfCanvasBlock : IPdfBlock {
     }
 
     public IReadOnlyList<PdfCanvasItem> Items { get; }
+
+    /// <summary>Space the producer reserved above the anchoring paragraph itself, in points.</summary>
+    internal double SpaceAbove { get; init; }
 }
 
 internal abstract class PdfCanvasItem {

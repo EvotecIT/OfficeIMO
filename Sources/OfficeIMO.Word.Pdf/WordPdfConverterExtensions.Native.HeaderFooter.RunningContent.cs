@@ -59,7 +59,8 @@ public static partial class WordPdfConverterExtensions {
             double minimumHeight = 0D;
             double joinedLineHeight = double.PositiveInfinity;
             ordinaryStoriesSupported &= story.Node().Elements().All(element => element.IsW("p") ||
-                element.IsW("sdt") && IsNativeParagraphOnlyRunningBlock(element) || IsNativeStoryRangeMarker(element));
+                WordDocument.IsParagraphNeighborMarker(element) ||
+                element.IsW("sdt") && IsNativeParagraphOnlyRunningBlock(element));
             // Without a required table/field story, retain the established simple
             // projection unless every text box can keep its own anchored frame.
             // It preserves its distinct presentation override contract.
@@ -237,7 +238,9 @@ public static partial class WordPdfConverterExtensions {
         WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) &&
         TryResolveNativeAnchoredImagePlacement(paragraph._document, drawing, layout, section, GetNativePageSize(section, options),
             // The section margins alone: header expansion asks this admission again.
-            GetNativeMargins(section, options, (0D, 0D)), layout.WidthPoints, layout.HeightPoints, out _);
+            GetNativeMargins(section, options, (0D, 0D)),
+            // A straight line has no extent across it.
+            Math.Max(layout.WidthPoints, 0.001D), Math.Max(layout.HeightPoints, 0.001D), out _);
 
     private static bool IsNativeRunningFloatingShapeFallback(OfficeXmlNode picture) =>
         picture.Ancestor(WordXml.Mc, "Fallback").Parent is { Exists: true } alternate &&
@@ -261,15 +264,11 @@ public static partial class WordPdfConverterExtensions {
         alternate.Elements(WordXml.Mc, "Choice").All(choice => choice.Descendants(WordXml.W, "drawing").All(IsNativePlacedRunningTextBoxDrawing));
 
     /// <summary>Marks a position between paragraphs, such as a bookmark or tracked range end, and draws nothing.</summary>
-    private static bool IsNativeStoryRangeMarker(OfficeXmlNode element) => element.NamespaceId == WordXml.W && !element.HasChildren() &&
-        (element.LocalName is "bookmarkStart" or "bookmarkEnd" or "proofErr" or "permStart" or "permEnd" ||
-         element.LocalName.EndsWith("RangeStart", StringComparison.Ordinal) || element.LocalName.EndsWith("RangeEnd", StringComparison.Ordinal));
-
     // Word's page-number galleries wrap the footer paragraph in a block content
     // control. Its paragraphs flow like direct story paragraphs.
     private static bool IsNativeParagraphOnlyRunningBlock(OfficeXmlNode block) =>
         block.WChild("sdtContent") is { Exists: true } content && content.HasChildren() &&
-        content.Elements().All(child => child.IsW("p") || IsNativeStoryRangeMarker(child) ||
+        content.Elements().All(child => child.IsW("p") || WordDocument.IsParagraphNeighborMarker(child) ||
             child.IsW("sdt") && IsNativeParagraphOnlyRunningBlock(child));
 
     private static bool IsNativeRunningPictureDrawing(OfficeXmlNode drawing, WordSection section,
@@ -517,7 +516,7 @@ public static partial class WordPdfConverterExtensions {
         foreach (var item in serialized) {
             OfficeXmlNode sourceParagraph = item.Run.Ancestor(WordXml.W, "p");
             WordParagraph source = paragraph._document.RunView(sourceParagraph.Exists ? sourceParagraph : paragraph.Node(),
-                item.Run, item.Run.Ancestor(WordXml.W, "hyperlink"));
+                ApplyNativeTrackedChangeMarkup(item.Run), item.Run.Ancestor(WordXml.W, "hyperlink"));
             if (item.IsField) {
                 string text = FormatNativeRunningPageTokens(item.Text, context, item.FieldStyle);
                 OfficeXmlNode textNode = WordConverterNodes.CreateDetachedPreservedText(text, source.Node());

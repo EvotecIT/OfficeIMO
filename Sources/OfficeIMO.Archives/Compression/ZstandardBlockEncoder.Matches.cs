@@ -31,16 +31,16 @@ internal sealed partial class ZstandardBlockEncoder {
     private readonly int _skipShift;
     private readonly int _depth;
     private readonly int _nice;
-    private readonly int _longBits;
-    private readonly int _shortBits;
-    private readonly int[] _long;
-    private readonly int[] _short;
+    private int _longBits;
+    private int _shortBits;
+    private int[] _long = Array.Empty<int>();
+    private int[] _short = Array.Empty<int>();
     // For each position in the chain's span, the previous stream position with the same hash.
-    private readonly int[] _chain;
-    private readonly int _chainMask;
-    private readonly int _capacity;
-    private readonly int _blockSize;
-    private byte[] _source;
+    private int[] _chain = Array.Empty<int>();
+    private int _chainMask;
+    private int _capacity;
+    private int _blockSize;
+    private byte[] _source = Array.Empty<byte>();
     // Bytes of history before the next block.
     private int _end;
     // Stream position of _source[0], plus one so that a zero table entry means "empty".
@@ -81,7 +81,7 @@ internal sealed partial class ZstandardBlockEncoder {
             return;
         }
         if (!PoolHistory && needed <= _capacity) {
-            byte[] grown = Allocate(Math.Min(_capacity, Math.Max(needed, 2 * _source.Length)));
+            byte[] grown = ArchiveBuffers.Allocate(Math.Min(_capacity, Math.Max(needed, 2 * _source.Length)));
             Buffer.BlockCopy(_source, 0, grown, 0, _end);
             _source = grown;
             return;
@@ -92,15 +92,6 @@ internal sealed partial class ZstandardBlockEncoder {
         Buffer.BlockCopy(_source, shift, _source, 0, keep);
         _end = keep;
         Advance(shift);
-    }
-
-    /// <summary>A buffer whose bytes are written before they are read, so it needn't be cleared.</summary>
-    private static byte[] Allocate(int length) {
-#if NET8_0_OR_GREATER
-        return GC.AllocateUninitializedArray<byte>(length);
-#else
-        return new byte[length];
-#endif
     }
 
     /// <summary>Adds the first <paramref name="length"/> bytes of history to the tables the level searches. Positions
@@ -350,7 +341,7 @@ internal sealed partial class ZstandardBlockEncoder {
         byte[] source = _source;
         int limit = Math.Max(0, input - _window + 1);
         // A chain slot is reused after this many positions, so only candidates inside that span have a valid link.
-        int linked = input - _chain.Length;
+        int linked = input - _chainMask - 1;
         int best = MinimumMatch - 1;
         int nice = Math.Min(_nice, end - input);
         uint prefix = Load32(source, input);

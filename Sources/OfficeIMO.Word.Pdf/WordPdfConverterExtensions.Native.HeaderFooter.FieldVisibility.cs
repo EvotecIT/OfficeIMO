@@ -6,7 +6,7 @@ namespace OfficeIMO.Word.Pdf {
         private const int MaxNativeHeaderFooterFieldScanElements = 65_536;
         private const int MaxNativeHeaderFooterFieldDepth = 256;
 
-        private static bool TryGetVisibleNativeHeaderFooterFieldResult(OfficeXmlNode separator, WordParagraph paragraph,
+        private static bool TryGetVisibleNativeHeaderFooterFieldResult(OfficeXmlNode separator, OfficeXmlNode codeRun, WordParagraph paragraph,
             ref int scannedElements, out OfficeXmlNode resultRun) {
             resultRun = default;
             OfficeXmlNode story = GetNativeHeaderFooterFieldStory(separator);
@@ -27,7 +27,7 @@ namespace OfficeIMO.Word.Pdf {
                         endingRun = element.Ancestor(WordXml.W, "r");
                         break;
                     }
-                } else if (depth == 1 && element.IsW("t") && element.Ancestor(WordXml.W, "r") is { Exists: true } run) {
+                } else if (depth == 1 && (element.IsW("t") || element.IsW("delText")) && element.Ancestor(WordXml.W, "r") is { Exists: true } run) {
                     hasCachedText = true;
                     if (!IsNativeHiddenHeaderFooterSourceRun(run, paragraph)) {
                         resultRun = run;
@@ -38,9 +38,13 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode uncachedRun = endingRun.Exists ? endingRun : separator.Ancestor(WordXml.W, "r");
             if (uncachedRun.IsNone) throw new InvalidOperationException("Sequence contains no elements");
             if (hasCachedText || IsNativeHiddenHeaderFooterSourceRun(uncachedRun, paragraph)) return false;
-            resultRun = uncachedRun;
+            resultRun = GetNativeUncachedFieldResultRun(codeRun, uncachedRun, paragraph);
             return true;
         }
+
+        /// <summary>A field without a stored result shows its value in the formatting of its code.</summary>
+        private static OfficeXmlNode GetNativeUncachedFieldResultRun(OfficeXmlNode codeRun, OfficeXmlNode markRun, WordParagraph paragraph) =>
+            codeRun.Exists && !IsNativeHiddenHeaderFooterSourceRun(codeRun, paragraph) ? codeRun : markRun;
 
         private static bool IsNativeHiddenHeaderFooterSourceRun(OfficeXmlNode run, WordParagraph fallback) {
             OfficeXmlNode sourceParagraph = run.Ancestor(WordXml.W, "p");
@@ -67,7 +71,7 @@ namespace OfficeIMO.Word.Pdf {
                         throw new System.IO.InvalidDataException("Header or footer fields exceed the supported nesting limit.");
                     else if (type == "end" && --depth == 0) break;
                     else if (depth == 1 && type == "separate") break;
-                } else if (depth == 1 && element.IsW("instrText")) code.Append(element.InnerText);
+                } else if (depth == 1 && (element.IsW("instrText") || element.IsW("delInstrText"))) code.Append(element.InnerText);
             }
             return code.ToString();
         }
@@ -83,7 +87,8 @@ namespace OfficeIMO.Word.Pdf {
 
         private static OfficeXmlNode NextNativeHeaderFooterFieldElement(OfficeXmlNode element, OfficeXmlNode story) {
             // Stay within this story and mirror the visible-run reader's revision exclusions.
-            if (!(element.IsW("txbxContent") || element.IsW("del") || element.IsW("moveFrom")) && element.FirstChild.Exists)
+            bool omittedRevision = (element.IsW("del") || element.IsW("moveFrom")) && GetNativeVisibleRevisionContainer(element).IsNone;
+            if (!(element.IsW("txbxContent") || omittedRevision) && element.FirstChild.Exists)
                 return element.FirstChild;
             for (OfficeXmlNode current = element; current.Exists && current != story; current = current.Parent) {
                 if (current.NextSibling is { Exists: true } next) return next;

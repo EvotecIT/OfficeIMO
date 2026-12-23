@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 4692,
+  "packages": [
+    "OfficeIMO.Archives"
+  ],
+  "description": "Archives read faster: `.tar.gz`, `.tar.zst` and LZMA 7z archives take a quarter to almost half less time, and TAR and ZIP archives 10 to 40% less in measurements on ARM64. Writing many small files to a ZIP with Zstandard, XZ or bzip2 now reuses one encoder, which cuts memory use by 80% or more and is faster. The archives it writes stay byte for byte the same, and every checksum, limit and path check still runs."
+}

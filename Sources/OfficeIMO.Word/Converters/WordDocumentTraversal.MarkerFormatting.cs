@@ -7,12 +7,12 @@ namespace OfficeIMO.Word {
         private const int MaximumDocumentListMarkerCharacters = 4 * 1024 * 1024;
 
         private static string BuildMarker(int level, int index, Dictionary<int, long> indices, Dictionary<int, WordNumberFormat?> formats, string? pattern, bool legalNumbering) {
-            if (string.IsNullOrEmpty(pattern)) {
+            if (pattern == null) {
                 string formatted = FormatNumber(index, EffectiveFormat(formats[level]));
                 return formatted + ".";
             }
 
-            if (pattern!.Length > MaximumListMarkerLength) throw ListMarkerLengthExceeded();
+            if (pattern.Length > MaximumListMarkerLength) throw ListMarkerLengthExceeded();
             var marker = new StringBuilder(Math.Min(pattern.Length + 16, MaximumListMarkerLength));
             int consumed = 0;
             foreach (Match match in Regex.Matches(pattern, "%CurrentLevel|%([0-9]+)")) {

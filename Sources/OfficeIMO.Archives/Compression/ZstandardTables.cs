@@ -1,3 +1,7 @@
+#if NET8_0_OR_GREATER
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
+#endif
 namespace OfficeIMO.Archives.Compression;
 
 /// <summary>An FSE decoding table (RFC 8878, section 4.1.1).</summary>
@@ -13,6 +17,20 @@ internal sealed class ZstandardFseTable {
     internal byte[] Symbols { get; }
     internal byte[] Bits { get; }
     internal int[] Baselines { get; }
+
+    private ulong[]? _sequenceEntries;
+
+    /// <summary>The table for decoding sequences: per state, the successor baseline in bits 0-15, its bit count in bits
+    /// 16-23, the extra bit count of the state's code in bits 24-31, and the code's baseline in the upper half.</summary>
+    internal ulong[] SequenceEntries(int[] baselines, byte[] extraBits) {
+        if (_sequenceEntries is { } known) return known;
+        var entries = new ulong[Symbols.Length];
+        for (int state = 0; state < entries.Length; state++) {
+            int code = Symbols[state];
+            entries[state] = (ulong)(uint)baselines[code] << 32 | (uint)extraBits[code] << 24 | (uint)Bits[state] << 16 | (uint)Baselines[state];
+        }
+        return _sequenceEntries = entries;
+    }
 
     internal static ZstandardFseTable Rle(byte symbol) =>
         new(0, new[] { symbol }, new byte[1], new int[1]);
@@ -111,15 +129,67 @@ internal sealed class ZstandardFseTable {
 internal sealed class ZstandardHuffmanTable {
     private const int MaxBitsLimit = 11;
 
-    private ZstandardHuffmanTable(int maxBits, byte[] symbols, byte[] lengths) {
+    private ZstandardHuffmanTable(int maxBits, ushort[] entries) {
         MaxBits = maxBits;
-        Symbols = symbols;
-        Lengths = lengths;
+        Entries = entries;
     }
 
     internal int MaxBits { get; }
-    internal byte[] Symbols { get; }
-    internal byte[] Lengths { get; }
+
+    /// <summary>For each possible <see cref="MaxBits"/> bits, the symbol in the upper byte and its code length in the lower.</summary>
+    internal ushort[] Entries { get; }
+
+    /// <summary>Decodes most of four literal streams, taking turns so that they don't wait on each other.</summary>
+    /// <param name="data">The block with the four streams.</param>
+    /// <param name="starts">Where each stream starts in <paramref name="data"/>, and where the last one ends.</param>
+    /// <param name="unread">Receives the bits left in each stream.</param>
+    /// <param name="output">The literals. Stream n fills them from n times <paramref name="segment"/>.</param>
+    /// <param name="segment">The literals in each stream except the last.</param>
+    /// <param name="shortest">The literals in the last stream, which has the fewest.</param>
+    /// <returns>How many literals each stream decoded. Zero leaves everything, including damage, to the one-stream decoder.</returns>
+    internal int DecodeFourStreams(byte[] data, ReadOnlySpan<int> starts, Span<int> unread, byte[] output, int segment, int shortest) {
+#if NET8_0_OR_GREATER
+        for (int index = 0; index < 4; index++) {
+            int last = starts[index + 1] - 1;
+            if (last < starts[index] || data[last] == 0) return 0;
+            unread[index] = 8 * (last - starts[index]) + ZstandardDecoder.HighBit(data[last]);
+        }
+        const int perRound = 5; // Five codes of up to 11 bits fit the 57 bits that one load always gives.
+        if (output.Length < 3 * segment + shortest) return 0;
+        ref byte input = ref MemoryMarshal.GetArrayDataReference(data);
+        ref ushort entries = ref MemoryMarshal.GetArrayDataReference(Entries);
+        ref byte target = ref MemoryMarshal.GetArrayDataReference(output);
+        int shift = 64 - MaxBits, decoded = 0;
+        int floor0 = 8 * starts[0], floor1 = 8 * starts[1], floor2 = 8 * starts[2], floor3 = 8 * starts[3];
+        int end0 = floor0 + unread[0], end1 = floor1 + unread[1], end2 = floor2 + unread[2], end3 = floor3 + unread[3];
+        while (true) {
+            int bits = Math.Min(Math.Min(end0 - floor0, end1 - floor1), Math.Min(end2 - floor2, end3 - floor3));
+            // The last 64 bits stay for the careful decoder, so no load starts before the block.
+            int rounds = Math.Min((bits - 64) / (perRound * MaxBits), (shortest - decoded) / perRound);
+            if (rounds <= 0) break;
+            for (; rounds > 0; rounds--, decoded += perRound) {
+                ulong word0 = ZstandardDecoder.WordBelow(ref input, end0), word1 = ZstandardDecoder.WordBelow(ref input, end1), word2 = ZstandardDecoder.WordBelow(ref input, end2), word3 = ZstandardDecoder.WordBelow(ref input, end3);
+                uint used0 = 0, used1 = 0, used2 = 0, used3 = 0;
+                for (int index = decoded; index < decoded + perRound; index++) {
+                    // Only the low byte of an entry, the code length, counts in a shift and in the sums' low byte.
+                    uint entry0 = Unsafe.Add(ref entries, (nint)(word0 >> shift)), entry1 = Unsafe.Add(ref entries, (nint)(word1 >> shift));
+                    uint entry2 = Unsafe.Add(ref entries, (nint)(word2 >> shift)), entry3 = Unsafe.Add(ref entries, (nint)(word3 >> shift));
+                    Unsafe.Add(ref target, index) = (byte)(entry0 >> 8);
+                    Unsafe.Add(ref target, segment + index) = (byte)(entry1 >> 8);
+                    Unsafe.Add(ref target, 2 * segment + index) = (byte)(entry2 >> 8);
+                    Unsafe.Add(ref target, 3 * segment + index) = (byte)(entry3 >> 8);
+                    word0 <<= (int)entry0; word1 <<= (int)entry1; word2 <<= (int)entry2; word3 <<= (int)entry3;
+                    used0 += entry0; used1 += entry1; used2 += entry2; used3 += entry3;
+                }
+                end0 -= (byte)used0; end1 -= (byte)used1; end2 -= (byte)used2; end3 -= (byte)used3;
+            }
+        }
+        unread[0] = end0 - floor0; unread[1] = end1 - floor1; unread[2] = end2 - floor2; unread[3] = end3 - floor3;
+        return decoded;
+#else
+        return 0;
+#endif
+    }
 
     /// <summary>Reads a Huffman tree description and returns the bytes it used.</summary>
     internal static int Read(byte[] data, int start, int end, long inputOffset, ZstandardBackwardBits reader,
@@ -199,21 +269,18 @@ internal sealed class ZstandardHuffmanTable {
         for (int index = 0; index < count; index++) if (weights[index] == 1) ones++;
         if (ones < 2 || (ones & 1) != 0) throw ZstandardDecoder.Corrupt(inputOffset, "an even number of at least two weight-1 Huffman symbols");
         int size = 1 << maxBits;
-        var symbols = new byte[size];
-        var lengths = new byte[size];
+        var entries = new ushort[size];
         int position = 0;
         for (int weight = 1; weight <= maxBits; weight++) {
             int span = 1 << (weight - 1);
-            byte length = (byte)(maxBits + 1 - weight);
+            int length = maxBits + 1 - weight;
             for (int symbol = 0; symbol < count; symbol++) {
                 if (weights[symbol] != weight) continue;
-                for (int index = 0; index < span; index++) {
-                    symbols[position] = (byte)symbol;
-                    lengths[position++] = length;
-                }
+                new Span<ushort>(entries, position, span).Fill((ushort)(symbol << 8 | length));
+                position += span;
             }
         }
         if (position != size) throw ZstandardDecoder.Corrupt(inputOffset, "Huffman weights that complete a prefix code");
-        return new ZstandardHuffmanTable(maxBits, symbols, lengths);
+        return new ZstandardHuffmanTable(maxBits, entries);
     }
 }

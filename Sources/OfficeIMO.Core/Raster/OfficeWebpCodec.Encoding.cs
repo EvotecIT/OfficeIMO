@@ -25,6 +25,14 @@ internal static partial class OfficeWebpCodec {
         internal int TrialAttempts { get; private set; } = 8;
         internal bool CompareOnRowSample { get; private set; }
 
+        /// <summary>
+        /// Balanced effort for the alpha of a lossy image. It has one channel, so colour transforms, caches and separate
+        /// codes per tile gain nothing, and a greedy parse keeps its cost small beside that of the colours.
+        /// </summary>
+        internal static Vp8lEncoderSettings ForAlphaPlane() => new Vp8lEncoderSettings {
+            MatchAttempts = 64, Layouts = new[] { Vp8lLayout.Untransformed }, TrialPixels = 1 << 15, TrialAttempts = 1
+        };
+
         internal static Vp8lEncoderSettings For(OfficeImageEncodingEffort effort) => effort switch {
             OfficeImageEncodingEffort.Fast => new Vp8lEncoderSettings {
                 MatchAttempts = 4, MaximumCacheBits = 8, QuickCacheChoice = true,
@@ -239,12 +247,14 @@ internal static partial class OfficeWebpCodec {
         long additionalRetainedManagedBytes,
         CancellationToken cancellationToken,
         Action<OfficeRasterEncodingCheckpoint>? checkpointObserver = null,
-        OfficeImageEncodingEffort effort = OfficeImageEncodingEffort.Balanced) {
+        OfficeImageEncodingEffort effort = OfficeImageEncodingEffort.Balanced,
+        bool alphaPlane = false) {
         try {
             int pixelCount = rgba.Length / 4;
             if (pixelCount > Vp8lCompressionMaximumPixels) return null;
             cancellationToken.ThrowIfCancellationRequested();
-            Vp8lEncoderSettings settings = Vp8lEncoderSettings.For(effort);
+            Vp8lEncoderSettings settings = alphaPlane && effort == OfficeImageEncodingEffort.Balanced
+                ? Vp8lEncoderSettings.ForAlphaPlane() : Vp8lEncoderSettings.For(effort);
             // A stream no smaller than the literal one is useless, so that size bounds the writer.
             int maximumBytes = checked(rgba.Length + 1024);
             bool small = pixelCount <= 1 << 16;

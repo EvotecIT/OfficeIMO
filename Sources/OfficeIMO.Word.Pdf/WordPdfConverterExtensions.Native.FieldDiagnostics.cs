@@ -18,6 +18,9 @@ public static partial class WordPdfConverterExtensions {
         string source, bool runningStory) {
         OfficeXmlNode paragraphNode = paragraph.Node();
         if (paragraphNode.IsNone) return;
+        // A note's paragraphs reach this check through the flow of the page they are drawn on.
+        if (paragraphNode.Ancestor(WordXml.W, "footnote").Exists) source = "footnote";
+        else if (paragraphNode.Ancestor(WordXml.W, "endnote").Exists) source = "endnote";
         NativeFieldResultDiagnosticIndex index = options.FieldResultDiagnostics ??=
             new NativeFieldResultDiagnosticIndex(paragraph._document);
         foreach (WordFieldInventory.FieldInfoCandidate field in index.FieldsByParagraph[paragraphNode]) {

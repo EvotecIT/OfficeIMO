@@ -18,9 +18,12 @@ internal sealed class ArchiveSpillStream : Stream {
         _temporaryLimit = temporaryLimit;
     }
 
+    /// <summary>Stages content that is already in one array, which must not change afterwards.</summary>
+    internal ArchiveSpillStream(byte[] content) : this() => _inner = new MemoryStream(content, writable: false);
+
     public override bool CanRead => true;
     public override bool CanSeek => true;
-    public override bool CanWrite => true;
+    public override bool CanWrite => _inner.CanWrite;
     public override long Length => _inner.Length;
     public override long Position { get => _inner.Position; set => _inner.Position = value; }
     public override void Flush() => _inner.Flush();

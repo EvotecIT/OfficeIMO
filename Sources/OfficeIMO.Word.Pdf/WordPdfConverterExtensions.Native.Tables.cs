@@ -97,6 +97,7 @@ namespace OfficeIMO.Word.Pdf {
                 style.LineHeight ??= tableParagraphLineHeight ?? nativeDefaults.ParagraphLineHeight;
             }
 
+            style.ContinuedRowsKeepMinimumHeight = true;
             int repeatedHeaderRowCount = GetNativeTableRepeatedHeaderRowCount(table, rowCount);
             style.HeaderRowCount = GetNativeTableVisualHeaderRowCount(table, rowCount, repeatedHeaderRowCount);
             style.RepeatHeaderRowCount = repeatedHeaderRowCount;

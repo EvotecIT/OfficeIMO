@@ -112,7 +112,8 @@ public partial class Word {
                 new W.Run(new W.FieldCode(" PRIVATE ENINSTRUCTIONSENTINEL ") { Space = SpaceProcessingModeValues.Preserve }),
                 new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }),
                 new W.Run(new W.Text("ENCACHEDDISPLAY")),
-                new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }));
+                new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End }),
+                new W.Run(new W.Break { Type = W.BreakValues.Column }));
         });
         ConfigureEndnoteContinuationStories(source);
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));

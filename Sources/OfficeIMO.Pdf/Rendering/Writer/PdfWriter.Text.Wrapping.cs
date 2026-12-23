@@ -122,7 +122,10 @@ internal static partial class PdfWriter {
         double currentRunDecorationTextRise = 0;
         var currentFrame = ResolveCurrentFrame(0, completedHeight, CurrentFrameFitHeight(lineHeight, includeCurrentRun: false), 0, true, out _);
         double currentLineHeight = Math.Max(lineHeight, minimumLineHeight ?? 0) + (currentFrame?.Gap ?? 0);
-        double CurrentMaxWidth() => currentFrame?.Width ?? (lines.Count == 1 ? firstLineWidthPts ?? maxWidthPts : maxWidthPts);
+        double tabPastLineEnd = 0D;
+        int tabPastLineEndLine = -1;
+        double CurrentMaxWidth() => (currentFrame?.Width ?? (lines.Count == 1 ? firstLineWidthPts ?? maxWidthPts : maxWidthPts)) +
+            (tabPastLineEndLine == lines.Count - 1 ? tabPastLineEnd : 0D);
         double CurrentLineOriginOffset() => currentFrame?.Origin ?? (lines.Count == 1 ? firstLineOriginOffsetPts ?? 0D : 0D);
         double MinimumLineWidth(IReadOnlyList<RichSeg> candidate, double naturalWidth) => compressWordSpaces
             ? naturalWidth - LineCompression(MeasureWordCompressionCapacity(candidate)) : naturalWidth;
@@ -462,8 +465,17 @@ internal static partial class PdfWriter {
             return Math.Min(advance, Math.Max(0D, ascent + descent));
         }
 
-        PdfTabStop? ResolveNextExplicitTabStop() => TakeNextParagraphTabStop(explicitTabStops,
-            CurrentLineOriginOffset() + lineWidth, ref nextExplicitTabStopIndex);
+        PdfTabStop? ResolveNextExplicitTabStop() {
+            PdfTabStop? stop = TakeNextParagraphTabStop(explicitTabStops, CurrentLineOriginOffset() + lineWidth, ref nextExplicitTabStopIndex);
+            if (stop is { Alignment: PdfTabAlignment.Right, LineEndAllowance: > 0D } && tabPastLineEndLine != lines.Count - 1) {
+                double past = stop.Position.ToPoints() - CurrentLineOriginOffset() - CurrentMaxWidth();
+                if (past > 0D && past <= stop.LineEndAllowance + RichTextWidthTolerance) {
+                    tabPastLineEnd = past;
+                    tabPastLineEndLine = lines.Count - 1;
+                }
+            }
+            return stop;
+        }
         PdfTabStop? ResolveRelativeTabStop(PdfTextRun? run) => run?.RelativeTabStop is { } relative
             ? new PdfTabStop(global::OfficeIMO.OfficeLength.Points(Math.Max(0.001D, maxWidthPts * relative.Fraction + relative.Offset)), run.TabAlignment, run.TabLeader)
             : null;

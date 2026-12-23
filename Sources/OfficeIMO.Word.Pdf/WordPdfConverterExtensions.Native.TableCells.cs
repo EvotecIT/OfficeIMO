@@ -322,7 +322,7 @@ namespace OfficeIMO.Word.Pdf {
                             GetNativeParagraphStyleDefaults(finalParagraph), nativeDefaults, tableStyleDefaults).KeepWithNext
                     };
                 }
-                IReadOnlyList<PdfCore.PdfTabStop> tabStops = ResolveNativeParagraphTabStops(paragraph, indentation.Left, indentation.FirstLine);
+                IReadOnlyList<PdfCore.PdfTabStop> tabStops = ResolveNativeParagraphTabStops(paragraph, indentation.Left, indentation.FirstLine, indentation.Right);
                 string? alignment = ResolveNativeTableCellParagraphJustification(paragraph, tableStyleDefaults);
                 var justification = new PdfCore.PdfParagraphStyle();
                 ApplyNativeParagraphJustification(justification, paragraph, alignment);
@@ -466,17 +466,7 @@ namespace OfficeIMO.Word.Pdf {
             double firstLineIndent = paragraph.FirstLineIndent?.ToPoints() ?? styleDefaults.FirstLineIndent ?? tableStyleDefaults.ParagraphFirstLineIndent ?? defaults.FirstLine ?? 0D;
             WordDocumentTraversal.ListInfo? listInfo = listItem ? WordDocumentTraversal.GetListInfo(paragraph) : null;
             if (listInfo != null) {
-                (double? Left, double? FirstLine) styleIndent = ResolveNativeListStyleIndent(paragraph, styleDefaults, listInfo.Value);
-                leftIndent = paragraph.IndentStart?.ToPoints() ??
-                    styleIndent.Left ??
-                    ConvertNativeTwipsToPoints(listInfo.Value.LeftIndentTwips ?? ((listInfo.Value.Level + 1) * 720)) ?? leftIndent;
-                double hangingIndent = paragraph.HangingIndent?.ToPoints() ??
-                    GetNativeStyleHangingIndent(styleIndent.FirstLine) ??
-                    ConvertNativeTwipsToPoints(listInfo.Value.HangingIndentTwips ?? 360) ?? 0D;
-                firstLineIndent = paragraph.HangingIndent.HasValue
-                    ? -hangingIndent
-                    : paragraph.FirstLineIndent?.ToPoints() ??
-                        styleIndent.FirstLine ?? -hangingIndent;
+                (leftIndent, firstLineIndent) = ResolveNativeListIndentation(paragraph, styleDefaults, listInfo.Value);
             }
             leftIndent = NormalizeNativeTableCellIndent(leftIndent);
             rightIndent = NormalizeNativeTableCellIndent(rightIndent);

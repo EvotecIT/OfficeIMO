@@ -3,8 +3,8 @@ import type { GroupedReportEvent, GroupedReportSummary } from "../core/grouped-r
 import { consumeRows } from "../core/iteration.js";
 import { ExportCell } from "../core/presentation.js";
 import type { Column, ColumnValueContext, ExportValue } from "../core/index.js";
-import { captureGroupedPdfTableOptions, verifiedGroupedPdfTotals } from "./grouped-table.js";
-import type { PdfGroupedTableWithTotals } from "./grouped-table.js";
+import { captureGroupedPdfTableOptions } from "./grouped-table.js";
+import type { PdfGroupedTableBlock } from "./document-types.js";
 import type { PdfSettings } from "./settings.js";
 import { settings } from "./settings.js";
 import { PdfTableLayout } from "./table-layout.js";
@@ -28,14 +28,9 @@ interface GroupedPdfContext {
 
 /** @internal Render one analytical source in the existing document session. Retain one detail row and
  * at most four closing subtotals. All captions, rows, pages, bytes and fonts use the document owners. */
-export async function renderGroupedPdfTable(block: PdfGroupedTableWithTotals, context: GroupedPdfContext): Promise<void> {
-  const { report, [verifiedGroupedPdfTotals]: resolveTotals } = block, { pages, fonts, prepared, controller } = context;
+export async function renderGroupedPdfTable(block: PdfGroupedTableBlock, context: GroupedPdfContext): Promise<void> {
+  const { report } = block, { pages, fonts, prepared, controller } = context;
   assertGroupedReportSource(report);
-  const resolveSummary = <Event extends Extract<GroupedReportEvent, { kind: "groupEnd" | "complete" }>>(event: Event): Event => {
-    if (resolveTotals === undefined) return event;
-    const summary: Event = { ...event, totals: Object.freeze([...resolveTotals(event)]) };
-    return Object.freeze(summary);
-  };
   const semantic = prepared.options.tagged !== undefined;
   const captured = captureGroupedPdfTableOptions(block.options);
   const { labelColumn, subtotalLabel, grandTotalLabel, includeGrandTotal = true, continuationLabel, groupHeadingLevel = 2, ...input } = captured;
@@ -205,13 +200,13 @@ export async function renderGroupedPdfTable(block: PdfGroupedTableWithTotals, co
         }
         case "groupEnd": {
           rowIndex = -1; context.acceptRow(false);
-          const separate = semantic && event.level !== report.groupBy.length - 1, summary = resolveSummary(event);
-          const values = summaryValues(synchronousText(subtotalLabel(summary), "subtotalLabel"), summary.totals, separate ? aggregatePositions : undefined);
+          const separate = semantic && event.level !== report.groupBy.length - 1;
+          const values = summaryValues(synchronousText(subtotalLabel(event), "subtotalLabel"), event.totals, separate ? aggregatePositions : undefined);
           const row = separate ? undefined : await layout.data(values, 0, true);
           if (semantic) await semanticSubtotal(row, event.level, values); else closing.push(row!);
           break;
         }
-        case "complete": await complete(resolveSummary(event)); break;
+        case "complete": await complete(event); break;
       }
     });
   } finally {

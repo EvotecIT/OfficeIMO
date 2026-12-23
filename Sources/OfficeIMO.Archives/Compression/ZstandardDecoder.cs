@@ -89,15 +89,19 @@ internal sealed class ZstandardDecoder {
     }
 
     private static void Hold(ref byte[] buffer, int size) {
-        if (buffer.Length < size + Slack) buffer = new byte[Math.Max(size, Math.Min(2 * buffer.Length, MaxBlockSize)) + Slack];
+        if (buffer.Length < size + Slack) buffer = ArchiveBuffers.Allocate(Math.Max(size, Math.Min(2 * buffer.Length, MaxBlockSize)) + Slack);
     }
 
     internal static OfficeInvalidFileException Corrupt(long offset, string expected) => ArchiveCorruption.Create(FormatName, offset, expected);
 
     internal static int HighBit(uint value) {
+#if NET8_0_OR_GREATER
+        return System.Numerics.BitOperations.Log2(value);
+#else
         int bit = 0;
         while ((value >>= 1) != 0) bit++;
         return bit;
+#endif
     }
 
     private ZstandardDecodeResult DecodeAll() {
@@ -230,7 +234,8 @@ internal sealed class ZstandardDecoder {
                     break;
                 case 1:
                     byte value = (byte)ReadByte("the RLE block byte");
-                    for (int index = 0; index < size; index++) _history[_position++] = value;
+                    new Span<byte>(_history, _position, size).Fill(value);
+                    _position += size;
                     break;
                 default:
                     Hold(ref _block, size);
@@ -277,7 +282,7 @@ internal sealed class ZstandardDecoder {
         if (_historySize < initial) {
             ReleaseHistory(_historyUsed + Slack);
             _historyRented = initial <= LargestPooledHistory;
-            _history = _historyRented ? System.Buffers.ArrayPool<byte>.Shared.Rent(initial) : new byte[initial];
+            _history = _historyRented ? System.Buffers.ArrayPool<byte>.Shared.Rent(initial) : ArchiveBuffers.Allocate(initial);
             _historySize = initial;
             _historyUsed = 0;
         }
@@ -311,7 +316,7 @@ internal sealed class ZstandardDecoder {
             long grown = Math.Min(_capacity, Math.Max(2L * _historySize, (long)_position + needed));
             // Growing copies the whole buffer, so the copy is charged as work first. Doubling keeps the copies below the output.
             Charge(0, _historySize);
-            var history = new byte[(int)grown];
+            byte[] history = ArchiveBuffers.Allocate((int)grown);
             Buffer.BlockCopy(_history, 0, history, 0, _position);
             ReleaseHistory(Math.Max(_historyUsed, _position) + Slack);
             _history = history;
@@ -471,7 +476,7 @@ internal sealed class ZstandardDecoder {
             case 1:
                 if (headerBytes >= size) throw Corrupt(offset + headerBytes, "the RLE literal byte");
                 byte value = _block[headerBytes];
-                for (int index = 0; index < regenerated; index++) _literals[index] = value;
+                new Span<byte>(_literals, 0, regenerated).Fill(value);
                 position = headerBytes + 1;
                 return regenerated;
         }
@@ -496,25 +501,25 @@ internal sealed class ZstandardDecoder {
             int lastSegment = regenerated - 3 * segment;
             if (size4 <= 0 || lastSegment < 0) throw Corrupt(offset + start, "a literal jump table within the literals section");
             int stream = start + 6;
-            DecodeLiteralStream(stream, size1, 0, segment, offset + stream);
-            stream += size1;
-            DecodeLiteralStream(stream, size2, segment, segment, offset + stream);
-            stream += size2;
-            DecodeLiteralStream(stream, size3, 2 * segment, segment, offset + stream);
-            stream += size3;
-            DecodeLiteralStream(stream, size4, 3 * segment, lastSegment, offset + stream);
+            Span<int> starts = stackalloc int[5] { stream, stream + size1, stream + size1 + size2, stream + size1 + size2 + size3, end };
+            Span<int> unread = stackalloc int[4];
+            int decoded = _huffman!.DecodeFourStreams(_block, starts, unread, _literals, segment, lastSegment);
+            for (int index = 0; index < 4; index++) {
+                DecodeLiteralStream(starts[index], starts[index + 1] - starts[index], index * segment, index < 3 ? segment : lastSegment,
+                    offset + starts[index], decoded, unread[index]);
+            }
         }
         position = end;
         return regenerated;
     }
 
-    private void DecodeLiteralStream(int start, int length, int outputStart, int count, long offset) {
+    /// <summary>Decodes a literal stream, of which <paramref name="decoded"/> literals can be done already with
+    /// <paramref name="unread"/> bits left.</summary>
+    private void DecodeLiteralStream(int start, int length, int outputStart, int count, long offset, int decoded = 0, int unread = 0) {
         ZstandardHuffmanTable table = _huffman!;
         _bits.Reset(_block, start, length, offset, "literal stream");
-        int maxBits = table.MaxBits;
-        byte[] symbols = table.Symbols;
-        byte[] lengths = table.Lengths;
-        _bits.DecodeHuffman(symbols, lengths, maxBits, _literals, outputStart, outputStart + count);
+        if (decoded > 0) _bits.Remaining = unread;
+        _bits.DecodeHuffman(table.Entries, table.MaxBits, _literals, outputStart + decoded, outputStart + count);
         if (_bits.Remaining != 0) throw Corrupt(offset, $"a literal stream holding exactly {count} literals");
     }
 
@@ -527,8 +532,11 @@ internal sealed class ZstandardDecoder {
         int matchState = (int)bits.Read(matchLengths.AccuracyLog);
         byte[] history = _history;
         int blockStart = _position;
-        int literal = 0;
-        for (int sequence = 0; sequence < count; sequence++) {
+        int literal = 0, sequence = 0;
+#if NET8_0_OR_GREATER
+        sequence = ExecutePlainSequences(count, position, literalCount, limit, ref literalState, ref offsetState, ref matchState, ref literal);
+#endif
+        for (; sequence < count; sequence++) {
             int offsetCode = offsets.Symbols[offsetState];
             int matchCode = matchLengths.Symbols[matchState];
             int literalCode = literalLengths.Symbols[literalState];
@@ -547,22 +555,15 @@ internal sealed class ZstandardDecoder {
                 throw Corrupt(offset + position, "literal lengths within the block's literals");
             if ((long)literalLength + matchLength > limit - _position)
                 throw Corrupt(offset, $"a block that expands to at most {_blockMaximum} bytes");
-            CopyLiterals(_literals, literal, history, _position, literalLength);
+            Buffer.BlockCopy(_literals, literal, history, _position, literalLength);
             literal += literalLength;
             _position += literalLength;
 
             long produced = _frameProduced + (_position - blockStart);
             long reach = produced <= _window ? produced + _dictionaryLength : _window;
             if (matchOffset <= 0 || matchOffset > reach) throw Corrupt(offset + position, $"a match offset between 1 and {reach}");
-            int source = _position - (int)matchOffset;
-            if (TryCopyMatchWords(history, _position, (int)matchOffset, matchLength)) {
-                _position += matchLength;
-            } else if (matchOffset >= matchLength) {
-                Buffer.BlockCopy(history, source, history, _position, matchLength);
-                _position += matchLength;
-            } else {
-                for (int index = 0; index < matchLength; index++) history[_position++] = history[source++];
-            }
+            ArchiveBuffers.CopyMatch(history, _position, (int)matchOffset, matchLength);
+            _position += matchLength;
         }
         if (bits.Remaining != 0) throw Corrupt(offset + position, $"a sequence stream holding exactly {count} sequences");
         int rest = literalCount - literal;
@@ -571,36 +572,120 @@ internal sealed class ZstandardDecoder {
         _position += rest;
     }
 
-    // Sequences copy whole 16- or 8-byte words when the history has room. Bytes written past a copy's end lie beyond
-    // everything decoded so far, so later sequences overwrite them before anything reads them.
-    private static void CopyLiterals(byte[] literals, int source, byte[] history, int target, int count) {
 #if NET8_0_OR_GREATER
-        if (count <= 16 && source <= literals.Length - 16 && target <= history.Length - 16) {
-            Unsafe.WriteUnaligned(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(history), target),
-                Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(literals), source)));
-            return;
+    /// <summary>Executes sequences until one is damaged, might be near an end of a buffer, or is the last. That one is left
+    /// untouched for the careful loop, which also reports what is wrong with it.</summary>
+    /// <returns>How many sequences were executed.</returns>
+    private int ExecutePlainSequences(int count, int position, int literalCount, int limit, ref int literalStateValue,
+        ref int offsetStateValue, ref int matchStateValue, ref int literalValue) {
+        // The states index their tables safely: a table's baselines and bit counts only lead to its own states.
+        ref ulong literalLengths = ref MemoryMarshal.GetArrayDataReference(_literalLengths!.SequenceEntries(
+            ZstandardSequenceTables.LiteralLengthBaselines, ZstandardSequenceTables.LiteralLengthExtraBits));
+        ref ulong offsets = ref MemoryMarshal.GetArrayDataReference(_offsets!.SequenceEntries(
+            ZstandardSequenceTables.OffsetBaselines, ZstandardSequenceTables.OffsetExtraBits));
+        ref ulong matchLengths = ref MemoryMarshal.GetArrayDataReference(_matchLengths!.SequenceEntries(
+            ZstandardSequenceTables.MatchLengthBaselines, ZstandardSequenceTables.MatchLengthExtraBits));
+        nint literalState = literalStateValue, offsetState = offsetStateValue, matchState = matchStateValue;
+        ref byte stream = ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(_block), position);
+        ref byte history = ref MemoryMarshal.GetArrayDataReference(_history);
+        ref byte literals = ref MemoryMarshal.GetArrayDataReference(_literals);
+        uint repeat0 = (uint)_repeats[0], repeat1 = (uint)_repeats[1], repeat2 = (uint)_repeats[2];
+        int unread = (int)_bits.Remaining, literal = 0, target = _position, sequence = 0;
+        // Copies write whole words, up to 15 bytes past their end. The literals always have that much room.
+        int end = Math.Min(limit, _history.Length - Slack);
+        long window = _window, produced = _frameProduced - target, dictionary = _dictionaryLength;
+        // A sequence takes at most 89 bits, so with this many left each load below stays inside the stream.
+        for (; sequence < count - 1 && unread >= 160; sequence++) {
+            ulong offsetEntry = Unsafe.Add(ref offsets, offsetState), matchEntry = Unsafe.Add(ref matchLengths, matchState);
+            ulong literalEntry = Unsafe.Add(ref literalLengths, literalState);
+            int offsetBits = (byte)(offsetEntry >> 24), matchBits = (byte)(matchEntry >> 24), literalBits = (byte)(literalEntry >> 24);
+            // One load gives at least 57 bits: enough for the three states' 26 bits and usually the extra bits as well.
+            int left = unread;
+            ulong word = WordBelow(ref stream, left);
+            uint offsetValue = (uint)(offsetEntry >> 32) + Take(ref word, offsetBits);
+            left -= offsetBits;
+            bool wide = offsetBits + matchBits + literalBits > 31;
+            if (wide) word = WordBelow(ref stream, left);
+            int matchLength = (int)(matchEntry >> 32) + (int)Take(ref word, matchBits);
+            int literalLength = (int)(literalEntry >> 32) + (int)Take(ref word, literalBits);
+            left -= matchBits + literalBits;
+            if (wide) word = WordBelow(ref stream, left);
+
+            // Values above 3 are new offsets. The others repeat one of the last three, or one less than the last.
+            uint distance = offsetValue - 3, next1 = repeat0, next2 = repeat1;
+            if (offsetValue <= 3) {
+                uint repeat = offsetValue - (literalLength == 0 ? 0U : 1U);
+                if (repeat == 0) {
+                    distance = repeat0;
+                    next1 = repeat1;
+                    next2 = repeat2;
+                } else if (repeat == 1) {
+                    distance = repeat1;
+                    next2 = repeat2;
+                } else {
+                    distance = repeat == 2 ? repeat2 : repeat0 - 1;
+                }
+            }
+            int matchStart = target + literalLength;
+            long reach = produced + matchStart;
+            reach = reach <= window ? reach + dictionary : window;
+            if (literalLength > literalCount - literal || matchLength > end - matchStart || distance == 0 || distance > reach) break;
+
+            ref byte output = ref Unsafe.Add(ref history, target);
+            ref byte input = ref Unsafe.Add(ref literals, literal);
+            Unsafe.WriteUnaligned(ref output, Unsafe.ReadUnaligned<Vector128<byte>>(ref input));
+            for (nint copied = 16; copied < literalLength; copied += 16)
+                Unsafe.WriteUnaligned(ref Unsafe.Add(ref output, copied), Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref input, copied)));
+            output = ref Unsafe.Add(ref history, matchStart);
+            if (distance >= 16) {
+                input = ref Unsafe.Subtract(ref output, (nint)distance);
+                nint copied = 0;
+                do {
+                    Unsafe.WriteUnaligned(ref Unsafe.Add(ref output, copied), Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref input, copied)));
+                    copied += 16;
+                } while (copied < matchLength);
+            } else {
+                ArchiveBuffers.CopyMatch(_history, matchStart, (int)distance, matchLength);
+            }
+
+            literal += literalLength;
+            target = matchStart + matchLength;
+            repeat2 = next2;
+            repeat1 = next1;
+            repeat0 = distance;
+            int literalStep = (byte)(literalEntry >> 16), matchStep = (byte)(matchEntry >> 16), offsetStep = (byte)(offsetEntry >> 16);
+            literalState = (nint)(ushort)literalEntry + (nint)Take(ref word, literalStep);
+            matchState = (nint)(ushort)matchEntry + (nint)Take(ref word, matchStep);
+            offsetState = (nint)(ushort)offsetEntry + (nint)Take(ref word, offsetStep);
+            unread = left - literalStep - matchStep - offsetStep;
         }
-#endif
-        Buffer.BlockCopy(literals, source, history, target, count);
+        _repeats[0] = (int)repeat0;
+        _repeats[1] = (int)repeat1;
+        _repeats[2] = (int)repeat2;
+        _bits.Remaining = unread;
+        _position = target;
+        literalStateValue = (int)literalState;
+        offsetStateValue = (int)offsetState;
+        matchStateValue = (int)matchState;
+        literalValue = literal;
+        return sequence;
     }
 
-    // A match whose offset is at least the word size never reads a word it is still writing.
-    private static bool TryCopyMatchWords(byte[] history, int target, int distance, int count) {
-#if NET8_0_OR_GREATER
-        if (distance < 8 || count > history.Length - 16 - target) return false;
-        ref byte output = ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(history), target);
-        if (distance >= 16) {
-            for (int offset = 0; offset < count; offset += 16)
-                Unsafe.WriteUnaligned(ref Unsafe.Add(ref output, offset), Unsafe.ReadUnaligned<Vector128<byte>>(ref Unsafe.Add(ref output, offset - distance)));
-        } else {
-            for (int offset = 0; offset < count; offset += 8)
-                Unsafe.WriteUnaligned(ref Unsafe.Add(ref output, offset), Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref output, offset - distance)));
-        }
-        return true;
-#else
-        return false;
-#endif
+    /// <summary>The highest of a stream's <paramref name="unread"/> bits, at least 57 of them, from the top of the word down.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static ulong WordBelow(ref byte stream, int unread) {
+        ulong word = Unsafe.ReadUnaligned<ulong>(ref Unsafe.Add(ref stream, ((unread + 7) >> 3) - 8));
+        return (BitConverter.IsLittleEndian ? word : System.Buffers.Binary.BinaryPrimitives.ReverseEndianness(word)) << (-unread & 7);
     }
+
+    /// <summary>Takes the highest <paramref name="count"/> bits, from none to 63, off a word.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static uint Take(ref ulong word, int count) {
+        uint value = (uint)(word >> 1 >> (63 - count));
+        word <<= count;
+        return value;
+    }
+#endif
 
     private long ResolveOffset(long offsetValue, int literalLength) {
         int[] repeats = _repeats;

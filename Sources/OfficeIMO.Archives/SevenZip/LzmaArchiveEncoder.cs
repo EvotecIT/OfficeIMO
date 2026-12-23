@@ -147,6 +147,12 @@ internal sealed partial class LzmaArchiveEncoder : IDisposable {
         _finder.Reset();
     }
 
+    /// <summary>Starts a new LZMA2 stream with this encoder's buffers. Its output is the same as a new encoder's.</summary>
+    internal void Restart(long expectedBytes) {
+        _initial = _needsProperties = _needsModelReset = true;
+        _finder.Restart(expectedBytes);
+    }
+
     /// <summary>Encodes a segment. When <paramref name="storable"/> is set, the caller stores the segment raw if
     /// coding doesn't make it smaller, so coding may stop early; the rest is then only indexed for later matches.
     /// Returns false when it stopped.</summary>

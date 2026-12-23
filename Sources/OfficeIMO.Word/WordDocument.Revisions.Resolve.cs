@@ -149,7 +149,7 @@ namespace OfficeIMO.Word {
                     bool markupInserted = name is "customXmlInsRangeStart" or "customXmlMoveToRangeStart";
                     // Bookmarks, comment ranges and similar markers may sit between the range start and the wrapper.
                     OfficeXmlNode marked = element.NextSibling;
-                    while (marked.Exists && marked.NamespaceId == W && ParagraphNeighborMarkers.Contains(marked.LocalName)) marked = marked.NextSibling;
+                    while (IsParagraphNeighborMarker(marked)) marked = marked.NextSibling;
                     RemoveRangeEnd(element, story, name.Replace("Start", "End"));
                     element.RemoveKeepingLeadingMarkup();
                     if (markupInserted ? !accept : accept) UnwrapCustomMarkup(marked);
@@ -190,8 +190,14 @@ namespace OfficeIMO.Word {
 
         private static readonly HashSet<string> ParagraphNeighborMarkers = new(StringComparer.Ordinal) {
             "bookmarkStart", "bookmarkEnd", "commentRangeStart", "commentRangeEnd", "permStart", "permEnd", "proofErr",
-            "moveFromRangeStart", "moveFromRangeEnd", "moveToRangeStart", "moveToRangeEnd"
+            "moveFromRangeStart", "moveFromRangeEnd", "moveToRangeStart", "moveToRangeEnd",
+            "customXmlInsRangeStart", "customXmlInsRangeEnd", "customXmlDelRangeStart", "customXmlDelRangeEnd",
+            "customXmlMoveFromRangeStart", "customXmlMoveFromRangeEnd", "customXmlMoveToRangeStart", "customXmlMoveToRangeEnd"
         };
+
+        /// <summary>True for a bookmark, comment range or similar marker that can sit between two paragraphs without content of its own.</summary>
+        internal static bool IsParagraphNeighborMarker(OfficeXmlNode element) =>
+            element.Exists && element.NamespaceId == W && ParagraphNeighborMarkers.Contains(element.LocalName);
 
         /// <summary>
         /// Joins a paragraph whose mark was removed with the paragraph after it, as Word does: what is left of its content
@@ -205,14 +211,14 @@ namespace OfficeIMO.Word {
             // The section break goes with the mark, as in Word: the section's content joins the section after it.
             properties.RemoveChildren(W, "sectPr", keepLeadingMarkup: true);
             OfficeXmlNode next = paragraph.NextSibling;
-            while (next.Exists && next.NamespaceId == W && ParagraphNeighborMarkers.Contains(next.LocalName)) next = next.NextSibling;
+            while (IsParagraphNeighborMarker(next)) next = next.NextSibling;
             if (!next.Is(W, "p")) {
                 // A mark before a table or content control has no paragraph to join: an empty paragraph goes, as in
                 // Word, keeping its markers in place; one with content keeps its mark.
                 // Rejecting the text of a link can leave an empty hyperlink before a restored table.
                 bool EmptyLink(OfficeXmlNode child) => next.Is(W, "tbl") && child.Is(W, "hyperlink") && child.FirstChild.IsNone;
                 if (next.Exists && next.NamespaceId == W && next.LocalName is "tbl" or "sdt" && !HasVisibleRunContent(paragraph) &&
-                    paragraph.Elements().All(child => child.Is(W, "pPr") || EmptyLink(child) || child.NamespaceId == W && ParagraphNeighborMarkers.Contains(child.LocalName))) {
+                    paragraph.Elements().All(child => child.Is(W, "pPr") || EmptyLink(child) || IsParagraphNeighborMarker(child))) {
                     foreach (OfficeXmlNode child in paragraph.Elements().ToArray()) {
                         if (!child.Is(W, "pPr") && !EmptyLink(child)) MoveReviewNode(child, paragraph.Parent, paragraph);
                     }

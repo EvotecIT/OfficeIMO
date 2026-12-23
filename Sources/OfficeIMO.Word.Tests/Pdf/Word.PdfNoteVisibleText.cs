@@ -80,7 +80,7 @@ public partial class Word {
     }
 
     [Fact]
-    public void SaveAsPdf_ComplexFieldFootnoteFallbackRetainsCachedDisplayWithoutInstructionsOrRemovedRevisions() {
+    public void SaveAsPdf_ComplexFieldInAFootnoteKeepsItsCachedDisplayOnThePageWithoutInstructionsOrRemovedRevisions() {
         using WordDocument source = CreateFootnoteDiagnosticDocument();
         source.AddParagraph("FOOTREFERENCE").AddFootnote("FOOTVISIBLE");
         WordPartXml.EditFootnotes(source, footnotes => {
@@ -98,7 +98,9 @@ public partial class Word {
         Assert.Empty(document.ValidateDocument());
         string bodyBefore = WordPartXml.Document(document).OuterXml;
         string notesBefore = WordPartXml.Footnotes(document)!.OuterXml;
-        var result = document.ConvertToPdfWithEvidence(FootnoteDiagnosticOptions());
+        WordPdfExportOptions options = FootnoteDiagnosticOptions();
+        options.Markup = WordPdfMarkupView.Final;
+        var result = document.ConvertToPdfWithEvidence(options);
 
         for (int serialization = 0; serialization < 2; serialization++) {
             using var pdf = PdfPigDocument.Open(result.ToBytes());
@@ -107,9 +109,7 @@ public partial class Word {
                 Assert.Single(System.Text.RegularExpressions.Regex.Matches(text, visible));
             foreach (string removed in new[] { "FOOTDELETEDSENTINEL", "FOOTMOVEDFROMSENTINEL", "FOOTINSTRUCTIONSENTINEL", "PRIVATE" })
                 Assert.DoesNotContain(removed, text, StringComparison.Ordinal);
-            Assert.Single(result.Warnings, warning => warning.Code == "native-footnote-placement-approximated");
-            Assert.True(result.HasLoss);
-            Assert.ThrowsAny<OfficeConversionException>(() => result.ThrowIfLoss());
+            Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-footnote-placement-approximated");
         }
         Assert.Equal(bodyBefore, WordPartXml.Document(document).OuterXml);
         Assert.Equal(notesBefore, WordPartXml.Footnotes(document)!.OuterXml);

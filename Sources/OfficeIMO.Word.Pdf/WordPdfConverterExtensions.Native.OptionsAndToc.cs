@@ -17,6 +17,7 @@ namespace OfficeIMO.Word.Pdf {
             pdfOptions.BreaksBetweenIdeographs = UsesNativeEastAsianLayout(document);
             pdfOptions.TextPlacement = ResolveNativeTextPlacement(options);
             pdfOptions.KeepLastUnstableAnchoredPictureLayout = true;
+            pdfOptions.LineSpaceMayRunIntoFootnotes = !UsesModernNativeWordLayout(document);
             if (UsesNativeWordPerfectJustification(document))
                 pdfOptions.WordJustificationOverflowEms = NativeWordPerfectJustificationOverflowEms;
             // With font fallbacks turned off the caller asked for strict output, so uncovered text still fails.
@@ -481,6 +482,9 @@ namespace OfficeIMO.Word.Pdf {
                     pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
             }
             if (runs.Count == 0) {
+                NativeCharacterStyleDefaults markStyle = GetNativeCharacterStyleDefaults(paragraph._document, paragraph.Node().WChild("pPr").WChild("rPr"));
+                RegisterNativeFontCandidates(EnumerateNativeFontFamilies(markStyle.FontFamily, markStyle.FontFamilies),
+                    pdfOptions, registeredFamilies, registeredFontSlots, allowSystemFontEmbedding, nativeFontMap);
                 RegisterNativeEffectiveParagraphFont(
                     paragraph,
                     tableRunStyleDefaults,

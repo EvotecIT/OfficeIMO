@@ -152,7 +152,10 @@ namespace OfficeIMO.Word.Pdf {
                         return null;
                     }
                 } else {
-                    nativeShape = OfficeShape.Rectangle(width, height);
+                    OfficeXmlNode properties = GetNativeWpsShapeProperties(shape.WpsShapeNode());
+                    OfficeXmlNode transform = properties.IsNone ? default : properties.Child(A, "xfrm");
+                    nativeShape = CreateNativeCustomGeometryShape(properties, width, height,
+                        ParseBoolean(transform.Attr("flipH")) == true, ParseBoolean(transform.Attr("flipV")) == true) ?? OfficeShape.Rectangle(width, height);
                 }
             }
 
@@ -268,6 +271,7 @@ namespace OfficeIMO.Word.Pdf {
                     nativeShape.FillGradient = drawingGradient;
                 } else if (TryGetNativeDrawingSolidFillColor(shapeProperties, out OfficeColor drawingFill, themeColors)) {
                     nativeShape.FillColor = drawingFill;
+                } else if (TryApplyNativeShapeThemeFill(nativeShape, wpsShape, shapeProperties, themeColors)) {
                 } else {
                     global::OfficeIMO.OfficeColor? fill = ParseNativeColor(wordShape.FillColorValue);
                     if (fill.HasValue) {
@@ -284,6 +288,12 @@ namespace OfficeIMO.Word.Pdf {
             bool hasDrawingStroke = drawingOutline.Exists && !drawingOutlineNoFill;
             OfficeColor drawingStroke = default;
             bool hasDrawingStrokeColor = hasDrawingStroke && TryGetNativeDrawingSolidFillColor(drawingOutline, out drawingStroke, themeColors);
+            double? themeStrokeWidth = null;
+            if (!drawingOutlineNoFill && !hasDrawingStrokeColor &&
+                TryGetNativeShapeThemeOutline(wpsShape, drawingOutline, themeColors, out drawingStroke, out double themeWidth)) {
+                hasDrawingStrokeColor = true;
+                themeStrokeWidth = themeWidth;
+            }
             bool drawStroke = !drawingOutlineNoFill &&
                               (nativeShape.Kind == OfficeShapeKind.Line ||
                                wordShape.Stroked == true ||
@@ -303,7 +313,7 @@ namespace OfficeIMO.Word.Pdf {
             // Transfer the shared resolver's completed alpha once alongside RGB.
             // Running text-box admission also relies on this separate-opacity contract.
             if (hasDrawingStrokeColor) nativeShape.StrokeOpacity = drawingStroke.A / 255D;
-            nativeShape.StrokeWidth = Math.Max(0D, wordShape.StrokeWidthPoints ?? 1D);
+            nativeShape.StrokeWidth = Math.Max(0D, wordShape.StrokeWidthPoints ?? themeStrokeWidth ?? 1D);
             nativeShape.StrokeDashStyle = MapNativeDrawingPresetDash(drawingOutline);
         }
 
