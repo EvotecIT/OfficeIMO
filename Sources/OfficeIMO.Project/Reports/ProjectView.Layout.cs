@@ -30,8 +30,8 @@ public sealed partial class ProjectView {
     }
 
     private string DisplayText(ProjectViewRow row, ProjectViewColumn column) => Kind != ProjectViewKind.Table && (column == ProjectViewColumn.Start || column == ProjectViewColumn.Finish)
-        ? (column == ProjectViewColumn.Start ? row.Start : row.Finish)?.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture) ?? ""
-        : row.GetText(column);
+        ? (column == ProjectViewColumn.Start ? row.Start : row.Finish) is { } date ? DateText(date, "yyyy-MM-dd") : ""
+        : row.GetText(column, _culture);
 
     private double MeasureHeaderHeight(double width) {
         if (Kind == ProjectViewKind.Timeline) return 26;

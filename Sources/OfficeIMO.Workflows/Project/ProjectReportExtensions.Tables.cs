@@ -22,24 +22,24 @@ public static partial class ProjectReportExtensions {
             // Keep horizontal continuations independently identifiable even when the caller omitted UID.
             if (view.Columns.Count > maxColumns - 1 && !columns.Contains(ProjectViewColumn.Uid)) columns.Insert(0, ProjectViewColumn.Uid);
             foreach (var part in SplitRows(ProjectView.KindTitle(view.Kind), columns.Select(ProjectView.ColumnTitle).ToArray(),
-                view.Rows.Select(row => columns.Select(row.GetText).ToArray()), token)) yield return part;
+                view.Rows.Select(row => columns.Select(column => row.GetText(column, view.Culture)).ToArray()), token)) yield return part;
         }
         if (IsUsage(view)) for (int b = 0; b < view.Buckets.Count; b += maxColumns - 1) {
             int offset = b, count = Math.Min(maxColumns - 1, view.Buckets.Count - b);
-            foreach (var part in SplitRows("Work hours · " + view.Buckets[b].Start.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
-                new[] { "UID / Name" }.Concat(view.Buckets.Skip(b).Take(count).Select(bucket => bucket.Start.ToString("dd MMM yy", CultureInfo.InvariantCulture))).ToArray(),
+            foreach (var part in SplitRows("Work hours · " + view.DateText(view.Buckets[b].Start, "yyyy-MM-dd"),
+                new[] { "UID / Name" }.Concat(view.Buckets.Skip(b).Take(count).Select(bucket => view.DateText(bucket.Start, "dd MMM yy"))).ToArray(),
                 view.Rows.Select(row => new[] { row.Uid.ToString(CultureInfo.InvariantCulture) + " / " + row.Name }
-                    .Concat(row.BucketWorkHours.Skip(offset).Take(count).Select(value => value.ToString("0.##", CultureInfo.InvariantCulture))).ToArray()), token)) yield return part;
+                    .Concat(row.BucketWorkHours.Skip(offset).Take(count).Select(view.HoursText)).ToArray()), token)) yield return part;
         }
         foreach (var part in SplitRows("Status and groups", new[] { "UID", "Name", "Status", "Group" },
             view.Rows.Select(row => new[] { row.Uid.ToString(CultureInfo.InvariantCulture), row.Name, Status(view, row), row.Group }), token)) yield return part;
         if (view.Rows.Any(r => r.BaselineStart.HasValue || r.BaselineFinish.HasValue)) {
             foreach (var part in SplitRows("Baseline dates", new[] { "UID", "Name", "Baseline start", "Baseline finish" },
-                view.Rows.Select(row => new[] { row.Uid.ToString(CultureInfo.InvariantCulture), row.Name, DateText(row.BaselineStart), DateText(row.BaselineFinish) }), token)) yield return part;
+                view.Rows.Select(row => new[] { row.Uid.ToString(CultureInfo.InvariantCulture), row.Name, ProjectView.DateTimeText(row.BaselineStart, view.Culture), ProjectView.DateTimeText(row.BaselineFinish, view.Culture) }), token)) yield return part;
         }
         if (view.Links.Count > 0) {
             foreach (var part in SplitRows("Dependencies", new[] { "Predecessor UID", "Successor UID", "Type", "Lag" },
-                view.Links.Select(link => new[] { link.PredecessorUid.ToString(CultureInfo.InvariantCulture), link.SuccessorUid.ToString(CultureInfo.InvariantCulture), DependencyText(link.Type), link.LagText }), token)) yield return part;
+                view.Links.Select(link => new[] { link.PredecessorUid.ToString(CultureInfo.InvariantCulture), link.SuccessorUid.ToString(CultureInfo.InvariantCulture), DependencyText(link.Type), link.GetLagText(view.Culture) }), token)) yield return part;
         }
     }
 
@@ -54,7 +54,6 @@ public static partial class ProjectReportExtensions {
         };
     }
 
-    private static string DateText(DateTime? value) => value?.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture) ?? "";
     private static string DependencyText(ProjectDependencyType type) => type switch {
         ProjectDependencyType.FinishToStart => "Finish to start (FS)",
         ProjectDependencyType.FinishToFinish => "Finish to finish (FF)",

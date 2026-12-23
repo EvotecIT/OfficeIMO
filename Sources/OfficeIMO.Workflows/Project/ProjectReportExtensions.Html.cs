@@ -16,6 +16,7 @@ public static partial class ProjectReportExtensions {
     });
 
     private static string CreateHtml(ProjectView view, ProjectHtmlExportOptions options, CancellationToken cancellationToken) {
+        view = view.WithCulture(options.Culture);
         var body = new StringBuilder("<style>").Append(ProjectReportStyles.Value)
             .Append("@page{size:").Append(view.PageWidth.ToPoints().ToString(CultureInfo.InvariantCulture)).Append("pt ")
             .Append(view.PageHeight.ToPoints().ToString(CultureInfo.InvariantCulture)).Append("pt;margin:0}</style><main class=\"project-report\"><header>");
@@ -28,19 +29,19 @@ public static partial class ProjectReportExtensions {
         body.Append("</tr></thead><tbody>");
         foreach (var row in view.Rows) {
             cancellationToken.ThrowIfCancellationRequested(); body.Append("<tr>");
-            foreach (var column in view.Columns) body.Append("<td>").Append(WebUtility.HtmlEncode(row.GetText(column))).Append("</td>");
+            foreach (var column in view.Columns) body.Append("<td>").Append(WebUtility.HtmlEncode(row.GetText(column, view.Culture))).Append("</td>");
             body.Append("<td>").Append(view.Kind == ProjectViewKind.ResourceUsage || view.Kind == ProjectViewKind.ResourceHistogram ? "Resource" : row.IsSummary ? "Summary" : "Task").Append(row.IsCritical ? "; critical" : "").Append("</td>");
             body.Append("</tr>");
         }
         body.Append("</tbody></table></div>");
         if (IsUsage(view)) {
-            AppendHtmlTable(body, "Work hours", new[] { "UID", "Name" }.Concat(view.Buckets.Select(b => b.Start.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture))),
-                view.Rows.Select(row => new[] { row.Uid.ToString(System.Globalization.CultureInfo.InvariantCulture), row.Name }.Concat(row.BucketWorkHours.Select(v => v.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)))), cancellationToken);
+            AppendHtmlTable(body, "Work hours", new[] { "UID", "Name" }.Concat(view.Buckets.Select(b => view.DateText(b.Start, "yyyy-MM-dd"))),
+                view.Rows.Select(row => new[] { row.Uid.ToString(System.Globalization.CultureInfo.InvariantCulture), row.Name }.Concat(row.BucketWorkHours.Select(view.HoursText))), cancellationToken);
         }
         if (view.Links.Count > 0) AppendHtmlTable(body, "Dependencies", new[] { "Predecessor UID", "Successor UID", "Type", "Lag" },
-            view.Links.Select(link => new[] { link.PredecessorUid.ToString(System.Globalization.CultureInfo.InvariantCulture), link.SuccessorUid.ToString(System.Globalization.CultureInfo.InvariantCulture), DependencyText(link.Type), link.LagText }), cancellationToken);
+            view.Links.Select(link => new[] { link.PredecessorUid.ToString(System.Globalization.CultureInfo.InvariantCulture), link.SuccessorUid.ToString(System.Globalization.CultureInfo.InvariantCulture), DependencyText(link.Type), link.GetLagText(view.Culture) }), cancellationToken);
         if (view.Rows.Any(r => r.BaselineStart.HasValue || r.BaselineFinish.HasValue)) AppendHtmlTable(body, "Baseline dates", new[] { "UID", "Name", "Baseline start", "Baseline finish" },
-            view.Rows.Select(row => new[] { row.Uid.ToString(System.Globalization.CultureInfo.InvariantCulture), row.Name, row.BaselineStart?.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) ?? "", row.BaselineFinish?.ToString("yyyy-MM-dd HH:mm", System.Globalization.CultureInfo.InvariantCulture) ?? "" }), cancellationToken);
+            view.Rows.Select(row => new[] { row.Uid.ToString(System.Globalization.CultureInfo.InvariantCulture), row.Name, ProjectView.DateTimeText(row.BaselineStart, view.Culture), ProjectView.DateTimeText(row.BaselineFinish, view.Culture) }), cancellationToken);
         body.Append("</main>");
         return OfficeHtmlDocumentShell.WrapBody(body.ToString(), new OfficeHtmlDocumentOptions { Title = view.Title, DefaultStyles = OfficeHtmlStyleDelivery.None });
     }

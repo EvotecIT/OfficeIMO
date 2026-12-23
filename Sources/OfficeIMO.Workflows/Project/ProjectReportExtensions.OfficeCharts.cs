@@ -9,6 +9,7 @@ public static partial class ProjectReportExtensions {
     private static ProjectImageExportOptions ChartImageOptions(IProjectOfficeReportOptions options) {
         ProjectImageExportOptions images = options.Images.Clone();
         images.Format = OfficeImageExportFormat.Png;
+        if (options.Culture != null) images.Culture = options.Culture;
         return images;
     }
 

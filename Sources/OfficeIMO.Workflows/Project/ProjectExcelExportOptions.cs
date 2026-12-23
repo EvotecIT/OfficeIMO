@@ -1,8 +1,9 @@
 namespace OfficeIMO.Workflows;
 
 /// <summary>Controls a Project report or table export written to Excel.</summary>
-/// <remarks>Cells hold typed values, so <see cref="OfficeOutputOptions.Culture"/> must stay null. No progress is reported,
-/// so <see cref="OfficeOutputOptions.Progress"/> must stay null too.</remarks>
+/// <remarks>Dates, work hours and costs are typed cells. <see cref="OfficeOutputOptions.Culture"/> formats the dependency lags of
+/// a report, which are text; null keeps them invariant. A table export writes interchange text and rejects a culture. No progress
+/// is reported, so <see cref="OfficeOutputOptions.Progress"/> must stay null.</remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class ProjectExcelExportOptions : OfficeOutputOptions {
     /// <summary>Creates an independent copy of these settings.</summary>
@@ -15,9 +16,14 @@ public sealed class ProjectExcelExportOptions : OfficeOutputOptions {
         return copy;
     }
 
+    /// <summary>Validates a table export, whose cells hold invariant text that can be imported again.</summary>
+    internal void ValidateTables() {
+        RejectCulture("Project table");
+        Validate();
+    }
+
     /// <inheritdoc />
     protected override void ValidateCore() {
-        RejectCulture("Project to Excel");
         if (Progress != null) throw new ArgumentException("Project to Excel export reports no progress, so Progress must stay null.", nameof(Progress));
     }
 }
