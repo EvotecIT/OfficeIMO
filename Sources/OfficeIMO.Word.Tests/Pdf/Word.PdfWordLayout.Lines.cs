@@ -45,6 +45,18 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(30D, Baseline(pdf, "SECOND") - Baseline(pdf, "THIRD"), 2);
     }
 
+    [Fact]
+    public void SaveAsPdf_ZeroMinimumLineHeightLeavesTheLineGridOut() {
+        const string rest = "<w:spacing w:before=\"0\" w:after=\"0\" ";
+        using WordDocument document = Load(Line(rest + "w:line=\"0\" w:lineRule=\"atLeast\"/>", "FIRST") + Line(rest + "w:line=\"0\" w:lineRule=\"atLeast\"/>", "SECOND") +
+            Line("<w:snapToGrid w:val=\"0\"/>" + rest + "w:line=\"240\" w:lineRule=\"auto\"/>", "THIRD") + Line(Exact20, "FOURTH"));
+        WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.Append(new W.DocGrid { Type = W.DocGridValues.Lines, LinePitch = 720 }));
+        using PdfPigDocument pdf = Export(document);
+        double step = Baseline(pdf, "FIRST") - Baseline(pdf, "SECOND");
+        Assert.InRange(step, 10D, 20D);
+        Assert.Equal(step, Baseline(pdf, "SECOND") - Baseline(pdf, "THIRD"), 2);
+    }
+
     // The picture is 100 by 60 points at the paragraph's top left corner; the lines are 20 points high.
     [Theory]
     [InlineData("all", 60D)]
