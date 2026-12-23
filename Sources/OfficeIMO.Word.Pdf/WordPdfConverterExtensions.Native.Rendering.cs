@@ -601,8 +601,9 @@ namespace OfficeIMO.Word.Pdf {
             var inlineImages = new Dictionary<OfficeXmlNode, PdfCore.PdfTextRun>();
             int imageLimit = options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph;
             foreach (WordParagraph paragraph in EnumerateNativeTableCellParagraphs(cell)) {
-                int imageCount = 0;
                 OfficeXmlNode paragraphElement = paragraph.Node();
+                // The pictures of floating groups count against the same limit; the loops below do not list them.
+                int imageCount = drawings != null && drawings.TryGetValue(paragraphElement, out NativeCellDrawings? placed) ? placed.GroupImages : 0;
                 bool supportsInlineImages = paragraphElement.Exists &&
                     paragraph._document.EquationOccurrences(paragraphElement).Count == 0;
                 IReadOnlyDictionary<OfficeXmlNode, NativeInlineObjectLine>? lines = supportsInlineImages ? measurePictureLines?.Invoke(paragraph) : null;

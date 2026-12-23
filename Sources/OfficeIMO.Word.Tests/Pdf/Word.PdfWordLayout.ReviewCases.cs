@@ -98,4 +98,21 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(filled, paths.Any(path => path.IsFilled));
         Assert.Equal(stroked, paths.Any(path => path.IsStroked));
     }
+
+    // The picture of a floating group and one in the line belong to the same paragraph.
+    [Fact]
+    public void SaveAsPdf_CellPicturesInAndOutsideAGroupShareTheImageLimit() {
+        string plain = AnchoredPicture(40D, 40D, 0D, 0D, "<wp:wrapNone/>", 0, "column");
+        int from = plain.IndexOf("<pic:pic>", StringComparison.Ordinal), to = plain.IndexOf("</pic:pic>", StringComparison.Ordinal) + "</pic:pic>".Length;
+        string size = $"cx=\"{Emus(40D)}\" cy=\"{Emus(40D)}\"";
+        string group = (plain.Substring(0, from) + "<wpg:wgp xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm>" +
+            $"<a:off x=\"0\" y=\"0\"/><a:ext {size}/><a:chOff x=\"0\" y=\"0\"/><a:chExt {size}/></a:xfrm></wpg:grpSpPr>" + plain.Substring(from, to - from) + "</wpg:wgp>" + plain.Substring(to))
+            .Replace("<a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">", "<a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\">");
+        using WordDocument document = Load(Table(200D, Row(Cell(200D, Paragraph(null, 240, group + InlinePicture(0D))))) + Paragraph("END", 240));
+
+        Assert.Throws<OfficeLimitExceededException>(() => document.ToPdf(new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { MaxImagesPerParagraph = 2 })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.Equal(2, pdf.GetPage(1).GetImages().Count());
+    }
 }

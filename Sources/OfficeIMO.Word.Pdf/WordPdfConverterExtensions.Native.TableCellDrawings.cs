@@ -3,8 +3,8 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf;
 
 public static partial class WordPdfConverterExtensions {
-    /// <summary>The drawings a cell paragraph floats, and the runs left for its own text.</summary>
-    private sealed record NativeCellDrawings(PdfCore.PdfCanvasBlock Canvas, HashSet<OfficeXmlNode> Drawings);
+    /// <summary>The drawings a cell paragraph floats, and how many pictures its groups hold.</summary>
+    private sealed record NativeCellDrawings(PdfCore.PdfCanvasBlock Canvas, HashSet<OfficeXmlNode> Drawings, int GroupImages);
 
     /// <summary>
     /// Prepares the text boxes, shapes, groups and pictures that float in a cell. Word places them from the edge of the
@@ -31,7 +31,7 @@ public static partial class WordPdfConverterExtensions {
                         TryAddNativeCellDrawing(pdf, cell, paragraph, CreateNativeRunContentView(run, new[] { child }), child, section,
                             style, getMarker, notes, options, defaults, fontMap, ref imageCount)) drawings.Add(child);
             }
-            if (style.AnchoredCanvas is { } canvas) result[node] = new NativeCellDrawings(canvas, drawings);
+            if (style.AnchoredCanvas is { } canvas) result[node] = new NativeCellDrawings(canvas, drawings, imageCount);
         }
         return result;
     }
