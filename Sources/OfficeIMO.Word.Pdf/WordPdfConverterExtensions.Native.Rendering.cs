@@ -263,6 +263,7 @@ namespace OfficeIMO.Word.Pdf {
             if (!needsAnchorLine && marker == null &&
                 paragraphFootnoteNumbers.Count == 0 &&
                 IsNativeHorizontalRuleParagraph(paragraph, runs, renderContent) &&
+                !HasNativeMatchingRuleAfter(paragraph, GetNativeEffectiveParagraphBorders(paragraph)) &&
                 CreateNativeHorizontalRuleStyle(paragraph, style, nativeDefaults, nativeFontMap) is { } horizontalRuleStyle) {
                 RecordNativeParagraphBarTabDiagnostics(paragraph, options, "horizontal-rule paragraph", omitted: true);
                 // Only the paragraph spacing collapses at a page or column start: it is the rule's own spacing

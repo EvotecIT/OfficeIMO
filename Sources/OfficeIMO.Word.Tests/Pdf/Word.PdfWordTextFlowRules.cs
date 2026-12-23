@@ -146,6 +146,14 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_EmptyParagraphsShareTheBottomRuleOfTheTextAfterThem() {
+        const string rule = "<w:pPr><w:pBdr><w:bottom w:val=\"single\" w:sz=\"12\" w:space=\"10\" w:color=\"auto\"/></w:pBdr></w:pPr>";
+        using PdfPigDocument ruled = RenderTextFlow($"<w:p>{rule}</w:p><w:p>{rule}</w:p><w:p>{rule}<w:r><w:t>Title</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        using PdfPigDocument plain = RenderTextFlow("<w:p/><w:p/><w:p><w:r><w:t>Title</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(plain.GetPage(1).GetWords().Single().BoundingBox.Bottom, ruled.GetPage(1).GetWords().Single().BoundingBox.Bottom, 1);
+    }
+
+    [Fact]
     public void SaveAsPdf_AutomaticSpacingSeparatesAListFromTheTextAroundIt() {
         const string item = "<w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:spacing w:beforeAutospacing=\"1\" w:afterAutospacing=\"1\"/></w:pPr>";
         using PdfPigDocument pdf = RenderTextFlow(
