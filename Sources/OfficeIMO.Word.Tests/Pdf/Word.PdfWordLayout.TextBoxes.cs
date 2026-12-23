@@ -26,4 +26,20 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(36D + 200D + 7.2D, Assert.Single(drawn.GetPage(1).GetWords(), word => word.Text == "BOX").BoundingBox.Left, 1.5D);
         Assert.InRange(Baseline(drawn, "TOP") - Baseline(drawn, "BOX"), 95D, 115D);
     }
+
+    // An inline text box makes its line as tall as the box and starts at the paragraph's alignment.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_InlineTextBoxTakesTheRoomOfItsFrame(bool center) {
+        const double width = 200D, height = 90D;
+        string box = Inline(0D, "<a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp><wps:cNvSpPr txBox=\"1\"/>" +
+            $"<wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{Emus(width)}\" cy=\"{Emus(height)}\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:noFill/><a:ln><a:noFill/></a:ln></wps:spPr>" +
+            $"<wps:txbx><w:txbxContent>{Paragraph("BOX", 240)}</w:txbxContent></wps:txbx><wps:bodyPr><a:noAutofit/></wps:bodyPr></wps:wsp></a:graphicData></a:graphic>", width, height);
+        using PdfPigDocument plain = Render(Paragraph("TOP", 240) + Paragraph("END", 240));
+        using PdfPigDocument drawn = Render(Paragraph("TOP", 240) + Paragraph(null, 240, box, center) + Paragraph("END", 240));
+        Assert.Equal(height, Baseline(plain, "END") - Baseline(drawn, "END"), 0.1D);
+        double left = 36D + 7.2D + (center ? (595.3D - 72D - width) / 2D : 0D);
+        Assert.Equal(left, Assert.Single(drawn.GetPage(1).GetWords(), word => word.Text == "BOX").BoundingBox.Left, 1.5D);
+    }
 }
