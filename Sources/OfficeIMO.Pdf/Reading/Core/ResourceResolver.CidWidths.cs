@@ -128,11 +128,14 @@ namespace OfficeIMO.Pdf {
             return true;
         }
 
+        // Lists can overlap or run past the last CID, so only a small reservation is made; larger maps grow as they fill.
+        private const int MaxReservedCidWidths = 1024;
+
         private static int CountListedCidWidths(PdfArray? widths) {
             if (widths == null) return 0;
             int count = 0;
             foreach (PdfObject item in widths.Items) {
-                if (item is PdfArray list) count = Math.Min(CidCodeCount, count + Math.Min(CidCodeCount, list.Items.Count));
+                if (item is PdfArray list) count = Math.Min(MaxReservedCidWidths, count + Math.Min(MaxReservedCidWidths, list.Items.Count));
             }
             return count;
         }
