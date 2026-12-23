@@ -92,11 +92,14 @@ internal static partial class VCardCodec {
         ApplyAddresses(properties, contact);
         ApplyUrls(properties, contact);
         ApplyExtensions(properties, contact);
+        HashSet<string>? categories = null;
         foreach (VCardProperty property in properties.Where(property => property.Name == "CATEGORIES")) {
+            categories ??= new HashSet<string>(document.MessageMetadata.Categories, StringComparer.OrdinalIgnoreCase);
             foreach (string category in SplitEscaped(property.Value, ',')) {
-                if (!string.IsNullOrWhiteSpace(category) && !document.MessageMetadata.Categories.Any(existing =>
-                    string.Equals(existing, category, StringComparison.OrdinalIgnoreCase))) {
+                if (!string.IsNullOrWhiteSpace(category) && !categories.Contains(category)) {
                     document.MessageMetadata.Categories.Add(category);
+                    // The collection keeps the name trimmed.
+                    categories.Add(category.Trim());
                 }
             }
         }
