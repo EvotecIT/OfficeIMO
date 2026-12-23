@@ -378,6 +378,7 @@ public static partial class WordPdfConverterExtensions {
                 if (!TryCollectNativePlacedRunningTextBoxes(GetNativePageSize(section, options), paragraph, runs, section, options, out _, out _,
                         defaults with { RunningContentSection = section }))
                     RecordNativeMixedTextBoxDiagnostic(paragraph, runs, options, "header/footer paragraph");
+                RecordNativeRunningLineEnds(paragraph, runs, section, options);
             }
         }
         // A text-free source footer owns blank geometry; its generated number
@@ -440,6 +441,27 @@ public static partial class WordPdfConverterExtensions {
                 content.Paragraph(paragraph => paragraph.AddText(FormatNativeRunningPageTokens(
                     GetNativePageNumberFormat(options), context, null)), global::OfficeIMO.OfficeAlignment.Right);
         };
+    }
+
+    /// <summary>Reports the lines of a header or footer paragraph that its page callbacks will draw without their arrow heads.</summary>
+    private static void RecordNativeRunningLineEnds(WordParagraph paragraph, IReadOnlyList<WordParagraph> runs, WordSection section,
+        WordPdfExportOptions? options) {
+        if (options == null) return;
+        bool inCell = paragraph.Node().Ancestor(WordXml.W, "tc").Exists;
+        foreach (WordParagraph run in runs) {
+            if (IsNativeHiddenTextRun(run, paragraph)) continue;
+            foreach (WordShape shape in run.EnumerateShapes())
+                // A floating shape in a table cell is not drawn.
+                if ((!inCell || !GetNativeInlineShapeKey(shape).IsNone) && CreateNativeShape(shape) != null)
+                    ReportNativeLineEnds(shape, options);
+        }
+        global::OfficeIMO.OfficePageSize pageSize = GetNativePageSize(section, options);
+        if (!CanPlaceNativeRunningShapeGroups(pageSize, paragraph, section, options)) return;
+        WordPdfExportOptions projection = options.CloneForProjection();
+        int imageCount = 0;
+        ProjectNativeParagraphShapeGroups(pageSize, paragraph, runs, projection, new PdfCore.PdfParagraphStyle(), null, ref imageCount,
+            runningStory: true, anchorSection: section);
+        foreach (OfficeXmlNode line in projection.ReportedLineEnds) WarnNativeLineEnds(line, options);
     }
 
     private static void RecordNativeRunningStoryJoinDiagnostics(IReadOnlyList<WordElement> elements,

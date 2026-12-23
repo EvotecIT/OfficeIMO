@@ -252,6 +252,11 @@ namespace OfficeIMO.Word.Pdf {
             if (outline.Child(A, "noFill").Exists) return;
             if (outline.Child(A, "headEnd").Attr("type") is { } head && head != "none" ||
                 outline.Child(A, "tailEnd").Attr("type") is { } tail && tail != "none")
+                WarnNativeLineEnds(shape.WpsShapeNode(), options);
+        }
+
+        private static void WarnNativeLineEnds(OfficeXmlNode line, WordPdfExportOptions options) {
+            if (options.ReportedLineEnds.Add(line))
                 AddNativeExportWarning(options, "native-line-end-approximated", "paragraph shape",
                     "The line is drawn without its arrow heads.");
         }

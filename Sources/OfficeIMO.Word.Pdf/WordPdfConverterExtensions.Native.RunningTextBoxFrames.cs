@@ -114,7 +114,8 @@ public static partial class WordPdfConverterExtensions {
         if (anchored.Items.Count > 0) style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(anchored.Items);
         // Shapes beside the boxes take the ordinary anchored shape route onto the same canvas.
         foreach (WordShape shape in shapes)
-            if (!TryAddNativeAnchoredShape(pdf, shape, style, section, options) && options != null)
+            if (TryAddNativeAnchoredShape(pdf, shape, style, section, options)) ReportNativeLineEnds(shape, options);
+            else if (options != null)
                 AddNativeExportWarning(options, "native-mixed-drawable-unsupported", "body paragraph shape",
                     "A Word shape beside a text box could not be placed at its anchor and was left out.");
         WordParagraph[] selected = own.ToArray();

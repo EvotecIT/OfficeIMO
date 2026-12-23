@@ -102,6 +102,9 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.True(Moved(11) > 1D);
         Assert.All(page.GetWords().Where(word => word.Text.StartsWith("ROW", StringComparison.Ordinal)), word =>
             Assert.True(top - word.BoundingBox.Bottom < 50D - distance + 0.5D || top - word.BoundingBox.Top > below - 0.5D, word.Text + " stands in the room of the line."));
+        // The first of them starts right at its end, as the anchor paragraph starts at the top of the body.
+        double first = Enumerable.Range(0, 12).Select(row => Baseline(with, "ROW" + row)).Where(baseline => baseline < box.Bottom).Max();
+        Assert.Equal(below, Baseline(with, "ANCHOR") - first, 0.1D);
     }
 
     // A line without a color of its own takes the one that its style gives it; its own color wins.
@@ -175,5 +178,62 @@ public sealed partial class WordPdfWordLayoutTests {
             .Replace("<a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>", "<a:noFill/>");
         using WordDocument hidden = Load(Paragraph("LINE", 240, invisible));
         Assert.DoesNotContain(hidden.ConvertToPdfWithEvidence().Report.Warnings, warning => warning.Code == "native-line-end-approximated");
+    }
+
+    // The report names a line with arrow heads once, wherever it stands. A header or footer is reported before its pages are drawn.
+    [Theory]
+    [InlineData("table cell")]
+    [InlineData("beside a text box")]
+    [InlineData("before an inline text box")]
+    [InlineData("header")]
+    [InlineData("footer")]
+    [InlineData("header group")]
+    [InlineData("header table cell")]
+    public void SaveAsPdf_LineWithArrowHeadsIsReportedOnce(string place) {
+        const string heads = "<a:tailEnd type=\"triangle\"/>";
+        string anchored = AnchoredShape("straightConnector1", 200D, 0D, lineEnds: heads);
+        string inline = InText(AnchoredShape("straightConnector1", 100D, 20D, lineEnds: heads));
+        string plain = Paragraph("TEXT", 240), withLine = Paragraph("LINE", 240, anchored);
+        string group = LineGroup(AnchoredShape("straightConnector1", 200D, 80D, lineEnds: heads));
+        string cell = Table(300D, Row(Cell(300D, Paragraph("LINE", 240, inline)))) + plain;
+        string body = place switch {
+            "table cell" => cell,
+            "beside a text box" => Paragraph("LINE", 240, anchored + "</w:r><w:r>" + LineTextBox(anchored)),
+            "before an inline text box" => Paragraph("LINE", 240, inline + "</w:r><w:r>" + InText(LineTextBox(anchored))),
+            _ => plain
+        };
+        string? header = place switch {
+            "header" => withLine,
+            "header group" => Paragraph("LINE", 240, group),
+            "header table cell" => cell,
+            _ => null
+        };
+        // Two pages draw the header and the footer twice.
+        using WordDocument document = Load(body + Paragraph("NEXT", 240).Replace("<w:pPr>", "<w:pPr><w:pageBreakBefore/>"), header, place == "footer" ? withLine : null);
+        var conversion = document.ConvertToPdfWithEvidence();
+        Assert.Single(conversion.Report.Warnings, warning => warning.Code == "native-line-end-approximated");
+        conversion.ToBytes();
+        Assert.Single(conversion.Report.Warnings, warning => warning.Code == "native-line-end-approximated");
+    }
+
+    /// <summary>The same drawing in the line of text.</summary>
+    private static string InText(string anchored) {
+        int start = anchored.IndexOf("<wp:extent ", StringComparison.Ordinal);
+        return "<w:drawing><wp:inline distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\">" +
+            anchored.Substring(start).Replace("<wp:wrapNone/>", null).Replace("</wp:anchor>", "</wp:inline>");
+    }
+
+    /// <summary>A text box in the frame of a line's drawing.</summary>
+    private static string LineTextBox(string line) => line.Replace("prst=\"straightConnector1\"", "prst=\"rect\"").Replace("<a:tailEnd type=\"triangle\"/>", null)
+        .Replace($"cy=\"{Emus(0D)}\"", $"cy=\"{Emus(40D)}\"").Replace("<wps:cNvCnPr/>", "<wps:cNvSpPr txBox=\"1\"/>")
+        .Replace("<wps:bodyPr/>", "<wps:txbx><w:txbxContent>" + Paragraph("BOX", 240) + "</w:txbxContent></wps:txbx><wps:bodyPr/>");
+
+    /// <summary>A group that holds only the line of a drawing.</summary>
+    private static string LineGroup(string line) {
+        const string group = "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup";
+        return line.Replace("http://schemas.microsoft.com/office/word/2010/wordprocessingShape", group)
+            .Replace("<wps:wsp>", $"<wpg:wgp xmlns:wpg=\"{group}\"><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{Emus(200D)}\" cy=\"{Emus(80D)}\"/>" +
+                $"<a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"{Emus(200D)}\" cy=\"{Emus(80D)}\"/></a:xfrm></wpg:grpSpPr><wps:wsp>")
+            .Replace("</wps:wsp>", "</wps:wsp></wpg:wgp>");
     }
 }
