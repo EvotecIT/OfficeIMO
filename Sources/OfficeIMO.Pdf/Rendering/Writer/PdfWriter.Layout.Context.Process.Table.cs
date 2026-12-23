@@ -215,14 +215,23 @@ internal static partial class PdfWriter {
                 if (style.Position != null || rowIndex >= rowHeights.Length || startLine >= rowLineCounts[rowIndex]) return;
                 double headers = rowIndex >= headerRowCount && rowIndex > 0 && hasRepeatableHeader ? repeatHeaderHeight : 0D;
                 double required = headers + GetRequiredSegmentHeight(rowIndex, startLine, !GetTableRowAllowBreakAcrossPages(style, rowIndex));
-                double top = y;
+                double top = y, left = xOrigin;
                 bool atFrameTop = !IsBelowFrameTop(y);
                 // An indented table can have a frame of its own, so its indent is measured from the column.
                 double indent = tb.Alignment == OfficeAlignment.Left ? xOrigin - (activeColumnFlow?.FrameOptions ?? PageAnchorOptions).MarginLeft.ToPoints() : 0D;
                 xOrigin = ClearTableOfPictures(xOrigin, tableWidth, startLine == 0 ? headers + rowHeights[rowIndex] : required, required,
                     TableBottom(), indent, room => tb.Alignment == OfficeAlignment.Left ? room.X + indent
                         : ResolveTableX(tb.Alignment, style, room.X, room.Width, tableWidth));
-                if (atFrameTop && y < top) clearedFrameTop = y;
+                if (!atFrameTop || y >= top) return;
+                if ((tableHasFootnotes || HasPageFootnotes) && !TryReserveTableFragment(rowIndex, startLine,
+                    GetRequiredSegmentLineCount(rowIndex, startLine, !GetTableRowAllowBreakAcrossPages(style, rowIndex)), required - headers, commit: false,
+                    headers + (rowIndex == tb.Rows.Count - 1 ? GetClosingTextPadding(style.SpacingAfter.ToPoints()) : 0D))) {
+                    // The room below the picture holds the row but not its footnote as well.
+                    y = top;
+                    xOrigin = left;
+                    return;
+                }
+                clearedFrameTop = y;
             }
             if (logicalTopBoundary) ClearPictures(0);
             void AdvanceInitialTablePage(bool preserveEmptyPage) => AdvanceInitialTableFrame(preserveEmptyPage, physical: false);

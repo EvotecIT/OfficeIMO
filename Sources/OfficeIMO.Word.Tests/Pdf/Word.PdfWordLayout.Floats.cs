@@ -1,3 +1,6 @@
+using OfficeIMO.Pdf;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 
@@ -22,6 +25,9 @@ public sealed partial class WordPdfWordLayoutTests {
         if (below) Assert.InRange(moved, 10D, 20D);
         else Assert.InRange(moved, -0.1D, 2D);
     }
+
+    private static double Baseline(UglyToad.PdfPig.Content.Page page, string text) =>
+        Assert.Single(page.GetWords(), word => word.Text == text).Letters[0].StartBaseLine.Y;
 
     // A wrapping header picture that reaches into the body pushes the body's text and tables, in front of the text or behind it.
     [Theory]
@@ -88,6 +94,59 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal((1D, 0D, 0D), word.Letters[0].Color.ToRGBValues());
     }
 
+    // The footer already shows its page number, however deep the content control that holds it, so no other one is added.
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void SaveAsPdf_PageNumberInNestedControlsIsNotRepeated(int depth) {
+        string footer = "<w:p><w:r><w:t xml:space=\"preserve\">SHEET </w:t></w:r><w:fldSimple w:instr=\" PAGE \"><w:r><w:t>1</w:t></w:r></w:fldSimple></w:p>";
+        for (int level = 0; level < depth; level++) footer = "<w:sdt><w:sdtContent>" + footer + "</w:sdtContent></w:sdt>";
+        using WordDocument document = Load(Paragraph("BODY", 240), Paragraph("HEAD", 240), footer);
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = true })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.Equal(new[] { "HEAD", "BODY", "SHEET", "1" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
+    // Below the picture there is room for the text but not for its footnote as well. No page has more room, so the page is laid
+    // out over the picture: the text starts at its top and the note stands at its end.
+    [Theory]
+    [InlineData("text")]
+    [InlineData("heading")]
+    [InlineData("table")]
+    public void SaveAsPdf_FootnoteWithoutRoomBelowAHeaderPictureStaysWithItsText(string kind) {
+        string noted = Paragraph("NOTED", 240);
+        if (kind == "heading") noted = noted.Replace("<w:spacing", "<w:pStyle w:val=\"Heading1\"/><w:spacing");
+        using WordDocument document = Load((kind == "table" ? Table(400D, Row(Cell(400D, noted))) : noted) + Paragraph("END", 240),
+            Paragraph("HEAD", 240, AnchoredPicture(530D, 740D, 0D, 20D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0)));
+        WordParagraph source = kind == "table" ? document.Tables[0].Rows[0].Cells[0].Paragraphs[0] : document.Paragraphs[0];
+        source.AddFootnote("NOTE");
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.True(Baseline(pdf.GetPage(1), "NOTED") > 750D);
+        Assert.InRange(Baseline(pdf.GetPage(1), "NOTE"), 36D, 60D);
+        Assert.Single(pdf.GetPages().SelectMany(page => page.GetWords()), word => word.Text == "END");
+    }
+
+    // The picture reaches past the bottom of every page. Word still puts one line on each of them, at its end.
+    [Theory]
+    [InlineData("text")]
+    [InlineData("table")]
+    [InlineData("kept panel")]
+    public void SaveAsPdf_HeaderPictureThatReachesThePageEndLeavesALineOnEachPage(string kind) {
+        string middle = Paragraph("MIDDLE", 240), first = Paragraph("FIRST", 240);
+        if (kind == "table") middle = Table(400D, Row(Cell(400D, middle)));
+        if (kind == "kept panel") first = first.Replace("<w:pPr>", "<w:pPr><w:keepNext/><w:keepLines/><w:pBdr><w:top w:val=\"single\" w:sz=\"8\" w:space=\"1\"/>" +
+            "<w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"1\"/></w:pBdr>");
+        using PdfPigDocument pdf = Render(first + middle + Paragraph("END", 240),
+            Paragraph("HEAD", 240, AnchoredPicture(530D, 800D, 0D, 20D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0)));
+        Assert.Equal(3, pdf.NumberOfPages);
+        Assert.InRange(Baseline(pdf.GetPage(1), "FIRST"), 36D, 36D + 16D);
+        Assert.Contains(pdf.GetPage(2).GetWords(), word => word.Text == "MIDDLE");
+        if (kind != "table") Assert.InRange(Baseline(pdf.GetPage(2), "MIDDLE"), 36D, 36D + 12D);
+        Assert.InRange(Baseline(pdf.GetPage(3), "END"), 36D, 36D + 12D);
+    }
+
     // A table takes the room beside a wrapping picture with its own alignment, and goes below when the text may not use that side.
     [Theory]
     [InlineData("left", "bothSides", 195D)]
@@ -124,11 +183,13 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(below, cell.Top < Assert.Single(page.GetImages()).BoundingBox.Bottom);
     }
 
-    // Text follows the outline of a tight wrap, but a table stays clear of the picture's whole box.
+    // Text follows the outline of a tight wrap, but a table stays clear of the outline's whole bounds. As in Word, the part
+    // of the picture outside them does not count: these end 112.5 points from the margin, and the picture 150 points from it.
     [Theory]
     [InlineData(200D, false)]
-    [InlineData(390D, true)]
-    public void SaveAsPdf_TableStaysClearOfTheWholeBoxOfATightPicture(double width, bool below) {
+    [InlineData(390D, false)]
+    [InlineData(420D, true)]
+    public void SaveAsPdf_TableStaysClearOfTheBoundsOfATightOutline(double width, bool below) {
         const string triangle = "<wp:wrapTight wrapText=\"bothSides\"><wp:wrapPolygon edited=\"0\"><wp:start x=\"10800\" y=\"0\"/>" +
             "<wp:lineTo x=\"5400\" y=\"21600\"/><wp:lineTo x=\"16200\" y=\"21600\"/><wp:lineTo x=\"10800\" y=\"0\"/></wp:wrapPolygon></wp:wrapTight>";
         using PdfPigDocument pdf = Render(Table(width, Row(Cell(width, Paragraph("CELL", 240)))) + Paragraph("END", 240),
@@ -137,7 +198,19 @@ public sealed partial class WordPdfWordLayoutTests {
         var picture = Assert.Single(page.GetImages()).BoundingBox;
         var cell = Assert.Single(page.GetWords(), word => word.Text == "CELL").BoundingBox;
         if (below) Assert.True(cell.Top < picture.Bottom, $"The cell starts at {cell.Top}, the picture ends at {picture.Bottom}.");
-        else Assert.True(cell.Left > picture.Right, $"The cell starts at {cell.Left}, the picture ends at {picture.Right}.");
+        else Assert.InRange(cell.Left, 36D + 112.5D, 36D + 112.5D + 8D);
+    }
+
+    // Only the top of this picture is in its outline, and it stays above the body, so the body does not move although the picture reaches it.
+    [Fact]
+    public void SaveAsPdf_TightOutlineAboveTheBodyLeavesItInPlace() {
+        const string top = "<wp:wrapTight wrapText=\"bothSides\"><wp:wrapPolygon edited=\"0\"><wp:start x=\"0\" y=\"0\"/><wp:lineTo x=\"0\" y=\"3000\"/>" +
+            "<wp:lineTo x=\"21600\" y=\"3000\"/><wp:lineTo x=\"21600\" y=\"0\"/><wp:lineTo x=\"0\" y=\"0\"/></wp:wrapPolygon></wp:wrapTight>";
+        string body = Table(420D, Row(Cell(420D, Paragraph("CELL", 240)))) + Paragraph("END", 240);
+        using PdfPigDocument with = Render(body, Paragraph("HEAD", 240, AnchoredPicture(150D, 100D, 0D, 0D, top, 0)));
+        using PdfPigDocument without = Render(body, Paragraph("HEAD", 240));
+        Assert.Equal(Baseline(without, "CELL"), Baseline(with, "CELL"), 2);
+        Assert.Equal(Baseline(without, "END"), Baseline(with, "END"), 2);
     }
 
     // The header picture is on every page, so a table that continues starts below it each time.

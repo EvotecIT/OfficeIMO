@@ -14,7 +14,7 @@ internal static partial class PdfWriter {
             Working = previous == null ? new() : previous.ToDictionary(pair => pair.Key, pair => pair.Value);
     }
     private readonly record struct PictureParagraphPlanKey(IPdfBlock Block, string Story, int Page,
-        double X, double Width, double FirstLineX, double FirstLineWidth, double Top, double Size, double PageBottom);
+        double X, double Width, double FirstLineX, double FirstLineWidth, double Top, double Size, double PageBottom, double FrameBottom);
     private sealed record PictureParagraphPlan(List<List<RichSeg>> Lines, List<double> Heights,
         TextExclusionBounds[] Exclusions, PdfCreateOptions Fonts, int[] PageStarts);
 
@@ -39,6 +39,7 @@ internal static partial class PdfWriter {
         private string pictureStory = "Body";
         private int? picturePhysicalPage;
         private double? pictureStoryOrigin;
+        private int? pageOverPictures;
         private double? paragraphImageAnchorTop;
         private int PicturePage => picturePhysicalPage ?? pages.Count + 1;
         private int PictureStoryPage => isRunningContent ? PicturePage : 0;
@@ -94,6 +95,8 @@ internal static partial class PdfWriter {
 
         private bool HasOwnPictureExclusions => CurrentPictureExclusions().Any(IsOwnStory);
 
+        private bool HasRunningPictureExclusions => CurrentPictureExclusions().Any(picture => !IsOwnStory(picture));
+
         private bool IsOwnStory(PictureAnchorPlacement placement) =>
             placement.Key.Story == pictureStory && placement.Key.StoryPage == PictureStoryPage;
 
@@ -103,12 +106,10 @@ internal static partial class PdfWriter {
         /// </summary>
         private bool ReachesBodyFromRunningStory(PictureAnchorPlacement placement) {
             if (isRunningContent || pictureStory != "Body" || placement.Key.Story is not ("Header" or "Footer") ||
-                placement.Key.StoryPage != PicturePage) return false;
-            // Text keeps clear of a wrap polygon, which can reach past the picture, and tables of the whole box.
-            return ReachesBody(GetPictureTextExclusion(placement)) || ReachesBody(GetPictureTextExclusion(placement, wholeBox: true));
-
-            bool ReachesBody(TextExclusionBounds bounds) =>
-                bounds.Bottom < yStart - .001D && bounds.Top > currentOpts.MarginBottom.ToPoints() + .001D;
+                placement.Key.StoryPage != PicturePage || pageOverPictures == PicturePage) return false;
+            // The bounds of a wrap polygon count here too: a picture whose outline stays in the margin does not move the body.
+            TextExclusionBounds bounds = GetPictureTextExclusion(placement);
+            return bounds.Bottom < yStart - .001D && bounds.Top > currentOpts.MarginBottom.ToPoints() + .001D;
         }
 
         /// <summary>
@@ -117,7 +118,8 @@ internal static partial class PdfWriter {
         /// Returns the table's left edge and lowers the flow position when the table moves down.
         /// At the top of a frame the table stays where it is when the frame has no room for the row below the picture,
         /// because the next frame can hold the same header picture.
-        /// The room must hold the table's indent as well, and starts beside the whole box of a picture with a wrap polygon.
+        /// The room must hold the table's indent as well, and starts beside the bounds of a wrap polygon,
+        /// which Word uses here even when they are smaller than the picture.
         /// </summary>
         private double ClearTableOfPictures(double left, double tableWidth, double rowHeight, double requiredHeight, double bottom,
             double indent, Func<RichTextInterval, double> placeBeside) {
@@ -128,7 +130,7 @@ internal static partial class PdfWriter {
             double columnWidth = column.PageWidth.ToPoints() - columnLeft - column.MarginRight.ToPoints();
             double needed = Math.Min(tableWidth + indent, columnWidth);
             RichTextRowFrame row = ResolveTextRowFrame(columnLeft, columnWidth, y, rowHeight, needed,
-                CurrentPictureExclusions().Select(picture => GetPictureTextExclusion(picture, wholeBox: true)).ToArray());
+                GetCurrentPictureTextExclusions().Select(picture => picture with { Wrap = null }).ToArray());
             if (row.Gap > .001D && y >= GetCurrentFramePageStartY() - .001D && y - row.Gap - requiredHeight < bottom - .001D) return left;
             y -= row.Gap;
             RichTextInterval room = row.Intervals.First(interval => interval.Width + RichTextWidthTolerance >= needed);
@@ -217,9 +219,11 @@ internal static partial class PdfWriter {
             TextExclusionBounds[] exclusions = GetCurrentTextExclusions().ToArray();
             double origin = isRunningContent ? pictureStoryOrigin ?? yStart : 0D;
             double pageBottom = pageStarts == null ? double.NaN : FootnoteBodyBottom;
+            // The first row of a frame can stand at the frame's end, so a plan made for another place does not serve there.
+            double frameBottom = top < GetCurrentFramePageStartY() - .001D ? double.NaN : FootnoteBodyBottom + GetClosingContainerPadding();
             var relative = exclusions.Select(region => region with { Top = region.Top - origin, Bottom = region.Bottom - origin }).ToArray();
             var key = new PictureParagraphPlanKey(source, pictureStory, PicturePage,
-                textFrame.X, textFrame.Width, textFrame.FirstLineX, textFrame.FirstLineWidth, top - origin, fontSize, pageBottom);
+                textFrame.X, textFrame.Width, textFrame.FirstLineX, textFrame.FirstLineWidth, top - origin, fontSize, pageBottom, frameBottom);
             if (pictureAnchors.Paragraphs.TryGetValue(key, out PictureParagraphPlan? plan) &&
                 relative.SequenceEqual(plan.Exclusions) && currentOpts.HasSameMeasurementFonts(plan.Fonts)) {
                 if (pageStarts != null) { pageStarts.Clear(); pageStarts.UnionWith(plan.PageStarts); }
@@ -236,7 +240,7 @@ internal static partial class PdfWriter {
                 if (nextPageRow >= 0) return Unobstructed();
                 double rowTop = top - completed;
                 RichTextRowFrame? resolved = pageStarts != null && rowTop - required < pageBottom
-                    ? null : ResolveTextRowFrame(left, available, rowTop, required, minimumWidth, exclusions);
+                    ? null : ResolveFlowRowFrame(left, available, rowTop, required, minimumWidth, exclusions);
                 if (pageStarts != null && (resolved == null || rowTop - resolved.Gap - required < pageBottom)) {
                     nextPageRow = row;
                     pageStarts.Add(row);
@@ -250,6 +254,16 @@ internal static partial class PdfWriter {
             pictureAnchors.Paragraphs[key] = new PictureParagraphPlan(wrapped.Lines, wrapped.LineHeights, relative,
                 currentOpts.CreateTextMeasurementSnapshot(), pageStarts?.ToArray() ?? Array.Empty<int>());
             return wrapped;
+        }
+
+        /// <summary>
+        /// Lays a page that is still empty out over its header and footer pictures. It serves text that carries a
+        /// footnote when the room those pictures leave cannot hold the note as well. Bookmarks do not count as content.
+        /// </summary>
+        private bool TryLayPageOverPictures() {
+            if (pageHasBodyContent || HasPageFootnotes || y < GetCurrentFramePageStartY() - .001D || !HasRunningPictureExclusions) return false;
+            pageOverPictures = PicturePage;
+            return true;
         }
 
         private double MeasurePictureParagraph(RichParagraphBlock paragraph, double frameX, double frameWidth,
