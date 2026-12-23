@@ -43,6 +43,8 @@ public static class EmailHtmlShareCopy {
             removed = cleaned.Changes.Count;
             bodySource = EmailDocument.Create();
             bodySource.Body.Html = Encoding.UTF8.GetString(cleaned.Output);
+            // A cleanup that removed nothing still copies the encoded source.
+            bodySource.Body.UndecodedHtmlSource = source.Body.UndecodedHtml;
         }
         if (effective.ReplacementBodyText == null) {
             body = EmailIndexText.Create(bodySource, bodyOptions ?? new EmailIndexTextOptions {

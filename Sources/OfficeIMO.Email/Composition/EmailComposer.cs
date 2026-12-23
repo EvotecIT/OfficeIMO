@@ -63,6 +63,7 @@ public static class EmailComposer {
             string? quote = original.Body.Text;
             if (quote == null) diagnostics.Add(new EmailDiagnostic("EMAIL_COMPOSITION_PLAIN_BODY_UNAVAILABLE", "No plain-text body is available for quotation; use the HTML bridge or supply an explicit projection."));
             else {
+                if (effective.MaxQuoteChars > 0 && original.Body.UndecodedText != null) diagnostics.Add(MimeUndecodedBody.CreateCopiedDiagnostic("text"));
                 if (quote.Length > effective.MaxQuoteChars) {
                     int end = effective.MaxQuoteChars;
                     if (end > 0 && char.IsHighSurrogate(quote[end - 1]) && char.IsLowSurrogate(quote[end])) end--;

@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 4700,
+  "packages": [
+    "OfficeIMO.Email",
+    "OfficeIMO.Email.Html"
+  ],
+  "description": "Replies, forwards and share copies report `EMAIL_BODY_CONTENT_NOT_DECODED` when the original body they copy could not be decoded, so the new message contains its encoded source instead of readable text. A share copy also reports selected attachments that could not be decoded."
+}
