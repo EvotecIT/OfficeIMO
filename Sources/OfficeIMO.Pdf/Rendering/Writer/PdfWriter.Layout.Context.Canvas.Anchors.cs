@@ -4,13 +4,29 @@ internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
         private readonly List<(long ZOrder, string Content)> behindTextCanvases = new();
         private readonly List<(long ZOrder, string Content)> inFrontOfTextCanvases = new();
-        private double? paragraphCanvasTop;
+        private double? paragraphCanvasTop, paragraphCanvasLeft;
 
         private void RenderParagraphCanvas(PdfCanvasBlock canvas, double top, double spaceBefore) {
             (double? previous, double previousSpace) = (paragraphCanvasTop, paragraphCanvasSpaceAbove);
             (paragraphCanvasTop, paragraphCanvasSpaceAbove) = (top, spaceBefore + canvas.SpaceAbove);
             try { RenderCanvasItems(canvas.Items); }
             finally { (paragraphCanvasTop, paragraphCanvasSpaceAbove) = (previous, previousSpace); }
+        }
+
+        /// <summary>
+        /// Paints the drawings anchored to the cell paragraphs that start in these lines. Like Word, they are placed
+        /// from the paragraph's top and the edge of the cell's content, and take no room in the row.
+        /// </summary>
+        private void RenderTableCellParagraphCanvases(TableCellTextLayout lines, int startLine, int lineCount, double left, double top) {
+            if (lines.ParagraphRanges is not { } ranges) return;
+            foreach (TableCellParagraphRange range in ranges) {
+                if (range.Paragraph.AnchoredCanvas is not { } canvas || range.StartLine < startLine || range.StartLine >= startLine + Math.Max(1, lineCount)) continue;
+                double lineTop = top - (startLine == 0 ? lines.TopSpacing : 0D) - (lines.LineHeightPrefix[range.StartLine] - lines.LineHeightPrefix[startLine]);
+                double? previous = paragraphCanvasLeft;
+                paragraphCanvasLeft = left;
+                try { RenderParagraphCanvas(canvas, lineTop, range.Paragraph.SpacingBefore.ToPoints()); }
+                finally { paragraphCanvasLeft = previous; }
+            }
         }
 
         private void RenderBehindTextCanvas(PdfCanvasBehindTextItem item) {

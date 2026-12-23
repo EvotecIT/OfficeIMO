@@ -24,10 +24,13 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         // The other extents widen the picture's advance and move its top down, by at most the size of a large page.
+        // Turned nearer to upright than to level, the picture lies in its line with its width and height exchanged.
         private static PdfCore.PdfInlineImage WithNativeInlineImageMargin(WordImage image, PdfCore.PdfInlineImage inline) {
             OfficeXmlNode extent = image.DrawingNode().Child(WordXml.Wp, "inline").Child(WordXml.Wp, "effectExtent");
             double Side(string name) => extent.Int64Attr(name) is long value and > 0L and <= 12_700L * 1_584L ? value / 12_700D : 0D;
-            return inline.WithFrameMargin(Side("l"), Side("t"), Side("r"));
+            double angle = Math.Abs((image.Rotation ?? 0D) % 180D);
+            double turn = angle is >= 45D and < 135D ? (inline.Width.ToPoints() - inline.Height.ToPoints()) / 2D : 0D;
+            return inline.WithFrameMargin(Side("l") - turn, Side("t") + turn, Side("r") - turn, turn);
         }
 
         /// <summary>

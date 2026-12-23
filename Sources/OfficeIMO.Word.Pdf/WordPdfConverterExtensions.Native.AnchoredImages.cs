@@ -38,13 +38,13 @@ public static partial class WordPdfConverterExtensions {
         bool paragraphY = layout.VerticalRelativeFrom is "paragraph" or "line";
         if ((marginX || marginY || layout.HorizontalRelativeFrom is "leftMargin" or "rightMargin" ||
             layout.VerticalRelativeFrom is "topMargin" or "bottomMargin") && section == null) return false;
-        // A flowing multi-column position needs the actual column chosen by pagination.
-        if (layout.HorizontalRelativeFrom == "column" && section?.Node().WChild("cols") is { IsNone: false } columns &&
+        // A flowing multi-column position needs the actual column chosen by pagination. In a table the cell is the column.
+        if (layout.HorizontalRelativeFrom == "column" && drawing.Ancestor(WordXml.W, "tc").IsNone && section?.Node().WChild("cols") is { IsNone: false } columns &&
             (WordXml.ParseInt16(columns.WAttr("num")) > 1 || columns.Elements().Count() > 1)) return false;
         string? horizontal = marginX ? "margin" : layout.HorizontalRelativeFrom;
         string? vertical = paragraphY ? "paragraph" : layout.VerticalRelativeFrom;
         if (!TryGetNativeGroupAxis(horizontal, layout.HorizontalOffsetPoints, layout.HorizontalAlignment,
-                pageSize.Width.ToPoints(), margins.Left.ToPoints(), margins.Right.ToPoints(), width, false, out double x) ||
+                pageSize.Width.ToPoints(), margins.Left.ToPoints(), margins.Right.ToPoints(), width, false, out double x, drawing.Child(WordXml.Wp, "anchor")) ||
             !TryGetNativeGroupAxis(vertical, layout.VerticalOffsetPoints, layout.VerticalAlignment,
                 pageSize.Height.ToPoints(), margins.Top.ToPoints(), margins.Bottom.ToPoints(), height, true, out double y)) return false;
         placement = new NativeAnchoredImagePlacement(x, y, marginX, paragraphY, layout.VerticalRelativeFrom == "line");

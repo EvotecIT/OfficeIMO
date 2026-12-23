@@ -21,7 +21,8 @@ public static partial class WordPdfConverterExtensions {
             node.Ancestors().Any(parent => parent.IsW("footnote") || parent.IsW("endnote")) ||
             IsNativeBarInMergeContinuation(paragraph)) return;
         List<WordParagraph> runs = GetNativeRuns(paragraph, includeInlineContentControls: true);
-        if (GetNativeVisibleTextBoxes(paragraph, runs).Count == 0 ||
+        IReadOnlyList<WordTextBox> boxes = GetNativeVisibleTextBoxes(paragraph, runs);
+        if (boxes.Count == 0 || FloatsNativeCellTextBoxes(paragraph, boxes, options) ||
             !options.DiagnosedCellTextBoxParagraphs.Add(node)) return;
         AddNativeExportWarning(options, "native-mixed-text-box-layout-approximated", source + " text box",
             "Table-cell text boxes use flattened inline text. Inner paragraph boundaries and formatting, anchored positioning, shape geometry, wrapping and pagination are approximated.");

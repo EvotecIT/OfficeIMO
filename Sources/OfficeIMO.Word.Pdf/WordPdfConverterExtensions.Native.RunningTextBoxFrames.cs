@@ -91,8 +91,12 @@ public static partial class WordPdfConverterExtensions {
             // An inline box stands on the baseline of its paragraph's line, which is as tall as the box.
             PdfCore.PdfTextRun mark = CreateNativeParagraphMarkStrut(paragraph, NativeTableStyleDefaults.Empty, defaults, fontMap);
             mark.ContributesLineBoxDescent = false;
+            // A box taller than the room below the document's opening space stays there and runs past the bottom margin.
+            global::OfficeIMO.OfficeInsets margins = GetNativeMargins(section!, options, (0D, 0D));
+            double room = pdf.PageSize.Height.ToPoints() - margins.Top.ToPoints() - margins.Bottom.ToPoints() - startSpacing;
+            double inlineHeight = startSpacing > 0D && room > 1D ? Math.Min(boxes[0].Frame.InlineHeight, room) : boxes[0].Frame.InlineHeight;
             build = builder => {
-                builder.AddInlineBox(global::OfficeIMO.OfficeLength.Points(0.01D), global::OfficeIMO.OfficeLength.Points(boxes[0].Frame.InlineHeight),
+                builder.AddInlineBox(global::OfficeIMO.OfficeLength.Points(0.01D), global::OfficeIMO.OfficeLength.Points(inlineHeight),
                     borderWidth: global::OfficeIMO.OfficeLength.Points(0D));
                 builder.AddRuns(new[] { mark });
             };
@@ -233,6 +237,8 @@ public static partial class WordPdfConverterExtensions {
                 ? pdf.CaptureBlocks(builder => RenderNativeTextBoxFrameContent(builder,
                     pdf.PageSize, section, inner, getMarker, notes, options, defaults, fontMap, contentWidth))
                 : Array.Empty<PdfCore.IPdfBlock>();
+            // Links never lead into a cell, whose row can repeat on every page.
+            if (box.DrawingNode().Ancestor(WordXml.W, "tc").Exists) blocks = blocks.Where(block => block is not PdfCore.BookmarkBlock).ToArray();
             if (blocks.Count > 0 && growsWithText) {
                 // Without a fill or outline there is nothing to grow, so the clip only has to clear the page.
                 double clipHeight = decoration == null ? Math.Max(frame.Height, pdf.PageSize.Height.ToPoints()) : frame.Height;
@@ -308,7 +314,7 @@ public static partial class WordPdfConverterExtensions {
             WordParagraph paragraph = document.ParagraphView(source);
             List<WordParagraph> runs = GetNativeRuns(paragraph, includeInlineContentControls: true);
             IReadOnlyList<WordTextBox> visible = GetNativeVisibleTextBoxes(paragraph, runs);
-            if (visible.Count == 0) continue;
+            if (visible.Count == 0 || FloatsNativeCellTextBoxes(paragraph, visible, options)) continue;
             // Boxes that must not overlap need Word's repositioning, as in headers and footers.
             boxCount += visible.Count;
             disallowedOverlap |= visible.Any(box => box.AnchorNode().Is(WordXml.Wp, "anchor") && WordXml.ParseBoolean(box.AnchorNode().Attr("allowOverlap")) != true);
@@ -480,8 +486,8 @@ public static partial class WordPdfConverterExtensions {
         // before the anchor can put it on a later line.
         if (bodyBox && layout.VerticalRelativeFrom == "line" && HasNativeLineContentBefore(box.Document, drawing)) return false;
         // In a body with several columns a column-relative position needs the column pagination chooses.
-        // Headers and footers span the margins, so there the column is the margin.
-        if (layout.HorizontalRelativeFrom == "column" && bodyBox &&
+        // Headers and footers span the margins, so there the column is the margin. In a table the cell is the column.
+        if (layout.HorizontalRelativeFrom == "column" && bodyBox && drawing.Ancestor(WordXml.W, "tc").IsNone &&
             section.Node().WChild("cols") is { IsNone: false } columns &&
             (WordXml.ParseInt16(columns.WAttr("num")) > 1 || columns.Elements().Count() > 1)) return false;
         string? horizontalReference = layout.HorizontalRelativeFrom == "column" ? "margin" : layout.HorizontalRelativeFrom;
@@ -517,7 +523,7 @@ public static partial class WordPdfConverterExtensions {
             horizontalReference = "margin";
             verticalReference = "paragraph";
         } else if (!TryGetNativeGroupAxis(horizontalReference, layout.HorizontalOffsetPoints, layout.HorizontalAlignment,
-                page.Width.ToPoints(), margins.Left.ToPoints(), margins.Right.ToPoints(), width, false, out x) ||
+                page.Width.ToPoints(), margins.Left.ToPoints(), margins.Right.ToPoints(), width, false, out x, anchor) ||
             !TryGetNativeGroupAxis(verticalReference, layout.VerticalOffsetPoints, layout.VerticalAlignment,
                 page.Height.ToPoints(), margins.Top.ToPoints(), margins.Bottom.ToPoints(), height, true, out y)) return false;
 
@@ -544,7 +550,7 @@ public static partial class WordPdfConverterExtensions {
             MarginOrigin: horizontalReference == "margin" ? margins.Left.ToPoints() : null,
             BehindDocument: IsNativeBehindText(layout), ZOrder: layout.RelativeHeight, Exclusion: exclusion, CornerRadius: corner,
             InlineHeight: inlineHeight, Rotation: (properties.Child(WordXml.A, "xfrm").Int32Attr("rot") ?? 0) / 60000D,
-            FirstLineRelative: layout.VerticalRelativeFrom == "line");
+            FirstLineRelative: inline.Exists || layout.VerticalRelativeFrom == "line");
         // Qualify the paragraphs at the width rendering gives them, inside the insets and the outline.
         double outline = GetNativePlacedTextBoxOutlineInset(CreateNativePlacedTextBoxDecoration(box, placed));
         if (!CanLayOutNativePlacedTextBoxContent(box, width - left - right - 2D * outline)) return false;

@@ -586,7 +586,8 @@ namespace OfficeIMO.Word.Pdf {
             IReadOnlyList<PdfCore.PdfTableCellImage> Images,
             IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun> InlineImages);
 
-        private static NativeTableCellEmbeddedContent CreateNativeTableCellEmbeddedContent(WordTableCell cell, WordPdfExportOptions? options, bool interactiveControls = true) {
+        private static NativeTableCellEmbeddedContent CreateNativeTableCellEmbeddedContent(WordTableCell cell, WordPdfExportOptions? options, bool interactiveControls = true,
+            Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = null) {
             List<PdfCore.PdfTableCellCheckBox>? checkBoxes = null;
             List<PdfCore.PdfTableCellFormField>? formFields = null;
             List<PdfCore.PdfTableCellImage>? images = null;
@@ -602,6 +603,7 @@ namespace OfficeIMO.Word.Pdf {
                     if (++imageCount > imageLimit)
                         throw ImageLimit(options);
                     OfficeXmlNode drawing = image.DrawingNode();
+                    if (drawings != null && drawings.TryGetValue(paragraphElement, out NativeCellDrawings? floating) && floating.Drawings.Contains(drawing)) return;
                     // VML pictures have no drawing node, so ancestry is read from the picture's own occurrence.
                     OfficeXmlNode occurrence = image.OccurrenceNode();
                     // An inline VML picture flows with the cell text, as an inline DrawingML picture does.

@@ -4,7 +4,7 @@ namespace OfficeIMO.Word.Pdf {
 
     public static partial class WordPdfConverterExtensions {
         /// <summary>Projects source rows, styles and content once for both ordinary and contained table flow.</summary>
-        private static PdfCore.TableBlock? BuildNativeTableBlock(WordTable table, Func<WordParagraph, (int Level, string Marker)?>? getMarker, NativeNoteNumbering? footnoteNumbersById, WordPdfExportOptions? options, double? contentWidth, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap, bool supportsPositionedTables, int tableNestingDepth = 0) {
+        private static PdfCore.TableBlock? BuildNativeTableBlock(WordTable table, Func<WordParagraph, (int Level, string Marker)?>? getMarker, NativeNoteNumbering? footnoteNumbersById, WordPdfExportOptions? options, double? contentWidth, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap, bool supportsPositionedTables, int tableNestingDepth = 0, INativePdfFlow? flow = null) {
             EnsureNativeTableDepth(tableNestingDepth);
             TableLayout layout = TableLayoutCache.GetLayout(table);
             if (layout.Rows.Count == 0) return null;
@@ -80,8 +80,11 @@ namespace OfficeIMO.Word.Pdf {
                         tableColumnCount,
                         visualHeaderRowCount,
                         footerStartRowIndex);
+                    // A table laid out as ordered blocks keeps its drawings in the flow.
+                    Dictionary<OfficeXmlNode, NativeCellDrawings>? drawings = flow == null || preservesNestedTables || nativeDefaults.NoteContentSection != null ? null
+                        : CreateNativeCellDrawings(flow, cell, getMarker, footnoteNumbersById, options, nativeDefaults, nativeFontMap);
                     NativeTableCellEmbeddedContent embeddedContent = CreateNativeTableCellEmbeddedContent(cell, options,
-                        interactiveControls: nativeDefaults.RunningContentContext == null);
+                        interactiveControls: nativeDefaults.RunningContentContext == null, drawings: drawings);
                     NativeCellText cellText = CreateNativeCellText(
                         cell,
                         footnoteNumbersById,
@@ -100,6 +103,7 @@ namespace OfficeIMO.Word.Pdf {
                         options: options,
                         inlineImages: embeddedContent.InlineImages,
                         tableNestingDepth: tableNestingDepth,
+                        drawings: drawings,
                         preserveNestedBlocks: preservesNestedTables && cell.Node().Elements(WordXml.W, "tbl").Any());
                     int rowSpan = GetNativeCellRowSpan(cell);
                     nativeCells.Add(new PdfCore.PdfTableCell(

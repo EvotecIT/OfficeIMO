@@ -18,6 +18,8 @@ public partial class Word {
             double column = document.Sections[0].PageSetup.Size.Width!.Value.ToPoints() - 144D;
             document.Sections[0].PageSetup.Margins.Left = document.Sections[0].PageSetup.Margins.Right = OfficeLength.Points(72D);
             WordParagraph anchor = document.AddParagraph();
+            anchor.IndentStart = OfficeLength.Points(36D);
+            anchor.IndentEnd = OfficeLength.Points(36D);
             if (picture) {
                 using var source = new MemoryStream(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(4, 4, OfficeColor.Red), OfficeImageExportFormat.Png));
                 WordImage image = anchor.AddImage(source, OfficeLength.Points(column - 2D * free), OfficeLength.Points(60D), new WordImageOptions { FileName = "wide.png", Wrapping = WordTextWrapping.Square });

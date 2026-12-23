@@ -263,8 +263,9 @@ internal static partial class PdfWriter {
                     if (TryAdvanceForRunningContent(ref runningAdmission, minimumLineHeight,
                         preserve => NewParagraphPage(preserve), GetMaximumParagraphContinuationHeight())) continue;
                     if (floatingLineGaps != null && floatingLineGaps[lineIndex] > 0D) {
-                        if (y < frameStart - .001D && !HasFloatingTables && !HasOwnPictureExclusions) {
-                            // Only a header or footer picture is in the way, and the next page keeps its last line for this one.
+                        // The next page offers a fresh start when only a header or footer picture is in the way, and an
+                        // anchoring line takes its own picture there.
+                        if (y < frameStart - .001D && (!HasFloatingTables && !HasOwnPictureExclusions || CurrentPictureExclusions().All(IsOwnStory))) {
                             NewParagraphPage();
                             continue;
                         }
