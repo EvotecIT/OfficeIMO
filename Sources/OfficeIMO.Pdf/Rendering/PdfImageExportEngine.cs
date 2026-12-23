@@ -363,6 +363,10 @@ internal static class PdfImageExportEngine {
         using PdfReadPage.DecodedContentReuseScope contentReuse = page.ReuseDecodedContent();
         IReadOnlyList<PdfRenderCapabilityDiagnostic> capabilityDiagnostics = page.GetRenderCapabilityDiagnostics(
             options.MaxDiagnosticsPerPage, options.MaxDiagnosticCharactersPerPage, cancellationToken);
+        // Raster output composites knockout groups; only SVG has no equivalent for them.
+        if (format.IsRaster() && capabilityDiagnostics.Any(static item => item.Code == PdfRenderCapabilities.KnockoutGroupId)) {
+            capabilityDiagnostics = capabilityDiagnostics.Where(static item => item.Code != PdfRenderCapabilities.KnockoutGroupId).ToArray();
+        }
         reportCapabilityDiagnostics?.Invoke(capabilityDiagnostics);
 
         var pageSize = page.GetVisualPageSize();

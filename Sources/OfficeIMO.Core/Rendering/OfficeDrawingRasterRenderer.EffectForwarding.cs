@@ -10,7 +10,7 @@ internal static partial class OfficeDrawingRasterRenderer {
     private static bool TryForwardScaledSourceOverGroup(OfficeRasterCanvas canvas,
         OfficeDrawingEffectGroup effect, EffectTextLayerPlan layer, double scale,
         IOfficeRasterImageCodec? imageCodec, long maximumRasterPixels, CancellationToken cancellationToken) {
-        if (effect.InnerDrawing.PostCompositionColorTransform != null) return false;
+        if (effect.InnerDrawing.PostCompositionColorTransform != null || effect.InnerDrawing.KnocksOutEarlierElements) return false;
         if (TryForwardTranslatedImage(canvas, effect, scale, imageCodec, maximumRasterPixels, cancellationToken)) return true;
         if (TryForwardAffineImage(canvas, effect, scale, imageCodec, maximumRasterPixels, cancellationToken)) return true;
         OfficeTransform transform = effect.Transform;
@@ -84,7 +84,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         pending.Push((drawing, 0));
         while (pending.Count != 0) {
             (OfficeDrawing current, int depth) = pending.Pop();
-            if (depth > 64 || current.PostCompositionColorTransform != null) return false;
+            if (depth > 64 || current.PostCompositionColorTransform != null || current.KnocksOutEarlierElements) return false;
             foreach (OfficeDrawingElement element in current.Elements) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (--remaining < 0) return false;

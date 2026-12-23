@@ -94,6 +94,79 @@ public partial class PdfPageImageRendererTests {
         Assert.Equal(OfficeColor.FromRgb(255, 0, 0), raster.GetPixel(180, 100));
     }
 
+    [Theory]
+    // Multiply then Screen, and the group itself multiplies onto the backdrop.
+    [InlineData("/I false", "/MM", "/M", "/S", 51, 56, 77, 255, 113, 77)]
+    // Only the upper of two translucent elements remains where they overlap.
+    [InlineData("/I true /K true", "/N", "/H", "/H", 128, 140, 191, 255, 166, 64)]
+    // Each element multiplies the group's initial backdrop, never the element below it.
+    [InlineData("/I false /K true", "/O8", "/HM", "/HM", 153, 107, 128, 255, 117, 77)]
+    public void RenderPages_CompositesGroupElementsWithTheBackdropTheGroupDefines(string group, string groupState,
+        string lowerState, string upperState, int lowerR, int lowerG, int lowerB, int overlapR, int overlapG, int overlapB) {
+        // The expected values follow ISO 32000-2, 11.4.4 to 11.4.6, for (0 .6 1) under (1 .8 0) on (1 .5 .5).
+        const string states = "/ExtGState << /N << /ca 1 >> /M << /BM /Multiply >> /S << /BM /Screen >> /H << /ca .5 >>" +
+            " /HM << /ca .5 /BM /Multiply >> /O8 << /ca .8 >> /MM << /ca .8 /BM /Multiply >> >>";
+        byte[] pdf = BuildSingleStreamPdf("1 .5 .5 rg 0 0 240 200 re f " + groupState + " gs /Fm0 Do",
+            "<< " + states + " /XObject << /Fm0 5 0 R >> >>",
+            BuildStreamObject(5, "<< /Type /XObject /Subtype /Form /BBox [0 0 240 200] /Group << /S /Transparency " + group +
+                " >> /Resources << " + states + " >>",
+                lowerState + " gs 0 .6 1 rg 0 0 120 200 re f " + upperState + " gs 1 .8 0 rg 60 0 120 200 re f"));
+
+        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf));
+        OfficeRasterImage raster = OfficeRasterImageDecoder.Decode(result.Bytes!);
+
+        AssertNear(raster.GetPixel(raster.Width / 8, raster.Height / 2), lowerR, lowerG, lowerB);
+        AssertNear(raster.GetPixel(raster.Width * 3 / 8, raster.Height / 2), overlapR, overlapG, overlapB);
+        Assert.Empty(result.CapabilityDiagnostics);
+        // SVG has neither kind of group.
+        Assert.Contains(PdfDocument.Load(pdf).ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg })
+            .Single().Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Approximation);
+
+        static void AssertNear(OfficeColor actual, int r, int g, int b) => Assert.True(
+            Math.Abs(actual.R - r) <= 2 && Math.Abs(actual.G - g) <= 2 && Math.Abs(actual.B - b) <= 2,
+            $"({actual.R},{actual.G},{actual.B}) is not ({r},{g},{b}).");
+    }
+
+    [Theory]
+    // A mask or an opacity of zero hides the member, and what it covers is still knocked out.
+    [InlineData("/Im0 Do", "80", 255, 166, 64)]
+    [InlineData("/Im0 Do", "00", 255, 128, 128)]
+    [InlineData("/Z gs /Fm1 Do", "80", 255, 128, 128)]
+    // The translucency is in the graphics state of the pattern's cell.
+    [InlineData("/Pattern cs /P0 scn 120 0 120 200 re f", "80", 255, 166, 64)]
+    public void RenderPages_KnocksOutTheWholeAreaOfAMaskedOrTransparentMember(string member, string mask, int r, int g, int b) {
+        byte[] pdf = BuildSingleStreamPdf("1 .5 .5 rg 0 0 240 200 re f /Fm0 Do", "<< /XObject << /Fm0 5 0 R >> >>",
+            BuildStreamObject(5, "<< /Type /XObject /Subtype /Form /BBox [0 0 240 200] /Group << /S /Transparency /I true /K true >>" +
+                " /Resources << /ExtGState << /Z << /ca 0 >> >> /XObject << /Im0 6 0 R /Fm1 8 0 R >> /Pattern << /P0 9 0 R >> >>",
+                "0 .6 1 rg 0 0 240 200 re f q 120 0 0 200 120 0 cm " + (member[1] == 'I' ? member : "") + " Q " + (member[1] == 'I' ? "" : member)),
+            BuildStreamObject(6, "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /ASCIIHexDecode /SMask 7 0 R", "FFCC00>"),
+            BuildStreamObject(7, "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode", mask + ">"),
+            BuildStreamObject(8, "<< /Type /XObject /Subtype /Form /BBox [0 0 240 200] /Group << /S /Transparency /I true >>", "1 .8 0 rg 120 0 120 200 re f"),
+            BuildStreamObject(9, "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 40 40] /XStep 40 /YStep 40" +
+                " /Resources << /ExtGState << /H << /ca .5 >> >> >>", "/H gs 1 .8 0 rg 0 0 40 40 re f"));
+
+        OfficeRasterImage raster = OfficeRasterImageDecoder.Decode(Assert.Single(PdfPageImageRenderer.RenderPages(pdf)).Bytes!);
+
+        OfficeColor left = raster.GetPixel(raster.Width / 4, raster.Height / 2), right = raster.GetPixel(raster.Width * 3 / 4, raster.Height / 2);
+        Assert.Equal((0, 153, 255), (left.R, left.G, left.B));
+        Assert.True(Math.Abs(right.R - r) <= 2 && Math.Abs(right.G - g) <= 2 && Math.Abs(right.B - b) <= 2, $"({right.R},{right.G},{right.B})");
+    }
+
+    [Fact]
+    public void RenderPages_PaintsDeeplyNestedKnockoutGroupsInsteadOfExceedingTheWorkLimit() {
+        const int depth = 20;
+        const string state = "/ExtGState << /H << /ca .5 /BM /Multiply >> >>";
+        string[] forms = Enumerable.Range(5, depth).Select(number => {
+            bool last = number == depth + 4;
+            return BuildStreamObject(number, "<< /Type /XObject /Subtype /Form /BBox [0 0 240 200] /Group << /S /Transparency /K true >> /Resources << " +
+                state + (last ? "" : " /XObject << /Fm0 " + (number + 1) + " 0 R >>") + " >>",
+                "/H gs 0 .6 1 rg 0 0 120 200 re f " + (last ? "1 .8 0 rg 60 0 120 200 re f" : "/Fm0 Do"));
+        }).ToArray();
+        byte[] pdf = BuildSingleStreamPdf("1 .5 .5 rg 0 0 240 200 re f /H gs /Fm0 Do", "<< " + state + " /XObject << /Fm0 5 0 R >> >>", forms);
+
+        Assert.NotNull(Assert.Single(PdfPageImageRenderer.RenderPages(pdf, options: new PdfImageExportOptions { Scale = 0.1D })).Bytes);
+    }
+
     [Fact]
     public void RenderPage_KeepsTheRotationOfAnImageMatrixWrittenWithFewDigits() {
         // A 30 by 40 point image rotated by 10 degrees with coefficients written to three decimals:

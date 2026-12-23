@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4701,
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Core"],
+  "description": "Rendering a PDF page to an image blends the elements of a non-isolated transparency group with the page below it, and each element of a knockout group with the group's initial backdrop instead of the elements under it. SVG output still paints knockout groups as ordinary ones and reports `render.resource.knockout-group-simplified`."
+}

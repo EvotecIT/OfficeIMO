@@ -63,7 +63,9 @@ public sealed partial class OfficeDrawing {
                     group.ActualText, group.ActualTextAnchorX, group.ActualTextAnchorY));
             }
         }
-        expanded = new OfficeDrawing(width, height) { _fonts = CloneFonts() };
+        expanded = new OfficeDrawing(width, height) {
+            _fonts = CloneFonts(), CompositesOverBackdrop = CompositesOverBackdrop, KnocksOutEarlierElements = KnocksOutEarlierElements
+        };
         expanded.AddDrawingForClippedRendering(content, -left, -top, null);
         return true;
     }

@@ -2,7 +2,7 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfAnnotationEditor {
     private static int CopyBatchAnnotations(Dictionary<int, PdfIndirectObject> objects, PdfAnnotation[] selected,
-        Dictionary<int, PdfPagePoint> offsets, HashSet<int> changed, CancellationToken cancellationToken) {
+        Dictionary<int, PdfPagePoint> offsets, HashSet<int> changed, List<PdfTextEncodingDiagnostic> undrawnText, CancellationToken cancellationToken) {
         var copies = new Dictionary<int, int>();
         foreach (PdfAnnotation annotation in selected) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -16,7 +16,7 @@ internal static partial class PdfAnnotationEditor {
             objects[number] = new PdfIndirectObject(number, 0, clone);
             copies[original] = number;
             var offset = offsets[annotation.PageNumber!.Value];
-            foreach (int generated in ApplyUpdates(objects, clone, CreateBatchMoveOptions(objects, annotation, offset.X, offset.Y))) changed.Add(generated);
+            foreach (int generated in ApplyUpdates(objects, clone, CreateBatchMoveOptions(objects, annotation, offset.X, offset.Y), undrawnText)) changed.Add(generated);
             changed.Add(number);
         }
         List<int> pages = GetPageObjectNumbersInDocumentOrder(objects);

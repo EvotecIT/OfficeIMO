@@ -496,10 +496,9 @@ internal static partial class ResourceResolver {
         bool hasToUnicode = fontVal.Items.ContainsKey("ToUnicode");
         ToUnicodeCMap? cmap = null;
         if (hasToUnicode) {
+            // A stream in a file is always indirect; the fonts of an appearance built for rendering hold it directly.
             if (fontVal.Items.TryGetValue("ToUnicode", out var tu) &&
-                tu is PdfReference r &&
-                PdfObjectLookup.TryGet(objects, r, out var ind) &&
-                ind.Value is PdfStream s) {
+                PdfObjectLookup.Resolve(objects, tu) is PdfStream s) {
                 byte[]? data = toUnicodeDecoder == null
                     ? Filters.StreamDecoder.Decode(s, objects)
                     : toUnicodeDecoder(s);

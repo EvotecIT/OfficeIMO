@@ -75,17 +75,19 @@ public sealed partial class PdfRendererFidelityTests {
         AssertColor(PdfRendererQualitySupport.Decode(result.Bytes!), 50, 50, r, g, b, tolerance: 3);
     }
 
-    [Fact]
-    public void KnockoutGroupsReportTheirOrdinaryCompositing() {
+    [Theory]
+    [InlineData(OfficeImageExportFormat.Svg, true)]
+    [InlineData(OfficeImageExportFormat.Png, false)]
+    public void OnlySvgReportsKnockoutGroupsAsOrdinaryOnes(OfficeImageExportFormat format, bool reported) {
         byte[] form = Encoding.ASCII.GetBytes("0 0 1 rg 10 10 50 50 re f 1 0 0 rg 30 30 50 50 re f");
         var objects = new List<(string, byte[])> {
             ("<< /Type /XObject /Subtype /Form /BBox [0 0 100 100] /Group << /S /Transparency /I true /K true >> /Length " +
              form.Length.ToString(CultureInfo.InvariantCulture) + " >>", form)
         };
         byte[] pdf = BuildPdf("/Fm1 Do", "<< /XObject << /Fm1 5 0 R >> >>", objects: objects);
-        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, options: new PdfImageExportOptions { Scale = 72D / 96D }));
-        Assert.Contains(result.CapabilityDiagnostics, static diagnostic =>
-            diagnostic.Code == PdfRenderCapabilities.KnockoutGroupId && diagnostic.Subject == "Fm1");
+        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf, options: new PdfImageExportOptions { Format = format, Scale = 72D / 96D }));
+        Assert.Equal(reported, result.CapabilityDiagnostics.Any(static diagnostic =>
+            diagnostic.Code == PdfRenderCapabilities.KnockoutGroupId && diagnostic.Subject == "Fm1"));
     }
 
     [Fact]

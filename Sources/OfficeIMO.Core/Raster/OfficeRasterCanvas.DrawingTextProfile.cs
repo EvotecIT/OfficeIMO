@@ -17,6 +17,7 @@ internal sealed partial class OfficeRasterCanvas {
         child.SetCoordinateScale(CoordinateScaleX, CoordinateScaleY);
         child.ShareTransformedTextBudget(_transformedTextBudget);
         child.ImageCache = ImageCache;
+        child.RendersCoverageOnly = RendersCoverageOnly;
         child.MaximumClipRasterPixels = MaximumClipRasterPixels;
         child._clipWorkBudget = _clipWorkBudget;
         child._clipRegion = _clipRegion;

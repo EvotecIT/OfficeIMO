@@ -26,6 +26,20 @@ public sealed class MarkdownPdfFidelityTests {
     }
 
     [Fact]
+    public void DefaultExportUsesAnInstalledFontThatCanFormDevanagariSyllables() {
+        // Only these installed families have the layout tables; elsewhere the reported loss is correct.
+        if (!new[] { "Nirmala UI", "Devanagari Sangam MN", "Noto Sans Devanagari", "Lohit Devanagari" }.Any(family =>
+                new OfficeFontFaceCollection().TryAddInstalledFamily(family, OfficeFontFaceDescriptor.Regular, 64 * 1024 * 1024,
+                    CancellationToken.None, out _, out _, 64 * 1024 * 1024))) return;
+        const string text = "हिन्दी पुस्तक";
+
+        // The default options throw when text loses its shaping.
+        byte[] bytes = MarkdownDocument.Parse(text).ToPdf().ToBytes();
+
+        Assert.Contains(text, PdfReadDocument.Open(bytes).ExtractText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void ExplicitNotoArabicFontPreservesLogicalTextWithoutUnsupportedShapingWarnings() {
         const string text = "مرحبا بالعالم";
         byte[] font = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Typography", "NotoSansArabic-Regular.ttf"));

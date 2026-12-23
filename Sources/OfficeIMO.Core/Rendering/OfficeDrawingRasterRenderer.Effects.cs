@@ -43,8 +43,8 @@ internal static partial class OfficeDrawingRasterRenderer {
             ? OfficeRasterExportPlanner.Resolve(width, height, OfficeImageExportFormat.Png, new OfficeImageExportOptions {
                 Scale = 1D, MaxRasterPixels = maximumRasterPixels, RasterOverflowBehavior = OfficeRasterOverflowBehavior.Throw
             }) : null;
-        OfficeRasterImage layer = RenderEffectLayer(layerPlan.Drawing, canvas, scaleX, scaleY,
-            imageCodec, maximumRasterPixels, cancellationToken, allocationPlan);
+        OfficeRasterImage layer = RenderGroupSurface(canvas, effectGroup, layerPlan.Drawing, pixelTransform, scaleX, scaleY,
+            imageCodec, maximumRasterPixels, cancellationToken, allocationPlan, (int)width, (int)height);
         if (effectGroup.SoftMask != null) {
             layer = ApplySoftMask(
                 layer,
@@ -68,14 +68,18 @@ internal static partial class OfficeDrawingRasterRenderer {
 
     private static OfficeRasterImage RenderEffectLayer(OfficeDrawing drawing, OfficeRasterCanvas canvas,
         double scaleX, double scaleY, IOfficeRasterImageCodec? imageCodec, long maximumRasterPixels,
-        System.Threading.CancellationToken cancellationToken, OfficeRasterExportPlan? allocationPlan = null) =>
+        System.Threading.CancellationToken cancellationToken, OfficeRasterExportPlan? allocationPlan = null,
+        OfficeRasterImage? initialSurface = null, bool coverageOnly = false) =>
         RenderCore(drawing, new OfficeDrawingRasterRenderOptions {
             Scale = System.Math.Max(scaleX, scaleY),
             ImageCodec = imageCodec,
             TextShapingProvider = canvas.TextShapingProvider,
             TextShapingLanguage = canvas.TextShapingLanguage,
-            DiagnosticSink = canvas.DiagnosticSink,
+            // A coverage pass repeats a painted pass, which has already reported its findings.
+            DiagnosticSink = coverageOnly ? null : canvas.DiagnosticSink,
             DiagnosticSource = canvas.DiagnosticSource,
+            InitialSurface = initialSurface,
+            RendersCoverageOnly = coverageOnly || canvas.RendersCoverageOnly,
             TransformedTextBudget = canvas.TransformedTextBudget,
             PdfRasterConventions = canvas.PdfRasterConventions,
             ImageCache = canvas.ImageCache,

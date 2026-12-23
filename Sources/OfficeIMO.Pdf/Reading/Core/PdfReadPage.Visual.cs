@@ -603,9 +603,12 @@ public sealed partial class PdfReadPage {
             return;
         }
 
+        // A lone non-isolated group keeps its view of the page through the surface that carries its effect.
+        bool overBackdrop = element.GroupDrawing?.CompositesOverBackdrop == true;
         var isolated = new OfficeDrawing(drawing.Width, drawing.Height) {
             TextShapingProvider = drawing.TextShapingProvider,
-            TextShapingLanguage = drawing.TextShapingLanguage
+            TextShapingLanguage = drawing.TextShapingLanguage,
+            CompositesOverBackdrop = overBackdrop
         };
         isolated.Fonts.AddRange(drawing.Fonts);
         AddDrawingElementCore(isolated, pageHeight, element, invocationTextClippingBudget, pageContentBudget, allowRedundantPageClipRemoval: false, cancellationToken);
@@ -614,7 +617,8 @@ public sealed partial class PdfReadPage {
             OfficeDrawing content = isolated;
             isolated = new OfficeDrawing(drawing.Width, drawing.Height) {
                 TextShapingProvider = drawing.TextShapingProvider,
-                TextShapingLanguage = drawing.TextShapingLanguage
+                TextShapingLanguage = drawing.TextShapingLanguage,
+                CompositesOverBackdrop = overBackdrop
             };
             isolated.AddClippedDrawing(content, 0D, 0D, element.TextClip);
         }
@@ -1537,11 +1541,13 @@ public sealed partial class PdfReadPage {
                 PdfFontResourceSet formFonts = CreateInheritedFormFontResources(fontResources, formResources,
                     invocation.TextState, out PdfTextStateSnapshot formTextState, pageContentBudget.CancellationToken);
                 if (!requireSupportedType3Content && type3GroupVisitor != null &&
-                    formOrderPrefix != null && IsSupportedOrdinaryTransparencyGroup(formDictionary, formResources, decodedFormContent, invocation)) {
+                    formOrderPrefix != null && IsSupportedOrdinaryTransparencyGroup(formDictionary, formResources, decodedFormContent, invocation,
+                        pageContentBudget.InsideKnockoutGroup, out bool overBackdrop, out bool knocksOut)) {
                     OfficeDrawing group = CreateOrdinaryTransparencyGroupDrawing(formContent, formResources, formTransform,
                         pageWidth, pageHeight, invocation, activeForms, activeType3Glyphs, renderedType3PaintOrders,
                         type3GlyphBudget, paintOrderScale, textOutputBudget, pageContentBudget,
-                        invocationTextClippingBudget, patternTextClippingBudget, contentNestingDepth, formOrderPrefix, formFonts, formTextState);
+                        invocationTextClippingBudget, patternTextClippingBudget, contentNestingDepth, formOrderPrefix, formFonts, formTextState,
+                        overBackdrop, knocksOut);
                     pageContentBudget.RecordProjectedTransparencyGroup(formOrderPrefix);
                     type3GroupVisitor(group, OfficeTransform.Identity, invocation.PaintOrder, formOrderPrefix, PdfPageDrawingEffect.Default);
                     continue;
@@ -3249,7 +3255,8 @@ public sealed partial class PdfReadPage {
     private bool TryGetRenderableAnnotationAppearanceStream(
         PdfDictionary annotation,
         out PdfStream stream,
-        out bool synthesized, CancellationToken cancellationToken) {
+        out bool synthesized, CancellationToken cancellationToken,
+        ICollection<PdfTextEncodingDiagnostic>? undrawnText = null) {
         bool isWidget = string.Equals(annotation.Get<PdfName>("Subtype")?.Name, "Widget", StringComparison.Ordinal);
         PdfDictionary? acroForm = isWidget ? GetAcroForm() : null;
         // NeedAppearances asks viewers to regenerate variable-text widget appearances from the field values.
@@ -3274,7 +3281,7 @@ public sealed partial class PdfReadPage {
             return synthesized;
         }
 
-        synthesized = PdfAnnotationFlattener.TryCreateSyntheticAppearanceStream(_objects, annotation, out stream);
+        synthesized = PdfAnnotationFlattener.TryCreateSyntheticAppearanceStream(_objects, annotation, out stream, undrawnText);
         return synthesized;
     }
 
@@ -3612,7 +3619,7 @@ public sealed partial class PdfReadPage {
             return;
         }
 
-        drawing.AddImageSharedWithInterpolation(drawingBytes, image.ContentType, projection, image.Interpolate, opacity: placement.AuthoredOpacity ?? 1D);
+        drawing.AddImageSharedWithInterpolation(drawingBytes, image.ContentType, projection, image.Interpolate, opacity: placement.AuthoredOpacity ?? 1D, softMasked: IsSoftMasked(image));
     }
 
     // An image projection expresses rotation and flips only. A sheared image matrix is painted as a
@@ -3658,6 +3665,8 @@ public sealed partial class PdfReadPage {
             Math.Max(Math.Max(p0.X, p1.X), Math.Max(p2.X, p3.X)), Math.Max(Math.Max(p0.Y, p1.Y), Math.Max(p2.Y, p3.Y)));
     }
 
+    private static bool IsSoftMasked(PdfExtractedImage image) => image.TransparencyMaskKind is "soft-mask" or "embedded-soft-mask";
+
     // Paints an image full-frame inside a group whose transform maps the image unit square onto
     // unitSquare in drawing space, under an optional drawing-space clip.
     private static bool TryAddFullMatrixImage(OfficeDrawing drawing, PdfExtractedImage image, byte[] drawingBytes,
@@ -3665,7 +3674,7 @@ public sealed partial class PdfReadPage {
         var inner = new OfficeDrawing(image.Width, image.Height);
         inner.AddImageSharedWithInterpolation(drawingBytes, image.ContentType,
             new OfficeImageProjection(new OfficeImagePlacement(0D, 0D, image.Width, image.Height)), image.Interpolate,
-            opacity: opacity);
+            opacity: opacity, softMasked: IsSoftMasked(image));
         OfficeTransform transform = OfficeTransform.Scale(1D / image.Width, 1D / image.Height).Then(unitSquare);
         if (!clipPath.HasValue) {
             drawing.AddEffectDrawing(inner, transform);
@@ -3717,7 +3726,7 @@ public sealed partial class PdfReadPage {
             return false;
         }
 
-        drawing.AddClippedImageSharedWithInterpolation(drawingBytes, image.ContentType, projection, image.Interpolate, clip.X, clip.Y, clipPath, opacity: placement.AuthoredOpacity ?? 1D);
+        drawing.AddClippedImageSharedWithInterpolation(drawingBytes, image.ContentType, projection, image.Interpolate, clip.X, clip.Y, clipPath, opacity: placement.AuthoredOpacity ?? 1D, softMasked: IsSoftMasked(image));
         return true;
     }
 

@@ -36,7 +36,7 @@ internal static partial class PdfAnnotationFlattener {
     internal static byte[] FlattenVisualAnnotations(
         byte[] pdf, PdfAnnotationFlattenOptions? options, PdfLoadOptions? readOptions,
         out PdfGeneratedOutputGrowth generatedGrowth, out IReadOnlyDictionary<int, int> objectNumberMap,
-        out int flattenedCount) {
+        out int flattenedCount, ICollection<PdfTextEncodingDiagnostic>? undrawnText = null) {
         Guard.NotNull(pdf, nameof(pdf));
         var cancellationToken = options?.CancellationToken ?? default;
         cancellationToken.ThrowIfCancellationRequested();
@@ -63,6 +63,7 @@ internal static partial class PdfAnnotationFlattener {
             options,
             pageNumbers,
             readOptions,
+            undrawnText,
             out generatedGrowth);
         if (flattenedCount == 0) {
             generatedGrowth = default;

@@ -37,6 +37,10 @@ internal sealed class OfficeDrawingRasterRenderOptions {
     /// of failing the render.
     /// </summary>
     internal bool PdfRasterConventions { get; set; }
+    /// <summary>Pixels the surface starts from instead of <see cref="Background"/>; the same size as the surface.</summary>
+    internal OfficeRasterImage? InitialSurface { get; set; }
+    /// <summary>Only the alpha of the result is read.</summary>
+    internal bool RendersCoverageOnly { get; set; }
     internal OfficeRasterTransformedTextBudget? TransformedTextBudget { get; set; }
     /// <summary>Bounds cumulative paint work for untrusted SVG image normalization.</summary>
     internal bool LimitRasterPaintWork { get; set; }

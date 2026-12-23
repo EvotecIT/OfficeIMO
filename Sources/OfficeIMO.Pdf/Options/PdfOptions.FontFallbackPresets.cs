@@ -1,3 +1,5 @@
+using OfficeIMO.Drawing;
+
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfCreateOptions {
@@ -80,7 +82,8 @@ public sealed partial class PdfCreateOptions {
         bool allowSystemFontEmbedding,
         bool preserveConfiguredFontSlots = false,
         string? requiredText = null,
-        bool keepDocumentFamily = false) {
+        bool keepDocumentFamily = false,
+        IEnumerable<string?>? scriptText = null) {
         Guard.NotNull(reservedFontSlots, nameof(reservedFontSlots));
         if (!allowSystemFontEmbedding || features == PdfTextFallbackFeatures.None) {
             return this;
@@ -137,6 +140,9 @@ public sealed partial class PdfCreateOptions {
                     StringComparer.OrdinalIgnoreCase);
         }
 
+        if ((features & PdfTextFallbackFeatures.MultilingualFonts) != 0)
+            AddShapedScriptFallbacks(scriptText ?? new[] { requiredText }, reservedSlots);
+
         if ((features & PdfTextFallbackFeatures.MonospaceFont) != 0 &&
             !configuredSlots.Contains(PdfStandardFont.Courier) &&
             !HasEmbeddedFontInFamily(PdfStandardFont.Courier)) {
@@ -145,6 +151,52 @@ public sealed partial class PdfCreateOptions {
         }
 
         return this;
+    }
+
+    /// <summary>
+    /// Puts an installed font that can form the syllables of each Indic script in the text before the preset's
+    /// general Unicode fonts, which have the glyphs but not always the layout tables. It serves only its script.
+    /// </summary>
+    private void AddShapedScriptFallbacks(IEnumerable<string?> text, IEnumerable<PdfStandardFont> reservedFontSlots) {
+        // Fallback fonts the caller chose keep their place.
+        IReadOnlyList<PdfEmbeddedFontFallbackCandidate> existing =
+            _embeddedFontFallbacks?.Candidates ?? Array.Empty<PdfEmbeddedFontFallbackCandidate>();
+        if (existing.Any(candidate => _presetRunFonts?.Contains(candidate.FontName) != true)) return;
+
+        // One family can serve several scripts. A few runs are enough to choose it.
+        const int maximumRunsPerScript = 8;
+        const int maximumFontBytes = 64 * 1024 * 1024;
+        var runs = new Dictionary<string, HashSet<string>>(StringComparer.Ordinal);
+        foreach (string? value in text) {
+            if (string.IsNullOrEmpty(value)) continue;
+            foreach ((string script, string run) in OfficeIndicScriptFonts.EnumerateRuns(value!)) {
+                if (!runs.TryGetValue(script, out HashSet<string>? samples)) runs.Add(script, samples = new HashSet<string>(StringComparer.Ordinal));
+                if (samples.Count < maximumRunsPerScript) samples.Add(run);
+            }
+        }
+        var families = new List<(PdfEmbeddedFontFamily Family, List<OfficeFontUnicodeRange> Ranges)>();
+        foreach (KeyValuePair<string, HashSet<string>> script in runs) {
+            foreach (string name in OfficeIndicScriptFonts.InstalledFamiliesFor(script.Key)) {
+                if (!script.Value.Any(run => OfficeIndicScriptFonts.CanShape(name, run, TextShapingProvider, EffectiveTextShapingLanguage,
+                        maximumFontBytes, maximumFontBytes, CancellationToken.None))
+                    || !PdfEmbeddedFontFamily.TryFromSystem(name, out PdfEmbeddedFontFamily? family) || family == null) continue;
+                int index = families.FindIndex(item => ReferenceEquals(item.Family, family));
+                if (index < 0) families.Add((family, OfficeIndicScriptFonts.RangesFor(script.Key).ToList()));
+                else families[index].Ranges.AddRange(OfficeIndicScriptFonts.RangesFor(script.Key));
+                break;
+            }
+        }
+        if (families.Count == 0) return;
+
+        bool reapplyAfterFontFamily = _reapplyAfterFontFamily;
+        ReleasePreviousFallbackFontSlots(_embeddedFontFallbacks);
+        _embeddedFontFallbacks = null;
+        RegisterAutomaticFontFallbackCandidates(families
+            .Select(item => new PdfEmbeddedFontFallbackCandidate(item.Family, new OfficeFontUnicodeRangeSet(item.Ranges)))
+            .Concat(existing).ToList(), reservedFontSlots);
+        _presetRunFonts = new HashSet<string>(_embeddedFontFallbacks!.Candidates.Select(candidate => candidate.FontName),
+            StringComparer.OrdinalIgnoreCase);
+        _reapplyAfterFontFamily = reapplyAfterFontFamily;
     }
 
     private bool TryRegisterRunFallbacksFromSystem(
