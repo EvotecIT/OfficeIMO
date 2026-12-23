@@ -85,7 +85,10 @@ internal static partial class PdfWriter {
         measuredContentWidth += Math.Max(0, columnCount - 1) * columnGap;
         double desiredWidth = Math.Max(preferredWidth, measuredContentWidth);
         if (style.AllowWidthBeyondFrame) {
-            return style.MaxWidth.HasValue ? Math.Min(style.MaxWidth.Value.ToPoints(), desiredWidth) : desiredWidth;
+            if (style.MaxWidth.HasValue) return Math.Min(style.MaxWidth.Value.ToPoints(), desiredWidth);
+            // Content alone never widens an imported table past its container;
+            // only an authored width does.
+            return Math.Min(desiredWidth, Math.Max(preferredWidth, availableWidth));
         }
         return Math.Min(availableWidth, desiredWidth);
     }
