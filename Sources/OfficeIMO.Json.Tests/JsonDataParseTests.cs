@@ -106,4 +106,10 @@ public class JsonDataParseTests {
 
         Assert.Equal("{" + Members(100) + "}", data.ToString());
     }
+
+    [Fact]
+    public void DoublesKeepTheShortestRoundTripText() {
+        // .NET Framework's "R" writes 17 digits for this value.
+        Assert.Equal("0.4694715627858908", JsonData.CreateNumber(0.4694715627858908D).ToString());
+    }
 }

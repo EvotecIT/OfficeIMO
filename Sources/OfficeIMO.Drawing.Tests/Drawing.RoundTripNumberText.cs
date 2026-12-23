@@ -2,7 +2,6 @@ using System.Globalization;
 using System.Text;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
-using OfficeIMO.Json;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -144,11 +143,6 @@ public sealed class DrawingRoundTripNumberTextTests {
         CultureInfo german = CultureInfo.GetCultureInfo("de-DE");
         Assert.Equal("1234,5", OfficeRoundTripText.Format(1234.5D, german));
         Assert.Equal("-1,5E-20", OfficeRoundTripText.Format(-1.5E-20D, german));
-    }
-
-    [Fact]
-    public void JsonNumbersKeepTheShortestRoundTripText() {
-        Assert.Equal(SixteenDigitText, JsonData.CreateNumber(SixteenDigits).ToString());
     }
 
     [Fact]
