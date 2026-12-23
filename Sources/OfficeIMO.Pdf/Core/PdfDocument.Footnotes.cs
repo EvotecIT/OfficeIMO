@@ -100,24 +100,12 @@ public sealed partial class PdfDocument {
 
     private void ValidateFootnoteDocument() {
         if (!_blocks.SelectMany(PdfFootnoteTraversal.References).Any()) return;
-        foreach (IPdfBlock block in _blocks) ValidateFootnoteBodyProfile(block, _options);
+        foreach (IPdfBlock block in _blocks) ValidateFootnoteBodyProfile(block);
     }
 
-    internal static void ValidateFootnoteBodyProfile(IPdfBlock block, PdfCreateOptions options) {
-        if (block is MultiColumnBlock or RowBlock or PdfCanvasBlock)
-            throw new NotSupportedException("Page-associated footnotes require single-column body flow without page-canvas content.");
-        if (block is RichParagraphBlock paragraph && (paragraph.Style ?? options.DefaultParagraphStyleSnapshot)?.AnchoredCanvas != null ||
-            block is HeadingBlock { Style.AnchoredCanvas: not null })
-            throw new NotSupportedException("Page-associated footnotes do not support anchored canvas body content.");
-        if (block is ContainerBlock { Style.AnchoredCanvas: not null })
-            throw new NotSupportedException("Page-associated footnotes do not support anchored canvas body content.");
-        if (block is TableBlock or DeferredTableBlock) {
-            PdfTableStyle? style = (block is TableBlock table ? table.Style : ((DeferredTableBlock)block).Style)
-                ?? options.DefaultTableStyleSnapshot;
-            if (style?.Position != null || style?.ConsumesVerticalFlow == false)
-                throw new NotSupportedException("Page-associated footnotes do not support floating or non-flow body tables.");
-        }
-        if (block is PageBlock pageOptions) options = pageOptions.Options;
+    internal static void ValidateFootnoteBodyProfile(IPdfBlock block) {
+        if (block is MultiColumnBlock or RowBlock)
+            throw new NotSupportedException("Page-associated footnotes require single-column body flow.");
         IEnumerable<IPdfBlock> children = block switch {
             FlowBlock { StaticBlocks: { } content } => content,
             PageBlock page => page.Blocks,
@@ -127,6 +115,6 @@ public sealed partial class PdfDocument {
             SectionBlock section => section.Blocks,
             _ => Array.Empty<IPdfBlock>()
         };
-        foreach (IPdfBlock child in children) ValidateFootnoteBodyProfile(child, options);
+        foreach (IPdfBlock child in children) ValidateFootnoteBodyProfile(child);
     }
 }

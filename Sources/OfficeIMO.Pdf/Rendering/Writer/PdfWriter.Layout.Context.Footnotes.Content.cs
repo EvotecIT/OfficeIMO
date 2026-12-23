@@ -23,7 +23,7 @@ internal static partial class PdfWriter {
                 double maximum = currentOpts.PageHeight.ToPoints() - currentOpts.MarginTop.ToPoints() - currentOpts.MarginBottom.ToPoints() -
                     Math.Max(MeasureFootnoteUnits(separator), MeasureFootnoteUnits(continuation)) - MeasureFootnoteUnits(notice);
                 foreach (FootnoteUnit unit in units) unit.MaximumKeepHeight = maximum;
-                prepared = new PreparedFootnote(definition, units, separator, continuation, notice, key.Item3);
+                prepared = new PreparedFootnote(definition, units, separator, continuation, notice);
                 preparedFootnotes.Add(key, prepared);
                 return prepared;
             } finally { currentOpts = saved; }

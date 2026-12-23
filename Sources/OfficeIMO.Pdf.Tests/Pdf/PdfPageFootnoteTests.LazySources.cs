@@ -82,16 +82,17 @@ public partial class PdfPageFootnoteTests {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void LazyFootnoteDeferredTableCannotBypassTheStaticBodyProfile(bool floating) {
+    public void LazyFootnoteSharesItsPageWithATableOutsideTheFlow(bool floating) {
         PdfDocument document = PdfDocument.Create(Options());
         AddLazyFootnoteStaticReference(document);
         PdfTableStyle style = LazyFootnoteTableStyle();
         if (floating) style.Position = new PdfTablePosition();
         else style.ConsumesVerticalFlow = false;
-        document.Content.DeferredTable(() => new[] { new[] { new PdfTableCell("UnsupportedDeferredBody") } },
+        document.Content.DeferredTable(() => new[] { new[] { new PdfTableCell("TableBesideTheNote") } },
             batchSize: 1, style: style);
 
-        Assert.Throws<NotSupportedException>(() => document.ToBytes());
+        using var pdf = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes());
+        Assert.Contains("TableBesideTheNote", Assert.Single(pdf.GetPages()).Text, StringComparison.Ordinal);
     }
 
     [Fact]

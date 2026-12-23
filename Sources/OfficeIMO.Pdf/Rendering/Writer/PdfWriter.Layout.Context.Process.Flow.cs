@@ -146,7 +146,7 @@ internal static partial class PdfWriter {
             }
 
             if (footnoteSourceOrdinals.Count > 0)
-                foreach (IPdfBlock block in blocks) PdfDocument.ValidateFootnoteBodyProfile(block, currentOpts);
+                foreach (IPdfBlock block in blocks) PdfDocument.ValidateFootnoteBodyProfile(block);
             return blocks;
         }
 

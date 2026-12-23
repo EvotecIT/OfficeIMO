@@ -3,20 +3,13 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf;
 
 public static partial class WordPdfConverterExtensions {
-    // The PDF owner currently qualifies one single-column body without canvas or
-    // non-flow table peers. Select the existing Word fallback before attaching any
-    // definitions, including when an unsupported peer is in a different section.
-    private static string? GetNativePageFootnoteBodyProfileGap(IReadOnlyList<WordSection> sections,
-        WordPdfExportOptions? options) {
-        foreach (WordSection section in sections) {
-            if ((section.ColumnCount ?? 1) > 1)
-                return "The document body contains a multi-column section, outside the current page-note body profile.";
-            string? gap = GetNativePageFootnoteElementProfileGap(section.Elements, options, 0, 0);
-            if (gap != null) return gap;
-        }
-        return null;
-    }
+    // Page notes reserve room at the foot of a single-column body. Columns fill their own frames,
+    // so a document with a multi-column section keeps the flow fallback in every section.
+    private static string? GetNativePageFootnoteBodyProfileGap(IReadOnlyList<WordSection> sections) =>
+        sections.Any(section => (section.ColumnCount ?? 1) > 1)
+            ? "The document body contains a multi-column section, outside the current page-note body profile." : null;
 
+    // Endnotes continue in ordinary flow, whose fragments cannot yet share a page with floating content.
     private static string? GetNativePageFootnoteElementProfileGap(IEnumerable<WordElement> source,
         WordPdfExportOptions? options, int structuredDepth, int tableDepth) {
         foreach (WordElement element in CollapseNativeParagraphElements(source)) {
@@ -59,23 +52,6 @@ public static partial class WordPdfConverterExtensions {
             }
         }
         return null;
-    }
-
-    // A note can continue through every later section. Compare the source with
-    // both extremes, since equal adjacent widths can still drift beyond tolerance.
-    private static bool[] GetNativeStableFootnoteWidths(IReadOnlyList<WordSection> sections,
-        WordPdfExportOptions? options) {
-        var stable = new bool[sections.Count];
-        double minimum = double.PositiveInfinity;
-        double maximum = double.NegativeInfinity;
-        for (int index = sections.Count - 1; index >= 0; index--) {
-            options?.CancellationToken.ThrowIfCancellationRequested();
-            double width = GetNativeFootnoteSectionWidth(sections[index], options);
-            minimum = Math.Min(minimum, width);
-            maximum = Math.Max(maximum, width);
-            stable[index] = NativeDoubleEquals(width, minimum) && NativeDoubleEquals(width, maximum);
-        }
-        return stable;
     }
 
     private static double GetNativeFootnoteSectionWidth(WordSection section, WordPdfExportOptions? options) {

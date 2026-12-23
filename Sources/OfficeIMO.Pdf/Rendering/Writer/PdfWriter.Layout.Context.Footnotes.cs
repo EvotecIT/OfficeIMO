@@ -43,17 +43,15 @@ internal static partial class PdfWriter {
         private sealed class PreparedFootnote {
             public PreparedFootnote(PdfFootnoteDefinition definition, List<FootnoteUnit> units,
                 List<FootnoteUnit> separator, List<FootnoteUnit> continuationSeparator,
-                List<FootnoteUnit> continuationNotice, double usableWidth) {
+                List<FootnoteUnit> continuationNotice) {
                 Definition = definition; Units = units; Separator = separator; ContinuationSeparator = continuationSeparator;
                 ContinuationNotice = continuationNotice;
-                UsableWidth = usableWidth;
             }
             public PdfFootnoteDefinition Definition { get; }
             public List<FootnoteUnit> Units { get; }
             public List<FootnoteUnit> Separator { get; }
             public List<FootnoteUnit> ContinuationSeparator { get; }
             public List<FootnoteUnit> ContinuationNotice { get; }
-            public double UsableWidth { get; }
         }
 
         /// <summary>Assigns identity order from authored body references, independently of definition creation and fragment admission.</summary>
@@ -81,7 +79,7 @@ internal static partial class PdfWriter {
             var definitions = new List<PdfFootnoteDefinition>();
             foreach (RichSeg segment in segments) {
                 if (segment.FootnoteReference is not { } definition || scheduledFootnotes.Contains(definition) || definitions.Contains(definition)) continue;
-                if (isRunningContent || paintingFootnotes || activeColumnFlow != null || HasFloatingTables)
+                if (isRunningContent || paintingFootnotes || activeColumnFlow != null)
                     throw new NotSupportedException("Page-associated footnotes require ordinary single-column body flow.");
                 definitions.Add(definition);
             }
@@ -137,9 +135,6 @@ internal static partial class PdfWriter {
                 PdfDocument.ValidateFootnoteBlocks(cursor.Note.Definition.ContinuationSeparator, currentOpts, allowTables: false);
                 PdfDocument.ValidateFootnoteBlocks(cursor.Note.Definition.ContinuationNotice, currentOpts, allowTables: false);
             }
-            double usableWidth = currentOpts.PageWidth.ToPoints() - currentOpts.MarginLeft.ToPoints() - currentOpts.MarginRight.ToPoints();
-            if (continuedFootnotes.Any(cursor => Math.Abs(cursor.Note.UsableWidth - usableWidth) > .001D))
-                throw new NotSupportedException("A continued footnote cannot cross a change in usable page width. Finish the note before changing page geometry.");
             pageFootnoteSeparator = continuedFootnotes[0].Note.ContinuationSeparator;
             pageFootnoteContinuationNotice = continuedFootnotes[0].Note.ContinuationNotice;
             pageReserveContinuationNoticeSpaceOnFinalPage = continuedFootnotes[0].Note.Definition.ReserveContinuationNoticeSpaceOnFinalPage;
