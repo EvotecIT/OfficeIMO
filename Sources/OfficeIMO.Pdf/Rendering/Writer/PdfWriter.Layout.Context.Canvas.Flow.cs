@@ -5,6 +5,12 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
     private sealed partial class LayoutContext {
+        private double MeasureUnwrappedBlockWidth(IPdfBlock block) {
+            double width = MeasureBlockPreferredWidth(block, currentOpts.PageWidth.ToPoints());
+            return block is RichParagraphBlock paragraph && EffectiveParagraphStyle(paragraph) is { } style
+                ? width + style.IndentStart.ToPoints() + style.IndentEnd.ToPoints() + Math.Max(0D, style.FirstLineIndent.ToPoints()) : width;
+        }
+
         /// <summary>
         /// Lays out a positioned frame's blocks with the ordinary flow engine on a virtual page as wide
         /// as the real one and tall enough for the content, then moves that paint into the frame
@@ -12,6 +18,8 @@ internal static partial class PdfWriter {
         /// </summary>
         private void RenderCanvasFlow(PdfCanvasFlowItem item) {
             EnsurePage();
+            if (item.UnwrappedAnchor != null && item.Blocks.Count > 0)
+                item = item.WithContentWidth(Math.Max(1D, item.Blocks.Max(MeasureUnwrappedBlockWidth)) + 0.01D);
             double pageWidth = currentOpts.PageWidth.ToPoints();
             double pageHeight = currentOpts.PageHeight.ToPoints();
             PdfCreateOptions frame = currentOpts.CreateRunningContentFrame(0D, 0D);
