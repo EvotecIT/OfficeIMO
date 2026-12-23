@@ -55,7 +55,11 @@ internal enum ArchiveFormatKind {
     /// <summary>A single file compressed with Brotli (.br).</summary>
     Brotli,
     /// <summary>A Brotli-compressed TAR archive (.tar.br).</summary>
-    TarBrotli
+    TarBrotli,
+    /// <summary>An RPM package.</summary>
+    Rpm,
+    /// <summary>A Debian binary package opened as a package rather than as an ar archive.</summary>
+    Deb
 }
 
 /// <summary>A verified file published by an extraction operation.</summary>

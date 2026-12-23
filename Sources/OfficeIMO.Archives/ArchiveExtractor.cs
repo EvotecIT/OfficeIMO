@@ -1,3 +1,4 @@
+using OfficeIMO.Archives.LinuxPackages;
 using OfficeIMO.Archives.Rar5;
 using OfficeIMO.Archives.RarLegacy;
 using OfficeIMO.Archives.SevenZip;
@@ -9,7 +10,7 @@ namespace OfficeIMO.Archives;
 /// <summary>Extracts one managed archive container into a fresh directory without executing its contents.</summary>
 internal static partial class ArchiveExtractor {
     private const int StagingCopyBufferSize = 81920;
-    /// <summary>Verifies and extracts selected files from ZIP, 7z, RAR5, legacy RAR, CAB, ordinary MSI, ar,
+    /// <summary>Verifies and extracts selected files from ZIP, 7z, RAR5, legacy RAR, CAB, ordinary MSI, RPM, ar,
     /// ASCII cpio, TAR, or a gzip, Zstandard, xz, lzip, LZ4, bzip2, LZMA-alone or Brotli stream.
     /// TAR and cpio links and device records are never created. Selecting one fails the extraction.
     /// A gzip file is extracted under its stored name, or the package name without ".gz".
@@ -91,6 +92,8 @@ internal static partial class ArchiveExtractor {
         var work = new ArchiveBlockBudget(limits);
         ArchiveFormatKind format = formatHint ?? StreamCodecs.FormatFromSourceName(sourceName)
             ?? Detect(source, cancellationToken, work, limits.SevenZipPrefix, limits.ZipPrefix);
+        if (format == ArchiveFormatKind.Ar && limits.OpenDebAsPackage && DebPackage.HasSignature(source, cancellationToken))
+            format = ArchiveFormatKind.Deb;
         StreamCodec codec = StreamCodecs.Of(format);
         if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(format)
             && (codec is StreamCodec.None or StreamCodec.LzmaAlone or StreamCodec.Brotli
@@ -116,7 +119,9 @@ internal static partial class ArchiveExtractor {
                 case ArchiveFormatKind.Zip: ExtractZip(source, staging, limits, files, ref total, cancellationToken, zipVolumeStarts); break;
                 case ArchiveFormatKind.Ar:
                 case ArchiveFormatKind.Cpio:
+                case ArchiveFormatKind.Rpm:
                 case ArchiveFormatKind.Iso9660: ExtractPackage(source, format, staging, limits, files, ref total, cancellationToken); break;
+                case ArchiveFormatKind.Deb: ExtractDeb(source, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormatKind.Tar: ExtractTar(source, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormatKind.TarGZip:
                 case ArchiveFormatKind.TarZstandard:
@@ -291,7 +296,7 @@ internal static partial class ArchiveExtractor {
             if (headerLength >= 8 && Rar5Signature.TryFind(source, token)) return ArchiveFormatKind.Rar5;
             if (cpio) return ArchiveFormatKind.Cpio;
             if (TarArchiveContent.MayBeEmptyArchive(source, header, headerLength)) return ArchiveFormatKind.Tar;
-            throw new NotSupportedException("The package is not a supported ZIP, 7z, RAR5, legacy RAR, Cabinet, Windows Installer, TAR, ar, cpio, ISO 9660, gzip, Zstandard, xz, lzip or LZ4 container.");
+            throw new NotSupportedException("The package is not a supported ZIP, 7z, RAR5, legacy RAR, Cabinet, Windows Installer, RPM, TAR, ar, cpio, ISO 9660, gzip, Zstandard, xz, lzip or LZ4 container.");
         } finally {
             source.Position = originalPosition;
         }
@@ -321,6 +326,7 @@ internal static partial class ArchiveExtractor {
     private static bool TryDetectMagic(byte[] bytes, int length, out ArchiveFormatKind format) {
         if (ArArchiveDirectory.HasSignature(bytes, length)) { format = ArchiveFormatKind.Ar; return true; }
         if (ArArchiveDirectory.IsThin(bytes, length)) throw new NotSupportedException("Thin ar references external files.");
+        if (RpmPackage.HasSignature(bytes, length)) { format = ArchiveFormatKind.Rpm; return true; }
         if (CpioArchiveDirectory.HasSignature(bytes, length)) { format = ArchiveFormatKind.Cpio; return true; }
         if (SevenZipArchive.HasSignature(bytes, length)) { format = ArchiveFormatKind.SevenZip; return true; }
         if (Rar5Signature.IsRar5(bytes, length)) { format = ArchiveFormatKind.Rar5; return true; }
