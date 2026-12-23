@@ -75,6 +75,7 @@ internal sealed class PackageArchiveIndex {
     internal long Length => _source.Length;
     internal int PathLength => _limits.PathLength;
     internal int PathDepth => _limits.Depth;
+    internal long WindowLimit => _limits.Window;
     internal int EntryLimit => _limits.Entries;
 
     internal void AddMember(ArchiveEntry entry, IReadOnlyList<(long Offset, long Length)>? extents = null) {

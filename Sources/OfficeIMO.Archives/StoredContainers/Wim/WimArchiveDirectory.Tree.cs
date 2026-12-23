@@ -25,7 +25,10 @@ internal sealed partial class WimArchiveDirectory {
         long position = Math.Max(8, Align(ArchiveLittleEndian.Read32(data, 0)));
         if (ReadEntry(data, length, ref position, resource.Offset, root: true) is not { IsDirectory: true } root)
             throw _index.Corrupt(resource.Offset, "a root directory");
-        if (prefix.Length != 0) Add(prefix, ArchiveEntryKind.Directory, root, null);
+        if (prefix.Length != 0) {
+            ArchiveLimits.Check(prefix.Length, _index.PathLength, nameof(ArchiveReaderOptions.MaxPathLength));
+            Add(prefix, ArchiveEntryKind.Directory, root, null);
+        }
         AddStreams(prefix, root);
 
         var visited = new HashSet<long>();

@@ -104,6 +104,42 @@ public sealed class WimTests {
         Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(new[] { parts[0], parts[2], parts[1] }));
     }
 
+    [Theory]
+    [InlineData(ArchiveCompression.Xpress)]
+    [InlineData(ArchiveCompression.Lzx)]
+    public void ChunksAndImageFoldersObserveTheConfiguredLimits(ArchiveCompression compression) {
+        var builder = new WimBuilder { Compression = compression };
+        builder.Images.Add(new[] { new WimNode("a", new byte[] { 1 }) });
+        builder.Images.Add(Array.Empty<WimNode>());
+        byte[] wim = builder.Build();
+
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxWindowBytes), Assert.Throws<OfficeLimitExceededException>(() =>
+            ArchiveReader.Open(new MemoryStream(wim), new ArchiveReaderOptions { MaxWindowBytes = 2048 })).LimitName);
+        Assert.Equal(nameof(ArchiveReaderOptions.MaxPathLength), Assert.Throws<OfficeLimitExceededException>(() =>
+            ArchiveReader.Open(new MemoryStream(wim), new ArchiveReaderOptions { MaxPathLength = 1 })).LimitName);
+    }
+
+    [Fact]
+    public void RecoveryKeepsRelativeLinksAndReportsAbsoluteWindowsTargets() {
+        var builder = new WimBuilder { Compression = ArchiveCompression.Xpress };
+        builder.Images.Add(new[] {
+            WimNode.Folder("sub", new WimNode("b.txt", Encoding.UTF8.GetBytes("content"))),
+            WimNode.Link("link", @"sub\b.txt"), WimNode.Link("junction", @"C:\Windows", junction: true)
+        });
+        using var output = new MemoryStream();
+
+        ArchiveRecoveryResult result = ArchiveRecovery.Recover(new MemoryStream(builder.Build()), output);
+
+        Assert.Equal("junction", Assert.Single(result.SkippedMembers).Path);
+        output.Position = 0;
+        using (var repaired = ArchiveReader.Open(new MemoryStream(output.ToArray())))
+            Assert.Equal(ArchiveEntryKind.SymbolicLink, repaired.Entries.Single(entry => entry.Path == "link").Kind);
+        // A ZIP stores the target as the content of the link.
+        using var zip = new System.IO.Compression.ZipArchive(output);
+        using var target = new StreamReader(zip.GetEntry("link")!.Open());
+        Assert.Equal("sub/b.txt", target.ReadToEnd());
+    }
+
     [Fact]
     public void OpeningDecodesOnlyMetadataAndADamagedFileFailsItsChecksumAlone() {
         byte[] first = Content(50_000, (random, _) => (byte)random.Next(256)), second = Encoding.UTF8.GetBytes("intact");

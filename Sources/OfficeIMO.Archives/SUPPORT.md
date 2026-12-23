@@ -263,7 +263,8 @@ starts with the image number and each image has a directory record of its own (`
 | Named streams | `file:stream` members with `IsAssociatedFile`, readable by ordinal and left out of extraction |
 | Unix mode | Reported when the writer stored one, as 7-Zip does |
 
-XPRESS chunks can be 4, 8, 16, 32 or 64 KiB; LZX chunks are 32 KiB. A split set opens
+XPRESS chunks can be 4, 8, 16, 32 or 64 KiB; LZX chunks are 32 KiB. `MaxWindowBytes`
+bounds the chunk size. A split set opens
 from all its parts in order, as paths or streams; one part on its own is refused.
 LZMS compression, solid resources, resources that span parts and files encrypted by
 Windows (EFS) are unsupported. Security descriptors, short names, file attributes and

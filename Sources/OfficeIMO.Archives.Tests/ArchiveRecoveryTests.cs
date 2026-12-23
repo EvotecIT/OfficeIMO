@@ -827,6 +827,25 @@ public sealed class ArchiveRecoveryTests {
         }
     }
 
+    [Theory]
+    [InlineData(ArchiveContainer.Cpio)]
+    [InlineData(ArchiveContainer.Iso9660)]
+    public void SymbolicLinksOfListedFormatsAreKept(ArchiveContainer container) {
+        using var source = new MemoryStream();
+        using (ArchiveWriter writer = ArchiveWriter.Create(source, container == ArchiveContainer.Cpio ? ArchiveFormat.Cpio : ArchiveFormat.Iso9660,
+            new ArchiveWriterOptions { LeaveOpen = true })) {
+            writer.Add(ArchiveWriteEntry.SymbolicLink("link", "target", Time));
+            writer.Complete();
+        }
+        source.Position = 0;
+        using var output = new MemoryStream();
+
+        ArchiveRecoveryResult result = ArchiveRecovery.Recover(source, output);
+
+        Assert.Empty(result.SkippedMembers);
+        Assert.Equal(ArchiveEntryKind.SymbolicLink, Assert.Single(result.Members).Kind);
+    }
+
     private static void SetLinkName(byte[] tar, int header, string target) => SetField(tar, header, 157, target, 100);
 
     /// <summary>Writes an ASCII header field and recomputes the header checksum.</summary>

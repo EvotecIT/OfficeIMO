@@ -76,6 +76,7 @@ internal sealed partial class WimArchiveDirectory {
         uint flags = CompressionFlags(header), chunk = ArchiveLittleEndian.Read32(header, 20);
         if ((flags & 2) == 0) return new WimResourceReader(_index, ArchiveCompression.Stored, 65536);
         if (chunk == 0) chunk = WimResourceReader.LzxChunk;
+        ArchiveLimits.Check(chunk, _index.WindowLimit, nameof(ArchiveReaderOptions.MaxWindowBytes));
         switch (flags >> 16) {
             case 2:
                 if (chunk is not (4096 or 8192 or 16384 or 32768 or XpressBlock))
