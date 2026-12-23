@@ -39,6 +39,7 @@ internal static partial class PdfPageExtractor {
         private readonly byte[] _source;
         private readonly PdfLoadOptions? _options;
         private readonly bool _preservesCatalog;
+        private readonly PdfTaggedPageOrganizer.SharedSource _organized = new();
 
         private readonly CancellationToken _cancellationToken;
 
@@ -72,7 +73,7 @@ internal static partial class PdfPageExtractor {
             ValidatePageNumbers(pageNumbers, PageCount, nameof(pageNumbers), _cancellationToken);
             if (_preservesCatalog) {
                 try {
-                    return PdfTaggedPageOrganizer.Rewrite(_source, _document, pageNumbers, _options, maximumOutputBytes, token: _cancellationToken, report: report);
+                    return PdfTaggedPageOrganizer.Rewrite(_source, _document, pageNumbers, _options, maximumOutputBytes, token: _cancellationToken, report: report, shared: _organized);
                 } catch (InvalidOperationException exception) {
                     // The organizer refuses structure, navigation and form graphs it cannot retarget without losing
                     // or misattributing content; report that as a blocked mutation rather than an internal failure.

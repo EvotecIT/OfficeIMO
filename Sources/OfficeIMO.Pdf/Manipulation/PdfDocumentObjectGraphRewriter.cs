@@ -20,8 +20,13 @@ internal static class PdfDocumentObjectGraphRewriter {
             outputEncryption,
             mutateObjectGraph,
             maximumOutputBytes,
-            preserveSourceEncryption, captureObjectNumbers, getGeneratedOutputGrowth, fileVersionOverride: null, cancellationToken);
+            preserveSourceEncryption, captureObjectNumbers, getGeneratedOutputGrowth, fileVersionOverride: null, forkSource: false, forks: null, cancellationToken);
 
+    /// <summary>
+    /// Rewrites the parsed <paramref name="sourceDocument"/>. The edit changes its objects unless
+    /// <paramref name="forkSource"/> is set, which gives the edit its own copy of whatever it reads and keeps the
+    /// document reusable for further outputs. <paramref name="forks"/> are such copies that the caller already has.
+    /// </summary>
     internal static byte[] Rewrite(
         byte[] sourcePdf,
         PdfReadDocument sourceDocument,
@@ -33,6 +38,8 @@ internal static class PdfDocumentObjectGraphRewriter {
         Action<IReadOnlyDictionary<int, int>>? captureObjectNumbers = null,
         Func<PdfGeneratedOutputGrowth>? getGeneratedOutputGrowth = null,
         PdfFileVersion? fileVersionOverride = null,
+        bool forkSource = false,
+        Dictionary<int, PdfIndirectObject>? forks = null,
         CancellationToken cancellationToken = default) => RewriteCore(
             sourcePdf,
             sourceDocument,
@@ -40,7 +47,7 @@ internal static class PdfDocumentObjectGraphRewriter {
             outputEncryption,
             mutateObjectGraph,
             maximumOutputBytes,
-            preserveSourceEncryption, captureObjectNumbers, getGeneratedOutputGrowth, fileVersionOverride, cancellationToken);
+            preserveSourceEncryption, captureObjectNumbers, getGeneratedOutputGrowth, fileVersionOverride, forkSource, forks, cancellationToken);
 
     private static byte[] RewriteCore(
         byte[] sourcePdf,
@@ -50,8 +57,8 @@ internal static class PdfDocumentObjectGraphRewriter {
         Func<Dictionary<int, PdfIndirectObject>, PdfDocumentSecurityInfo, int?>? mutateObjectGraph,
         long? maximumOutputBytes,
         bool preserveSourceEncryption, Action<IReadOnlyDictionary<int, int>>? captureObjectNumbers,
-        Func<PdfGeneratedOutputGrowth>? getGeneratedOutputGrowth, PdfFileVersion? fileVersionOverride,
-        CancellationToken cancellationToken) {
+        Func<PdfGeneratedOutputGrowth>? getGeneratedOutputGrowth, PdfFileVersion? fileVersionOverride, bool forkSource,
+        Dictionary<int, PdfIndirectObject>? forks, CancellationToken cancellationToken) {
         Guard.NotNull(sourcePdf, nameof(sourcePdf));
         cancellationToken.ThrowIfCancellationRequested();
         if (maximumOutputBytes <= 0L) throw new ArgumentOutOfRangeException(nameof(maximumOutputBytes));
@@ -77,7 +84,7 @@ internal static class PdfDocumentObjectGraphRewriter {
                 sourceReadOptions,
                 cancellationToken);
         } else {
-            objects = sourceDocument.Objects;
+            objects = forks ?? (forkSource ? ForkObjects(sourceDocument.Objects) : sourceDocument.Objects);
             trailerRaw = sourceDocument.TrailerRaw;
             security = sourceDocument.Security;
         }
@@ -112,18 +119,18 @@ internal static class PdfDocumentObjectGraphRewriter {
         IReadOnlyList<int> reachableObjectNumbers = collector.ObjectIds;
         PdfFileVersion fileVersion = PdfFileAssembler.ParseHeaderVersionOrDefault(PdfSyntax.GetHeaderVersion(sourcePdf));
         bool requiresPdf20 = reachableObjectNumbers.Any(objectNumber =>
-            objects[objectNumber].Value is PdfDictionary dictionary &&
+            objects[objectNumber].ReadOnlyValue is PdfDictionary dictionary &&
             string.Equals(dictionary.Get<PdfName>("Type")?.Name, "Page", StringComparison.Ordinal) &&
             string.Equals(dictionary.Get<PdfName>("Tabs")?.Name, "A", StringComparison.Ordinal));
         bool requiresPdf16 = reachableObjectNumbers.Any(objectNumber =>
-                objects[objectNumber].Value is PdfStream stream &&
+                objects[objectNumber].ReadOnlyValue is PdfStream stream &&
                 stream.Dictionary.Get<PdfName>("Subtype")?.Name == "OpenType");
         bool requiresPdf15 = reachableObjectNumbers.Any(objectNumber =>
-            objects[objectNumber].Value is PdfDictionary dictionary &&
+            objects[objectNumber].ReadOnlyValue is PdfDictionary dictionary &&
             dictionary.Get<PdfNumber>("Ff") is PdfNumber flags &&
             ((int)flags.Value & (16777216 | 33554432 | 67108864)) != 0) ||
             reachableObjectNumbers.Any(objectNumber =>
-                objects[objectNumber].Value is PdfDictionary dictionary &&
+                objects[objectNumber].ReadOnlyValue is PdfDictionary dictionary &&
                 string.Equals(dictionary.Get<PdfName>("Type")?.Name, "Page", StringComparison.Ordinal) &&
                 dictionary.Get<PdfName>("Tabs") is not null);
         PdfFileVersion minimumVersion = requiresPdf20 ? PdfFileVersion.Pdf20 : requiresPdf16 ? PdfFileVersion.Pdf16 : requiresPdf15 ? PdfFileVersion.Pdf15 : PdfFileVersion.Pdf14;
@@ -182,7 +189,7 @@ internal static class PdfDocumentObjectGraphRewriter {
         for (int i = 0; i < reachableObjectNumbers.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
             int sourceObjectNumber = reachableObjectNumbers[i];
-            byte[] serializedObject = PdfPageExtractor.SerializeIndirectObject(i + 1, objects[sourceObjectNumber].Value, context);
+            byte[] serializedObject = PdfPageExtractor.SerializeIndirectObject(i + 1, objects[sourceObjectNumber].ReadOnlyValue, context);
             serializedObjectBytes = AddWithinOutputLimit(serializedObjectBytes, serializedObject.LongLength, maximumOutputBytes: null);
             serializedObjects.Add(serializedObject);
         }
@@ -212,6 +219,12 @@ internal static class PdfDocumentObjectGraphRewriter {
             cancellationToken: cancellationToken) ?? output;
     }
 
+    internal static Dictionary<int, PdfIndirectObject> ForkObjects(Dictionary<int, PdfIndirectObject> source, List<PdfIndirectObject>? copied = null) {
+        var objects = new Dictionary<int, PdfIndirectObject>(source.Count);
+        foreach (KeyValuePair<int, PdfIndirectObject> entry in source) objects.Add(entry.Key, entry.Value.Fork(copied));
+        return objects;
+    }
+
     private static byte[] RewriteBounded(
         Dictionary<int, PdfIndirectObject> objects,
         IReadOnlyList<int> reachableObjectNumbers,
@@ -230,7 +243,7 @@ internal static class PdfDocumentObjectGraphRewriter {
         for (int i = 0; i < reachableObjectNumbers.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
             int rewrittenObjectNumber = i + 1;
-            PdfObject value = objects[reachableObjectNumbers[i]].Value;
+            PdfObject value = objects[reachableObjectNumbers[i]].ReadOnlyValue;
             // An object that goes into an object stream has no written size of its own; the bounded output checks those.
             bool packed = form == PdfFileForm.ObjectStreams && value is not PdfStream;
             if (!packed) {

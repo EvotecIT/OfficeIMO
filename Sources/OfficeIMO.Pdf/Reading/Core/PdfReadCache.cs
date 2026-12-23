@@ -13,6 +13,12 @@ internal sealed class PdfReadCache<T> {
         _initialized = 1;
     }
 
+    internal bool TryGet(out T value) {
+        bool initialized = Volatile.Read(ref _initialized) != 0;
+        value = _value;
+        return initialized;
+    }
+
     /// <summary>Retries failed or cancelled initialization; only successful results enter the cache.</summary>
     internal T GetOrCreate<TState>(TState state, Func<TState, CancellationToken, T> factory, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();

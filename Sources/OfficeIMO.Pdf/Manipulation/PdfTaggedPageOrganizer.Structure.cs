@@ -55,24 +55,24 @@ internal static partial class PdfTaggedPageOrganizer {
     }
 
     internal static void PruneStructure(Dictionary<int, PdfIndirectObject> objects, PdfDictionary catalog,
-        HashSet<int> removedPages, HashSet<int> removedAnnotations, CancellationToken token) {
+        HashSet<int> removedPages, HashSet<int> removedAnnotations, CancellationToken token, SharedSource? shared = null) {
         if (!catalog.Items.TryGetValue("StructTreeRoot", out var value) || PdfObjectLookup.Resolve(objects, value) is not PdfDictionary root)
             throw new InvalidOperationException("The tagged document requires a readable structure-tree root.");
-        var retainedElements = new HashSet<int>(); var visited = new HashSet<PdfDictionary>();
+        var retainedElements = new HashSet<int>(); var visited = new HashSet<PdfDictionary>(); var visitedNumbers = new HashSet<int>();
         if (root.Items.TryGetValue("K", out var kids)) root.Items["K"] = Prune(kids, null, 0) ?? new PdfArray();
         var removedKeys = new HashSet<int>();
         foreach (int page in removedPages) {
-            if (((PdfDictionary)objects[page].Value).Get<PdfNumber>("StructParents") is PdfNumber key) removedKeys.Add(CheckedKey(key));
+            if (((PdfDictionary)objects[page].ReadOnlyValue).Get<PdfNumber>("StructParents") is PdfNumber key) removedKeys.Add(CheckedKey(key));
         }
         foreach (int annotation in removedAnnotations) {
-            if (objects.TryGetValue(annotation, out var indirect) && indirect.Value is PdfDictionary dictionary &&
+            if (objects.TryGetValue(annotation, out var indirect) && indirect.ReadOnlyValue is PdfDictionary dictionary &&
                 dictionary.Get<PdfNumber>("StructParent") is PdfNumber key) removedKeys.Add(CheckedKey(key));
         }
         if (root.Items.TryGetValue("ParentTree", out var parentTree)) {
-            var entries = ReadNumberTree(objects, parentTree, token); var nums = new PdfArray();
+            var entries = shared is null ? ReadNumberTree(objects, parentTree, token) : shared.ParentTree ??= ReadNumberTree(objects, parentTree, token); var nums = new PdfArray();
             foreach (var pair in entries) {
                 if (removedKeys.Contains(pair.Key)) continue;
-                var entry = PdfObjectLookup.Resolve(objects, pair.Value);
+                var entry = PdfObjectLookup.ResolveReadOnly(objects, pair.Value);
                 if (entry is PdfArray parents) {
                     var filtered = new PdfArray();
                     foreach (var item in parents.Items) filtered.Items.Add(item is PdfReference reference && retainedElements.Contains(reference.ObjectNumber) ? item : PdfNull.Instance);
@@ -93,15 +93,15 @@ internal static partial class PdfTaggedPageOrganizer {
             void CollectIds(PdfObject tree, int depth) {
                 token.ThrowIfCancellationRequested();
                 RequireStructureDepth(depth);
-                if (PdfObjectLookup.Resolve(objects, tree) is not PdfDictionary dictionary || !seen.Add(dictionary))
+                if (PdfObjectLookup.ResolveReadOnly(objects, tree) is not PdfDictionary dictionary || !seen.Add(dictionary))
                     throw new InvalidOperationException("The tagged ID tree is cyclic or unreadable.");
-                if (dictionary.Items.TryGetValue("Names", out var values) && PdfObjectLookup.Resolve(objects, values) is PdfArray array) {
+                if (dictionary.Items.TryGetValue("Names", out var values) && PdfObjectLookup.ResolveReadOnly(objects, values) is PdfArray array) {
                     if (array.Items.Count % 2 != 0) throw new InvalidOperationException("The tagged ID tree has an incomplete entry.");
                     for (int index = 0; index < array.Items.Count; index += 2)
                         if (array.Items[index + 1] is PdfReference reference && retainedElements.Contains(reference.ObjectNumber))
                             pairs.Add((array.Items[index], array.Items[index + 1]));
                 }
-                if (dictionary.Items.TryGetValue("Kids", out var children) && PdfObjectLookup.Resolve(objects, children) is PdfArray childArray)
+                if (dictionary.Items.TryGetValue("Kids", out var children) && PdfObjectLookup.ResolveReadOnly(objects, children) is PdfArray childArray)
                     foreach (var child in childArray.Items) CollectIds(child, depth + 1);
             }
         }
@@ -109,7 +109,8 @@ internal static partial class PdfTaggedPageOrganizer {
         PdfObject? Prune(PdfObject item, int? inheritedPage, int depth) {
             token.ThrowIfCancellationRequested();
             RequireStructureDepth(depth);
-            var resolved = PdfObjectLookup.Resolve(objects, item);
+            if (item is PdfReference element && shared?.GetElementPage(element.ObjectNumber) is int only && removedPages.Contains(only)) return null;
+            var resolved = PdfObjectLookup.ResolveReadOnly(objects, item);
             if (resolved is PdfArray array) {
                 var remaining = new PdfArray(); foreach (var child in array.Items) { var result = Prune(child, inheritedPage, depth + 1); if (result != null) remaining.Items.Add(result); }
                 return remaining.Items.Count == 0 ? null : remaining;
@@ -118,22 +119,24 @@ internal static partial class PdfTaggedPageOrganizer {
                 if (!inheritedPage.HasValue) throw new InvalidOperationException("A tagged marked-content identifier has no page owner.");
                 return removedPages.Contains(inheritedPage.Value) ? null : item;
             }
-            if (resolved is not PdfDictionary dictionary || !visited.Add(dictionary))
+            if (resolved is not PdfDictionary dictionary || !(item is PdfReference target ? visitedNumbers.Add(target.ObjectNumber) : visited.Add(dictionary)))
                 throw new InvalidOperationException("The tagged structure tree is cyclic, shared, or unreadable.");
             int? page = dictionary.Items.TryGetValue("Pg", out var pageValue) && pageValue is PdfReference owner ? owner.ObjectNumber : inheritedPage;
             string? type = dictionary.Get<PdfName>("Type")?.Name;
             if (type is "MCR" or "OBJR" || type == null && dictionary.Items.ContainsKey("MCID")) {
                 if (!page.HasValue) throw new InvalidOperationException("A tagged content reference has no page owner.");
-                if (removedPages.Contains(page.Value) || type == "OBJR" && dictionary.Items.TryGetValue("Obj", out var target) &&
-                    target is PdfReference annotation && removedAnnotations.Contains(annotation.ObjectNumber)) return null;
+                if (removedPages.Contains(page.Value) || type == "OBJR" && dictionary.Items.TryGetValue("Obj", out var content) &&
+                    content is PdfReference annotation && removedAnnotations.Contains(annotation.ObjectNumber)) return null;
                 return item;
             }
             bool hadKids = dictionary.Items.TryGetValue("K", out var children);
             var remainingKids = hadKids ? Prune(children!, page, depth + 1) : null;
             if (hadKids && remainingKids is null || !hadKids && page.HasValue && removedPages.Contains(page.Value)) return null;
+            if (item is not PdfReference reference) throw new InvalidOperationException("Structure elements must be indirect objects.");
+            // Only the elements that stay are edited, so the others are never copied.
+            dictionary = (PdfDictionary)objects[reference.ObjectNumber].Value;
             if (remainingKids != null) dictionary.Items["K"] = remainingKids;
             if (dictionary.Items.TryGetValue("Pg", out var oldPage) && oldPage is PdfReference old && removedPages.Contains(old.ObjectNumber)) dictionary.Items.Remove("Pg");
-            if (item is not PdfReference reference) throw new InvalidOperationException("Structure elements must be indirect objects.");
             retainedElements.Add(reference.ObjectNumber); return item;
         }
     }
@@ -143,9 +146,9 @@ internal static partial class PdfTaggedPageOrganizer {
         void Visit(PdfObject tree, int depth) {
             token.ThrowIfCancellationRequested();
             RequireStructureDepth(depth);
-            if (PdfObjectLookup.Resolve(objects, tree) is not PdfDictionary dictionary || !visited.Add(dictionary))
+            if (PdfObjectLookup.ResolveReadOnly(objects, tree) is not PdfDictionary dictionary || !visited.Add(dictionary))
                 throw new InvalidOperationException("The tagged parent tree is cyclic or unreadable.");
-            if (dictionary.Items.TryGetValue("Nums", out var nums) && PdfObjectLookup.Resolve(objects, nums) is PdfArray array) {
+            if (dictionary.Items.TryGetValue("Nums", out var nums) && PdfObjectLookup.ResolveReadOnly(objects, nums) is PdfArray array) {
                 if (array.Items.Count % 2 != 0) throw new InvalidOperationException("The tagged parent tree has an incomplete entry.");
                 for (int index = 0; index < array.Items.Count; index += 2) {
                     if (array.Items[index] is not PdfNumber key) throw new InvalidOperationException("A tagged parent-tree key is not an integer.");
@@ -154,7 +157,7 @@ internal static partial class PdfTaggedPageOrganizer {
                     result.Add(number, array.Items[index + 1]);
                 }
             }
-            if (dictionary.Items.TryGetValue("Kids", out var kids) && PdfObjectLookup.Resolve(objects, kids) is PdfArray children)
+            if (dictionary.Items.TryGetValue("Kids", out var kids) && PdfObjectLookup.ResolveReadOnly(objects, kids) is PdfArray children)
                 foreach (var child in children.Items) Visit(child, depth + 1);
         }
     }

@@ -178,6 +178,21 @@ internal sealed class PdfStream : PdfObject {
         DecodingError = error;
     }
 
+    private PdfStream(PdfStream source, PdfDictionary dictionary) {
+        Dictionary = dictionary;
+        HasIncompleteSyntax = source.HasIncompleteSyntax;
+        DecodingFailed = source.DecodingFailed;
+        DecodingError = source.DecodingError;
+        _source = source._source;
+        _seekableSource = source._seekableSource;
+        _seekableOffset = source._seekableOffset;
+        _seekableLength = source._seekableLength;
+        _data = Volatile.Read(ref source._data);
+    }
+
+    /// <summary>The same stream bytes behind another dictionary.</summary>
+    internal PdfStream WithDictionary(PdfDictionary dictionary) => new(this, dictionary);
+
     internal static PdfStream FromOwnedSource(
         PdfDictionary dictionary,
         ReadOnlyMemory<byte> source,
@@ -245,6 +260,8 @@ internal sealed class PdfIndirectObject : PdfObject {
     // Holds the source of a value that has been validated but not built yet. Cleared once the value exists.
     private PdfDeferredObjectSource? _deferred;
     private readonly PdfDeferredObjectSummary? _summary;
+    private readonly PdfIndirectObject? _source;
+    private readonly List<PdfIndirectObject>? _copied;
 
     /// <summary>The object's value. A deferred object is parsed on first access, once, and the same instance is returned afterwards.</summary>
     public PdfObject Value => Volatile.Read(ref _value) ?? Materialize();
@@ -258,6 +275,38 @@ internal sealed class PdfIndirectObject : PdfObject {
         _deferred = source;
         _summary = summary;
     }
+
+    private PdfIndirectObject(PdfIndirectObject source, List<PdfIndirectObject>? copied) {
+        ObjectNumber = source.ObjectNumber;
+        Generation = source.Generation;
+        SourceOffset = source.SourceOffset;
+        SourceRevision = source.SourceRevision;
+        _source = source;
+        _copied = copied;
+        _summary = source._summary;
+    }
+
+    /// <summary>
+    /// Returns an object whose value can be edited without changing this one. The value is copied when it is first read
+    /// through <see cref="Value"/>; <see cref="ReadOnlyValue"/> reads it without a copy. A fork adds itself to
+    /// <paramref name="copied"/> when its value is copied, so <see cref="DiscardCopy"/> can make it reusable.
+    /// </summary>
+    internal PdfIndirectObject Fork(List<PdfIndirectObject>? copied = null) =>
+        new(_source is not null && Volatile.Read(ref _value) is null ? _source : this, copied);
+
+    /// <summary>Drops a fork's edited value, so it reads as the object it was forked from again.</summary>
+    internal void DiscardCopy() {
+        if (_source is not null) Volatile.Write(ref _value, null);
+    }
+
+    /// <summary>True for an object made by <see cref="Fork"/>.</summary>
+    internal bool IsFork => _source is not null;
+
+    /// <summary>
+    /// The value for callers that only look at it. Until a fork is read through <see cref="Value"/> this is the instance
+    /// of the object it was forked from, so it must not be edited or compared by identity.
+    /// </summary>
+    internal PdfObject ReadOnlyValue => Volatile.Read(ref _value) ?? (_source is null ? Materialize() : _source.ReadOnlyValue);
 
     /// <summary>
     /// Returns the load-time summary of a value that has not been built yet. Whole-document passes use it
@@ -283,12 +332,40 @@ internal sealed class PdfIndirectObject : PdfObject {
         // Parsing is a pure function of the retained bytes, so racing readers may each parse, but only the first
         // published value is kept and every caller returns it. No lock is taken: these objects also live in
         // identity-hashed sets, and locking an object whose header holds a hash code inflates a sync block.
+        if (_source is not null) {
+            PdfObject copy = CopyForEditing(_source.ReadOnlyValue);
+            if (Interlocked.CompareExchange(ref _value, copy, null) is { } existing) return existing;
+            _copied?.Add(this);
+            return copy;
+        }
         PdfDeferredObjectSource? deferred = Volatile.Read(ref _deferred);
         if (deferred is null) return Volatile.Read(ref _value)!;
         PdfObject parsed = deferred.Parse(_summary!.Start, _summary.Length);
         PdfObject value = Interlocked.CompareExchange(ref _value, parsed, null) ?? parsed;
         Volatile.Write(ref _deferred, null);
         return value;
+    }
+
+    // Only containers are editable; scalars and stream bytes are shared. The parser bounds the nesting depth.
+    private static PdfObject CopyForEditing(PdfObject value) {
+        switch (value) {
+            case PdfDictionary dictionary:
+                return CopyDictionary(dictionary);
+            case PdfArray array:
+                var items = new PdfArray(array.Items.Count) { HasIncompleteSyntax = array.HasIncompleteSyntax };
+                foreach (PdfObject item in array.Items) items.Items.Add(CopyForEditing(item));
+                return items;
+            case PdfStream stream:
+                return stream.WithDictionary(CopyDictionary(stream.Dictionary));
+            default:
+                return value;
+        }
+    }
+
+    private static PdfDictionary CopyDictionary(PdfDictionary dictionary) {
+        var copy = new PdfDictionary(dictionary.Items.Count) { HasIncompleteSyntax = dictionary.HasIncompleteSyntax };
+        foreach (KeyValuePair<string, PdfObject> entry in dictionary.Items) copy.Items.Add(entry.Key, CopyForEditing(entry.Value));
+        return copy;
     }
 }
 
@@ -412,6 +489,12 @@ internal static class PdfObjectLookup {
 
         return value;
     }
+
+    /// <summary>Resolves like <see cref="Resolve"/> without copying a forked object; see <see cref="PdfIndirectObject.ReadOnlyValue"/>.</summary>
+    public static PdfObject? ResolveReadOnly(
+        System.Collections.Generic.Dictionary<int, PdfIndirectObject> objects,
+        PdfObject? value) =>
+        value is PdfReference reference && TryGet(objects, reference, out var indirect) ? indirect.ReadOnlyValue : value;
 
     public static PdfObject? ResolveChain(
         System.Collections.Generic.Dictionary<int, PdfIndirectObject> objects,

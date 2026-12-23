@@ -1,8 +1,7 @@
 namespace OfficeIMO.Pdf;
 
-// Objects inside object streams are validated at load and built on first use. The scan below walks the
-// same tokens as ParseTopLevelObject and ParseObject. It accepts an object only when the parser would
-// return a complete dictionary or array, and then records what the load-time passes need from it.
+// Objects inside object streams are validated at load and built on first use. The scan accepts an object only
+// when the parser would return a complete dictionary or array, and then records what the load-time passes need from it.
 // Anything else - incomplete syntax, duplicate keys, escaped or non-ASCII names, limit failures - is
 // left to the eager parser, so its result and diagnostics stay exactly as before.
 internal static partial class PdfSyntax {
@@ -35,8 +34,9 @@ internal static partial class PdfSyntax {
         int contentLength = dictionaryEnd - contentStart;
         scan.Reset();
         try {
-            using var tokens = Tokenize(text, contentStart, contentLength, limits, true, cancellationToken);
-            if (!ScanTopLevelDictionary(tokens, limits, scan, cancellationToken)) return false;
+            if (contentLength > limits.MaxObjectCharacters || !(text.TryGetWholeArray(out byte[]? array)
+                ? ScanDictionary(new PdfByteArrayContentText(array!), contentStart, contentLength, limits, scan, cancellationToken)
+                : ScanDictionary(text, contentStart, contentLength, limits, scan, cancellationToken))) return false;
         } catch (Exception exception) when (exception is not OperationCanceledException and not OutOfMemoryException) {
             // The eager parser reproduces the same failure, or the same limit exception, for this object.
             return false;
@@ -69,12 +69,11 @@ internal static partial class PdfSyntax {
                 if (dictEnd <= first || SkipWhitespaceAndComments(text, dictEnd, end, cancellationToken) < end) return false;
                 int dictionaryCharacters = dictEnd - (first + 2);
                 if (dictionaryCharacters > limits.MaxObjectCharacters) return false;
-                using var tokens = Tokenize(text, first + 2, dictionaryCharacters, limits, false, cancellationToken);
-                if (!ScanTopLevelDictionary(tokens, limits, scan, cancellationToken)) return false;
+                if (!ScanDictionary(new PdfByteArrayContentText(data), first + 2, dictionaryCharacters, limits, scan, cancellationToken)) return false;
             } else if (text[first] == '[') {
-                using var tokens = Tokenize(text, first, trimmedLength, limits, false, cancellationToken);
-                if (!ScanObject(tokens, 0, limits, 0, scan, TopLevelKey.None, out int consumed, cancellationToken) ||
-                    consumed + 1 != tokens.Count) return false;
+                var reader = new CompleteObjectReader<PdfByteArrayContentText>(new PdfByteArrayContentText(data), first, end, limits,
+                    trackStringSpans: false, trackStringOffsets: false, entries: null, items: null, cancellationToken);
+                if (!reader.ScanTopLevelArray(scan)) return false;
             } else {
                 // Scalars are cheap to build and are left to the eager parser.
                 return false;
@@ -88,126 +87,12 @@ internal static partial class PdfSyntax {
         return true;
     }
 
-    // Mirrors ParseDictionary over the tokens between the outer << and its closing >>.
-    private static bool ScanTopLevelDictionary(
-        in PooledTokenBuffer<PdfByteContentText> tokens,
-        PdfReadLimits limits,
-        DeferredObjectScan scan,
-        CancellationToken cancellationToken) {
-        PdfByteContentText source = tokens.Source;
-        int keysStart = scan.BeginDictionary();
-        for (int i = 0; i < tokens.Count; i++) {
-            cancellationToken.ThrowIfCancellationRequested();
-            PdfToken token = tokens[i];
-            if (i == 0 && token.Equals(source, "<<")) continue;
-            if (token.Length > 0 && token.GetCharacter(source, 0) == '/') {
-                if (!scan.TryAddKey(token, source, keysStart)) return false;
-                if (i + 1 >= tokens.Count || tokens[i + 1].Equals(source, ">>")) return false;
-                TopLevelKey key = ClassifyTopLevelKey(token, source);
-                // Every load walks the page-tree nodes, so deferring one only scans it twice. Their keys usually come
-                // early, and the eager parser builds the same value.
-                if (key == TopLevelKey.Kids) return false;
-                if (key == TopLevelKey.Encrypt) scan.MarkEncryptKey();
-                if (key == TopLevelKey.Parent) scan.MarkParentKey();
-                if (!ScanObject(tokens, i + 1, limits, 0, scan, key, out int consumed, cancellationToken)) return false;
-                if (key == TopLevelKey.Type && scan.IsPagesNodeType) return false;
-                i += consumed + 1;
-            } else if (token.Equals(source, ">>") && i == tokens.Count - 1) {
-                break;
-            } else {
-                return false;
-            }
-        }
-        // Leaf pages are built when a page is read; the page-tree walk uses their summary. Other values with a
-        // /Parent (fields, outline items, annotations) stay eager, as they always were.
-        if (scan.HasParentKey && !scan.IsPageType) return false;
-        scan.EndDictionary(keysStart);
-        return true;
-    }
+    private static bool ScanDictionary<TText>(TText text, int start, int length, PdfReadLimits limits, DeferredObjectScan scan,
+        CancellationToken cancellationToken) where TText : struct, IPdfContentText =>
+        new CompleteObjectReader<TText>(text, start, start + length, limits, trackStringSpans: false, trackStringOffsets: false,
+            entries: null, items: null, cancellationToken).ScanDictionary(scan, 0, topLevel: true);
 
-    // Mirrors ParseObject. Returns false wherever the parser would mark the value incomplete.
-    private static bool ScanObject(
-        in PooledTokenBuffer<PdfByteContentText> tokens,
-        int i,
-        PdfReadLimits limits,
-        int depth,
-        DeferredObjectScan scan,
-        TopLevelKey topLevelKey,
-        out int consumed,
-        CancellationToken cancellationToken) {
-        cancellationToken.ThrowIfCancellationRequested();
-        consumed = 0;
-        if (i < 0 || i >= tokens.Count) return false;
-        if (depth > limits.MaxObjectNestingDepth) return false;
-
-        PdfToken token = tokens[i];
-        PdfByteContentText source = tokens.Source;
-        if (token.Equals(source, "<<")) {
-            int keysStart = scan.BeginDictionary();
-            int j = i + 1;
-            while (j < tokens.Count && !tokens[j].Equals(source, ">>")) {
-                cancellationToken.ThrowIfCancellationRequested();
-                PdfToken keyToken = tokens[j];
-                if (keyToken.Length == 0 || keyToken.GetCharacter(source, 0) != '/' ||
-                    j + 1 >= tokens.Count || tokens[j + 1].Equals(source, ">>") ||
-                    !scan.TryAddKey(keyToken, source, keysStart) ||
-                    !ScanObject(tokens, j + 1, limits, depth + 1, scan, TopLevelKey.None, out int used, cancellationToken)) {
-                    return false;
-                }
-                j += used + 2;
-            }
-            if (j >= tokens.Count) return false;
-            scan.EndDictionary(keysStart);
-            consumed = j - i;
-            return true;
-        }
-        if (token.Equals(source, "[")) {
-            int j = i + 1;
-            while (j < tokens.Count && !tokens[j].Equals(source, "]")) {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (!ScanObject(tokens, j, limits, depth + 1, scan, TopLevelKey.None, out int used, cancellationToken)) return false;
-                j += used + 1;
-            }
-            if (j >= tokens.Count) return false;
-            consumed = j - i;
-            return true;
-        }
-        if (token.Length > 0 && token.GetCharacter(source, 0) == '/') {
-            return scan.TryAddName(token, source, topLevelKey);
-        }
-        if (token.IsString && token.Length > 0 && token.GetCharacter(source, 0) == '(') {
-            return token.IsTerminated;
-        }
-        if (token.IsString && token.Length > 0 && token.GetCharacter(source, 0) == '<' &&
-            (token.Length == 1 || token.GetCharacter(source, 1) != '<')) {
-            return token.IsTerminated && HasOnlyHexDigits(token, source);
-        }
-        if (token.Equals(source, "true") || token.Equals(source, "false") || token.Equals(source, "null")) return true;
-        if (token.Length > 0 && IsPdfNumberStart(token.GetCharacter(source, 0))) {
-            if (i + 2 < tokens.Count && tokens[i + 2].Equals(source, "R") &&
-                token.TryParseInt32(source, out int objectNumber, cancellationToken) &&
-                tokens[i + 1].TryParseInt32(source, out int generation, cancellationToken)) {
-                scan.AddReference(objectNumber, generation, topLevelKey);
-                consumed = 2;
-                return true;
-            }
-            return token.IsNumber(source, cancellationToken);
-        }
-        return false;
-    }
-
-    // PdfTextString.DecodeHexBytes throws for anything other than hex digits and whitespace, so such a string
-    // stays on the eager path, which recovers from that failure.
-    private static bool HasOnlyHexDigits(PdfToken token, PdfByteContentText source) {
-        for (int k = 1; k < token.Length - 1; k++) {
-            char ch = token.GetCharacter(source, k);
-            if (char.IsWhiteSpace(ch)) continue;
-            if (!(ch >= '0' && ch <= '9' || ch >= 'a' && ch <= 'f' || ch >= 'A' && ch <= 'F')) return false;
-        }
-        return true;
-    }
-
-    private static TopLevelKey ClassifyTopLevelKey(PdfToken key, PdfByteContentText source) {
+    private static TopLevelKey ClassifyTopLevelKey<TText>(PdfToken key, TText source) where TText : struct, IPdfContentText {
         if (key.Equals(source, "/Type")) return TopLevelKey.Type;
         if (key.Equals(source, "/Subtype")) return TopLevelKey.Subtype;
         if (key.Equals(source, "/FT")) return TopLevelKey.FieldType;
@@ -272,7 +157,7 @@ internal static partial class PdfSyntax {
         internal void EndDictionary(int keysStart) => _keys.RemoveRange(keysStart, _keys.Count - keysStart);
 
         // A repeated key marks the parsed dictionary incomplete, so it is not deferred.
-        internal bool TryAddKey(PdfToken key, PdfByteContentText source, int keysStart) {
+        internal bool TryAddKey<TText>(PdfToken key, TText source, int keysStart) where TText : struct, IPdfContentText {
             if (!IsPlainName(key, source)) return false;
             if (_keys.Count - keysStart >= MaximumScannedKeysPerDictionary) return false;
             for (int index = keysStart; index < _keys.Count; index++) {
@@ -284,7 +169,7 @@ internal static partial class PdfSyntax {
             return true;
         }
 
-        internal bool TryAddName(PdfToken name, PdfByteContentText source, TopLevelKey topLevelKey) {
+        internal bool TryAddName<TText>(PdfToken name, TText source, TopLevelKey topLevelKey) where TText : struct, IPdfContentText {
             if (!IsPlainName(name, source)) return false;
             NoteSignatureName(name, source);
             _markerNames |= PdfDeferredMarkerNames.Find(name, source);
@@ -293,7 +178,7 @@ internal static partial class PdfSyntax {
             return true;
         }
 
-        private static string? FindKnownName(PdfToken name, PdfByteContentText source, string[] candidates) {
+        private static string? FindKnownName<TText>(PdfToken name, TText source, string[] candidates) where TText : struct, IPdfContentText {
             for (int index = 0; index < candidates.Length; index++) {
                 string candidate = candidates[index];
                 if (name.Length != candidate.Length + 1) continue;
@@ -325,14 +210,14 @@ internal static partial class PdfSyntax {
             _markerNames,
             _parentReference);
 
-        private void NoteSignatureName(PdfToken name, PdfByteContentText source) {
+        private void NoteSignatureName<TText>(PdfToken name, TText source) where TText : struct, IPdfContentText {
             if (name.Equals(source, "/ByteRange") || name.Equals(source, "/Sig") || name.Equals(source, "/SigFlags")) {
                 _mayCarrySignatureData = true;
             }
         }
 
         // Without # escapes or bytes above 0x7F, a name decodes to its own characters, so tokens compare as names.
-        private static bool IsPlainName(PdfToken name, PdfByteContentText source) {
+        private static bool IsPlainName<TText>(PdfToken name, TText source) where TText : struct, IPdfContentText {
             for (int index = 1; index < name.Length; index++) {
                 char character = name.GetCharacter(source, index);
                 if (character == '#' || character >= 0x80) return false;
@@ -340,7 +225,7 @@ internal static partial class PdfSyntax {
             return true;
         }
 
-        private static bool SameToken(PdfToken left, PdfToken right, PdfByteContentText source) {
+        private static bool SameToken<TText>(PdfToken left, PdfToken right, TText source) where TText : struct, IPdfContentText {
             if (left.Length != right.Length) return false;
             for (int index = 0; index < left.Length; index++) {
                 if (left.GetCharacter(source, index) != right.GetCharacter(source, index)) return false;
@@ -379,7 +264,7 @@ internal static partial class PdfSyntax {
         }
 
         /// <summary>Returns the bit of a plain name token (with its leading slash), or zero when it is not tracked.</summary>
-        internal static ulong Find(PdfToken name, PdfByteContentText source) {
+        internal static ulong Find<TText>(PdfToken name, TText source) where TText : struct, IPdfContentText {
             int length = name.Length - 1;
             if ((uint)length >= (uint)IndexesByLength.Length) return 0;
             int[] candidates = IndexesByLength[length];

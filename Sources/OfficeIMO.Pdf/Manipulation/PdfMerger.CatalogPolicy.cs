@@ -21,18 +21,18 @@ internal static partial class PdfMerger {
             openAction = FirstOpenAction(sources, primarySourceIndex, outputSourceIndexes);
         }
 
-        PdfReadDocument? mergedDocument = openAction is null ? null : PdfReadDocument.Open(merged, readOptions, cancellationToken);
-        byte[] output = PdfDocumentObjectGraphRewriter.Rewrite(merged, readOptions, null, (objects, security) => {
+        PdfReadDocument mergedDocument = PdfReadDocument.OpenOwned(merged, readOptions, cancellationToken);
+        byte[] output = PdfDocumentObjectGraphRewriter.Rewrite(merged, mergedDocument, readOptions, null, (objects, security) => {
             PdfDictionary catalog = RequireCatalog(objects, security);
             catalog.Items.Remove("ViewerPreferences"); catalog.Items.Remove("PageMode"); catalog.Items.Remove("PageLayout"); catalog.Items.Remove("OpenAction");
             if (mode == PdfMergeStructureMode.Combine) {
                 if (values != null && values.Count > 0) catalog.Items["ViewerPreferences"] = BuildViewerPreferences(values);
                 if (pageMode != null) catalog.Items["PageMode"] = new PdfName(pageMode);
                 if (pageLayout != null) catalog.Items["PageLayout"] = new PdfName(pageLayout);
-                if (openAction != null) catalog.Items["OpenAction"] = BuildDestinationArray(mergedDocument!, openAction);
+                if (openAction != null) catalog.Items["OpenAction"] = BuildDestinationArray(mergedDocument, openAction);
             }
             return security.InfoObjectNumber.HasValue && objects.ContainsKey(security.InfoObjectNumber.Value) ? security.InfoObjectNumber : null;
-        }, cancellationToken: cancellationToken);
+        }, forkSource: true, cancellationToken: cancellationToken);
         decisions.Add(new PdfMergeDecision("ViewerPreferences", mode, mode == PdfMergeStructureMode.Drop ? "Removed viewer preferences and initial-view state." : "Combined compatible viewer preferences with primary values winning conflicts." , incoming));
         return output;
     }
@@ -51,7 +51,7 @@ internal static partial class PdfMerger {
 
         string? version = mode == PdfMergeStructureMode.Combine ? FirstCatalogValue(sources, primarySourceIndex, static document => document.CatalogVersion) : null;
         string? language = mode == PdfMergeStructureMode.Combine ? FirstCatalogValue(sources, primarySourceIndex, static document => document.CatalogLanguage) : null;
-        byte[] output = PdfDocumentObjectGraphRewriter.Rewrite(merged, readOptions, null, (objects, security) => {
+        byte[] output = PdfDocumentObjectGraphRewriter.Rewrite(merged, PdfReadDocument.OpenOwned(merged, readOptions, cancellationToken), readOptions, null, (objects, security) => {
             PdfDictionary catalog = RequireCatalog(objects, security);
             catalog.Items.Remove("Version"); catalog.Items.Remove("Lang"); catalog.Items.Remove("URI"); catalog.Items.Remove("OutputIntents"); catalog.Items.Remove("OCProperties");
             if (mode == PdfMergeStructureMode.Combine) {

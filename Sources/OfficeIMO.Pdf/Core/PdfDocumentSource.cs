@@ -21,6 +21,8 @@ internal sealed class PdfDocumentSource : IDisposable {
     // beside the canonical one, so repeated reads reuse it; it is never cached on failure or cancellation.
     private readonly PdfReadCache<PdfReadDocument> _artifactTextReadCache = new();
     private PdfLoadOptions? _artifactTextOptions;
+    private readonly Func<PdfLoadOptions>? _createOptions;
+    private PdfLoadOptions? _options;
     private readonly bool _canonicalRewrittenOutput;
     private ExceptionDispatchInfo? _readFailure;
     private StructuralMarkerSnapshot? _structuralMarkers;
@@ -29,20 +31,26 @@ internal sealed class PdfDocumentSource : IDisposable {
         bool borrowed = false) {
         _bytes = bytes;
         _borrowed = borrowed;
-        Options = options.Snapshot(null, null, includeInput: true);
+        _options = options.Snapshot(null, null, includeInput: true);
         _canonicalRewrittenOutput = canonicalRewrittenOutput;
+    }
+
+    private PdfDocumentSource(byte[] rewrittenBytes, Func<PdfLoadOptions> createOptions) {
+        _bytes = rewrittenBytes;
+        _createOptions = createOptions;
+        _canonicalRewrittenOutput = true;
     }
 
     private PdfDocumentSource(byte[] bytes, PdfLoadOptions options, PdfReadDocument readDocument) {
         _bytes = bytes;
-        Options = options.Snapshot(null, null, includeInput: true);
+        _options = options.Snapshot(null, null, includeInput: true);
         _readCache = new PdfReadCache<PdfReadDocument>(readDocument);
     }
 
     private PdfDocumentSource(PdfSeekableInput seekable, PdfLoadOptions options, PdfReadDocument readDocument) {
         _seekable = seekable;
         _seekableReader = readDocument;
-        Options = options;
+        _options = options;
         _readCache = new PdfReadCache<PdfReadDocument>(readDocument);
     }
 
@@ -51,7 +59,14 @@ internal sealed class PdfDocumentSource : IDisposable {
     internal int? SeekablePageCount => _seekableReader?.Pages.Count;
 
     /// <summary>Immutable read settings captured when the source is opened.</summary>
-    internal PdfLoadOptions Options { get; }
+    internal PdfLoadOptions Options {
+        get {
+            PdfLoadOptions? options = Volatile.Read(ref _options);
+            if (options is not null) return options;
+            options = _createOptions!();
+            return Interlocked.CompareExchange(ref _options, options, null) ?? options;
+        }
+    }
 
     /// <summary>
     /// The source settings with artifact text included. The same instance is returned every time, so
@@ -145,7 +160,10 @@ internal sealed class PdfDocumentSource : IDisposable {
             return snapshot.Counts;
         }
 
-        PdfStructuralMarkerCounts counts = PdfSyntax.CountSourceStructuralMarkers(Memory, limits);
+        // Loading counted both already. A rewritten output was loaded without looking for startxref in all its bytes.
+        PdfStructuralMarkerCounts counts = !_canonicalRewrittenOutput && _readCache.TryGet(out PdfReadDocument document)
+            ? new PdfStructuralMarkerCounts(document.SourceObjectHeaders, document.Security.StartXrefCount, 0, 0, 0, 0, 0)
+            : PdfSyntax.CountSourceStructuralMarkers(Memory, limits);
         Volatile.Write(ref _structuralMarkers, new StructuralMarkerSnapshot(limits, counts));
         return counts;
     }
@@ -199,6 +217,10 @@ internal sealed class PdfDocumentSource : IDisposable {
         ValidateLength(bytes.LongLength, effectiveOptions);
         return new PdfDocumentSource(bytes, effectiveOptions, canonicalRewrittenOutput: true);
     }
+
+    /// <summary>Adopts canonical clear-text rewrite bytes whose read settings are measured when something first reads them.</summary>
+    internal static PdfDocumentSource FromOwnedRewrittenBytes(byte[] bytes, Func<PdfLoadOptions> createOptions) =>
+        new(bytes, createOptions);
 
     /// <summary>Adopts internal bytes together with the canonical parse that already validated them.</summary>
     internal static PdfDocumentSource FromOwnedBytes(
