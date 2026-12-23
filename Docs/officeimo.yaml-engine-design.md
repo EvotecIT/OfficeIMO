@@ -294,7 +294,7 @@ a: 3`: PyYAML 6.0.3, go-yaml v2.4.0 and the YamlDotNet 18 deserializer return `a
 |---|---|---|
 | `MaxDepth` | 256 | Bounds parser stacks; counts nested collections, the same in block and flow style |
 | `MaxNodes` | 10,000,000 (200,000 untrusted) | Bounds model size |
-| `MaxAliasExpansion` | 100,000 visited nodes | Stops "billion laughs" alias bombs in resolved views and the serializer |
+| `MaxAliasExpansion` | 100,000 visited nodes; in a loaded document, a long scalar counts one more per 1,024 characters | Stops "billion laughs" alias bombs in resolved views and the serializer |
 | `MaxScalarLength` | 16 MiB | Bounds a single value |
 | `MaxInputBytes` | none (caller-set) | Bounds whole input |
 
