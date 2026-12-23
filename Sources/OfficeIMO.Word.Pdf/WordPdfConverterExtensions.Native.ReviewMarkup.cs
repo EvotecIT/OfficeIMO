@@ -14,7 +14,7 @@ namespace OfficeIMO.Word.Pdf {
         /// </summary>
         private static IDisposable UseNativeReviewMarkup(WordDocument document, WordPdfExportOptions options) =>
             UseNativeReviewMarkup(options.Markup == WordPdfMarkupView.Final ? null
-                : new NativeReviewMarkup(document, options.Markup, options.MarkupLayout));
+                : new NativeReviewMarkup(document, options.Markup, options.WordEdition));
 
         private static IDisposable UseNativeReviewMarkup(NativeReviewMarkup? markup) {
             NativeReviewMarkup? previous = NativeReviewMarkupScope.Value;
@@ -104,7 +104,7 @@ namespace OfficeIMO.Word.Pdf {
             private readonly Dictionary<string, NativeComment> _deletedCells = new(StringComparer.Ordinal);
             private bool _hasRevisions;
 
-            internal NativeReviewMarkup(WordDocument document, WordPdfMarkupView view, WordPdfMarkupLayout layout) {
+            internal NativeReviewMarkup(WordDocument document, WordPdfMarkupView view, WordPdfWordEdition layout) {
                 _view = view;
                 _layout = NativeMarkupPaneLayout.For(layout);
                 _labelFont = NativeMacBalloonLabelFont;
@@ -146,6 +146,18 @@ namespace OfficeIMO.Word.Pdf {
 
             internal void MapRevisionRun(OfficeXmlNode source, OfficeXmlNode markupRun) {
                 if (source != markupRun) _revisionRuns[markupRun] = source;
+            }
+
+            /// <summary>Whether a run is inserted and not deleted again.</summary>
+            internal bool IsInserted(OfficeXmlNode runNode) {
+                OfficeXmlNode source = _revisionRuns.TryGetValue(runNode, out OfficeXmlNode original) ? original : runNode;
+                bool inserted = false;
+                foreach (OfficeXmlNode ancestor in source.Ancestors()) {
+                    if (ancestor.IsW("p")) break;
+                    if (ancestor.IsW("del") || ancestor.IsW("moveFrom")) return false;
+                    inserted |= ancestor.IsW("ins") || ancestor.IsW("moveTo");
+                }
+                return inserted;
             }
 
             private void Scan(WordDocument document) {
@@ -325,7 +337,7 @@ namespace OfficeIMO.Word.Pdf {
             /// range of the comment they answer, crosses a table boundary. Comments the All Markup pane can draw are not
             /// counted in any view, so a reply with its own range under a crossing comment stays out of the subtotal.
             /// </summary>
-            internal static int CountCommentsCrossingTables(WordDocument document, NativeReviewMarkup? markup, WordPdfMarkupLayout layout) {
+            internal static int CountCommentsCrossingTables(WordDocument document, NativeReviewMarkup? markup, WordPdfWordEdition layout) {
                 OfficeXmlNode body = document.BodyNode();
                 if (body.IsNone || NativeMarkupPaneLayout.For(layout).IsWindows) return 0;
                 var crossing = new HashSet<string>(FindCommentsCrossingTables(body), StringComparer.Ordinal);
@@ -556,7 +568,9 @@ namespace OfficeIMO.Word.Pdf {
                             continue;
                         }
                     }
-                    double height = scale * (barBottom - barTop);
+                    // Text in a floating box can reach past the page edge, and any line box a fraction past it; the bar stops there.
+                    barTop = Math.Max(0D, barTop);
+                    double height = scale * (Math.Min(barBottom, page.PageHeight) - barTop);
                     if (height > 0D)
                         canvas.Shape(Filled(OfficeShape.Rectangle(scale * ChangeBarWidth, height), OfficeColor.Black),
                             OfficeLength.Points(x), OfficeLength.Points(top + scale * barTop));

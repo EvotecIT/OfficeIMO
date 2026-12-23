@@ -25,7 +25,9 @@ internal static partial class PdfWriter {
                     if (segment.InlineElement != null) {
                         PdfTextRun inline = segment.InlineElement is PdfInlineBox { SourceRule: { } sourceRule }
                             ? PdfTextRun.Inline(sourceRule, BuildTextRunFromWrappedSegment(string.Empty, segment))
-                            : PdfTextRun.Inline(segment.InlineElement);
+                            : segment.InlineElement is PdfInlineImage
+                                ? PdfTextRun.Inline(segment.InlineElement, BuildTextRunFromWrappedSegment(string.Empty, segment)).WithLayoutAnchor(segment.LayoutAnchor)
+                                : PdfTextRun.Inline(segment.InlineElement);
                         runs.Add(segment.FormField == null ? inline : inline.WithFormField(segment.FormField));
                         continue;
                     }

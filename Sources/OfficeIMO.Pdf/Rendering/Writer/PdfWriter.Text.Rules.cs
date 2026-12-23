@@ -1,0 +1,132 @@
+using OfficeIMO.Drawing;
+
+namespace OfficeIMO.Pdf;
+
+internal static partial class PdfWriter {
+    /// <summary>One underline or strikethrough: its extent, centre line, thickness, colour and style.</summary>
+    private readonly record struct TextRule(double X1, double X2, double Y, double Thickness, global::OfficeIMO.OfficeColor Color, OfficeIMO.OfficeTextDecorationStyle Style);
+
+    private const double LeadingRoundUp = 0.37D;
+
+    /// <summary>Moves a baseline onto the grid the document's text is painted on, measured from the top of the page.</summary>
+    private static double SnapTextBaseline(double baseline, PdfCreateOptions options) {
+        if (options.TextPlacement is not { } placement) return baseline;
+        double pageHeight = options.PageHeight.ToPoints();
+        return pageHeight - placement.GetPosition(placement.GetGridLine(pageHeight - baseline));
+    }
+
+    /// <summary>
+    /// Places a line of text on the grid the way Word does: the line's top, its height, its extra leading and the font's descent are each rounded,
+    /// and the baseline follows from them. The unrounded layout continues below, so rounding never adds up over a page.
+    /// </summary>
+    private static double SnapRichLineBaseline(double baseline, RichLine line, PdfCreateOptions options) {
+        if (options.TextPlacement is not { } placement) return baseline;
+        if (line.FontDescent is not { } descent) return SnapTextBaseline(baseline, options);
+        double pageHeight = options.PageHeight.ToPoints(), unit = placement.Unit;
+        static double Round(double value) => Math.Floor(value + 0.5D + 1E-6D);
+        // Multiple spacing rounds the whole line first and its extra leading mostly down, which can leave the text's own box one
+        // step taller. The point where the leading rounds up is measured from Word for Windows and Word for Mac output.
+        double height = line.BaselineOffset + descent;
+        double steps = Math.Max(Round(height / unit), Round((height + line.FontLeading) / unit) - Math.Floor(line.FontLeading / unit + LeadingRoundUp));
+        double gridLine = Round((pageHeight - baseline - line.BaselineOffset) / unit) + steps - Round(descent / unit);
+        return pageHeight - placement.GetPosition(gridLine);
+    }
+
+    /// <summary>
+    /// Measures a rule from the baseline to its centre. Text painted on a device grid takes the position and thickness the
+    /// font asks for, where the position is the rule's upper edge; other text uses fixed proportions of the font size.
+    /// </summary>
+    private static (double Offset, double Thickness) MeasureTextRule(PdfStandardFont font, PdfNamedFontFace? namedFont,
+        double fontSize, bool underline, PdfCreateOptions options, double fallbackOffset, double fallbackThickness) {
+        if (options.TextPlacement is { } placement && fontSize > 0D) {
+            OfficeOpenTypeDecorationMetrics? metrics = ResolveFontDecorationMetrics(font, namedFont, options);
+            if ((underline ? metrics?.Underline : metrics?.Strikethrough) is { } metric) {
+                metric.GetDeviceMetrics(fontSize, placement.Unit, out double top, out double thickness);
+                return (top - thickness / 2D, thickness);
+            }
+        }
+        return (fallbackOffset, fallbackThickness);
+    }
+
+    private static OfficeIMO.OfficeTextDecorationStyle RunStrikethroughStyle(OfficeIMO.OfficeTextDecorationStyle style) =>
+        style == OfficeIMO.OfficeTextDecorationStyle.None ? OfficeIMO.OfficeTextDecorationStyle.Single : style;
+
+    private static void AddSegmentTextRules(ref List<TextRule>? rules, RichSeg segment, PdfTextShowCommand command, PdfCreateOptions options,
+        double x, double width, double baseline, double fontSize, global::OfficeIMO.OfficeColor defaultColor) {
+        if (!segment.Underline && !segment.Strike) return;
+        global::OfficeIMO.OfficeColor color = segment.DecorationColor ?? segment.Color ?? defaultColor;
+        if (segment.Underline) {
+            (double offset, double thickness) = MeasureTextRule(segment.Font, segment.NamedFont, fontSize, underline: true, options, fontSize * -0.15D, 0.5D);
+            if (segment.UnderlineStyle == OfficeIMO.OfficeTextDecorationStyle.Words) {
+                List<TextRule> words = rules ??= new List<TextRule>();
+                VisitRichWordDecorationAdvances(segment, command, options, (start, end) =>
+                    words.Add(new TextRule(x + start, x + end, baseline + offset, thickness, color, OfficeIMO.OfficeTextDecorationStyle.Single)));
+            } else {
+                AddTextRule(ref rules, new TextRule(x, x + width, baseline + offset, thickness, color, segment.UnderlineStyle));
+            }
+        }
+        if (segment.Strike) {
+            (double offset, double thickness) = MeasureTextRule(segment.Font, segment.NamedFont, fontSize, underline: false, options, fontSize * 0.32D, 0.5D);
+            AddTextRule(ref rules, new TextRule(x, x + width, baseline + offset, thickness, color, segment.StrikethroughStyle));
+        }
+    }
+
+    /// <summary>Continues the rules of the run a space or tab belongs to across its width.</summary>
+    private static void AddLeadingTextRules(ref List<TextRule>? rules, RichSeg segment, PdfCreateOptions options, double x, double width,
+        double lineY, global::OfficeIMO.OfficeColor defaultColor) {
+        if (segment.LeadingTabLeader != PdfTabLeaderStyle.None) return;
+        OfficeIMO.OfficeTextDecorationStyle underline = segment.LeadingUnderlineStyle, strike = segment.LeadingStrikethroughStyle;
+        global::OfficeIMO.OfficeColor color = segment.LeadingDecorationColor ?? defaultColor;
+        double fontSize = segment.LeadingDecorationFontSize, rise = segment.LeadingDecorationTextRise;
+        if (segment.LeadingIsTab) {
+            // Word processors rule tabs like the text around them.
+            if (options.TextPlacement == null) return;
+            if (segment.SourceTabRun is { } tab) {
+                underline = tab.Underline ? tab.UnderlineStyle : OfficeIMO.OfficeTextDecorationStyle.None;
+                strike = tab.Strikethrough ? RunStrikethroughStyle(tab.StrikethroughStyle) : OfficeIMO.OfficeTextDecorationStyle.None;
+                color = tab.DecorationColor ?? tab.Color ?? defaultColor;
+            } else if (segment.Text.Length == 0 && segment.InlineElement == null) {
+                underline = segment.Underline ? segment.UnderlineStyle : OfficeIMO.OfficeTextDecorationStyle.None;
+                strike = segment.Strike ? segment.StrikethroughStyle : OfficeIMO.OfficeTextDecorationStyle.None;
+                color = segment.DecorationColor ?? segment.Color ?? defaultColor;
+            }
+            if (underline == OfficeIMO.OfficeTextDecorationStyle.Words) underline = OfficeIMO.OfficeTextDecorationStyle.None;
+            fontSize = EffectiveRichFontSize(segment.FontSize, segment.Baseline);
+            rise = TextRiseForBaseline(segment.FontSize, segment.Baseline) + segment.LineAlignmentRise;
+        } else if (!segment.LeadingSpaceIsExpandable) {
+            return;
+        }
+        if (underline != OfficeIMO.OfficeTextDecorationStyle.None) {
+            (double offset, double thickness) = MeasureTextRule(segment.Font, segment.NamedFont, fontSize, underline: true, options, fontSize * -0.15D, 0.5D);
+            AddTextRule(ref rules, new TextRule(x, x + width, lineY + rise + offset, thickness, color, underline));
+        }
+        if (strike != OfficeIMO.OfficeTextDecorationStyle.None) {
+            (double offset, double thickness) = MeasureTextRule(segment.Font, segment.NamedFont, fontSize, underline: false, options, fontSize * 0.32D, 0.5D);
+            AddTextRule(ref rules, new TextRule(x, x + width, lineY + rise + offset, thickness, color, strike));
+        }
+    }
+
+    /// <summary>Adds a rule, extending an equal one that ends where it starts so a line has no seams at its spaces.</summary>
+    private static void AddTextRule(ref List<TextRule>? rules, TextRule rule) {
+        if (rule.X2 <= rule.X1 || rule.Style == OfficeIMO.OfficeTextDecorationStyle.None) return;
+        rules ??= new List<TextRule>();
+        // A run can carry an underline and a strike, so its continuation is within the last two.
+        for (int index = rules.Count - 1; index >= 0 && index >= rules.Count - 2; index--) {
+            TextRule last = rules[index];
+            if (Math.Abs(last.X2 - rule.X1) < 0.01D && Math.Abs(last.Y - rule.Y) < 0.001D && Math.Abs(last.Thickness - rule.Thickness) < 0.001D &&
+                last.Style == rule.Style && last.Color == rule.Color) {
+                rules[index] = last with { X2 = rule.X2 };
+                return;
+            }
+        }
+        rules.Add(rule);
+    }
+
+    private static void AppendTextRules(StringBuilder sb, List<TextRule> rules, bool artifact) {
+        foreach (TextRule rule in rules) {
+            AppendArtifactBegin(sb, artifact);
+            AppendPageTextDecorationLine(sb, rule.X1, rule.X2, rule.Y, rule.Thickness, rule.Color, rule.Style);
+            AppendArtifactEnd(sb, artifact);
+        }
+    }
+}

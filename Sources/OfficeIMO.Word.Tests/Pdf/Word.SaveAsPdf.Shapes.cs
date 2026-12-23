@@ -46,7 +46,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void SaveAsPdf_OfficeIMOEngine_Preserves_DrawingML_Line_Preset_As_Horizontal() {
+        public void SaveAsPdf_OfficeIMOEngine_Draws_DrawingML_Line_Preset_Across_Its_Frame() {
             string docPath = Path.Combine(_directoryWithFiles, "PdfNativeDrawingLinePresetGeometry.docx");
             using WordDocument document = WordDocument.Create(docPath);
             WordShape line = document.AddParagraph().AddShape(OfficePresetShapeType.Line, OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(24));
@@ -56,9 +56,8 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(OfficeShapeKind.Line, shape.Kind);
             Assert.Equal(2, shape.Points.Count);
-            Assert.Equal(shape.Points[0].Y, shape.Points[1].Y);
-            Assert.Equal(0D, shape.Points[0].Y, precision: 3);
-            Assert.True(shape.Points[1].X > shape.Points[0].X);
+            Assert.Equal(80D, shape.Points[1].X - shape.Points[0].X, precision: 3);
+            Assert.Equal(24D, shape.Points[1].Y - shape.Points[0].Y, precision: 3);
         }
 
         [Fact]

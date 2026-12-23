@@ -136,6 +136,7 @@ public sealed class PdfHeadingStyle {
     /// <summary>Retains whether imported source expands its final logical line.</summary>
     internal bool JustifyLastLine { get; set; }
     internal bool AlignJustifiedRemainderRight { get; set; }
+    internal bool CompressJustifiedWordSpaces { get; set; } = true;
 
     /// <summary>Creates a copy of this heading style.</summary>
     public PdfHeadingStyle Clone() {
@@ -149,6 +150,7 @@ public sealed class PdfHeadingStyle {
             JustifyExplicitLineBreaks = JustifyExplicitLineBreaks,
             JustifyLastLine = JustifyLastLine,
             AlignJustifiedRemainderRight = AlignJustifiedRemainderRight,
+            CompressJustifiedWordSpaces = CompressJustifiedWordSpaces,
             FontSize = FontSize,
             _spacing = _spacing,
             LineHeight = LineHeight,

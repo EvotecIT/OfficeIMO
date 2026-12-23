@@ -6,12 +6,17 @@ namespace OfficeIMO.Excel {
             int budget = MaxResolvedFormulaRangeCells;
             if (tokens.Count != 2) return false;
             if (tokens.Any(string.IsNullOrWhiteSpace)) { array = ArrayError("#VALUE!"); return true; }
-            if (!TryReadStatisticalInput(tokens[0], ref budget, out var data, out _)
+            if (!TryReadStatisticalInput(tokens[0], ref budget, out var data, out bool dataAreCollection)
                 || !TryReadStatisticalInput(tokens[1], ref budget, out var binValues, out bool binsAreCollection)
                 || ContainsUnresolvedFormula(data) || ContainsUnresolvedFormula(binValues)) return false;
             if (_formulaReferenceError.IsError) { array = ArrayError(_formulaReferenceError.ErrorCode!); return true; }
             foreach (FormulaArgumentValue value in data) {
                 if (value.IsError) { array = ArrayError(value.ErrorCode!); return true; }
+            }
+            // Text counts as nothing, but a single logical value, as an IF without its last argument gives, is no data at all.
+            if (!dataAreCollection && data[0].IsBoolean && data[0].SourceCellKind == null) {
+                array = ArrayError("#VALUE!");
+                return true;
             }
             if (!binsAreCollection && binValues[0].IsError) {
                 array = ArrayError(binValues[0].ErrorCode!);

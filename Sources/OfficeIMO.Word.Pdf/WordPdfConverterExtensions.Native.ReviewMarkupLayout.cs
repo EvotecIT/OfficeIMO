@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
@@ -6,6 +7,21 @@ namespace OfficeIMO.Word.Pdf {
         // Word's built-in Balloon Text style, used when the document does not define it.
         private const string NativeBalloonTextFont = "Segoe UI";
         private const double NativeBalloonTextSize = 9D;
+
+        // Word for Windows writes text for a 600 dpi device, one glyph at a time. Word for Mac writes it for 300 dpi, but
+        // keeps each line's exact glyph spacing.
+        private static readonly PdfCore.PdfTextPlacement NativeWindowsTextPlacement = new(72D / 600D, 0.17D, WholeAdvances: true);
+        private static readonly PdfCore.PdfTextPlacement NativeMacTextPlacement = new(72D / 300D, 0D, WholeAdvances: false);
+
+        // Set this runtime switch to true to place text and lines exactly where the layout puts them, without Word's rounding.
+        internal const string ExactPlacementSwitch = "OfficeIMO.Word.Pdf.UseExactPlacement";
+
+        private static PdfCore.PdfTextPlacement? ResolveNativeTextPlacement(WordPdfExportOptions? options) =>
+            options?.UseExactPlacement ?? (AppContext.TryGetSwitch(ExactPlacementSwitch, out bool exact) && exact) ? null
+                : UsesNativeWindowsEdition(options) ? NativeWindowsTextPlacement : NativeMacTextPlacement;
+
+        private static bool UsesNativeWindowsEdition(WordPdfExportOptions? options) =>
+            NativeMarkupPaneLayout.For(options?.WordEdition ?? WordPdfWordEdition.Automatic).IsWindows;
 
         /// <summary>
         /// The markup pane as one Word draws it, measured on its PDF export. The page shrinks so that the text column, the
@@ -25,9 +41,9 @@ namespace OfficeIMO.Word.Pdf {
                 BalloonGap = 1.1D, IsWindows = true
             };
 
-            internal static NativeMarkupPaneLayout For(WordPdfMarkupLayout layout) => layout switch {
-                WordPdfMarkupLayout.WordForWindows => Windows,
-                WordPdfMarkupLayout.WordForMac => Mac,
+            internal static NativeMarkupPaneLayout For(WordPdfWordEdition layout) => layout switch {
+                WordPdfWordEdition.WordForWindows => Windows,
+                WordPdfWordEdition.WordForMac => Mac,
                 _ => RuntimeInformation.IsOSPlatform(OSPlatform.OSX) ? Mac : Windows
             };
 

@@ -27,10 +27,25 @@ internal static partial class PdfWriter {
         private void ConsumeEmptyLine(SpacerBlock line) {
             bool numbered = NumbersLines && !line.SuppressLineNumber && currentPageBaseOptions.LineNumbering != null;
             if (ShouldAdvanceForBlockHeight(line.FitHeight)) NewPage();
+            ClearEmptyLineOfExclusions(line);
             double available = y - FootnoteBodyBottom;
             ConsumeSpacer(line.FitHeight <= available + .001D ? Math.Min(line.Height, available) : line.Height);
             // An empty line has no glyphs to stand on; its number takes the usual share of the line below the baseline.
             if (numbered) NumberLine(y + line.Height * .22D);
+        }
+
+        /// <summary>The narrowest room beside a floating object that Word still uses for a line.</summary>
+        private const double MinimumWrappedLineWidth = 72D;
+
+        /// <summary>Starts an empty line below the floating objects that leave it no room, as a line of text would.</summary>
+        private void ClearEmptyLineOfExclusions(SpacerBlock line) {
+            if (!HasPictureExclusions && floatingTables.Count == 0) return;
+            TextExclusionBounds[] exclusions = GetCurrentTextExclusions().ToArray();
+            if (exclusions.Length == 0) return;
+            double gap = ResolveTextRowFrame(currentOpts.MarginLeft.ToPoints(), width, y, line.Height, MinimumWrappedLineWidth, exclusions).Gap;
+            if (gap <= .001D) return;
+            if (y - gap - line.FitHeight < FootnoteBodyBottom) NewPage();
+            else ConsumeSpacer(gap);
         }
 
         private void NumberLine(double baseline) {

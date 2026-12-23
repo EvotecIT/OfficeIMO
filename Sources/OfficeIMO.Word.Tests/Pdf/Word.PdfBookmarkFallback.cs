@@ -168,6 +168,6 @@ public partial class Word {
     }
 
     private static W.Hyperlink BookmarkFallbackLink(string first, string second, string name) => new(new W.Run(
-        new W.RunProperties(new W.RunFonts { Ascii = "Courier", HighAnsi = "Courier" }, new W.Bold(), new W.FontSize { Val = "24" }),
+        new W.RunProperties(new W.RunFonts { Ascii = "Courier", HighAnsi = "Courier" }, new W.Bold(), new W.FontSize { Val = "24" }, new W.Underline { Val = W.UnderlineValues.Single }),
         new W.Text(first), new W.TabChar(), new W.Text(second))) { Anchor = name };
 }

@@ -23,6 +23,23 @@ namespace OfficeIMO.Word.Pdf {
             return bottom is > 0L and <= 12_700L * 1_584L ? bottom.Value / 12_700D : 0D;
         }
 
+        // The other extents widen the picture's advance and move its top down, by at most the size of a large page.
+        private static PdfCore.PdfInlineImage WithNativeInlineImageMargin(WordImage image, PdfCore.PdfInlineImage inline) {
+            OfficeXmlNode extent = image.DrawingNode().Child(WordXml.Wp, "inline").Child(WordXml.Wp, "effectExtent");
+            double Side(string name) => extent.Int64Attr(name) is long value and > 0L and <= 12_700L * 1_584L ? value / 12_700D : 0D;
+            return inline.WithFrameMargin(Side("l"), Side("t"), Side("r"));
+        }
+
+        /// <summary>
+        /// Gives inline pictures the font, colour, underline, strike and review markup of the run that holds them.
+        /// </summary>
+        private static List<PdfCore.PdfTextRun> StyleNativeInlinePictures(IEnumerable<PdfCore.PdfTextRun> pictures, WordParagraph run,
+            NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {
+            PdfCore.PdfTextRun style = CreateNativeCellTextRun(string.Empty, run, tableStyleDefaults, nativeDefaults, nativeFontMap);
+            return pictures.Select(picture => picture.InlineElement is PdfCore.PdfInlineImage image
+                ? PdfCore.PdfTextRun.Inline(image, style).WithLayoutAnchor(style.LayoutAnchor) : picture).ToList();
+        }
+
         private static bool TryCreateNativeCellInlineImage(WordImage image, out PdfCore.PdfTextRun? run, WordPdfExportOptions? options = null,
             System.Threading.CancellationToken cancellationToken = default, bool reportPreparationWarnings = true,
             bool clipToParagraphFragment = false, string? linkUri = null, bool allowFrameOverflow = false) {
@@ -31,12 +48,13 @@ namespace OfficeIMO.Word.Pdf {
                     cancellationToken: options?.CancellationToken ?? cancellationToken, svgFallbackReport: options)) return false;
             double width = image.Width?.ToPoints() ?? 144D;
             double height = image.Height?.ToPoints() ?? 144D;
-            run = PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(prepared, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height),
+            var inline = new PdfCore.PdfInlineImage(prepared, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height),
                 CreateNativeImageStyle(image, options, "inline image"), baselineOffset: global::OfficeIMO.OfficeLength.Points(GetNativeInlineImageBottomExtent(image)),
                 linkUri: linkUri) {
                 ClipToParagraphFragment = clipToParagraphFragment,
                 AllowFrameOverflow = allowFrameOverflow
-            });
+            };
+            run = PdfCore.PdfTextRun.Inline(allowFrameOverflow ? WithNativeInlineImageMargin(image, inline) : inline);
             return true;
         }
     }

@@ -103,7 +103,7 @@ internal static partial class PdfWriter {
                 (ScaleTableFontSizeForShrink((paragraph.FontSize?.ToPoints()), runFontSizeScale, minimumShrinkFontSize) is { } points2810874636 ? global::OfficeIMO.OfficeLength.Points(points2810874636) : (global::OfficeIMO.OfficeLength?)null),
                 paragraph.LineSpacing, paragraph.WidowControl, paragraph.KeepTogether, paragraph.KeepWithNext,
                 paragraph.JustificationMode, paragraph.JustifyExplicitLineBreaks, paragraph.JustifyLastLine, paragraph.UseWordJustificationSpacing, paragraph.FitText) {
-                AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight
+                AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight, CompressJustifiedWordSpaces = paragraph.CompressJustifiedWordSpaces
             });
         }
 
@@ -232,7 +232,7 @@ internal static partial class PdfWriter {
             JustificationMode = paragraph.JustificationMode,
             JustifyExplicitLineBreaks = paragraph.JustifyExplicitLineBreaks,
             JustifyLastLine = paragraph.JustifyLastLine,
-            AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight,
+            AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight, CompressJustifiedWordSpaces = paragraph.CompressJustifiedWordSpaces,
             UseWordJustificationSpacing = paragraph.UseWordJustificationSpacing
         };
 

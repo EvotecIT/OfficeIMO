@@ -380,14 +380,14 @@ internal static partial class PdfWriter {
         return skipColumns;
     }
 
-    private static void DrawTableHorizontalLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double width, double xOrigin, double[] columnWidths, double columnGap, double y, bool[] skipColumns, bool artifact = false) {
+    private static void DrawTableHorizontalLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double width, double xOrigin, double[] columnWidths, double columnGap, double y, bool[] skipColumns, bool artifact = false, PaintGrid? grid = null) {
         if (columnWidths.Length == 0) {
             return;
         }
 
         double tableWidth = GetTableCellWidth(columnWidths, 0, columnWidths.Length, columnGap);
         if (!HasSkippedColumns(skipColumns, columnWidths.Length)) {
-            DrawHLine(sb, color, width, xOrigin, xOrigin + tableWidth, y, artifact);
+            DrawHLine(sb, color, width, xOrigin, xOrigin + tableWidth, y, artifact, grid: grid);
             return;
         }
 
@@ -405,7 +405,7 @@ internal static partial class PdfWriter {
             bool skip = column < skipColumns.Length && skipColumns[column];
             if (skip) {
                 if (segmentStart >= 0) {
-                    DrawHLine(sb, color, width, columnLefts[segmentStart], columnRights[column - 1], y, artifact);
+                    DrawHLine(sb, color, width, columnLefts[segmentStart], columnRights[column - 1], y, artifact, grid: grid);
                     segmentStart = -1;
                 }
 
@@ -418,18 +418,18 @@ internal static partial class PdfWriter {
         }
 
         if (segmentStart >= 0) {
-            DrawHLine(sb, color, width, columnLefts[segmentStart], columnRights[columnWidths.Length - 1], y, artifact);
+            DrawHLine(sb, color, width, columnLefts[segmentStart], columnRights[columnWidths.Length - 1], y, artifact, grid: grid);
         }
     }
 
-    private static void DrawTableRowFill(StringBuilder sb, global::OfficeIMO.OfficeColor color, double xOrigin, double[] columnWidths, double columnGap, double y, double height, bool[] skipColumns, bool artifact = false) {
+    private static void DrawTableRowFill(StringBuilder sb, global::OfficeIMO.OfficeColor color, double xOrigin, double[] columnWidths, double columnGap, double y, double height, bool[] skipColumns, bool artifact = false, PaintGrid? grid = null) {
         if (columnWidths.Length == 0) {
             return;
         }
 
         double tableWidth = GetTableCellWidth(columnWidths, 0, columnWidths.Length, columnGap);
         if (!HasSkippedColumns(skipColumns, columnWidths.Length)) {
-            DrawRowFill(sb, color, xOrigin, y, tableWidth, height, artifact);
+            DrawRowFill(sb, color, xOrigin, y, tableWidth, height, artifact, grid: grid);
             return;
         }
 
@@ -447,7 +447,7 @@ internal static partial class PdfWriter {
             bool skip = column < skipColumns.Length && skipColumns[column];
             if (skip) {
                 if (segmentStart >= 0) {
-                    DrawRowFill(sb, color, columnLefts[segmentStart], y, columnRights[column - 1] - columnLefts[segmentStart], height, artifact);
+                    DrawRowFill(sb, color, columnLefts[segmentStart], y, columnRights[column - 1] - columnLefts[segmentStart], height, artifact, grid: grid);
                     segmentStart = -1;
                 }
 
@@ -460,7 +460,7 @@ internal static partial class PdfWriter {
         }
 
         if (segmentStart >= 0) {
-            DrawRowFill(sb, color, columnLefts[segmentStart], y, columnRights[columnWidths.Length - 1] - columnLefts[segmentStart], height, artifact);
+            DrawRowFill(sb, color, columnLefts[segmentStart], y, columnRights[columnWidths.Length - 1] - columnLefts[segmentStart], height, artifact, grid: grid);
         }
     }
 

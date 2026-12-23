@@ -655,7 +655,10 @@ namespace OfficeIMO.Word.Pdf {
 
         private static void AddNativeTableGridBeforePlaceholders(List<PdfCore.PdfTableCell> cells, int count) {
             for (int i = 0; i < count; i++) {
-                cells.Add(PdfCore.PdfTableCell.TextCell(string.Empty));
+                cells.Add(new PdfCore.PdfTableCell(Array.Empty<PdfCore.PdfTextRun>(), paragraphs: null) {
+                    SuppressEmptyLine = true,
+                    IsGridFiller = true
+                });
             }
         }
 

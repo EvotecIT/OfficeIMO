@@ -967,7 +967,7 @@ public sealed partial class PdfCreateOptions {
         }
 
         try {
-            fontProgram = PdfFontProgramCache.GetTrueType(embeddedFont.DataSnapshot, embeddedFont.FontName);
+            fontProgram = PdfFontProgramCache.GetTrueType(embeddedFont.DataSnapshot, embeddedFont.FontName).WithTextPlacement(TextPlacement);
         } catch (System.Exception exception) when (PdfFontDiagnostics.IsFontProgramException(exception)) {
             ReportEmbeddedFontProgramFailure(font, embeddedFont, exception);
             (_embeddedFontProgramFailures ??= new System.Collections.Generic.HashSet<PdfStandardFont>()).Add(font);
@@ -999,7 +999,7 @@ public sealed partial class PdfCreateOptions {
         }
 
         try {
-            fontProgram = PdfFontProgramCache.GetTrueType(embeddedFont.DataSnapshot, embeddedFont.FontName);
+            fontProgram = PdfFontProgramCache.GetTrueType(embeddedFont.DataSnapshot, embeddedFont.FontName).WithTextPlacement(TextPlacement);
         } catch (System.Exception exception) when (PdfFontDiagnostics.IsFontProgramException(exception)) {
             ReportEmbeddedFontProgramFailure(font, embeddedFont, exception);
             throw;
@@ -1030,7 +1030,7 @@ public sealed partial class PdfCreateOptions {
         }
 
         try {
-            fontProgram = PdfFontProgramCache.GetOpenTypeCff(embeddedFont.DataSnapshot, embeddedFont.FontName);
+            fontProgram = PdfFontProgramCache.GetOpenTypeCff(embeddedFont.DataSnapshot, embeddedFont.FontName).WithTextPlacement(TextPlacement);
         } catch (System.Exception exception) when (PdfFontDiagnostics.IsFontProgramException(exception)) {
             ReportEmbeddedFontProgramFailure(font, embeddedFont, exception);
             (_embeddedFontProgramFailures ??= new System.Collections.Generic.HashSet<PdfStandardFont>()).Add(font);
@@ -1057,7 +1057,7 @@ public sealed partial class PdfCreateOptions {
         }
 
         try {
-            fontProgram = PdfFontProgramCache.GetOpenTypeCff(embeddedFont.DataSnapshot, embeddedFont.FontName);
+            fontProgram = PdfFontProgramCache.GetOpenTypeCff(embeddedFont.DataSnapshot, embeddedFont.FontName).WithTextPlacement(TextPlacement);
         } catch (System.Exception exception) when (PdfFontDiagnostics.IsFontProgramException(exception)) {
             ReportEmbeddedFontProgramFailure(font, embeddedFont, exception);
             throw;

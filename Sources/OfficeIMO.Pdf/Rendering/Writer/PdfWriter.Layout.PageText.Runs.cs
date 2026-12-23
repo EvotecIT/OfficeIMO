@@ -162,6 +162,7 @@ internal static partial class PdfWriter {
         OfficeAlignment alignment = OfficeAlignment.Left) {
         var lines = BuildPageTextLineRuns(runs);
         double[] baselines = BuildPageTextLineBaselines(lines, y, fontSize);
+        for (int index = 0; index < baselines.Length; index++) baselines[index] = SnapTextBaseline(baselines[index], opts);
         AppendPageTextRunDecorations(sb, lines, baselines, baseFont, fontSize, color, x, opts, lineBoxWidth, alignment);
 
         var content = new ContentStreamBuilder(sb)

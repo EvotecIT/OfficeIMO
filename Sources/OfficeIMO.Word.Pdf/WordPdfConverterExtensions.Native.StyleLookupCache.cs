@@ -18,6 +18,7 @@ namespace OfficeIMO.Word.Pdf {
             internal Dictionary<string, NativeCharacterStyleDefaults> CharacterDefaults { get; } = new(StringComparer.Ordinal);
             internal string? DefaultParagraphStyleId { get; }
             internal string? DefaultTableStyleId { get; }
+            internal bool DefinesNormalTable => DefaultTableStyleId != null || TableStyles.ContainsKey("TableNormal");
             private int _indexedStyleCount;
             private int _cachedStyleReferenceCount;
 
@@ -79,8 +80,10 @@ namespace OfficeIMO.Word.Pdf {
                 _indexedStyleCount++;
             }
 
+            // A paragraph that names a missing style, or a style of another type, takes the default paragraph style.
             internal string? ResolveParagraphStyleId(string? styleId) =>
-                string.IsNullOrWhiteSpace(styleId) ? DefaultParagraphStyleId : styleId;
+                string.IsNullOrWhiteSpace(styleId) || DefaultParagraphStyleId != null && !ParagraphStyles.ContainsKey(styleId!)
+                    ? DefaultParagraphStyleId : styleId;
 
             internal string? ResolveTableStyleId(string? styleId) =>
                 string.IsNullOrWhiteSpace(styleId) ? DefaultTableStyleId : styleId;

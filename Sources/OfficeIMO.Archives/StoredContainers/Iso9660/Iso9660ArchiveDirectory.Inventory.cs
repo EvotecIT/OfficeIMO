@@ -183,7 +183,7 @@ internal sealed partial class Iso9660ArchiveDirectory {
                 LinkKind = kind == ArchiveEntryKind.SymbolicLink ? ArchiveLinkKind.SymbolicLink
                     : kind == ArchiveEntryKind.HardLink ? ArchiveLinkKind.HardLink : null
             };
-            _index.AddIsoMember(entry, length == 0 ? Array.Empty<(long, long)>() : member.Extents);
+            _index.AddMember(entry, length == 0 ? Array.Empty<(long, long)>() : member.Extents);
             PushChildren(pending, node, supplement, path);
         }
     }

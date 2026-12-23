@@ -57,7 +57,7 @@ namespace OfficeIMO.Archives {
                         work = checked(work + entry.Length);
                     } else if (_package != null) {
                         decoded = checked(decoded + _package.ReadExpansion(ordinal));
-                        compressed = checked(compressed + _package.ReadExpansion(ordinal));
+                        compressed = checked(compressed + _package.ReadInput(ordinal));
                         work = checked(work + _package.WorkFor(ordinal));
                     } else if (_rar5 != null || _rarLegacy?.HasSolidGroups == true) {
                         continue;

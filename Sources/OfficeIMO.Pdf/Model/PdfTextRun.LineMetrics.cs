@@ -1,5 +1,7 @@
 namespace OfficeIMO.Pdf;
 
+internal enum PdfFloatClearance { None, Left, Right, All }
+
 public sealed partial class PdfTextRun {
     /// <summary>Whether the run supplies the descent of its paragraph line box.</summary>
     /// <remarks>Numbering labels supply ascent only; glyph painting retains their complete font metrics.</remarks>
@@ -14,6 +16,12 @@ public sealed partial class PdfTextRun {
     internal double BaselineShift {
         get => _rare?.BaselineShift ?? 0D;
         set { if (_rare != null || value != 0D) EditRare().BaselineShift = value; }
+    }
+
+    /// <summary>For a line break, the side on which the next line must start clear of floating objects.</summary>
+    internal PdfFloatClearance FloatClearance {
+        get => _rare?.FloatClearance ?? PdfFloatClearance.None;
+        set { if (_rare != null || value != PdfFloatClearance.None) EditRare().FloatClearance = value; }
     }
 
     /// <summary>Automatic hyphenation of imported text, or null to keep its words whole.</summary>

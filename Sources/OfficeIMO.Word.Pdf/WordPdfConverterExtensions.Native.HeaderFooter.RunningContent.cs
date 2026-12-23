@@ -59,7 +59,7 @@ public static partial class WordPdfConverterExtensions {
             double minimumHeight = 0D;
             double joinedLineHeight = double.PositiveInfinity;
             ordinaryStoriesSupported &= story.Node().Elements().All(element => element.IsW("p") ||
-                element.IsW("sdt") && IsNativeParagraphOnlyRunningBlock(element));
+                element.IsW("sdt") && IsNativeParagraphOnlyRunningBlock(element) || IsNativeStoryRangeMarker(element));
             // Without a required table/field story, retain the established simple
             // projection unless every text box can keep its own anchored frame.
             // It preserves its distinct presentation override contract.
@@ -82,7 +82,7 @@ public static partial class WordPdfConverterExtensions {
                     source.Descendants(WordXml.W, "pict").All(picture => IsNativePlacedRunningTextBoxFallback(picture) ||
                         IsNativeRunningVmlPicture(picture) || IsNativeRunningFloatingShapeFallback(picture) ||
                         placedGroups && IsNativeShapeGroupFallback(picture)) &&
-                    !source.HasDescendant(WordXml.W, "object") &&
+                    source.Descendants(WordXml.W, "object").All(IsNativeRunningVmlPicture) &&
                     source.Descendants(WordXml.Mc, "AlternateContent").All(alternate => IsNativePlacedRunningTextBoxAlternate(alternate) ||
                         IsNativeRunningFloatingShapeAlternate(alternate) && alternate.Elements(WordXml.Mc, "Choice")
                             .SelectMany(choice => choice.Descendants(WordXml.W, "drawing"))
@@ -260,11 +260,16 @@ public static partial class WordPdfConverterExtensions {
         alternate.HasDescendant(WordXml.W, "txbxContent") &&
         alternate.Elements(WordXml.Mc, "Choice").All(choice => choice.Descendants(WordXml.W, "drawing").All(IsNativePlacedRunningTextBoxDrawing));
 
+    /// <summary>Marks a position between paragraphs, such as a bookmark or tracked range end, and draws nothing.</summary>
+    private static bool IsNativeStoryRangeMarker(OfficeXmlNode element) => element.NamespaceId == WordXml.W && !element.HasChildren() &&
+        (element.LocalName is "bookmarkStart" or "bookmarkEnd" or "proofErr" or "permStart" or "permEnd" ||
+         element.LocalName.EndsWith("RangeStart", StringComparison.Ordinal) || element.LocalName.EndsWith("RangeEnd", StringComparison.Ordinal));
+
     // Word's page-number galleries wrap the footer paragraph in a block content
     // control. Its paragraphs flow like direct story paragraphs.
     private static bool IsNativeParagraphOnlyRunningBlock(OfficeXmlNode block) =>
         block.WChild("sdtContent") is { Exists: true } content && content.HasChildren() &&
-        content.Elements().All(child => child.IsW("p") ||
+        content.Elements().All(child => child.IsW("p") || IsNativeStoryRangeMarker(child) ||
             child.IsW("sdt") && IsNativeParagraphOnlyRunningBlock(child));
 
     private static bool IsNativeRunningPictureDrawing(OfficeXmlNode drawing, WordSection section,
@@ -351,6 +356,8 @@ public static partial class WordPdfConverterExtensions {
         bool includeGeneratedPageNumber = true, bool geometryOnly = false) {
         defaults = defaults with { RunningStoryHasDisallowedTextBoxPeers = HasNativeRunningStoryPeerConstraint(story, defaults) };
         IReadOnlyList<WordElement> elements = story == null ? Array.Empty<WordElement>() : CollapseNativeParagraphElements(story.Elements);
+        if (story != null && !isFooter && AddsNativePageBackgroundParagraph(section._document, options))
+            elements = elements.Append(WordConverterNodes.ParagraphView(section._document, CreateNativeDetachedBodyElement(section._document, "p"))).ToArray();
         RecordNativeRunningStoryJoinDiagnostics(elements, listMarkers, defaults, fontMap, options);
         // Running callbacks are evaluated while the PDF is written, after the
         // operation report is captured. Discover approximation diagnostics now.
@@ -439,6 +446,10 @@ public static partial class WordPdfConverterExtensions {
                     GetNativePageNumberFormat(options), context, null)), global::OfficeIMO.OfficeAlignment.Right);
         };
     }
+
+    /// <summary>Word for Mac anchors a page background in a paragraph of its own, in the default style, at the end of every header.</summary>
+    private static bool AddsNativePageBackgroundParagraph(WordDocument document, WordPdfExportOptions? options) =>
+        !UsesNativeWindowsEdition(options) && document.BodyNode().Parent.WChild("background").Exists;
 
     private static void RecordNativeRunningStoryJoinDiagnostics(IReadOnlyList<WordElement> elements,
         IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers, NativeDocumentDefaults defaults,

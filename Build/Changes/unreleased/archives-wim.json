@@ -1,0 +1,9 @@
+{
+  "kind": "added",
+  "pr": 4686,
+  "packages": [
+    "OfficeIMO.Archives",
+    "OfficeIMO.Reader.Archives"
+  ],
+  "description": "`ArchiveReader` opens, verifies and extracts Windows imaging files (`.wim`), uncompressed or with XPRESS or LZX compression, and split sets when given all their `.swm` parts. With several images in a file, each one is a folder named by its number. Hard links, symbolic links, junctions and named streams are listed, and every file is checked against its SHA-1. LZMS (`.esd`) is not supported. Document ingestion reads `.wim` files too. `ArchiveRecovery` now keeps symbolic links from cpio, ISO 9660 and WIM files instead of skipping them."
+}

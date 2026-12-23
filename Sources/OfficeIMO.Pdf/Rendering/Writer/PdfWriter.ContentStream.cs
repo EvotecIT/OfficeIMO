@@ -300,7 +300,7 @@ internal sealed partial class ContentStreamBuilder {
         _sb.Append(" Tf\n");
         if (T._inText) {
             T._fontResource = resourceName;
-            T._fontSize = size;
+            T._fontSize = T._paintedFontSize = size;
             T._fontPrecise = preserveLogicalPrecision;
             OwnWrite();
         }

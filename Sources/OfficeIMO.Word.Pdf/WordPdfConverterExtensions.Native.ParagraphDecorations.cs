@@ -140,25 +140,37 @@ namespace OfficeIMO.Word.Pdf {
             };
         }
 
-        // A double border takes three times its line width: two lines with a gap of the same width between them.
-        private static bool IsNativeDoubleBorder(NativeParagraphBorderSide border) =>
-            border.Style == "double";
+        // The thin line of a thick and thin border, and the small gap beside it, keep this width at every border size.
+        private const double NativeThinBorderLinePoints = 0.75D;
 
-        private static double GetNativeBorderThickness(NativeParagraphBorderSide border) =>
-            (border.Size ?? 4U) / 8D * (IsNativeDoubleBorder(border) ? 3D : 1D);
+        /// <summary>The widths of a border's lines and of the gaps between them, from the top down.</summary>
+        private static double[] GetNativeBorderStrokes(NativeParagraphBorderSide border) {
+            double width = (border.Size ?? 4U) / 8D;
+            return border.Style switch {
+                "double" => new[] { width, width, width },
+                "thinThickSmallGap" => new[] { NativeThinBorderLinePoints, NativeThinBorderLinePoints, width },
+                "thickThinSmallGap" => new[] { width, NativeThinBorderLinePoints, NativeThinBorderLinePoints },
+                _ => new[] { width }
+            };
+        }
+
+        private static double GetNativeBorderThickness(NativeParagraphBorderSide border) => GetNativeBorderStrokes(border).Sum();
 
         private static void RenderNativeBorderRule(INativePdfFlow flow, PdfCore.PdfHorizontalRuleStyle style, NativeParagraphBorderSide border) {
-            if (!IsNativeDoubleBorder(border)) {
+            double[] strokes = GetNativeBorderStrokes(border);
+            if (strokes.Length == 1) {
                 flow.HR(style: style);
                 return;
             }
             PdfCore.PdfHorizontalRuleStyle first = style.Clone();
+            first.Thickness = global::OfficeIMO.OfficeLength.Points(strokes[0]);
             first.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
             first.KeepWithNext = true;
             flow.HR(style: first);
             PdfCore.PdfHorizontalRuleStyle second = style.Clone();
             second.LeadingOffset = 0D;
-            second.SpacingBefore = style.Thickness;
+            second.SpacingBefore = global::OfficeIMO.OfficeLength.Points(strokes[1]);
+            second.Thickness = global::OfficeIMO.OfficeLength.Points(strokes[2]);
             flow.HR(style: second);
         }
 

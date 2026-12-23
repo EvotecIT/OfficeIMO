@@ -35,6 +35,9 @@ namespace OfficeIMO.Word.Pdf {
             NativeParagraphBorders Borders) {
             public bool? SmallCaps { get; init; }
             public bool? BiDi { get; init; }
+            /// <summary>The left indent that still applies once numbering from the style chain has set its own.</summary>
+            public double? ListLeftIndent { get; init; }
+            public double? ListFirstLineIndent { get; init; }
             /// <summary>The style's own value. A table style comes between it and the document default.</summary>
             public bool? SuppressAutoHyphens { get; init; }
             public bool? SuppressLineNumbers { get; init; }
@@ -123,6 +126,8 @@ namespace OfficeIMO.Word.Pdf {
             double? leftIndent = null;
             double? rightIndent = null;
             double? firstLineIndent = null;
+            double? listLeftIndent = null;
+            double? listFirstLineIndent = null;
             string? alignment = null;
             bool? pageBreakBefore = null;
             bool? keepTogether = null;
@@ -177,17 +182,21 @@ namespace OfficeIMO.Word.Pdf {
                         spacingAfter = GetNativeSpacingAfterPoints(spacing, effectiveFontSize, effectiveLineHeight) ?? spacingAfter;
                     }
 
+                    // The style that attaches the numbering takes the level's indents over those it inherits.
+                    if (paragraphProperties.WChild("numPr").Exists) listLeftIndent = listFirstLineIndent = null;
                     OfficeXmlNode indentation = paragraphProperties.WChild("ind");
                     if (indentation.Exists) {
-                        leftIndent = ConvertNativeTwipsToPoints(indentation.WAttr("left") ?? indentation.WAttr("start")) ?? leftIndent;
+                        double? styleLeftIndent = ConvertNativeTwipsToPoints(indentation.WAttr("left") ?? indentation.WAttr("start"));
+                        leftIndent = styleLeftIndent ?? leftIndent;
+                        listLeftIndent = styleLeftIndent ?? listLeftIndent;
                         rightIndent = ConvertNativeTwipsToPoints(indentation.WAttr("right") ?? indentation.WAttr("end")) ?? rightIndent;
 
                         double? firstLine = ConvertNativeTwipsToPoints(indentation.WAttr("firstLine"));
                         double? hanging = ConvertNativeTwipsToPoints(indentation.WAttr("hanging"));
                         if (hanging.HasValue) {
-                            firstLineIndent = -hanging.Value;
+                            firstLineIndent = listFirstLineIndent = -hanging.Value;
                         } else if (firstLine.HasValue) {
-                            firstLineIndent = firstLine.Value;
+                            firstLineIndent = listFirstLineIndent = firstLine.Value;
                         }
                     }
 
@@ -235,7 +244,7 @@ namespace OfficeIMO.Word.Pdf {
                 widowControl,
                 contextualSpacing,
                 shadingFillColorHex,
-                borders) { SmallCaps = smallCaps, BiDi = bidi, SuppressAutoHyphens = suppressAutoHyphens, SuppressLineNumbers = suppressLineNumbers, FontFamilies = fontFamilies, ComplexScript = complexScript, TextSpacing = textSpacing, LineSpacing = authoredLineSpacing, ParagraphSpacing = paragraphSpacing };
+                borders) { SmallCaps = smallCaps, BiDi = bidi, SuppressAutoHyphens = suppressAutoHyphens, SuppressLineNumbers = suppressLineNumbers, FontFamilies = fontFamilies, ComplexScript = complexScript, TextSpacing = textSpacing, LineSpacing = authoredLineSpacing, ParagraphSpacing = paragraphSpacing, ListLeftIndent = listLeftIndent, ListFirstLineIndent = listFirstLineIndent };
             if (cache != null && !string.IsNullOrWhiteSpace(resolvedStyleId)) {
                 cache.ParagraphDefaults[resolvedStyleId!] = result;
             }

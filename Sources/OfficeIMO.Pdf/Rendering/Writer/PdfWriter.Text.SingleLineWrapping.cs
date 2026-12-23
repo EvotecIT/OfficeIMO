@@ -1,7 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
-    private static (System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>> Lines, System.Collections.Generic.List<double> LineHeights) WrapRichRunsCoreWithFirstLineOrigin(System.Collections.Generic.IEnumerable<PdfTextRun> runs, double maxWidthPts, double fontSize, PdfStandardFont baseFont, double lineHeight, double? firstLineWidthPts, double? firstLineOriginOffsetPts, double tabStopWidth, PdfCreateOptions? options, System.Collections.Generic.IReadOnlyList<PdfTabStop>? tabStops = null, Func<int, double, double, double, (double Width, double Origin, double Gap)>? lineLayout = null, double? minimumLineHeight = null, PdfLineSpacing? lineSpacing = null, PdfTextWhitespaceMode? textWhitespaceMode = null, RichWrapPurpose purpose = RichWrapPurpose.Layout, double? inlineRuleWidth = null, double? firstLineInlineRuleWidth = null, PdfJustificationMode? wordJustificationMode = null, Func<int, double, double, double, RichTextRowFrame>? rowLayout = null, System.Threading.CancellationToken cancellationToken = default) {
+    private static (System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>> Lines, System.Collections.Generic.List<double> LineHeights) WrapRichRunsCoreWithFirstLineOrigin(System.Collections.Generic.IEnumerable<PdfTextRun> runs, double maxWidthPts, double fontSize, PdfStandardFont baseFont, double lineHeight, double? firstLineWidthPts, double? firstLineOriginOffsetPts, double tabStopWidth, PdfCreateOptions? options, System.Collections.Generic.IReadOnlyList<PdfTabStop>? tabStops = null, Func<int, double, double, double, (double Width, double Origin, double Gap)>? lineLayout = null, double? minimumLineHeight = null, PdfLineSpacing? lineSpacing = null, PdfTextWhitespaceMode? textWhitespaceMode = null, RichWrapPurpose purpose = RichWrapPurpose.Layout, double? inlineRuleWidth = null, double? firstLineInlineRuleWidth = null, PdfJustificationMode? wordJustificationMode = null, RichRowLayout? rowLayout = null, System.Threading.CancellationToken cancellationToken = default) {
         bool normalized = false;
         // A caller's shaping provider sees each measurement, so text that does not fit is never measured twice.
         if ((options?.TextShapingProviderSnapshot == null || ReferenceEquals(options.TextShapingProviderSnapshot, OfficeIMO.Drawing.OfficeManagedTextShapingProvider.Instance)) &&
@@ -115,6 +115,7 @@ internal static partial class PdfWriter {
                 leadingDecorationColor: first ? null : runUnderlineColor,
                 leadingDecorationFontSize: first ? 0D : decorationFontSize,
                 leadingDecorationTextRise: first ? 0D : decorationTextRise,
+                leadingStrikethroughStyle: first || !strike ? OfficeIMO.OfficeTextDecorationStyle.None : RunStrikethroughStyle(strikethroughStyle),
                 leadingIsTab: false, leadingTabAlignment: PdfTabAlignment.Left, leadingSpaceCount: first ? 0 : 1,
                 leadingIsOrdinarySpace: !first).WithSourceTabRun(null));
             lineWidth += tokenWidth + leadingAdvance;

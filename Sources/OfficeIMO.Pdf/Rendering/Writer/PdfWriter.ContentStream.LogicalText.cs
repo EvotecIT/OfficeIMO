@@ -23,6 +23,7 @@ internal sealed partial class ContentStreamBuilder {
         T._positionKnown = true;
         T._textA = a; T._textB = b; T._textC = c; T._textD = d;
         T._textE = T._lineE = e; T._textF = T._lineF = f;
+        T._penOffset = 0D; T._onGrid = false;
     }
 
     private void AdvanceTrackedText(double advance) {
@@ -197,10 +198,14 @@ internal sealed partial class ContentStreamBuilder {
         double adjustment = -(e - T._textE) / a * 1000D / (T._showFontSize * T._textScale);
         // Larger moves (tab stops, columns, cells) stay explicit so readers keep separate runs.
         if (double.IsNaN(adjustment) || double.IsInfinity(adjustment) || Math.Abs(adjustment) > MaximumFoldedMove1000) return false;
-        if (Math.Abs(adjustment) >= 0.000005D) {
+        if (T._onGrid && Math.Abs(e - T._textE) < MaximumGridRestatement) {
+            // Layout restates the position the last glyphs already reached; the pen stays on its grid.
+            T._penOffset -= e - T._textE;
+        } else if (Math.Abs(adjustment) >= 0.000005D) {
             OpenShow(T._showFontSize);
             ShowNumberElement(adjustment, precise: true);
             CloseShow();
+            T._onGrid = false;
         }
         T._textE = T._lineE = e;
         T._textF = T._lineF = f;
@@ -212,6 +217,7 @@ internal sealed partial class ContentStreamBuilder {
     // can pin; only the remaining clusters get their own ActualText-scoped show operator.
     private void WriteLogicalGlyphs(IReadOnlyList<PdfGlyphInfo> glyphs, PdfTextShowCommand command, double fontSize, double textRise, int startIndex = 0, int? endIndex = null) {
         int limit = endIndex ?? glyphs.Count;
+        if (TryWriteGridGlyphs(glyphs, command, fontSize, textRise, startIndex, limit)) return;
         double tracking1000 = (command.Tracking?.GetAdjustment(fontSize / command.FontMetricScale) ?? 0D)
             * 1000D / command.UnitsPerEm * (command.NegativeTracking ? -1D : 1D);
         IPdfGlyphTextPinner? pinner = command.Pinner;

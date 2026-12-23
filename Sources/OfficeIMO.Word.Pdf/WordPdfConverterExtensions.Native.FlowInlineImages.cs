@@ -23,7 +23,12 @@ namespace OfficeIMO.Word.Pdf {
                 story.IsW("body") || story.IsW("footnote") || story.IsW("endnote"));
             bool clipToParagraphFragment = ordinaryStoryParagraph && paragraphNode.Ancestors().Any(story =>
                 story.IsW("hdr") || story.IsW("ftr"));
-            if (!allowFrameOverflow && !runs.Any(run => IsNativeRenderableTextRun(run, paragraph))) return images;
+            if (!allowFrameOverflow && !runs.Any(run => IsNativeRenderableTextRun(run, paragraph))) {
+                // A running paragraph with only a picture is a line of text when the picture is shown as inserted.
+                if (!clipToParagraphFragment || CurrentNativeReviewMarkup is not { } markup ||
+                    !runs.Any(run => run.IsImage && markup.IsInserted(run.RunNode()))) return images;
+                allowFrameOverflow = true;
+            }
             int limit = options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph;
             int count = 0;
             foreach (WordParagraph run in runs) {
@@ -32,7 +37,7 @@ namespace OfficeIMO.Word.Pdf {
                     options?.CancellationToken.ThrowIfCancellationRequested();
                     if (++count > limit) throw ImageLimit(options);
                     OfficeXmlNode occurrence = image.OccurrenceNode();
-                    bool inlineVml = clipToParagraphFragment &&
+                    bool inlineVml = ordinaryStoryParagraph &&
                         IsNativeInlineVmlPicture(image.VmlShapeNode());
                     if ((!image.DrawingNode().Child(WordXml.Wp, "inline").IsNone || inlineVml) &&
                         !occurrence.Ancestors().Any(ancestor => ancestor.IsRunContentControl() && IsNativePictureControl(ancestor)) &&
@@ -60,10 +65,10 @@ namespace OfficeIMO.Word.Pdf {
                 double height = image.Height?.ToPoints() ?? 144D;
                 PdfCore.PdfImageStyle style = CreateNativeImageStyle(image, options, "inline image");
                 style.ScaleDownToFit = false;
-                inline = PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(prepared, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height), style, global::OfficeIMO.OfficeLength.Points(GetNativeInlineImageBottomExtent(image)),
+                inline = PdfCore.PdfTextRun.Inline(WithNativeInlineImageMargin(image, new PdfCore.PdfInlineImage(prepared, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height), style, global::OfficeIMO.OfficeLength.Points(GetNativeInlineImageBottomExtent(image)),
                     linkUri: GetNativeImageLink(image)) {
                     AllowFrameOverflow = true
-                });
+                }));
                 return true;
             } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch }) {
                 // The ordinary image path owns unavailable/linked-image diagnostics.

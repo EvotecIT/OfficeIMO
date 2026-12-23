@@ -17,6 +17,14 @@ namespace OfficeIMO.Word.Pdf {
                 finalContent.InlineElement == null && EndsWithNativeLineBreak(finalContent.Text);
         }
 
+        /// <summary>
+        /// Whether the paragraph's last visible content is a picture. Text before it can wrap onto its own line and
+        /// leave the picture alone with the paragraph mark.
+        /// </summary>
+        private static bool EndsWithNativePicture(System.Collections.Generic.IEnumerable<PdfCore.PdfTextRun> runs) =>
+            runs.LastOrDefault(run => run.InlineElement != null || !run.IsLineBoxStrut && !string.IsNullOrWhiteSpace(run.Text))?
+                .InlineElement is PdfCore.PdfInlineImage { EquationText: null, EquationSource: null };
+
         private static PdfCore.PdfTextRun CreateNativeParagraphMarkStrut(WordParagraph paragraph,
             NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {
             // Resolve a detached view of the mark through the ordinary typography

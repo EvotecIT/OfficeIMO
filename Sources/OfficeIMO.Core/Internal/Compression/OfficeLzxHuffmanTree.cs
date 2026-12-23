@@ -5,16 +5,24 @@ namespace OfficeIMO;
 /// </summary>
 internal sealed class OfficeLzxHuffmanTree {
     private const int MaximumPathLength = 16;
+    private const int TableBits = 10;
     private readonly int[] _counts;
     private readonly int[] _firstCodes;
     private readonly int[] _firstSymbolIndexes;
     private readonly int[] _symbols;
+    // Paths of up to TableBits resolve in one lookup: the symbol above its five-bit length, or zero for a longer path.
+    private readonly ushort[] _table = new ushort[1 << TableBits];
 
     private OfficeLzxHuffmanTree(int[] counts, int[] firstCodes, int[] firstSymbolIndexes, int[] symbols) {
         _counts = counts;
         _firstCodes = firstCodes;
         _firstSymbolIndexes = firstSymbolIndexes;
         _symbols = symbols;
+        for (int length = 1; length <= TableBits; length++) {
+            int run = 1 << (TableBits - length);
+            for (int index = 0; index < counts[length]; index++)
+                _table.AsSpan((firstCodes[length] + index) * run, run).Fill((ushort)(symbols[firstSymbolIndexes[length] + index] << 5 | length));
+        }
     }
 
     internal static OfficeLzxHuffmanTree Empty { get; } = new OfficeLzxHuffmanTree(
@@ -71,6 +79,12 @@ internal sealed class OfficeLzxHuffmanTree {
     internal int Decode(OfficeLzxBitReader reader) {
         ArgumentNullException.ThrowIfNull(reader);
         if (_symbols.Length == 0) throw Corrupt("The LZX stream uses an empty Huffman tree.");
+
+        int entry = _table[reader.PeekBits(TableBits)];
+        if (entry != 0) {
+            reader.ReadBits(entry & 31);
+            return entry >> 5;
+        }
 
         int code = 0;
         for (int length = 1; length <= MaximumPathLength; length++) {

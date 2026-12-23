@@ -166,11 +166,14 @@ namespace OfficeIMO.Word.Pdf {
         public WordPdfMarkupView Markup { get; set; } = WordPdfMarkupView.AllMarkup;
 
         /// <summary>
-        /// Selects whether <see cref="WordPdfMarkupView.AllMarkup"/> lays out the markup pane as Word for Windows or as Word
-        /// for Mac does. Defaults to <see cref="WordPdfMarkupLayout.Automatic"/>, which follows the system the export runs
+        /// Selects whether pages follow Word for Windows or Word for Mac where their PDF output differs: the grid text is
+        /// set on and the markup pane of <see cref="WordPdfMarkupView.AllMarkup"/>. Defaults to <see cref="WordPdfWordEdition.Automatic"/>, which follows the system the export runs
         /// on; choose one Word to get the same pages on every system.
         /// </summary>
-        public WordPdfMarkupLayout MarkupLayout { get; set; }
+        public WordPdfWordEdition WordEdition { get; set; }
+
+        /// <summary>Overrides the runtime switch that turns off Word's rounding of painted positions.</summary>
+        internal bool? UseExactPlacement { get; set; }
 
         /// <summary>
         /// Applies shared deterministic typography resources to the first-party PDF engine.
@@ -286,7 +289,8 @@ namespace OfficeIMO.Word.Pdf {
                 PageNumberFormat = PageNumberFormat,
                 DefaultTableBorders = DefaultTableBorders,
                 Markup = Markup,
-                MarkupLayout = MarkupLayout
+                WordEdition = WordEdition,
+                UseExactPlacement = UseExactPlacement
             };
             CopyOutputOptionsTo(clone);
             // The setter would forget what the rendering profile owns of the PDF settings, so the fields move directly.
@@ -318,7 +322,7 @@ namespace OfficeIMO.Word.Pdf {
                 throw new ArgumentException("CurrentDateTime applies only when DateTimeFields is Refresh.", nameof(CurrentDateTime));
             }
             if (!Enum.IsDefined(typeof(WordPdfMarkupView), Markup)) throw new ArgumentOutOfRangeException(nameof(Markup));
-            if (!Enum.IsDefined(typeof(WordPdfMarkupLayout), MarkupLayout)) throw new ArgumentOutOfRangeException(nameof(MarkupLayout));
+            if (!Enum.IsDefined(typeof(WordPdfWordEdition), WordEdition)) throw new ArgumentOutOfRangeException(nameof(WordEdition));
             if (_pdfOptions.MaxGeneratedOutputBytes.HasValue) {
                 throw new ArgumentException("Set MaxOutputBytes on WordPdfExportOptions instead of PdfOptions.MaxGeneratedOutputBytes.", nameof(PdfOptions));
             }

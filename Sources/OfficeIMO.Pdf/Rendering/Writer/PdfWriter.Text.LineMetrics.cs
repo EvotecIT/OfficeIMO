@@ -13,6 +13,10 @@ internal static partial class PdfWriter {
         internal double FragmentTopGap { get; set; }
         internal bool IsFragmentContext { get; set; }
         internal double BaselineOffset { get; set; }
+        /// <summary>The text's own depth below the baseline, for lines whose box comes from the font's line metrics.</summary>
+        internal double? FontDescent { get; set; }
+        /// <summary>The space multiple line spacing adds below the text's own line box.</summary>
+        internal double FontLeading { get; set; }
         internal double? FrameFitHeight { get; set; }
         internal double MinimumContentHeight { get; set; }
         internal PdfTabStop[]? BarTabStops { get; set; }
@@ -25,7 +29,7 @@ internal static partial class PdfWriter {
 
         /// <summary>Creates an empty line retaining placement and paragraph decorations independently of its text.</summary>
         internal RichLine CopyPlacement() => new RichLine {
-            IsFragmentContext = IsFragmentContext, BaselineOffset = BaselineOffset, FrameFitHeight = FrameFitHeight, MinimumContentHeight = MinimumContentHeight,
+            IsFragmentContext = IsFragmentContext, BaselineOffset = BaselineOffset, FontDescent = FontDescent, FontLeading = FontLeading, FrameFitHeight = FrameFitHeight, MinimumContentHeight = MinimumContentHeight,
             BarTabStops = BarTabStops, BarOriginOffset = BarOriginOffset, BarLineHeight = BarLineHeight,
             BarSpacingBefore = BarSpacingBefore, BarSpacingAfter = BarSpacingAfter,
             IsFirstParagraphLine = IsFirstParagraphLine, IsLastParagraphLine = IsLastParagraphLine
@@ -58,7 +62,10 @@ internal static partial class PdfWriter {
     private static void RefreshRichLinePlacementMetrics(RichLine line, PdfStandardFont baseFont,
         double fontSize, PdfCreateOptions? options, PdfLineSpacing? spacing) {
         foreach (RichSeg segment in line) segment.LineAlignmentRise = ResolveRichRunLineAlignmentRise(segment, options, spacing);
-        line.BaselineOffset = ResolveRichLineBaselineOffset(line, baseFont, fontSize, options, spacing);
+        line.BaselineOffset = ResolveRichLineBaselineOffset(line, baseFont, fontSize, options, spacing, out double fontDescent);
+        line.FontDescent = spacing?.FontLineBoxMultiplier != null && !spacing.IsExact ? fontDescent : null;
+        line.FontLeading = spacing is { FontLineBoxMultiplier: { } natural, LineGridPitch: null, Rule: OfficeLineSpacingRule.Multiple }
+            ? (line.BaselineOffset + fontDescent) * Math.Max(0D, spacing.MultipleValue!.Value / natural - 1D) : 0D;
         line.MinimumContentHeight = 0D;
         line.FrameFitHeight = null;
         if (spacing == null) {
@@ -71,14 +78,14 @@ internal static partial class PdfWriter {
 
     private static double ResolveRichLineBaselineOffset(
         IReadOnlyList<RichSeg> segments, PdfStandardFont baseFont, double fontSize,
-        PdfCreateOptions? options, PdfLineSpacing? spacing) {
+        PdfCreateOptions? options, PdfLineSpacing? spacing, out double descent) {
+        descent = 0D;
         double fallbackAscent = GetAscenderForOptions(baseFont, fontSize, options);
         if (spacing?.IsExact == true) return spacing.FixedLineBoxBaselineOffset ?? fallbackAscent;
 
         double ascent = 0D;
         double bodyAscent = 0D;
         double inlineAscent = 0D;
-        double descent = 0D;
         double smallestTextSize = double.MaxValue;
         foreach (RichSeg segment in segments) {
             if (segment.InlineElement == null && segment.Text.Length > 0) smallestTextSize = Math.Min(smallestTextSize, segment.FontSize);
@@ -96,7 +103,8 @@ internal static partial class PdfWriter {
             } else if (segment.InlineElement is { } inline && !UsesInlineRunTextMetrics(inline)) {
                 ascent = Math.Max(ascent, inline.BaselineOffset.ToPoints() + inline.Height.ToPoints());
                 inlineAscent = Math.Max(inlineAscent, inline.BaselineOffset.ToPoints() + inline.Height.ToPoints());
-                descent = Math.Max(descent, -inline.BaselineOffset.ToPoints());
+                descent = Math.Max(descent, ResolveInlineLineDescent(inline, segment.Font, segment.NamedFont, segment.FontSize,
+                    segment.Underline, options, spacing));
             } else {
                 GetRichRunLineMetrics(segment.Font, segment.NamedFont,
                     ResolveScriptLineBoxSize(segment.FontSize, segment.ScriptLineBoxSize, spacing), segment.Baseline,
@@ -105,6 +113,8 @@ internal static partial class PdfWriter {
                 if (segment.ContributesLineBoxDescent) {
                     bodyAscent = Math.Max(bodyAscent, runAscent);
                     descent = Math.Max(descent, runDescent);
+                } else if (segment.IsLineBoxStrut && inlineAscent > 0D && bodyAscent == 0D) {
+                    descent += ResolvePictureLineMarkLeading(segment.Font, segment.NamedFont, segment.FontSize, options, spacing);
                 }
             }
         }
@@ -121,6 +131,32 @@ internal static partial class PdfWriter {
         if (spacing == null && bodyAscent > 0D && inlineAscent == 0D && bodyAscent < fallbackAscent &&
             smallestTextSize >= fontSize * 0.85D && smallestTextSize != double.MaxValue) ascent = Math.Max(ascent, fallbackAscent);
         return ascent;
+    }
+
+    /// <summary>The room an inline object keeps below the baseline of its line.</summary>
+    /// <remarks>
+    /// Under font line-box spacing a picture stands on the baseline and its run adds no descent. An underlined picture
+    /// keeps the font's descent, where the underline is drawn.
+    /// </remarks>
+    private static double ResolveInlineLineDescent(PdfInlineElement inline, PdfStandardFont font, PdfNamedFontFace? namedFont,
+        double fontSize, bool underlined, PdfCreateOptions? options, PdfLineSpacing? spacing) {
+        double below = Math.Max(0D, -inline.BaselineOffset.ToPoints());
+        if (inline is not PdfInlineImage { EquationText: null, EquationSource: null } ||
+            spacing?.FontLineBoxMultiplier == null || spacing.IsExact || !underlined) return below;
+        GetRichRunLineMetrics(font, namedFont, fontSize, OfficeTextBaseline.Normal, options, spacing, out _, out double descent);
+        return Math.Max(below, descent);
+    }
+
+    /// <summary>
+    /// The distance multiple spacing adds below a line of pictures that ends its paragraph: the paragraph mark's font
+    /// line is spaced as text is, so its extra leading stays below the pictures.
+    /// </summary>
+    private static double ResolvePictureLineMarkLeading(PdfStandardFont font, PdfNamedFontFace? namedFont,
+        double fontSize, PdfCreateOptions? options, PdfLineSpacing? spacing) {
+        if (spacing?.FontLineBoxMultiplier is not double natural || spacing.Rule != OfficeLineSpacingRule.Multiple ||
+            spacing.LineGridPitch.HasValue) return 0D;
+        GetRichRunLineMetrics(font, namedFont, fontSize, OfficeTextBaseline.Normal, options, spacing, out double ascent, out double descent);
+        return Math.Max(0D, (ascent + descent) * (spacing.MultipleValue!.Value / natural - 1D));
     }
 
     // Imported script text is resized before layout; under font line-box spacing its line box, and so the
@@ -140,7 +176,7 @@ internal static partial class PdfWriter {
             rise += ResolveFontLineAlignmentRise(font, namedFont, size, options, spacing);
         if (spacing?.FontLineBoxMultiplier is double natural) {
             OfficeIMO.Drawing.OfficeOpenTypeLineMetrics? metrics = ResolveFontLineMetrics(font, namedFont, options);
-            double fontDescent = metrics.HasValue ? size * metrics.Value.DescentRatio
+            double fontDescent = metrics.HasValue ? size * metrics.Value.LineBoxDescentRatio
                 : GetDescenderForOptions(font, namedFont, size, options);
             ascent = rise + (spacing.FixedFontLeading.HasValue
                 ? spacing.GetFixedFontLineBox(size, IsFixedPitchFont(font, metrics))
@@ -180,22 +216,25 @@ internal static partial class PdfWriter {
         PdfStandardFont font, PdfNamedFontFace? namedFont, PdfCreateOptions? options) {
         if (options == null) return null;
         if (namedFont.HasValue) {
-            if (options.TryGetNamedFontProgram(namedFont.Value, out PdfTrueTypeFontProgram? namedTrueType) && namedTrueType != null)
-                return namedTrueType.LineMetrics;
-            if (options.TryGetNamedOpenTypeCffFontProgram(namedFont.Value, out PdfOpenTypeCffFontProgram? namedCff) && namedCff != null)
-                return namedCff.LineMetrics;
+            if (options.IsAutomaticFallbackFamily(namedFont.Value.FamilyKey))
+                return ResolveNamedFontLineMetrics(namedFont.Value, options)?.WithoutEastAsianLeading();
+            if (ResolveNamedFontLineMetrics(namedFont.Value, options) is { } named) return named;
         }
         if (options.TryGetEmbeddedStandardFontProgram(font, out PdfTrueTypeFontProgram? trueType) && trueType != null)
-            return trueType.LineMetrics;
+            return options.IsAutomaticFallbackFamily(font) ? trueType.LineMetrics?.WithoutEastAsianLeading() : trueType.LineMetrics;
         if (options.TryGetEmbeddedStandardOpenTypeCffFontProgram(font, out PdfOpenTypeCffFontProgram? cff) && cff != null)
             return cff.LineMetrics;
         return null;
     }
 
+    private static OfficeIMO.Drawing.OfficeOpenTypeLineMetrics? ResolveNamedFontLineMetrics(PdfNamedFontFace namedFont, PdfCreateOptions options) =>
+        options.TryGetNamedFontProgram(namedFont, out PdfTrueTypeFontProgram? trueType) && trueType != null ? trueType.LineMetrics
+            : options.TryGetNamedOpenTypeCffFontProgram(namedFont, out PdfOpenTypeCffFontProgram? cff) ? cff?.LineMetrics : null;
+
     private static double AdjustRichLineBaseline(double baseline, IReadOnlyList<RichSeg> segments,
         PdfCreateOptions options, double fontSize, PdfStandardFont? baselineFont = null) {
         double baseAscent = GetAscenderForOptions(baselineFont ?? ChooseNormal(options.DefaultFont), fontSize, options);
-        if (segments is RichLine line) return baseline + baseAscent - line.BaselineOffset;
+        if (segments is RichLine line) return SnapRichLineBaseline(baseline + baseAscent - line.BaselineOffset, line, options);
 
         // Positioned text already carries an authored baseline. Retain that
         // geometry; these lines do not participate in paragraph line layout.
@@ -204,7 +243,7 @@ internal static partial class PdfWriter {
             if (segment.InlineElement is { } inline)
                 requiredAscent = Math.Max(requiredAscent, inline.BaselineOffset.ToPoints() + inline.Height.ToPoints());
         }
-        return baseline - Math.Max(0D, requiredAscent - baseAscent);
+        return SnapTextBaseline(baseline - Math.Max(0D, requiredAscent - baseAscent), options);
     }
 
     private static void GetRichLineInkMetrics(IReadOnlyList<RichSeg> line, PdfCreateOptions options,
