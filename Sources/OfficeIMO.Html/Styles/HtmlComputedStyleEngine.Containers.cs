@@ -324,18 +324,19 @@ public static partial class HtmlComputedStyleEngine {
     }
 
     private static bool EvaluateContainerCondition(string condition, ContainerQueryContext context, MediaEnvironment environment,
-        bool enforceResolutionLimits) {
+        bool enforceResolutionLimits, int depth = 0) {
+        if (depth > MaxConditionDepth) return false;
         string normalized = condition.Trim();
         if (normalized.Length == 0) return false;
-        if (StartsWithLogicalNot(normalized)) return !EvaluateContainerCondition(normalized.Substring(3).Trim(), context, environment, enforceResolutionLimits);
+        if (StartsWithLogicalNot(normalized)) return !EvaluateContainerCondition(normalized.Substring(3).Trim(), context, environment, enforceResolutionLimits, depth + 1);
 
         IReadOnlyList<string> orParts = SplitTopLevelLogical(normalized, "or").ToList();
-        if (orParts.Count > 1) return orParts.Any(part => EvaluateContainerCondition(part, context, environment, enforceResolutionLimits));
+        if (orParts.Count > 1) return orParts.Any(part => EvaluateContainerCondition(part, context, environment, enforceResolutionLimits, depth + 1));
         IReadOnlyList<string> andParts = SplitTopLevelLogical(normalized, "and").ToList();
-        if (andParts.Count > 1) return andParts.All(part => EvaluateContainerCondition(part, context, environment, enforceResolutionLimits));
+        if (andParts.Count > 1) return andParts.All(part => EvaluateContainerCondition(part, context, environment, enforceResolutionLimits, depth + 1));
 
         if (normalized[0] == '(' && FindMatchingParenthesis(normalized, 0) == normalized.Length - 1) {
-            return EvaluateContainerCondition(normalized.Substring(1, normalized.Length - 2), context, environment, enforceResolutionLimits);
+            return EvaluateContainerCondition(normalized.Substring(1, normalized.Length - 2), context, environment, enforceResolutionLimits, depth + 1);
         }
         if (normalized.StartsWith("style(", StringComparison.OrdinalIgnoreCase)
             && normalized.EndsWith(")", StringComparison.Ordinal)) {

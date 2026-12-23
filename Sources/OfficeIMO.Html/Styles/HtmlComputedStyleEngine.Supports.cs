@@ -7,6 +7,9 @@ internal enum HtmlSupportsConditionEvaluation {
 }
 
 public static partial class HtmlComputedStyleEngine {
+    // How deep a condition's brackets, "not" and combined parts are followed.
+    private const int MaxConditionDepth = 256;
+
     private static bool IsSupportsRule(AngleSharp.Css.Dom.ICssRule rule) =>
         rule is AngleSharp.Css.Dom.ICssSupportsRule;
 
@@ -38,12 +41,13 @@ public static partial class HtmlComputedStyleEngine {
         return evaluation != HtmlSupportsConditionEvaluation.Unknown;
     }
 
-    private static HtmlSupportsConditionEvaluation EvaluateSupportsConditionStatus(string conditionText) {
+    private static HtmlSupportsConditionEvaluation EvaluateSupportsConditionStatus(string conditionText, int depth = 0) {
+        if (depth > MaxConditionDepth) return HtmlSupportsConditionEvaluation.Unknown;
         string normalized = conditionText.Trim();
         if (normalized.Length == 0) return HtmlSupportsConditionEvaluation.True;
 
         if (StartsWithLogicalNot(normalized)) {
-            HtmlSupportsConditionEvaluation nested = EvaluateSupportsConditionStatus(normalized.Substring(3).TrimStart());
+            HtmlSupportsConditionEvaluation nested = EvaluateSupportsConditionStatus(normalized.Substring(3).TrimStart(), depth + 1);
             return nested == HtmlSupportsConditionEvaluation.True
                 ? HtmlSupportsConditionEvaluation.False
                 : nested == HtmlSupportsConditionEvaluation.False
@@ -55,7 +59,7 @@ public static partial class HtmlComputedStyleEngine {
         if (orParts.Count > 1) {
             bool unknown = false;
             foreach (string part in orParts) {
-                HtmlSupportsConditionEvaluation result = EvaluateSupportsConditionStatus(part);
+                HtmlSupportsConditionEvaluation result = EvaluateSupportsConditionStatus(part, depth + 1);
                 if (result == HtmlSupportsConditionEvaluation.True) return HtmlSupportsConditionEvaluation.True;
                 unknown |= result == HtmlSupportsConditionEvaluation.Unknown;
             }
@@ -66,7 +70,7 @@ public static partial class HtmlComputedStyleEngine {
         if (andParts.Count > 1) {
             bool unknown = false;
             foreach (string part in andParts) {
-                HtmlSupportsConditionEvaluation result = EvaluateSupportsConditionStatus(part);
+                HtmlSupportsConditionEvaluation result = EvaluateSupportsConditionStatus(part, depth + 1);
                 if (result == HtmlSupportsConditionEvaluation.False) return HtmlSupportsConditionEvaluation.False;
                 unknown |= result == HtmlSupportsConditionEvaluation.Unknown;
             }
@@ -76,7 +80,7 @@ public static partial class HtmlComputedStyleEngine {
         if (normalized[0] == '(') {
             int close = FindMatchingParenthesis(normalized, 0);
             if (close == normalized.Length - 1) {
-                return EvaluateSupportsConditionStatus(normalized.Substring(1, normalized.Length - 2));
+                return EvaluateSupportsConditionStatus(normalized.Substring(1, normalized.Length - 2), depth + 1);
             }
         }
 
@@ -94,30 +98,31 @@ public static partial class HtmlComputedStyleEngine {
     private static bool EvaluateSupportsCondition(string conditionText) =>
         EvaluateSupportsCondition(conditionText, includeProvenanceImageProperties: false);
 
-    private static bool EvaluateSupportsCondition(string conditionText, bool includeProvenanceImageProperties) {
+    private static bool EvaluateSupportsCondition(string conditionText, bool includeProvenanceImageProperties, int depth = 0) {
+        if (depth > MaxConditionDepth) return false;
         string normalized = conditionText.Trim();
         if (normalized.Length == 0) {
             return true;
         }
 
         if (StartsWithLogicalNot(normalized)) {
-            return !EvaluateSupportsCondition(normalized.Substring(3).TrimStart(), includeProvenanceImageProperties);
+            return !EvaluateSupportsCondition(normalized.Substring(3).TrimStart(), includeProvenanceImageProperties, depth + 1);
         }
 
         List<string> orParts = SplitTopLevelLogical(normalized, "or").ToList();
         if (orParts.Count > 1) {
-            return orParts.Any(part => EvaluateSupportsCondition(part, includeProvenanceImageProperties));
+            return orParts.Any(part => EvaluateSupportsCondition(part, includeProvenanceImageProperties, depth + 1));
         }
 
         List<string> andParts = SplitTopLevelLogical(normalized, "and").ToList();
         if (andParts.Count > 1) {
-            return andParts.All(part => EvaluateSupportsCondition(part, includeProvenanceImageProperties));
+            return andParts.All(part => EvaluateSupportsCondition(part, includeProvenanceImageProperties, depth + 1));
         }
 
         if (normalized[0] == '(') {
             int close = FindMatchingParenthesis(normalized, 0);
             if (close == normalized.Length - 1) {
-                return EvaluateSupportsCondition(normalized.Substring(1, normalized.Length - 2), includeProvenanceImageProperties);
+                return EvaluateSupportsCondition(normalized.Substring(1, normalized.Length - 2), includeProvenanceImageProperties, depth + 1);
             }
         }
 

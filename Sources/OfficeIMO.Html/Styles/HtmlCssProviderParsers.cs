@@ -1,3 +1,4 @@
+using AngleSharp.Css.Dom;
 using AngleSharp.Css.Parser;
 
 namespace OfficeIMO.Html;
@@ -10,14 +11,37 @@ namespace OfficeIMO.Html;
 /// provider events and contexts are not documented as thread-safe.
 /// </summary>
 internal static class HtmlCssProviderParsers {
+    /// <summary>
+    /// The deepest bracket nesting handed to the provider. It parses rules, functions and conditions recursively
+    /// without a limit of its own, and running out of stack ends the process instead of raising an exception.
+    /// </summary>
+    internal const int MaxNestingDepth = 512;
+
     [ThreadStatic] private static CssParser? _declarations;
     [ThreadStatic] private static CssParser? _stylesheets;
 
-    /// <summary>The parser with default options, for declarations and stylesheets that drop unknown declarations.</summary>
-    internal static CssParser Declarations => _declarations ??= new CssParser();
+    /// <summary>Parses declarations with the default options, which drop unknown declarations.</summary>
+    internal static ICssStyleDeclaration? ParseDeclaration(string css) {
+        ThrowIfNestedTooDeeply(css);
+        return (_declarations ??= new CssParser()).ParseDeclaration(css);
+    }
 
-    /// <summary>The parser that keeps unknown declarations, for author stylesheet rules.</summary>
-    internal static CssParser StylesheetsWithUnknownDeclarations => _stylesheets ??= new CssParser(new CssParserOptions {
-        IsIncludingUnknownDeclarations = true
-    });
+    /// <summary>Parses a stylesheet with the default options, which drop unknown declarations.</summary>
+    internal static ICssStyleSheet ParseStyleSheet(string css) {
+        ThrowIfNestedTooDeeply(css);
+        return (_declarations ??= new CssParser()).ParseStyleSheet(css);
+    }
+
+    /// <summary>Parses author stylesheet rules, keeping unknown declarations.</summary>
+    internal static ICssStyleSheet ParseStyleSheetWithUnknownDeclarations(string css) {
+        ThrowIfNestedTooDeeply(css);
+        return (_stylesheets ??= new CssParser(new CssParserOptions { IsIncludingUnknownDeclarations = true })).ParseStyleSheet(css);
+    }
+
+    private static void ThrowIfNestedTooDeeply(string css) {
+        if (!HtmlCssRuleBlockScanner.IsNestedDeeperThan(css, MaxNestingDepth)) return;
+        throw HtmlDomLimit.Exceeded(HtmlConversionDiagnosticCodes.CssNestingDepthLimitExceeded,
+            "CSS processing exceeded the configured conversion complexity limit.",
+            nameof(HtmlConversionLimits.MaxCssNestingDepth), MaxNestingDepth + 1, MaxNestingDepth);
+    }
 }

@@ -1,29 +1,33 @@
 using System.Globalization;
 using System.Numerics;
-using System.Text;
 
 namespace OfficeIMO.Json;
 
 /// <summary>
-/// An exact decimal number, <see cref="Mantissa"/> × 10^<see cref="Exponent"/>, normalized so equal values have equal
+/// An exact decimal number, its significant digits × 10^<see cref="Exponent"/>, normalized so equal values have equal
 /// fields. It lets comparisons, equality and <c>multipleOf</c> work on numbers beyond <see cref="decimal"/> and
-/// <see cref="double"/> precision without loss.
+/// <see cref="double"/> precision without loss. The digits stay text, so reading and writing a number takes time in
+/// proportion to its length however long it is.
 /// </summary>
 internal readonly struct JsonExactNumber {
     private const int MaxSignificantExponentDigits = 9;
 
-    private JsonExactNumber(BigInteger mantissa, int exponent, int digits) {
-        Mantissa = mantissa;
+    // Without leading or trailing zeros; null for zero.
+    private readonly string? _digits;
+
+    private JsonExactNumber(string? digits, int exponent, int sign) {
+        _digits = digits;
         Exponent = exponent;
-        Digits = digits;
+        Sign = sign;
     }
 
-    public BigInteger Mantissa { get; }
+    /// <summary>-1, 0 or 1.</summary>
+    public int Sign { get; }
     public int Exponent { get; }
-    /// <summary>The number of decimal digits in the mantissa's magnitude; 1 for zero.</summary>
-    public int Digits { get; }
+    /// <summary>The number of significant decimal digits; 1 for zero.</summary>
+    public int Digits => _digits?.Length ?? 1;
 
-    public bool IsInteger => Mantissa.IsZero || Exponent >= 0;
+    public bool IsInteger => Sign == 0 || Exponent >= 0;
 
     /// <summary>Parses <c>[+-]digits[.digits][(e|E)[+-]digits]</c>; returns false for other text or exponents beyond nine significant digits.</summary>
     public static bool TryParse(string text, out JsonExactNumber number) {
@@ -31,15 +35,15 @@ internal readonly struct JsonExactNumber {
         int i = 0;
         bool negative = false;
         if (i < text.Length && (text[i] == '-' || text[i] == '+')) negative = text[i++] == '-';
-        var digits = new StringBuilder(text.Length);
-        int fraction = 0;
-        bool any = false;
-        while (i < text.Length && IsDigit(text[i])) { digits.Append(text[i++]); any = true; }
+        int whole = i;
+        while (i < text.Length && IsDigit(text[i])) i++;
+        int wholeEnd = i, fraction = i;
         if (i < text.Length && text[i] == '.') {
-            i++;
-            while (i < text.Length && IsDigit(text[i])) { digits.Append(text[i++]); fraction++; any = true; }
+            fraction = ++i;
+            while (i < text.Length && IsDigit(text[i])) i++;
         }
-        if (!any) return false;
+        int fractionLength = i - fraction;
+        if (wholeEnd == whole && fractionLength == 0) return false;
         long exponent = 0;
         if (i < text.Length && (text[i] == 'e' || text[i] == 'E')) {
             i++;
@@ -56,23 +60,18 @@ internal readonly struct JsonExactNumber {
             if (negativeExponent) exponent = -exponent;
         }
         if (i != text.Length) return false;
-        exponent -= fraction;
+        exponent -= fractionLength;
+        string digits = fractionLength == 0 ? text : text.Substring(whole, wholeEnd - whole) + text.Substring(fraction, fractionLength);
         // Normalize: no leading zeros, no trailing zeros (they move into the exponent).
-        int first = 0;
-        while (first < digits.Length - 1 && digits[first] == '0') first++;
-        int last = digits.Length - 1;
-        while (last > first && digits[last] == '0') {
-            last--;
+        int first = fractionLength == 0 ? whole : 0, end = fractionLength == 0 ? wholeEnd : digits.Length;
+        while (first < end && digits[first] == '0') first++;
+        if (first == end) return true;
+        while (digits[end - 1] == '0') {
+            end--;
             exponent++;
         }
-        string significant = digits.ToString(first, last - first + 1);
-        if (significant == "0") {
-            number = new JsonExactNumber(BigInteger.Zero, 0, 1);
-            return true;
-        }
         if (exponent > int.MaxValue / 2 || exponent < int.MinValue / 2) return false;
-        BigInteger mantissa = BigInteger.Parse(significant, NumberStyles.None, CultureInfo.InvariantCulture);
-        number = new JsonExactNumber(negative ? -mantissa : mantissa, (int)exponent, significant.Length);
+        number = new JsonExactNumber(digits.Substring(first, end - first), (int)exponent, negative ? -1 : 1);
         return true;
     }
 
@@ -82,16 +81,13 @@ internal readonly struct JsonExactNumber {
     }
 
     public static int Compare(JsonExactNumber left, JsonExactNumber right) {
-        int leftSign = left.Mantissa.Sign, rightSign = right.Mantissa.Sign;
-        if (leftSign != rightSign) return leftSign.CompareTo(rightSign);
-        if (leftSign == 0) return 0;
-        // Same sign: compare orders of magnitude first, so huge exponents never need aligning.
+        if (left.Sign != right.Sign) return left.Sign.CompareTo(right.Sign);
+        if (left.Sign == 0) return 0;
+        // Same sign: compare orders of magnitude first. Digits have no trailing zeros, so at the same magnitude the text
+        // orders the values: a number that continues past the other's last digit is the larger one.
         long leftMagnitude = (long)left.Digits + left.Exponent, rightMagnitude = (long)right.Digits + right.Exponent;
-        if (leftMagnitude != rightMagnitude) return leftMagnitude.CompareTo(rightMagnitude) * leftSign;
-        int exponent = Math.Min(left.Exponent, right.Exponent);
-        BigInteger a = left.Mantissa * BigInteger.Pow(10, left.Exponent - exponent);
-        BigInteger b = right.Mantissa * BigInteger.Pow(10, right.Exponent - exponent);
-        return a.CompareTo(b);
+        int order = leftMagnitude != rightMagnitude ? leftMagnitude.CompareTo(rightMagnitude) : Math.Sign(string.CompareOrdinal(left._digits, right._digits));
+        return order * left.Sign;
     }
 
     /// <summary>
@@ -99,18 +95,15 @@ internal readonly struct JsonExactNumber {
     /// as large as the gap between their exponents.
     /// </summary>
     public static bool IsMultipleOf(JsonExactNumber value, JsonExactNumber divisor) {
-        if (divisor.Mantissa.IsZero) throw new ArgumentOutOfRangeException(nameof(divisor));
-        if (value.Mantissa.IsZero) return true;
-        BigInteger a = BigInteger.Abs(value.Mantissa), b = BigInteger.Abs(divisor.Mantissa);
+        if (divisor.Sign == 0) throw new ArgumentOutOfRangeException(nameof(divisor));
+        if (value.Sign == 0) return true;
         long gap = (long)value.Exponent - divisor.Exponent;
-        if (gap < 0) {
-            // b × 10^-gap must divide a; it cannot when it has more digits than a.
-            if (-gap >= value.Digits) return false;
-            return (a % (b * BigInteger.Pow(10, (int)-gap))).IsZero;
-        }
-        // b must divide a × 10^gap: what b keeps after removing common factors with a may hold only 2s and 5s, each at
-        // most gap times.
-        BigInteger rest = b / BigInteger.GreatestCommonDivisor(a, b);
+        // The divisor's digits × 10^-gap would have to divide the value's digits, which do not end in zero.
+        if (gap < 0) return false;
+        // The divisor b must divide digits × 10^gap: what b keeps after removing common factors with the digits may hold
+        // only 2s and 5s, each at most gap times.
+        BigInteger b = BigInteger.Parse(divisor._digits!, NumberStyles.None, CultureInfo.InvariantCulture);
+        BigInteger rest = b / BigInteger.GreatestCommonDivisor(Remainder(value._digits!, b), b);
         long twos = 0, fives = 0;
         while (rest.IsEven) {
             rest /= 2;
@@ -122,6 +115,23 @@ internal readonly struct JsonExactNumber {
         }
         return rest.IsOne && twos <= gap && fives <= gap;
     }
+
+    /// <summary>Divides digits of any length in steps, so the time grows with the length rather than its square.</summary>
+    private static BigInteger Remainder(string digits, BigInteger divisor) {
+        const int Step = 18;
+        BigInteger remainder = BigInteger.Zero;
+        for (int start = 0; start < digits.Length; start += Step) {
+            long part = 0, scale = 1;
+            for (int i = start; i < digits.Length && i < start + Step; i++) {
+                part = part * 10 + (digits[i] - '0');
+                scale *= 10;
+            }
+            remainder = (remainder * scale + part) % divisor;
+        }
+        return remainder;
+    }
+
+    public override int GetHashCode() => (_digits is null ? 0 : StringComparer.Ordinal.GetHashCode(_digits)) ^ Exponent * 397 ^ Sign;
 
     public bool TryToDecimal(out decimal value) {
         value = 0;
@@ -137,9 +147,8 @@ internal readonly struct JsonExactNumber {
 
     /// <summary>Formats the number as JSON: plain digits for moderate exponents, otherwise scientific notation.</summary>
     public override string ToString() {
-        if (Mantissa.IsZero) return "0";
-        string digits = BigInteger.Abs(Mantissa).ToString(CultureInfo.InvariantCulture);
-        string sign = Mantissa.Sign < 0 ? "-" : string.Empty;
+        if (_digits is not { } digits) return "0";
+        string sign = Sign < 0 ? "-" : string.Empty;
         if (Exponent >= 0 && Exponent <= 21) return sign + digits + new string('0', Exponent);
         if (Exponent < 0 && -Exponent < digits.Length) return sign + digits.Substring(0, digits.Length + Exponent) + "." + digits.Substring(digits.Length + Exponent);
         if (Exponent < 0 && -Exponent - digits.Length < 6) return sign + "0." + new string('0', -Exponent - digits.Length) + digits;

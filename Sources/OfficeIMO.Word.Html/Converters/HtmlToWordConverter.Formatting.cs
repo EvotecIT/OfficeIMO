@@ -1,5 +1,6 @@
 using AngleSharp.Css;
 using AngleSharp.Css.Dom;
+using OfficeIMO.Html;
 using AngleSharp.Css.Parser;
 using AngleSharp.Css.Values;
 using AngleSharp.Dom;
@@ -64,7 +65,6 @@ namespace OfficeIMO.Word.Html {
         }
 
         private static readonly DefaultRenderDevice _renderDevice = new() { FontSize = 16 };
-        private static readonly CssParser _inlineParser = new();
         private static readonly Dictionary<string, int> _namedFontSizes = new(StringComparer.OrdinalIgnoreCase) {
             { "xx-small", 9 },
             { "x-small", 10 },
@@ -77,14 +77,14 @@ namespace OfficeIMO.Word.Html {
 
         private static ICssStyleDeclaration ParseInlineDeclaration(string? styleText) {
             try {
-                var declaration = _inlineParser.ParseDeclaration(styleText ?? string.Empty);
+                var declaration = HtmlCssProviderParsers.ParseDeclaration(styleText ?? string.Empty);
                 if (declaration != null) {
                     return declaration;
                 }
             } catch (Exception) {
             }
 
-            return _inlineParser.ParseDeclaration(string.Empty)
+            return HtmlCssProviderParsers.ParseDeclaration(string.Empty)
                 ?? throw new InvalidOperationException("Unable to create an empty CSS declaration.");
         }
 

@@ -1,4 +1,6 @@
 using OfficeIMO.Html;
+using OfficeIMO.Html.Pdf;
+using OfficeIMO.Word.Html;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -36,6 +38,55 @@ public partial class Html {
         Assert.Equal(3, blocks.Count);
         Assert.Equal(css.IndexOf('}'), blocks[css.IndexOf('{')]);
         Assert.Equal(css.LastIndexOf('}'), blocks[css.IndexOf('{', css.IndexOf("@media", StringComparison.Ordinal))]);
+    }
+
+    // The CSS provider follows nesting recursively and running out of stack ends the process, so each of these would stop
+    // the test run rather than fail a test.
+    [Theory]
+    [InlineData("p{width:calc(", "(", ")", ")}")]
+    [InlineData("@font-face{font-family:f;src:url(data:font/ttf;base64,AAEA)}p{width:calc(", "(", ")", ")}")]
+    [InlineData("", "@media all{", "}", "")]
+    [InlineData("", "@layer a{", "}", "")]
+    [InlineData("p{", "&{", "}", "}")]
+    [InlineData("@media ", "(", ")", "{p{color:red}}")]
+    [InlineData("@supports ", "not (", ")", "{p{color:red}}")]
+    [InlineData("@supports ", "not ", "", "(color:red){p{color:red}}")]
+    [InlineData("@import url(a.css) supports(", "(", ")", ");")]
+    [InlineData("p{background:url(/*);width:calc(", "(", ")", ")}/**/")]
+    [InlineData("/*'*/p{width:calc(", "(", ")", ")}")]
+    public void DeeplyNestedCssDoesNotExhaustTheStack(string before, string open, string close, string after) {
+        const int depth = 20_000;
+        string css = before + string.Concat(Enumerable.Repeat(open, depth)) + "x" + string.Concat(Enumerable.Repeat(close, depth)) + after;
+        string html = "<html><head><style>" + css + "</style></head><body><p>Kept</p></body></html>";
+
+        HtmlActiveMediaFilter.Filter(html, HtmlCssMediaContext.Screen);
+        // Refusing the document and converting it are both fine.
+        try {
+            HtmlConversionDocument.Parse(html).ToPdf();
+        } catch (OfficeLimitExceededException exception) {
+            Assert.Equal(nameof(HtmlConversionLimits.MaxCssNestingDepth), exception.LimitName);
+        }
+        try {
+            HtmlConversionDocument.Parse(html).ToWord().Dispose();
+        } catch (OfficeLimitExceededException exception) {
+            Assert.Equal(nameof(HtmlConversionLimits.MaxCssNestingDepth), exception.LimitName);
+        }
+    }
+
+    [Fact]
+    public void ADeeplyNestedInlineValueIsIgnoredInWord() {
+        string value = "calc(" + new string('(', 20_000) + "1px" + new string(')', 20_000) + ")";
+        using var document = HtmlConversionDocument.Parse("<p style=\"width:" + value + "\">Kept</p>").ToWord();
+        Assert.Contains(document.Paragraphs, paragraph => paragraph.Text == "Kept");
+    }
+
+    [Theory]
+    [InlineData(500, false)]
+    [InlineData(20_000, true)]
+    public void BracketsCloseOnlyTheirOwnKind(int pairs, bool nested) {
+        // "(}" leaves the parenthesis open; "()" does not.
+        string css = "p{width:" + string.Concat(Enumerable.Repeat(nested ? "(}" : "()", pairs)) + "}";
+        Assert.Equal(nested, HtmlCssRuleBlockScanner.IsNestedDeeperThan(css, 256));
     }
 
     [Fact]

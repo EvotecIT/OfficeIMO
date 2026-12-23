@@ -291,8 +291,7 @@ public sealed class TomlTable : TomlNode, IReadOnlyCollection<KeyValuePair<strin
     /// <summary>Returns the slot that holds a key's entry, or the empty slot where it belongs.</summary>
     private int FindSlot(int[] index, string key) {
         int mask = index.Length - 1;
-        // string.GetHashCode is randomized per process on .NET, so crafted keys cannot collide on purpose there.
-        int hash = key.GetHashCode();
+        int hash = OfficeIMO.Serialization.OfficeTextHash.Compute(key.AsSpan());
         int slot = (hash ^ (hash >> 16)) & mask;
         while (index[slot] != 0 && !string.Equals(_nodes[index[slot] - 1]._key, key, StringComparison.Ordinal)) slot = (slot + 1) & mask;
         return slot;

@@ -27,6 +27,36 @@ public class JsonSchemaEdgeCaseTests {
         Assert.False(tiny.IsValid(JsonData.Parse("1.5e-400")));
     }
 
+    // With time that grows with the square of the length, one of these numbers takes minutes to read.
+    [Fact]
+    public void NumbersWithMillionsOfDigitsReadWriteAndCompareExactly() {
+        string digits = new string('7', 3_000_000);
+        JsonData number = JsonData.Parse(digits);
+
+        Assert.Equal(digits, number.ToString());
+        Assert.Equal(digits, YamlDocument.Parse("a: " + digits).ToJsonData().Properties[0].Value.ToString());
+        Assert.False(JsonData.DeepEquals(number, JsonData.Parse(digits.Substring(1) + "8")));
+        Assert.True(JsonSchema.Parse("{\"multipleOf\":7}").IsValid(number));
+        Assert.False(JsonSchema.Parse("{\"multipleOf\":2}").IsValid(number));
+        Assert.False(JsonSchema.Parse("{\"maximum\":" + digits.Substring(1) + "}").IsValid(number));
+    }
+
+    [Theory]
+    [InlineData("12", "1.2e1", 0)]
+    [InlineData("0012.500", "12.5", 0)]
+    [InlineData("-0.0", "0", 0)]
+    [InlineData("0.12", "0.123", -1)]
+    [InlineData("-0.12", "-0.123", 1)]
+    [InlineData("100", "99.99", 1)]
+    [InlineData("-100", "-99.99", -1)]
+    [InlineData("-1", "1", -1)]
+    public void ExactNumbersCompareByValue(string left, string right, int expected) {
+        JsonData a = JsonData.ParseNumber(left), b = JsonData.ParseNumber(right);
+        Assert.Equal(expected == 0, JsonData.DeepEquals(a, b));
+        Assert.Equal(expected >= 0, JsonSchema.Parse("{\"minimum\":" + b + "}").IsValid(a));
+        Assert.Equal(expected <= 0, JsonSchema.Parse("{\"maximum\":" + b + "}").IsValid(a));
+    }
+
     [Fact]
     public void SharedSubtreesCompareHashAndPreviewInLinearTime() {
         JsonData x = JsonData.CreateNumber(1);

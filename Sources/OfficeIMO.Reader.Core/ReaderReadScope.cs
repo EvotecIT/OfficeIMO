@@ -2,6 +2,9 @@ namespace OfficeIMO.Reader;
 
 /// <summary>Operation-local budgets, diagnostics and nested result capture. Iterator callers restore this scope on every move.</summary>
 internal sealed class ReaderReadScope : IDisposable {
+    // Applies when no depth limit is set. Nested content is read recursively, and an email inside an email, or an archive
+    // inside an archive, can otherwise repeat until the process runs out of stack.
+    private const int DefaultMaxNestedDepth = 64;
     private static readonly AsyncLocal<ReaderReadScope?> Active = new AsyncLocal<ReaderReadScope?>();
     private readonly ReaderReadScope? _previous;
     private readonly List<OfficeDocumentNestedResult> _nested;
@@ -24,7 +27,7 @@ internal sealed class ReaderReadScope : IDisposable {
         var previous = Current;
         var budget = previous?.Budget ?? CreateBudget(options);
         int depth = (previous?.Depth ?? 0) + (nested ? 1 : 0);
-        budget?.CheckDepth(depth);
+        CheckDepth(budget, depth);
         return new ReaderReadScope(budget, depth, activate: true,
             projection: ResolveProjection(options), captureDiagnostics: captureDiagnostics);
     }
@@ -36,9 +39,13 @@ internal sealed class ReaderReadScope : IDisposable {
         var previous = Current;
         var budget = previous?.Budget ?? CreateBudget(options);
         int depth = (previous?.Depth ?? 0) + 1;
-        budget?.CheckDepth(depth);
+        CheckDepth(budget, depth);
         return new ReaderReadScope(budget, depth, activate: true, nestedResults: previous?._nested,
             projection: ResolveProjection(options));
+    }
+    private static void CheckDepth(ReaderOperationBudget? budget, int depth) {
+        int maximum = budget?.NestedDepthMaximum ?? DefaultMaxNestedDepth;
+        if (depth > maximum) throw ReaderLimit.Exceeded(nameof(ReaderResourceLimits.MaxNestedDepth), maximum);
     }
     internal static IDisposable Use(ReaderReadScope scope) {
         var previous = Active.Value; Active.Value = scope; return new Restore(previous);

@@ -14,6 +14,9 @@ internal static partial class YamlSchemaResolver {
             case YamlScalarKind.Integer when TryParseInt64(text, schema, out long small):
                 value = JsonExactNumber.FromInt64(small);
                 return true;
+            case YamlScalarKind.Integer when IsInteger(text, schema) && IsPlainDecimal(text, schema):
+                // The text is the number already; a BigInteger would take time in proportion to the square of its length.
+                return JsonExactNumber.TryParse(text.ToString(), out value);
             case YamlScalarKind.Integer when TryParseBigInteger(text, schema, out BigInteger big):
                 return JsonExactNumber.TryParse(big.ToString(CultureInfo.InvariantCulture), out value);
             case YamlScalarKind.Float when GetFloatNumberText(text, schema) is string number:
@@ -21,6 +24,16 @@ internal static partial class YamlSchemaResolver {
             default:
                 return false;
         }
+    }
+
+    /// <summary>Whether an integer is written in base ten without separators, so its text means the same in every schema.</summary>
+    internal static bool IsPlainDecimal(ReadOnlySpan<char> text, YamlSchema schema) {
+        ReadOnlySpan<char> digits = text.Length > 0 && text[0] is '-' or '+' ? text.Slice(1) : text;
+        if (digits.Length == 0 || (schema == YamlSchema.Yaml11 && digits.Length > 1 && digits[0] == '0')) return false;
+        foreach (char digit in digits) {
+            if (digit is < '0' or > '9') return false;
+        }
+        return true;
     }
 
     /// <summary>Compares finite values exactly and preserves equality for the YAML infinity and NaN spellings.</summary>
