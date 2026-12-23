@@ -22,7 +22,7 @@ internal sealed partial class RarLegacyArchive {
             token.ThrowIfCancellationRequested();
             FileRecord file = member.Identity;
             if (file is not { Host: 3, Version: 29, Method: >= 0x31 and <= 0x35, IsDirectory: false, Unpacked: > 0 } ||
-                (file.Attributes & 0xf000) != 0x8000 || (file.Flags & ~allowedDependencies) != LongBlock) return false;
+                (file.Attributes & 0xf000) != 0x8000 || (file.Flags & ~(allowedDependencies | NeutralFileFlags)) != LongBlock) return false;
             foreach (Part part in member.Parts) {
                 token.ThrowIfCancellationRequested();
                 if (part.Length == 0) return false;
@@ -31,18 +31,22 @@ internal sealed partial class RarLegacyArchive {
         return true;
     }
 
-    private Stream OpenVerifiedVersion29Body(Member member, int prefixBits, CancellationToken token) {
-        if (member.Parts.Count > 1) {
-            // Counted separately from both footer work and the decoder reads. Include bytes bypassed by its cached prefix.
-            var buffer = new byte[65536];
-            for (int i = 0; i < member.Parts.Count - 1; i++) {
-                Part part = member.Parts[i];
-                uint crc = OfficeCrc32.Begin();
-                ReadPart(_volumes[part.Volume].Source, part.Offset, part.Length, buffer, ref crc, token);
-                if (OfficeCrc32.Complete(crc) != part.Crc)
-                    throw Invalid("The legacy RAR split compressed part checksum does not match.");
-            }
+    /// <summary>Checks every part but the last against its own checksum over the packed bytes, encrypted or not.</summary>
+    private void VerifyIntermediateParts(Member member, CancellationToken token) {
+        if (member.Parts.Count < 2) return;
+        // Counted separately from both footer work and the decoder reads. Include bytes bypassed by its cached prefix.
+        var buffer = new byte[65536];
+        for (int i = 0; i < member.Parts.Count - 1; i++) {
+            Part part = member.Parts[i];
+            uint crc = OfficeCrc32.Begin();
+            ReadPart(_volumes[part.Volume].Source, part.Offset, part.Length, buffer, ref crc, token);
+            if (OfficeCrc32.Complete(crc) != part.Crc)
+                throw Invalid("The legacy RAR split compressed part checksum does not match.");
         }
+    }
+
+    private Stream OpenVerifiedVersion29Body(Member member, int prefixBits, CancellationToken token) {
+        VerifyIntermediateParts(member, token);
         int bodyByte = prefixBits / 8;
         return OpenVersion29PackedRange(member, bodyByte, member.PackedLength - bodyByte, token);
     }

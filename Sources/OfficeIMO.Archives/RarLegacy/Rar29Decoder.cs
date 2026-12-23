@@ -28,11 +28,30 @@ internal sealed partial class Rar29Decoder {
         var bits = new PackedBits(source, token);
         bits.Read(PrefixBits % 8);
         var output = new DecodedOutput(privateOutput, dictionary, length, budget.MaximumWindow, token);
-        Decode(bits, source.Length, _first, new MatchState(), output, expectedCrc, budget, token);
+        Decode(bits, source.Length, _first, new MatchState(), output, expectedCrc, padding: 0, budget, token);
+    }
+
+    /// <summary>Copies and verifies one standalone member whose table was not read before. A decrypted stream can end in
+    /// cipher padding with any content, up to <paramref name="padding"/> bytes.</summary>
+    internal static void CopyVerified(Stream source, int padding, int dictionary, long length, uint expectedCrc, Stream privateOutput,
+        ArchiveBlockBudget budget, CancellationToken token) {
+        var bits = new PackedBits(source, token);
+        Tables tables = ReadLeadingTables(bits, previous: null, budget, token);
+        var output = new DecodedOutput(privateOutput, dictionary, length, budget.MaximumWindow, token);
+        Decode(bits, source.Length, tables, new MatchState(), output, expectedCrc, padding, budget, token);
+    }
+
+    private static Tables ReadLeadingTables(PackedBits bits, Tables? previous, ArchiveBlockBudget budget, CancellationToken token) {
+        budget.Charge(0, TableWork);
+        try {
+            return ReadTables(bits, previous, token);
+        } catch (UnsupportedProfileException error) {
+            throw new UnsupportedProfileException(error.Message) { AtStart = true };
+        }
     }
 
     private static (Tables Tables, bool NextHasTable) Decode(PackedBits bits, long packedBytes, Tables tables, MatchState matches,
-        DecodedOutput output, uint expectedCrc, ArchiveBlockBudget budget, CancellationToken token) {
+        DecodedOutput output, uint expectedCrc, int padding, ArchiveBlockBudget budget, CancellationToken token) {
         bool nextHasTable;
         while (true) {
             token.ThrowIfCancellationRequested();
@@ -55,7 +74,8 @@ internal sealed partial class Rar29Decoder {
             }
         }
 
-        if (bits.Read(bits.AlignmentBits) != 0 || bits.Position / 8 != packedBytes)
+        bool zeroBits = bits.Read(bits.AlignmentBits) == 0;
+        if (packedBytes - bits.Position / 8 > padding || padding == 0 && !zeroBits)
             throw Invalid("The legacy RAR block has nonzero padding or extra packed bytes.");
         output.Finish(expectedCrc);
         return (tables, nextHasTable);
@@ -65,6 +85,8 @@ internal sealed partial class Rar29Decoder {
 
     internal sealed class UnsupportedProfileException : NotSupportedException {
         internal UnsupportedProfileException(string message) : base(message) { }
+        /// <summary>Whether the first table of the member was refused, before anything confirmed that its bytes are meaningful.</summary>
+        internal bool AtStart { get; init; }
     }
 
     /// <summary>Holds the verified compressed prefix state of one requested solid group.</summary>
@@ -76,25 +98,27 @@ internal sealed partial class Rar29Decoder {
 
         internal SolidState(int historyCapacity) => _history = new RetainedHistory(historyCapacity);
 
-        /// <summary>A group starter has a cached fresh table, whereas each continuation begins at packed bit zero.</summary>
-        internal void CopyVerified(Rar29Decoder? starter, Stream source, int dictionary, long length, uint expectedCrc, Stream privateOutput,
+        /// <summary>A group starter has a cached fresh table, or reads it here when it was encrypted. Each continuation begins at
+        /// packed bit zero.</summary>
+        internal void CopyVerified(Rar29Decoder? starter, bool startsGroup, Stream source, int padding, int dictionary, long length, uint expectedCrc, Stream privateOutput,
             ArchiveBlockBudget budget, CancellationToken token) {
             var bits = new PackedBits(source, token);
             Tables current;
             if (starter != null) {
                 bits.Read(starter.PrefixBits % 8);
                 current = starter._first;
+            } else if (startsGroup) {
+                current = ReadLeadingTables(bits, previous: null, budget, token);
             } else {
                 current = _tables ?? throw Invalid("A legacy RAR continuation has no verified preceding LZ table.");
                 if (_nextHasTable) {
-                    budget.Charge(0, TableWork);
-                    current = ReadTables(bits, current, token);
+                    current = ReadLeadingTables(bits, current, budget, token);
                     _matches.ResetLowDistance();
                 }
             }
             var output = new DecodedOutput(privateOutput, dictionary, length, budget.MaximumWindow, token, _history);
             // A thrown decode discards this group. Only a verified member supplies the next table and hint.
-            (_tables, _nextHasTable) = Decode(bits, source.Length, current, _matches, output, expectedCrc, budget, token);
+            (_tables, _nextHasTable) = Decode(bits, source.Length, current, _matches, output, expectedCrc, padding, budget, token);
         }
     }
 

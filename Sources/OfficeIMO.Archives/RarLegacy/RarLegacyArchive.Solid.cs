@@ -28,13 +28,14 @@ internal sealed partial class RarLegacyArchive {
             }
             if (member.Method == Stored) {
                 // Only the ordinary checked Store record has verified continuation semantics.
-                if (!member.CanRead || member.Identity.Flags != (LongBlock | SolidFile)) group = previous = -1;
+                if (!member.CanRead || (member.Identity.Flags & ~NeutralFileFlags) != (LongBlock | SolidFile)) group = previous = -1;
                 continue;
             }
 
             member.SolidGroupOrdinal = group;
             member.SolidPreviousOrdinal = previous;
             Member predecessor = _members[previous];
+            member.RequiresPassword |= predecessor.RequiresPassword;
             if (predecessor.StructuralIssue != null)
                 member.StructuralIssue = "A required legacy RAR solid predecessor has invalid compressed metadata.";
             else

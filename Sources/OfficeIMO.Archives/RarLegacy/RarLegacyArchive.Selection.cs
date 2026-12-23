@@ -22,6 +22,7 @@ internal sealed partial class RarLegacyArchive {
         long expanded = 0, packed = 0, minimumWork = ordered.Length == 0 ? 0 : PendingFooterWork;
         int windowLimit = (int)Math.Min(Rar29Decoder.WindowSize, _limits.Window);
         var history = new Dictionary<int, int>();
+        var plannedKeys = new HashSet<string>(StringComparer.Ordinal);
         var steps = new ReadStep[ordered.Length];
         for (int i = 0; i < ordered.Length; i++) {
             token.ThrowIfCancellationRequested();
@@ -29,7 +30,7 @@ internal sealed partial class RarLegacyArchive {
             Member member = _members[ordinal];
             ArchiveLimits.Add(ref expanded, member.Length, long.MaxValue, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
             ArchiveLimits.Add(ref packed, member.PackedLength, long.MaxValue, nameof(ArchiveExtractionOptions.MaxInputBytes));
-            ArchiveLimits.Add(ref minimumWork, member.ReadWork, long.MaxValue, nameof(ArchiveExtractionOptions.MaxDecompressionWorkBytes));
+            ArchiveLimits.Add(ref minimumWork, member.ReadWork + KeyWork(ordinal, plannedKeys), long.MaxValue, nameof(ArchiveExtractionOptions.MaxDecompressionWorkBytes));
             if (member.SolidGroupOrdinal >= 0) {
                 history.TryGetValue(member.SolidGroupOrdinal, out int capacity);
                 history[member.SolidGroupOrdinal] = capacity + (int)Math.Min(windowLimit - capacity, member.Length);
@@ -65,7 +66,7 @@ internal sealed partial class RarLegacyArchive {
         if (plan.Steps.Length == 0) return;
         foreach (ReadStep step in plan.Steps) {
             token.ThrowIfCancellationRequested();
-            _members[step.Ordinal].EnsureReadable();
+            EnsureReadable(_members[step.Ordinal]);
         }
         RejectInvalidFooter();
         ArchiveLimits.Check(plan.Expanded, _limits.Expanded - Expanded, nameof(ArchiveExtractionOptions.MaxExpandedBytes));

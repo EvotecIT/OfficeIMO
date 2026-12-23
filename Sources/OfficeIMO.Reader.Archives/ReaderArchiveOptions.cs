@@ -13,10 +13,10 @@ public sealed class ReaderArchiveOptions {
     /// <summary>Optional cumulative budget shared with related and nested archive operations.</summary>
     public ArchiveOperationBudget? OperationBudget { get; set; }
 
-    /// <summary>Password for encrypted ZIP, 7z and RAR5 members.</summary>
+    /// <summary>Password for encrypted ZIP, 7z, RAR5 and legacy RAR members.</summary>
     public string? Password { get; set; }
 
-    /// <summary>Code page for ZIP names without the UTF-8 flag. Defaults to IBM437.</summary>
+    /// <summary>Code page for ZIP names without the UTF-8 flag and legacy RAR names that are not valid UTF-8. Defaults to IBM437.</summary>
     public int? ZipLegacyCodePage { get; set; }
 
     /// <summary>Code page for TAR names that are not valid UTF-8. Without one, such an archive is refused.</summary>

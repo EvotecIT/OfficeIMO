@@ -29,7 +29,9 @@ namespace OfficeIMO.Archives {
                         if (entry.Diagnostic is { } issue && issue.Code != SevenZipAes.PasswordRequired) {
                             var status = issue.Code switch {
                                 Rar5StructuralDiagnostic or PackageArchiveIndex.LinkChecksumDiagnostic => ArchiveVerificationStatus.Invalid,
-                                ZipArchiveContent.PasswordRequired or Rar5EncryptionRecord.PasswordRequired => ArchiveVerificationStatus.PasswordRequired,
+                                ZipArchiveContent.PasswordRequired or Rar5EncryptionRecord.PasswordRequired
+                                    or RarLegacy.RarLegacyArchive.PasswordRequired => ArchiveVerificationStatus.PasswordRequired,
+                                RarLegacy.RarLegacyArchive.PasswordRejected => ArchiveVerificationStatus.PasswordRejected,
                                 _ => ArchiveVerificationStatus.Unsupported
                             };
                             if (issue.Code == RarLegacy.RarLegacyArchive.StructuralDiagnostic) status = ArchiveVerificationStatus.Invalid;
@@ -86,6 +88,7 @@ namespace OfficeIMO.Archives {
                                 : (incorrect ? ArchiveVerificationStatus.PasswordRejected : ArchiveVerificationStatus.PasswordRequired);
                             string code = Kind switch {
                                 ArchiveFormatKind.SevenZip => incorrect ? SevenZipAes.PasswordRejected : SevenZipAes.PasswordRequired,
+                                ArchiveFormatKind.RarLegacy => incorrect ? RarLegacy.RarLegacyArchive.PasswordRejected : RarLegacy.RarLegacyArchive.PasswordRequired,
                                 ArchiveFormatKind.Rar5 => incorrect ? Rar5EncryptionRecord.PasswordRejected : Rar5EncryptionRecord.PasswordRequired,
                                 _ => incorrect ? "ZIP_PASSWORD_REJECTED" : ZipArchiveContent.PasswordRequired
                             };

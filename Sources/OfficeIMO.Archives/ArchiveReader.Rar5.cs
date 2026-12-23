@@ -7,9 +7,10 @@ public sealed partial class ArchiveReader {
     private Rar5VolumeSnapshots? _rar5VolumeSnapshots;
     private Rar5ArchiveInfo? _rar5Info;
 
-    /// <summary>The verified archive comment as text, when the format stores one (RAR5); otherwise null.</summary>
+    /// <summary>The verified archive comment as text, when the format stores one (RAR5 and legacy RAR); otherwise null. A legacy
+    /// RAR comment is also null when it is damaged, uses an unsupported compression, or is not ASCII and does not record its encoding.</summary>
     /// <exception cref="Rar5CompressionNotSupportedException">The RAR5 comment is compressed.</exception>
-    public string? Comment => _rar5Info?.Comment;
+    public string? Comment => _rar5Info?.Comment ?? _rarLegacyComment;
 
     internal ArchiveReader(Rar5VolumeSnapshots snapshots, ArchiveLimits limits, CancellationToken token) {
         _limits = limits;

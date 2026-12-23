@@ -38,6 +38,11 @@ internal sealed partial class RarLegacyArchive {
         member.Identity is { Version29Header: true, Version: 29, Method: >= 0x31 and <= 0x35, IsDirectory: false, Unpacked: > 0 };
 
     private void ProbeVersion29Member(Member member, CancellationToken token) {
+        if (member.Identity.IsEncrypted) {
+            // Listing must work without a password, so the first table is read with the content.
+            member.EncryptedVersion29 = member.Identity.UsesAes;
+            return;
+        }
         // The archive index has already checked the member range and end header CRC. Read only
         // the bounded table prefix here. Payload and its checksum remain deferred until selected.
         long prefixBytes = Math.Min(member.PackedLength, Rar29Decoder.MaximumPrefixBytes);
@@ -60,9 +65,13 @@ internal sealed partial class RarLegacyArchive {
     }
 
     private void CopySolidVersion29Member(Member member, Rar29Decoder.SolidState state, Stream output, CancellationToken token) {
+        if (member.Identity.IsEncrypted) {
+            CopyEncryptedMember(member, state, output, token);
+            return;
+        }
         Rar29Decoder? starter = member.Version29Decoder;
         using Stream input = OpenVerifiedVersion29Body(member, starter?.PrefixBits ?? 0, token);
-        state.CopyVerified(starter, input, member.Identity.DictionaryBytes, member.Length, member.Parts[member.Parts.Count - 1].Crc, output, _budget, token);
+        state.CopyVerified(starter, startsGroup: false, input, padding: 0, member.Identity.DictionaryBytes, member.Length, member.Parts[member.Parts.Count - 1].Crc, output, _budget, token);
     }
 
     private Stream OpenVersion29PackedRange(Member member, long start, long length, CancellationToken token) {

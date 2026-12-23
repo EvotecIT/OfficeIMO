@@ -12,13 +12,13 @@ public class ArchiveReaderOptions {
     public IProgress<ArchiveProgress>? Progress { get; set; }
     /// <summary>Optional cumulative budget shared with related and nested archive operations.</summary>
     public ArchiveOperationBudget? OperationBudget { get; set; }
-    /// <summary>Explicit code page for unflagged non-ASCII ZIP names. Null retains strict ASCII/UTF-8 admission;
+    /// <summary>Explicit code page for unflagged non-ASCII ZIP and legacy RAR names. Null retains strict ASCII/UTF-8 admission;
     /// the UTF-8 flag always takes precedence. No host-locale inference occurs.</summary>
     public int? ZipLegacyCodePage { get; set; }
     /// <summary>Code page for TAR member names and link targets that are not valid UTF-8, such as 28591 (Latin-1). Null, the
     /// default, refuses such names, because TAR does not record their encoding. Valid UTF-8 names are never affected.</summary>
     public int? TarLegacyCodePage { get; set; }
-    /// <summary>Password for encrypted members and headers: ZIP ZipCrypto and WinZip AES, 7z AES and RAR5 AES-256, encoded as UTF-8.
+    /// <summary>Password for encrypted members and headers: ZIP ZipCrypto and WinZip AES, 7z AES, RAR5 AES-256 and legacy RAR AES-128. ZIP and RAR5 encode it as UTF-8, 7z and legacy RAR as UTF-16.
     /// Null means no password was supplied and encrypted members raise <see cref="OfficePasswordException"/> when read;
     /// an empty string is a supplied password.</summary>
     public string? Password { get; set; }
