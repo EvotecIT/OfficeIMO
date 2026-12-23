@@ -556,7 +556,8 @@ namespace OfficeIMO.Word.Pdf {
                             continue;
                         }
                     }
-                    double height = scale * (barBottom - barTop);
+                    // A line box can reach a fraction of a point past the paper.
+                    double height = scale * (Math.Min(barBottom, page.PageHeight) - barTop);
                     if (height > 0D)
                         canvas.Shape(Filled(OfficeShape.Rectangle(scale * ChangeBarWidth, height), OfficeColor.Black),
                             OfficeLength.Points(x), OfficeLength.Points(top + scale * barTop));
