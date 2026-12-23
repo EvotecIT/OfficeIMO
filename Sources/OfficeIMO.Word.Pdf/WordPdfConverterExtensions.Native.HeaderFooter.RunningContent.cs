@@ -78,13 +78,15 @@ public static partial class WordPdfConverterExtensions {
                 bool placedGroups = CanPlaceNativeRunningShapeGroups(GetNativePageSize(section, options), paragraph, section, options);
                 ordinaryStoriesSupported &= source.Descendants(WordXml.W, "drawing")
                     .All(drawing => IsNativePlacedRunningTextBoxDrawing(drawing) || IsNativeRunningPictureDrawing(drawing, section, options, margins) ||
+                        IsNativeRunningInlineShapeDrawing(drawing) ||
                         IsNativeRunningFloatingShapeDrawing(drawing) && CanPlaceNativeRunningFloatingShape(drawing, paragraph, section, options) ||
                         placedGroups && IsNativeShapeGroupDrawing(drawing)) &&
                     source.Descendants(WordXml.W, "pict").All(picture => IsNativePlacedRunningTextBoxFallback(picture) ||
-                        IsNativeRunningVmlPicture(picture) || IsNativeHeaderWatermarkPicture(picture) || IsNativeRunningFloatingShapeFallback(picture) ||
+                        IsNativeRunningVmlPicture(picture) || IsNativeHeaderWatermarkPicture(picture) || IsNativeRunningFloatingShapeFallback(picture) || IsNativeRunningInlineShapeFallback(picture) ||
                         placedGroups && IsNativeShapeGroupFallback(picture)) &&
                     source.Descendants(WordXml.W, "object").All(IsNativeRunningVmlPicture) &&
                     source.Descendants(WordXml.Mc, "AlternateContent").All(alternate => IsNativePlacedRunningTextBoxAlternate(alternate) ||
+                        IsNativeRunningInlineShapeAlternate(alternate) ||
                         IsNativeRunningFloatingShapeAlternate(alternate) && alternate.Elements(WordXml.Mc, "Choice")
                             .SelectMany(choice => choice.Descendants(WordXml.W, "drawing"))
                             .All(drawing => CanPlaceNativeRunningFloatingShape(drawing, paragraph, section, options)) ||
@@ -243,6 +245,21 @@ public static partial class WordPdfConverterExtensions {
         !drawing.HasDescendant(WordXml.W, "txbxContent") &&
         drawing.DescendantsSkippingExtLst(WordXml.A, "graphicData").Any(data => data.Elements()
             .Any(child => child.NamespaceUri == NativeWordShapeNamespace && child.LocalName == "wsp"));
+
+    /// <summary>A shape without text that stands in the header or footer's text like a character.</summary>
+    private static bool IsNativeRunningInlineShapeDrawing(OfficeXmlNode drawing) =>
+        drawing.Child(WordXml.Wp, "inline").Exists && !drawing.HasDescendant(WordXml.W, "txbxContent") &&
+        drawing.DescendantsSkippingExtLst(WordXml.A, "graphicData").Any(data => data.Elements()
+            .Any(child => child.NamespaceUri == NativeWordShapeNamespace && child.LocalName == "wsp"));
+
+    private static bool IsNativeRunningInlineShapeFallback(OfficeXmlNode picture) =>
+        picture.Ancestor(WordXml.Mc, "Fallback").Parent is { Exists: true } alternate &&
+        alternate.Is(WordXml.Mc, "AlternateContent") && IsNativeRunningInlineShapeAlternate(alternate);
+
+    private static bool IsNativeRunningInlineShapeAlternate(OfficeXmlNode alternate) =>
+        alternate.Elements(WordXml.Mc, "Choice").Any() &&
+        alternate.Elements(WordXml.Mc, "Choice").All(choice => choice.HasDescendant(WordXml.W, "drawing") &&
+            choice.Descendants(WordXml.W, "drawing").All(IsNativeRunningInlineShapeDrawing));
 
     // Only a shape whose anchor resolves to a page position floats; any other keeps the established projection.
     private static bool CanPlaceNativeRunningFloatingShape(OfficeXmlNode drawing, WordParagraph paragraph, WordSection section,
