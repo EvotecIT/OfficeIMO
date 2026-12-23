@@ -31,6 +31,10 @@ namespace OfficeIMO.Word.Pdf {
             // owner. The first text run may be empty, hidden or differently styled;
             // it cannot supply the paragraph mark's font, size or emphasis.
             WordParagraph markView = paragraph.ParagraphMarkRunView();
+            // The mark of a right-to-left paragraph is complex-script text, so an empty line takes that size.
+            OfficeXmlNode markProperties = GetNativeRunProperties(markView);
+            if (!markProperties.WChild("rtl").Exists && !markProperties.WChild("cs").Exists && IsNativeBiDiParagraph(paragraph))
+                markProperties.Append(markProperties.CreateElement(WordXml.W, "rtl"));
             PdfCore.PdfTextRun strut = CreateNativeCellTextRun(string.Empty, markView,
                 tableStyleDefaults, nativeDefaults, nativeFontMap);
             strut.IsLineBoxStrut = true;
