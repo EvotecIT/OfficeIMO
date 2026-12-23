@@ -255,7 +255,7 @@ internal static partial class PdfWriter {
                             HasParagraphPictures(EffectiveParagraphStyle(pictureParagraph)))) {
                         if (block is RichParagraphBlock paragraph)
                             blockHeight = MeasurePictureParagraph(paragraph, frameX, frameWidth, fontSize, firstVisualOnly: !keepWithNext);
-                        else if (block is SpacerBlock { IsEmptyLine: true }) ClearEmptyLineOfExclusions(blockHeight);
+                        else if (block is SpacerBlock { IsEmptyLine: true }) ClearEmptyLineOfExclusions(blockHeight, frameX, frameWidth);
                         else AvoidFloatingBlock(blockHeight);
                     }
                     // Keep the table's physical fit requirement, without adding

@@ -80,7 +80,7 @@ internal static partial class PdfWriter {
                             y - MeasureRowBlockHeight(row, frameX, frameWidth, fontSize,
                                 firstVisualOnly: false, includeOverlayPaint: true));
 
-                    if (block is SpacerBlock { IsEmptyLine: true }) ClearEmptyLineOfExclusions(height.Value);
+                    if (block is SpacerBlock { IsEmptyLine: true }) ClearEmptyLineOfExclusions(height.Value, frameX, frameWidth);
                     else if (floatingTables.Count > savedFloats.Length && block is not RichParagraphBlock && block is not SpacerBlock &&
                         block is not FlowBlock && block is not SemanticBlock && block is not LayerBlock)
                         AvoidFloatingBlock(height.Value);

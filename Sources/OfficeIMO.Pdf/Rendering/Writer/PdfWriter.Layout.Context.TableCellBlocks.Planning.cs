@@ -62,11 +62,18 @@ internal static partial class PdfWriter {
                 if (Math.Abs(frameWidth - widthNow) > .001D)
                     throw new NotSupportedException("A continued ordered-cell table cannot change its containing frame width.");
                 double closing = GetClosingContainerPadding();
+                double flowTop = y;
                 double rowHeight = geometry.Rows.Heights[cursor?.Row ?? 0];
                 // The table keeps its place in the frame, so it goes below a header picture even when it would fit beside it.
                 ClearTableOfPictures(0D, frameWidth, rowHeight, rowHeight, FootnoteBodyBottom + closing, 0D, _ => 0D);
                 TableFragmentPlan? fragment = PlanTableFragment(geometry, cursor, y - FootnoteBodyBottom - closing, GetFullPageContentHeight() - closing,
                     honorsRowPageBreaks: true);
+                if (fragment == null && y < flowTop && flowTop >= GetCurrentFramePageStartY() - .001D) {
+                    // The next page can hold the same header picture, so a table that needs the room keeps the top of this one.
+                    y = flowTop;
+                    fragment = PlanTableFragment(geometry, cursor, y - FootnoteBodyBottom - closing, GetFullPageContentHeight() - closing,
+                        honorsRowPageBreaks: true);
+                }
                 if (fragment == null) {
                     if (y >= GetCurrentFramePageStartY() - .001D)
                         throw new ArgumentException("The first legal nested-table row fragment exceeds the available page body height.");

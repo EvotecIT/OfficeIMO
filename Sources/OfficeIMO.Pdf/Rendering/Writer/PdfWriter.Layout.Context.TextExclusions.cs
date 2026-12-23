@@ -67,18 +67,18 @@ internal static partial class PdfWriter {
         private const double WordMinimumEmptyLineWidth = 18D;
 
         /// <summary>Lowers the flow position to where an empty line of this height stands clear of floating tables and wrapped pictures.</summary>
-        private void ClearEmptyLineOfExclusions(double height) {
+        private void ClearEmptyLineOfExclusions(double height, double frameX, double frameWidth) {
             if (height <= 0D || !HasTextExclusions) return;
-            y -= ResolveTextRowFrame(currentOpts.MarginLeft.ToPoints(), width, y, height,
-                Math.Min(WordMinimumEmptyLineWidth, width), GetCurrentTextExclusions().ToArray()).Gap;
+            y -= ResolveTextRowFrame(frameX, frameWidth, y, height,
+                Math.Min(WordMinimumEmptyLineWidth, frameWidth), GetCurrentTextExclusions().ToArray()).Gap;
         }
 
         private IEnumerable<TextExclusionBounds> GetCurrentPictureTextExclusions() =>
-            CurrentPictureExclusions().Select(GetPictureTextExclusion);
+            CurrentPictureExclusions().Select(picture => GetPictureTextExclusion(picture));
 
-        private static TextExclusionBounds GetPictureTextExclusion(PictureAnchorPlacement picture) {
+        private static TextExclusionBounds GetPictureTextExclusion(PictureAnchorPlacement picture, bool wholeBox = false) {
             PdfImageTextExclusion wrap = picture.Exclusion!;
-            if (wrap.Polygon is not { } polygon)
+            if (wholeBox || wrap.Polygon is not { } polygon)
                 return new TextExclusionBounds(picture.X - wrap.DistanceLeft,
                     picture.X + picture.Width + wrap.DistanceRight, picture.Top + wrap.DistanceTop,
                     picture.Top - picture.Height - wrap.DistanceBottom, wrap.Kind, Side: wrap.Side);

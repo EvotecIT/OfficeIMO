@@ -265,7 +265,7 @@ public static partial class WordPdfConverterExtensions {
     // control. Its paragraphs flow like direct story paragraphs.
     private static bool IsNativeParagraphOnlyRunningBlock(OfficeXmlNode block) =>
         block.WChild("sdtContent") is { Exists: true } content && content.HasChildren() &&
-        content.Elements().All(child => child.IsW("p") ||
+        content.Elements().All(child => child.IsW("p") || WordDocument.IsParagraphNeighborMarker(child) ||
             child.IsW("sdt") && IsNativeParagraphOnlyRunningBlock(child));
 
     private static bool IsNativeRunningPictureDrawing(OfficeXmlNode drawing, WordSection section,

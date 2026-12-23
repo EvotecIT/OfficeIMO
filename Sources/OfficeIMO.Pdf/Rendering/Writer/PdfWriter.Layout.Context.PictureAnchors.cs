@@ -125,7 +125,7 @@ internal static partial class PdfWriter {
             double columnWidth = column.PageWidth.ToPoints() - columnLeft - column.MarginRight.ToPoints();
             double needed = Math.Min(tableWidth + indent, columnWidth);
             RichTextRowFrame row = ResolveTextRowFrame(columnLeft, columnWidth, y, rowHeight, needed,
-                GetCurrentPictureTextExclusions().Select(picture => picture with { Wrap = null }).ToArray());
+                CurrentPictureExclusions().Select(picture => GetPictureTextExclusion(picture, wholeBox: true)).ToArray());
             if (row.Gap > .001D && y >= GetCurrentFramePageStartY() - .001D && y - row.Gap - requiredHeight < bottom - .001D) return left;
             y -= row.Gap;
             RichTextInterval room = row.Intervals.First(interval => interval.Width + RichTextWidthTolerance >= needed);

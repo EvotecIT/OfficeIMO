@@ -76,11 +76,14 @@ public sealed partial class WordPdfWordLayoutTests {
     [InlineData("commentRange")]
     [InlineData("perm")]
     [InlineData("moveToRange")]
-    public void SaveAsPdf_FooterRangeMarkerKeepsTheTextColor(string marker) {
-        using PdfPigDocument pdf = Render(Paragraph("BODY", 240), Paragraph("HEAD", 240),
+    [InlineData("bookmark", true)]
+    public void SaveAsPdf_FooterRangeMarkerKeepsTheTextColor(string marker, bool inControl = false) {
+        string footer =
             $"<w:p><w:{marker}Start w:id=\"1\"{(marker == "bookmark" || marker == "moveToRange" ? " w:name=\"mark\"" : null)}/>" +
             "<w:r><w:rPr><w:color w:val=\"FF0000\"/></w:rPr><w:t>COLORED</w:t></w:r></w:p>" +
-            $"<w:{marker}End w:id=\"1\"/>" + Paragraph("LAST", 240));
+            $"<w:{marker}End w:id=\"1\"/>" + Paragraph("LAST", 240);
+        if (inControl) footer = "<w:sdt><w:sdtContent>" + footer + "</w:sdtContent></w:sdt>";
+        using PdfPigDocument pdf = Render(Paragraph("BODY", 240), Paragraph("HEAD", 240), footer);
         var word = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "COLORED");
         Assert.Equal((1D, 0D, 0D), word.Letters[0].Color.ToRGBValues());
     }
@@ -124,10 +127,10 @@ public sealed partial class WordPdfWordLayoutTests {
     // Text follows the outline of a tight wrap, but a table stays clear of the picture's whole box.
     [Theory]
     [InlineData(200D, false)]
-    [InlineData(420D, true)]
+    [InlineData(390D, true)]
     public void SaveAsPdf_TableStaysClearOfTheWholeBoxOfATightPicture(double width, bool below) {
         const string triangle = "<wp:wrapTight wrapText=\"bothSides\"><wp:wrapPolygon edited=\"0\"><wp:start x=\"10800\" y=\"0\"/>" +
-            "<wp:lineTo x=\"0\" y=\"21600\"/><wp:lineTo x=\"21600\" y=\"21600\"/><wp:lineTo x=\"10800\" y=\"0\"/></wp:wrapPolygon></wp:wrapTight>";
+            "<wp:lineTo x=\"5400\" y=\"21600\"/><wp:lineTo x=\"16200\" y=\"21600\"/><wp:lineTo x=\"10800\" y=\"0\"/></wp:wrapPolygon></wp:wrapTight>";
         using PdfPigDocument pdf = Render(Table(width, Row(Cell(width, Paragraph("CELL", 240)))) + Paragraph("END", 240),
             Paragraph("HEAD", 240, AnchoredPicture(150D, 100D, 0D, 20D, triangle, 0)));
         var page = pdf.GetPage(1);
@@ -179,6 +182,21 @@ public sealed partial class WordPdfWordLayoutTests {
         double pictureBottom = Assert.Single(page.GetImages()).BoundingBox.Bottom;
         foreach (string text in new[] { "OUTER", "INNER", "AFTER" })
             Assert.True(Assert.Single(page.GetWords(), word => word.Text == text).BoundingBox.Top < pictureBottom);
+    }
+
+    // Below the picture there is room for a row but not for its repeated heading as well. Every page has the same picture,
+    // so the row takes the top of the next page instead of looking for a better one forever.
+    [Fact]
+    public void SaveAsPdf_RowThatNeedsTheRoomOfAHeaderPictureStaysOnThePage() {
+        string Tall(string text, double height, string properties) =>
+            $"<w:tr><w:trPr>{properties}<w:trHeight w:val=\"{Twips(height)}\" w:hRule=\"atLeast\"/></w:trPr>" + Cell(400D, Paragraph(text, 240) +
+                Table(150D, Row(Cell(150D, Paragraph("IN" + text, 240)))) + Paragraph(null, 240)) + "</w:tr>";
+        using PdfPigDocument pdf = Render(
+            Table(400D, Tall("HEADING", 150D, "<w:tblHeader/>") + Tall("FIRST", 300D, "<w:cantSplit/>") + Tall("SECOND", 300D, "<w:cantSplit/>")) +
+                Paragraph("END", 240),
+            Paragraph("HEAD", 240, AnchoredPicture(500D, 350D, 0D, 20D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0)));
+        string[] words = pdf.GetPages().SelectMany(page => page.GetWords()).Select(word => word.Text).ToArray();
+        Assert.All(new[] { "FIRST", "SECOND", "END" }, text => Assert.Contains(text, words));
     }
 
     // A header that holds both a wrapped picture and a table still renders.
