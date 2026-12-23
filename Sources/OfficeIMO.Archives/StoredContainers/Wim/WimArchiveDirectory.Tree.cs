@@ -160,10 +160,8 @@ internal sealed partial class WimArchiveDirectory {
         if (resource == null || resource.Size < names || resource.Size > MaximumReparseData)
             throw _index.Corrupt(entry.Source, "link data of at most 16 KiB");
         byte[] data = ReadSmall(resource, out int length);
-        string target = entry.IsReparse ? Name(4) : Encoding.UTF8.GetString(data, 0, length);
-        if (target.Length == 0) target = Name(0);
-        // The substitute name of an absolute target is an NT path.
-        if (target.StartsWith(@"\??\", StringComparison.Ordinal)) target = target.Substring(4);
+        // The substitute name is where the link leads. The print name is only for display.
+        string target = entry.IsReparse ? Win32Path(Name(0)) : Encoding.UTF8.GetString(data, 0, length);
         return target.Length == 0 || target.IndexOf('\0') >= 0 ? throw _index.Corrupt(resource.Offset, "a link target") : target;
 
         string Name(int field) {
@@ -171,6 +169,15 @@ internal sealed partial class WimArchiveDirectory {
             if ((count & 1) != 0 || offset + count > length) throw _index.Corrupt(resource.Offset, "a link target within its reparse data");
             return Encoding.Unicode.GetString(data, offset, count);
         }
+    }
+
+    /// <summary>The Win32 form of a substitute name, which is an NT path when the target is absolute.</summary>
+    private static string Win32Path(string name) {
+        if (!name.StartsWith(@"\??\", StringComparison.Ordinal)) return name;
+        string path = name.Substring(4);
+        if (path.StartsWith(@"UNC\", StringComparison.OrdinalIgnoreCase)) return @"\\" + path.Substring(4);
+        // Other device names, such as a volume, need the prefix to stay absolute.
+        return path.Length > 1 && path[1] == ':' ? path : @"\\?\" + path;
     }
 
     /// <summary>Converts a FILETIME. Zero means that no time was recorded.</summary>

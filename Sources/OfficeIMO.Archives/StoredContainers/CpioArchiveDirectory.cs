@@ -75,8 +75,11 @@ internal static class CpioArchiveDirectory {
             archive.CheckSpan(dataOffset, fields.Size);
             ArchiveEntryKind kind = Kind(fields.Mode);
             string? target = null;
+            bool damagedLink = false;
             if (kind == ArchiveEntryKind.SymbolicLink) {
-                target = ReadLink(archive, fields.Size, token);
+                target = ReadLink(archive, fields.Size, token, out uint sum);
+                // GNU cpio leaves the checksum of a link at zero.
+                damagedLink = fields.Checksum.GetValueOrDefault() != 0 && fields.Checksum != sum;
             } else if (kind != ArchiveEntryKind.File && fields.Size != 0) {
                 throw archive.Corrupt(dataOffset, "a zero-sized cpio directory or special file");
             }
@@ -89,6 +92,7 @@ internal static class CpioArchiveDirectory {
             long length = kind == ArchiveEntryKind.SymbolicLink ? 0 : fields.Size;
             archive.Add(name, dataOffset, length, kind, DateTimeOffset.FromUnixTimeSeconds(fields.Time), fields.Mode & 4095,
                 fields.Checksum, target);
+            if (damagedLink) archive.MarkDamagedLink();
             archive.Position = dataOffset + fields.Size;
             ReadAlignment(archive, header, alignment, newAscii, token);
         }
@@ -181,13 +185,15 @@ internal static class CpioArchiveDirectory {
         return true;
     }
 
-    private static string ReadLink(PackageArchiveIndex archive, long length, CancellationToken token) {
+    private static string ReadLink(PackageArchiveIndex archive, long length, CancellationToken token, out uint sum) {
         long offset = archive.Position;
         ArchiveLimits.Check(length, Math.Min(int.MaxValue, 4L * archive.PathLength), nameof(ArchiveReaderOptions.MaxPathLength));
         archive.ChargeMetadata(length);
         archive.ChargeWork(length);
         var target = new byte[checked((int)length)];
         archive.Fill(target, target.Length, token);
+        sum = 0;
+        foreach (byte value in target) sum = unchecked(sum + value);
         return archive.DecodeName(target, 0, target.Length, offset);
     }
 

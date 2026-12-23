@@ -16,14 +16,14 @@ internal sealed class WimNode {
 
     internal static WimNode Folder(string name, params WimNode[] children) => new(name, null, children) { Attributes = 0x10 };
 
-    /// <summary>A symbolic link or junction whose print name is <paramref name="target"/>.</summary>
+    /// <summary>A symbolic link or junction whose substitute name is <paramref name="target"/>. Its print name differs.</summary>
     internal static WimNode Link(string name, string target, bool junction = false, bool directory = false) {
-        byte[] text = Encoding.Unicode.GetBytes(target);
+        byte[] text = Encoding.Unicode.GetBytes(target), shown = Encoding.Unicode.GetBytes("shown");
         using var data = new MemoryStream();
         using (var writer = new BinaryWriter(data, Encoding.Unicode, leaveOpen: true)) {
-            writer.Write((ushort)0); writer.Write((ushort)text.Length); writer.Write((ushort)text.Length); writer.Write((ushort)text.Length);
+            writer.Write((ushort)0); writer.Write((ushort)text.Length); writer.Write((ushort)text.Length); writer.Write((ushort)shown.Length);
             if (!junction) writer.Write(1);
-            writer.Write(text); writer.Write(text);
+            writer.Write(text); writer.Write(shown);
         }
         return new WimNode(name, data.ToArray()) {
             Attributes = junction || directory ? 0x410u : 0x400u, ReparseTag = junction ? 0xA0000003 : 0xA000000C

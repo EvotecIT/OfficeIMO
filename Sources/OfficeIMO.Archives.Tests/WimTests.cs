@@ -56,7 +56,8 @@ public sealed class WimTests {
         builder.Images.Add(new[] {
             new WimNode("a.txt", shared) { LinkId = 7, Streams = new[] { ("Zone.Identifier", zone) } },
             WimNode.Folder("sub", new WimNode("b.txt", shared) { LinkId = 7 }),
-            WimNode.Link("link", @"sub\b.txt"), WimNode.Link("junction", @"C:\Windows", junction: true)
+            WimNode.Link("link", @"sub\b.txt"), WimNode.Link("junction", @"\??\C:\Windows", junction: true),
+            WimNode.Link("share", @"\??\UNC\server\files"), WimNode.Link("volume", @"\??\Volume{1}\", junction: true)
         });
         builder.Images.Add(new[] { new WimNode("a.txt", shared) });
         byte[] wim = builder.Build();
@@ -68,6 +69,8 @@ public sealed class WimTests {
             ("1/a.txt:Zone.Identifier", ArchiveEntryKind.File, null, null), ("1/sub/", ArchiveEntryKind.Directory, null, null),
             ("1/link", ArchiveEntryKind.SymbolicLink, @"sub\b.txt", ArchiveLinkKind.WindowsSymbolicLink),
             ("1/junction", ArchiveEntryKind.SymbolicLink, @"C:\Windows", ArchiveLinkKind.WindowsJunction),
+            ("1/share", ArchiveEntryKind.SymbolicLink, @"\\server\files", ArchiveLinkKind.WindowsSymbolicLink),
+            ("1/volume", ArchiveEntryKind.SymbolicLink, @"\\?\Volume{1}\", ArchiveLinkKind.WindowsJunction),
             ("1/sub/b.txt", ArchiveEntryKind.HardLink, "1/a.txt", ArchiveLinkKind.HardLink),
             ("2/", ArchiveEntryKind.Directory, null, null), ("2/a.txt", ArchiveEntryKind.File, null, null)
         }, archive.Entries.Select(entry => (entry.Path, entry.Kind, entry.LinkTarget, entry.LinkKind)));
@@ -124,7 +127,7 @@ public sealed class WimTests {
         var builder = new WimBuilder { Compression = ArchiveCompression.Xpress };
         builder.Images.Add(new[] {
             WimNode.Folder("sub", new WimNode("b.txt", Encoding.UTF8.GetBytes("content"))),
-            WimNode.Link("link", @"sub\b.txt"), WimNode.Link("junction", @"C:\Windows", junction: true)
+            WimNode.Link("link", @"sub\b.txt"), WimNode.Link("junction", @"\??\C:\Windows", junction: true)
         });
         using var output = new MemoryStream();
 

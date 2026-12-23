@@ -105,6 +105,16 @@ internal sealed class PackageArchiveIndex {
         _payloads.Add((offset, checksum));
     }
 
+    internal const string LinkChecksumDiagnostic = "CPIO_LINK_CHECKSUM";
+
+    /// <summary>Marks the last added link as one whose stored target does not match its checksum.</summary>
+    internal void MarkDamagedLink() {
+        ArchiveEntry entry = _entries[_entries.Count - 1];
+        _entries[entry.Ordinal] = CreateEntry(entry.Ordinal, entry.RawName, entry.Length, entry.Kind, entry.LastWriteTime,
+            entry.UnixMode!.Value, entry.LinkTarget, entry.CompressedLength,
+            new ArchiveInspectionDiagnostic(LinkChecksumDiagnostic, "The link target does not match its cpio checksum."));
+    }
+
     internal long PayloadOffset(int ordinal) => _payloads[ordinal].Offset;
 
     /// <summary>The byte ranges that hold a member's payload, in order. A negative offset marks a range that reads as zeros.</summary>
@@ -128,8 +138,9 @@ internal sealed class PackageArchiveIndex {
         DateTimeOffset? time, int mode, string? linkTarget) => CreateEntry(ordinal, name, length, kind, time, mode, linkTarget, length);
 
     internal static ArchiveEntry CreateEntry(int ordinal, string name, long length, ArchiveEntryKind kind,
-        DateTimeOffset? time, int mode, string? linkTarget, long? compressedLength) {
-        ArchiveInspectionDiagnostic? diagnostic = kind is ArchiveEntryKind.File or ArchiveEntryKind.Directory ? null
+        DateTimeOffset? time, int mode, string? linkTarget, long? compressedLength,
+        ArchiveInspectionDiagnostic? diagnostic = null) {
+        diagnostic ??= kind is ArchiveEntryKind.File or ArchiveEntryKind.Directory ? null
             : new ArchiveInspectionDiagnostic("ARCHIVE_MEMBER_KIND", "Only regular files and directory records have readable content.");
         return new ArchiveEntry(ordinal, name, null, name, length, null, null, null,
             ArchiveCompression.Stored, null, null, null, null, null, null, diagnostic, compressedLength: compressedLength, lastWriteTime: time,
