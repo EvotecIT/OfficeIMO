@@ -71,6 +71,23 @@ public sealed class PdfPageExtractorOutlineTests {
     }
 
     [Fact]
+    public void SplitKeepsNamesStoredInsideATreeNodeAndDropsNamesAnotherEntryHolds() {
+        byte[] source = BuildCompressedOutlinePdf(nestedNames: true);
+        using PdfDocument document = PdfDocument.Load(source);
+
+        IReadOnlyList<PdfDocument> parts = document.Pages.Split();
+
+        string[][] expected = { new[] { "chapter.1", "part.1" }, Array.Empty<string>(), new[] { "chapter.1", "chapter.3" } };
+        for (int index = 0; index < expected.Length; index++) {
+            byte[] output = parts[index].ToBytes();
+            Assert.Equal(expected[index], PdfInspector.Inspect(output).NamedDestinations.Select(destination => destination.Name).OrderBy(name => name, StringComparer.Ordinal));
+            using PdfDocument fresh = PdfDocument.Load(source).Pages.Extract(OfficePageSelector.From(index + 1));
+            Assert.Equal(fresh.ToBytes(), output);
+            parts[index].Dispose();
+        }
+    }
+
+    [Fact]
     public void ExtractRefusesBookmarkedDocumentReferencingMissingObjectWithTypedReason() {
         // Object 99 does not exist. The catalog-preserving writer would copy it with the bookmark, so extraction is
         // refused while planning instead of failing inside the writer.
@@ -110,12 +127,14 @@ public sealed class PdfPageExtractorOutlineTests {
 
     /// <summary>
     /// Three pages with a two-level outline (named, explicit and URI targets), a /Names /Dests tree with Kids and Limits,
-    /// and named-destination links. The catalog /Dests name object /chapter.1 goes to page three while the tree's string
+    /// and named-destination links. With <paramref name="nestedNames"/> one tree node holds its child directly and a private
+    /// catalog entry refers to the other. The catalog /Dests name object /chapter.1 goes to page three while the tree's string
     /// (chapter.1) goes to page one. Every dictionary sits in one object stream behind an xref stream.
     /// </summary>
-    private static byte[] BuildCompressedOutlinePdf(string chapterOneExtra = "") {
+    private static byte[] BuildCompressedOutlinePdf(string chapterOneExtra = "", bool nestedNames = false) {
+        const string chapters = "<< /Limits [(chapter.1) (chapter.3)] /Names [(chapter.1) [3 0 R /Fit] (chapter.3) [5 0 R /Fit]] >>";
         var packed = new List<(int Number, string Body)> {
-            (1, "<< /Type /Catalog /Pages 2 0 R /Outlines 20 0 R /Names << /Dests 30 0 R >> /Dests << /chapter.1 [5 0 R /Fit] >> /PageMode /UseOutlines >>"),
+            (1, "<< /Type /Catalog /Pages 2 0 R /Outlines 20 0 R /Names << /Dests 30 0 R >> /Dests << /chapter.1 [5 0 R /Fit] >> /PageMode /UseOutlines" + (nestedNames ? " /Private 32 0 R" : "") + " >>"),
             (2, "<< /Type /Pages /Kids [3 0 R 4 0 R 5 0 R] /Count 3 /MediaBox [0 0 612 792] /Resources << /Font << /F1 6 0 R >> >> >>"),
             (3, "<< /Type /Page /Parent 2 0 R /Contents 40 0 R /Annots [7 0 R 8 0 R] >>"),
             (4, "<< /Type /Page /Parent 2 0 R /Contents 41 0 R /Annots [9 0 R] >>"),
@@ -132,7 +151,7 @@ public sealed class PdfPageExtractorOutlineTests {
             (25, "<< /Title (Chapter 3) /Parent 24 0 R /Next 26 0 R /A << /S /GoTo /D (chapter.3) >> >>"),
             (26, "<< /Title (Project site) /Parent 24 0 R /Prev 25 0 R /A << /S /URI /URI (https://example.com/) >> >>"),
             (30, "<< /Kids [31 0 R 32 0 R] >>"),
-            (31, "<< /Limits [(chapter.1) (chapter.3)] /Names [(chapter.1) [3 0 R /Fit] (chapter.3) [5 0 R /Fit]] >>"),
+            (31, nestedNames ? "<< /Limits [(chapter.1) (chapter.3)] /Kids [" + chapters + "] >>" : chapters),
             (32, "<< /Limits [(part.1) (part.1)] /Names [(part.1) [3 0 R /XYZ 0 792 0]] >>")
         };
         string[] pageText = { "Page one", "Page two", "Page three" };

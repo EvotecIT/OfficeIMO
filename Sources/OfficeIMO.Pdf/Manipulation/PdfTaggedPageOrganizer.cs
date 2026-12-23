@@ -62,7 +62,11 @@ internal static partial class PdfTaggedPageOrganizer {
                 var reached = Collect();
                 var kept = reached.Where(leaving.Contains).ToArray();
                 if (kept.Length > 0) {
-                    foreach (int number in kept) ((PdfDictionary)objects[number].Value).Items.Remove("A");
+                    foreach (int number in kept) {
+                        var dictionary = (PdfDictionary)objects[number].Value;
+                        // An owner loses its action; an emptied name-tree node loses its entries.
+                        if (!dictionary.Items.Remove("A") && !dictionary.Items.Remove("Names")) dictionary.Items.Remove("Kids");
+                    }
                     reached = Collect();
                 }
                 if (reached.Any(removed.Contains))

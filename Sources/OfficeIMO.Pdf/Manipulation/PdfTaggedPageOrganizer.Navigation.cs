@@ -28,7 +28,7 @@ internal static partial class PdfTaggedPageOrganizer {
 
     /// <summary>
     /// Updates the catalog's navigation for the pages that stay. Returns the objects that should leave the output with a removed
-    /// page or bookmark and still have a go-to action to a removed page, which matters only if something else keeps them.
+    /// page, bookmark or name-tree branch and still go to a removed page, which matters only if something else keeps them.
     /// </summary>
     private static HashSet<int> ApplyNavigation(Dictionary<int, PdfIndirectObject> objects, int sourceObjectCount, PdfDictionary catalog,
         PdfObject? pageLabels, HashSet<int> pageActionOwners, HashSet<int> removedPages, HashSet<string> removedNames,
@@ -37,7 +37,7 @@ internal static partial class PdfTaggedPageOrganizer {
         // Reordering preserves destinations and arbitrary actions verbatim. Only removal needs pruning.
         var leaving = new HashSet<int>();
         if (removedPages.Count == 0) return leaving;
-        PruneNamedDestinations(objects, catalog, removedPages, report, token);
+        PruneNamedDestinations(objects, catalog, removedPages, leaving, report, token);
 
         // A destination is kept unless it provably goes to a removed page; unresolved and non-page destinations stay as found.
         bool Exists(PdfObject destination) {
@@ -182,7 +182,7 @@ internal static partial class PdfTaggedPageOrganizer {
     /// the surviving-reference check then refuses the output if it still reaches a removed page.
     /// </summary>
     private static void PruneNamedDestinations(Dictionary<int, PdfIndirectObject> objects, PdfDictionary catalog,
-        HashSet<int> removedPages, ICollection<string>? report, CancellationToken token) {
+        HashSet<int> removedPages, HashSet<int> leaving, ICollection<string>? report, CancellationToken token) {
         int removed = 0;
         if (catalog.Items.TryGetValue("Dests", out var directValue) && PdfObjectLookup.Resolve(objects, directValue) is PdfDictionary direct) {
             foreach (string name in direct.Items.Keys.ToArray()) {
@@ -215,6 +215,11 @@ internal static partial class PdfTaggedPageOrganizer {
                 keptNames = kept;
             }
             if (node.Items.TryGetValue("Kids", out var kidsValue) && PdfObjectLookup.ResolveReadOnly(objects, kidsValue) is PdfArray kids) {
+                // A child stored in the node itself is edited with it, so the node is copied before its children are read.
+                if (kids.Items.Any(static kid => kid is not PdfReference)) {
+                    if (value is PdfReference owner) node = (PdfDictionary)objects[owner.ObjectNumber].Value;
+                    kids = (PdfArray)PdfObjectLookup.Resolve(objects, node.Items["Kids"])!;
+                }
                 var kept = new PdfArray();
                 foreach (var kid in kids.Items) {
                     var child = PruneNameTreeNode((PdfDictionary)PdfObjectLookup.ResolveReadOnly(objects, kid)!, isRoot: false, kid);
@@ -223,7 +228,10 @@ internal static partial class PdfTaggedPageOrganizer {
                 }
                 keptKids = kept;
             }
-            if (!isRoot && remaining == 0) return (0, null, null);
+            if (!isRoot && remaining == 0) {
+                if (value is PdfReference dropped) leaving.Add(dropped.ObjectNumber);
+                return (0, null, null);
+            }
             if (value is PdfReference reference) node = (PdfDictionary)objects[reference.ObjectNumber].Value;
             if (keptNames is not null) node.Items["Names"] = keptNames;
             if (keptKids is not null) node.Items["Kids"] = keptKids;
