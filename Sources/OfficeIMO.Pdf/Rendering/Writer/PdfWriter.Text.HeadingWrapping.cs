@@ -10,7 +10,7 @@ internal static partial class PdfWriter {
         System.Threading.CancellationToken cancellationToken = default) {
         var wrapped = WrapRichRunsCoreWithFirstLineOrigin(runs, maxWidthPts, fontSize, baseFont, lineHeight,
             firstLineWidthPts, null, tabStopWidth, options, style?.TabStops.ToArray(), lineSpacing: style?.LayoutLineSpacing,
-            wordJustificationMode: style?.UseWordJustificationSpacing == true && alignment == OfficeAlignment.Justify ? style.JustificationMode : null,
+            wordJustificationMode: style?.UseWordJustificationSpacing == true && style.CompressJustifiedWordSpaces && alignment == OfficeAlignment.Justify ? style.JustificationMode : null,
             rowLayout: rowLayout, cancellationToken: cancellationToken);
         for (int lineIndex = 0; lineIndex < wrapped.Lines.Count; lineIndex++) {
             List<RichSeg> line = wrapped.Lines[lineIndex];
