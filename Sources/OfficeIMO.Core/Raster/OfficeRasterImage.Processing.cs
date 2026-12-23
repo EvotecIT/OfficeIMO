@@ -187,6 +187,10 @@ public sealed partial class OfficeRasterImage {
     public void DrawPolygon(IReadOnlyList<OfficePoint> points, OfficeColor color, double thickness = 1D, CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(points);
         RequireSize(thickness, nameof(thickness));
+        for (int i = 0; i < points.Count; i++) {
+            RequireFinite(points[i].X, nameof(points));
+            RequireFinite(points[i].Y, nameof(points));
+        }
         CreateCanvas(cancellationToken).DrawPolygon(points, color, thickness);
     }
 

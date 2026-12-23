@@ -101,6 +101,7 @@ public class DrawingRasterImageDrawing {
         Assert.Throws<ArgumentOutOfRangeException>(() => image.DrawImage(overlay, 0D, 0D, -1D, 1D));
         Assert.Throws<ArgumentOutOfRangeException>(() => image.DrawImage(overlay, 0D, 0D, 1D, 1D, opacity: 1.5D));
         Assert.Throws<ArgumentOutOfRangeException>(() => image.DrawLine(double.NaN, 0D, 5D, 5D, Red));
+        Assert.Throws<ArgumentOutOfRangeException>(() => image.DrawPolygon(new[] { new OfficePoint(0D, 0D), new OfficePoint(5D, double.NaN) }, Red));
         Assert.Throws<ArgumentOutOfRangeException>(() => image.FillRectangle(0D, 0D, double.PositiveInfinity, 1D, Red));
         Assert.Throws<OperationCanceledException>(() => image.DrawImage(overlay, 0D, 0D, 2D, 2D, cancellationToken: cancelled));
         Assert.Throws<OperationCanceledException>(() => image.DrawPolygon(new[] { new OfficePoint(0D, 0D), new OfficePoint(5D, 5D) }, Red, cancellationToken: cancelled));
