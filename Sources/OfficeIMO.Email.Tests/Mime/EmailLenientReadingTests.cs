@@ -169,6 +169,89 @@ public sealed class EmailLenientReadingTests {
     }
 
     [Theory]
+    [InlineData("plain", "", EmailReadContentStorage.Memory)]
+    [InlineData("html", "", EmailReadContentStorage.TemporaryFiles)]
+    [InlineData("plain", "mixed", EmailReadContentStorage.TemporaryFiles)]
+    [InlineData("html", "alternative", EmailReadContentStorage.Memory)]
+    [InlineData("html", "related", EmailReadContentStorage.Memory)]
+    [InlineData("rtf", "mixed", EmailReadContentStorage.Memory)]
+    [InlineData("plain", "message", EmailReadContentStorage.Memory)]
+    [InlineData("html", "message", EmailReadContentStorage.TemporaryFiles)]
+    public void SavingAnUndecodedBodyKeepsItsSourceOrReportsTheLossUntilItIsReplaced(string kind, string container,
+        EmailReadContentStorage storage) {
+        const string payload = "SGVsbG8*gd29ybGQ=\r\n--=_OfficeIMO_mixed_\r\n";
+        string encoded = "Content-Type: text/" + kind + "; charset=windows-1250\r\nContent-Transfer-Encoding: base64\r\n\r\n" + payload;
+        string opening = "\r\n\r\n--x\r\n";
+        string eml = "Subject: Damaged\r\n" + container switch {
+            "" => encoded,
+            "mixed" => "Content-Type: multipart/mixed; boundary=x" + opening + encoded + "\r\n" + Attachment("good.bin", "base64", "AQID") + "--x--\r\n",
+            "alternative" => "Content-Type: multipart/alternative; boundary=x" + opening + "Content-Type: text/plain\r\n\r\nreadable\r\n--x\r\n" +
+                encoded + "\r\n--x--\r\n",
+            "related" => "Content-Type: multipart/related; boundary=x" + opening + encoded + "\r\n--x\r\nContent-Type: image/png\r\n" +
+                "Content-ID: <logo>\r\nContent-Transfer-Encoding: base64\r\n\r\nAQID\r\n--x--\r\n",
+            _ => "Content-Type: multipart/mixed; boundary=x" + opening + "Content-Type: text/plain\r\n\r\nouter\r\n--x\r\n" +
+                "Content-Type: message/rfc822\r\n\r\nSubject: Inner\r\n" + encoded + "\r\n--x--\r\n"
+        };
+        using EmailDocument document = Load(eml, out _, storage);
+        EmailDocument owner = container == "message" ? document.Attachments[0].EmbeddedDocument! : document;
+        document.Subject = "Changed";
+
+        byte[] saved = document.ToBytes();
+        string text = Encoding.ASCII.GetString(saved);
+        if (container.Length == 0) Assert.EndsWith(encoded, text, StringComparison.Ordinal);
+        else Assert.Contains(encoded + "\r\n--", text, StringComparison.Ordinal);
+        Assert.Equal(saved, document.ToBytes());
+        using (EmailDocument reloaded = EmailDocument.Load(saved)) {
+            reloaded.Subject = "Changed again";
+            Assert.Equal(text.Replace("Subject: Changed", string.Empty).Length,
+                Encoding.ASCII.GetString(reloaded.ToBytes()).Replace("Subject: Changed again", string.Empty).Length);
+        }
+
+        var msg = new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg };
+        Assert.False(document.AnalyzeConversion(msg).CanWrite);
+        msg.LossPolicy = OfficeLossPolicy.Report;
+        Assert.Equal((container == "message" ? "attachment/0/" : "") + "body/" + (kind == "plain" ? "text" : kind),
+            Assert.Single(document.Save(new MemoryStream(), msg).NativeDiagnostics,
+                item => item.Code == "EMAIL_BODY_CONTENT_NOT_DECODED").Location);
+
+        const string replacement = "{\\rtf1 New}";
+        if (kind == "plain") owner.Body.Text = replacement;
+        else if (kind == "html") owner.Body.Html = replacement;
+        else owner.Body.Rtf = replacement;
+        Assert.True(document.AnalyzeConversion(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg }).CanWrite);
+        using EmailDocument replaced = EmailDocument.Load(document.ToBytes());
+        EmailBody body = (container == "message" ? replaced.Attachments[0].EmbeddedDocument! : replaced).Body;
+        Assert.Equal(replacement, (kind == "plain" ? body.Text : kind == "html" ? body.Html : body.Rtf)!.Trim());
+    }
+
+    [Fact]
+    public void SavingAnUndecodedBodyWithoutAFinalLineBreakDoesNotAddOne() {
+        using EmailDocument document = Load("Subject: Damaged\r\nContent-Transfer-Encoding: base64\r\n\r\nSGVsbG8*gd29ybGQ=", out _);
+        document.Subject = "Changed";
+        Assert.EndsWith("\r\n\r\nSGVsbG8*gd29ybGQ=", Encoding.ASCII.GetString(document.ToBytes()), StringComparison.Ordinal);
+
+        var mailbox = new EmailMailbox();
+        mailbox.AddMessage(new EmailMailboxEntry(document));
+        mailbox.AddMessage(new EmailMailboxEntry(document));
+        Assert.Equal(2, EmailMailbox.Load(new MemoryStream(mailbox.ToBytes())).Messages.Count);
+    }
+
+    [Theory]
+    [InlineData("7-bit", "plain", "See you at noon.")]
+    [InlineData("7-bit", "plain", "OK")]
+    [InlineData("utf-8", "html", "<p>Hello</p>")]
+    [InlineData("base64", "plain", "See you at noon, Jane.")]
+    public void ReadableBodyWithAWrongEncodingNameStillConverts(string encoding, string kind, string content) {
+        using EmailDocument document = Load("Subject: Mislabelled\r\nContent-Type: text/" + kind + "\r\nContent-Transfer-Encoding: " +
+            encoding + "\r\n\r\n" + content + "\r\n", out _);
+        using var output = new MemoryStream();
+        document.Save(output, new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg });
+        output.Position = 0;
+        using EmailDocument saved = EmailDocument.Load(output);
+        Assert.Equal(content, (kind == "plain" ? saved.Body.Text : saved.Body.Html)!.Trim());
+    }
+
+    [Theory]
     [InlineData("multipart/mixed; boundary=declared", "EMAIL_MIME_BOUNDARY_NOT_FOUND")]
     [InlineData("multipart/mixed", "EMAIL_MIME_BOUNDARY_MISSING")]
     public void MultipartWithoutUsableBoundaryKeepsItsTextAsTheBody(string contentType, string code) {

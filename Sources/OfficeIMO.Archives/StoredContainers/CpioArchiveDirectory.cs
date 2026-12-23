@@ -1,3 +1,5 @@
+using OfficeIMO.Archives.Xar;
+
 namespace OfficeIMO.Archives;
 
 /// <summary>Reads one binary, SVR4 newc/crc or POSIX portable ASCII cpio archive through its trailer.</summary>
@@ -35,7 +37,9 @@ internal static class CpioArchiveDirectory {
         return value.Length == 0 || value == "." ? null : value;
     }
 
-    internal static void Read(PackageArchiveIndex archive, CancellationToken token) {
+    /// <summary>Reads the archive at the current position. An installer payload adds its component folder to the names and the
+    /// conventions of the macOS packaging tools.</summary>
+    internal static void Read(PackageArchiveIndex archive, CancellationToken token, InstallerPayload? installer = null) {
         var header = new byte[NewHeaderLength];
         long start = archive.Position;
         archive.Fill(header, AsciiMagicLength, token);
@@ -47,6 +51,8 @@ internal static class CpioArchiveDirectory {
         int alignment = binary ? 2 : newAscii ? 4 : 1;
         var hardLinks = new Dictionary<(long Device, long Minor, long Inode), List<int>>();
         archive.Position = start;
+        int first = archive.Entries.Count;
+        (long Device, long Minor, long Inode) previous = default;
         while (true) {
             long headerOffset = archive.Position;
             archive.ChargeWork(headerLength);
@@ -60,7 +66,7 @@ internal static class CpioArchiveDirectory {
                 _ => NewFields(archive, header, headerOffset, profile == Profile.Crc)
             };
             string name = ReadName(archive, fields.NameLength, token);
-            ReadAlignment(archive, header, alignment, newAscii, token);
+            ReadAlignment(archive, header, start, alignment, newAscii, token);
             if (fields.Size == 0 && fields.Checksum.GetValueOrDefault() != 0)
                 throw archive.Corrupt(headerOffset + 102, "a zero checksum for an empty cpio record");
             if (name == Trailer) {
@@ -74,6 +80,19 @@ internal static class CpioArchiveDirectory {
             long dataOffset = archive.Position;
             archive.CheckSpan(dataOffset, fields.Size);
             ArchiveEntryKind kind = Kind(fields.Mode);
+            var identity = (fields.Device, fields.DeviceMinor, fields.Inode);
+            if (installer != null) {
+                name = InstallerName(installer.Folder, name);
+                ArchiveLimits.Check(name.Length, archive.PathLength, nameof(ArchiveReaderOptions.MaxPathLength));
+                if (installer.Segmented && kind == ArchiveEntryKind.File && fields.Checksum == null && identity == previous && archive.Entries.Count > first
+                    && archive.Entries[archive.Entries.Count - 1] is { Kind: ArchiveEntryKind.File } last && last.RawName == name) {
+                    archive.ExtendLastMember(dataOffset, fields.Size);
+                    archive.Position = dataOffset + fields.Size;
+                    ReadAlignment(archive, header, start, alignment, newAscii, token);
+                    continue;
+                }
+                previous = identity;
+            }
             string? target = null;
             bool damagedLink = false;
             if (kind == ArchiveEntryKind.SymbolicLink) {
@@ -85,25 +104,26 @@ internal static class CpioArchiveDirectory {
             }
             if (kind == ArchiveEntryKind.File && fields.Links > 1) {
                 archive.ChargeMetadata(80);
-                var identity = (fields.Device, fields.DeviceMinor, fields.Inode);
                 if (!hardLinks.TryGetValue(identity, out List<int>? ordinals)) hardLinks.Add(identity, ordinals = new List<int>());
                 ordinals.Add(archive.Entries.Count);
             }
             long length = kind == ArchiveEntryKind.SymbolicLink ? 0 : fields.Size;
             archive.Add(name, dataOffset, length, kind, DateTimeOffset.FromUnixTimeSeconds(fields.Time), fields.Mode & 4095,
-                fields.Checksum, target);
+                fields.Checksum, target, new ArchiveOwner(null, null, (ulong)fields.UserId, (ulong)fields.GroupId));
             if (damagedLink) archive.MarkDamagedLink();
             archive.Position = dataOffset + fields.Size;
-            ReadAlignment(archive, header, alignment, newAscii, token);
+            ReadAlignment(archive, header, start, alignment, newAscii, token);
         }
 
+        if (installer != null) InstallerPayloadLinks.Resolve(archive, first, hardLinks.Values, token);
         foreach (List<int> group in hardLinks.Values) {
+            if (group.Count < 2) continue;
             int source = group[0];
             foreach (int ordinal in group) {
                 token.ThrowIfCancellationRequested();
                 if (archive.Entries[ordinal].Length == 0) continue;
                 if (archive.Entries[source].Length == 0) source = ordinal;
-                else if (ordinal != source && newAscii)
+                else if (ordinal != source && newAscii && installer == null)
                     throw archive.Corrupt(archive.PayloadOffset(ordinal), "one cpio hard link payload per inode");
             }
             foreach (int ordinal in group) {
@@ -113,12 +133,17 @@ internal static class CpioArchiveDirectory {
         }
     }
 
+    private static string InstallerName(string folder, string name) {
+        if (folder.Length == 0) return name;
+        return RelativeName(name) is { } relative ? folder + "/" + relative : folder;
+    }
+
     private static Fields BinaryFields(PackageArchiveIndex archive, byte[] header, long offset, bool littleEndian) {
         int Word(int position) => BinaryWord(header, position, littleEndian);
         long size = BinaryDoubleWord(header, 22, littleEndian);
         if (size > int.MaxValue) throw archive.Corrupt(offset + 22, "a binary cpio file size through 2,147,483,647 bytes");
         long modified = BinaryDoubleWord(header, 16, littleEndian);
-        return new Fields(Word(2), 0, Word(4), Word(6), Word(12), modified, Word(20), size, null);
+        return new Fields(Word(2), 0, Word(4), Word(6), Word(12), modified, Word(20), size, null, Word(8), Word(10));
     }
 
     private static int BinaryWord(byte[] header, int position, bool littleEndian) =>
@@ -132,8 +157,8 @@ internal static class CpioArchiveDirectory {
         long Number(int position) => archive.Number(header, position, 8, 16, offset + position);
         long inode = Number(6);
         long mode = Number(14);
-        Number(22);
-        Number(30);
+        long user = Number(22);
+        long group = Number(30);
         long links = Number(38);
         long time = Number(46);
         long size = Number(54);
@@ -144,7 +169,7 @@ internal static class CpioArchiveDirectory {
         long nameLength = Number(94);
         uint checksum = (uint)Number(102);
         if (!checksummed && checksum != 0) throw archive.Corrupt(offset + 102, "a zero newc checksum field");
-        return new Fields(device, minor, inode, (int)(mode & 0xffff), links, time, nameLength, size, checksummed ? checksum : null);
+        return new Fields(device, minor, inode, (int)(mode & 0xffff), links, time, nameLength, size, checksummed ? checksum : null, user, group);
     }
 
     private static Fields OldFields(PackageArchiveIndex archive, byte[] header, long offset) {
@@ -152,14 +177,14 @@ internal static class CpioArchiveDirectory {
         long device = Number(6);
         long inode = Number(12);
         int mode = (int)Number(18);
-        Number(24);
-        Number(30);
+        long user = Number(24);
+        long group = Number(30);
         long links = Number(36);
         Number(42);
         long time = Number(48, 11);
         long nameLength = Number(59);
         long size = Number(65, 11);
-        return new Fields(device, 0, inode, mode, links, time, nameLength, size, null);
+        return new Fields(device, 0, inode, mode, links, time, nameLength, size, null, user, group);
     }
 
     private static string ReadName(PackageArchiveIndex archive, long length, CancellationToken token) {
@@ -197,9 +222,9 @@ internal static class CpioArchiveDirectory {
         return archive.DecodeName(target, 0, target.Length, offset);
     }
 
-    private static void ReadAlignment(PackageArchiveIndex archive, byte[] buffer, int alignment, bool requireZero,
+    private static void ReadAlignment(PackageArchiveIndex archive, byte[] buffer, long start, int alignment, bool requireZero,
         CancellationToken token) {
-        int padding = (int)((alignment - archive.Position % alignment) % alignment);
+        int padding = (int)((alignment - (archive.Position - start) % alignment) % alignment);
         if (padding != 0) ReadPadding(archive, buffer, padding, token, requireZero);
     }
 
@@ -241,9 +266,9 @@ internal static class CpioArchiveDirectory {
 
     private readonly struct Fields {
         internal Fields(long device, long deviceMinor, long inode, int mode, long links, long time, long nameLength,
-            long size, uint? checksum) {
+            long size, uint? checksum, long userId, long groupId) {
             Device = device; DeviceMinor = deviceMinor; Inode = inode; Mode = mode; Links = links; Time = time;
-            NameLength = nameLength; Size = size; Checksum = checksum;
+            NameLength = nameLength; Size = size; Checksum = checksum; UserId = userId; GroupId = groupId;
         }
         internal long Device { get; }
         internal long DeviceMinor { get; }
@@ -254,5 +279,7 @@ internal static class CpioArchiveDirectory {
         internal long NameLength { get; }
         internal long Size { get; }
         internal uint? Checksum { get; }
+        internal long UserId { get; }
+        internal long GroupId { get; }
     }
 }

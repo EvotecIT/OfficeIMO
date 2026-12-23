@@ -61,7 +61,11 @@ internal enum ArchiveFormatKind {
     /// <summary>An RPM package.</summary>
     Rpm,
     /// <summary>A Debian binary package opened as a package rather than as an ar archive.</summary>
-    Deb
+    Deb,
+    /// <summary>A XAR archive.</summary>
+    Xar,
+    /// <summary>A macOS installer package opened as a package rather than as a XAR archive.</summary>
+    Pkg
 }
 
 /// <summary>A verified file published by an extraction operation.</summary>

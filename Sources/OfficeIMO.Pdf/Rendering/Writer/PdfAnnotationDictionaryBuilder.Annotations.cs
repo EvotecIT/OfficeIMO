@@ -137,7 +137,8 @@ internal static partial class PdfAnnotationDictionaryBuilder {
 
         double baseline = innerY + innerHeight - padding - fontSize;
         double minimumBaseline = innerY + padding - fontSize * 0.25D;
-        for (int i = 0; i < lines.Count && baseline >= minimumBaseline; i++) {
+        // A box too low for its font still shows the first line, as far as the box reaches.
+        for (int i = 0; i < lines.Count && (i == 0 || baseline >= minimumBaseline); i++) {
             string line = lines[i];
             if (!PdfWinAnsiEncoding.CanEncode(line, out _)) {
                 baseline -= effectiveLineHeight;
@@ -205,7 +206,8 @@ internal static partial class PdfAnnotationDictionaryBuilder {
 
         double baseline = innerY + innerHeight - padding - fontSize;
         double minimumBaseline = innerY + padding - fontSize * 0.25D;
-        for (int i = 0; i < lines.Count && baseline >= minimumBaseline; i++) {
+        // A box too low for its font still shows the first line, as far as the box reaches.
+        for (int i = 0; i < lines.Count && (i == 0 || baseline >= minimumBaseline); i++) {
             List<PdfFreeTextRichTextRun> line = lines[i];
             if (!CanEncodeFreeTextRichLine(line)) {
                 baseline -= effectiveLineHeight;

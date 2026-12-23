@@ -40,6 +40,11 @@ public class ArchiveReaderOptions {
     /// them against the package's MD5 digests. By default a .deb opens as the ar archive it is, with its debian-binary, control
     /// and data members. Other ar archives are not affected.</summary>
     public bool OpenDebAsPackage { get; set; }
+    /// <summary>Open a flat macOS installer package (.pkg) as <see cref="ArchiveFormat.Pkg"/>, listing the files its payloads
+    /// install. The files of a product package are below the folder of the component they belong to. By default a .pkg opens as
+    /// the XAR archive it is, with its PackageInfo or Distribution, Bom, Scripts and Payload members. Other XAR archives are not
+    /// affected.</summary>
+    public bool OpenPkgAsPackage { get; set; }
     /// <summary>Maximum 7z signature start offset to scan after prepended bytes. Zero reads from offset zero only.</summary>
     public int MaxSevenZipPrefixBytes { get; set; }
     /// <summary>Maximum passive prefix length before the first ZIP record. Zero keeps standard ZIP admission.</summary>
@@ -85,7 +90,7 @@ public class ArchiveReaderOptions {
     public long MaxExpandedBytes { get; set; } = 1024L * 1024 * 1024;
     /// <summary>Maximum cumulative decompression and verification work. Defaults to 2 GiB and uses the same decoder charges as extraction.</summary>
     public long MaxDecompressionWorkBytes { get; set; } = 2L * 1024 * 1024 * 1024;
-    /// <summary>Maximum metadata bytes. Applies to MSI metadata, 7z and RAR5 indexes, RPM headers, Debian control archives, ISO 9660 descriptors, path tables, directories and SUSP data, WIM lookup tables and directory trees, and the directory and local
+    /// <summary>Maximum metadata bytes. Applies to MSI metadata, 7z and RAR5 indexes, RPM headers, Debian control archives, XAR tables of contents, ISO 9660 descriptors, path tables, directories and SUSP data, WIM lookup tables and directory trees, and the directory and local
     /// records examined across candidates when scanning explicit ZIP volumes or opt-in ZIP prefixes.</summary>
     public long MaxMetadataBytes { get; set; } = 64L * 1024 * 1024;
     /// <summary>Maximum rows per MSI metadata table.</summary>

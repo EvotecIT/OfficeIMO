@@ -63,10 +63,11 @@ internal sealed partial class PdfAConverter {
 
     private readonly Dictionary<PdfObject, FontUse> _fontUses = new(ReferenceComparer.Instance);
     private readonly List<DeviceColorUse> _deviceColors = new();
-    private readonly HashSet<(PdfObject Content, PdfObject? Resources)> _visitedContent = new(new ContentKeyComparer());
+    // The graphics states content was walked in; UnpaintedVisit stands for resources that no content paints with.
+    private readonly Dictionary<(PdfObject Content, PdfObject? Resources), HashSet<int>> _visitedContent = new(new ContentKeyComparer());
+    private const int UnpaintedVisit = -1;
     private readonly HashSet<PdfObject> _checkedResources = new(ReferenceComparer.Instance);
     private readonly HashSet<PdfObject> _checkedColorSpaces = new(ReferenceComparer.Instance);
-    private readonly HashSet<PdfObject> _checkedType3 = new(ReferenceComparer.Instance);
 
     private int _currentPageIndex = -1;
 
@@ -95,13 +96,17 @@ internal sealed partial class PdfAConverter {
                     if (Resolve(item) is PdfStream part) streams.Add(part);
                 }
             }
-            if (streams.Count > 0) WalkContent(streams, resources, location, pageDictionary, depth: 0);
+            _overprint = default;
+            if (streams.Count > 0 && WalkContent(streams, resources, location, pageDictionary, depth: 0) is ContentNames pageNames) {
+                AdoptPageResources(pageDictionary, resources, pageNames, location);
+            }
 
             if (Resolve(pageDictionary.Items.TryGetValue("Annots", out PdfObject? annots) ? annots : null) is PdfArray annotations) {
                 for (int index = 0; index < annotations.Items.Count; index++) {
                     if (ResolveDictionary(annotations.Items[index]) is not PdfDictionary annotation) continue;
                     string annotationLocation = location + ", annotation " + (index + 1).ToString(CultureInfo.InvariantCulture);
                     if (ResolveDictionary(annotation.Items.TryGetValue("AP", out PdfObject? ap) ? ap : null) is not PdfDictionary appearances) continue;
+                    _resourceContexts.Add(resources);
                     foreach (KeyValuePair<string, PdfObject> state in appearances.Items) {
                         PdfObject? resolved = Resolve(state.Value);
                         if (resolved is PdfStream stream) {
@@ -112,43 +117,82 @@ internal sealed partial class PdfAConverter {
                             }
                         }
                     }
+                    _resourceContexts.RemoveAt(_resourceContexts.Count - 1);
                 }
             }
         }
     }
 
-    private void WalkForm(PdfStream form, PdfDictionary? inheritedResources, string location, int depth) {
+    private void WalkForm(PdfStream form, PdfDictionary? inheritedResources, string location, int depth, bool isPattern = false) {
         if (depth > MaximumFormDepth) return;
-        PdfDictionary? resources = ResolveDictionary(form.Dictionary.Items.TryGetValue("Resources", out PdfObject? value) ? value : null) ?? inheritedResources;
+        PdfDictionary? own = OwnResources(form.Dictionary);
+        PdfDictionary? resources = own ?? inheritedResources;
         CheckTransparencyGroup(form.Dictionary, location, form, resources);
-        WalkContent(new[] { form }, resources, location, form, depth);
+        ContentNames? names = WalkContent(new[] { form }, resources, location, form, depth);
+        if (own is not null || names is null) return;
+        if (!isPattern) {
+            AdoptResources(form.Dictionary, inheritedResources, names.Used, location, form);
+        } else if (_painted && names.Used.Any(entry => ResolveResourceObject(inheritedResources, entry.Category, entry.Name) is not null)) {
+            AddViolation(PdfAConversionRefusalReason.ContentNotCompliant, location,
+                "The tiling pattern has no resources of its own and uses names only the page defines. PDF/A forbids that, and viewers do not agree on what it draws.", form);
+        }
     }
 
-    private void WalkContent(IReadOnlyList<PdfStream> streams, PdfDictionary? resources, string location, PdfObject owner, int depth) {
-        if (depth > MaximumFormDepth) return;
-        PdfObject key = streams.Count == 1 ? streams[0] : owner;
-        if (!_visitedContent.Add((key, resources))) {
+    private ContentNames? WalkContent(IReadOnlyList<PdfStream> streams, PdfDictionary? resources, string location, PdfObject owner, int depth) {
+        if (depth > MaximumFormDepth) return null;
+        (PdfObject Content, PdfObject? Resources) key = (streams.Count == 1 ? streams[0] : owner, resources);
+        if (!_contentNames.TryGetValue(key, out ContentNames? names)) {
+            names = new ContentNames();
+            _contentNames.Add(key, names);
+        }
+        if (!FirstVisit(key)) {
             // Content shared by pages is checked once, but under PDF/A-4 page output intents each page that paints it needs its
             // own device colour record, including the colour of forms nested in it.
-            if (_pageOutputIntents && _contentDeviceColors.TryGetValue((key, resources), out DeviceColorCapture? painted)) {
+            if (_pageOutputIntents && _contentDeviceColors.TryGetValue(key, out DeviceColorCapture? painted)) {
                 string page = "page " + (_currentPageIndex + 1).ToString(CultureInfo.InvariantCulture);
                 foreach (DeviceColorUse use in painted.Uses) RecordDeviceColor(use.Family, page + ", shared with " + use.Location, use.Owner, use.Resources);
             }
-            return;
+            // The names it leaves undefined can be defined by what draws it here.
+            if (_painted) RecheckUndefinedNames(names);
+            return names;
         }
         var captured = new DeviceColorCapture();
+        OverprintState inheritedState = _overprint;
         _deviceColorCaptures.Add(captured);
+        _openContent.Add(names);
+        _resourceContexts.Add(resources);
         try {
-            WalkContentOnce(streams, resources, location, owner, depth);
+            WalkContentOnce(streams, resources, location, owner, depth, names);
         } finally {
+            _overprint = inheritedState;
+            _resourceContexts.RemoveAt(_resourceContexts.Count - 1);
+            _openContent.RemoveAt(_openContent.Count - 1);
             _deviceColorCaptures.RemoveAt(_deviceColorCaptures.Count - 1);
         }
-        if (_pageOutputIntents) _contentDeviceColors[(key, resources)] = captured;
+        if (_pageOutputIntents) _contentDeviceColors[key] = captured;
+        return names;
     }
 
-    private void WalkContentOnce(IReadOnlyList<PdfStream> streams, PdfDictionary? resources, string location, PdfObject owner, int depth) {
+    private void RecheckUndefinedNames(ContentNames names) {
+        for (int index = 0; index < names.Undefined.Count; index++) {
+            var undefined = names.Undefined[index];
+            foreach (ContentNames open in _openContent) {
+                if (!ReferenceEquals(open, names)) open.AddUndefined(undefined.Category, undefined.Name, undefined.Resources, undefined.Location, undefined.Owner);
+            }
+            CheckUndefinedName(undefined.Category, undefined.Name, undefined.Resources, undefined.Location, undefined.Owner);
+        }
+    }
+
+    private bool FirstVisit((PdfObject Content, PdfObject? Resources) key) {
+        if (!_visitedContent.TryGetValue(key, out HashSet<int>? visits)) {
+            visits = new HashSet<int>();
+            _visitedContent.Add(key, visits);
+        }
+        return _painted ? visits.Add(_overprint.Key) : visits.Count == 0 && visits.Add(UnpaintedVisit);
+    }
+
+    private void WalkContentOnce(IReadOnlyList<PdfStream> streams, PdfDictionary? resources, string location, PdfObject owner, int depth, ContentNames names) {
         _cancellationToken.ThrowIfCancellationRequested();
-        if (resources is not null) CheckResources(resources, location, depth);
 
         PdfReadLimits limits = _document.ReadOptions.Limits;
         if (!PdfContentStreamSequenceDecoder.TryDecode(streams, _objects, limits, enforcePageContentLimit: false, out string content)) {
@@ -156,7 +200,8 @@ internal sealed partial class PdfAConverter {
             return;
         }
 
-        var stack = new Stack<(PdfDictionary? Font, string? FontName, int RenderMode)>();
+        var stack = new Stack<(PdfDictionary? Font, string? FontName, int RenderMode, OverprintState Overprint)>();
+        var inlineImages = new List<(int Start, int End)>();
         PdfDictionary? font = null;
         string? fontName = null;
         int renderMode = 0;
@@ -177,7 +222,7 @@ internal sealed partial class PdfAConverter {
                     }
                     switch (operation.Name) {
                         case "q":
-                            stack.Push((font, fontName, renderMode));
+                            stack.Push((font, fontName, renderMode, _overprint));
                             nesting++;
                             if (_part != 4 && nesting > MaximumGraphicsStateNesting && !reportedNesting) {
                                 reportedNesting = true;
@@ -186,12 +231,13 @@ internal sealed partial class PdfAConverter {
                             }
                             break;
                         case "Q":
-                            if (stack.Count > 0) (font, fontName, renderMode) = stack.Pop();
+                            if (stack.Count > 0) (font, fontName, renderMode, _overprint) = stack.Pop();
                             if (nesting > 0) nesting--;
                             break;
                         case "Tf":
                             if (operands.Count >= 1 && operands[0] is string selected) {
                                 fontName = selected;
+                                NoteResourceName(names, "Font", selected, resources, location, owner);
                                 font = ResolveResource(resources, "Font", selected);
                                 if (font is null) ReportUndefinedResource(location, owner, "font", selected);
                                 if (font is not null && GetName(font, "Subtype") == "Type3") WalkType3(font, resources, location, depth);
@@ -202,41 +248,71 @@ internal sealed partial class PdfAConverter {
                             break;
                         case "Tj":
                         case "'":
-                            if (operands.Count >= 1 && operands[operands.Count - 1] is byte[] shown) RecordText(font, fontName, shown, renderMode, location);
+                            if (operands.Count >= 1 && operands[operands.Count - 1] is byte[] shown) RecordText(font, fontName, shown, renderMode, location, owner);
                             break;
                         case "\"":
-                            if (operands.Count >= 3 && operands[2] is byte[] spaced) RecordText(font, fontName, spaced, renderMode, location);
+                            if (operands.Count >= 3 && operands[2] is byte[] spaced) RecordText(font, fontName, spaced, renderMode, location, owner);
                             break;
                         case "TJ":
                             if (operands.Count >= 1 && operands[0] is List<object> items) {
                                 foreach (object item in items) {
-                                    if (item is byte[] part) RecordText(font, fontName, part, renderMode, location);
+                                    if (item is byte[] part) RecordText(font, fontName, part, renderMode, location, owner);
                                 }
                             }
                             break;
                         case "rg":
                         case "RG":
+                            _overprint.SelectColor(stroke: operation.Name == "RG", iccCmyk: false);
                             RecordDeviceColor("DeviceRGB", location, owner, resources);
                             break;
                         case "k":
                         case "K":
+                            _overprint.SelectColor(stroke: operation.Name == "K", iccCmyk: false);
                             RecordDeviceColor("DeviceCMYK", location, owner, resources);
                             break;
                         case "g":
                         case "G":
+                            _overprint.SelectColor(stroke: operation.Name == "G", iccCmyk: false);
                             RecordDeviceColor("DeviceGray", location, owner, resources);
                             break;
                         case "cs":
                         case "CS":
                             if (operands.Count >= 1 && operands[0] is string space) {
+                                if (!IsBuiltInColorSpaceName(space)) NoteResourceName(names, "ColorSpace", space, resources, location, owner);
+                                _overprint.SelectColor(operation.Name == "CS", IsIccCmyk(ResolveColorSpaceName(space, resources)));
                                 CheckColorSpaceName(space, resources, location, owner);
                                 if (!IsBuiltInColorSpaceName(space) && ResolveResourceObject(resources, "ColorSpace", space) is null) {
                                     ReportUndefinedResource(location, owner, "colour space", space);
                                 }
                             }
                             break;
+                        case "scn":
+                        case "SCN":
+                            if (operands.Count >= 1 && operands[operands.Count - 1] is string patternName) {
+                                NoteResourceName(names, "Pattern", patternName, resources, location, owner);
+                                if (ResolveResourceObject(resources, "Pattern", patternName) is PdfObject pattern) {
+                                    CheckPattern(pattern, resources, location + ", pattern " + patternName, depth);
+                                }
+                            }
+                            break;
+                        case "f":
+                        case "F":
+                        case "f*":
+                            CheckOverprint(fill: true, stroke: false, location, owner);
+                            break;
+                        case "s":
+                        case "S":
+                            CheckOverprint(fill: false, stroke: true, location, owner);
+                            break;
+                        case "b":
+                        case "B":
+                        case "b*":
+                        case "B*":
+                            CheckOverprint(fill: true, stroke: true, location, owner);
+                            break;
                         case "sh":
                             if (operands.Count >= 1 && operands[0] is string shadingName) {
+                                NoteResourceName(names, "Shading", shadingName, resources, location, owner);
                                 PdfObject? shading = ResolveResourceObject(resources, "Shading", shadingName);
                                 if (shading is not null) CheckShading(shading, resources, location);
                                 else ReportUndefinedResource(location, owner, "shading", shadingName);
@@ -244,9 +320,14 @@ internal sealed partial class PdfAConverter {
                             break;
                         case "gs":
                             if (operands.Count >= 1 && operands[0] is string stateName) {
+                                NoteResourceName(names, "ExtGState", stateName, resources, location, owner);
                                 if (ResolveResourceObject(resources, "ExtGState", stateName) is not PdfDictionary state) {
                                     ReportUndefinedResource(location, owner, "graphics state", stateName);
-                                } else if (Resolve(state.Items.TryGetValue("Font", out PdfObject? stateFont) ? stateFont : null) is PdfArray { Items.Count: > 0 } fontAndSize &&
+                                    break;
+                                }
+                                ApplyOverprint(state);
+                                if (_painted && _selectedStates.Add((state, resources))) CheckExtGState(state, resources, location + ", graphics state " + stateName, depth);
+                                if (Resolve(state.Items.TryGetValue("Font", out PdfObject? stateFont) ? stateFont : null) is PdfArray { Items.Count: > 0 } fontAndSize &&
                                     ResolveDictionary(fontAndSize.Items[0]) is PdfDictionary selectedFont) {
                                     fontName = stateName;
                                     font = selectedFont;
@@ -256,6 +337,7 @@ internal sealed partial class PdfAConverter {
                             break;
                         case "Do":
                             if (operands.Count >= 1 && operands[0] is string xobjectName) {
+                                NoteResourceName(names, "XObject", xobjectName, resources, location, owner);
                                 if (ResolveResourceObject(resources, "XObject", xobjectName) is PdfStream xobject) {
                                     self.CheckXObject(xobject, resources, location + ", XObject " + xobjectName, depth);
                                 } else {
@@ -265,6 +347,7 @@ internal sealed partial class PdfAConverter {
                             break;
                         case "BDC":
                         case "DP":
+                            if (operands.Count >= 2 && operands[1] is string listName) NoteResourceName(names, "Properties", listName, resources, location, owner);
                             if (operands.Count >= 2 && operands[1] is string propertiesName && ResolveResourceObject(resources, "Properties", propertiesName) is null) {
                                 ReportUndefinedResource(location, owner, "property list", propertiesName);
                             } else if (_part == 4 && operands.Count >= 2 && operands[1] is PdfContentDictionary inline &&
@@ -275,7 +358,11 @@ internal sealed partial class PdfAConverter {
                             }
                             break;
                         case "BI":
-                            if (operation.InlineImage is not null) CheckInlineImage(operation.InlineImage.Dictionary, resources, location, owner);
+                            if (operation.InlineImage is not null) {
+                                inlineImages.Add((operation.OperatorOffset, operation.InlineImage.EndOffset));
+                                if (InlineColorSpaceName(operation.InlineImage.Dictionary) is string inlineSpace) names.Used.Add(("ColorSpace", inlineSpace));
+                                CheckInlineImage(operation.InlineImage.Dictionary, resources, location, owner);
+                            }
                             break;
                         case "ri":
                             if (_part != 4 && operands.Count >= 1 && operands[0] is string intent && !RenderingIntents.Contains(intent)) {
@@ -296,7 +383,11 @@ internal sealed partial class PdfAConverter {
                 maxGraphicsStateDepth: limits.MaxGraphicsStateDepth);
         } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Pdf) {
             AddViolation(PdfAConversionRefusalReason.ContentNotCompliant, location, "The content stream exceeds a reading limit: " + exception.Message, owner);
+            return;
         }
+        RepairContentTokens(streams, content, inlineImages, location, owner);
+        // What the content selects has been checked as painted by now; the rest of its resources is checked as unused.
+        if (resources is not null) CheckUnusedResources(resources, location, depth);
     }
 
     private static bool IsBuiltInColorSpaceName(string name) =>
@@ -316,17 +407,28 @@ internal sealed partial class PdfAConverter {
     }
 
     private void WalkType3(PdfDictionary font, PdfDictionary? resources, string location, int depth) {
-        if (!_checkedType3.Add(font)) return;
-        PdfDictionary? fontResources = ResolveDictionary(font.Items.TryGetValue("Resources", out PdfObject? value) ? value : null) ?? resources;
+        PdfDictionary? own = OwnResources(font);
+        PdfDictionary? fontResources = own ?? resources;
+        (PdfObject Content, PdfObject? Resources) key = (font, fontResources);
+        if (!FirstVisit(key)) {
+            if (_painted && _contentNames.TryGetValue(key, out ContentNames? known)) RecheckUndefinedNames(known);
+            return;
+        }
         if (ResolveDictionary(font.Items.TryGetValue("CharProcs", out PdfObject? procs) ? procs : null) is not PdfDictionary charProcs) return;
-        foreach (KeyValuePair<string, PdfObject> glyph in charProcs.Items) {
-            if (Resolve(glyph.Value) is PdfStream glyphStream) {
-                WalkContent(new[] { glyphStream }, fontResources, location + ", Type 3 glyph " + glyph.Key, glyphStream, depth + 1);
+        var names = new ContentNames();
+        _contentNames[key] = names;
+        foreach (KeyValuePair<string, PdfObject> glyph in charProcs.Items.ToList()) {
+            if (Resolve(glyph.Value) is PdfStream glyphStream &&
+                WalkContent(new[] { glyphStream }, fontResources, location + ", Type 3 glyph " + glyph.Key, glyphStream, depth + 1) is ContentNames glyphNames) {
+                names.Used.UnionWith(glyphNames.Used);
+                foreach (var undefined in glyphNames.Undefined) names.AddUndefined(undefined.Category, undefined.Name, undefined.Resources, undefined.Location, undefined.Owner);
             }
         }
+        if (own is null) AdoptResources(font, resources, names.Used, location + ", Type 3 font", font);
     }
 
-    private void RecordText(PdfDictionary? font, string? fontName, byte[] text, int renderMode, string location) {
+    private void RecordText(PdfDictionary? font, string? fontName, byte[] text, int renderMode, string location, PdfObject owner) {
+        CheckOverprint(fill: renderMode is 0 or 2 or 4 or 6, stroke: renderMode is 1 or 2 or 5 or 6, location, owner);
         if (font is null) return;
         if (!_fontUses.TryGetValue(font, out FontUse? use)) {
             use = new FontUse(font, fontName ?? string.Empty, location);
