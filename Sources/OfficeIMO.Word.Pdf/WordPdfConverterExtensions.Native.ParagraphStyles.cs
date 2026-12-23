@@ -72,22 +72,23 @@ namespace OfficeIMO.Word.Pdf {
                 style.SpacingAfter = NativeSpacingLength(styleDefaults.SpacingAfter.Value, before: false);
             }
 
+            (double? Left, double? Right, double? FirstLine) defaultIndentation = GetNativeDefaultParagraphIndentation(paragraph._document);
             if (paragraph.IndentStart.HasValue) {
                 style.IndentStart = paragraph.IndentStart.Value;
-            } else if (styleDefaults.LeftIndent.HasValue) {
-                style.IndentStart = global::OfficeIMO.OfficeLength.Points(styleDefaults.LeftIndent.Value);
+            } else if ((styleDefaults.LeftIndent ?? defaultIndentation.Left) is { } leftIndent) {
+                style.IndentStart = global::OfficeIMO.OfficeLength.Points(leftIndent);
             }
 
             if (paragraph.IndentEnd.HasValue) {
                 style.IndentEnd = paragraph.IndentEnd.Value;
-            } else if (styleDefaults.RightIndent.HasValue) {
-                style.IndentEnd = global::OfficeIMO.OfficeLength.Points(styleDefaults.RightIndent.Value);
+            } else if ((styleDefaults.RightIndent ?? defaultIndentation.Right) is { } rightIndent) {
+                style.IndentEnd = global::OfficeIMO.OfficeLength.Points(rightIndent);
             }
 
             if (paragraph.FirstLineIndent.HasValue) {
                 style.FirstLineIndent = paragraph.FirstLineIndent.Value;
-            } else if (styleDefaults.FirstLineIndent.HasValue) {
-                style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(styleDefaults.FirstLineIndent.Value);
+            } else if ((styleDefaults.FirstLineIndent ?? defaultIndentation.FirstLine) is { } firstLineIndent) {
+                style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(firstLineIndent);
             }
 
             if (paragraph.HangingIndent.HasValue) {

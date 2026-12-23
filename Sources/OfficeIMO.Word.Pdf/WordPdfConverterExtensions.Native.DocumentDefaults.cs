@@ -30,6 +30,16 @@ namespace OfficeIMO.Word.Pdf {
             public static NativeDocumentDefaults WordDefault { get; } = new(null, null, 12D, NativeDefaultParagraphLineHeight, 0D, false, NativeDefaultParagraphSpacingAfter, false, true, null) { OpenTypeFeaturesEnabled = true };
         }
 
+        // Indentation from the document's paragraph defaults, which any style, table style or numbering level replaces.
+        private static (double? Left, double? Right, double? FirstLine) GetNativeDefaultParagraphIndentation(WordDocument document) {
+            OfficeXmlNode indentation = WordStyleCatalog.For(document).DocumentDefaultsNode()
+                .WChild("pPrDefault").WChild("pPr").WChild("ind");
+            if (indentation.IsNone) return default;
+            return (ConvertNativeTwipsToPoints(indentation.WAttr("left") ?? indentation.WAttr("start")),
+                ConvertNativeTwipsToPoints(indentation.WAttr("right") ?? indentation.WAttr("end")),
+                -ConvertNativeTwipsToPoints(indentation.WAttr("hanging")) ?? ConvertNativeTwipsToPoints(indentation.WAttr("firstLine")));
+        }
+
         // The spacing of Word's own blank document, which a document without paragraph defaults takes.
         private const double NativeMissingParagraphDefaultLine = 278D;
         private const double NativeMissingParagraphDefaultAfter = 8D;
