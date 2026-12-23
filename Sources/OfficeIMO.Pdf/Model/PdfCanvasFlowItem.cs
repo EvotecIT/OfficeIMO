@@ -40,6 +40,20 @@ internal sealed class PdfCanvasFlowItem : PdfCanvasItem {
     /// the same way.
     /// </summary>
     internal double ContentAlignment { get; init; }
+
+    /// <summary>
+    /// Set for a frame that takes the width of its lines instead of wrapping them: the share of the width
+    /// change that moves its left edge. 0 keeps the left edge, 0.5 the centre and 1 the right edge.
+    /// </summary>
+    internal double? UnwrappedAnchor { get; init; }
+
+    internal PdfCanvasFlowItem WithContentWidth(double width) {
+        double change = width - Width;
+        double shift = -change * (UnwrappedAnchor ?? 0D);
+        return new PdfCanvasFlowItem(Blocks, X + shift, Y, width, Height, ClipX + shift, ClipY, ClipWidth + change, ClipHeight) {
+            GrowingBackground = GrowingBackground, GrowingBackgroundBottomInset = GrowingBackgroundBottomInset, ContentAlignment = ContentAlignment
+        };
+    }
 }
 
 public sealed partial class PdfPageCanvas {
@@ -50,7 +64,7 @@ public sealed partial class PdfPageCanvas {
     internal PdfPageCanvas PlacedFlow(IReadOnlyList<IPdfBlock> blocks, double x, double y, double width, double height,
         double clipX, double clipY, double clipWidth, double clipHeight,
         OfficeIMO.Drawing.OfficeShape? growingBackground = null, double growingBackgroundBottomInset = 0D,
-        double contentAlignment = 0D) {
+        double contentAlignment = 0D, double? unwrappedAnchor = null) {
         Guard.NotNull(blocks, nameof(blocks));
         if (!IsFinite(x) || !IsFinite(y) || !IsFinite(clipX) || !IsFinite(clipY) ||
             !(width > 0D) || !(height > 0D) || !(clipWidth > 0D) || !(clipHeight > 0D) ||
@@ -59,7 +73,8 @@ public sealed partial class PdfPageCanvas {
         _items.Add(new PdfCanvasFlowItem(blocks, x, y, width, height, clipX, clipY, clipWidth, clipHeight) {
             GrowingBackground = growingBackground,
             GrowingBackgroundBottomInset = IsFinite(growingBackgroundBottomInset) ? Math.Max(0D, growingBackgroundBottomInset) : 0D,
-            ContentAlignment = IsFinite(contentAlignment) ? Math.Min(1D, Math.Max(0D, contentAlignment)) : 0D
+            ContentAlignment = IsFinite(contentAlignment) ? Math.Min(1D, Math.Max(0D, contentAlignment)) : 0D,
+            UnwrappedAnchor = unwrappedAnchor
         });
         return this;
 

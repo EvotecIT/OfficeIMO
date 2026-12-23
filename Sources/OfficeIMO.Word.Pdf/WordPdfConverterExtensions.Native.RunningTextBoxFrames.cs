@@ -63,13 +63,15 @@ public static partial class WordPdfConverterExtensions {
                 // Without a fill or outline there is nothing to grow, so the clip only has to clear the page.
                 double clipHeight = decoration == null ? Math.Max(frame.Height, pdf.PageSize.Height.ToPoints()) : frame.Height;
                 content.PlacedFlow(blocks, frame.LeftInset + outline, frame.TopInset + outline, contentWidth, contentHeight,
-                    0D, 0D, frame.Width, clipHeight, decoration, frame.BottomInset + outline);
+                    0D, 0D, frame.Width, clipHeight, decoration, frame.BottomInset + outline,
+                    unwrappedAnchor: GetNativeUnwrappedTextBoxAnchor(box));
             } else {
                 if (decoration != null)
                     content.Shape(decoration, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D));
                 if (blocks.Count > 0)
                     content.PlacedFlow(blocks, frame.LeftInset + outline, frame.TopInset + outline, contentWidth, contentHeight,
-                        0D, 0D, frame.Width, frame.Height, contentAlignment: GetNativeTextBoxContentAlignment(box));
+                        0D, 0D, frame.Width, frame.Height, contentAlignment: GetNativeTextBoxContentAlignment(box),
+                        unwrappedAnchor: decoration == null ? GetNativeUnwrappedTextBoxAnchor(box) : null);
             }
             IReadOnlyList<PdfCore.PdfCanvasItem> items = content.Items;
             // An unpainted box still keeps wrapped text out of its rectangle.
@@ -504,6 +506,17 @@ public static partial class WordPdfConverterExtensions {
     /// <summary>Where a box's text sits vertically in its frame: at the top, centred or at the bottom.</summary>
     private static double GetNativeTextBoxContentAlignment(WordTextBox box) =>
         box.TextBodyPropertiesNode().Attr("anchor") switch { "ctr" => .5D, "b" => 1D, _ => 0D };
+
+    /// <summary>
+    /// A box that resizes to its text without wrapping it is as wide as its longest line. It keeps the side its
+    /// position aligns; the value is the share of the change on the left.
+    /// </summary>
+    private static double? GetNativeUnwrappedTextBoxAnchor(WordTextBox box) {
+        OfficeXmlNode body = box.TextBodyPropertiesNode();
+        if (body.IsNone || body.Attr("wrap") != "none" || body.Child(WordXml.A, "spAutoFit").IsNone) return null;
+        return box.AnchorNode() is { Exists: true } anchor && WordConverterNodes.TryReadDrawingLayout(box.DrawingNode(), out WordDrawingLayoutInfo layout)
+            ? layout.HorizontalAlignment switch { "center" => .5D, "right" => 1D, _ => 0D } : null;
+    }
 
     /// <summary>Leaves paint that the fixed canvas cannot reproduce on the explicitly approximated route.</summary>
     private static bool HasNativeUnsupportedRunningTextBoxPaint(OfficeXmlNode properties) {
