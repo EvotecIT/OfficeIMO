@@ -57,7 +57,7 @@ public static partial class WordPdfConverterExtensions {
     private static bool FloatsInNativeCell(OfficeXmlNode drawing) {
         OfficeXmlNode cell = drawing.Ancestor(WordXml.W, "tc");
         OfficeXmlNode table = cell.IsNone ? cell : cell.Ancestor(WordXml.W, "tbl");
-        return table.Exists && !table.ModelDescendants("tbl").Any() && table.Ancestor(WordXml.W, "tbl").IsNone &&
+        return table.Exists && !WordRunFormatting.HoldsTable(table) && table.Ancestor(WordXml.W, "tbl").IsNone &&
             table.Ancestor(WordXml.W, "body").Exists && cell.WChild("tcPr").WChild("textDirection").IsNone && IsNativeCellFloatingDrawing(drawing);
     }
 

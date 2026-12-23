@@ -10,9 +10,15 @@ internal static partial class PdfWriter {
         return -1;
     }
 
+    private static bool IsWhiteSpaceFrom(string text, int start) {
+        for (int index = start; index < text.Length; index++)
+            if (!char.IsWhiteSpace(text[index])) return false;
+        return true;
+    }
+
     /// <summary>Whether only spaces follow the word read up to <paramref name="next"/>, which may end in the next run.</summary>
     private static bool IsFinalWord(IReadOnlyList<PdfTextRun> runs, int finalWordRun, int run, string text, int next, bool continues) =>
-        run >= finalWordRun ? finalWordRun >= 0 && string.IsNullOrWhiteSpace(text.Substring(next))
+        run >= finalWordRun ? finalWordRun >= 0 && IsWhiteSpaceFrom(text, next)
             : continues && run + 1 == finalWordRun && runs[finalWordRun].Text.TrimEnd().IndexOfAny(TokenSplitChars) < 0;
 
     /// <summary>

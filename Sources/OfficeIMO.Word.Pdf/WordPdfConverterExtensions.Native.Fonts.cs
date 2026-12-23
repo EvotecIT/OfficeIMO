@@ -83,6 +83,9 @@ namespace OfficeIMO.Word.Pdf {
             public bool UsesInstalledFonts { get; set; }
 
             private readonly Dictionary<string, List<NativeEastAsianFont>> _eastAsianFonts = new(StringComparer.OrdinalIgnoreCase);
+            // Characters no candidate of a declared font covers, and the candidates already read, so later runs don't try them again.
+            private readonly Dictionary<string, HashSet<int>> _uncoveredEastAsian = new(StringComparer.OrdinalIgnoreCase);
+            private readonly Dictionary<string, NativeEastAsianFont?> _eastAsianCandidates = new(StringComparer.OrdinalIgnoreCase);
 
             public IReadOnlyList<NativeEastAsianFont> GetEastAsianFonts(string? declaredFamily) =>
                 _eastAsianFonts.TryGetValue(NormalizeNativeFontFamily(declaredFamily ?? string.Empty), out List<NativeEastAsianFont>? fonts)
@@ -95,7 +98,8 @@ namespace OfficeIMO.Word.Pdf {
             public void RegisterEastAsianFonts(PdfCore.PdfCreateOptions options, string? declaredFamily, HashSet<int> codePoints, bool useInstalled) {
                 string key = NormalizeNativeFontFamily(declaredFamily ?? string.Empty);
                 if (!_eastAsianFonts.TryGetValue(key, out List<NativeEastAsianFont>? fonts)) _eastAsianFonts[key] = fonts = new List<NativeEastAsianFont>();
-                codePoints.RemoveWhere(codePoint => fonts.Any(font => font.Covers(codePoint)));
+                if (!_uncoveredEastAsian.TryGetValue(key, out HashSet<int>? uncovered)) _uncoveredEastAsian[key] = uncovered = new HashSet<int>();
+                codePoints.RemoveWhere(codePoint => uncovered.Contains(codePoint) || fonts.Any(font => font.Covers(codePoint)));
                 if (codePoints.Count == 0) return;
                 IEnumerable<string> names = string.IsNullOrWhiteSpace(declaredFamily) ? Array.Empty<string>()
                     : new[] { declaredFamily!.Trim() }.Concat(GetDeclaredFontAlternates(declaredFamily)).Concat(GetFontTableSubstitutes(declaredFamily!));
@@ -105,15 +109,20 @@ namespace OfficeIMO.Word.Pdf {
                     bool registered = options.TryResolveNamedOfficeFontFamily(quoted, out string? registeredName) && registeredName != null &&
                         options.NamedFontFamilies.TryGetValue(registeredName, out family);
                     if (!registered && (!useInstalled || !PdfCore.PdfEmbeddedFontFamily.TryFromSystem(name, out family) || family == null)) continue;
-                    if (OfficeOpenTypeReader.TryCreate(family!.RegularSnapshot) is not { } reader) continue;
-                    var font = new NativeEastAsianFont(OfficeFontFamilyParser.Quote(family.FamilyName), reader);
+                    if (!_eastAsianCandidates.TryGetValue(family!.FamilyName, out NativeEastAsianFont? font)) {
+                        font = OfficeOpenTypeReader.TryCreate(family.RegularSnapshot) is { } reader
+                            ? new NativeEastAsianFont(OfficeFontFamilyParser.Quote(family.FamilyName), reader) : null;
+                        _eastAsianCandidates.Add(family.FamilyName, font);
+                    }
+                    if (font == null) continue;
                     if (fonts.Any(known => string.Equals(known.Family, font.Family, StringComparison.OrdinalIgnoreCase)) ||
                         !codePoints.Any(font.Covers)) continue;
-                    if (!registered && !options.TryRegisterNamedFontFamily(family)) return;
+                    if (!registered && !options.TryRegisterNamedFontFamily(family!)) break;
                     fonts.Add(font);
                     codePoints.RemoveWhere(font.Covers);
                     if (codePoints.Count == 0) return;
                 }
+                uncovered.UnionWith(codePoints);
             }
 
             public IReadOnlyList<string> GetDeclaredFontAlternates(string? familyName) =>

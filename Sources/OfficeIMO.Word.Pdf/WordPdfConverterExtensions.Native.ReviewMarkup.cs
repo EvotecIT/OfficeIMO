@@ -247,23 +247,40 @@ namespace OfficeIMO.Word.Pdf {
                     }
                 }
                 NumberComments();
-                if (_layout.IsWindows) AddBalloonAnchors();
+                if (_layout.IsWindows) AddBalloonAnchors(document, covered);
                 if (pane) AddDeletedCellBalloons(document, body);
             }
 
             // Word for Windows hangs a comment's balloon from the end of the first paragraph the comment covers, and a reply's
             // from the end of its own range, on that page only. Word for Mac follows the text to the last line on each page.
-            private void AddBalloonAnchors() {
-                foreach (KeyValuePair<string, List<OfficeXmlNode>> covered in _coveredRuns) {
-                    List<OfficeXmlNode> runs = covered.Value;
-                    OfficeXmlNode anchor = runs[runs.Count - 1];
-                    if (!_parentIds.ContainsKey(covered.Key)) {
-                        OfficeXmlNode firstParagraph = runs[0].Ancestor(WordXml.W, "p");
-                        anchor = runs.TakeWhile(run => run.Ancestor(WordXml.W, "p") == firstParagraph).Last();
+            // Only a run that paints text has a place on the page, so hidden runs and spaces hold no balloon.
+            private void AddBalloonAnchors(WordDocument document, HashSet<string> covered) {
+                foreach (string id in _coveredRuns.Keys.ToList()) {
+                    List<OfficeXmlNode> runs = _coveredRuns[id];
+                    List<OfficeXmlNode> painted = runs.Where(run => PaintsText(document, run)).ToList();
+                    if (painted.Count == 0 && !runs.All(run => IsNativeHiddenRunContent(document, run))) {
+                        // A comment on nothing but spaces hangs from the text before them.
+                        OfficeXmlNode before = runs[0].Ancestor(WordXml.W, "p").DescendantElements().TakeWhile(element => element != runs[0])
+                            .LastOrDefault(element => element.IsW("r") && PaintsText(document, element));
+                        if (before.Exists) {
+                            AddCommentAnchor(before, id, covered);
+                            painted.Add(before);
+                        }
                     }
-                    _runAnchors[anchor] += "," + covered.Key + BalloonAnchorSuffix;
+                    if (painted.Count == 0) painted = runs;
+                    OfficeXmlNode anchor = painted[painted.Count - 1];
+                    if (!_parentIds.ContainsKey(id)) {
+                        OfficeXmlNode firstParagraph = painted[0].Ancestor(WordXml.W, "p");
+                        anchor = painted.TakeWhile(run => run.Ancestor(WordXml.W, "p") == firstParagraph).Last();
+                    }
+                    _runAnchors[anchor] += "," + id + BalloonAnchorSuffix;
                 }
             }
+
+            private static bool PaintsText(WordDocument document, OfficeXmlNode run) =>
+                (run.WChild("tab").Exists || run.WChild("sym").Exists ||
+                    run.Elements().Any(child => (child.IsW("t") || child.IsW("delText")) && !string.IsNullOrWhiteSpace(child.InnerText))) &&
+                !IsNativeHiddenRunContent(document, run) && HasNativeFieldVisibleRunContent(run);
 
             // Word gives each deleted table cell a balloon of its own, anchored at the cell's first visible text: not
             // hidden, and not inside a field instruction. The cell's tcPrChange keeps the previous properties, so only

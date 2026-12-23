@@ -57,14 +57,16 @@ public static partial class WordPdfConverterExtensions {
 
     // A note keeps its line breaks when it continues, so it needs pages at least as wide. A section that starts a
     // page finishes the notes before it; only the continuous sections that follow can receive their remainder.
-    private static bool ContinuesNativeFootnotesOnNarrowerPages(IReadOnlyList<WordSection> sections, int index,
-        WordPdfExportOptions? options) {
-        double width = GetNativeFootnoteSectionWidth(sections[index], options);
-        for (int next = index + 1; next < sections.Count && sections[next].BreakType == WordSectionBreakType.Continuous; next++) {
-            if (GetNativeFootnoteSectionWidth(sections[next], options) is double following && following < width && !NativeDoubleEquals(following, width))
-                return true;
+    private static bool[] FindNativeSectionsContinuingNarrower(IReadOnlyList<WordSection> sections, WordPdfExportOptions? options) {
+        var result = new bool[sections.Count];
+        double narrowestFollowing = double.PositiveInfinity;
+        for (int index = sections.Count - 1; index >= 0; index--) {
+            double width = GetNativeFootnoteSectionWidth(sections[index], options);
+            result[index] = narrowestFollowing < width && !NativeDoubleEquals(narrowestFollowing, width);
+            narrowestFollowing = sections[index].BreakType == WordSectionBreakType.Continuous
+                ? Math.Min(narrowestFollowing, width) : double.PositiveInfinity;
         }
-        return false;
+        return result;
     }
 
     private static double GetNativeFootnoteSectionWidth(WordSection section, WordPdfExportOptions? options) {

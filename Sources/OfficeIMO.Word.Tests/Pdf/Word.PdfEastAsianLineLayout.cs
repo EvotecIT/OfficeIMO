@@ -24,6 +24,14 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(digitGap, starts[3] - starts[2] - advance, 1);
     }
 
+    [Fact]
+    public void AnEmptyRunBetweenIdeographAndLatinTextKeepsTheirSpace() {
+        double[] joined = Letters("\u6F22A", true, null).Select(letter => letter.StartBaseLine.X).ToArray();
+        double[] split = Letters("\u6F22", true, null, afterEmptyRun: "A").Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(2, split.Length);
+        Assert.Equal(joined[1] - joined[0], split[1] - split[0], 1);
+    }
+
     // The run is condensed by 2 points; balancing counts the ideograph as two characters and the letter as one.
     [Theory]
     [InlineData(true, 16D)]
@@ -48,7 +56,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
     }
 
     private static IReadOnlyList<UglyToad.PdfPig.Content.Letter> Letters(string text, bool eastAsian, bool? digitSpacing,
-        bool condensed = false, bool balanced = false) {
+        bool condensed = false, bool balanced = false, string? afterEmptyRun = null) {
         using WordDocument document = WordDocument.Create();
         WordPartXml.EditSettings(document, settings => {
             settings.RemoveAllChildren<W.ThemeFontLanguages>();
@@ -63,6 +71,11 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         if (condensed) paragraph.EditRun(run => run.RunProperties!.InsertBefore(new W.Spacing { Val = -40 }, run.RunProperties.GetFirstChild<W.FontSize>()));
         if (digitSpacing is { } digits) paragraph.Edit(p => (p.ParagraphProperties ??= new W.ParagraphProperties())
             .AddChild(new W.AutoSpaceDN { Val = digits }));
+        if (afterEmptyRun != null) paragraph.Edit(p => {
+            W.Run first = p.GetFirstChild<W.Run>()!;
+            W.Run Copy(string value) => new((W.RunProperties)first.RunProperties!.CloneNode(true), new W.Text(value));
+            p.Append(Copy(string.Empty), Copy(afterEmptyRun));
+        });
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Family,
             ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, ' ', '1', 'A', 0x6F22)));

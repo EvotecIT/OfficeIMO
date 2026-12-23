@@ -256,6 +256,7 @@ namespace OfficeIMO.Word.Pdf {
                 BookmarkTargets = CreateNativeBookmarkTargets(document, options, nativeDefaults, nativeFontMap, footnoteNumbersById)
             };
             IReadOnlyList<WordSection> sections = document.Sections;
+            bool[]? continuesNarrower = null;
             bool canContinueRunningStories = SupportsNativeContinuousRunningStoryDocument(document, sections);
             string? pageFootnoteBodyProfileGap = null;
             bool pageFootnoteBodyProfileChecked = false;
@@ -313,7 +314,7 @@ namespace OfficeIMO.Word.Pdf {
                             pageFootnoteBodyProfileChecked = true;
                         }
                         if (TryPrepareNativePageFootnotes(flow, section, elements, footnoteNumbersById, options, nativeDefaults, nativeFontMap,
-                            pageFootnoteBodyProfileGap ?? (ContinuesNativeFootnotesOnNarrowerPages(sections, currentSectionIndex, options)
+                            pageFootnoteBodyProfileGap ?? ((continuesNarrower ??= FindNativeSectionsContinuingNarrower(sections, options))[currentSectionIndex]
                                 ? "A following continuous section has a smaller usable page width; page-note continuation cannot yet reflow to that width."
                                 : null)))
                             footnotes.RemoveAll(note => !note.IsEndnote);

@@ -33,6 +33,8 @@ namespace OfficeIMO.Word.Pdf {
 
             var result = new List<PdfCore.PdfTextRun>(runs.Count);
             char previous = '\0';
+            // Runs without text, such as a paragraph mark's strut, can follow the run that takes the space.
+            int previousIndex = -1;
             foreach (PdfCore.PdfTextRun run in runs) {
                 if (run.InlineElement != null) {
                     previous = '\0';
@@ -45,18 +47,19 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
                 if (TakesSpace(previous, text[0])) {
-                    PdfCore.PdfTextRun last = result[result.Count - 1];
-                    result.RemoveAt(result.Count - 1);
-                    AddSpaced(last, last.Text);
+                    PdfCore.PdfTextRun last = result[previousIndex];
+                    result.RemoveAt(previousIndex);
+                    InsertSpaced(previousIndex, last, last.Text);
                 }
                 int start = 0;
                 for (int index = 1; index < text.Length; index++) {
                     if (!TakesSpace(text[index - 1], text[index])) continue;
-                    AddSpaced(run, text.Substring(start, index - start));
+                    InsertSpaced(result.Count, run, text.Substring(start, index - start));
                     start = index;
                 }
                 result.Add(start == 0 ? run : run.WithText(text.Substring(start)));
                 previous = text[text.Length - 1];
+                previousIndex = result.Count - 1;
             }
             return result;
 
@@ -66,10 +69,10 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             // The space follows the text's last character.
-            void AddSpaced(PdfCore.PdfTextRun run, string text) {
-                if (text.Length > 1) result.Add(run.WithText(text.Substring(0, text.Length - 1)));
+            void InsertSpaced(int index, PdfCore.PdfTextRun run, string text) {
+                if (text.Length > 1) result.Insert(index++, run.WithText(text.Substring(0, text.Length - 1)));
                 double fontSize = run.FontSize?.ToPoints() ?? nativeDefaults.FontSize;
-                result.Add(run.WithText(text.Substring(text.Length - 1)).WithCharacterSpacing(
+                result.Insert(index, run.WithText(text.Substring(text.Length - 1)).WithCharacterSpacing(
                     global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() + fontSize * NativeEastAsianTextSpacing)));
             }
         }

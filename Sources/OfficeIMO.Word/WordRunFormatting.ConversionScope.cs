@@ -25,6 +25,7 @@ internal static partial class WordRunFormatting {
         internal readonly Dictionary<(RunPaintKey Run, string? TableHighlight), string?> RunHighlights = new();
         internal readonly Dictionary<RunPaintKey, string?> RunShadings = new();
         internal readonly Dictionary<OfficeXmlNode, string?> ParagraphStyleIds = new();
+        internal readonly Dictionary<OfficeXmlNode, bool> TablesHoldingTables = new();
     }
 
     // The paragraph supplies the table context, paragraph style and document defaults.
@@ -59,6 +60,19 @@ internal static partial class WordRunFormatting {
                 conversion.ParagraphStyleIds.Add(node, styleId);
             }
             return styleId;
+        }
+    }
+
+    /// <summary>Whether another table lies anywhere inside this one. The answer reads the whole table, so a conversion reads it once.</summary>
+    internal static bool HoldsTable(OfficeXmlNode table) {
+        RunPaintConversion? conversion = RunPaintConversions.Value;
+        if (conversion == null) return table.ModelDescendants("tbl").Any();
+        lock (conversion.TablesHoldingTables) {
+            if (!conversion.TablesHoldingTables.TryGetValue(table, out bool holds)) {
+                holds = table.ModelDescendants("tbl").Any();
+                conversion.TablesHoldingTables.Add(table, holds);
+            }
+            return holds;
         }
     }
 

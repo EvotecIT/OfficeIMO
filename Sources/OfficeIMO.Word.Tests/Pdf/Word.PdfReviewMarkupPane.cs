@@ -6,6 +6,7 @@ using OfficeIMO.Pdf;
 using OfficeIMO.Word;
 using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word.Pdf;
+using W = DocumentFormat.OpenXml.Wordprocessing;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 
@@ -31,6 +32,31 @@ public partial class Word {
         double parentTop = words.First(word => word.Text == "[AS1]:").BoundingBox.Top;
         double replyTop = words.First(word => word.Text == "[BJ2R1]:").BoundingBox.Top;
         Assert.True(replyTop < parentTop, "The reply balloon sits below its comment.");
+    }
+
+    [Theory]
+    [InlineData("secret", true, false)]
+    [InlineData(" ", false, false)]
+    [InlineData(" ", false, true)]
+    public void SaveAsPdf_KeepsTheBalloonOfACommentThatEndsInARunWithoutInk(string text, bool hidden, bool alone) {
+        using WordDocument document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph("Reviewed");
+        paragraph.AddComment("Check the figure.", "Anna Smith", "AS");
+        paragraph.Edit(p => {
+            var run = new W.Run(new W.Text(text) { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve });
+            if (hidden) run.RunProperties = new W.RunProperties(new W.Vanish());
+            W.CommentRangeEnd end = p.GetFirstChild<W.CommentRangeEnd>()!;
+            end.InsertBeforeSelf(run);
+            if (!alone) return;
+            W.CommentRangeStart start = p.GetFirstChild<W.CommentRangeStart>()!;
+            start.Remove();
+            run.InsertBeforeSelf(start);
+        });
+
+        using PdfPigDocument read = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { WordEdition = WordPdfWordEdition.WordForWindows })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+
+        Assert.Contains(read.GetPage(1).GetWords(), word => word.Text == "[AS1]:");
     }
 
     [Theory]
