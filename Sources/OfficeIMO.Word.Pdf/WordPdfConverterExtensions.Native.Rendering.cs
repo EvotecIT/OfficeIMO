@@ -1424,7 +1424,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
                 return;
             }
-            AddNativeRun(builder, run.Text, run, paragraphStyleFallback, tabStops, ref tabIndex, options, nativeDefaults, nativeFontMap);
+            AddNativeRun(builder, run.GetTextWithNonTextBreakReplacement('\n'), run, paragraphStyleFallback, tabStops, ref tabIndex, options, nativeDefaults, nativeFontMap);
         }
 
         private static void AddNativeRun(
@@ -1645,8 +1645,7 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
-                // Word shows a literal line separator as a line break, so it is laid out as one rather than drawn as a glyph.
-                if (ch == '\n' || ch == '\u2028') {
+                if (ch == '\n') {
                     Flush();
                     addLineBreak();
                     resetTabs();
@@ -1659,7 +1658,8 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
-                buffer.Append(ch);
+                // Word prints a literal line separator as a blank character and stays on the line.
+                buffer.Append(ch == '\u2028' ? ' ' : ch);
             }
 
             Flush();
