@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
+  "pr": 4704,
   "packages": ["OfficeIMO.Word.Pdf"],
   "description": "Word to PDF export draws horizontal, vertical, diagonal and turned lines and straight connectors at their place, with the color of their style and the text wrapped around them, mirrors shapes that are flipped, and reports arrow heads it does not draw."
 }
