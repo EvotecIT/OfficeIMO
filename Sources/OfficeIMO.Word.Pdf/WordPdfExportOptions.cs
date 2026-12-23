@@ -134,6 +134,8 @@ namespace OfficeIMO.Word.Pdf {
 
         internal NativeFieldResultDiagnosticIndex? FieldResultDiagnostics { get; set; }
         internal HashSet<OfficeXmlNode> DiagnosedFrameParagraphs { get; } = new();
+        /// <summary>Bookmarks at the end of a section that point to the first page of the next one.</summary>
+        internal List<string> CarriedBookmarks { get; } = new();
         internal HashSet<OfficeXmlNode> DiagnosedCellTextBoxParagraphs { get; } = new();
         internal HashSet<OfficeXmlNode> DiagnosedBarTabElements { get; } = new();
         internal HashSet<OfficeXmlNode> DiagnosedImageWrapElements { get; } = new();

@@ -65,8 +65,8 @@ namespace OfficeIMO.Word.Pdf {
                 bool native = TryAddNativeGroup(scene, group, run, drawing, options, ref imageCount);
                 if (layout.Placement == WordDrawingPlacementKind.Inline) {
                     if (native && renderFlowCanvas != null && (paragraph.GetBodySection() ?? anchorSection) is { } wideSection &&
-                        GetNativeMargins(wideSection, options, (0D, 0D)) is var wideMargins &&
-                        scene.Width > pageSize.Width.ToPoints() - wideMargins.Left.ToPoints() - wideMargins.Right.ToPoints()) {
+                        scene.Width > GetNativeSectionTextWidth(wideSection, pageSize, options)) {
+                        global::OfficeIMO.OfficeInsets wideMargins = GetNativeMargins(wideSection, options, (0D, 0D));
                         // Word lets a group wider than the text run past the margin at its own size.
                         var wideCanvas = new PdfCore.PdfPageCanvas(allowOutOfPageCoordinates: true);
                         wideCanvas.Drawing(scene, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(scene.Width), global::OfficeIMO.OfficeLength.Points(scene.Height));

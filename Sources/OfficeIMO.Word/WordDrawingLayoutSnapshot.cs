@@ -281,7 +281,7 @@ namespace OfficeIMO.Word {
         /// </summary>
         private static OfficeLength? ReadOffset(OfficeXmlNode position) {
             string? text = ChildText(position, "posOffset");
-            if (text == null && !position.IsNone && position.Parent.LocalName == "Choice")
+            if (text == null && !position.IsNone && position.Child(Wp, "align").IsNone && position.Parent.LocalName == "Choice")
                 text = ChildText(position.Parent.Parent.Child(OfficeXmlNamespaces.MarkupCompatibility, "Fallback").Child(Wp, position.LocalName), "posOffset");
             return long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out long emu)
                 ? OfficeLength.Emus(emu)

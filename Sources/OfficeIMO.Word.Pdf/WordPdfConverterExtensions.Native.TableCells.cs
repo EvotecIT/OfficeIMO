@@ -265,7 +265,7 @@ namespace OfficeIMO.Word.Pdf {
                     paragraphRuns.InsertRange(0, markerLayout.Runs);
                     indentation.FirstLine -= markerLayout.AnchorShift;
                 }
-                if (paragraphRuns.Count == 0 && !ShouldRenderNativeEmptyParagraphLineBox(finalParagraph)) {
+                if (paragraphRuns.Count == 0 && drawings?.ContainsKey(paragraph.Node()) != true && !ShouldRenderNativeEmptyParagraphLineBox(finalParagraph)) {
                     i = lastIndex;
                     continue;
                 }
@@ -609,6 +609,8 @@ namespace OfficeIMO.Word.Pdf {
                 : paragraph.IsHyperlink && paragraph.Hyperlink != null ? paragraph.Hyperlink.Text : paragraph.Text;
             if (nativeDefaults.RunningContentContext != null && !hasEquationContent)
                 content = AppendNativeHeaderFooterFormControlText(string.Concat(runs.Select(run => run.Text)), paragraph) ?? string.Empty;
+            // The text of a floating box is drawn with the box.
+            if (floating != null && runs.Count == 0 && !hasEquationContent) content = string.Empty;
             bool hasRenderableRuns = runs.Any(run => IsNativeRenderableTextRun(run, paragraph));
             bool hasInlineImages = inlineImages != null && runs.Any(run =>
                 !IsNativeHiddenTextRun(run, paragraph) && (run.EnumerateImages().Any(image =>

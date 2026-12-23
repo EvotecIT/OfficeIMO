@@ -307,6 +307,10 @@ namespace OfficeIMO.Word.Pdf {
                             } else pdf.BeginRunningContentSection(currentSectionIndex);
                         }
                         footnoteNumbersById.BeginSection(section);
+                        if (options != null) {
+                            foreach (string bookmark in options.CarriedBookmarks) flow.Bookmark(bookmark);
+                            options.CarriedBookmarks.Clear();
+                        }
                         IReadOnlyList<WordElement> elements = CollapseNativeParagraphElements(section.Elements);
                         List<PdfFootnote> footnotes = CollectNativeFootnotes(elements, footnoteNumbersById, documentEndnotes);
                         if (!pageFootnoteBodyProfileChecked && footnotes.Any(note => !note.IsEndnote)) {

@@ -541,7 +541,13 @@ public static partial class WordPdfConverterExtensions {
         if (context == null || paragraph.Node().IsNone) return GetNativeRuns(paragraph);
         List<WordParagraph> content = CollectNativeRunningContentRuns(paragraph, context);
         // The page draws the watermark behind everything; its paragraph keeps only its own content.
-        content.RemoveAll(run => run.EffectiveRunContentNodes().Any(IsNativeHeaderWatermarkPicture));
+        for (int index = content.Count - 1; index >= 0; index--) {
+            WordParagraph run = content[index];
+            List<OfficeXmlNode> children = run.EffectiveRunContentNodes().Where(child => !child.IsW("rPr")).ToList();
+            if (children.RemoveAll(IsNativeHeaderWatermarkPicture) == 0) continue;
+            if (children.Count == 0) content.RemoveAt(index);
+            else content[index] = CreateNativeRunContentView(run, children);
+        }
         return content;
     }
 

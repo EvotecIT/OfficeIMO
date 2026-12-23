@@ -42,6 +42,24 @@ namespace OfficeIMO.Word.Pdf {
             return markup.Apply(run, source.RunNode());
         }
 
+        /// <summary>
+        /// Keeps the anchor of a comment's balloon on the last word of the text that carries it, so text that runs over
+        /// two pages draws the balloon once.
+        /// </summary>
+        private static List<PdfCore.PdfTextRun> KeepNativeBalloonAnchorAtEnd(List<PdfCore.PdfTextRun> runs) {
+            HashSet<string>? kept = null;
+            for (int index = runs.Count - 1; index >= 0; index--) {
+                PdfCore.PdfTextRun run = runs[index];
+                if (!NativeReviewMarkup.HoldsBalloonAnchor(run.LayoutAnchor) || string.IsNullOrWhiteSpace(run.Text)) continue;
+                // The pieces of one source run carry the same anchor.
+                int word = (kept ??= new HashSet<string>(StringComparer.Ordinal)).Add(run.LayoutAnchor!) ? run.Text.TrimEnd().LastIndexOf(' ') + 1 : run.Text.Length;
+                if (word == 0) continue;
+                runs[index] = run.WithText(run.Text.Substring(0, word)).WithLayoutAnchor(NativeReviewMarkup.WithoutBalloonAnchor(run.LayoutAnchor!));
+                if (word < run.Text.Length) runs.Insert(index + 1, run.WithText(run.Text.Substring(word)));
+            }
+            return runs;
+        }
+
         /// <summary>The revision colour Word gives <paramref name="revision"/>'s author.</summary>
         private static string GetNativeRevisionColor(OfficeXmlNode revision) =>
             CurrentNativeReviewMarkup?.GetAuthorColor(revision.WAttr("author")) ?? NativeReviewMarkup.AuthorPalette[0];
@@ -75,6 +93,14 @@ namespace OfficeIMO.Word.Pdf {
             private const string CommentAnchorPrefix = "c=";
             // Marks the one run whose last line a Word for Windows balloon hangs from.
             private const string BalloonAnchorSuffix = "!";
+
+            internal static bool HoldsBalloonAnchor(string? anchor) =>
+                anchor != null && anchor.IndexOf(CommentAnchorPrefix, StringComparison.Ordinal) is >= 0 and int start && anchor.IndexOf(BalloonAnchorSuffix, start, StringComparison.Ordinal) >= 0;
+
+            internal static string WithoutBalloonAnchor(string anchor) {
+                int start = anchor.IndexOf(CommentAnchorPrefix, StringComparison.Ordinal) + CommentAnchorPrefix.Length;
+                return anchor.Substring(0, start) + string.Join(",", anchor.Substring(start).Split(',').Where(id => !id.EndsWith(BalloonAnchorSuffix, StringComparison.Ordinal)));
+            }
 
             // Balloon and connector details both Words draw alike; NativeMarkupPaneLayout has the rest.
             private const double BalloonCornerRadius = 4D;

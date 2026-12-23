@@ -82,7 +82,9 @@ namespace OfficeIMO.Word.Pdf {
             if (map == null || !HasNativeNonAsciiText(run.Text)) return null;
             string? highAnsi = null;
             PdfCore.PdfStandardFont? highAnsiSlot = null;
-            if (UsesNativeSeparateHighAnsiFont(families) && !map.TryGetNamedFontFamily(families.HighAnsi, out highAnsi) &&
+            // A right-to-left or complex-script run draws all its other characters with its complex-script font.
+            bool separate = UsesNativeSeparateHighAnsiFont(families) && !IsNativeComplexScriptRun(run, GetNativeRunProperties(run));
+            if (separate && !map.TryGetNamedFontFamily(families.HighAnsi, out highAnsi) &&
                 map.TryGetFontSlot(families.HighAnsi, out PdfCore.PdfStandardFont slot)) highAnsiSlot = slot;
             IReadOnlyList<NativeEastAsianFont> eastAsia = map.GetEastAsianFonts(families.EastAsia);
             return highAnsi == null && highAnsiSlot == null && eastAsia.Count == 0 ? null

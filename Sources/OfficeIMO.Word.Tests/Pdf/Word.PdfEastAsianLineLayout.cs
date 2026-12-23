@@ -24,6 +24,18 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         Assert.Equal(digitGap, starts[3] - starts[2] - advance, 1);
     }
 
+    // An ideograph outside the first plane takes two characters in the text but is one letter.
+    [Fact]
+    public void SpaceSeparatesSupplementaryIdeographsFromLatinText() {
+        const string ideograph = "\U00020000";
+        double[] together = Letters(ideograph + ideograph, true, null).Select(letter => letter.StartBaseLine.X).ToArray();
+        double[] mixed = Letters(ideograph + "A" + ideograph, true, null).Select(letter => letter.StartBaseLine.X).ToArray();
+        Assert.Equal(2, together.Length);
+        Assert.Equal(3, mixed.Length);
+        Assert.Equal(5D, mixed[1] - mixed[0] - (together[1] - together[0]), 1);
+        Assert.Equal(5D, mixed[2] - mixed[1] - (together[1] - together[0]), 1);
+    }
+
     [Fact]
     public void AnEmptyRunBetweenIdeographAndLatinTextKeepsTheirSpace() {
         double[] joined = Letters("\u6F22A", true, null).Select(letter => letter.StartBaseLine.X).ToArray();
@@ -78,7 +90,7 @@ public sealed class WordPdfEastAsianLineLayoutTests {
         });
         var options = new PdfCreateOptions { ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic() };
         options.RegisterNamedFontFamily(new PdfEmbeddedFontFamily(Family,
-            ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, ' ', '1', 'A', 0x6F22)));
+            ManagedTextShapingTestAssets.CreateFontWithUniformAdvance(1000, 1000, ' ', '1', 'A', 0x6F22, 0x20000)));
         using var pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, PdfOptions = options })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         return pdf.GetPage(1).Letters.Where(letter => letter.Value != " ").ToArray();

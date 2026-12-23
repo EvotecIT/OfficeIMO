@@ -9,7 +9,7 @@ namespace OfficeIMO.Word.Pdf {
         /// drawing or VML node, so they flow with the text in source order the way Word lays them out.
         /// </summary>
         private static Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> CreateNativeInlineObjects(WordParagraph paragraph,
-            IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options, ref int imageCount, bool supported) {
+            IReadOnlyList<WordParagraph> runs, WordPdfExportOptions? options, ref int imageCount, double? textWidth, bool supported) {
             var objects = new Dictionary<OfficeXmlNode, PdfCore.PdfTextRun>();
             if (!supported) return objects;
             foreach (WordParagraph run in runs) {
@@ -24,6 +24,8 @@ namespace OfficeIMO.Word.Pdf {
                     if (objects.ContainsKey(groupDrawing) || IsNativeHiddenShapeGroupDrawing(groupDrawing) ||
                         !WordConverterNodes.TryReadDrawingLayout(groupDrawing, out WordDrawingLayoutInfo layout) ||
                         layout.WidthPoints <= 0D || layout.HeightPoints <= 0D) continue;
+                    // A group wider than the text keeps its own size on a line of its own.
+                    if (layout.WidthPoints > textWidth) continue;
                     OfficeXmlNode group = GetNativeDrawingShapeGroup(groupDrawing);
                     var scene = new OfficeDrawing(layout.WidthPoints, layout.HeightPoints);
                     if (TryAddNativeGroup(scene, group, run, groupDrawing, options, ref imageCount))
@@ -41,6 +43,12 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
             return objects;
+        }
+
+        private static double? GetNativeSectionTextWidth(WordSection? section, global::OfficeIMO.OfficePageSize pageSize, WordPdfExportOptions? options) {
+            if (section == null) return null;
+            global::OfficeIMO.OfficeInsets margins = GetNativeMargins(section, options, (0D, 0D));
+            return pageSize.Width.ToPoints() - margins.Left.ToPoints() - margins.Right.ToPoints();
         }
 
         private static IEnumerable<OfficeXmlNode> EnumerateNativeInlineGroups(WordParagraph run) =>

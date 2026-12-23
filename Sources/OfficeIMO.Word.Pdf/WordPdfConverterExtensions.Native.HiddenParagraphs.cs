@@ -100,6 +100,8 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode source = paragraph.Node();
         return !IsSectionMarkOnly(source) && source.WChild("pPr").WChild("sectPr").IsNone &&
             !source.HasDescendant(WordXml.M, "oMath") &&
+            // A field without a stored result still shows the value it computes.
+            source.ModelDescendants("fldSimple").All(field => field.ModelDescendants("r").Any()) &&
             source.ModelDescendants("r").All(run => run.WChild("rPr") == run.Elements().LastOrDefault() || IsNativeHiddenRunContent(paragraph._document, run));
     }
 

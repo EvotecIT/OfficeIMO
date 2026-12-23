@@ -32,12 +32,12 @@ namespace OfficeIMO.Word.Pdf {
             if (!letters && !digits) return runs;
 
             var result = new List<PdfCore.PdfTextRun>(runs.Count);
-            char previous = '\0';
+            string? previous = null;
             // Runs without text, such as a paragraph mark's strut, can follow the run that takes the space.
             int previousIndex = -1;
             foreach (PdfCore.PdfTextRun run in runs) {
                 if (run.InlineElement != null) {
-                    previous = '\0';
+                    previous = null;
                     result.Add(run);
                     continue;
                 }
@@ -46,33 +46,36 @@ namespace OfficeIMO.Word.Pdf {
                     result.Add(run);
                     continue;
                 }
-                if (TakesSpace(previous, text[0])) {
+                if (previous != null && TakesSpace(previous, previous.Length, text, 0)) {
                     PdfCore.PdfTextRun last = result[previousIndex];
                     result.RemoveAt(previousIndex);
                     InsertSpaced(previousIndex, last, last.Text);
                 }
                 int start = 0;
-                for (int index = 1; index < text.Length; index++) {
-                    if (!TakesSpace(text[index - 1], text[index])) continue;
+                for (int index = NativeCharacterLength(text, 0); index < text.Length; index += NativeCharacterLength(text, index)) {
+                    if (!TakesSpace(text, index, text, index)) continue;
                     InsertSpaced(result.Count, run, text.Substring(start, index - start));
                     start = index;
                 }
                 result.Add(start == 0 ? run : run.WithText(text.Substring(start)));
-                previous = text[text.Length - 1];
+                previous = text;
                 previousIndex = result.Count - 1;
             }
             return result;
 
-            bool TakesSpace(char left, char right) {
-                char latin = IsNativeIdeographOrKana(left) ? right : IsNativeIdeographOrKana(right) ? left : '\0';
-                return latin is >= '0' and <= '9' ? digits : letters && latin < '\u0530' && char.IsLetter(latin);
+            // Compares the character that ends at one position with the one that starts at the other.
+            bool TakesSpace(string before, int end, string after, int start) {
+                int left = NativeCodePoint(before, NativeLastCharacterStart(before, end)), right = NativeCodePoint(after, start);
+                int latin = IsNativeIdeographOrKana(left) ? right : IsNativeIdeographOrKana(right) ? left : 0;
+                return latin is >= '0' and <= '9' ? digits : letters && latin < 0x0530 && char.IsLetter((char)latin);
             }
 
             // The space follows the text's last character.
             void InsertSpaced(int index, PdfCore.PdfTextRun run, string text) {
-                if (text.Length > 1) result.Insert(index++, run.WithText(text.Substring(0, text.Length - 1)));
+                int last = NativeLastCharacterStart(text, text.Length);
+                if (last > 0) result.Insert(index++, run.WithText(text.Substring(0, last)));
                 double fontSize = run.FontSize?.ToPoints() ?? nativeDefaults.FontSize;
-                result.Insert(index, run.WithText(text.Substring(text.Length - 1)).WithCharacterSpacing(
+                result.Insert(index, run.WithText(text.Substring(last)).WithCharacterSpacing(
                     global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() + fontSize * NativeEastAsianTextSpacing)));
             }
         }
@@ -90,8 +93,9 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
                 for (int start = 0, end; start < run.Text.Length; start = end) {
-                    bool wide = IsNativeIdeographOrKana(run.Text[start]);
-                    for (end = start + 1; end < run.Text.Length && IsNativeIdeographOrKana(run.Text[end]) == wide;) end++;
+                    bool wide = IsNativeIdeographOrKana(NativeCodePoint(run.Text, start));
+                    for (end = start + NativeCharacterLength(run.Text, start);
+                         end < run.Text.Length && IsNativeIdeographOrKana(NativeCodePoint(run.Text, end)) == wide;) end += NativeCharacterLength(run.Text, end);
                     PdfCore.PdfTextRun part = run.WithText(run.Text.Substring(start, end - start));
                     result.Add(wide ? part.WithCharacterSpacing(global::OfficeIMO.OfficeLength.Points(run.CharacterSpacing.ToPoints() * 2D)) : part);
                 }
@@ -101,11 +105,17 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool ContainsNativeIdeograph(string? text) {
             if (text == null) return false;
-            foreach (char value in text) if (IsNativeIdeographOrKana(value)) return true;
+            for (int index = 0; index < text.Length; index += NativeCharacterLength(text, index))
+                if (IsNativeIdeographOrKana(NativeCodePoint(text, index))) return true;
             return false;
         }
 
-        private static bool IsNativeIdeographOrKana(char value) =>
+        private static int NativeLastCharacterStart(string text, int end) =>
+            end > 1 && char.IsSurrogatePair(text, end - 2) ? end - 2 : end - 1;
+
+        // The supplementary planes 2 and 3 hold ideographs only.
+        private static bool IsNativeIdeographOrKana(int value) =>
+            value is >= 0x20000 and <= 0x3FFFF ||
             value >= '\u2E80' && value <= '\u2FDF' || value is '\u3005' or '\u3007' || value >= '\u3041' && value <= '\u30FF' && value != '\u30FB' ||
             value >= '\u31F0' && value <= '\u31FF' || value >= '\u3400' && value <= '\u9FFF' || value >= '\uF900' && value <= '\uFAFF';
     }

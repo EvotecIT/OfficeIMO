@@ -66,7 +66,9 @@ public static partial class WordPdfConverterExtensions {
             if (after == null && breakType == "page" && !splitsMark &&
                 (IsNativeEmptyNextPageSectionParagraph(source.NextSibling) ||
                  source.WChild("pPr").WChild("sectPr").Exists && NextNativeSectionStartsOnNewPage(source))) {
-                foreach (string bookmark in trailingBookmarks) pdf.Bookmark(bookmark);
+                // The bookmarks point to the page the next section starts.
+                if (options != null) options.CarriedBookmarks.AddRange(trailingBookmarks);
+                else foreach (string bookmark in trailingBookmarks) pdf.Bookmark(bookmark);
                 return true;
             }
             // A page break that starts its paragraph stands on a line of its own. Without room for that line, Word

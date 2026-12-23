@@ -379,6 +379,7 @@ namespace OfficeIMO.Word.Pdf {
                 conditionalStyle.TextSpacing == default &&
                 !conditionalStyle.SuppressAutoHyphens.HasValue &&
                 string.IsNullOrWhiteSpace(conditionalStyle.FontFamily) &&
+                conditionalStyle.FontFamilies == default &&
                 !conditionalStyle.Bold.HasValue &&
                 !conditionalStyle.Italic.HasValue &&
                 !conditionalStyle.UnderlineStyle.HasValue &&

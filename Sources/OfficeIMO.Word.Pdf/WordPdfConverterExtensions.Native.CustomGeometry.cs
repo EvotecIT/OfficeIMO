@@ -29,7 +29,7 @@ public static partial class WordPdfConverterExtensions {
                     x *= width / pathWidth;
                     y *= height / pathHeight;
                     // Scaling can pass the shape's edge by a rounding error; an outline that really leaves the shape cannot be drawn in it.
-                    if (x < -0.05D || y < -0.05D || x > width + 0.05D || y > height + 0.05D) return null;
+                    if (!(x >= -0.05D && y >= -0.05D && x <= width + 0.05D && y <= height + 0.05D)) return null;
                     x = Math.Max(0D, Math.Min(x, width));
                     y = Math.Max(0D, Math.Min(y, height));
                     points.Add(new OfficePoint(horizontalFlip ? width - x : x, verticalFlip ? height - y : y));

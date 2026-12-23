@@ -208,6 +208,7 @@ namespace OfficeIMO.Word.Pdf {
             // Inline charts and shapes in a paragraph with text flow with that text in source order.
             int groupedImageCount = 0;
             Dictionary<OfficeXmlNode, PdfCore.PdfTextRun> inlineObjects = CreateNativeInlineObjects(paragraph, runs, options, ref groupedImageCount,
+                GetNativeSectionTextWidth(paragraph.GetBodySection() ?? nativeDefaults.RunningContentSection, pdf.PageSize, options),
                 supported: !hasEquationContent &&
                 runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && !string.IsNullOrWhiteSpace(run.Text)));
             if (currentChartRun?.Chart is { } currentChart && inlineObjects.ContainsKey(currentChart.DrawingNode())) currentChartRun = null;
@@ -634,7 +635,7 @@ namespace OfficeIMO.Word.Pdf {
                 // Inline charts and shapes in a cell flow with its text, as pictures do.
                 if (supportsInlineImages)
                     foreach (KeyValuePair<OfficeXmlNode, PdfCore.PdfTextRun> inlineObject in CreateNativeInlineObjects(paragraph,
-                        GetNativeRuns(paragraph, includeInlineContentControls: true), options, ref imageCount, supported: true))
+                        GetNativeRuns(paragraph, includeInlineContentControls: true), options, ref imageCount, textWidth: null, supported: true))
                         inlineImages[inlineObject.Key] = inlineObject.Value;
 
                 if (paragraphElement.IsNone) {
@@ -1376,7 +1377,7 @@ namespace OfficeIMO.Word.Pdf {
             style.LeftIndent = Math.Max(0D, paragraphStyle.IndentStart.ToPoints() + Math.Min(paragraphStyle.FirstLineIndent.ToPoints(), 0D));
             style.RightIndent = Math.Max(0D, paragraphStyle.IndentEnd.ToPoints());
             style.DefaultTabStopWidth = paragraphStyle.DefaultTabStopWidth?.ToPoints();
-            foreach (PdfCore.PdfTabStop stop in ResolveNativeParagraphTabStops(paragraph, style.LeftIndent, 0D))
+            foreach (PdfCore.PdfTabStop stop in ResolveNativeParagraphTabStops(paragraph, style.LeftIndent, 0D, style.RightIndent))
                 style.AddTabStop(stop);
             // The frame starts at a hanging opening line, so the implicit stop sits where the other lines start.
             double hanging = paragraphStyle.IndentStart.ToPoints() - style.LeftIndent;
@@ -1413,7 +1414,7 @@ namespace OfficeIMO.Word.Pdf {
                         builder.AddRuns(new[] { CreateNativePositionalTab(child, paragraphStyleFallback, nativeDefaults) });
                     } else {
                         WordParagraph view = CreateNativeRunContentView(run, new[] { child });
-                        AddNativeRun(builder, view.Text, view, paragraphStyleFallback, tabStops, ref tabIndex,
+                        AddNativeRun(builder, view.GetTextWithNonTextBreakReplacement('\n'), view, paragraphStyleFallback, tabStops, ref tabIndex,
                             options, nativeDefaults, nativeFontMap);
                     }
                 }
@@ -1442,7 +1443,8 @@ namespace OfficeIMO.Word.Pdf {
             int firstRun = builder.Runs.Count;
             AddNativeCasedText(builder, text, style, tabStops, ref tabIndex, run.IsHyperlink ? run.Hyperlink : null, nativeDefaults.BookmarkTargets);
             MarkNativeClearingBreaks(builder.Runs, firstRun, run);
-            if (CurrentNativeReviewMarkup != null) builder.MapRunsFrom(firstRun, added => ApplyNativeReviewMarkup(added, run));
+            if (CurrentNativeReviewMarkup != null) builder.ReplaceRunsFrom(firstRun, added =>
+                KeepNativeBalloonAnchorAtEnd(added.Select(item => ApplyNativeReviewMarkup(item, run)).ToList()));
 
             ResetNativeTextStyle(builder);
         }
@@ -1451,8 +1453,9 @@ namespace OfficeIMO.Word.Pdf {
         private static void MarkNativeClearingBreaks(IReadOnlyList<PdfCore.PdfTextRun> runs, int first, WordParagraph run) {
             List<PdfCore.PdfFloatClearance>? sides = null;
             foreach (OfficeXmlNode child in run.ProjectedRunChildNodes()) {
-                if (!child.IsW("br") || IsNativeFlowBreak(child)) continue;
-                (sides ??= new List<PdfCore.PdfFloatClearance>()).Add(child.WAttr("clear") switch {
+                // Every kind of line break is laid out, so each one takes its place in the count.
+                int lines = child.IsW("br") || child.IsW("cr") ? 1 : child.IsW("t") ? child.InnerText.Count(character => character == '\n') : 0;
+                for (int line = 0; line < lines; line++) (sides ??= new List<PdfCore.PdfFloatClearance>()).Add(child.WAttr("clear") switch {
                     "all" => PdfCore.PdfFloatClearance.All,
                     "left" => PdfCore.PdfFloatClearance.Left,
                     "right" => PdfCore.PdfFloatClearance.Right,

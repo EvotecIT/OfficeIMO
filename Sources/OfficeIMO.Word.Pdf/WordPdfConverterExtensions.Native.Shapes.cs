@@ -63,7 +63,7 @@ namespace OfficeIMO.Word.Pdf {
                     GetNativeDrawingRotation(GetNativeWpsShapeProperties(shape.WpsShapeNode()))), 1D,
                 nested => nested.AddItems(content.Items));
             AddNativeGroupCanvas(style, canvas, placement.ParagraphY, layout.RelativeHeight,
-                placement.MarginX ? margins.Left.ToPoints() : null, inFrontOfText: !IsNativeBehindText(layout));
+                placement.MarginX ? margins.Left.ToPoints() : null, inFrontOfText: !IsNativeBehindText(layout), fromFirstLine: placement.FirstLineY);
             return true;
         }
 
@@ -292,7 +292,7 @@ namespace OfficeIMO.Word.Pdf {
             bool hasDrawingStrokeColor = hasDrawingStroke && TryGetNativeDrawingSolidFillColor(drawingOutline, out drawingStroke, themeColors);
             double? themeStrokeWidth = null;
             if (!drawingOutlineNoFill && !hasDrawingStrokeColor &&
-                TryGetNativeShapeThemeOutline(wpsShape, drawingOutline, themeColors, out drawingStroke, out double themeWidth)) {
+                TryGetNativeShapeThemeOutline(wpsShape, drawingOutline, themeColors, out drawingStroke, out double themeWidth, out drawingOutlineNoFill)) {
                 hasDrawingStrokeColor = true;
                 themeStrokeWidth = themeWidth;
             }

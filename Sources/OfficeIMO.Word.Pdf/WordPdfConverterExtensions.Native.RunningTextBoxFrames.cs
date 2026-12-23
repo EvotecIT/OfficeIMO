@@ -193,7 +193,7 @@ public static partial class WordPdfConverterExtensions {
     private static bool CanPlaceNativeGrowingBodyTextBox(WordTextBox box, NativePlacedTextBoxFrame frame) {
         if (frame.Exclusion == null || !GrowsNativeTextBoxWithText(box)) return true;
         double width = Math.Max(1D, frame.Width - frame.LeftInset - frame.RightInset);
-        double needed = 0D;
+        double needed = frame.TopInset + frame.BottomInset, after = 0D;
         foreach (WordParagraph paragraph in GetNativeTextBoxParagraphs(box)) {
             // A lower bound: characters rarely average less than two fifths of the font size, nor lines less than the size.
             double size = 0D, advance = 0D;
@@ -204,9 +204,12 @@ public static partial class WordPdfConverterExtensions {
                 advance += run.Text.Length * runSize * 0.4D;
                 lines += run.RunNode().Elements().Count(node => node.IsW("br") || node.IsW("cr"));
             }
-            needed += Math.Max(lines, Math.Ceiling(advance / width)) * size;
+            // The space between two paragraphs is the larger of the two they ask for.
+            needed += Math.Max(after, paragraph.SpacingBefore?.ToPoints() ?? 0D) + Math.Max(lines, Math.Ceiling(advance / width)) * size;
+            after = paragraph.SpacingAfter?.ToPoints() ?? 0D;
         }
-        return needed <= frame.Height;
+        // Word stores the height in whole twips.
+        return needed <= frame.Height + 0.05D;
     }
 
     private static bool GrowsNativeTextBoxWithText(WordTextBox box) =>
