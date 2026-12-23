@@ -113,7 +113,8 @@ internal static class OfficeCrc32 {
         Vector128<ulong> d = Load(ref source, 48);
         int position = 64;
         Vector128<ulong> wide = FoldBy512;
-        for (; position + 64 <= data.Length; position += 64) {
+        // Subtracting from the length can't overflow, as adding to the position could near 2 GiB.
+        for (; position <= data.Length - 64; position += 64) {
             a = Multiply(a, wide) ^ Load(ref source, position);
             b = Multiply(b, wide) ^ Load(ref source, position + 16);
             c = Multiply(c, wide) ^ Load(ref source, position + 32);
@@ -121,7 +122,7 @@ internal static class OfficeCrc32 {
         }
         Vector128<ulong> narrow = FoldBy128;
         Vector128<ulong> folded = Multiply(Multiply(Multiply(a, narrow) ^ b, narrow) ^ c, narrow) ^ d;
-        for (; position + 16 <= data.Length; position += 16) {
+        for (; position <= data.Length - 16; position += 16) {
             folded = Multiply(folded, narrow) ^ Load(ref source, position);
         }
         data = data.Slice(position);

@@ -23,7 +23,7 @@ internal sealed class ArchiveSpillStream : Stream {
 
     public override bool CanRead => true;
     public override bool CanSeek => true;
-    public override bool CanWrite => true;
+    public override bool CanWrite => _inner.CanWrite;
     public override long Length => _inner.Length;
     public override long Position { get => _inner.Position; set => _inner.Position = value; }
     public override void Flush() => _inner.Flush();

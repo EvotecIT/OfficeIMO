@@ -47,15 +47,15 @@ internal static class ContainerRunner {
                     }
                     foreach (ReadLane reader in formatReaders) _ = Check(reader, archives[index], input, formatCreators[index].Library, notes);
                 }
-                Console.Error.WriteLine($"validated {format} {input.Name}: {formatCreators.Length} writers x {formatReaders.Length} readers");
+                byte[] archive = reference.Create(input);
+                ListLane[] listers = ContainerLanes.Listers().Where(lane => lane.Format == format && CheckListing(lane, archive, input, format, notes)).ToArray();
+                Console.Error.WriteLine($"validated {format} {input.Name}: {formatCreators.Length} writers x {formatReaders.Length} readers, {listers.Length} listers");
                 if (validateOnly) continue;
 
                 int repeat = LaneTimer.RepeatFor(input.TotalBytes), rounds = LaneTimer.RoundsFor(input.TotalBytes);
-                byte[] archive = reference.Create(input);
                 ReadLane[] timedReaders = formatReaders.Where(reader => Check(reader, archive, input, reference.Library, notes)).ToArray();
                 LaneTimer.Measurement[] read = LaneTimer.Measure(timedReaders.Select(reader => (Action)(() => reader.ReadAll(archive))).ToArray(), rounds, repeat);
                 for (int index = 0; index < timedReaders.Length; index++) readRows.AppendLine(Row(format, input, timedReaders[index].Library, read[index]));
-                ListLane[] listers = ContainerLanes.Listers().Where(lane => lane.Format == format && CheckListing(lane, archive, input, format, notes)).ToArray();
                 AppendListing(listRows, format, input, archive, listers, rounds, repeat);
                 LaneTimer.Measurement[] created = LaneTimer.Measure(formatCreators.Select(creator => (Action)(() => creator.Create(input))).ToArray(), rounds, repeat);
                 for (int index = 0; index < formatCreators.Length; index++) {
