@@ -144,7 +144,8 @@ public static partial class WordPdfConverterExtensions {
         boxes = new List<(WordTextBox, NativePlacedTextBoxFrame)>();
         own = new List<WordParagraph>();
         bool hasGroup = false;
-        if (paragraph.Node().WChild("pPr").WChild("framePr").Exists) return false;
+        // Equations are placed among the paragraph's runs by the mixed route, which keeps them in source order.
+        if (paragraph.Node().WChild("pPr").WChild("framePr").Exists || paragraph._document.EquationOccurrences(paragraph.Node()).Count > 0) return false;
         foreach (WordParagraph run in runs) {
             options?.CancellationToken.ThrowIfCancellationRequested();
             if (IsNativeHiddenTextRun(run, paragraph) || !run.GetTextBoxes().Any()) {
@@ -177,11 +178,27 @@ public static partial class WordPdfConverterExtensions {
     }
 
     /// <summary>
-    /// Text keeps out of a wrapping box by its stored height, so a body box that grows to fit its text and wraps text
-    /// around it keeps the bounded flow.
+    /// Text keeps out of a wrapping box by its stored height, which Word saves as it last fitted the box to its text.
+    /// A box whose stored height clearly cannot hold its text was not fitted yet and keeps the bounded flow.
     /// </summary>
-    private static bool CanPlaceNativeGrowingBodyTextBox(WordTextBox box, NativePlacedTextBoxFrame frame) =>
-        frame.Exclusion == null || !GrowsNativeTextBoxWithText(box);
+    private static bool CanPlaceNativeGrowingBodyTextBox(WordTextBox box, NativePlacedTextBoxFrame frame) {
+        if (frame.Exclusion == null || !GrowsNativeTextBoxWithText(box)) return true;
+        double width = Math.Max(1D, frame.Width - frame.LeftInset - frame.RightInset);
+        double needed = 0D;
+        foreach (WordParagraph paragraph in GetNativeTextBoxParagraphs(box)) {
+            // A lower bound: characters rarely average less than two fifths of the font size, nor lines less than the size.
+            double size = 0D, advance = 0D;
+            int lines = 1;
+            foreach (WordParagraph run in GetNativeRuns(paragraph)) {
+                double runSize = run.FontSize?.ToPoints() ?? 8D;
+                size = Math.Max(size, runSize);
+                advance += run.Text.Length * runSize * 0.4D;
+                lines += run.RunNode().Elements().Count(node => node.IsW("br") || node.IsW("cr"));
+            }
+            needed += Math.Max(lines, Math.Ceiling(advance / width)) * size;
+        }
+        return needed <= frame.Height;
+    }
 
     private static bool GrowsNativeTextBoxWithText(WordTextBox box) =>
         box.TextBodyPropertiesNode().Child(WordXml.A, "spAutoFit").Exists ||
