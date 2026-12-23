@@ -193,7 +193,8 @@ public static partial class ArchiveRecovery {
         CancellationToken token) {
         if (format is { } named) {
             if (!named.TryGetKind(out ArchiveFormatKind kind)) throw new ArgumentOutOfRangeException(nameof(format));
-            return kind;
+            // A package is read through the archive it is; OpenDebAsPackage and OpenPkgAsPackage choose the installed files.
+            return kind switch { ArchiveFormatKind.Deb => ArchiveFormatKind.Ar, ArchiveFormatKind.Pkg => ArchiveFormatKind.Xar, _ => kind };
         }
         try {
             data.Position = 0;

@@ -84,7 +84,7 @@ internal static class CpioArchiveDirectory {
             if (installer != null) {
                 name = InstallerName(installer.Folder, name);
                 ArchiveLimits.Check(name.Length, archive.PathLength, nameof(ArchiveReaderOptions.MaxPathLength));
-                if (installer.Segmented && kind == ArchiveEntryKind.File && identity == previous && archive.Entries.Count > first
+                if (installer.Segmented && kind == ArchiveEntryKind.File && fields.Checksum == null && identity == previous && archive.Entries.Count > first
                     && archive.Entries[archive.Entries.Count - 1] is { Kind: ArchiveEntryKind.File } last && last.RawName == name) {
                     archive.ExtendLastMember(dataOffset, fields.Size);
                     archive.Position = dataOffset + fields.Size;

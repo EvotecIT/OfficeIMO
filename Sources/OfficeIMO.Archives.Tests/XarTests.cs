@@ -166,6 +166,29 @@ public sealed class XarTests {
     }
 
     [Fact]
+    public void AnEmptyPayloadIsCheckedToo() {
+        var options = new ArchiveReaderOptions { OpenPkgAsPackage = true };
+        const string payload = "<file id=\"9\"><name>Payload</name><type>file</type>";
+        using (var archive = ArchiveReader.Open(new MemoryStream(new XarBuilder().File("PackageInfo", Info).Raw(payload + "</file>").Build()), options))
+            Assert.Empty(archive.Entries);
+        using (var archive = ArchiveReader.Open(new MemoryStream(new XarBuilder().File("PackageInfo", Info).File("Payload", new byte[0]).Build()), options))
+            Assert.Empty(archive.Entries);
+        byte[] damaged = new XarBuilder().File("PackageInfo", Info).Raw(payload + "<data><extracted-checksum style=\"sha256\">" + XarBuilder.Hash(Info)
+            + "</extracted-checksum><offset>0</offset><size>0</size><length>0</length></data></file>").Build();
+        Assert.Throws<OfficeInvalidFileException>(() => ArchiveReader.Open(new MemoryStream(damaged), options));
+    }
+
+    [Fact]
+    public void RecoversTheInstalledFilesWhenThePackageFormatIsNamed() {
+        using var package = File.OpenRead(Fixture("tools.pkg"));
+        using var output = new MemoryStream();
+        ArchiveRecoveryResult result = ArchiveRecovery.Recover(package, output, ArchiveFormat.Pkg,
+            new ArchiveExtractionOptions { OpenPkgAsPackage = true, Links = ArchiveExtractionLink.Skip });
+        Assert.NotEmpty(result.Members);
+        Assert.DoesNotContain(result.Members, member => member.Path == "PackageInfo");
+    }
+
+    [Fact]
     public void UnsafeNamesAreNotExtractedAndUnknownPayloadsAreNotSupported() {
         using var output = new ArchiveFixtures();
         var options = new ArchiveExtractionOptions { OpenPkgAsPackage = true };

@@ -52,7 +52,6 @@ internal static class InstallerPackage {
     /// <summary>Verifies one payload member and appends its cpio archive. Returns whether the codec's own checksum covered it.</summary>
     private static bool Decode(PackageArchiveIndex xar, ArchiveEntry entry, ArchiveSpillStream staged, ArchiveLimits limits,
         ArchiveBlockBudget budget, CancellationToken token) {
-        if (entry.Length == 0) return true;
         long maximum = LinuxPackagePayload.Maximum(limits);
         ArchiveLimits.Check(entry.Length, maximum, nameof(ArchiveReaderOptions.MaxExpandedBytes));
         budget.Charge(0, xar.WorkFor(entry.Ordinal));
@@ -60,6 +59,7 @@ internal static class InstallerPackage {
         // An unencoded payload is read in place once its checksum matches.
         using Stream source = stored ? xar.OpenWindow(xar.PayloadOffset(entry.Ordinal), entry.Length, token) : new ArchiveSpillStream();
         xar.CopyEncoded(entry.Ordinal, stored ? Stream.Null : source, budget, token);
+        if (entry.Length == 0) return true;
         source.Position = 0;
         var head = new byte[8];
         int length = 0, read;
