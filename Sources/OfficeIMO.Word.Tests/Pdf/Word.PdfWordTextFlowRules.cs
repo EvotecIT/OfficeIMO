@@ -86,7 +86,7 @@ public partial class Word {
         // The text after the empties starts on the grid of whole lines from the top of page 2.
         string empties = string.Concat(Enumerable.Repeat("<w:p><w:pPr><w:rPr><w:sz w:val=\"60\"/></w:rPr></w:pPr></w:p>", 22));
         using PdfPigDocument pdf = RenderTextFlow(
-            empties + "<w:p><w:r><w:t>After</w:t></w:r></w:p><w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>Top</w:t></w:r></w:p>",
+            "<w:p><w:r><w:t>Start</w:t></w:r></w:p>" + empties + "<w:p><w:r><w:t>After</w:t></w:r></w:p><w:p><w:pPr><w:pageBreakBefore/></w:pPr><w:r><w:t>Top</w:t></w:r></w:p>",
             string.Format(TextFlowDefaults, string.Empty));
         double lines = (TextFlowWord(pdf, "Top").Y - TextFlowWord(pdf, "After").Y) / (30D * 1.15D);
         Assert.Equal(2, pdf.GetPages().First(page => page.GetWords().Any(word => word.Text == "After")).Number);
