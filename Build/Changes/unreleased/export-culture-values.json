@@ -15,7 +15,23 @@
     "OfficeIMO.Word.Markdown",
     "OfficeIMO.Markdown.Pdf",
     "OfficeIMO.Email.Html",
-    "OfficeIMO.Reporting"
+    "OfficeIMO.Reporting",
+    "OfficeIMO.Email.Pdf",
+    "OfficeIMO.Invoicing.Pdf",
+    "OfficeIMO.Jupyter.Markdown",
+    "OfficeIMO.Jupyter.Html",
+    "OfficeIMO.Jupyter.Word",
+    "OfficeIMO.Jupyter.Pdf",
+    "OfficeIMO.Project",
+    "OfficeIMO.Project.Pdf",
+    "OfficeIMO.Workflows",
+    "OfficeIMO.IWork",
+    "OfficeIMO.Word.IWork",
+    "OfficeIMO.PowerPoint.IWork",
+    "OfficeIMO.Workflows.IWork",
+    "OfficeIMO.Adf",
+    "OfficeIMO.Confluence",
+    "OfficeIMO"
   ],
-  "description": "Setting `Culture` on an export now formats every value the export writes as visible text. With `de-DE`, a workbook exported to PDF, HTML or an image shows `1,5` instead of `1.5` in cells, chart axes and data labels, and column fitting measures that same text. Charts in PowerPoint, Word HTML, Word Markdown and Markdown PDF exports follow it too, as do message dates in email HTML. HTML keeps the invariant values in its data attributes, so typed values still import correctly. Exports without a culture are unchanged."
+  "description": "Setting `Culture` on an export now formats every value the export writes as visible text. With `de-DE`, a workbook exported to PDF, HTML or an image shows `1,5` instead of `1.5` in cells, chart axes and data labels, and column fitting measures that same text. Charts in PowerPoint, Word HTML, Word Markdown, Markdown PDF and notebook exports follow it too. So do message dates and attachment sizes in email HTML, PDF and images, amounts and dates in invoice PDFs, dates, durations and hours in project reports, table values in Pages and Keynote conversions, and dates in Atlassian documents exported as Markdown or HTML. HTML keeps the invariant values in its data attributes, so typed values still import correctly. Batches that can resume accept a culture and don't reuse a file written with another one. Exports without a culture are unchanged."
 }
