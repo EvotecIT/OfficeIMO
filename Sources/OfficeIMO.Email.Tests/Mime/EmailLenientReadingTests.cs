@@ -225,6 +225,20 @@ public sealed class EmailLenientReadingTests {
     }
 
     [Theory]
+    [InlineData("7-bit", "plain", "See you at noon.")]
+    [InlineData("utf-8", "html", "<p>Hello</p>")]
+    [InlineData("base64", "plain", "See you at noon, Jane.")]
+    public void ReadableBodyWithAWrongEncodingNameStillConverts(string encoding, string kind, string content) {
+        using EmailDocument document = Load("Subject: Mislabelled\r\nContent-Type: text/" + kind + "\r\nContent-Transfer-Encoding: " +
+            encoding + "\r\n\r\n" + content + "\r\n", out _);
+        using var output = new MemoryStream();
+        document.Save(output, new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg });
+        output.Position = 0;
+        using EmailDocument saved = EmailDocument.Load(output);
+        Assert.Equal(content, (kind == "plain" ? saved.Body.Text : saved.Body.Html)!.Trim());
+    }
+
+    [Theory]
     [InlineData("multipart/mixed; boundary=declared", "EMAIL_MIME_BOUNDARY_NOT_FOUND")]
     [InlineData("multipart/mixed", "EMAIL_MIME_BOUNDARY_MISSING")]
     public void MultipartWithoutUsableBoundaryKeepsItsTextAsTheBody(string contentType, string code) {

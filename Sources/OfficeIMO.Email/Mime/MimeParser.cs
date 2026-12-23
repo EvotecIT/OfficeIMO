@@ -311,7 +311,7 @@ internal static partial class MimeParser {
                     StringComparison.OrdinalIgnoreCase);
                 text = MimeFlowedTextCodec.Decode(text, deleteSpace);
             }
-            MimeUndecodedBody? undecodedSource = undecodedBody && !string.IsNullOrWhiteSpace(text)
+            MimeUndecodedBody? undecodedSource = undecodedBody && MimeUndecodedBody.LooksEncoded(decoded)
                 ? new MimeUndecodedBody(text, decoded, MimeHeaderParser.GetRawValue(headers, "Content-Type") ?? contentType.Value,
                     transferEncoding!)
                 : null;
