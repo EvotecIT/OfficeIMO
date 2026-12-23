@@ -23,12 +23,12 @@ internal static partial class PdfWriter {
             }
         }
 
-        /// <summary>Advances past an empty line. A numbered one stands whole in its column, so its number does not run into the next line's.</summary>
+        /// <summary>Advances past the line of an empty paragraph. Like a line of text it stands whole on one page, so one that does not fit starts the next.</summary>
         private void ConsumeEmptyLine(SpacerBlock line) {
             bool numbered = NumbersLines && !line.SuppressLineNumber && currentPageBaseOptions.LineNumbering != null;
-            if (numbered && !line.ClipsAtFrameEnd && line.Height > y - FootnoteBodyBottom + 0.001D && y < yStart - 0.001D && line.Height <= yStart - FootnoteBodyBottom)
-                NewPage();
-            ConsumeSpacer(line.ClipsAtFrameEnd ? Math.Min(line.Height, Math.Max(0D, y - FootnoteBodyBottom)) : line.Height);
+            if (ShouldAdvanceForBlockHeight(line.FitHeight)) NewPage();
+            double available = y - FootnoteBodyBottom;
+            ConsumeSpacer(line.FitHeight <= available + .001D ? Math.Min(line.Height, available) : line.Height);
             // An empty line has no glyphs to stand on; its number takes the usual share of the line below the baseline.
             if (numbered) NumberLine(y + line.Height * .22D);
         }

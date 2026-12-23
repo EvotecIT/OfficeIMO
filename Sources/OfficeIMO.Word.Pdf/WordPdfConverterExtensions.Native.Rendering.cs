@@ -401,8 +401,11 @@ namespace OfficeIMO.Word.Pdf {
                 nativeDefaults,
                 nativeFontMap);
             if (height > 0D) {
+                NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
+                double fitHeight = ResolveNativeParagraphLayoutFontSize(paragraph, nativeDefaults, styleDefaults) *
+                    ResolveNativeParagraphSingleLineHeight(paragraph, nativeDefaults, styleDefaults, nativeFontMap: nativeFontMap);
                 pdf.ParagraphSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints());
-                pdf.EmptyLine(height, style.SuppressLineNumbers);
+                pdf.EmptyLine(height, fitHeight, style.SuppressLineNumbers);
                 pdf.ParagraphSpacingAfter((style.SpacingAfter?.ToPoints()) ?? nativeDefaults.ParagraphSpacingAfter);
             }
         }
