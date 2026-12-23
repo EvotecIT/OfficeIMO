@@ -348,18 +348,18 @@ internal static partial class OfficeArchiveSafety {
                     return ZipCentralDirectoryScanResult.Invalid(
                         "The ZIP central directory ends inside a record signature.", originalPosition + cursor);
                 }
-                ReadExactlyAt(source, originalPosition + cursor, header, 4);
+                bool whole = cursor <= end - 46;
+                ReadExactlyAt(source, originalPosition + cursor, header, whole ? header.Length : 4);
                 uint signature = ReadZipUInt32(header, 0);
                 if (signature == CentralDirectoryFileHeaderSignature) {
                     if (foundDigitalSignature) {
                         return ZipCentralDirectoryScanResult.Invalid(
                             "The ZIP central directory contains a file header after its digital-signature record.", originalPosition + cursor);
                     }
-                    if (cursor > end - 46) {
+                    if (!whole) {
                         return ZipCentralDirectoryScanResult.Invalid(
                             "A ZIP central-directory file header is truncated.", originalPosition + cursor);
                     }
-                    ReadExactlyAt(source, originalPosition + cursor, header, header.Length);
                     long recordLength = 46L
                         + ReadZipUInt16(header, 28)
                         + ReadZipUInt16(header, 30)
@@ -371,7 +371,7 @@ internal static partial class OfficeArchiveSafety {
                     ZipEntryCoordinates coordinates = default;
                     byte[] extra = Array.Empty<byte>();
                     if (records != null || ReadZipUInt16(header, 34) == ushort.MaxValue) {
-                        extra = new byte[ReadZipUInt16(header, 30)];
+                        extra = NewBytes(ReadZipUInt16(header, 30));
                         ReadExactlyAt(source, originalPosition + cursor + 46 + ReadZipUInt16(header, 28), extra, extra.Length);
                         if (!TryReadZipEntryCoordinates(header, 0, extra, 0, extra.Length, out coordinates) || coordinates.Disk != 0)
                             return ZipCentralDirectoryScanResult.Invalid("Invalid or multi-disk ZIP member metadata.", originalPosition + cursor);
@@ -433,7 +433,10 @@ internal static partial class OfficeArchiveSafety {
                 hasNamesNetFrameworkZipRejects);
         } finally {
 #if NET8_0_OR_GREATER
-            if (tail != null) System.Buffers.ArrayPool<byte>.Shared.Return(tail, clearArray: true);
+            if (tail != null) {
+                Array.Clear(tail, 0, (int)Math.Min(tail.Length, archiveLength));
+                System.Buffers.ArrayPool<byte>.Shared.Return(tail);
+            }
 #endif
             source.Position = originalPosition;
         }
@@ -614,6 +617,8 @@ internal static partial class OfficeArchiveSafety {
         }
     }
 
+    private static byte[] NewBytes(int length) => length == 0 ? Array.Empty<byte>() : new byte[length];
+
     private static ushort ReadZipUInt16(byte[] data, int offset) =>
         (ushort)(data[offset] | (data[offset + 1] << 8));
 
@@ -720,9 +725,6 @@ internal static partial class OfficeArchiveSafety {
     }
 
     private static bool ContainsNull(string value) {
-        for (int i = 0; i < value.Length; i++) {
-            if (value[i] == '\0') return true;
-        }
-        return false;
+        return value.IndexOf('\0') >= 0;
     }
 }

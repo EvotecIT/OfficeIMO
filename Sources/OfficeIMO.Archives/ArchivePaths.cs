@@ -11,7 +11,7 @@ internal sealed partial class ArchivePaths {
     private readonly long? _maximumIndexBytes;
     private readonly bool _writing;
     private long _indexBytes;
-    // The folder of the last path that was added, with its '/'. It passed every check and is registered, so are its parents.
+    // A registered folder, without its '/': that of the last path. It passed every check and so did its parents, which are registered too.
     private string _parent = string.Empty;
 
     /// <param name="limits">The path length and depth limits.</param>
@@ -32,14 +32,28 @@ internal sealed partial class ArchivePaths {
         _authored = new Dictionary<string, string>(Names);
         _links = new HashSet<string>(Names);
     }
+
+    /// <summary>Makes room for this many files at once.</summary>
+    internal void Reserve(int files) {
+#if NET8_0_OR_GREATER
+        _files.EnsureCapacity(files);
+#endif
+    }
+
     internal string Add(string authored) {
         string path = Validate(authored);
         string key = path.Normalize(NormalizationForm.FormC);
-        if (_files.Contains(key) || _directories.ContainsKey(key)) throw Invalid(_writing, "Archive member paths collide: " + authored);
-        CheckParents(path, authored);
-        ChargeIndex(key, 0);
-        _files.Add(key);
-        AddParents(path, authored);
+        if (_directories.ContainsKey(key) || !_files.Add(key)) throw Invalid(_writing, "Archive member paths collide: " + authored);
+        int unregistered;
+        try {
+            unregistered = CheckParents(path, authored);
+            ChargeIndex(key, 0);
+        } catch {
+            // A refused path leaves the set unchanged.
+            _files.Remove(key);
+            throw;
+        }
+        AddParents(path, unregistered);
         return path;
     }
     /// <summary>Registers an explicit directory record, such as a ZIP entry ending in '/', without publishing a file.</summary>
@@ -47,16 +61,17 @@ internal sealed partial class ArchivePaths {
         string path = Validate(authored);
         string key = path.Normalize(NormalizationForm.FormC);
         if (_explicitDirectories.Contains(key)) throw Invalid(_writing, "Archive directory records collide: " + authored);
-        CheckParents(path + "/", authored);
+        int unregistered = CheckParents(path + "/", authored);
         ChargeIndex(key, 0);
         _explicitDirectories.Add(key);
-        AddParents(path + "/", authored);
+        AddParents(path + "/", unregistered);
         return path;
     }
     internal string Validate(string authored) {
         string path = authored.Replace('\\', '/');
         if (OfficeArchiveSafety.IsUnsafePath(path))
             throw Invalid(_writing, "Archive member has an unsafe or oversized relative path: " + authored);
+        RecallFolder(path);
         for (int start = KnownFolder(path), end; start <= path.Length; start = end + 1) {
             end = path.IndexOf('/', start);
             if (end < 0) end = path.Length;
@@ -68,17 +83,35 @@ internal sealed partial class ArchivePaths {
     private void CheckLimits(string path) {
         ArchiveLimits.Check(path.Length, _limits.PathLength, "MaxPathLength");
         int depth = 1;
-        foreach (char character in path) if (character == '/') depth++;
+        for (int separator = path.IndexOf('/'); separator >= 0; separator = path.IndexOf('/', separator + 1)) depth++;
         ArchiveLimits.Check(depth, _limits.Depth, "MaxPathDepth");
     }
 
-    /// <summary>The length of the part of a path, up to and with a '/', that it shares with the last added folder. Folders keep
+    /// <summary>The length of the part of a path, up to and with a '/', that it shares with the last folder. Folders keep
     /// the spelling they were registered with and no file can take their name, so that part needs no checking or adding again.</summary>
     private int KnownFolder(string path) {
+        if (IsIn(path, _parent)) return _parent.Length + 1;
         int known = 0;
         for (int index = 0; index < path.Length && index < _parent.Length && path[index] == _parent[index]; index++)
             if (path[index] == '/') known = index + 1;
         return known;
+    }
+
+    private static bool IsIn(string path, string folder) =>
+        folder.Length != 0 && path.Length > folder.Length && path[folder.Length] == '/' && path.StartsWith(folder, StringComparison.Ordinal);
+
+    /// <summary>Makes a path's own folder the last one if it is registered with the same spelling, so that archives which
+    /// alternate between folders check each of them once.</summary>
+    private void RecallFolder(string path) {
+        int length = path.LastIndexOf('/');
+        if (length <= 0 || length == _parent.Length && IsIn(path, _parent)) return;
+#if NET9_0_OR_GREATER
+        ReadOnlySpan<char> folder = path.AsSpan(0, length);
+        if (_directories.GetAlternateLookup<ReadOnlySpan<char>>().TryGetValue(folder, out string? registered) && folder.SequenceEqual(registered)) _parent = registered;
+#else
+        string folder = path.Substring(0, length);
+        if (_directories.TryGetValue(folder, out string? registered) && registered == folder) _parent = registered;
+#endif
     }
 
     /// <summary>Whether a segment certainly passes <see cref="ValidateSegment"/>. False only means that it needs the full check.</summary>
@@ -97,32 +130,32 @@ internal sealed partial class ArchivePaths {
     }
     /// <summary>Rejects a path whose parents collide with registered paths before anything is registered, so a refused
     /// path leaves the set unchanged.</summary>
-    private void CheckParents(string path, string authored) {
+    /// <returns>The end of the first parent that is not registered yet, or -1. No parent below that one can be registered,
+    /// as a folder or as a file.</returns>
+    private int CheckParents(string path, string authored) {
         for (int separator = path.IndexOf('/', KnownFolder(path)); separator >= 0; separator = path.IndexOf('/', separator + 1)) {
             string parent = path.Substring(0, separator);
             string parentKey = parent.Normalize(NormalizationForm.FormC);
+            if (_directories.TryGetValue(parentKey, out string? existing)) {
+                if (!string.Equals(existing, parent, StringComparison.Ordinal))
+                    throw Invalid(_writing, "Archive directory paths collide by case or Unicode normalization: " + authored);
+                _parent = existing;
+                continue;
+            }
             if (_files.Contains(parentKey)) throw Invalid(_writing, "An archive file is also a parent directory: " + authored);
-            if (_directories.TryGetValue(parentKey, out string? existing) && !string.Equals(existing, parent, StringComparison.Ordinal))
-                throw Invalid(_writing, "Archive directory paths collide by case or Unicode normalization: " + authored);
+            return separator;
         }
+        return -1;
     }
 
-    private void AddParents(string path, string authored) {
-        int separator = path.IndexOf('/', KnownFolder(path));
-        if (separator < 0) return;
-        while (separator >= 0) {
+    private void AddParents(string path, int separator) {
+        for (; separator >= 0; separator = path.IndexOf('/', separator + 1)) {
             string parent = path.Substring(0, separator);
             string parentKey = parent.Normalize(NormalizationForm.FormC);
-            if (_files.Contains(parentKey)) throw Invalid(_writing, "An archive file is also a parent directory: " + authored);
-            if (_directories.TryGetValue(parentKey, out string? existing)) {
-                if (!string.Equals(existing, parent, StringComparison.Ordinal)) throw Invalid(_writing, "Archive directory paths collide by case or Unicode normalization: " + authored);
-            } else {
-                ChargeIndex(parentKey, parent.Length);
-                _directories.Add(parentKey, parent);
-            }
-            separator = path.IndexOf('/', separator + 1);
+            ChargeIndex(parentKey, parent.Length);
+            _directories.Add(parentKey, parent);
+            _parent = parent;
         }
-        _parent = path.Substring(0, path.LastIndexOf('/') + 1);
     }
     private void ChargeIndex(string key, int originalLength) {
         if (!_maximumIndexBytes.HasValue) return;

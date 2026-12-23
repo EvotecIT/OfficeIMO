@@ -14,10 +14,12 @@ internal sealed partial class LzmaFolderDecoder {
     /// <returns>False after an end marker.</returns>
     private bool DecodeBufferedSymbols(LzmaRangeDecoder reader, int stop, int end) {
 #if NET8_0_OR_GREATER
-        ReadOnlySpan<byte> buffered = reader.Buffered;
         // Only the careful decoder makes the strict checks.
+        if (reader.StrictRange || _strictEndMarker) return true;
+        reader.Prepare(MaxSymbolBytes);
+        ReadOnlySpan<byte> buffered = reader.Buffered;
         nint lastStart = buffered.Length - MaxSymbolBytes, next = 0;
-        if (lastStart < 0 || reader.StrictRange || _strictEndMarker) return true;
+        if (lastStart < 0) return true;
         ref byte input = ref MemoryMarshal.GetReference(buffered);
         ref byte output = ref MemoryMarshal.GetArrayDataReference(_output);
         // Indexes below come from the same bit counts that size the models, so they stay inside them.
@@ -31,6 +33,10 @@ internal sealed partial class LzmaFolderDecoder {
         int positionMask = _positionMask, literalPositionMask = _literalPositionMask, literalContextBits = _literalContextBits;
         uint recent = _recent[0];
         bool ended = false;
+        // The helpers get copies of the coder's state: a local whose address leaves this method would live in memory, not in
+        // a register.
+        uint lentInterval, lentValue;
+        nint lentNext;
         while (position < stop && next <= lastStart) {
             int context = (position + bias) & positionMask;
             if (LzmaRangeDecoder.Bit(ref Unsafe.Add(ref matches, state * PositionContextCount + context), ref interval, ref value, ref input, ref next) == 0) {
@@ -51,7 +57,9 @@ internal sealed partial class LzmaFolderDecoder {
                         if (bit != expected) break;
                     }
                 }
-                while (prefix < 256) prefix = 2 * prefix + LzmaRangeDecoder.Bit(ref Unsafe.Add(ref model, prefix), ref interval, ref value, ref input, ref next);
+                nint node = prefix;
+                while (node < 256) LzmaRangeDecoder.Step(ref model, ref node, ref interval, ref value, ref input, ref next);
+                prefix = (int)node;
                 Unsafe.Add(ref output, position++) = (byte)prefix;
                 state = state < 4 ? 0 : state - (state < 10 ? 3 : 6);
                 continue;
@@ -60,8 +68,10 @@ internal sealed partial class LzmaFolderDecoder {
             int length = 1;
             ref ushort kinds = ref Unsafe.Add(ref MemoryMarshal.GetArrayDataReference(_repeatKinds), state * 4);
             if (LzmaRangeDecoder.Bit(ref kinds, ref interval, ref value, ref input, ref next) == 0) {
-                length = _newLength.ReadBuffered(context, ref interval, ref value, ref input, ref next);
-                uint distance = ReadBufferedDistance(length - 2, ref interval, ref value, ref input, ref next);
+                (lentInterval, lentValue, lentNext) = (interval, value, next);
+                length = _newLength.ReadBuffered(context, ref lentInterval, ref lentValue, ref input, ref lentNext);
+                uint distance = ReadBufferedDistance(length - 2, ref lentInterval, ref lentValue, ref input, ref lentNext);
+                (interval, value, next) = (lentInterval, lentValue, lentNext);
                 if (distance == uint.MaxValue) {
                     ended = true;
                     break;
@@ -80,12 +90,20 @@ internal sealed partial class LzmaFolderDecoder {
                     recent = _recent[index];
                     Remember(index, recent);
                 }
-                if (!shortRepeat) length = _repeatLength.ReadBuffered(context, ref interval, ref value, ref input, ref next);
+                if (!shortRepeat) {
+                    (lentInterval, lentValue, lentNext) = (interval, value, next);
+                    length = _repeatLength.ReadBuffered(context, ref lentInterval, ref lentValue, ref input, ref lentNext);
+                    (interval, value, next) = (lentInterval, lentValue, lentNext);
+                }
                 state = state < 7 ? (shortRepeat ? 9 : 8) : 11;
             }
-            _position = position;
-            CopyMatch(length, end);
-            position = _position;
+            if (length > end - position || recent >= _dictionarySize || recent >= position - historyStart) {
+                // Reports what is wrong with it.
+                _position = position;
+                CopyMatch(length, end);
+            }
+            ArchiveBuffers.CopyMatch(_output, position, (int)recent + 1, length);
+            position += length;
         }
         _position = position;
         _state = state;
@@ -123,9 +141,9 @@ internal sealed partial class LzmaFolderDecoder {
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int BufferedTree(ref ushort model, int start, int bits, ref uint interval, ref uint value, ref byte input, ref nint next) {
         model = ref Unsafe.Add(ref model, start);
-        int node = 1;
-        for (int i = 0; i < bits; i++) node = 2 * node + LzmaRangeDecoder.Bit(ref Unsafe.Add(ref model, node), ref interval, ref value, ref input, ref next);
-        return node - (1 << bits);
+        nint node = 1;
+        for (int i = 0; i < bits; i++) LzmaRangeDecoder.Step(ref model, ref node, ref interval, ref value, ref input, ref next);
+        return (int)node - (1 << bits);
     }
 
     private sealed partial class LengthModel {
