@@ -232,7 +232,8 @@ public sealed partial class HtmlRenderingTests {
         HtmlResourceSessionEntry entry = Assert.Single(session.Resources);
         Assert.Equal("https://assets.example.test/chart.png", entry.CanonicalSource);
         Assert.Equal("image/png", entry.ContentType);
-        Assert.Equal(64, entry.Sha256.Length);
+        using (var sha = System.Security.Cryptography.SHA256.Create())
+            Assert.Equal(BitConverter.ToString(sha.ComputeHash(png)).Replace("-", string.Empty).ToLowerInvariant(), entry.Sha256);
         Assert.True(session.TryGet("https://assets.example.test/chart.png", null, out HtmlResolvedResource cached));
         Assert.Equal(png, cached.Bytes);
 
