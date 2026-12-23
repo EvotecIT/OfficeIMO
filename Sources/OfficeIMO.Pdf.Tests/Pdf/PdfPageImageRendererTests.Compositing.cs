@@ -94,6 +94,36 @@ public partial class PdfPageImageRendererTests {
         Assert.Equal(OfficeColor.FromRgb(255, 0, 0), raster.GetPixel(180, 100));
     }
 
+    [Theory]
+    // Multiply then Screen, and the group itself multiplies onto the backdrop.
+    [InlineData("/I false", "/MM", "/M", "/S", 51, 56, 77, 255, 113, 77)]
+    // Only the upper of two translucent elements remains where they overlap.
+    [InlineData("/I true /K true", "/N", "/H", "/H", 128, 140, 191, 255, 166, 64)]
+    // Each element multiplies the group's initial backdrop, never the element below it.
+    [InlineData("/I false /K true", "/O8", "/HM", "/HM", 153, 107, 128, 255, 117, 77)]
+    public void RenderPages_CompositesGroupElementsWithTheBackdropTheGroupDefines(string group, string groupState,
+        string lowerState, string upperState, int lowerR, int lowerG, int lowerB, int overlapR, int overlapG, int overlapB) {
+        // The expected values follow ISO 32000-2, 11.4.4 to 11.4.6, for (0 .6 1) under (1 .8 0) on (1 .5 .5).
+        const string states = "/ExtGState << /N << /ca 1 >> /M << /BM /Multiply >> /S << /BM /Screen >> /H << /ca .5 >>" +
+            " /HM << /ca .5 /BM /Multiply >> /O8 << /ca .8 >> /MM << /ca .8 /BM /Multiply >> >>";
+        byte[] pdf = BuildSingleStreamPdf("1 .5 .5 rg 0 0 240 200 re f " + groupState + " gs /Fm0 Do",
+            "<< " + states + " /XObject << /Fm0 5 0 R >> >>",
+            BuildStreamObject(5, "<< /Type /XObject /Subtype /Form /BBox [0 0 240 200] /Group << /S /Transparency " + group +
+                " >> /Resources << " + states + " >>",
+                lowerState + " gs 0 .6 1 rg 0 0 120 200 re f " + upperState + " gs 1 .8 0 rg 60 0 120 200 re f"));
+
+        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf));
+        OfficeRasterImage raster = OfficeRasterImageDecoder.Decode(result.Bytes!);
+
+        AssertNear(raster.GetPixel(raster.Width / 8, raster.Height / 2), lowerR, lowerG, lowerB);
+        AssertNear(raster.GetPixel(raster.Width * 3 / 8, raster.Height / 2), overlapR, overlapG, overlapB);
+        Assert.Empty(result.CapabilityDiagnostics);
+
+        static void AssertNear(OfficeColor actual, int r, int g, int b) => Assert.True(
+            Math.Abs(actual.R - r) <= 2 && Math.Abs(actual.G - g) <= 2 && Math.Abs(actual.B - b) <= 2,
+            $"({actual.R},{actual.G},{actual.B}) is not ({r},{g},{b}).");
+    }
+
     [Fact]
     public void RenderPage_KeepsTheRotationOfAnImageMatrixWrittenWithFewDigits() {
         // A 30 by 40 point image rotated by 10 degrees with coefficients written to three decimals:

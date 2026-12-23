@@ -603,9 +603,12 @@ public sealed partial class PdfReadPage {
             return;
         }
 
+        // A lone non-isolated group keeps its view of the page through the surface that carries its effect.
+        bool overBackdrop = element.GroupDrawing?.CompositesOverBackdrop == true;
         var isolated = new OfficeDrawing(drawing.Width, drawing.Height) {
             TextShapingProvider = drawing.TextShapingProvider,
-            TextShapingLanguage = drawing.TextShapingLanguage
+            TextShapingLanguage = drawing.TextShapingLanguage,
+            CompositesOverBackdrop = overBackdrop
         };
         isolated.Fonts.AddRange(drawing.Fonts);
         AddDrawingElementCore(isolated, pageHeight, element, invocationTextClippingBudget, pageContentBudget, allowRedundantPageClipRemoval: false, cancellationToken);
@@ -614,7 +617,8 @@ public sealed partial class PdfReadPage {
             OfficeDrawing content = isolated;
             isolated = new OfficeDrawing(drawing.Width, drawing.Height) {
                 TextShapingProvider = drawing.TextShapingProvider,
-                TextShapingLanguage = drawing.TextShapingLanguage
+                TextShapingLanguage = drawing.TextShapingLanguage,
+                CompositesOverBackdrop = overBackdrop
             };
             isolated.AddClippedDrawing(content, 0D, 0D, element.TextClip);
         }
@@ -1537,11 +1541,13 @@ public sealed partial class PdfReadPage {
                 PdfFontResourceSet formFonts = CreateInheritedFormFontResources(fontResources, formResources,
                     invocation.TextState, out PdfTextStateSnapshot formTextState, pageContentBudget.CancellationToken);
                 if (!requireSupportedType3Content && type3GroupVisitor != null &&
-                    formOrderPrefix != null && IsSupportedOrdinaryTransparencyGroup(formDictionary, formResources, decodedFormContent, invocation)) {
+                    formOrderPrefix != null && IsSupportedOrdinaryTransparencyGroup(formDictionary, formResources, decodedFormContent, invocation,
+                        pageContentBudget.InsideKnockoutGroup, out bool overBackdrop, out bool knocksOut)) {
                     OfficeDrawing group = CreateOrdinaryTransparencyGroupDrawing(formContent, formResources, formTransform,
                         pageWidth, pageHeight, invocation, activeForms, activeType3Glyphs, renderedType3PaintOrders,
                         type3GlyphBudget, paintOrderScale, textOutputBudget, pageContentBudget,
-                        invocationTextClippingBudget, patternTextClippingBudget, contentNestingDepth, formOrderPrefix, formFonts, formTextState);
+                        invocationTextClippingBudget, patternTextClippingBudget, contentNestingDepth, formOrderPrefix, formFonts, formTextState,
+                        overBackdrop, knocksOut);
                     pageContentBudget.RecordProjectedTransparencyGroup(formOrderPrefix);
                     type3GroupVisitor(group, OfficeTransform.Identity, invocation.PaintOrder, formOrderPrefix, PdfPageDrawingEffect.Default);
                     continue;

@@ -61,6 +61,8 @@ public sealed class OfficeDrawingImagePattern : OfficeDrawingElement {
 
     internal byte[] EncodedBytes => _bytes;
 
-    internal override OfficeDrawingElement CloneElement() =>
-        new OfficeDrawingImagePattern(_bytes, ContentType, Layout, MaxTileCount, Opacity, useSnapshot: true);
+    internal OfficeDrawingImagePattern WithOpacity(double opacity) =>
+        new OfficeDrawingImagePattern(_bytes, ContentType, Layout, MaxTileCount, opacity, useSnapshot: true);
+
+    internal override OfficeDrawingElement CloneElement() => WithOpacity(Opacity);
 }

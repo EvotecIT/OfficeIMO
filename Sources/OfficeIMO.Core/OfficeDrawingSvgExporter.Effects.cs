@@ -6,6 +6,7 @@ namespace OfficeIMO.Drawing;
 internal static partial class OfficeDrawingSvgExporter {
     private static void AppendEffectGroup(StringBuilder sb, OfficeDrawingEffectGroup effectGroup, IOfficeRasterImageCodec? imageCodec, string idPrefix, ref int gradientId, ref int clipPathId, System.Threading.CancellationToken cancellationToken, SvgTilingExpansionBudget tilingExpansionBudget, OfficeDrawingRasterRenderOptions rasterOptions, OfficeTransform rasterTransform, OfficeRasterCanvas textMetrics, bool textAsPaths, SvgFontUsage fontUsage) {
         if (effectGroup.Opacity <= 0D) return;
+        if (effectGroup.InnerDrawing.CompositesOverBackdrop) effectGroup = DistributeGroupEffects(effectGroup);
         textMetrics = textMetrics.WithDrawingTextProfile(effectGroup.InnerDrawing);
         rasterTransform = effectGroup.Transform.Then(rasterTransform);
         string? maskId = null;
@@ -15,13 +16,44 @@ internal static partial class OfficeDrawingSvgExporter {
         }
         sb.Append("<g").Append(BuildMatrixTransformAttribute(effectGroup.Transform, 0D, 0D));
         if (effectGroup.Opacity < 1D) sb.Append(" opacity=\"").Append(Format(effectGroup.Opacity)).Append('"');
-        sb.Append(" style=\"isolation:isolate");
-        if (effectGroup.BlendMode != OfficeBlendMode.Normal) sb.Append(";mix-blend-mode:").Append(ToCssBlendMode(effectGroup.BlendMode));
-        sb.Append('"');
+        if (!effectGroup.InnerDrawing.CompositesOverBackdrop) {
+            sb.Append(" style=\"isolation:isolate");
+            if (effectGroup.BlendMode != OfficeBlendMode.Normal) sb.Append(";mix-blend-mode:").Append(ToCssBlendMode(effectGroup.BlendMode));
+            sb.Append('"');
+        }
         if (maskId != null) sb.Append(" mask=\"url(#").Append(maskId).Append(")\"");
         sb.Append('>');
         AppendDrawingContent(sb, effectGroup.InnerDrawing, imageCodec, idPrefix, ref gradientId, ref clipPathId, cancellationToken, tilingExpansionBudget, rasterOptions, rasterTransform, textMetrics, textAsPaths, fontUsage);
         sb.Append("</g>");
+    }
+
+    // SVG isolates every group that has opacity, blending or a mask, which would hide the backdrop from the blend modes
+    // inside. Giving each element the group's effects keeps those; only elements that overlap show through each other.
+    private static OfficeDrawingEffectGroup DistributeGroupEffects(OfficeDrawingEffectGroup group) {
+        if (group.Opacity >= 1D && group.BlendMode == OfficeBlendMode.Normal && group.SoftMask == null) return group;
+        OfficeDrawing inner = group.InnerDrawing;
+        var members = new OfficeDrawing(inner.Width, inner.Height) {
+            TextShapingProvider = inner.TextShapingProvider, TextShapingLanguage = inner.TextShapingLanguage, CompositesOverBackdrop = true
+        };
+        members.Fonts.AddRange(inner.Fonts);
+        for (int index = 0; index < inner.Elements.Count; index++) {
+            OfficeDrawing member = inner.CreateElementRange(index, 1);
+            OfficeTransform transform = OfficeTransform.Identity;
+            OfficeBlendMode blend = group.BlendMode;
+            OfficeDrawingSoftMask? mask = group.SoftMask;
+            double opacity = group.Opacity;
+            // The element's own blend mode reaches the backdrop only when it is on the same SVG group.
+            if (member.Elements[0] is OfficeDrawingEffectGroup effect && (mask == null || effect.SoftMask == null) &&
+                (mask == null || effect.Transform == OfficeTransform.Identity)) {
+                member = effect.InnerDrawing;
+                transform = effect.Transform;
+                if (effect.BlendMode != OfficeBlendMode.Normal) blend = effect.BlendMode;
+                mask ??= effect.SoftMask;
+                opacity *= effect.Opacity;
+            }
+            members.AddEffectDrawing(member, transform, blend, mask, opacity);
+        }
+        return new OfficeDrawingEffectGroup(members, group.Transform);
     }
 
     private static void AppendSoftMaskDefinition(StringBuilder sb, string id, OfficeDrawingSoftMask mask, IOfficeRasterImageCodec? imageCodec, string idPrefix, ref int gradientId, ref int clipPathId, System.Threading.CancellationToken cancellationToken, SvgTilingExpansionBudget tilingExpansionBudget, OfficeDrawingRasterRenderOptions rasterOptions, OfficeTransform rasterTransform, OfficeRasterCanvas textMetrics, bool textAsPaths, SvgFontUsage fontUsage) {

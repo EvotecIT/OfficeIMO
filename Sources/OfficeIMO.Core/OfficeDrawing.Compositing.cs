@@ -1,0 +1,68 @@
+namespace OfficeIMO.Drawing;
+
+public sealed partial class OfficeDrawing {
+    /// <summary>
+    /// Used as an effect group, the drawing composites its elements over what the destination already shows instead
+    /// of a transparent surface (a non-isolated group). The destination's own paint is taken out of the result again
+    /// before the group's opacity, mask and blend mode apply. Raster output only; SVG has no such group.
+    /// </summary>
+    internal bool CompositesOverBackdrop { get; set; }
+
+    /// <summary>
+    /// Used as an effect group, each top-level element replaces the elements before it where it paints, and
+    /// composites only with the group's initial backdrop (a knockout group). Raster output only.
+    /// </summary>
+    internal bool KnocksOutEarlierElements { get; set; }
+
+    /// <summary>
+    /// Creates a drawing whose alpha is the area each element covers, regardless of the opacity it paints with.
+    /// Pixel alpha inside images counts as coverage.
+    /// </summary>
+    internal OfficeDrawing CreateCoverageDrawing() {
+        OfficeDrawing coverage = Clone();
+        coverage.ApplyColorTint(new PaintTint(OfficeColor.Black, fullOpacity: true));
+        return coverage;
+    }
+
+    /// <summary>Detached drawing on the same canvas with <paramref name="count"/> of the elements, from <paramref name="start"/>.</summary>
+    internal OfficeDrawing CreateElementRange(int start, int count) {
+        var range = new OfficeDrawing(Width, Height) {
+            _fonts = CloneFonts(), TextShapingProvider = TextShapingProvider, TextShapingLanguage = TextShapingLanguage
+        };
+        for (int index = start; index < start + count; index++) range._elements.Add(_elements[index].CloneElement());
+        return range;
+    }
+
+    /// <summary>Whether every painted color, image and nested group is opaque and composites with Normal blending.</summary>
+    internal bool PaintsOnlyOpaqueNormal() {
+        foreach (OfficeDrawingElement element in _elements) {
+            if (!PaintsOpaqueNormal(element)) return false;
+        }
+        return true;
+    }
+
+    internal static bool PaintsOpaqueNormal(OfficeDrawingElement element) => element switch {
+        OfficeDrawingShape { Shape: var shape } => IsOpaque(shape.FillColor) && IsOpaque(shape.StrokeColor) &&
+            (shape.FillOpacity ?? 1D) >= 1D && (shape.StrokeOpacity ?? 1D) >= 1D && shape.Shadow == null && shape.Glow == null,
+        OfficeDrawingText text => IsOpaque(text.Color) && IsOpaque(text.DecorationColor) && IsOpaque(text.OutlineStrokeColor),
+        OfficeDrawingImage image => image.Opacity >= 1D,
+        OfficeDrawingImagePattern pattern => pattern.Opacity >= 1D,
+        OfficeDrawingTilingPattern tiling => tiling.Opacity >= 1D && tiling.InnerTile.PaintsOnlyOpaqueNormal(),
+        OfficeDrawingGroup group => group.InnerDrawing.PaintsOnlyOpaqueNormal(),
+        OfficeDrawingEffectGroup effect => effect.Opacity >= 1D && effect.BlendMode == OfficeBlendMode.Normal &&
+            effect.SoftMask == null && effect.InnerDrawing.PaintsOnlyOpaqueNormal(),
+        OfficeDrawingLink => true,
+        _ => false
+    };
+
+    private static bool IsOpaque(OfficeColor? color) => color is null or { A: 0 or 255 };
+
+    private readonly struct PaintTint {
+        internal PaintTint(OfficeColor color, bool fullOpacity) { Color = color; FullOpacity = fullOpacity; }
+        internal OfficeColor Color { get; }
+        internal bool FullOpacity { get; }
+        internal double Opacity(double opacity) => FullOpacity && opacity > 0D ? 1D : opacity;
+        internal OfficeColor Apply(OfficeColor source) =>
+            OfficeColor.FromRgba(Color.R, Color.G, Color.B, FullOpacity && source.A > 0 ? (byte)255 : source.A);
+    }
+}

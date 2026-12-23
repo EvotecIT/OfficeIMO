@@ -79,5 +79,8 @@ public sealed class OfficeDrawingImage : OfficeDrawingElement {
     internal OfficeDrawingImage WithProjection(OfficeImageProjection projection) =>
         new OfficeDrawingImage(_bytes, ContentType, projection, AltText, Opacity, Interpolate, useDataSnapshot: true, AltTextTitle, Decorative);
 
+    internal OfficeDrawingImage WithOpacity(double opacity) =>
+        new OfficeDrawingImage(_bytes, ContentType, Projection, AltText, opacity, Interpolate, useDataSnapshot: true, AltTextTitle, Decorative);
+
     internal override OfficeDrawingElement CloneElement() => WithProjection(Projection);
 }

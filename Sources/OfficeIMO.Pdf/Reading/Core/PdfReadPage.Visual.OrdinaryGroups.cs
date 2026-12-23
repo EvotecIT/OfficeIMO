@@ -3,21 +3,31 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 public sealed partial class PdfReadPage {
-    private bool IsSupportedOrdinaryTransparencyGroup(PdfDictionary form, PdfDictionary? resources, string content, PdfPageXObjectInvocation invocation) {
+    // Decides whether a Form is painted as one surface, and which backdrop its members then composite with.
+    private bool IsSupportedOrdinaryTransparencyGroup(PdfDictionary form, PdfDictionary? resources, string content,
+        PdfPageXObjectInvocation invocation, bool insideKnockoutGroup, out bool overBackdrop, out bool knocksOut) {
+        overBackdrop = false;
+        knocksOut = false;
         if (ResolveEffectObject(form.Items.TryGetValue("Group", out var groupObject) ? groupObject : null) is not PdfDictionary group ||
-            !HasOrdinaryTransparencyGroupDeclaration(group)) return false;
+            !HasOrdinaryTransparencyGroupDeclaration(group) || !TryReadFormMatrix(form, out _)) return false;
         bool knockout = group.Items.TryGetValue("K", out var knockoutObject) &&
             ResolveEffectObject(knockoutObject) is not PdfNull and not PdfBoolean { Value: false };
         bool isolated = ResolveEffectObject(group.Items.TryGetValue("I", out var isolatedObject) ? isolatedObject : null) is PdfBoolean { Value: true };
         PdfObject? color = group.Items.TryGetValue("CS", out var colorObject) ? ResolveEffectObject(colorObject) : null;
-        if (isolated && !knockout && (color is null or PdfNull or PdfName { Name: "DeviceRGB" })) return TryReadFormMatrix(form, out _);
-        // A group composited through a blend mode or constant alpha must be painted as one surface:
+        if (isolated && !knockout && (color is null or PdfNull or PdfName { Name: "DeviceRGB" })) return true;
+        // Opaque members with Normal blending hide what they cover, so knocking it out changes nothing.
+        knocksOut = knockout && !PaintsOnlyWithNormalBlending(resources, content, new HashSet<PdfDictionary>(), requireOpaque: true);
+        // A group composited through a blend mode, constant alpha or mask must be painted as one surface:
         // applying the invocation effect to each member shows the members through each other, and the
-        // members' own graphics state replaces it. Members that paint only with Normal blending give the
-        // same result whether or not the group is isolated, and nearly the same one in every blending space.
-        if (invocation.BlendMode == OfficeBlendMode.Normal && (invocation.FillOpacity ?? 1D) >= 1D) return false;
-        if ((!isolated || knockout) && !PaintsOnlyWithNormalBlending(resources, content, new HashSet<PdfDictionary>())) return false;
-        return TryReadFormMatrix(form, out _);
+        // members' own graphics state replaces it. Without such an effect, members of a non-isolated group
+        // composite with the page exactly as if the group were not there. A knockout group replaces its
+        // members as a whole, so a group nested in one always needs a surface.
+        if (!knocksOut && !insideKnockoutGroup && invocation.BlendMode == OfficeBlendMode.Normal &&
+            (invocation.FillOpacity ?? 1D) >= 1D && !invocation.HasSoftMask) return false;
+        // Members that paint only with Normal blending give the same result whether or not the group is
+        // isolated, and nearly the same one in every blending space.
+        overBackdrop = !isolated && !PaintsOnlyWithNormalBlending(resources, content, new HashSet<PdfDictionary>());
+        return true;
     }
 
     private bool IsType3Font(PdfObject value) => ResolveEffectObject(value) is PdfDictionary font &&
@@ -26,7 +36,7 @@ public sealed partial class PdfReadPage {
     // Conservative: every graphics state the Form's content can name in its effective resources (its own,
     // or those it inherits) keeps Normal blending and no soft mask, and so do the nested Forms it can name.
     // Type3 glyph procedures have states of their own, so a Form that can name such a font does not qualify.
-    private bool PaintsOnlyWithNormalBlending(PdfDictionary? resources, string? content, HashSet<PdfDictionary> visited) {
+    private bool PaintsOnlyWithNormalBlending(PdfDictionary? resources, string? content, HashSet<PdfDictionary> visited, bool requireOpaque = false) {
         if (resources == null || content == null && !visited.Add(resources)) return true;
         // Without the content, or with names that can be written in more than one way, every declared resource counts as used.
         bool MayUse(string name) => content == null || content.Contains('#') || name.Any(static character => character > '~') || content.Contains("/" + name);
@@ -34,6 +44,7 @@ public sealed partial class PdfReadPage {
             foreach (KeyValuePair<string, PdfObject> entry in states.Items) {
                 if (!MayUse(entry.Key)) continue;
                 if (ResolveEffectObject(entry.Value) is not PdfDictionary state) return false;
+                if (requireOpaque && (IsTranslucent(state, "ca") || IsTranslucent(state, "CA"))) return false;
                 if (state.Items.ContainsKey("BM") && ReadBlendMode(state) != OfficeBlendMode.Normal) return false;
                 if (state.Items.TryGetValue("SMask", out PdfObject? mask) && ResolveEffectObject(mask) is not PdfName { Name: "None" }) return false;
                 if (state.Items.TryGetValue("Font", out PdfObject? selection) && ResolveEffectObject(selection) is PdfArray { Items.Count: > 0 } fontAndSize &&
@@ -52,11 +63,14 @@ public sealed partial class PdfReadPage {
                 // A deep chain of Forms is not worth following on the caller's stack.
                 if (visited.Count > 32 ||
                     !PaintsOnlyWithNormalBlending(ResolveDictionary(stream.Dictionary.Items.TryGetValue("Resources", out PdfObject? own) ? own : null) ?? resources,
-                        null, visited)) return false;
+                        null, visited, requireOpaque)) return false;
             }
         }
         return true;
     }
+
+    private bool IsTranslucent(PdfDictionary state, string key) =>
+        state.Items.TryGetValue(key, out PdfObject? alpha) && ResolveEffectObject(alpha) is not PdfNumber { Value: >= 1D };
 
     // An isolated Form starts with opaque paint and no inherited blend/mask.
     // Its invocation opacity and effects apply to the completed surface once.
@@ -66,7 +80,9 @@ public sealed partial class PdfReadPage {
         RenderedType3TextTracker renderedType3PaintOrders, Type3GlyphBudget type3GlyphBudget,
         double paintOrderScale, TextContentParser.TextOutputBudget? textOutputBudget, PageContentBudget budget,
         PdfTextClippingBudget invocationClipping, PdfTextClippingBudget patternClipping,
-        int nestingDepth, PdfContentOrderKey orderPrefix, PdfFontResourceSet fonts, PdfTextStateSnapshot textState) {
+        int nestingDepth, PdfContentOrderKey orderPrefix, PdfFontResourceSet fonts, PdfTextStateSnapshot textState,
+        bool overBackdrop, bool knocksOut) {
+        using IDisposable knockoutScope = budget.BeginGroupMemberScope(knocksOut);
         var elements = new List<PdfPageDrawingElement>();
         CollectVisualPrimitivesAndForms(content, resources, transform, width, height,
             primitive => elements.Add(PdfPageDrawingElement.FromPrimitive(primitive, elements.Count)),
@@ -134,7 +150,7 @@ public sealed partial class PdfReadPage {
             textClippingBudget: invocationClipping, pageContentBudget: budget, contentOrderPrefix: orderPrefix);
         SortGraphicsEffectTransitions(effects); OverlayDrawingEffects(elements, effects); SortDrawingElements(elements);
 
-        var drawing = new OfficeDrawing(width, height);
+        var drawing = new OfficeDrawing(width, height) { CompositesOverBackdrop = overBackdrop, KnocksOutEarlierElements = knocksOut };
         var registeredFonts = new Dictionary<(string Family, OfficeFontStyle Style), PdfFontResource>();
         foreach (PdfFontResource font in fonts.Fonts.Values) RegisterEmbeddedFont(drawing, font, registeredFonts);
         RegisterEmbeddedFonts(drawing, resources, new HashSet<PdfStream>(), nestingDepth + 1, registeredFonts, cancellationToken: budget.CancellationToken);
@@ -150,7 +166,7 @@ public sealed partial class PdfReadPage {
         ApplyPaintedGlyphMappings(drawing, registeredFonts, budget.PaintedGlyphMaps);
         double opacity = invocation.FillOpacity ?? 1D;
         if (opacity == 1D) return drawing;
-        var surface = new OfficeDrawing(width, height);
+        var surface = new OfficeDrawing(width, height) { CompositesOverBackdrop = overBackdrop };
         surface.AddEffectDrawing(drawing, OfficeTransform.Identity, opacity);
         return surface;
     }
@@ -173,16 +189,36 @@ public sealed partial class PdfReadPage {
         internal bool HasProjectedTransparencyGroup(PdfContentOrderKey? key) => key != null &&
             _projectedTransparencyGroups.Contains(key);
 
+        /// <summary>Whether the content being read consists of the members of a knockout group.</summary>
+        internal bool InsideKnockoutGroup { get; private set; }
+
         internal IDisposable BeginTransparencyGroupProjectionScope() => new TransparencyGroupProjectionScope(this);
+
+        internal IDisposable BeginGroupMemberScope(bool knockout) => new GroupMemberScope(this, knockout);
+
+        private sealed class GroupMemberScope : IDisposable {
+            private readonly PageContentBudget _owner;
+            private readonly bool _previous;
+            internal GroupMemberScope(PageContentBudget owner, bool knockout) {
+                _owner = owner; _previous = owner.InsideKnockoutGroup;
+                owner.InsideKnockoutGroup = knockout;
+            }
+            public void Dispose() => _owner.InsideKnockoutGroup = _previous;
+        }
 
         private sealed class TransparencyGroupProjectionScope : IDisposable {
             private readonly PageContentBudget _owner;
             private readonly HashSet<PdfContentOrderKey> _previous;
+            private readonly bool _previousKnockout;
             internal TransparencyGroupProjectionScope(PageContentBudget owner) {
-                _owner = owner; _previous = owner._projectedTransparencyGroups;
+                _owner = owner; _previous = owner._projectedTransparencyGroups; _previousKnockout = owner.InsideKnockoutGroup;
+                owner.InsideKnockoutGroup = false;
                 owner._projectedTransparencyGroups = new HashSet<PdfContentOrderKey>();
             }
-            public void Dispose() => _owner._projectedTransparencyGroups = _previous;
+            public void Dispose() {
+                _owner._projectedTransparencyGroups = _previous;
+                _owner.InsideKnockoutGroup = _previousKnockout;
+            }
         }
     }
 }
