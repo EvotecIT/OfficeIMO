@@ -68,13 +68,14 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>Builds a floating shape that leaves the text alone and resolves its position without painting it.</summary>
         private static bool TryPrepareNativeAnchoredShape(WordShape shape, WordSection? section, WordPdfExportOptions? options,
             global::OfficeIMO.OfficePageSize pageSize, out OfficeShape? nativeShape, out WordDrawingLayoutInfo layout,
-            out global::OfficeIMO.OfficeInsets margins, out NativeAnchoredImagePlacement placement) {
+            out global::OfficeIMO.OfficeInsets margins, out NativeAnchoredImagePlacement placement, bool storedMargins = false) {
             nativeShape = null;
             layout = null!;
             placement = default;
             margins = section == null
                 ? global::OfficeIMO.OfficeInsets.Uniform(global::OfficeIMO.OfficeLength.Points(0D))
-                : GetNativeMargins(section, options);
+                // Deciding how a header or footer is laid out cannot wait for the margins that layout expands.
+                : storedMargins ? GetNativeMargins(section, options, (0D, 0D)) : GetNativeMargins(section, options);
             OfficeXmlNode drawing = shape.DrawingNode();
             if (drawing.Child(Wp, "anchor").IsNone || shape.Hidden == true ||
                 !WordConverterNodes.TryReadDrawingLayout(drawing, out layout) ||

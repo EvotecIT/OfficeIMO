@@ -36,7 +36,8 @@ public static partial class WordPdfConverterExtensions {
             options?.CancellationToken.ThrowIfCancellationRequested();
             if (!TryPrepareNativeBodyImage(picture, options, "body image", out byte[] bytes)) continue;
             TryAddNativeAnchoredImage(pdf, picture, bytes, picture.Width?.ToPoints() ?? 144D, picture.Height?.ToPoints() ?? 144D,
-                new PdfCore.PdfParagraphStyle(), anchored, paragraph, options, "body image", section);
+                new PdfCore.PdfParagraphStyle(), anchored, paragraph, options, "body image", section,
+                runningStory: defaults.RunningContentContext != null);
         }
         foreach (var (box, frame) in boxes.OrderBy(entry => entry.Frame.ZOrder)) {
             options?.CancellationToken.ThrowIfCancellationRequested();
@@ -95,6 +96,12 @@ public static partial class WordPdfConverterExtensions {
                 ? new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasBehindTextItem(items, frame.ZOrder) }
                 : new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasInFrontOfTextItem(items, frame.ZOrder) };
             anchored.AddItems(items);
+        }
+
+        if (paragraph.Node().WChild("pPr").WChild("framePr").Exists) {
+            // The paragraph's empty line stands in its own frame, outside the story's flow.
+            pdf.Canvas(canvas => canvas.AddItems(anchored.Items));
+            return true;
         }
 
         PdfCore.PdfParagraphStyle style = CreateNativeParagraphStyle(paragraph, defaults, fontMap);
@@ -240,10 +247,13 @@ public static partial class WordPdfConverterExtensions {
         NativeDocumentDefaults? defaults = null, List<WordImage>? pictures = null, List<WordShape>? shapes = null) {
         boxes = new List<(WordTextBox, NativePlacedTextBoxFrame)>();
         own = new List<WordParagraph>();
-        // A framed anchor paragraph is positioned by its own frame; keep the bounded flow for it.
         OfficeXmlNode source = paragraph.Node();
-        if (paragraph._document.EquationOccurrences(source).Count > 0 ||
-            source.WChild("pPr").WChild("framePr").Exists) return false;
+        if (paragraph._document.EquationOccurrences(source).Count > 0) return false;
+        bool running = source.Parent.IsW("hdr") || source.Parent.IsW("ftr");
+        // A framed anchor paragraph is positioned by its own frame. Its boxes are placed only when nothing else
+        // in a header or footer paragraph needs that frame.
+        bool framed = source.WChild("pPr").WChild("framePr").Exists;
+        if (framed && !running) return false;
         // Boxes that must not overlap would need Word's repositioning; keep the bounded flow.
         if (defaults?.RunningStoryHasDisallowedTextBoxPeers == true) return false;
         int pictureLimit = options?.MaxImagesPerParagraph ?? WordPdfExportOptions.DefaultMaxImagesPerParagraph;
@@ -270,9 +280,12 @@ public static partial class WordPdfConverterExtensions {
                     }
                     continue;
                 }
-                // A body picture that does not wrap text and has fixed geometry floats beside the boxes.
+                // A body picture that does not wrap text and has fixed geometry floats beside the boxes, as does
+                // any anchored picture a header or footer places.
                 if (view.Image is { } picture && view.Shape == null && view.Chart == null && !view.GetGroupTextBoxes().Any() &&
-                    IsNativePlainBodyParagraph(paragraph) && CanPlaceNativeBodyPicture(picture, section, options, pageSize)) {
+                    (running ? picture.DrawingNode().Child(WordXml.Wp, "anchor").Exists &&
+                            IsNativeRunningPictureDrawing(picture.DrawingNode(), section, options, GetNativeMargins(section, options, (0D, 0D)))
+                        : IsNativePlainBodyParagraph(paragraph) && CanPlaceNativeBodyPicture(picture, section, options, pageSize))) {
                     // Past the paragraph image limit the paragraph takes the bounded route, which rejects it.
                     if (++pictureCount > pictureLimit) return false;
                     pictures?.Add(picture);
@@ -280,8 +293,8 @@ public static partial class WordPdfConverterExtensions {
                 }
                 // So does a body shape without text that leaves the text alone.
                 if (view.Shape is { } sibling && !view.IsImage && view.Chart == null && !view.GetGroupTextBoxes().Any() &&
-                    IsNativePlainBodyParagraph(paragraph) && !HasNativeParagraphShapeGroups(new[] { view }) &&
-                    TryPrepareNativeAnchoredShape(sibling, section, options, pageSize, out _, out _, out _, out _)) {
+                    (running || IsNativePlainBodyParagraph(paragraph)) && !HasNativeParagraphShapeGroups(new[] { view }) &&
+                    TryPrepareNativeAnchoredShape(sibling, section, options, pageSize, out _, out _, out _, out _, storedMargins: running)) {
                     shapes?.Add(sibling);
                     continue;
                 }
@@ -295,6 +308,8 @@ public static partial class WordPdfConverterExtensions {
         if (boxes.Any(entry => entry.Frame.InlineHeight > 0D) &&
             (boxes.Count > 1 || pictureCount > 0 || shapes?.Count > 0 || own.Any(run => IsNativeRenderableTextRun(run, paragraph)) ||
              WordDocumentTraversal.GetListInfo(paragraph)?.MarkerVisible == true)) return false;
+        if (framed && (boxes.Any(entry => entry.Frame.ParagraphRelative) || pictureCount > 0 || shapes?.Count > 0 ||
+            own.Any(run => !string.IsNullOrWhiteSpace(run.Text)))) return false;
         return boxes.Count > 0;
     }
 
