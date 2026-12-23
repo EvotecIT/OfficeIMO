@@ -73,7 +73,7 @@ internal sealed partial class Rar29Decoder {
     private sealed record Tables(byte[] Lengths, HuffmanTable Main, HuffmanTable? Distance, HuffmanTable? LowDistance,
         HuffmanTable? RecentLength);
 
-    private sealed class PackedBits(Stream source, CancellationToken token) {
+    internal sealed class PackedBits(Stream source, CancellationToken token) {
         private readonly byte[] _buffer = new byte[(int)Math.Min(8192, source.Length)];
         private int _next;
         private int _end;

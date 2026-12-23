@@ -144,9 +144,9 @@ public sealed class RarLegacyMultiMemberTests {
     public void DiscoveryStagesVerifiedSiblingsOnceAroundADeferredUnsupportedMember() {
         const int boundaryBeforeLast = 869;
         byte[] mixed = File.ReadAllBytes(Fixture("native-mixed"));
-        byte[] vm = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentRarLegacy", "general-v29", "control-vm-marker.rar"));
+        byte[] filtered = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentRarLegacy", "filters", "refuse-unknown-program.rar"));
         // The fixed-size source main and footer are excluded. The known file record and its checked packed extent are unchanged.
-        byte[] combined = mixed.Take(boundaryBeforeLast).Concat(vm.Skip(20).Take(vm.Length - 27)).Concat(mixed.Skip(boundaryBeforeLast)).ToArray();
+        byte[] combined = mixed.Take(boundaryBeforeLast).Concat(filtered.Skip(20).Take(filtered.Length - 27)).Concat(mixed.Skip(boundaryBeforeLast)).ToArray();
         int[] ordinals = { 3, 2, 0 };
         using var strict = ArchiveReader.Open(new MemoryStream(combined, writable: false));
         Assert.True(strict.Entries[2].CanRead);

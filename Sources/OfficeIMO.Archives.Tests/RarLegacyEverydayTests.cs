@@ -68,26 +68,6 @@ public sealed class RarLegacyEverydayTests {
         Assert.Throws<OfficeInvalidFileException>(() => Open(volumes));
     }
 
-    [Fact]
-    public void AFilteredMemberStopsOnlyItsOwnSolidGroup() {
-        const int mainEnd = 20;
-        byte[] solid = File.ReadAllBytes(Fixture("solid-distance-1m.rar"));
-        byte[] filtered = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", "IndependentRarLegacy", "general-v29", "control-vm-marker.rar"));
-        int second = mainEnd + BitConverter.ToUInt16(solid, mainEnd + 5) + BitConverter.ToInt32(solid, mainEnd + 7);
-        // The filtered member starts a new group, so the last member now depends on it. Its end record has seven bytes.
-        byte[] combined = solid.Take(second).Concat(filtered.Skip(mainEnd).Take(filtered.Length - mainEnd - 7)).Concat(solid.Skip(second)).ToArray();
-        using var archive = ArchiveReader.Open(new MemoryStream(combined));
-
-        archive.CopyTo(0, Stream.Null);
-        var filter = Assert.ThrowsAny<NotSupportedException>(() => archive.CopyTo(1, Stream.Null));
-        Assert.Contains("filter", filter.Message, StringComparison.Ordinal);
-        var dependent = Assert.ThrowsAny<NotSupportedException>(() => archive.CopyTo(2, Stream.Null));
-        Assert.Contains(archive.Entries[1].Path, dependent.Message, StringComparison.Ordinal);
-        Assert.Contains("filter", dependent.Message, StringComparison.Ordinal);
-        Assert.Equal(new[] { ArchiveVerificationStatus.Verified, ArchiveVerificationStatus.Unsupported, ArchiveVerificationStatus.Unsupported },
-            archive.Verify().Members.Select(member => member.Status));
-    }
-
     private static void Open(byte[][] volumes) {
         using var archive = ArchiveReader.Open(volumes.Select(volume => (Stream)new MemoryStream(volume)).ToArray());
     }

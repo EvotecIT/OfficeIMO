@@ -20,6 +20,9 @@ internal sealed partial class Rar29Decoder {
         private int _lowNibble;
         private int _lowReuse;
 
+        /// <summary>The filter programs, which carry over like the matches. Null until a command needs them.</summary>
+        internal FilterPrograms? Programs { get; set; }
+
         internal void ResetLowDistance() {
             _lowNibble = 0;
             _lowReuse = 0;

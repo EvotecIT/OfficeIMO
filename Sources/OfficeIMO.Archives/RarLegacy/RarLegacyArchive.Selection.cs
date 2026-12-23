@@ -94,6 +94,8 @@ internal sealed partial class RarLegacyArchive {
             try {
                 if (step.Selected) writeSelected(step.Ordinal, Copy);
                 else Copy(Stream.Null);
+            } catch (Rar29Decoder.UnsupportedProfileException error) when (error.KeepsHistory && (skipUnsupportedProfiles || !step.Selected)) {
+                // Later members copy raw bytes, so an unsupported filter ends only its own member. Their checksums cover what they copy.
             } catch (Rar29Decoder.UnsupportedProfileException) when (skipUnsupportedProfiles) {
                 failedGroup = group;
                 if (activeGroup == group) state = null;

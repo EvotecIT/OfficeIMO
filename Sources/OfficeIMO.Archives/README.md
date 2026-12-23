@@ -485,7 +485,7 @@ using var prefixed = ArchiveReader.Open("backup.sfx", new ArchiveReaderOptions {
 
 Pass the same list to `ArchiveReader.Extract` to publish a verified extraction.
 
-For legacy RAR, pass the first `.rar` and its `.r00`, `.r01` and later paths, or `.part01.rar`, `.part02.rar` and later paths. See the [legacy RAR support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md#legacy-rar-reading) for the compressed, solid and encrypted profiles. Archives RAR 6.24 writes with default settings open; members that use a filter, as many executables do, or PPMd fail on their own with `NotSupportedException`.
+For legacy RAR, pass the first `.rar` and its `.r00`, `.r01` and later paths, or `.part01.rar`, `.part02.rar` and later paths. See the [legacy RAR support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md#legacy-rar-reading) for the compressed, solid and encrypted profiles. Archives RAR 6.24 writes with default settings open, including executables and other files it compresses with a filter; members that use PPMd fail on their own with `NotSupportedException`.
 
 ## Read encrypted ZIP members
 

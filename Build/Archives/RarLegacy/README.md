@@ -12,6 +12,8 @@ The [names, encryption, comments, self-extraction and links notes](RAR4-SUPPLEME
 
 The [window and volume notes](RAR4-WINDOWS-AND-VOLUMES.md) cover distances up to 4 MiB, dictionary codes, solid groups and volume sets with mixed members.
 
+The [filter notes](RAR4-FILTERS.md) cover the commands and transforms RAR 6.24 uses for programs, tables, audio and bitmaps.
+
 This is a Phase 1 clean-room handoff for a separate implementation owner. The research used RARLAB documentation, producer binaries, independent command-line observations, Python's standard CRC-32, and original synthetic payloads. The Python scripts inventory the envelope and mutate declared fields for negative controls. They contain no legacy compression decoder. No reference codec source was read or used.
 
 ## Tools and authoritative descriptions

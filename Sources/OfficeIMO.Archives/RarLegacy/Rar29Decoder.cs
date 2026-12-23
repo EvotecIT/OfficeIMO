@@ -1,3 +1,4 @@
+using System.Runtime.CompilerServices;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Archives.RarLegacy;
@@ -33,6 +34,7 @@ internal sealed partial class Rar29Decoder {
         Tables tables = _first ?? ReadLeadingTables(bits, previous: null, budget, token);
         var output = new DecodedOutput(privateOutput, length, new History(dictionary, length, budget.MaximumWindow), token);
         Decode(bits, source.Length, tables, new MatchState(), output, expectedCrc, padding: 0, budget, token);
+        output.RequireSupported();
     }
 
     /// <summary>Copies and verifies one standalone member whose table was not read before. A decrypted stream can end in
@@ -43,6 +45,7 @@ internal sealed partial class Rar29Decoder {
         Tables tables = ReadLeadingTables(bits, previous: null, budget, token);
         var output = new DecodedOutput(privateOutput, length, new History(dictionary, length, budget.MaximumWindow), token);
         Decode(bits, source.Length, tables, new MatchState(), output, expectedCrc, padding, budget, token);
+        output.RequireSupported();
     }
 
     private static Tables ReadLeadingTables(PackedBits bits, Tables? previous, ArchiveBlockBudget budget, CancellationToken token) {
@@ -63,6 +66,8 @@ internal sealed partial class Rar29Decoder {
             int symbol = main.Read(bits);
             if (symbol < Terminal) {
                 output.Literal((byte)symbol);
+            } else if (symbol > Filter) {
+                output.Copy(matches.Read(symbol, tables, bits));
             } else if (symbol == Terminal) {
                 if (bits.Read(1) == 0) {
                     nextHasTable = bits.Read(1) != 0;
@@ -73,10 +78,8 @@ internal sealed partial class Rar29Decoder {
                 tables = ReadTables(bits, tables, token);
                 main = new HuffmanLookup(tables.Main);
                 matches.ResetLowDistance();
-            } else if (symbol == Filter) {
-                throw new UnsupportedProfileException("The legacy RAR member uses a filter, which is not supported.");
             } else {
-                output.Copy(matches.Read(symbol, tables, bits));
+                output.ReadFilter(bits, matches, budget);
             }
         }
 
@@ -93,6 +96,9 @@ internal sealed partial class Rar29Decoder {
         internal UnsupportedProfileException(string message) : base(message) { }
         /// <summary>Whether the first table of the member was refused, before anything confirmed that its bytes are meaningful.</summary>
         internal bool AtStart { get; init; }
+        /// <summary>Whether only the member's filter was refused. Its raw bytes were decoded, so a solid group can continue.
+        /// Its checksum covers the filtered bytes and stays unchecked.</summary>
+        internal bool KeepsHistory { get; init; }
     }
 
     /// <summary>Holds the verified compressed prefix state of one requested solid group.</summary>
@@ -126,6 +132,7 @@ internal sealed partial class Rar29Decoder {
             var output = new DecodedOutput(privateOutput, length, _history, token);
             // A thrown decode discards this group. Only a verified member supplies the next table and hint.
             (_tables, _nextHasTable) = Decode(bits, source.Length, current, _matches, output, expectedCrc, padding, budget, token);
+            output.RequireSupported();
         }
     }
 
@@ -145,6 +152,7 @@ internal sealed partial class Rar29Decoder {
         }
 
         internal byte[] Bytes { get; private set; }
+        internal int Capacity => _capacity;
         internal int Next { get; set; }
 
         /// <summary>Checks a distance against the dictionary, the caller's limit and the bytes decoded before the match.</summary>
@@ -176,6 +184,8 @@ internal sealed partial class Rar29Decoder {
         private readonly Stream _destination;
         private readonly History _history;
         private readonly CancellationToken _token;
+        private readonly long _length;
+        private FilterStage? _filters;
         private byte[] _bytes = Array.Empty<byte>();
         private uint _crc = OfficeCrc32.Begin();
         private long _remaining;
@@ -184,7 +194,7 @@ internal sealed partial class Rar29Decoder {
 
         internal DecodedOutput(Stream destination, long length, History history, CancellationToken token) {
             _destination = destination;
-            _remaining = length;
+            _length = _remaining = length;
             _history = history;
             _token = token;
             Continue();
@@ -212,8 +222,28 @@ internal sealed partial class Rar29Decoder {
             }
         }
 
+        // Kept out of the decoding loop, which rarely needs it.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        internal void ReadFilter(PackedBits bits, MatchState matches, ArchiveBlockBudget budget) {
+            // Ranges count from the bytes decoded so far, so the stage has to have seen all of them.
+            if (_next != _history.Next) Flush();
+            _filters ??= new FilterStage(_length - _remaining, _length, _history.Capacity, budget, Write, _token);
+            _filters.ReadCommand(bits, matches.Programs ??= new FilterPrograms());
+        }
+
+        /// <summary>Reports a filter that can't be applied, once the member is decoded and its solid group can go on without it.</summary>
+        internal void RequireSupported() {
+            if (_filters?.Refusal is { } refusal) throw new UnsupportedProfileException(refusal) { KeepsHistory = true };
+        }
+
         internal void Finish(uint expectedCrc) {
             if (_remaining != 0) throw Invalid("The legacy RAR block ended before its declared decoded size.");
+            if (_filters != null) {
+                if (_next != _history.Next) Flush();
+                if (_filters.Refusal == null && OfficeCrc32.Complete(_crc) != expectedCrc)
+                    throw Invalid("The legacy RAR member checksum does not match.");
+                return;
+            }
             int start = _history.Next, count = _next - start;
             if (OfficeCrc32.Complete(OfficeCrc32.Append(_crc, _bytes, start, count)) != expectedCrc)
                 throw Invalid("The legacy RAR member checksum does not match.");
@@ -231,11 +261,16 @@ internal sealed partial class Rar29Decoder {
         private void Flush() {
             _token.ThrowIfCancellationRequested();
             int start = _history.Next, count = _next - start;
-            _crc = OfficeCrc32.Append(_crc, _bytes, start, count);
-            _destination.Write(_bytes, start, count);
+            if (_filters == null) Write(_bytes, start, count);
+            else _filters.Append(_bytes, start, count);
             _history.Commit(_next);
             if (_next == _bytes.Length) _history.MakeRoom();
             Continue();
+        }
+
+        private void Write(byte[] bytes, int offset, int count) {
+            _crc = OfficeCrc32.Append(_crc, bytes, offset, count);
+            _destination.Write(bytes, offset, count);
         }
 
         private void Continue() {

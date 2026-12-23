@@ -56,7 +56,13 @@ namespace OfficeIMO.Archives {
                             } else if (_rarLegacy?.HasSolidGroups == true) {
                                 var selection = _rarLegacy.PlanSelection(group.Select(entry => entry.Ordinal).ToArray(), cancellationToken);
                                 CopyRarLegacySelection(selection, (ordinal, copy) => {
-                                    copy(Stream.Null);
+                                    try {
+                                        copy(Stream.Null);
+                                    } catch (RarLegacy.Rar29Decoder.UnsupportedProfileException error) when (error.KeepsHistory) {
+                                        outcomes.Add(ordinal, new ArchiveMemberVerification(Entries[ordinal], ArchiveVerificationStatus.Unsupported,
+                                            RarLegacy.RarLegacyArchive.CompressionDiagnostic, error.Message));
+                                        return;
+                                    }
                                     MarkVerified(Entries[ordinal]);
                                 }, cancellationToken);
                             } else {

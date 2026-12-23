@@ -58,3 +58,10 @@ every slot from 10 to 59. RAR's own test command accepts them all except
 `solid-first-code-small.rar` and `dictionary-256k-past-edge.rar`, which use a
 distance beyond their window. The rules are in the
 [window and volume notes](../../../../Build/Archives/RarLegacy/RAR4-WINDOWS-AND-VOLUMES.md).
+
+`filters/` covers filtered members. RAR 6.24 made them from synthetic files with
+relative calls, record tables, tones and gradients; the password is `secret`.
+`forced-delta-e8.rar` used `-mca- -mce+`. The `refuse-` archives are constructed,
+and RAR's own test command rejects them. `transforms.json` lists raw and final
+bytes for each transform; RAR accepted a constructed archive for every case. The
+rules are in the [filter notes](../../../../Build/Archives/RarLegacy/RAR4-FILTERS.md).

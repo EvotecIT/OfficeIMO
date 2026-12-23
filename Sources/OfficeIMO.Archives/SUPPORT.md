@@ -11,7 +11,7 @@
 | `ArchiveReader.Enumerate` | Plain TAR read as it arrives; every other format `Open` reads, after staging the stream in private storage within `MaxInputBytes` | Members in stored order from a forward-only stream. Each member's content is readable until the enumeration moves on. Plain TAR keeps only the current header, so its memory use does not grow with the archive. Sparse TAR members are refused on the streaming path. The stream stays open. |
 | `ArchiveReader.ReadMsiMetadata` | Ordinary Windows Installer database | Authored properties, optional selected summary fields and optional inert CustomAction rows. The metadata read leaves embedded and external payloads unopened. |
 | RAR5 | Stored members and version-0 compression methods 1–5, including solid groups and ordered split volumes. CRC-32 and BLAKE2sp, bounded SFX signature discovery. | Compressed members require a known unpacked size and dictionaries of at most 1 GiB (64 MiB by default). See [RAR5 reading](#rar5-reading) for the read-only profile. |
-| Legacy RAR | RAR 4 archives, also behind a self-extracting module of up to 1 MiB. Unicode names, directories, symbolic links, AES-128 members and headers, archive comments and explicitly ordered volume sets. See [Legacy RAR reading](#legacy-rar-reading) for supported payloads. | PPMd and filtered members, ciphers older than AES and writing are unsupported. |
+| Legacy RAR | RAR 4 archives, also behind a self-extracting module of up to 1 MiB. Unicode names, directories, symbolic links, AES-128 members and headers, archive comments and explicitly ordered volume sets. See [Legacy RAR reading](#legacy-rar-reading) for supported payloads. | PPMd members, filters other than RAR's standard ones, ciphers older than AES and writing are unsupported. |
 | `ArchiveReader.ReadLinuxPackageMetadata` | RPM, Debian binary packages | Identity, dependencies, scripts and configuration files as inert data. Reads headers or the control archive only. See [RPM and Debian packages](#rpm-and-debian-packages). |
 | `ArchiveReader.Extract` / `ExtractAsync` | ZIP, 7z, RAR5, legacy RAR, CAB, MSI, RPM, Debian packages (with `OpenDebAsPackage`), ar, cpio, ISO 9660, WIM, TAR (plain, .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2, .tar.Z, .tar.br), single gzip, Zstandard, xz, lzip, LZ4, bzip2, LZMA-alone, Unix compress and Brotli files | Verified extraction through a sibling staging directory. With the default `ArchiveExtractionConflict.Fail`, the destination must be absent or empty and the completed directory is published in one move; `Skip`, `Overwrite` and `OverwriteIfNewer` merge verified files into an existing folder and report kept files in `SkippedFiles`. `Progress` reports each extracted file. `ExtractAsync` reads a nonseekable stream asynchronously into private staging. Selecting a TAR, cpio or ISO 9660 link or device record fails extraction by default; `Links` and `UnsupportedMembers` change that. |
 | `ArchiveReader.Entries` / `ReadFiles` for TAR | TAR, plain or compressed with gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress or Brotli | Header checksums, numeric fields, extended headers and content bounds are verified; `ReadFiles` applies extraction path checks and returns selected regular files, `Entries` lists every member's metadata including link targets. |
@@ -549,11 +549,18 @@ bits of files; setuid, setgid and sticky bits are never applied, and folders kee
   first table. Selected reads verify terminal framing, final padding, packed
   EOF, decoded length and CRC-32. Table and payload work count toward the
   operation budget. The tables of the first 4,096 members are kept and count toward `MaxMetadataBytes`. Those of
-  later members are read again with the content. PPMd and filters are unsupported.
-  RAR applies filters to many executables, bitmaps, audio files and tables. Such a member fails on its
-  own with `NotSupportedException` that names the reason, and other members still read. In a
-  solid group, the members after it can't be read either, and their message names the member that
-  stopped them. An extraction that selects such a member fails before it publishes anything; leave it out with `Include`. See the
+  later members are read again with the content. RAR applies
+  filters to many executables, bitmaps, audio files and tables. The E8, E8/E9, delta, RGB and audio
+  filters that RAR 6.24 writes are reversed, and the CRC-32 is checked on the result. Their buffers count
+  toward `MaxWindowBytes` together with the history, and their work toward `MaxDecompressionWorkBytes`.
+  Ranges that overlap, are out of order or use parameters RAR never writes are rejected as invalid.
+  Filter programs are recognised by size and CRC-32 and never run. A member with an unknown program or
+  the Itanium filter fails on its own with `NotSupportedException` that names the filter, and later
+  members of its solid group still read. The checksum of such a member can't be checked when a later one depends on it.
+  PPMd is unsupported. A PPMd member fails with `NotSupportedException` too, and in a
+  solid group the members after it can't be read either; their message names the member that
+  stopped them. An extraction that selects an unsupported member fails before it publishes anything; leave it out with `Include`. See the
+  [filter notes](../../Build/Archives/RarLegacy/RAR4-FILTERS.md), the
   [general LZ evidence](../../Build/Archives/RarLegacy/GeneralLz/V29-GENERAL-LZ-WIRE.md)
   and the [multi-member evidence](../../Build/Archives/RarLegacy/MultiNonsolid/V29-MULTI-NONSOLID-WIRE.md).
 - Solid archives read groups of those version-29 members. The first member's dictionary
