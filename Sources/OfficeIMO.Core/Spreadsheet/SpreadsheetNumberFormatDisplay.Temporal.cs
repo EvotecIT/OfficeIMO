@@ -11,6 +11,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
             sectionValue, out _);
         var syntax = SpreadsheetNumberFormatSyntax.Parse(section);
         if (!syntax.IsValid) return null;
+        IFormatProvider caller = provider;
         provider = ResolveTemporalProvider(syntax, provider);
         if (!TryRoundTemporalTicks(date.Ticks, syntax.Tokens, out long roundedDateTicks)) return null;
         try {
@@ -27,7 +28,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         for (int index = 0; index < syntax.Tokens.Count; index++) {
             var token = syntax.Tokens[index];
             if (TryReadMeridiem(syntax, index, out string meridiem, out int lastIndex)) {
-                string[] halves = meridiem.Split('/');
+                string[] halves = MeridiemNames(meridiem, caller, provider);
                 builder.Append(halves[date.Hour < 12 ? 0 : 1]);
                 index = lastIndex;
             } else if (token.Kind == SpreadsheetNumberFormatTokenKind.DateTimeSymbol) {
@@ -72,7 +73,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
             if (sample < calendar.MinSupportedDateTime) sample = calendar.MinSupportedDateTime;
             else if (sample > calendar.MaxSupportedDateTime) sample = calendar.MaxSupportedDateTime;
         }
-        return FormatDateTimeValue(sample, formatCode, sectionValue, provider);
+        return FormatDateTimeValue(sample, formatCode, sectionValue);
     }
 
     private static bool RequiresCalendarDate(SpreadsheetNumberFormatSyntax syntax) {
@@ -127,7 +128,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
     }
 
     /// <summary>Formats Excel-style elapsed time from a serial measured in days.</summary>
-    internal static bool TryFormatElapsedValue(double value, string formatCode, out string text) {
+    internal static bool TryFormatElapsedValue(double value, string formatCode, out string text, IFormatProvider? provider = null) {
         text = string.Empty;
         string section = SelectNumberFormatSection(formatCode, value < 0 ? 1 : value == 0 ? 2 : 0, value, out int selectedSection);
         var syntax = SpreadsheetNumberFormatSyntax.Parse(section);
@@ -141,7 +142,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         if (!TryRoundTemporalTicks(duration.Ticks, syntax.Tokens, out long roundedDurationTicks)) return false;
         duration = TimeSpan.FromTicks(roundedDurationTicks);
         var builder = new StringBuilder(section.Length);
-        if (value < 0 && selectedSection != 1) builder.Append('-');
+        if (value < 0 && selectedSection != 1) builder.Append(NumberFormatInfo.GetInstance(provider ?? CultureInfo.InvariantCulture).NegativeSign);
         for (int index = 0; index < syntax.Tokens.Count; index++) {
             var token = syntax.Tokens[index];
             char elapsedUnit = ElapsedUnit(token);
@@ -237,6 +238,18 @@ internal static partial class SpreadsheetNumberFormatDisplay {
                 return true;
             default: return false;
         }
+    }
+
+    /// <summary>
+    /// The two texts an AM/PM marker shows. AM/PM follows the names of the caller's culture, or of the section's own
+    /// locale, when the caller chose a culture; A/P, other casing and invariant output keep the text of the format code.
+    /// </summary>
+    private static string[] MeridiemNames(string marker, IFormatProvider caller, IFormatProvider resolved) {
+        string[] halves = marker.Split('/');
+        if (marker != "AM/PM" || DateTimeFormatInfo.GetInstance(caller) == DateTimeFormatInfo.InvariantInfo) return halves;
+        var names = DateTimeFormatInfo.GetInstance(resolved);
+        return names.AMDesignator.Length == 0 || names.PMDesignator.Length == 0
+            ? halves : new[] { names.AMDesignator, names.PMDesignator };
     }
 
     private static bool TryReadMeridiem(SpreadsheetNumberFormatSyntax syntax, int index, out string marker, out int lastIndex) {

@@ -90,17 +90,17 @@ namespace OfficeIMO.Excel {
         }
 
         private static string FormatDateValue(double value, uint numberFormatId, string formatCode, ExcelDateSystem dateSystem, IFormatProvider? provider = null) {
-            if (TryFormatElapsedValue(value, formatCode, out string durationText)) return durationText;
+            if (TryFormatElapsedValue(value, formatCode, out string durationText, provider)) return durationText;
             // An unsupported or out-of-range elapsed value must not become a calendar date.
             string section = SelectNumberFormatSection(formatCode, value < 0 ? 1 : value == 0 ? 2 : 0, value, out _);
-            if (HasElapsedTimeToken(section)) return value.ToString(CultureInfo.InvariantCulture);
+            if (HasElapsedTimeToken(section)) return value.ToString(provider ?? CultureInfo.InvariantCulture);
             DateTime date;
             try {
                 date = HasFractionalSecondToken(section)
                     ? ExcelDateSystemConverter.FromSerialForDisplay(value, dateSystem)
                     : ExcelDateSystemConverter.FromSerial(value, dateSystem);
             } catch (ArgumentException) {
-                return value.ToString(CultureInfo.InvariantCulture);
+                return value.ToString(provider ?? CultureInfo.InvariantCulture);
             }
             return FormatDateTimeText(date, numberFormatId, formatCode, value, provider)
                 ?? value.ToString(provider ?? CultureInfo.InvariantCulture);

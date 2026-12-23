@@ -155,6 +155,17 @@ public sealed class EmailExportWorkflowTests : IDisposable {
     }
 
     [Fact]
+    public void HtmlMessageDateUsesTheDayAndMonthNamesOfTheCulture() {
+        var document = CreateMessage("Dated");
+        document.Date = new DateTimeOffset(2026, 3, 5, 9, 30, 0, TimeSpan.Zero);
+
+        Assert.Contains("Thursday, 5 March 2026", document.ToHtml(), StringComparison.Ordinal);
+        Assert.Contains("Donnerstag, 5 März 2026", System.Net.WebUtility.HtmlDecode(document.ToHtml(new EmailHtmlExportOptions {
+            Culture = System.Globalization.CultureInfo.GetCultureInfo("de-DE")
+        })), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void HtmlContentEncodesActualBytesWhenDeclaredLengthOverstatesContent() {
         var document = CreateMessage("Declared metadata");
         byte[] bytes = document.Attachments[0].Content!;

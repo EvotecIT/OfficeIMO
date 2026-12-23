@@ -20,7 +20,9 @@ internal abstract class ReportSeriesChartItem(ReportRectangle rectangle, string 
             Style = ChartStyle,
             Layout = ChartLayout(hasData)
         };
-        return OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false });
+        return OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions {
+            ExpandToMinimumCanvas = false, Culture = scope.Culture
+        });
     }
 
     protected (OfficeChartData Data, bool HasData) CategoryData(List<string> labels, List<double> values) {

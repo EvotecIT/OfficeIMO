@@ -21,7 +21,7 @@ namespace OfficeIMO.Excel.Pdf {
             item.Drawing(drawing, global::OfficeIMO.OfficeAlignment.Left, spacingBefore: global::OfficeIMO.OfficeLength.Points(2D), spacingAfter: global::OfficeIMO.OfficeLength.Points(6D));
             // The shared chart legend renders point fill, no-fill, hatch, and outline. A table cell
             // can only reproduce a solid fill, so keep the data table uncolored for styled radial charts.
-            item.Table(CreateChartLegendRows(snapshot), new PdfCore.PdfTableOptions {
+            item.Table(CreateChartLegendRows(snapshot, options.Culture ?? CultureInfo.InvariantCulture), new PdfCore.PdfTableOptions {
                 Alignment = global::OfficeIMO.OfficeAlignment.Left,
                 Style = CreateChartLegendStyle(useStyledRadialLegend ? 0 : GetChartLegendColorCount(snapshot), options.ChartRendering.Style)
             });
@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel.Pdf {
             OfficeChartSnapshot chart) {
             var diagnostics = new List<OfficeDiagnostic>();
             OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(chart,
-                new OfficeChartRenderOptions { ExpandToMinimumCanvas = options.ChartRendering.ExpandToMinimumCanvas }, diagnostics);
+                new OfficeChartRenderOptions { ExpandToMinimumCanvas = options.ChartRendering.ExpandToMinimumCanvas, Culture = options.Culture }, diagnostics);
             foreach (OfficeDiagnostic diagnostic in diagnostics)
                 AddWarning(options, sheetName, diagnostic.Code, diagnostic.Message, diagnostic.LossKind);
             AddChartQualityWarning(options, sheetName, snapshot, OfficeDrawingQualityAnalyzer.Analyze(drawing));
@@ -214,26 +214,28 @@ namespace OfficeIMO.Excel.Pdf {
             }
         }
 
-        private static string[][] CreateChartLegendRows(ExcelChartInfo snapshot) {
+        private static string[][] CreateChartLegendRows(ExcelChartInfo snapshot, CultureInfo culture) {
             if (IsPieLikeChart(snapshot.ChartType)) {
-                return CreatePieChartLegendRows(snapshot);
+                return CreatePieChartLegendRows(snapshot, culture);
             }
 
             var rows = new List<string[]> {
                 new[] { "Series", "Values" }
             };
 
+            // A comma that marks decimals cannot also separate the values.
+            string separator = culture.NumberFormat.NumberDecimalSeparator == "," ? "; " : ", ";
             foreach (ExcelChartSeries series in snapshot.SourceData.Series) {
                 rows.Add(new[] {
                     series.Name,
-                    string.Join(", ", series.Values.Select(value => value.ToString("0.##", CultureInfo.InvariantCulture)))
+                    string.Join(separator, series.Values.Select(value => value.ToString("0.##", culture)))
                 });
             }
 
             return rows.ToArray();
         }
 
-        private static string[][] CreatePieChartLegendRows(ExcelChartInfo snapshot) {
+        private static string[][] CreatePieChartLegendRows(ExcelChartInfo snapshot, CultureInfo culture) {
             var rows = new List<string[]> {
                 new[] { "Category", "Value" }
             };
@@ -247,7 +249,7 @@ namespace OfficeIMO.Excel.Pdf {
                     : categories[i];
                 rows.Add(new[] {
                     category,
-                    values == null ? string.Empty : GetSeriesValue(values, i).ToString("0.##", CultureInfo.InvariantCulture)
+                    values == null ? string.Empty : GetSeriesValue(values, i).ToString("0.##", culture)
                 });
             }
 

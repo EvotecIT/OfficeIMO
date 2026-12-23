@@ -121,7 +121,7 @@ public static class EmailHtmlExportExtensions {
             links.Append("<li><a href=\"").Append(WebUtility.HtmlEncode(item.Value)).Append("\">")
                 .Append(WebUtility.HtmlEncode(document.Attachments[item.Key].FileName ?? "attachment")).Append("</a></li>");
         }
-        byte[] bytes = Utf8NoBom.GetBytes(CreatePage(document, body, links.ToString()));
+        byte[] bytes = Utf8NoBom.GetBytes(CreatePage(document, body, links.ToString(), options.Culture));
         var findings = new EmailHtmlExportReport(null, assets, extraction, timer.Elapsed, MapDiagnostics(diagnostics));
         if (options.LossPolicy == OfficeLossPolicy.Fail) findings.ThrowIfLoss();
         OfficeConversionFailures.Run(findings, () => {
@@ -155,7 +155,7 @@ public static class EmailHtmlExportExtensions {
             }
             return url;
         }, cancellationToken);
-        string html = CreatePage(document, body, string.Empty, limits, cancellationToken);
+        string html = CreatePage(document, body, string.Empty, effective.Culture, limits, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         var source = new EmailHtmlExportReport(null, null, null, timer.Elapsed, MapDiagnostics(diagnostics));
         return OfficeConversionOutput.CompleteText(html, source, effective, null, out report);
@@ -196,11 +196,11 @@ public static class EmailHtmlExportExtensions {
     }
 
     private static string CreatePage(EmailDocument document, string body, string attachmentLinks,
-        HtmlConversionLimits? limits = null, CancellationToken cancellationToken = default) {
+        System.Globalization.CultureInfo? culture, HtmlConversionLimits? limits = null, CancellationToken cancellationToken = default) {
         string subject = WebUtility.HtmlEncode(document.Subject ?? "Message");
         var header = new StringBuilder();
         AppendHeaderField(header, "From", document.From?.ToString());
-        AppendHeaderField(header, "Date", document.Date?.ToString("dddd, d MMMM yyyy HH:mm zzz", System.Globalization.CultureInfo.InvariantCulture));
+        AppendHeaderField(header, "Date", document.Date?.ToString("dddd, d MMMM yyyy HH:mm zzz", culture ?? System.Globalization.CultureInfo.InvariantCulture));
         AppendHeaderField(header, "To", FormatRecipients(document, EmailRecipientKind.To));
         AppendHeaderField(header, "Cc", FormatRecipients(document, EmailRecipientKind.Cc));
         using var content = new HtmlConversionSourceWriter.BoundedWriter(

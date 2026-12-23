@@ -539,7 +539,7 @@ public static partial class HtmlPowerPointConverterExtensions {
                     pointColors[i] = parsedCategoryPointColor;
                     hasPointColors = true;
                 }
-                string text = PreserveText(cell.TextContent);
+                string text = OfficeHtmlChartValue.Read(cell) ?? PreserveText(cell.TextContent);
                 if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out values[i])
                     || double.IsNaN(values[i]) || double.IsInfinity(values[i])) {
                     return false;

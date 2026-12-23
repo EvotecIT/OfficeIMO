@@ -39,6 +39,9 @@ public sealed class OdsImageExportOptions : OfficeImageExportOptions {
     }
 
     /// <inheritdoc />
+    internal override bool FormatsCultureValues => true;
+
+    /// <inheritdoc />
     protected override void ValidateCore() {
         base.ValidateCore();
         OdsExcelOptions.Validate();

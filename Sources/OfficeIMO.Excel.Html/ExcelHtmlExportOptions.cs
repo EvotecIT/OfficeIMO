@@ -6,8 +6,9 @@ namespace OfficeIMO.Excel.Html;
 /// Options for exporting Excel workbooks and worksheets to HTML.
 /// </summary>
 /// <remarks>
-/// Excel to HTML reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null, and formats no culture-dependent values,
-/// so <see cref="OfficeOutputOptions.Culture"/> must stay null.
+/// <see cref="OfficeOutputOptions.Culture"/> formats the visible cell values and chart labels; null keeps them invariant, and
+/// the <c>data-officeimo</c> attributes that carry typed values are invariant either way. A visual review without a culture here
+/// uses the one on <see cref="VisualOptions"/>. Excel to HTML reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class ExcelHtmlExportOptions : OfficeOutputOptions {
@@ -136,7 +137,6 @@ public sealed class ExcelHtmlExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        RejectCulture("Excel to HTML");
         if (Progress != null) throw new ArgumentException("Excel to HTML reports no progress, so Progress must stay null.", nameof(Progress));
         if (!Enum.IsDefined(typeof(ExcelHtmlExportProfile), ExportProfile)) throw new ArgumentOutOfRangeException(nameof(ExportProfile));
         if (!Enum.IsDefined(typeof(ExcelHtmlHeaderMode), HeaderMode)) throw new ArgumentOutOfRangeException(nameof(HeaderMode));

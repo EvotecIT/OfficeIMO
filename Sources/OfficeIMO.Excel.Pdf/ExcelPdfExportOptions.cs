@@ -9,8 +9,9 @@ namespace OfficeIMO.Excel.Pdf {
     /// PDF writer settings, including the body font, the host-resource policy, text fallbacks, document metadata and the
     /// page theme, live on <see cref="PdfOptions"/>. <see cref="OfficeOutputOptions.LossPolicy"/> is the only loss switch
     /// and <see cref="OfficeOutputOptions.MaxOutputBytes"/> the only output byte limit.
-    /// <see cref="OfficeOutputOptions.Culture"/> formats the date and time of header and footer fields; null uses the
-    /// current culture, as Excel does. Excel to PDF reports no progress, so <see cref="OfficeOutputOptions.Progress"/>
+    /// <see cref="OfficeOutputOptions.Culture"/> formats cell values, chart labels and the date and time of header and
+    /// footer fields. Null keeps cells and charts invariant and header and footer fields in the current culture. A locale
+    /// in a cell's own number format, such as <c>[$-407]</c>, still picks its month and day names. Excel to PDF reports no progress, so <see cref="OfficeOutputOptions.Progress"/>
     /// must stay null.
     /// </remarks>
     [PowerForge.Fluent.Fluent]

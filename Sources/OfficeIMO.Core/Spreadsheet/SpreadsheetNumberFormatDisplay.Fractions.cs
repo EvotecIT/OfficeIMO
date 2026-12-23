@@ -3,7 +3,7 @@ using System.Text;
 
 namespace OfficeIMO.Spreadsheet {
     internal static partial class SpreadsheetNumberFormatDisplay {
-        private static bool TryFormatFraction(double value, string formatCode, int selectedSection, out string text) {
+        private static bool TryFormatFraction(double value, string formatCode, int selectedSection, out string text, IFormatProvider? provider = null) {
             text = string.Empty;
             int slash = formatCode.IndexOf('/');
             if (slash < 0 || !HasFractionNumerator(formatCode, slash)) {
@@ -25,7 +25,7 @@ namespace OfficeIMO.Spreadsheet {
                 // At this magnitude every finite double is an integer. Avoid
                 // overflowing the mixed-fraction whole part or falling through
                 // to decimal formatting that appends the denominator literally.
-                text = displayValue.ToString("0", CultureInfo.InvariantCulture);
+                text = displayValue.ToString("0", provider ?? CultureInfo.InvariantCulture);
                 return true;
             }
 
@@ -85,7 +85,7 @@ namespace OfficeIMO.Spreadsheet {
             }
 
             text = negative && numericText != "0"
-                ? "-" + numericText
+                ? NumberFormatInfo.GetInstance(provider ?? CultureInfo.InvariantCulture).NegativeSign + numericText
                 : numericText;
             return true;
         }

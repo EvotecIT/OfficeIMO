@@ -8,6 +8,8 @@ namespace OfficeIMO.Excel {
     /// <see cref="OfficeImageExportOptions.PageSelector"/> picks worksheets on a workbook export, by position or by name
     /// (<c>"Summary,Data"</c>, <c>"2-3"</c>, <c>"all,!Archive"</c>), and the images of one worksheet (print-area areas and
     /// page-break pages) on a worksheet batch export. Range exports and single-image worksheet exports reject it.
+    /// <see cref="OfficeOutputOptions.Culture"/> formats cell values, chart labels and header and footer dates and times.
+    /// Null keeps cells and charts invariant and header and footer fields in the current culture.
     /// </remarks>
     [PowerForge.Fluent.Fluent]
     public sealed class ExcelImageExportOptions : OfficeImageExportOptions {
@@ -116,6 +118,9 @@ namespace OfficeIMO.Excel {
             target.MaxPageBreakImages = MaxPageBreakImages;
             return target;
         }
+
+        /// <inheritdoc />
+        internal override bool FormatsCultureValues => true;
 
         /// <inheritdoc />
         protected override void ValidateCore() {

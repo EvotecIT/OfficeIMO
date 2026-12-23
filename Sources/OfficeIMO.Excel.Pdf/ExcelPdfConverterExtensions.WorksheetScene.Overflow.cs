@@ -71,7 +71,7 @@ namespace OfficeIMO.Excel.Pdf {
                         // Custom insets describe a fixed cell box, so its text does not spill.
                         if (insets.HasValue) continue;
                         if (text.Length == 0 || text.IndexOf('\n') >= 0) continue;
-                        string displayed = formattedTexts[row, column] = FormatCellValue(value, style, options.EmptyCellText, dateSystem);
+                        string displayed = formattedTexts[row, column] = FormatCellValue(value, style, options.EmptyCellText, dateSystem, options.Culture);
                         double textWidth = measurer.Measure(displayed, style) + GetIndentWidth(style, measurer);
                         if (textWidth <= available) continue;
                         TryAddTextOverflow(result, data, row, column, columns, columnLeft, textWidth - available,
@@ -87,9 +87,9 @@ namespace OfficeIMO.Excel.Pdf {
                         ? padding.Left + padding.Right + GetIndentWidth(style, measurer)
                         : 5D * 0.75D);
                     if (insets.HasValue && numberRoom <= 0D) continue;
-                    string formatted = formattedTexts[row, column] = FormatCellValue(value, style, options.EmptyCellText, dateSystem);
+                    string formatted = formattedTexts[row, column] = FormatCellValue(value, style, options.EmptyCellText, dateSystem, options.Culture);
                     if (measurer.Measure(formatted, style) <= numberRoom + 0.01D) continue;
-                    string? fitted = FitNumericText(value, style, formatted, numberRoom, measurer, mustFit: insets.HasValue);
+                    string? fitted = FitNumericText(value, style, formatted, numberRoom, measurer, mustFit: insets.HasValue, options.Culture);
                     if (fitted == null) continue;
                     result.TextOverrides[(row, column)] = fitted;
                     if (insets.HasValue) {
@@ -216,12 +216,12 @@ namespace OfficeIMO.Excel.Pdf {
         /// fills any other number or date that does not fit with "#".
         /// </summary>
         private static string? FitNumericText(object value, ExcelCellStyleInfo? style, string formatted, double available,
-            WorksheetTextMeasurer measurer, bool mustFit) {
+            WorksheetTextMeasurer measurer, bool mustFit, CultureInfo? culture) {
             string? formatCode = style?.NumberFormatCode;
             bool general = string.IsNullOrWhiteSpace(formatCode) || string.Equals(formatCode, "General", StringComparison.OrdinalIgnoreCase);
             if (general && value is not DateTime && TryGetDouble(value, out double number)) {
                 for (int characters = Math.Min(11, formatted.Length - 1); characters >= 1; characters--) {
-                    string? candidate = FormatGeneralNumber(number, characters);
+                    string? candidate = FormatGeneralNumber(number, characters, culture);
                     if (candidate != null && measurer.Measure(candidate, style) <= available) return candidate;
                 }
             }
@@ -237,7 +237,16 @@ namespace OfficeIMO.Excel.Pdf {
             return null;
         }
 
-        /// <summary>Excel's General display of a number within a character budget, or null.</summary>
+        /// <summary>
+        /// Excel's General display of a number within a character budget, or null. The culture only replaces the
+        /// separator and signs, so every culture shows the same digits.
+        /// </summary>
+        private static string? FormatGeneralNumber(double value, int maximumCharacters, CultureInfo? culture) {
+            string? text = FormatGeneralNumber(value, maximumCharacters);
+            return text == null || culture == null ? text
+                : OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.LocalizeGeneralText(text, culture);
+        }
+
         private static string? FormatGeneralNumber(double value, int maximumCharacters) {
             if (double.IsNaN(value) || double.IsInfinity(value)) return null;
             if (value == 0D) return "0";
@@ -287,7 +296,7 @@ namespace OfficeIMO.Excel.Pdf {
                 ExcelCellStyleInfo? cellStyle = GetCellStyle(data.Styles, overflow.Row, overflow.Column);
                 StructuredTableCellVisual? tableVisual = GetStructuredTableCellVisual(data.StructuredTables, data.CellReferences, overflow.Row, overflow.Column);
                 ExcelHyperlinkInfo? hyperlink = GetHyperlink(data.Hyperlinks, overflow.Row, overflow.Column);
-                string text = FormatCellValue(value, cellStyle, options.EmptyCellText, dateSystem);
+                string text = FormatCellValue(value, cellStyle, options.EmptyCellText, dateSystem, options.Culture);
                 PdfCore.PdfTableCell cell = CreatePdfCell(text, cellStyle, tableVisual, hyperlink, span: null, sheetDestinations, cellDestinations,
                     plan.SheetName, cellDestinationName: null, cellImages: null, defaultFontFamily, scale, preserveWorksheetNoWrap: true, formatColor: null);
                 global::OfficeIMO.OfficeTextVerticalAlignment verticalAlignment =

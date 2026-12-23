@@ -19,7 +19,7 @@ namespace OfficeIMO.Word.Html {
             }
 
             var image = CreateDrawingImage(owner, () => {
-                OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false });
+                OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false, Culture = options.Culture });
                 if (OfficeDrawingQualityAnalyzer.Analyze(drawing).HasIssues) {
                     AddExportDiagnostic(options, OfficeDiagnosticCodes.ChartApproximation,
                         "A Word chart was rendered with shared drawing quality warnings.", OfficeConversionLossKind.Approximation);

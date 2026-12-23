@@ -106,7 +106,7 @@ public static partial class OfficeChartDrawingRenderer {
 
             var parts = new List<string>(2);
             if (trendline.DisplayEquation && equation != null) parts.Add(equation);
-            if (trendline.DisplayRSquared && rSquared.HasValue) parts.Add("R² = " + rSquared.Value.ToString("0.####", CultureInfo.InvariantCulture));
+            if (trendline.DisplayRSquared && rSquared.HasValue) parts.Add("R² = " + rSquared.Value.ToString("0.####", LabelCulture));
             if (parts.Count > 0) {
                 // Label the right-hand end, which is the last point unless the axis is reversed.
                 OfficePoint end = points[points.Count - 1].X >= points[0].X ? points[points.Count - 1] : points[0];
@@ -355,13 +355,14 @@ public static partial class OfficeChartDrawingRenderer {
 
     private static string FormatNumber(double value) {
         if (Math.Abs(value) < 1E-12) return "0";
-        string text = value.ToString("G4", CultureInfo.InvariantCulture);
-        return text.Replace("E+0", "E").Replace("E-0", "E-");
+        NumberFormatInfo numbers = LabelCulture.NumberFormat;
+        string text = value.ToString("G4", numbers);
+        return text.Replace("E" + numbers.PositiveSign + "0", "E").Replace("E" + numbers.NegativeSign + "0", "E" + numbers.NegativeSign);
     }
 
     private static string FormatTerm(double coefficient, string variable, bool leading) {
         string magnitude = FormatNumber(Math.Abs(coefficient)) + variable;
-        if (leading) return (coefficient < 0D ? "-" : string.Empty) + magnitude;
+        if (leading) return (coefficient < 0D ? LabelCulture.NumberFormat.NegativeSign : string.Empty) + magnitude;
         return (coefficient < 0D ? " - " : " + ") + magnitude;
     }
 

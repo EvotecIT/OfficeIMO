@@ -4,8 +4,9 @@ namespace OfficeIMO.Word.Markdown;
 
 /// <summary>Options for converting a Word document to Markdown.</summary>
 /// <remarks>
-/// The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/>
-/// and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// <see cref="OfficeOutputOptions.Culture"/> formats the labels of charts drawn as images; null keeps them invariant. Other text,
+/// field results included, is written as stored. The conversion reports no progress, so <see cref="OfficeOutputOptions.Progress"/>
+/// must stay null.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class WordMarkdownExportOptions : OfficeOutputOptions {
@@ -121,7 +122,6 @@ public sealed class WordMarkdownExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        RejectCulture("Markdown");
         if (Progress != null) throw new ArgumentException("Word to Markdown reports no progress, so Progress must stay null.", nameof(Progress));
         if (ImageExportMode is not (OfficeImageExportMode.Auto or OfficeImageExportMode.Embedded or OfficeImageExportMode.Files))
             throw new ArgumentOutOfRangeException(nameof(ImageExportMode), ImageExportMode, "Word to Markdown writes images as Auto, Embedded or Files.");

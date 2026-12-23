@@ -42,6 +42,9 @@ public sealed class OdpImageExportOptions : OfficeImageExportOptions {
     }
 
     /// <inheritdoc />
+    internal override bool FormatsCultureValues => true;
+
+    /// <inheritdoc />
     protected override void ValidateCore() {
         base.ValidateCore();
         OdpPowerPointOptions.Validate();

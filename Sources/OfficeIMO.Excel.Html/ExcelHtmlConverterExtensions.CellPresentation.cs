@@ -24,11 +24,12 @@ public static partial class ExcelHtmlConverterExtensions {
         private static long Key(int row, int column) => ((long)row << 20) | (uint)column;
 
         internal static SemanticCellPresentation? TryCreate(ExcelSheet sheet, int firstRow, int firstColumn, int rowCount, int columnCount,
-            IList<HtmlDiagnostic> diagnostics) {
+            IList<HtmlDiagnostic> diagnostics, CultureInfo? culture) {
             if (rowCount <= 0 || columnCount <= 0) return null;
             var options = new ExcelImageExportOptions {
                 HiddenContent = ExcelHiddenContent.RowsAndColumns,
-                Content = ExcelImageExportContent.ConditionalFormatting
+                Content = ExcelImageExportContent.ConditionalFormatting,
+                Culture = culture
             };
             if ((long)rowCount * columnCount > options.MaxRenderedCells) return null;
             string range = ExcelA1.CellReference(firstRow, firstColumn) + ":" + ExcelA1.CellReference(firstRow + rowCount - 1, firstColumn + columnCount - 1);
