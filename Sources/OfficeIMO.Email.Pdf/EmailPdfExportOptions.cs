@@ -8,8 +8,9 @@ namespace OfficeIMO.Email;
 /// and <c>MaxTotalResourceBytes</c>). Network references in the body are kept only when <see cref="HtmlPdfOptions"/> has a
 /// <c>ResourceResolver</c>; without one they are removed. <see cref="OfficeOutputOptions.LossPolicy"/> defaults to
 /// <see cref="OfficeLossPolicy.Report"/> and is the one loss switch for the call; it covers the body projection as well as
-/// the HTML-to-PDF rendering. Email to PDF reports no progress and formats no culture-dependent values, so
-/// <see cref="OfficeOutputOptions.Progress"/> and <see cref="OfficeOutputOptions.Culture"/> must stay null.
+/// the HTML-to-PDF rendering. <see cref="OfficeOutputOptions.Culture"/>
+/// formats the message date, in the time zone it was sent from, and the attachment sizes; null writes them invariantly with
+/// the date in UTC. Email to PDF reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class EmailPdfExportOptions : OfficeOutputOptions {
@@ -54,7 +55,6 @@ public sealed class EmailPdfExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        RejectCulture("Email to PDF");
         if (Progress != null) throw new ArgumentException("Email to PDF reports no progress, so Progress must stay null.", nameof(Progress));
         HtmlPdfOptions.Validate();
     }
@@ -63,6 +63,8 @@ public sealed class EmailPdfExportOptions : OfficeOutputOptions {
     internal static EmailPdfExportOptions CreateEffective(EmailPdfExportOptions? options) {
         EmailPdfExportOptions effective = (options ?? new EmailPdfExportOptions()).Clone();
         effective.CopyOutputOptionsTo(effective.HtmlPdfOptions);
+        // The message header and attachment list are written here; the HTML renderer has no values to format.
+        effective.HtmlPdfOptions.Culture = null;
         effective.Validate();
         return effective;
     }

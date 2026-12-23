@@ -6,6 +6,28 @@ using Xunit;
 namespace OfficeIMO.Tests;
 
 public sealed class PowerPointHtmlOutputOptionsTests {
+    [Fact]
+    public void ChartValuesFollowTheCultureInHtmlAndPdfAndImportUnchanged() {
+        var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+        using var presentation = PowerPointDocument.Create();
+        presentation.AddSlide().AddChart(OfficeChartType.ColumnClustered,
+            new OfficeChartData(new[] { "A", "B" }, new[] { new OfficeSeries("Rate", new[] { 0.35, 0.85 }) }),
+            new PowerPointChartOptions { Left = OfficeLength.Points(40), Top = OfficeLength.Points(40), Width = OfficeLength.Points(500), Height = OfficeLength.Points(300) })
+            .DataLabels(true);
+
+        string html = presentation.ToHtml(new PowerPointHtmlExportOptions { Culture = german });
+        Assert.Contains(">0,35</td>", html, StringComparison.Ordinal);
+        Assert.Contains(">0.35</td>", presentation.ToHtml(), StringComparison.Ordinal);
+        using PowerPointDocument restored = OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToPowerPoint();
+        Assert.True(restored.Slides[0].Charts.Single().TryGetSnapshot(out PowerPointChartSnapshot chart));
+        Assert.Equal(new[] { 0.35, 0.85 }, chart.Data.Series[0].Values);
+
+        string Pdf(System.Globalization.CultureInfo? culture) => OfficeIMO.Pdf.PdfReadDocument.Open(OfficeIMO.PowerPoint.Pdf.PowerPointPdfConverterExtensions
+            .ToPdf(presentation, new OfficeIMO.PowerPoint.Pdf.PowerPointPdfExportOptions { Culture = culture }).ToBytes()).ExtractText();
+        Assert.Contains("0,35", Pdf(german), StringComparison.Ordinal);
+        Assert.Contains("0.35", Pdf(null), StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData(PowerPointHtmlExportProfile.SemanticSlides, "PowerPoint Presentation")]
     [InlineData(PowerPointHtmlExportProfile.VisualReview, "PowerPoint Visual Review")]

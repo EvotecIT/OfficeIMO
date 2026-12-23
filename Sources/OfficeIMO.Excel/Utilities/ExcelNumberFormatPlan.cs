@@ -72,7 +72,7 @@ namespace OfficeIMO.Excel {
                     ? ExcelDateSystemConverter.FromSerialForDisplay(value, _dateSystem)
                     : ExcelDateSystemConverter.FromSerial(value, _dateSystem);
             } catch (ArgumentException) {
-                return value.ToString(CultureInfo.InvariantCulture);
+                return value.ToString(_provider);
             }
             string? text;
             if (NumberFormatId == 14U) {

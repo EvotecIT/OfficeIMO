@@ -16,7 +16,7 @@ namespace OfficeIMO.Word.Markdown {
 
             try {
                 OfficeChartSnapshot officeSnapshot = snapshot;
-                OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(officeSnapshot, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false });
+                OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(officeSnapshot, new OfficeChartRenderOptions { ExpandToMinimumCanvas = false, Culture = options.Culture });
                 OfficeDrawingQualityReport quality = OfficeDrawingQualityAnalyzer.Analyze(drawing);
                 if (quality.HasIssues) {
                     options.Warn("Rendered Word chart '" + GetChartDisplayName(snapshot) + "' with shared drawing quality warnings: " + FormatQualityIssues(quality));

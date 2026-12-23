@@ -130,6 +130,30 @@ public sealed class ProjectReportExtensionsTests {
     }
 
     [Fact]
+    public void ReportsWriteDatesAndHoursWithTheChosenCulture() {
+        using var project = Create(2);
+        project.Tasks[0].Duration = ProjectDuration.WorkingMinutes(90);
+        var view = project.CreateView(new ProjectViewOptions { Kind = ProjectViewKind.TaskUsage },
+            project.CalculateSchedule(new ProjectScheduleOptions { CalculateAssignments = true }));
+        var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+
+        string html = view.ToHtml(), localizedHtml = view.ToHtml(new ProjectHtmlExportOptions { Culture = german });
+        Assert.Contains("<td>1.5</td>", html); Assert.Contains("2026-10-05", html);
+        Assert.Contains("<td>1,5</td>", localizedHtml); Assert.Contains("05.10.2026", localizedHtml); Assert.DoesNotContain("2026-10-05", localizedHtml);
+
+        using var word = view.ToWord(new ProjectWordExportOptions { Culture = german });
+        using var wordCopy = WordDocument.Load(new MemoryStream(word.ToBytes()));
+        Assert.Contains(wordCopy.Tables.SelectMany(t => t.Rows).SelectMany(r => r.Cells).SelectMany(c => c.Paragraphs), p => p.Text == "1,5");
+        using var presentation = view.ToPowerPoint(new ProjectPowerPointExportOptions { Culture = german });
+        Assert.Contains(presentation.Slides.SelectMany(s => s.Shapes.OfType<PowerPointTable>()).SelectMany(t => t.Rows).SelectMany(r => r.Cells), c => c.Text == "1,5");
+
+        using var pdf = view.ToPdf(new ProjectPdfExportOptions { Culture = german });
+        Assert.Contains("05.10.2026", PdfDocument.Load(pdf.ToBytes()).Read().Text);
+        string svg = Encoding.UTF8.GetString(view.ToImages(new ProjectImageExportOptions { Format = OfficeImageExportFormat.Svg, Culture = german })[0].Bytes);
+        Assert.NotEqual(Encoding.UTF8.GetString(view.ToImages(new ProjectImageExportOptions { Format = OfficeImageExportFormat.Svg })[0].Bytes), svg);
+    }
+
+    [Fact]
     public void CsvAndExcelTransportKeepLiteralTextAndMappedIdentities() {
         using var project = Create(1);
         project.Tasks[0].Name = "=1+1, \"quoted\"\nZażółć";

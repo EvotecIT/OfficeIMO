@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Net;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using OfficeIMO.Jupyter.Html;
@@ -59,6 +60,57 @@ public sealed class JupyterCartesianChartExportTests {
             """, attribute: 3);
 
         Assert.InRange(tall / shortRow, 4.99, 5.01);
+    }
+
+    [Fact]
+    public async Task ChartLabelsFollowTheCultureInEveryNotebookFormat() {
+        using var notebook = JupyterDocument.Create();
+        foreach (string specification in new[] {
+            """{"data":[{"type":"bar","x":["A","B"],"y":[1.25,2.5]}],"layout":{"title":{"text":"Bars"}}}""",
+            """{"data":[{"type":"heatmap","z":[[0.25,0.5],[0.75,1.5]]}]}"""
+        }) {
+            using var spec = JsonDocument.Parse(specification);
+            notebook.AddCodeCell("x = 1.5").AddOutput(JupyterOutput.CreateDisplayData(new Dictionary<string, JsonElement> {
+                ["application/vnd.plotly.v1+json"] = spec.RootElement
+            }));
+        }
+        CultureInfo german = CultureInfo.GetCultureInfo("de-DE");
+
+        string invariant = Html(null), localized = Html(german);
+
+        Assert.All(Figures(invariant), figure => Assert.Matches(@"\d\.\d", figure));
+        Assert.All(Figures(localized), figure => { Assert.Matches(@"\d,\d", figure); Assert.DoesNotMatch(@"\d\.\d", figure); });
+        Assert.Contains("1.5", WebUtility.HtmlDecode(localized), StringComparison.Ordinal);
+        Assert.Matches(@"\d,\d", Figures(await MarkdownAsync(german))[0]);
+        Assert.DoesNotMatch(@"\d,\d", PdfText(null));
+        Assert.Matches(@"\d,\d", PdfText(german));
+        Assert.Equal(WordPictures(null), WordPictures(CultureInfo.InvariantCulture));
+        Assert.NotEqual(WordPictures(null), WordPictures(german));
+
+        string PdfText(CultureInfo? culture) {
+            using var pdf = OfficeIMO.Jupyter.Pdf.JupyterPdfConverterExtensions.ToPdf(notebook, new OfficeIMO.Jupyter.Pdf.JupyterPdfExportOptions { Culture = culture });
+            return OfficeIMO.Pdf.PdfDocument.Load(pdf.ToBytes()).Read().Text;
+        }
+        string WordPictures(CultureInfo? culture) {
+            using var word = OfficeIMO.Jupyter.Word.JupyterWordConverterExtensions.ToWord(notebook, new OfficeIMO.Jupyter.Word.JupyterWordExportOptions { Culture = culture });
+            using var package = new System.IO.Compression.ZipArchive(new MemoryStream(word.ToBytes()));
+            return string.Join("|", package.Entries.Where(entry => entry.FullName.Contains("media/", StringComparison.Ordinal))
+                .OrderBy(entry => entry.FullName, StringComparer.Ordinal).Select(entry => {
+                    using var data = new MemoryStream();
+                    using (Stream part = entry.Open()) part.CopyTo(data);
+                    return Convert.ToBase64String(data.ToArray());
+                }));
+        }
+
+        string Html(CultureInfo? culture) => notebook.ToHtml(new JupyterHtmlExportOptions { Culture = culture });
+        async Task<string> MarkdownAsync(CultureInfo culture) {
+            using var output = new MemoryStream();
+            await OfficeIMO.Jupyter.Markdown.JupyterMarkdownConverterExtensions.SaveAsMarkdownAsync(notebook, output, new() { Culture = culture });
+            return Encoding.UTF8.GetString(output.ToArray());
+        }
+        static string[] Figures(string text) => Regex.Matches(text, "data:image/svg\\+xml;base64,([A-Za-z0-9+/=]+)").Cast<Match>()
+            .Select(match => string.Join(" ", XDocument.Parse(Encoding.UTF8.GetString(Convert.FromBase64String(match.Groups[1].Value)))
+                .Descendants().Where(element => element.Name.LocalName == "text").Select(element => element.Value))).ToArray();
     }
 
     [Fact]

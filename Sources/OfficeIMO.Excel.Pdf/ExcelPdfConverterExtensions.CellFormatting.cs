@@ -1,6 +1,6 @@
 namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
-        private static string FormatCellValue(object? value, ExcelCellStyleInfo? style, string emptyCellText, ExcelDateSystem dateSystem) {
+        private static string FormatCellValue(object? value, ExcelCellStyleInfo? style, string emptyCellText, ExcelDateSystem dateSystem, CultureInfo? culture) {
             if (value == null) {
                 return emptyCellText;
             }
@@ -8,26 +8,28 @@ namespace OfficeIMO.Excel.Pdf {
 
             string? formatCode = style?.NumberFormatCode;
             if (!string.IsNullOrWhiteSpace(formatCode)) {
-                string? formatted = TryFormatCellValue(value, style!, formatCode!, dateSystem);
+                string? formatted = TryFormatCellValue(value, style!, formatCode!, dateSystem, culture);
                 if (formatted != null) {
                     return formatted;
                 }
             }
 
             if (value is double or float or decimal && TryGetDouble(value, out double generalNumber) &&
-                FormatGeneralNumber(generalNumber, 11) is string general) {
+                FormatGeneralNumber(generalNumber, 11, culture) is string general) {
                 // Excel's General format shows at most eleven characters.
                 return general;
             }
 
+            // A date outside the range of the culture's calendar has no text in that calendar.
+            if (value is DateTime date) culture = OfficeIMO.Internal.OfficeDateText.CultureFor(date, culture);
             if (value is IFormattable formattable) {
-                return formattable.ToString(null, CultureInfo.InvariantCulture) ?? emptyCellText;
+                return formattable.ToString(null, culture ?? CultureInfo.InvariantCulture) ?? emptyCellText;
             }
 
             return value.ToString() ?? emptyCellText;
         }
 
-        private static string? TryFormatCellValue(object value, ExcelCellStyleInfo style, string formatCode, ExcelDateSystem dateSystem) {
+        private static string? TryFormatCellValue(object value, ExcelCellStyleInfo style, string formatCode, ExcelDateSystem dateSystem, CultureInfo? culture) {
             if (string.Equals(formatCode, "General", StringComparison.OrdinalIgnoreCase) || formatCode == "@") return null;
             double number;
             if (value is DateTime date) {
@@ -38,13 +40,13 @@ namespace OfficeIMO.Excel.Pdf {
                     formatCode, number < 0 ? 1 : number == 0 ? 2 : 0, number, out _);
                 if (ExcelNumberFormatDisplay.IsDateNumberFormat(style.NumberFormatId, section)
                     && !OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.HasElapsedTimeToken(section)) {
-                    return OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.FormatDateTimeValue(date, formatCode, number);
+                    return ExcelNumberFormatDisplay.FormatDateTimeText(date, style.NumberFormatId, formatCode, number, culture);
                 }
             } else if (!TryGetDouble(value, out number)) {
                 return null;
             }
             return ExcelNumberFormatDisplay.FormatNumericText(number, style.NumberFormatId,
-                formatCode, number.ToString(CultureInfo.InvariantCulture), dateSystem);
+                formatCode, number.ToString(culture ?? CultureInfo.InvariantCulture), dateSystem, culture);
         }
 
         private static bool TryGetDouble(object value, out double number) {

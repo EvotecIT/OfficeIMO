@@ -50,9 +50,9 @@ public enum PowerPointPdfContent {
 /// <remarks>
 /// PDF writer settings, including the body font, the host-resource policy, text fallbacks, document metadata and the page
 /// theme, live on <see cref="PdfOptions"/>. <see cref="OfficeOutputOptions.LossPolicy"/> is the only loss switch and
-/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> the only output byte limit. PowerPoint to PDF formats no
-/// culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/> and
-/// <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// <see cref="OfficeOutputOptions.MaxOutputBytes"/> the only output byte limit.
+/// <see cref="OfficeOutputOptions.Culture"/> formats chart labels; null keeps them invariant. Other slide text, fields
+/// included, is drawn as stored. PowerPoint to PDF reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class PowerPointPdfExportOptions : OfficeOutputOptions {
@@ -277,7 +277,6 @@ public sealed class PowerPointPdfExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        RejectCulture("PowerPoint to PDF");
         if (Progress != null) throw new ArgumentException("PowerPoint to PDF reports no progress, so Progress must stay null.", nameof(Progress));
         if (MaxEmbeddedImageBytes < 1) throw new ArgumentOutOfRangeException(nameof(MaxEmbeddedImageBytes), "The image byte limit must be positive.");
         if (MaxTotalEmbeddedImageBytes < 1L) throw new ArgumentOutOfRangeException(nameof(MaxTotalEmbeddedImageBytes), "The image byte limit must be positive.");

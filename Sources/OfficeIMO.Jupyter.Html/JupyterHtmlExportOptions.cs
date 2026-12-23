@@ -5,8 +5,9 @@ namespace OfficeIMO.Jupyter.Html;
 
 /// <summary>Controls the presentation of stored notebook content in offline HTML.</summary>
 /// <remarks>
-/// The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/>
-/// and <see cref="OfficeOutputOptions.Progress"/> must stay null. The loss policy, file conflict and output
+/// <see cref="OfficeOutputOptions.Culture"/> formats the values written on charts drawn from saved specifications and in their
+/// inspection labels; null keeps them invariant. Saved text and widget values are written as stored. The conversion reports no
+/// progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null. The loss policy, file conflict, culture and output
 /// limit of these options apply to the whole conversion and replace the ones on the nested options.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
@@ -58,7 +59,6 @@ public sealed class JupyterHtmlExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        RejectCulture("HTML");
         if (Progress != null) throw new ArgumentException("Jupyter to HTML reports no progress, so Progress must stay null.", nameof(Progress));
         _projectionOptions.Validate();
         _htmlOptions.Validate();
@@ -69,6 +69,8 @@ public sealed class JupyterHtmlExportOptions : OfficeOutputOptions {
         JupyterHtmlExportOptions effective = options?.Clone() ?? new JupyterHtmlExportOptions();
         effective.CopyOutputOptionsTo(effective._projectionOptions);
         effective.CopyOutputOptionsTo(effective._htmlOptions);
+        // The projection draws the charts; the HTML writer has no values to format.
+        effective._htmlOptions.Culture = null;
         effective.Validate();
         // The loss policy applies to the findings of every stage together.
         effective._projectionOptions.LossPolicy = OfficeLossPolicy.Report;

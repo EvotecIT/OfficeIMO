@@ -389,7 +389,7 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            if (!TryRenderChart(officeSnapshot, diagnostics, snapshot.SheetName + "!" + chart.Snapshot.Name, out OfficeDrawing drawing)) return;
+            if (!TryRenderChart(officeSnapshot, diagnostics, snapshot.SheetName + "!" + chart.Snapshot.Name, options.Culture, out OfficeDrawing drawing)) return;
             drawing.Fonts.AddRange(options.Fonts);
             drawing.AppendFontDiagnostics(
                 diagnostics ?? new List<OfficeDiagnostic>(),
@@ -429,7 +429,7 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            if (!TryRenderChart(officeSnapshot, diagnostics, snapshot.SheetName + "!" + chart.Snapshot.Name, out OfficeDrawing drawing)) return;
+            if (!TryRenderChart(officeSnapshot, diagnostics, snapshot.SheetName + "!" + chart.Snapshot.Name, options.Culture, out OfficeDrawing drawing)) return;
             drawing.Fonts.AddRange(options.Fonts);
             drawing.SvgTextAsPaths = options.SvgTextAsPaths;
             drawing.AppendFontDiagnostics(
@@ -454,9 +454,9 @@ namespace OfficeIMO.Excel {
 
         // The renderer rejects charts it cannot draw as Office does; the range keeps its other content.
         private static bool TryRenderChart(OfficeChartSnapshot officeSnapshot, List<OfficeDiagnostic>? diagnostics, string source,
-            out OfficeDrawing drawing) {
+            System.Globalization.CultureInfo? culture, out OfficeDrawing drawing) {
             try {
-                drawing = OfficeChartDrawingRenderer.Render(officeSnapshot, null, diagnostics);
+                drawing = OfficeChartDrawingRenderer.Render(officeSnapshot, new OfficeChartRenderOptions { Culture = culture }, diagnostics);
                 return true;
             } catch (NotSupportedException error) {
                 diagnostics?.Add(ExcelImageExportDiagnosticClassifier.Create(

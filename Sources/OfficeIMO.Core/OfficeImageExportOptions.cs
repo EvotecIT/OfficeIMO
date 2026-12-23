@@ -160,6 +160,9 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
     /// </summary>
     protected virtual double LogicalUnitsPerInch => 96D;
 
+    /// <summary>Whether the export formats numbers and dates itself, so it accepts <see cref="OfficeOutputOptions.Culture"/>.</summary>
+    internal virtual bool FormatsCultureValues => false;
+
     internal double UnitsPerInch => LogicalUnitsPerInch;
 
     /// <summary>Raster pixels per logical unit for <see cref="Scale"/>, before the output size limits apply.</summary>
@@ -230,6 +233,7 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
         effective.Validate();
         // The public call delivers the report from the caller's options; the renders it makes with this copy must not.
         effective.OnReport = null;
+        effective.ChartRendering.Culture = effective.Culture;
         if (string.IsNullOrWhiteSpace(effective.TextShapingLanguage)) effective.TextShapingLanguage = null;
         else effective.TextShapingLanguage = effective.TextShapingLanguage!.Trim();
         return effective;
@@ -248,7 +252,7 @@ public class OfficeImageExportOptions : OfficeOutputOptions {
 
     /// <summary>Validates the shared image-export settings. Derived types override it and call the base first.</summary>
     protected override void ValidateCore() {
-        RejectCulture("Image");
+        if (!FormatsCultureValues) RejectCulture("Image");
         if (!Enum.IsDefined(typeof(OfficeImageExportFormat), Format)) throw new ArgumentOutOfRangeException(nameof(Format));
         ChartRendering.Validate();
         ValidateScale(Scale, nameof(Scale));

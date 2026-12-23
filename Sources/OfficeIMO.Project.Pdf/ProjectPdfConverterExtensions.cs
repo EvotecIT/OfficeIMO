@@ -84,7 +84,7 @@ public static class ProjectPdfConverterExtensions {
 
     private static PdfDocumentConversionResult Convert(ProjectView view, ProjectPdfExportOptions options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(view);
-        IReadOnlyList<ProjectViewPage> pages = view.Render(options.Typography ?? OfficeRenderingProfile.Managed, cancellationToken);
+        IReadOnlyList<ProjectViewPage> pages = view.WithCulture(options.Culture).Render(options.Typography ?? OfficeRenderingProfile.Managed, cancellationToken);
         var findings = new PdfConversionReport();
         PdfCreateOptions pdfOptions = options.CreateWriterOptions();
         pdfOptions.ReportDiagnosticsTo(findings, "OfficeIMO.Project.Pdf");

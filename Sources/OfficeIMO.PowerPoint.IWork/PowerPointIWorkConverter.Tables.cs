@@ -4,7 +4,7 @@ namespace OfficeIMO.PowerPoint.IWork;
 
 public static partial class PowerPointIWorkConverter {
     private static void AddEditableTable(PowerPointSlide slide, IWorkTable source,
-        CancellationToken cancellationToken, Func<string?, string?> resolveHyperlink) {
+        System.Globalization.CultureInfo? culture, CancellationToken cancellationToken, Func<string?, string?> resolveHyperlink) {
         if (source.RowCount == 0 || source.ColumnCount == 0) return;
         double left = source.Geometry?.LeftPoints ?? 72d;
         double top = source.Geometry?.TopPoints ?? 72d;
@@ -73,7 +73,7 @@ public static partial class PowerPointIWorkConverter {
                     WriteParagraphContent(paragraphs[index], sourceParagraph, cancellationToken, resolveHyperlink, defaultStyle?.TextStyle);
                 }
             } else {
-                sourceCell.TryGetFormattedNumber(out string cellText, out string? numericColor);
+                sourceCell.TryGetFormattedNumber(out string cellText, out string? numericColor, culture);
                 target.Text = cellText;
                 if (defaultStyle != null) {
                     foreach (PowerPointParagraph paragraph in target.Paragraphs) {

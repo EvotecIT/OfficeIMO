@@ -699,15 +699,15 @@ public static partial class OfficeChartDrawingRenderer {
         }
 
         if (percentDefault) {
-            return displayValue.ToString("0.#%", CultureInfo.InvariantCulture);
+            return displayValue.ToString("0.#%", LabelCulture);
         }
 
         double abs = Math.Abs(displayValue);
         if (abs >= 1000D) {
-            return (displayValue / 1000D).ToString("0.#", CultureInfo.InvariantCulture) + "k";
+            return (displayValue / 1000D).ToString("0.#", LabelCulture) + "k";
         }
 
-        return displayValue.ToString("G6", CultureInfo.InvariantCulture);
+        return displayValue.ToString("G6", LabelCulture);
     }
 
     private static string FormatCategoryAxisLabel(string label, OfficeChartLayout layout) {
@@ -772,10 +772,10 @@ public static partial class OfficeChartDrawingRenderer {
 
         double rounded = Math.Round(value);
         if (Math.Abs(value - rounded) < 0.0000001D) {
-            return rounded.ToString("0", CultureInfo.InvariantCulture);
+            return rounded.ToString("0", LabelCulture);
         }
 
-        return value.ToString("0.##", CultureInfo.InvariantCulture);
+        return value.ToString("0.##", LabelCulture);
     }
 
     // Chart caches hold spreadsheet values, so labels use the spreadsheet cell formatter: sections and
@@ -790,14 +790,14 @@ public static partial class OfficeChartDrawingRenderer {
             return false;
         }
 
-        formatted = OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.FormatSerialValue(value, numberFormat, CultureInfo.InvariantCulture);
+        formatted = OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.FormatSerialValue(value, numberFormat, LabelCulture);
         return formatted != null;
     }
 
     private static string FormatDataLabelPercent(double ratio, string? numberFormat) =>
         TryFormatDataLabelValue(ratio, numberFormat, out string? formatted)
             ? formatted!
-            : ratio.ToString("0.#%", CultureInfo.InvariantCulture);
+            : ratio.ToString("0.#%", LabelCulture);
 
     private static void AddVerticalDataLabel(
         OfficeDrawing drawing,
@@ -977,6 +977,10 @@ public static partial class OfficeChartDrawingRenderer {
 
     // The caller's diagnostic sink for this render pass, for approximations the renderer itself has to make.
     [ThreadStatic] private static ICollection<OfficeDiagnostic>? _renderPassDiagnostics;
+    [ThreadStatic] private static CultureInfo? _renderPassCulture;
+
+    /// <summary>Formats the values drawn as text. Parsing cached categories and generated names stays invariant.</summary>
+    private static CultureInfo LabelCulture => _renderPassCulture ?? CultureInfo.InvariantCulture;
 
     private static void ReportRenderApproximation(string source, string approximation) =>
         _renderPassDiagnostics?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning,

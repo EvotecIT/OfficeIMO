@@ -18,7 +18,7 @@ internal sealed partial class JupyterMarkdownProjection {
         if (data.TryGetValue(PlotlyMime, out JsonElement plotly)) {
             var marks = interactive ? new List<JupyterChartMark>() : null;
             if (JupyterPlotlyChart.TryRead(plotly, _cancellationToken) is OfficeChartSnapshot snapshot) {
-                if (CreateChartPreview(RenderChartSnapshot(snapshot, marks), snapshot.Title, "Plotly", marks) is { } preview)
+                if (CreateChartPreview(RenderChartSnapshot(snapshot, marks, _options.Culture), snapshot.Title, "Plotly", marks) is { } preview)
                     return preview;
             } else if (RenderPlotlyDrawing(plotly, marks, out string? title, out string producer) is { } drawing
                 && CreateChartPreview(drawing, title, producer, marks) is { } preview) {
@@ -29,7 +29,7 @@ internal sealed partial class JupyterMarkdownProjection {
             if (data.TryGetValue(mime, out JsonElement vegaLite)
                 && JupyterVegaLiteChart.TryRead(vegaLite, _cancellationToken) is OfficeChartSnapshot snapshot) {
                 var marks = interactive ? new List<JupyterChartMark>() : null;
-                if (CreateChartPreview(RenderChartSnapshot(snapshot, marks), snapshot.Title, "Vega-Lite", marks) is { } preview)
+                if (CreateChartPreview(RenderChartSnapshot(snapshot, marks, _options.Culture), snapshot.Title, "Vega-Lite", marks) is { } preview)
                     return preview;
             }
         }
@@ -39,6 +39,7 @@ internal sealed partial class JupyterMarkdownProjection {
     private OfficeDrawing? RenderPlotlyDrawing(JsonElement spec, List<JupyterChartMark>? marks, out string? title,
         out string producer) {
         producer = "Plotly";
+        using var labels = JupyterPlotlyChart.UseLabelCulture(_options.Culture);
         if (JupyterPlotlyChart.TryRenderCartesianPanels(spec, _cancellationToken, out title, marks) is { } panels) return panels;
         marks?.Clear();
         if (JupyterPlotlyChart.TryRenderThreeDimensional(spec, _cancellationToken, out title, marks) is { } scene) {
@@ -51,12 +52,14 @@ internal sealed partial class JupyterMarkdownProjection {
 
     /// <summary>Captures matching point placements in the notebook canvas when rendering chart panels.</summary>
     internal static OfficeDrawing RenderChartSnapshot(OfficeChartSnapshot snapshot, List<JupyterChartMark>? marks,
-        bool useMinimumCanvas = true, double offsetX = 0, double offsetY = 0) {
-        if (marks == null) return OfficeChartDrawingRenderer.Render(snapshot, new OfficeChartRenderOptions { ExpandToMinimumCanvas = useMinimumCanvas });
-        return OfficeChartDrawingRenderer.Render(snapshot, options: new OfficeChartRenderOptions { ExpandToMinimumCanvas = useMinimumCanvas }, diagnostics: null, pointRendered: point => {
-            string value = point.Value.ToString("G", CultureInfo.InvariantCulture);
+        CultureInfo? culture, bool useMinimumCanvas = true, double offsetX = 0, double offsetY = 0) {
+        var options = new OfficeChartRenderOptions { ExpandToMinimumCanvas = useMinimumCanvas, Culture = culture };
+        if (marks == null) return OfficeChartDrawingRenderer.Render(snapshot, options);
+        CultureInfo labels = culture ?? CultureInfo.InvariantCulture;
+        return OfficeChartDrawingRenderer.Render(snapshot, options: options, diagnostics: null, pointRendered: point => {
+            string value = point.Value.ToString("G", labels);
             string label = point.NumericX is double x
-                ? point.Series + " • x: " + x.ToString("G", CultureInfo.InvariantCulture) + " • y: " + value
+                ? point.Series + " • x: " + x.ToString("G", labels) + " • y: " + value
                 : point.Series + " • " + point.Category + ": " + value;
             marks.Add(new JupyterChartMark(offsetX + point.X, offsetY + point.Y, point.Width, point.Height, label));
         });

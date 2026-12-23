@@ -5,6 +5,10 @@ namespace OfficeIMO.Markdown.Pdf;
 /// <summary>
 /// Options for converting OfficeIMO.Markdown documents to first-party PDF documents.
 /// </summary>
+/// <remarks>
+/// <see cref="OfficeOutputOptions.Culture"/> formats the labels of charts drawn from fenced blocks; null keeps them invariant.
+/// Other text is written as authored.
+/// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class MarkdownPdfExportOptions : OfficeOutputOptions {
     internal System.Threading.CancellationToken CancellationToken { get; set; }
@@ -184,6 +188,7 @@ public sealed class MarkdownPdfExportOptions : OfficeOutputOptions {
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
         var clone = (MarkdownPdfExportOptions)MemberwiseClone();
+        CopyOutputOptionsTo(clone);
         clone._pdfOptions = _pdfOptions.Clone();
         clone._theme = _theme?.Clone();
         clone._themeFromProfile = _themeFromProfile;
@@ -198,7 +203,6 @@ public sealed class MarkdownPdfExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        RejectCulture("Markdown PDF");
         if (Progress != null) throw new ArgumentException("Markdown to PDF reports no progress, so Progress must stay null.", nameof(Progress));
         if (_pdfOptions.MaxGeneratedOutputBytes != null) {
             throw new ArgumentException("Set MaxOutputBytes on MarkdownPdfExportOptions instead of PdfOptions.MaxGeneratedOutputBytes.", nameof(PdfOptions));

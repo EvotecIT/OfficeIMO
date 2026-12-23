@@ -143,7 +143,7 @@ public static partial class ProjectReportExtensions {
         ProjectExcelExportOptions effective = (options ?? new ProjectExcelExportOptions()).Clone();
         effective.Validate();
         return new ProjectExportOutput<ExcelDocument>("Excel", view.Rows.Count, view.Report.Diagnostics, effective,
-            (_, token) => CreateExcel(view, token), document => document.ToBytes());
+            (_, token) => CreateExcel(view, effective, token), document => document.ToBytes());
     }
 
     private static ProjectExportOutput<string> HtmlOutput(ProjectView view, ProjectHtmlExportOptions? options) {

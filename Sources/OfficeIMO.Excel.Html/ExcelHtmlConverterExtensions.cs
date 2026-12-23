@@ -63,6 +63,7 @@ public static partial class ExcelHtmlConverterExtensions {
         AppendHeading(body, options, GetWorkbookTitle(workbook, options, "Excel Visual Review"));
         ExcelImageExportOptions visualOptions = options.VisualOptions.Clone();
         visualOptions.Format = OfficeImageExportFormat.Svg;
+        visualOptions.Culture = options.Culture ?? visualOptions.Culture;
         Dictionary<string, ExcelSheet> sheetsByName = workbook.Sheets.ToDictionary(sheet => sheet.Name, StringComparer.OrdinalIgnoreCase);
         var reportedTableSheets = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int svgIndex = 0;
@@ -88,6 +89,7 @@ public static partial class ExcelHtmlConverterExtensions {
         AppendHeading(body, options, GetTitle(options, sheet.Name));
         ExcelImageExportOptions visualOptions = options.VisualOptions.Clone();
         visualOptions.Format = OfficeImageExportFormat.Svg;
+        visualOptions.Culture = options.Culture ?? visualOptions.Culture;
         visualOptions.PageSelector = null;
         AppendSvgResult(body, sheet.ToImage(visualOptions), "officeimo-sheet-svg-1-", diagnostics);
         AppendVisualCommentInventory(body, sheet.GetComments());
@@ -176,7 +178,7 @@ public static partial class ExcelHtmlConverterExtensions {
 
         var fidelityDiagnostics = new CellFidelityDiagnostics(sheet.Name);
         SemanticCellPresentation? presentation = options.IncludeCellPresentation
-            ? SemanticCellPresentation.TryCreate(sheet, firstRow, firstColumn, maxRows, maxColumns, diagnostics)
+            ? SemanticCellPresentation.TryCreate(sheet, firstRow, firstColumn, maxRows, maxColumns, diagnostics, options.Culture)
             : null;
         // A first row that the sheet itself styles (a filled band or a merged title) keeps that
         // look; a plain first row keeps the theme's header band.
@@ -210,11 +212,16 @@ public static partial class ExcelHtmlConverterExtensions {
 
                 bool hasSnapshot = sheet.TryGetCellValueSnapshot(cellRow, cellColumn, out ExcelNativeCellValueInfo? snapshot) && snapshot != null;
                 string cellText = ReadCellText(sheet, cellRow, cellColumn, options.EmptyCellText);
+                // The text without the export culture, which the typed value attributes are written from.
+                string? invariantText = null;
                 ExcelCellStyleInfo cellStyle;
                 string? boxCss = null;
                 if (presentation != null && presentation.TryGetCell(cellRow, cellColumn, out ExcelVisualCell visualCell)) {
                     cellStyle = visualCell.Style;
-                    if (!string.IsNullOrEmpty(visualCell.Text)) cellText = visualCell.Text;
+                    if (!string.IsNullOrEmpty(visualCell.Text)) {
+                        cellText = visualCell.Text;
+                        invariantText = visualCell.RuleText;
+                    }
                     if (visualCell.ValueKind == ExcelVisualCellValueKind.Boolean) {
                         cellText = cellText is "1" or "true" or "True" ? "TRUE" : cellText is "0" or "false" or "False" ? "FALSE" : cellText;
                     }
@@ -227,7 +234,15 @@ public static partial class ExcelHtmlConverterExtensions {
                 } else {
                     cellStyle = sheet.Cell(cellRow, cellColumn).GetStyle();
                     if (options.IncludeCellPresentation && isMergedCell) cellStyle = ResolveFallbackMergedBorder(sheet, merge, cellStyle, diagnostics);
-                    if (options.IncludeCellPresentation) boxCss = CreateCellBoxCss(cellStyle, null, null);
+                    if (options.IncludeCellPresentation) {
+                        boxCss = CreateCellBoxCss(cellStyle, null, null);
+                        // Sheets too large for the visual snapshot still follow the export culture.
+                        if (options.Culture != null && (snapshot?.OpenXmlType == ExcelCellValueType.Date ||
+                            snapshot?.Kind is ExcelCellValueKind.Number or ExcelCellValueKind.DateTime or ExcelCellValueKind.Formula)) {
+                            invariantText = cellText;
+                            cellText = sheet.GetCellFormattedText(cellRow, cellColumn, options.Culture);
+                        }
+                    }
                 }
                 if (options.IncludeCellPresentation) {
                     ReportCssBorderFidelity(cellStyle.Border, cellRow, cellColumn, fidelityDiagnostics);
@@ -251,9 +266,9 @@ public static partial class ExcelHtmlConverterExtensions {
                 if (hasSnapshot) {
                     ExcelNativeCellValueInfo cellSnapshot = snapshot!;
                     body.Append(" data-officeimo-value-kind=\"")
-                        .Append(OfficeHtmlText.EscapeAttribute(ToHtmlValueKind(cellSnapshot, cellText)))
+                        .Append(OfficeHtmlText.EscapeAttribute(ToHtmlValueKind(cellSnapshot, invariantText ?? cellText)))
                         .Append("\" data-officeimo-value=\"")
-                        .Append(OfficeHtmlText.EscapeAttribute(ToHtmlRawValue(cellSnapshot, cellText)))
+                        .Append(OfficeHtmlText.EscapeAttribute(ToHtmlRawValue(cellSnapshot, invariantText ?? cellText)))
                         .Append('"');
                 } else {
                     body.Append(" data-officeimo-empty=\"true\"");
@@ -512,7 +527,7 @@ public static partial class ExcelHtmlConverterExtensions {
             }
 
             body.Append('>');
-            bool renderedChart = options.IncludeCharts && AppendChartSvg(body, chart, label, diagnostics);
+            bool renderedChart = options.IncludeCharts && AppendChartSvg(body, chart, label, options.Culture, diagnostics);
             // The drawn chart shows its own title; the label stays in the markup for round trips.
             body.Append(renderedChart ? "<span class=\"officeimo-feature-label\" hidden>" : "<span class=\"officeimo-feature-label\">")
                 .Append(OfficeHtmlText.Escape(label))
@@ -543,7 +558,7 @@ public static partial class ExcelHtmlConverterExtensions {
             if (hasSnapshot) {
                 // A rendered chart keeps its data available without competing with the picture.
                 if (renderedChart) body.Append("<details class=\"officeimo-chart-details\"><summary>Chart data</summary>");
-                AppendChartDataTable(body, snapshot);
+                AppendChartDataTable(body, snapshot, options.Culture);
                 if (renderedChart) body.Append("</details>");
             } else {
                 diagnostics.Add(new HtmlDiagnostic(
@@ -562,10 +577,10 @@ public static partial class ExcelHtmlConverterExtensions {
         body.Append("</ul></section>");
     }
 
-    private static bool AppendChartSvg(StringBuilder body, ExcelChart chart, string label, IList<HtmlDiagnostic> diagnostics) {
+    private static bool AppendChartSvg(StringBuilder body, ExcelChart chart, string label, CultureInfo? culture, IList<HtmlDiagnostic> diagnostics) {
         string svg;
         try {
-            svg = Encoding.UTF8.GetString(chart.ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg }).Bytes);
+            svg = Encoding.UTF8.GetString(chart.ToImage(new OfficeChartImageExportOptions { Format = OfficeImageExportFormat.Svg, Culture = culture }).Bytes);
         } catch (Exception exception) when (exception is InvalidOperationException or OfficeLimitExceededException { Owner: OfficeLimitOwners.ImageExport or OfficeLimitOwners.ImageExportBatch } or NotSupportedException or ArgumentException) {
             diagnostics.Add(new HtmlDiagnostic(
                 "OfficeIMO.Excel.Html",
@@ -605,7 +620,7 @@ public static partial class ExcelHtmlConverterExtensions {
         return end < 0 ? trimmed : trimmed.Substring(end + 2).TrimStart();
     }
 
-    private static void AppendChartDataTable(StringBuilder body, ExcelChartInfo snapshot) {
+    private static void AppendChartDataTable(StringBuilder body, ExcelChartInfo snapshot, CultureInfo? culture) {
         ExcelChartData data = snapshot.SourceData;
         OfficeChartType defaultChartType = snapshot.ChartType;
         body.Append("<table class=\"officeimo-chart-data\"");
@@ -637,9 +652,8 @@ public static partial class ExcelHtmlConverterExtensions {
                         .Append('"');
                 }
 
-                body.Append('>')
-                    .Append(OfficeIMO.Core.Internal.OfficeRoundTripText.Format(series.Values[i], CultureInfo.InvariantCulture))
-                    .Append("</td>");
+                OfficeHtmlChartValue.AppendContent(body, series.Values[i], culture);
+                body.Append("</td>");
             }
 
             body.Append("</tr>");

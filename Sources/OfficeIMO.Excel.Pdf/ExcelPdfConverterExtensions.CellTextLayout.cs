@@ -146,7 +146,7 @@ namespace OfficeIMO.Excel.Pdf {
                     double cellHeight = measurer.GetLineHeight(fontSize);
                     var insets = GetWorksheetCellInsets(options, plan.SheetName, references[row, column]);
                     if (style.WrapText && region == null && data.Values[row, column] is { } value) {
-                        string text = FormatCellValue(value, style, string.Empty, ExcelDateSystem.NineteenHundred);
+                        string text = FormatCellValue(value, style, string.Empty, ExcelDateSystem.NineteenHundred, options.Culture);
                         double horizontalInsets = insets is { } padding ? padding.Left + padding.Right : 2D * WorksheetCellPaddingX;
                         double width = Math.Max(1D, columnWidths[column] - horizontalInsets);
                         cellHeight *= measurer.CountWrappedLines(text, style, width);

@@ -2,8 +2,9 @@ namespace OfficeIMO.Jupyter.Word;
 
 /// <summary>Controls the content of an editable Word report from saved notebook cells.</summary>
 /// <remarks>
-/// The conversion formats no culture-dependent values and reports no progress, so <see cref="OfficeOutputOptions.Culture"/>
-/// and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// <see cref="OfficeOutputOptions.Culture"/> formats the values written on charts drawn from saved specifications; null keeps
+/// them invariant. Saved text is written as stored. The conversion reports no progress, so
+/// <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class JupyterWordExportOptions : OfficeOutputOptions {
@@ -40,7 +41,6 @@ public sealed class JupyterWordExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        RejectCulture("Word");
         if (Progress != null) throw new ArgumentException("Jupyter to Word reports no progress, so Progress must stay null.", nameof(Progress));
     }
 

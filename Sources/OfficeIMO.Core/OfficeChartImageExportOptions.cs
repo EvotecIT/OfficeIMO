@@ -43,6 +43,9 @@ public sealed class OfficeChartImageExportOptions : OfficeImageExportOptions {
     }
 
     /// <inheritdoc />
+    internal override bool FormatsCultureValues => true;
+
+    /// <inheritdoc />
     protected override void ValidateCore() {
         base.ValidateCore();
         if (PageSelector != null) throw new ArgumentException("A chart export produces one image, so PageSelector must stay null.", nameof(PageSelector));

@@ -7,8 +7,8 @@ namespace OfficeIMO.PowerPoint.Html;
 /// Options for exporting PowerPoint presentations to HTML.
 /// </summary>
 /// <remarks>
-/// PowerPoint to HTML reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null, and formats no culture-dependent values,
-/// so <see cref="OfficeOutputOptions.Culture"/> must stay null.
+/// <see cref="OfficeOutputOptions.Culture"/> formats visible chart values; null keeps them invariant. Other slide text, fields
+/// included, is written as stored. PowerPoint to HTML reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class PowerPointHtmlExportOptions : OfficeOutputOptions {
@@ -106,7 +106,6 @@ public sealed class PowerPointHtmlExportOptions : OfficeOutputOptions {
 
     /// <inheritdoc />
     protected override void ValidateCore() {
-        RejectCulture("PowerPoint to HTML");
         if (Progress != null) throw new ArgumentException("PowerPoint to HTML reports no progress, so Progress must stay null.", nameof(Progress));
         if (!Enum.IsDefined(typeof(PowerPointHtmlExportProfile), ExportProfile)) throw new ArgumentOutOfRangeException(nameof(ExportProfile));
         if (!Enum.IsDefined(typeof(OfficeHtmlStyle), Style)) throw new ArgumentOutOfRangeException(nameof(Style));

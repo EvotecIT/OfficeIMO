@@ -588,7 +588,7 @@ public static partial class HtmlExcelConverterExtensions {
             var xValues = new double[pointCount];
             for (int i = 0; i < pointCount; i++) {
                 IElement valueCell = cells[i + 1];
-                if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(NormalizeText(valueCell.TextContent), NumberStyles.Float, CultureInfo.InvariantCulture, out values[i])
+                if (!OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(OfficeHtmlChartValue.Read(valueCell) ?? NormalizeText(valueCell.TextContent), NumberStyles.Float, CultureInfo.InvariantCulture, out values[i])
                     || double.IsNaN(values[i])
                     || double.IsInfinity(values[i])) {
                     return false;

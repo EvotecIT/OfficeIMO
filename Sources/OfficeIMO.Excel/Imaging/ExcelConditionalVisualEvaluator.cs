@@ -649,13 +649,13 @@ namespace OfficeIMO.Excel {
             var candidates = new List<(ExcelVisualCell Cell, string Value)>();
             foreach (ExcelVisualCell cell in GetRuleCells(cells, rule.Range)) {
                 string key = Key(cell.Row, cell.Column);
-                if (stoppedCells.Contains(key) || string.IsNullOrWhiteSpace(cell.Text)) {
+                if (stoppedCells.Contains(key) || string.IsNullOrWhiteSpace(cell.RuleText)) {
                     continue;
                 }
 
                 string value = TryGetCellTextValue(sheet, cell.Row, cell.Column, out string rawValue)
                     ? rawValue
-                    : cell.Text.Trim();
+                    : cell.RuleText.Trim();
                 candidates.Add((cell, value));
             }
 
@@ -884,7 +884,7 @@ namespace OfficeIMO.Excel {
 
         private static bool TryGetCellNumericValue(ExcelSheet sheet, ExcelVisualCell cell, out double value) {
             return TryGetCellNumericValue(sheet, cell.Row, cell.Column, out value) ||
-                TryGetConditionalNumericValue(cell.Text, out value);
+                TryGetConditionalNumericValue(cell.RuleText, out value);
         }
 
         private static bool TryGetCellNumericValue(ExcelSheet sheet, int row, int column, out double value) {

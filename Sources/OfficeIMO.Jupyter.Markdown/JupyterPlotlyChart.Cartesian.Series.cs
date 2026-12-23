@@ -39,6 +39,11 @@ internal static partial class JupyterPlotlyChart {
             remainingPoints -= parsed.Values.Count;
         }
 
+        // Categories are matched between traces by their invariant text. Without a categorical axis a number among them
+        // is a position on the axis, so its label follows the culture.
+        if (bars && !categoryAxis.Categorical && _labelCulture != null)
+            categories = categories?.Select(category => double.TryParse(category, NumberStyles.Float, CultureInfo.InvariantCulture, out double position)
+                ? position.ToString("G17", LabelCulture) : category).ToArray();
         var data = new OfficeChartData(categories ?? new[] { "0" }, series);
         OfficeChartType type = bars ? (horizontal ? OfficeChartType.BarClustered : OfficeChartType.ColumnClustered) : OfficeChartType.Scatter;
         (double? xMin, double? xMax) = CartesianSeriesBounds(panel.X, series, bars, horizontal: true);
@@ -77,7 +82,7 @@ internal static partial class JupyterPlotlyChart {
             Style = style,
             Layout = layout
         };
-        OfficeDrawing plot = JupyterMarkdownProjection.RenderChartSnapshot(chart, marks, useMinimumCanvas: false,
+        OfficeDrawing plot = JupyterMarkdownProjection.RenderChartSnapshot(chart, marks, _labelCulture, useMinimumCanvas: false,
             offsetX: box.Left, offsetY: box.Top);
         drawing.AddDrawing(plot, box.Left, box.Top);
         return true;

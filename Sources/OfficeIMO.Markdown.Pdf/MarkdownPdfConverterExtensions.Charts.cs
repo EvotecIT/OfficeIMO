@@ -21,7 +21,7 @@ public static partial class MarkdownPdfConverterExtensions {
             return false;
         }
 
-        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot!);
+        OfficeDrawing drawing = OfficeChartDrawingRenderer.Render(snapshot!, new OfficeChartRenderOptions { Culture = options.Culture });
         MarkdownPdfFigureStyle figureStyle = visualTheme.FigureStyleSnapshot;
         PdfCore.PdfDrawingStyle drawingStyle = figureStyle.DrawingStyleSnapshot;
         drawingStyle.Decorative = false;

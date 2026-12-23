@@ -14,6 +14,23 @@ namespace OfficeIMO.Tests;
 
 public sealed class HtmlWordChartTests {
     [Fact]
+    public void Export_ChartLabelsFollowTheCulture() {
+        using var document = WordDocument.Create();
+        document.AddChart(OfficeChartType.ColumnClustered, new OfficeChartData(new[] { "A", "B" },
+            new[] { new OfficeSeries("Values", new[] { 0.35d, 0.85d }) }))
+            .DataLabels(new OfficeChartDataLabelTemplate { ShowValue = true, NumberFormat = "0.00" });
+
+        string Svg(System.Globalization.CultureInfo? culture) {
+            var html = new HtmlParser().ParseDocument(document.ToHtml(new WordHtmlExportOptions { Culture = culture }));
+            string source = html.QuerySelector("img")!.GetAttribute("src")!;
+            return Encoding.UTF8.GetString(Convert.FromBase64String(source.Substring("data:image/svg+xml;base64,".Length)));
+        }
+
+        Assert.Contains(">0,35<", Svg(System.Globalization.CultureInfo.GetCultureInfo("de-DE")));
+        Assert.Contains(">0.35<", Svg(null));
+    }
+
+    [Fact]
     public void Export_ProjectsOnlyVisibleChartInSinglePhysicalFieldRun() {
         using var document = WordDocument.Create();
         document.AddChart(OfficeChartType.ColumnClustered,Data());

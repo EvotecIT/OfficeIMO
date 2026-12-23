@@ -33,6 +33,19 @@ public sealed partial class IWorkBoundaryTests {
     }
 
     [Theory]
+    [InlineData(IWorkDocumentKind.Pages, -1234.5d, "(1.234,50)")]
+    [InlineData(IWorkDocumentKind.Keynote, -1234.5d, "(1.234,50)")]
+    [InlineData(IWorkDocumentKind.Pages, -1.5e308, "-1,5E+308")]
+    [InlineData(IWorkDocumentKind.Keynote, -1.5e308, "-1,5E+308")]
+    public void Table_numbers_follow_the_culture_of_the_conversion(IWorkDocumentKind kind, double value, string expected) {
+        // A percentage format that overflows leaves the plain value to write.
+        bool unformatted = value < -1e307;
+        using MemoryStream package = NumberFormatPackage(kind, unformatted ? NumericFormat(258, 2) : NumericFormat(256, 2, 3, 1), value: value);
+        AssertSavedTextTableNumber(package, kind, value, expected, "", omitted: unformatted,
+            culture: System.Globalization.CultureInfo.GetCultureInfo("de-DE"));
+    }
+
+    [Theory]
     [InlineData(IWorkDocumentKind.Pages)]
     [InlineData(IWorkDocumentKind.Keynote)]
     public void Numeric_formula_cache_is_formatted_without_replacing_source_expression(IWorkDocumentKind kind) {
@@ -62,13 +75,14 @@ public sealed partial class IWorkBoundaryTests {
     }
 
     private static void AssertSavedTextTableNumber(MemoryStream package, IWorkDocumentKind kind,
-        double value, string expectedText, string expectedColor, bool omitted = false) {
+        double value, string expectedText, string expectedColor, bool omitted = false,
+        System.Globalization.CultureInfo? culture = null) {
         IWorkDocument source = IWorkDocument.Load(package, kind);
         using var saved = new MemoryStream();
         IWorkTableCell cell;
         IWorkConversionReport report;
         if (kind == IWorkDocumentKind.Pages) {
-            using var result = source.ConvertToWord(new IWorkConversionOptions { KeepPartialEditableContent = true });
+            using var result = source.ConvertToWord(new IWorkConversionOptions { Culture = culture, KeepPartialEditableContent = true });
             Assert.False(result.IsVisualFallback);
             cell = Assert.Single(Assert.Single(result.Projection.Tables).Cells); report = result.Report;
             result.Value.Save(saved); saved.Position = 0;
@@ -77,7 +91,7 @@ public sealed partial class IWorkBoundaryTests {
             Assert.Equal(expectedText, paragraph.Text);
             if (expectedColor.Length > 0) Assert.Equal(OfficeIMO.OfficeColor.Parse(expectedColor), paragraph.Color);
         } else {
-            using var result = source.ConvertToPowerPoint(new IWorkConversionOptions { KeepPartialEditableContent = true });
+            using var result = source.ConvertToPowerPoint(new IWorkConversionOptions { Culture = culture, KeepPartialEditableContent = true });
             Assert.False(result.IsVisualFallback);
             cell = Assert.Single(Assert.Single(Assert.Single(result.Projection.Slides).Tables).Cells); report = result.Report;
             result.Value.Save(saved); saved.Position = 0;

@@ -1,4 +1,3 @@
-using System.Globalization;
 using OfficeIMO.Drawing;
 
 namespace OfficeIMO.Project;
@@ -70,8 +69,8 @@ public sealed partial class ProjectView {
         }
         Rect(drawing, 0, 0, Layout.PageWidth.ToPoints(), pageHeight, OfficeColor.White);
         Text(drawing, Title, Layout.Margin.ToPoints(), Layout.Margin.ToPoints(), Layout.PageWidth.ToPoints() - 2 * Layout.Margin.ToPoints(), TitleHeight, 20, Ink, true, true);
-        Text(drawing, KindTitle(Kind) + (Buckets.Count == 0 ? "" : "  ·  " + Buckets[0].Start.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)
-            + " – " + Buckets[Buckets.Count - 1].Finish.ToString("dd MMM yyyy", CultureInfo.InvariantCulture)), Layout.Margin.ToPoints(), Layout.Margin.ToPoints() + TitleHeight + 4,
+        Text(drawing, KindTitle(Kind) + (Buckets.Count == 0 ? "" : "  ·  " + DateText(Buckets[0].Start, "dd MMM yyyy")
+            + " – " + DateText(Buckets[Buckets.Count - 1].Finish, "dd MMM yyyy")), Layout.Margin.ToPoints(), Layout.Margin.ToPoints() + TitleHeight + 4,
             Layout.PageWidth.ToPoints() - 2 * Layout.Margin.ToPoints(), 18, 10, Muted);
         if (Layout.ShowLegend) Text(drawing, LegendText, Layout.Margin.ToPoints(), pageHeight - Layout.Margin.ToPoints() - FooterHeight, Layout.PageWidth.ToPoints() - 2 * Layout.Margin.ToPoints(), FooterHeight - 18, 9, Muted, wrap: true);
         Text(drawing, "Page " + number + " / " + count, Layout.Margin.ToPoints(), pageHeight - Layout.Margin.ToPoints() - 12, Layout.PageWidth.ToPoints() - 2 * Layout.Margin.ToPoints(), 12, 9, Muted);
@@ -86,7 +85,7 @@ public sealed partial class ProjectView {
         for (int r = 0; r < count; r++) {
             var row = Rows[offset + r]; left = x;
             if (r % 2 == 0) Rect(drawing, x, top, width, heights[r], OfficeColor.Parse("#F4F7FA"));
-            for (int c = 0; c < Columns.Count; c++) { Text(drawing, row.GetText(Columns[c]), left + 6, top + 8, widths[c] - 12, heights[r] - 16, 11, Ink, row.IsSummary, true); left += widths[c]; }
+            for (int c = 0; c < Columns.Count; c++) { Text(drawing, row.GetText(Columns[c], _culture), left + 6, top + 8, widths[c] - 12, heights[r] - 16, 11, Ink, row.IsSummary, true); left += widths[c]; }
             top += heights[r];
         }
     }
@@ -102,7 +101,7 @@ public sealed partial class ProjectView {
             Text(drawing, ColumnTitle(Columns[c]), left + 6, y + 5, w - 12, headerHeight - 10, 10, OfficeColor.White, true, true); left += w;
         }
         double cell = (width - labelWidth) / Math.Max(1, bucketCount), chartX = x + labelWidth;
-        for (int b = 0; b < bucketCount; b++) Text(drawing, Buckets[bucketOffset + b].Start.ToString("dd MMM yy", CultureInfo.InvariantCulture), chartX + b * cell + 3, y + 6, cell - 6, 17, 9, OfficeColor.White);
+        for (int b = 0; b < bucketCount; b++) Text(drawing, DateText(Buckets[bucketOffset + b].Start, "dd MMM yy"), chartX + b * cell + 3, y + 6, cell - 6, 17, 9, OfficeColor.White);
         decimal maximum = Kind == ProjectViewKind.ResourceHistogram ? Rows.SelectMany(r => r.BucketWorkHours).DefaultIfEmpty(0).Max() : 0;
         double top = y + headerHeight;
         for (int r = 0; r < rowCount; r++) {
@@ -125,7 +124,7 @@ public sealed partial class ProjectView {
                         double barHeight = (double)(hours / maximum) * 24;
                         Rect(drawing, chartX + b * cell + 3, top + 28 - barHeight, cell - 6, barHeight, OfficeColor.Parse("#B9DCE8"));
                     }
-                    Text(drawing, hours.ToString("0.##", CultureInfo.InvariantCulture), chartX + b * cell + 4, top + 8, cell - 8, 18, 10, Ink);
+                    Text(drawing, HoursText(hours), chartX + b * cell + 4, top + 8, cell - 8, 18, 10, Ink);
                 }
             } else {
                 double center = timeline ? heights[r] - 18 : heights[r] / 2 - 3;
