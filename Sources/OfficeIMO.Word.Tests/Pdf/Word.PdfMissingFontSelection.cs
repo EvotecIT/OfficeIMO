@@ -17,6 +17,7 @@ public sealed class WordPdfMissingFontSelectionTests {
     [InlineData("020F0502020204030203", "swiss", "Calibri")]
     [InlineData("02020505000000020003", "roman", "Times New Roman")]
     [InlineData("02020603050405020304", "roman", "Times New Roman", "CC")]
+    [InlineData("020B0504020202020204", "swiss", "Calibri", "4D")]
     [InlineData("00000000000000000000", "auto", "Calibri")]
     [InlineData(null, null, "Cambria")]
     public void MissingFontTakesTheAvailableFaceItsDescriptionMatches(string? panose, string? family, string expected, string charset = "00") {
