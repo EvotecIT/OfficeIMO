@@ -33,8 +33,9 @@ internal sealed class ArchiveMemberRanges {
             bytes = new ArraySegment<byte>(buffer.Array!, buffer.Offset + (int)offset, (int)count);
             return true;
         }
-        if (count > LargestBlockMember) return false;
-        if (offset < _blockOffset || offset + count > _blockOffset + _block.Length) {
+        // Blocks only move forward. Reading a member before them would keep a whole block alive for it.
+        if (count > LargestBlockMember || offset < _blockOffset) return false;
+        if (offset + count > _blockOffset + _block.Length) {
             byte[] block = ArchiveBuffers.Allocate((int)Math.Min(BlockBytes, _source.Length - offset));
             _source.Position = offset;
             for (int filled = 0; filled < block.Length;) {

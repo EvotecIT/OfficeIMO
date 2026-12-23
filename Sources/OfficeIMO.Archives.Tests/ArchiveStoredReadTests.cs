@@ -60,6 +60,29 @@ public sealed class ArchiveStoredReadTests {
         Assert.Equal(100, held.Array!.Length);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void MembersOfAStagedArchiveKeepAboutTheirOwnSizeInMemoryInAnyOrder(bool reversed) {
+        // 12 MiB, so staging is a temporary file.
+        const int count = 3000, size = 4096;
+        byte[] archive = Write("tar.gz", Enumerable.Range(0, count).Select(index => (index + ".bin", Enumerable.Repeat((byte)index, size).ToArray())));
+        using ArchiveReader reader = ArchiveReader.Open(new MemoryStream(archive));
+        IEnumerable<int> ordinals = Enumerable.Range(0, count);
+
+        using ArchiveReadBatch batch = reader.ReadMembers((reversed ? ordinals.Reverse() : ordinals).ToArray(), (long)count * size);
+
+        var held = new HashSet<byte[]>();
+        foreach (ArchiveReadMember member in batch.Members) {
+            ReadOnlyMemory<byte> bytes = ((ArchiveMemberContent)member.Content).Bytes;
+            Assert.True(MemoryMarshal.TryGetArray(bytes, out ArraySegment<byte> array));
+            held.Add(array.Array!);
+            Assert.Equal(size, bytes.Length);
+            Assert.True(bytes.Span.IndexOfAnyExcept((byte)member.Entry.Ordinal) < 0);
+        }
+        Assert.InRange(held.Sum(array => (long)array.Length), 1, 2L * count * size);
+    }
+
     [Fact]
     public void AChecksumIsTheSameForEveryLengthAndStart() {
         var data = new byte[1200];
