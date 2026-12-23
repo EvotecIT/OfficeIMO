@@ -49,7 +49,10 @@ public sealed class ReaderEmailStoreOptions {
         }
     }
 
-    /// <summary>Whether a corrupt or over-limit item is diagnosed and skipped instead of aborting the store.</summary>
+    /// <summary>
+    /// Whether a corrupt or over-limit item is diagnosed and skipped instead of aborting the store. With a query, this
+    /// includes items whose summary cannot be read to test them against it.
+    /// </summary>
     public bool ContinueOnItemError { get; set; } = true;
 
     /// <summary>

@@ -27,6 +27,32 @@ public sealed class EmailStoreSessionTests {
     }
 
     [Fact]
+    public void Canceling_a_read_between_matches_does_not_cancel_the_enumeration() {
+        string path = Path.Combine(Path.GetTempPath(), "officeimo-match-token-" + Guid.NewGuid().ToString("N") + ".pst");
+        try {
+            using (EmailStorePstWriter writer = EmailStorePstWriter.Create(path)) {
+                foreach (string name in new[] { "First", "Second" }) {
+                    writer.AddItem(writer.AddFolder(name), EmailDocument.Create().MessageClass("IPM.Note").Subject(name));
+                }
+                writer.Complete();
+            }
+            using EmailStoreSession session = EmailStoreSession.Open(path);
+            using var canceled = new CancellationTokenSource();
+            canceled.Cancel();
+            var subjects = new List<string?>();
+
+            foreach (EmailStoreSearchResult match in session.EnumerateMatches(new EmailStoreQuery())) {
+                subjects.Add(match.Summary.Subject);
+                Assert.ThrowsAny<OperationCanceledException>(() => session.ReadItem(match.Reference, canceled.Token));
+            }
+
+            Assert.Equal(new[] { "First", "Second" }, subjects);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
     public void Folder_descendant_enumeration_is_explicit() {
         using var source = new MemoryStream(PstTestFileBuilder.Create());
         using EmailStoreSession session = EmailStoreSession.Open(source, "archive.pst");
