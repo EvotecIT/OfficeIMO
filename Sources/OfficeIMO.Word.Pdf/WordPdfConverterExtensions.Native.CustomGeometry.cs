@@ -5,6 +5,17 @@ namespace OfficeIMO.Word.Pdf;
 
 public static partial class WordPdfConverterExtensions {
     /// <summary>
+    /// Whether every path of a custom geometry leaves out its fill (<c>fill="none"</c>) or its outline
+    /// (<c>stroke="0"</c>), or null when the paths differ, which one shape cannot show.
+    /// </summary>
+    private static bool? OmitsNativeCustomPathPaint(OfficeXmlNode properties, bool fill) {
+        bool[] omitted = properties.IsNone ? Array.Empty<bool>()
+            : properties.Child(WordXml.A, "custGeom").Child(WordXml.A, "pathLst").Elements(WordXml.A, "path")
+                .Select(path => fill ? path.Attr("fill") == "none" : path.Attr("stroke") is "0" or "false").ToArray();
+        return omitted.Length == 0 || !omitted.Contains(true) ? false : omitted.Contains(false) ? null : true;
+    }
+
+    /// <summary>
     /// The outline a shape stores as its own path (<c>a:custGeom</c>), scaled from the path's coordinate space to the
     /// shape's size. Points that name guides need the guide formulas, which this reader leaves to the caller.
     /// </summary>

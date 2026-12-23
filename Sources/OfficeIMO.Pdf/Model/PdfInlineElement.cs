@@ -89,6 +89,8 @@ public sealed class PdfInlineImage : PdfInlineElement {
         EquationText = source.EquationText;
         EquationSource = source.EquationSource;
         HangingSpace = source.HangingSpace;
+        SpaceAbove = source.SpaceAbove;
+        LeadingBelow = source.LeadingBelow;
     }
 
     /// <summary>Projects the inline frame onto turned text axes without decoding or changing the image payload.</summary>

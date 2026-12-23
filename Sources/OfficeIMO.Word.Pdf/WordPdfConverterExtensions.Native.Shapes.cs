@@ -267,7 +267,7 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode wpsShape = wordShape.WpsShapeNode();
             OfficeXmlNode shapeProperties = GetNativeWpsShapeProperties(wpsShape);
             if (nativeShape.Kind != OfficeShapeKind.Line) {
-                if (HasNativeDrawingNoFill(shapeProperties)) {
+                if (HasNativeDrawingNoFill(shapeProperties) || OmitsNativeCustomPathPaint(shapeProperties, fill: true) == true) {
                     nativeShape.FillColor = null;
                 } else if (TryGetNativeDrawingGradientFill(shapeProperties, out OfficeLinearGradient? drawingGradient, themeColors)) {
                     nativeShape.FillGradient = drawingGradient;
@@ -286,7 +286,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             OfficeXmlNode drawingOutline = shapeProperties.IsNone ? default : shapeProperties.Child(A, "ln");
-            bool drawingOutlineNoFill = HasNativeDrawingNoFill(drawingOutline);
+            bool drawingOutlineNoFill = HasNativeDrawingNoFill(drawingOutline) || OmitsNativeCustomPathPaint(shapeProperties, fill: false) == true;
             bool hasDrawingStroke = drawingOutline.Exists && !drawingOutlineNoFill;
             OfficeColor drawingStroke = default;
             bool hasDrawingStrokeColor = hasDrawingStroke && TryGetNativeDrawingSolidFillColor(drawingOutline, out drawingStroke, themeColors);

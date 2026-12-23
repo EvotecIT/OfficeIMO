@@ -526,6 +526,8 @@ namespace OfficeIMO.Word.Pdf {
                     OfficeShape? shape = preset == null ? CreateNativeCustomGeometryShape(properties, w, h, flipH, flipV)
                         : CreateNativeDrawingPresetShape(preset, w, h, flipH, flipV);
                     if (shape == null || child.FirstDescendantSkippingExtLst(Wps, "txbx") is { Exists: true } text && HasNativeGroupText(text)) return false;
+                    // Paths painted differently from each other stay with the drawing's fallback.
+                    if (preset == null && (OmitsNativeCustomPathPaint(properties, fill: true) == null || OmitsNativeCustomPathPaint(properties, fill: false) == null)) return false;
                     WordShape wordShape = WordConverterNodes.CreateGroupChildShape(run, drawing, child);
                     ApplyNativeShapeStyle(shape, wordShape, theme);
                     if (rotation != 0D) shape.Transform = OfficeTransform.RotateDegrees(rotation, w / 2D, h / 2D);

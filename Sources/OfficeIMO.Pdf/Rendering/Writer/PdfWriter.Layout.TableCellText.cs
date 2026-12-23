@@ -4,7 +4,7 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
     private static TableCellTextLayout CreateTableCellTextLayout(TableCellLayout cell, double innerWidth, PdfStandardFont baseFont, double fontSize, double leading, PdfCreateOptions? options, double runFontSizeScale = 1D, double minimumShrinkFontSize = 0D, bool wrapOversizedNoWrap = false, RichWrapPurpose purpose = RichWrapPurpose.Layout, System.Threading.CancellationToken cancellationToken = default) {
-        if (cell.SuppressEmptyLine) return new TableCellTextLayout(new() { new() }, new() { 0D });
+        if (cell.SuppressEmptyLine) return CreateHiddenMarkCellLayout(cell);
         if (cell.ShrinkTextToFit && fontSize > 0D) {
             minimumShrinkFontSize = minimumShrinkFontSize > 0D ? minimumShrinkFontSize : 6D;
             TableRowTextSizing sizing = ResolveTableCellsTextSizing(new[] { cell }, fontSize,
@@ -125,6 +125,17 @@ internal static partial class PdfWriter {
             layout = Compose();
         }
         return layout;
+    }
+
+    /// <summary>The hidden mark of an empty cell takes no line, but the drawings its paragraph anchors keep their room.</summary>
+    private static TableCellTextLayout CreateHiddenMarkCellLayout(TableCellLayout cell) {
+        PdfTableCellParagraph? paragraph = cell.Paragraphs.FirstOrDefault(item => item.AnchoredCanvas != null);
+        if (paragraph == null) return new TableCellTextLayout(new() { new() }, new() { 0D });
+        var drawings = new LayoutContext.TableCellTextExclusions();
+        drawings.Add(paragraph, 0, paragraph.SpacingBefore.ToPoints());
+        double topSpacing = paragraph.SpacingBefore.ToPoints();
+        return new TableCellTextLayout(new() { new() }, new() { Math.Max(0D, drawings.Depth - topSpacing) },
+            topSpacing: topSpacing, paragraphRanges: new() { new TableCellParagraphRange(paragraph, 0, 1) });
     }
 
     private static TableCellTextLayout ComposeTableCellParagraphs(System.Collections.Generic.IReadOnlyList<PdfTableCellParagraph> paragraphs, double wrapWidth, double cellInnerWidth, PdfStandardFont baseFont, double fontSize, double leading, PdfCreateOptions? options, RichWrapPurpose purpose, LayoutContext.TableCellTextExclusions? exclusions, System.Threading.CancellationToken cancellationToken) {

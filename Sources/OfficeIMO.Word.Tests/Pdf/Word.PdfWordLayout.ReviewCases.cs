@@ -56,4 +56,46 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(width, painted, 0);
         Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "TEXT");
     }
+
+    // The room an effect takes around a picture adds to the leading its line has, and does not replace it.
+    [Fact]
+    public void SaveAsPdf_PictureWithEffectsKeepsTheLeadingOfItsLine() {
+        double Advance(double extent, int line) {
+            using PdfPigDocument pdf = Render(Paragraph("TOP", 240) + Paragraph(null, line, InlinePicture(extent)) + Paragraph("END", 240));
+            return Baseline(pdf, "TOP") - Baseline(pdf, "END");
+        }
+
+        Assert.Equal(Advance(0D, 480) - Advance(0D, 240), Advance(6D, 480) - Advance(6D, 240), 0.1D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_HiddenCellMarkKeepsTheFloatingPictureOfItsParagraph() {
+        const double height = 60D;
+        double Text(string wrap, out int pictures) {
+            string picture = Paragraph(null, 240, AnchoredPicture(40D, height, 0D, 0D, wrap, 0, "column"));
+            using PdfPigDocument pdf = Render(Table(200D, Row(Cell(200D, picture, "<w:hideMark/>"))) + Paragraph("END", 240));
+            pictures = pdf.GetPage(1).GetImages().Count();
+            return Baseline(pdf, "END");
+        }
+
+        double over = Text("<wp:wrapNone/>", out int first), beside = Text("<wp:wrapSquare wrapText=\"bothSides\"/>", out int second);
+        Assert.Equal((1, 1), (first, second));
+        // Only the wrapping picture makes the row hold it.
+        Assert.Equal(height, over - beside, 0.5D);
+    }
+
+    [Theory]
+    [InlineData("", true, true)]
+    [InlineData(" fill=\"none\"", false, true)]
+    [InlineData(" stroke=\"0\"", true, false)]
+    public void SaveAsPdf_CustomPathLeavesOutThePaintItTurnsOff(string flags, bool filled, bool stroked) {
+        string shape = AnchoredShape(7, 0, 50D, "00FF00", null, "t")
+            .Replace("<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>", "<a:custGeom><a:avLst/><a:pathLst><a:path w=\"100\" h=\"100\"" + flags + ">" +
+                "<a:moveTo><a:pt x=\"0\" y=\"0\"/></a:moveTo><a:lnTo><a:pt x=\"100\" y=\"0\"/></a:lnTo><a:lnTo><a:pt x=\"50\" y=\"100\"/></a:lnTo><a:close/></a:path></a:pathLst></a:custGeom>")
+            .Replace("<a:ln w=\"12700\"><a:noFill/></a:ln>", "<a:ln w=\"12700\"><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill></a:ln>");
+        using PdfPigDocument pdf = Render("<w:p><w:r><w:t>TEXT</w:t></w:r><w:r>" + shape + "</w:r></w:p>");
+        var paths = pdf.GetPage(1).Paths;
+        Assert.Equal(filled, paths.Any(path => path.IsFilled));
+        Assert.Equal(stroked, paths.Any(path => path.IsStroked));
+    }
 }
