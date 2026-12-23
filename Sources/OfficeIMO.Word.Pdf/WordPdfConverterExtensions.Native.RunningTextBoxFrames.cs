@@ -130,6 +130,7 @@ public static partial class WordPdfConverterExtensions {
         ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, groups, options, style, null, ref groupImages, runningStory: true, anchorSection: section);
         WordParagraph[] selected = own.ToArray();
         bool visible = selected.Any(run => IsNativeRenderableTextRun(run, paragraph));
+        if (!visible && defaults.RunningContentContext != null) ClearNativeUnusableRunningIndents(style, section, options);
         List<int> references = GetNativeMixedTextBoxNoteNumbers(selected, notes, new HashSet<NativeNoteKey>());
         global::OfficeIMO.OfficeAlignment align = ResolveNativeParagraphAlign(paragraph, allowJustify: true);
         Action<PdfCore.PdfParagraph> build;

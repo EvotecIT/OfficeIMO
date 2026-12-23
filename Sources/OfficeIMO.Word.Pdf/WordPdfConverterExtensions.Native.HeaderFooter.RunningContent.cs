@@ -106,11 +106,9 @@ public static partial class WordPdfConverterExtensions {
                 // Keep the established bounded simple-story export for indents
                 // that cannot leave both paragraph-flow text frames positive.
                 // Admission switches every paragraph in every active variant.
-                double textWidth = width - style.IndentStart.ToPoints() - style.IndentEnd.ToPoints();
-                double firstLineWidth = textWidth - style.FirstLineIndent.ToPoints();
-                if (textWidth <= 0D || firstLineWidth <= 0D ||
-                    double.IsNaN(textWidth) || double.IsInfinity(textWidth) ||
-                    double.IsNaN(firstLineWidth) || double.IsInfinity(firstLineWidth)) return false;
+                // A paragraph without text only holds its line and anchors, which need no text frame.
+                if (!LeavesNativeTextFrame(style, width) &&
+                    (info?.MarkerVisible == true || GetNativeRuns(paragraph).Any(run => IsNativeRenderableTextRun(run, paragraph)))) return false;
             }
             // Retain the bounded simple-story export for obviously oversized
             // ordinary stories. Its expansion clamp preserves a usable body;
@@ -119,6 +117,18 @@ public static partial class WordPdfConverterExtensions {
             ordinaryStoriesSupported &= minimumHeight + distance < GetNativePageSize(section, options).Height.ToPoints();
         }
         return hasNumberedParagraph || (hasParagraph && ordinaryStoriesSupported);
+    }
+
+    private static bool LeavesNativeTextFrame(PdfCore.PdfParagraphStyle style, double width) {
+        double textWidth = width - style.IndentStart.ToPoints() - style.IndentEnd.ToPoints();
+        double firstLineWidth = textWidth - style.FirstLineIndent.ToPoints();
+        return textWidth > 0D && firstLineWidth > 0D && !double.IsInfinity(textWidth) && !double.IsInfinity(firstLineWidth);
+    }
+
+    /// <summary>Drops the indents of an empty header or footer paragraph when they would leave its line no width.</summary>
+    private static void ClearNativeUnusableRunningIndents(PdfCore.PdfParagraphStyle style, WordSection? section, WordPdfExportOptions? options) {
+        if (section == null || LeavesNativeTextFrame(style, GetNativeFootnoteSectionWidth(section, options))) return;
+        style.IndentStart = style.IndentEnd = style.FirstLineIndent = OfficeLength.Zero;
     }
 
     /// <summary>Every text box of the story is anchored with a frame the placed route reproduces.</summary>
