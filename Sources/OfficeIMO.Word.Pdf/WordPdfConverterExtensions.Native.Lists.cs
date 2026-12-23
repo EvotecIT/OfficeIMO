@@ -619,6 +619,12 @@ namespace OfficeIMO.Word.Pdf {
                         AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, element, frame.Hyperlink,
                             visibleRun == element ? default : visibleRun, visibleSourceChildren));
                     if (visibleBeforeRun) AddNativeLegacyFormFieldRun(runs, paragraph, element, frame.Hyperlink);
+                } else if (element.IsW("br")) {
+                    // Some producers write a break beside the runs instead of inside one. Word still breaks there.
+                    if (!fieldVisibility.IsVisible) continue;
+                    OfficeXmlNode breakRun = paragraphNode.CreateElement(WordXml.W, "r");
+                    breakRun.Append(element.Clone());
+                    AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, breakRun, frame.Hyperlink));
                 } else if (element.IsW("hyperlink")) {
                     nested = element;
                     nestedHyperlink = element;
