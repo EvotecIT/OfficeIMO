@@ -539,22 +539,28 @@ bits of files; setuid, setgid and sticky bits are never applied, and folders kee
   The header check validates the extent of optional extended-time fields.
   On Linux and macOS, `UnixPermissions` applies the permission bits of regular files
   authored by a Unix host.
-- The version-29 LZ profile (methods `0x31` through `0x35`) reads independent, known-size regular
-  members with up to 128 KiB of match history in a standalone, non-solid
-  archive. Stored members, directories and ordinarily framed unsupported
+- The version-29 LZ profile (methods `0x31` through `0x35`) reads members with any dictionary
+  from 64 KiB to 4 MiB, the range RAR 4 writes. The window grows with the decoded data
+  and stays within `MaxWindowBytes`; a declared dictionary or size allocates nothing by itself.
+  Stored members, directories, links and unsupported
   members can share the archive. Every compressed member starts with fresh
   state. The decoder reads overlapping matches, recent distances and fresh
   or retained Huffman tables within a member. Inventory probes each bounded
   first table. Selected reads verify terminal framing, final padding, packed
   EOF, decoded length and CRC-32. Table and payload work count toward the
-  operation budget. PPMd and VM-filter commands remain unsupported. See the
+  operation budget. The tables kept for each member count toward `MaxMetadataBytes`, whose default is
+  enough for about 15,000 compressed members outside solid groups. PPMd and filters are unsupported.
+  RAR applies filters to many executables, bitmaps, audio files and tables. Such a member fails on its
+  own with `NotSupportedException` that names the reason, and other members still read. In a
+  solid group, the members after it can't be read either, and their message names the member that
+  stopped them. An extraction that selects such a member fails before it publishes anything; leave it out with `Include`. See the
   [general LZ evidence](../../Build/Archives/RarLegacy/GeneralLz/V29-GENERAL-LZ-WIRE.md)
   and the [multi-member evidence](../../Build/Archives/RarLegacy/MultiNonsolid/V29-MULTI-NONSOLID-WIRE.md).
-- The standalone solid profile also reads groups of those version-29 regular
-  members. Reads verify the CRC of each required predecessor and count shared
+- Solid archives read groups of those version-29 members. The first member's dictionary
+  sets the window of its group. Reads verify the CRC of each required predecessor and count shared
   prefix work once per selection. `PlanRead` accounts for decoded predecessors
-  alongside selected bytes. Store payloads in the qualified interleaved layout
-  remain independently readable and do not enter the LZ history. See the
+  alongside selected bytes. Directories, links and stored
+  members between the members of a group don't enter its history and remain independently readable. See the
   [solid state and independent replay](../../Build/Archives/RarLegacy/Solid/README.md).
 - Qualified version-29 compressed volumes accept explicitly ordered old and
   new naming schemes for both independent members and solid groups. The
@@ -562,9 +568,9 @@ bits of files; setuid, setgid and sticky bits are never applied, and folders kee
   physical boundaries, checks the intermediate part CRCs and the represented
   volume CRCs, and verifies the complete decoded member CRC before publication.
   A solid continuation uses the state of its verified predecessors, including
-  members that cross volumes. The profile covers sets of positive-size Unix
-  regular files with ordinary headers, including volume breaks between complete members. Volume
-  footers may include the seven reserved zero bytes and must end at EOF. See the
+  members that cross volumes. A set can mix compressed, stored and empty files, folders and
+  links, encrypted or not. A volume can end between two members, and zero
+  bytes may follow its end record unless it is the last one. Each volume needs an end record. See the
   [compressed-volume wire specification and replay](../../Build/Archives/RarLegacy/CompressedSplit/README.md)
   and the [solid-volume evidence](../../Build/Archives/RarLegacy/CompressedSplit/Combined/README.md).
 - Names are read from the compact Unicode form or from UTF-8. The compact form can
@@ -580,6 +586,8 @@ bits of files; setuid, setgid and sticky bits are never applied, and folders kee
 - The format stores no password check. A wrong password is only noticed when a header or
   member fails its checksum, so `OfficePasswordException` with the reason `Incorrect` can also
   mean damaged data. No content is returned before the member's CRC-32 matches.
+- Windows up to 4 MiB were checked with constructed archives that use the first and last distance of
+  each step, and mixed volume sets with sets made by RAR 6.24.
 - Compressed, solid and split encrypted members, encrypted headers and a 60-character password
   were checked with archives made by RAR 6.24. Stored members of version 36 and members without
   a salt were checked with constructed archives that 7-Zip 26.06 also reads.
@@ -592,10 +600,8 @@ bits of files; setuid, setgid and sticky bits are never applied, and folders kee
   the older comment, authenticity and recovery blocks are skipped by their declared sizes.
 - Symbolic links from Unix hosts are listed with their target and follow
   `ArchiveExtractionOptions.Links`. A link inside a solid group is listed without its target.
-  Compressed members of a volume set that also contains a link, folder or stored member
-  are unsupported.
 - The marker is searched in the first 1 MiB and must be followed by a valid main header. In a
-  volume set the first volume can be the self-extracting file, named `.exe` or `.sfx`. Data after
+  volume set the first volume can be the self-extracting file, named `.exe` or `.sfx`. Other data after
   the end record is accepted only behind such a module.
 - Unsupported compressed profiles return the `RAR_LEGACY_COMPRESSION` inspection diagnostic.
   The [independent fixture provenance](../OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/README.md)

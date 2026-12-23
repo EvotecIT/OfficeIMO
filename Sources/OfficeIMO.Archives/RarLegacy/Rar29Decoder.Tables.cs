@@ -16,7 +16,7 @@ internal sealed partial class Rar29Decoder {
     private static Tables ReadTables(PackedBits bits, Tables? previous, CancellationToken token) {
         int flags = bits.Read(2);
         if ((flags & 2) != 0)
-            throw new UnsupportedProfileException("A legacy RAR version-29 PPMd block is outside the supported profile.");
+            throw new UnsupportedProfileException("The legacy RAR member uses PPMd compression, which is not supported.");
         if (flags == 1 && previous == null)
             throw new UnsupportedProfileException("A standalone legacy RAR version-29 member needs a fresh first table.");
         byte[]? baseline = flags == 1 ? previous!.Lengths : null;
@@ -84,19 +84,54 @@ internal sealed partial class Rar29Decoder {
         internal int AlignmentBits => (int)((8 - Position % 8) % 8);
 
         internal int Read(int count) {
+            if (_available < count) Fill(count);
+            Skip(count);
+            return (int)(_reservoir >> _available) & ((1 << count) - 1);
+        }
+
+        /// <summary>Returns the next bits without consuming them, with zero bits after the end of the data.</summary>
+        internal int Peek(int count) {
+            if (_available < count) Fill(count);
+            int value = _available >= count ? (int)(_reservoir >> (_available - count)) : (int)(_reservoir << (count - _available));
+            return value & ((1 << count) - 1);
+        }
+
+        internal void Skip(int count) {
+            if (count > _available) throw Invalid("The legacy RAR block is truncated.");
+            _available -= count;
+            Position += count;
+        }
+
+        private void Fill(int count) {
             while (_available < count) {
                 if (_next == _end) {
                     token.ThrowIfCancellationRequested();
                     _end = source.Read(_buffer, 0, _buffer.Length);
-                    if (_end == 0) throw Invalid("The legacy RAR block is truncated.");
                     _next = 0;
+                    if (_end == 0) return;
                 }
                 _reservoir = (_reservoir << 8) | _buffer[_next++];
                 _available += 8;
             }
-            _available -= count;
-            Position += count;
-            return (int)(_reservoir >> _available) & ((1 << count) - 1);
+        }
+    }
+
+    /// <summary>Resolves short main codes with one lookup. It is built for a decode and not kept with the cached tables.</summary>
+    private readonly struct HuffmanLookup {
+        private const int LookupBits = 9;
+        private readonly HuffmanTable _table;
+        private readonly ushort[] _entries = new ushort[1 << LookupBits];
+
+        internal HuffmanLookup(HuffmanTable table) {
+            _table = table;
+            table.FillLookup(_entries, LookupBits);
+        }
+
+        internal int Read(PackedBits bits) {
+            int entry = _entries[bits.Peek(LookupBits)];
+            if (entry == 0) return _table.Read(bits);
+            bits.Skip(entry & 15);
+            return entry >> 4;
         }
     }
 
@@ -130,6 +165,17 @@ internal sealed partial class Rar29Decoder {
             for (int symbol = 0; symbol < count; symbol++) {
                 int length = lengths[start + symbol];
                 if (length != 0) _symbols[next[length]++] = (ushort)symbol;
+            }
+        }
+
+        /// <summary>Fills each lookup entry with a symbol and its width. Zero marks a longer code.</summary>
+        internal void FillLookup(ushort[] entries, int lookupBits) {
+            for (int width = 1; width <= lookupBits; width++) {
+                int span = 1 << (lookupBits - width), next = _firstCodes[width] * span;
+                for (int i = 0; i < _counts[width]; i++, next += span) {
+                    var entry = (ushort)(_symbols[_firstIndexes[width] + i] << 4 | width);
+                    for (int slot = next; slot < next + span; slot++) entries[slot] = entry;
+                }
             }
         }
 

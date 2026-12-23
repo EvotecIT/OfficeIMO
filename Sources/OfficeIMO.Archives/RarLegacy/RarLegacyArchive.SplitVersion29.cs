@@ -3,30 +3,13 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Archives.RarLegacy;
 
 internal sealed partial class RarLegacyArchive {
-    private bool HasVersion29SplitEnvelope(int mainFlags, CancellationToken token) {
+    private bool HasVersion29VolumeFooters(int mainFlags) {
         const int first = FirstVolume | VolumeFlag;
-        int volumeFlags = mainFlags & ~SolidArchive;
-        if (volumeFlags != first && volumeFlags != (first | NewNaming)) return false;
-        int allowedDependencies = SplitBefore | SplitAfter | DirectoryDictionary;
-        if ((mainFlags & SolidArchive) != 0) allowedDependencies |= SolidFile;
+        if ((mainFlags & ~(SolidArchive | NewNaming)) != first) return false;
         for (int i = 0; i < _volumes.Length; i++) {
-            token.ThrowIfCancellationRequested();
-            bool nonfinal = i < _volumes.Length - 1;
-            Volume volume = _volumes[i];
             // The seven reserved zero bytes are optional. IndexVolume has already checked
             // continuation flags, volume order and the full footer, including its padding.
-            if (volume.Trailer is not Footer footer || (footer.Flags & ~4) != (nonfinal ? 0x400b : 0x400a)) return false;
-        }
-
-        foreach (Member member in _members) {
-            token.ThrowIfCancellationRequested();
-            FileRecord file = member.Identity;
-            if (file is not { Host: 3, Version: 29, Method: >= 0x31 and <= 0x35, IsDirectory: false, Unpacked: > 0 } ||
-                (file.Attributes & 0xf000) != 0x8000 || (file.Flags & ~(allowedDependencies | NeutralFileFlags)) != LongBlock) return false;
-            foreach (Part part in member.Parts) {
-                token.ThrowIfCancellationRequested();
-                if (part.Length == 0) return false;
-            }
+            if (_volumes[i].Trailer is not Footer footer || (footer.Flags & ~4) != (i < _volumes.Length - 1 ? 0x400b : 0x400a)) return false;
         }
         return true;
     }

@@ -20,8 +20,7 @@ internal sealed partial class RarLegacyArchive {
         int[] ordered = required.ToArray();
         Array.Sort(ordered);
         long expanded = 0, packed = 0, minimumWork = ordered.Length == 0 ? 0 : PendingFooterWork;
-        int windowLimit = (int)Math.Min(Rar29Decoder.WindowSize, _limits.Window);
-        var history = new Dictionary<int, int>();
+        var history = new Dictionary<int, long>();
         var plannedKeys = new HashSet<string>(StringComparer.Ordinal);
         var steps = new ReadStep[ordered.Length];
         for (int i = 0; i < ordered.Length; i++) {
@@ -32,8 +31,9 @@ internal sealed partial class RarLegacyArchive {
             ArchiveLimits.Add(ref packed, member.PackedLength, long.MaxValue, nameof(ArchiveExtractionOptions.MaxInputBytes));
             ArchiveLimits.Add(ref minimumWork, member.ReadWork + KeyWork(ordinal, plannedKeys), long.MaxValue, nameof(ArchiveExtractionOptions.MaxDecompressionWorkBytes));
             if (member.SolidGroupOrdinal >= 0) {
-                history.TryGetValue(member.SolidGroupOrdinal, out int capacity);
-                history[member.SolidGroupOrdinal] = capacity + (int)Math.Min(windowLimit - capacity, member.Length);
+                history.TryGetValue(member.SolidGroupOrdinal, out long total);
+                ArchiveLimits.Add(ref total, member.Length, long.MaxValue, nameof(ArchiveExtractionOptions.MaxExpandedBytes));
+                history[member.SolidGroupOrdinal] = total;
             }
             steps[i] = new ReadStep(ordinal, selected.Contains(ordinal));
         }
@@ -86,7 +86,7 @@ internal sealed partial class RarLegacyArchive {
             if (member.SolidGroupOrdinal >= 0) {
                 if (activeGroup != group) {
                     activeGroup = group;
-                    state = new Rar29Decoder.SolidState(plan.History[group]);
+                    state = new Rar29Decoder.SolidState(_members[group].Identity.DictionaryBytes, plan.History[group], _budget.MaximumWindow);
                 }
                 stepState = state;
             }
@@ -97,6 +97,9 @@ internal sealed partial class RarLegacyArchive {
             } catch (Rar29Decoder.UnsupportedProfileException) when (skipUnsupportedProfiles) {
                 failedGroup = group;
                 if (activeGroup == group) state = null;
+            } catch (Rar29Decoder.UnsupportedProfileException error) when (!step.Selected) {
+                int next = plan.Steps.First(later => later.Selected && later.Ordinal > step.Ordinal && ReadGroup(later.Ordinal) == group).Ordinal;
+                throw new Rar29Decoder.UnsupportedProfileException(SolidDependency(_members[next], member, error.Message));
             }
 
             void Copy(Stream output) {
@@ -107,10 +110,11 @@ internal sealed partial class RarLegacyArchive {
         token.ThrowIfCancellationRequested();
     }
 
-    internal sealed class ReadSelection(ReadStep[] steps, IReadOnlyDictionary<int, int> history, long selected, long expanded,
+    internal sealed class ReadSelection(ReadStep[] steps, IReadOnlyDictionary<int, long> history, long selected, long expanded,
         long packed, long minimumWork) {
         internal ReadStep[] Steps { get; } = steps;
-        internal IReadOnlyDictionary<int, int> History { get; } = history;
+        /// <summary>The decoded bytes of each group that the selection needs.</summary>
+        internal IReadOnlyDictionary<int, long> History { get; } = history;
         internal long Selected { get; } = selected;
         internal long Expanded { get; } = expanded;
         internal long Packed { get; } = packed;

@@ -15,20 +15,15 @@ internal sealed partial class RarLegacyArchive {
         for (int ordinal = 0; ordinal < _members.Count; ordinal++) {
             token.ThrowIfCancellationRequested();
             Member member = _members[ordinal];
-            if (member.IsDirectory || !member.Identity.HasSolidDependency) {
-                group = previous = -1;
-                if (member.IsDirectory || member.Method == Stored) continue;
+            // Directories, links and stored files stay outside the chain, whether or not they carry the solid flag.
+            if (member.IsDirectory || member.Method == Stored) continue;
+            if (!member.Identity.HasSolidDependency) {
                 member.SolidGroupOrdinal = group = previous = ordinal;
                 if (HasVersion29Envelope(member)) ProbeVersion29Member(member, token);
                 continue;
             }
             if (previous < 0) {
-                if (ordinal == 0) member.StructuralIssue = "The first legacy RAR member declares a solid dependency without a group start.";
-                continue;
-            }
-            if (member.Method == Stored) {
-                // Only the ordinary checked Store record has verified continuation semantics.
-                if (!member.CanRead || (member.Identity.Flags & ~NeutralFileFlags) != (LongBlock | SolidFile)) group = previous = -1;
+                member.StructuralIssue = "The first compressed legacy RAR member declares a solid dependency without a group start.";
                 continue;
             }
 
@@ -38,9 +33,15 @@ internal sealed partial class RarLegacyArchive {
             member.RequiresPassword |= predecessor.RequiresPassword;
             if (predecessor.StructuralIssue != null)
                 member.StructuralIssue = "A required legacy RAR solid predecessor has invalid compressed metadata.";
+            else if (predecessor.CanRead)
+                member.SolidContinuation = HasVersion29Envelope(member);
             else
-                member.SolidContinuation = predecessor.CanRead && HasVersion29Envelope(member);
+                member.UnsupportedReason = SolidDependency(member, _members[previous],
+                    predecessor.UnsupportedReason ?? "That member's compression is not supported.");
             previous = ordinal;
         }
     }
+
+    private static string SolidDependency(Member member, Member predecessor, string reason) =>
+        $"The legacy RAR member '{member.Name}' can't be read, because it continues the solid group of '{predecessor.Name}'. {reason}";
 }

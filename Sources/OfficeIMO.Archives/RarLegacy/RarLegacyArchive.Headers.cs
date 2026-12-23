@@ -158,9 +158,6 @@ internal sealed partial class RarLegacyArchive {
         if ((flags & ExtendedTime) != 0 && ExtendedTimeEnd(header, end) < 0)
             throw Invalid(header.Length - end < 2 ? "The legacy RAR extended-time descriptor is truncated."
                 : "The legacy RAR extended-time fields are truncated.");
-        int independentFlags = flags & ~(SolidFile | SplitBefore | SplitAfter | DirectoryDictionary | NeutralFileFlags);
-        bool version29Header = independentFlags == LongBlock ||
-            (independentFlags == (LongBlock | ExtendedTime) && U16(header, end) is 0xc000 or 0xf000);
         string name = RarLegacyNames.DecodeName(header, nameStart, nameSize, (flags & UnicodeName) != 0, _limits.ZipLegacyCodePage);
         ArchiveLimits.Check(name.Length, _limits.PathLength, nameof(ArchiveExtractionOptions.MaxPathLength));
         ArchiveLimits.Check(name.Count(character => character is '/' or '\\') + 1, _limits.Depth, nameof(ArchiveExtractionOptions.MaxPathDepth));
@@ -186,7 +183,7 @@ internal sealed partial class RarLegacyArchive {
             host <= 2 && (attributes & 0x10) != 0 && !directory)
             throw Invalid("The legacy RAR member kind disagrees with its host attributes.");
         return new FileRecord(name, packed, unpacked, U32(header, 16), U32(header, 20), host,
-            attributes, header[24], method, flags, directory, version29Header,
+            attributes, header[24], method, flags, directory,
             (flags & EncryptedMember) != 0 ? salt ?? Array.Empty<byte>() : null);
     }
 
@@ -251,7 +248,7 @@ internal sealed partial class RarLegacyArchive {
     private static OfficeInvalidFileException Invalid(string message) => ArchiveCorruption.Create(message);
 
     internal readonly record struct FileRecord(string Name, long Packed, long Unpacked, uint Crc, uint Time,
-        byte Host, uint Attributes, byte Version, byte Method, int Flags, bool IsDirectory, bool Version29Header, byte[]? Salt) {
+        byte Host, uint Attributes, byte Version, byte Method, int Flags, bool IsDirectory, byte[]? Salt) {
         internal int DictionaryBytes => 65536 << ((Flags & DirectoryDictionary) >> 5);
         internal ArchiveEntryKind Kind => IsDirectory ? ArchiveEntryKind.Directory
             : Host == 3 && (Attributes & 0xf000) == 0xa000 ? ArchiveEntryKind.SymbolicLink : ArchiveEntryKind.File;

@@ -105,9 +105,11 @@ internal sealed partial class RarLegacyArchive {
             long offset = source.Position;
             byte[] header = ReadBlock(source, _hasEncryptedHeaders, token);
             if (header[2] == EndHeader) {
-                // A signature can follow the archive in a self-extracting file.
-                if (source.Position != source.Length && volume.ModuleBytes == 0) throw Invalid("Bytes follow the legacy RAR end header.");
                 volume.Trailer = ReadFooter(header, offset, volumeIndex);
+                // A signature can follow the archive in a self-extracting file. RAR fills a volume that is not the last with
+                // zero bytes when the next header does not fit.
+                if (source.Position != source.Length && volume.ModuleBytes == 0
+                    && !(volume.Trailer.Value.HasNext && HasOnlyZeros(source, token))) throw Invalid("Bytes follow the legacy RAR end header.");
                 break;
             }
             if (header[2] == ServiceHeader || IsOldBlock(header[2])) {
@@ -129,7 +131,7 @@ internal sealed partial class RarLegacyArchive {
                 _limits.Operation.AdmitEntries(1);
                 string relative = file.Name.Replace('\\', '/');
                 if (_paths != null) relative = file.IsDirectory ? _paths.AddDirectory(file.Name) : _paths.Add(file.Name);
-                pending = new Member(file, relative, _members.Count) { RequiresPassword = file.UsesAes && file.Unpacked != 0 };
+                pending = new Member(file, relative, _members.Count) { RequiresPassword = file.UsesAes && (file.Unpacked != 0 || file.Packed != 0) };
                 _members.Add(pending);
             } else if (!pending.Identity.Matches(file)) {
                 throw Invalid("A legacy RAR continuation does not match the initial file header.");
@@ -158,6 +160,16 @@ internal sealed partial class RarLegacyArchive {
         if (_footerCheck == FooterCheck.Valid) return;
         _budget.Charge(0, _footerWork);
         CheckFooters(token);
+    }
+
+    private static bool HasOnlyZeros(Stream source, CancellationToken token) {
+        var buffer = new byte[(int)Math.Min(65536, source.Length - source.Position)];
+        while (source.Position < source.Length) {
+            int count = (int)Math.Min(buffer.Length, source.Length - source.Position);
+            Fill(source, buffer, 0, count, token);
+            for (int i = 0; i < count; i++) if (buffer[i] != 0) return false;
+        }
+        return true;
     }
 
     private void CheckFooters(CancellationToken token) {

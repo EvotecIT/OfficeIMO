@@ -49,3 +49,12 @@ name forms, headers and block types that the RAR 6.24 files don't contain.
 7-Zip 26.06 read the valid ones. `bad-wrong-key.rar` holds data encrypted with
 another key than its header describes. The layouts are described in the
 [format notes](../../../../Build/Archives/RarLegacy/RAR4-SUPPLEMENT.md).
+
+`everyday/` covers windows up to 4 MiB and volume sets with mixed members. RAR
+6.24 made `Vn0` (plain), `Vsh0` (solid, encrypted headers), both `zero-tail`
+sets and `service-X` from synthetic files; the password is `secret`. The other
+archives are constructed. `distances.rar` uses the first and last distance of
+every slot from 10 to 59. RAR's own test command accepts them all except
+`solid-first-code-small.rar` and `dictionary-256k-past-edge.rar`, which use a
+distance beyond their window. The rules are in the
+[window and volume notes](../../../../Build/Archives/RarLegacy/RAR4-WINDOWS-AND-VOLUMES.md).

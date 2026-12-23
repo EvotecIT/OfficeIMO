@@ -12,7 +12,7 @@ internal sealed partial class RarLegacyArchive {
         return ReadLinkTarget(member, output => {
             _budget.Charge(member.Length, member.ReadWork);
             if (member.SolidGroupOrdinal < 0) Transfer(member, output, token);
-            else CopySolidVersion29Member(member, new Rar29Decoder.SolidState((int)member.Length), output, token);
+            else CopySolidVersion29Member(member, new Rar29Decoder.SolidState(member.Identity.DictionaryBytes, member.Length, _budget.MaximumWindow), output, token);
         });
     }
 

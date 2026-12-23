@@ -612,7 +612,7 @@ Qualify complete script-free HtmlForgeX reports through the shared HTML scene an
 
 The [archive codecs and containers design](officeimo.archives-codecs-design.md) sets the codec set, package placement, specifications and proof for the items below. Each lands with reference-tool fixtures from a committed script, typed malformed-input errors with offsets, default-on limits and, for encoders, determinism pins.
 
-- [ ] Extend legacy RAR reading to other codec versions, version-29 match distances above 128 KiB and additional compressed-volume layouts. Qualify further encrypted RAR5 service layouts, RAR5 algorithm version 1.
+- [ ] Extend legacy RAR reading to version-29 filters, then PPMd blocks and other codec versions. Qualify further encrypted RAR5 service layouts, RAR5 algorithm version 1.
 - [ ] Decode CAB Quantum folders once the specification decision allows it.
 
 CAB Quantum needs an independently verified clean-room wire brief as described in the design. Further legacy RAR compression profiles, broader RAR5 encryption, RAR5 algorithm version 1 and installer execution remain deferred. The RAR scope is read-only. Reassess further format expansion for an identified workflow, with compatibility and dependency approval. Lazy unverified member streams and file-backed CAB/MSI input need a separate lifetime and verification contract.

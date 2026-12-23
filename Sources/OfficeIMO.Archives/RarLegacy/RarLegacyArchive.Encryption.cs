@@ -83,7 +83,7 @@ internal sealed partial class RarLegacyArchive : IDisposable {
         try {
             if (member.Method == Stored) CopyStored(plain, member.Length, crc, output, token);
             else if (state == null) Rar29Decoder.CopyVerified(plain!, CipherBlock - 1, member.Identity.DictionaryBytes, member.Length, crc, output, _budget, token);
-            else state.CopyVerified(starter: null, member.SolidPreviousOrdinal < 0, plain!, CipherBlock - 1, member.Identity.DictionaryBytes, member.Length, crc, output, _budget, token);
+            else state.CopyVerified(starter: null, member.SolidPreviousOrdinal < 0, plain!, CipherBlock - 1, member.Length, crc, output, _budget, token);
         } catch (OfficeInvalidFileException error) {
             throw RejectedMember(member, error);
         } catch (Rar29Decoder.UnsupportedProfileException error) when (error.AtStart && !_hasEncryptedHeaders) {
