@@ -139,7 +139,7 @@ public static partial class WordPdfConverterExtensions {
         } else if (!hasMarker && CreateNativeBottomBorderRuleStyle(paragraph, style) is { } ruleStyle) {
             style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
             pdf.Paragraph(build, align, style: style);
-            pdf.HR(style: ruleStyle);
+            RenderNativeBorderRule(pdf, ruleStyle, GetNativeEffectiveParagraphBorders(paragraph).Bottom);
         } else {
             pdf.Paragraph(build, align, style: style);
         }

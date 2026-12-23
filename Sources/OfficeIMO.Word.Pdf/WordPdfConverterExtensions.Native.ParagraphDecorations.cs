@@ -140,8 +140,30 @@ namespace OfficeIMO.Word.Pdf {
             };
         }
 
-        private static void RenderNativeParagraphBottomBorder(INativePdfFlow flow, PdfCore.PdfHorizontalRuleStyle style) {
-            flow.HR(style: style);
+        // A double border takes three times its line width: two lines with a gap of the same width between them.
+        private static bool IsNativeDoubleBorder(NativeParagraphBorderSide border) =>
+            border.Style == "double";
+
+        private static double GetNativeBorderThickness(NativeParagraphBorderSide border) =>
+            (border.Size ?? 4U) / 8D * (IsNativeDoubleBorder(border) ? 3D : 1D);
+
+        private static void RenderNativeBorderRule(INativePdfFlow flow, PdfCore.PdfHorizontalRuleStyle style, NativeParagraphBorderSide border) {
+            if (!IsNativeDoubleBorder(border)) {
+                flow.HR(style: style);
+                return;
+            }
+            PdfCore.PdfHorizontalRuleStyle first = style.Clone();
+            first.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            first.KeepWithNext = true;
+            flow.HR(style: first);
+            PdfCore.PdfHorizontalRuleStyle second = style.Clone();
+            second.LeadingOffset = 0D;
+            second.SpacingBefore = style.Thickness;
+            flow.HR(style: second);
+        }
+
+        private static void RenderNativeParagraphBottomBorder(INativePdfFlow flow, PdfCore.PdfHorizontalRuleStyle style, WordParagraph paragraph) {
+            RenderNativeBorderRule(flow, style, GetNativeEffectiveParagraphBorders(paragraph).Bottom);
             // The rule paints part of the preceding paragraph. Its trailing
             // paragraph spacing still collapses against the next paragraph.
             if (flow is NativeSpacingCollapseFlow collapse) collapse.RestorePendingSpacingAfter(style.SpacingAfter.ToPoints());
@@ -223,7 +245,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private static double ResolveNativeParagraphPanelPadding(NativeParagraphBorderSide border) =>
             HasNativeBorder(border.Style)
-                ? Math.Min(border.Space ?? 0D, MaxNativeParagraphBorderSpacingPoints) + (border.Size ?? 4U) / 8D
+                ? Math.Min(border.Space ?? 0D, MaxNativeParagraphBorderSpacingPoints) + GetNativeBorderThickness(border)
                 : 0D;
 
         private static bool HasNativeOnlyBottomParagraphBorder(NativeParagraphBorders borders) =>
