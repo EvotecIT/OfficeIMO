@@ -1,6 +1,6 @@
 {
   "kind": "fixed",
-  "pr": 0,
+  "pr": 4700,
   "packages": [
     "OfficeIMO.Email",
     "OfficeIMO.Email.Html"
