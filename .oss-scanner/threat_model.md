@@ -24,7 +24,7 @@ to read local files, make network requests or execute content.
 | PDF (object syntax, xref, filters, fonts, images, encryption, rendering) | `PdfDocument.Load`, `ExtractText`, `Render.Pages` | OfficeIMO.Pdf |
 | RTF | `RtfDocument.Load`, `RtfDocument.Parse` | OfficeIMO.Rtf |
 | Email (EML, MSG, TNEF, PST/OST, mbox, vCard, iCalendar) | `EmailDocument.Load`, `EmailStoreSession.Open`, `EmailMailbox.Load` | OfficeIMO.Email |
-| Archives and compressed streams (ZIP, 7z, RAR 5 and 1.5-4.x, tar, CAB, cpio, ar, WIM, gzip, Zstandard, xz, lzip, bzip2, LZ4) | `ArchiveInspector.Open`, `GZipArchive.Decompress` and the other `*Archive.Decompress` methods | OfficeIMO.Archives |
+| Archives and compressed streams (ZIP, 7z, RAR 5 and 1.5-4.x, tar, CAB, XAR, cpio, ar, WIM, gzip, Zstandard, xz, lzip, bzip2, LZ4) | `ArchiveInspector.Open`, `GZipArchive.Decompress` and the other `*Archive.Decompress` methods | OfficeIMO.Archives |
 | HTML and Markdown | `HtmlConversionDocument.Parse`, `MarkdownDocument.Parse` | OfficeIMO.Html, OfficeIMO.Markdown |
 | EPUB, OpenDocument, OneNote, Visio | `EpubDocument.Load`, `OdfDocument.Load`, `OneNoteSection.Load`, `VisioDocument.Load` | OfficeIMO.Epub, OfficeIMO.OpenDocument, OfficeIMO.OneNote, OfficeIMO.Visio |
 | OfficeIMO.Tool CLI and MCP server | Tool arguments, allowed filesystem roots | OfficeIMO.Tool |

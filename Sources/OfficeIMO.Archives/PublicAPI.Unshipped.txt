@@ -69,12 +69,14 @@ OfficeIMO.Archives.ArchiveContainer.Deb = 12 -> OfficeIMO.Archives.ArchiveContai
 OfficeIMO.Archives.ArchiveContainer.Iso9660 = 10 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.Msi = 7 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.None = 0 -> OfficeIMO.Archives.ArchiveContainer
+OfficeIMO.Archives.ArchiveContainer.Pkg = 15 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.Rar5 = 4 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.RarLegacy = 5 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.Rpm = 11 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.SevenZip = 3 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.Tar = 2 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.Wim = 13 -> OfficeIMO.Archives.ArchiveContainer
+OfficeIMO.Archives.ArchiveContainer.Xar = 14 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.Zip = 1 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveDecompressionOptions
 OfficeIMO.Archives.ArchiveDecompressionOptions.ArchiveDecompressionOptions() -> void
@@ -353,6 +355,8 @@ OfficeIMO.Archives.ArchiveReaderOptions.MaxZipPrefixBytes.get -> int
 OfficeIMO.Archives.ArchiveReaderOptions.MaxZipPrefixBytes.set -> void
 OfficeIMO.Archives.ArchiveReaderOptions.OpenDebAsPackage.get -> bool
 OfficeIMO.Archives.ArchiveReaderOptions.OpenDebAsPackage.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.OpenPkgAsPackage.get -> bool
+OfficeIMO.Archives.ArchiveReaderOptions.OpenPkgAsPackage.set -> void
 OfficeIMO.Archives.ArchiveReaderOptions.OperationBudget.get -> OfficeIMO.Archives.ArchiveOperationBudget?
 OfficeIMO.Archives.ArchiveReaderOptions.OperationBudget.set -> void
 OfficeIMO.Archives.ArchiveReaderOptions.Password.get -> string?
@@ -713,6 +717,7 @@ static OfficeIMO.Archives.ArchiveFormat.Lzip.get -> OfficeIMO.Archives.ArchiveFo
 static OfficeIMO.Archives.ArchiveFormat.LzmaAlone.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.Msi.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.Parse(string! name) -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.Pkg.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.Rar5.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.RarLegacy.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.Rpm.get -> OfficeIMO.Archives.ArchiveFormat
@@ -728,6 +733,7 @@ static OfficeIMO.Archives.ArchiveFormat.TarXz.get -> OfficeIMO.Archives.ArchiveF
 static OfficeIMO.Archives.ArchiveFormat.TarZstandard.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.UnixCompress.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.Wim.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.Xar.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.Xz.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.Zip.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.Zstandard.get -> OfficeIMO.Archives.ArchiveFormat
@@ -779,6 +785,7 @@ static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxTemporaryBytes<TSelf>(th
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxWindowBytes<TSelf>(this TSelf! archiveReaderOptions, long value) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxZipPrefixBytes<TSelf>(this TSelf! archiveReaderOptions, int value) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.OpenDebAsPackage<TSelf>(this TSelf! archiveReaderOptions, bool value = true) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.OpenPkgAsPackage<TSelf>(this TSelf! archiveReaderOptions, bool value = true) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.OperationBudget<TSelf>(this TSelf! archiveReaderOptions, OfficeIMO.Archives.ArchiveOperationBudget? value) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.Password<TSelf>(this TSelf! archiveReaderOptions, string? value) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.Progress<TSelf>(this TSelf! archiveReaderOptions, System.IProgress<OfficeIMO.Archives.ArchiveProgress!>? value) -> TSelf!

@@ -31,8 +31,32 @@ public partial class PdfPageImageRendererTests {
     }
 
     [Theory]
+    [InlineData("/K true")]
+    [InlineData("/I true /CS /DeviceCMYK")]
+    [InlineData("/I false")]
+    public void RenderPages_AppliesOpacityOnceToAGroupWhoseMembersOverlap(string group) {
+        // Red, then blue over part of it, both opaque: at half opacity the group shows no red under the blue.
+        // The Multiply state that the resources declare is never selected.
+        string form = BuildStreamObject(5,
+            "<< /Type /XObject /Subtype /Form /BBox [0 0 240 200] /Group << /S /Transparency " + group +
+            " >> /Resources << /ExtGState << /Unused << /BM /Multiply >> >> >>",
+            "1 0 0 rg 0 0 160 200 re f 0 0 1 rg 80 0 160 200 re f");
+        byte[] pdf = BuildSingleStreamPdf("/GS1 gs /Fm0 Do",
+            "<< /ExtGState << /GS1 << /ca 0.5 >> >> /XObject << /Fm0 5 0 R >> >>", form);
+
+        PdfPageRenderResult result = Assert.Single(PdfPageImageRenderer.RenderPages(pdf));
+        OfficeRasterImage raster = OfficeRasterImageDecoder.Decode(result.Bytes!);
+
+        OfficeColor overlap = raster.GetPixel(120, 100);
+        Assert.InRange(overlap.R, 126, 129);
+        Assert.InRange(overlap.G, 126, 129);
+        Assert.Equal(255, overlap.B);
+    }
+
+    [Theory]
     [InlineData("page-state")]
     [InlineData("type3-glyph-state")]
+    [InlineData("type3-font-in-state")]
     public void RenderPages_MultipliesNonIsolatedGroupMemberOntoPageBackdrop(string memberState) {
         // A member of a non-isolated group multiplies blue onto the red page backdrop, giving black;
         // the group then covers the backdrop at 80% opacity: 0.2 * red. The Multiply state comes from
@@ -46,8 +70,9 @@ public partial class PdfPageImageRendererTests {
             formResources = string.Empty;
             formContent = "/GS2 gs 0 0 1 rg 0 0 120 200 re f";
         } else {
-            formResources = " /Resources << /Font << /T3 8 0 R >> >>";
-            formContent = "BT /T3 200 Tf 0 0 Td (A) Tj ET";
+            bool fontInState = memberState == "type3-font-in-state";
+            formResources = fontInState ? " /Resources << /ExtGState << /GF << /Font [8 0 R 200] >> >> >>" : " /Resources << /Font << /T3 8 0 R >> >>";
+            formContent = "BT " + (fontInState ? "/GF gs" : "/T3 200 Tf") + " 0 0 Td (A) Tj ET";
             objects.Add("8 0 obj\n<< /Type /Font /Subtype /Type3 /FontBBox [0 0 600 1000] /FontMatrix [0.001 0 0 0.001 0 0]" +
                 " /CharProcs << /A 9 0 R >> /Encoding << /Differences [65 /A] >> /FirstChar 65 /LastChar 65 /Widths [600]" +
                 " /Resources << /ExtGState << /GM 7 0 R >> >> >>\nendobj");

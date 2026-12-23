@@ -26,20 +26,22 @@ internal sealed partial class PdfAConverter {
             string? defect = null;
             string targetKey = key;
             string? targetSubtype = null;
+            PdfFontProgramFormat format = PdfFontProgramFormat.Unknown;
             if (!StreamDecoder.TryDecode(program, _document.ReadOptions.Limits.MaxDecodedStreamBytes, out byte[] data, _objects) || data.Length < 4) {
                 defect = "is empty or cannot be decoded";
-            } else if (data[0] == 't' && data[1] == 't' && data[2] == 'c' && data[3] == 'f') {
+            } else if ((format = PdfFontProgramCompatibility.DetectFormat(data)) == PdfFontProgramFormat.Collection) {
                 defect = "is a font collection, which PDF does not allow";
-            } else if (data[0] == 0 && data[1] == 1 && data[2] == 0 && data[3] == 0 || data[0] == 't' && data[1] == 'r' && data[2] == 'u' && data[3] == 'e') {
+            } else if (format == PdfFontProgramFormat.TrueType) {
                 if (!trueType) defect = "has TrueType outlines, which a " + fontType + " font cannot use";
+                else if (!HasHorizontalMetrics(data)) defect = "has no horizontal metrics, which PDF requires";
                 else if (key != "FontFile3" || GetName(program.Dictionary, "Subtype") != "OpenType") targetKey = "FontFile2";
-            } else if (data[0] == 'O' && data[1] == 'T' && data[2] == 'T' && data[3] == 'O') {
+            } else if (format == PdfFontProgramFormat.OpenTypeCff) {
                 if (!trueType) (targetKey, targetSubtype) = ("FontFile3", "OpenType");
                 else if (!composite) defect = "has CFF outlines, which a " + fontType + " font cannot use";
-            } else if (data[0] == 1 && data[2] >= 4 && data[3] is >= 1 and <= 4) {
+            } else if (format == PdfFontProgramFormat.Cff) {
                 if (trueType) defect = "has CFF outlines, which a " + fontType + " font cannot use";
                 else (targetKey, targetSubtype) = ("FontFile3", composite ? "CIDFontType0C" : "Type1C");
-            } else if (data[0] == 0x80 && data[1] == 1 || data[0] == '%' && data[1] == '!') {
+            } else if (format == PdfFontProgramFormat.Type1) {
                 if (trueType || composite) defect = "is a Type 1 program, which a " + fontType + " font cannot use";
                 else targetKey = "FontFile";
             } else if (key != "FontFile") {
@@ -51,6 +53,10 @@ internal sealed partial class PdfAConverter {
                 if (use.Visible) {
                     AddViolation(PdfAConversionRefusalReason.FontNotEmbeddable, location,
                         "The embedded font program " + defect + ", so the font does not count as embedded.", use.Font);
+                } else if (key == "FontFile3" && GetName(program.Dictionary, "Subtype") is not (null or "Type1C" or "CIDFontType0C" or "OpenType") &&
+                    Change(PdfAConversionChangeKind.FontDescriptorUpdated, location,
+                        "Removed a font program Subtype that PDF does not define from a font that draws only invisible text.", program)) {
+                    program.Dictionary.Items.Remove("Subtype");
                 }
                 return false;
             }
@@ -77,6 +83,17 @@ internal sealed partial class PdfAConverter {
             return true;
         }
         return false;
+    }
+
+    private static bool HasHorizontalMetrics(byte[] data) {
+        int tables = data.Length < 12 ? 0 : (data[4] << 8) | data[5];
+        bool header = false, metrics = false;
+        for (int table = 0; table < tables && 28 + table * 16 <= data.Length; table++) {
+            string tag = Encoding.ASCII.GetString(data, 12 + table * 16, 4);
+            header |= tag == "hhea";
+            metrics |= tag == "hmtx";
+        }
+        return header && metrics;
     }
 
     /// <summary>Type 1 programs are embedded without the segment headers of the PFB file format, with the segment lengths in the stream dictionary.</summary>

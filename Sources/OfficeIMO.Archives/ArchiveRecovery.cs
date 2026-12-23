@@ -104,7 +104,7 @@ public sealed class ArchiveRecoveryResult {
 /// present. A compressed TAR is decoded as far as its stream allows and the decoded bytes are scanned. TAR stores no
 /// content checksum, so TAR members are checked for structure only, unless the whole compressed stream decoded and
 /// matched its own checksum. A member whose extended header was lost is recovered under the name in its own header.</para>
-/// <para>7z, RAR, CAB, MSI, ar, cpio, ISO and WIM input is read through its own directory, and every member that passes
+/// <para>7z, RAR, CAB, MSI, XAR, ar, cpio, ISO and WIM input is read through its own directory, and every member that passes
 /// <see cref="ArchiveReader.Verify"/> is kept. When the directory itself cannot be read, there is nothing to recover
 /// from and the read error is thrown.</para>
 /// <para>ZIP input is rewritten as ZIP and TAR input as TAR with the same compression (a <c>.tar.Z</c> becomes a plain
@@ -152,7 +152,10 @@ public static partial class ArchiveRecovery {
         // AllowedFormats restricts recovery as it restricts extraction: a compressed TAR is allowed by its TAR name.
         StreamCodec wrapper = StreamCodecs.Of(kind);
         ArchiveFormatKind allowedAs = wrapper is StreamCodec.None or StreamCodec.LzmaAlone or StreamCodec.Brotli ? kind : StreamCodecs.TarFormat(wrapper);
-        if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(allowedAs))
+        // A package named by the caller can also be allowed by that name instead of its container's.
+        bool allowedByName = format is { } package && (package == ArchiveFormat.Deb || package == ArchiveFormat.Pkg)
+            && package.TryGetKind(out ArchiveFormatKind packageKind) && limits.AllowedFormats?.Contains(packageKind) == true;
+        if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(allowedAs) && !allowedByName)
             throw new NotSupportedException("The archive format is not allowed by this recovery operation: " + sourceFormat);
         if (sourceFormat.Container == ArchiveContainer.None) {
             if (!IsTarWrapper(sourceFormat))
@@ -193,7 +196,8 @@ public static partial class ArchiveRecovery {
         CancellationToken token) {
         if (format is { } named) {
             if (!named.TryGetKind(out ArchiveFormatKind kind)) throw new ArgumentOutOfRangeException(nameof(format));
-            return kind;
+            // A package is read through the archive it is; OpenDebAsPackage and OpenPkgAsPackage choose the installed files.
+            return kind switch { ArchiveFormatKind.Deb => ArchiveFormatKind.Ar, ArchiveFormatKind.Pkg => ArchiveFormatKind.Xar, _ => kind };
         }
         try {
             data.Position = 0;

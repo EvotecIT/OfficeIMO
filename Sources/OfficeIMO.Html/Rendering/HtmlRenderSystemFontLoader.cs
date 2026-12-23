@@ -97,6 +97,10 @@ internal static partial class HtmlRenderSystemFontLoader {
             }
         }
 
+        LoadShapedScriptFaces(defaults.Where(request => request.DirectText)
+                .Select(request => (request.Element, request.Families, request.Descriptor)),
+            fonts, options, resources, diagnostics, printOptions == null || allowDocumentFamilies, disclosures, cancellationToken);
+
         void LoadDefaults(string familyNames, OfficeFontFaceDescriptor descriptor) {
             // The regular face also supplies the containing inline strut when all
             // visible descendants happen to request bold or italic text.

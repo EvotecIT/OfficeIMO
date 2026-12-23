@@ -37,7 +37,7 @@ internal static class FuzzTargets {
         new("7z", "ArchiveReader.Open on 7z archives, then every member", [".7z"], InspectArchive),
         new("rar", "ArchiveReader.Open on RAR 5 and RAR 1.5-4.x archives, then every member", [".rar"], InspectArchive),
         new("tar", "ArchiveReader.Open on tar archives, then every member", [".tar"], InspectArchive),
-        new("cab-cpio-ar", "ArchiveReader.Open on CAB, cpio and ar archives, then every member", [".cab", ".cpio", ".ar", ".a", ".deb"], InspectArchive),
+        new("cab-cpio-ar", "ArchiveReader.Open on CAB, cpio, ar and XAR archives, then every member", [".cab", ".cpio", ".ar", ".a", ".deb", ".xar", ".pkg"], InspectArchive),
         new("gzip", "ArchiveCodec.Decompress for gzip", [".gz"], bytes => ArchiveCodec.Decompress(new MemoryStream(bytes), Stream.Null, Method(ArchiveCompression.GZip))),
         new("zstd", "ArchiveCodec.Decompress for Zstandard", [".zst"], bytes => ArchiveCodec.Decompress(new MemoryStream(bytes), Stream.Null, Method(ArchiveCompression.Zstandard))),
         new("xz", "ArchiveCodec.Decompress for xz and lzip", [".xz", ".lz"], DecompressXz),

@@ -162,6 +162,7 @@ internal sealed partial class PdfAConverter {
         ScanObjects(catalog);
         ProcessEmbeddedFiles(catalog);
         AnalyzeContent();
+        ProcessColorants();
         ProcessFonts();
         ProcessColor(catalog);
         return ProcessMetadata(catalog);

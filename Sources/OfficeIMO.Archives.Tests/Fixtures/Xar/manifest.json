@@ -1,0 +1,266 @@
+{
+  "tools.pkg": {
+    "sha256": "2825619d186d46a36b4a8f5623afdb84436b4cb0eb01135f4942bd88c80eacc5",
+    "members": {
+      "usr": {
+        "kind": "Directory"
+      },
+      "usr/local": {
+        "kind": "Directory"
+      },
+      "usr/local/bin": {
+        "kind": "Directory"
+      },
+      "usr/local/bin/tool": {
+        "kind": "File",
+        "mode": "755",
+        "sha256": "306c6ca7407560340797866e077e053627ad409277d1b9da58106fce4cf717cb"
+      },
+      "usr/local/share": {
+        "kind": "Directory"
+      },
+      "usr/local/share/sample": {
+        "kind": "Directory"
+      },
+      "usr/local/share/sample/current": {
+        "kind": "SymbolicLink",
+        "target": "numbers.txt"
+      },
+      "usr/local/share/sample/empty": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "usr/local/share/sample/numbers.txt": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "99047f346b7467c69a32f7b81a6cfd2cfb045e62a7852ab4a827e37eede84cbd"
+      },
+      "usr/local/share/sample/readme.txt": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "b8ce1bde687acec6075fcda4d15fccec899e88dfa075a79b473ca829c79d9010"
+      },
+      "usr/local/share/sample/second-name.txt": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "b8ce1bde687acec6075fcda4d15fccec899e88dfa075a79b473ca829c79d9010"
+      }
+    }
+  },
+  "product.pkg": {
+    "sha256": "8840e40aa5bed74913f229d0b82335cd3c51c41a4290f0dee13472cc20f54c3a",
+    "members": {
+      "docs.pkg": {
+        "kind": "Directory"
+      },
+      "docs.pkg/usr": {
+        "kind": "Directory"
+      },
+      "docs.pkg/usr/local": {
+        "kind": "Directory"
+      },
+      "docs.pkg/usr/local/bin": {
+        "kind": "Directory"
+      },
+      "docs.pkg/usr/local/bin/tool": {
+        "kind": "File",
+        "mode": "755",
+        "sha256": "306c6ca7407560340797866e077e053627ad409277d1b9da58106fce4cf717cb"
+      },
+      "docs.pkg/usr/local/share": {
+        "kind": "Directory"
+      },
+      "docs.pkg/usr/local/share/sample": {
+        "kind": "Directory"
+      },
+      "docs.pkg/usr/local/share/sample/current": {
+        "kind": "SymbolicLink",
+        "target": "numbers.txt"
+      },
+      "docs.pkg/usr/local/share/sample/empty": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "docs.pkg/usr/local/share/sample/numbers.txt": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "99047f346b7467c69a32f7b81a6cfd2cfb045e62a7852ab4a827e37eede84cbd"
+      },
+      "docs.pkg/usr/local/share/sample/readme.txt": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "b8ce1bde687acec6075fcda4d15fccec899e88dfa075a79b473ca829c79d9010"
+      },
+      "docs.pkg/usr/local/share/sample/second-name.txt": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "b8ce1bde687acec6075fcda4d15fccec899e88dfa075a79b473ca829c79d9010"
+      },
+      "large.pkg": {
+        "kind": "Directory"
+      },
+      "large.pkg/usr": {
+        "kind": "Directory"
+      },
+      "large.pkg/usr/local": {
+        "kind": "Directory"
+      },
+      "large.pkg/usr/local/bin": {
+        "kind": "Directory"
+      },
+      "large.pkg/usr/local/bin/tool": {
+        "kind": "File",
+        "mode": "755",
+        "sha256": "306c6ca7407560340797866e077e053627ad409277d1b9da58106fce4cf717cb"
+      },
+      "large.pkg/usr/local/share": {
+        "kind": "Directory"
+      },
+      "large.pkg/usr/local/share/sample": {
+        "kind": "Directory"
+      },
+      "large.pkg/usr/local/share/sample/current": {
+        "kind": "SymbolicLink",
+        "target": "numbers.txt"
+      },
+      "large.pkg/usr/local/share/sample/empty": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "large.pkg/usr/local/share/sample/numbers.txt": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "99047f346b7467c69a32f7b81a6cfd2cfb045e62a7852ab4a827e37eede84cbd"
+      },
+      "large.pkg/usr/local/share/sample/readme.txt": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "b8ce1bde687acec6075fcda4d15fccec899e88dfa075a79b473ca829c79d9010"
+      },
+      "large.pkg/usr/local/share/sample/second-name.txt": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "b8ce1bde687acec6075fcda4d15fccec899e88dfa075a79b473ca829c79d9010"
+      }
+    }
+  },
+  "tree-bzip2.xar": {
+    "sha256": "3c5888841959c293e83c5c02c4742257e4fe017308d40ec6a219a55e936c93bd",
+    "members": {
+      "broken": {
+        "kind": "SymbolicLink",
+        "target": "missing"
+      },
+      "usr": {
+        "kind": "Directory"
+      },
+      "usr/local": {
+        "kind": "Directory"
+      },
+      "usr/local/bin": {
+        "kind": "Directory"
+      },
+      "usr/local/bin/tool": {
+        "kind": "File",
+        "mode": "755",
+        "sha256": "306c6ca7407560340797866e077e053627ad409277d1b9da58106fce4cf717cb"
+      },
+      "usr/local/share": {
+        "kind": "Directory"
+      },
+      "usr/local/share/sample": {
+        "kind": "Directory"
+      },
+      "usr/local/share/sample/current": {
+        "kind": "SymbolicLink",
+        "target": "numbers.txt"
+      },
+      "usr/local/share/sample/empty": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "usr/local/share/sample/numbers.txt": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "99047f346b7467c69a32f7b81a6cfd2cfb045e62a7852ab4a827e37eede84cbd"
+      },
+      "usr/local/share/sample/readme.txt": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "b8ce1bde687acec6075fcda4d15fccec899e88dfa075a79b473ca829c79d9010"
+      },
+      "usr/local/share/sample/second-name.txt": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "b8ce1bde687acec6075fcda4d15fccec899e88dfa075a79b473ca829c79d9010"
+      },
+      "zażółć gęślą.txt": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "7776aa440979709f2a87df10b2c623cb50afec352d23538a34fb30cc78505488"
+      }
+    }
+  },
+  "tree-gzip.xar": {
+    "sha256": "c8ddb844ee9c9dfb4ebdc8173c87c9dba774b87f99cf4951978aa3a75b9dd294",
+    "members": {
+      "broken": {
+        "kind": "SymbolicLink",
+        "target": "missing"
+      },
+      "usr": {
+        "kind": "Directory"
+      },
+      "usr/local": {
+        "kind": "Directory"
+      },
+      "usr/local/bin": {
+        "kind": "Directory"
+      },
+      "usr/local/bin/tool": {
+        "kind": "File",
+        "mode": "755",
+        "sha256": "306c6ca7407560340797866e077e053627ad409277d1b9da58106fce4cf717cb"
+      },
+      "usr/local/share": {
+        "kind": "Directory"
+      },
+      "usr/local/share/sample": {
+        "kind": "Directory"
+      },
+      "usr/local/share/sample/current": {
+        "kind": "SymbolicLink",
+        "target": "numbers.txt"
+      },
+      "usr/local/share/sample/empty": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      "usr/local/share/sample/numbers.txt": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "99047f346b7467c69a32f7b81a6cfd2cfb045e62a7852ab4a827e37eede84cbd"
+      },
+      "usr/local/share/sample/readme.txt": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "b8ce1bde687acec6075fcda4d15fccec899e88dfa075a79b473ca829c79d9010"
+      },
+      "usr/local/share/sample/second-name.txt": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "b8ce1bde687acec6075fcda4d15fccec899e88dfa075a79b473ca829c79d9010"
+      },
+      "zażółć gęślą.txt": {
+        "kind": "File",
+        "mode": "644",
+        "sha256": "7776aa440979709f2a87df10b2c623cb50afec352d23538a34fb30cc78505488"
+      }
+    }
+  }
+}

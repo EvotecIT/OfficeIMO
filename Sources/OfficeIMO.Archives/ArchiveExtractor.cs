@@ -2,6 +2,7 @@ using OfficeIMO.Archives.LinuxPackages;
 using OfficeIMO.Archives.Rar5;
 using OfficeIMO.Archives.RarLegacy;
 using OfficeIMO.Archives.SevenZip;
+using OfficeIMO.Archives.Xar;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.Cabinet;
 
@@ -10,7 +11,7 @@ namespace OfficeIMO.Archives;
 /// <summary>Extracts one managed archive container into a fresh directory without executing its contents.</summary>
 internal static partial class ArchiveExtractor {
     private const int StagingCopyBufferSize = 81920;
-    /// <summary>Verifies and extracts selected files from ZIP, 7z, RAR5, legacy RAR, CAB, ordinary MSI, RPM, ar,
+    /// <summary>Verifies and extracts selected files from ZIP, 7z, RAR5, legacy RAR, CAB, ordinary MSI, RPM, XAR, ar,
     /// ASCII cpio, TAR, or a gzip, Zstandard, xz, lzip, LZ4, bzip2, LZMA-alone or Brotli stream.
     /// TAR and cpio links and device records are never created. Selecting one fails the extraction.
     /// A gzip file is extracted under its stored name, or the package name without ".gz".
@@ -94,6 +95,14 @@ internal static partial class ArchiveExtractor {
             ?? Detect(source, cancellationToken, work, limits.SevenZipPrefix, limits.ZipPrefix);
         if (format == ArchiveFormatKind.Ar && limits.OpenDebAsPackage && DebPackage.HasSignature(source, cancellationToken))
             format = ArchiveFormatKind.Deb;
+        PackageArchiveIndex? xar = null;
+        if (format == ArchiveFormatKind.Xar && limits.OpenPkgAsPackage) {
+            // Only the table of contents tells an installer package from another XAR archive.
+            if (!inputAdmitted) limits.Operation.AdmitInput(source.Length);
+            inputAdmitted = true;
+            xar = PackageArchiveIndex.Open(source, limits, format, boundDeclaredMembers: false, cancellationToken);
+            if (InstallerPackage.IsPackage(xar)) format = ArchiveFormatKind.Pkg;
+        }
         StreamCodec codec = StreamCodecs.Of(format);
         if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(format)
             && (codec is StreamCodec.None or StreamCodec.LzmaAlone or StreamCodec.Brotli
@@ -125,6 +134,9 @@ internal static partial class ArchiveExtractor {
                 case ArchiveFormatKind.Wim:
                 case ArchiveFormatKind.Rpm:
                 case ArchiveFormatKind.Iso9660: ExtractPackage(source, format, staging, limits, files, ref total, cancellationToken); break;
+                case ArchiveFormatKind.Xar:
+                case ArchiveFormatKind.Pkg: ExtractXar(xar ?? PackageArchiveIndex.Open(source, limits, format, boundDeclaredMembers: false, cancellationToken),
+                    format, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormatKind.Deb: ExtractDeb(source, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormatKind.Tar: ExtractTar(source, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormatKind.TarGZip:
@@ -301,7 +313,7 @@ internal static partial class ArchiveExtractor {
             if (headerLength >= 8 && Rar5Signature.TryFind(source, token)) return ArchiveFormatKind.Rar5;
             if (cpio) return ArchiveFormatKind.Cpio;
             if (TarArchiveContent.MayBeEmptyArchive(source, header, headerLength)) return ArchiveFormatKind.Tar;
-            throw new NotSupportedException("The package is not a supported ZIP, 7z, RAR5, legacy RAR, Cabinet, Windows Installer, RPM, TAR, ar, cpio, ISO 9660, WIM, gzip, Zstandard, xz, lzip or LZ4 container.");
+            throw new NotSupportedException("The package is not a supported ZIP, 7z, RAR5, legacy RAR, Cabinet, Windows Installer, RPM, XAR, TAR, ar, cpio, ISO 9660, WIM, gzip, Zstandard, xz, lzip or LZ4 container.");
         } finally {
             source.Position = originalPosition;
         }
@@ -335,6 +347,7 @@ internal static partial class ArchiveExtractor {
         if (CpioArchiveDirectory.HasSignature(bytes, length)) { format = ArchiveFormatKind.Cpio; return true; }
         if (SevenZipArchive.HasSignature(bytes, length)) { format = ArchiveFormatKind.SevenZip; return true; }
         if (WimArchiveDirectory.HasSignature(bytes, length)) { format = ArchiveFormatKind.Wim; return true; }
+        if (XarArchiveDirectory.HasSignature(bytes, length)) { format = ArchiveFormatKind.Xar; return true; }
         if (Rar5Signature.IsRar5(bytes, length)) { format = ArchiveFormatKind.Rar5; return true; }
         if (Rar5Signature.IsRar4(bytes, length)) { format = ArchiveFormatKind.RarLegacy; return true; }
         format = ArchiveFormatKind.Zip;

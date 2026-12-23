@@ -3,6 +3,7 @@ using OfficeIMO.Archives.LinuxPackages;
 using OfficeIMO.Archives.Rar5;
 using OfficeIMO.Archives.RarLegacy;
 using OfficeIMO.Archives.SevenZip;
+using OfficeIMO.Archives.Xar;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.Cabinet;
 
@@ -110,6 +111,18 @@ public sealed partial class ArchiveReader : IDisposable {
                 _tarOffset = deb.DataOffset;
                 _tarWorkBytes = deb.Work;
                 Entries = ReadTarInventory(_tar, _tar.Codec, sourceName, boundDeclaredTarMembers, token);
+            } else if (format == ArchiveFormatKind.Xar) {
+                _package = PackageArchiveIndex.Open(snapshot, limits, format, boundDeclaredMembers: false, token);
+                if (limits.OpenPkgAsPackage && InstallerPackage.IsPackage(_package)) {
+                    Kind = ArchiveFormatKind.Pkg;
+                    _package = InstallerPackage.Open(_package, limits, boundDeclaredTarMembers, token, out Stream payload);
+                    // The index reads the decompressed payloads, so the package itself is no longer needed.
+                    _snapshot = payload;
+                    snapshot.Dispose();
+                } else if (boundDeclaredTarMembers) {
+                    _package.BoundDeclaredMembers(token);
+                }
+                Entries = _package.Entries;
             } else if (format is ArchiveFormatKind.Ar or ArchiveFormatKind.Cpio or ArchiveFormatKind.Iso9660 or ArchiveFormatKind.Wim) {
                 _package = PackageArchiveIndex.Open(snapshot, limits, format, boundDeclaredTarMembers, token);
                 Entries = _package.Entries;

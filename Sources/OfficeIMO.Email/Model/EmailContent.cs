@@ -41,6 +41,15 @@ public sealed class EmailBody {
     internal bool HtmlMimeDecodingWasAmbiguous { get; set; }
     internal bool HtmlMimeTransferDecodingWasAmbiguous { get; set; }
     internal bool PreserveHtmlMimeHeadersOnWrite { get; set; }
+
+    internal MimeUndecodedBody? UndecodedTextSource { private get; set; }
+    internal MimeUndecodedBody? UndecodedHtmlSource { private get; set; }
+    internal MimeUndecodedBody? UndecodedRtfSource { private get; set; }
+
+    /// <summary>The encoded source of a body that could not be decoded, until the caller sets another body.</summary>
+    internal MimeUndecodedBody? UndecodedText => UndecodedTextSource?.IfUnchanged(Text);
+    internal MimeUndecodedBody? UndecodedHtml => UndecodedHtmlSource?.IfUnchanged(Html);
+    internal MimeUndecodedBody? UndecodedRtf => UndecodedRtfSource?.IfUnchanged(Rtf);
 }
 
 /// <summary>Represents a file, inline resource, or embedded item attachment.</summary>
