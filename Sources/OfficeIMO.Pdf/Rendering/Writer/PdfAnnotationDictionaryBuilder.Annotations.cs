@@ -609,7 +609,8 @@ internal static partial class PdfAnnotationDictionaryBuilder {
                 int stop = scalar < starts.Length ? Math.Min(end, starts[scalar]) : end;
                 foreach (PdfFreeTextFallbackFonts.Piece part in stop - start == piece.Text.Length
                     ? new[] { piece } : fallbackFonts.Layout(whole.Substring(start, stop - start), run.Bold, run.Italic)) {
-                    directed.Add((run, part));
+                    // Standard fonts draw characters from left to right as given.
+                    directed.Add((run, part.IsStandard && (level & 1) == 1 ? part.ToVisualRightToLeft() : part));
                     directedLevels.Add(level);
                 }
                 start = stop;

@@ -16,8 +16,9 @@ public sealed partial class OfficeDrawing {
                 if (shape.FillColor.HasValue && shape.FillColor.Value.A > 0) shape.FillColor = WithTint(shape.FillColor.Value, tint);
                 if (shape.StrokeColor.HasValue && shape.StrokeColor.Value.A > 0) shape.StrokeColor = WithTint(shape.StrokeColor.Value, tint);
                 if (tint.FullOpacity) {
-                    if (shape.FillOpacity > 0D) shape.FillOpacity = 1D;
-                    if (shape.StrokeOpacity > 0D) shape.StrokeOpacity = 1D;
+                    // Shapes with no opacity still cover their area.
+                    shape.FillOpacity = 1D;
+                    shape.StrokeOpacity = 1D;
                 }
             } else if (current is OfficeDrawingText text) {
                 replacement = new OfficeDrawingText(

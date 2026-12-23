@@ -53,13 +53,25 @@ public sealed class PdfFreeTextFallbackFontTests {
     }
 
     [Fact]
+    public void BracketsInStyledRightToLeftTextFaceTheTextTheyEnclose() {
+        if (!HasFont("\u05D0\u05D1")) return;
+        byte[] source = BuildFreeTextPdf("\u05D0(\u05D1)", "<body><p>&#x5D0;<b>(</b>&#x5D1;<b>)</b></p></body>");
+
+        IReadOnlyList<PdfTextSpan> spans = PdfReadDocument.Open(PdfDocument.Load(source).Annotations.Flatten().Bytes).Pages[0].GetTextSpans();
+
+        // Seen from left to right: ( bet ) alef.
+        Assert.Equal("(\u05D1)\u05D0", string.Concat(spans.OrderBy(span => span.X).Select(span => span.Text)));
+    }
+
+    [Fact]
     public void LatinWordsBesideOtherScriptsWrapInsideTheAnnotation() {
         if (!HasGreekAndCyrillicFont()) return;
         byte[] source = BuildFreeTextPdf("Ω " + string.Join(" ", Enumerable.Repeat("MMMM", 12)));
 
         IReadOnlyList<PdfTextSpan> spans = PdfReadDocument.Open(PdfDocument.Load(source).Annotations.Flatten().Bytes).Pages[0].GetTextSpans();
 
-        // Helvetica draws MMMM and a space 50.5 points wide at 14 points; the annotation is 180 wide.
+        Assert.True(spans.Where(span => span.Text.Contains("MMMM", StringComparison.Ordinal)).Select(span => Math.Round(span.Y)).Distinct().Count() > 1);
+        // A space that ends a line may pass the edge.
         Assert.All(spans, span => Assert.True(span.X + span.Advance <= 194D, span.Text + " " + span.X + " " + span.Advance));
     }
 

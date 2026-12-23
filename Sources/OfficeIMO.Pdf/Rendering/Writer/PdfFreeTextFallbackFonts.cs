@@ -213,6 +213,10 @@ internal sealed class PdfFreeTextFallbackFonts {
         internal static Piece Fallback(string text, Face face, PdfTextShowCommand command) => new(text, default, face, command, isUndrawn: false);
         internal static Piece Undrawn(string text) => new(text, default, null, null, isUndrawn: true);
 
+        /// <summary>A standard piece of right-to-left text as it is seen: reversed, with brackets and other paired signs mirrored.</summary>
+        internal Piece ToVisualRightToLeft() => Standard(
+            string.Concat(OfficeTextElements.Enumerate(OfficeBidiTextResolver.MirrorText(Text)).Reverse()), _standardFont);
+
         internal string Text { get; }
         internal bool IsUndrawn { get; }
         internal bool IsStandard => !IsUndrawn && _face == null;
