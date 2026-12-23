@@ -21,132 +21,54 @@ internal sealed partial class OfficeVp8Encoder {
         ref byte y2Left,
         byte[] yNzAbove,
         byte[] yNzCurrent) {
-        var macroblockOffsetX = mbX * MacroblockSize;
-        var macroblockOffsetY = mbY * MacroblockSize;
-        var yBlockBase = mbX * MacroblockSubBlockCount;
+        int x = mbX * MacroblockSize, y = mbY * MacroblockSize;
+        int yBlockBase = mbX * MacroblockSubBlockCount;
+        byte[] prediction = _macroblockPrediction;
+        OfficeVp8Prediction.PredictBlock(reconY, width, height, x, y, MacroblockSize, mode, prediction, _scratch);
+        double[] dcValues = _blocksDcValues, coefficients = _blocksCoeffs;
+        int[] residual = _blocksResidual, yQuant = _blocksYQuant;
 
-        byte[] macroPrediction = _blocksMacroPrediction;
-        OfficeVp8Prediction.PredictBlock(reconY, width, height, macroblockOffsetX, macroblockOffsetY, 16, mode, macroPrediction, _scratch);
-        var dcValues = _blocksDcValues;
-        var yQuant = _blocksYQuant;
-
-        byte[] predicted = _blocksPredicted;
-        int[] residual = _blocksResidual;
-        double[] coeffs = _blocksCoeffs;
-
-        for (var blockIndex = 0; blockIndex < MacroblockSubBlockCount; blockIndex++) {
-            var subX = blockIndex & 3;
-            var subY = blockIndex >> 2;
-            var dstX = macroblockOffsetX + (subX * BlockSize);
-            var dstY = macroblockOffsetY + (subY * BlockSize);
-
-            CopyPredictionSubblock(macroPrediction, 16, subX * 4, subY * 4, predicted);
-
-            FillResidual(yPlane, width, height, dstX, dstY, predicted, residual);
-
-            ComputeCoefficients(residual, coeffs);
-
-            dcValues[blockIndex] = coeffs[0];
-            var offset = blockIndex * CoefficientsPerBlock;
+        for (int block = 0; block < MacroblockSubBlockCount; block++) {
+            int column = (block & 3) * BlockSize, row = (block >> 2) * BlockSize;
+            FillResidual(yPlane, (y + row) * width + x + column, width, prediction, row * MacroblockSize + column, MacroblockSize, residual);
+            ForwardTransform(residual, _transformTemporaryDouble, coefficients);
+            dcValues[block] = coefficients[0];
+            int offset = block * CoefficientsPerBlock;
             yQuant[offset] = 0;
-            for (var i = 1; i < CoefficientsPerBlock; i++) {
-                yQuant[offset + i] = ClampCoefficient(QuantizeDouble(coeffs[i], dequant.Y1Ac));
+            for (int index = 1; index < CoefficientsPerBlock; index++) {
+                yQuant[offset + index] = Quantize(coefficients[index], dequant.Y1Ac);
             }
-
-            var qdc = ClampCoefficient(QuantizeDouble(coeffs[0], dequant.Y1Dc));
-            var dequantCoeffs = _blocksDequantCoeffs;
-            dequantCoeffs[0] = qdc * dequant.Y1Dc;
-            for (var i = 1; i < CoefficientsPerBlock; i++) {
-                dequantCoeffs[i] = yQuant[offset + i] * dequant.Y1Ac;
-            }
-
-            var residualDecoded = ReconstructBlock(dequantCoeffs);
-            UpdateReconstruction(reconY, width, height, dstX, dstY, predicted, residualDecoded);
         }
 
-        double[] y2Coeff = _blocksY2Coeff;
-        ComputeWalshCoefficients(dcValues, y2Coeff);
-
-        var y2Quant = _blocksY2Quant;
-        for (var i = 0; i < CoefficientsPerBlock; i++) {
-            var dequantFactor = i == 0 ? dequant.Y2Dc : dequant.Y2Ac;
-            y2Quant[i] = ClampCoefficient(QuantizeDouble(y2Coeff[i], dequantFactor));
+        ComputeWalshCoefficients(dcValues, coefficients);
+        int[] y2Quant = _blocksY2Quant;
+        for (int index = 0; index < CoefficientsPerBlock; index++) {
+            y2Quant[index] = Quantize(coefficients[index], index == 0 ? dequant.Y2Dc : dequant.Y2Ac);
         }
 
-        var y2InitialContext = 0;
-        if (mbY > 0) y2InitialContext += y2NzAbove[mbX];
-        y2InitialContext += y2Left;
-        if (y2InitialContext > 2) y2InitialContext = 2;
-
-        var hasNonZeroY2 = EncodeBlockCoefficients(
-            tokenWriter,
-            probabilities,
-            BlockTypeY2,
-            y2InitialContext,
-            y2Quant);
-        y2Left = hasNonZeroY2 ? (byte)1 : (byte)0;
+        int y2Context = y2Left + (mbY > 0 ? y2NzAbove[mbX] : 0);
+        y2Left = EncodeBlockCoefficients(tokenWriter, probabilities, BlockTypeY2, y2Context, y2Quant, 0) ? (byte)1 : (byte)0;
         y2NzCurrent[mbX] = y2Left;
 
-        for (var blockIndex = 0; blockIndex < MacroblockSubBlockCount; blockIndex++) {
-            var subX = blockIndex & 3;
-            var subY = blockIndex >> 2;
-            var initialContext = 0;
-
-            if (subY == 0) {
-                if (mbY > 0) initialContext += yNzAbove[yBlockBase + 12 + subX];
-            } else {
-                initialContext += yNzCurrent[yBlockBase + ((subY - 1) * 4) + subX];
-            }
-
-            if (subX == 0) {
-                if (mbX > 0) initialContext += yNzCurrent[yBlockBase - MacroblockSubBlockCount + (subY * 4) + 3];
-            } else {
-                initialContext += yNzCurrent[yBlockBase + (subY * 4) + subX - 1];
-            }
-
-            if (initialContext > 2) initialContext = 2;
-
-            var offset = blockIndex * CoefficientsPerBlock;
-            var coeffTokens = _blocksCoeffTokens;
-            coeffTokens[0] = 0;
-            for (var i = 1; i < CoefficientsPerBlock; i++) {
-                coeffTokens[i] = yQuant[offset + i];
-            }
-
-            var hasNonZero = EncodeBlockCoefficients(
-                tokenWriter,
-                probabilities,
-                OfficeVp8Tables.LumaAc,
-                initialContext,
-                coeffTokens);
-
-            yNzCurrent[yBlockBase + blockIndex] = hasNonZero ? (byte)1 : (byte)0;
+        for (int block = 0; block < MacroblockSubBlockCount; block++) {
+            int context = GetNonZeroContext(yNzAbove, yNzCurrent, yBlockBase, block, 4, mbX, mbY);
+            yNzCurrent[yBlockBase + block] = EncodeBlockCoefficients(tokenWriter, probabilities, OfficeVp8Tables.LumaAc,
+                context, yQuant, block * CoefficientsPerBlock) ? (byte)1 : (byte)0;
         }
 
-        var y2Dequant = _blocksY2Dequant;
-        for (var i = 0; i < CoefficientsPerBlock; i++) {
-            var dequantFactor = i == 0 ? dequant.Y2Dc : dequant.Y2Ac;
-            y2Dequant[i] = y2Quant[i] * dequantFactor;
+        for (int index = 0; index < CoefficientsPerBlock; index++) {
+            y2Quant[index] *= index == 0 ? dequant.Y2Dc : dequant.Y2Ac;
         }
-
-        var dcOverride = OfficeVp8Transform.InverseWalshTransform4x4(y2Dequant);
-        for (var blockIndex = 0; blockIndex < MacroblockSubBlockCount; blockIndex++) {
-            var subX = blockIndex & 3;
-            var subY = blockIndex >> 2;
-            var dstX = macroblockOffsetX + (subX * BlockSize);
-            var dstY = macroblockOffsetY + (subY * BlockSize);
-
-            CopyPredictionSubblock(macroPrediction, 16, subX * 4, subY * 4, predicted);
-
-            var offset = blockIndex * CoefficientsPerBlock;
-            var dequantCoeffs = _blocksDequantCoeffs;
-            dequantCoeffs[0] = dcOverride[blockIndex];
-            for (var i = 1; i < CoefficientsPerBlock; i++) {
-                dequantCoeffs[i] = yQuant[offset + i] * dequant.Y1Ac;
-            }
-
-            var residualDecoded = ReconstructBlock(dequantCoeffs);
-            UpdateReconstruction(reconY, width, height, dstX, dstY, predicted, residualDecoded);
+        int[] blockDc = _blocksY2Dc;
+        OfficeVp8Transform.InverseWalshTransform4x4(y2Quant, _scratch.TransformTemp, blockDc);
+        int[] dequantized = _blocksDequantCoeffs;
+        for (int block = 0; block < MacroblockSubBlockCount; block++) {
+            int column = (block & 3) * BlockSize, row = (block >> 2) * BlockSize;
+            int offset = block * CoefficientsPerBlock;
+            dequantized[0] = blockDc[block];
+            for (int index = 1; index < CoefficientsPerBlock; index++) dequantized[index] = yQuant[offset + index] * dequant.Y1Ac;
+            UpdateReconstruction(reconY, (y + row) * width + x + column, width, prediction, row * MacroblockSize + column, MacroblockSize,
+                ReconstructBlock(dequantized, yNzCurrent[yBlockBase + block] == 0));
         }
     }
 
@@ -154,57 +76,52 @@ internal sealed partial class OfficeVp8Encoder {
         OfficeVp8BoolEncoder tokenWriter,
         int[] probabilities,
         int blockType,
-        int initialContext,
+        int context,
         byte[] source,
         byte[] recon,
-        int planeWidth,
-        int planeHeight,
-        int dstX,
-        int dstY,
-        int mode,
+        int stride,
+        int position,
+        byte[] prediction,
+        int predictionAt,
+        int predictionStride,
         int dequantDc,
         int dequantAc) {
-        byte[] predicted = _blocksPredicted;
-        if (blockType == BlockTypeU) {
-            for (int y = 0; y < 4; y++) for (int x = 0; x < 4; x++) predicted[y * 4 + x] = recon[(dstY + y) * planeWidth + dstX + x];
-        } else {
-            PredictBlock(recon, planeWidth, planeHeight, dstX, dstY, mode, predicted);
-        }
-
         int[] residual = _blocksResidual;
-        FillResidual(source, planeWidth, planeHeight, dstX, dstY, predicted, residual);
+        FillResidual(source, position, stride, prediction, predictionAt, predictionStride, residual);
+        double[] coefficients = _blocksCoeffs;
+        ForwardTransform(residual, _transformTemporaryDouble, coefficients);
 
-        double[] dequantized = _blocksDequantized;
-        ComputeCoefficients(residual, dequantized);
+        int[] quantized = _blocksDequantCoeffs;
+        quantized[0] = Quantize(coefficients[0], dequantDc);
+        for (int index = 1; index < CoefficientsPerBlock; index++) quantized[index] = Quantize(coefficients[index], dequantAc);
+        bool hasNonZero = EncodeBlockCoefficients(tokenWriter, probabilities, blockType, context, quantized, 0);
 
-        var coefficients = _blocksCoefficients;
-        for (var i = 0; i < CoefficientsPerBlock; i++) {
-            var dequant = i == 0 ? dequantDc : dequantAc;
-            coefficients[i] = ClampCoefficient(QuantizeDouble(dequantized[i], dequant));
-        }
-
-        var hasNonZero = EncodeBlockCoefficients(
-            tokenWriter,
-            probabilities,
-            blockType,
-            initialContext,
-            coefficients);
-
-        var dequantCoeffs = _blocksDequantCoeffs;
-        for (var i = 0; i < CoefficientsPerBlock; i++) {
-            var dequant = i == 0 ? dequantDc : dequantAc;
-            dequantCoeffs[i] = coefficients[i] * dequant;
-        }
-
-        var residualDecoded = ReconstructBlock(dequantCoeffs);
-        UpdateReconstruction(recon, planeWidth, planeHeight, dstX, dstY, predicted, residualDecoded);
-
+        quantized[0] *= dequantDc;
+        for (int index = 1; index < CoefficientsPerBlock; index++) quantized[index] *= dequantAc;
+        UpdateReconstruction(recon, position, stride, prediction, predictionAt, predictionStride, ReconstructBlock(quantized, !hasNonZero));
         return hasNonZero;
     }
 
-    private int[] ReconstructBlock(int[] coefficients) {
-        OfficeVp8Transform.InverseTransform4x4(coefficients, _scratch.TransformTemp, _scratch.TransformOutput);
-        return _scratch.TransformOutput;
+    // How many of the blocks above and to the left had coefficients; planes are two or four blocks across.
+    private static int GetNonZeroContext(byte[] above, byte[] current, int blockBase, int block, int across, int mbX, int mbY) {
+        int column = block % across, row = block / across;
+        int context = 0;
+        if (row > 0) context += current[blockBase + block - across];
+        else if (mbY > 0) context += above[blockBase + across * (across - 1) + column];
+        if (column > 0) context += current[blockBase + block - 1];
+        else if (mbX > 0) context += current[blockBase - across * across + row * across + across - 1];
+        return context;
     }
 
+    private int[] ReconstructBlock(int[] coefficients, bool onlyDc) {
+        int[] output = _scratch.TransformOutput;
+        if (onlyDc) {
+            // Every sample of a block without AC coefficients takes the same value.
+            int value = unchecked((short)(((short)coefficients[0] + 4) >> 3));
+            for (int index = 0; index < output.Length; index++) output[index] = value;
+        } else {
+            OfficeVp8Transform.InverseTransform4x4(coefficients, _scratch.TransformTemp, output);
+        }
+        return output;
+    }
 }

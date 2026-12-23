@@ -25,7 +25,7 @@ internal static class PstAttachmentProjection {
             ContentSource = contentSource,
             MapiAttachMethod = properties.GetNullableMapiValue(MapiKnownProperties.PidTag.AttachMethod)
         };
-        foreach (MapiProperty property in properties) attachment.MapiPropertyList.Add(property);
+        attachment.MapiPropertyList.AddRange(properties);
         return attachment;
     }
 

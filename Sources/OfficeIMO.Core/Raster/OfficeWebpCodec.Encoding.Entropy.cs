@@ -23,7 +23,7 @@ internal static partial class OfficeWebpCodec {
         for (int index = offset; index < offset + length; index++) {
             int count = counts[index];
             if (count == 0) {
-                index = SkipVp8lZeros(counts, null, index + 1, offset + length) - 1;
+                index = SkipVp8lZeros(counts, index + 1, offset + length) - 1;
                 continue;
             }
             total += count;
@@ -34,6 +34,9 @@ internal static partial class OfficeWebpCodec {
 
     /// <summary>Symbol counts of one prefix-code group: green with lengths and cache indices, red, blue, alpha, distance.</summary>
     private sealed class Vp8lHistogram {
+        // Made when bits are first estimated, after the counting is done; adding another histogram drops it.
+        private Vp8lHistogramSummary? _summary;
+
         internal Vp8lHistogram(int cacheBits) {
             Green = new int[256 + Vp8lLengthPrefixCount + (cacheBits > 0 ? 1 << cacheBits : 0)];
         }
@@ -78,6 +81,7 @@ internal static partial class OfficeWebpCodec {
         }
 
         internal void Add(Vp8lHistogram other) {
+            _summary = null;
             for (int alphabet = 0; alphabet < 5; alphabet++) {
                 int[] target = Alphabet(alphabet), source = other.Alphabet(alphabet);
                 for (int index = 0; index < target.Length; index++) target[index] += source[index];
@@ -89,23 +93,88 @@ internal static partial class OfficeWebpCodec {
             return true;
         }
 
+        /// <summary>The estimated bits of this histogram, or of it and another one merged.</summary>
         internal double EstimateBits(Vp8lHistogram? other = null) {
             double bits = 0;
-            for (int alphabet = 0; alphabet < 5; alphabet++) {
-                bits += EstimateVp8lAlphabetBits(Alphabet(alphabet), 0, Alphabet(alphabet).Length, other?.Alphabet(alphabet));
-            }
+            for (int alphabet = 0; alphabet < 5; alphabet++) bits += EstimateBits(alphabet, other);
             return bits;
         }
+
+        /// <summary>
+        /// The estimated bits of one alphabet. Merging is weighed for thousands of pairs, so each histogram remembers which
+        /// symbols it uses and what they add up to; only symbols that both histograms use are then looked at again.
+        /// </summary>
+        internal double EstimateBits(int alphabet, Vp8lHistogram? other = null) {
+            Vp8lHistogramSummary own = _summary ??= new Vp8lHistogramSummary(this);
+            ulong[] ownSymbols = own.Symbols[alphabet];
+            long total = own.Totals[alphabet];
+            double sum = own.Sums[alphabet];
+            int[] ownCounts = Alphabet(alphabet), otherCounts = ownCounts;
+            ulong[]? otherSymbols = null;
+            if (other != null) {
+                Vp8lHistogramSummary second = other._summary ??= new Vp8lHistogramSummary(other);
+                otherSymbols = second.Symbols[alphabet];
+                otherCounts = other.Alphabet(alphabet);
+                total += second.Totals[alphabet];
+                sum += second.Sums[alphabet];
+            }
+            int used = 0, zeroRuns = 0;
+            ulong afterZero = 0;
+            for (int word = 0; word < ownSymbols.Length; word++) {
+                ulong symbols = ownSymbols[word];
+                if (otherSymbols != null) {
+                    ulong shared = symbols & otherSymbols[word];
+                    symbols |= otherSymbols[word];
+                    for (; shared != 0; shared &= shared - 1) {
+                        int symbol = word * 64 + CountTrailingZeros(shared);
+                        int first = ownCounts[symbol], second = otherCounts[symbol];
+                        sum += NLog2N((long)first + second) - NLog2N(first) - NLog2N(second);
+                    }
+                }
+                used += CountOnes(symbols);
+                ulong zeros = ~symbols;
+                int left = ownCounts.Length - word * 64;
+                if (left < 64) zeros &= (1UL << left) - 1;
+                zeroRuns += CountOnes(zeros & ~(zeros << 1 | afterZero));
+                afterZero = zeros >> 63;
+            }
+            return EstimateVp8lAlphabetBits(total, sum, used, zeroRuns);
+        }
+    }
+
+    /// <summary>Which symbols a histogram uses, a bit each, with every alphabet's count and sum of n * log2(n).</summary>
+    private sealed class Vp8lHistogramSummary {
+        internal Vp8lHistogramSummary(Vp8lHistogram histogram) {
+            for (int alphabet = 0; alphabet < 5; alphabet++) {
+                int[] counts = histogram.Alphabet(alphabet);
+                var symbols = new ulong[(counts.Length + 63) / 64];
+                long total = 0;
+                double sum = 0;
+                for (int index = SkipVp8lZeros(counts, 0, counts.Length); index < counts.Length; index = SkipVp8lZeros(counts, index + 1, counts.Length)) {
+                    int count = counts[index];
+                    if (count == 0) continue;
+                    symbols[index >> 6] |= 1UL << (index & 63);
+                    total += count;
+                    sum += NLog2N(count);
+                }
+                Symbols[alphabet] = symbols;
+                Totals[alphabet] = total;
+                Sums[alphabet] = sum;
+            }
+        }
+
+        internal ulong[][] Symbols { get; } = new ulong[5][];
+        internal long[] Totals { get; } = new long[5];
+        internal double[] Sums { get; } = new double[5];
     }
 
     // Most symbols of most histograms are never used. Skips whole blocks of them; the caller sees to the rest.
     [System.Runtime.CompilerServices.MethodImpl(System.Runtime.CompilerServices.MethodImplOptions.AggressiveInlining)]
-    private static int SkipVp8lZeros(int[] counts, int[]? other, int index, int end) {
+    private static int SkipVp8lZeros(int[] counts, int index, int end) {
 #if NET8_0_OR_GREATER
         if (!System.Runtime.Intrinsics.Vector128.IsHardwareAccelerated) return index;
         while (index <= end - 8) {
             var block = System.Runtime.Intrinsics.Vector256.Create<int>(counts.AsSpan(index, 8));
-            if (other != null) block |= System.Runtime.Intrinsics.Vector256.Create<int>(other.AsSpan(index, 8));
             if (block != System.Runtime.Intrinsics.Vector256<int>.Zero) break;
             index += 8;
         }
@@ -114,17 +183,17 @@ internal static partial class OfficeWebpCodec {
     }
 
     // Entropy bits of the symbols plus an approximation of the prefix-code header that describes them.
-    private static double EstimateVp8lAlphabetBits(int[] counts, int offset, int length, int[]? other = null) {
+    private static double EstimateVp8lAlphabetBits(int[] counts, int offset, int length) {
         long total = 0;
         double sum = 0;
         int used = 0, zeroRuns = 0;
         bool inZeros = false;
         for (int index = offset; index < offset + length; index++) {
-            int count = counts[index] + (other == null ? 0 : other[index]);
+            int count = counts[index];
             if (count == 0) {
                 if (!inZeros) zeroRuns++;
                 inZeros = true;
-                index = SkipVp8lZeros(counts, other, index + 1, offset + length) - 1;
+                index = SkipVp8lZeros(counts, index + 1, offset + length) - 1;
                 continue;
             }
             inZeros = false;
@@ -132,18 +201,70 @@ internal static partial class OfficeWebpCodec {
             total += count;
             sum += NLog2N(count);
         }
+        return EstimateVp8lAlphabetBits(total, sum, used, zeroRuns);
+    }
+
+    // The sum is that of n * log2(n) over the used symbols.
+    private static double EstimateVp8lAlphabetBits(long total, double sum, int used, int zeroRuns) {
         if (used <= 1) return used == 0 ? 4 : 12;
         if (used == 2) return total + 20;
         double entropy = Math.Max(NLog2N(total) - sum, total);
         return entropy + 24 + used * 3.0 + zeroRuns * 6.0;
     }
 
+    // Visitors are structs, so each walk below is compiled with its visitor inlined.
+    private interface IVp8lTokenVisitor {
+        void Visit(int position, ulong token, int cacheIndex);
+    }
+
+    /// <summary>Looks up a value per tile for positions that only move forward; without tiles it is always zero.</summary>
+    private struct Vp8lTileCursor {
+        private readonly int[]? _values;
+        private readonly int _bits, _columns, _width;
+        private int _row, _rowStart;
+
+        internal Vp8lTileCursor(int[]? values, int bits, int columns, int width) {
+            _values = values;
+            _bits = bits;
+            _columns = columns;
+            _width = width;
+            _row = 0;
+            _rowStart = 0;
+        }
+
+        internal int ValueAt(int position) {
+            if (_values == null) return 0;
+            while (position - _rowStart >= _width) {
+                _rowStart += _width;
+                _row++;
+            }
+            return _values[(_row >> _bits) * _columns + ((position - _rowStart) >> _bits)];
+        }
+    }
+
+    private struct Vp8lTokenCounter : IVp8lTokenVisitor {
+        private readonly Vp8lHistogram[] _histograms;
+        private Vp8lTileCursor _tile;
+
+        internal Vp8lTokenCounter(Vp8lHistogram[] histograms, Vp8lTileCursor tile) {
+            _histograms = histograms;
+            _tile = tile;
+        }
+
+        public void Visit(int position, ulong token, int cacheIndex) {
+            Vp8lHistogram histogram = _histograms[_tile.ValueAt(position)];
+            if (Vp8lTokens.IsCopy(token)) histogram.AddCopy(Vp8lTokens.Length(token), Vp8lTokens.DistanceCode(token));
+            else if (cacheIndex >= 0) histogram.AddCacheIndex(cacheIndex);
+            else histogram.AddLiteral(Vp8lTokens.Color(token));
+        }
+    }
+
     /// <summary>
     /// Walks the tokens with the colour cache of the given size, reporting each token's start pixel.
     /// Without tokens, every pixel is a literal.
     /// </summary>
-    private static void ReplayVp8lTokens(Vp8lTokens? tokens, uint[] pixels, int cacheBits, CancellationToken cancellationToken,
-        Action<int, ulong, int> visit) {
+    private static void ReplayVp8lTokens<TVisitor>(Vp8lTokens? tokens, uint[] pixels, int cacheBits, ref TVisitor visitor,
+        CancellationToken cancellationToken) where TVisitor : struct, IVp8lTokenVisitor {
         uint[] cache = cacheBits == 0 ? Array.Empty<uint>() : new uint[1 << cacheBits];
         int shift = 32 - cacheBits;
         int position = 0, checkpoint = 0;
@@ -157,7 +278,7 @@ internal static partial class OfficeWebpCodec {
             ulong token = tokens == null ? pixels[index] : tokens[index];
             if (Vp8lTokens.IsCopy(token)) {
                 int length = Vp8lTokens.Length(token);
-                visit(position, token, -1);
+                visitor.Visit(position, token, -1);
                 if (cacheBits != 0) {
                     for (int offset = length - tokens!.CachedLength(token); offset < length; offset++) {
                         uint color = pixels[position + offset];
@@ -173,16 +294,10 @@ internal static partial class OfficeWebpCodec {
                     if (cache[slot] == color) cacheIndex = slot;
                     else cache[slot] = color;
                 }
-                visit(position, token, cacheIndex);
+                visitor.Visit(position, token, cacheIndex);
                 position++;
             }
         }
-    }
-
-    private static void AddVp8lToken(Vp8lHistogram histogram, ulong token, int cacheIndex) {
-        if (Vp8lTokens.IsCopy(token)) histogram.AddCopy(Vp8lTokens.Length(token), Vp8lTokens.DistanceCode(token));
-        else if (cacheIndex >= 0) histogram.AddCacheIndex(cacheIndex);
-        else histogram.AddLiteral(Vp8lTokens.Color(token));
     }
 
     /// <summary>
@@ -366,20 +481,15 @@ internal static partial class OfficeWebpCodec {
         internal int Bits { get; }
         internal int Columns { get; }
         internal int[]? TileGroups { get; }
-
-        internal int GroupAt(int position, int width) {
-            if (TileGroups == null) return 0;
-            int y = position / width, x = position - y * width;
-            return TileGroups[(y >> Bits) * Columns + (x >> Bits)];
-        }
     }
 
     private static Vp8lEntropyPlan CreateVp8lSingleGroupPlan(Vp8lTokens? tokens, uint[] pixels, int cacheBits,
         CancellationToken cancellationToken) {
         var histogram = new Vp8lHistogram(cacheBits);
-        ReplayVp8lTokens(tokens, pixels, cacheBits, cancellationToken,
-            (position, token, cacheIndex) => AddVp8lToken(histogram, token, cacheIndex));
-        return new Vp8lEntropyPlan(new[] { histogram }, 0, 0, null);
+        var groups = new[] { histogram };
+        var counter = new Vp8lTokenCounter(groups, default);
+        ReplayVp8lTokens(tokens, pixels, cacheBits, ref counter, cancellationToken);
+        return new Vp8lEntropyPlan(groups, 0, 0, null);
     }
 
     /// <summary>
@@ -387,18 +497,20 @@ internal static partial class OfficeWebpCodec {
     /// saves more bits than the extra header it removes costs: cheap merges within entropy bins first,
     /// then the best pair at a time, then a pass that moves each tile to the group that codes it best.
     /// </summary>
-    private static Vp8lEntropyPlan CreateVp8lEntropyPlan(Vp8lTokens tokens, uint[] pixels, int width, int height,
+    private static Vp8lEntropyPlan CreateVp8lEntropyPlan(Vp8lTokens? tokens, uint[] pixels, int width, int height,
         int cacheBits, int maximumTiles, int exactClusters, CancellationToken cancellationToken) {
         int bits = 2;
         while (bits < 9 && (long)DivideRoundUp(width, 1 << bits) * DivideRoundUp(height, 1 << bits) > maximumTiles) bits++;
         int columns = DivideRoundUp(width, 1 << bits), rows = DivideRoundUp(height, 1 << bits);
         if (columns * rows <= 1) return CreateVp8lSingleGroupPlan(tokens, pixels, cacheBits, cancellationToken);
         var tiles = new Vp8lHistogram[columns * rows];
-        for (int index = 0; index < tiles.Length; index++) tiles[index] = new Vp8lHistogram(cacheBits) { IsTile = true };
-        ReplayVp8lTokens(tokens, pixels, cacheBits, cancellationToken, (position, token, cacheIndex) => {
-            int y = position / width, x = position - y * width;
-            AddVp8lToken(tiles[(y >> bits) * columns + (x >> bits)], token, cacheIndex);
-        });
+        var tileIndexes = new int[tiles.Length];
+        for (int index = 0; index < tiles.Length; index++) {
+            tiles[index] = new Vp8lHistogram(cacheBits) { IsTile = true };
+            tileIndexes[index] = index;
+        }
+        var counter = new Vp8lTokenCounter(tiles, new Vp8lTileCursor(tileIndexes, bits, columns, width));
+        ReplayVp8lTokens(tokens, pixels, cacheBits, ref counter, cancellationToken);
 
         // Each cluster starts as one non-empty tile; empty tiles join whatever group is first.
         var clusters = new List<Vp8lHistogram>();
@@ -467,9 +579,9 @@ internal static partial class OfficeWebpCodec {
         for (int index = 0; index < clusters.Count; index++) {
             if ((index & 63) == 0) cancellationToken.ThrowIfCancellationRequested();
             Vp8lHistogram histogram = clusters[index];
-            double green = EstimateVp8lAlphabetBits(histogram.Green, 0, histogram.Green.Length);
-            double red = EstimateVp8lAlphabetBits(histogram.Red, 0, histogram.Red.Length);
-            double blue = EstimateVp8lAlphabetBits(histogram.Blue, 0, histogram.Blue.Length);
+            double green = histogram.EstimateBits(0);
+            double red = histogram.EstimateBits(1);
+            double blue = histogram.EstimateBits(2);
             double total = green + red + blue + 1;
             int key = Quantize(green / total) * 64 + Quantize(red / total) * 8 + Quantize(blue / total);
             if (!binOwner.TryGetValue(key, out int target)) {

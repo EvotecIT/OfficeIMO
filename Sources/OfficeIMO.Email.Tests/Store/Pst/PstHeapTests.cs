@@ -38,6 +38,22 @@ public sealed class PstHeapTests {
         Assert.Equal(expected, actual);
     }
 
+    [Fact]
+    public void AHeapInASharedBufferEndsWhereItsBlockEnds() {
+        using var stream = new MemoryStream(PstTestFileBuilder.Create(ost: true, fourK: true));
+        PstHeader header = PstHeader.Read(stream, EmailStoreFormat.Ost);
+        var ndb = new PstNdbReader(stream, header, EmailStoreReaderOptions.Defaults, CancellationToken.None);
+        byte[] expected = { 1, 3, 5 };
+        byte[] page = CreateHeapPage(expected, firstPage: true, minimumLength: 64);
+        int completeLength = ((12 + expected.Length + 1) & ~1) + 8;
+
+        PstHeap Open(int length) => new PstHeap(new ArraySegment<byte>(page, 0, length),
+            new Dictionary<uint, PstSubnodeReference>(), ndb, EmailStoreReaderOptions.Defaults, CancellationToken.None);
+
+        Assert.Equal(expected, Open(completeLength).GetAllocation(0x20));
+        Assert.Throws<InvalidDataException>(() => Open(completeLength - 1).GetAllocation(0x20));
+    }
+
     private static byte[] CreateHeapPage(byte[] allocation, bool firstPage, int minimumLength = 0) {
         int headerSize = firstPage ? 12 : 8;
         int mapOffset = (headerSize + allocation.Length + 1) & ~1;

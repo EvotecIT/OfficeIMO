@@ -31,7 +31,7 @@ internal static class MsgPropertyWriter {
                     MsgBinary.WriteUInt32(propertyStream, offset + 8, unchecked((uint)valueStream.Length));
                 } else if (MsgValueWriter.IsVariable(property.PropertyType)) {
                     if (streamOverrides != null && streamOverrides.TryGetValue(tag,
-                            out OfficeCompoundStream streamOverride)) {
+                            out OfficeCompoundStream? streamOverride)) {
                         if (streamOverride.Length > uint.MaxValue) {
                             throw new OverflowException("A MSG property stream exceeds the CFB v3 property length limit.");
                         }

@@ -127,7 +127,11 @@ internal static partial class OfficeWebpCodec {
             heads[hash] = head;
         }
 
-        internal int Find(int position, out int distance) {
+        /// <summary>
+        /// Finds the longest match, trying the two cheapest distances and then the chain. Chain candidates must reach
+        /// past <paramref name="minimum"/> pixels to count.
+        /// </summary>
+        internal int Find(int position, int minimum, out int distance) {
             uint[] pixels = _pixels;
             distance = 0;
             int maximum = Math.Min(Vp8lMaximumCopyLength, pixels.Length - position);
@@ -136,21 +140,24 @@ internal static partial class OfficeWebpCodec {
             // Repeating the previous pixel or row codes in a handful of bits.
             if (position >= 1) Try(position, 1, maximum, ref best, ref distance);
             if (_width > 1 && position >= _width) Try(position, _width, maximum, ref best, ref distance);
-            if (best == maximum) return best;
+            int known = Math.Max(best, minimum);
+            if (known >= maximum) return best;
+            int[] previous = _previous;
             int candidate = _heads[Hash(position)] - 1;
             int limit = Math.Max(0, position - Vp8lMaximumCopyDistance);
-            for (int attempt = 0; attempt < _attempts && candidate >= limit; attempt++) {
+            uint first = pixels[position], beyond = pixels[position + known];
+            for (int attempt = _attempts; attempt > 0 && candidate >= limit; attempt--) {
                 // A candidate must extend the best match to be worth comparing in full.
-                if (pixels[candidate + best] == pixels[position + best] && pixels[candidate] == pixels[position]) {
+                if (pixels[candidate + known] == beyond && pixels[candidate] == first) {
                     int length = MatchLength(candidate, position, maximum);
-                    int offset = position - candidate;
-                    if (length > best || length == best && length > 0 && DistanceCode(offset) < DistanceCode(distance)) {
-                        best = length;
-                        distance = offset;
+                    if (length > known) {
+                        best = known = length;
+                        distance = position - candidate;
                         if (best == maximum) break;
+                        beyond = pixels[position + known];
                     }
                 }
-                candidate = _previous[candidate] - 1;
+                candidate = previous[candidate] - 1;
             }
             return best;
         }
@@ -217,7 +224,7 @@ internal static partial class OfficeWebpCodec {
                 cancellationToken.ThrowIfCancellationRequested();
                 checkpoint = position + 1024;
             }
-            int length = matcher.Find(position, out int distance);
+            int length = matcher.Find(position, 2, out int distance);
             if (length >= 3 || length == 2 && (distance == 1 || distance == width)) {
                 tokens.AddCopy(length, matcher.DistanceCode(distance));
                 matcher.InsertRange(position, length);
@@ -265,6 +272,25 @@ internal static partial class OfficeWebpCodec {
             count++;
         }
         return count;
+#endif
+    }
+
+    private static int CountOnes(ulong value) {
+#if NET8_0_OR_GREATER
+        return System.Numerics.BitOperations.PopCount(value);
+#else
+        value -= (value >> 1) & 0x5555555555555555UL;
+        value = (value & 0x3333333333333333UL) + ((value >> 2) & 0x3333333333333333UL);
+        value = (value + (value >> 4)) & 0x0F0F0F0F0F0F0F0FUL;
+        return (int)(unchecked(value * 0x0101010101010101UL) >> 56);
+#endif
+    }
+
+    private static int CountTrailingZeros(ulong value) {
+#if NET8_0_OR_GREATER
+        return System.Numerics.BitOperations.TrailingZeroCount(value);
+#else
+        return CountOnes(~value & unchecked(value - 1));
 #endif
     }
 }

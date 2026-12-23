@@ -12,8 +12,6 @@ internal sealed partial class OfficeVp8Encoder {
     private static readonly double CosineBasis = Math.Sqrt(2D) * Math.Cos(Math.PI / 8D);
     private static readonly double SineBasis = Math.Sqrt(2D) * Math.Sin(Math.PI / 8D);
 
-    private void ComputeCoefficients(int[] residual, double[] coefficients) => ForwardTransform(residual, _transformTemporaryDouble, coefficients);
-
     internal static void ForwardTransform(int[] residual, double[] rows, double[] coefficients) {
         for (int row = 0; row < 4; row++) {
             int at = row * 4;

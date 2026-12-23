@@ -5,320 +5,83 @@
 namespace OfficeIMO.Drawing;
 
 internal sealed partial class OfficeVp8Encoder {
-    private int ChooseBestBlockMode(
-        byte[] source,
-        byte[] recon,
-        int planeWidth,
-        int planeHeight,
-        int dstX,
-        int dstY,
-        out int bestCost) {
-        var bestMode = ModeDcPred;
-        bestCost = int.MaxValue;
-        byte[] predicted = _predictionModesPredicted;
+    // Every plane is padded to whole macroblocks, so blocks always lie inside it.
+    private int ChooseBestBlockMode(byte[] source, byte[] recon, int width, int height, int x, int y, out int bestCost) {
+        OfficeVp8Prediction.LoadSubblockEdge(recon, width, height, x, y, _scratch.SubblockEdge);
+        return OfficeVp8Prediction.ChooseSubblockMode(source, y * width + x, width, _scratch, out bestCost);
+    }
 
-        for (var mode = 0; mode < Intra4x4ModeCount; mode++) {
-            PredictBlock(recon, planeWidth, planeHeight, dstX, dstY, mode, predicted);
-            var cost = ComputePredictionCost(source, planeWidth, planeHeight, dstX, dstY, predicted);
-            if (cost < bestCost) {
-                bestCost = cost;
-                bestMode = mode;
-            }
+    private int ChooseBestY16Mode(byte[] source, byte[] recon, int width, int height, int x, int y, out int bestCost) {
+        int[] costs = _predictionModeCosts;
+        Array.Clear(costs, 0, costs.Length);
+        AddBlockCosts(source, recon, width, height, x, y, MacroblockSize, costs);
+        return PickCheapestMode(costs, out bestCost);
+    }
+
+    private int ChooseBestUvMode(byte[] uPlane, byte[] vPlane, byte[] reconU, byte[] reconV, int width, int height,
+        int x, int y, out int bestCost) {
+        int[] costs = _predictionModeCosts;
+        Array.Clear(costs, 0, costs.Length);
+        AddBlockCosts(uPlane, reconU, width, height, x, y, MacroblockSize / 2, costs);
+        AddBlockCosts(vPlane, reconV, width, height, x, y, MacroblockSize / 2, costs);
+        return PickCheapestMode(costs, out bestCost);
+    }
+
+    private void AddBlockCosts(byte[] source, byte[] recon, int width, int height, int x, int y, int size, int[] costs) {
+        OfficeVp8Prediction.LoadBlockEdges(recon, width, height, x, y, size, _scratch, out int dc, out int corner);
+        OfficeVp8Prediction.AddBlockCosts(source, y * width + x, width, size, _scratch, dc, corner, costs);
+    }
+
+    private static int PickCheapestMode(int[] costs, out int bestCost) {
+        int best = 0;
+        for (int mode = 1; mode < costs.Length; mode++) {
+            if (costs[mode] < costs[best]) best = mode;
         }
-
-        return bestMode;
+        bestCost = costs[best];
+        return best;
     }
 
-    private int ChooseBestUvMode(
-        byte[] uPlane,
-        byte[] vPlane,
-        byte[] reconU,
-        byte[] reconV,
-        int chromaWidth,
-        int chromaHeight,
-        int chromaOffsetX,
-        int chromaOffsetY) {
-        var bestMode = ModeDcPred;
-        var bestCost = long.MaxValue;
-        byte[] predictedU = _predictionModesPredictedU;
-        byte[] predictedV = _predictionModesPredictedV;
-        for (var mode = 0; mode <= 3; mode++) {
-            OfficeVp8Prediction.PredictBlock(reconU, chromaWidth, chromaHeight, chromaOffsetX, chromaOffsetY, 8, mode, predictedU, _scratch);
-            OfficeVp8Prediction.PredictBlock(reconV, chromaWidth, chromaHeight, chromaOffsetX, chromaOffsetY, 8, mode, predictedV, _scratch);
-            long cost = 0;
-            for (int y = 0; y < 8; y++) for (int x = 0; x < 8; x++) {
-                int index = (chromaOffsetY + y) * chromaWidth + chromaOffsetX + x;
-                cost += Math.Abs(uPlane[index] - predictedU[y * 8 + x]);
-                cost += Math.Abs(vPlane[index] - predictedV[y * 8 + x]);
-            }
-            if (cost < bestCost) { bestCost = cost; bestMode = mode; }
+    /// <summary>
+    /// Whether 4x4 prediction is estimated to beat the 16x16 cost. The estimate reads the reconstruction before this
+    /// macroblock is coded, so its own pixels still count as zero: the two middle columns below the first row see only
+    /// zeros, and every mode then costs them the sum of their samples. Those blocks come first because they usually settle it.
+    /// </summary>
+    private bool IsSubblockPredictionCheaper(byte[] source, byte[] recon, int width, int height, int x, int y, int y16Cost) {
+        long cost = 0;
+        for (int row = BlockSize; row < MacroblockSize; row++) {
+            int at = (y + row) * width + x + BlockSize;
+            for (int column = 0; column < 2 * BlockSize; column++) cost += source[at + column];
         }
-
-        return bestMode;
-    }
-
-    private int ComputePredictionCost(
-        byte[] source,
-        int planeWidth,
-        int planeHeight,
-        int dstX,
-        int dstY,
-        byte[] predicted) {
-        var sum = 0;
-        for (var y = 0; y < BlockSize; y++) {
-            Checkpoint();
-            var py = dstY + y;
-            if ((uint)py >= (uint)planeHeight) continue;
-            var rowOffset = py * planeWidth;
-            var predRow = y * BlockSize;
-            for (var x = 0; x < BlockSize; x++) {
-                var px = dstX + x;
-                if ((uint)px >= (uint)planeWidth) continue;
-                var diff = source[rowOffset + px] - predicted[predRow + x];
-                if (diff < 0) diff = -diff;
-                sum += diff;
-            }
+        if (cost >= y16Cost) return false;
+        for (int block = 0; block < MacroblockSubBlockCount; block++) {
+            int column = block & 3, row = block >> 2;
+            if (row > 0 && column is 1 or 2) continue;
+            ChooseBestBlockMode(source, recon, width, height, x + column * BlockSize, y + row * BlockSize, out int blockCost);
+            cost += blockCost;
+            if (cost >= y16Cost) return false;
         }
-
-        return sum;
-    }
-
-    private bool ApplyPredictionAndCheckMatchY16(
-        byte[] yPlane,
-        byte[] uPlane,
-        byte[] vPlane,
-        byte[] reconY,
-        byte[] reconU,
-        byte[] reconV,
-        int width,
-        int height,
-        int chromaWidth,
-        int chromaHeight,
-        int macroblockOffsetX,
-        int macroblockOffsetY,
-        int chromaOffsetX,
-        int chromaOffsetY,
-        int yMode,
-        int uvMode) {
-        PrefillPrediction(reconY, width, height, macroblockOffsetX, macroblockOffsetY, 16, yMode);
-        if (!PlaneBlockMatches(yPlane, reconY, width, macroblockOffsetX, macroblockOffsetY, 16)) return false;
-
-        return ApplyPredictionAndCheckMatchUv(
-            uPlane,
-            vPlane,
-            reconU,
-            reconV,
-            chromaWidth,
-            chromaHeight,
-            chromaOffsetX,
-            chromaOffsetY,
-            uvMode);
-    }
-
-    private bool ApplyPredictionAndCheckMatchBPred(
-        byte[] yPlane,
-        byte[] uPlane,
-        byte[] vPlane,
-        byte[] reconY,
-        byte[] reconU,
-        byte[] reconV,
-        int width,
-        int height,
-        int chromaWidth,
-        int chromaHeight,
-        int macroblockOffsetX,
-        int macroblockOffsetY,
-        int chromaOffsetX,
-        int chromaOffsetY,
-        int uvMode,
-        int[] outputModes) {
-        byte[] predicted = _predictionModesPredicted;
-
-        for (var blockIndex = 0; blockIndex < MacroblockSubBlockCount; blockIndex++) {
-            var subX = blockIndex & 3;
-            var subY = blockIndex >> 2;
-            var dstX = macroblockOffsetX + (subX * BlockSize);
-            var dstY = macroblockOffsetY + (subY * BlockSize);
-
-            var mode = ChooseBestBlockMode(yPlane, reconY, width, height, dstX, dstY, out _);
-            outputModes[blockIndex] = mode;
-
-            PredictBlock(reconY, width, height, dstX, dstY, mode, predicted);
-            if (!BlockMatchesPrediction(yPlane, width, height, dstX, dstY, predicted)) {
-                return false;
-            }
-
-            CopyPredictedBlock(reconY, width, height, dstX, dstY, predicted);
-        }
-
-        return ApplyPredictionAndCheckMatchUv(
-            uPlane,
-            vPlane,
-            reconU,
-            reconV,
-            chromaWidth,
-            chromaHeight,
-            chromaOffsetX,
-            chromaOffsetY,
-            uvMode);
-    }
-
-    private bool ApplyPredictionAndCheckMatchUv(
-        byte[] uPlane,
-        byte[] vPlane,
-        byte[] reconU,
-        byte[] reconV,
-        int chromaWidth,
-        int chromaHeight,
-        int chromaOffsetX,
-        int chromaOffsetY,
-        int uvMode) {
-        PrefillPrediction(reconU, chromaWidth, chromaHeight, chromaOffsetX, chromaOffsetY, 8, uvMode);
-        PrefillPrediction(reconV, chromaWidth, chromaHeight, chromaOffsetX, chromaOffsetY, 8, uvMode);
-        return PlaneBlockMatches(uPlane, reconU, chromaWidth, chromaOffsetX, chromaOffsetY, 8)
-            && PlaneBlockMatches(vPlane, reconV, chromaWidth, chromaOffsetX, chromaOffsetY, 8);
-    }
-
-    private bool BlockMatchesPrediction(
-        byte[] source,
-        int planeWidth,
-        int planeHeight,
-        int dstX,
-        int dstY,
-        byte[] predicted) {
-        for (var y = 0; y < BlockSize; y++) {
-            Checkpoint();
-            var py = dstY + y;
-            if ((uint)py >= (uint)planeHeight) continue;
-            var rowOffset = py * planeWidth;
-            var predRow = y * BlockSize;
-            for (var x = 0; x < BlockSize; x++) {
-                var px = dstX + x;
-                if ((uint)px >= (uint)planeWidth) continue;
-                if (source[rowOffset + px] != predicted[predRow + x]) return false;
-            }
-        }
-
         return true;
     }
 
-    private void CopyPredictedBlock(
-        byte[] plane,
-        int planeWidth,
-        int planeHeight,
-        int dstX,
-        int dstY,
-        byte[] predicted) {
-        for (var y = 0; y < BlockSize; y++) {
-            Checkpoint();
-            var py = dstY + y;
-            if ((uint)py >= (uint)planeHeight) continue;
-            var rowOffset = py * planeWidth;
-            var predRow = y * BlockSize;
-            for (var x = 0; x < BlockSize; x++) {
-                var px = dstX + x;
-                if ((uint)px >= (uint)planeWidth) continue;
-                plane[rowOffset + px] = predicted[predRow + x];
-            }
-        }
-    }
-
-    private void CopyPlaneBlock(
-        byte[] plane,
-        int planeWidth,
-        int planeHeight,
-        int dstX,
-        int dstY,
-        int blockWidth,
-        int blockHeight,
-        byte[] buffer) {
-        Array.Clear(buffer, 0, buffer.Length);
-        for (var y = 0; y < blockHeight; y++) {
-            Checkpoint();
-            var py = dstY + y;
-            if ((uint)py >= (uint)planeHeight) break;
-            var rowOffset = py * planeWidth;
-            var bufferRow = y * blockWidth;
-            for (var x = 0; x < blockWidth; x++) {
-                var px = dstX + x;
-                if ((uint)px >= (uint)planeWidth) break;
-                buffer[bufferRow + x] = plane[rowOffset + px];
-            }
-        }
-    }
-
-    private void RestorePlaneBlock(
-        byte[] plane,
-        int planeWidth,
-        int planeHeight,
-        int dstX,
-        int dstY,
-        int blockWidth,
-        int blockHeight,
-        byte[] buffer) {
-        for (var y = 0; y < blockHeight; y++) {
-            Checkpoint();
-            var py = dstY + y;
-            if ((uint)py >= (uint)planeHeight) break;
-            var rowOffset = py * planeWidth;
-            var bufferRow = y * blockWidth;
-            for (var x = 0; x < blockWidth; x++) {
-                var px = dstX + x;
-                if ((uint)px >= (uint)planeWidth) break;
-                plane[rowOffset + px] = buffer[bufferRow + x];
-            }
-        }
-    }
-
-    private void PredictBlock(byte[] plane, int planeWidth, int planeHeight, int dstX, int dstY, int mode, byte[] predicted) {
-        OfficeVp8Prediction.PredictSubblock(plane, planeWidth, planeHeight, dstX, dstY, mode, predicted, _scratch);
-    }
-
-    private void FillResidual(
-        byte[] source,
-        int planeWidth,
-        int planeHeight,
-        int dstX,
-        int dstY,
-        byte[] predicted,
+    private static void FillResidual(byte[] source, int position, int stride, byte[] predicted, int predictedAt, int predictedStride,
         int[] residual) {
-        Array.Clear(residual, 0, residual.Length);
-        for (var y = 0; y < BlockSize; y++) {
-            Checkpoint();
-            var py = dstY + y;
-            if ((uint)py >= (uint)planeHeight) continue;
-            var rowOffset = py * planeWidth;
-            var predRow = y * BlockSize;
-            var resRow = y * BlockSize;
-            for (var x = 0; x < BlockSize; x++) {
-                var px = dstX + x;
-                if ((uint)px >= (uint)planeWidth) continue;
-                residual[resRow + x] = source[rowOffset + px] - predicted[predRow + x];
-            }
+        for (int row = 0; row < BlockSize; row++) {
+            int at = position + row * stride, from = predictedAt + row * predictedStride, to = row * BlockSize;
+            residual[to] = source[at] - predicted[from];
+            residual[to + 1] = source[at + 1] - predicted[from + 1];
+            residual[to + 2] = source[at + 2] - predicted[from + 2];
+            residual[to + 3] = source[at + 3] - predicted[from + 3];
         }
     }
 
-    private void UpdateReconstruction(
-        byte[] recon,
-        int planeWidth,
-        int planeHeight,
-        int dstX,
-        int dstY,
-        byte[] predicted,
+    private static void UpdateReconstruction(byte[] recon, int position, int stride, byte[] predicted, int predictedAt, int predictedStride,
         int[] residual) {
-        for (var y = 0; y < BlockSize; y++) {
-            Checkpoint();
-            var py = dstY + y;
-            if ((uint)py >= (uint)planeHeight) continue;
-            var rowOffset = py * planeWidth;
-            var predRow = y * BlockSize;
-            var resRow = y * BlockSize;
-            for (var x = 0; x < BlockSize; x++) {
-                var px = dstX + x;
-                if ((uint)px >= (uint)planeWidth) continue;
-                recon[rowOffset + px] = ClampToByte(predicted[predRow + x] + residual[resRow + x]);
-            }
+        for (int row = 0; row < BlockSize; row++) {
+            int at = position + row * stride, from = predictedAt + row * predictedStride, to = row * BlockSize;
+            recon[at] = ClampToByte(predicted[from] + residual[to]);
+            recon[at + 1] = ClampToByte(predicted[from + 1] + residual[to + 1]);
+            recon[at + 2] = ClampToByte(predicted[from + 2] + residual[to + 2]);
+            recon[at + 3] = ClampToByte(predicted[from + 3] + residual[to + 3]);
         }
     }
-
 }
