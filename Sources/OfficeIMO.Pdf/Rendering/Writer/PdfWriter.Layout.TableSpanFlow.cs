@@ -17,7 +17,7 @@ internal static partial class PdfWriter {
             for (int row = headerCount; row < footerStart; row++) {
                 foreach (TableCellLayout cell in GetTableCellLayouts(table, row, columns)) {
                     if (cell.RowSpan > 1 && cell.Viewport == null && cell.TextRotation == 0 &&
-                        cell.Images.Count == 0 && cell.CheckBoxes.Count == 0 && cell.FormFields.Count == 0 &&
+                        cell.Images.Count == 0 && cell.AnchoredImages.Count == 0 && cell.CheckBoxes.Count == 0 && cell.FormFields.Count == 0 &&
                         style.CellDataBars?.ContainsKey((row, cell.Column)) != true &&
                         style.CellIcons?.ContainsKey((row, cell.Column)) != true &&
                         !Enumerable.Range(row, cell.RowSpan).Any(spanRow => GetTableRowFixedHeight(style, spanRow).HasValue ||

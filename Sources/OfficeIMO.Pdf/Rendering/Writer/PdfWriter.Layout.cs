@@ -109,7 +109,9 @@ internal static partial class PdfWriter {
             NamedDestinationName = namedDestinationName;
             CheckBoxes = checkBoxes;
             FormFields = formFields;
-            Images = images;
+            AnchoredImages = images.Count > 0 && images.Any(image => image.Anchor != null)
+                ? images.Where(image => image.Anchor != null).ToArray() : System.Array.Empty<PdfTableCellImage>();
+            Images = AnchoredImages.Count == 0 ? images : images.Where(image => image.Anchor == null).ToArray();
             NoWrap = noWrap;
             Viewport = viewport;
             TextRotation = textRotation;
@@ -128,7 +130,10 @@ internal static partial class PdfWriter {
         public string? NamedDestinationName { get; }
         public System.Collections.Generic.IReadOnlyList<PdfTableCellCheckBox> CheckBoxes { get; }
         public System.Collections.Generic.IReadOnlyList<PdfTableCellFormField> FormFields { get; }
+        /// <summary>The pictures stacked below the cell's text, which make the cell taller.</summary>
         public System.Collections.Generic.IReadOnlyList<PdfTableCellImage> Images { get; }
+        /// <summary>The pictures placed from the cell's content corner, which take no room in the cell.</summary>
+        public System.Collections.Generic.IReadOnlyList<PdfTableCellImage> AnchoredImages { get; init; }
         public bool NoWrap { get; }
         public PdfTableCellViewport? Viewport { get; }
         public int TextRotation { get; }

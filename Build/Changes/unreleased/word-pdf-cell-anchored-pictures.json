@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4671,
+  "packages": ["OfficeIMO.Word.Pdf", "OfficeIMO.Pdf"],
+  "description": "Word to PDF export places pictures anchored in table cells at their anchor without making the row taller."
+}
