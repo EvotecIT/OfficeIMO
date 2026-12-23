@@ -451,17 +451,17 @@ namespace OfficeIMO.Word.Pdf {
             double firstLineIndent = paragraph.FirstLineIndent?.ToPoints() ?? styleDefaults.FirstLineIndent ?? tableStyleDefaults.ParagraphFirstLineIndent ?? 0D;
             WordDocumentTraversal.ListInfo? listInfo = listItem ? WordDocumentTraversal.GetListInfo(paragraph) : null;
             if (listInfo != null) {
-                bool useParagraphStyleIndent = ShouldApplyNativeListParagraphStyleIndent(paragraph);
+                (double? Left, double? FirstLine) styleIndent = ResolveNativeListStyleIndent(paragraph, styleDefaults, listInfo.Value);
                 leftIndent = paragraph.IndentStart?.ToPoints() ??
-                    (useParagraphStyleIndent ? styleDefaults.LeftIndent : null) ??
+                    styleIndent.Left ??
                     ConvertNativeTwipsToPoints(listInfo.Value.LeftIndentTwips ?? ((listInfo.Value.Level + 1) * 720)) ?? leftIndent;
                 double hangingIndent = paragraph.HangingIndent?.ToPoints() ??
-                    (useParagraphStyleIndent ? GetNativeStyleHangingIndent(styleDefaults) : null) ??
+                    GetNativeStyleHangingIndent(styleIndent.FirstLine) ??
                     ConvertNativeTwipsToPoints(listInfo.Value.HangingIndentTwips ?? 360) ?? 0D;
                 firstLineIndent = paragraph.HangingIndent.HasValue
                     ? -hangingIndent
                     : paragraph.FirstLineIndent?.ToPoints() ??
-                        (useParagraphStyleIndent ? styleDefaults.FirstLineIndent : null) ?? -hangingIndent;
+                        styleIndent.FirstLine ?? -hangingIndent;
             }
             leftIndent = NormalizeNativeTableCellIndent(leftIndent);
             rightIndent = NormalizeNativeTableCellIndent(rightIndent);
