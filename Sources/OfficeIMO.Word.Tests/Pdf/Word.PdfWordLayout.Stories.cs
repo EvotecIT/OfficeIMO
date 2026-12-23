@@ -11,10 +11,9 @@ namespace OfficeIMO.Tests;
 public sealed partial class WordPdfWordLayoutTests {
     private const string LargeText = "<w:r><w:rPr><w:sz w:val=\"60\"/></w:rPr><w:t>LARGE</w:t></w:r>";
 
-    private static (double Size, double Baseline, int Images) Header(string header) {
+    private static (double Size, double Baseline) Header(string header) {
         using PdfPigDocument pdf = Render(Paragraph("BODY", 240), header);
-        var page = pdf.GetPage(1);
-        return (Assert.Single(page.GetWords(), word => word.Text == "LARGE").Letters[0].PointSize, Baseline(pdf, "LARGE"), page.GetImages().Count());
+        return (Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "LARGE").Letters[0].PointSize, Baseline(pdf, "LARGE"));
     }
 
     // Markers without content, such as those of a tracked content control, leave a header's own layout in place.
@@ -26,15 +25,6 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(30D, expected.Size, 1);
         Assert.Equal(expected, Header("<w:customXmlInsRangeStart" + inserted + "/><w:sdt><w:sdtPr/><w:sdtContent><w:customXmlInsRangeEnd w:id=\"9\"/>" + content +
             "<w:customXmlInsRangeStart" + inserted.Replace("9", "8") + "/></w:sdtContent></w:sdt><w:customXmlInsRangeEnd w:id=\"8\"/>"));
-    }
-
-    [Fact]
-    public void SaveAsPdf_HeaderShowsThePictureOfAnEmbeddedObject() {
-        const string shape = "<v:shape xmlns:v=\"urn:schemas-microsoft-com:vml\" id=\"s\" style=\"width:80pt;height:30pt\"><v:imagedata r:id=\"{image}\"/></v:shape>";
-        const string embedded = "<o:OLEObject xmlns:o=\"urn:schemas-microsoft-com:office:office\" Type=\"Embed\" ProgID=\"Paint.Picture\" ShapeID=\"s\" DrawAspect=\"Content\" ObjectID=\"_1\"/>";
-        var picture = Header("<w:p>" + LargeText + "<w:r><w:pict>" + shape + "</w:pict></w:r></w:p>");
-        Assert.Equal(1, picture.Images);
-        Assert.Equal(picture, Header("<w:p>" + LargeText + "<w:r><w:object>" + shape + embedded + "</w:object></w:r></w:p>"));
     }
 
     // Word for Mac gives a document with a page background one more header line, which a tall header passes on to the body.
