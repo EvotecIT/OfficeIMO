@@ -15,6 +15,12 @@ public abstract class PdfInlineElement {
     /// <summary>Vertical offset of the element bottom from the text baseline, in points.</summary>
     public global::OfficeIMO.OfficeLength BaselineOffset { get; }
 
+    /// <summary>Space the line keeps above the element, in points, such as an imported picture's effect extent.</summary>
+    internal double SpaceAbove { get; init; }
+
+    /// <summary>The height the element takes above the text baseline, in points.</summary>
+    internal double LineAscent => BaselineOffset.ToPoints() + Height.ToPoints() + SpaceAbove;
+
     /// <summary>Alternative text used when the element is emitted into a tagged document.</summary>
     public string? AltText { get; }
 
@@ -69,6 +75,7 @@ public sealed class PdfInlineImage : PdfInlineElement {
         EquationText = source.EquationText;
         EquationSource = source.EquationSource;
         HangingSpace = source.HangingSpace;
+        SpaceAbove = source.SpaceAbove;
     }
 
     /// <summary>Image fitting mode inside the requested inline frame.</summary>
@@ -157,7 +164,8 @@ public sealed class PdfInlineImage : PdfInlineElement {
             ClipToParagraphFragment = ClipToParagraphFragment,
             EquationText = EquationText,
             EquationSource = EquationSource,
-            HangingSpace = HangingSpace * scale
+            HangingSpace = HangingSpace * scale,
+            SpaceAbove = SpaceAbove * scale
         };
     }
 }

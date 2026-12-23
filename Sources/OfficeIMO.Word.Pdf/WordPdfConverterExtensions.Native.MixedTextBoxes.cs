@@ -24,6 +24,13 @@ public static partial class WordPdfConverterExtensions {
         var paragraphStyle = CreateNativeParagraphStyle(paragraph, defaults, fontMap);
         if (paragraphStyle.SpacingBefore.GetValueOrDefault().ToPoints() is > 0D)
             pdf.ParagraphSpacingBefore(paragraphStyle.SpacingBefore.GetValueOrDefault().ToPoints());
+        // The boxes of a list item stand at its text, after the marker.
+        PdfCore.PdfParagraphStyle boxStyle = paragraphStyle;
+        if (marker != null) {
+            boxStyle = CreateNativeParagraphStyle(paragraph, defaults, fontMap);
+            ApplyNativeInlineListIndent(paragraph, boxStyle);
+            boxStyle.FirstLineIndent = OfficeLength.Zero;
+        }
         bool first = true;
         bool emittedOwnParagraph = false;
         foreach (WordParagraph run in GetNativeMixedTextBoxContentRuns(paragraph, runs, cancellationToken)) {
@@ -75,9 +82,17 @@ public static partial class WordPdfConverterExtensions {
                     continue;
                 }
                 Flush();
-                foreach (WordTextBox box in boxes)
+                foreach (WordTextBox box in boxes) {
+                    // An inline box sits in its line with its effect extents, over the line's own leading.
+                    OfficeXmlNode inline = box.DrawingNode().Child(WordXml.Wp, "inline");
+                    double above = GetNativeInlineEffectExtent(inline, "t");
+                    if (above > 0D) pdf.Spacer(above);
                     RenderNativeTextBox(pdf, box, getMarker, notes, options, defaults, fontMap,
-                        GetNativeTextBoxPlainText(paragraph, box), depth + 1);
+                        GetNativeTextBoxPlainText(paragraph, box), depth + 1, paragraph, boxStyle);
+                    double below = inline.IsNone ? 0D
+                        : GetNativeInlineEffectExtent(inline, "b") + MeasureNativeInlineObjectLine(run, paragraph, defaults, fontMap).Leading;
+                    if (below > 0D) pdf.Spacer(below);
+                }
             }
         }
         Flush();

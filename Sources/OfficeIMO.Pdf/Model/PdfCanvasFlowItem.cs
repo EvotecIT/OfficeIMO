@@ -36,8 +36,8 @@ internal sealed class PdfCanvasFlowItem : PdfCanvasItem {
 
     /// <summary>
     /// The share of the content rectangle's free height placed above the content: 0 keeps it at the top,
-    /// 0.5 centres it and 1 places it at the bottom. Content taller than the rectangle overflows evenly
-    /// the same way.
+    /// 0.5 centres it and 1 places it at the bottom. Content taller than the rectangle starts at
+    /// its top and overflows downward.
     /// </summary>
     internal double ContentAlignment { get; init; }
 }

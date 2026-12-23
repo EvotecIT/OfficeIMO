@@ -6,11 +6,13 @@ public static partial class WordPdfConverterExtensions {
         private readonly INativePdfFlow _flow;
         private readonly OfficeIMO.Pdf.PdfParagraphStyle _style;
         private readonly double _minimumHeight;
+        private readonly double _leading;
         private readonly List<(Action<INativePdfFlow> Render, bool AlignToLineTop)> _objects = new();
 
-        internal NativeObjectParagraphSpacing(INativePdfFlow flow, OfficeIMO.Pdf.PdfParagraphStyle style, double minimumHeight) {
+        internal NativeObjectParagraphSpacing(INativePdfFlow flow, OfficeIMO.Pdf.PdfParagraphStyle style, double minimumHeight, double leading) {
             _flow = flow;
             _style = style;
+            _leading = leading;
             _minimumHeight = minimumHeight;
         }
 
@@ -24,6 +26,8 @@ public static partial class WordPdfConverterExtensions {
             _flow.Panel(content => {
                 var inner = new NativePdfColumnFlow(content, _flow.PageSize);
                 foreach (var item in _objects) item.Render(inner);
+                // VML and anchored shapes keep their established line box.
+                if (_leading > 0D && _objects.Any(item => !item.AlignToLineTop)) inner.Spacer(_leading);
             }, new OfficeIMO.Pdf.PdfPanelStyle {
                 Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D)), BorderWidth = global::OfficeIMO.OfficeLength.Points(0D),
                 SpacingBefore = _style.SpacingBefore ?? global::OfficeIMO.OfficeLength.Zero, SpacingAfter = global::OfficeIMO.OfficeLength.Points((_style.SpacingAfter?.ToPoints()) ?? 0D),
@@ -32,9 +36,65 @@ public static partial class WordPdfConverterExtensions {
                 MinimumContentHeight = _minimumHeight,
                 // Inline objects align with the line's baseline. VML and anchored
                 // shapes retain their line-top position when the minimum grows.
-                AlignContentToBottom = !_objects.All(item => item.AlignToLineTop)
+                ContentAlignment = _objects.All(item => item.AlignToLineTop) ? 0D : 1D
             });
             return true;
+        }
+    }
+
+    /// <summary>The single line that an inline object stands in, and the leading its spacing multiple adds below that line.</summary>
+    private readonly record struct NativeInlineObjectLine(double Height, double Leading);
+
+    /// <summary>
+    /// Measures the line of an inline object under a line-spacing multiple. Word multiplies the line of the font of the
+    /// object's own run, not the object, and leaves the added part below the line. Empty when no multiple adds any.
+    /// </summary>
+    private static NativeInlineObjectLine MeasureNativeInlineObjectLine(WordParagraph run, WordParagraph paragraph, NativeDocumentDefaults defaults,
+        NativeFontMap? fontMap, NativeTableStyleDefaults? table = null) {
+        table ??= NativeTableStyleDefaults.Empty;
+        NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
+        NativeLineSpacing spacing = ResolveNativeParagraphLineSpacing(paragraph, styleDefaults, defaults, table);
+        if (spacing.GridPitch.HasValue || spacing.Rule is not (null or "auto") || !(spacing.Value > 240D)) return default;
+        double size = ResolveNativeTextRunStyle(run, paragraph, table.RunStyle, defaults).FontSize ?? defaults.FontSize;
+        double height = size * (UsesNativeWordPerfectLineHeight(paragraph._document)
+            ? ResolveNativeParagraphSingleLineHeight(paragraph, defaults, styleDefaults, table.RunStyle, fontMap)
+            : ResolveNativeRunSingleLineHeight(run, defaults, styleDefaults, table.RunStyle, fontMap));
+        return double.IsNaN(height) || double.IsInfinity(height) ? default : new(height, (spacing.Value.Value / 240D - 1D) * height);
+    }
+
+    /// <summary>
+    /// The lines whose leading the pictures of a paragraph stand on, by picture source node. The text of a line carries
+    /// the line's leading, and so does the break that ends it. Only a line of pictures, plain spaces and tabs has nothing
+    /// to carry it.
+    /// </summary>
+    private static Dictionary<OfficeXmlNode, NativeInlineObjectLine> MeasureNativePictureLines(WordParagraph paragraph, IReadOnlyList<WordParagraph> runs,
+        NativeDocumentDefaults defaults, NativeFontMap? fontMap, NativeTableStyleDefaults? table = null) {
+        var lines = new Dictionary<OfficeXmlNode, NativeInlineObjectLine>();
+        var pictures = new List<OfficeXmlNode>();
+        NativeInlineObjectLine line = default;
+        bool hasText = false;
+        foreach (WordParagraph run in runs) {
+            if (IsNativeHiddenTextRun(run, paragraph)) continue;
+            int count = pictures.Count;
+            pictures.AddRange(run.EnumerateImages().Select(image => image.OccurrenceNode()));
+            if (pictures.Count > count) {
+                NativeInlineObjectLine own = MeasureNativeInlineObjectLine(run, paragraph, defaults, fontMap, table);
+                if (own.Height > line.Height) line = own;
+            }
+            foreach (char character in run.Text) {
+                if (character is not (' ' or '\t')) hasText = true;
+                if (character is '\n' or '\u2028') EndLine();
+            }
+        }
+        EndLine();
+        return lines;
+
+        void EndLine() {
+            if (!hasText)
+                foreach (OfficeXmlNode picture in pictures) lines[picture] = line;
+            pictures.Clear();
+            line = default;
+            hasText = false;
         }
     }
 

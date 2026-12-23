@@ -39,7 +39,9 @@ public partial class Word {
             var image = Assert.Single(placements, placement => placement.PageNumber == page.Number);
             Assert.Equal(468D, image.Width, 2);
             Assert.Equal(312D, image.Height, 2);
-            Assert.Equal(footer ? 36D : 444D, image.Y, 2);
+            // The document's 1.08 line spacing leaves its leading under the picture. Word places it 37.06 pt above the page end.
+            if (footer) Assert.InRange(image.Y, 36.8D, 37.3D);
+            else Assert.Equal(444D, image.Y, 2);
             var words = page.GetWords().Where(word => word.Text == "BodyMarker").ToArray();
             Assert.NotEmpty(words);
             Assert.All(words, word => {

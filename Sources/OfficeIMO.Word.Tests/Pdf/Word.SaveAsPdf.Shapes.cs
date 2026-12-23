@@ -423,10 +423,13 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("Before native text box", allText);
                 Assert.Contains("Native text box body", allText);
                 Assert.Contains("After native text box", allText);
+                // The text still starts at the left inset of the centered box, 7 cm wide on a 612 pt page.
+                Assert.Equal(214D, pdf.GetPage(1).GetWords().Single(word => word.Text == "Native").Letters[0].StartBaseLine.X, 1D);
             }
 
+            // AddTextBox writes neither an outline (a:ln) nor a shape style, so Word paints no border.
             string content = PdfOperatorSearchText.From(File.ReadAllBytes(pdfPath));
-            Assert.Contains(" re S", content);
+            Assert.DoesNotContain(" re S", content);
         }
     }
 }

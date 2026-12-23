@@ -62,11 +62,24 @@ namespace OfficeIMO.Word.Pdf {
 
             var canvas = new PdfCore.PdfPageCanvas();
             // An anchor may sit above or left of its origin, so the offset is a transform rather than a position.
-            canvas.Effect(OfficeTransform.Translate(placement.X, placement.Y), 1D,
+            canvas.Effect(CreateNativeDrawingPlacement(placement.X, placement.Y, size.Width, size.Height,
+                    GetNativeDrawingRotation(GetNativeWpsShapeProperties(shape.WpsShapeNode()))), 1D,
                 content => content.Shape(nativeShape, global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D)));
             AddNativeGroupCanvas(style, canvas, placement.ParagraphY, layout.RelativeHeight,
                 placement.MarginX ? margins.Left.ToPoints() : null, inFrontOfText: !IsNativeBehindText(layout));
             return true;
+        }
+
+        /// <summary>Admits an anchored shape that leaves the text alone and whose position resolves without pagination.</summary>
+        private static bool CanPlaceNativeBodyShape(WordShape shape, WordSection section, WordPdfExportOptions? options,
+            global::OfficeIMO.OfficePageSize pageSize) {
+            OfficeXmlNode drawing = shape.DrawingNode();
+            if (drawing.Child(Wp, "anchor").IsNone || shape.Hidden == true ||
+                !WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) ||
+                layout.WrapKind != WordDrawingWrapKind.None || CreateNativeShape(shape) == null) return false;
+            return GetNativeShapeDimensions(shape) is { } size &&
+                TryResolveNativeAnchoredImageGeometry(shape._document, drawing, layout, section, pageSize,
+                    GetNativeMargins(section, options), size.Width, size.Height, out _);
         }
 
         /// <summary>
@@ -285,9 +298,25 @@ namespace OfficeIMO.Word.Pdf {
             // Transfer the shared resolver's completed alpha once alongside RGB.
             // Running text-box admission also relies on this separate-opacity contract.
             if (hasDrawingStrokeColor) nativeShape.StrokeOpacity = drawingStroke.A / 255D;
-            nativeShape.StrokeWidth = Math.Max(0D, wordShape.StrokeWidthPoints ?? 1D);
+            nativeShape.StrokeWidth = Math.Max(0D, wordShape.StrokeWidthPoints ??
+                (GetNativeThemeOutline(shapeProperties).Int64Attr("w") is >= 0L and var themeWidth ? themeWidth / 12700D : 1D));
             nativeShape.StrokeDashStyle = MapNativeDrawingPresetDash(drawingOutline);
         }
+
+        /// <summary>The line of the theme that a shape's style refers to, or <see cref="OfficeXmlNode.None"/>.</summary>
+        private static OfficeXmlNode GetNativeThemeOutline(OfficeXmlNode shapeProperties) {
+            if (shapeProperties.IsNone) return default;
+            uint? index = ParseUInt32(shapeProperties.Parent.Child(Wps, "style").Child(A, "lnRef").Attr("idx"));
+            if (index is not > 0U) return default;
+            OfficeXmlNode theme = shapeProperties.PackageThemeNode();
+            if (theme.IsNone) return default;
+            return theme.Child(A, "themeElements").Child(A, "fmtScheme").Child(A, "lnStyleLst").Elements()
+                .Where(child => child.Is(A, "ln")).Skip((int)Math.Min(index.Value, int.MaxValue) - 1).FirstOrDefault();
+        }
+
+        private static bool IsNativePlainThemeOutline(OfficeXmlNode line) =>
+            line.Exists && line.Child(A, "solidFill").Exists && line.Child(A, "custDash").IsNone &&
+            line.Child(A, "prstDash").Attr("val") is null or "solid" && line.Attr("cmpd") is null or "sng";
 
         private static OfficeStrokeDashStyle MapNativeDrawingPresetDash(OfficeXmlNode outline) {
             OfficeXmlNode presetDash = outline.IsNone ? default : outline.Child(A, "prstDash");

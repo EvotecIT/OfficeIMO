@@ -15,7 +15,11 @@ public sealed class PdfPanelStyle {
             _minimumContentHeight = value;
         }
     }
-    internal bool AlignContentToBottom { get; set; }
+    /// <summary>
+    /// The share of the height added to reach <see cref="MinimumContentHeight"/> that goes above the content: 0 keeps
+    /// the content at the top, 0.5 centers it and 1 places it at the bottom.
+    /// </summary>
+    internal double ContentAlignment { get; set; }
     private OfficeAlignment _align = OfficeAlignment.Left;
     private global::OfficeIMO.OfficeLength _borderWidth = global::OfficeIMO.OfficeLength.Points(0.5);
     private global::OfficeIMO.OfficeLength _cornerRadius;
@@ -46,7 +50,7 @@ public sealed class PdfPanelStyle {
     // that advance extends below the frame after its visible text has fitted.
     internal bool AllowTrailingPaddingOverflow { get; set; }
     // Imported paragraph indents may exceed the frame they land in; the insets then shrink to
-    // keep a narrow text column, as Word does, instead of failing the layout.
+    // keep a narrow text column, as Word does, or the width that the panel sets, instead of failing the layout.
     internal bool FitInsetsToFrame { get; set; }
     /// <summary>Imported document policy releasing <see cref="KeepTogether"/> when the whole container can't fit a page frame, so it flows instead of failing.</summary>
     internal bool KeepTogetherOnlyWhenItFits { get; set; }
@@ -227,7 +231,7 @@ public sealed class PdfPanelStyle {
             KeepWithNext = KeepWithNext,
             AnchoredCanvas = AnchoredCanvas,
             MinimumContentHeight = MinimumContentHeight,
-            AlignContentToBottom = AlignContentToBottom
+            ContentAlignment = ContentAlignment
         };
     }
 
