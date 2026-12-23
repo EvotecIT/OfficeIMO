@@ -356,6 +356,8 @@ public static partial class WordPdfConverterExtensions {
         bool includeGeneratedPageNumber = true, bool geometryOnly = false) {
         defaults = defaults with { RunningStoryHasDisallowedTextBoxPeers = HasNativeRunningStoryPeerConstraint(story, defaults) };
         IReadOnlyList<WordElement> elements = story == null ? Array.Empty<WordElement>() : CollapseNativeParagraphElements(story.Elements);
+        if (story != null && !isFooter && AddsNativePageBackgroundParagraph(section._document, options))
+            elements = elements.Append(WordConverterNodes.ParagraphView(section._document, CreateNativeDetachedBodyElement(section._document, "p"))).ToArray();
         RecordNativeRunningStoryJoinDiagnostics(elements, listMarkers, defaults, fontMap, options);
         // Running callbacks are evaluated while the PDF is written, after the
         // operation report is captured. Discover approximation diagnostics now.
@@ -444,6 +446,10 @@ public static partial class WordPdfConverterExtensions {
                     GetNativePageNumberFormat(options), context, null)), global::OfficeIMO.OfficeAlignment.Right);
         };
     }
+
+    /// <summary>Word for Mac anchors a page background in a paragraph of its own, in the default style, at the end of every header.</summary>
+    private static bool AddsNativePageBackgroundParagraph(WordDocument document, WordPdfExportOptions? options) =>
+        !UsesNativeWindowsEdition(options) && document.BodyNode().Parent.WChild("background").Exists;
 
     private static void RecordNativeRunningStoryJoinDiagnostics(IReadOnlyList<WordElement> elements,
         IReadOnlyDictionary<WordParagraph, (int Level, string Marker)> listMarkers, NativeDocumentDefaults defaults,
