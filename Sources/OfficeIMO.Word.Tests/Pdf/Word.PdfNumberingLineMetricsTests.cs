@@ -319,6 +319,9 @@ public partial class Word {
             paragraph.FontFamily = "Body Face"; paragraph.FontSize = global::OfficeIMO.OfficeLength.Points(11);
             paragraph.LineSpacing = global::OfficeIMO.OfficeLineSpacing.Multiple(1D);
             paragraph.SpacingBefore = global::OfficeIMO.OfficeLength.Zero; paragraph.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            // The bullet takes the paragraph mark's formatting where the level sets none.
+            paragraph.Edit(element => (element.ParagraphProperties ??= new ParagraphProperties()).ParagraphMarkRunProperties =
+                new ParagraphMarkRunProperties(new RunFonts { Ascii = "Body Face", HighAnsi = "Body Face" }, new FontSize { Val = "22" }));
         }
         int[] scalars = Enumerable.Range(32, 95).Append(0x2022).ToArray();
         var options = new PdfCreateOptions { DefaultFont = PdfStandardFont.Helvetica };

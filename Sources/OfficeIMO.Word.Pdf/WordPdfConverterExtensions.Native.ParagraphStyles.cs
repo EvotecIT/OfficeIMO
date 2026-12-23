@@ -114,7 +114,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             foreach (PdfCore.PdfTabStop tabStop in ResolveNativeParagraphTabStops(
-                paragraph, style.IndentStart.ToPoints(), style.FirstLineIndent.ToPoints())) {
+                paragraph, style.IndentStart.ToPoints(), style.FirstLineIndent.ToPoints(), style.IndentEnd.ToPoints())) {
                 style.AddTabStop(tabStop);
             }
 
@@ -148,7 +148,7 @@ namespace OfficeIMO.Word.Pdf {
         private static bool IsNativeAdjacentListItem(WordParagraph paragraph, bool next) {
             if (!paragraph.IsListItem) return false;
             OfficeXmlNode sibling = next ? paragraph.Node().NextSibling : paragraph.Node().PreviousSibling;
-            return sibling.IsW("p") && paragraph._document.ParagraphView(sibling).IsListItem;
+            return sibling.IsW("p") && paragraph._listNumberId is { } list && paragraph._document.ParagraphView(sibling)._listNumberId == list;
         }
 
         private static bool UsesNativeContextualSpacing(WordParagraph paragraph) =>
@@ -269,12 +269,13 @@ namespace OfficeIMO.Word.Pdf {
             if (lineHeight.HasValue) return lineHeight.Value;
             OfficeXmlNode markFonts = GetNativeEmptyParagraphMarkFonts(paragraph, runs);
             OfficeXmlNode markProperties = paragraph.Node().WChild("pPr").WChild("rPr");
+            NativeCharacterStyleDefaults markStyle = GetNativeCharacterStyleDefaults(paragraph._document, markProperties);
             return ResolveNativeWordSingleLineHeight(
                 nativeFontMap,
-                ReadNativeOnOff(markProperties.WChild("b")) ?? styleDefaults.Bold ?? tableRunStyleDefaults.Bold ?? nativeDefaults.RunStyle.Bold ?? false,
-                ReadNativeOnOff(markProperties.WChild("i")) ?? styleDefaults.Italic ?? tableRunStyleDefaults.Italic ?? nativeDefaults.RunStyle.Italic ?? false,
+                ReadNativeOnOff(markProperties.WChild("b")) ?? markStyle.Bold ?? styleDefaults.Bold ?? tableRunStyleDefaults.Bold ?? nativeDefaults.RunStyle.Bold ?? false,
+                ReadNativeOnOff(markProperties.WChild("i")) ?? markStyle.Italic ?? styleDefaults.Italic ?? tableRunStyleDefaults.Italic ?? nativeDefaults.RunStyle.Italic ?? false,
                 EnumerateNativeLatinFontFamilies(paragraph._document, markFonts).Concat(EnumerateNativeStyleFontFamilies(
-                    default, styleDefaults, tableRunStyleDefaults, nativeDefaults,
+                    markStyle, styleDefaults, tableRunStyleDefaults, nativeDefaults,
                     nativeFontMap?.UsePdfDefaultForDocumentDefaultFont != true)).ToArray());
         }
 
