@@ -120,7 +120,7 @@ internal sealed partial class PdfReadDocument {
             security = PdfSyntax.ReadSourceSecurityFallback(source, effectiveOptions, cancellationToken);
             security = PdfSyntax.CompleteSourceSecurityFallback(source, map, trailer, security, repairReport, effectiveOptions, cancellationToken);
         } else {
-            security = PdfSyntax.ReadRewrittenOutputSecurityInfo(pdf, trailer, effectiveOptions, cancellationToken);
+            security = PdfSyntax.ReadRewrittenOutputSecurityInfo(pdf, map, trailer, effectiveOptions, cancellationToken);
         }
 
         return new PdfReadDocument(map, trailer, security, repairReport, effectiveOptions, decodedStreamBytes,

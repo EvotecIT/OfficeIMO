@@ -44,7 +44,7 @@ public sealed partial class ArchiveReader {
             if (member.Kind == ArchiveEntryKind.File)
                 ArchiveLimits.Add(ref expanded, member.Length, limits.Expanded, nameof(ArchiveReaderOptions.MaxExpandedBytes));
             ArchiveEntry entry = TarEntry(member.Ordinal, member.Name, member.Length, member.Kind, member.LastWriteTime,
-                member.LinkTarget, member.Mode, member.BodySize);
+                member.LinkTarget, member.Mode, member.BodySize, owner: member.Owner);
             var item = new ArchiveStreamEntry(entry, _ => {
                 // Listing selects nothing; opening a member admits its payload like OpenRead on a staged reader.
                 limits.CheckEntry(member.Length);

@@ -55,6 +55,7 @@ public sealed partial class ArchiveReader {
         ArchiveEntry entry = Entries[ordinal];
         _limits.CheckEntry(entry.Length);
         _limits.Operation.Select(entry.Length);
+        if (KeptSevenZipContent(entry, token) is { } kept) return new MemoryStream(kept, writable: false);
         return SevenZipContent(entry, entry.FolderOrdinal is int folder ? ReadSevenZipFolder(folder, new[] { ordinal }, token) : null);
     }
 
@@ -87,6 +88,6 @@ public sealed partial class ArchiveReader {
         }
     }
 
-    private static MemoryStream SevenZipContent(ArchiveEntry entry, Dictionary<int, byte[]>? contents) =>
-        new(contents?[entry.Ordinal] ?? Array.Empty<byte>(), writable: false);
+    private static ArchiveMemberContent SevenZipContent(ArchiveEntry entry, Dictionary<int, byte[]>? contents) =>
+        new(contents?[entry.Ordinal] ?? Array.Empty<byte>());
 }

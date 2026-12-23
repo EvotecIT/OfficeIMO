@@ -24,7 +24,24 @@ internal sealed class PdfSerializedObject {
         Length = checked(prefix.LongLength + stream.DataLongLength + suffix.LongLength);
     }
 
+    /// <summary>Marks an object whose bytes are inside an object stream, so it adds nothing to the file on its own.</summary>
+    private PdfSerializedObject(int objectStreamNumber, int objectStreamIndex) {
+        _bytes = Array.Empty<byte>();
+        ObjectStreamNumber = objectStreamNumber;
+        ObjectStreamIndex = objectStreamIndex;
+    }
+
     internal long Length { get; }
+
+    /// <summary>The object stream that holds this object, or zero when it is written on its own.</summary>
+    internal int ObjectStreamNumber { get; }
+
+    internal int ObjectStreamIndex { get; }
+
+    internal bool IsStream => _stream is not null || PdfObjectBytes.IsStreamObject(_bytes!);
+
+    internal static PdfSerializedObject InObjectStream(int objectStreamNumber, int index) =>
+        new PdfSerializedObject(objectStreamNumber, index);
 
     internal static PdfSerializedObject FromBytes(byte[] bytes) {
         Guard.NotNull(bytes, nameof(bytes));

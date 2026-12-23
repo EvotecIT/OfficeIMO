@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 4680,
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "Emails with long category lists load much faster: a `Keywords` header, or `CATEGORIES` in an attached calendar invitation or vCard. Each category was compared with every one read before it, so a calendar invitation with 70,000 categories took about 28 seconds to load; it now takes about a seventh of a second."
+}

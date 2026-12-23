@@ -5,10 +5,11 @@ import type { CanopyPivotMapping } from "./pivot.js";
 import { datetime } from "./dates.js";
 import { captureFields } from "../../internal/capture.js";
 import { copyColumns } from "../../internal/rows.js";
-import { copyCellPresentation } from "../../core/presentation.js";
 import { canopyDiagnostics } from "./diagnostics.js";
 import { canopyNumberFormat, canopyXlsxWidth } from "./presentation.js";
-import { canopyDefaultTones } from "./tones.js";
+import { canopyTones } from "./tones.js";
+import type { CanopyTones } from "./tones.js";
+import type { CanopyRowPaint } from "./rule-fallback.js";
 import type { CanopyCapture, CanopyDiagnostic, CanopyExport, CanopyFormat, CanopySourceOptions } from "./types.js";
 
 const columnFields = ["width", "format", "wrapText", "alignment", "rowHeader", "groups"] as const;
@@ -62,14 +63,16 @@ export function prepareCanopyExport(capture: CanopyCapture, format: CanopyFormat
   readonly request: CanopyCapture["request"];
   readonly report: (diagnostic: CanopyDiagnostic) => void;
   readonly pivot: CanopyPivotMapping | undefined;
-  readonly tones: ReadonlyMap<string, Readonly<CellPresentation>>;
+  readonly tones: CanopyTones;
   /** Text columns whose raw scalars must not carry badge labels, because an emitted native rule reads them. */
   readonly ruleOperands: Set<string>;
+  /** Set by the full writer before enumeration when captured rule results need fixed cell styles. */
+  readonly rulePaint: { row?: CanopyRowPaint };
 } {
-  options = captureFields(options, ["tones", "columnOptions", "unsupportedPresentation", "datetime", "xlsx", "signal", "onDiagnostic"]);
+  options = captureFields(options, ["tones", "toneColors", "columnOptions", "unsupportedPresentation", "datetime", "xlsx", "signal", "onDiagnostic"]);
   if (format !== "xlsx" && format !== "csv" && format !== "pdf") throw new TypeError("Canopy export format must be xlsx, csv or pdf.");
   if (!capture || typeof capture.rows !== "function" || !capture.request) throw new TypeError("A portable CanopyX capture with request and rows() is required.");
-  const request = captureFields(capture.request, ["columns", "recordCount", "values", "presentation", "timeZone", "revision", "scope", "total", "matched", "selection", "query", "generatedAt", "grouping", "pivot", "formatRules"]);
+  const request = captureFields(capture.request, ["columns", "recordCount", "values", "presentation", "timeZone", "revision", "scope", "total", "matched", "selection", "query", "generatedAt", "grouping", "pivot", "formatRules", "formatContext"]);
   const pivot = canopyPivot(request);
   const signal = options.signal, values = request.values;
   if (!Array.isArray(request.columns) || !request.columns.length || (request.recordCount !== null && (!Number.isSafeInteger(request.recordCount) || request.recordCount < 0)) ||
@@ -92,22 +95,19 @@ export function prepareCanopyExport(capture: CanopyCapture, format: CanopyFormat
     }
   };
   if (request.presentation !== "text" && request.presentation !== "semantic") throw new TypeError("Canopy captures must declare text or semantic presentation.");
-  const tones = new Map(Object.entries(options.tones ?? {}).map(([name, style]) => {
-    if (!style || typeof style !== "object" || Array.isArray(style)) throw new TypeError("Tone mappings must be portable presentation objects.");
-    return [name, copyCellPresentation(style)] as const;
-  }));
+  const tones = canopyTones(options.tones, options.toneColors);
   const tone = (name: string | undefined, rowId: string, columnId?: string): Readonly<CellPresentation> | undefined => {
     if (name === undefined) return undefined;
     if (typeof name !== "string") throw new TypeError("Canopy tones must be strings.");
-    const style = tones.get(name) ?? canopyDefaultTones.get(name);
+    const style = tones.style(name);
     if (!style && name !== "neutral") fallback({ code: "UNMAPPED_TONE:" + name, rowId, ...(columnId === undefined ? {} : { columnId }) });
     return style;
   };
   // The full writer fills this with columns read by the native rules it emits, before any row is enumerated.
-  const ruleOperands = new Set<string>();
+  const ruleOperands = new Set<string>(), rulePaint: { row?: CanopyRowPaint } = {};
   const ids = new Set<string>();
   const specs = (pivot?.columns ?? request.columns).map(input => {
-    const fields = captureFields(input, ["id", "title", "kind", "width", "pinned", "format", "wrap", "alignment", "diagnostics"]);
+    const fields = captureFields(input, ["id", "title", "kind", "width", "pinned", "format", "wrap", "alignment", "export", "diagnostics"]);
     const column = Object.freeze({ ...fields,
       ...(fields.width === undefined ? {} : { width: Object.freeze(captureFields(fields.width, ["unit", "preferred", "minimum", "maximum"])) }),
       ...(fields.format === undefined ? {} : { format: Object.freeze(captureFields(fields.format, ["minimumFractionDigits", "maximumFractionDigits", "prefix", "suffix"])) }) });
@@ -146,8 +146,8 @@ export function prepareCanopyExport(capture: CanopyCapture, format: CanopyFormat
       if (!row || typeof row.id !== "string" || !row.cells || typeof row.cells !== "object") throw new TypeError("Invalid Canopy export record.");
       pivot?.observe(row);
       diagnostics(row.diagnostics, row.id);
-      const rowStyle = tone(row.tone, row.id), result: ExportValue[] = [];
-      for (const spec of specs) {
+      const rowStyle = tone(row.tone, row.id), paintCell = rulePaint.row?.(row), result: ExportValue[] = [];
+      for (const [index, spec] of specs.entries()) {
         if (!Object.hasOwn(row.cells, spec.id)) throw new TypeError("Canopy record is missing column " + spec.id + ".");
         const cell = row.cells[spec.id];
         if (!cell || typeof cell !== "object" || typeof cell.text !== "string" ||
@@ -171,9 +171,13 @@ export function prepareCanopyExport(capture: CanopyCapture, format: CanopyFormat
         const capturedFormat = pivot && spec.kind === "number" && cell.value !== null ? pivotNumberFormat(cell) : undefined;
         const nativeFormat = spec.nativeFormatOverride === "" ? "General" : spec.nativeFormatOverride ?? capturedFormat;
         const summary = format === "pdf" && pivot && (row.summary || row.grandTotal);
-        const cellStyle = tone(cell.tone, row.id, spec.id), presentation = rowStyle || cellStyle || nativeFormat || summary ? {
-          ...rowStyle, ...(summary ? { bold: true } : {}), ...cellStyle,
-          ...((format === "pdf" || (format === "xlsx" && pivot)) && values === "raw" && nativeFormat !== undefined ? { numberFormat: nativeFormat } : {}) } : undefined;
+        const cellStyle = tone(cell.tone, row.id, spec.id), fixedFormat = (format === "pdf" || (format === "xlsx" && pivot)) && values === "raw" ? nativeFormat : undefined;
+        const paint = paintCell?.(index, cell, { fixed: fixedFormat, own: cellStyle?.numberFormat, base: rowStyle?.numberFormat ?? spec.column.format }, value);
+        // A rule's tone takes the place of the cell's own, so a fill it does not set must not stay behind.
+        const ownStyle = cellStyle && paint?.replaced?.length ? Object.fromEntries(Object.entries(cellStyle).filter(([name]) => !(paint.replaced as readonly string[]).includes(name))) : cellStyle;
+        const presentation = rowStyle || cellStyle || nativeFormat || summary || paint?.row || paint?.cell ? {
+          ...rowStyle, ...paint?.row, ...(summary ? { bold: true } : {}), ...ownStyle, ...paint?.cell,
+          ...(fixedFormat !== undefined && !paint?.cued ? { numberFormat: fixedFormat } : {}) } : undefined;
         // CSV has no presentation or link metadata: emit its selected scalar directly.
         // This also avoids a frozen wrapper for every cell in large CSV captures.
         if (format === "csv") result.push(value);
@@ -190,5 +194,5 @@ export function prepareCanopyExport(capture: CanopyCapture, format: CanopyFormat
     }
     if (rowCount !== null && count !== rowCount) throw new TypeError("Canopy capture did not produce its declared recordCount.");
   } });
-  return Object.freeze({ source, request: Object.freeze({ ...request, columns: Object.freeze(specs.map(spec => spec.input)) }), report, tones, pivot, ruleOperands });
+  return Object.freeze({ source, request: Object.freeze({ ...request, columns: Object.freeze(specs.map(spec => spec.input)) }), report, tones, pivot, ruleOperands, rulePaint });
 }

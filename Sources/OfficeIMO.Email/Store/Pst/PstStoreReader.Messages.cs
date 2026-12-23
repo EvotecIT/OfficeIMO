@@ -3,10 +3,13 @@ using OfficeIMO.Email;
 namespace OfficeIMO.Email.Store;
 
 internal sealed partial class PstStoreReader {
+    private EmailLoadOptions? _projectionOptions;
+    private long _projectionLimit;
+
     private EmailStoreItemSummary CreateSummary(IReadOnlyList<MapiProperty> properties, string location) {
         var document = new EmailDocument { Format = EmailFileFormat.Unknown };
         document.MapiPropertyList.AddRange(properties);
-        ProjectItem(document, properties, location);
+        ProjectItem(document, properties, location, includePropertyValues: false);
         int messageStatus = EmailStoreItemContentAvailability.GetMessageStatus(properties) ?? 0;
         return new EmailStoreItemSummary(
             document,
@@ -124,7 +127,6 @@ internal sealed partial class PstStoreReader {
         PstDecodedObjectBudget? decodedObjectBudget, int? messageCodePage) {
         foreach (PstSubnodeReference recipientTable in subnodes.Values
             .Where(item => item.Type == 0x12).OrderBy(item => item.Nid)) {
-            string recipientLocation = string.Concat(location, "/recipients/", FormatId(recipientTable.Nid));
             try {
                 long? maximumRecipientBytes = decodedObjectBudget == null
                     ? null
@@ -134,7 +136,7 @@ internal sealed partial class PstStoreReader {
                         _options.MaxAttachmentBytes);
                 foreach (EmailRecipient recipient in ReadRecipients(
                     recipientTable,
-                    recipientLocation,
+                    location,
                     maximumRecipientBytes,
                     messageCodePage,
                     maximumRecipientBytes < _options.MaxDecodedPropertyBytesPerItem
@@ -150,7 +152,7 @@ internal sealed partial class PstStoreReader {
                     "EMAIL_STORE_PST_RECIPIENT_TABLE",
                     exception.Message,
                     OfficeDiagnosticSeverity.Error,
-                    recipientLocation));
+                    GetRecipientLocation(location, recipientTable)));
             }
         }
     }
@@ -348,18 +350,15 @@ internal sealed partial class PstStoreReader {
     }
 
     private void ProjectItem(EmailDocument document, IReadOnlyList<MapiProperty> properties,
-        string location, long? maximumDecodedBytes = null) {
+        string location, long? maximumDecodedBytes = null, bool includePropertyValues = true) {
         int? codePage = properties.GetNullableMapiValue(MapiKnownProperties.PidTag.MessageCodepage) ??
             properties.GetNullableMapiValue(MapiKnownProperties.PidTag.InternetCodepage) ??
             properties.GetNullableMapiValue(MapiKnownProperties.PidTag.CodePageId);
-        EmailReadResult projection = EmailMapiProjection.Project(document, codePage, location: location,
-            options: EmailStoreMessageReader.CreateOptions(
-                _options,
-                includeAttachmentContent: false,
-                maxDecodedPropertyBytes: maximumDecodedBytes),
-            cancellationToken: _cancellationToken);
+        IReadOnlyList<EmailDiagnostic> diagnostics = EmailMapiProjection.Project(document, codePage,
+            GetProjectionOptions(maximumDecodedBytes ?? _options.MaxDecodedPropertyBytesPerItem), location,
+            includePropertyValues, _cancellationToken);
         document.Subject = PstPropertyContextReader.DecodeMarkedSubject(properties) ?? document.Subject;
-        foreach (EmailDiagnostic diagnostic in projection.Diagnostics) {
+        foreach (EmailDiagnostic diagnostic in diagnostics) {
             _diagnostics.Add(new EmailStoreDiagnostic(
                 diagnostic.Code,
                 diagnostic.Message,
@@ -372,18 +371,30 @@ internal sealed partial class PstStoreReader {
         }
     }
 
-    private IReadOnlyList<EmailRecipient> ReadRecipients(PstSubnodeReference table, string location,
+    // Most items of a store are read with the same limits.
+    private EmailLoadOptions GetProjectionOptions(long maximumDecodedBytes) {
+        if (_projectionOptions == null || _projectionLimit != maximumDecodedBytes) {
+            _projectionOptions = EmailStoreMessageReader.CreateOptions(_options,
+                includeAttachmentContent: false, maxDecodedPropertyBytes: maximumDecodedBytes);
+            _projectionLimit = maximumDecodedBytes;
+        }
+        return _projectionOptions;
+    }
+
+    private static string GetRecipientLocation(string itemLocation, PstSubnodeReference table) =>
+        string.Concat(itemLocation, "/recipients/", FormatId(table.Nid));
+
+    private IReadOnlyList<EmailRecipient> ReadRecipients(PstSubnodeReference table, string itemLocation,
         long? maximumDecodedBytes, int? messageCodePage, string limitName) {
         long effectiveMaximum = maximumDecodedBytes ?? _options.MaxDecodedPropertyBytesPerItem;
-        PstDataTree data = Ndb.ReadDataTree(
-            table.DataBid, effectiveMaximum, _cancellationToken, limitName);
         IReadOnlyDictionary<uint, PstSubnodeReference> subnodes =
             Ndb.ReadSubnodes(table.SubnodeBid, _cancellationToken);
-        var heap = new PstHeap(data, subnodes, Ndb, _options, _cancellationToken);
+        PstHeap heap = CreateShortLivedHeap(table.DataBid, subnodes, effectiveMaximum, limitName);
         IReadOnlyList<IReadOnlyList<MapiProperty>> rows = new PstTableContextReader(
             heap, Ndb.IsUnicode, _options, _cancellationToken,
-            message => AddTableCellDiagnostic(message, location),
+            message => AddTableCellDiagnostic(message, GetRecipientLocation(itemLocation, table)),
             effectiveMaximum, messageCodePage, limitName).ReadRows();
+        heap.ReturnBlock();
         var recipients = new List<EmailRecipient>(rows.Count);
         foreach (IReadOnlyList<MapiProperty> row in rows) {
             _namedProperties.Apply(row);
@@ -403,7 +414,7 @@ internal sealed partial class PstStoreReader {
                 MapiDisplayType = row.GetNullableMapiValue(MapiKnownProperties.PidTag.DisplayType),
                 MapiDisplayTypeEx = row.GetNullableMapiValue(MapiKnownProperties.PidTag.DisplayTypeEx)
             };
-            foreach (MapiProperty property in row) recipient.MapiProperties.Add(property);
+            recipient.MapiPropertyList.AddRange(row);
             recipients.Add(recipient);
         }
         return recipients;
@@ -418,10 +429,13 @@ internal sealed partial class PstStoreReader {
         try {
             IReadOnlyDictionary<uint, PstSubnodeReference> subnodes = knownSubnodes ??
                 Ndb.ReadSubnodes(subnodeBid, _cancellationToken);
-            PstHeap heap = CreateHeap(dataBid, subnodeBid, subnodes, maximumDecodedBytes, limitName);
-            return ReadProperties(heap, location, sourceHnids, includedPropertyIds,
+            PstHeap heap = CreateShortLivedHeap(dataBid, subnodes,
+                maximumDecodedBytes ?? _options.MaxDecodedPropertyBytesPerItem, limitName);
+            IReadOnlyList<MapiProperty> properties = ReadProperties(heap, location, sourceHnids, includedPropertyIds,
                 deferredPropertyIds: null, applyNamedProperties: applyNamedProperties,
                 maximumDecodedBytes: maximumDecodedBytes, limitName: limitName);
+            heap.ReturnBlock();
+            return properties;
         } catch (OfficeLimitExceededException limitException) when (limitException.Owner == OfficeLimitOwners.EmailStore) {
             throw;
         } catch (Exception exception) when (exception is InvalidDataException || exception is NotSupportedException) {
@@ -433,6 +447,14 @@ internal sealed partial class PstStoreReader {
             return Array.Empty<MapiProperty>();
         }
     }
+
+    // For a heap that is read at once and not kept, unlike one that streams attachment content later.
+    private PstHeap CreateShortLivedHeap(ulong dataBid, IReadOnlyDictionary<uint, PstSubnodeReference> subnodes,
+        long maximumBytes, string limitName) =>
+        Ndb.TryReadHeapBlock(dataBid, maximumBytes, _cancellationToken, limitName, out ArraySegment<byte> block)
+            ? new PstHeap(block, subnodes, Ndb, _options, _cancellationToken)
+            : new PstHeap(Ndb.OpenDataTree(dataBid, maximumBytes, _cancellationToken, limitName),
+                subnodes, Ndb, _options, _cancellationToken);
 
     private PstHeap CreateHeap(ulong dataBid, ulong subnodeBid,
         IReadOnlyDictionary<uint, PstSubnodeReference> subnodes,

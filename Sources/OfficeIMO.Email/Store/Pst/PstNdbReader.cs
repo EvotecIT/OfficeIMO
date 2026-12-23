@@ -1,7 +1,9 @@
 namespace OfficeIMO.Email.Store;
 
 internal sealed partial class PstNdbReader {
+    private static readonly IReadOnlyDictionary<uint, PstSubnodeReference> NoSubnodes = new Dictionary<uint, PstSubnodeReference>();
     private readonly Stream _stream;
+    private readonly long _streamLength;
     private readonly PstHeader _header;
     private readonly EmailStoreReaderOptions _options;
     private readonly CancellationToken _cancellationToken;
@@ -11,10 +13,12 @@ internal sealed partial class PstNdbReader {
     private readonly PstTraversalCounter _traversalCounter;
     private readonly List<long> _descent = new List<long>();
     private bool _indexesLoaded;
+    private byte[]? _heapBuffer;
 
     internal PstNdbReader(Stream stream, PstHeader header, EmailStoreReaderOptions options,
         CancellationToken cancellationToken) {
         _stream = stream;
+        _streamLength = stream.Length;
         _header = header;
         _options = options;
         _cancellationToken = cancellationToken;
@@ -59,7 +63,11 @@ internal sealed partial class PstNdbReader {
     internal PstDataTree ReadDataTree(ulong bid, long maximumBytes,
         CancellationToken cancellationToken = default,
         string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)) {
-        var blocks = new List<byte[]>(1);
+        if ((bid & 0x02) == 0) {
+            byte[] single = ReadSingleBlock(bid, maximumBytes, cancellationToken, limitName);
+            return new PstDataTree(new[] { single }, single.Length);
+        }
+        var blocks = new List<byte[]>();
         long length = 0;
         foreach (byte[] block in EnumerateDataBlocks(bid, maximumBytes, cancellationToken, limitName)) {
             blocks.Add(block);
@@ -72,6 +80,7 @@ internal sealed partial class PstNdbReader {
     internal PstDataTree OpenDataTree(ulong bid, long maximumBytes,
         CancellationToken cancellationToken = default,
         string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)) {
+        if ((bid & 0x02) == 0) return ReadDataTree(bid, maximumBytes, cancellationToken, limitName);
         int cacheCapacity = Math.Max(4, Math.Min(64, _options.MaxCachedBTreePages));
         return new PstDataTree(
             () => EnumerateDataBlocks(bid, maximumBytes, cancellationToken, limitName), cacheCapacity);
@@ -81,21 +90,20 @@ internal sealed partial class PstNdbReader {
     internal IEnumerable<byte[]> EnumerateDataBlocks(ulong bid, long maximumBytes,
         CancellationToken cancellationToken = default,
         string limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem)) {
-        var byteBudget = new PstDecodedByteBudget(maximumBytes, limitName);
-        PstTraversalBudget budget = CreateBudget(cancellationToken);
         if ((bid & 0x02) == 0) {
-            budget.CheckDepth(0);
-            yield return ReadDataBlock(PstBinary.NormalizeBid(bid), budget, byteBudget);
+            yield return ReadSingleBlock(bid, maximumBytes, cancellationToken, limitName);
             yield break;
         }
+        var byteBudget = new PstDecodedByteBudget(maximumBytes, limitName);
+        PstTraversalBudget budget = CreateBudget(cancellationToken);
         foreach (byte[] block in EnumerateDataBlocksCore(bid, depth: 0, new HashSet<ulong>(),
             budget, byteBudget)) yield return block;
     }
 
     internal IReadOnlyDictionary<uint, PstSubnodeReference> ReadSubnodes(ulong bid,
         CancellationToken cancellationToken = default) {
+        if (bid == 0) return NoSubnodes;
         var result = new Dictionary<uint, PstSubnodeReference>();
-        if (bid == 0) return result;
         ReadSubnodeBlock(bid, result, 0, null, CreateBudget(cancellationToken));
         return result;
     }
@@ -201,7 +209,7 @@ internal sealed partial class PstNdbReader {
     }
 
     private bool TryFindBlock(ulong normalizedBid, PstTraversalBudget budget,
-        out PstBlockReference? block) {
+        out PstBlockReference block) {
         long offset = _header.BbtRootOffset;
         _descent.Clear();
         for (int depth = 0; ; depth++) {
@@ -210,7 +218,7 @@ internal sealed partial class PstNdbReader {
             PstBTreePage page = ReadPage(offset, 0x80, budget);
             if (page.Level > 0) {
                 if (!TrySelectChild(page, normalizedBid, isBlockTree: true, out offset)) {
-                    block = null;
+                    block = default;
                     return false;
                 }
                 continue;
@@ -225,7 +233,7 @@ internal sealed partial class PstNdbReader {
                     return true;
                 }
             }
-            block = null;
+            block = default;
             return false;
         }
     }
@@ -257,7 +265,7 @@ internal sealed partial class PstNdbReader {
     private PstBTreePage ReadPage(long offset, byte expectedType, PstTraversalBudget budget) {
         budget.CountStructure();
         if (!_pageCache.TryGet(offset, out byte[]? cached)) {
-            cached = PstBinary.ReadAt(_stream, offset, _header.PageSize);
+            cached = PstBinary.ReadAt(_stream, _streamLength, offset, _header.PageSize);
             _pageCache.Add(offset, cached);
         }
         byte[] bytes = cached!;
@@ -364,6 +372,37 @@ internal sealed partial class PstNdbReader {
         }
     }
 
+    private byte[] ReadSingleBlock(ulong bid, long maximumBytes, CancellationToken cancellationToken, string limitName) {
+        PstTraversalBudget budget = CreateBudget(cancellationToken);
+        budget.CheckDepth(0);
+        return ReadDataBlock(PstBinary.NormalizeBid(bid), budget, new PstDecodedByteBudget(maximumBytes, limitName));
+    }
+
+    /// <summary>
+    /// Reads a node of one block into a buffer that <see cref="ReturnHeapBlock"/> makes available again.
+    /// Returns false for a node that has to be read as a data tree.
+    /// </summary>
+    internal bool TryReadHeapBlock(ulong bid, long maximumBytes, CancellationToken cancellationToken,
+        string limitName, out ArraySegment<byte> heapBlock) {
+        heapBlock = default;
+        if ((bid & 0x02) != 0 || _header.Variant == PstVariant.Unicode4K) return false;
+        PstTraversalBudget budget = CreateBudget(cancellationToken);
+        budget.CheckDepth(0);
+        var byteBudget = new PstDecodedByteBudget(maximumBytes, limitName);
+        PstBlockReference block = GetBlock(PstBinary.NormalizeBid(bid), budget);
+        ValidateBlockRange(block);
+        byte[]? buffer = _heapBuffer;
+        _heapBuffer = null;
+        if (buffer == null || buffer.Length < block.DataLength) buffer = new byte[Math.Max(8192, block.DataLength)];
+        PstBinary.ReadInto(_stream, _streamLength, block.Offset, buffer, block.DataLength);
+        PstCrypt.Decode(buffer, block.DataLength, _header.CryptMethod, block.Bid);
+        byteBudget.Add(block.DataLength);
+        heapBlock = new ArraySegment<byte>(buffer, 0, block.DataLength);
+        return true;
+    }
+
+    internal void ReturnHeapBlock(ArraySegment<byte> heapBlock) => _heapBuffer = heapBlock.Array;
+
     private byte[] ReadDataBlock(ulong key, PstTraversalBudget budget, PstDecodedByteBudget byteBudget) {
         PstBlockReference block = GetBlock(key, budget);
         byte[] bytes = ReadBlockPayload(block);
@@ -420,23 +459,26 @@ internal sealed partial class PstNdbReader {
         }
     }
 
-    private byte[] ReadBlockPayload(PstBlockReference block) {
+    private void ValidateBlockRange(PstBlockReference block) {
         if (block.DataLength < 0) throw new InvalidDataException("A PST block has an invalid length.");
-        if (block.Offset < 0 || block.Offset > _stream.Length - block.DataLength) {
+        if (block.Offset < 0 || block.Offset > _streamLength - block.DataLength) {
             throw new InvalidDataException("A PST block points outside the source stream.");
         }
-        byte[] payload = PstBinary.ReadAt(_stream, block.Offset, block.DataLength);
+    }
+
+    private byte[] ReadBlockPayload(PstBlockReference block) {
+        ValidateBlockRange(block);
+        byte[] payload = PstBinary.ReadAt(_stream, _streamLength, block.Offset, block.DataLength);
         return _header.Variant == PstVariant.Unicode4K && block.DecodedLength != payload.Length
             ? PstDeflate.Decode(payload, block.DecodedLength)
             : payload;
     }
 
     private PstBlockReference GetBlock(ulong normalizedBid, PstTraversalBudget budget) {
-        PstBlockReference? block;
         bool found = _indexesLoaded
-            ? _blocks.TryGetValue(normalizedBid, out block)
+            ? _blocks.TryGetValue(normalizedBid, out PstBlockReference block)
             : TryFindBlock(normalizedBid, budget, out block);
-        if (!found || block == null) {
+        if (!found) {
             throw new InvalidDataException(string.Concat("The PST BBT does not contain BID 0x",
                 normalizedBid.ToString("X", CultureInfo.InvariantCulture), "."));
         }

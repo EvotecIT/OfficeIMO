@@ -8,7 +8,7 @@ public sealed partial class ArchiveReader {
         var bytes = new byte[(int)entry.Length];
         using var output = new MemoryStream(bytes, writable: true);
         _package!.CopyPayload(ordinal, output, PackageCopyBuffer(entry.Length), token);
-        return new MemoryStream(bytes, writable: false);
+        return new ArchiveMemberContent(bytes);
     }
 
     private void CopyPackageMember(int ordinal, Stream destination, CancellationToken token) {

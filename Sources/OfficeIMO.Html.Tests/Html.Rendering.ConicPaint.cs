@@ -3,6 +3,7 @@ using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;
 using PdfCore = OfficeIMO.Pdf;
 using Xunit;
+using OfficeIMO.TestSupport;
 
 namespace OfficeIMO.Tests;
 
@@ -20,7 +21,7 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.DoesNotContain(result.Report.Warnings, warning => warning.Code == "HtmlPdfDrawingEffectRasterized");
         Assert.Empty(PdfCore.PdfImageExtractor.ExtractImages(pdf));
-        Assert.Contains("/S /Luminosity", System.Text.Encoding.ASCII.GetString(pdf), StringComparison.Ordinal);
+        Assert.Contains("/S /Luminosity", PdfSyntaxText.Read(pdf), StringComparison.Ordinal);
         var drawing = PdfCore.PdfReadDocument.Open(pdf).Pages[0].ToDrawing();
         OfficeRasterImage raster = OfficeDrawingRasterRenderer.Render(drawing);
         Assert.InRange(raster.GetPixel(60, 60).A, (byte)64, (byte)192);

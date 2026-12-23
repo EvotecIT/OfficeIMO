@@ -130,6 +130,30 @@ internal sealed class TarSource : IDisposable {
     /// <summary>Decode work of every stream read through <see cref="SeekTable"/>, classification included.</summary>
     internal ZstandardSeekableWork? SeekableWork { get; }
 
+    /// <summary>Digests that a Debian package declares for its files, by path below the root.</summary>
+    internal Dictionary<string, LinuxPackages.PackageHash>? Digests { get; set; }
+
+    internal List<TarArchiveEntry> ReadDirectory(ArchiveLimits limits, CancellationToken token, bool checkEntrySize = true) {
+        List<TarArchiveEntry> entries = TarArchiveContent.ReadDirectory(Stream, limits, token, checkEntrySize);
+        if (Digests is { Count: > 0 } digests) {
+            foreach (TarArchiveEntry entry in entries) {
+                if (entry.Kind == ArchiveEntryKind.File && digests.TryGetValue(LinuxPackages.LinuxPackageText.FileKey(entry.Name), out var digest))
+                    entry.Digest = digest;
+            }
+        }
+        return entries;
+    }
+
+    /// <summary>Takes ownership of content decoded elsewhere, which is a TAR or, for the caller to refuse, something else.</summary>
+    internal static TarSource Staged(ArchiveSpillStream staged, StreamCodec codec, long decodeWork, CancellationToken token) {
+        var head = new byte[1024];
+        staged.Position = 0;
+        int length = Fill(staged, head, token);
+        bool tar = TarArchiveContent.IsHeader(head, length) || TarArchiveContent.IsEmptyArchive(staged, head, length, token);
+        staged.Position = 0;
+        return new TarSource(staged, staged, tar, codec, decodeWork: decodeWork);
+    }
+
     /// <summary>Opens a seekable TAR positioned at its start, plain or compressed.</summary>
     internal static TarSource Open(Stream source, ArchiveLimits limits, CancellationToken token) {
         TarSource content = OpenContent(source, limits, token);
@@ -332,7 +356,7 @@ internal sealed class TarSource : IDisposable {
     /// files, otherwise they are skipped.</summary>
     internal List<(TarArchiveEntry Entry, string Path)> SelectFiles(ArchiveLimits limits, CancellationToken token, bool rejectLinks,
         Action<TarArchiveEntry, string>? directory = null, Action<TarArchiveEntry, string>? link = null) {
-        List<TarArchiveEntry> entries = TarArchiveContent.ReadDirectory(Stream, limits, token);
+        List<TarArchiveEntry> entries = ReadDirectory(limits, token);
         var paths = new ArchivePaths(limits);
         var selected = new List<(TarArchiveEntry, string)>();
         long declared = 0;

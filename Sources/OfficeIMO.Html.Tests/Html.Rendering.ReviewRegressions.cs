@@ -5,6 +5,7 @@ using OfficeIMO.Tests.Pdf;
 using System.Text;
 using PdfCore = OfficeIMO.Pdf;
 using Xunit;
+using OfficeIMO.TestSupport;
 
 namespace OfficeIMO.Tests;
 
@@ -246,7 +247,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = (OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions {
             PdfOptions = { ResourcePolicy = PdfCore.PdfResourcePolicy.CreatePortableDeterministic() }
         })).ToBytes();
-        string rawPdf = Encoding.ASCII.GetString(pdf);
+        string rawPdf = PdfSyntaxText.Read(pdf);
 
         Assert.Contains("/BaseFont /Helvetica", rawPdf, StringComparison.Ordinal);
         Assert.DoesNotContain("/BaseFont /Times-Roman", rawPdf, StringComparison.Ordinal);

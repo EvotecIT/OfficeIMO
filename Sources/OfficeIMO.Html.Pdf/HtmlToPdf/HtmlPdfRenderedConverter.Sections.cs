@@ -38,6 +38,7 @@ internal static partial class HtmlPdfRenderedConverter {
         CancellationToken cancellationToken) {
         var bookOptions = options.PdfOptions.Clone();
         bookOptions.UseContentStreamCompressionByDefault();
+        bookOptions.UseCompactFileFormByDefault();
         bookOptions.PageStartParity = null;
         bookOptions.ClearStructuredRunningContent();
         ApplyLibraryDefaultFontEmbedding(options, bookOptions);

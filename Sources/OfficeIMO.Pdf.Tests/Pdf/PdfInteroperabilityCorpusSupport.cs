@@ -53,7 +53,7 @@ internal static class PdfInteroperabilityCorpusSupport {
             new PdfInteroperabilityCorpusCase(
                 "hybrid-reference",
                 PdfExternalDocumentCompatibilityTests.BuildHybridClassicXrefPdfWithXRefStmAndTrailingStaleDuplicatePage(),
-                PdfMutationExecutionMode.AppendOnly,
+                PdfMutationExecutionMode.FullRewrite,
                 null,
                 "classic-xref", "xref-stream", "hybrid-reference"),
             new PdfInteroperabilityCorpusCase(

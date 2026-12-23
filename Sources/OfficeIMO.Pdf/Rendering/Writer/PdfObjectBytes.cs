@@ -218,6 +218,39 @@ internal static class PdfObjectBytes {
         return false;
     }
 
+    /// <summary>Whether a serialized indirect object, whole or in consecutive segments, carries stream data.</summary>
+    internal static bool IsStreamObject(params byte[][] segments) {
+        int segment = segments.Length - 1;
+        int index = segment < 0 ? 0 : segments[segment].Length;
+        return EndsWithKeyword(segments, ref segment, ref index, "endobj") && EndsWithKeyword(segments, ref segment, ref index, "endstream");
+    }
+
+    private static bool EndsWithKeyword(byte[][] segments, ref int segment, ref int index, string keyword) {
+        int remaining = keyword.Length;
+        while (segment >= 0) {
+            if (index == 0) {
+                if (--segment >= 0) index = segments[segment].Length;
+                continue;
+            }
+            byte value = segments[segment][--index];
+            if (remaining == keyword.Length && (value == '\n' || value == '\r' || value == ' ')) continue;
+            if (value != keyword[--remaining]) return false;
+            if (remaining == 0) return true;
+        }
+        return false;
+    }
+
+    /// <summary>The value between the "N 0 obj" and "endobj" lines of an object serialized by this class.</summary>
+    internal static ArraySegment<byte> GetBody(int objectNumber, byte[] serialized) {
+        int start = GetObjectHeaderLength(objectNumber);
+        int end = serialized.Length - "endobj\n".Length;
+        if (end <= start || serialized[start - 1] != '\n' || serialized[end] != 'e') {
+            throw new InvalidOperationException("An object stream requires a canonical indirect-object envelope.");
+        }
+        if (serialized[end - 1] == '\n') end--;
+        return new ArraySegment<byte>(serialized, start, end - start);
+    }
+
     internal static byte[] Concat(params byte[][] parts) {
         int length = 0;
         foreach (byte[] part in parts) {

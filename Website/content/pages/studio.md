@@ -29,7 +29,7 @@ Read the [Studio privacy policy](/studio/privacy/) for details about local docum
 |---|---|---|
 | Assemble a delivery PDF | Combine PDFs, supported Office files, and images | Inspect conversion diagnostics for each input |
 | Remove sensitive content | Mark redactions and review permanent removal | Save a separate output and inspect the verification evidence |
-| Compare revisions | Compare PDFs and open the resulting report | A visual comparison does not establish semantic equivalence |
+| Compare revisions | On Mac, iPad and iPhone, step through changed text, images and pages on both PDFs; on Windows and Linux, compare how the pages look and save a report | A comparison does not establish semantic equivalence |
 | Reduce document overhead | Run supported lossless optimization | Scan image downsampling is a separate capability |
 | Print | On Windows and Linux, navigate output sides, check printer settings and see printable margins when the driver reports them | Driver-specific color settings and physical-printer acceptance remain open |
 
@@ -49,7 +49,7 @@ A native SwiftUI app for Mac, iPad and iPhone runs the same OfficeIMO engine, co
 - **View documents:** Word, Excel, PowerPoint, RTF, Markdown, OpenDocument, HTML, XPS, Visio, Publisher, OpenDocument Draw and EPUB files open read-only as their PDF conversion, with **Save as PDF** and **Edit as PDF**. Markdown is shown as converted PDF pages, not rendered Markdown. Files larger than 100 MB are not opened.
 - **Shortcuts:** actions with Siri and Spotlight phrases combine PDFs, make a PDF from images, extract pages, get a PDF's text, make a PDF searchable, and convert a document to PDF.
 
-The start screen offers conversion, combining files, a PDF from photos or a scan, a blank PDF and a sample. Comparison, editing existing text and images, visible certificate signatures and the document assistant are still desktop-only. The [feature table](#features) compares each system.
+The start screen offers conversion, combining files, a PDF from photos or a scan, a blank PDF and a sample. Editing existing text and images, visible certificate signatures and the document assistant are still desktop-only. The [feature table](#features) compares each system.
 
 ## Get Studio
 

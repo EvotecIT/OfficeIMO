@@ -212,7 +212,7 @@ public class PdfComplianceGateTests {
     public void HtmlPdfUa1Fixture_ContainsFormalAccessibilityPrimitivesAndEmbeddedFonts() {
         byte[] bytes = CreateHtmlPdfUa1Fixture();
         WriteProofPdf("officeimo-html-pdfua1.pdf", bytes);
-        string raw = Encoding.ASCII.GetString(bytes);
+        string raw = OfficeIMO.TestSupport.PdfSyntaxText.Read(bytes);
         PdfDocumentInfo info = PdfInspector.Inspect(bytes);
         PdfTaggedContentInfo tagged = Assert.IsType<PdfTaggedContentInfo>(info.TaggedContent);
 

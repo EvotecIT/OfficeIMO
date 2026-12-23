@@ -69,7 +69,7 @@ internal static partial class PdfAnnotationEditor {
             ValidateCreatedAnnotations(output, created, static number => number, outputReadOptions, cancellationToken);
             return new PdfAnnotationEditResult(output, created.Count, plan, proof, readOptions: outputReadOptions);
         }
-        PdfObjectGraphPruner.PruneUnreachableObjects(objects, catalog, cancellationToken); output = RewriteAllObjects(objects, catalog, PdfReadDocument.Open(pdf, readOptions, cancellationToken).UncheckedMetadata, pdf, out IReadOnlyDictionary<int, int> numberMap, cancellationToken);
+        PdfObjectGraphPruner.PruneUnreachableObjects(objects, catalog, cancellationToken); output = RewriteAllObjects(objects, catalog, PdfReadDocument.Open(pdf, readOptions, cancellationToken), pdf, out IReadOnlyDictionary<int, int> numberMap, cancellationToken);
         PdfLoadOptions rewrittenReadOptions = PdfLoadOptions.ForGeneratedOutput(readOptions, pdf, output, generatedGrowth);
         ValidateCreatedAnnotations(output, created, number => numberMap[number], rewrittenReadOptions, cancellationToken);
         return CreateFullRewriteResult(pdf, output, created.Count, plan, annotationsChanged: true, readOptions: readOptions, rewrittenReadOptions: rewrittenReadOptions, objectNumberMap: numberMap, cancellationToken: cancellationToken);

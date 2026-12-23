@@ -156,6 +156,20 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
+    [InlineData("table")]
+    [InlineData("tbody")]
+    [InlineData("tr")]
+    public void HtmlTableGeometry_SpannedCellsOfABlockDisplayedTableConvertToPdf(string blockElement) {
+        string html = TableGeometrySource("<style>" + blockElement + "{display:block}</style><table>"
+            + "<tr><td colspan='2'>Wide</td></tr><tr><td rowspan='2'>Tall</td><td>Right</td></tr><tr><td>Below</td></tr></table>");
+
+        PdfCore.PdfReadDocument pdf = PdfCore.PdfReadDocument.Open((HtmlConversionDocument.Parse(html).ToPdf(new HtmlPdfExportOptions())).ToBytes());
+
+        string pdfText = string.Concat(pdf.Pages.SelectMany(page => page.GetTextSpans()).Select(span => span.Text));
+        foreach (string text in new[] { "Wide", "Tall", "Right", "Below" }) Assert.Contains(text, pdfText, StringComparison.Ordinal);
+    }
+
+    [Theory]
     [InlineData("ltr")]
     [InlineData("rtl")]
     public void HtmlTableGeometry_CollapsedBorderColorTiesPreferTheLeadingSourceCell(string direction) {

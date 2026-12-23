@@ -578,7 +578,7 @@ internal sealed partial class ContentStreamBuilder {
         // Most placement matrices are translations; their unit and zero coefficients skip the custom format.
         if (value == 0D) return "0".AsSpan();
         if (value == 1D) return "1".AsSpan();
-        return FormatNumber(value, "0.######");
+        return FormatNumber(value, 6);
     }
 
     private static ReadOnlySpan<char> F(double value) {
@@ -600,7 +600,7 @@ internal sealed partial class ContentStreamBuilder {
             return chars.AsSpan(at, lengths[slot]);
         }
 
-        if (!value.TryFormat(chars.AsSpan(at, FSlotChars), out int written, "0.###", CultureInfo.InvariantCulture)) {
+        if (!PdfNumberFormatter.TryFixedDecimals(value, 3, chars.AsSpan(at, FSlotChars), out int written)) {
             lengths[slot] = 0;
             return value.ToString("0.###", CultureInfo.InvariantCulture).AsSpan();
         }
@@ -619,11 +619,11 @@ internal sealed partial class ContentStreamBuilder {
     // which copies the span immediately, so the buffer can be overwritten by the next call; this avoids
     // a throwaway string per formatted number. Span formatting / StringBuilder.Append(ReadOnlySpan)
     // are not available on netstandard2.0/net472, which fall back to ToString below.
-    private static ReadOnlySpan<char> FormatNumber(double value, string format) {
+    private static ReadOnlySpan<char> FormatNumber(double value, int decimals) {
         char[] buffer = _numberBuffer ??= new char[32];
-        return value.TryFormat(buffer, out int written, format, CultureInfo.InvariantCulture)
+        return PdfNumberFormatter.TryFixedDecimals(value, decimals, buffer, out int written)
             ? buffer.AsSpan(0, written)
-            : value.ToString(format, CultureInfo.InvariantCulture).AsSpan();
+            : PdfNumberFormatter.FixedDecimals(value, decimals).AsSpan();
     }
 #else
     // Matrix coefficients multiply page coordinates; three decimals can move glyphs by tenths of a point.

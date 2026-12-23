@@ -17,10 +17,12 @@ internal static class MimeMessageMetadataProjection {
         if (!string.IsNullOrWhiteSpace(status)) {
             document.MessageMetadata.IsRead = status!.IndexOf('R') >= 0;
         }
+        HashSet<string>? seen = null;
         foreach (string value in MimeHeaderParser.GetValues(headers, "Keywords")) {
+            seen ??= new HashSet<string>(document.MessageMetadata.Categories, StringComparer.Ordinal);
             foreach (string category in SplitKeywords(value)) {
                 string trimmed = category.Trim();
-                if (trimmed.Length > 0 && !document.MessageMetadata.Categories.Contains(trimmed)) {
+                if (trimmed.Length > 0 && seen.Add(trimmed)) {
                     document.MessageMetadata.Categories.Add(trimmed);
                 }
             }

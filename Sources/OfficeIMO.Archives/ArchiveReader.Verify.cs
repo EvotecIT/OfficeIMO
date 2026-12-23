@@ -115,9 +115,9 @@ namespace OfficeIMO.Archives {
                     | (scheme.Cipher == ZipCipher.WinZipAes ? ArchiveIntegrityChecks.Authentication : ArchiveIntegrityChecks.None);
             }
             if (_tar != null)
-                return _tar.Checksummed || _seekableFramesChecksummed ? structure | checksum : structure;
-            if (_package != null)
-                return _package.HasChecksum(entry.Ordinal) ? structure | checksum : structure;
+                return structure | (_tar.Checksummed || _seekableFramesChecksummed ? checksum : ArchiveIntegrityChecks.None)
+                    | (_tarMembers?[entry.Ordinal].Digest?.IsSupported == true ? ArchiveIntegrityChecks.Digest : ArchiveIntegrityChecks.None);
+            if (_package != null) return _package.Checks(entry.Ordinal);
             if (_sevenZip != null)
                 return _sevenZip.HasMemberChecksum(entry.Ordinal) ? structure | checksum : structure;
             if (_rar5 != null)

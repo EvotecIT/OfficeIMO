@@ -166,10 +166,10 @@ internal static partial class PdfWriter {
         if (run.InlineElement != null) {
             return null;
         }
-        if (options != null && PdfMathAlphanumericFallback.TrySplit(run, options, baseFont) is { } mathParts) {
-            // The parts no longer hold uncovered mathematical letters, so each resolves without splitting again.
-            var expanded = new System.Collections.Generic.List<PdfTextRun>(mathParts.Count);
-            foreach (PdfTextRun part in mathParts) {
+        if (options != null && PdfCharacterFallback.TrySplit(run, options, baseFont) is { } simplerParts) {
+            // The parts no longer hold characters that can be written more simply, so each resolves without splitting again.
+            var expanded = new System.Collections.Generic.List<PdfTextRun>(simplerParts.Count);
+            foreach (PdfTextRun part in simplerParts) {
                 expanded.AddRange(ResolveRunFallbackExpansion(part, baseFont, options, substituteUncovered) ?? new[] { part });
             }
             return expanded;

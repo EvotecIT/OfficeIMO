@@ -234,8 +234,18 @@ internal static partial class PdfTextDiagnostics {
                 continue;
             }
 
-            if (PdfMathAlphanumericFallback.TrySplit(sourceRun, options, font) is { } parts) {
-                foreach (PdfTextRun part in parts) AnalyzeResolvedRuns(part);
+            if (PdfCharacterFallback.TrySplit(sourceRun, options, font) is { } parts) {
+                int offset = 0;
+                foreach (PdfTextRun part in parts) {
+                    int first = diagnostics?.Count ?? 0;
+                    AnalyzeResolvedRuns(part);
+                    int length = PdfCharacterFallback.GetSourceLength(sourceRun.Text, offset, part);
+                    // Findings give the position in the run as written, not in its part, where a mathematical letter is shorter.
+                    int unit = part.SourceText == null && length != part.Text.Length ? 2 : 1;
+                    for (int index = first; index < (diagnostics?.Count ?? 0); index++)
+                        diagnostics![index] = diagnostics[index].WithIndex(offset + diagnostics[index].Index * unit);
+                    offset += length;
+                }
             } else {
                 AnalyzeResolvedRuns(sourceRun);
             }
@@ -501,9 +511,12 @@ internal static partial class PdfTextDiagnostics {
     /// <returns>Advanced text layout diagnostics in source order, with one diagnostic per detected limitation.</returns>
     public static IReadOnlyList<PdfTextShapingDiagnostic> AnalyzeAdvancedTextLayout(string text, string source = "") {
         Guard.NotNull(text, nameof(text));
-        return (IReadOnlyList<PdfTextShapingDiagnostic>?)AnalyzeAdvancedTextLayoutCore(text, source, indexOffset: 0)
-            ?? Array.Empty<PdfTextShapingDiagnostic>();
+        return AnalyzeAdvancedTextLayoutPart(text, source, indexOffset: 0);
     }
+
+    /// <summary>Analyzes a part of a run; <paramref name="indexOffset"/> is where the part starts in the run.</summary>
+    internal static IReadOnlyList<PdfTextShapingDiagnostic> AnalyzeAdvancedTextLayoutPart(string text, string source, int indexOffset) =>
+        (IReadOnlyList<PdfTextShapingDiagnostic>?)AnalyzeAdvancedTextLayoutCore(text, source, indexOffset) ?? Array.Empty<PdfTextShapingDiagnostic>();
 
     // Most text has no finding, so the list is created by the first one; null means none.
     private static List<PdfTextShapingDiagnostic>? AnalyzeAdvancedTextLayoutCore(string text, string source, int indexOffset) {

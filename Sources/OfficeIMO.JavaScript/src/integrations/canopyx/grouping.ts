@@ -18,7 +18,8 @@ interface Range {
   readonly text: string;
   readonly expected: Readonly<Record<string, number | null>>;
 }
-interface CanopyGrouped {
+/** @internal */
+export interface CanopyGrouped {
   readonly report: GroupedReportSource;
   verifiedTotals(event: Extract<GroupedReportEvent, { kind: "groupEnd" | "complete" }>): readonly (number | null)[];
 }
@@ -112,14 +113,15 @@ export function canopyGrouped(source: CanopyExport, request: CanopyCapture["requ
           if (operation !== "sum" && operation !== "average") { ordinary[index]!.accept(value); continue; }
           if (typeof value !== "number" || !Number.isFinite(value)) continue;
           counts[index] = counts[index]! + 1;
-          const next = value - corrections[index]!, total = sums[index]! + next;
-          corrections[index] = total - sums[index]! - next; sums[index] = total;
+          // The larger operand decides which rounding error is kept, exactly as the grid adds, so equal rows give an equal total.
+          const sum = sums[index]!, total = sum + value;
+          corrections[index]! += Math.abs(sum) >= Math.abs(value) ? sum - total + value : value - total + sum; sums[index] = total;
         }
       },
       value(index: number): number | null {
         const operation = totals[source.columns[index]!.key];
         return operation === "sum" || operation === "average" ? !counts[index] ? null
-          : operation === "sum" ? sums[index]! : sums[index]! / counts[index]! : ordinary[index]!.value();
+          : operation === "sum" ? sums[index]! + corrections[index]! : (sums[index]! + corrections[index]!) / counts[index]! : ordinary[index]!.value();
       }
     };
   };
@@ -132,15 +134,15 @@ export function canopyGrouped(source: CanopyExport, request: CanopyCapture["requ
     return range;
   };
   const positions = declarations.map(declaration => source.columns.findIndex(column => column.key === declaration.column));
-  const verify = (actual: ReturnType<typeof wireTotals>, expected: Readonly<Record<string, number | null>>): readonly (number | null)[] | undefined => {
-    const verified = format === "pdf" ? source.columns.map((): number | null => null) : undefined;
+  const verify = (actual: ReturnType<typeof wireTotals>, expected: Readonly<Record<string, number | null>>): readonly (number | null)[] => {
+    const verified = source.columns.map((): number | null => null);
     for (const [index, declaration] of declarations.entries()) {
       const position = positions[index]!, observed = actual.value(position), declared = expected[declaration.id]!;
       // Exact producer-wire comparison retains wrong-scope rejection without rounding native caches or applying an epsilon.
       if (observed !== declared) throw new TypeError("Canopy captured aggregate differs from its consumed rows: " + declaration.id + ".");
-      if (verified) verified[position] = declared;
+      verified[position] = declared;
     }
-    return verified && Object.freeze(verified);
+    return Object.freeze(verified);
   };
   const verifiedGroups = new Map<number, readonly (number | null)[]>();
   let verifiedGrand: readonly (number | null)[] | undefined;
@@ -168,8 +170,7 @@ export function canopyGrouped(source: CanopyExport, request: CanopyCapture["requ
       for (let depth = levels.length - 1; depth >= 0; depth--) {
         const group = active[depth]!;
         if (group.range.end === index) {
-          const verified = verify(group.aggregates, group.range.expected);
-          if (verified) verifiedGroups.set(group.range.index, verified);
+          verifiedGroups.set(group.range.index, verify(group.aggregates, group.range.expected));
           active[depth] = undefined;
         }
       }

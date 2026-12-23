@@ -7,6 +7,7 @@ using OfficeIMO.Tests.Pdf;
 using System.Reflection;
 using PdfCore = OfficeIMO.Pdf;
 using Xunit;
+using OfficeIMO.TestSupport;
 
 namespace OfficeIMO.Tests;
 
@@ -1790,7 +1791,7 @@ public sealed partial class HtmlRenderingTests {
         pdfOptions.ResourcePolicy.AllowSystemFontEmbedding = false;
         pdfOptions.PdfOptions.CompressContentStreams = false;
         byte[] pdf = (OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToPdf(pdfOptions)).ToBytes();
-        string raw = Encoding.ASCII.GetString(pdf);
+        string raw = PdfSyntaxText.Read(pdf);
         string pdfText = PdfCore.PdfReadDocument.Open(pdf).ExtractText();
         Assert.Empty(PdfCore.PdfInspector.Inspect(pdf).Bookmarks);
         Assert.Contains("/Artifact << /Type /Layout >> BDC", raw, StringComparison.Ordinal);
@@ -2301,7 +2302,7 @@ public sealed partial class HtmlRenderingTests {
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf(options)).ToBytes();
         PdfCore.PdfDocumentInfo info = PdfCore.PdfInspector.Inspect(pdf);
         PdfCore.PdfTaggedContentInfo tagged = Assert.IsType<PdfCore.PdfTaggedContentInfo>(info.TaggedContent);
-        string raw = Encoding.ASCII.GetString(pdf);
+        string raw = PdfSyntaxText.Read(pdf);
 
         Assert.Collection(rendered.Headings,
             heading => { Assert.Equal("Public label", heading.Text); Assert.Equal(HtmlRenderBookmarkState.Closed, heading.BookmarkState); },
@@ -2385,7 +2386,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains(groups, group => group.Role == HtmlRenderSemanticGroupRole.Artifact && group.Source?.Contains("table", StringComparison.OrdinalIgnoreCase) == true);
         Assert.Equal(1, tagged.StructureElements.Count(element => element.StructureType == "H3"));
         Assert.Equal(1, tagged.StructureElements.Count(element => element.StructureType == "H4"));
-        Assert.Contains("/Artifact << /Type /Layout >> BDC", Encoding.ASCII.GetString(pdf), StringComparison.Ordinal);
+        Assert.Contains("/Artifact << /Type /Layout >> BDC", PdfSyntaxText.Read(pdf), StringComparison.Ordinal);
         Assert.DoesNotContain("Decorative table", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
         Assert.DoesNotContain(PdfCore.PdfInspector.Inspect(pdf).FormFields, field => field.Name == "artifact-field");
         Assert.Single(PdfCore.PdfInspector.Inspect(pdf).FormFields, field => field.Name == "field");
@@ -2525,7 +2526,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.DoesNotContain("Decorative second", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
         Assert.Empty(info.LinkAnnotations);
         Assert.Empty(info.FormFields);
-        Assert.Contains("/Artifact << /Type /Layout >> BDC", Encoding.ASCII.GetString(pdf), StringComparison.Ordinal);
+        Assert.Contains("/Artifact << /Type /Layout >> BDC", PdfSyntaxText.Read(pdf), StringComparison.Ordinal);
         HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
     }
 
@@ -2804,7 +2805,7 @@ public sealed partial class HtmlRenderingTests {
             group.Role == HtmlRenderSemanticGroupRole.Artifact && group.Source?.Contains("top-left", StringComparison.Ordinal) == true);
 
         Assert.Contains(artifact.Visuals.OfType<HtmlRenderText>(), text => text.Text == "Page 1");
-        Assert.Contains("/Artifact << /Type /Layout >> BDC", Encoding.ASCII.GetString(pdf), StringComparison.Ordinal);
+        Assert.Contains("/Artifact << /Type /Layout >> BDC", PdfSyntaxText.Read(pdf), StringComparison.Ordinal);
         Assert.DoesNotContain("Page 1", PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText(), StringComparison.Ordinal);
         Assert.Contains("Page 1", PdfCore.PdfReadDocument.Open(pdf, new PdfCore.PdfLoadOptions { IncludeArtifactText = true }).ExtractText(), StringComparison.Ordinal);
         HtmlRenderTestDriver.AssertOnlyUnselectedFontEstimates(rendered);
@@ -3321,7 +3322,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(rows.Select(row => row.ObjectNumber), body.ChildElementObjectNumbers);
         Assert.Equal(2, tagged.StructureElements.Count(element => element.StructureType == "TH"));
         Assert.Equal(2, tagged.StructureElements.Count(element => element.StructureType == "TD"));
-        string raw = Encoding.ASCII.GetString(pdf);
+        string raw = PdfSyntaxText.Read(pdf);
         Assert.Contains("/Scope /Row", raw, StringComparison.Ordinal);
         Assert.Contains("/ColSpan 2", raw, StringComparison.Ordinal);
         Assert.Contains("/RowSpan 2", raw, StringComparison.Ordinal);

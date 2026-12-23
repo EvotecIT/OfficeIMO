@@ -61,9 +61,11 @@ internal sealed class PstTableContextReader {
             columns.Add(new PstTableColumn(tag, dataOffset, dataSize, bitIndex));
         }
 
-        IReadOnlyList<int> rowIndexes;
+        List<int> rowIndexes;
         try {
             rowIndexes = ReadRowIndexes(rowIndexHid);
+            // The row matrix is read once from start to end.
+            rowIndexes.Sort();
         } catch (InvalidDataException exception) {
             throw CreateTableInfoException(info, columnCount, rowSize, existenceOffset,
                 rowIndexHid, rowsHnid, "row-index", exception);
@@ -77,7 +79,7 @@ internal sealed class PstTableContextReader {
         IEnumerable<byte[]> rowBlocks = _heap.EnumerateHnidBlocks(rowsHnid, maximumRowMatrixBytes, rowMatrixLimitName);
         long decodedBytes = 0;
         using (var cursor = new PstTableRowCursor(rowBlocks, rowSize)) {
-            foreach (int rowIndex in rowIndexes.OrderBy(index => index)) {
+            foreach (int rowIndex in rowIndexes) {
                 _cancellationToken.ThrowIfCancellationRequested();
                 PstTableRow row;
                 try {
@@ -123,8 +125,8 @@ internal sealed class PstTableContextReader {
             " rows=0x", rowsHnid.ToString("X8", CultureInfo.InvariantCulture),
             ": ", exception.Message), exception);
 
-    private IReadOnlyList<int> ReadRowIndexes(uint headerHid) {
-        if (headerHid == 0) return Array.Empty<int>();
+    private List<int> ReadRowIndexes(uint headerHid) {
+        if (headerHid == 0) return new List<int>();
         byte[] header = _heap.GetAllocation(headerHid);
         int valueSize = _isUnicode ? 4 : 2;
         if (header.Length < 8 || header[0] != 0xB5 || header[1] != 4 || header[2] != valueSize) {

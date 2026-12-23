@@ -48,14 +48,15 @@ test("native predicates preserve null guards, numeric operand kinds and typed UT
     highlight("boolean-ne", "mixed", predicate("mixed", "ne", false)),
     highlight("or-branches", "amount", { operator: "or", filters: [{ column: "amount", operator: "ne", values: [1] }, { column: "mixed", operator: "isNotNull", values: [] }], groups: [] })];
   const { xml } = await worksheet(capture(columns, rows, { formatRules }), { datetime: "typed", xlsx: { dateMode: "utc" } });
-  const rules = nativeRules(xml);
-  assert.equal(rules.length, 6);
+  // The icons of a text column have a rule of their own, for text short enough to show them.
+  const written = nativeRules(xml), rules = written.filter(rule => !rule.formula.includes("LENB(INDEX($C:$C,ROW()))<="));
+  assert.deepEqual([written.length, rules.length], [8, 6]);
   for (const rule of rules) assert.ok(rule.formula.includes("NOT(ISBLANK(INDEX("), "Null comparisons must remain false");
   assert.ok(rules[0].formula.includes("ISNUMBER(INDEX($A:$A,ROW()))"));
   assert.ok(rules[0].formula.includes("INDEX($A:$A,ROW())<>1"));
   assert.ok(rules[1].formula.includes("INDEX($A:$A,ROW())=1"));
   assert.ok(!rules[1].formula.includes('"1.0"'), "The numeric column's operand must not remain a text literal");
-  assert.ok(rules[2].formula.includes("INDEX($B:$B,ROW())=46327.375"));
+  assert.ok(rules[2].formula.includes("ROUND(N(INDEX($B:$B,ROW()))*86400000,0)=4002685200000"));
   assert.ok(!rules[2].formula.includes("2026-11-01"), "Typed native date values need a serial operand");
   for (const address of ["B3", "B4"]) assert.match(xml, new RegExp('<c r="' + address + '"[^>]*><v>46327\\.375<\\/v>'));
   assert.ok(rules[3].formula.includes("ISLOGICAL(INDEX($C:$C,ROW()))"));
@@ -69,19 +70,18 @@ test("native predicates preserve null guards, numeric operand kinds and typed UT
 test("unrepresentable predicate profiles report explicit loss instead of emitting a different comparison", async () => {
   const columns = [column("due", "datetime")], rows = [record("date", { due: "2026-11-01T09:00:00Z" })];
   const input = capture(columns, rows, { formatRules: [highlight("date", "due", predicate("due", "eq", "2026-11-01T09:00:00Z"))] });
-  for (const options of [{}, { datetime: "text" }, { datetime: "typed", xlsx: { dateMode: "local" } }])
-    await assert.rejects(exportCanopy(input, "xlsx", options), /DATETIME_RULE_REQUIRES_TYPED_UTC/);
+  await assert.rejects(exportCanopy(input, "xlsx", { datetime: "text" }), /DATETIME_RULE_REQUIRES_TYPED_DATES/);
   const submillisecond = capture(columns, rows, { formatRules: [highlight("date", "due", predicate("due", "eq", 0.5))] });
   await assert.rejects(exportCanopy(submillisecond, "xlsx", { datetime: "typed" }), /UNSUPPORTED_DATETIME_RULE_LITERAL/);
   const diagnostics = [];
-  const { xml } = await worksheet(input, { unsupportedPresentation: "text", onDiagnostic: value => diagnostics.push(value.code) });
-  assert.deepEqual(diagnostics, ["DATETIME_RULE_REQUIRES_TYPED_UTC:date"]); assert.equal(nativeRules(xml).length, 0);
+  const { xml } = await worksheet(input, { datetime: "text", unsupportedPresentation: "text", onDiagnostic: value => diagnostics.push(value.code) });
+  assert.deepEqual(diagnostics, ["DATETIME_RULE_REQUIRES_TYPED_DATES:date"]); assert.equal(nativeRules(xml).length, 0);
   const numeric = capture([column("amount")], [record("number", { amount: 1000 })], {
     formatRules: [highlight("separators", "amount", predicate("amount", "eq", "1'000"))] });
   await assert.rejects(exportCanopy(numeric, "xlsx"), /UNSUPPORTED_NUMERIC_RULE_LITERAL/);
   const text = capture([column("name", "text")], [record("text", { name: "Ada" })], {
-    formatRules: [highlight("name", "name", predicate("name", "eq", "ADA"))] });
-  await assert.rejects(exportCanopy(text, "xlsx"), /UNQUALIFIED_NATIVE_TEXT_COMPARISON/);
+    formatRules: [highlight("name", "name", predicate("name", "matches", "^A"))] });
+  await assert.rejects(exportCanopy(text, "xlsx"), /UNSUPPORTED_RULE_FILTER:matches:name/);
 });
 
 test("native predicate profiles diagnose incompatible raw cells without changing flat capture values", async () => {
@@ -98,12 +98,15 @@ test("native predicate profiles diagnose incompatible raw cells without changing
     const expected = new RegExp("UNSUPPORTED_NATIVE_RULE_CELL_TYPE:" + scenario.type);
     await assert.rejects(exportCanopy(styled, "xlsx", options), expected);
     const diagnostics = [];
-    await assert.rejects(exportCanopy(styled, "xlsx", { ...options, unsupportedPresentation: "text", onDiagnostic: value => diagnostics.push(value.code) }), expected);
+    const lossy = exportCanopy(styled, "xlsx", { ...options, unsupportedPresentation: "text", onDiagnostic: value => diagnostics.push(value.code) });
+    // A typed numeric column still refuses text; a date column keeps the value it cannot convert.
+    if (scenario.type === "number") await assert.rejects(lossy, /does not match column type number/);
+    else assert.match((await readZip(await lossy)).get("xl/worksheets/sheet1.xml").content, new RegExp("<v>" + epoch + "</v>"));
     assert.deepEqual(diagnostics, ["UNSUPPORTED_NATIVE_RULE_CELL_TYPE:" + scenario.type]);
   }
   const columns = [column("mixed", "text")], rows = [record("number", { mixed: 1 }), record("boolean", { mixed: true }), record("string", { mixed: "1" }), record("null", { mixed: null })];
   const { xml } = await worksheet(capture(columns, rows, { formatRules: [highlight("number-kind", "mixed", predicate("mixed", "eq", 1)), highlight("boolean-kind", "mixed", predicate("mixed", "eq", true))] }));
-  const rules = nativeRules(xml);
+  const rules = nativeRules(xml).filter(rule => !rule.formula.includes("LENB("));
   assert.ok(rules[0].formula.includes("ISNUMBER(INDEX($A:$A,ROW()))"));
   assert.ok(rules[1].formula.includes("ISLOGICAL(INDEX($A:$A,ROW()))"));
   assert.match(xml, /<c r="A2"[^>]*><v>1<\/v>/);
@@ -122,6 +125,7 @@ function groupedCapture(values, operation, expected) {
 test("producer-wire aggregates are verified exactly while native caches retain their own arithmetic", async () => {
   for (const scenario of [
     { operation: "sum", values: [0.1, 0.2, 0.3], expected: 0.6, native: 0.6000000000000001 },
+    { operation: "sum", values: [1e15, 0.1, -1e15], expected: 0.1, native: 1e15 + 0.1 - 1e15 },
     { operation: "average", values: [0.1, 0.2, 0.3], expected: 0.6 / 3, native: 0.2 },
     { operation: "sum", values: [null, null], expected: null, native: 0 },
     { operation: "count", values: [null, 2, 1, null], expected: 2, native: 2 },
@@ -146,6 +150,14 @@ test("producer-wire aggregates are verified exactly while native caches retain t
   await assert.rejects(exportCanopy(textCount, "xlsx"), /raw numeric column/);
 });
 
+test("grouped Canopy workbook labels receive the verified producer totals", async () => {
+  for (const total of [0.1, 0.6]) {
+    const observed = [], note = event => { observed.push(event.totals[1]); return "Total"; };
+    await exportCanopy(groupedCapture(total === 0.6 ? [0.1, 0.2, 0.3] : [1e15, 0.1, -1e15], "sum", total), "xlsx", { grouped: { subtotalLabel: note, grandTotalLabel: note } });
+    assert.deepEqual(observed, [total, total]);
+  }
+});
+
 test("grouped Canopy PDF paints the verified producer totals and passes them to label callbacks", async () => {
   for (const scenario of [{ values: [0.1, 0.2, 0.3], total: 0.6, text: "0.6" }, { values: [null, null], total: null }]) {
     const observed = [];
@@ -163,7 +175,7 @@ test("grouped Canopy PDF paints the verified producer totals and passes them to 
   await assert.rejects(exportCanopy(mismatch, "pdf"), /captured aggregate differs/);
 });
 
-test("cell stop masks later columns and mixed native visuals reject without a partial faithful profile", async () => {
+test("a stop masks later columns and gates a later bar with one native stop rule", async () => {
   const columns = [column("a"), column("b")], rows = [record("stopped", { a: 1, b: 2 })];
   const stop = highlight("stop-a", "a", predicate("a", "gt", 0), { stopIfTrue: true });
   const later = highlight("later-b", "b", predicate("b", "gt", 0), { style: { tone: "info" } });
@@ -176,11 +188,10 @@ test("cell stop masks later columns and mixed native visuals reject without a pa
   const withoutStop = nativeRules((await worksheet(capture(columns, rows, { formatRules: [disabled, later] }))).xml);
   assert.equal(withoutStop.length, 1); assert.ok(!withoutStop[0].formula.includes("NOT(OR("));
   const mixed = capture(columns, rows, { formatRules: [stop, { id: "bar-b", column: "b", style: { bar: { minimum: 0, maximum: 10, tone: "info" } } }] });
-  await assert.rejects(exportCanopy(mixed, "xlsx"), /UNSUPPORTED_GLOBAL_STOP_WITH_NATIVE_VISUALS/);
-  const diagnostics = [];
-  const lossy = await worksheet(mixed, { unsupportedPresentation: "text", onDiagnostic: value => diagnostics.push(value.code) });
-  assert.deepEqual(diagnostics, ["UNSUPPORTED_GLOBAL_STOP_WITH_NATIVE_VISUALS"]);
-  assert.equal(nativeRules(lossy.xml).length, 0);
+  const barred = nativeRules((await worksheet(mixed)).xml);
+  assert.deepEqual(barred.map(rule => [/type="(\w+)"/.exec(rule.attributes)[1], rule.range]), [["expression", "A2:A2"], ["expression", "B2:B2"], ["dataBar", "B2:B2"]]);
+  assert.equal(barred[1].formula, "NOT(AND(OR(ISBLANK(INDEX($A:$A,ROW())),ISNUMBER(INDEX($A:$A,ROW()))),NOT(OR(" + barred[0].formula + "))))");
+  assert.match(barred[1].attributes, /stopIfTrue="1"/); assert.doesNotMatch(barred[1].attributes, /dxfId/);
 });
 
 test("native rule ranges follow zero, one and multiple data headers through flat, About and grouped routes", async () => {
@@ -188,7 +199,7 @@ test("native rule ranges follow zero, one and multiple data headers through flat
     const columns = [{ ...column("region", "text"), pinned: "left" }, column("name", "text"), column("amount")];
     const rows = [record("one", { region: "A", name: "detail-one", amount: 1 }), record("two", { region: "A", name: "detail-two", amount: 2 })];
     const formatRules = [{ id: "bar", column: "amount", style: { bar: { minimum: 0, maximum: 10, tone: "info" } } },
-      { id: "row", target: "row", when: predicate("amount", "gt", 0), style: { tone: "warning" } }];
+      { id: "row", target: "row", when: predicate("amount", "gt", 0), style: { tone: "warning", icon: "none" } }];
     const grouping = grouped ? { levels: [{ column: "region", direction: "asc", title: "Region" }],
       aggregates: [{ id: "metric", column: "amount", operation: "sum", label: "Metric" }], totals: { metric: 3 },
       groups: [{ key: '["string","A"]', value: "A", text: "A", offset: 0, count: 2, aggregates: { metric: 3 } }] } : undefined;
@@ -298,8 +309,8 @@ test("Canopy About preserves long text through canonical cleaning, overflow and 
 test("native tone targets preserve cell precedence, first tone and declaration-order stops", async () => {
   const columns = [column("a"), column("b"), column("region", "text")], rows = [record("precedence", { a: 1, b: 2, region: "A" })];
   const active = predicate("a", "gt", 0);
-  const rowWarning = { id: "row-warning", target: "row", when: active, style: { tone: "warning" } };
-  const rowInfo = { id: "row-info", target: "row", when: active, style: { tone: "info" } };
+  const rowWarning = { id: "row-warning", target: "row", when: active, style: { tone: "warning", icon: "none" } };
+  const rowInfo = { id: "row-info", target: "row", when: active, style: { tone: "info", icon: "none" } };
   const cellWarning = highlight("cell-warning", "a", active), cellInfo = highlight("cell-info", "a", active, { style: { tone: "info" } });
   const scenarios = [
     { name: "row-before-cell", rules: [rowWarning, cellInfo], targets: ["cell", "row"], colors: ["DDEBF7", "FFF2CC"] },
@@ -342,11 +353,14 @@ test("native tone targets preserve cell precedence, first tone and declaration-o
   const visual = nativeRules((await worksheet(capture(columns, rows, { formatRules: [rowWarning, bar, scale] }))).xml);
   assert.deepEqual(visual.map(rule => /type="([^"]+)"/.exec(rule.attributes)[1]), ["dataBar", "colorScale", "expression"]);
   const scaleTone = nativeRules((await worksheet(capture(columns, rows, { formatRules: [cellInfo, scale, rowWarning] }))).xml);
-  assert.deepEqual(scaleTone.map(rule => /type="([^"]+)"/.exec(rule.attributes)[1]), ["colorScale", "expression", "expression"]);
-  assert.deepEqual(scaleTone.map(rule => rule.range), ["A2:A2", "A2:A2", "A2:C2"]);
+  assert.deepEqual(scaleTone.map(rule => /type="([^"]+)"/.exec(rule.attributes)[1]), ["colorScale", "expression", "expression", "expression"]);
+  assert.deepEqual(scaleTone.map(rule => rule.range), ["A2:A2", "A2:A2", "A2:A2", "B2:C2"]);
   const mixed = capture(columns, rows, { formatRules: [highlight("cell-b", "b", active), bar, rowWarning] });
-  await assert.rejects(exportCanopy(mixed, "xlsx"), /UNSUPPORTED_CELL_TONE_WITH_DATA_BAR/);
-  const diagnostics = [];
-  const omitted = await worksheet(mixed, { unsupportedPresentation: "text", onDiagnostic: value => diagnostics.push(value.code) });
-  assert.deepEqual(diagnostics, ["UNSUPPORTED_CELL_TONE_WITH_DATA_BAR"]); assert.equal(nativeRules(omitted.xml).length, 0);
+  const { parts, xml } = await worksheet(mixed), barTone = nativeRules(xml);
+  assert.deepEqual(barTone.map(rule => /type="([^"]+)"/.exec(rule.attributes)[1]), ["dataBar", "expression", "expression", "expression"]);
+  const looks = [...parts.get("xl/styles.xml").content.matchAll(/<dxf\b[^>]*>([\s\S]*?)<\/dxf>/g)].map(match => match[1]);
+  // Over a bar the tone colours only the text; the cell without a number has no bar and keeps the fill.
+  assert.deepEqual(barTone.map(rule => rule.range), ["B2:B2", "B2:B2", "B2:B2", "A2:C2"]);
+  assert.ok(barTone[1].formula.endsWith("ISNUMBER(INDEX($B:$B,ROW())))")); assert.ok(barTone[2].formula.includes("NOT(OR(ISNUMBER(INDEX($B:$B,ROW()))))"));
+  assert.doesNotMatch(looks[0], /<fill>/); assert.match(looks[1], /<fill>/);
 });

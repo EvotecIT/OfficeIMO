@@ -111,7 +111,8 @@ public class PdfSecurityEditorTests {
             Assert.True(result.PreservationReport.IsPreserved, "Case " + i + ": " + result.PreservationReport.Summary);
             Assert.True(output.Security.HasEncryption);
             Assert.Equal(result.PreservationReport.Original.PageCount, output.PageCount);
-            Assert.False(output.Security.HasXrefStreams);
+            // Only the hybrid source has a cross-reference stream and a header that allows one. It has no object streams.
+            Assert.Equal(i == 1, output.Security.HasXrefStreams);
             Assert.False(output.Security.HasObjectStreams);
             Assert.False(output.Security.HasIncrementalUpdates);
         }

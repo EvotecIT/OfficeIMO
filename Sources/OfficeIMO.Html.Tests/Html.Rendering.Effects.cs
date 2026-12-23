@@ -4,6 +4,7 @@ using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;
 using PdfCore = OfficeIMO.Pdf;
 using Xunit;
+using OfficeIMO.TestSupport;
 
 namespace OfficeIMO.Tests;
 
@@ -232,7 +233,7 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, png.Bytes.Take(8));
         Assert.Contains("opacity=\"0.75\"", svg, StringComparison.Ordinal);
         Assert.Contains("EffectPdfMarker", pdfText, StringComparison.Ordinal);
-        Assert.Contains("/Group << /S /Transparency /I true /K false >>", Encoding.ASCII.GetString(pdf), StringComparison.Ordinal);
+        Assert.Contains("/Group << /S /Transparency /I true /K false >>", PdfSyntaxText.Read(pdf), StringComparison.Ordinal);
         Assert.True(pdfLink.SourceLink.X1 >= 15D - 0.01D);
         Assert.DoesNotContain(OfficeIMO.Html.HtmlConversionDocument.Parse(html).ConvertToPdfWithEvidence(pdfOptions).Report.Warnings, warning => warning.Severity == OfficeDiagnosticSeverity.Error);
     }
@@ -259,7 +260,7 @@ public sealed partial class HtmlRenderingTests {
         HtmlPdfExportOptions pdfOptions = new HtmlPdfExportOptions();
         pdfOptions = new HtmlPdfExportOptions(renderOptions);
         byte[] pdf = (OfficeIMO.Html.HtmlConversionDocument.Parse(html).ToPdf(pdfOptions)).ToBytes();
-        string rawPdf = Encoding.ASCII.GetString(pdf);
+        string rawPdf = PdfSyntaxText.Read(pdf);
         string pdfText = string.Concat(PdfCore.PdfDocument.Load(new System.IO.MemoryStream(pdf)).ExtractText().Where(character => !char.IsWhiteSpace(character)));
 
         Assert.Equal(0.5D, outer.Opacity, 3);

@@ -1,5 +1,6 @@
 {
   "kind": "added",
+  "pr": 4686,
   "packages": [
     "OfficeIMO.Archives",
     "OfficeIMO.Reader.Archives"

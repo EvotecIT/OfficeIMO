@@ -132,7 +132,7 @@ internal static partial class PdfAnnotationEditor {
         }
 
         PdfObjectGraphPruner.PruneUnreachableObjects(objects, catalogObjectNumber, cancellationToken);
-        byte[] rewritten = RewriteAllObjects(objects, catalogObjectNumber, PdfReadDocument.Open(pdf, readOptions, cancellationToken).UncheckedMetadata, pdf, out var numberMap, cancellationToken);
+        byte[] rewritten = RewriteAllObjects(objects, catalogObjectNumber, PdfReadDocument.Open(pdf, readOptions, cancellationToken), pdf, out var numberMap, cancellationToken);
         return CreateFullRewriteResult(pdf, rewritten, Math.Max(removed.Count, 1), mutationPlan, annotationsChanged: true, readOptions: readOptions, objectNumberMap: numberMap, cancellationToken: cancellationToken);
     }
 
@@ -192,7 +192,7 @@ internal static partial class PdfAnnotationEditor {
 
         IReadOnlyList<int> changedObjects = ApplyUpdates(objects, annotation, options);
         PdfObjectGraphPruner.PruneUnreachableObjects(objects, catalogObjectNumber, cancellationToken);
-        byte[] rewritten = RewriteAllObjects(objects, catalogObjectNumber, PdfReadDocument.Open(pdf, readOptions, cancellationToken).UncheckedMetadata, pdf, out IReadOnlyDictionary<int, int> numberMap, cancellationToken);
+        byte[] rewritten = RewriteAllObjects(objects, catalogObjectNumber, PdfReadDocument.Open(pdf, readOptions, cancellationToken), pdf, out IReadOnlyDictionary<int, int> numberMap, cancellationToken);
         PdfGeneratedOutputGrowth generatedGrowth = BuildGeneratedOutputGrowth(
             objects,
             new[] { objectNumber }.Concat(changedObjects));

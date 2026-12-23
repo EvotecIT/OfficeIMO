@@ -117,6 +117,7 @@ public sealed class WimTests {
         Assert.Throws<OfficeInvalidFileException>(() => Read(archive, archive.Entries[0]));
         Assert.Equal(second, Read(archive, archive.Entries[1]));
         Assert.Equal(new[] { ArchiveVerificationStatus.Invalid, ArchiveVerificationStatus.Verified }, archive.Verify().Members.Select(member => member.Status));
+        Assert.Equal(ArchiveIntegrityChecks.Structure | ArchiveIntegrityChecks.Digest, archive.Verify().Members[1].IntegrityChecks);
     }
 
     [Theory]

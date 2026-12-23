@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { Workbook } from "../dist/xlsx/index.js";
 import { StyleRegistry } from "../dist/xlsx/styles.js";
+import { ConditionalFormats, prepareConditionalFormats } from "../dist/xlsx/conditional-formatting.js";
 import { readZip } from "./zip-reader.mjs";
 
 const columns = [{ header: "Name", key: "name", groups: ["Report"] }, { header: "Amount", key: "amount", type: "number", format: "0.00", groups: ["Report"] }];
@@ -121,7 +122,8 @@ test("literal formulas and thresholds escape XML while preserving formula semant
     { type: "cellIs", range: "B2", operator: "between", values: [-1, 1], style: highlight.style }
   ] }).addRows([["_x0041_ Łódź 🧪", 0.5]]);
   const xml = (await readZip(await book.toBlob())).get("xl/worksheets/sheet1.xml").content;
-  assert.match(xml, /AND\(A2=&quot;_x0041_ Łódź 🧪&quot;,B2&lt;5\)/);
+  // Excel decodes _x0041_ in a rule's formula, so the underscore carries its own escape.
+  assert.match(xml, /AND\(A2=&quot;_x005F_x0041_ Łódź 🧪&quot;,B2&lt;5\)/);
   assert.match(xml, /type="formula" val="IF\(A2=&quot;_x005F_x0041_ Łódź 🧪_x0009__x000D__x000A_&quot;,100,200\)"/);
   assert.match(xml, /type="formula" val="&apos;Rate_x005F_x0041_&apos;!B2"/);
   assert.match(xml, /<formula>-1<\/formula><formula>1<\/formula>/);
@@ -143,7 +145,7 @@ test("live text equality uses final grouped data ranges and quoted literals alon
     let blob; if (streamed) { await book.finish(); blob = new Blob(chunks); } else blob = await book.toBlob();
     const xml = (await readZip(blob)).get("xl/worksheets/sheet1.xml").content;
     assert.match(xml, /sqref="A5:A6"><cfRule[^>]*operator="equal"><formula>&quot;Offline&quot;<\/formula>/);
-    const literal = '&quot;=IF(A1=&quot;&quot;&lt;/formula&gt;&lt;evil&gt;&amp;&quot;&quot;,1,0) _x0041_ Łódź 🧪&quot;';
+    const literal = '&quot;=IF(A1=&quot;&quot;&lt;/formula&gt;&lt;evil&gt;&amp;&quot;&quot;,1,0) _x005F_x0041_ Łódź 🧪&quot;';
     assert.ok(xml.includes('operator="notEqual"><formula>' + literal + '</formula>'));
     assert.match(xml, /sqref="B5:B6"><cfRule[^>]*operator="greaterThan"><formula>10<\/formula>/);
     assert.match(xml, /r="B6"[^>]*><v>12.5<\/v>/);
@@ -171,4 +173,49 @@ test("text comparisons reject other operators, XML changes and encoded formulas 
   await edge.addWorksheet("Bound", { columns, conditionalFormats: [{ ...base, value: '"'.repeat(4095) }, { ...base, operator: "notEqual", value: "" }] }).addRows([["value"]]);
   const xml = (await readZip(await edge.toBlob())).get("xl/worksheets/sheet1.xml").content;
   assert.match(xml, /operator="notEqual"><formula>&quot;&quot;<\/formula>/);
+});
+
+test("solid data bars write matching plain and Excel 2010 forms, and a style-less rule only stops", async () => {
+  const book = new Workbook(), bar = { type: "dataBar", range: { column: "amount" }, color: "9DC3E6", minimum: { type: "number", value: 0 }, maximum: { type: "formula", value: "MAX($B$2:$B$3)&\"\"" }, gradient: false, minimumLength: 0, maximumLength: 100, showValue: false };
+  await book.addWorksheet("Bars", { columns, table: {}, conditionalFormats: [{ type: "expression", range: { column: "amount" }, formula: "$B3<0", stopIfTrue: true }, bar] }).addRows([["a", 1], ["b", 2]]);
+  const xml = (await readZip(await book.toBlob())).get("xl/worksheets/sheet1.xml").content;
+  assert.match(xml, /<cfRule type="expression" priority="1" stopIfTrue="1"><formula>\$B3&lt;0<\/formula><\/cfRule>/);
+  const plain = /<cfRule type="dataBar" priority="2"><dataBar showValue="0">.*?<x14:id>(\{[^}]+\})<\/x14:id>/.exec(xml);
+  const extended = /<x14:cfRule type="dataBar" id="(\{[^}]+\})"><x14:dataBar minLength="0" maxLength="100" showValue="0" gradient="0" [^>]*>(.*?)<\/x14:dataBar><\/x14:cfRule><xm:sqref>(.*?)<\/xm:sqref>/.exec(xml);
+  assert.equal(extended[1], plain[1]); assert.equal(extended[3], "B3:B4");
+  assert.match(extended[2], /<xm:f>0<\/xm:f>.*type="formula"><xm:f>MAX\(\$B\$2:\$B\$3\)&amp;&quot;&quot;<\/xm:f>/);
+  assert.ok(xml.indexOf("<tableParts") < xml.indexOf('uri="{78C0D931-6437-407d-A8EE-F0AAD7539E65}"'), "The worksheet's extension list comes last");
+  for (const change of [{ minimumLength: 50, maximumLength: 50 }, { maximumLength: 101 }, { gradient: 1 }, { minimumLength: .5 }])
+    assert.throws(() => new Workbook().addWorksheet("Invalid", { columns, conditionalFormats: [{ ...bar, ...change }] }), /Data bar|gradient/);
+  assert.throws(() => new Workbook().addWorksheet("Invalid", { columns, conditionalFormats: [{ type: "expression", range: "A1", formula: "TRUE" }] }), /stopIfTrue: true/);
+});
+
+test("extended data bars reject relative references in threshold formulas", () => {
+  const add = (value, more = { gradient: false }) => new Workbook().addWorksheet("Bars", { columns, conditionalFormats: [{ type: "dataBar", range: { column: "amount" }, color: "9DC3E6", minimum: { type: "number", value: 0 }, maximum: { type: "formula", value }, ...more }] });
+  for (const value of ["$B2", "B$2", "=B2", "MAX(B:B)", "MAX($B:B)", "MAX(2:3)", "MAX($B$2:$B3)", "'Rates B$1'!$B2", "Rates!B$2"]) {
+    assert.throws(() => add(value), /absolute references/, value);
+    assert.throws(() => add(value, { maximumLength: 100 }), /absolute references/, value);
+    assert.doesNotThrow(() => add(value, {}), value);
+  }
+  for (const value of ["$B$2", "MAX($B$2:$B$3)", "MAX($B:$B)", "MAX($2:$3)", "'Rates B2'!$B$2", 'LEN("B2")', "LOG10(1000)", "Target2026", "Tax_2+1"]) assert.doesNotThrow(() => add(value), value);
+});
+
+test("rules over many separate detail runs continue in further blocks unless they read the whole range", () => {
+  const runs = Array.from({ length: 5000 }, (_, index) => ({ firstRow: index * 3 + 2, lastRow: index * 3 + 3 })), scale = (...types) => ({ type: "colorScale", range: { column: 2 },
+    stops: types.map((type, index) => ({ threshold: type === "number" ? { type, value: index } : { type }, color: "FFFFFF" })) });
+  const write = rules => [...new ConditionalFormats(prepareConditionalFormats(rules, columns, "strip"), new StyleRegistry()).xml(1, 15000, 15001, runs)];
+  const blocks = write([highlight, scale("number", "number")]);
+  assert.deepEqual(blocks.map(block => Number(/priority="(\d+)"/.exec(block)[1])), blocks.map((_, index) => index + 1));
+  for (const type of ["cellIs", "colorScale"]) {
+    const references = blocks.filter(block => block.includes('type="' + type + '"')).map(block => /sqref="([^"]+)"/.exec(block)[1]);
+    assert.ok(references.length > 1 && references.every(reference => reference.length <= 32767));
+    assert.deepEqual(references.join(" ").split(" "), runs.map(run => "B" + run.firstRow + ":B" + run.lastRow));
+  }
+  assert.throws(() => write([scale("min", "max")]), { code: "RESOURCE_LIMIT" });
+  // A relative row counts from its block's first cell, so only formulas without one may continue.
+  const expression = formula => ({ type: "expression", range: { column: 2 }, formula, stopIfTrue: true });
+  for (const formula of ["$B3>0", "B3>0", "SUM($B$3:$B3)>9", "SUM(3:4)>1"]) assert.throws(() => write([expression(formula)]), { code: "RESOURCE_LIMIT" }, formula);
+  for (const formula of ["INDEX($B:$B,ROW())>0", "$B$3>LOG10(5)", '"B3"=INDEX($B:$B,ROW())', "B$3>1.5"]) assert.ok(write([expression(formula)]).length > 1, formula);
+  const threshold = { ...scale("number", "number"), stops: [{ threshold: { type: "number", value: 0 }, color: "FFFFFF" }, { threshold: { type: "formula", value: "$B3" }, color: "000000" }] };
+  assert.throws(() => write([threshold]), { code: "RESOURCE_LIMIT" });
 });

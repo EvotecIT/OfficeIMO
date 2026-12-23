@@ -148,4 +148,33 @@ public sealed class EmailMimeMetadataTests {
         Assert.Null(message.Headers["X-Unsent"]);
         Assert.Null(message.Headers["Keywords"]);
     }
+
+    [Theory]
+    [InlineData("Keywords: ", "{0}\r\nbody\r\n")]
+    [InlineData("CATEGORIES:", "Content-Type: text/calendar; charset=utf-8\r\n\r\nBEGIN:VCALENDAR\r\nVERSION:2.0\r\n" +
+        "BEGIN:VEVENT\r\nUID:categories@example.com\r\nDTSTART:20260801T100000Z\r\n{0}END:VEVENT\r\nEND:VCALENDAR\r\n")]
+    [InlineData("CATEGORIES:", "Content-Type: text/vcard; charset=utf-8\r\n\r\nBEGIN:VCARD\r\nVERSION:3.0\r\n" +
+        "FN:Ada Lovelace\r\n{0}END:VCARD\r\n")]
+    public async Task ReadsALongCategoryListWithoutStalling(string field, string template) {
+        const int count = 200_000;
+        var categories = new StringBuilder();
+        for (int index = 0; index < count; index++) {
+            // A content line has a length limit, so the list spans several fields.
+            categories.Append(index % 10_000 == 0 ? field : ",")
+                .Append("category").Append(index.ToString(System.Globalization.CultureInfo.InvariantCulture));
+            if (index % 10_000 == 9_999) categories.Append(",category0\r\n");
+        }
+        byte[] eml = Encoding.ASCII.GetBytes(string.Format(System.Globalization.CultureInfo.InvariantCulture,
+            template, categories));
+        var reader = new EmailDocumentReader(new EmailLoadOptions { MaxHeaderBytes = 8 * 1024 * 1024 });
+
+        Task<EmailReadResult> reading = Task.Run(() => reader.ReadDocument(eml));
+
+        // The work must grow with the number of categories, not with its square, which would take minutes.
+        Assert.Same(reading, await Task.WhenAny(reading, Task.Delay(TimeSpan.FromSeconds(30))));
+        OutlookCategoryCollection read = (await reading).Document.MessageMetadata.Categories;
+        Assert.Equal(count, read.Count);
+        Assert.Equal("category0", read[0]);
+        Assert.Equal("category199999", read[count - 1]);
+    }
 }

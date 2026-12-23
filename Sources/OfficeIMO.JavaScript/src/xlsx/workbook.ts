@@ -183,6 +183,8 @@ export class Workbook {
   retainBufferedBytes(bytes: number): void { this.budget.check("maxOutputBytes", this.bufferedBytes + bytes); this.bufferedBytes += bytes; }
   /** @internal Includes generated report merges across all sheets. */
   checkMerges(count: number): void { if (this.mergedRanges + count > (this.settings.limits?.maxMergedRanges ?? 10000)) throw new OfficeIMOError("RESOURCE_LIMIT", "maxMergedRanges exceeded."); }
+  /** @internal Count rules a worksheet adds while it is written. */
+  reserveConditionalFormats(count: number): void { this.checkConditionalFormats(count); this.conditionalFormats += count; }
   /** @internal */
   checkConditionalFormats(count: number): void { if (this.conditionalFormats + count > (this.settings.limits?.maxConditionalFormats ?? 1000)) throw new OfficeIMOError("RESOURCE_LIMIT", "maxConditionalFormats exceeded."); }
   /** @internal Remaining immutable editing-rule budgets, checked before capture allocation. */

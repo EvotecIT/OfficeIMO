@@ -76,6 +76,8 @@ internal static partial class HtmlPdfRenderedConverter {
         if (request.Encoder != HtmlRenderEncoder.Pdf && !allowNonPdfEncoder) {
             throw new ArgumentException("HTML-to-PDF conversion requires the Pdf render encoder.", nameof(request));
         }
+        // The first conversion looks up installed fonts below, which leaves room to prepare the style engine meanwhile.
+        Task? styleInitialization = HtmlComputedStyleEngine.BeginInitialization();
         HtmlPdfExportOptions renderOptions = new HtmlPdfExportOptions(request.Options);
         CopyAdapterOptions(options, renderOptions);
         // PdfOptions owns the shaping provider when it sets one; layout and paint use the same provider.
@@ -98,6 +100,7 @@ internal static partial class HtmlPdfRenderedConverter {
                 renderOptions.LibrarySelectedDefaultFontFamily);
         }
         ApplyLibraryDefaultFontEmbedding(options, measurementOptions);
+        HtmlComputedStyleEngine.CompleteInitialization(styleInitialization);
         renderOptions.SystemFontFallback = renderOptions.SystemFontFallback
             && options.ResourcePolicy.AllowSystemFontEmbedding;
         renderOptions.MathOnlySystemFontFallback = renderOptions.MathOnlySystemFontFallback
@@ -294,6 +297,7 @@ internal static partial class HtmlPdfRenderedConverter {
         documentOptions.MaxGeneratedOutputBytes = options.PdfOutputByteLimit;
         documentOptions.TextShapingLanguageOverride = options.TextShapingLanguage;
         documentOptions.UseContentStreamCompressionByDefault();
+        documentOptions.UseCompactFileFormByDefault();
         // Layout and paint use the same library-selected compatibility faces. Source-selected
         // host fonts remain subject to the separate document-font permission below.
         ApplyLibraryDefaultFontEmbedding(options, documentOptions);

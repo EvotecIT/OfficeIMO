@@ -2,7 +2,7 @@ namespace OfficeIMO.Archives.SevenZip;
 
 /// <summary>Encodes one size-delimited LZMA range segment.</summary>
 internal sealed class LzmaRangeEncoder {
-    private readonly Stream _output;
+    private Stream _output;
     private readonly byte[] _buffer = new byte[1 << 14];
     private int _buffered;
     private long _flushed;
@@ -12,6 +12,16 @@ internal sealed class LzmaRangeEncoder {
     private int _pendingCount = 1;
 
     internal LzmaRangeEncoder(Stream output) => _output = output;
+
+    /// <summary>Starts another segment after <see cref="Finish"/>, reusing the buffer.</summary>
+    internal void Restart(Stream output) {
+        _output = output;
+        _flushed = 0;
+        _lower = 0;
+        _range = uint.MaxValue;
+        _pending = 0;
+        _pendingCount = 1;
+    }
 
     /// <summary>Bytes produced so far, counting those held back for a possible carry.</summary>
     internal long Written => _flushed + _buffered + _pendingCount;

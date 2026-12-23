@@ -1,4 +1,5 @@
 using OfficeIMO.Archives.Compression;
+using OfficeIMO.Archives.LinuxPackages;
 using OfficeIMO.Archives.Rar5;
 using OfficeIMO.Archives.RarLegacy;
 using OfficeIMO.Archives.SevenZip;
@@ -13,6 +14,8 @@ public sealed partial class ArchiveReader : IDisposable {
     private SevenZipArchive? _sevenZip;
     private Rar5Archive? _rar5;
     private PackageArchiveIndex? _package;
+    // Where the TAR inside a Debian package starts in the snapshot.
+    private long _tarOffset;
     private bool HasIndependentMembers => _tar != null || _package != null || _rarLegacy != null;
 
     private readonly object _gate = new();
@@ -93,6 +96,20 @@ public sealed partial class ArchiveReader : IDisposable {
             } else if (format == ArchiveFormatKind.RarLegacy) {
                 _rarLegacy = RarLegacyArchive.Open(new[] { snapshot }, limits, token, validatePaths: false);
                 Entries = ReadRarLegacyInventory(_rarLegacy, token);
+            } else if (format == ArchiveFormatKind.Rpm) {
+                var rpm = new RpmPackage(snapshot, limits, token);
+                _package = rpm.OpenPayload(boundDeclaredTarMembers, token, out Stream payload);
+                Entries = _package.Entries;
+                // The index reads the decompressed payload, so the package itself is no longer needed.
+                _snapshot = payload;
+                snapshot.Dispose();
+            } else if (format == ArchiveFormatKind.Ar && limits.OpenDebAsPackage && DebPackage.HasSignature(snapshot, token)) {
+                Kind = ArchiveFormatKind.Deb;
+                var deb = new DebPackage(snapshot, limits, token);
+                _tar = deb.OpenData(token);
+                _tarOffset = deb.DataOffset;
+                _tarWorkBytes = deb.Work;
+                Entries = ReadTarInventory(_tar, _tar.Codec, sourceName, boundDeclaredTarMembers, token);
             } else if (format is ArchiveFormatKind.Ar or ArchiveFormatKind.Cpio or ArchiveFormatKind.Iso9660 or ArchiveFormatKind.Wim) {
                 _package = PackageArchiveIndex.Open(snapshot, limits, format, boundDeclaredTarMembers, token);
                 Entries = _package.Entries;
@@ -240,6 +257,7 @@ public sealed partial class ArchiveReader : IDisposable {
             _rarLegacySnapshots?.Dispose();
             _rarLegacySnapshots = null;
             _package = null;
+            ForgetKeptFolder();
             _sevenZip?.Dispose();
             _sevenZip = null; _rar5 = null;
             _rar5VolumeSnapshots?.Dispose(); _rar5VolumeSnapshots = null;

@@ -1,11 +1,12 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfAnnotationFlattener {
-    private static byte[] RewriteAllObjects(Dictionary<int, PdfIndirectObject> objects, int catalogObjectNumber, PdfDocumentProperties metadata,
+    private static byte[] RewriteAllObjects(Dictionary<int, PdfIndirectObject> objects, int catalogObjectNumber, PdfReadDocument source,
         out IReadOnlyDictionary<int, int> objectNumberMap, PdfSourceEncryptionContext? sourceEncryption,
         PdfFileVersion fileVersion, byte[] sourcePdf, PdfLoadOptions? sourceReadOptions,
         PdfGeneratedOutputGrowth generatedGrowth, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
+        PdfRewriteFileForm.RemoveFileStructure(objects);
         var sourceIds = objects.Keys.OrderBy(id => id).ToArray();
         var numberMap = new Dictionary<int, int>(sourceIds.Length);
         for (int i = 0; i < sourceIds.Length; i++) {
@@ -21,10 +22,10 @@ internal static partial class PdfAnnotationFlattener {
         }
 
         int infoId = rewritten.Count + 1;
-        rewritten.Add(PdfPageExtractor.WrapObject(infoId, PdfPageExtractor.BuildInfoDictionaryBytesCancellable(metadata, cancellationToken)));
+        rewritten.Add(PdfPageExtractor.WrapObject(infoId, PdfPageExtractor.BuildInfoDictionaryBytesCancellable(source.UncheckedMetadata, cancellationToken)));
 
         objectNumberMap = numberMap;
-        byte[] result = PdfPageExtractor.Assemble(rewritten, numberMap[catalogObjectNumber], infoId, fileVersion, cancellationToken);
+        byte[] result = PdfPageExtractor.Assemble(rewritten, numberMap[catalogObjectNumber], infoId, fileVersion, PdfRewriteFileForm.Resolve(source, fileVersion), cancellationToken);
         return sourceEncryption?.Protect(result,
             generatedReadOptions: PdfLoadOptions.ForGeneratedOutput(sourceReadOptions, sourcePdf, result, generatedGrowth), cancellationToken: cancellationToken) ?? result;
     }

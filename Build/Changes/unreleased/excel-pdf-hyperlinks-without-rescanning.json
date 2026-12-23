@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "pr": 4675,
+  "packages": ["OfficeIMO.Excel.Pdf"],
+  "description": "Exporting a worksheet with many hyperlinks to PDF takes time in proportion to its cells. Each exported cell without a link of its own read every link of the worksheet, so a sheet with a link on each of 20,000 rows took about 30 seconds to export."
+}

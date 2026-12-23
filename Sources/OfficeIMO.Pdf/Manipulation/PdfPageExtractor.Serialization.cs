@@ -451,18 +451,20 @@ internal static partial class PdfPageExtractor {
         List<byte[]> objects,
         int catalogId,
         int infoId,
-        PdfFileVersion fileVersion = PdfFileVersion.Pdf14,
+        PdfFileVersion fileVersion,
+        PdfFileForm form = PdfFileForm.ClassicTable,
         CancellationToken cancellationToken = default) {
-        return PdfFileAssembler.Assemble(objects, catalogId, infoId, fileVersion, cancellationToken: cancellationToken);
+        return PdfFileAssembler.Assemble(objects, catalogId, infoId, fileVersion, form: form, cancellationToken: cancellationToken);
     }
 
     internal static byte[] Assemble(
         List<PdfSerializedObject> objects,
         int catalogId,
         int infoId,
-        PdfFileVersion fileVersion = PdfFileVersion.Pdf14,
+        PdfFileVersion fileVersion,
+        PdfFileForm form,
         CancellationToken cancellationToken = default) =>
-        PdfFileAssembler.Assemble(objects, catalogId, infoId, fileVersion, cancellationToken: cancellationToken);
+        PdfFileAssembler.Assemble(objects, catalogId, infoId, fileVersion, form: form, cancellationToken: cancellationToken);
 
     internal static PdfFileVersion GetSourceFileVersion(byte[] pdf) {
         return PdfFileAssembler.ParseHeaderVersionOrDefault(PdfSyntax.GetHeaderVersion(pdf));

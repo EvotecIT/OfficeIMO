@@ -31,7 +31,13 @@ internal static partial class PdfWriter {
                 double trailing = isComplete
                     ? GetTrailingLineSpacing(style, cell, lines, 0, visibleCount, rowLeading) : 0D;
                 if (!verticalOffsetOverride.HasValue) {
-                    double unused = Math.Max(0D, availableHeight - contentHeight);
+                    // An anchored picture leaves the row as it is, but Word aligns it with the text as one block.
+                    double anchoredHeight = 0D;
+                    foreach (PdfTableCellImage image in cell.AnchoredImages)
+                        anchoredHeight = Math.Max(anchoredHeight, image.Anchor!.Value.Bottom);
+                    bool alignsPicture = anchoredHeight > contentHeight;
+                    double alignedHeight = alignsPicture ? anchoredHeight : contentHeight;
+                    double unused = Math.Max(0D, availableHeight - alignedHeight);
                     // Word aligns a cell within the fragment where its row starts; continued fragments start at the top.
                     OfficeTextVerticalAlignment alignment = sourceStartLine > 0 ? OfficeTextVerticalAlignment.Top
                         : GetTableCellVerticalAlignment(style, rowIndex, column);
@@ -41,7 +47,8 @@ internal static partial class PdfWriter {
                         bool fits = isComplete && (cell.TextRotation != 0 || !style.PreservePartialCellLines ||
                             contentHeight - trailing <= availableHeight + .001D);
                         if (fits || style.CentersCompleteLineBoxes)
-                            verticalOffset = GetCenteredTableCellOffset(availableHeight, contentHeight, trailing);
+                            verticalOffset = alignsPicture ? unused / 2D
+                                : GetCenteredTableCellOffset(availableHeight, contentHeight, trailing);
                     }
                     else if (alignment == OfficeTextVerticalAlignment.Bottom) verticalOffset = unused;
                 } else if (trailing > verticalOffset && Math.Abs(availableHeight - contentHeight) <= .001D &&

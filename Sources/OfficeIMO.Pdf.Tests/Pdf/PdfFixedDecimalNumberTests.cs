@@ -7,7 +7,7 @@ namespace OfficeIMO.Tests.Pdf;
 public class PdfFixedDecimalNumberTests {
     // Content-stream numbers must match the runtime's own "0.###"-style formatting, so generated PDFs stay
     // byte-identical whichever path writes them. Values cover exact short decimals (the integer path), values
-    // with more digits than kept (rounding by the framework), signs, zero, large magnitudes and non-decimals.
+    // with more digits than kept, near ties between two of them, signs, zero, large magnitudes and non-decimals.
     [Theory]
     [InlineData(3)]
     [InlineData(5)]
@@ -26,6 +26,8 @@ public class PdfFixedDecimalNumberTests {
             values.Add(Math.Round((random.NextDouble() - 0.5D) * 2000D, decimals, MidpointRounding.AwayFromZero));
             values.Add((random.NextDouble() - 0.5D) * 2000D);
             values.Add(random.Next(0, 256) / 255D);
+            values.Add((random.Next(-2000000, 2000000) + 0.5D) / scale);
+            values.Add((random.NextDouble() - 0.5D) * Math.Pow(10D, random.Next(-8, 16)));
         }
 
         foreach (double value in values) {

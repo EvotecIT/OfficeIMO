@@ -2,7 +2,7 @@
 
 | Operation | Containers | Verification and ownership |
 | --- | --- | --- |
-| `ArchiveReader.Open` / `OpenAsync` / `PlanRead` / `OpenRead` / `ReadMembers` | ZIP, 7z, RAR5, legacy RAR, CAB, MSI, ar, cpio, ISO 9660, WIM, plain or compressed TAR and single compressed files | Source ordinals, verified member reads and atomic grouped selection. CAB/MSI and 7z share containing-folder reads. RAR5 and supported legacy RAR groups share required predecessor work. `OpenRead` stages a member above 8 MiB in a private temporary file when `MaxTemporaryBytes` leaves room, otherwise in memory. `OpenAsync` reads a nonseekable stream asynchronously into private staging. |
+| `ArchiveReader.Open` / `OpenAsync` / `PlanRead` / `OpenRead` / `ReadMembers` | ZIP, 7z, RAR5, legacy RAR, CAB, MSI, RPM, Debian packages (with `OpenDebAsPackage`), ar, cpio, ISO 9660, WIM, plain or compressed TAR and single compressed files | Source ordinals, verified member reads and atomic grouped selection. CAB/MSI and 7z share containing-folder reads. RAR5 and supported legacy RAR groups share required predecessor work. `OpenRead` stages a member above 8 MiB in a private temporary file when `MaxTemporaryBytes` leaves room, otherwise in memory. `OpenAsync` reads a nonseekable stream asynchronously into private staging. |
 | `ArchiveReader.Traverse` | Same as `Open` | Bounded selection over the inventory with ingestion warnings; file content is not decoded or checksum-verified. |
 | `ArchiveReader.ReadFiles` | Same as `Open` | Selected regular files, verified like `ReadMembers` and returned as caller-owned memory. Input streams stay open. No partial result or filesystem output. |
 | `ArchiveReader.Verify` / `CopyTo` / `CopyToAsync` | Same as `Open` | Structured verification results include the integrity checks performed on each member. |
@@ -12,7 +12,8 @@
 | `ArchiveReader.ReadMsiMetadata` | Ordinary Windows Installer database | Authored properties, optional selected summary fields and optional inert CustomAction rows. The metadata read leaves embedded and external payloads unopened. |
 | RAR5 | Stored members and version-0 compression methods 1–5, including solid groups and ordered split volumes. CRC-32 and BLAKE2sp, bounded SFX signature discovery. | Compressed members require a known unpacked size and dictionaries of at most 1 GiB (64 MiB by default). See [RAR5 reading](#rar5-reading) for the read-only profile. |
 | Legacy RAR | RAR 4 marker at byte zero, ASCII filenames, directories and explicitly ordered volume sets. See [Legacy RAR reading](#legacy-rar-reading) for supported payloads. | Legacy name encodings, encryption, comment and service records, links, SFX and writing are unsupported. |
-| `ArchiveReader.Extract` / `ExtractAsync` | ZIP, 7z, RAR5, legacy RAR, CAB, MSI, ar, cpio, ISO 9660, WIM, TAR (plain, .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2, .tar.Z, .tar.br), single gzip, Zstandard, xz, lzip, LZ4, bzip2, LZMA-alone, Unix compress and Brotli files | Verified extraction through a sibling staging directory. With the default `ArchiveExtractionConflict.Fail`, the destination must be absent or empty and the completed directory is published in one move; `Skip`, `Overwrite` and `OverwriteIfNewer` merge verified files into an existing folder and report kept files in `SkippedFiles`. `Progress` reports each extracted file. `ExtractAsync` reads a nonseekable stream asynchronously into private staging. Selecting a TAR, cpio or ISO 9660 link or device record fails extraction by default; `Links` and `UnsupportedMembers` change that. |
+| `ArchiveReader.ReadLinuxPackageMetadata` | RPM, Debian binary packages | Identity, dependencies, scripts and configuration files as inert data. Reads headers or the control archive only. See [RPM and Debian packages](#rpm-and-debian-packages). |
+| `ArchiveReader.Extract` / `ExtractAsync` | ZIP, 7z, RAR5, legacy RAR, CAB, MSI, RPM, Debian packages (with `OpenDebAsPackage`), ar, cpio, ISO 9660, WIM, TAR (plain, .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2, .tar.Z, .tar.br), single gzip, Zstandard, xz, lzip, LZ4, bzip2, LZMA-alone, Unix compress and Brotli files | Verified extraction through a sibling staging directory. With the default `ArchiveExtractionConflict.Fail`, the destination must be absent or empty and the completed directory is published in one move; `Skip`, `Overwrite` and `OverwriteIfNewer` merge verified files into an existing folder and report kept files in `SkippedFiles`. `Progress` reports each extracted file. `ExtractAsync` reads a nonseekable stream asynchronously into private staging. Selecting a TAR, cpio or ISO 9660 link or device record fails extraction by default; `Links` and `UnsupportedMembers` change that. |
 | `ArchiveReader.Entries` / `ReadFiles` for TAR | TAR, plain or compressed with gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress or Brotli | Header checksums, numeric fields, extended headers and content bounds are verified; `ReadFiles` applies extraction path checks and returns selected regular files, `Entries` lists every member's metadata including link targets. |
 | `ArchiveCodec.Compress` / `CompressAsync` / `CreateCompressionStream` | gzip, bzip2, xz, lzip, LZ4, Zstandard, Brotli | One stream from the source's current position to its end. `Compress` leaves both streams open; a compression stream closes its destination when disposed unless `leaveOpen` is true. Level, gzip file name, modification time, xz or Zstandard parts and the Zstandard seek table come from `ArchiveCompressionOptions`. Per-codec output is described in the rows below. |
 | `ArchiveCodec.Decompress` / `DecompressAsync` | gzip, bzip2, xz, lzip, LZ4, Zstandard, LZMA-alone, Unix compress, Brotli | Detects the method from content; Brotli and LZMA-alone need `ArchiveDecompressionOptions.Method`. Verifies every checksum the format carries and returns `ArchiveDecompressionResult`. `Decompress` writes output as it is decoded; `DecompressAsync` writes to the destination only after the whole stream is verified. Per-codec limits are described in the rows below. |
@@ -29,7 +30,7 @@
 | bzip2 codec | bzip2 | Concatenated nonrandomized members with block and stream checksums. Header levels 1–9, block workspace, compressed input, decoded output and work are bounded. The writer emits one deterministic bzip2 member with a level-selected block-size digit and Huffman codebooks built from the block. `ArchiveFormat.TarBZip2` uses that writer. |
 | `ArchiveRecovery.Recover` | ZIP, TAR (plain or compressed), 7z, RAR, CAB, MSI, ar, cpio, ISO 9660, WIM | Opt-in recovery into a new archive. `IncludeFile` receives normalized file and link paths once per eligible entry. With a filter, explicit directories are omitted without a callback. `ExcludedPaths` reports these omissions separately from damage. `Progress` reports written files. `ArchiveExtractionLink.Skip` omits identified links. ZIP local headers alone cannot distinguish Unix links from files. Other modes preserve representable link records without creating filesystem links. Filesystem permissions and destination conflicts do not apply. Use the format argument for ambiguous streams. ZIP and TAR scans check sizes during recovery, without an inventory phase. ZIP is scanned for local headers and keeps stored and Deflate members whose payload decodes completely and matches its CRC-32, with sizes from the local header, a ZIP64 extra field a Deflate data descriptor, or a signed Store descriptor at a record boundary. TAR is scanned for checksum-valid headers on 512-byte boundaries and keeps members whose whole body is present; a compressed TAR is decoded as far as its stream allows. Both report every skipped byte range with its reason. Other formats keep the members their own directory lists that pass verification and report the rest; an unreadable directory is an error. ZIP and TAR keep their format, the others are written as ZIP. Encrypted ZIP members, other ZIP methods, stored ZIP members sized only by an unsigned descriptor, unsafe and colliding paths, and links or special members the output cannot store are skipped. Extraction limits apply. |
 | `ArchiveWriter.Create` / `Add` / `AddAsync` / `Complete` / `CompleteAsync` | ZIP, TAR (plain or compressed), 7z, CAB, ar, cpio, ISO 9660 | One writer for every archive format, chosen by `ArchiveFormat`; TAR compression comes from the format (`TarGZip`, `TarZstandard`, ...). Path writers stage beside the target and publish only when finished; an existing target is refused and an unfinished or failed writer leaves no file. Per-entry compression (`ArchiveWriteEntry.File(..., compression)`) applies to ZIP only. `ArchiveWriteEntry.FromDirectory` lists a folder in ordinal path order and refuses links and reparse points unless asked to store symbolic links. `VolumeSize` splits a path writer's output (see [Writing volumes](#writing-volumes)). Modes and links are covered in [Unix modes and links](#unix-modes-and-links). The format rows below describe each output. |
-| 7z writing (`SevenZipArchiveWriterOptions`) | 7z | Independent streams using Copy, LZMA or LZMA2. Copy is the default. `Solid` groups nonempty files in one checksummed folder. Limits are 200,000 entries and 32 MiB of encoded names. Content is staged in temporary storage, so member and archive sizes are bounded by disk space and `MaxOutputBytes`. `Password` adds AES-256 to every data folder and `EncryptHeader` also encrypts the header (see [7z AES writing](#7z-aes-writing)). Unencrypted creation is reproducible. Path creation is atomic. |
+| 7z writing (`SevenZipArchiveWriterOptions`) | 7z | Copy, LZMA or LZMA2. Copy is the default and stores independent streams. LZMA and LZMA2 group nonempty files in solid folders of up to `SolidBlockSize` (16 MiB) and compress the header; `Solid` and `CompressHeader` change that. Limits are 200,000 entries and 32 MiB of encoded names. Content is staged in temporary storage, so member and archive sizes are bounded by disk space and `MaxOutputBytes`. `Password` adds AES-256 to every data folder and `EncryptHeader` also encrypts the header (see [7z AES writing](#7z-aes-writing)). Unencrypted creation is reproducible. Path creation is atomic. |
 | ZIP writing (`ZipArchiveWriterOptions`) | ZIP | Stored, Deflate, or unencrypted bzip2 (method 12), Zstandard (method 93) or XZ (method 95), with data descriptors and ZIP64 sizes and offsets. Stored and Deflate support optional WinZip AES-256 AE-2. Unencrypted creation is reproducible. |
 | `ArchiveEditor.Update` | ZIP, TAR (plain or compressed), 7z | Adds, removes, renames and replaces members, building the result beside the archive and replacing it only if the original is unchanged. ZIP keeps the compressed bytes of retained members in unsigned single-disk ZIPs whose end record and declared comment reach EOF. TAR and 7z are rewritten in the same format with member content, names, modification times and the full permission mode; TAR also keeps symbolic and hard links and each member's own pax records, extended attributes included, as stored. Owners and global pax records are not kept, and archives holding other link or special kinds, or encrypted 7z content, are refused. |
 | CAB writing | CAB | One MSZIP (default) or LZX (32 KiB window) folder, up to 65,535 files, a cabinet size limit of 2,147,483,647 bytes and an uncompressed folder limit of 65,535 × 32 KiB. Relative names up to 255 UTF-8 bytes, DOS timestamps, per-frame checksums, atomic file creation. |
@@ -42,10 +43,12 @@
 
 | Container | Supported read profile | Boundaries |
 | --- | --- | --- |
-| ZIP | Single-disk archives with stored, Deflate, or unencrypted Shrink (method 1), Reduce (methods 2–5), Implode (method 6), Deflate64 (method 9), bzip2 (method 12), LZMA (method 14), Zstandard (method 93) or XZ (method 95) members. Stored and Deflate members can use traditional ZipCrypto or WinZip AES (AE-1 and AE-2, 128, 192 and 256-bit keys) when `Password` is set. The [ZIP volume and prefix APIs](#split-zip-and-passive-prefixes) support qualified split sets and opt-in passive prefixes. | PKWARE strong encryption and central-directory encryption, patched data sets, reserved flag profiles, compression-level flags on stored members, other compression methods, and ambiguous directory layouts (including distant ZIP64 locators with saturated classic counts) are unsupported. Unflagged names use a matching Info-ZIP Unicode Path field (0x7075) when present, as 7-Zip and WinRAR write it, including when the legacy name is an ASCII fallback; otherwise non-ASCII names require an explicit `ZipLegacyCodePage`. Invalid flagged UTF-8 names are rejected. Reads check central-directory counts, ZIP64 coordinates, matching local metadata, exact stream framing, EOF, length, CRC-32 or AE-2 authentication, and expansion bounds. Directory members must have verified empty payloads. |
-| 7z | Copy, LZMA or LZMA2, optionally followed by Delta, x86, PowerPC, IA-64, ARM, ARM Thumb, SPARC, ARM64 or RISC-V in data folders. BZip2, Deflate and Deflate64 in simple one-coder data folders. BCJ2 in independent and solid data folders, with direct streams or one Copy, LZMA or LZMA2 coder per data input. The BCJ2 service stream can be direct or use LZMA2 when it is the only upstream coder. Encoded headers, UTF-16 names, numeric split volumes and opt-in prepended archives. AES payloads and headers in the profiles below. | Encrypted BCJ2 folders, external metadata, anti-items, other filter graphs, and encoded headers using BZip2, Deflate, Deflate64 or branch filters are unsupported. |
-| ar | Ordinary System V/GNU and BSD files, including long names and the outer container of a Debian binary package | Linker indexes and name tables are structural metadata. Thin archives, which reference external files, are unsupported. |
+| ZIP | Single-disk archives with stored, Deflate, PPMd (method 98), or unencrypted Shrink (method 1), Reduce (methods 2–5), Implode (method 6), Deflate64 (method 9), bzip2 (method 12), LZMA (method 14), Zstandard (method 93) or XZ (method 95) members. Stored, Deflate and PPMd members can use traditional ZipCrypto or WinZip AES (AE-1 and AE-2, 128, 192 and 256-bit keys) when `Password` is set. The [ZIP volume and prefix APIs](#split-zip-and-passive-prefixes) support qualified split sets and opt-in passive prefixes. | PKWARE strong encryption and central-directory encryption, patched data sets, reserved flag profiles, compression-level flags on stored members, other compression methods, and ambiguous directory layouts (including distant ZIP64 locators with saturated classic counts) are unsupported. Unflagged names use a matching Info-ZIP Unicode Path field (0x7075) when present, as 7-Zip and WinRAR write it, including when the legacy name is an ASCII fallback; otherwise non-ASCII names require an explicit `ZipLegacyCodePage`. Invalid flagged UTF-8 names are rejected. Reads check central-directory counts, ZIP64 coordinates, matching local metadata, exact stream framing, EOF, length, CRC-32 or AE-2 authentication, and expansion bounds. Directory members must have verified empty payloads. |
+| 7z | Copy, LZMA or LZMA2, optionally followed by Delta, x86, PowerPC, IA-64, ARM, ARM Thumb, SPARC, ARM64 or RISC-V in data folders. PPMd (variant H), optionally followed by the same filters. BZip2, Deflate and Deflate64 in simple one-coder data folders. BCJ2 in independent and solid data folders, with direct streams or one Copy, LZMA or LZMA2 coder per data input. The BCJ2 service stream can be direct or use LZMA2 when it is the only upstream coder. Encoded headers, UTF-16 names, numeric split volumes and opt-in prepended archives. AES payloads and headers in the profiles below. | Encrypted BCJ2 folders, external metadata, anti-items, other filter graphs, and encoded headers using BZip2, Deflate, Deflate64, PPMd or branch filters are unsupported. |
+| ar | Ordinary System V/GNU and BSD files, including long names and the outer container of a Debian binary package, which opens as its three members by default | Linker indexes and name tables are structural metadata. Thin archives, which reference external files, are unsupported. |
 | cpio | ASCII newc, crc and odc. The crc variant verifies the declared byte sum. Reads GNU/V7 binary headers with either word byte order | Links and special files remain metadata. Binary records allow up to 2,147,483,647 body bytes within caller limits. Chained archives are unsupported. [Binary header format and independent fixtures](../../Build/Archives/BinaryCpio/WIRE.md). |
+| RPM | Package formats 3, 4 and 6, binary and source: the files of the cpio payload, described by the package header. | [RPM and Debian packages](#rpm-and-debian-packages). |
+| Debian package | Format 2 binary packages opened with `ArchiveReaderOptions.OpenDebAsPackage`: the files of the data archive. | [RPM and Debian packages](#rpm-and-debian-packages). |
 | ISO 9660 | Single-volume images with primary and Joliet directory hierarchies, Rock Ridge metadata, ordered multi-extent files, UDF file systems and El Torito boot images. | [ISO 9660 images](#iso-9660-images). |
 | WIM | One or more images, uncompressed or with XPRESS or LZX compression, and split sets (.swm) opened from all their parts. | Reading only. LZMS and solid resources (.esd) are unsupported. [Windows imaging files](#windows-imaging-files). |
 | CAB | Single cabinets with Store, MSZIP and LZX. Explicitly ordered complete cabinet sets with Store, MSZIP and 32 KiB LZX, continued members, and split data frames. Both paths support passive inventory, complete member reads and grouped ordinal reads. | Set volumes are supplied by the caller. Embedded cabinet links remain inert. The set profile requires matching reserve widths and consistent continuation records. CAB Quantum, embedded MSI cabinet sets and writing spanning cabinets remain outside this profile. Reads enforce entry, folder and work limits and check available checksums. |
@@ -139,6 +142,38 @@ A pinned Windows-labelled ZIP from the .NET runtime-assets corpus passes complet
 ZIP, TAR and gzip writing use a managed Deflate encoder (hash chains with lazy matching; each block takes the smallest of dynamic Huffman, fixed Huffman and stored encodings) instead of the runtime's zlib, whose output differs between .NET versions and operating systems. Against zlib-ng in .NET 10 on representative payloads, the encoder is about as fast or faster at the default level with output within 0.8 points of zlib's ratio, and its Fastest level compresses 5 to 12 points smaller than zlib's; decoding runs at 0.58 to 0.75 times zlib's speed on inputs of 4 MiB and up (see the [Deflate measurement](../../Build/Archives/DeflateZlib/README.md)). Tests pin the SHA-256 of reference ZIP, TAR and .tar.gz archives on .NET 8 and .NET 10, and an opt-in check (`OFFICEIMO_RUN_ARCHIVE_TOOL_INTEROP=1`) runs `unzip -t`, CPython `zipfile`, `tar -tvf`/`tar -xOf` and `gzip -t` against the output, and `xz`, `bzip2` and `lz4` against the standalone codec output; all of those tools must be on `PATH`. The checked-in independent TAR corpus covers bsdtar 3.5.3 ustar and pax (.tar.gz) archives with long and NFD Unicode names and symbolic links, CPython 3.9.6 GNU-format archives with `././@LongLink` names and hard links, and a two-member Apple gzip file; `Fixtures/IndependentTar/manifest.json` records producers, commands and hashes. GNU tar 1.35, bsdtar 3.5.3 and CPython 3.9.6 GNU-format archives of an 8 GiB + 12,345-byte member, whose size only fits a base-256 field, are listed and read in place past 4 and 8 GiB; the three producers write identical bytes, and `Fixtures/IndependentTarBase256` keeps the parts around the zero-filled data with each archive's length and SHA-256.
 
 
+## RPM and Debian packages
+
+| | RPM | Debian (.deb) |
+| --- | --- | --- |
+| Opening | Detected from content as `ArchiveFormat.Rpm` | `ArchiveFormat.Ar` with the package's own members by default; `ArchiveFormat.Deb` with `OpenDebAsPackage` |
+| Payload compression | gzip, bzip2, xz, LZMA, Zstandard or none | gzip, xz, Zstandard, bzip2, LZMA or none; the control archive accepts the same set |
+| File properties | Mode, owner and group names, modification time, link target and size from the header | As recorded in the data TAR |
+| File digests | MD5, SHA-1, SHA-256, SHA-384 and SHA-512; SHA3-256 and SHA3-512 where the platform provides them | MD5 from `md5sums`, for the files it lists |
+| Package digests | Header, payload, decompressed payload, and the older MD5 over header and payload | None declared by the format |
+| Signatures | Reported by `IsSigned`, never verified | None read |
+
+File digests are checked whenever a file's content is read, by `Verify` and by extraction, and `ArchiveIntegrityChecks.Digest` marks
+the members they covered. Opening an RPM decompresses its payload once and checks every package digest first, so a
+package that fails one does not open. A file that only disagrees with its own digest is found when it is read or verified. The
+decompressed payload is kept in private staging like a compressed TAR, bounded by `MaxExpandedBytes` and not by
+`MaxTemporaryBytes`. `ReadLinuxPackageMetadata` checks only the digests of the header. A digest whose algorithm the platform
+lacks is not checked.
+
+Digests detect damage. They do not show who made a package, because anyone who changes a package can change them too. OpenPGP
+signatures are never verified: nothing in this library says that a package is authentic.
+
+- Scripts, triggers and Debian control files are returned as data and never run. Extraction writes a package's files only.
+- Files that an RPM marks as ghosts are not in its payload and are not listed. Any other file missing from a binary package's payload
+  makes the package invalid. A source package may omit sources.
+- Payload records that only number their files, used for files above 4 GiB and by format 6, are supported. The published format
+  leaves their padding and the placement of hard-linked content open; the reader applies the rules of ordinary SVR4 cpio.
+- Delta RPMs, RPM formats before 3, and Debian formats other than 2 raise `NotSupportedException`.
+- `MaxMetadataBytes` bounds RPM headers and the decompressed Debian control archive.
+- Published packages were read in full: three binary RPMs from different generations (gzip, xz and Zstandard payloads), one source
+  RPM and two Debian packages. Every file matched bsdtar's output, and every declared digest matched. The RPM test files are built
+  from the published format and cross-read with bsdtar; one test .deb was made by dpkg-deb.
+
 ## ISO 9660 images
 
 Images use 2048-byte sectors. The reader recognizes the volume descriptor at sector
@@ -212,7 +247,8 @@ as described in [\[MS-XCA\]](https://learn.microsoft.com/openspecs/windows_proto
 and LZX in [\[MS-PATCH\]](https://learn.microsoft.com/openspecs/exchange_server_protocols/ms-patch/).
 Opening a file reads its header, lookup table and the directory tree of each image,
 and checks each tree against its SHA-1. File content is decoded chunk by chunk when a
-member is read, and must match its SHA-1.
+member is read, and must match its SHA-1. `Verify` reports that check
+as `ArchiveIntegrityChecks.Digest`.
 
 A WIM with one image lists its paths as they are. With more than one image, every path
 starts with the image number and each image has a directory record of its own (`1/`,
@@ -251,7 +287,7 @@ those limits and not by memory. A folder needing more than 256 MiB of LZMA
 history also requires `MaxWindowBytes` to cover it, and combined encoded-header
 metadata is capped at 64 MiB. The retained portable-path index also observes MaxMetadataBytes. Work accounting includes compressed input, decoded output and
 LZMA and LZMA2 probability-table initialization and resets. A folder can apply Delta
-after Copy, LZMA or LZMA2. A data folder can instead apply x86, PowerPC, IA-64, ARM, ARM Thumb, SPARC, ARM64 or RISC-V.
+after Copy, LZMA, LZMA2 or PPMd. A data folder can instead apply x86, PowerPC, IA-64, ARM, ARM Thumb, SPARC, ARM64 or RISC-V.
 A branch filter can also consume packed or decrypted bytes directly, without a compression coder.
 Only ARM64 and RISC-V accept a four-byte start property in 7z, aligned to four and two bytes respectively.
 The filter runs across the entire folder, including its unselected members. Member and folder CRCs apply to the reconstructed bytes.
@@ -262,10 +298,12 @@ consumption of all four inputs and a zero terminal range code. LZMA and LZMA2
 inputs observe MaxWindowBytes and spill to private temporary files above 8 MiB.
 Intermediate I/O and reconstruction count toward decompression work. The
 expanded byte count covers the final folder once.
-The writer emits plain headers and one stream per nonempty file by default.
-`CompressHeader` stores the header as an LZMA-encoded header instead.
+With Copy, the writer emits plain headers and one stream per nonempty file by default.
+With LZMA and LZMA2 it emits solid folders of up to `SolidBlockSize` bytes (16 MiB) and an
+LZMA-encoded header, except when the header is at most 100 bytes. `Solid` and `CompressHeader`
+override both. A file is never split between folders.
 The optional `BranchFilter` applies any of the eight simple transforms before compression, starting at zero per folder.
-Copy is the default compression method. LZMA and LZMA2 can each be used with `Solid`. A solid folder has packed, folder and member checksums. Empty files
+Copy is the default compression method. Every member has its own checksum. Empty files
 and directories occupy only metadata. Solid LZMA2 emits one complete stream.
 The LZMA2 encoder can match across chunks and across member boundaries in a solid folder.
 Extraction preserves authored modification times and unfiltered empty directories.
@@ -298,6 +336,23 @@ classic and ZIP64 envelopes and data descriptors. The
 [independent fixtures](../../Build/Archives/ZipXz/README.md) cover native classic
 production and authored ZIP64 framing at small actual sizes.
 
+### PPMd in ZIP and 7z
+
+ZIP method 98 uses PPMd variant I revision 1 with orders 2 to 16 and 1 to 256 MiB of
+model memory. The model can restart or be cut back when its memory is full. The third
+documented choice, freezing the model, raises `NotSupportedException`. The stream
+must finish cleanly at the declared length, with or without the end mark that 7-Zip writes. The declared
+model memory must fit within `MaxWindowBytes` (64 MiB by default).
+
+7z folders use variant H with orders 2 to 64 and at least 2 KiB of model memory. A
+folder that declares more than 256 MiB also requires `MaxWindowBytes` to cover it.
+The stream has no end mark, so a wrong length is caught by the folder and member CRCs.
+
+The declared size caps the model. Its memory is allocated as the model grows, and each
+step briefly holds the old and the new copy. Growing and cutting back the model count towards `MaxDecompressionWorkBytes`. PPMd is read-only.
+The [fixtures](../OfficeIMO.Archives.Tests/Fixtures/IndependentPpmd/manifest.json) come
+from 7-Zip through a [generator script](../../Build/Archives/New-PpmdFixtures.py).
+
 ### 7z AES reading
 
 The [AES wire specification and independent fixtures](../../Build/Archives/SevenZipAes/FIXTURES.md)
@@ -308,8 +363,8 @@ An empty string supplies an empty password. A clear header exposes inventory
 without a credential. An encrypted header needs the password before names
 are available. A single password is used throughout an operation.
 
-Data folders support 7z AES-256-CBC alone or followed by Copy, LZMA, LZMA2
-or BZip2. AES, then Copy, LZMA or LZMA2, then one simple branch filter
+Data folders support 7z AES-256-CBC alone or followed by Copy, LZMA, LZMA2,
+PPMd or BZip2. AES, then Copy, LZMA, LZMA2 or PPMd, then one simple branch filter
 is also supported in that coder order. Encrypted headers support AES alone or followed by LZMA. Selected
 solid folders verify every declared CRC, including those of unselected
 members. Encrypted data requires decoded CRC coverage for all nonempty
@@ -458,7 +513,7 @@ step from the link's folder without passing through another link. Targets are he
 receives its links in staging, before it is published. In a merge, every link is checked against the destination's
 existing links and folders before any file moves, a hard link may not name a file the merge keeps, and an existing entry at a
 link's path is replaced only under `Overwrite`, because links carry no time for `OverwriteIfNewer`. Links are
-read from TAR, ZIP (Unix-authored members of type `0xA000`), 7z, RAR5, cpio, ISO 9660, UDF and WIM. Symbolic links use
+read from TAR, ZIP (Unix-authored members of type `0xA000`), 7z, RAR5, RPM, cpio, ISO 9660, UDF and WIM. Symbolic links use
 the platform's link call; on Windows they need Developer Mode or the privilege to create them.
 `ArchiveExtractionPermission.Execute` restores execute bits and `All` restores the nine read, write and execute
 bits of files; setuid, setgid and sticky bits are never applied, and folders keep the platform's default.

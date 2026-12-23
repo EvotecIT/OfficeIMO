@@ -6,14 +6,14 @@ namespace OfficeIMO.Archives;
 /// <summary>Writes the plain 7z signature, stream tables and inline member properties.</summary>
 internal static class SevenZipWriterHeader {
     private static readonly byte[] Signature = { 0x37, 0x7a, 0xbc, 0xaf, 0x27, 0x1c, 0, 4 };
-    internal readonly record struct Member(byte[] Name, bool IsDirectory, long Size, long PackedSize, uint Crc, long FileTime, uint Attributes,
-        Encryption? Aes = null);
-    internal readonly record struct SolidFolder(long Size, long PackedSize, uint Crc, uint PackedCrc, Encryption? Aes = null);
+    internal readonly record struct Member(byte[] Name, bool IsDirectory, long Size, uint Crc, long FileTime, uint Attributes);
+    /// <summary>One packed stream, holding the next <paramref name="Files"/> nonempty members in order.</summary>
+    internal readonly record struct Folder(int Files, long Size, long PackedSize, Encryption? Aes);
     /// <summary>The AES coder of one folder: its properties and its unpadded output, which feeds the next coder.</summary>
     internal readonly record struct Encryption(byte[] Properties, long LogicalSize);
 
-    internal static MemoryStream Create(IReadOnlyList<Member> members, SevenZipCompressionMethod method,
-        SevenZip.LzmaArchiveEncoder? encoder, SolidFolder? solidFolder, ArchiveBranchFilter filter, CancellationToken token) {
+    internal static MemoryStream Create(IReadOnlyList<Member> members, IReadOnlyList<Folder> folders, SevenZipCompressionMethod method,
+        SevenZip.LzmaArchiveEncoder? encoder, ArchiveBranchFilter filter, CancellationToken token) {
         var output = new MemoryStream();
         // An archive without entries has no header, as 7-Zip writes it; libarchive rejects an empty one.
         if (members.Count == 0) return output;
@@ -21,7 +21,7 @@ internal static class SevenZipWriterHeader {
             using var writer = new BinaryWriter(output, System.Text.Encoding.UTF8, leaveOpen: true);
             writer.Write((byte)0x01); // Header
             Member[] packed = members.Where(member => member.Size != 0).ToArray();
-            if (packed.Length != 0) WriteStreams(writer, packed, method, encoder, solidFolder, filter, token);
+            if (packed.Length != 0) WriteStreams(writer, packed, folders, method, encoder, filter, token);
             WriteFiles(writer, members, token);
             writer.Write((byte)0); // End
             return output;
@@ -76,30 +76,24 @@ internal static class SevenZipWriterHeader {
         writer.Write(start.GetBuffer(), 0, 20);
     }
 
-    private static void WriteStreams(BinaryWriter writer, IReadOnlyList<Member> packed, SevenZipCompressionMethod method,
-        SevenZip.LzmaArchiveEncoder? encoder, SolidFolder? solidFolder, ArchiveBranchFilter filter, CancellationToken token) {
+    private static void WriteStreams(BinaryWriter writer, IReadOnlyList<Member> packed, IReadOnlyList<Folder> folders,
+        SevenZipCompressionMethod method, SevenZip.LzmaArchiveEncoder? encoder, ArchiveBranchFilter filter, CancellationToken token) {
         bool filtered = filter != ArchiveBranchFilter.None;
-        int folderCount = solidFolder.HasValue ? 1 : packed.Count;
         writer.Write((byte)0x04); // MainStreamsInfo
         writer.Write((byte)0x06); // PackInfo
         WriteNumber(writer, 0); // Packed data begins immediately after the signature header.
-        WriteNumber(writer, folderCount);
+        WriteNumber(writer, folders.Count);
         writer.Write((byte)0x09); // Size
-        if (solidFolder is SolidFolder solid) {
-            WriteNumber(writer, solid.PackedSize);
-            WriteDefinedDigests(writer);
-            writer.Write(solid.PackedCrc);
-        } else {
-            foreach (Member member in packed) WriteNumber(writer, member.PackedSize);
-        }
+        foreach (Folder folder in folders) WriteNumber(writer, folder.PackedSize);
         writer.Write((byte)0); // End PackInfo
 
         writer.Write((byte)0x07); // UnPackInfo
         writer.Write((byte)0x0b); // Folder
-        WriteNumber(writer, folderCount);
+        WriteNumber(writer, folders.Count);
         writer.Write((byte)0); // Inline folder descriptors
-        for (int index = 0; index < folderCount; index++) {
-            Encryption? aes = solidFolder.HasValue ? solidFolder.Value.Aes : packed[index].Aes;
+        foreach (Folder folder in folders) {
+            token.ThrowIfCancellationRequested();
+            Encryption? aes = folder.Aes;
             writer.Write((byte)((aes.HasValue ? 2 : 1) + (filtered ? 1 : 0)));
             if (aes is Encryption encryption) WriteAesCoder(writer, encryption);
             if (method == SevenZipCompressionMethod.Lzma2) {
@@ -121,38 +115,32 @@ internal static class SevenZipWriterHeader {
             }
         }
         writer.Write((byte)0x0c); // CodersUnPackSize
-        if (solidFolder is SolidFolder folder) {
-            WriteUnpackSize(writer, folder.Size, folder.Aes, filtered);
-            WriteDefinedDigests(writer);
-            writer.Write(folder.Crc);
-        } else {
-            foreach (Member member in packed) WriteUnpackSize(writer, member.Size, member.Aes, filtered);
-        }
+        foreach (Folder folder in folders) WriteUnpackSize(writer, folder.Size, folder.Aes, filtered);
         writer.Write((byte)0); // End UnPackInfo
-        WriteSubStreams(writer, packed, solidFolder.HasValue, token);
+        WriteSubStreams(writer, packed, folders, token);
         writer.Write((byte)0); // End MainStreamsInfo
     }
 
-    /// <summary>Writes the member sizes and digests. The format marks this block as optional, but libarchive and SharpCompress
-    /// reject an archive without it, so independent folders carry their digests here, as 7-Zip writes them.</summary>
-    private static void WriteSubStreams(BinaryWriter writer, IReadOnlyList<Member> packed, bool solid, CancellationToken token) {
+    /// <summary>Writes the member counts, sizes and digests. The format marks this block as optional, but libarchive and SharpCompress
+    /// reject an archive without it, so every folder carries its member digests here, as 7-Zip writes them.</summary>
+    private static void WriteSubStreams(BinaryWriter writer, IReadOnlyList<Member> packed, IReadOnlyList<Folder> folders, CancellationToken token) {
         writer.Write((byte)0x08); // SubStreamsInfo
-        if (solid && packed.Count > 1) {
+        if (folders.Any(folder => folder.Files != 1)) {
             writer.Write((byte)0x0d); // NumUnPackStream
-            WriteNumber(writer, packed.Count);
+            foreach (Folder folder in folders) WriteNumber(writer, folder.Files);
             writer.Write((byte)0x09); // Size
-            for (int index = 0; index < packed.Count - 1; index++) {
+            int member = 0;
+            foreach (Folder folder in folders) {
                 token.ThrowIfCancellationRequested();
-                WriteNumber(writer, packed[index].Size);
+                // The last size in a folder is what its declared total leaves.
+                for (int index = 0; index < folder.Files - 1; index++) WriteNumber(writer, packed[member + index].Size);
+                member += folder.Files;
             }
         }
-        // A single solid substream inherits the folder digest.
-        if (!solid || packed.Count > 1) {
-            WriteDefinedDigests(writer);
-            foreach (Member member in packed) {
-                token.ThrowIfCancellationRequested();
-                writer.Write(member.Crc);
-            }
+        WriteDefinedDigests(writer);
+        foreach (Member member in packed) {
+            token.ThrowIfCancellationRequested();
+            writer.Write(member.Crc);
         }
         writer.Write((byte)0); // End SubStreamsInfo
     }

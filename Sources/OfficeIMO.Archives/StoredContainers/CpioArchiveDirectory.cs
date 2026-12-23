@@ -37,15 +37,16 @@ internal static class CpioArchiveDirectory {
 
     internal static void Read(PackageArchiveIndex archive, CancellationToken token) {
         var header = new byte[NewHeaderLength];
+        long start = archive.Position;
         archive.Fill(header, AsciiMagicLength, token);
         Profile profile = DetectProfile(header, AsciiMagicLength);
-        if (profile == Profile.Unknown) throw archive.Corrupt(0, "a supported cpio signature");
+        if (profile == Profile.Unknown) throw archive.Corrupt(start, "a supported cpio signature");
         bool binary = profile is Profile.BinaryLittleEndian or Profile.BinaryBigEndian;
         bool newAscii = profile is Profile.Newc or Profile.Crc;
         int headerLength = binary ? BinaryHeaderLength : newAscii ? NewHeaderLength : OldHeaderLength;
         int alignment = binary ? 2 : newAscii ? 4 : 1;
         var hardLinks = new Dictionary<(long Device, long Minor, long Inode), List<int>>();
-        archive.Position = 0;
+        archive.Position = start;
         while (true) {
             long headerOffset = archive.Position;
             archive.ChargeWork(headerLength);

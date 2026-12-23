@@ -39,6 +39,25 @@ public sealed partial class PdfCreateOptions {
             _compressContentStreams = true;
         }
     }
+
+    /// <summary>
+    /// Gives conversion output the compact PDF 1.7 form unless a version was chosen. PDF/X-1a is defined on PDF 1.4 and keeps it.
+    /// </summary>
+    internal void UseCompactFileFormByDefault() {
+        if (ComplianceProfile != PdfComplianceProfile.PdfX1A2003) _fileVersion ??= PdfFileVersion.Pdf17;
+        _packObjectStreams = true;
+    }
+
+    /// <summary>
+    /// The file form for the version the file is written as. PDF/A-2, 3 and 4 and PDF/UA allow object and cross-reference
+    /// streams. PDF/X files keep the classic form.
+    /// </summary>
+    internal PdfFileForm ResolveFileForm(PdfFileVersion fileVersion) =>
+        _packObjectStreams && fileVersion >= PdfFileVersion.Pdf15 && _pdfXIdentification == null
+            && ComplianceProfile is not (PdfComplianceProfile.PdfX1A2003 or PdfComplianceProfile.PdfX4)
+            ? PdfFileForm.ObjectStreams
+            : PdfFileForm.ClassicTable;
+
     private long _objectBufferMemoryLimitBytes = PdfObjectStore.DefaultMemoryLimitBytes;
     private long _pageContentMemoryLimitBytes = PdfPageContentStore.DefaultMemoryLimitBytes;
     private PdfObjectSerializationMode _objectSerializationMode;
@@ -111,9 +130,11 @@ public sealed partial class PdfCreateOptions {
         _pageLabelRanges == null || _pageLabelRanges.Count == 0
             ? System.Array.Empty<PdfPageLabelRange>()
             : _pageLabelRanges.OrderBy(range => range.StartPageNumber).ToList().AsReadOnly();
-    /// <summary>PDF file header version emitted for generated documents.</summary>
+    /// <summary>
+    /// PDF file header version emitted for generated documents. Defaults to PDF 1.4; HTML conversion writes PDF 1.7 unless a version is set.
+    /// </summary>
     public PdfFileVersion FileVersion {
-        get => _fileVersion;
+        get => _fileVersion ?? PdfFileVersion.Pdf14;
         set {
             Guard.FileVersion(value, nameof(FileVersion));
             _fileVersion = value;
