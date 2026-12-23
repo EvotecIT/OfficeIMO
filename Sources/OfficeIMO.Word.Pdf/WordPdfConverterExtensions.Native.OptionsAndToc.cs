@@ -109,6 +109,7 @@ namespace OfficeIMO.Word.Pdf {
             if (allowSystemFontEmbedding) pdfOptions.ApplyDefaultFontEmbedding(standardMetrics: true);
             else pdfOptions.EmbedDefaultFonts = false;
             PrepareNativeMathFont(document, pdfOptions, nativeFontMap, options?.CancellationToken ?? default);
+            pdfOptions.UseHorizontalHeaderLineMetrics = !UsesNativeWindowsEdition(options);
             nativeFontMap.AttachResolvedOptions(pdfOptions);
             return pdfOptions;
         }

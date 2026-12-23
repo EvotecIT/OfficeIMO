@@ -3,8 +3,9 @@ namespace OfficeIMO.Drawing;
 /// <summary>Font-unit line metrics used by document layout, independently of PDF descriptor rounding.</summary>
 internal readonly struct OfficeOpenTypeLineMetrics {
     private OfficeOpenTypeLineMetrics(double horizontalAdvance, double ascent, double descent, OfficeOpenTypeDeviceMetrics? deviceMetrics,
-        double hheaAscent, double hheaDescent, double hheaLineGap, bool isFixedPitch, bool isEastAsian) {
+        double hheaAscent, double hheaDescent, double hheaLineGap, bool isFixedPitch, bool isEastAsian, bool usesWindowsLine) {
         IsFixedPitch = isFixedPitch;
+        _usesWindowsLine = usesWindowsLine;
         // That leading replaces the external leading the font asks for, which SimSun, PMingLiU and Yu Gothic all have.
         EastAsianLeadingRatio = isEastAsian ? (ascent + descent) * EastAsianLeading : 0D;
         HorizontalAdvanceRatio = isEastAsian ? ascent + descent + EastAsianLeadingRatio : horizontalAdvance;
@@ -19,6 +20,7 @@ internal readonly struct OfficeOpenTypeLineMetrics {
 
     private readonly OfficeOpenTypeDeviceMetrics? _deviceMetrics;
     private readonly double _ownAdvanceRatio;
+    private readonly bool _usesWindowsLine;
 
     // Word gives a font made for Chinese, Japanese or Korean text three tenths more than its ascent and descent,
     // half of it above the glyphs and half below. The font decides, so Latin text set in it gets the same line.
@@ -39,8 +41,15 @@ internal readonly struct OfficeOpenTypeLineMetrics {
     internal OfficeOpenTypeLineMetrics WithoutEastAsianLeading() => EastAsianLeadingRatio == 0D ? this
         : this with { EastAsianLeadingRatio = 0D, HorizontalAdvanceRatio = _ownAdvanceRatio };
 
-    internal double AscentRatio { get; }
-    internal double DescentRatio { get; }
+    /// <summary>
+    /// The line Word for Mac gives the font. macOS reads a font's height from its horizontal header, where Windows
+    /// reads the OS/2 Windows metrics, and fonts such as Roboto and Book Antiqua state different heights there.
+    /// </summary>
+    internal OfficeOpenTypeLineMetrics WithHorizontalHeaderLine() => !_usesWindowsLine || EastAsianLeadingRatio != 0D ? this
+        : this with { AscentRatio = HheaAscentRatio, DescentRatio = HheaDescentRatio, HorizontalAdvanceRatio = HheaAscentRatio + HheaDescentRatio + HheaLineGapRatio };
+
+    internal double AscentRatio { get; private init; }
+    internal double DescentRatio { get; private init; }
 
     // CSS uses the horizontal header independently of Word's OS/2/VDMX policy.
     internal double HheaAscentRatio { get; }
@@ -67,11 +76,12 @@ internal readonly struct OfficeOpenTypeLineMetrics {
         // Some version-zero OS/2 tables end before the Windows metrics. Never
         // read those fields from the following table or beyond the font bytes.
         int descent = Math.Abs((int)reader.Descender);
-        bool eastAsian = false;
+        bool eastAsian = false, windowsLine = false;
         if (reader.TryGetTable("OS/2", out int offset, out int length)) {
             // Code page bits 17 to 21: Japanese, Chinese simplified and traditional, and the two Korean sets.
             eastAsian = length >= 82 && reader.ReadUInt16(offset) >= 1 && (reader.ReadUInt16(offset + 78) & 0x3E) != 0;
             if (length >= 78) {
+                windowsLine = reader.Ascender > 0 && reader.Descender < 0;
                 descent = reader.ReadUInt16(offset + 76);
                 ascent = reader.ReadUInt16(offset + 74);
                 // Some fonts put clipping bounds in the Windows fields. When the Windows
@@ -94,6 +104,7 @@ internal readonly struct OfficeOpenTypeLineMetrics {
                 int typoDescent = reader.ReadInt16(offset + 70);
                 int typoAdvance = reader.ReadInt16(offset + 68) - typoDescent + reader.ReadInt16(offset + 72);
                 if (typoAdvance > 0) {
+                    windowsLine = false;
                     advance = typoAdvance;
                     ascent = reader.ReadInt16(offset + 68);
                     descent = Math.Abs(typoDescent);
@@ -109,6 +120,7 @@ internal readonly struct OfficeOpenTypeLineMetrics {
             ascent = (int)Math.Round(ascent * (double)usual / glyphBox);
             descent = usual - ascent;
             advance = usual;
+            windowsLine = false;
         }
         return advance > 0
             ? new OfficeOpenTypeLineMetrics(advance / (double)reader.UnitsPerEm, ascent / (double)reader.UnitsPerEm,
@@ -116,7 +128,7 @@ internal readonly struct OfficeOpenTypeLineMetrics {
                 reader.Ascender / (double)reader.UnitsPerEm, -reader.Descender / (double)reader.UnitsPerEm,
                 reader.LineGap / (double)reader.UnitsPerEm,
                 reader.TryGetTable("post", out int postOffset, out int postLength) && postLength >= 16 &&
-                    (reader.ReadUInt16(postOffset + 12) != 0 || reader.ReadUInt16(postOffset + 14) != 0), eastAsian)
+                    (reader.ReadUInt16(postOffset + 12) != 0 || reader.ReadUInt16(postOffset + 14) != 0), eastAsian, windowsLine)
             : null;
     }
 }

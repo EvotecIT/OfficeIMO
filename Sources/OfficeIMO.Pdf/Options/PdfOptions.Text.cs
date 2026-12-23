@@ -19,6 +19,9 @@ public enum PdfTextShapingMode {
 public sealed partial class PdfCreateOptions {
     private string? _textShapingLanguageOverride;
 
+    /// <summary>Gives a font the line height its horizontal header states, as macOS layout does, instead of its Windows metrics.</summary>
+    internal bool UseHorizontalHeaderLineMetrics { get; set; }
+
     /// <summary>Retains an adapter's shaping language independently from PDF language metadata.</summary>
     internal string? TextShapingLanguageOverride {
         get => _textShapingLanguageOverride;
