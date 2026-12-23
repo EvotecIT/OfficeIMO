@@ -9,17 +9,32 @@ namespace OfficeIMO.Excel {
                 return TryEvaluateCompatibilityVariance(function, tokens, out result, out error);
             }
 
+            bool exclusive = function.EndsWith(".EXC", StringComparison.Ordinal), averageRank = function == "RANK.AVG";
+            // The newer names calculate as the older ones, apart from the exclusive forms and tied average ranks.
+            function = function switch {
+                "PERCENTILE.INC" or "PERCENTILE.EXC" => "PERCENTILE",
+                "QUARTILE.INC" or "QUARTILE.EXC" => "QUARTILE",
+                "PERCENTRANK.INC" or "PERCENTRANK.EXC" => "PERCENTRANK",
+                "RANK.EQ" or "RANK.AVG" => "RANK",
+                "FORECAST.LINEAR" => "FORECAST",
+                _ => function
+            };
             int maximum = function is "FORECAST" or "PERCENTRANK" or "RANK" ? 3 : 2;
             if (tokens.Count < 2 || tokens.Count > maximum || (function == "FORECAST" && tokens.Count != 3)) return false;
             int numberIndex = function is "FORECAST" or "RANK" ? 0 : 1;
             if (!TryFinancialScalar(tokens[numberIndex], out double number, out FormulaArgumentValue numberError)) return false;
 
             int dataIndex = numberIndex == 0 ? 1 : 0;
-            if (!TryEvaluateArrayValue(tokens[dataIndex], 0, out FormulaArrayValue data, preserveScalarValue: true)) return false;
             if (function == "FORECAST")
-                return TryEvaluateCompatibilityForecast(tokens[2], number, data, numberError, out result, out error);
-            var numbers = new List<double>(data.Length);
-            if (!TryCollectCompatibilityNumbers(data.Values, numbers, out FormulaArgumentValue dataError)) return false;
+                return TryEvaluateCompatibilityForecast(tokens[1], tokens[2], number, numberError, out result, out error);
+            IReadOnlyList<FormulaArgumentValue> data;
+            // Unions and ranges longer than a calculated array are read cell by cell.
+            if (TryEvaluateArrayValue(tokens[dataIndex], 0, out FormulaArrayValue array, preserveScalarValue: true)) data = array.Values;
+            else if (TryResolveFormulaArguments(tokens[dataIndex], out List<FormulaArgumentValue> cells)) data = cells;
+            else return false;
+            if (_formulaReferenceError.IsError) return true;
+            var numbers = new List<double>(data.Count);
+            if (!TryCollectCompatibilityNumbers(data, numbers, out FormulaArgumentValue dataError)) return false;
 
             double selector = function == "PERCENTRANK" ? 3 : 0;
             FormulaArgumentValue selectorError = default;
@@ -31,22 +46,23 @@ namespace OfficeIMO.Excel {
 
             if (function is "PERCENTILE" or "QUARTILE") {
                 double position = function == "QUARTILE" ? Math.Truncate(number) / 4d : number;
-                if (numbers.Count == 0 || position < 0 || position > 1)
-                    return CompatibilityStatisticError("#NUM!", out error);
-                result = CalculatePercentileInclusive(numbers, position);
+                if (numbers.Count == 0 || position < 0 || position > 1
+                    || exclusive && !TryCalculatePercentileExclusive(numbers, position, out result)) return CompatibilityStatisticError("#NUM!", out error);
+                if (!exclusive) result = CalculatePercentileInclusive(numbers, position);
             } else if (function == "PERCENTRANK") {
                 if (selector < 1) return CompatibilityStatisticError("#NUM!", out error);
                 if (Math.Truncate(selector) > 308) return CompatibilityStatisticError("#DIV/0!", out error);
-                if (numbers.Count == 1 && numbers[0] == number) {
+                if (!exclusive && numbers.Count == 1 && numbers[0] == number) {
                     result = 1;
                     return true;
                 }
-                if (numbers.Count < 2 || !TryEvaluatePercentRankInclusive(numbers, number, null, out result))
+                if (numbers.Count < (exclusive ? 1 : 2) || !TryEvaluatePercentRank(numbers, number, exclusive, out result))
                     return CompatibilityStatisticError("#N/A", out error);
                 result = RoundDirectionalAtDigits(result, (int)Math.Min(selector, 15), awayFromZero: false);
             } else {
                 if (!numbers.Contains(number)) return CompatibilityStatisticError("#N/A", out error);
                 result = 1 + (selector == 0 ? numbers.Count(value => value > number) : numbers.Count(value => value < number));
+                if (averageRank) result += (numbers.Count(value => value == number) - 1) / 2d;
             }
             return IsFinite(result) || CompatibilityStatisticError("#NUM!", out error);
         }
@@ -84,19 +100,20 @@ namespace OfficeIMO.Excel {
             return IsFinite(result) || CompatibilityStatisticError("#NUM!", out error);
         }
 
-        private bool TryEvaluateCompatibilityForecast(string xArgument, double x, FormulaArrayValue data,
+        private bool TryEvaluateCompatibilityForecast(string yArgument, string xArgument, double x,
             FormulaArgumentValue numberError, out double result, out FormulaArgumentValue error) {
             result = 0;
             error = default;
-            if (!TryEvaluateArrayValue(xArgument, 0, out FormulaArrayValue predictors, preserveScalarValue: true)
-                || data.Length + predictors.Length > MaxFormulaArrayCells) return false;
+            int budget = MaxResolvedFormulaRangeCells;
+            if (!TryReadForecastSeries(yArgument, ref budget, out IReadOnlyList<FormulaArgumentValue> data)
+                || !TryReadForecastSeries(xArgument, ref budget, out IReadOnlyList<FormulaArgumentValue> predictors)) return false;
             if (numberError.IsError) { error = numberError; return false; }
-            if (data.Length != predictors.Length) return CompatibilityStatisticError("#N/A", out error);
+            if (data.Count != predictors.Count) return CompatibilityStatisticError("#N/A", out error);
             FormulaArgumentValue pendingError = default;
-            var knownX = new List<double>(data.Length);
-            var knownY = new List<double>(data.Length);
-            for (int i = 0; i < data.Length; i++) {
-                FormulaArgumentValue yValue = data.Values[i], xValue = predictors.Values[i];
+            var knownX = new List<double>();
+            var knownY = new List<double>();
+            for (int i = 0; i < data.Count; i++) {
+                FormulaArgumentValue yValue = data[i], xValue = predictors[i];
                 if (yValue.IsUnresolvedFormula || xValue.IsUnresolvedFormula || yValue.IsUnevaluatedFormulaCache
                     || xValue.IsUnevaluatedFormulaCache) return false;
                 if (yValue.IsError || xValue.IsError) {
@@ -115,6 +132,16 @@ namespace OfficeIMO.Excel {
                 return CompatibilityStatisticError("#NUM!", out error);
             result = intercept + slope * x;
             return IsFinite(result) || CompatibilityStatisticError("#NUM!", out error);
+        }
+
+        private bool TryReadForecastSeries(string token, ref int budget, out IReadOnlyList<FormulaArgumentValue> values) {
+            if (!TryEvaluateArrayValue(token, 0, out FormulaArrayValue array, preserveScalarValue: true))
+                return TryReadStatisticalInput(token, ref budget, out values, out _);
+            values = Array.Empty<FormulaArgumentValue>();
+            if (array.Length > budget) return false;
+            budget -= array.Length;
+            values = array.Values;
+            return true;
         }
 
         private static bool TryCollectCompatibilityNumbers(IReadOnlyList<FormulaArgumentValue> values,

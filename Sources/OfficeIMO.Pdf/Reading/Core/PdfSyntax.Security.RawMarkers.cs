@@ -14,13 +14,16 @@ internal static partial class PdfSyntax {
     }
 
     private readonly struct RawSecurityMarkers {
-        internal RawSecurityMarkers(RawSecurityName names, int byteRangeCount) {
+        internal RawSecurityMarkers(RawSecurityName names, int byteRangeCount, int firstPrevious) {
             Names = names;
             ByteRangeCount = byteRangeCount;
+            FirstPrevious = firstPrevious;
         }
 
         private RawSecurityName Names { get; }
         internal int ByteRangeCount { get; }
+        /// <summary>Where the first name that starts with /Prev is, or -1.</summary>
+        internal int FirstPrevious { get; }
         internal bool HasSignatures => (Names & (RawSecurityName.ByteRange | RawSecurityName.SigFlags | RawSecurityName.Sig)) != 0;
         internal bool HasByteRange => ByteRangeCount != 0;
         internal bool HasXrefStreams => (Names & (RawSecurityName.XRef | RawSecurityName.W)) == (RawSecurityName.XRef | RawSecurityName.W);
@@ -32,6 +35,7 @@ internal static partial class PdfSyntax {
     private static RawSecurityMarkers ScanRawSecurityMarkers(PdfByteContentText pdf, CancellationToken cancellationToken) {
         RawSecurityName names = RawSecurityName.None;
         int byteRangeCount = 0;
+        int firstPrevious = -1;
         const int window = 65536;
         int index = 0;
         int checkedWindowEnd = 0;
@@ -41,7 +45,7 @@ internal static partial class PdfSyntax {
                 cancellationToken.ThrowIfCancellationRequested();
                 checkedWindowEnd = windowEnd;
             }
-            int found = pdf.IndexOfByte((byte)'/', index, windowEnd - index);
+            int found = pdf.IndexOfUpperCaseName(index, windowEnd - index);
             if (found < 0) {
                 index = windowEnd;
                 continue;
@@ -72,6 +76,9 @@ internal static partial class PdfSyntax {
                     case 'I' when MatchesRawPdfName(pdf, index, "ID"):
                         names |= RawSecurityName.ID;
                         break;
+                    case 'P' when firstPrevious < 0 && index + 5 <= pdf.Length && MatchesAt(pdf, index, "/Prev"):
+                        firstPrevious = index;
+                        break;
                 }
             }
 
@@ -79,7 +86,7 @@ internal static partial class PdfSyntax {
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        return new RawSecurityMarkers(names, byteRangeCount);
+        return new RawSecurityMarkers(names, byteRangeCount, firstPrevious);
     }
 
     private static bool MatchesRawPdfName(PdfByteContentText pdf, int slashIndex, string name) {

@@ -6,12 +6,17 @@ namespace OfficeIMO.Excel {
             int budget = MaxResolvedFormulaRangeCells;
             if (tokens.Count != 2) return false;
             if (tokens.Any(string.IsNullOrWhiteSpace)) { array = ArrayError("#VALUE!"); return true; }
-            if (!TryReadStatisticalInput(tokens[0], ref budget, out var data, out _)
+            if (!TryReadStatisticalInput(tokens[0], ref budget, out var data, out bool dataAreCollection)
                 || !TryReadStatisticalInput(tokens[1], ref budget, out var binValues, out bool binsAreCollection)
                 || ContainsUnresolvedFormula(data) || ContainsUnresolvedFormula(binValues)) return false;
             if (_formulaReferenceError.IsError) { array = ArrayError(_formulaReferenceError.ErrorCode!); return true; }
             foreach (FormulaArgumentValue value in data) {
                 if (value.IsError) { array = ArrayError(value.ErrorCode!); return true; }
+            }
+            // Text counts as nothing, but a single logical value, as an IF without its last argument gives, is no data at all.
+            if (!dataAreCollection && data[0].IsBoolean && data[0].SourceCellKind == null) {
+                array = ArrayError("#VALUE!");
+                return true;
             }
             if (!binsAreCollection && binValues[0].IsError) {
                 array = ArrayError(binValues[0].ErrorCode!);
@@ -87,19 +92,21 @@ namespace OfficeIMO.Excel {
         private static bool IsStatisticalNumber(FormulaArgumentValue value) =>
             value.IsNumericAggregateValue && !value.IsBoolean && IsFinite(value.Number!.Value);
 
-        private static bool TryFitFixedStatisticalColumn(string formula, FormulaArrayValue column,
-            int rows, int columns, out FormulaArrayValue array) {
-            array = null!;
-            if (!ExcelFormulaExpressionParser.TryParseFunctionCall(formula, out ExcelFormulaFunctionCallSyntax? call)
-                || GetArrayFunctionName(call!.Name) is not ("FREQUENCY" or "MODE.MULT")) return false;
-
+        /// <summary>
+        /// Lays a result over the range its array formula was entered in, as Excel does: one row or column repeats, cells past
+        /// the result are #N/A and the rest of a larger result is left out. FREQUENCY and MODE.MULT never repeat their rows.
+        /// </summary>
+        private static FormulaArrayValue FitFixedArray(string formula, FormulaArrayValue source, int rows, int columns) {
+            bool repeatRow = source.Rows == 1 && !(ExcelFormulaExpressionParser.TryParseFunctionCall(formula, out ExcelFormulaFunctionCallSyntax? call)
+                && GetArrayFunctionName(call!.Name) is "FREQUENCY" or "MODE.MULT");
             var values = new FormulaArgumentValue[rows * columns];
             for (int row = 0; row < rows; row++) {
-                FormulaArgumentValue value = row < column.Rows ? column.Values[row] : FormulaArgumentValue.Error("#N/A");
-                for (int col = 0; col < columns; col++) values[row * columns + col] = value;
+                for (int column = 0; column < columns; column++) {
+                    values[row * columns + column] = (row < source.Rows || repeatRow) && (column < source.Columns || source.Columns == 1)
+                        ? source.At(repeatRow ? 0 : row, source.Columns == 1 ? 0 : column) : FormulaArgumentValue.Error("#N/A");
+                }
             }
-            array = new FormulaArrayValue(rows, columns, values);
-            return true;
+            return new FormulaArrayValue(rows, columns, values);
         }
     }
 }

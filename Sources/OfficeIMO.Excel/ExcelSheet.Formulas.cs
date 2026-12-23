@@ -471,6 +471,7 @@ namespace OfficeIMO.Excel {
                     result = plan.Array.First.AsReferencedValue();
                     return true;
                 }
+                if (TryGetIntersectionOperand(literal, out string intersected)) return TryEvaluateImplicitIntersection(intersected, out result);
                 ExcelFormulaExpressionParser.TryParseSupportedFunctionCall(formula, out functionCall);
             }
             if (functionCall != null) {
@@ -484,7 +485,12 @@ namespace OfficeIMO.Excel {
                     }
                     if (HasUnsettledArrayArgument(function, args)) return false;
                     if (functionCall.IsNumericCoreCall) goto NumericCore;
-                    if (function == "IF") return TryEvaluateIfValue(args, out result);
+                    if (function == "IF") {
+                        if (t_formulaArrayMode != FormulaArrayMode.ArrayArgument
+                            || !HasIntersectedCondition(SplitFormulaArguments(args, preserveEmpty: true)[0])) return TryEvaluateIfValue(args, out result);
+                        using var ordinary = new FormulaArrayModeScope(FormulaArrayMode.Ordinary);
+                        return TryEvaluateIfValue(args, out result);
+                    }
                     if (function == "MATCH" || function == "XMATCH") return TryEvaluateMatchValue(function, args, out result);
                     if (IsRegexTextFunction(function)) return TryEvaluateRegexTextScalar(function, args, out result);
                     if (function is "INT" or "MOD" or "SQRT" or "SIGN" or "TRUNC" or "ROUNDUP" or "ROUNDDOWN" or "EXP" or "LN" or "LOG" or "LOG10" or "CEILING" or "FLOOR" or "EVEN" or "ODD" or "FACT" or "COMBIN")
@@ -501,7 +507,6 @@ namespace OfficeIMO.Excel {
                     if (function[0] == 'D' && IsDatabaseFunction(function)) return TryEvaluateDatabaseFunction(function, args, out result);
                     if (function == "PROB") return TryEvaluateProbabilityValue(args, out result);
                     if (function == "SUMPRODUCT") return TryEvaluateSumProductValue(args, out result);
-                    if (function is "PEARSON" or "STEYX") return TryEvaluatePairedStatistics(function, args, out result);
                     if (function is "FREQUENCY" or "MODE.MULT") {
                         bool evaluated = function == "FREQUENCY"
                             ? TryEvaluateFrequency(args, out FormulaArrayValue array)
@@ -517,6 +522,7 @@ namespace OfficeIMO.Excel {
                         return true;
                     }
                     if (function == "AGGREGATE") return TryEvaluateAggregateValue(args, out result);
+                    if (function == "SUBTOTAL") return TryEvaluateSubtotalValue(args, out result);
                     if (function is "IPMT" or "PPMT") return TryEvaluatePaymentSplitValue(function, args, out result);
                     if (IsDepreciationFunction(function)) return TryEvaluateDepreciationFunction(function, args, out result);
                     if (function is "RATE" or "IRR" or "XIRR" or "XNPV") return TryEvaluateCashFlowValue(function, args, out result);
@@ -789,10 +795,6 @@ namespace OfficeIMO.Excel {
                         return TryEvaluateReferenceShapeFunction(function, args, out result);
                     }
 
-                    if (function == "SUBTOTAL") {
-                        return TryEvaluateSubtotal(args, out result);
-                    }
-
                     if (function == "COUNTIF" || function == "SUMIF" || function == "AVERAGEIF") {
                         return TryEvaluateConditionalAggregate(function, args, out result, out error);
                     }
@@ -822,21 +824,20 @@ namespace OfficeIMO.Excel {
                         return TryEvaluateSumProduct(args, out result);
                     }
 
+                    if (IsPairedStatistic(function)) {
+                        if (!TryEvaluatePairedStatistics(function, args, out FormulaArgumentValue value)) return false;
+                        if (value.IsError) { error = value; return false; }
+                        result = value.Number!.Value;
+                        return true;
+                    }
+
                     if (functionCall.IsLegacyStatistic) {
                         return TryEvaluateCompatibilityStatistic(function, args, out result, out error);
                     }
 
                     if (function == "STDEV.S" || function == "STDEV.P" || function == "VAR.S" || function == "VAR.P"
                         || function == "MODE.SNGL" || function == "MODE" || function == "GEOMEAN" || function == "HARMEAN"
-                        || function == "AVEDEV" || function == "DEVSQ"
-                        || function == "SUMXMY2" || function == "SUMX2MY2" || function == "SUMX2PY2"
-                        || function == "PERCENTILE.INC" || function == "PERCENTILE.EXC"
-                        || function == "QUARTILE.INC" || function == "QUARTILE.EXC"
-                        || function == "PERCENTRANK.INC" || function == "PERCENTRANK.EXC"
-                        || function == "RANK.EQ" || function == "RANK.AVG"
-                        || function == "COVAR" || function == "COVARIANCE.P" || function == "COVARIANCE.S"
-                        || function == "CORREL" || function == "SLOPE" || function == "INTERCEPT" || function == "RSQ"
-                        || function == "FORECAST.LINEAR") {
+                        || function == "AVEDEV" || function == "DEVSQ") {
                         return TryEvaluateStatisticalFunction(function, args, out result);
                     }
 

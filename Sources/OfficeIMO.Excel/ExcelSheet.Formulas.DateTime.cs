@@ -45,7 +45,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (function == "YEARFRAC") {
-                return TryEvaluateYearFrac(tokens, out result);
+                return TryEvaluateYearFrac(tokens, out result, out error);
             }
 
             if (function == "DATE") {
@@ -176,8 +176,8 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
-                return TryGetWeekStartDay(returnType, out DayOfWeek weekStart)
-                    && TryGetFormulaWeekNumber(numbers[0], date, weekStart, returnType == 21, out result);
+                if (!TryGetWeekStartDay(returnType, out DayOfWeek weekStart)) return FailFormula("#NUM!");
+                return TryGetFormulaWeekNumber(numbers[0], date, weekStart, returnType == 21, out result);
             }
 
             if (numbers.Count != 1) {
@@ -229,8 +229,9 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private bool TryEvaluateYearFrac(IReadOnlyList<string> tokens, out double result) {
+        private bool TryEvaluateYearFrac(IReadOnlyList<string> tokens, out double result, out FormulaArgumentValue error) {
             result = 0;
+            error = default;
             if (tokens.Count < 2
                 || tokens.Count > 3
                 || !TryEvaluateFormulaOrNumeric(tokens[0], out double startSerial)
@@ -245,17 +246,18 @@ namespace OfficeIMO.Excel {
                 (startDate, endDate) = (endDate, startDate);
             }
 
-            int basis = 0;
-            if (tokens.Count == 3 && !TryGetWholeNumberArgument(tokens[2], out basis)) {
+            double basis = 0;
+            if (tokens.Count == 3 && tokens[2].Length != 0 && !TryEvaluateFormulaOrNumeric(tokens[2], out basis)) {
                 return false;
             }
 
-            switch (basis) {
+            switch (Math.Floor(basis)) {
                 case 0:
                     result = Days360Us(startDate, endDate) / 360d;
                     return true;
                 case 1:
-                    result = ActualActualYearFraction(startDate, endDate);
+                    // Days over the length of the year they span, or over the average length of the calendar years they touch.
+                    result = SecurityYearFraction(startDate, endDate, 1);
                     if (_excelDocument.DateSystem == ExcelDateSystem.NineteenHundred && startSerial < 60d && endSerial >= 60d)
                         result += 1d / DaysInYear(1900);
                     return true;
@@ -269,6 +271,7 @@ namespace OfficeIMO.Excel {
                     result = GetFormulaYearFracEuropean(startDate, endDate) / 360d;
                     return true;
                 default:
+                    error = FormulaArgumentValue.Error("#NUM!");
                     return false;
             }
         }
@@ -279,12 +282,13 @@ namespace OfficeIMO.Excel {
 
             bool startsAtFebruaryEnd = IsLastDayOfFebruary(startDate);
             if (startsAtFebruaryEnd && IsLastDayOfFebruary(endDate)) endDay = 30;
-            if (startDay == 31 || startsAtFebruaryEnd) {
-                startDay = 30;
-            }
-
+            // An end on the 31st stays there after the last day of February, unlike in DAYS360.
             if (endDay == 31 && startDay >= 30) {
                 endDay = 30;
+            }
+
+            if (startDay == 31 || startsAtFebruaryEnd) {
+                startDay = 30;
             }
 
             return ((endDate.Year - startDate.Year) * 360)
@@ -339,24 +343,6 @@ namespace OfficeIMO.Excel {
         private static int GetDayOffset(DayOfWeek day, DayOfWeek weekStart) {
             int offset = (int)day - (int)weekStart;
             return offset < 0 ? offset + 7 : offset;
-        }
-
-        private static double ActualActualYearFraction(DateTime startDate, DateTime endDate) {
-            if (startDate == endDate) {
-                return 0d;
-            }
-
-            if (startDate.Year == endDate.Year) {
-                return (endDate - startDate).TotalDays / DaysInYear(startDate.Year);
-            }
-
-            double fraction = (new DateTime(startDate.Year + 1, 1, 1) - startDate).TotalDays / DaysInYear(startDate.Year);
-            for (int year = startDate.Year + 1; year < endDate.Year; year++) {
-                fraction += 1d;
-            }
-
-            fraction += (endDate - new DateTime(endDate.Year, 1, 1)).TotalDays / DaysInYear(endDate.Year);
-            return fraction;
         }
 
         private static int DaysInYear(int year) {

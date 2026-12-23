@@ -79,6 +79,27 @@ namespace OfficeIMO.Excel {
                 _sharedFormulaDefinitions.Add(sourceSheet.Name, sourceSharedFormulaDefinitions);
             }
 
+            private readonly Dictionary<string, FormulaDependencyCellIndex> _cellIndexes = new(StringComparer.OrdinalIgnoreCase);
+
+            /// <summary>
+            /// The formula cells of a range that a formula reading them should report, leaving out the reading cell
+            /// itself. Each cell is checked once for the whole inspection, however many formulas read it.
+            /// </summary>
+            internal IReadOnlyList<(int Row, int Column, FormulaDependencyProblem Problem)> FindProblems(
+                ExcelSheet sheet, int r1, int c1, int r2, int c2, string? readingCell) {
+                if (!_cellIndexes.TryGetValue(sheet.Name, out FormulaDependencyCellIndex? index)) {
+                    index = new FormulaDependencyCellIndex(GetFormulaCells(sheet));
+                    _cellIndexes.Add(sheet.Name, index);
+                }
+                int readingRow = 0, readingColumn = 0;
+                if (readingCell != null) TryParseCellReference(readingCell, out readingRow, out readingColumn);
+                return index.FindProblems(r1, c1, r2, c2, readingRow, readingColumn, cell => {
+                    FormulaDependencyProblem problem = cell.HasValue ? FormulaDependencyProblem.None : FormulaDependencyProblem.MissingValue;
+                    if (!sheet.TryEvaluateFormulaCellValue(cell, out _, GetSharedFormulaDefinitions(sheet))) problem |= FormulaDependencyProblem.Unsupported;
+                    return problem;
+                });
+            }
+
             internal IReadOnlyList<ExcelFormulaCell> GetFormulaCells(ExcelSheet sheet) {
                 if (!_formulaCells.TryGetValue(sheet.Name, out IReadOnlyList<ExcelFormulaCell>? cells)) {
                     cells = sheet.EnumerateFormulaCells().ToList();
@@ -97,6 +118,85 @@ namespace OfficeIMO.Excel {
                 }
 
                 return definitions;
+            }
+        }
+
+        [Flags]
+        private enum FormulaDependencyProblem : byte {
+            None = 0,
+            MissingValue = 1,
+            Unsupported = 2
+        }
+
+        /// <summary>A sheet's formula cells by column and row, with the problems found in the cells checked so far.</summary>
+        private sealed class FormulaDependencyCellIndex {
+            private static readonly IReadOnlyList<(int Row, int Column, FormulaDependencyProblem Problem)> s_none =
+                Array.Empty<(int Row, int Column, FormulaDependencyProblem Problem)>();
+            private readonly SortedDictionary<int, FormulaColumn> _columns = new();
+
+            internal FormulaDependencyCellIndex(IReadOnlyList<ExcelFormulaCell> cells) {
+                foreach (ExcelFormulaCell cell in cells) {
+                    string? reference = NormalizeFormulaCellReference(cell.Reference);
+                    if (reference == null || !TryParseCellReference(reference, out int row, out int column)) continue;
+                    if (!_columns.TryGetValue(column, out FormulaColumn? entry)) _columns.Add(column, entry = new FormulaColumn());
+                    entry.Cells.Add(new FormulaColumnCell { Row = row, Cell = cell });
+                }
+                foreach (FormulaColumn column in _columns.Values) {
+                    column.Cells.Sort((left, right) => left.Row.CompareTo(right.Row));
+                    column.Unchecked = column.Cells.Count;
+                }
+            }
+
+            internal IReadOnlyList<(int Row, int Column, FormulaDependencyProblem Problem)> FindProblems(
+                int r1, int c1, int r2, int c2, int readingRow, int readingColumn, Func<ExcelFormulaCell, FormulaDependencyProblem> check) {
+                List<(int Row, int Column, FormulaDependencyProblem Problem)>? problems = null;
+                if (c1 == c2) {
+                    if (_columns.TryGetValue(c1, out FormulaColumn? only)) Collect(c1, only);
+                } else {
+                    foreach (KeyValuePair<int, FormulaColumn> column in _columns) {
+                        if (column.Key > c2) break;
+                        if (column.Key >= c1) Collect(column.Key, column.Value);
+                    }
+                }
+                return problems ?? s_none;
+
+                void Collect(int columnIndex, FormulaColumn column) {
+                    // Once every cell of the column was checked, only the cells with a problem are read again.
+                    List<FormulaColumnCell> cells = column.Unchecked == 0
+                        ? column.Problems ??= column.Cells.FindAll(cell => cell.Problem != FormulaDependencyProblem.None) : column.Cells;
+                    for (int index = FirstAtOrAfter(cells, r1); index < cells.Count && cells[index].Row <= r2; index++) {
+                        FormulaColumnCell cell = cells[index];
+                        if (cell.Row == readingRow && columnIndex == readingColumn) continue;
+                        if (!cell.Checked) {
+                            cell.Problem = check(cell.Cell);
+                            cell.Checked = true;
+                            column.Unchecked--;
+                        }
+                        if (cell.Problem != FormulaDependencyProblem.None) (problems ??= new()).Add((cell.Row, columnIndex, cell.Problem));
+                    }
+                }
+            }
+
+            private static int FirstAtOrAfter(List<FormulaColumnCell> cells, int row) {
+                int low = 0, high = cells.Count;
+                while (low < high) {
+                    int middle = low + (high - low) / 2;
+                    if (cells[middle].Row < row) low = middle + 1; else high = middle;
+                }
+                return low;
+            }
+
+            private sealed class FormulaColumn {
+                internal List<FormulaColumnCell> Cells { get; } = new();
+                internal List<FormulaColumnCell>? Problems { get; set; }
+                internal int Unchecked { get; set; }
+            }
+
+            private sealed class FormulaColumnCell {
+                internal int Row { get; init; }
+                internal ExcelFormulaCell Cell { get; init; }
+                internal bool Checked { get; set; }
+                internal FormulaDependencyProblem Problem { get; set; }
             }
         }
 
@@ -200,7 +300,7 @@ namespace OfficeIMO.Excel {
                 AddFormulaAliasDependencyMatch(valueDependencyFormula, match, lexicalBindings, sourceRow, dependencyMatches);
             }
             if (sourceRow.HasValue && sourceColumn.HasValue) {
-                AddUnqualifiedCurrentRowDependencyMatches(
+                AddUnqualifiedTableDependencyMatches(
                     localReferenceFormula,
                     sourceRow.Value,
                     sourceColumn.Value,
@@ -520,28 +620,14 @@ namespace OfficeIMO.Excel {
                     issues.Add($"Dependency '{dependency}' references its own formula cell.");
                 }
 
-                foreach (ExcelFormulaCell dependencyCell in inspectionContext.GetFormulaCells(dependencySheet)) {
-                    string? dependencyReference = NormalizeFormulaCellReference(dependencyCell.Reference);
-                    if (dependencyReference == null
-                        || !TryParseCellReference(dependencyReference, out int dependencyRow, out int dependencyColumn)
-                        || dependencyRow < r1 || dependencyRow > r2 || dependencyColumn < c1 || dependencyColumn > c2) {
-                        continue;
-                    }
-
-                    string formattedDependencyCell = $"{dependencySheet.Name}!{dependencyReference}";
-                    if (string.Equals(dependencySheet.Name, Name, StringComparison.OrdinalIgnoreCase)
-                        && string.Equals(dependencyReference, sourceReference, StringComparison.OrdinalIgnoreCase)) {
-                        continue;
-                    }
-
-                    if (!dependencyCell.HasValue) {
+                bool sameSheet = string.Equals(dependencySheet.Name, Name, StringComparison.OrdinalIgnoreCase);
+                foreach ((int row, int column, FormulaDependencyProblem problem) in inspectionContext.FindProblems(
+                    dependencySheet, r1, c1, r2, c2, sameSheet ? sourceReference : null)) {
+                    string formattedDependencyCell = $"{dependencySheet.Name}!{ExcelA1.CellReference(row, column)}";
+                    if ((problem & FormulaDependencyProblem.MissingValue) != 0) {
                         issues.Add($"Dependency '{formattedDependencyCell}' is a formula without a cached result.");
                     }
-
-                    if (!dependencySheet.TryEvaluateFormulaCellValue(
-                        dependencyCell,
-                        out _,
-                        inspectionContext.GetSharedFormulaDefinitions(dependencySheet))) {
+                    if ((problem & FormulaDependencyProblem.Unsupported) != 0) {
                         issues.Add($"Dependency '{formattedDependencyCell}' contains a formula outside the lightweight evaluator support.");
                     }
                 }

@@ -78,8 +78,7 @@ internal static class NativeNumbersConditionalAggregateSmoke {
         sheet.Cell(1, 1).Value(1d); sheet.Cell(1, 2).Value(1d);
         string[] formulas = { "IFERROR(AVERAGEIF(OFFSET(A1,-1,0),UNKNOWN()+1),99)",
             "IFERROR(AVERAGEIFS(B1,OFFSET(A1,-1,0),UNKNOWN()+1),99)",
-            "IFERROR(SUMIFS(B1,A1,NA(),A1,UNKNOWN()),99)",
-            "IFERROR(COUNTIFS(A1,NA(),A1:A100000,1),99)" };
+            "IFERROR(SUMIFS(B1,A1,NA(),A1,UNKNOWN()),99)" };
         for (int index = 0; index < formulas.Length; index++) {
             sheet.Cell(index + 1, 4).Value(42d);
             sheet.Cell(index + 1, 4).Formula(formulas[index]);
@@ -88,6 +87,13 @@ internal static class NativeNumbersConditionalAggregateSmoke {
         for (int row = 1; row <= formulas.Length; row++)
             Require(sheet.TryGetCachedFormulaValue(row, 4, out string? value) && value == "42",
                 "An unsupported conditional criterion replaced its existing cache.");
+
+        // Ranges of different sizes are #VALUE! whatever they hold, so the handler applies.
+        sheet.Cell(formulas.Length + 1, 4).Formula("IFERROR(COUNTIFS(A1,NA(),A1:A100000,1),99)");
+        sheet.Cell(formulas.Length + 2, 4).Formula("COUNTIFS(A1,NA(),A1:A100000,1)");
+        Require(document.Calculate() == 2 && sheet.Cell(formulas.Length + 1, 4).GetValue<double>() == 99d
+            && sheet.TryGetCachedFormulaValue(formulas.Length + 2, 4, out string? mismatch) && mismatch == "#VALUE!",
+            "Conditional ranges of different sizes did not calculate as an error.");
     }
 
     private static void VerifyTypedErrors() {

@@ -40,6 +40,9 @@ internal sealed partial class PdfReadDocument {
     internal long DecodedStreamBytes => _decodedStreamBytes;
     internal PdfDecodedStreamBudget DecodedStreamBudget => _decodedStreamBudget;
 
+    /// <summary>The indirect-object headers that loading found in the source.</summary>
+    internal int SourceObjectHeaders { get; }
+
     private PdfReadDocument(
         Dictionary<int, PdfIndirectObject> objects,
         string trailerRaw,
@@ -76,6 +79,7 @@ internal sealed partial class PdfReadDocument {
             _options.Limits.MaxDecodedStreamBytes,
             _outputIntentMetadataRetentionBudget,
             cancellationToken);
+        SourceObjectHeaders = repairReport.SourceObjectHeaders;
         Pages = CollectPages(cancellationToken);
         PdfRepairReport loadRepairs = repairReport.Append(PdfSemanticRepairDiagnostics.AnalyzeAndRepair(_objects, _catalog, Pages, _options, cancellationToken));
         _repairReportFeature = Defer(token => loadRepairs.Append(

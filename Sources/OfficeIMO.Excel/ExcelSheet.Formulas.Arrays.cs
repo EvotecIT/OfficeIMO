@@ -214,8 +214,7 @@ namespace OfficeIMO.Excel {
             }
             array = new FormulaArrayValue(array.Rows, array.Columns, output, array.IsScalarArgument);
             if (dynamicOwner != null) return TryPlanDynamicArray(dynamicOwner, array, out result);
-            if ((array.Rows != r2 - r1 + 1 || array.Columns != c2 - c1 + 1)
-                && !TryFitFixedStatisticalColumn(formula, array, r2 - r1 + 1, c2 - c1 + 1, out array)) return false;
+            if (array.Rows != r2 - r1 + 1 || array.Columns != c2 - c1 + 1) array = FitFixedArray(formula, array, r2 - r1 + 1, c2 - c1 + 1);
             // Imported or subsequently edited ranges can contain another formula.
             // Never replace that formula with an array cache.
             IEnumerable<ExcelFormulaCell> formulaCells = _formulaEvaluationCache == null
@@ -227,8 +226,9 @@ namespace OfficeIMO.Excel {
                     && rr >= r1 && rr <= r2 && cc >= c1 && cc <= c2) return false;
             }
             foreach (string mergedRange in EnumerateMergedRanges()) {
+                // A formula of one cell may sit in the visible cell of a merged range.
                 if (TryFixedArrayBounds(mergedRange, out int mr1, out int mc1, out int mr2, out int mc2)
-                    && RangesOverlapInclusive((r1, c1, r2, c2), (mr1, mc1, mr2, mc2))) return false;
+                    && (r1, c1, r2, c2) != (mr1, mc1, mr1, mc1) && RangesOverlapInclusive((r1, c1, r2, c2), (mr1, mc1, mr2, mc2))) return false;
             }
             result = array.First;
             if (_formulaEvaluationCache != null)
@@ -327,6 +327,7 @@ namespace OfficeIMO.Excel {
             if (IsLegacyCharacterFunction(function)) return TryEvaluateLegacyCharacterArray(function, call!.Arguments, depth, out array);
             if (IsTrimRangeFunction(function)) return TryEvaluateTrimRange(call!, depth, out array);
             if (function == "IF") return TryEvaluateIfArray(call!.Arguments, depth, out array);
+            if (function == "CHOOSE" && YieldsArray(expression)) return TryEvaluateChooseArray(call!.Arguments, depth, out array);
             if (function == "MOD") return TryEvaluateArrayMod(call!.Arguments, depth, out array);
             if (IsRegexTextFunction(function)) return TryEvaluateRegexTextArray(function, call!.Arguments, depth, out array);
             if (function == "VALUE") return TryEvaluateValueConversionArray(call!.Arguments, depth, out array);
@@ -388,7 +389,7 @@ namespace OfficeIMO.Excel {
             if (function[0] == 'G' && IsGammaFunction(function)) return TryEvaluateGammaArray(function, call!.Arguments, depth, out array);
             // An omitted SEQUENCE dimension keeps its position: SEQUENCE(,3) is one row of three columns.
             if (function == "SEQUENCE") return TryEvaluateSequence(SplitFormulaArguments(call!.Arguments, preserveEmpty: true), out array);
-            var args = SplitFormulaArguments(call!.Arguments);
+            var args = SplitFormulaArguments(call!.Arguments, preserveEmpty: true);
             if (args.Count < 1 || !TryEvaluateArrayValue(args[0], depth + 1, out FormulaArrayValue input)) return false;
             if (function == "FILTER") return TryEvaluateArrayFilter(args, input, depth, out array);
             if (function == "SORT") return TryEvaluateArraySort(args, input, out array);

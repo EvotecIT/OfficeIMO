@@ -7,7 +7,8 @@ namespace OfficeIMO.Excel {
         /// <param name="save">Whether to persist the workbook change immediately.</param>
         /// <param name="hidden">Whether Excel hides the name from its normal name list.</param>
         /// <param name="validationMode">How the defined name is validated or sanitized.</param>
-        /// <remarks>Storage preserves expressions outside the calculation subset. Calculation reports those expressions as unsupported.</remarks>
+        /// <remarks>Storage preserves expressions outside the calculation subset. Calculation reports those expressions as unsupported.
+        /// Like Excel, a reference without <c>$</c> is relative to A1 and moves with the cell that uses the name.</remarks>
         public void SetNamedFormula(string name, string formula, ExcelSheet? scope = null, bool save = true,
             bool hidden = false, ExcelDefinedNameValidationMode validationMode = ExcelDefinedNameValidationMode.Sanitize) {
             ArgumentException.ThrowIfNullOrWhiteSpace(name);

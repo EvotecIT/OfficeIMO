@@ -289,9 +289,13 @@ namespace OfficeIMO.Excel {
         // An operator takes one value from each side, which a range in an ordinary formula gives by its position.
         private bool TryEvaluateScalarOperand(ScalarExpressionNode node, ref ScalarEvaluationState state, out FormulaArgumentValue value) {
             if (TryEvaluateScalarNode(node, ref state, out value)) return true;
+            bool grouped = node.Kind == ScalarExpressionNodeKind.Parentheses;
             while (node.Kind == ScalarExpressionNodeKind.Parentheses) node = node.Left!;
-            return node.Kind is ScalarExpressionNodeKind.Atom or ScalarExpressionNodeKind.ShapeCellReference
-                && t_formulaArrayMode == FormulaArrayMode.Ordinary && TryIntersectRange(node.Text!, out value, out _);
+            if (node.Kind is not (ScalarExpressionNodeKind.Atom or ScalarExpressionNodeKind.ShapeCellReference)
+                || t_formulaArrayMode != FormulaArrayMode.Ordinary) return false;
+            // The commas of a union belong to the parentheses around it.
+            string operand = grouped && node.Text!.IndexOf(',') >= 0 && SplitFormulaArguments(node.Text, preserveEmpty: true).Count > 1 ? "(" + node.Text + ")" : node.Text!;
+            return TryIntersectRange(operand, out value, out _);
         }
 
         private bool TryEvaluateScalarNodeBody(ScalarExpressionNode node, ref ScalarEvaluationState state, out FormulaArgumentValue value) {

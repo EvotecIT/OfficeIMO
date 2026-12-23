@@ -52,7 +52,6 @@ namespace OfficeIMO.Tests {
         [InlineData("LOG10(10,\"text\")")]
         [InlineData("LOG(10,2,\"text\")")]
         [InlineData("LOG(10,)")]
-        [InlineData("IFERROR(LOG(#REF!,\"text\"),99)")]
         public void Unsupported_logarithm_operands_and_arities_preserve_existing_caches(string formula) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Math");

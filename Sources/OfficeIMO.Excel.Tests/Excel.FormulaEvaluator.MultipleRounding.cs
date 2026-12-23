@@ -77,9 +77,7 @@ namespace OfficeIMO.Tests {
         [Theory]
         [InlineData("CEILING(1)")]
         [InlineData("FLOOR(1,2,\"text\")")]
-        [InlineData("CEILING(1,\"text\")")]
         [InlineData("CEILING(#REF!,UNKNOWN())")]
-        [InlineData("IFERROR(FLOOR(#REF!,\"text\"),99)")]
         public void Unsupported_multiple_rounding_preserves_existing_caches(string formula) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Math");

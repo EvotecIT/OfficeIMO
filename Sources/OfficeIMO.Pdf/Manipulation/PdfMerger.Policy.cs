@@ -99,7 +99,7 @@ internal static partial class PdfMerger {
                 currentReadOptions);
         }
 
-        PdfReadDocument readback = PdfReadDocument.Open(merged, currentReadOptions, cancellationToken);
+        PdfReadDocument readback = PdfReadDocument.OpenOwned(merged, currentReadOptions, cancellationToken);
         if (readback.Pages.Count != expectedPageCount) {
             throw new InvalidOperationException("PDF merge post-save validation failed: output page count did not match the imported page count.");
         }

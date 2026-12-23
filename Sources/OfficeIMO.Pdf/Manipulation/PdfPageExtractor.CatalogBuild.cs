@@ -214,6 +214,11 @@ internal static partial class PdfPageExtractor {
             : null;
     }
     
+    /// <summary>Builds the page labels of an output with the given pages, or returns the source's labels when they cannot be read.</summary>
+    internal static PdfObject? BuildPageLabelsForPages(Dictionary<int, PdfIndirectObject> sourceObjects, CatalogRewriteState state,
+        IReadOnlyList<int> orderedPageObjectNumbers, CancellationToken cancellationToken) =>
+        BuildPageLabelsForPages(sourceObjects, state.PageLabels, orderedPageObjectNumbers, 0, null, state.SourcePageIndexes, state.PageLabelEntries, cancellationToken);
+
     private static PdfObject? BuildPageLabelsForPages(
         Dictionary<int, PdfIndirectObject> sourceObjects,
         PdfObject? pageLabels,

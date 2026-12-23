@@ -55,6 +55,44 @@ public sealed class PdfPageExtractionSessionTests {
         Assert.Equal(3, source.Inspect().PageCount);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void EachPartIsTheSameAsAnExtractionFromAFreshDocument(bool tagged) {
+        byte[] bytes = tagged ? PdfTaggedPageOrganizationTests.CreateTaggedSource() : PdfDocument.Create()
+            .H1("First chapter").TextField("Name", value: "Ada").PageBreak()
+            .H1("Second chapter").TextField("City", value: "London").PageBreak()
+            .H1("Third chapter").ToBytes();
+        PdfDocument source = PdfDocument.Load(bytes);
+        string text = source.Reader.Text();
+
+        byte[][] parts = source.Pages.Split().Select(static part => part.ToBytes()).ToArray();
+        byte[][] again = source.Pages.Split().Select(static part => part.ToBytes()).ToArray();
+
+        Assert.Equal(tagged ? 2 : 3, parts.Length);
+        for (int index = 0; index < parts.Length; index++) {
+            byte[] fresh = PdfDocument.Load(bytes).Pages.Extract(OfficePageSelector.From(index + 1)).ToBytes();
+            Assert.Equal(fresh, parts[index]);
+            Assert.Equal(fresh, again[index]);
+        }
+        Assert.Equal(text, source.Reader.Text());
+        Assert.Equal(bytes, source.ToBytes());
+    }
+
+    // A signature marker is found wherever it falls in the blocks that the security scan reads at once.
+    [Fact]
+    public void NameSearchFindsEveryUpperCaseNameStart() {
+        for (int length = 0; length <= 200; length++) {
+            for (int position = 0; position < length; position++) {
+                var bytes = new byte[length];
+                bytes[position] = (byte)'/';
+                if (position > 0) bytes[position - 1] = (byte)'/';
+                if (position + 1 < length) bytes[position + 1] = (byte)'S';
+                Assert.Equal(position + 1 < length ? position : -1, PdfByteSearch.IndexOfUpperCaseName(bytes, 0, length));
+            }
+        }
+    }
+
     [Fact]
     public void ChainedSelectionsKeepPageOrderAndValidatedPipelineCounts() {
         byte[] bytes = PdfDocument.Create().Paragraph(p => p.AddText("FirstPage"))

@@ -266,6 +266,18 @@ namespace OfficeIMO.Excel {
         internal string? Name { get; }
         internal string? Text { get; }
         internal uint? LocalSheetId { get; }
+
+        /// <summary>True when the definition holds a relative reference, which Excel reads from the cell that uses the name.</summary>
+        internal bool HasRelativeReferences => _hasRelativeReferences ??= ContainsRelativeReferences(Text);
+        private bool? _hasRelativeReferences;
+
+        internal static bool ContainsRelativeReferences(string? expression) => !string.IsNullOrEmpty(expression)
+            && ExcelFormulaReferenceRewriter.FindReferences(expression!).Any(match => match.Reference.Kind switch {
+                ExcelReferenceKind.WholeColumn => !match.Reference.Start.ColumnAbsolute || !match.Reference.End.ColumnAbsolute,
+                ExcelReferenceKind.WholeRow => !match.Reference.Start.RowAbsolute || !match.Reference.End.RowAbsolute,
+                _ => !match.Reference.Start.ColumnAbsolute || !match.Reference.Start.RowAbsolute
+                    || !match.Reference.End.ColumnAbsolute || !match.Reference.End.RowAbsolute
+            });
     }
 
     /// <summary>A table as structured references resolve it.</summary>

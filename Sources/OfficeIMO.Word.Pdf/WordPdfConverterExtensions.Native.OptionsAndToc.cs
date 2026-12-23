@@ -446,7 +446,8 @@ namespace OfficeIMO.Word.Pdf {
                         if (!IsNativeVerticalMergeContinuation(cell)) {
                             NativeTableStyleDefaults cellStyle = GetNativeTableCellStyleDefaults(currentTable,
                                 tableStyleDefaults, rowIndex, columnIndex, span, columnCount, headerCount, footerStart);
-                            foreach (WordParagraph paragraph in cell.Paragraphs) yield return (paragraph, cellStyle.RunStyle);
+                            // Cell.Paragraphs holds a view per run; one view per paragraph reads its runs once.
+                            foreach (WordParagraph paragraph in GetNativeCellParagraphs(cell)) yield return (paragraph, cellStyle.RunStyle);
                             // The paragraphs above leave out those inside block content controls.
                             foreach (WordParagraph paragraph in EnumerateNativeStructuredContentElements(
                                 cell.Elements.OfType<WordStructuredDocumentTag>(), 0).OfType<WordParagraph>())

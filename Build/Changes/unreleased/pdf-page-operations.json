@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 4682,
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Splitting PDFs, selecting pages and merging are faster. Tagged PDFs, forms and PDFs with bookmarks gain the most, because splitting no longer reads the whole file again for each part. Files with large images open faster. The written files are the same as before."
+}

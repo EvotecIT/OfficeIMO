@@ -108,7 +108,9 @@ namespace OfficeIMO.Excel {
             GreaterThan,
             LessThan,
             GreaterThanOrEqual,
-            LessThanOrEqual
+            LessThanOrEqual,
+            Blank,
+            NotBlank
         }
 
         private readonly struct FormulaCriteria {
@@ -123,7 +125,8 @@ namespace OfficeIMO.Excel {
                     "<" => FormulaCriteriaOperator.LessThan,
                     ">=" => FormulaCriteriaOperator.GreaterThanOrEqual,
                     "<=" => FormulaCriteriaOperator.LessThanOrEqual,
-                    "<>" => FormulaCriteriaOperator.NotEqual,
+                    "<>" => text.Length == 0 ? FormulaCriteriaOperator.NotBlank : FormulaCriteriaOperator.NotEqual,
+                    "=" when text.Length == 0 => FormulaCriteriaOperator.Blank,
                     _ => FormulaCriteriaOperator.Equal
                 };
                 IsTextPattern = text.IndexOf('*') >= 0 || text.IndexOf('?') >= 0 || text.IndexOf('~') >= 0;

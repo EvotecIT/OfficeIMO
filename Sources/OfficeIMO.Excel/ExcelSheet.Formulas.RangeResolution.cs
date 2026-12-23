@@ -1,12 +1,12 @@
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         private bool TryResolveFormulaRangeReferenceWithError(string token, out ExcelSheet sheet,
-            out int r1, out int c1, out int r2, out int c2, out FormulaArgumentValue error) {
+            out int r1, out int c1, out int r2, out int c2, out FormulaArgumentValue error, bool allowOperators = true) {
             FormulaArgumentValue previousError = _formulaReferenceError;
             _formulaReferenceError = default;
             error = default;
             try {
-                bool resolved = TryResolveFormulaRangeReference(token, out sheet, out r1, out c1, out r2, out c2);
+                bool resolved = TryResolveFormulaRangeReference(token, out sheet, out r1, out c1, out r2, out c2, allowOperators);
                 error = _formulaReferenceError;
                 return resolved;
             } finally {
@@ -158,12 +158,14 @@ namespace OfficeIMO.Excel {
         private static IReadOnlyList<FormulaArgumentValue> GetArrayRangeArguments(FormulaArrayValue array, bool coerceResultScalars) {
             if (array.IsScalarArgument) return coerceResultScalars
                 ? new[] { CoerceScalarAggregateArgument(array.First) } : array.StoredValues;
-            // An array element keeps its logical type, but numeric aggregates exclude it like a referenced logical.
+            // Array elements keep their type, but numeric aggregates leave out logicals and text as they do in references.
             FormulaArgumentValue[] values = array.StoredValues;
             for (int index = 0; index < values.Length; index++) {
-                if (!values[index].IsBoolean || values[index].SourceCellKind == ExcelCellDataKind.Boolean) continue;
+                FormulaArgumentValue value = values[index];
+                if (value.SourceCellKind != null && !(value.IsBoolean && value.SourceCellKind != ExcelCellDataKind.Boolean)
+                    || !value.IsBoolean && (value.Number.HasValue || !value.HasValue || value.IsError || value.IsUnresolvedFormula)) continue;
                 if (ReferenceEquals(values, array.StoredValues)) values = (FormulaArgumentValue[])array.StoredValues.Clone();
-                values[index] = values[index].AsReferencedValue();
+                values[index] = value.AsReferencedValue();
             }
             return CreateRangeValues(values, array.Rows, array.Columns);
         }

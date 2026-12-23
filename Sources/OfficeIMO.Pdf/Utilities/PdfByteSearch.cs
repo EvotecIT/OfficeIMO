@@ -1,3 +1,8 @@
+#if NET8_0_OR_GREATER
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
+#endif
+
 namespace OfficeIMO.Pdf;
 
 /// <summary>
@@ -45,6 +50,45 @@ internal static class PdfByteSearch {
         }
 #endif
     }
+
+    /// <summary>
+    /// Returns the index of the first '/' in the range that a character from '@' to '_' follows, or -1. Compressed data
+    /// holds a '/' every few hundred bytes, and most of those cannot start a name with an upper-case letter.
+    /// </summary>
+    internal static int IndexOfUpperCaseName(ReadOnlySpan<byte> bytes, int start, int count) {
+        if (start < 0 || count < 0 || start > bytes.Length - count) throw new ArgumentOutOfRangeException(nameof(start));
+        int index = start, end = start + count;
+#if NET8_0_OR_GREATER
+        if (Vector128.IsHardwareAccelerated) {
+            ref byte first = ref MemoryMarshal.GetReference(bytes);
+            for (int last = Math.Min(end, bytes.Length - 1) - 64; index <= last; index += 64) {
+                Vector128<byte> one = NameStarts(ref first, index), two = NameStarts(ref first, index + 16);
+                Vector128<byte> three = NameStarts(ref first, index + 32), four = NameStarts(ref first, index + 48);
+                if ((one | two | three | four) == Vector128<byte>.Zero) continue;
+                ulong found = one.ExtractMostSignificantBits() | (ulong)two.ExtractMostSignificantBits() << 16 |
+                    (ulong)three.ExtractMostSignificantBits() << 32 | (ulong)four.ExtractMostSignificantBits() << 48;
+                return index + System.Numerics.BitOperations.TrailingZeroCount(found);
+            }
+        }
+#endif
+        while (index < end) {
+            int found = IndexOf(bytes, (byte)'/', index, end - index);
+            if (found < 0 || found + 1 >= bytes.Length) return -1;
+            if ((bytes[found + 1] & 0xE0) == 0x40) return found;
+            index = found + 1;
+        }
+        return -1;
+    }
+
+#if NET8_0_OR_GREATER
+    private static Vector128<byte> NameStarts(ref byte first, int index) {
+        var slashes = Vector128.Equals(
+            Vector128.LoadUnsafe(ref first, (nuint)index), Vector128.Create((byte)'/'));
+        var next = Vector128.LoadUnsafe(ref first, (nuint)index + 1);
+        return slashes & Vector128.Equals(
+            next & Vector128.Create((byte)0xE0), Vector128.Create((byte)0x40));
+    }
+#endif
 
 #if !NET8_0_OR_GREATER
     private static int LowestFlaggedByte(ulong found) {

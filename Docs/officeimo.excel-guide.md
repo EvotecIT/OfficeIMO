@@ -2002,6 +2002,9 @@ variants retain their separate direction and mode contracts.
 `OFFSET` resolves a single-cell value or a rectangular reference argument for
 functions such as `SUM`, within worksheet bounds and 32 reference levels.
 Multi-cell scalar results, implicit intersection and spills remain unsupported.
+A defined name follows Excel's rule for relative references: `Data!$A1` in a name
+means column A of the row whose formula uses it, so write `$` in names that
+always refer to the same cells.
 `PROB` evaluates finite numeric vectors;
 mixed text, Boolean and blank vector coercion remains unsupported. Probabilities
 must lie between zero and one and sum to one within `1e-12` rounding tolerance.
@@ -2042,15 +2045,17 @@ or selected return cell remains a typed error.
 
 | Family | Calculation contract |
 | --- | --- |
-| `VLOOKUP`, `HLOOKUP` | Exact search with `FALSE`; approximate search with `TRUE` or an omitted fourth argument over ascending keys. An explicitly empty fourth argument means exact search. Approximate searches select the last duplicate at the matching boundary. |
+| `VLOOKUP`, `HLOOKUP` | Exact search with `FALSE`; approximate search with `TRUE` or an omitted fourth argument over ascending keys. An explicitly empty fourth argument means exact search. Approximate searches select the last duplicate at the matching boundary; over unsorted keys they halve the range and select the same position as Excel. |
 | `MATCH` | Exact mode `0`, ascending approximate mode `1` (the default), and descending approximate mode `-1`. An explicitly empty match argument means exact search. |
 | `XMATCH`, `XLOOKUP` | Exact, next smaller, next larger and wildcard match modes; forward/reverse linear search and ascending/descending binary search. Binary search resolves visited cells without first materializing the lookup and return arrays. Its inputs must be sorted in the requested direction. Exact binary matches select the first duplicate in ascending order and the last physical duplicate in descending order. |
 | Wildcards | Exact legacy lookup modes and modern match mode `2` recognize `*`, `?` and tilde escapes. Modern exact mode `0` treats these characters literally. |
 | Array inputs/results | Ranges, rectangular literal arrays and supported generated arrays can supply lookup inputs. `XLOOKUP` can select an entire matching row or column from a wider return array. |
 
-Ordered text search uses the qualified case-insensitive ASCII letter-and-digit
-profile shared with array `SORT`. Locale-dependent punctuation and Unicode
-ordering remain unevaluated; exact and wildcard searches do not require sorting.
+Ordered text search ignores ASCII case and follows Excel's sort order: spaces and
+punctuation come before letters, and so do digits. Searches that have to order a
+digit against punctuation, or text with a hyphen, an apostrophe or characters
+outside ASCII, remain unevaluated because that order depends on the locale.
+Exact and wildcard searches do not require sorting.
 Wildcard matching uses linear search; combining wildcard match mode with binary
 search returns typed `#VALUE!`.
 Invalid shapes return typed errors; unsupported signatures and resource limits
@@ -2059,7 +2064,9 @@ remain unevaluated inside error handlers.
 `INDEX` zero selectors return an entire row, column or rectangle. Reference
 results compose with range consumers, for example `SUM(INDEX(A1:C20,0,2))`,
 `ROWS(INDEX(A1:C20,0,2))` and nested INDEX calls. The reference form also accepts
-a selected area, for example `SUM(INDEX((A1:A2,A4:A6),0,1,2))`. A scalar selection
+a selected area, for example `SUM(INDEX((A1:A2,A4:A6),0,1,2))`. References also
+combine with the range, intersection and union operators, for example
+`SUM(INDEX(A1:A9,2):INDEX(A1:A9,5))`. A scalar selection
 from a whole-column or whole-row reference resolves only its selected cell.
 For a multi-cell worksheet result, author an explicit fixed range with
 `SetArrayFormula(...)` or a dynamic anchor with `SetDynamicArrayFormula(...)`;
@@ -2116,7 +2123,7 @@ using var document = ExcelDocument.Create();
 var data = document.AddSheet("Data");
 data.Cell(2, 2).Value(100d);
 data.Cell(3, 2).Value(150d);
-document.SetNamedFormula("NetTotal", "SUM(Data!B2:B3)*0.8", save: false);
+document.SetNamedFormula("NetTotal", "SUM(Data!$B$2:$B$3)*0.8", save: false);
 data.SetNamedFormula("TaxRate", "0.2", save: false);
 data.Cell(5, 2).Formula("NetTotal*(1+TaxRate)");
 data.SetDynamicArrayFormula("D2", "INDEX(B2:B3,0)");
@@ -2153,8 +2160,9 @@ takes one cell where a function or operator expects one value: `SUM(LEN(C1:C5))`
 measures `C2`, and a formula outside rows 1 to 5 gives `#VALUE!`. `Calculate` follows the same
 rule. `SUMPRODUCT((C1:C5="apple")*A1:A5)` and the other functions that take arrays, such as
 `MMULT`, `FREQUENCY`, `CORREL` and `LOOKUP`, calculate every element in an ordinary formula
-too, unless an `IF` stands in between. Ordinary formulas whose result depends on finer rules,
-such as `SUMPRODUCT(IF(A1:A5>2,A1:A5))` and `MATCH(1,(A1:A5>2)*(C1:C5="fig"),0)`, stay uncalculated.
+too. An `IF` in between still tests one cell and hands on the whole branch it selects, so
+`SUMPRODUCT(IF(A1:A5>2,A1:A5))` in row 3 adds all five cells. Ordinary formulas whose result
+depends on finer rules, such as `MATCH(1,(A1:A5>2)*(C1:C5="fig"),0)`, stay uncalculated.
 
 Use `SetDynamicArrayFormula` to specify a dynamic result explicitly, including for expressions whose outer function can return either a scalar or an array.
 
@@ -2213,8 +2221,10 @@ results. `FORECAST.ETS`, `FORECAST.ETS.CONFINT`, `FORECAST.ETS.SEASONALITY` and
 `FILTER`, `SORT` and `UNIQUE`, including nested calls, while preserving literals
 and reference text.
 
-Fixed arrays update only when their result matches the authored range and the
-range contains neither another formula nor a merged cell. Dynamic arrays write
+Fixed arrays fill the range they were entered in like Excel: one row or column
+repeats, cells past the result are `#N/A` and the rest of a larger result is left
+out. They update only when the range contains neither another formula nor a merged
+range of several cells. Dynamic arrays write
 Excel's native dynamic-array metadata, resize their cached range as inputs
 change, and clear vacated children. A nonempty cell, fixed array, table, or
 merged range that blocks a spill yields `#SPILL!` at the anchor without

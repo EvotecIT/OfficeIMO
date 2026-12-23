@@ -91,7 +91,7 @@ internal static partial class PdfPageExtractor {
                 return;
             }
             _pageOverrides.TryGetValue(objectNumber, out var pageOverrides);
-            pending.Push(new TraversalItem(indirect.Value, isPageObject, pageOverrides));
+            pending.Push(new TraversalItem(indirect.ReadOnlyValue, isPageObject, pageOverrides));
         }
     
         private void CollectReferences(PdfObject value, bool isPageObject, Dictionary<string, PdfObject>? pageOverrides = null) {

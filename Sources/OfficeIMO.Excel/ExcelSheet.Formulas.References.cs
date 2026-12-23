@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel {
 
         private bool TryResolveNumericOperand(string token, out double value) {
             token = token.Trim();
-            if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out value)) {
+            if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(token, NumberStyles.Float, CultureInfo.InvariantCulture, out value) && IsFinite(value)) {
                 return true;
             }
 
@@ -272,14 +272,15 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private bool TryResolveFormulaRangeReference(string token, out ExcelSheet sheet, out int r1, out int c1, out int r2, out int c2) {
+        private bool TryResolveFormulaRangeReference(string token, out ExcelSheet sheet, out int r1, out int c1, out int r2, out int c2,
+            bool allowOperators = true) {
             int? currentRow = null;
             if (_formulaEvaluationCellReference != null
                 && TryParseCellReference(_formulaEvaluationCellReference, out int evaluationRow, out _)) {
                 currentRow = evaluationRow;
             }
 
-            return TryResolveFormulaRangeReference(token, currentRow, out sheet, out r1, out c1, out r2, out c2);
+            return TryResolveFormulaRangeReference(token, currentRow, out sheet, out r1, out c1, out r2, out c2, allowOperators: allowOperators);
         }
 
         private bool TryResolveFormulaRangeReference(
@@ -291,7 +292,8 @@ namespace OfficeIMO.Excel {
             out int r2,
             out int c2,
             bool allowLexicalBinding = true,
-            bool allowWholeRange = true) {
+            bool allowWholeRange = true,
+            bool allowOperators = true) {
             if (allowLexicalBinding && _formulaLexicalScope != null && TryGetLexicalValue(token, out FormulaLexicalValue lexical)) {
                 (sheet, r1, c1, r2, c2) = lexical.Reference ?? (this, 0, 0, 0, 0);
                 return lexical.Reference.HasValue;
@@ -357,11 +359,12 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            if (TryResolveUnqualifiedCurrentRowTableReferenceRange(token, currentRow, out sheet, out r1, out c1, out r2, out c2)) {
+            if (TryResolveUnqualifiedTableReferenceRange(token, currentRow, out sheet, out r1, out c1, out r2, out c2)) {
                 return true;
             }
 
-            return TryResolveDefinedNameRange(token, currentRow, out sheet, out r1, out c1, out r2, out c2);
+            return TryResolveDefinedNameRange(token, currentRow, out sheet, out r1, out c1, out r2, out c2)
+                || allowOperators && TryResolveOperatorRange(token, out sheet, out r1, out c1, out r2, out c2);
         }
 
         internal bool TryResolveTableReferenceRange(
@@ -400,26 +403,19 @@ namespace OfficeIMO.Excel {
         private readonly struct FormulaStructuredTableReference {
             internal FormulaStructuredTableReference(
                 string area,
-                bool areaIsExplicit,
                 string? firstColumn,
                 string? lastColumn,
                 string? additionalArea = null) {
                 Area = area;
-                AreaIsExplicit = areaIsExplicit;
                 FirstColumn = firstColumn;
                 LastColumn = lastColumn;
                 AdditionalArea = additionalArea;
             }
 
             internal string Area { get; }
-            internal bool AreaIsExplicit { get; }
             internal string? FirstColumn { get; }
             internal string? LastColumn { get; }
             internal string? AdditionalArea { get; }
-
-            internal FormulaStructuredTableReference WithArea(string area) {
-                return new FormulaStructuredTableReference(area, true, FirstColumn, LastColumn, AdditionalArea);
-            }
         }
 
         private static bool TryParseStructuredTableReference(
@@ -440,7 +436,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (bracketStart < 0) {
-                reference = new FormulaStructuredTableReference("#Data", false, null, null);
+                reference = new FormulaStructuredTableReference("#Data", null, null);
                 return true;
             }
 
@@ -451,7 +447,7 @@ namespace OfficeIMO.Excel {
 
             string content = specifier.Substring(1, specifier.Length - 2);
             if (content.Length == 0) {
-                reference = new FormulaStructuredTableReference("#Data", false, null, null);
+                reference = new FormulaStructuredTableReference("#Data", null, null);
                 return true;
             }
 
@@ -465,8 +461,8 @@ namespace OfficeIMO.Excel {
                 }
 
                 reference = IsStructuredTableAreaSpecifier(content)
-                    ? new FormulaStructuredTableReference(content, true, null, null)
-                    : new FormulaStructuredTableReference("#Data", false, content, content);
+                    ? new FormulaStructuredTableReference(content, null, null)
+                    : new FormulaStructuredTableReference("#Data", content, content);
                 return true;
             }
 
@@ -477,8 +473,8 @@ namespace OfficeIMO.Excel {
             if (sections.Count == 1) {
                 string section = sections[0];
                 reference = IsStructuredTableAreaSpecifier(section)
-                    ? new FormulaStructuredTableReference(section, true, null, null)
-                    : new FormulaStructuredTableReference("#Data", false, section, section);
+                    ? new FormulaStructuredTableReference(section, null, null)
+                    : new FormulaStructuredTableReference("#Data", section, section);
                 return true;
             }
 
@@ -487,7 +483,7 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
-                reference = new FormulaStructuredTableReference("#Data", false, sections[0], sections[1]);
+                reference = new FormulaStructuredTableReference("#Data", sections[0], sections[1]);
                 return true;
             }
 
@@ -505,7 +501,7 @@ namespace OfficeIMO.Excel {
 
             int columnCount = sections.Count - areaCount;
             if (columnCount == 0) {
-                reference = new FormulaStructuredTableReference(area, true, null, null, additionalArea);
+                reference = new FormulaStructuredTableReference(area, null, null, additionalArea);
                 return true;
             }
 
@@ -515,14 +511,13 @@ namespace OfficeIMO.Excel {
 
             string firstColumn = sections[areaCount];
             if (columnCount == 1) {
-                reference = new FormulaStructuredTableReference(area, true, firstColumn, firstColumn, additionalArea);
+                reference = new FormulaStructuredTableReference(area, firstColumn, firstColumn, additionalArea);
                 return true;
             }
 
             if (columnCount == 2 && separators[areaCount] == ':') {
                 reference = new FormulaStructuredTableReference(
                     area,
-                    true,
                     firstColumn,
                     sections[areaCount + 1],
                     additionalArea);
@@ -558,7 +553,7 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
-                reference = new FormulaStructuredTableReference("#This Row", true, value, value);
+                reference = new FormulaStructuredTableReference("#This Row", value, value);
                 return true;
             }
 
@@ -567,12 +562,12 @@ namespace OfficeIMO.Excel {
             }
 
             if (sections.Count == 1) {
-                reference = new FormulaStructuredTableReference("#This Row", true, sections[0], sections[0]);
+                reference = new FormulaStructuredTableReference("#This Row", sections[0], sections[0]);
                 return true;
             }
 
             if (sections.Count == 2 && separators[0] == ':') {
-                reference = new FormulaStructuredTableReference("#This Row", true, sections[0], sections[1]);
+                reference = new FormulaStructuredTableReference("#This Row", sections[0], sections[1]);
                 return true;
             }
 

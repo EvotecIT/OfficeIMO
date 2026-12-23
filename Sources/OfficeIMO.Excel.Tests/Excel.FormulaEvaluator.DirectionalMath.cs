@@ -37,7 +37,6 @@ namespace OfficeIMO.Tests {
         [InlineData("ROUNDUP(1,2,\"text\")")]
         [InlineData("ROUNDDOWN(1,2,\"text\")")]
         [InlineData("TRUNC(#REF!,UNKNOWN())")]
-        [InlineData("IFERROR(TRUNC(#REF!,16),99)")]
         public void Directional_math_preserves_caches_for_unsupported_operands_and_arities(string formula) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Math");

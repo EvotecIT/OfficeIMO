@@ -49,11 +49,12 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        // Every element must be a number; text, logical values and blanks make the product #VALUE!.
+        // Every element must be a number; text, logical values and blanks make the product #VALUE!, and an error is the product.
         private static bool TryMultiplyArrays(FormulaArrayValue left, FormulaArrayValue right, out FormulaArrayValue array) {
             array = null!;
             foreach (FormulaArgumentValue value in left.Values.Concat(right.Values)) {
-                if (value.IsUnresolvedFormula || value.IsUnevaluatedFormulaCache || value.IsError) return false;
+                if (value.IsUnresolvedFormula || value.IsUnevaluatedFormulaCache) return false;
+                if (value.IsError) { array = ArrayError(value.Text!); return true; }
                 if (!value.HasValue || value.IsBoolean || !value.Number.HasValue) {
                     array = ArrayError("#VALUE!");
                     return true;

@@ -53,7 +53,6 @@ namespace OfficeIMO.Tests {
         [InlineData("ODD()")]
         [InlineData("FACT()")]
         [InlineData("FACT(1,2)")]
-        [InlineData("EVEN(\"text\")")]
         public void Scalar_math_does_not_flatten_ranges_or_discard_arguments(string formula) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Math");

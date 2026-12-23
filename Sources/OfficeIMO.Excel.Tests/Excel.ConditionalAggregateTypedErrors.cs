@@ -66,10 +66,11 @@ public sealed class ExcelConditionalAggregateTypedErrorTests {
             sheet.Cell(index + 1, 4).Value(42d);
             sheet.Cell(index + 1, 4).Formula("IFERROR(" + expressions[index] + ",99)");
         }
-        Assert.Equal(1, document.Calculate()); // Only the independent NA operand is qualified.
+        // The independent NA operand is qualified, and so are the ranges of different sizes: they are #VALUE! whatever they hold.
+        Assert.Equal(4, document.Calculate());
         for (int row = 1; row <= expressions.Length; row++) {
             Assert.True(sheet.TryGetCachedFormulaValue(row, 4, out string? value));
-            Assert.Equal("42", value);
+            Assert.Equal(expressions[row - 1].Contains("A100000") ? "99" : "42", value);
         }
     }
 }

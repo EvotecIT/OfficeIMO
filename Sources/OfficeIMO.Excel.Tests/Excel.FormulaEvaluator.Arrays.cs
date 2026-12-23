@@ -58,14 +58,27 @@ namespace OfficeIMO.Tests {
             Assert.Equal("2", cached);
         }
 
-        [Fact]
-        public void Test_ArrayCalculation_DeferredShapeDoesNotReplaceCaches() {
+        /// <summary>Excel's rules for an array formula entered in a range of another size than its result.</summary>
+        [Theory]
+        [InlineData("SEQUENCE(3,3)", "1", "2", "5")]
+        [InlineData("SEQUENCE(1,2)", "1", "2", "2")]
+        [InlineData("SEQUENCE(2)", "1", "1", "2")]
+        [InlineData("SEQUENCE(1)", "1", "1", "1")]
+        [InlineData("SEQUENCE(1,2)*{1;2;3}", "1", "2", "4")]
+        [InlineData("MMULT({1,2},{3;4})", "11", "11", "11")]
+        public void Test_ArrayCalculation_FitsTheRangeTheFormulaWasEnteredIn(string formula, string first, string right, string last) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Arrays");
-            sheet.SetArrayFormula("G1:H2", "SEQUENCE(3,2)");
-            sheet.Cell(2, 8).Value("preserve");
-            Assert.Equal(0, document.Calculate());
-            Assert.False(Assert.Single(sheet.InspectFormulas().Formulas).IsSupportedByOfficeIMO);
+            sheet.SetArrayFormula("G1:H2", formula);
+            sheet.SetArrayFormula("J1:K4", "SEQUENCE(3,2)");
+            Assert.Equal(2, document.Calculate());
+            Assert.Equal(first, ReadText(1, 7));
+            Assert.Equal(right, ReadText(1, 8));
+            Assert.Equal(last, ReadText(2, 8));
+            Assert.Equal("#N/A", ReadText(4, 11));
+
+            string? ReadText(int row, int column) =>
+                Convert.ToString(sheet.Cell(row, column).GetValue().Value, System.Globalization.CultureInfo.InvariantCulture);
         }
 
         [Fact]
@@ -82,7 +95,6 @@ namespace OfficeIMO.Tests {
 
         [Theory]
         [InlineData("SEQUENCE(100001)")]
-        [InlineData("SORT(A1:A100001)")]
         public void Test_ArrayCalculation_CellLimitDefersWithoutOutput(string formula) {
             using var document = ExcelDocument.Create();
             var sheet = document.AddSheet("Arrays");

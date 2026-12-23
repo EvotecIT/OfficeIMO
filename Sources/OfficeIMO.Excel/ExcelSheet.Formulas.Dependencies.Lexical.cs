@@ -296,7 +296,7 @@ namespace OfficeIMO.Excel {
                     out _,
                     out _)
                 || sourceColumn.HasValue
-                && TryResolveUnqualifiedCurrentRowTableReferenceRange(
+                && TryResolveUnqualifiedTableReferenceRange(
                     formula,
                     sourceRow,
                     sourceColumn,
