@@ -1,5 +1,5 @@
 using OfficeIMO.Diff;
-using OfficeIMO.Patching;
+using OfficeIMO.Json;
 
 namespace OfficeIMO.Yaml;
 

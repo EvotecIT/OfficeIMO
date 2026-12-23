@@ -1,0 +1,121 @@
+#nullable enable
+OfficeIMO.Json.JsonData
+OfficeIMO.Json.JsonData.Column.get -> int
+OfficeIMO.Json.JsonData.GetBoolean() -> bool
+OfficeIMO.Json.JsonData.GetDouble() -> double
+OfficeIMO.Json.JsonData.GetString() -> string!
+OfficeIMO.Json.JsonData.IsInteger.get -> bool
+OfficeIMO.Json.JsonData.Items.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Json.JsonData!>!
+OfficeIMO.Json.JsonData.Kind.get -> OfficeIMO.Json.JsonDataKind
+OfficeIMO.Json.JsonData.Line.get -> int
+OfficeIMO.Json.JsonData.Location.get -> OfficeIMO.Json.JsonDataLocation
+OfficeIMO.Json.JsonData.Properties.get -> System.Collections.Generic.IReadOnlyList<System.Collections.Generic.KeyValuePair<string!, OfficeIMO.Json.JsonData!>>!
+OfficeIMO.Json.JsonData.Source.get -> object?
+OfficeIMO.Json.JsonData.TryGetDecimal(out decimal value) -> bool
+OfficeIMO.Json.JsonData.TryGetProperty(string! name, out OfficeIMO.Json.JsonData! value) -> bool
+OfficeIMO.Json.JsonDataKind
+OfficeIMO.Json.JsonDataKind.Array = 4 -> OfficeIMO.Json.JsonDataKind
+OfficeIMO.Json.JsonDataKind.Boolean = 1 -> OfficeIMO.Json.JsonDataKind
+OfficeIMO.Json.JsonDataKind.Null = 0 -> OfficeIMO.Json.JsonDataKind
+OfficeIMO.Json.JsonDataKind.Number = 2 -> OfficeIMO.Json.JsonDataKind
+OfficeIMO.Json.JsonDataKind.Object = 5 -> OfficeIMO.Json.JsonDataKind
+OfficeIMO.Json.JsonDataKind.String = 3 -> OfficeIMO.Json.JsonDataKind
+OfficeIMO.Json.JsonDataLocation
+OfficeIMO.Json.JsonDataLocation.Column.get -> int
+OfficeIMO.Json.JsonDataLocation.JsonDataLocation() -> void
+OfficeIMO.Json.JsonDataLocation.JsonDataLocation(int line, int column, object? source = null) -> void
+OfficeIMO.Json.JsonDataLocation.Line.get -> int
+OfficeIMO.Json.JsonDataLocation.Source.get -> object?
+OfficeIMO.Json.JsonMergePatch
+OfficeIMO.Json.JsonPatch
+OfficeIMO.Json.JsonPatch.Apply(OfficeIMO.Json.JsonData! target) -> OfficeIMO.Json.JsonData!
+OfficeIMO.Json.JsonPatch.ToJsonData() -> OfficeIMO.Json.JsonData!
+OfficeIMO.Json.JsonPatchException
+OfficeIMO.Json.JsonPatchException.OperationIndex.get -> int
+OfficeIMO.Json.JsonPatchException.Path.get -> string?
+OfficeIMO.Json.JsonPath
+OfficeIMO.Json.JsonPath.Select(OfficeIMO.Json.JsonData! data, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Json.JsonPathMatch!>!
+OfficeIMO.Json.JsonPathMatch
+OfficeIMO.Json.JsonPathMatch.Path.get -> string!
+OfficeIMO.Json.JsonPathMatch.Pointer.get -> string!
+OfficeIMO.Json.JsonPathMatch.Value.get -> OfficeIMO.Json.JsonData!
+OfficeIMO.Json.JsonPointer
+OfficeIMO.Json.JsonSchema
+OfficeIMO.Json.JsonSchema.Draft.get -> OfficeIMO.Json.JsonSchemaDraft
+OfficeIMO.Json.JsonSchema.IsValid(OfficeIMO.Json.JsonData! instance) -> bool
+OfficeIMO.Json.JsonSchema.Root.get -> OfficeIMO.Json.JsonData!
+OfficeIMO.Json.JsonSchema.Validate(OfficeIMO.Json.JsonData! instance) -> OfficeIMO.Json.JsonSchemaValidationResult!
+OfficeIMO.Json.JsonSchemaDraft
+OfficeIMO.Json.JsonSchemaDraft.Draft202012 = 0 -> OfficeIMO.Json.JsonSchemaDraft
+OfficeIMO.Json.JsonSchemaDraft.Draft7 = 1 -> OfficeIMO.Json.JsonSchemaDraft
+OfficeIMO.Json.JsonSchemaException
+OfficeIMO.Json.JsonSchemaException.JsonSchemaException(string! message) -> void
+OfficeIMO.Json.JsonSchemaException.JsonSchemaException(string! message, System.Exception! innerException) -> void
+OfficeIMO.Json.JsonSchemaFinding
+OfficeIMO.Json.JsonSchemaFinding.Column.get -> int
+OfficeIMO.Json.JsonSchemaFinding.InstancePath.get -> string!
+OfficeIMO.Json.JsonSchemaFinding.Keyword.get -> string!
+OfficeIMO.Json.JsonSchemaFinding.Line.get -> int
+OfficeIMO.Json.JsonSchemaFinding.Message.get -> string!
+OfficeIMO.Json.JsonSchemaFinding.SchemaPath.get -> string!
+OfficeIMO.Json.JsonSchemaFinding.Source.get -> object?
+OfficeIMO.Json.JsonSchemaOptions
+OfficeIMO.Json.JsonSchemaOptions.BaseUri.get -> string?
+OfficeIMO.Json.JsonSchemaOptions.BaseUri.set -> void
+OfficeIMO.Json.JsonSchemaOptions.Draft.get -> OfficeIMO.Json.JsonSchemaDraft?
+OfficeIMO.Json.JsonSchemaOptions.Draft.set -> void
+OfficeIMO.Json.JsonSchemaOptions.JsonSchemaOptions() -> void
+OfficeIMO.Json.JsonSchemaOptions.MaxDepth.get -> int
+OfficeIMO.Json.JsonSchemaOptions.MaxDepth.set -> void
+OfficeIMO.Json.JsonSchemaOptions.MaxErrors.get -> int
+OfficeIMO.Json.JsonSchemaOptions.MaxErrors.set -> void
+OfficeIMO.Json.JsonSchemaOptions.MaxEvaluationSteps.get -> long
+OfficeIMO.Json.JsonSchemaOptions.MaxEvaluationSteps.set -> void
+OfficeIMO.Json.JsonSchemaOptions.ReferenceResolver.get -> System.Func<string!, OfficeIMO.Json.JsonData?>?
+OfficeIMO.Json.JsonSchemaOptions.ReferenceResolver.set -> void
+OfficeIMO.Json.JsonSchemaOptions.RegexTimeout.get -> System.TimeSpan
+OfficeIMO.Json.JsonSchemaOptions.RegexTimeout.set -> void
+OfficeIMO.Json.JsonSchemaOptions.ValidateFormats.get -> bool
+OfficeIMO.Json.JsonSchemaOptions.ValidateFormats.set -> void
+OfficeIMO.Json.JsonSchemaOptionsFluent
+OfficeIMO.Json.JsonSchemaValidationResult
+OfficeIMO.Json.JsonSchemaValidationResult.Findings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Json.JsonSchemaFinding!>!
+OfficeIMO.Json.JsonSchemaValidationResult.IsTruncated.get -> bool
+OfficeIMO.Json.JsonSchemaValidationResult.IsValid.get -> bool
+OfficeIMO.Json.JsonSchemaValidationResult.UncheckedFormats.get -> System.Collections.Generic.IReadOnlyList<string!>!
+override OfficeIMO.Json.JsonData.ToString() -> string!
+override OfficeIMO.Json.JsonPatch.ToString() -> string!
+override OfficeIMO.Json.JsonPath.ToString() -> string!
+override OfficeIMO.Json.JsonSchemaFinding.ToString() -> string!
+static OfficeIMO.Json.JsonData.CreateArray(System.Collections.Generic.IEnumerable<OfficeIMO.Json.JsonData!>! items, OfficeIMO.Json.JsonDataLocation location = default(OfficeIMO.Json.JsonDataLocation)) -> OfficeIMO.Json.JsonData!
+static OfficeIMO.Json.JsonData.CreateBoolean(bool value, OfficeIMO.Json.JsonDataLocation location = default(OfficeIMO.Json.JsonDataLocation)) -> OfficeIMO.Json.JsonData!
+static OfficeIMO.Json.JsonData.CreateNull(OfficeIMO.Json.JsonDataLocation location = default(OfficeIMO.Json.JsonDataLocation)) -> OfficeIMO.Json.JsonData!
+static OfficeIMO.Json.JsonData.CreateNumber(decimal value) -> OfficeIMO.Json.JsonData!
+static OfficeIMO.Json.JsonData.CreateNumber(decimal value, OfficeIMO.Json.JsonDataLocation location) -> OfficeIMO.Json.JsonData!
+static OfficeIMO.Json.JsonData.CreateNumber(double value) -> OfficeIMO.Json.JsonData!
+static OfficeIMO.Json.JsonData.CreateNumber(double value, OfficeIMO.Json.JsonDataLocation location) -> OfficeIMO.Json.JsonData!
+static OfficeIMO.Json.JsonData.CreateNumber(long value) -> OfficeIMO.Json.JsonData!
+static OfficeIMO.Json.JsonData.CreateNumber(long value, OfficeIMO.Json.JsonDataLocation location) -> OfficeIMO.Json.JsonData!
+static OfficeIMO.Json.JsonData.CreateObject(System.Collections.Generic.IEnumerable<System.Collections.Generic.KeyValuePair<string!, OfficeIMO.Json.JsonData!>>! properties, OfficeIMO.Json.JsonDataLocation location = default(OfficeIMO.Json.JsonDataLocation)) -> OfficeIMO.Json.JsonData!
+static OfficeIMO.Json.JsonData.CreateString(string! value, OfficeIMO.Json.JsonDataLocation location = default(OfficeIMO.Json.JsonDataLocation)) -> OfficeIMO.Json.JsonData!
+static OfficeIMO.Json.JsonData.DeepEquals(OfficeIMO.Json.JsonData? left, OfficeIMO.Json.JsonData? right) -> bool
+static OfficeIMO.Json.JsonData.Parse(string! json) -> OfficeIMO.Json.JsonData!
+static OfficeIMO.Json.JsonData.ParseNumber(string! text, OfficeIMO.Json.JsonDataLocation location = default(OfficeIMO.Json.JsonDataLocation)) -> OfficeIMO.Json.JsonData!
+static OfficeIMO.Json.JsonMergePatch.Apply(OfficeIMO.Json.JsonData! target, OfficeIMO.Json.JsonData! patch) -> OfficeIMO.Json.JsonData!
+static OfficeIMO.Json.JsonMergePatch.Create(OfficeIMO.Json.JsonData! source, OfficeIMO.Json.JsonData! target) -> OfficeIMO.Json.JsonData!
+static OfficeIMO.Json.JsonPatch.Create(OfficeIMO.Json.JsonData! source, OfficeIMO.Json.JsonData! target) -> OfficeIMO.Json.JsonPatch!
+static OfficeIMO.Json.JsonPatch.From(OfficeIMO.Json.JsonData! patch) -> OfficeIMO.Json.JsonPatch!
+static OfficeIMO.Json.JsonPatch.Parse(string! json) -> OfficeIMO.Json.JsonPatch!
+static OfficeIMO.Json.JsonPath.Parse(string! path) -> OfficeIMO.Json.JsonPath!
+static OfficeIMO.Json.JsonPointer.Create(params string![]! segments) -> string!
+static OfficeIMO.Json.JsonPointer.Find(OfficeIMO.Json.JsonData! data, string! pointer) -> OfficeIMO.Json.JsonData?
+static OfficeIMO.Json.JsonSchema.From(OfficeIMO.Json.JsonData! schema, OfficeIMO.Json.JsonSchemaOptions? options = null) -> OfficeIMO.Json.JsonSchema!
+static OfficeIMO.Json.JsonSchema.Parse(string! text, OfficeIMO.Json.JsonSchemaOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Json.JsonSchema!
+static OfficeIMO.Json.JsonSchemaOptionsFluent.BaseUri(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, string? value) -> OfficeIMO.Json.JsonSchemaOptions!
+static OfficeIMO.Json.JsonSchemaOptionsFluent.Configure(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, System.Action<OfficeIMO.Json.JsonSchemaOptions!>! configure) -> OfficeIMO.Json.JsonSchemaOptions!
+static OfficeIMO.Json.JsonSchemaOptionsFluent.Draft(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, OfficeIMO.Json.JsonSchemaDraft? value) -> OfficeIMO.Json.JsonSchemaOptions!
+static OfficeIMO.Json.JsonSchemaOptionsFluent.MaxDepth(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, int value) -> OfficeIMO.Json.JsonSchemaOptions!
+static OfficeIMO.Json.JsonSchemaOptionsFluent.MaxErrors(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, int value) -> OfficeIMO.Json.JsonSchemaOptions!
+static OfficeIMO.Json.JsonSchemaOptionsFluent.MaxEvaluationSteps(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, long value) -> OfficeIMO.Json.JsonSchemaOptions!
+static OfficeIMO.Json.JsonSchemaOptionsFluent.RegexTimeout(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, System.TimeSpan value) -> OfficeIMO.Json.JsonSchemaOptions!
+static OfficeIMO.Json.JsonSchemaOptionsFluent.ValidateFormats(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, bool value = true) -> OfficeIMO.Json.JsonSchemaOptions!

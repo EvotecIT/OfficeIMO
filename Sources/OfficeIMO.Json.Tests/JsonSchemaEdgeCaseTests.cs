@@ -1,8 +1,9 @@
 using System.Text;
 using OfficeIMO.Json;
+using OfficeIMO.Yaml;
 using Xunit;
 
-namespace OfficeIMO.Yaml.Tests;
+namespace OfficeIMO.Json.Tests;
 
 // Validator contracts the official suite does not reach: exact numbers at extreme exponents, shared subtrees,
 // ECMA-262 regex semantics .NET differs on, relative base URIs, and bounded work for hostile schemas and values.

@@ -584,7 +584,6 @@ public sealed class PackageDependencyGuardrailTests {
                 "Sources/OfficeIMO.SharedSource/Packaging/OfficeCrc32Combine.cs",
                 "Sources/OfficeIMO.SharedSource/Packaging/OfficeDeflateEncoder.cs",
                 "Sources/OfficeIMO.SharedSource/Packaging/OfficeZipWriter.cs",
-                "Sources/OfficeIMO.SharedSource/Patching/JsonPointer.cs",
                 "Sources/OfficeIMO.SharedSource/Processes/OfficeProcessArguments.cs",
                 "Sources/OfficeIMO.SharedSource/Processes/OfficeUnixProcessGroup.cs",
                 "Sources/OfficeIMO.SharedSource/Processes/OfficeWindowsProcessJob.cs",

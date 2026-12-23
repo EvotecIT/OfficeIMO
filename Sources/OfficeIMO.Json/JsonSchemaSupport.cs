@@ -18,14 +18,22 @@ internal sealed class JsonPointerPath {
 
     public static JsonPointerPath? Child(JsonPointerPath? parent, int index) => new JsonPointerPath(parent, null, index);
 
-    public static string Format(JsonPointerPath? path) {
-        if (path is null) return string.Empty;
+    public string? Name => _name;
+    public int Index => _index;
+
+    /// <summary>Lists the segments from the root down.</summary>
+    public static List<JsonPointerPath> Segments(JsonPointerPath? path) {
         var segments = new List<JsonPointerPath>();
         for (JsonPointerPath? p = path; p is not null; p = p._parent) segments.Add(p);
+        segments.Reverse();
+        return segments;
+    }
+
+    public static string Format(JsonPointerPath? path) {
+        if (path is null) return string.Empty;
         var text = new StringBuilder();
-        for (int i = segments.Count - 1; i >= 0; i--) {
+        foreach (JsonPointerPath segment in Segments(path)) {
             text.Append('/');
-            JsonPointerPath segment = segments[i];
             if (segment._name is null) text.Append(segment._index.ToString(CultureInfo.InvariantCulture));
             else AppendEscaped(text, segment._name);
         }

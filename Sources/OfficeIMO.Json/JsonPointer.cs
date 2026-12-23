@@ -1,21 +1,53 @@
-using System;
-using System.Collections.Generic;
 using System.Globalization;
-using System.Numerics;
 using System.Text;
 
-namespace OfficeIMO.Patching;
+namespace OfficeIMO.Json;
 
 /// <summary>
-/// RFC 6901 JSON Pointer syntax, shared by the document engines that apply RFC 6902 patches: parsing a pointer into its
-/// reference tokens and reading a token as an array index.
+/// JSON Pointer (RFC 6901): text such as <c>/servers/0/name</c> that addresses one value inside a JSON document. The
+/// empty pointer is the whole document; <c>~0</c> stands for <c>~</c> and <c>~1</c> for <c>/</c> inside a name.
 /// </summary>
-internal static class JsonPointer {
+/// <example>
+/// <code>JsonData? name = JsonPointer.Find(JsonData.Parse(json), "/servers/0/name");</code>
+/// </example>
+public static class JsonPointer {
+    /// <summary>Gets the value a pointer addresses, or null when there is none.</summary>
+    /// <exception cref="ArgumentNullException"><paramref name="data"/> or <paramref name="pointer"/> is null.</exception>
+    /// <exception cref="FormatException"><paramref name="pointer"/> is not a JSON Pointer.</exception>
+    public static JsonData? Find(JsonData data, string pointer) {
+        if (data is null) throw new ArgumentNullException(nameof(data));
+        if (pointer is null) throw new ArgumentNullException(nameof(pointer));
+        string[] tokens = Parse(pointer, out string? error) ?? throw new FormatException("'" + pointer + "' is not a JSON Pointer: " + error + ".");
+        JsonData current = data;
+        foreach (string token in tokens) {
+            if (current.Kind == JsonDataKind.Object) {
+                if (!current.TryGetProperty(token, out current)) return null;
+            } else if (current.Kind == JsonDataKind.Array && TryGetIndex(token, current.Items.Count, current.Items.Count, allowEnd: false, out int index)) {
+                current = current.Items[index];
+            } else {
+                return null;
+            }
+        }
+        return current;
+    }
+
+    /// <summary>Builds a pointer from property names and array indexes, escaping them where needed.</summary>
+    /// <exception cref="ArgumentNullException"><paramref name="segments"/> or one of them is null.</exception>
+    public static string Create(params string[] segments) {
+        if (segments is null) throw new ArgumentNullException(nameof(segments));
+        var text = new StringBuilder();
+        foreach (string segment in segments) {
+            text.Append('/');
+            JsonPointerPath.AppendEscaped(text, segment ?? throw new ArgumentNullException(nameof(segments)));
+        }
+        return text.ToString();
+    }
+
     /// <summary>
     /// Splits a pointer into its unescaped reference tokens. The empty pointer is the whole document and has no tokens.
     /// </summary>
     /// <returns><see langword="null"/> when the pointer is malformed, with the reason in <paramref name="error"/>.</returns>
-    public static string[]? Parse(string pointer, out string? error) {
+    internal static string[]? Parse(string pointer, out string? error) {
         error = null;
         if (pointer.Length == 0) return Array.Empty<string>();
         if (pointer[0] != '/') {
@@ -51,7 +83,7 @@ internal static class JsonPointer {
     /// Reads a token as an array index: <c>0</c> or digits without a leading zero, below <paramref name="limit"/>. With
     /// <paramref name="allowEnd"/>, <c>-</c> stands for the index after the last item.
     /// </summary>
-    public static bool TryGetIndex(string token, int count, int limit, bool allowEnd, out int index) {
+    internal static bool TryGetIndex(string token, int count, int limit, bool allowEnd, out int index) {
         index = -1;
         if (allowEnd && token == "-") {
             index = count;
@@ -67,7 +99,7 @@ internal static class JsonPointer {
     }
 
     /// <summary>Returns whether <paramref name="prefix"/> is a proper prefix of <paramref name="tokens"/>.</summary>
-    public static bool IsProperPrefix(string[] prefix, string[] tokens) {
+    internal static bool IsProperPrefix(string[] prefix, string[] tokens) {
         if (prefix.Length >= tokens.Length) return false;
         for (int i = 0; i < prefix.Length; i++) {
             if (!string.Equals(prefix[i], tokens[i], StringComparison.Ordinal)) return false;
@@ -76,51 +108,11 @@ internal static class JsonPointer {
     }
 
     /// <summary>Returns whether two token lists address the same location.</summary>
-    public static bool AreEqual(string[] left, string[] right) {
+    internal static bool AreEqual(string[] left, string[] right) {
         if (left.Length != right.Length) return false;
         for (int i = 0; i < left.Length; i++) {
             if (!string.Equals(left[i], right[i], StringComparison.Ordinal)) return false;
         }
         return true;
     }
-}
-
-/// <summary>The six RFC 6902 operations.</summary>
-internal enum JsonPatchOperationKind : byte {
-    Add,
-    Remove,
-    Replace,
-    Move,
-    Copy,
-    Test
-}
-
-/// <summary>Reading the <c>op</c> member of an RFC 6902 operation.</summary>
-internal static class JsonPatchOperations {
-    public static bool TryParse(string name, out JsonPatchOperationKind kind) {
-        switch (name) {
-            case "add": kind = JsonPatchOperationKind.Add; return true;
-            case "remove": kind = JsonPatchOperationKind.Remove; return true;
-            case "replace": kind = JsonPatchOperationKind.Replace; return true;
-            case "move": kind = JsonPatchOperationKind.Move; return true;
-            case "copy": kind = JsonPatchOperationKind.Copy; return true;
-            case "test": kind = JsonPatchOperationKind.Test; return true;
-            default: kind = default; return false;
-        }
-    }
-
-    public static bool NeedsFrom(JsonPatchOperationKind kind) => kind is JsonPatchOperationKind.Move or JsonPatchOperationKind.Copy;
-
-    public static bool NeedsValue(JsonPatchOperationKind kind) => kind is JsonPatchOperationKind.Add or JsonPatchOperationKind.Replace or JsonPatchOperationKind.Test;
-}
-
-/// <summary>JSON number equality across integer and floating-point values, without rounding either.</summary>
-internal static class JsonNumbers {
-    /// <summary>
-    /// Returns whether an integer equals a floating-point value exactly: the float is finite, whole and the same number.
-    /// Converting the integer to <see cref="double"/> instead would round integers above 2^53, so 9007199254740993
-    /// would equal 9007199254740992.0.
-    /// </summary>
-    public static bool IntegerEquals(BigInteger integer, double value) =>
-        !double.IsNaN(value) && !double.IsInfinity(value) && Math.Floor(value) == value && new BigInteger(value) == integer;
 }

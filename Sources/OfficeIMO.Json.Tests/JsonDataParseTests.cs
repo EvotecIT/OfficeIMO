@@ -2,7 +2,7 @@ using OfficeIMO.Json;
 using OfficeIMO.Tests;
 using Xunit;
 
-namespace OfficeIMO.Yaml.Tests;
+namespace OfficeIMO.Json.Tests;
 
 // JsonData.Parse against JSONTestSuite (Sources/OfficeIMO.TestAssets/Json/JSONTestSuite): accept cases parse, reject cases
 // throw FormatException, and implementation-defined cases neither crash nor hang.

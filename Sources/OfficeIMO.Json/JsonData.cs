@@ -161,7 +161,7 @@ public sealed class JsonData {
     /// <summary>Creates a binary floating-point number with its source location; see <see cref="CreateNumber(double)"/>.</summary>
     public static JsonData CreateNumber(double value, JsonDataLocation location) {
         JsonExactNumber exact = default;
-        bool hasExact = !double.IsNaN(value) && !double.IsInfinity(value) && JsonExactNumber.TryParse(OfficeIMO.Core.Internal.OfficeRoundTripText.Format(value, CultureInfo.InvariantCulture), out exact);
+        bool hasExact = !double.IsNaN(value) && !double.IsInfinity(value) && JsonExactNumber.TryParse(Internal.OfficeRoundTripNumberText.Format(value, CultureInfo.InvariantCulture), out exact);
         return new JsonData(value, hasExact ? exact : default, hasExact, location);
     }
 
@@ -372,7 +372,7 @@ public sealed class JsonData {
 
     internal static bool TryParseNumber(string text, out double value, out JsonExactNumber exact, out bool hasExact) {
         hasExact = JsonExactNumber.TryParse(text, out exact);
-        bool parsed = OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
+        bool parsed = Internal.OfficeRoundTripNumberText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
         if (hasExact) {
             // .NET Framework reports overflow instead of returning infinity.
             if (!parsed) value = exact.Sign < 0 ? double.NegativeInfinity : double.PositiveInfinity;
@@ -409,7 +409,7 @@ public sealed class JsonData {
             case JsonDataKind.Number:
                 if (value._hasExact) text.Append(value._exact.ToString());
                 else if (double.IsNaN(value._double) || double.IsInfinity(value._double)) WriteString(text, value._double.ToString(CultureInfo.InvariantCulture), limit);
-                else text.Append(OfficeIMO.Core.Internal.OfficeRoundTripText.Format(value._double, CultureInfo.InvariantCulture));
+                else text.Append(Internal.OfficeRoundTripNumberText.Format(value._double, CultureInfo.InvariantCulture));
                 break;
             case JsonDataKind.Array:
                 text.Append('[');

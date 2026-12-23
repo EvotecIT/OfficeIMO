@@ -3,7 +3,7 @@ using OfficeIMO.Tests;
 using Xunit;
 using Xunit.Abstractions;
 
-namespace OfficeIMO.Yaml.Tests;
+namespace OfficeIMO.Json.Tests;
 
 // The validator's main proof: the official JSON-Schema-Test-Suite (Sources/OfficeIMO.TestAssets/Json/JSON-Schema-Test-Suite),
 // run for draft 7 and draft 2020-12 with the suite's compatibility rules. Known gaps are listed with a reason; a listed

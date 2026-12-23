@@ -1,6 +1,6 @@
 using System.Collections.Specialized;
 using OfficeIMO.Diff;
-using OfficeIMO.Patching;
+using OfficeIMO.Json;
 
 namespace OfficeIMO.Toml;
 
