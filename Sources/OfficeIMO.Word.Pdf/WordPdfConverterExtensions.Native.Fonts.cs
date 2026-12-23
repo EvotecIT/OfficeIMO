@@ -413,6 +413,9 @@ namespace OfficeIMO.Word.Pdf {
                 }
 
                 string normalized = NormalizeNativeFontFamily(themeValue!);
+                // Latin text can name the theme's complex-script face, as headings in right-to-left documents do.
+                if (normalized.EndsWith("bidi", StringComparison.OrdinalIgnoreCase) &&
+                    ResolveNativeThemeScriptFontFamily(document, themeValue, "cs") is { Length: > 0 } complexScript) return complexScript;
                 if (normalized.StartsWith("major", StringComparison.OrdinalIgnoreCase)) {
                     return fontScheme.Child(WordXml.A, "majorFont").Child(WordXml.A, "latin").Attr("typeface");
                 }

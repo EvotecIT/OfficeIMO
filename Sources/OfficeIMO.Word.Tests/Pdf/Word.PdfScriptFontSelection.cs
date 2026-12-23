@@ -48,6 +48,26 @@ public sealed class WordPdfScriptFontSelectionTests {
         Assert.Equal(expected, DrawnFonts(document));
     }
 
+    [Theory]
+    [InlineData("he-IL", "E")]
+    [InlineData(null, "H")]
+    public void LatinTextOnTheThemeComplexScriptFontTakesTheFaceOfTheThemeLanguage(string? language, string expected) {
+        using WordDocument document = WordDocument.Create();
+        WordPartXml.EditTheme(document, theme => {
+            var fonts = theme.ThemeElements!.FontScheme!.MajorFont!;
+            fonts.ComplexScriptFont!.Typeface = string.Empty;
+            fonts.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.SupplementalFont>();
+            fonts.Append(new DocumentFormat.OpenXml.Drawing.SupplementalFont { Script = "Hebr", Typeface = EastAsian },
+                new DocumentFormat.OpenXml.Drawing.SupplementalFont { Script = "Arab", Typeface = HighAnsi });
+        });
+        WordPartXml.EditSettings(document, settings => {
+            settings.RemoveAllChildren<W.ThemeFontLanguages>();
+            if (language != null) settings.AddChild(new W.ThemeFontLanguages { Bidi = language });
+        });
+        AddRun(document, "a", new W.RunFonts { AsciiTheme = W.ThemeFontValues.MajorBidi, HighAnsiTheme = W.ThemeFontValues.MajorBidi });
+        Assert.Equal(expected, DrawnFonts(document));
+    }
+
     private static void AddRun(WordDocument document, string text, W.RunFonts fonts) =>
         document.AddParagraph(text).EditRun(run => run.RunProperties = new W.RunProperties(fonts));
 
