@@ -88,6 +88,19 @@ public partial class Word {
         Assert.Equal("Item", string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)).Trim());
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("<w:rPr><w:moveTo w:id=\"1\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\"/></w:rPr>")]
+    public void SaveAsPdf_EmptyNumberedParagraphShowsItsNumber(string mark) {
+        const string numbering = "<w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr>";
+        string move = mark.Length == 0 ? string.Empty : "<w:moveToRangeStart w:id=\"2\" w:author=\"A\" w:date=\"2026-01-01T00:00:00Z\" w:name=\"m\"/>";
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:pPr>{numbering}{mark}</w:pPr>{move}</w:p><w:p><w:pPr>{numbering}</w:pPr><w:r><w:t>Item</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty));
+        double Baseline(string text) => pdf.GetPage(1).Letters.First(letter => letter.Value == text).StartBaseLine.Y;
+        Assert.Equal(11.5D, Baseline("1") - Baseline("2"), 1);
+    }
+
     [Fact]
     public void SaveAsPdf_AutomaticSpacingSeparatesAListFromTheTextAroundIt() {
         const string item = "<w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:spacing w:beforeAutospacing=\"1\" w:afterAutospacing=\"1\"/></w:pPr>";
