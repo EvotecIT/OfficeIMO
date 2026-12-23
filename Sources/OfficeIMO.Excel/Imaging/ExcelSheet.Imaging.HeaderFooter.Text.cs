@@ -306,10 +306,10 @@ namespace OfficeIMO.Excel {
         }
 
         private static string FormatHeaderFooterDate(DateTime headerFooterDateTime, CultureInfo culture) =>
-            headerFooterDateTime.ToString("d", culture);
+            OfficeIMO.Internal.OfficeDateText.Format(headerFooterDateTime, culture, "d");
 
         private static string FormatHeaderFooterTime(DateTime headerFooterDateTime, CultureInfo culture) =>
-            headerFooterDateTime.ToString("t", culture);
+            OfficeIMO.Internal.OfficeDateText.Format(headerFooterDateTime, culture, "t");
 
         private bool TryGetWorkbookFileName(out string fileName) {
             fileName = string.Empty;

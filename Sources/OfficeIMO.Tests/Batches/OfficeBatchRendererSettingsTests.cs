@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Excel;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
@@ -14,16 +15,22 @@ public sealed class OfficeBatchRendererSettingsTests {
             string input = Path.Combine(root, "source.xlsx"), output = Path.Combine(root, "pdf");
             using (var workbook = ExcelDocument.Create()) { workbook.AddSheet("Data").Cell(1, 1).Value(1234.5); workbook.Save(input); }
 
-            OfficeBatchReport first = await Convert("de-DE");
+            CultureInfo german = CultureInfo.GetCultureInfo("de-DE");
+            OfficeBatchReport first = await Convert(german);
             Assert.Equal(1, first.Summary.Completed);
             using (var pdf = PdfDocument.Load(Assert.Single(first.Items).OutputPath!)) Assert.Contains("1234,5", pdf.Read().Text, StringComparison.Ordinal);
-            Assert.True((await Convert("de-DE")).Succeeded);
-            Assert.False((await Convert("fr-FR")).Succeeded);
+            Assert.True((await Convert(german)).Succeeded);
+            Assert.False((await Convert(CultureInfo.GetCultureInfo("fr-FR"))).Succeeded);
+            var renamed = (CultureInfo)german.Clone();
+            string[] months = renamed.DateTimeFormat.MonthNames;
+            months[0] = "Jänner";
+            renamed.DateTimeFormat.MonthNames = months;
+            Assert.False((await Convert(renamed)).Succeeded);
 
-            Task<OfficeBatchReport> Convert(string culture) => OfficeConverter.ConvertBatchAsync(new OfficeBatchOptions {
+            Task<OfficeBatchReport> Convert(CultureInfo culture) => OfficeConverter.ConvertBatchAsync(new OfficeBatchOptions {
                 InputPaths = [input], OutputDirectory = output, ResumeFrom = Path.Combine(root, "state", "plan.json"),
                 ConversionOptions = new() { ExcelPdf = new OfficeIMO.Excel.Pdf.ExcelPdfExportOptions {
-                    Culture = System.Globalization.CultureInfo.GetCultureInfo(culture)
+                    Culture = culture
                 } }
             });
         } finally { Directory.Delete(root, true); }

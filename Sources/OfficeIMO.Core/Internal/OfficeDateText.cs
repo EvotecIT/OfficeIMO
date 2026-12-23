@@ -9,9 +9,25 @@ internal static class OfficeDateText {
     /// invariant one, and when the calendar of the culture cannot hold the date.
     /// </summary>
     internal static CultureInfo? CultureFor(DateTime value, CultureInfo? culture) {
-        if (culture == null || culture.Equals(CultureInfo.InvariantCulture)) return null;
+        if (culture == null || IsInvariant(culture)) return null;
         Calendar calendar = culture.DateTimeFormat.Calendar;
         return value < calendar.MinSupportedDateTime || value > calendar.MaxSupportedDateTime ? null : culture;
+    }
+
+    /// <summary>Writes <paramref name="value"/> with the culture, or invariantly when its calendar cannot hold the date.</summary>
+    internal static string Format(DateTime value, CultureInfo culture, string format) =>
+        value.ToString(format, CultureFor(value, culture) ?? CultureInfo.InvariantCulture);
+
+    // Cultures are equal by name, so a copy of the invariant culture with its own date settings needs a closer look.
+    private static bool IsInvariant(CultureInfo culture) {
+        CultureInfo invariant = CultureInfo.InvariantCulture;
+        if (!culture.Equals(invariant)) return false;
+        if (culture.IsReadOnly) return true;
+        DateTimeFormatInfo date = culture.DateTimeFormat, standard = invariant.DateTimeFormat;
+        return date.ShortDatePattern == standard.ShortDatePattern && date.LongDatePattern == standard.LongDatePattern &&
+            date.ShortTimePattern == standard.ShortTimePattern && date.LongTimePattern == standard.LongTimePattern &&
+            date.AbbreviatedDayNames.SequenceEqual(standard.AbbreviatedDayNames) && date.DayNames.SequenceEqual(standard.DayNames) &&
+            date.AbbreviatedMonthNames.SequenceEqual(standard.AbbreviatedMonthNames) && date.MonthNames.SequenceEqual(standard.MonthNames);
     }
 
     /// <summary>

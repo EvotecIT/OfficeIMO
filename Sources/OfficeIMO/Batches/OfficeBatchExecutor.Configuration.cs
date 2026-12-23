@@ -124,7 +124,7 @@ internal sealed class OfficeLengthFingerprintConverter : JsonConverter<OfficeLen
         writer.WriteNumberValue(value.ToEmus());
 }
 
-/// <summary>Writes the name of a culture and the formats a caller can change on a copy of it.</summary>
+/// <summary>Writes the name of a culture and the number and date settings a caller can change on a copy of it.</summary>
 internal sealed class CultureFingerprintConverter : JsonConverter<System.Globalization.CultureInfo> {
     public override System.Globalization.CultureInfo Read(ref Utf8JsonReader reader, Type type, JsonSerializerOptions options) =>
         throw new NotSupportedException("Rendering fingerprints are write-only.");
@@ -132,16 +132,19 @@ internal sealed class CultureFingerprintConverter : JsonConverter<System.Globali
     public override void Write(Utf8JsonWriter writer, System.Globalization.CultureInfo value, JsonSerializerOptions options) {
         System.Globalization.NumberFormatInfo number = value.NumberFormat;
         System.Globalization.DateTimeFormatInfo date = value.DateTimeFormat;
-        var moment = new DateTime(2006, 11, 25, 13, 4, 5);
         writer.WriteStartArray();
         writer.WriteStringValue(value.Name);
         writer.WriteStringValue(date.Calendar.GetType().Name);
+        // The formatted samples cover the digit groups and the patterns for signs, percent and currency.
         foreach (string format in new[] { "N", "C", "P", "E", "G" }) {
             writer.WriteStringValue(1234567.891.ToString(format, number));
             writer.WriteStringValue((-1234567.891).ToString(format, number));
         }
-        foreach (string text in new[] { date.ShortDatePattern, date.LongDatePattern, date.ShortTimePattern, date.LongTimePattern, date.YearMonthPattern, date.MonthDayPattern,
-            moment.ToString("F", value), moment.ToString("ddd MMM tt", value) }) writer.WriteStringValue(text);
+        foreach (string text in new[] { number.PositiveSign, number.NaNSymbol, number.PositiveInfinitySymbol, number.NegativeInfinitySymbol,
+            date.ShortDatePattern, date.LongDatePattern, date.ShortTimePattern, date.LongTimePattern, date.FullDateTimePattern, date.YearMonthPattern, date.MonthDayPattern,
+            date.DateSeparator, date.TimeSeparator, date.AMDesignator, date.PMDesignator }
+            .Concat(date.MonthNames).Concat(date.AbbreviatedMonthNames).Concat(date.MonthGenitiveNames).Concat(date.AbbreviatedMonthGenitiveNames)
+            .Concat(date.DayNames).Concat(date.AbbreviatedDayNames)) writer.WriteStringValue(text);
         writer.WriteEndArray();
     }
 }

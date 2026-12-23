@@ -235,6 +235,7 @@ namespace OfficeIMO.Spreadsheet {
             internal static TemporalSectionPlan? Compile(string section, IFormatProvider provider) {
                 var syntax = SpreadsheetNumberFormatSyntax.Parse(section);
                 if (!syntax.IsValid || syntax.Tokens.Any(token => ElapsedUnit(token) != '\0')) return null;
+                string decimalSeparator = NumberFormatInfo.GetInstance(provider).NumberDecimalSeparator;
                 provider = ResolveTemporalProvider(syntax, provider);
                 bool twelveHour = syntax.Tokens.Select((_, index) => index).Any(index => TryReadMeridiem(syntax, index, out _, out _));
                 var ops = new List<Op>();
@@ -300,6 +301,8 @@ namespace OfficeIMO.Spreadsheet {
                     } else if (IsFractionalSecond(syntax.Tokens, index)) {
                         if (token.Text.Length > 7) return null;
                         AddPattern(token.Text.Length == 1 ? "%f" : new string('f', token.Text.Length));
+                    } else if (IsFractionalSecond(syntax.Tokens, index + 1)) {
+                        AddLiteral(decimalSeparator);
                     } else {
                         literalBuilder.Clear();
                         if (!AppendTemporalLiteral(literalBuilder, token)) return null;

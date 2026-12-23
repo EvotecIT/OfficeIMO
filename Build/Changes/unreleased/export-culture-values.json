@@ -16,6 +16,7 @@
     "OfficeIMO.Markdown.Pdf",
     "OfficeIMO.Email.Html",
     "OfficeIMO.Reporting",
+    "OfficeIMO.Reporting.Pdf",
     "OfficeIMO.Email.Pdf",
     "OfficeIMO.Invoicing.Pdf",
     "OfficeIMO.Jupyter.Markdown",
@@ -33,5 +34,5 @@
     "OfficeIMO.Confluence",
     "OfficeIMO"
   ],
-  "description": "Setting `Culture` on an export now formats every value the export writes as visible text. With `de-DE`, a workbook exported to PDF, HTML or an image shows `1,5` instead of `1.5` in cells, chart axes and data labels, and column fitting measures that same text. Charts in PowerPoint, Word HTML, Word Markdown, Markdown PDF and notebook exports follow it too. So do message dates and attachment sizes in email HTML, PDF and images, amounts and dates in invoice PDFs, dates, durations and hours in project reports, table values in Pages and Keynote conversions, and dates in Atlassian documents exported as Markdown or HTML. HTML keeps the invariant values in its data attributes, so typed values still import correctly. Batches that can resume accept a culture and don't reuse a file written with another one. Exports without a culture are unchanged."
+  "description": "More exports now accept `Culture` and format every value they write as visible text with it. With `de-DE`, a workbook exported to PDF, HTML or an image shows `1,5` instead of `1.5` in cells, chart axes and data labels, and column fitting measures that same text. Charts in PowerPoint, Word HTML, Word Markdown, Markdown PDF, notebook and report exports follow it too, and fractions of a second use the decimal separator of the culture. So do message dates and attachment sizes in email HTML, PDF and images, amounts and dates in invoice PDFs, dates, durations and hours in project reports, table values in Pages and Keynote conversions, and dates in Atlassian documents exported as Markdown or HTML. HTML keeps the invariant values in its data attributes, so typed values still import correctly. Batches that can resume accept a culture and don't reuse a file written with another one. Word to PDF and Word images still reject a culture. Exports without a culture are unchanged."
 }

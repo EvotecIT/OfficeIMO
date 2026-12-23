@@ -277,11 +277,11 @@ namespace OfficeIMO.Excel.Pdf {
                         hasVisibleContent = true;
                         break;
                     case 'D':
-                        builder.Append(NormalizeHeaderFooterFieldText(GetHeaderFooterDateTime(options, ref headerFooterDateTime).ToString("d", options.Culture ?? CultureInfo.CurrentCulture)));
+                        builder.Append(NormalizeHeaderFooterFieldText(OfficeIMO.Internal.OfficeDateText.Format(GetHeaderFooterDateTime(options, ref headerFooterDateTime), options.Culture ?? CultureInfo.CurrentCulture, "d")));
                         hasVisibleContent = true;
                         break;
                     case 'T':
-                        builder.Append(NormalizeHeaderFooterFieldText(GetHeaderFooterDateTime(options, ref headerFooterDateTime).ToString("t", options.Culture ?? CultureInfo.CurrentCulture)));
+                        builder.Append(NormalizeHeaderFooterFieldText(OfficeIMO.Internal.OfficeDateText.Format(GetHeaderFooterDateTime(options, ref headerFooterDateTime), options.Culture ?? CultureInfo.CurrentCulture, "t")));
                         hasVisibleContent = true;
                         break;
                     case 'F':

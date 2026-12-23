@@ -139,7 +139,7 @@ internal sealed class AdfConversionOptions {
         return new AdfConversionOptions {
             Limits = AdfProcessingOptions.Snapshot(limits ?? new AdfProcessingOptions(), cancellationToken),
             LossPolicy = options?.LossPolicy ?? OfficeLossPolicy.Report,
-            Culture = options?.Culture,
+            Culture = options?.Culture is { IsReadOnly: false } custom ? (System.Globalization.CultureInfo)custom.Clone() : options?.Culture,
             MaxOutputBytes = options?.MaxOutputBytes ?? OfficeOutputOptions.DefaultMaxOutputBytes
         };
     }

@@ -7,6 +7,8 @@ internal static partial class SpreadsheetNumberFormatDisplay {
     /// <summary>Formats an already resolved calendar value without imposing a workbook date system.</summary>
     internal static string? FormatDateTimeValue(DateTime date, string formatCode, double sectionValue = 0, IFormatProvider? provider = null) {
         provider ??= CultureInfo.InvariantCulture;
+        // A locale inside the format selects names and a calendar, never the decimal separator.
+        string decimalSeparator = NumberFormatInfo.GetInstance(provider).NumberDecimalSeparator;
         string section = SelectNumberFormatSection(formatCode, sectionValue < 0 ? 1 : sectionValue == 0 ? 2 : 0,
             sectionValue, out _);
         var syntax = SpreadsheetNumberFormatSyntax.Parse(section);
@@ -54,6 +56,8 @@ internal static partial class SpreadsheetNumberFormatDisplay {
             } else if (IsFractionalSecond(syntax.Tokens, index)) {
                 if (token.Text.Length > 7) return null;
                 builder.Append(date.ToString(token.Text.Length == 1 ? "%f" : new string('f', token.Text.Length), provider));
+            } else if (IsFractionalSecond(syntax.Tokens, index + 1)) {
+                builder.Append(decimalSeparator);
             } else if (!AppendTemporalLiteral(builder, token)) {
                 return null;
             }
@@ -166,6 +170,8 @@ internal static partial class SpreadsheetNumberFormatDisplay {
                 if (token.Text.Length > 7) return false;
                 builder.Append((duration.Ticks % TimeSpan.TicksPerSecond)
                     .ToString("D7", CultureInfo.InvariantCulture).Substring(0, token.Text.Length));
+            } else if (IsFractionalSecond(syntax.Tokens, index + 1)) {
+                builder.Append(NumberFormatInfo.GetInstance(provider ?? CultureInfo.InvariantCulture).NumberDecimalSeparator);
             } else if (!AppendTemporalLiteral(builder, token)) {
                 return false;
             }
@@ -196,7 +202,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
     }
 
     private static bool IsFractionalSecond(IReadOnlyList<SpreadsheetNumberFormatToken> tokens, int index) =>
-        index >= 2 && tokens[index].Kind == SpreadsheetNumberFormatTokenKind.Placeholder
+        index >= 2 && index < tokens.Count && tokens[index].Kind == SpreadsheetNumberFormatTokenKind.Placeholder
         && tokens[index].Text.All(ch => ch == '0')
         && tokens[index - 1].Kind == SpreadsheetNumberFormatTokenKind.DecimalSeparator
         && (ElapsedUnit(tokens[index - 2]) == 's' || tokens[index - 2].Kind == SpreadsheetNumberFormatTokenKind.DateTimeSymbol

@@ -24,9 +24,10 @@ public sealed class ExcelExportCultureTests {
         return document;
     }
 
-    private static string PdfText(ExcelDocument document, CultureInfo? culture) =>
+    private static string PdfText(ExcelDocument document, CultureInfo? culture, bool insets = false) =>
         PdfReadDocument.Open(document.ToPdf(new ExcelPdfExportOptions {
-            Culture = culture, IncludeSheetHeadings = false, HeaderRowCount = 0
+            Culture = culture, IncludeSheetHeadings = false, HeaderRowCount = 0,
+            WorksheetCellInsets = insets ? (_, _, _) => (1D, 0D, 1D, 0D) : null
         }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report })).ExtractText();
 
     [Fact]
@@ -64,12 +65,13 @@ public sealed class ExcelExportCultureTests {
     public void PdfFillsAColumnWithHashesByTheWidthOfTheLocalizedText() {
         using ExcelDocument document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Dates");
-        // "May" fits this column with any font; its Finnish form "toukokuu" does not.
+        // "May" fits this column with any font; its Finnish form "toukokuu" does not. Without cell insets the
+        // choice needs the workbook font, which not every machine has.
         sheet.Cell(1, 1).Value(new DateTime(2026, 5, 1)).NumberFormat("mmmm");
         sheet.ColumnWidth(1, ExcelColumnWidth.Characters(5));
 
-        Assert.Contains("May", PdfText(document, null));
-        string finnish = PdfText(document, CultureInfo.GetCultureInfo("fi-FI"));
+        Assert.Contains("May", PdfText(document, null, insets: true));
+        string finnish = PdfText(document, CultureInfo.GetCultureInfo("fi-FI"), insets: true);
         Assert.Contains("##", finnish);
         Assert.DoesNotContain("touko", finnish);
     }
@@ -94,6 +96,41 @@ public sealed class ExcelExportCultureTests {
         source.Position = 0;
         using ExcelDocument document = ExcelDocument.Load(source);
         Assert.Contains("2100", PdfText(document, culture));
+    }
+
+    [Fact]
+    public void HeaderDatesOutsideTheCalendarOfTheCultureAreWrittenInvariantly() {
+        var culture = new CultureInfo("ar-SA");
+        culture.DateTimeFormat.Calendar = new UmAlQuraCalendar();
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Report");
+        for (int row = 1; row <= 4; row++) sheet.Cell(row, 1).Value("Row " + row.ToString(CultureInfo.InvariantCulture));
+        sheet.PageSetup.Header.Left.Text = "&D";
+        sheet.AddManualRowPageBreak(2, save: false);
+
+        string svg = System.Text.Encoding.UTF8.GetString(sheet.ToImages(new ExcelImageExportOptions {
+            Format = OfficeImageExportFormat.Svg, Scope = ExcelImageExportScope.Range, Range = "A1:P4",
+            PageBreaks = ExcelImageExportPageBreaks.Manual, Culture = culture, HeaderFooterDateTime = new DateTime(2100, 1, 2)
+        })[1].Bytes);
+
+        Assert.Contains(">01/02/2100<", svg);
+    }
+
+    [Fact]
+    public void FractionsOfASecondUseTheDecimalSeparatorOfTheCulture() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Times");
+        sheet.ColumnWidth(1, ExcelColumnWidth.Characters(30));
+        double time = 75.25 / 86400D;
+        sheet.Cell(1, 1).Value(time).NumberFormat("mm:ss.00");
+        sheet.Cell(2, 1).Value(time).NumberFormat("[s].00\" s.0\"");
+
+        string german = PdfText(document, German), invariant = PdfText(document, null);
+
+        Assert.Contains("01:15,25", german);
+        Assert.Contains("75,25 s.0", german);
+        Assert.Contains("01:15.25", invariant);
+        Assert.Contains("75.25 s.0", invariant);
     }
 
     [Fact]

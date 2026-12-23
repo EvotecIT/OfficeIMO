@@ -5,7 +5,7 @@ namespace OfficeIMO.Workflows;
 /// <summary>Controls a Project report written to PowerPoint.</summary>
 /// <remarks>Page size and margins come from the report view. <see cref="OfficeOutputOptions.Culture"/>
 /// formats the dates, work hours, costs and lags of the tables and chart pictures, in place of a culture set on <see cref="Images"/>;
-/// null keeps them invariant. No progress is reported, so <see cref="OfficeOutputOptions.Progress"/> must stay null.</remarks>
+/// null keeps the tables invariant and leaves the pictures to the culture of <see cref="Images"/>. No progress is reported, so <see cref="OfficeOutputOptions.Progress"/> must stay null.</remarks>
 [PowerForge.Fluent.Fluent]
 public sealed class ProjectPowerPointExportOptions : OfficeOutputOptions, IProjectOfficeReportOptions {
     private ProjectImageExportOptions _images = new();
