@@ -1,0 +1,10 @@
+{
+  "kind": "performance",
+  "pr": 0,
+  "packages": [
+    "OfficeIMO.Html.Pdf",
+    "OfficeIMO.Html",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Converting long HTML reports and large tables to PDF takes less time and noticeably less memory. The output is unchanged."
+}
