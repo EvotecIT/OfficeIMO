@@ -353,13 +353,8 @@ internal static partial class MimeWriter {
         WriteLine(output, string.Concat("Content-Transfer-Encoding: ", MimeHeaderSafety.SanitizeValue(source.TransferEncoding)));
         WriteContentIdentity(output, contentId, contentLocation);
         WriteLine(output, string.Empty);
-        if (endsOutput && source.Payload[source.Payload.Length - 1] == (byte)'\n') {
-            // No multipart delimiter follows, so another line break would become part of the body.
-            output.Write(source.Payload, 0, source.Payload.Length);
-            return;
-        }
         using var input = new MemoryStream(source.Payload, writable: false);
-        WriteRawEntity(output, input, state.Options.MaxOutputBytes);
+        WriteRawEntity(output, input, state.Options.MaxOutputBytes, delimiterFollows: !endsOutput);
     }
 
     private static void WriteContentIdentity(Stream output, string? contentId, string? contentLocation) {
@@ -906,7 +901,7 @@ internal static partial class MimeWriter {
         return result.ToString();
     }
 
-    private static void WriteRawEntity(Stream output, Stream input, long maximumInputBytes) {
+    private static void WriteRawEntity(Stream output, Stream input, long maximumInputBytes, bool delimiterFollows = true) {
         var buffer = new byte[81920];
         long total = 0;
         while (true) {
@@ -921,7 +916,8 @@ internal static partial class MimeWriter {
         }
         // This CRLF belongs to the enclosing multipart delimiter. It must remain distinct from
         // any terminal CRLF bytes in the raw entity, which are part of the preserved payload.
-        WriteLine(output, string.Empty);
+        // At the end of the output it would become part of the payload.
+        if (delimiterFollows) WriteLine(output, string.Empty);
     }
 
     private static string SanitizeAddress(string value) {

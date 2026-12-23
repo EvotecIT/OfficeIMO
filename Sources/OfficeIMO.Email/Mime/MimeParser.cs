@@ -311,7 +311,8 @@ internal static partial class MimeParser {
                     StringComparison.OrdinalIgnoreCase);
                 text = MimeFlowedTextCodec.Decode(text, deleteSpace);
             }
-            MimeUndecodedBody? undecodedSource = undecodedBody && MimeUndecodedBody.LooksEncoded(decoded)
+            MimeUndecodedBody? undecodedSource = undecodedBody && MimeUndecodedBody.LooksEncoded(decoded,
+                state.HasDiagnosticSince(payloadDiagnosticStart, diagnostic => diagnostic.Code == "EMAIL_MIME_TRANSFER_ENCODING_UNKNOWN"))
                 ? new MimeUndecodedBody(text, decoded, MimeHeaderParser.GetRawValue(headers, "Content-Type") ?? contentType.Value,
                     transferEncoding!)
                 : null;

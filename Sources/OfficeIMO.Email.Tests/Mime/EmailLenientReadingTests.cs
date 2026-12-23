@@ -224,8 +224,21 @@ public sealed class EmailLenientReadingTests {
         Assert.Equal(replacement, (kind == "plain" ? body.Text : kind == "html" ? body.Html : body.Rtf)!.Trim());
     }
 
+    [Fact]
+    public void SavingAnUndecodedBodyWithoutAFinalLineBreakDoesNotAddOne() {
+        using EmailDocument document = Load("Subject: Damaged\r\nContent-Transfer-Encoding: base64\r\n\r\nSGVsbG8*gd29ybGQ=", out _);
+        document.Subject = "Changed";
+        Assert.EndsWith("\r\n\r\nSGVsbG8*gd29ybGQ=", Encoding.ASCII.GetString(document.ToBytes()), StringComparison.Ordinal);
+
+        var mailbox = new EmailMailbox();
+        mailbox.AddMessage(new EmailMailboxEntry(document));
+        mailbox.AddMessage(new EmailMailboxEntry(document));
+        Assert.Equal(2, EmailMailbox.Load(new MemoryStream(mailbox.ToBytes())).Messages.Count);
+    }
+
     [Theory]
     [InlineData("7-bit", "plain", "See you at noon.")]
+    [InlineData("7-bit", "plain", "OK")]
     [InlineData("utf-8", "html", "<p>Hello</p>")]
     [InlineData("base64", "plain", "See you at noon, Jane.")]
     public void ReadableBodyWithAWrongEncodingNameStillConverts(string encoding, string kind, string content) {
