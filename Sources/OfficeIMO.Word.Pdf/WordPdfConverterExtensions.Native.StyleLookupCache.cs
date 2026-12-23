@@ -74,8 +74,10 @@ namespace OfficeIMO.Word.Pdf {
                 _indexedStyleCount++;
             }
 
+            // A paragraph that names a missing style, or a style of another type, takes the default paragraph style.
             internal string? ResolveParagraphStyleId(string? styleId) =>
-                string.IsNullOrWhiteSpace(styleId) ? DefaultParagraphStyleId : styleId;
+                string.IsNullOrWhiteSpace(styleId) || DefaultParagraphStyleId != null && !ParagraphStyles.ContainsKey(styleId!)
+                    ? DefaultParagraphStyleId : styleId;
 
             internal string? ResolveTableStyleId(string? styleId) =>
                 string.IsNullOrWhiteSpace(styleId) ? DefaultTableStyleId : styleId;
