@@ -157,21 +157,28 @@ namespace OfficeIMO.Word.Pdf {
             List<WordTextBox> textBoxes = GetNativeVisibleTextBoxes(paragraph, runs);
             if (textBoxes.Count > 0 && nativeDefaults.RunningContentContext != null &&
                 DrawsNativeRunningGroupTextBoxes(pdf.PageSize, paragraph, nativeDefaults.RunningContentSection, options)) textBoxes.Clear();
+            PdfCore.PdfCanvasBlock? textBoxCanvas = null;
             List<OfficeDrawing> smartArtDrawings = PrepareNativeRunSmartArt(paragraph, runs, options,
                 nativeDefaults.RunningContentContext == null ? "body paragraph SmartArt" : "header/footer SmartArt",
                 isHeaderFooter: nativeDefaults.RunningContentContext != null,
                 reportDiagnostics: nativeDefaults.RunningContentContext == null);
             if (textBoxes.Count > 0) {
                 RenderNativeSmartArt(pdf, smartArtDrawings, ResolveNativeParagraphAlign(paragraph, allowJustify: false));
+                smartArtDrawings.Clear();
                 if (TryRenderNativePlacedRunningTextBoxParagraph(pdf, paragraph, runs, marker, getMarker,
                         footnoteNumbersById, options, nativeDefaults, nativeFontMap, nextParagraph)) return;
-                RenderNativeMixedTextBoxes(pdf, paragraph, runs, marker, getMarker,
-                    footnoteNumbersById, options, nativeDefaults, nativeFontMap, 0, nextParagraph);
-                return;
+                if (!TryPrepareNativeBodyTextBoxCanvas(pdf, paragraph, runs, getMarker, footnoteNumbersById, options,
+                        nativeDefaults, nativeFontMap, out textBoxCanvas, out List<WordParagraph> ownRuns)) {
+                    RenderNativeMixedTextBoxes(pdf, paragraph, runs, marker, getMarker,
+                        footnoteNumbersById, options, nativeDefaults, nativeFontMap, 0, nextParagraph);
+                    return;
+                }
+                runs = ownRuns;
             }
 
             global::OfficeIMO.OfficeAlignment objectAlign = ResolveNativeParagraphAlign(paragraph, allowJustify: false);
             PdfCore.PdfParagraphStyle style = CreateNativeParagraphStyle(paragraph, nativeDefaults, nativeFontMap);
+            if (textBoxCanvas != null) style.AnchoredCanvas = textBoxCanvas;
             if (marker is { Marker.Length: 0 }) ApplyNativeMarkerlessListIndent(paragraph, style);
             bool inlineListMarker = marker is { Marker.Length: > 0 };
             if (inlineListMarker) {
