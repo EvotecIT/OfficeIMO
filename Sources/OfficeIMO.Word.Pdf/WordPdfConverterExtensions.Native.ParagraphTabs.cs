@@ -24,6 +24,7 @@ public static partial class WordPdfConverterExtensions {
                     DecimalSeparator = GetNativeDecimalTabSeparator(paragraph),
                     // Text wraps at the right indent, but a right tab still reaches its stop up to the margin.
                     LineEndAllowance = Math.Max(0D, rightIndent),
+                    KeepsTabsOnFullLine = !UsesModernNativeWordLayout(paragraph._document),
                     // Native Word emits this explicit pen width independently of
                     // the paragraph font. The shared engine owns line geometry.
                     BarWidth = global::OfficeIMO.OfficeLength.Points(0.14D)
