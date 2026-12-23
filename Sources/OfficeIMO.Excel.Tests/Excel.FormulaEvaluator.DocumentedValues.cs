@@ -250,6 +250,18 @@ public sealed class ExcelDocumentedFormulaValueTests {
         Assert.Equal(expected, value);
     }
 
+    [Fact]
+    public void Npv_discounts_every_number_an_array_repeats() {
+        using ExcelDocument document = CreateColumns(new object?[] { 1d });
+        ExcelSheet sheet = document["Calc"];
+        sheet.SetArrayFormula("B1:B1", "NPV(0,Data!A1:A5000+1)");
+
+        document.Calculate();
+
+        Assert.True(sheet.TryGetCachedFormulaValue(1, 2, out string? value));
+        Assert.Equal("5001", value);
+    }
+
     [Theory]
     [InlineData("_xlfn.CONCAT(\"_xlfn.\",\"a\")", "=CONCAT(\"_xlfn.\",\"a\")")]
     [InlineData("SUM(_xlfn._xlws.SORT(Data!A1:A3))", "=SUM(SORT(Data!A1:A3))")]
