@@ -2180,14 +2180,16 @@ column mask of numbers or Booleans, including comparisons, and a scalar
 empty-result fallback. Blank mask cells are false; text-mask coercion remains
 deferred. Comparisons order numbers before text and text before Booleans, and
 values of different types are never equal: `5="5"` is `FALSE`.
-`SORT` supports numeric, ASCII letter-and-digit text, Boolean, and blank sort keys, including
+`SORT` supports numeric, text, Boolean, and blank sort keys, including
 mixed keys, both directions, and sorting rows or columns. Numbers precede text and
 Booleans in ascending order; descending order reverses those nonblank groups.
 Blanks remain last in either direction and their output cells contain zero, as
 in Excel's cached results. Text compares without ASCII case and equal keys keep
 their input order. Sort inputs dependent on an unevaluated formula cache remain
-deferred. Locale-dependent, punctuation, Unicode, and error-key collation remains
-deferred. `UNIQUE` preserves the first
+deferred. Text follows the order Excel documents: digits, a space and punctuation,
+then letters, passing over hyphens and apostrophes. Letters outside A to Z, error
+keys, and lists where a digit meets punctuation remain deferred, because their order
+depends on the language. `UNIQUE` preserves the first
 occurrence of distinct rows or columns and supports `exactly_once`. `SORTBY`
 sorts by one or more single-row or single-column keys with `SORT`'s collation.
 `TRANSPOSE` swaps rows and columns, and `MMULT` multiplies numeric arrays,
