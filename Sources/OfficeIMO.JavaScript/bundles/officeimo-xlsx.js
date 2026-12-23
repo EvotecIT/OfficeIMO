@@ -2525,7 +2525,7 @@ _modules.set("ff917e8e0eb56459e848a74d95b04ce13e5b0dbadd3d5218fffc8e3df230397f",
 return _exports;
 })();
 
-const _m34 = _modules.get("5fe14a6363dd8bdcf21f37a215783d949066df44f19a6d9079dfeedc715a5d79") ?? (() => {
+const _m34 = _modules.get("846d8aaa97e21e0d2908a46ecf06b14f1534d4dca41c4ca5f0ab435926144b75") ?? (() => {
 const reduced = 2 ** -64, halfUlp = Number.EPSILON / 2;
 /** Sums and averages use compensated (Neumaier) summation, so a small value survives between large ones and
  * the result does not collect one rounding error per row. */
@@ -2536,8 +2536,8 @@ class NumericAggregate {
     correction = 0;
     // An average whose running sum leaves the finite range continues at a reduced scale. A sum never does.
     scale = 1;
-    // One rounding of every absolute value: the accumulated magnitude in a form that cannot overflow.
-    rounding = 0;
+    // The sum of absolute values, which limits how much another way of adding them can differ.
+    magnitude = 0;
     integral = true;
     min = Infinity;
     max = -Infinity;
@@ -2549,7 +2549,7 @@ class NumericAggregate {
             return;
         this.count++;
         if (this.operation === "sum" || this.operation === "average") {
-            this.rounding += Math.abs(value) * halfUlp;
+            this.magnitude = Math.min(Number.MAX_VALUE, this.magnitude + Math.abs(value));
             if (this.integral && !Number.isInteger(value))
                 this.integral = false;
             let next = value * this.scale, total = this.sum + next;
@@ -2593,18 +2593,19 @@ class NumericAggregate {
      * and maxima are exact, and so are sums of integers within the safe range. Other sums of n doubles, added in any order
      * or by group, are off by at most n - 1 roundings of the summed absolute values; the rest covers operand conversion,
      * averages recombined from group averages and this total. An average of safe integers rounds only in its division and,
-     * when the producer combined it from the averages of groups, in putting those groups' sums back together. */
+     * when the producer combined it from the averages of groups, in putting those groups' sums back together.
+     * Near zero a division rounds by up to half of the smallest number; sums need no such allowance, being exact there. */
     matches(total, groups = 0, groupSums = 0) {
         const own = this.value();
         if (own === null || own === total)
             return own === total;
         if (this.operation !== "sum" && this.operation !== "average")
             return false;
-        const exact = this.integral && this.rounding <= Number.MAX_SAFE_INTEGER * halfUlp;
+        const exact = this.integral && this.magnitude <= Number.MAX_SAFE_INTEGER, bound = (this.count + 4) * halfUlp * this.magnitude;
         if (this.operation === "sum")
-            return !exact && Math.abs(total - own) <= (this.count + 4) * this.rounding;
+            return !exact && Math.abs(total - own) <= bound;
         return Math.abs(total - own) <= (exact ? Math.abs(own) * Number.EPSILON + (groups + 2) * halfUlp * groupSums / this.count
-            : (this.count + 4) * (this.rounding / this.count));
+            : bound / this.count + 2 * Number.MIN_VALUE);
     }
 }
 function createTotals(columns, totals = {}) {
@@ -2618,7 +2619,7 @@ function createTotals(columns, totals = {}) {
     return keys.map(key => new NumericAggregate(Object.prototype.hasOwnProperty.call(totals, key) ? totals[key] : undefined));
 }
 const _exports = Object.freeze({ NumericAggregate: NumericAggregate, createTotals: createTotals });
-_modules.set("5fe14a6363dd8bdcf21f37a215783d949066df44f19a6d9079dfeedc715a5d79", _exports);
+_modules.set("846d8aaa97e21e0d2908a46ecf06b14f1534d4dca41c4ca5f0ab435926144b75", _exports);
 return _exports;
 })();
 
@@ -2659,7 +2660,7 @@ _modules.set("1a94d0ec20acc4d7fc7a4fde2e4f54e8ae7a99616adb6076b0dc73f6eb259cd5",
 return _exports;
 })();
 
-const _m32 = _modules.get("c53d82ade39ee3040fff58d7ed4150c93b8fa6cc30304f0c2962a3393029db97") ?? (() => {
+const _m32 = _modules.get("09dc377cf33192d9b74668358b39203418b55419f4592f9a91f919570ed21d7e") ?? (() => {
 const { ExportCell } = _m22;
 
 const { isDate } = _m13;
@@ -2856,7 +2857,7 @@ function printXml(options, policy) {
             (options.footer === undefined ? "" : '<oddFooter>' + escapeOoxmlAttribute("&C" + options.footer.replace(/&/g, "&&"), policy) + '</oddFooter>') + '</headerFooter>' : "");
 }
 const _exports = Object.freeze({ ComputedTotal: ComputedTotal, ReportLayout: ReportLayout, totalFormula: totalFormula, printXml: printXml });
-_modules.set("c53d82ade39ee3040fff58d7ed4150c93b8fa6cc30304f0c2962a3393029db97", _exports);
+_modules.set("09dc377cf33192d9b74668358b39203418b55419f4592f9a91f919570ed21d7e", _exports);
 return _exports;
 })();
 
@@ -3301,7 +3302,7 @@ _modules.set("9b22b490776664fd007d7689260c73cdf79268bb3d7ef0a81050bfebeeeda26e",
 return _exports;
 })();
 
-const _m29 = _modules.get("3fd9e6d44b54f244cd02717330ac2022a5ea4e63001c1abba916611f485c2d52") ?? (() => {
+const _m29 = _modules.get("f0dba064e386622622549d8951fff033dc89bdb74764628f5706b97cef3f1f8e") ?? (() => {
 const { checkAbort, consumeRows, inputRows, pause, taskYieldDue } = _m2;
 
 const { ChunkedTextSink, BlobByteSink } = _m5;
@@ -4094,11 +4095,11 @@ class Worksheet {
     async discard(error) { this.failed = true; this.error = error; this.pending = []; this.pendingCharacters = 0; this.prepared = undefined; this.buffer = undefined; this.nativeCharts.length = 0; this.chartSources.length = 0; this.output.discard(); await this.entry?.discard(error); }
 }
 const _exports = Object.freeze({ Worksheet: Worksheet });
-_modules.set("3fd9e6d44b54f244cd02717330ac2022a5ea4e63001c1abba916611f485c2d52", _exports);
+_modules.set("f0dba064e386622622549d8951fff033dc89bdb74764628f5706b97cef3f1f8e", _exports);
 return _exports;
 })();
 
-const _m40 = _modules.get("30dda035f90ff32c30904e1afa7b8fb2bb6aa45a077cf4158f661d16b7ca1e4f") ?? (() => {
+const _m40 = _modules.get("2ed5f2ff9f0ce4c93be0757048ee867dd9ec622cbdf769e9c6cc48c4aea2acad") ?? (() => {
 const { escapeOoxmlAttribute, escapeXml, xmlDeclaration } = _m11;
 
 const { cellText, columnName } = _m21;
@@ -4141,7 +4142,7 @@ function tableXml(table, rowCount, policy, headerRow = 1, footer) {
         '" showColumnStripes="' + (options.bandedColumns ? 1 : 0) + '"/></table>';
 }
 const _exports = Object.freeze({ defineTable: defineTable, tableXml: tableXml });
-_modules.set("30dda035f90ff32c30904e1afa7b8fb2bb6aa45a077cf4158f661d16b7ca1e4f", _exports);
+_modules.set("2ed5f2ff9f0ce4c93be0757048ee867dd9ec622cbdf769e9c6cc48c4aea2acad", _exports);
 return _exports;
 })();
 
@@ -4539,7 +4540,7 @@ _modules.set("a3ad9ca9df8d3510db18470e899cf09535a83b99aa0f8378d8a69f58a2af1188",
 return _exports;
 })();
 
-const _m1 = _modules.get("90201ad2b90fd86d8ee93042c43d2249ea788ecbf7d039a1f1f21749d4fd0ac3") ?? (() => {
+const _m1 = _modules.get("3d738f395ef4836e43476c8e9021e2d4b266be8e5eaafb9942cfb943f261eece") ?? (() => {
 const { beginTask, checkAbort, pause, taskYieldDue } = _m2;
 
 const { OfficeIMOError } = _m3;
@@ -5039,7 +5040,7 @@ class Workbook {
     }
 }
 const _exports = Object.freeze({ Workbook: Workbook });
-_modules.set("90201ad2b90fd86d8ee93042c43d2249ea788ecbf7d039a1f1f21749d4fd0ac3", _exports);
+_modules.set("3d738f395ef4836e43476c8e9021e2d4b266be8e5eaafb9942cfb943f261eece", _exports);
 return _exports;
 })();
 
@@ -5096,7 +5097,7 @@ _modules.set("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2",
 return _exports;
 })();
 
-const _m45 = _modules.get("61f6f2ed181fd9fc2ce903f5dc3bd6f9ab2ede229ef3dd1274b61a4f447246f9") ?? (() => {
+const _m45 = _modules.get("736a06f84772ac66c99b2ecc37fa9eaafe23c1be85a062a211fa43475818372e") ?? (() => {
 const { withDestination } = _m5;
 
 const { copyColumns } = _m26;
@@ -5151,11 +5152,11 @@ async function writeXlsxTo(rows, destination, configuration) {
     });
 }
 const _exports = Object.freeze({ writeXlsx: writeXlsx, writeXlsxTo: writeXlsxTo });
-_modules.set("61f6f2ed181fd9fc2ce903f5dc3bd6f9ab2ede229ef3dd1274b61a4f447246f9", _exports);
+_modules.set("736a06f84772ac66c99b2ecc37fa9eaafe23c1be85a062a211fa43475818372e", _exports);
 return _exports;
 })();
 
-const _m48 = _modules.get("5012aa7399d2ac088d045511e2aa0a37521ad17a9f0d663f74adbe0219db0ce0") ?? (() => {
+const _m48 = _modules.get("99baea6eda9c124f43c9513041f720a360e5f0bf7f12beabe71b8ed750e7d47e") ?? (() => {
 const { ExportCell, assertScalar } = _m22;
 
 const { isDate } = _m13;
@@ -5420,11 +5421,11 @@ function groupedReport(rows, options, resolveTotals) {
     return source;
 }
 const _exports = Object.freeze({ assertGroupedReportSource: assertGroupedReportSource, groupedReportEvents: groupedReportEvents, groupedReportOperation: groupedReportOperation, createGroupedReport: createGroupedReport, groupedReport: groupedReport });
-_modules.set("5012aa7399d2ac088d045511e2aa0a37521ad17a9f0d663f74adbe0219db0ce0", _exports);
+_modules.set("99baea6eda9c124f43c9513041f720a360e5f0bf7f12beabe71b8ed750e7d47e", _exports);
 return _exports;
 })();
 
-const _m49 = _modules.get("ffd042b8c89d346281eac15c358c16631146fed8dd342acf5d6a745142e3d211") ?? (() => {
+const _m49 = _modules.get("3cd71378f297023883f4ec6554fb20f97ed15551bc76e9a1fef62efb96a1c322") ?? (() => {
 const { assertGroupedReportSource } = _m48;
 
 const { captureFields } = _m7;
@@ -5513,11 +5514,11 @@ function prepareGroupedSheet(report, configuration, maxConditionalFormats = 1000
         ...(options.grandTotalStyle ? { grandTotalStyle: copyStylePatch(options.grandTotalStyle) } : {}) };
 }
 const _exports = Object.freeze({ groupedOptionFields: groupedOptionFields, prepareGroupedSheet: prepareGroupedSheet });
-_modules.set("ffd042b8c89d346281eac15c358c16631146fed8dd342acf5d6a745142e3d211", _exports);
+_modules.set("3cd71378f297023883f4ec6554fb20f97ed15551bc76e9a1fef62efb96a1c322", _exports);
 return _exports;
 })();
 
-const _m47 = _modules.get("413eb6be74d6af3a18713c0a73995318751f0c202100d383f0336604b83b9432") ?? (() => {
+const _m47 = _modules.get("dd375b86190cd07f09a8a399f89ce1879906b4263a26951c1685c29d242dee62") ?? (() => {
 const { groupedReportOperation } = _m48;
 
 const { checkAbort, withAbort } = _m2;
@@ -5691,11 +5692,11 @@ async function writeGroupedXlsxTo(report, destination, options) {
     return withDestination(destination, async (sink) => (await write(report, prepared, sink)).result);
 }
 const _exports = Object.freeze({ addGroupedXlsx: addGroupedXlsx, writeGroupedXlsx: writeGroupedXlsx, writeGroupedXlsxTo: writeGroupedXlsxTo });
-_modules.set("413eb6be74d6af3a18713c0a73995318751f0c202100d383f0336604b83b9432", _exports);
+_modules.set("dd375b86190cd07f09a8a399f89ce1879906b4263a26951c1685c29d242dee62", _exports);
 return _exports;
 })();
 
-const _m50 = _modules.get("d3c80a29a5befe4ccaec05e85beb39d314f1874bff343a145b0db0b7fbf9c9ef") ?? (() => {
+const _m50 = _modules.get("dff0c3acbc45e18386e0d6089bc64080af043e53f3e817c13a29b03e29f89184") ?? (() => {
 
 
 
@@ -5740,14 +5741,14 @@ function saveBlob(blob, fileName) {
     }
 }
 const _exports = Object.freeze({ OfficeIMOError: _m3.OfficeIMOError, NotSupportedError: _m3.NotSupportedError, BlobByteSink: _m5.BlobByteSink, ChunkedTextSink: _m5.ChunkedTextSink, writeBytes: _m5.writeBytes, ExportCell: _m22.ExportCell, createGroupedReport: _m48.createGroupedReport, checkAbort: _m2.checkAbort, withAbort: _m2.withAbort, inputRows: _m2.inputRows, pause: _m2.pause, detectFeatures: detectFeatures, saveBlob: saveBlob });
-_modules.set("d3c80a29a5befe4ccaec05e85beb39d314f1874bff343a145b0db0b7fbf9c9ef", _exports);
+_modules.set("dff0c3acbc45e18386e0d6089bc64080af043e53f3e817c13a29b03e29f89184", _exports);
 return _exports;
 })();
 
-const _m0 = _modules.get("95f665019a0a66f1072e6702589697396860d03004ee7a70c8bae4256ed5d779") ?? (() => {
+const _m0 = _modules.get("f27767f9f2c76e13fc59e13cfbbb28e2847e1caca9fa342e942eb9eeb0695742") ?? (() => {
 
 const _exports = Object.freeze({ Workbook: _m1.Workbook, writeXlsx: _m45.writeXlsx, writeXlsxTo: _m45.writeXlsxTo, writeGroupedXlsx: _m47.writeGroupedXlsx, writeGroupedXlsxTo: _m47.writeGroupedXlsxTo, addGroupedXlsx: _m47.addGroupedXlsx, createGroupedReport: _m48.createGroupedReport, Worksheet: _m29.Worksheet, Cell: _m21.Cell, FormulaCell: _m24.FormulaCell, StyleRegistry: _m18.StyleRegistry, NumberFormats: _m18.NumberFormats, saveBlob: _m50.saveBlob, ExportCell: _m22.ExportCell });
-_modules.set("95f665019a0a66f1072e6702589697396860d03004ee7a70c8bae4256ed5d779", _exports);
+_modules.set("f27767f9f2c76e13fc59e13cfbbb28e2847e1caca9fa342e942eb9eeb0695742", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0, { core: _m50, zip: _m14, xml: _m11, opc: _m8, xlsx: _m0 });

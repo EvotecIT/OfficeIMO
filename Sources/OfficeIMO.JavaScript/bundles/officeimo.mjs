@@ -583,8 +583,8 @@ class NumericAggregate {
     correction = 0;
     // An average whose running sum leaves the finite range continues at a reduced scale. A sum never does.
     scale = 1;
-    // One rounding of every absolute value: the accumulated magnitude in a form that cannot overflow.
-    rounding = 0;
+    // The sum of absolute values, which limits how much another way of adding them can differ.
+    magnitude = 0;
     integral = true;
     min = Infinity;
     max = -Infinity;
@@ -596,7 +596,7 @@ class NumericAggregate {
             return;
         this.count++;
         if (this.operation === "sum" || this.operation === "average") {
-            this.rounding += Math.abs(value) * halfUlp;
+            this.magnitude = Math.min(Number.MAX_VALUE, this.magnitude + Math.abs(value));
             if (this.integral && !Number.isInteger(value))
                 this.integral = false;
             let next = value * this.scale, total = this.sum + next;
@@ -640,18 +640,19 @@ class NumericAggregate {
      * and maxima are exact, and so are sums of integers within the safe range. Other sums of n doubles, added in any order
      * or by group, are off by at most n - 1 roundings of the summed absolute values; the rest covers operand conversion,
      * averages recombined from group averages and this total. An average of safe integers rounds only in its division and,
-     * when the producer combined it from the averages of groups, in putting those groups' sums back together. */
+     * when the producer combined it from the averages of groups, in putting those groups' sums back together.
+     * Near zero a division rounds by up to half of the smallest number; sums need no such allowance, being exact there. */
     matches(total, groups = 0, groupSums = 0) {
         const own = this.value();
         if (own === null || own === total)
             return own === total;
         if (this.operation !== "sum" && this.operation !== "average")
             return false;
-        const exact = this.integral && this.rounding <= Number.MAX_SAFE_INTEGER * halfUlp;
+        const exact = this.integral && this.magnitude <= Number.MAX_SAFE_INTEGER, bound = (this.count + 4) * halfUlp * this.magnitude;
         if (this.operation === "sum")
-            return !exact && Math.abs(total - own) <= (this.count + 4) * this.rounding;
+            return !exact && Math.abs(total - own) <= bound;
         return Math.abs(total - own) <= (exact ? Math.abs(own) * Number.EPSILON + (groups + 2) * halfUlp * groupSums / this.count
-            : (this.count + 4) * (this.rounding / this.count));
+            : bound / this.count + 2 * Number.MIN_VALUE);
     }
 }
 function createTotals(columns, totals = {}) {
@@ -12040,6 +12041,6 @@ const _m0 = (() => {
 const _exports = Object.freeze({ core: _m1, zip: _m14, xml: _m18, opc: _m20, xlsx: _m23, csv: _m52, pdf: _m56, Workbook: _m23.Workbook, Worksheet: _m23.Worksheet, Cell: _m23.Cell, FormulaCell: _m23.FormulaCell, StyleRegistry: _m23.StyleRegistry, NumberFormats: _m23.NumberFormats, writeXlsx: _m23.writeXlsx, writeXlsxTo: _m23.writeXlsxTo, writeCsv: _m52.writeCsv, writeCsvTo: _m52.writeCsvTo, createGroupedReport: _m8.createGroupedReport, writeGroupedXlsx: _m50.writeGroupedXlsx, writeGroupedXlsxTo: _m50.writeGroupedXlsxTo, addGroupedXlsx: _m50.addGroupedXlsx, writeGroupedPdf: _m85.writeGroupedPdf, writeGroupedPdfTo: _m85.writeGroupedPdfTo, pdfGroupedTable: _m85.pdfGroupedTable, writePdf: _m56.writePdf, writePdfTo: _m56.writePdfTo, writePdfDocument: _m56.writePdfDocument, writePdfDocumentTo: _m56.writePdfDocumentTo, pdfTable: _m56.pdfTable, PdfFont: _m56.PdfFont, preflightPdfText: _m56.preflightPdfText, OfficeIMOError: _m1.OfficeIMOError, NotSupportedError: _m1.NotSupportedError, detectFeatures: _m1.detectFeatures, saveBlob: _m1.saveBlob, ExportCell: _m1.ExportCell });
 return _exports;
 })();
-const __officeimoModules = Object.freeze({ "d3c80a29a5befe4ccaec05e85beb39d314f1874bff343a145b0db0b7fbf9c9ef": _m1, "4eea31c4336d3c43bc743739843a3ef31803d8f0ed553f5645ee9de2554eb244": _m25, "521daa5e7942545f4173ab38519dff661d2f1efa3473f704acd12bdb42c3511f": _m52, "95f665019a0a66f1072e6702589697396860d03004ee7a70c8bae4256ed5d779": _m23, "84ada04925d08791b118cf40d6eb24052b79d93accdf450f2b42b1b4caba4c9f": _m56, "d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2": _m49, "732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5": _m5, "d56b24243cff6f3552a2f7b45521af4491494375ec76117e9ac1ebb047ce02da": _m32, "87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3": _m4, "42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3671": _m9, "50b3c10b690ceff693c8c5f809195ba6845b20e60f408e791a750d2ecbd5c669": _m10, "0391fe35ea7d02b25804ab4d0e7543136d6bb615f368f268c74aa135f23aa6bc": _m11, "f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208": _m55, "6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02": _m58, "fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96": _m45, "d9c1509dff0538488752433e47cd0927ece5f93c559ad0e32dc56602dfd44596": _m65, "91c4bfc65939838ef27dbecda80d6c98ce4536116134133363650ed36a5cfc54": _m85, "204def412284dfb11df9aececd57c8c0455db2927ebdb483dd255e7b29f6f359": _m27, "1ef90142638438d2c0de3947e1547737bb23f8c88b7fd56fb18a44cbb902f1a7": _m28, "117b39256debcb31748725a19f23b7b734e5da3df93c7ad7ed007b98d68fc678": _m29, "5012aa7399d2ac088d045511e2aa0a37521ad17a9f0d663f74adbe0219db0ce0": _m8, "5fe14a6363dd8bdcf21f37a215783d949066df44f19a6d9079dfeedc715a5d79": _m12, "b037f213f5ebb64073ca583338a962b6cefa2b5a0202293d39ff55c6386297cd": _m18, "5337d1e3bd5ae0c1d10a476fcd31540d20337ccf7aa93c7e9e26c2b1a7dab92b": _m3, "59911f0fe023545e9e97521b268551078bdc4c5f303e446a13b7d52f905e8070": _m69, "d5c945064d81fdd257960f48c421125e106e5f270427d170bb05587dd96a44ea": _m2, "e716b8b1da464094622f5f671518493c78e63ff22a029d61544d2d193b63ce8f": _m62, "32ca4982f963f400829c2e364b7d3479f36d91740dafb32d600f29b5cac487ec": _m87, "6b0244b5ec6d550c705b4e4cbb47997331f1ecd99e2bf8a06f7c646eebbffbf8": _m88, "297c79681cfe61ba78879af7fc09dce015dd46a25cae3d75b80e9d84eac6b8d6": _m26 });
+const __officeimoModules = Object.freeze({ "dff0c3acbc45e18386e0d6089bc64080af043e53f3e817c13a29b03e29f89184": _m1, "4eea31c4336d3c43bc743739843a3ef31803d8f0ed553f5645ee9de2554eb244": _m25, "54ba06fbd3b0382bdc9436a091831eb266a791d8c71e1dfb014c47434f87af5b": _m52, "f27767f9f2c76e13fc59e13cfbbb28e2847e1caca9fa342e942eb9eeb0695742": _m23, "4cc3e7153138bac449640daed2d5bd9b00277113c0319c93f21e9d162b899a95": _m56, "d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2": _m49, "732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5": _m5, "d56b24243cff6f3552a2f7b45521af4491494375ec76117e9ac1ebb047ce02da": _m32, "87c24efeaa0f1579c19afeeb4918caeb4f8f65a88d24a246e2cfd712b37dbac3": _m4, "42faf379960e5674a6fdfa8c8fca0bb68bbd74587231248d2524d7004def3671": _m9, "50b3c10b690ceff693c8c5f809195ba6845b20e60f408e791a750d2ecbd5c669": _m10, "0391fe35ea7d02b25804ab4d0e7543136d6bb615f368f268c74aa135f23aa6bc": _m11, "f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208": _m55, "6c92204b587bb12cfa85c60eb1fd921804dfa51304538c7be3353e2927551b02": _m58, "fd70ccda89f27c6b874c8840ac944b3ec723dbdef3dfe7600f7bdb81f4660c96": _m45, "d9c1509dff0538488752433e47cd0927ece5f93c559ad0e32dc56602dfd44596": _m65, "77014560cae1e2c5acf1ebeefcf211c898ac2ebdfd23ef96da92fbd7ba4b22ec": _m85, "204def412284dfb11df9aececd57c8c0455db2927ebdb483dd255e7b29f6f359": _m27, "1ef90142638438d2c0de3947e1547737bb23f8c88b7fd56fb18a44cbb902f1a7": _m28, "117b39256debcb31748725a19f23b7b734e5da3df93c7ad7ed007b98d68fc678": _m29, "99baea6eda9c124f43c9513041f720a360e5f0bf7f12beabe71b8ed750e7d47e": _m8, "846d8aaa97e21e0d2908a46ecf06b14f1534d4dca41c4ca5f0ab435926144b75": _m12, "b037f213f5ebb64073ca583338a962b6cefa2b5a0202293d39ff55c6386297cd": _m18, "5337d1e3bd5ae0c1d10a476fcd31540d20337ccf7aa93c7e9e26c2b1a7dab92b": _m3, "59911f0fe023545e9e97521b268551078bdc4c5f303e446a13b7d52f905e8070": _m69, "d5c945064d81fdd257960f48c421125e106e5f270427d170bb05587dd96a44ea": _m2, "e716b8b1da464094622f5f671518493c78e63ff22a029d61544d2d193b63ce8f": _m62, "32ca4982f963f400829c2e364b7d3479f36d91740dafb32d600f29b5cac487ec": _m87, "6b0244b5ec6d550c705b4e4cbb47997331f1ecd99e2bf8a06f7c646eebbffbf8": _m88, "297c79681cfe61ba78879af7fc09dce015dd46a25cae3d75b80e9d84eac6b8d6": _m26 });
 const { core, zip, xml, opc, xlsx, csv, pdf, Workbook, Worksheet, Cell, FormulaCell, StyleRegistry, NumberFormats, writeXlsx, writeXlsxTo, writeCsv, writeCsvTo, createGroupedReport, writeGroupedXlsx, writeGroupedXlsxTo, addGroupedXlsx, writeGroupedPdf, writeGroupedPdfTo, pdfGroupedTable, writePdf, writePdfTo, writePdfDocument, writePdfDocumentTo, pdfTable, PdfFont, preflightPdfText, OfficeIMOError, NotSupportedError, detectFeatures, saveBlob, ExportCell } = _m0;
 export { core, zip, xml, opc, xlsx, csv, pdf, Workbook, Worksheet, Cell, FormulaCell, StyleRegistry, NumberFormats, writeXlsx, writeXlsxTo, writeCsv, writeCsvTo, createGroupedReport, writeGroupedXlsx, writeGroupedXlsxTo, addGroupedXlsx, writeGroupedPdf, writeGroupedPdfTo, pdfGroupedTable, writePdf, writePdfTo, writePdfDocument, writePdfDocumentTo, pdfTable, PdfFont, preflightPdfText, OfficeIMOError, NotSupportedError, detectFeatures, saveBlob, ExportCell, __officeimoModules };

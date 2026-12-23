@@ -157,7 +157,11 @@ test("grouped Canopy totals equal the grid's in the workbook, the PDF and label 
     ["sum", [1e15, 0.1, -1e15], 1e15 + 0.1 - 1e15],
     ["sum", cents, plainSum([...cents].reverse())],
     ["average", cents, plainSum(cents) / cents.length],
-    ["sum", [null, null], 0]
+    ["sum", [null, null], 0],
+    ...[Array(10).fill(1e-308), [2.2e-308, 2.2e-308, 2e-309, 2e-309], [...Array(9).fill(2e-308), ...Array(8).fill(-2e-308)], Array(100).fill(1e-309)].flatMap(values => {
+      const hosted = plainSum([...values].reverse());
+      return [["sum", values, hosted], ["average", values, hosted / values.length]];
+    })
   ]) {
     const name = operation + " of " + values.slice(0, 5) + " as " + total;
     for (const format of ["xlsx", "pdf"]) {
@@ -229,6 +233,8 @@ test("a Canopy total outside its rows' rounding error rejects the export", async
   await rejected(cents, "average", total / cents.length + 1e-9);
   await rejected([0.1, 0.2, 0.3], "sum", 0.6 + 1e-14);
   await rejected([0.1, 0.2, 0.3], "sum", null);
+  await rejected(Array(10).fill(1e-308), "sum", 1e-307 * (1 + 1e-14));
+  await rejected([1e-320, 1e-320], "sum", 2e-320 + Number.MIN_VALUE);
   // Integers within the safe range add exactly in any order; only an average's division rounds.
   await rejected([1e15, -1e15], "sum", 1);
   await rejected([1e15, -1e15], "average", 0.5);

@@ -752,7 +752,7 @@ _modules.set("f0627ba89e5c8fcb376ebe3ce72dcc8d68c34952981f8703e36b8bb1a9894208",
 return _exports;
 })();
 
-const _m18 = _modules.get("5fe14a6363dd8bdcf21f37a215783d949066df44f19a6d9079dfeedc715a5d79") ?? (() => {
+const _m18 = _modules.get("846d8aaa97e21e0d2908a46ecf06b14f1534d4dca41c4ca5f0ab435926144b75") ?? (() => {
 const reduced = 2 ** -64, halfUlp = Number.EPSILON / 2;
 /** Sums and averages use compensated (Neumaier) summation, so a small value survives between large ones and
  * the result does not collect one rounding error per row. */
@@ -763,8 +763,8 @@ class NumericAggregate {
     correction = 0;
     // An average whose running sum leaves the finite range continues at a reduced scale. A sum never does.
     scale = 1;
-    // One rounding of every absolute value: the accumulated magnitude in a form that cannot overflow.
-    rounding = 0;
+    // The sum of absolute values, which limits how much another way of adding them can differ.
+    magnitude = 0;
     integral = true;
     min = Infinity;
     max = -Infinity;
@@ -776,7 +776,7 @@ class NumericAggregate {
             return;
         this.count++;
         if (this.operation === "sum" || this.operation === "average") {
-            this.rounding += Math.abs(value) * halfUlp;
+            this.magnitude = Math.min(Number.MAX_VALUE, this.magnitude + Math.abs(value));
             if (this.integral && !Number.isInteger(value))
                 this.integral = false;
             let next = value * this.scale, total = this.sum + next;
@@ -820,18 +820,19 @@ class NumericAggregate {
      * and maxima are exact, and so are sums of integers within the safe range. Other sums of n doubles, added in any order
      * or by group, are off by at most n - 1 roundings of the summed absolute values; the rest covers operand conversion,
      * averages recombined from group averages and this total. An average of safe integers rounds only in its division and,
-     * when the producer combined it from the averages of groups, in putting those groups' sums back together. */
+     * when the producer combined it from the averages of groups, in putting those groups' sums back together.
+     * Near zero a division rounds by up to half of the smallest number; sums need no such allowance, being exact there. */
     matches(total, groups = 0, groupSums = 0) {
         const own = this.value();
         if (own === null || own === total)
             return own === total;
         if (this.operation !== "sum" && this.operation !== "average")
             return false;
-        const exact = this.integral && this.rounding <= Number.MAX_SAFE_INTEGER * halfUlp;
+        const exact = this.integral && this.magnitude <= Number.MAX_SAFE_INTEGER, bound = (this.count + 4) * halfUlp * this.magnitude;
         if (this.operation === "sum")
-            return !exact && Math.abs(total - own) <= (this.count + 4) * this.rounding;
+            return !exact && Math.abs(total - own) <= bound;
         return Math.abs(total - own) <= (exact ? Math.abs(own) * Number.EPSILON + (groups + 2) * halfUlp * groupSums / this.count
-            : (this.count + 4) * (this.rounding / this.count));
+            : bound / this.count + 2 * Number.MIN_VALUE);
     }
 }
 function createTotals(columns, totals = {}) {
@@ -845,11 +846,11 @@ function createTotals(columns, totals = {}) {
     return keys.map(key => new NumericAggregate(Object.prototype.hasOwnProperty.call(totals, key) ? totals[key] : undefined));
 }
 const _exports = Object.freeze({ NumericAggregate: NumericAggregate, createTotals: createTotals });
-_modules.set("5fe14a6363dd8bdcf21f37a215783d949066df44f19a6d9079dfeedc715a5d79", _exports);
+_modules.set("846d8aaa97e21e0d2908a46ecf06b14f1534d4dca41c4ca5f0ab435926144b75", _exports);
 return _exports;
 })();
 
-const _m17 = _modules.get("5012aa7399d2ac088d045511e2aa0a37521ad17a9f0d663f74adbe0219db0ce0") ?? (() => {
+const _m17 = _modules.get("99baea6eda9c124f43c9513041f720a360e5f0bf7f12beabe71b8ed750e7d47e") ?? (() => {
 const { ExportCell, assertScalar } = _m6;
 
 const { isDate } = _m7;
@@ -1114,11 +1115,11 @@ function groupedReport(rows, options, resolveTotals) {
     return source;
 }
 const _exports = Object.freeze({ assertGroupedReportSource: assertGroupedReportSource, groupedReportEvents: groupedReportEvents, groupedReportOperation: groupedReportOperation, createGroupedReport: createGroupedReport, groupedReport: groupedReport });
-_modules.set("5012aa7399d2ac088d045511e2aa0a37521ad17a9f0d663f74adbe0219db0ce0", _exports);
+_modules.set("99baea6eda9c124f43c9513041f720a360e5f0bf7f12beabe71b8ed750e7d47e", _exports);
 return _exports;
 })();
 
-const _m16 = _modules.get("d3c80a29a5befe4ccaec05e85beb39d314f1874bff343a145b0db0b7fbf9c9ef") ?? (() => {
+const _m16 = _modules.get("dff0c3acbc45e18386e0d6089bc64080af043e53f3e817c13a29b03e29f89184") ?? (() => {
 
 
 
@@ -1163,11 +1164,11 @@ function saveBlob(blob, fileName) {
     }
 }
 const _exports = Object.freeze({ OfficeIMOError: _m3.OfficeIMOError, NotSupportedError: _m3.NotSupportedError, BlobByteSink: _m2.BlobByteSink, ChunkedTextSink: _m2.ChunkedTextSink, writeBytes: _m2.writeBytes, ExportCell: _m6.ExportCell, createGroupedReport: _m17.createGroupedReport, checkAbort: _m1.checkAbort, withAbort: _m1.withAbort, inputRows: _m1.inputRows, pause: _m1.pause, detectFeatures: detectFeatures, saveBlob: saveBlob });
-_modules.set("d3c80a29a5befe4ccaec05e85beb39d314f1874bff343a145b0db0b7fbf9c9ef", _exports);
+_modules.set("dff0c3acbc45e18386e0d6089bc64080af043e53f3e817c13a29b03e29f89184", _exports);
 return _exports;
 })();
 
-const _m0 = _modules.get("521daa5e7942545f4173ab38519dff661d2f1efa3473f704acd12bdb42c3511f") ?? (() => {
+const _m0 = _modules.get("54ba06fbd3b0382bdc9436a091831eb266a791d8c71e1dfb014c47434f87af5b") ?? (() => {
 const { beginTask, checkAbort, consumeRows, taskYieldDue, withAbort } = _m1;
 
 const { BlobByteSink, ChunkedTextSink, withDestination } = _m2;
@@ -1317,7 +1318,7 @@ async function writeCsv(rows, configuration) {
     }
 }
 const _exports = Object.freeze({ saveBlob: _m16.saveBlob, ExportCell: _m6.ExportCell, writeCsvTo: writeCsvTo, writeCsv: writeCsv });
-_modules.set("521daa5e7942545f4173ab38519dff661d2f1efa3473f704acd12bdb42c3511f", _exports);
+_modules.set("54ba06fbd3b0382bdc9436a091831eb266a791d8c71e1dfb014c47434f87af5b", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0, { core: _m16, csv: _m0 });

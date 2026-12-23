@@ -742,8 +742,8 @@ class NumericAggregate {
     correction = 0;
     // An average whose running sum leaves the finite range continues at a reduced scale. A sum never does.
     scale = 1;
-    // One rounding of every absolute value: the accumulated magnitude in a form that cannot overflow.
-    rounding = 0;
+    // The sum of absolute values, which limits how much another way of adding them can differ.
+    magnitude = 0;
     integral = true;
     min = Infinity;
     max = -Infinity;
@@ -755,7 +755,7 @@ class NumericAggregate {
             return;
         this.count++;
         if (this.operation === "sum" || this.operation === "average") {
-            this.rounding += Math.abs(value) * halfUlp;
+            this.magnitude = Math.min(Number.MAX_VALUE, this.magnitude + Math.abs(value));
             if (this.integral && !Number.isInteger(value))
                 this.integral = false;
             let next = value * this.scale, total = this.sum + next;
@@ -799,18 +799,19 @@ class NumericAggregate {
      * and maxima are exact, and so are sums of integers within the safe range. Other sums of n doubles, added in any order
      * or by group, are off by at most n - 1 roundings of the summed absolute values; the rest covers operand conversion,
      * averages recombined from group averages and this total. An average of safe integers rounds only in its division and,
-     * when the producer combined it from the averages of groups, in putting those groups' sums back together. */
+     * when the producer combined it from the averages of groups, in putting those groups' sums back together.
+     * Near zero a division rounds by up to half of the smallest number; sums need no such allowance, being exact there. */
     matches(total, groups = 0, groupSums = 0) {
         const own = this.value();
         if (own === null || own === total)
             return own === total;
         if (this.operation !== "sum" && this.operation !== "average")
             return false;
-        const exact = this.integral && this.rounding <= Number.MAX_SAFE_INTEGER * halfUlp;
+        const exact = this.integral && this.magnitude <= Number.MAX_SAFE_INTEGER, bound = (this.count + 4) * halfUlp * this.magnitude;
         if (this.operation === "sum")
-            return !exact && Math.abs(total - own) <= (this.count + 4) * this.rounding;
+            return !exact && Math.abs(total - own) <= bound;
         return Math.abs(total - own) <= (exact ? Math.abs(own) * Number.EPSILON + (groups + 2) * halfUlp * groupSums / this.count
-            : (this.count + 4) * (this.rounding / this.count));
+            : bound / this.count + 2 * Number.MIN_VALUE);
     }
 }
 function createTotals(columns, totals = {}) {

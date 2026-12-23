@@ -2596,7 +2596,7 @@ _modules.set("7825c87ba92a9992baf6b5c8a5e146948268985c31584ef9c8bf395359942e4f",
 return _exports;
 })();
 
-const _m29 = _modules.get("5fe14a6363dd8bdcf21f37a215783d949066df44f19a6d9079dfeedc715a5d79") ?? (() => {
+const _m29 = _modules.get("846d8aaa97e21e0d2908a46ecf06b14f1534d4dca41c4ca5f0ab435926144b75") ?? (() => {
 const reduced = 2 ** -64, halfUlp = Number.EPSILON / 2;
 /** Sums and averages use compensated (Neumaier) summation, so a small value survives between large ones and
  * the result does not collect one rounding error per row. */
@@ -2607,8 +2607,8 @@ class NumericAggregate {
     correction = 0;
     // An average whose running sum leaves the finite range continues at a reduced scale. A sum never does.
     scale = 1;
-    // One rounding of every absolute value: the accumulated magnitude in a form that cannot overflow.
-    rounding = 0;
+    // The sum of absolute values, which limits how much another way of adding them can differ.
+    magnitude = 0;
     integral = true;
     min = Infinity;
     max = -Infinity;
@@ -2620,7 +2620,7 @@ class NumericAggregate {
             return;
         this.count++;
         if (this.operation === "sum" || this.operation === "average") {
-            this.rounding += Math.abs(value) * halfUlp;
+            this.magnitude = Math.min(Number.MAX_VALUE, this.magnitude + Math.abs(value));
             if (this.integral && !Number.isInteger(value))
                 this.integral = false;
             let next = value * this.scale, total = this.sum + next;
@@ -2664,18 +2664,19 @@ class NumericAggregate {
      * and maxima are exact, and so are sums of integers within the safe range. Other sums of n doubles, added in any order
      * or by group, are off by at most n - 1 roundings of the summed absolute values; the rest covers operand conversion,
      * averages recombined from group averages and this total. An average of safe integers rounds only in its division and,
-     * when the producer combined it from the averages of groups, in putting those groups' sums back together. */
+     * when the producer combined it from the averages of groups, in putting those groups' sums back together.
+     * Near zero a division rounds by up to half of the smallest number; sums need no such allowance, being exact there. */
     matches(total, groups = 0, groupSums = 0) {
         const own = this.value();
         if (own === null || own === total)
             return own === total;
         if (this.operation !== "sum" && this.operation !== "average")
             return false;
-        const exact = this.integral && this.rounding <= Number.MAX_SAFE_INTEGER * halfUlp;
+        const exact = this.integral && this.magnitude <= Number.MAX_SAFE_INTEGER, bound = (this.count + 4) * halfUlp * this.magnitude;
         if (this.operation === "sum")
-            return !exact && Math.abs(total - own) <= (this.count + 4) * this.rounding;
+            return !exact && Math.abs(total - own) <= bound;
         return Math.abs(total - own) <= (exact ? Math.abs(own) * Number.EPSILON + (groups + 2) * halfUlp * groupSums / this.count
-            : (this.count + 4) * (this.rounding / this.count));
+            : bound / this.count + 2 * Number.MIN_VALUE);
     }
 }
 function createTotals(columns, totals = {}) {
@@ -2689,7 +2690,7 @@ function createTotals(columns, totals = {}) {
     return keys.map(key => new NumericAggregate(Object.prototype.hasOwnProperty.call(totals, key) ? totals[key] : undefined));
 }
 const _exports = Object.freeze({ NumericAggregate: NumericAggregate, createTotals: createTotals });
-_modules.set("5fe14a6363dd8bdcf21f37a215783d949066df44f19a6d9079dfeedc715a5d79", _exports);
+_modules.set("846d8aaa97e21e0d2908a46ecf06b14f1534d4dca41c4ca5f0ab435926144b75", _exports);
 return _exports;
 })();
 
@@ -3330,7 +3331,7 @@ _modules.set("41719c63a3416bc6e006e49f6e81f6917a80fa4f3c275a6f271dc5b54030d82d",
 return _exports;
 })();
 
-const _m28 = _modules.get("4924ebc21bda37077ad06019c23ab1f0d043550c0ecf49e21107815d9cbf0e73") ?? (() => {
+const _m28 = _modules.get("514fe4641f7924c527adc8c8d2addfe8c8a240d4beb11ff849cd896098cddfa6") ?? (() => {
 const { ExportCell } = _m7;
 
 const { copyExportLink } = _m9;
@@ -3562,7 +3563,7 @@ class PdfTableLayout {
     }
 }
 const _exports = Object.freeze({ PdfTableLayout: PdfTableLayout });
-_modules.set("4924ebc21bda37077ad06019c23ab1f0d043550c0ecf49e21107815d9cbf0e73", _exports);
+_modules.set("514fe4641f7924c527adc8c8d2addfe8c8a240d4beb11ff849cd896098cddfa6", _exports);
 return _exports;
 })();
 
@@ -5133,7 +5134,7 @@ _modules.set("52c78ca6833cee7e5a96b657e2c00172d550176daf2c95e742692f8416977bea",
 return _exports;
 })();
 
-const _m18 = _modules.get("7a3d9972978ffb54351971853e12b1fad3508aa0ed4c0cfe5b5dba5c66d8d461") ?? (() => {
+const _m18 = _modules.get("ad03cee92ed6fcba2bc6ac8d6b34e5e4d9b2321e9405aa09c620a7cc2854983e") ?? (() => {
 const { PdfObjects, unicodeHex } = _m19;
 
 const { PdfFontResources } = _m21;
@@ -5197,11 +5198,11 @@ class PdfWriteSession {
     }
 }
 const _exports = Object.freeze({ PdfWriteSession: PdfWriteSession });
-_modules.set("7a3d9972978ffb54351971853e12b1fad3508aa0ed4c0cfe5b5dba5c66d8d461", _exports);
+_modules.set("ad03cee92ed6fcba2bc6ac8d6b34e5e4d9b2321e9405aa09c620a7cc2854983e", _exports);
 return _exports;
 })();
 
-const _m1 = _modules.get("11e3cc2edee1fa192724231872d2a5763b74e2a5a8a896355b6b97abea66dde6") ?? (() => {
+const _m1 = _modules.get("009463bfb6519d80f9126b7b34324e0d4bd898b1717d90ced73765ab196e782c") ?? (() => {
 const { BlobByteSink, withDestination } = _m2;
 
 const { beginTask, checkAbort, consumeRows, pause, taskYieldDue } = _m3;
@@ -5266,11 +5267,11 @@ async function writePdfTo(rows, destination, configuration) {
     });
 }
 const _exports = Object.freeze({ writePdf: writePdf, writePdfTo: writePdfTo });
-_modules.set("11e3cc2edee1fa192724231872d2a5763b74e2a5a8a896355b6b97abea66dde6", _exports);
+_modules.set("009463bfb6519d80f9126b7b34324e0d4bd898b1717d90ced73765ab196e782c", _exports);
 return _exports;
 })();
 
-const _m44 = _modules.get("5012aa7399d2ac088d045511e2aa0a37521ad17a9f0d663f74adbe0219db0ce0") ?? (() => {
+const _m44 = _modules.get("99baea6eda9c124f43c9513041f720a360e5f0bf7f12beabe71b8ed750e7d47e") ?? (() => {
 const { ExportCell, assertScalar } = _m7;
 
 const { isDate } = _m8;
@@ -5535,7 +5536,7 @@ function groupedReport(rows, options, resolveTotals) {
     return source;
 }
 const _exports = Object.freeze({ assertGroupedReportSource: assertGroupedReportSource, groupedReportEvents: groupedReportEvents, groupedReportOperation: groupedReportOperation, createGroupedReport: createGroupedReport, groupedReport: groupedReport });
-_modules.set("5012aa7399d2ac088d045511e2aa0a37521ad17a9f0d663f74adbe0219db0ce0", _exports);
+_modules.set("99baea6eda9c124f43c9513041f720a360e5f0bf7f12beabe71b8ed750e7d47e", _exports);
 return _exports;
 })();
 
@@ -6576,7 +6577,7 @@ _modules.set("964206f2e7c45a34e414d4d690243bf90eb4cf99793e13d1cda834de3d386773",
 return _exports;
 })();
 
-const _m54 = _modules.get("963d5d29dc571359a7c7119d563ad744be9bbaffd461a1c15e1dd552a577305e") ?? (() => {
+const _m54 = _modules.get("edee6b9b186864a3d992dc39c249aaad9c241c89fc653e49bbed5888212f5f16") ?? (() => {
 const { assertGroupedReportSource } = _m44;
 
 const { captureFields } = _m10;
@@ -6622,11 +6623,11 @@ function captureGroupedPdfTableOptions(configuration) {
         ...(captured.footerPresentation === undefined ? {} : { footerPresentation: presentation(captured.footerPresentation) }) });
 }
 const _exports = Object.freeze({ groupedPdfLabelFields: groupedPdfLabelFields, groupedPdfTableFields: groupedPdfTableFields, pdfGroupedTable: pdfGroupedTable, captureGroupedPdfTableOptions: captureGroupedPdfTableOptions });
-_modules.set("963d5d29dc571359a7c7119d563ad744be9bbaffd461a1c15e1dd552a577305e", _exports);
+_modules.set("edee6b9b186864a3d992dc39c249aaad9c241c89fc653e49bbed5888212f5f16", _exports);
 return _exports;
 })();
 
-const _m53 = _modules.get("49d304f5a41c9645efc101889524ca0461f0acac3dd2d4626434d601fe24c1ba") ?? (() => {
+const _m53 = _modules.get("e933bbb4695e3700a12e0f34d211a3780fd0c101d276d46989e3fa1ff031df62") ?? (() => {
 const { assertGroupedReportSource, groupedReportOperation } = _m44;
 
 const { consumeRows } = _m3;
@@ -6882,11 +6883,11 @@ async function renderGroupedPdfTable(block, context) {
     }
 }
 const _exports = Object.freeze({ renderGroupedPdfTable: renderGroupedPdfTable });
-_modules.set("49d304f5a41c9645efc101889524ca0461f0acac3dd2d4626434d601fe24c1ba", _exports);
+_modules.set("e933bbb4695e3700a12e0f34d211a3780fd0c101d276d46989e3fa1ff031df62", _exports);
 return _exports;
 })();
 
-const _m45 = _modules.get("7d5a19f43ef47f6d13569f662e6e0076723dc7a612de7e7f165417e73a50f4dd") ?? (() => {
+const _m45 = _modules.get("c1482d274b2c720dcef7c8aa33defb245a59ffa08d051a3d14b191a0dad2f146") ?? (() => {
 const { BlobByteSink, withDestination } = _m2;
 
 const { OfficeIMOError } = _m4;
@@ -7178,11 +7179,11 @@ function captureTableOptions(options) {
     return { ...captured, ...(captured.wideTable === undefined ? {} : { wideTable: captureWideTable(captured.wideTable) }) };
 }
 const _exports = Object.freeze({ pdfTable: pdfTable, writePdfDocument: writePdfDocument, writePdfDocumentTo: writePdfDocumentTo });
-_modules.set("7d5a19f43ef47f6d13569f662e6e0076723dc7a612de7e7f165417e73a50f4dd", _exports);
+_modules.set("c1482d274b2c720dcef7c8aa33defb245a59ffa08d051a3d14b191a0dad2f146", _exports);
 return _exports;
 })();
 
-const _m43 = _modules.get("91c4bfc65939838ef27dbecda80d6c98ce4536116134133363650ed36a5cfc54") ?? (() => {
+const _m43 = _modules.get("77014560cae1e2c5acf1ebeefcf211c898ac2ebdfd23ef96da92fbd7ba4b22ec") ?? (() => {
 const { assertGroupedReportSource } = _m44;
 
 const { BlobByteSink } = _m2;
@@ -7228,7 +7229,7 @@ async function writeGroupedPdfTo(report, destination, configuration) {
     return writePdfDocumentTo([pdfGroupedTable(report, tableOptions)], destination, documentOptions);
 }
 const _exports = Object.freeze({ pdfGroupedTable: _m54.pdfGroupedTable, writeGroupedPdf: writeGroupedPdf, writeGroupedPdfTo: writeGroupedPdfTo });
-_modules.set("91c4bfc65939838ef27dbecda80d6c98ce4536116134133363650ed36a5cfc54", _exports);
+_modules.set("77014560cae1e2c5acf1ebeefcf211c898ac2ebdfd23ef96da92fbd7ba4b22ec", _exports);
 return _exports;
 })();
 
@@ -7272,7 +7273,7 @@ _modules.set("3d777096288d1be55a05a80bc015d4674212e587703f25a7e7cf99a8065feb86",
 return _exports;
 })();
 
-const _m56 = _modules.get("d3c80a29a5befe4ccaec05e85beb39d314f1874bff343a145b0db0b7fbf9c9ef") ?? (() => {
+const _m56 = _modules.get("dff0c3acbc45e18386e0d6089bc64080af043e53f3e817c13a29b03e29f89184") ?? (() => {
 
 
 
@@ -7317,14 +7318,14 @@ function saveBlob(blob, fileName) {
     }
 }
 const _exports = Object.freeze({ OfficeIMOError: _m4.OfficeIMOError, NotSupportedError: _m4.NotSupportedError, BlobByteSink: _m2.BlobByteSink, ChunkedTextSink: _m2.ChunkedTextSink, writeBytes: _m2.writeBytes, ExportCell: _m7.ExportCell, createGroupedReport: _m44.createGroupedReport, checkAbort: _m3.checkAbort, withAbort: _m3.withAbort, inputRows: _m3.inputRows, pause: _m3.pause, detectFeatures: detectFeatures, saveBlob: saveBlob });
-_modules.set("d3c80a29a5befe4ccaec05e85beb39d314f1874bff343a145b0db0b7fbf9c9ef", _exports);
+_modules.set("dff0c3acbc45e18386e0d6089bc64080af043e53f3e817c13a29b03e29f89184", _exports);
 return _exports;
 })();
 
-const _m0 = _modules.get("84ada04925d08791b118cf40d6eb24052b79d93accdf450f2b42b1b4caba4c9f") ?? (() => {
+const _m0 = _modules.get("4cc3e7153138bac449640daed2d5bd9b00277113c0319c93f21e9d162b899a95") ?? (() => {
 
 const _exports = Object.freeze({ writePdf: _m1.writePdf, writePdfTo: _m1.writePdfTo, writeGroupedPdf: _m43.writeGroupedPdf, writeGroupedPdfTo: _m43.writeGroupedPdfTo, pdfGroupedTable: _m43.pdfGroupedTable, createGroupedReport: _m44.createGroupedReport, writePdfDocument: _m45.writePdfDocument, writePdfDocumentTo: _m45.writePdfDocumentTo, pdfTable: _m45.pdfTable, PdfFont: _m22.PdfFont, preflightPdfText: _m55.preflightPdfText, ExportCell: _m7.ExportCell, saveBlob: _m56.saveBlob });
-_modules.set("84ada04925d08791b118cf40d6eb24052b79d93accdf450f2b42b1b4caba4c9f", _exports);
+_modules.set("4cc3e7153138bac449640daed2d5bd9b00277113c0319c93f21e9d162b899a95", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0, { core: _m56, pdf: _m0 });

@@ -5,11 +5,11 @@ const officeimo = root.OfficeIMO || (root.OfficeIMO = {});
 const cacheKey = Symbol.for("@evotecit/officeimo/modules");
 const _modules = officeimo[cacheKey];
 const _core = key => { const value = _modules && _modules.get(key); if (!value) throw new Error("officeimo-datatables-adapter.js needs officeimo.js or officeimo.min.js from the same OfficeIMO build, loaded first."); return value; };
-const _c0 = _core("d3c80a29a5befe4ccaec05e85beb39d314f1874bff343a145b0db0b7fbf9c9ef");
+const _c0 = _core("dff0c3acbc45e18386e0d6089bc64080af043e53f3e817c13a29b03e29f89184");
 const _c1 = _core("4eea31c4336d3c43bc743739843a3ef31803d8f0ed553f5645ee9de2554eb244");
-const _c2 = _core("521daa5e7942545f4173ab38519dff661d2f1efa3473f704acd12bdb42c3511f");
-const _c3 = _core("95f665019a0a66f1072e6702589697396860d03004ee7a70c8bae4256ed5d779");
-const _c4 = _core("84ada04925d08791b118cf40d6eb24052b79d93accdf450f2b42b1b4caba4c9f");
+const _c2 = _core("54ba06fbd3b0382bdc9436a091831eb266a791d8c71e1dfb014c47434f87af5b");
+const _c3 = _core("f27767f9f2c76e13fc59e13cfbbb28e2847e1caca9fa342e942eb9eeb0695742");
+const _c4 = _core("4cc3e7153138bac449640daed2d5bd9b00277113c0319c93f21e9d162b899a95");
 const _c5 = _core("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2");
 const _c6 = _core("732224f6995c2478cf33a6ed01f3e3d3dcccb159a731d6db9280104bd5040fc5");
 const _c7 = _core("d56b24243cff6f3552a2f7b45521af4491494375ec76117e9ac1ebb047ce02da");
@@ -637,7 +637,7 @@ _modules.set("2ab57874b786ef4d2b4841b9072fedd27d40c308f72c6548962810139359deb9",
 return _exports;
 })();
 
-const _m0 = _modules.get("8f13d46917b3223372de0338c7ee087798d861b2e4427c29036661117912329f") ?? (() => {
+const _m0 = _modules.get("2dac8d80c2095a5f20075a467aec525fe89a6c35913896e84cbf7fca0c378e70") ?? (() => {
 const { BlobByteSink, checkAbort, saveBlob } = _c0;
 
 const { notifyProgress } = _c1;
@@ -820,7 +820,7 @@ function registerDataTablesButtons(host, options = {}) {
     }
 }
 const _exports = Object.freeze({ createDataTablesExport: _m11.createDataTablesExport, ExportCell: _c6.ExportCell, PdfFont: _c15.PdfFont, writeDataTableTo: writeDataTableTo, exportDataTable: exportDataTable, registerDataTablesButtons: registerDataTablesButtons });
-_modules.set("8f13d46917b3223372de0338c7ee087798d861b2e4427c29036661117912329f", _exports);
+_modules.set("2dac8d80c2095a5f20075a467aec525fe89a6c35913896e84cbf7fca0c378e70", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);
