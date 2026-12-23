@@ -46,6 +46,7 @@ test("a column of serial dates is wide enough for the date it shows", async () =
   assert.equal(await width("d mmmm yyyy"), 19);
   assert.equal(await width("d/m/yyyy h:m:s"), 21);
   assert.equal(await width("h:mm AM/PM"), 10);
+  assert.equal(await width('"Shift: "AM/PM', 0.5), 11);
   assert.equal(await width("[s]", 50000), 12);
   // Colours, literal text, spacing and plain numbers are not dates.
   for (const format of [undefined, "0.00", "[Red]0.00", '0.00 "days in a month"', "0_m", "0*d"]) assert.equal(await width(format), 10);

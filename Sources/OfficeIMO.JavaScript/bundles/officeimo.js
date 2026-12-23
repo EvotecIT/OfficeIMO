@@ -2978,7 +2978,7 @@ _modules.set("1a94d0ec20acc4d7fc7a4fde2e4f54e8ae7a99616adb6076b0dc73f6eb259cd5",
 return _exports;
 })();
 
-const _m36 = _modules.get("ac4ec6efa6d513d2710ab944757e0e3bc8b7d245257b8951f83ac3e054ec9cc5") ?? (() => {
+const _m36 = _modules.get("05fe60be3f3876735337c1bdbad3a1798ba1a7171cb39c4bfc35e8c1f2fb753a") ?? (() => {
 const { ExportCell } = _m5;
 
 const { isDate } = _m6;
@@ -3026,9 +3026,9 @@ function serialDateText(value, format) {
             return "";
         if (part[0] === "_" || part[0] === "*")
             return " ";
+        date = true;
         if (/^a/i.test(part))
             return part.slice(0, part.indexOf("/"));
-        date = true;
         // Month and weekday names are longer than their codes, and a single-letter field can show two digits.
         return /^[md]{4,}$/i.test(part) ? "Wednesday" : part.padEnd(2, part[0]);
     });
@@ -3204,7 +3204,7 @@ function printXml(options, policy) {
             (options.footer === undefined ? "" : '<oddFooter>' + escapeOoxmlAttribute("&C" + options.footer.replace(/&/g, "&&"), policy) + '</oddFooter>') + '</headerFooter>' : "");
 }
 const _exports = Object.freeze({ ComputedTotal: ComputedTotal, ReportLayout: ReportLayout, totalFormula: totalFormula, printXml: printXml });
-_modules.set("ac4ec6efa6d513d2710ab944757e0e3bc8b7d245257b8951f83ac3e054ec9cc5", _exports);
+_modules.set("05fe60be3f3876735337c1bdbad3a1798ba1a7171cb39c4bfc35e8c1f2fb753a", _exports);
 return _exports;
 })();
 
@@ -3649,7 +3649,7 @@ _modules.set("9b22b490776664fd007d7689260c73cdf79268bb3d7ef0a81050bfebeeeda26e",
 return _exports;
 })();
 
-const _m33 = _modules.get("83d88f0b1500a994ec94fdb12ebaa9e62bd4dfdb196b1f7eec4b2c15b4ec0008") ?? (() => {
+const _m33 = _modules.get("cefeaecc89244bf129e17e99a5333003a2fe202dcc1101abaf9cd766545341ba") ?? (() => {
 const { checkAbort, consumeRows, inputRows, pause, taskYieldDue } = _m4;
 
 const { ChunkedTextSink, BlobByteSink } = _m3;
@@ -4442,11 +4442,11 @@ class Worksheet {
     async discard(error) { this.failed = true; this.error = error; this.pending = []; this.pendingCharacters = 0; this.prepared = undefined; this.buffer = undefined; this.nativeCharts.length = 0; this.chartSources.length = 0; this.output.discard(); await this.entry?.discard(error); }
 }
 const _exports = Object.freeze({ Worksheet: Worksheet });
-_modules.set("83d88f0b1500a994ec94fdb12ebaa9e62bd4dfdb196b1f7eec4b2c15b4ec0008", _exports);
+_modules.set("cefeaecc89244bf129e17e99a5333003a2fe202dcc1101abaf9cd766545341ba", _exports);
 return _exports;
 })();
 
-const _m43 = _modules.get("f5eb4f5a1a2b225471ce169743448d7bb4714a2e507e4fa0fb63032e389d2846") ?? (() => {
+const _m43 = _modules.get("fd23616f4d1818db9b78b77c528a10d8ad82f657b2f0f68604409d92c2c72fb6") ?? (() => {
 const { escapeOoxmlAttribute, escapeXml, xmlDeclaration } = _m18;
 
 const { cellText, columnName } = _m29;
@@ -4489,7 +4489,7 @@ function tableXml(table, rowCount, policy, headerRow = 1, footer) {
         '" showColumnStripes="' + (options.bandedColumns ? 1 : 0) + '"/></table>';
 }
 const _exports = Object.freeze({ defineTable: defineTable, tableXml: tableXml });
-_modules.set("f5eb4f5a1a2b225471ce169743448d7bb4714a2e507e4fa0fb63032e389d2846", _exports);
+_modules.set("fd23616f4d1818db9b78b77c528a10d8ad82f657b2f0f68604409d92c2c72fb6", _exports);
 return _exports;
 })();
 
@@ -4887,7 +4887,7 @@ _modules.set("a3ad9ca9df8d3510db18470e899cf09535a83b99aa0f8378d8a69f58a2af1188",
 return _exports;
 })();
 
-const _m24 = _modules.get("1633ca724c494bb5bfb5980f4258ef2a85c32e3555df2b8c07275cdcd31e5dc2") ?? (() => {
+const _m24 = _modules.get("fc45e1c982595b8cc1371657468018d47e534d777eda891efcfbacf517108333") ?? (() => {
 const { beginTask, checkAbort, pause, taskYieldDue } = _m4;
 
 const { OfficeIMOError } = _m2;
@@ -5387,7 +5387,7 @@ class Workbook {
     }
 }
 const _exports = Object.freeze({ Workbook: Workbook });
-_modules.set("1633ca724c494bb5bfb5980f4258ef2a85c32e3555df2b8c07275cdcd31e5dc2", _exports);
+_modules.set("fc45e1c982595b8cc1371657468018d47e534d777eda891efcfbacf517108333", _exports);
 return _exports;
 })();
 
@@ -5444,7 +5444,7 @@ _modules.set("d6884428c3e4d15a691ecf2523372a03b32de22a890edfbfc9961f2dc92711c2",
 return _exports;
 })();
 
-const _m48 = _modules.get("22b1b4a229ad02dd79ec468da444c98ed7eea629d0ad494528c00d983ff02c15") ?? (() => {
+const _m48 = _modules.get("41bb7bfaa067ce5a12ecf134454535843511b621e161144d093ae8894cedf6cb") ?? (() => {
 const { withDestination } = _m3;
 
 const { copyColumns } = _m11;
@@ -5499,7 +5499,7 @@ async function writeXlsxTo(rows, destination, configuration) {
     });
 }
 const _exports = Object.freeze({ writeXlsx: writeXlsx, writeXlsxTo: writeXlsxTo });
-_modules.set("22b1b4a229ad02dd79ec468da444c98ed7eea629d0ad494528c00d983ff02c15", _exports);
+_modules.set("41bb7bfaa067ce5a12ecf134454535843511b621e161144d093ae8894cedf6cb", _exports);
 return _exports;
 })();
 
@@ -5596,7 +5596,7 @@ _modules.set("3cd71378f297023883f4ec6554fb20f97ed15551bc76e9a1fef62efb96a1c322",
 return _exports;
 })();
 
-const _m50 = _modules.get("485a1124a8d83e43497a31ddf7a0b484469d260b99353fcab70486870e91c902") ?? (() => {
+const _m50 = _modules.get("0e2a9c0a26205e9102b6d1683747e1cd9508d242804902ddec22a6c9de0d6c5d") ?? (() => {
 const { groupedReportOperation } = _m8;
 
 const { checkAbort, withAbort } = _m4;
@@ -5770,14 +5770,14 @@ async function writeGroupedXlsxTo(report, destination, options) {
     return withDestination(destination, async (sink) => (await write(report, prepared, sink)).result);
 }
 const _exports = Object.freeze({ addGroupedXlsx: addGroupedXlsx, writeGroupedXlsx: writeGroupedXlsx, writeGroupedXlsxTo: writeGroupedXlsxTo });
-_modules.set("485a1124a8d83e43497a31ddf7a0b484469d260b99353fcab70486870e91c902", _exports);
+_modules.set("0e2a9c0a26205e9102b6d1683747e1cd9508d242804902ddec22a6c9de0d6c5d", _exports);
 return _exports;
 })();
 
-const _m23 = _modules.get("5bd8b6c115e5e7c217afa1dcc7b1d19082f1e24853bee23059804620f53904f2") ?? (() => {
+const _m23 = _modules.get("0544ef5ddb2b6f8d6d557e6718e9774e963a55fb18b50ef76eae13a596906841") ?? (() => {
 
 const _exports = Object.freeze({ Workbook: _m24.Workbook, writeXlsx: _m48.writeXlsx, writeXlsxTo: _m48.writeXlsxTo, writeGroupedXlsx: _m50.writeGroupedXlsx, writeGroupedXlsxTo: _m50.writeGroupedXlsxTo, addGroupedXlsx: _m50.addGroupedXlsx, createGroupedReport: _m8.createGroupedReport, Worksheet: _m33.Worksheet, Cell: _m29.Cell, FormulaCell: _m30.FormulaCell, StyleRegistry: _m26.StyleRegistry, NumberFormats: _m26.NumberFormats, saveBlob: _m1.saveBlob, ExportCell: _m5.ExportCell });
-_modules.set("5bd8b6c115e5e7c217afa1dcc7b1d19082f1e24853bee23059804620f53904f2", _exports);
+_modules.set("0544ef5ddb2b6f8d6d557e6718e9774e963a55fb18b50ef76eae13a596906841", _exports);
 return _exports;
 })();
 
@@ -12166,10 +12166,10 @@ _modules.set("4cc3e7153138bac449640daed2d5bd9b00277113c0319c93f21e9d162b899a95",
 return _exports;
 })();
 
-const _m0 = _modules.get("43a129014d3e67649e3fe72b2e1f057491cd63e8cbc0cf10aacf78a4ab7706de") ?? (() => {
+const _m0 = _modules.get("39feab55fa6488314b7e28d1fed521f8175de1162c54ab4ad604f87a5df95e71") ?? (() => {
 
 const _exports = Object.freeze({ core: _m1, zip: _m14, xml: _m18, opc: _m20, xlsx: _m23, csv: _m52, pdf: _m56, Workbook: _m23.Workbook, Worksheet: _m23.Worksheet, Cell: _m23.Cell, FormulaCell: _m23.FormulaCell, StyleRegistry: _m23.StyleRegistry, NumberFormats: _m23.NumberFormats, writeXlsx: _m23.writeXlsx, writeXlsxTo: _m23.writeXlsxTo, writeCsv: _m52.writeCsv, writeCsvTo: _m52.writeCsvTo, createGroupedReport: _m8.createGroupedReport, writeGroupedXlsx: _m50.writeGroupedXlsx, writeGroupedXlsxTo: _m50.writeGroupedXlsxTo, addGroupedXlsx: _m50.addGroupedXlsx, writeGroupedPdf: _m85.writeGroupedPdf, writeGroupedPdfTo: _m85.writeGroupedPdfTo, pdfGroupedTable: _m85.pdfGroupedTable, writePdf: _m56.writePdf, writePdfTo: _m56.writePdfTo, writePdfDocument: _m56.writePdfDocument, writePdfDocumentTo: _m56.writePdfDocumentTo, pdfTable: _m56.pdfTable, PdfFont: _m56.PdfFont, preflightPdfText: _m56.preflightPdfText, OfficeIMOError: _m1.OfficeIMOError, NotSupportedError: _m1.NotSupportedError, detectFeatures: _m1.detectFeatures, saveBlob: _m1.saveBlob, ExportCell: _m1.ExportCell });
-_modules.set("43a129014d3e67649e3fe72b2e1f057491cd63e8cbc0cf10aacf78a4ab7706de", _exports);
+_modules.set("39feab55fa6488314b7e28d1fed521f8175de1162c54ab4ad604f87a5df95e71", _exports);
 return _exports;
 })();
 Object.assign(officeimo, _m0);

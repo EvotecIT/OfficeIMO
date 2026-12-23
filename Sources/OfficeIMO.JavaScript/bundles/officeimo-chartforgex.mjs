@@ -3406,9 +3406,9 @@ function serialDateText(value, format) {
             return "";
         if (part[0] === "_" || part[0] === "*")
             return " ";
+        date = true;
         if (/^a/i.test(part))
             return part.slice(0, part.indexOf("/"));
-        date = true;
         // Month and weekday names are longer than their codes, and a single-letter field can show two digits.
         return /^[md]{4,}$/i.test(part) ? "Wednesday" : part.padEnd(2, part[0]);
     });
