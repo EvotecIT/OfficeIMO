@@ -89,6 +89,19 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_BoxedHeadingTakesTheRoomOfItsBorders() {
+        double Step(string borders) {
+            using PdfPigDocument pdf = RenderTextFlow(
+                $"<w:p><w:r><w:t>Above</w:t></w:r></w:p><w:p><w:pPr><w:pStyle w:val=\"H\"/><w:pBdr>{borders}</w:pBdr></w:pPr><w:r><w:t>Title</w:t></w:r></w:p><w:p><w:r><w:t>Below</w:t></w:r></w:p>",
+                string.Format(TextFlowDefaults, string.Empty) + "<w:style w:type=\"paragraph\" w:styleId=\"H\"><w:name w:val=\"heading 1\"/></w:style>");
+            return TextFlowWord(pdf, "Above").Y - TextFlowWord(pdf, "Below").Y;
+        }
+        string box = string.Concat(new[] { "top", "left", "bottom", "right" }.Select(side => $"<w:{side} w:val=\"single\" w:sz=\"8\" w:space=\"3\" w:color=\"auto\"/>"));
+        // One line width and the border space above the text and again below it.
+        Assert.Equal(8D, Step(box) - Step(string.Empty), 1);
+    }
+
+    [Fact]
     public void SaveAsPdf_HiddenParagraphLeavesNoSpacingOrBorder() {
         const string hidden = "<w:p><w:pPr><w:pBdr><w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"3\" w:color=\"auto\"/></w:pBdr><w:spacing w:before=\"400\" w:after=\"400\"/><w:rPr><w:vanish/></w:rPr></w:pPr><w:r><w:rPr><w:vanish/></w:rPr><w:t>Hidden</w:t></w:r></w:p>";
         using PdfPigDocument pdf = RenderTextFlow(

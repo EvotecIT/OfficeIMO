@@ -1205,14 +1205,19 @@ namespace OfficeIMO.Word.Pdf {
                     build(builder);
                 }
                 : build;
-            if (ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)) is not { } fill) {
+            global::OfficeIMO.OfficeColor? fill = ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph));
+            NativeParagraphBorders borders = GetNativeEffectiveParagraphBorders(paragraph);
+            // A single rule above or below stays with the caller; any other border frames the heading as it does a paragraph.
+            PdfCore.PdfPanelStyle? frame = HasNativeOnlyTopParagraphBorder(borders) || HasNativeOnlyBottomParagraphBorder(borders) ||
+                !HasNativeParagraphBorder(borders) ? null : CreateNativeParagraphPanelStyle(paragraph, paragraphStyle);
+            if (fill == null && frame == null) {
                 pdf.Heading(level, normalizedText, content, align, color, style);
                 return;
             }
 
             // The shading fills the heading's text frame between its indents and excludes the spacing
             // around it, so the panel owns that spacing and the keep. Border rules stay with the caller.
-            var panelStyle = new PdfCore.PdfPanelStyle {
+            PdfCore.PdfPanelStyle panelStyle = frame ?? new PdfCore.PdfPanelStyle {
                 Background = fill,
                 BorderWidth = global::OfficeIMO.OfficeLength.Points(0D),
                 Padding = new global::OfficeIMO.OfficeInsets(global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D), global::OfficeIMO.OfficeLength.Points(0D)),
@@ -1229,8 +1234,8 @@ namespace OfficeIMO.Word.Pdf {
             };
             style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
             style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
-            style.LeftIndent = 0D;
-            style.RightIndent = 0D;
+            style.LeftIndent -= panelStyle.LeftInset.ToPoints();
+            style.RightIndent -= panelStyle.RightInset.ToPoints();
             // Automatic text resolves against the painted fill while the heading content is built here.
             global::OfficeIMO.OfficeColor? headingColor = color;
             if (ResolveNativeParagraphDefaultColor(paragraph) == null) {
