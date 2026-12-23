@@ -100,6 +100,14 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_ShadedParagraphsKeepContextualSpacingClosed() {
+        const string shaded = "<w:pPr><w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"DDDDDD\"/><w:spacing w:before=\"280\"/><w:contextualSpacing/></w:pPr>";
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p>{shaded}<w:r><w:t>One</w:t></w:r></w:p><w:p>{shaded}<w:r><w:t>Two</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(11.5D, TextFlowWord(pdf, "One").Y - TextFlowWord(pdf, "Two").Y, 1);
+    }
+
+    [Fact]
     public void SaveAsPdf_BoxedHeadingTakesTheRoomOfItsBorders() {
         double Step(string borders) {
             using PdfPigDocument pdf = RenderTextFlow(

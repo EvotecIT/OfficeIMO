@@ -13,7 +13,8 @@ namespace OfficeIMO.Word.Pdf {
             if (nextPanel == null || !Equals(nextPanel.Background, panelStyle.Background) || HasNativePanelBorders(nextPanel) ||
                 nextStyle.IndentStart.ToPoints() != paragraphStyle.IndentStart.ToPoints() || nextStyle.IndentEnd.ToPoints() != paragraphStyle.IndentEnd.ToPoints()) return paragraphStyle;
             PdfCore.PdfParagraphStyle result = paragraphStyle.Clone();
-            result.SpacingAfter = global::OfficeIMO.OfficeLength.Points(Math.Max(panelStyle.SpacingAfter.ToPoints(), nextStyle.SpacingBefore.GetValueOrDefault().ToPoints()));
+            double nextSpacingBefore = ShouldSuppressNativeContextualSpacingBefore(nextParagraph) ? 0D : nextStyle.SpacingBefore.GetValueOrDefault().ToPoints();
+            result.SpacingAfter = global::OfficeIMO.OfficeLength.Points(Math.Max(panelStyle.SpacingAfter.ToPoints(), nextSpacingBefore));
             panelStyle.SpacingAfter = global::OfficeIMO.OfficeLength.Points(0D);
             return result;
         }
