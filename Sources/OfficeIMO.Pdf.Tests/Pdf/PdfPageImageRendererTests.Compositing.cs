@@ -125,6 +125,21 @@ public partial class PdfPageImageRendererTests {
     }
 
     [Fact]
+    public void RenderPages_PaintsDeeplyNestedKnockoutGroupsInsteadOfExceedingTheWorkLimit() {
+        const int depth = 20;
+        const string state = "/ExtGState << /H << /ca .5 /BM /Multiply >> >>";
+        string[] forms = Enumerable.Range(5, depth).Select(number => {
+            bool last = number == depth + 4;
+            return BuildStreamObject(number, "<< /Type /XObject /Subtype /Form /BBox [0 0 240 200] /Group << /S /Transparency /K true >> /Resources << " +
+                state + (last ? "" : " /XObject << /Fm0 " + (number + 1) + " 0 R >>") + " >>",
+                "/H gs 0 .6 1 rg 0 0 120 200 re f " + (last ? "1 .8 0 rg 60 0 120 200 re f" : "/Fm0 Do"));
+        }).ToArray();
+        byte[] pdf = BuildSingleStreamPdf("1 .5 .5 rg 0 0 240 200 re f /H gs /Fm0 Do", "<< " + state + " /XObject << /Fm0 5 0 R >> >>", forms);
+
+        Assert.NotNull(Assert.Single(PdfPageImageRenderer.RenderPages(pdf, options: new PdfImageExportOptions { Scale = 0.1D })).Bytes);
+    }
+
+    [Fact]
     public void RenderPage_KeepsTheRotationOfAnImageMatrixWrittenWithFewDigits() {
         // A 30 by 40 point image rotated by 10 degrees with coefficients written to three decimals:
         // its axes are orthogonal only relative to its size, not within an absolute 0.001.

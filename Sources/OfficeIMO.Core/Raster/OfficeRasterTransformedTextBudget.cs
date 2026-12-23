@@ -6,6 +6,7 @@ internal sealed class OfficeRasterTransformedTextBudget {
     private const long MaximumEffectTextPlanningVisits = 100_000L;
     internal long Pixels;
     internal long IntermediatePixels;
+    internal int KnockoutDepth;
     private long _effectTextPlanningVisits;
     private long _maximumRasterPixels = long.MaxValue;
     private long? _remainingPaintPixels;

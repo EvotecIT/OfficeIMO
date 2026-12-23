@@ -4,6 +4,8 @@ internal static partial class OfficeDrawingRasterRenderer {
     /// <summary>Diagnostic code for a group whose backdrop or knockout rules did not fit the raster limits.</summary>
     internal const string GroupSimplifiedCode = "RasterTransparencyGroupSimplified";
     private const int MaximumKnockoutSurfaces = 64;
+    // Each level paints its elements up to three times, so nested levels multiply.
+    private const int MaximumKnockoutDepth = 2;
 
     /// <summary>
     /// Renders the surface of an effect group. A group over its backdrop starts from the pixels it covers and has them
@@ -16,9 +18,13 @@ internal static partial class OfficeDrawingRasterRenderer {
         OfficeRasterExportPlan? allocationPlan, int width, int height) {
         bool knockout = effect.InnerDrawing.KnocksOutEarlierElements && drawing.Elements.Count > 1 && !drawing.PaintsOnlyOpaqueNormal();
         bool overBackdrop = effect.InnerDrawing.CompositesOverBackdrop && !canvas.RendersCoverageOnly;
+        OfficeRasterTransformedTextBudget budget = canvas.TransformedTextBudget;
+        if (knockout && budget.KnockoutDepth >= MaximumKnockoutDepth) {
+            ReportSimplified("Knockout groups are nested more than " + MaximumKnockoutDepth + " deep; the inner ones were painted as ordinary groups.");
+            knockout = false;
+        }
         if (!knockout && !overBackdrop) return Paint(drawing, null, coverageOnly: false);
 
-        OfficeRasterTransformedTextBudget budget = canvas.TransformedTextBudget;
         long workingPixels = (long)width * height * (knockout ? 5L : 3L);
         if (workingPixels > budget.GetRemainingIntermediateSurfacePixels(maximumRasterPixels)) {
             ReportSimplified("A transparency group was painted on a transparent surface because its working surfaces exceed the raster limit.");
@@ -30,12 +36,14 @@ internal static partial class OfficeDrawingRasterRenderer {
         });
         long charged = budget.IntermediatePixels;
         canvas.ChargeIntermediateSurfacePixels(workingPixels, maximumRasterPixels);
+        if (knockout) budget.KnockoutDepth++;
         try {
             OfficeRasterImage? backdrop = overBackdrop ? canvas.CaptureBackdrop(width, height, pixelTransform) : null;
             OfficeRasterImage result = knockout ? PaintKnockout(backdrop) : PaintOver(drawing, backdrop);
             backdrop?.ReleaseTransientPixels();
             return result;
         } finally {
+            if (knockout) budget.KnockoutDepth--;
             // The working surfaces are gone once the group is composed, so they do not add up over the page.
             budget.ReleaseIntermediateSurfacePixels(budget.IntermediatePixels - charged);
         }
