@@ -217,16 +217,19 @@ public sealed class PdfInvoiceContainerTests {
         }
     }
 
-    [Fact]
-    public void HybridPresentationCheckReadsDateFromAnAuthoredInvoice() {
+    [Theory]
+    [InlineData("", "yyyy-MM-dd")]
+    [InlineData("de-DE", "d")]
+    public void HybridPresentationCheckReadsDateFromAnAuthoredInvoice(string cultureName, string dateFormat) {
+        var culture = System.Globalization.CultureInfo.GetCultureInfo(cultureName);
         PdfInvoiceDocument snapshot = Snapshot();
-        PdfDocument document = PdfDocument.Load(snapshot.ToPdf(new InvoicePdfExportOptions { PdfOptions = Options() }).ToBytes());
-        string date = snapshot.ToInvoice().IssueDate.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        PdfDocument document = PdfDocument.Load(snapshot.ToPdf(new InvoicePdfExportOptions { PdfOptions = Options(), Culture = culture }).ToBytes());
+        string date = snapshot.ToInvoice().IssueDate.ToString(dateFormat, culture);
         PdfTextMatch match = Assert.Single(document.TextEditor.Find(date));
         var region = new PdfPageRegion(match.PageNumber, match.X - 1, match.Y - 1, match.Width + 2, match.Height + 2);
         var comparisons = PdfInvoicePresentation.CompareText(document, new Dictionary<PdfInvoicePresentationField, PdfPageRegion> {
             [PdfInvoicePresentationField.IssueDate] = region
-        }, System.Globalization.CultureInfo.InvariantCulture);
+        }, culture);
         var comparison = Assert.Single(comparisons);
         Assert.Equal(date, comparison.PdfText);
         Assert.Equal(PdfInvoicePresentationStatus.Match, comparison.Status);
