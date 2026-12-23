@@ -59,6 +59,7 @@ public static partial class WordPdfConverterExtensions {
             double minimumHeight = 0D;
             double joinedLineHeight = double.PositiveInfinity;
             ordinaryStoriesSupported &= story.Node().Elements().All(element => element.IsW("p") ||
+                WordDocument.IsParagraphNeighborMarker(element) ||
                 element.IsW("sdt") && IsNativeParagraphOnlyRunningBlock(element));
             // Without a required table/field story, retain the established simple
             // projection unless every text box can keep its own anchored frame.
@@ -264,7 +265,7 @@ public static partial class WordPdfConverterExtensions {
     // control. Its paragraphs flow like direct story paragraphs.
     private static bool IsNativeParagraphOnlyRunningBlock(OfficeXmlNode block) =>
         block.WChild("sdtContent") is { Exists: true } content && content.HasChildren() &&
-        content.Elements().All(child => child.IsW("p") ||
+        content.Elements().All(child => child.IsW("p") || WordDocument.IsParagraphNeighborMarker(child) ||
             child.IsW("sdt") && IsNativeParagraphOnlyRunningBlock(child));
 
     private static bool IsNativeRunningPictureDrawing(OfficeXmlNode drawing, WordSection section,
