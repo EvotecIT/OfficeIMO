@@ -144,7 +144,25 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(0.75D, RedPath(pdf).LineWidth, 0.01D);
     }
 
-    // Arrow heads are not drawn, which the report says.
+    // Also where a line is drawn in the text or in a group.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_ArrowHeadsOfInlineAndGroupedLinesAreReported(bool grouped) {
+        string anchored = AnchoredShape("straightConnector1", 100D, 60D, lineEnds: "<a:tailEnd type=\"triangle\"/>");
+        string shape = anchored.Substring(anchored.IndexOf("<wps:wsp>", StringComparison.Ordinal));
+        shape = shape.Substring(0, shape.IndexOf("</a:graphicData>", StringComparison.Ordinal));
+        string extent = $"cx=\"{Emus(100D)}\" cy=\"{Emus(60D)}\"";
+        string content = grouped
+            ? "<wpg:wgp xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm>" +
+                $"<a:off x=\"0\" y=\"0\"/><a:ext {extent}/><a:chOff x=\"0\" y=\"0\"/><a:chExt {extent}/></a:xfrm></wpg:grpSpPr>{shape}</wpg:wgp>"
+            : shape;
+        string uri = "http://schemas.microsoft.com/office/word/2010/wordprocessing" + (grouped ? "Group" : "Shape");
+        using WordDocument document = Load(Paragraph("LINE", 240, Inline(0D, $"<a:graphic><a:graphicData uri=\"{uri}\">{content}</a:graphicData></a:graphic>", 100D, 60D)));
+        Assert.Single(document.ConvertToPdfWithEvidence().Report.Warnings, warning => warning.Code == "native-line-end-approximated");
+    }
+
+    // Arrow heads are not drawn, which the report says. A line without an outline has none.
     [Theory]
     [InlineData("<a:tailEnd type=\"triangle\"/>", true)]
     [InlineData("<a:headEnd type=\"none\"/>", false)]
@@ -152,5 +170,10 @@ public sealed partial class WordPdfWordLayoutTests {
     public void SaveAsPdf_LineWithArrowHeadsIsReported(string lineEnds, bool reported) {
         using WordDocument document = Load(Paragraph("LINE", 240, AnchoredShape("straightConnector1", 200D, 0D, lineEnds: lineEnds)));
         Assert.Equal(reported, document.ConvertToPdfWithEvidence().Report.Warnings.Any(warning => warning.Code == "native-line-end-approximated"));
+
+        string invisible = AnchoredShape("straightConnector1", 200D, 0D, lineEnds: lineEnds)
+            .Replace("<a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill>", "<a:noFill/>");
+        using WordDocument hidden = Load(Paragraph("LINE", 240, invisible));
+        Assert.DoesNotContain(hidden.ConvertToPdfWithEvidence().Report.Warnings, warning => warning.Code == "native-line-end-approximated");
     }
 }

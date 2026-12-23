@@ -70,7 +70,8 @@ namespace OfficeIMO.Word.Pdf {
                 canvas.Effect(OfficeTransform.Identity, 1D, content => content.Shape(nativeShape, OfficeLength.Zero, OfficeLength.Zero));
                 var item = new PdfCore.PdfCanvasAnchoredImageItem(drawing,
                     new PdfCore.PdfCanvasBlock(new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasInFrontOfTextItem(canvas.Items, layout.RelativeHeight) }),
-                    Math.Max(size.Width, MinimumNativeShapeSceneExtent), Math.Max(size.Height, MinimumNativeShapeSceneExtent),
+                    // The text keeps its distance from the line itself, which has no extent across it; an item needs one above zero.
+                    Math.Max(size.Width, 0.001D), Math.Max(size.Height, 0.001D),
                     new PdfCore.PdfAnchoredImagePosition(placement.X, placement.Y, placement.MarginX, placement.MarginX ? margins.Left.ToPoints() : 0D, placement.ParagraphY),
                     exclusion);
                 style.AnchoredCanvas = new PdfCore.PdfCanvasBlock((style.AnchoredCanvas?.Items ?? Array.Empty<PdfCore.PdfCanvasItem>()).Append(item).ToArray());
@@ -248,6 +249,7 @@ namespace OfficeIMO.Word.Pdf {
         private static void ReportNativeLineEnds(WordShape shape, WordPdfExportOptions? options) {
             if (options == null || shape.Hidden == true || !IsNativeDrawingLine(shape)) return;
             OfficeXmlNode outline = GetNativeWpsShapeProperties(shape.WpsShapeNode()).Child(A, "ln");
+            if (outline.Child(A, "noFill").Exists) return;
             if (outline.Child(A, "headEnd").Attr("type") is { } head && head != "none" ||
                 outline.Child(A, "tailEnd").Attr("type") is { } tail && tail != "none")
                 AddNativeExportWarning(options, "native-line-end-approximated", "paragraph shape",

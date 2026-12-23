@@ -28,6 +28,7 @@ namespace OfficeIMO.Word.Pdf {
                     var drawing = new OfficeDrawing(size.Width, size.Height);
                     drawing.AddShape(nativeShape, 0D, 0D);
                     objects[key] = CreateNativeInlineDrawingRun(drawing);
+                    ReportNativeLineEnds(shape, options);
                 }
             }
             return objects;
