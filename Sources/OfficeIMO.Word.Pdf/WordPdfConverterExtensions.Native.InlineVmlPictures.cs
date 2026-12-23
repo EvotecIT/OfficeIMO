@@ -40,6 +40,8 @@ public static partial class WordPdfConverterExtensions {
     private static bool IsNativeRunningVmlPicture(OfficeXmlNode picture) {
         OfficeXmlNode[] shapes = picture.Elements(V, "shape").ToArray();
         return shapes.Length == 1 && IsNativeInlineVmlPicture(shapes[0]) &&
-            picture.Elements().All(child => child.Is(V, "shapetype") || child == shapes[0]);
+            picture.Elements().All(child => child.Is(V, "shapetype") || child == shapes[0] ||
+                // An embedded object is drawn as its stored picture.
+                picture.IsW("object") && child.LocalName == "OLEObject");
     }
 }

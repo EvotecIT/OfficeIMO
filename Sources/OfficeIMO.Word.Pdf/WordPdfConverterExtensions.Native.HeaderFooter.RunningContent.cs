@@ -59,7 +59,7 @@ public static partial class WordPdfConverterExtensions {
             double minimumHeight = 0D;
             double joinedLineHeight = double.PositiveInfinity;
             ordinaryStoriesSupported &= story.Node().Elements().All(element => element.IsW("p") ||
-                element.IsW("sdt") && IsNativeParagraphOnlyRunningBlock(element));
+                element.IsW("sdt") && IsNativeParagraphOnlyRunningBlock(element) || IsNativeStoryRangeMarker(element));
             // Without a required table/field story, retain the established simple
             // projection unless every text box can keep its own anchored frame.
             // It preserves its distinct presentation override contract.
@@ -82,7 +82,7 @@ public static partial class WordPdfConverterExtensions {
                     source.Descendants(WordXml.W, "pict").All(picture => IsNativePlacedRunningTextBoxFallback(picture) ||
                         IsNativeRunningVmlPicture(picture) || IsNativeRunningFloatingShapeFallback(picture) ||
                         placedGroups && IsNativeShapeGroupFallback(picture)) &&
-                    !source.HasDescendant(WordXml.W, "object") &&
+                    source.Descendants(WordXml.W, "object").All(IsNativeRunningVmlPicture) &&
                     source.Descendants(WordXml.Mc, "AlternateContent").All(alternate => IsNativePlacedRunningTextBoxAlternate(alternate) ||
                         IsNativeRunningFloatingShapeAlternate(alternate) && alternate.Elements(WordXml.Mc, "Choice")
                             .SelectMany(choice => choice.Descendants(WordXml.W, "drawing"))
@@ -259,6 +259,11 @@ public static partial class WordPdfConverterExtensions {
     private static bool IsNativePlacedRunningTextBoxAlternate(OfficeXmlNode alternate) =>
         alternate.HasDescendant(WordXml.W, "txbxContent") &&
         alternate.Elements(WordXml.Mc, "Choice").All(choice => choice.Descendants(WordXml.W, "drawing").All(IsNativePlacedRunningTextBoxDrawing));
+
+    /// <summary>Marks a position between paragraphs, such as a bookmark or tracked range end, and draws nothing.</summary>
+    private static bool IsNativeStoryRangeMarker(OfficeXmlNode element) => element.NamespaceId == WordXml.W && !element.HasChildren() &&
+        (element.LocalName is "bookmarkStart" or "bookmarkEnd" or "proofErr" or "permStart" or "permEnd" ||
+         element.LocalName.EndsWith("RangeStart", StringComparison.Ordinal) || element.LocalName.EndsWith("RangeEnd", StringComparison.Ordinal));
 
     // Word's page-number galleries wrap the footer paragraph in a block content
     // control. Its paragraphs flow like direct story paragraphs.
