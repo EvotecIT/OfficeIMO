@@ -1,5 +1,6 @@
 using OfficeIMO.Core.Internal.Cabinet;
 using OfficeIMO.Archives.Rar5;
+using OfficeIMO.Archives.RarLegacy;
 using OfficeIMO.Archives.SevenZip;
 
 namespace OfficeIMO.Archives {
@@ -24,7 +25,7 @@ namespace OfficeIMO.Archives {
                     ThrowIfRar5StructureInvalid(entry);
                     // The verified read classifies the missing credential after checking the stored pack where applicable.
                     if (entry.Diagnostic != null && entry.Diagnostic.Code is not
-                        (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired or Rar5EncryptionRecord.PasswordRequired))
+                        (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired or Rar5EncryptionRecord.PasswordRequired or RarLegacyArchive.PasswordRequired))
                         throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
                     using Stream spool = SpoolMember(entry, cancellationToken);
                     Copy(spool, destination, cancellationToken);
@@ -49,7 +50,7 @@ namespace OfficeIMO.Archives {
                     ThrowIfRarLegacyStructureInvalid(entry);
                     ThrowIfRar5StructureInvalid(entry);
                     if (entry.Diagnostic != null && entry.Diagnostic.Code is not
-                        (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired or Rar5EncryptionRecord.PasswordRequired))
+                        (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired or Rar5EncryptionRecord.PasswordRequired or RarLegacyArchive.PasswordRequired))
                         throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
                     spool = SpoolMember(entry, cancellationToken);
                 }

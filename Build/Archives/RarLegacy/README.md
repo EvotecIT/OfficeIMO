@@ -2,6 +2,18 @@
 
 The [version-29 literal-only profile](LITERAL-V29.md) qualifies one compressed member shape using the same envelope and separate independent replay.
 
+The [names, encryption, comments, self-extraction and links notes](RAR4-SUPPLEMENT.md) describe those parts of the format. Archives made with RAR 6.24 settled some points after they were written:
+
+- Compressed, solid and split encrypted members and encrypted headers work as described.
+- A `CMT` service record is compressed on its own with version 29. Bit 0 of its ATTR field marks UTF-16LE text without a byte-order mark. Behind encrypted headers it is encrypted like a member, and its text is padded with zero bytes to a multiple of 16 that the unpacked size and CRC include.
+- The compact name form keeps only the low 16 bits of a character outside the basic plane. The macOS build derives keys from passwords with the same loss, so section 2 does not cover such passwords there.
+- An archive with a recovery record has main-header flag `0x0040` and an `RR` service record.
+- With encrypted headers, the volume CRC in the end record covers the bytes up to the salt of that record.
+
+The [window and volume notes](RAR4-WINDOWS-AND-VOLUMES.md) cover distances up to 4 MiB, dictionary codes, solid groups and volume sets with mixed members.
+
+The [filter notes](RAR4-FILTERS.md) cover the commands and transforms RAR 6.24 uses for programs, tables, audio and bitmaps.
+
 This is a Phase 1 clean-room handoff for a separate implementation owner. The research used RARLAB documentation, producer binaries, independent command-line observations, Python's standard CRC-32, and original synthetic payloads. The Python scripts inventory the envelope and mutate declared fields for negative controls. They contain no legacy compression decoder. No reference codec source was read or used.
 
 ## Tools and authoritative descriptions

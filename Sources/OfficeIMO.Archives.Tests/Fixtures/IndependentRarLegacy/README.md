@@ -31,3 +31,37 @@ records come unchanged from `multi-nonsolid-v29/native-mixed.rar`. Each
 volume uses its corresponding header from the native new-naming set and
 a 13-byte end block with the volume CRC and index. UnRAR 7.30 verifies
 both volumes, including the transition between complete members.
+
+`rar624/` holds archives made with RAR 6.24 on macOS (`rar a -ma4 -ep -md64k`)
+from three synthetic files: `text.txt` (17,403 bytes), `second.txt` (14,477
+bytes) and `noise.bin` (6,000 bytes). RAR's own test command accepted each one.
+The password is `secret` except in `p-long60.rar` (60 characters) and
+`p-unicode.rar`. `hp-solid-split` has encrypted headers, a solid group and four
+volumes. `rr.rar` has a recovery record, `cmt-utf16.rar` and `cmt-hp.rar` an
+archive comment, and `link.rar` a symbolic link.
+
+`p-unicode.rar` was made with the password `zażółć😀`, but its key comes from
+`zażółć` followed by the single unit `F600`. This RAR build kept only the low 16
+bits of the last character.
+
+`framing/` holds small constructed archives with stored members. They cover
+name forms, headers and block types that the RAR 6.24 files don't contain.
+7-Zip 26.06 read the valid ones. `bad-wrong-key.rar` holds data encrypted with
+another key than its header describes. The layouts are described in the
+[format notes](../../../../Build/Archives/RarLegacy/RAR4-SUPPLEMENT.md).
+
+`everyday/` covers windows up to 4 MiB and volume sets with mixed members. RAR
+6.24 made `Vn0` (plain), `Vsh0` (solid, encrypted headers), both `zero-tail`
+sets and `service-X` from synthetic files; the password is `secret`. The other
+archives are constructed. `distances.rar` uses the first and last distance of
+every slot from 10 to 59. RAR's own test command accepts them all except
+`solid-first-code-small.rar` and `dictionary-256k-past-edge.rar`, which use a
+distance beyond their window. The rules are in the
+[window and volume notes](../../../../Build/Archives/RarLegacy/RAR4-WINDOWS-AND-VOLUMES.md).
+
+`filters/` covers filtered members. RAR 6.24 made them from synthetic files with
+relative calls, record tables, tones and gradients; the password is `secret`.
+`forced-delta-e8.rar` used `-mca- -mce+`. The `refuse-` archives are constructed,
+and RAR's own test command rejects them. `transforms.json` lists raw and final
+bytes for each transform; RAR accepted a constructed archive for every case. The
+rules are in the [filter notes](../../../../Build/Archives/RarLegacy/RAR4-FILTERS.md).

@@ -183,7 +183,7 @@ public sealed class XarTests {
         using var package = File.OpenRead(Fixture("tools.pkg"));
         using var output = new MemoryStream();
         ArchiveRecoveryResult result = ArchiveRecovery.Recover(package, output, ArchiveFormat.Pkg,
-            new ArchiveExtractionOptions { OpenPkgAsPackage = true, Links = ArchiveExtractionLink.Skip });
+            new ArchiveExtractionOptions { OpenPkgAsPackage = true, AllowedFormats = new[] { ArchiveFormat.Pkg }, Links = ArchiveExtractionLink.Skip });
         Assert.NotEmpty(result.Members);
         Assert.DoesNotContain(result.Members, member => member.Path == "PackageInfo");
     }

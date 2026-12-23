@@ -26,14 +26,21 @@ internal static partial class ArchiveExtractor {
         var output = ResolveDestination(destinationDirectory, limits);
         RequireAllowedFormat(limits, ArchiveFormatKind.RarLegacy);
         using var snapshots = snapshot(limits);
-        var archive = RarLegacyArchive.Open(snapshots.Volumes, limits, token, expectedNewNaming: snapshots.NewNaming);
+        using var archive = RarLegacyArchive.Open(snapshots.Volumes, limits, token, expectedNewNaming: snapshots.NewNaming);
         return Publish(output, limits, ArchiveFormatKind.RarLegacy, token,
             (staging, files) => StageRarLegacy(archive, staging, limits, files, token));
     }
 
     private static long StageRarLegacy(RarLegacyArchive archive, string staging, ArchiveLimits limits,
         List<ExtractedArchiveFile> files, CancellationToken token) {
-        var selected = ArchiveFormatReader.SelectRarLegacy(archive, limits, out string?[] targets, token);
+        var selected = ArchiveFormatReader.SelectRarLegacy(archive, limits, out string?[] targets,
+            links: limits.Links == ArchiveExtractionLink.Create, token);
+        if (limits.Links != ArchiveExtractionLink.Create) {
+            // The policy refuses or skips a link without its target, so nothing is decoded for it.
+            for (int ordinal = 0; ordinal < targets.Length; ordinal++)
+                if (archive.Members[ordinal].Kind == ArchiveEntryKind.SymbolicLink && targets[ordinal] is { } path)
+                    limits.LinkPlan.Add(limits.Links, path, ArchiveEntryKind.SymbolicLink, null, "Legacy RAR");
+        }
         if (archive.HasSolidGroups) {
             var selection = archive.PlanSelection(selected, token);
             archive.CopySelectedPayloads(selection, WriteMember, token);
@@ -45,6 +52,7 @@ internal static partial class ArchiveExtractor {
         long total = 0;
         foreach (int ordinal in selected) {
             var member = archive.Members[ordinal];
+            if (member.Kind == ArchiveEntryKind.SymbolicLink) continue;
             Record(files, new ExtractedArchiveFile(targets[ordinal]!, member.Length), limits);
             total = checked(total + member.Length);
         }
@@ -60,6 +68,10 @@ internal static partial class ArchiveExtractor {
 
         void WriteMember(int ordinal, Action<Stream> copy) {
             var member = archive.Members[ordinal];
+            if (member.Kind == ArchiveEntryKind.SymbolicLink) {
+                limits.LinkPlan.Add(limits.Links, targets[ordinal]!, ArchiveEntryKind.SymbolicLink, archive.ReadLinkTarget(member, copy), "Legacy RAR");
+                return;
+            }
             using (FileStream output = OpenStagedArchiveFile(staging, targets[ordinal]!))
                 copy(output);
             // The DOS modification time keeps the time in the low word and the date in the high word.

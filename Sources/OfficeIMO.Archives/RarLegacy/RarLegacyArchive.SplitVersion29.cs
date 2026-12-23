@@ -3,46 +3,33 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Archives.RarLegacy;
 
 internal sealed partial class RarLegacyArchive {
-    private bool HasVersion29SplitEnvelope(int mainFlags, CancellationToken token) {
+    private bool HasVersion29VolumeFooters(int mainFlags) {
         const int first = FirstVolume | VolumeFlag;
-        int volumeFlags = mainFlags & ~SolidArchive;
-        if (volumeFlags != first && volumeFlags != (first | NewNaming)) return false;
-        int allowedDependencies = SplitBefore | SplitAfter | DirectoryDictionary;
-        if ((mainFlags & SolidArchive) != 0) allowedDependencies |= SolidFile;
+        if ((mainFlags & ~(SolidArchive | NewNaming)) != first) return false;
         for (int i = 0; i < _volumes.Length; i++) {
-            token.ThrowIfCancellationRequested();
-            bool nonfinal = i < _volumes.Length - 1;
-            Volume volume = _volumes[i];
             // The seven reserved zero bytes are optional. IndexVolume has already checked
             // continuation flags, volume order and the full footer, including its padding.
-            if (volume.Trailer is not Footer footer || (footer.Flags & ~4) != (nonfinal ? 0x400b : 0x400a)) return false;
-        }
-
-        foreach (Member member in _members) {
-            token.ThrowIfCancellationRequested();
-            FileRecord file = member.Identity;
-            if (file is not { Host: 3, Version: 29, Method: >= 0x31 and <= 0x35, IsDirectory: false, Unpacked: > 0 } ||
-                (file.Attributes & 0xf000) != 0x8000 || (file.Flags & ~allowedDependencies) != LongBlock) return false;
-            foreach (Part part in member.Parts) {
-                token.ThrowIfCancellationRequested();
-                if (part.Length == 0) return false;
-            }
+            if (_volumes[i].Trailer is not Footer footer || (footer.Flags & ~4) != (i < _volumes.Length - 1 ? 0x400b : 0x400a)) return false;
         }
         return true;
     }
 
-    private Stream OpenVerifiedVersion29Body(Member member, int prefixBits, CancellationToken token) {
-        if (member.Parts.Count > 1) {
-            // Counted separately from both footer work and the decoder reads. Include bytes bypassed by its cached prefix.
-            var buffer = new byte[65536];
-            for (int i = 0; i < member.Parts.Count - 1; i++) {
-                Part part = member.Parts[i];
-                uint crc = OfficeCrc32.Begin();
-                ReadPart(_volumes[part.Volume].Source, part.Offset, part.Length, buffer, ref crc, token);
-                if (OfficeCrc32.Complete(crc) != part.Crc)
-                    throw Invalid("The legacy RAR split compressed part checksum does not match.");
-            }
+    /// <summary>Checks every part but the last against its own checksum over the packed bytes, encrypted or not.</summary>
+    private void VerifyIntermediateParts(Member member, CancellationToken token) {
+        if (member.Parts.Count < 2) return;
+        // Counted separately from both footer work and the decoder reads. Include bytes bypassed by its cached prefix.
+        var buffer = new byte[65536];
+        for (int i = 0; i < member.Parts.Count - 1; i++) {
+            Part part = member.Parts[i];
+            uint crc = OfficeCrc32.Begin();
+            ReadPart(_volumes[part.Volume].Source, part.Offset, part.Length, buffer, ref crc, token);
+            if (OfficeCrc32.Complete(crc) != part.Crc)
+                throw Invalid("The legacy RAR split compressed part checksum does not match.");
         }
+    }
+
+    private Stream OpenVerifiedVersion29Body(Member member, int prefixBits, CancellationToken token) {
+        VerifyIntermediateParts(member, token);
         int bodyByte = prefixBits / 8;
         return OpenVersion29PackedRange(member, bodyByte, member.PackedLength - bodyByte, token);
     }

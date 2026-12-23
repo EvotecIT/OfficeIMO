@@ -4,13 +4,13 @@ namespace OfficeIMO.Archives;
 internal sealed class ArchiveMemberReadOptions {
     /// <summary>Optional cumulative budget shared with related and nested archive operations.</summary>
     internal ArchiveOperationBudget? OperationBudget { get; set; }
-    /// <summary>Explicit code page for unflagged non-ASCII ZIP names. Null retains strict ASCII/UTF-8 admission;
+    /// <summary>Explicit code page for unflagged non-ASCII ZIP and legacy RAR names. Null retains strict ASCII/UTF-8 admission;
     /// the UTF-8 flag always takes precedence. No host-locale inference occurs.</summary>
     internal int? ZipLegacyCodePage { get; set; }
     /// <summary>Code page for TAR member names and link targets that are not valid UTF-8, such as 28591 (Latin-1). Null, the
     /// default, refuses such names, because TAR does not record their encoding. Valid UTF-8 names are never affected.</summary>
     internal int? TarLegacyCodePage { get; set; }
-    /// <summary>Password for encrypted members and headers: ZIP ZipCrypto and WinZip AES, 7z AES and RAR5 AES-256, encoded as UTF-8.
+    /// <summary>Password for encrypted members and headers: ZIP ZipCrypto and WinZip AES, 7z AES, RAR5 AES-256 and legacy RAR AES-128. ZIP and RAR5 encode it as UTF-8, 7z and legacy RAR as UTF-16.
     /// Null means no password was supplied and encrypted members raise <see cref="OfficePasswordException"/> when read;
     /// an empty string is a supplied password.</summary>
     internal string? Password { get; set; }
@@ -54,7 +54,7 @@ internal sealed class ArchiveMemberReadOptions {
     /// For BCJ2 inputs, LZMA dictionaries are raised to at least 4 KiB. LZMA and LZMA2 then cap history at the decoded input size.
     /// Unix compress bounds its dictionary and phrase workspace at eight bytes per code slot.
     /// RAR5 also enforces the reader’s separate dictionary limit. It bounds retained history by the group starter's dictionary
-    /// and the unpacked size of the required prefix. Legacy RAR version 29 retains at most 128 KiB of history under this limit.</summary>
+    /// and the unpacked size of the required prefix. Legacy RAR version 29 retains at most 4 MiB of history under this limit.</summary>
     internal long MaxWindowBytes { get; set; } = ArchiveDecompressionOptions.DefaultMaxWindowBytes;
     /// <summary>Maximum member path segments.</summary>
     internal int MaxPathDepth { get; set; } = 64;

@@ -18,9 +18,9 @@ internal sealed class Rar5CbcReadStream : Stream {
 
     internal Rar5CbcReadStream(Func<byte[], int, int, int> readCiphertext, long length, byte[] key, byte[] iv, CancellationToken token) {
         if (length < 0 || length % BlockSize != 0)
-            throw ArchiveCorruption.Create("The RAR5 ciphertext is not block-aligned.");
+            throw ArchiveCorruption.Create("The RAR ciphertext is not block-aligned.");
         _readCiphertext = readCiphertext;
-        _remaining = length;
+        _remaining = Length = length;
         _token = token;
         using var aes = Aes.Create();
         aes.Mode = CipherMode.CBC;
@@ -30,7 +30,7 @@ internal sealed class Rar5CbcReadStream : Stream {
 
     internal static long AlignedLength(long size) {
         if (size > long.MaxValue - (BlockSize - 1))
-            throw ArchiveCorruption.Create("The RAR5 ciphertext length exceeds the supported range.");
+            throw ArchiveCorruption.Create("The RAR ciphertext length exceeds the supported range.");
         return (size + BlockSize - 1) & ~(BlockSize - 1L);
     }
 
@@ -65,11 +65,11 @@ internal sealed class Rar5CbcReadStream : Stream {
         while (filled < count) {
             _token.ThrowIfCancellationRequested();
             int read = _readCiphertext(_cipher, filled, count - filled);
-            if (read == 0) throw ArchiveCorruption.Create("The RAR5 ciphertext is truncated.");
+            if (read == 0) throw ArchiveCorruption.Create("The RAR ciphertext is truncated.");
             filled += read;
         }
         if (_transform.TransformBlock(_cipher, 0, count, buffer, offset) != count)
-            throw ArchiveCorruption.Create("The RAR5 encrypted block did not produce its full output.");
+            throw ArchiveCorruption.Create("The RAR encrypted block did not produce its full output.");
         _remaining -= count;
         _token.ThrowIfCancellationRequested();
     }
@@ -85,7 +85,7 @@ internal sealed class Rar5CbcReadStream : Stream {
     public override bool CanRead => true;
     public override bool CanSeek => false;
     public override bool CanWrite => false;
-    public override long Length => throw new NotSupportedException();
+    public override long Length { get; }
     public override long Position {
         get => throw new NotSupportedException();
         set => throw new NotSupportedException();

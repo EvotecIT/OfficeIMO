@@ -152,7 +152,10 @@ public static partial class ArchiveRecovery {
         // AllowedFormats restricts recovery as it restricts extraction: a compressed TAR is allowed by its TAR name.
         StreamCodec wrapper = StreamCodecs.Of(kind);
         ArchiveFormatKind allowedAs = wrapper is StreamCodec.None or StreamCodec.LzmaAlone or StreamCodec.Brotli ? kind : StreamCodecs.TarFormat(wrapper);
-        if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(allowedAs))
+        // A package named by the caller can also be allowed by that name instead of its container's.
+        bool allowedByName = format is { } package && (package == ArchiveFormat.Deb || package == ArchiveFormat.Pkg)
+            && package.TryGetKind(out ArchiveFormatKind packageKind) && limits.AllowedFormats?.Contains(packageKind) == true;
+        if (limits.AllowedFormats != null && !limits.AllowedFormats.Contains(allowedAs) && !allowedByName)
             throw new NotSupportedException("The archive format is not allowed by this recovery operation: " + sourceFormat);
         if (sourceFormat.Container == ArchiveContainer.None) {
             if (!IsTarWrapper(sourceFormat))

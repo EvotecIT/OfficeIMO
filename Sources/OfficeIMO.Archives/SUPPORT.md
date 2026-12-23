@@ -11,7 +11,7 @@
 | `ArchiveReader.Enumerate` | Plain TAR read as it arrives; every other format `Open` reads, after staging the stream in private storage within `MaxInputBytes` | Members in stored order from a forward-only stream. Each member's content is readable until the enumeration moves on. Plain TAR keeps only the current header, so its memory use does not grow with the archive. Sparse TAR members are refused on the streaming path. The stream stays open. |
 | `ArchiveReader.ReadMsiMetadata` | Ordinary Windows Installer database | Authored properties, optional selected summary fields and optional inert CustomAction rows. The metadata read leaves embedded and external payloads unopened. |
 | RAR5 | Stored members and version-0 compression methods 1–5, including solid groups and ordered split volumes. CRC-32 and BLAKE2sp, bounded SFX signature discovery. | Compressed members require a known unpacked size and dictionaries of at most 1 GiB (64 MiB by default). See [RAR5 reading](#rar5-reading) for the read-only profile. |
-| Legacy RAR | RAR 4 marker at byte zero, ASCII filenames, directories and explicitly ordered volume sets. See [Legacy RAR reading](#legacy-rar-reading) for supported payloads. | Legacy name encodings, encryption, comment and service records, links, SFX and writing are unsupported. |
+| Legacy RAR | RAR 4 archives, also behind a self-extracting module of up to 1 MiB. Unicode names, directories, symbolic links, AES-128 members and headers, archive comments and explicitly ordered volume sets. See [Legacy RAR reading](#legacy-rar-reading) for supported payloads. | PPMd members, filters other than RAR's standard ones, ciphers older than AES and writing are unsupported. |
 | `ArchiveReader.ReadLinuxPackageMetadata` | RPM, Debian binary packages | Identity, dependencies, scripts and configuration files as inert data. Reads headers or the control archive only. See [RPM and Debian packages](#rpm-and-debian-packages). |
 | `ArchiveReader.Extract` / `ExtractAsync` | ZIP, 7z, RAR5, legacy RAR, CAB, MSI, RPM, Debian packages (with `OpenDebAsPackage`), XAR, macOS installer packages (with `OpenPkgAsPackage`), ar, cpio, ISO 9660, WIM, TAR (plain, .tar.gz, .tar.zst, .tar.xz, .tar.lz, .tar.lz4, .tar.bz2, .tar.Z, .tar.br), single gzip, Zstandard, xz, lzip, LZ4, bzip2, LZMA-alone, Unix compress and Brotli files | Verified extraction through a sibling staging directory. With the default `ArchiveExtractionConflict.Fail`, the destination must be absent or empty and the completed directory is published in one move; `Skip`, `Overwrite` and `OverwriteIfNewer` merge verified files into an existing folder and report kept files in `SkippedFiles`. `Progress` reports each extracted file. `ExtractAsync` reads a nonseekable stream asynchronously into private staging. Selecting a TAR, cpio or ISO 9660 link or device record fails extraction by default; `Links` and `UnsupportedMembers` change that. |
 | `ArchiveReader.Entries` / `ReadFiles` for TAR | TAR, plain or compressed with gzip, Zstandard, xz, lzip, LZ4, bzip2, Unix compress or Brotli | Header checksums, numeric fields, extended headers and content bounds are verified; `ReadFiles` applies extraction path checks and returns selected regular files, `Entries` lists every member's metadata including link targets. |
@@ -547,7 +547,7 @@ step from the link's folder without passing through another link. Targets are he
 receives its links in staging, before it is published. In a merge, every link is checked against the destination's
 existing links and folders before any file moves, a hard link may not name a file the merge keeps, and an existing entry at a
 link's path is replaced only under `Overwrite`, because links carry no time for `OverwriteIfNewer`. Links are
-read from TAR, ZIP (Unix-authored members of type `0xA000`), 7z, RAR5, RPM, XAR, macOS installer packages, cpio, ISO 9660, UDF and WIM. Symbolic links use
+read from TAR, ZIP (Unix-authored members of type `0xA000`), 7z, RAR5, legacy RAR, RPM, XAR, macOS installer packages, cpio, ISO 9660, UDF and WIM. Symbolic links use
 the platform's link call; on Windows they need Developer Mode or the privilege to create them.
 `ArchiveExtractionPermission.Execute` restores execute bits and `All` restores the nine read, write and execute
 bits of files; setuid, setgid and sticky bits are never applied, and folders keep the platform's default.
@@ -559,35 +559,48 @@ bits of files; setuid, setgid and sticky bits are never applied, and folders kee
   snapshot each stream from its current position and leave caller streams open. A volume
   set uses one private snapshot that spills after 8 MiB of aggregate input.
 - The volume overload of `ArchiveReader.Extract` accepts ordered streams or explicitly supplied paths. Path
-  sets begin at `.part1.rar` with a consistent digit width, or at `.rar` followed by
+  sets begin at `.part1.rar` (or `.part1.exe`) with a consistent digit width, or at `.rar` followed by
   `.r00`, `.r01` and later suffixes through `.r99`. Old-style paths preserve the
   complete shared stem, including any `.part1` suffix. The reader uses declared
   split and successor fields and accepts exact EOF in the qualified older end-less sets.
   Continuation parts share one entry charge for their logical member. Volume count
   and compressed input have separate limits.
-- Inventory checks headers and preserves raw ASCII names and compression tags. Reads verify
+- Inventory checks headers and preserves names and compression tags. Reads verify
   stored lengths, intermediate packed checksums and the complete logical member CRC-32.
   Represented footer indices are checked during inventory and optional volume CRCs are
   checked before verified data is exposed. Extraction uses portable paths and private staging.
   The header check validates the extent of optional extended-time fields.
   On Linux and macOS, `UnixPermissions` applies the permission bits of regular files
   authored by a Unix host.
-- The version-29 LZ profile (methods `0x31` through `0x35`) reads independent, known-size regular
-  members with up to 128 KiB of match history in a standalone, unencrypted, non-solid
-  archive. Stored members, directories and ordinarily framed unsupported
+- The version-29 LZ profile (methods `0x31` through `0x35`) reads members with any dictionary
+  from 64 KiB to 4 MiB, the range RAR 4 writes. The window grows with the decoded data
+  and stays within `MaxWindowBytes`; a declared dictionary or size allocates nothing by itself.
+  Stored members, directories, links and unsupported
   members can share the archive. Every compressed member starts with fresh
   state. The decoder reads overlapping matches, recent distances and fresh
   or retained Huffman tables within a member. Inventory probes each bounded
   first table. Selected reads verify terminal framing, final padding, packed
   EOF, decoded length and CRC-32. Table and payload work count toward the
-  operation budget. PPMd and VM-filter commands remain unsupported. See the
+  operation budget. The tables of the first 4,096 members are kept and count toward `MaxMetadataBytes`. Those of
+  later members are read again with the content. RAR applies
+  filters to many executables, bitmaps, audio files and tables. The E8, E8/E9, delta, RGB and audio
+  filters that RAR 6.24 writes are reversed, and the CRC-32 is checked on the result. Their buffers count
+  toward `MaxWindowBytes` together with the history, and their work toward `MaxDecompressionWorkBytes`.
+  Ranges that overlap, are out of order or use parameters RAR never writes are rejected as invalid.
+  Filter programs are recognised by size and CRC-32 and never run. A member with an unknown program or
+  the Itanium filter fails on its own with `NotSupportedException` that names the filter, and later
+  members of its solid group still read. The checksum of such a member can't be checked when a later one depends on it.
+  PPMd is unsupported. A PPMd member fails with `NotSupportedException` too, and in a
+  solid group the members after it can't be read either; their message names the member that
+  stopped them. An extraction that selects an unsupported member fails before it publishes anything; leave it out with `Include`. See the
+  [filter notes](../../Build/Archives/RarLegacy/RAR4-FILTERS.md), the
   [general LZ evidence](../../Build/Archives/RarLegacy/GeneralLz/V29-GENERAL-LZ-WIRE.md)
   and the [multi-member evidence](../../Build/Archives/RarLegacy/MultiNonsolid/V29-MULTI-NONSOLID-WIRE.md).
-- The standalone solid profile also reads groups of those version-29 regular
-  members. Reads verify the CRC of each required predecessor and count shared
+- Solid archives read groups of those version-29 members. The first member's dictionary
+  sets the window of its group. Reads verify the CRC of each required predecessor and count shared
   prefix work once per selection. `PlanRead` accounts for decoded predecessors
-  alongside selected bytes. Store payloads in the qualified interleaved layout
-  remain independently readable and do not enter the LZ history. See the
+  alongside selected bytes. Directories, links and stored
+  members between the members of a group don't enter its history and remain independently readable. See the
   [solid state and independent replay](../../Build/Archives/RarLegacy/Solid/README.md).
 - Qualified version-29 compressed volumes accept explicitly ordered old and
   new naming schemes for both independent members and solid groups. The
@@ -595,15 +608,47 @@ bits of files; setuid, setgid and sticky bits are never applied, and folders kee
   physical boundaries, checks the intermediate part CRCs and the represented
   volume CRCs, and verifies the complete decoded member CRC before publication.
   A solid continuation uses the state of its verified predecessors, including
-  members that cross volumes. The profile covers sets of positive-size Unix
-  regular files with ASCII names and ordinary headers, including volume breaks between complete members. Volume
-  footers may include the seven reserved zero bytes and must end at EOF. See the
+  members that cross volumes. A set can mix compressed, stored and empty files, folders and
+  links, encrypted or not. A volume can end between two members, and zero
+  bytes may follow its end record unless it is the last one. Each volume needs an end record. See the
   [compressed-volume wire specification and replay](../../Build/Archives/RarLegacy/CompressedSplit/README.md)
   and the [solid-volume evidence](../../Build/Archives/RarLegacy/CompressedSplit/Combined/README.md).
+- Names are read from the compact Unicode form or from UTF-8. The compact form can
+  lose the high bits of characters outside the basic plane, such as emoji. When the byte
+  name next to it holds the complete name, the reader uses that. A name without the Unicode
+  flag is read as ASCII or UTF-8. For other bytes set `ZipLegacyCodePage`; without it, opening
+  fails with `NotSupportedException`. Path checks run on the decoded name.
+- `Password` opens members and headers encrypted with AES-128 (unpack versions 29 and 36):
+  stored, compressed, solid and split members. Older ciphers return the `RAR_LEGACY_ENCRYPTION`
+  diagnostic. Each salt needs 2^18 SHA-1 rounds, which count towards
+  `MaxDecompressionWorkBytes`. The reader keeps up to 64 derived keys and clears them when it is
+  disposed. RAR uses only the first 127 UTF-16 code units of a password.
+- The format stores no password check. A wrong password is only noticed when a header or
+  member fails its checksum, so `OfficePasswordException` with the reason `Incorrect` can also
+  mean damaged data. No content is returned before the member's CRC-32 matches.
+- Windows up to 4 MiB were checked with constructed archives that use the first and last distance of
+  each step, and mixed volume sets with sets made by RAR 6.24.
+- Compressed, solid and split encrypted members, encrypted headers and a 60-character password
+  were checked with archives made by RAR 6.24. Stored members of version 36 and members without
+  a salt were checked with constructed archives that 7-Zip 26.06 also reads.
+- RAR 6.24 for macOS keeps only the low 16 bits of password characters outside the basic plane.
+  An archive it made with `😀` in the password opens when `\uF600` replaces that character.
+  The reader doesn't try this by itself.
+- `ArchiveReader.Comment` returns the archive comment when it is marked as UTF-16 or is plain
+  ASCII. It is null for a comment in another 8-bit encoding, because the archive doesn't say
+  which one, and for a damaged comment. Recovery records, other service records and
+  the older comment, authenticity and recovery blocks are skipped by their declared sizes.
+- Symbolic links from Unix hosts are listed with their target and follow
+  `ArchiveExtractionOptions.Links`. A link inside a solid group is listed without its target.
+- The marker is searched in the first 1 MiB and must be followed by a valid main header. In a
+  volume set the first volume can be the self-extracting file, named `.exe` or `.sfx`, when it is a path or a
+  seekable stream. Other data after
+  the end record is accepted only behind such a module.
 - Unsupported compressed profiles return the `RAR_LEGACY_COMPRESSION` inspection diagnostic.
   The [independent fixture provenance](../OfficeIMO.Archives.Tests/Fixtures/IndependentRarLegacy/README.md)
   records producer files and separately checked checksum cases.
-  The [wire specification and replay](../../Build/Archives/RarLegacy/README.md) document both volume layouts.
+  The [wire specification and replay](../../Build/Archives/RarLegacy/README.md) document both volume layouts,
+  and the [format notes](../../Build/Archives/RarLegacy/RAR4-SUPPLEMENT.md) names, encryption, comments and links.
 
 ## RAR5 reading
 

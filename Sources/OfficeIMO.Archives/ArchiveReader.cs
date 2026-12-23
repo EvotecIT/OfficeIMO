@@ -190,7 +190,7 @@ public sealed partial class ArchiveReader : IDisposable {
                 ThrowIfRarLegacyStructureInvalid(entry);
                 ThrowIfRar5StructureInvalid(entry);
                 if (entry.Diagnostic != null && entry.Diagnostic.Code is not
-                    (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired or Rar5EncryptionRecord.PasswordRequired))
+                    (ZipArchiveContent.PasswordRequired or SevenZipAes.PasswordRequired or Rar5EncryptionRecord.PasswordRequired or RarLegacyArchive.PasswordRequired))
                     throw new NotSupportedException(entry.Diagnostic.Code + ": " + entry.Diagnostic.Message);
                 // A view keeps the snapshot alive, so it is only returned where the caller did not ask for the bytes in memory.
                 if (allowSpill && OpenStoredRange(ordinal, cancellationToken) is { } range) return range;
@@ -266,6 +266,7 @@ public sealed partial class ArchiveReader : IDisposable {
             _database = null; _databaseSource = null; _cabinets.Clear();
             _tar?.Dispose(); _tar = null; _tarMembers = null;
             _retiredContainerWork = (_sevenZip?.Work ?? 0) + (_rar5?.Work ?? 0) + (_rarLegacy?.Work ?? 0) + (_package?.Work ?? 0);
+            _rarLegacy?.Dispose();
             _rarLegacy = null;
             _rarLegacySnapshots?.Dispose();
             _rarLegacySnapshots = null;

@@ -485,7 +485,7 @@ using var prefixed = ArchiveReader.Open("backup.sfx", new ArchiveReaderOptions {
 
 Pass the same list to `ArchiveReader.Extract` to publish a verified extraction.
 
-For legacy RAR, pass the first `.rar` and its `.r00`, `.r01` and later paths, or `.part01.rar`, `.part02.rar` and later paths. See the [legacy RAR support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md#legacy-rar-reading) for the compressed and solid profiles.
+For legacy RAR, pass the first `.rar` and its `.r00`, `.r01` and later paths, or `.part01.rar`, `.part02.rar` and later paths. See the [legacy RAR support matrix](https://github.com/EvotecIT/OfficeIMO/blob/master/Sources/OfficeIMO.Archives/SUPPORT.md#legacy-rar-reading) for the compressed, solid and encrypted profiles. Archives RAR 6.24 writes with default settings open, including executables and other files it compresses with a filter; members that use PPMd fail on their own with `NotSupportedException`.
 
 ## Read encrypted ZIP members
 
@@ -497,6 +497,8 @@ using OfficeIMO.Archives;
 using var package = ArchiveReader.Open(new MemoryStream(packageBytes), new ArchiveReaderOptions { Password = password });
 var files = package.ReadFiles();
 ```
+
+Legacy RAR members and headers encrypted with AES-128 use the same option. That format has no password check, so a wrong password and damaged data raise the same exception.
 
 A missing password, or one that fails the member's password check, raises `OfficePasswordException`; its `Reason` (`Required` or `Incorrect`) tells the two apart and `Item` names the member. The password checks are short (two bytes for WinZip AES, one for ZipCrypto), so a wrong password occasionally passes them: for WinZip AES it then fails the authentication code and raises `OfficeInvalidFileException`, and for an empty ZipCrypto member, which has no data to fail a CRC, it goes undetected. Opening without a password still lists encrypted members, with the `ZIP_PASSWORD` diagnostic and their real compression method. WinZip AES members are authenticated before any plaintext is returned: a changed ciphertext or authentication-code byte raises `OfficeInvalidFileException` at the offset of the authentication code. A changed salt or password-verifier byte usually fails the password check first and raises `OfficePasswordException`. AE-2 members store no CRC, so the authentication code is their only integrity check; AE-1 members check both. Traditional ZipCrypto has a one-byte password check, so a wrong password can also surface as a Deflate or CRC failure after decoding; that case is reported as `OfficePasswordException` too, since it cannot be told apart from a damaged member. ZipCrypto is weak encryption and only keeps out casual readers. WinZip AES uses the platform's AES, HMAC-SHA1 and PBKDF2, which browser WebAssembly does not provide.
 

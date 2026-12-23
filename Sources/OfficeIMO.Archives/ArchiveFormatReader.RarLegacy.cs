@@ -17,14 +17,14 @@ internal static partial class ArchiveFormatReader {
         ArchiveMemberReadOptions? options = null, CancellationToken cancellationToken = default) {
         var limits = (options ?? new ArchiveMemberReadOptions()).Limits();
         using var snapshots = RarLegacyVolumeSources.Snapshot(volumes, limits, cancellationToken);
-        var archive = RarLegacyArchive.Open(snapshots.Volumes, limits, cancellationToken);
+        using var archive = RarLegacyArchive.Open(snapshots.Volumes, limits, cancellationToken);
         return ReadRarLegacy(archive, limits, cancellationToken);
     }
 
     private static IReadOnlyList<ArchiveMemberData> ReadRarLegacy(RarLegacyArchive archive, ArchiveLimits limits,
         CancellationToken cancellationToken) {
         var results = new List<ArchiveMemberData>();
-        var selection = SelectRarLegacy(archive, limits, out _, cancellationToken);
+        var selection = SelectRarLegacy(archive, limits, out _, links: false, cancellationToken);
         var groupedPayloads = archive.HasSolidGroups
             ? archive.ReadSelectedPayloads(archive.PlanSelection(selection, cancellationToken), cancellationToken)
             : null;
@@ -37,17 +37,19 @@ internal static partial class ArchiveFormatReader {
         return results.AsReadOnly();
     }
 
-    internal static List<int> SelectRarLegacy(RarLegacyArchive archive, ArchiveLimits limits, out string?[] targets,
+    /// <summary>Selects the files, and with <paramref name="links"/> also the symbolic links, whose content is their target.</summary>
+    internal static List<int> SelectRarLegacy(RarLegacyArchive archive, ArchiveLimits limits, out string?[] targets, bool links,
         CancellationToken token) {
         targets = ArchivePaths.Select(limits, archive.Members.Count, ordinal => (archive.Members[ordinal].Name,
-            archive.Members[ordinal].RelativePath, archive.Members[ordinal].IsDirectory ? ArchiveEntryKind.Directory : ArchiveEntryKind.File), token);
+            archive.Members[ordinal].RelativePath, archive.Members[ordinal].Kind), token);
         var selection = new List<int>();
         long total = 0;
         for (int ordinal = 0; ordinal < archive.Members.Count; ordinal++) {
             token.ThrowIfCancellationRequested();
             var member = archive.Members[ordinal];
             if (member.IsDirectory || targets[ordinal] == null) continue;
-            member.EnsureReadable();
+            if (member.Kind == ArchiveEntryKind.SymbolicLink && !links) continue;
+            archive.EnsureReadable(member);
             ArchiveLimits.Add(ref total, member.Length, limits.Expanded, nameof(ArchiveMemberReadOptions.MaxExpandedBytes));
             selection.Add(ordinal);
         }

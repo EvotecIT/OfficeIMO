@@ -123,8 +123,11 @@ internal static partial class ArchiveExtractor {
                 case ArchiveFormatKind.Msi: ExtractMsi(source, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormatKind.SevenZip: ExtractSevenZip(source, staging, limits, files, ref total, cancellationToken); break;
                 case ArchiveFormatKind.Rar5: total = StageRar5(Rar5Archive.Open(source, limits, cancellationToken), staging, limits, files, cancellationToken); break;
-                case ArchiveFormatKind.RarLegacy: total = StageRarLegacy(RarLegacyArchive.Open(new[] { source }, limits, cancellationToken),
-                    staging, limits, files, cancellationToken); break;
+                case ArchiveFormatKind.RarLegacy: {
+                    using var archive = RarLegacyArchive.Open(new[] { source }, limits, cancellationToken);
+                    total = StageRarLegacy(archive, staging, limits, files, cancellationToken);
+                    break;
+                }
                 case ArchiveFormatKind.Zip: ExtractZip(source, staging, limits, files, ref total, cancellationToken, zipVolumeStarts); break;
                 case ArchiveFormatKind.Ar:
                 case ArchiveFormatKind.Cpio:
@@ -306,6 +309,7 @@ internal static partial class ArchiveExtractor {
                         || identifier.AsSpan().SequenceEqual("BEA01"u8)))
                     return ArchiveFormatKind.Iso9660;
             }
+            if (RarLegacySignature.TryFind(source, token, out _, out _)) return ArchiveFormatKind.RarLegacy;
             if (headerLength >= 8 && Rar5Signature.TryFind(source, token)) return ArchiveFormatKind.Rar5;
             if (cpio) return ArchiveFormatKind.Cpio;
             if (TarArchiveContent.MayBeEmptyArchive(source, header, headerLength)) return ArchiveFormatKind.Tar;
