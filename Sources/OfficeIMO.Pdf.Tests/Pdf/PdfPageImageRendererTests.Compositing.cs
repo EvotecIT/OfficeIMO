@@ -118,6 +118,9 @@ public partial class PdfPageImageRendererTests {
         AssertNear(raster.GetPixel(raster.Width / 8, raster.Height / 2), lowerR, lowerG, lowerB);
         AssertNear(raster.GetPixel(raster.Width * 3 / 8, raster.Height / 2), overlapR, overlapG, overlapB);
         Assert.Empty(result.CapabilityDiagnostics);
+        // SVG has neither kind of group.
+        Assert.Contains(PdfDocument.Load(pdf).ToImages(new PdfImageExportOptions { Format = OfficeImageExportFormat.Svg })
+            .Single().Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Approximation);
 
         static void AssertNear(OfficeColor actual, int r, int g, int b) => Assert.True(
             Math.Abs(actual.R - r) <= 2 && Math.Abs(actual.G - g) <= 2 && Math.Abs(actual.B - b) <= 2,

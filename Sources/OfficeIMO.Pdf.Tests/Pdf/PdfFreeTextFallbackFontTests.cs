@@ -41,8 +41,32 @@ public sealed class PdfFreeTextFallbackFontTests {
         Assert.Contains(Drawable, PdfReadDocument.Open(flattened).ExtractText(), StringComparison.Ordinal);
     }
 
-    private static bool HasGreekAndCyrillicFont() =>
-        new PdfCreateOptions().TextFallbacks().EmbeddedFontFallbacks?.PlanText(Drawable).IsFullyCovered == true;
+    [Fact]
+    public void StyledRightToLeftTextIsOrderedAcrossTheWholeLine() {
+        if (!HasFont("\u05D0\u05D1")) return;
+        byte[] source = BuildFreeTextPdf("a\u05D0\u05D1", "<body><p>a&#x5D0;<b>&#x5D1;</b></p></body>");
+
+        IReadOnlyList<PdfTextSpan> spans = PdfReadDocument.Open(PdfDocument.Load(source).Annotations.Flatten().Bytes).Pages[0].GetTextSpans();
+
+        double X(string text) => Assert.Single(spans, span => span.Text.Contains(text, StringComparison.Ordinal)).X;
+        Assert.True(X("a") < X("\u05D1") && X("\u05D1") < X("\u05D0"), string.Join("; ", spans.Select(span => span.Text + " " + span.X)));
+    }
+
+    [Fact]
+    public void LatinWordsBesideOtherScriptsWrapInsideTheAnnotation() {
+        if (!HasGreekAndCyrillicFont()) return;
+        byte[] source = BuildFreeTextPdf("Ω " + string.Join(" ", Enumerable.Repeat("MMMM", 12)));
+
+        IReadOnlyList<PdfTextSpan> spans = PdfReadDocument.Open(PdfDocument.Load(source).Annotations.Flatten().Bytes).Pages[0].GetTextSpans();
+
+        // Helvetica draws MMMM and a space 50.5 points wide at 14 points; the annotation is 180 wide.
+        Assert.All(spans, span => Assert.True(span.X + span.Advance <= 194D, span.Text + " " + span.X + " " + span.Advance));
+    }
+
+    private static bool HasGreekAndCyrillicFont() => HasFont(Drawable);
+
+    private static bool HasFont(string text) =>
+        new PdfCreateOptions().TextFallbacks().EmbeddedFontFallbacks?.PlanText(text).IsFullyCovered == true;
 
     private static int CountInk(OfficeRasterImage image) {
         int count = 0;
@@ -52,12 +76,12 @@ public sealed class PdfFreeTextFallbackFontTests {
         return count;
     }
 
-    private static byte[] BuildFreeTextPdf(string contents) {
+    private static byte[] BuildFreeTextPdf(string contents, string? richContents = null) {
         string hex = string.Concat(Encoding.BigEndianUnicode.GetBytes(contents).Select(static value => value.ToString("X2")));
         return Encoding.ASCII.GetBytes("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n" +
             "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n" +
             "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Annots [4 0 R] >>\nendobj\n" +
             "4 0 obj\n<< /Type /Annot /Subtype /FreeText /Rect [10 50 190 90] /DA (/Helv 14 Tf 0 g) /BS << /W 0 >> /Contents <FEFF" +
-            hex + "> >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n");
+            hex + ">" + (richContents == null ? string.Empty : " /RC (" + richContents + ")") + " >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n");
     }
 }

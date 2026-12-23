@@ -6,7 +6,7 @@ namespace OfficeIMO.Drawing;
 internal static partial class OfficeDrawingSvgExporter {
     private static void AppendEffectGroup(StringBuilder sb, OfficeDrawingEffectGroup effectGroup, IOfficeRasterImageCodec? imageCodec, string idPrefix, ref int gradientId, ref int clipPathId, System.Threading.CancellationToken cancellationToken, SvgTilingExpansionBudget tilingExpansionBudget, OfficeDrawingRasterRenderOptions rasterOptions, OfficeTransform rasterTransform, OfficeRasterCanvas textMetrics, bool textAsPaths, SvgFontUsage fontUsage) {
         if (effectGroup.Opacity <= 0D) return;
-        if (effectGroup.InnerDrawing.CompositesOverBackdrop) effectGroup = DistributeGroupEffects(effectGroup);
+        if (effectGroup.InnerDrawing.CompositesOverBackdrop) effectGroup = DistributeGroupEffects(effectGroup, rasterOptions);
         textMetrics = textMetrics.WithDrawingTextProfile(effectGroup.InnerDrawing);
         rasterTransform = effectGroup.Transform.Then(rasterTransform);
         string? maskId = null;
@@ -29,9 +29,14 @@ internal static partial class OfficeDrawingSvgExporter {
 
     // SVG isolates every group that has opacity, blending or a mask, which would hide the backdrop from the blend modes
     // inside. Giving each element the group's effects keeps those; only elements that overlap show through each other.
-    private static OfficeDrawingEffectGroup DistributeGroupEffects(OfficeDrawingEffectGroup group) {
+    private static OfficeDrawingEffectGroup DistributeGroupEffects(OfficeDrawingEffectGroup group, OfficeDrawingRasterRenderOptions options) {
         if (group.Opacity >= 1D && group.BlendMode == OfficeBlendMode.Normal && group.SoftMask == null) return group;
         OfficeDrawing inner = group.InnerDrawing;
+        if (inner.Elements.Count > 1) {
+            options.DiagnosticSink?.Add(OfficeImageExportDiagnostics.Create(OfficeDiagnosticSeverity.Warning, "SvgTransparencyGroupSimplified",
+                "SVG cannot blend a whole group with the page below it, so the group's effects were applied to each of its elements. Elements that overlap can show through each other.",
+                options.DiagnosticSource, OfficeConversionLossKind.Approximation));
+        }
         var members = new OfficeDrawing(inner.Width, inner.Height) {
             TextShapingProvider = inner.TextShapingProvider, TextShapingLanguage = inner.TextShapingLanguage, CompositesOverBackdrop = true
         };

@@ -52,11 +52,14 @@ internal static partial class OfficeDrawingRasterRenderer {
             OfficeDiagnosticSeverity.Warning, GroupSimplifiedCode, message, canvas.DiagnosticSource, OfficeConversionLossKind.Approximation));
 
         OfficeRasterImage Paint(OfficeDrawing content, OfficeRasterImage? initial, bool coverageOnly) {
-            long before = canvas.TransformedTextBudget.IntermediatePixels;
+            long before = budget.IntermediatePixels, textBefore = budget.Pixels;
             OfficeRasterImage painted = RenderEffectLayer(content, canvas, scaleX, scaleY, imageCodec, maximumRasterPixels,
                 cancellationToken, allocationPlan, initial, coverageOnly);
             // Another pass over the same content reuses what this one needed for nested surfaces.
-            if (coverageOnly) canvas.TransformedTextBudget.ReleaseIntermediateSurfacePixels(canvas.TransformedTextBudget.IntermediatePixels - before);
+            if (coverageOnly) {
+                budget.ReleaseIntermediateSurfacePixels(budget.IntermediatePixels - before);
+                budget.Pixels = textBefore;
+            }
             return painted;
         }
 

@@ -574,9 +574,11 @@ internal static partial class PdfAnnotationDictionaryBuilder {
     }
 
     private static double MeasureFreeTextRichRun(string text, PdfFreeTextRichTextRun style, double defaultFontSize, PdfFreeTextFallbackFonts? fallbackFonts) =>
-        fallbackFonts != null && PdfFreeTextFallbackFonts.IsNeededFor(text)
-            ? fallbackFonts.Measure(text, style.Bold, style.Italic, style.FontSize ?? defaultFontSize)
-            : EstimateWinAnsiTextWidth(text, style.FontSize ?? defaultFontSize);
+        fallbackFonts == null ? EstimateWinAnsiTextWidth(text, style.FontSize ?? defaultFontSize)
+            : PdfFreeTextFallbackFonts.IsNeededFor(text) ? fallbackFonts.Measure(text, style.Bold, style.Italic, style.FontSize ?? defaultFontSize)
+            // A word joins either kind of line, and each kind places standard text by its own measure.
+            : Math.Max(EstimateWinAnsiTextWidth(text, style.FontSize ?? defaultFontSize),
+                fallbackFonts.Measure(text, style.Bold, style.Italic, style.FontSize ?? defaultFontSize));
 
     /// <summary>Splits a line into parts drawn with one font each, in the order they are seen from left to right.</summary>
     private static List<(PdfFreeTextRichTextRun Run, PdfFreeTextFallbackFonts.Piece Piece)> LayoutFreeTextFallbackLine(List<PdfFreeTextRichTextRun> line, PdfFreeTextFallbackFonts fallbackFonts) {
@@ -595,15 +597,26 @@ internal static partial class PdfAnnotationDictionaryBuilder {
         string whole = string.Concat(pieces.Select(static item => item.Piece.Text));
         if (pieces.Count < 2 || !OfficeIMO.Drawing.OfficeUnicodeBidi.ContainsRightToLeft(whole)) return pieces;
         byte[] levels = OfficeIMO.Drawing.OfficeUnicodeBidi.Resolve(OfficeIMO.Drawing.OfficeUnicodeBidi.ToScalars(whole, out int[] starts), null).Levels;
-        var pieceLevels = new int[pieces.Count];
+        // Only parts of one direction can move on their own, so a part that mixes directions is cut where they meet.
+        var directed = new List<(PdfFreeTextRichTextRun Run, PdfFreeTextFallbackFonts.Piece Piece)>(pieces.Count);
+        var directedLevels = new List<int>(pieces.Count);
         int scalar = 0, offset = 0;
-        for (int index = 0; index < pieces.Count; index++) {
-            offset += pieces[index].Piece.Text.Length;
-            int level = int.MaxValue;
-            for (; scalar < starts.Length && starts[scalar] < offset; scalar++) level = Math.Min(level, levels[scalar]);
-            pieceLevels[index] = level == int.MaxValue ? 0 : level;
+        foreach ((PdfFreeTextRichTextRun run, PdfFreeTextFallbackFonts.Piece piece) in pieces) {
+            int end = offset + piece.Text.Length, start = offset;
+            while (start < end) {
+                int level = levels[scalar];
+                while (scalar < starts.Length && starts[scalar] < end && levels[scalar] == level) scalar++;
+                int stop = scalar < starts.Length ? Math.Min(end, starts[scalar]) : end;
+                foreach (PdfFreeTextFallbackFonts.Piece part in stop - start == piece.Text.Length
+                    ? new[] { piece } : fallbackFonts.Layout(whole.Substring(start, stop - start), run.Bold, run.Italic)) {
+                    directed.Add((run, part));
+                    directedLevels.Add(level);
+                }
+                start = stop;
+            }
+            offset = end;
         }
-        return OfficeIMO.Drawing.OfficeUnicodeBidi.ReorderItems(pieceLevels).Select(index => pieces[index]).ToList();
+        return OfficeIMO.Drawing.OfficeUnicodeBidi.ReorderItems(directedLevels.ToArray()).Select(index => directed[index]).ToList();
     }
 
     private static void AppendFreeTextFallbackLine(StringBuilder content, List<(PdfFreeTextRichTextRun Run, PdfFreeTextFallbackFonts.Piece Piece)> pieces, double x, double y, double defaultFontSize, global::OfficeIMO.OfficeColor defaultTextColor, List<(string Name, PdfStandardFont Font)> resources) {
