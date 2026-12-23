@@ -331,7 +331,7 @@ public sealed class JsonData {
                 case JsonDataKind.String: return StringComparer.Ordinal.GetHashCode(value._string!);
                 default:
                     // Exact numbers are normalized, so equal values have equal fields.
-                    return value._hasExact ? value._exact.Mantissa.GetHashCode() ^ value._exact.Exponent * 397 : value._double.GetHashCode();
+                    return value._hasExact ? value._exact.GetHashCode() : value._double.GetHashCode();
             }
         }
     }
@@ -375,7 +375,7 @@ public sealed class JsonData {
         bool parsed = OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out value);
         if (hasExact) {
             // .NET Framework reports overflow instead of returning infinity.
-            if (!parsed) value = exact.Mantissa.Sign < 0 ? double.NegativeInfinity : double.PositiveInfinity;
+            if (!parsed) value = exact.Sign < 0 ? double.NegativeInfinity : double.PositiveInfinity;
             return true;
         }
         // Number text the exact parser rejects has an exponent beyond its range; a double would silently turn it into

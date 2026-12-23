@@ -260,11 +260,8 @@ internal static class YamlTrivia {
     /// <summary>The root's gap starts after <c>---</c>, or after the previous document when there is no marker.</summary>
     public static int DocumentContentStart(YamlDocumentPart part) {
         if (part.HasStartMarker) return part._markerEnd;
-        IReadOnlyList<YamlDocumentPart> parts = part._document.Documents;
-        for (int i = 0; i < parts.Count; i++) {
-            if (ReferenceEquals(parts[i], part)) return i == 0 ? 0 : parts[i - 1]._end;
-        }
-        return part._start;
+        int index = PartIndex(part);
+        return index < 0 ? part._start : index == 0 ? 0 : part._document.Documents[index - 1]._end;
     }
 
     /// <summary>
@@ -445,10 +442,16 @@ internal static class YamlTrivia {
 
     private static int PartIndex(YamlDocumentPart part) {
         IReadOnlyList<YamlDocumentPart> parts = part._document.Documents;
+        // Parts are mostly visited in order, and a search from the start for each would make a file with many documents
+        // take time in proportion to the square of their number. Whatever moved, the remembered place is checked first.
+        int known = part._indexHint;
+        if (known < parts.Count && ReferenceEquals(parts[known], part)) return known;
+        int index = -1;
         for (int i = 0; i < parts.Count; i++) {
-            if (ReferenceEquals(parts[i], part)) return i;
+            parts[i]._indexHint = i;
+            if (ReferenceEquals(parts[i], part)) index = i;
         }
-        return -1;
+        return index;
     }
 
     // ------------------------------------------------------------------ text helpers

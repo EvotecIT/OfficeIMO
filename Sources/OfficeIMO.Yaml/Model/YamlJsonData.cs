@@ -105,6 +105,7 @@ internal sealed class YamlJsonData {
                 // An explicit !!int tag on text that is not integer syntax, such as 1.5, keeps the text.
                 if (!YamlSchemaResolver.IsInteger(scalar.Value.AsSpan(), scalar.Schema)) break;
                 if (scalar.TryGetValue(out decimal exact)) return JsonData.CreateNumber(exact, location);
+                if (YamlSchemaResolver.IsPlainDecimal(scalar.Value.AsSpan(), scalar.Schema)) return JsonData.ParseNumber(scalar.Value, location);
                 // Decimal integers beyond decimal range stay exact, as the untyped reader keeps them as BigInteger.
                 if (YamlBigIntegerConverter.TryParse(scalar.Value.AsSpan(), out BigInteger big)) {
                     return JsonData.ParseNumber(big.ToString(CultureInfo.InvariantCulture), location);
@@ -133,6 +134,9 @@ internal sealed class YamlJsonData {
             case YamlScalarKind.Integer:
                 if (YamlSchemaResolver.TryParseInt64(scalar.ValueSpan, scalar.NumericSchema, out long integer)) {
                     return JsonData.CreateNumber(integer, location);
+                }
+                if (YamlSchemaResolver.IsInteger(scalar.ValueSpan, scalar.NumericSchema) && YamlSchemaResolver.IsPlainDecimal(scalar.ValueSpan, scalar.NumericSchema)) {
+                    return JsonData.ParseNumber(scalar.Value, location);
                 }
                 if (YamlSchemaResolver.TryParseBigInteger(scalar.ValueSpan, scalar.NumericSchema, out BigInteger big)) {
                     return JsonData.ParseNumber(big.ToString(CultureInfo.InvariantCulture), location);

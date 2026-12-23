@@ -342,7 +342,7 @@ internal sealed class YamlMerge {
         if (_options.MergePatch && newKind is YamlScalarKind.Integer or YamlScalarKind.Float) {
             if (kind == newKind && YamlSchemaResolver.ExactNumbersEqual(target, incoming)) return false;
             if (newKind == YamlScalarKind.Float && YamlSchemaResolver.TryParseExactNumber(incoming, out JsonExactNumber exact)) {
-                newText = exact.Mantissa.IsZero && incoming.ValueSpan[0] == '-' ? "-0.0" : YamlScalarFormat.Format(exact);
+                newText = exact.Sign == 0 && incoming.ValueSpan[0] == '-' ? "-0.0" : YamlScalarFormat.Format(exact);
             }
         } else if (kind == newKind && text == newText && tag == newTag) {
             return false;
@@ -503,7 +503,7 @@ internal sealed class YamlMerge {
                         return new YamlScalar(integer.ToString(CultureInfo.InvariantCulture), YamlStyle.Plain);
                     }
                     if (kind == YamlScalarKind.Float && YamlSchemaResolver.TryParseExactNumber(scalar, out JsonExactNumber exact)) {
-                        string text = exact.Mantissa.IsZero && scalar.ValueSpan[0] == '-' ? "-0.0" : YamlScalarFormat.Format(exact);
+                        string text = exact.Sign == 0 && scalar.ValueSpan[0] == '-' ? "-0.0" : YamlScalarFormat.Format(exact);
                         return new YamlScalar(text, YamlStyle.Plain);
                     }
                     Data(scalar, out _, out string canonical, out _);

@@ -116,8 +116,7 @@ public static partial class HtmlResourcePipeline {
 
         private static bool TryReadFaces(string css, IReadOnlyList<IReadOnlyDictionary<string, string>> rawRules, bool isOutline,
             List<(HtmlCssFontFaceDefinition, FontFaceCondition[])> faces) {
-            CssParser parser = HtmlCssProviderParsers.Declarations;
-            ICssStyleSheet stylesheet = parser.ParseStyleSheet(css);
+            ICssStyleSheet stylesheet = HtmlCssProviderParsers.ParseStyleSheet(css);
             var rawDescriptors = new Dictionary<ICssFontFaceRule, IReadOnlyDictionary<string, string>>();
             int rawRuleIndex = 0;
             foreach (ICssRule rule in stylesheet.Rules) {

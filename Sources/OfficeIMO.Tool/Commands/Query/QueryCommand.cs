@@ -267,5 +267,5 @@ JSON input uses strict syntax. YAML results that cannot be represented faithfull
 
     // Write the exact decimal value, including magnitudes outside the CLR numeric types.
     private static string NumberText(JsonData value) =>
-        value.HasExact && value.Exact.Mantissa.IsZero && double.IsNegative(value.GetDouble()) ? "-0" : value.ToString();
+        value.HasExact && value.Exact.Sign == 0 && double.IsNegative(value.GetDouble()) ? "-0" : value.ToString();
 }

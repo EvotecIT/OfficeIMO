@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "pr": 4711,
+  "packages": [
+    "OfficeIMO.Reader.Core",
+    "OfficeIMO.Reader.Email",
+    "OfficeIMO.Reader.Archives"
+  ],
+  "description": "A small email that holds thousands of emails inside one another no longer ends the process. Content nested in emails, archives and other files is read up to 64 levels deep unless `ReaderResourceLimits.MaxNestedDepth` sets another limit."
+}

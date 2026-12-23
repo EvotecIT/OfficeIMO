@@ -128,7 +128,7 @@ public sealed class YamlLoadOptions {
 
     /// <summary>
     /// Gets or sets the maximum number of nodes one document's aliases stand for when resolved, counting nested aliases
-    /// at every use. Defaults to 100,000. The load measures it without expanding anything, so a "billion laughs" input
+    /// at every use and a long scalar as one more node per 1,024 characters. Defaults to 100,000. The load measures it without expanding anything, so a "billion laughs" input
     /// fails in time proportional to its size, and every resolved view of a loaded document stays within the bound.
     /// </summary>
     public int MaxAliasExpansion {

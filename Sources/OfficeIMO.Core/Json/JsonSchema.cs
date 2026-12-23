@@ -258,7 +258,7 @@ public sealed partial class JsonSchema {
                 case "const": node.Const = value; break;
                 case "multipleOf":
                     node.MultipleOf = ReadNumber(value, keyword);
-                    if (node.MultipleOf.HasExact ? node.MultipleOf.Exact.Mantissa.Sign <= 0 : !(node.MultipleOf.DoubleValue > 0)) throw Invalid(value, "'multipleOf' must be greater than 0");
+                    if (node.MultipleOf.HasExact ? node.MultipleOf.Exact.Sign <= 0 : !(node.MultipleOf.DoubleValue > 0)) throw Invalid(value, "'multipleOf' must be greater than 0");
                     break;
                 case "maximum": node.Maximum = ReadNumber(value, keyword); break;
                 case "minimum": node.Minimum = ReadNumber(value, keyword); break;

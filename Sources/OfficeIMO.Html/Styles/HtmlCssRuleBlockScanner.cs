@@ -82,6 +82,76 @@ internal static class HtmlCssRuleBlockScanner {
         return closures;
     }
 
+    /// <summary>
+    /// Whether blocks, functions and brackets of any kind nest deeper than <paramref name="maximumDepth"/>. Only a closing
+    /// bracket that matches the innermost open one lowers the depth, as in CSS.
+    /// </summary>
+    internal static bool IsNestedDeeperThan(string css, int maximumDepth) {
+        // Most text has too few brackets to nest that deep, whatever they mean.
+        int brackets = 0;
+        foreach (char current in css) {
+            if (current is '(' or '[' or '{') brackets++;
+        }
+        if (brackets <= maximumDepth) return false;
+
+        var closers = new char[maximumDepth];
+        int depth = 0;
+        int identifierLength = 0;
+        bool identifierMatchesUrl = true;
+        for (int index = 0; index < css.Length; index++) {
+            char current = css[index];
+            if (current == '\\' && HtmlCssEscapeDecoder.TryDecodeEscape(css, index, out string decoded, out int consumedCharacters)) {
+                AppendIdentifier(decoded, ref identifierLength, ref identifierMatchesUrl);
+                index += consumedCharacters - 1;
+                continue;
+            }
+            if (IsIdentifierCharacter(current)) {
+                AppendIdentifier(current, ref identifierLength, ref identifierMatchesUrl);
+                continue;
+            }
+            bool isUrl = identifierMatchesUrl && identifierLength == 3;
+            ResetIdentifier(ref identifierLength, ref identifierMatchesUrl);
+            if (current is '"' or '\'') {
+                index = SkipString(css, index);
+            } else if (current == '/' && index + 1 < css.Length && css[index + 1] == '*') {
+                index = css.IndexOf("*/", index + 2, StringComparison.Ordinal);
+                if (index < 0) return false;
+                index++;
+            } else if (current == '(' && isUrl && !IsQuotedUrl(css, index)) {
+                index = SkipUrl(css, index);
+            } else if (current is '(' or '[' or '{') {
+                if (depth == maximumDepth) return true;
+                closers[depth++] = current == '(' ? ')' : current == '[' ? ']' : '}';
+            } else if (depth > 0 && current == closers[depth - 1]) {
+                depth--;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>Returns the index of the closing quote, or of the line break that ends a broken string.</summary>
+    private static int SkipString(string css, int open) {
+        int index = open + 1;
+        while (index < css.Length && css[index] != css[open] && !IsCssNewline(css[index])) {
+            // An escaped line break continues the string, and CRLF is one line break.
+            if (css[index] == '\\') index += index + 2 < css.Length && css[index + 1] == '\r' && css[index + 2] == '\n' ? 3 : 2;
+            else index++;
+        }
+        return index;
+    }
+
+    private static bool IsQuotedUrl(string css, int open) {
+        int index = open + 1;
+        while (index < css.Length && char.IsWhiteSpace(css[index])) index++;
+        return index < css.Length && (css[index] is '"' or '\'');
+    }
+
+    private static int SkipUrl(string css, int open) {
+        int index = open + 1;
+        while (index < css.Length && css[index] != ')') index += css[index] == '\\' ? 2 : 1;
+        return index;
+    }
+
     /// <summary>Whether the block opened at <paramref name="open"/> is introduced by a literal <c>@font-face</c> keyword.</summary>
     internal static bool IsFontFaceBlock(string css, int open) {
         int cursor = open - 1;

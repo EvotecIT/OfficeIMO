@@ -142,7 +142,7 @@ internal ref struct YamlTreeBuilder {
                         AddKey(record, in ev, properties);
                     }
                     parent.Children++;
-                    parent.Expanded = Saturate(parent.Expanded + 1);
+                    parent.Expanded = Saturate(parent.Expanded + ScalarSize(in ev));
                     break;
                 }
                 case YamlTokenType.Alias:
@@ -242,13 +242,16 @@ internal ref struct YamlTreeBuilder {
         AddToParent(record, size);
     }
 
+    /// <summary>What a scalar adds to the expansion: one node, and one more for every 1,024 characters of its text.</summary>
+    private static long ScalarSize(in YamlEvent ev) => 1 + (ev.ValueEnd - ev.ValueStart) / 1024;
+
     private void SetProperties(int record, YamlReader reader, in YamlEvent ev, bool open) {
         if (ev.AnchorStart < 0 && !ev.HasTag) return;
         int row = _table.AddProperties();
         _table.Records[record].Props = row;
         ref YamlRecordProperties properties = ref _table.Properties[row];
         properties.Tag = reader.Tag;
-        properties.ExpandedSize = 1;
+        properties.ExpandedSize = ev.Type == YamlTokenType.Scalar ? ScalarSize(in ev) : 1;
         properties.AnchorStart = -1;
         if (ev.AnchorStart < 0) return;
         properties.AnchorStart = ev.AnchorStart;

@@ -257,10 +257,14 @@ namespace OfficeIMO.Word.Html {
             var cacheKey = ComputeHash(css);
             if (!_stylesheetCache.TryGetValue(cacheKey, out var rules)) {
                 try {
-                    var sheet = _cssParser.ParseStyleSheet(css);
+                    var sheet = HtmlCssProviderParsers.ParseStyleSheet(css);
                     _useCanonicalLayerCascade |= ContainsLayerRule(sheet.Rules);
                     rules = sheet.Rules.OfType<ICssStyleRule>().ToArray();
                     _stylesheetCache[cacheKey] = rules;
+                } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Html) {
+                    ThrowLimitExceeded(_options, exception.Code!, exception.Message,
+                        exception.LimitName, exception.Actual, exception.Limit);
+                    return;
                 } catch (Exception) {
                     _stylesheetCache[cacheKey] = Array.Empty<ICssStyleRule>();
                     return;
@@ -496,7 +500,7 @@ namespace OfficeIMO.Word.Html {
         private void RecordCssRule(ICssStyleRule rule) {
             int declarationCount = rule.Style?.Length ?? 0;
             if (declarationCount == 0) return;
-            foreach (string selector in HtmlComputedStyleEngine.SplitSelectorList(rule.SelectorText)) {
+            foreach (string selector in HtmlComputedStyleEngine.SplitSelectorList(rule.SelectorText ?? string.Empty)) {
                 if (string.IsNullOrWhiteSpace(selector)) continue;
                 try {
                     _cssProcessingBudget.RecordRule(declarationCount);

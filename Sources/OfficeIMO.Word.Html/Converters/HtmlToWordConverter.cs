@@ -35,7 +35,6 @@ namespace OfficeIMO.Word.Html {
         private readonly HashSet<string> _unsupportedCssDiagnosticKeys = new(StringComparer.OrdinalIgnoreCase);
         private readonly HashSet<IElement> _processedRadioInputs = new();
         private readonly List<ICssStyleRule> _cssRules = new();
-        private readonly CssParser _cssParser = new();
         // Image relationships belong to a document story (body, header, or footer).
         // Reuse within one story only; a blip id copied into another part is invalid.
         private readonly Dictionary<OfficeXmlNode, Dictionary<string, WordImage>> _imageCache = new();

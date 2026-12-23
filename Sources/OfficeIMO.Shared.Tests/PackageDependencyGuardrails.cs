@@ -591,6 +591,7 @@ public sealed class PackageDependencyGuardrailTests {
                 "Sources/OfficeIMO.SharedSource/Processes/OfficeWindowsSuspendedProcess.cs",
                 "Sources/OfficeIMO.SharedSource/Query/StructuredQuery.cs",
                 "Sources/OfficeIMO.SharedSource/Reader/OfficeDocumentModelReaderMapping.cs",
+                "Sources/OfficeIMO.SharedSource/Serialization/OfficeTextHash.cs",
                 "Sources/OfficeIMO.SharedSource/Serialization/SerializerTypeShapes.cs",
                 "Sources/OfficeIMO.SharedSource/SerializerGeneration/SerializerContextEmitter.cs",
                 "Sources/OfficeIMO.SharedSource/SerializerGeneration/SerializerContextParser.cs",

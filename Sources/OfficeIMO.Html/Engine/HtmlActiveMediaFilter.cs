@@ -170,7 +170,7 @@ internal static class HtmlActiveMediaFilter {
                 }
             }
 
-            if (cursor + 4 > html.Length || !html.Substring(cursor).StartsWith("html", StringComparison.OrdinalIgnoreCase)) {
+            if (cursor + 4 > html.Length || string.Compare(html, cursor, "html", 0, 4, StringComparison.OrdinalIgnoreCase) != 0) {
                 continue;
             }
 
@@ -205,8 +205,7 @@ internal static class HtmlActiveMediaFilter {
         }
 
         try {
-            CssParser parser = HtmlCssProviderParsers.Declarations;
-            var stylesheet = parser.ParseStyleSheet(css);
+            var stylesheet = HtmlCssProviderParsers.ParseStyleSheet(css);
             cancellationToken.ThrowIfCancellationRequested();
             var builder = new StringBuilder();
             foreach (ICssRule rule in stylesheet.Rules) {
