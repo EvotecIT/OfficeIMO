@@ -22,17 +22,42 @@ public sealed partial class EmailStoreSession {
     /// Searches bounded lightweight summaries without materializing message bodies, recipients, or attachments,
     /// and reports whether the scan or result limit stopped the search. Use content search for durable resumable batches.
     /// </summary>
-    public EmailStoreSearchReport Search(EmailStoreQuery query, CancellationToken cancellationToken = default) =>
-        Search(query, probeBeyondResultLimit: true, cancellationToken);
+    /// <remarks>
+    /// An item that cannot be read fails the whole search. Use <see cref="EnumerateMatches(EmailStoreQuery, CancellationToken)"/>
+    /// to receive the matches found before it.
+    /// </remarks>
+    public EmailStoreSearchReport Search(EmailStoreQuery query, CancellationToken cancellationToken = default) {
+        var progress = new SearchProgress();
+        var results = new List<EmailStoreSearchResult>();
+        foreach (EmailStoreSearchResult match in EnumerateMatches(query, progress, cancellationToken)) results.Add(match);
+        cancellationToken.ThrowIfCancellationRequested();
+        return new EmailStoreSearchReport(results.AsReadOnly(), progress.ItemsScanned,
+            progress.StoppedAtItemLimit, progress.StoppedAtResultLimit);
+    }
 
     /// <summary>
-    /// Searches like <see cref="Search(EmailStoreQuery, CancellationToken)"/>. Without the probe, the search stops at the last
-    /// requested match and never reads the next reference, so <see cref="EmailStoreSearchReport.StoppedAtResultLimit"/> stays false.
-    /// Callers that only consume the matches use this to avoid failing on a reference they would never read.
+    /// Streams the matches of <see cref="Search(EmailStoreQuery, CancellationToken)"/> as they are found, without collecting them.
     /// </summary>
-    internal EmailStoreSearchReport Search(EmailStoreQuery query, bool probeBeyondResultLimit, CancellationToken cancellationToken) {
+    /// <remarks>
+    /// Items are read while the result is enumerated. If an item cannot be read, the enumeration throws after every earlier
+    /// match has been returned. It ends at the result or scan limit without reading further and does not report which limit
+    /// ended it; use <see cref="Search(EmailStoreQuery, CancellationToken)"/> when that matters.
+    /// </remarks>
+    /// <param name="query">Filters and the scan and result limits.</param>
+    /// <param name="cancellationToken">Cancels the enumeration.</param>
+    public IEnumerable<EmailStoreSearchResult> EnumerateMatches(EmailStoreQuery query,
+        CancellationToken cancellationToken = default) => EnumerateMatches(query, progress: null, cancellationToken);
+
+    private IEnumerable<EmailStoreSearchResult> EnumerateMatches(EmailStoreQuery query, SearchProgress? progress,
+        CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(query);
         ThrowIfDisposed();
+        return EnumerateMatchesCore(query, progress, cancellationToken);
+    }
+
+    // Only a caller that reports the limits reads one reference beyond them.
+    private IEnumerable<EmailStoreSearchResult> EnumerateMatchesCore(EmailStoreQuery query, SearchProgress? progress,
+        CancellationToken cancellationToken) {
         var enumeration = new EmailStoreEnumerationOptions {
             FolderId = query.FolderId,
             IncludeDescendants = query.IncludeDescendants,
@@ -40,21 +65,32 @@ public sealed partial class EmailStoreSession {
             IncludeOrphanedItems = query.IncludeOrphanedItems,
             MaxItems = query.MaxItemsScanned == int.MaxValue ? int.MaxValue : query.MaxItemsScanned + 1
         };
-        var results = new List<EmailStoreSearchResult>();
-        int scanned = 0;
-        bool scanLimit = false, resultLimit = false;
+        int scanned = 0, found = 0;
         using var references = EnumerateItems(enumeration, cancellationToken).GetEnumerator();
         while (references.MoveNext()) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (scanned >= query.MaxItemsScanned) { scanLimit = true; break; }
             var reference = references.Current;
             scanned++;
+            if (progress != null) progress.ItemsScanned = scanned;
             var summary = ReadSummary(reference, cancellationToken);
-            if (!Matches(query, summary)) continue;
-            results.Add(new EmailStoreSearchResult(reference, summary));
-            if (results.Count >= query.MaxResults) { resultLimit = probeBeyondResultLimit && references.MoveNext(); break; }
+            if (Matches(query, summary)) {
+                found++;
+                yield return new EmailStoreSearchResult(reference, summary);
+            }
+            if (found >= query.MaxResults) {
+                if (progress != null) progress.StoppedAtResultLimit = references.MoveNext();
+                yield break;
+            }
+            if (scanned >= query.MaxItemsScanned) {
+                if (progress != null) progress.StoppedAtItemLimit = references.MoveNext();
+                yield break;
+            }
         }
-        cancellationToken.ThrowIfCancellationRequested();
-        return new EmailStoreSearchReport(results.AsReadOnly(), scanned, scanLimit, resultLimit);
+    }
+
+    private sealed class SearchProgress {
+        internal int ItemsScanned { get; set; }
+        internal bool StoppedAtItemLimit { get; set; }
+        internal bool StoppedAtResultLimit { get; set; }
     }
 }

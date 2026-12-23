@@ -3947,6 +3947,7 @@ OfficeIMO.Email.Store.EmailStoreSession.DiscoverRecoverableItems(OfficeIMO.Email
 OfficeIMO.Email.Store.EmailStoreSession.DisplayName.get -> string?
 OfficeIMO.Email.Store.EmailStoreSession.Dispose() -> void
 OfficeIMO.Email.Store.EmailStoreSession.EnumerateItems(OfficeIMO.Email.Store.EmailStoreEnumerationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Email.Store.EmailStoreItemReference!>!
+OfficeIMO.Email.Store.EmailStoreSession.EnumerateMatches(OfficeIMO.Email.Store.EmailStoreQuery! query, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Collections.Generic.IEnumerable<OfficeIMO.Email.Store.EmailStoreSearchResult!>!
 OfficeIMO.Email.Store.EmailStoreSession.ExecutePstSplit(OfficeIMO.Email.Store.EmailStorePstSplitPlan! plan, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Email.Store.EmailStorePstSplitReport!
 OfficeIMO.Email.Store.EmailStoreSession.FolderCatalog.get -> OfficeIMO.Email.Store.EmailStoreFolderCatalog!
 OfficeIMO.Email.Store.EmailStoreSession.Folders.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.Store.EmailStoreFolderInfo!>!

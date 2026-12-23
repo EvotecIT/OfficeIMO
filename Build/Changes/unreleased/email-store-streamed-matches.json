@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "`EmailStoreSession.EnumerateMatches(query)` returns metadata search matches as they are found. When a later item in a damaged store cannot be read, the matches before it are kept and the error is still thrown."
+}

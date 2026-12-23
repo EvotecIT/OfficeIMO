@@ -64,6 +64,23 @@ public sealed partial class DbxStoreReaderTests {
     }
 
     [Fact]
+    public void StreamedMatchesBeforeAnUnreadableItemAreDeliveredAndTheErrorStillSurfaces() {
+        byte[] database = CreateDatabase();
+        UInt32(database, OtherMessage, 0);
+        using var input = new MemoryStream(database, writable: false);
+        using EmailStoreSession session = EmailStoreSession.Open(input, "Inbox.dbx");
+
+        using IEnumerator<EmailStoreSearchResult> matches = session.EnumerateMatches(new EmailStoreQuery()).GetEnumerator();
+        Assert.True(matches.MoveNext());
+        Assert.Equal("Archived receipt", matches.Current.Summary.Subject);
+        Assert.Throws<InvalidDataException>(() => matches.MoveNext());
+        Assert.Throws<InvalidDataException>(() => session.Search(new EmailStoreQuery()));
+
+        Assert.Single(session.EnumerateMatches(new EmailStoreQuery(maxResults: 1)));
+        Assert.Single(session.EnumerateMatches(new EmailStoreQuery(maxItemsScanned: 1)));
+    }
+
+    [Fact]
     public void CatalogBulkReadIncludesEmptySiblingsAndReleasesCanceledScopes() {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-dbx-bulk-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);

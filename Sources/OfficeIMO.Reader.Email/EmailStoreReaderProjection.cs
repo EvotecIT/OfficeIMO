@@ -79,7 +79,7 @@ internal static class EmailStoreReaderProjection {
                 IncludeOrphanedItems = storeOptions.IncludeOrphanedItems,
                 MaxItems = probeLimit
             }, cancellationToken)
-            : session.Search(query, probeBeyondResultLimit: false, cancellationToken).Results.Select(result => result.Reference);
+            : session.EnumerateMatches(query, cancellationToken).Select(result => result.Reference).ToArray();
         int attempted = 0;
         int associatedItemCount = 0;
         bool selectionLimitReached = false;
