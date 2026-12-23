@@ -54,9 +54,11 @@ internal static class MsgAddressProjection {
         };
     }
 
+    private static readonly char[] Quotes = { '\'', '"' };
+
     private static string? Clean(string? value) {
         if (string.IsNullOrWhiteSpace(value)) return null;
-        return value!.Trim().Trim('\'', '"');
+        return value!.Trim().Trim(Quotes);
     }
 
     private static string? FirstNonEmpty(string? first, string? second) =>

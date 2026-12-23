@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "pr": 4673,
+  "packages": ["OfficeIMO.Archives", "OfficeIMO.Reader.Archives"],
+  "description": "RPM packages open as the files they install, and Debian packages do with OpenDebAsPackage. Files are checked against the package's digests when read, verified or extracted. ArchiveReader.ReadLinuxPackageMetadata reads names, versions, dependencies and scripts without running anything. Members of TAR files now report their owner and group."
+}

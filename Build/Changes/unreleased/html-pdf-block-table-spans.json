@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4676,
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf"],
+  "description": "HTML with a `colspan` or `rowspan` cell converts to PDF when CSS displays the table, its row group or its row as a block, as responsive table styles such as `table { display: block; overflow-x: auto }` do. The conversion used to fail with \"Canvas structure spans are valid only for table cells\"."
+}

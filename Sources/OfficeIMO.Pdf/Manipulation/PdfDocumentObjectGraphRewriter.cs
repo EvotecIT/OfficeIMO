@@ -82,6 +82,10 @@ internal static class PdfDocumentObjectGraphRewriter {
             security = sourceDocument.Security;
         }
         cancellationToken.ThrowIfCancellationRequested();
+        // Read before the caller's edit, which can drop the metadata that names the standard.
+        PdfFileForm sourceForm = !security.HasXrefStreams && !security.HasObjectStreams
+            ? PdfFileForm.ClassicTable
+            : PdfRewriteFileForm.Read(sourceDocument ?? PdfReadDocument.OpenBorrowed(sourcePdf, sourceReadOptions, cancellationToken));
         PdfSourceEncryptionContext? sourceEncryption = preserveSourceEncryption && outputEncryption is null
             ? PdfSourceEncryptionContext.Create(objects, trailerRaw, security, sourceReadOptions, cancellationToken)
             : null;
@@ -139,6 +143,7 @@ internal static class PdfDocumentObjectGraphRewriter {
                 reachableObjectNumbers = collector.ObjectIds;
             }
         }
+        PdfFileForm form = PdfRewriteFileForm.Limit(sourceForm, fileVersion);
         var numberMap = new Dictionary<int, int>(reachableObjectNumbers.Count);
         for (int i = 0; i < reachableObjectNumbers.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -162,6 +167,7 @@ internal static class PdfDocumentObjectGraphRewriter {
                 numberMap[rootObjectNumber],
                 infoObjectNumber.HasValue ? numberMap[infoObjectNumber.Value] : 0,
                 fileVersion,
+                form,
                 outputEncryption,
                 permanentFileId,
                 maximumOutputBytes.Value,
@@ -190,6 +196,7 @@ internal static class PdfDocumentObjectGraphRewriter {
                 rewrittenInfoObjectNumber,
                 fileVersion,
                 outputEncryption,
+                form: form,
                 cancellationToken: cancellationToken)
             : PdfFileAssembler.AssemblePreservingPermanentId(
                 serializedObjects,
@@ -198,6 +205,7 @@ internal static class PdfDocumentObjectGraphRewriter {
                 fileVersion,
                 outputEncryption,
                 permanentFileId,
+                form: form,
                 cancellationToken: cancellationToken);
         return sourceEncryption?.Protect(output,
             generatedReadOptions: PdfLoadOptions.ForGeneratedOutput(sourceReadOptions, sourcePdf, output, getGeneratedOutputGrowth?.Invoke() ?? default),
@@ -211,6 +219,7 @@ internal static class PdfDocumentObjectGraphRewriter {
         int rewrittenRootObjectNumber,
         int rewrittenInfoObjectNumber,
         PdfFileVersion fileVersion,
+        PdfFileForm form,
         PdfStandardEncryptionOptions? outputEncryption,
         byte[]? permanentFileId,
         long maximumOutputBytes,
@@ -221,19 +230,24 @@ internal static class PdfDocumentObjectGraphRewriter {
         for (int i = 0; i < reachableObjectNumbers.Count; i++) {
             cancellationToken.ThrowIfCancellationRequested();
             int rewrittenObjectNumber = i + 1;
-            int sourceObjectNumber = reachableObjectNumbers[i];
-            long remaining = maximumOutputBytes - serializedObjectBytes;
-            PdfPageExtractor.EnsureSerializedIndirectObjectWithinLimit(
-                objects[sourceObjectNumber].Value,
-                context,
-                rewrittenObjectNumber,
-                remaining);
-            byte[] body = PdfPageExtractor.SerializeObject(objects[sourceObjectNumber].Value, context);
+            PdfObject value = objects[reachableObjectNumbers[i]].Value;
+            // An object that goes into an object stream has no written size of its own; the bounded output checks those.
+            bool packed = form == PdfFileForm.ObjectStreams && value is not PdfStream;
+            if (!packed) {
+                PdfPageExtractor.EnsureSerializedIndirectObjectWithinLimit(
+                    value,
+                    context,
+                    rewrittenObjectNumber,
+                    maximumOutputBytes - serializedObjectBytes);
+            }
+            byte[] body = PdfPageExtractor.SerializeObject(value, context);
             byte[] prefix = PdfEncoding.Latin1GetBytes(
                 rewrittenObjectNumber.ToString(CultureInfo.InvariantCulture) + " 0 obj\n");
-            long objectBytes = AddWithinOutputLimit(prefix.LongLength, body.LongLength, maximumOutputBytes);
-            objectBytes = AddWithinOutputLimit(objectBytes, suffix.LongLength, maximumOutputBytes);
-            serializedObjectBytes = AddWithinOutputLimit(serializedObjectBytes, objectBytes, maximumOutputBytes);
+            if (!packed) {
+                long objectBytes = AddWithinOutputLimit(prefix.LongLength, body.LongLength, maximumOutputBytes);
+                objectBytes = AddWithinOutputLimit(objectBytes, suffix.LongLength, maximumOutputBytes);
+                serializedObjectBytes = AddWithinOutputLimit(serializedObjectBytes, objectBytes, maximumOutputBytes);
+            }
             serializedObjects.AddSegments(prefix, body, suffix);
         }
 
@@ -251,6 +265,7 @@ internal static class PdfDocumentObjectGraphRewriter {
                 fileVersion,
                 outputEncryption,
                 objectMemoryLimitBytes: 0L,
+                form: form,
                 cancellationToken: cancellationToken);
         } else {
             PdfFileAssembler.AssemblePreservingPermanentId(
@@ -262,6 +277,7 @@ internal static class PdfDocumentObjectGraphRewriter {
                 outputEncryption,
                 permanentFileId,
                 objectMemoryLimitBytes: 0L,
+                form: form,
                 cancellationToken: cancellationToken);
         }
         boundedOutput.Flush();

@@ -26,13 +26,14 @@ internal static class LzmaMemberDecoder {
     }
 
     internal static long DecodeAlone(Stream source, Stream destination, ArchiveLimits limits, ArchiveBlockBudget budget,
-        CancellationToken token) {
-        limits.Operation.AdmitEntries(1);
+        CancellationToken token, long? containerMaximum = null) {
+        // Inside a container the decoded bytes are not a member of their own.
+        if (containerMaximum == null) limits.Operation.AdmitEntries(1);
         var header = new byte[AloneHeaderSize];
         ReadHeader(source, header, token);
         ulong declared = ArchiveLittleEndian.Read64(header, PropertySize);
-        bool entryLimit = limits.Entry <= limits.Expanded;
-        long maximum = entryLimit ? limits.Entry : limits.Expanded;
+        bool entryLimit = containerMaximum == null && limits.Entry <= limits.Expanded;
+        long maximum = containerMaximum ?? (entryLimit ? limits.Entry : limits.Expanded);
         string name = entryLimit ? nameof(ArchiveDecompressionOptions.MaxEntryBytes) : nameof(ArchiveDecompressionOptions.MaxExpandedBytes);
         long? known = null;
         if (declared != ulong.MaxValue) {

@@ -104,7 +104,7 @@ namespace OfficeIMO.Core.Internal {
                 uint[] fat = ReadFat(bytes, sectorSize, fatSectorIds, cancellationToken);
                 var fatChain = new SectorChain(fat.Length);
                 long maximumDirectoryBytes = checked((long)options.MaxDirectoryEntries * DirectoryEntrySize);
-                byte[] directoryBytes = ReadRegularStream(bytes, sectorSize, fat, fatChain, directoryStart, long.MaxValue,
+                ArraySegment<byte> directoryBytes = ReadRegularSegment(bytes, sectorSize, fat, fatChain, directoryStart, long.MaxValue,
                     maximumDirectoryBytes, cancellationToken, options.PreserveResourceLimits);
                 List<DirectoryEntry> entries = ReadDirectoryEntries(
                     directoryBytes,
@@ -141,12 +141,12 @@ namespace OfficeIMO.Core.Internal {
                     }
                 }
 
-                byte[] miniStream = root == null || root.StartSector == EndOfChain
-                    ? Array.Empty<byte>()
-                    : ReadRegularStream(bytes, sectorSize, fat, fatChain, root.StartSector, root.Size, cancellationToken: cancellationToken);
+                ArraySegment<byte> miniStream = root == null || root.StartSector == EndOfChain
+                    ? new ArraySegment<byte>(Array.Empty<byte>())
+                    : ReadRegularSegment(bytes, sectorSize, fat, fatChain, root.StartSector, root.Size, cancellationToken: cancellationToken);
                 uint[] miniFat = miniFatStart == EndOfChain || miniFatSectorCount == 0
                     ? Array.Empty<uint>()
-                    : BytesToUInt32Array(ReadRegularStream(
+                    : BytesToUInt32Array(ReadRegularSegment(
                         bytes,
                         sectorSize,
                         fat,
@@ -307,17 +307,37 @@ namespace OfficeIMO.Core.Internal {
         }
 
         private static byte[] ReadRegularStream(byte[] bytes, int sectorSize, uint[] fat, SectorChain chain, uint startSector, long size,
+            CancellationToken cancellationToken) =>
+            CopyStreamSectors(new ArraySegment<byte>(bytes), chain.Offsets, sectorSize,
+                FindRegularStream(bytes, sectorSize, fat, chain, startSector, size, long.MaxValue, cancellationToken, false), cancellationToken);
+
+        /// <summary>
+        /// Reads a stream that only this reader looks at. Its sectors usually follow each other, and are then used in place.
+        /// </summary>
+        private static ArraySegment<byte> ReadRegularSegment(byte[] bytes, int sectorSize, uint[] fat, SectorChain chain, uint startSector, long size,
             long maximumBytes = long.MaxValue,
             CancellationToken cancellationToken = default, bool preserveResourceLimits = false) {
-            if (size == 0) return Array.Empty<byte>();
+            int length = FindRegularStream(bytes, sectorSize, fat, chain, startSector, size, maximumBytes, cancellationToken, preserveResourceLimits);
+            if (length == 0) return new ArraySegment<byte>(Array.Empty<byte>());
+            for (int index = 1; index < chain.Offsets.Count; index++) {
+                if (chain.Offsets[index] != chain.Offsets[index - 1] + sectorSize)
+                    return new ArraySegment<byte>(CopyStreamSectors(new ArraySegment<byte>(bytes), chain.Offsets, sectorSize, length, cancellationToken));
+            }
+            return new ArraySegment<byte>(bytes, chain.Offsets[0], length);
+        }
+
+        /// <summary>Collects the sectors of a stream in <paramref name="chain"/> and returns its length.</summary>
+        private static int FindRegularStream(byte[] bytes, int sectorSize, uint[] fat, SectorChain chain, uint startSector, long size,
+            long maximumBytes, CancellationToken cancellationToken, bool preserveResourceLimits) {
+            chain.Begin();
+            if (size == 0) return 0;
             if (startSector == EndOfChain) {
-                if (size == long.MaxValue) return Array.Empty<byte>();
+                if (size == long.MaxValue) return 0;
                 throw new InvalidDataException("A non-empty compound stream has no sector chain.");
             }
 
             bool sizeKnown = size != long.MaxValue;
             // Prove the chain before allocating its result; declared sizes are untrusted.
-            chain.Begin();
             int written = 0;
             uint sector = startSector;
             while (sector != EndOfChain && sector != FreeSect) {
@@ -349,11 +369,11 @@ namespace OfficeIMO.Core.Internal {
                 throw new InvalidDataException("Compound file sector chain is shorter than the declared stream size.");
             }
 
-            return CopyStreamSectors(bytes, chain.Offsets, sectorSize, written, cancellationToken);
+            return written;
         }
 
         /// <summary>Copies a validated sector chain into one array at its exact stream length.</summary>
-        private static byte[] CopyStreamSectors(byte[] source, List<int> offsets, int sectorSize, int length,
+        private static byte[] CopyStreamSectors(ArraySegment<byte> source, List<int> offsets, int sectorSize, int length,
             CancellationToken cancellationToken) {
             if (length == 0) return Array.Empty<byte>();
 #if NET8_0_OR_GREATER
@@ -365,15 +385,15 @@ namespace OfficeIMO.Core.Internal {
             int written = 0;
             foreach (int offset in offsets) {
                 cancellationToken.ThrowIfCancellationRequested();
-                int count = Math.Min(Math.Min(sectorSize, source.Length - offset), length - written);
-                Buffer.BlockCopy(source, offset, data, written, count);
+                int count = Math.Min(Math.Min(sectorSize, source.Count - offset), length - written);
+                Buffer.BlockCopy(source.Array!, source.Offset + offset, data, written, count);
                 written += count;
             }
             return data;
         }
 
         private static byte[] ReadMiniStream(
-            byte[] miniStream,
+            ArraySegment<byte> miniStream,
             uint[] miniFat,
             SectorChain chain,
             uint startSector,
@@ -392,11 +412,11 @@ namespace OfficeIMO.Core.Internal {
                 }
 
                 int offset = checked((int)sector * MiniSectorSize);
-                if (offset < 0 || offset > miniStream.Length) {
+                if (offset < 0 || offset > miniStream.Count) {
                     throw new InvalidDataException("Compound file mini sector points outside the mini stream.");
                 }
 
-                int count = (int)Math.Min(Math.Min(MiniSectorSize, miniStream.Length - offset), size - written);
+                int count = (int)Math.Min(Math.Min(MiniSectorSize, miniStream.Count - offset), size - written);
                 chain.Offsets.Add(offset);
                 written += count;
                 sector = miniFat[sector];
@@ -436,9 +456,16 @@ namespace OfficeIMO.Core.Internal {
 
         private static List<DirectoryEntry> ReadDirectoryEntries(
             byte[] directoryBytes, ushort majorVersion, int maximumEntries,
-            CancellationToken cancellationToken = default, bool preserveResourceLimits = false) {
-            var result = new List<DirectoryEntry>(Math.Min(maximumEntries, directoryBytes.Length / DirectoryEntrySize));
-            for (int offset = 0; offset + DirectoryEntrySize <= directoryBytes.Length; offset += DirectoryEntrySize) {
+            CancellationToken cancellationToken = default, bool preserveResourceLimits = false) =>
+            ReadDirectoryEntries(new ArraySegment<byte>(directoryBytes), majorVersion, maximumEntries, cancellationToken, preserveResourceLimits);
+
+        private static List<DirectoryEntry> ReadDirectoryEntries(
+            ArraySegment<byte> directory, ushort majorVersion, int maximumEntries,
+            CancellationToken cancellationToken, bool preserveResourceLimits) {
+            byte[] directoryBytes = directory.Array!;
+            int end = directory.Offset + directory.Count;
+            var result = new List<DirectoryEntry>(Math.Min(maximumEntries, directory.Count / DirectoryEntrySize));
+            for (int offset = directory.Offset; offset + DirectoryEntrySize <= end; offset += DirectoryEntrySize) {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (result.Count >= maximumEntries) throw AdmissionFailure("MaxDirectoryEntries", (long)result.Count + 1,
                     maximumEntries, preserveResourceLimits, $"Compound directory entry count exceeds {maximumEntries}.");
@@ -648,12 +675,19 @@ namespace OfficeIMO.Core.Internal {
                 result, storagePaths, visited, depth + 1, cancellationToken);
         }
 
-        private static uint[] BytesToUInt32Array(byte[] bytes,
-            CancellationToken cancellationToken = default) {
-            uint[] result = new uint[bytes.Length / 4];
+        private static uint[] BytesToUInt32Array(byte[] bytes, CancellationToken cancellationToken = default) =>
+            BytesToUInt32Array(new ArraySegment<byte>(bytes), cancellationToken);
+
+        private static uint[] BytesToUInt32Array(ArraySegment<byte> bytes, CancellationToken cancellationToken = default) {
+            uint[] result = new uint[bytes.Count / 4];
+            if (BitConverter.IsLittleEndian) {
+                cancellationToken.ThrowIfCancellationRequested();
+                Buffer.BlockCopy(bytes.Array!, bytes.Offset, result, 0, result.Length * 4);
+                return result;
+            }
             for (int i = 0; i < result.Length; i++) {
                 cancellationToken.ThrowIfCancellationRequested();
-                result[i] = ReadUInt32(bytes, i * 4);
+                result[i] = ReadUInt32(bytes.Array!, bytes.Offset + i * 4);
             }
 
             return result;

@@ -340,14 +340,16 @@ public sealed class PdfDocumentSecurityInfo {
         HasDocMdpPermissions ||
         HasUsageRights;
 
-    /// <summary>True when OfficeIMO.Pdf should avoid safe full-rewrite mutation for this input.</summary>
+    /// <summary>
+    /// True when OfficeIMO.Pdf should avoid safe full-rewrite mutation for this input. Cross-reference and object streams
+    /// don't count: a full rewrite reads their objects and writes them back the same way, or in the classic form when the
+    /// file is older than PDF 1.5 or marked as PDF/A-1 or PDF/X.
+    /// </summary>
     public bool BlocksOfficeIMOFullRewriteMutation =>
         HasEncryption ||
         HasSignatures ||
         HasDocMdpPermissions ||
-        HasUsageRights ||
-        HasXrefStreams ||
-        HasObjectStreams;
+        HasUsageRights;
 
     private bool? ReadPermission(int bit) {
         return EncryptionPermissions.HasValue ? (EncryptionPermissions.Value & bit) != 0 : (bool?)null;

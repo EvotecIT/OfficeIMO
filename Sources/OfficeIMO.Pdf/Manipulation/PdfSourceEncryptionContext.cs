@@ -44,12 +44,8 @@ internal sealed class PdfSourceEncryptionContext {
     /// <summary>Encrypts a complete generated PDF, allowing read budgets for its generated structure.</summary>
     internal byte[] ProtectGenerated(byte[] plaintext, long? maximumOutputBytes, CancellationToken cancellationToken = default) {
         PdfStructuralMarkerCounts generated = PdfSyntax.InspectStructuralMarkers(plaintext, _readOptions.Limits);
-        var growth = new PdfGeneratedOutputGrowth(
-            minimumRawStreamBytes: generated.MaximumRawStreamBytes,
-            minimumObjectCharacters: generated.MaximumObjectCharacters,
-            minimumTokensPerObject: generated.MaximumObjectCharacters);
         return Protect(plaintext, maximumOutputBytes,
-            generatedReadOptions: PdfLoadOptions.WithGeneratedOutputGrowth(_readOptions, generated.IndirectObjectHeaders, growth),
+            generatedReadOptions: PdfLoadOptions.WithGeneratedOutputGrowth(_readOptions, generated.IndirectObjects, generated.ToGrowth()),
             cancellationToken: cancellationToken);
     }
 
@@ -66,11 +62,14 @@ internal sealed class PdfSourceEncryptionContext {
         int root = PdfSyntax.ReadTrailerReference(trailerRaw, "Root", options.Limits, cancellationToken)?.ObjectNumber
             ?? throw new InvalidDataException("The mutation output does not contain a root reference.");
         int info = PdfSyntax.ReadTrailerReference(trailerRaw, "Info", options.Limits, cancellationToken)?.ObjectNumber ?? 0;
+        // Object streams are packed again here, because encryption applies to the stream and not to its members.
+        PdfFileForm form = PdfRewriteFileForm.Read(objects);
+        PdfRewriteFileForm.RemoveFileStructure(objects);
+        if (form == PdfFileForm.ObjectStreams && !_handler.ProtectsObjectStreams) form = PdfFileForm.CrossReferenceStream;
         int maximumObjectNumber = objects.Keys.Max();
-        // Mutation assemblers produce classic, contiguous, generation-zero objects. Preserve their mapping.
-        if (objects.Count != maximumObjectNumber || objects.Values.Any(item => item.Generation != 0 ||
-            item.Value is PdfStream stream && stream.Dictionary.Get<PdfName>("Type")?.Name is "XRef" or "ObjStm")) {
-            throw new NotSupportedException("Retaining encryption requires a normalized classic mutation output.");
+        // Mutation assemblers produce contiguous, generation-zero objects. Preserve their mapping.
+        if (objects.Count != maximumObjectNumber || objects.Values.Any(static item => item.Generation != 0)) {
+            throw new NotSupportedException("Retaining encryption requires a normalized mutation output.");
         }
         var identityMap = objects.Keys.ToDictionary(static number => number, static number => number);
         var context = new PdfPageExtractor.SerializationContext(identityMap, 0,
@@ -80,13 +79,17 @@ internal sealed class PdfSourceEncryptionContext {
         int maximumCiphertextStreamBytes = 0;
         for (int number = 1; number <= maximumObjectNumber; number++) {
             cancellationToken.ThrowIfCancellationRequested();
-            PdfObject value = _handler.EncryptObject(number, 0, objects[number].Value, cancellationToken);
-            if (value is PdfStream encryptedStream) {
-                maximumCiphertextStreamBytes = Math.Max(maximumCiphertextStreamBytes, encryptedStream.Data.Length);
-            }
-            encrypted.Add(PdfPageExtractor.SerializeIndirectObjectForAssembly(number, value, context));
+            PdfObject value = objects[number].Value;
+            bool packed = form == PdfFileForm.ObjectStreams && number != root && value is not PdfStream;
+            PdfSerializedObject? member = packed ? PdfPageExtractor.SerializeIndirectObjectForAssembly(number, value, context) : null;
+            // An object that is too large for an object stream stands on its own, so it is encrypted itself.
+            encrypted.Add(member != null && PdfObjectStreamPack.CanHold(member.Length) ? member : Encrypt(number, value));
         }
-        int encryptionNumber = maximumObjectNumber + 1;
+        if (form == PdfFileForm.ObjectStreams) {
+            encrypted = PdfFileAssembler.PackObjects(encrypted, root,
+                (number, pack) => Encrypt(number, pack.TakeStream(cancellationToken)), cancellationToken);
+        }
+        int encryptionNumber = encrypted.Count + 1;
         encrypted.Add(PdfPageExtractor.SerializeIndirectObjectForAssembly(encryptionNumber, _dictionary, context));
         byte[] digest;
 #if NET8_0_OR_GREATER
@@ -100,10 +103,20 @@ internal sealed class PdfSourceEncryptionContext {
         using var bounded = new PdfBoundedWriteStream(output, maximumOutputBytes,
             "The encrypted mutation output exceeds the configured output limit.");
         PdfFileAssembler.Assemble(bounded, encrypted, root, info,
-            PdfFileAssembler.ParseHeaderVersionOrDefault(PdfSyntax.GetHeaderVersion(plaintext)), trailer, cancellationToken);
+            PdfFileAssembler.ParseHeaderVersionOrDefault(PdfSyntax.GetHeaderVersion(plaintext)), trailer,
+            // The members are packed already, and the encryption dictionary must stay outside object streams.
+            form == PdfFileForm.ClassicTable ? form : PdfFileForm.CrossReferenceStream, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         growth = new PdfGeneratedOutputGrowth(minimumRawStreamBytes: maximumCiphertextStreamBytes);
         return output.ToArray();
+
+        PdfSerializedObject Encrypt(int number, PdfObject plain) {
+            PdfObject value = _handler.EncryptObject(number, 0, plain, cancellationToken);
+            if (value is PdfStream encryptedStream) {
+                maximumCiphertextStreamBytes = Math.Max(maximumCiphertextStreamBytes, encryptedStream.Data.Length);
+            }
+            return PdfPageExtractor.SerializeIndirectObjectForAssembly(number, value, context);
+        }
     }
 
     private static void EnsureDirectEncryptionDictionary(PdfObject value, CancellationToken cancellationToken) {

@@ -21,8 +21,7 @@ internal sealed partial class OfficeVp8Encoder {
     private const int ModeDcPred = 0;
     private const int BlockTypeY2 = OfficeVp8Tables.LumaSecondOrder;
     private const int BlockTypeY = OfficeVp8Tables.LumaWithDc;
-    private const int BlockTypeU = OfficeVp8Tables.Chroma;
-    private const int BlockTypeV = OfficeVp8Tables.Chroma;
+    private const int BlockTypeUv = OfficeVp8Tables.Chroma;
     private const int CoeffBlockTypes = 4;
     private const int CoeffBands = 8;
     private const int CoeffPrevContexts = 3;
@@ -46,22 +45,7 @@ internal sealed partial class OfficeVp8Encoder {
         7, 11, 14, 15,
     };
 
-    private static readonly int[] CoeffTokenExtraBits =
-    {
-        0, 0, 0, 0, 0, 0,
-        1, 2, 3, 4, 5, 11,
-    };
-
-    private static readonly int[] CoeffTokenBaseMagnitude =
-    {
-        0, 0, 1, 2, 3, 4,
-        5, 7, 11, 19, 35, 67,
-    };
-
-    private static readonly int[] CoeffTokenTree = {
-        -1, 2, -2, 4, -3, 6, 8, 12, -4, 10, -5, -6,
-        14, 16, -7, -8, 18, 20, -9, -10, -11, -12
-    };
+    private static readonly int[] CoeffCategoryBase = { 5, 7, 11, 19, 35, 67 };
 
     private readonly CancellationToken _cancellationToken;
     private readonly Action<OfficeRasterEncodingCheckpoint>? _checkpointObserver;
@@ -110,14 +94,9 @@ internal sealed partial class OfficeVp8Encoder {
         int visibleWidth = width, visibleHeight = height;
         var baseQIndex = QualityToBaseQIndex(quality);
 
-        ConvertRgbaToYuv420(rgba, width, height, stride, out var yPlane, out var uPlane, out var vPlane);
-
-        int paddedWidth = GetMacroblockDimension(width) * MacroblockSize;
-        int paddedHeight = GetMacroblockDimension(height) * MacroblockSize;
-        yPlane = PadPlane(yPlane, width, height, paddedWidth, paddedHeight);
-        uPlane = PadPlane(uPlane, (width + 1) >> 1, (height + 1) >> 1, paddedWidth / 2, paddedHeight / 2);
-        vPlane = PadPlane(vPlane, (width + 1) >> 1, (height + 1) >> 1, paddedWidth / 2, paddedHeight / 2);
-        width = paddedWidth; height = paddedHeight;
+        width = GetMacroblockDimension(visibleWidth) * MacroblockSize;
+        height = GetMacroblockDimension(visibleHeight) * MacroblockSize;
+        ConvertRgbaToYuv420(rgba, visibleWidth, visibleHeight, stride, width, height, out var yPlane, out var uPlane, out var vPlane);
         var reconY = new byte[yPlane.Length];
         var reconU = new byte[uPlane.Length];
         var reconV = new byte[vPlane.Length];

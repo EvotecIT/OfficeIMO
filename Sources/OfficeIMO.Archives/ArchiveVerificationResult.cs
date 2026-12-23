@@ -24,7 +24,9 @@ namespace OfficeIMO.Archives {
         /// <summary>The applicable payload or containing stream checksum was verified.</summary>
         Checksum = 2,
         /// <summary>The encrypted member's authentication code was verified with the supplied password.</summary>
-        Authentication = 4
+        Authentication = 4,
+        /// <summary>The digest that an RPM or Debian package declares for the file was verified. It detects damage, not tampering.</summary>
+        Digest = 8
     }
 
     /// <summary>A structured outcome retaining the authored source identity.</summary>

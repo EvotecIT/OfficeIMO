@@ -24,6 +24,7 @@ OfficeIMO.Archives.ArchiveCompression.Lzma = 4 -> OfficeIMO.Archives.ArchiveComp
 OfficeIMO.Archives.ArchiveCompression.Lzma2 = 5 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Lzx = 13 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.MsZip = 12 -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.ArchiveCompression.Ppmd = 23 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Quantum = 14 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.Rar5 = 16 -> OfficeIMO.Archives.ArchiveCompression
 OfficeIMO.Archives.ArchiveCompression.RarLegacy = 17 -> OfficeIMO.Archives.ArchiveCompression
@@ -63,11 +64,13 @@ OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.Ar = 8 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.Cab = 6 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.Cpio = 9 -> OfficeIMO.Archives.ArchiveContainer
+OfficeIMO.Archives.ArchiveContainer.Deb = 12 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.Iso9660 = 10 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.Msi = 7 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.None = 0 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.Rar5 = 4 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.RarLegacy = 5 -> OfficeIMO.Archives.ArchiveContainer
+OfficeIMO.Archives.ArchiveContainer.Rpm = 11 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.SevenZip = 3 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.Tar = 2 -> OfficeIMO.Archives.ArchiveContainer
 OfficeIMO.Archives.ArchiveContainer.Zip = 1 -> OfficeIMO.Archives.ArchiveContainer
@@ -209,6 +212,7 @@ OfficeIMO.Archives.ArchiveInspectionDiagnostic.Message.get -> string!
 OfficeIMO.Archives.ArchiveIntegrityChecks
 OfficeIMO.Archives.ArchiveIntegrityChecks.Authentication = 4 -> OfficeIMO.Archives.ArchiveIntegrityChecks
 OfficeIMO.Archives.ArchiveIntegrityChecks.Checksum = 2 -> OfficeIMO.Archives.ArchiveIntegrityChecks
+OfficeIMO.Archives.ArchiveIntegrityChecks.Digest = 8 -> OfficeIMO.Archives.ArchiveIntegrityChecks
 OfficeIMO.Archives.ArchiveIntegrityChecks.None = 0 -> OfficeIMO.Archives.ArchiveIntegrityChecks
 OfficeIMO.Archives.ArchiveIntegrityChecks.Structure = 1 -> OfficeIMO.Archives.ArchiveIntegrityChecks
 OfficeIMO.Archives.ArchiveLinkKind
@@ -345,6 +349,8 @@ OfficeIMO.Archives.ArchiveReaderOptions.MaxWindowBytes.get -> long
 OfficeIMO.Archives.ArchiveReaderOptions.MaxWindowBytes.set -> void
 OfficeIMO.Archives.ArchiveReaderOptions.MaxZipPrefixBytes.get -> int
 OfficeIMO.Archives.ArchiveReaderOptions.MaxZipPrefixBytes.set -> void
+OfficeIMO.Archives.ArchiveReaderOptions.OpenDebAsPackage.get -> bool
+OfficeIMO.Archives.ArchiveReaderOptions.OpenDebAsPackage.set -> void
 OfficeIMO.Archives.ArchiveReaderOptions.OperationBudget.get -> OfficeIMO.Archives.ArchiveOperationBudget?
 OfficeIMO.Archives.ArchiveReaderOptions.OperationBudget.set -> void
 OfficeIMO.Archives.ArchiveReaderOptions.Password.get -> string?
@@ -538,6 +544,55 @@ OfficeIMO.Archives.Iso9660ArchiveWriterOptionsFluent
 OfficeIMO.Archives.Iso9660InterchangeLevel
 OfficeIMO.Archives.Iso9660InterchangeLevel.Level1 = 0 -> OfficeIMO.Archives.Iso9660InterchangeLevel
 OfficeIMO.Archives.Iso9660InterchangeLevel.Level2 = 1 -> OfficeIMO.Archives.Iso9660InterchangeLevel
+OfficeIMO.Archives.LinuxPackageDependency
+OfficeIMO.Archives.LinuxPackageDependency.Alternatives.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.LinuxPackageRequirement!>!
+OfficeIMO.Archives.LinuxPackageDependency.Kind.get -> OfficeIMO.Archives.LinuxPackageDependencyKind
+OfficeIMO.Archives.LinuxPackageDependencyKind
+OfficeIMO.Archives.LinuxPackageDependencyKind.Breaks = 4 -> OfficeIMO.Archives.LinuxPackageDependencyKind
+OfficeIMO.Archives.LinuxPackageDependencyKind.Conflicts = 3 -> OfficeIMO.Archives.LinuxPackageDependencyKind
+OfficeIMO.Archives.LinuxPackageDependencyKind.Enhances = 10 -> OfficeIMO.Archives.LinuxPackageDependencyKind
+OfficeIMO.Archives.LinuxPackageDependencyKind.Obsoletes = 5 -> OfficeIMO.Archives.LinuxPackageDependencyKind
+OfficeIMO.Archives.LinuxPackageDependencyKind.PreDepends = 1 -> OfficeIMO.Archives.LinuxPackageDependencyKind
+OfficeIMO.Archives.LinuxPackageDependencyKind.Provides = 2 -> OfficeIMO.Archives.LinuxPackageDependencyKind
+OfficeIMO.Archives.LinuxPackageDependencyKind.Recommends = 7 -> OfficeIMO.Archives.LinuxPackageDependencyKind
+OfficeIMO.Archives.LinuxPackageDependencyKind.Replaces = 6 -> OfficeIMO.Archives.LinuxPackageDependencyKind
+OfficeIMO.Archives.LinuxPackageDependencyKind.Requires = 0 -> OfficeIMO.Archives.LinuxPackageDependencyKind
+OfficeIMO.Archives.LinuxPackageDependencyKind.Suggests = 8 -> OfficeIMO.Archives.LinuxPackageDependencyKind
+OfficeIMO.Archives.LinuxPackageDependencyKind.Supplements = 9 -> OfficeIMO.Archives.LinuxPackageDependencyKind
+OfficeIMO.Archives.LinuxPackageMetadata
+OfficeIMO.Archives.LinuxPackageMetadata.Architecture.get -> string?
+OfficeIMO.Archives.LinuxPackageMetadata.BuildTime.get -> System.DateTimeOffset?
+OfficeIMO.Archives.LinuxPackageMetadata.ConfigurationFiles.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Archives.LinuxPackageMetadata.ControlFields.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Archives.LinuxPackageMetadata.Dependencies.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.LinuxPackageDependency!>!
+OfficeIMO.Archives.LinuxPackageMetadata.Description.get -> string?
+OfficeIMO.Archives.LinuxPackageMetadata.Epoch.get -> long?
+OfficeIMO.Archives.LinuxPackageMetadata.Format.get -> OfficeIMO.Archives.ArchiveFormat
+OfficeIMO.Archives.LinuxPackageMetadata.FullVersion.get -> string!
+OfficeIMO.Archives.LinuxPackageMetadata.Homepage.get -> string?
+OfficeIMO.Archives.LinuxPackageMetadata.InstalledSize.get -> long?
+OfficeIMO.Archives.LinuxPackageMetadata.IsSourcePackage.get -> bool
+OfficeIMO.Archives.LinuxPackageMetadata.License.get -> string?
+OfficeIMO.Archives.LinuxPackageMetadata.Maintainer.get -> string?
+OfficeIMO.Archives.LinuxPackageMetadata.Name.get -> string!
+OfficeIMO.Archives.LinuxPackageMetadata.PayloadCompression.get -> OfficeIMO.Archives.ArchiveCompression
+OfficeIMO.Archives.LinuxPackageMetadata.Release.get -> string?
+OfficeIMO.Archives.LinuxPackageMetadata.Scripts.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Archives.LinuxPackageScript!>!
+OfficeIMO.Archives.LinuxPackageMetadata.Section.get -> string?
+OfficeIMO.Archives.LinuxPackageMetadata.SourcePackage.get -> string?
+OfficeIMO.Archives.LinuxPackageMetadata.Summary.get -> string?
+OfficeIMO.Archives.LinuxPackageMetadata.IsSigned.get -> bool
+OfficeIMO.Archives.LinuxPackageMetadata.Vendor.get -> string?
+OfficeIMO.Archives.LinuxPackageMetadata.Version.get -> string!
+OfficeIMO.Archives.LinuxPackageRequirement
+OfficeIMO.Archives.LinuxPackageRequirement.Architecture.get -> string?
+OfficeIMO.Archives.LinuxPackageRequirement.Comparison.get -> string?
+OfficeIMO.Archives.LinuxPackageRequirement.Name.get -> string!
+OfficeIMO.Archives.LinuxPackageRequirement.Version.get -> string?
+OfficeIMO.Archives.LinuxPackageScript
+OfficeIMO.Archives.LinuxPackageScript.Interpreter.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Archives.LinuxPackageScript.Name.get -> string!
+OfficeIMO.Archives.LinuxPackageScript.Text.get -> string!
 OfficeIMO.Archives.MsiCustomActionEntry
 OfficeIMO.Archives.MsiCustomActionEntry.Action.get -> string!
 OfficeIMO.Archives.MsiCustomActionEntry.ExtendedType.get -> int?
@@ -612,6 +667,8 @@ override OfficeIMO.Archives.ArchiveFormat.GetHashCode() -> int
 override OfficeIMO.Archives.ArchiveFormat.ToString() -> string!
 override OfficeIMO.Archives.ArchiveWriterOptions.CloneCore() -> OfficeIMO.OfficeOutputOptions!
 override OfficeIMO.Archives.ArchiveWriterOptions.ValidateCore() -> void
+override OfficeIMO.Archives.LinuxPackageDependency.ToString() -> string!
+override OfficeIMO.Archives.LinuxPackageRequirement.ToString() -> string!
 static OfficeIMO.Archives.ArchiveCodec.Compress(System.IO.Stream! source, System.IO.Stream! destination, OfficeIMO.Archives.ArchiveCompression method, OfficeIMO.Archives.ArchiveCompressionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 static OfficeIMO.Archives.ArchiveCodec.CompressAsync(System.IO.Stream! source, System.IO.Stream! destination, OfficeIMO.Archives.ArchiveCompression method, OfficeIMO.Archives.ArchiveCompressionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task!
 static OfficeIMO.Archives.ArchiveCodec.Decompress(System.IO.Stream! source, System.IO.Stream! destination, OfficeIMO.Archives.ArchiveDecompressionOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.ArchiveDecompressionResult!
@@ -645,6 +702,7 @@ static OfficeIMO.Archives.ArchiveFormat.BZip2.get -> OfficeIMO.Archives.ArchiveF
 static OfficeIMO.Archives.ArchiveFormat.Brotli.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.Cab.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.Cpio.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.Deb.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.FromFileName(string! fileName) -> OfficeIMO.Archives.ArchiveFormat?
 static OfficeIMO.Archives.ArchiveFormat.GZip.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.Iso9660.get -> OfficeIMO.Archives.ArchiveFormat
@@ -655,6 +713,7 @@ static OfficeIMO.Archives.ArchiveFormat.Msi.get -> OfficeIMO.Archives.ArchiveFor
 static OfficeIMO.Archives.ArchiveFormat.Parse(string! name) -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.Rar5.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.RarLegacy.get -> OfficeIMO.Archives.ArchiveFormat
+static OfficeIMO.Archives.ArchiveFormat.Rpm.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.SevenZip.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.Tar.get -> OfficeIMO.Archives.ArchiveFormat
 static OfficeIMO.Archives.ArchiveFormat.TarBZip2.get -> OfficeIMO.Archives.ArchiveFormat
@@ -692,6 +751,8 @@ static OfficeIMO.Archives.ArchiveReader.Open(string! path, OfficeIMO.Archives.Ar
 static OfficeIMO.Archives.ArchiveReader.OpenAsync(System.IO.Stream! stream, OfficeIMO.Archives.ArchiveReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Archives.ArchiveReader!>!
 static OfficeIMO.Archives.ArchiveReader.ReadMsiMetadata(System.IO.Stream! stream, OfficeIMO.Archives.ArchiveReaderOptions? options = null, bool includeSummary = true, bool includeCustomActions = true, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.MsiPackageMetadata!
 static OfficeIMO.Archives.ArchiveReader.ReadMsiMetadata(string! path, OfficeIMO.Archives.ArchiveReaderOptions? options = null, bool includeSummary = true, bool includeCustomActions = true, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.MsiPackageMetadata!
+static OfficeIMO.Archives.ArchiveReader.ReadLinuxPackageMetadata(System.IO.Stream! stream, OfficeIMO.Archives.ArchiveReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.LinuxPackageMetadata!
+static OfficeIMO.Archives.ArchiveReader.ReadLinuxPackageMetadata(string! path, OfficeIMO.Archives.ArchiveReaderOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Archives.LinuxPackageMetadata!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.DeferRar5EntrySizeLimitUntilRead<TSelf>(this TSelf! archiveReaderOptions, bool value = true) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.DeferSevenZipEntrySizeLimitUntilRead<TSelf>(this TSelf! archiveReaderOptions, bool value = true) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.DeferTarEntrySizeLimitUntilRead<TSelf>(this TSelf! archiveReaderOptions, bool value = true) -> TSelf!
@@ -714,6 +775,7 @@ static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxTableRows<TSelf>(this TS
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxTemporaryBytes<TSelf>(this TSelf! archiveReaderOptions, long value) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxWindowBytes<TSelf>(this TSelf! archiveReaderOptions, long value) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.MaxZipPrefixBytes<TSelf>(this TSelf! archiveReaderOptions, int value) -> TSelf!
+static OfficeIMO.Archives.ArchiveReaderOptionsFluent.OpenDebAsPackage<TSelf>(this TSelf! archiveReaderOptions, bool value = true) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.OperationBudget<TSelf>(this TSelf! archiveReaderOptions, OfficeIMO.Archives.ArchiveOperationBudget? value) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.Password<TSelf>(this TSelf! archiveReaderOptions, string? value) -> TSelf!
 static OfficeIMO.Archives.ArchiveReaderOptionsFluent.Progress<TSelf>(this TSelf! archiveReaderOptions, System.IProgress<OfficeIMO.Archives.ArchiveProgress!>? value) -> TSelf!

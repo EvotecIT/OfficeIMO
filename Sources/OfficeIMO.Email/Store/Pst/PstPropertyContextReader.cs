@@ -38,6 +38,8 @@ internal sealed class PstPropertyContextReader {
             limitName = nameof(EmailStoreReaderOptions.MaxDecodedPropertyBytesPerItem);
         }
         if (rootHid != 0) {
+            int recordCount = _heap.CountBthLeafRecords(rootHid, 8, indexLevels);
+            properties.Capacity = Math.Min(recordCount, includedPropertyIds?.Count ?? _options.MaxPropertiesPerItem);
             int scannedPropertyCount = 0;
             foreach (ArraySegment<byte> record in _heap.EnumerateBthLeafRecords(rootHid, 2, 6, indexLevels)) {
                 _cancellationToken.ThrowIfCancellationRequested();

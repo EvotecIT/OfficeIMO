@@ -17,6 +17,9 @@
     <ProjectReference Include="..\OfficeIMO.Web.Converter\OfficeIMO.Web.Converter.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\..\..\Sources\TestSupport\Pdf\PdfSyntaxText.cs" Link="TestSupport\PdfSyntaxText.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <None Include="..\..\..\Sources\OfficeIMO.TestAssets\Documents\Provenance\unsigned-credential-12-actions.png" Link="samples\unsigned-credential-12-actions.png" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.Web.Converter\wwwroot\samples\provenance-demo.png" Link="samples\provenance-demo.png" CopyToOutputDirectory="PreserveNewest" />
     <None Include="..\OfficeIMO.Web.Converter\wwwroot\samples\business-summary.docx" Link="samples\business-summary.docx" CopyToOutputDirectory="PreserveNewest" />

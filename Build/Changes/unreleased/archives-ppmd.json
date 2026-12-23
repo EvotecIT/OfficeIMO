@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "pr": 4667,
+  "packages": ["OfficeIMO.Archives"],
+  "description": "`ArchiveReader` lists, verifies and extracts PPMd-compressed 7z archives and ZIP members (method 98), including solid and password-protected ones. Entries report `ArchiveCompression.Ppmd`."
+}

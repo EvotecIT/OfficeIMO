@@ -34,9 +34,9 @@ internal static partial class PdfRedactionApplier {
     }
 
     /// <summary>Checks the emitted artifact rather than trusting removal of the input containers.</summary>
-    private static void RequireClassicRedactionOutput(byte[] pdf, PdfLoadOptions? options, PdfMutationPlan mutationPlan, CancellationToken cancellationToken) {
+    private static void RequireNormalizedRedactionOutput(byte[] pdf, PdfLoadOptions? options, PdfMutationPlan mutationPlan, CancellationToken cancellationToken) {
         PdfReadDocument output = PdfReadDocument.Open(pdf, options, cancellationToken);
-        if (!PdfSyntax.IsClassicRedactionOutput(pdf, output, cancellationToken))
+        if (!PdfSyntax.IsNormalizedRedactionOutput(pdf, output, cancellationToken))
             throw PdfMutationBlockedException.FailedProof(mutationPlan, PdfMutationProof.RewritePreservation);
     }
 }

@@ -1,0 +1,10 @@
+{
+  "kind": "performance",
+  "pr": 4681,
+  "packages": [
+    "OfficeIMO.Html.Pdf",
+    "OfficeIMO.Html",
+    "OfficeIMO.Pdf"
+  ],
+  "description": "HTML to PDF conversion takes less time and memory for reports with striped or shaded tables, and the first conversion in a process starts sooner. PDF pages with many drawn outlines, such as Arabic text, are written faster. The output is unchanged."
+}

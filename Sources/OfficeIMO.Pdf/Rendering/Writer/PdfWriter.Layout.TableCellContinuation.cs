@@ -55,6 +55,7 @@ internal static partial class PdfWriter {
         new(cell.Column, cell.ColumnSpan, cell.RowSpan, string.Concat(runs.Select(run => run.Text)), runs, paragraphs,
             cell.LinkUri, cell.LinkDestinationName, cell.LinkContents, cell.NamedDestinationName, cell.CheckBoxes,
             cell.FormFields, cell.Images, cell.NoWrap, cell.Viewport, cell.TextRotation) {
-            OrientedRowTextHeight = cell.OrientedRowTextHeight, ShrinkTextToFit = cell.ShrinkTextToFit
+            OrientedRowTextHeight = cell.OrientedRowTextHeight, ShrinkTextToFit = cell.ShrinkTextToFit,
+            AnchoredImages = cell.AnchoredImages
         };
 }

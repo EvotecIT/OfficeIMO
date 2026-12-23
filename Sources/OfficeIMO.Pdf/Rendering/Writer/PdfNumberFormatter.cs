@@ -60,6 +60,7 @@ internal static class PdfNumberFormatter {
     /// </summary>
     internal static string FixedDecimals(double value, int decimals) {
         if (BitConverter.DoubleToInt64Bits(value) == 0L) return "0";
+        if (TryRound(value, decimals, out long rounded)) return FormatScaled(rounded, decimals);
         double scale = DecimalScales[decimals];
         double scaled = value * scale;
         if (scaled > -1E15D && scaled < 1E15D) {
@@ -75,7 +76,44 @@ internal static class PdfNumberFormatter {
 
     [ThreadStatic] private static char[]? _formatBuffer;
 
+    /// <summary>
+    /// Rounds <paramref name="value"/> to a whole number of its last printed digit, as the framework formatter does
+    /// after keeping 15 significant digits. The scaled value is off by far less than the margin kept around a half,
+    /// so only near ties, results of zero and large values are left to the framework.
+    /// </summary>
+    private static bool TryRound(double value, int decimals, out long units) {
+        double scaled = Math.Abs(value) * DecimalScales[decimals];
+        units = 0;
+        if (!(scaled < 1E11D)) return false;
+        units = (long)scaled;
+        double fraction = scaled - units;
+        if (Math.Abs(fraction - 0.5D) < 0.001D) return false;
+        if (fraction > 0.5D) units++;
+        if (value < 0D) units = -units;
+        return units != 0;
+    }
+
+#if NET8_0_OR_GREATER
+    /// <summary>Writes what <see cref="FixedDecimals"/> returns, without the string.</summary>
+    internal static bool TryFixedDecimals(double value, int decimals, Span<char> destination, out int written) {
+        if (!TryRound(value, decimals, out long units)) {
+            return value.TryFormat(destination, out written, FixedDecimalFormats[decimals], CultureInfo.InvariantCulture);
+        }
+        char[] buffer = _formatBuffer ??= new char[24];
+        int position = WriteScaled(units, decimals, buffer);
+        written = buffer.Length - position;
+        return buffer.AsSpan(position).TryCopyTo(destination);
+    }
+#endif
+
     private static string FormatScaled(long units, int decimals) {
+        char[] buffer = _formatBuffer ??= new char[24];
+        int position = WriteScaled(units, decimals, buffer);
+        return new string(buffer, position, buffer.Length - position);
+    }
+
+    /// <summary>Writes the digits at the end of <paramref name="buffer"/> and returns where they start.</summary>
+    private static int WriteScaled(long units, int decimals, char[] buffer) {
         bool negative = units < 0;
         ulong magnitude = negative ? (ulong)(-units) : (ulong)units;
         int fraction = decimals;
@@ -85,7 +123,6 @@ internal static class PdfNumberFormatter {
         }
 
         // 15 integer digits, a point, up to six fraction digits, a sign and a leading zero.
-        char[] buffer = _formatBuffer ??= new char[24];
         int position = buffer.Length;
         for (int digit = 0; digit < fraction; digit++) {
             buffer[--position] = (char)('0' + (int)(magnitude % 10UL));
@@ -97,6 +134,6 @@ internal static class PdfNumberFormatter {
             magnitude /= 10UL;
         } while (magnitude != 0UL);
         if (negative) buffer[--position] = '-';
-        return new string(buffer, position, buffer.Length - position);
+        return position;
     }
 }

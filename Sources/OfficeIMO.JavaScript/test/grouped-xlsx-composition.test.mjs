@@ -165,6 +165,20 @@ test("grouped editing rule limits reject before observing oversized rule getters
   }
 });
 
+test("rules that continue over many detail runs count against the workbook's limit", async () => {
+  const many = Array.from({ length: 4000 }, (_, index) => ({ region: "R" + index, amount: index }));
+  const report = () => createGroupedReport(many, { columns: [{ key: "amount", header: "Amount", type: "number" }], groupBy: [{ key: "region", value: item => item.region }], maxGroups: 5000 });
+  const rule = { type: "cellIs", range: { column: "amount" }, operator: "greaterThan", value: 5, style: { fill: { color: "FFC7CE" } } };
+  const write = async limit => {
+    const book = new Workbook({ limits: { maxConditionalFormats: limit } });
+    await addGroupedXlsx(book, report(), { ...labels, conditionalFormats: [rule] });
+    return (await readZip(await book.toBlob())).get("xl/worksheets/sheet1.xml").content.match(/<cfRule /g).length;
+  };
+  const blocks = await write(1000);
+  assert.ok(blocks > 1); assert.equal(await write(blocks), blocks);
+  await assert.rejects(write(blocks - 1), { code: "RESOURCE_LIMIT" });
+});
+
 test("source and workbook cancellation both return a held producer and poison only the failed workbook", { timeout: 5000 }, async () => {
   for (const owner of ["source", "book"]) {
     const controller = new AbortController(), reason = new Error(owner + " cancelled"), chunks = [];

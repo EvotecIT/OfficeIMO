@@ -5,17 +5,14 @@
 namespace OfficeIMO.Drawing;
 
 internal sealed partial class OfficeVp8Encoder {
-    private int QuantizeDouble(double value, int dequant) {
-        if (dequant <= 0) return 0;
-        var scaled = value / dequant;
-        if (scaled >= 0) return (int)Math.Floor(scaled + 0.5);
-        return (int)Math.Ceiling(scaled - 0.5);
-    }
-
-    private int ClampCoefficient(int value) {
-        if (value < -MaxCoefficientMagnitude) return -MaxCoefficientMagnitude;
-        if (value > MaxCoefficientMagnitude) return MaxCoefficientMagnitude;
-        return value;
+    // Rounds to the nearest multiple, half away from zero. Coefficients are whole or half numbers, so twice the value is exact.
+    private static int Quantize(double value, int dequant) {
+        int twice = (int)(value * 2);
+        int magnitude = Math.Abs(twice);
+        // Most coefficients are smaller than half a step.
+        if (magnitude < dequant || dequant <= 0) return 0;
+        int level = Math.Min(MaxCoefficientMagnitude, (magnitude + dequant) / (2 * dequant));
+        return twice < 0 ? -level : level;
     }
 
     private int QualityToBaseQIndex(int quality) {
@@ -73,33 +70,20 @@ internal sealed partial class OfficeVp8Encoder {
                 var startX = mbX * MacroblockSize;
                 var startY = mbY * MacroblockSize;
 
-                long sum = 0;
-                long sumSq = 0;
-                var count = 0;
-
+                const int count = MacroblockSize * MacroblockSize;
+                int sum = 0, sumSq = 0;
+                // Planes are padded, so every macroblock is whole.
                 for (var y = 0; y < MacroblockSize; y++) {
-            Checkpoint();
-                    var srcY = startY + y;
-                    if (srcY >= height) break;
-                    var rowOffset = srcY * width;
+                    var rowOffset = ((startY + y) * width) + startX;
                     for (var x = 0; x < MacroblockSize; x++) {
-                        var srcX = startX + x;
-                        if (srcX >= width) break;
-                        var sample = yPlane[rowOffset + srcX];
+                        int sample = yPlane[rowOffset + x];
                         sum += sample;
-                        sumSq += (long)sample * sample;
-                        count++;
+                        sumSq += sample * sample;
                     }
                 }
 
-                if (count <= 0) {
-                    variances[index] = 0;
-                    continue;
-                }
-
-                var numerator = (sumSq * count) - (sum * sum);
-                if (numerator < 0) numerator = 0;
-                variances[index] = (int)(numerator / (count * (long)count));
+                long numerator = ((long)sumSq * count) - ((long)sum * sum);
+                variances[index] = (int)(numerator / (count * count));
             }
         }
 
@@ -231,19 +215,11 @@ internal sealed partial class OfficeVp8Encoder {
         return delta;
     }
 
-    private int GetCoeffIndex(int blockType, int band, int prev, int node) {
-        return (((blockType * CoeffBands) + band) * CoeffPrevContexts + prev) * CoeffEntropyNodes + node;
-    }
-
     private int GetMacroblockDimension(int pixels) {
         if (pixels <= 0) return 0;
         return (pixels + MacroblockSize - 1) / MacroblockSize;
     }
 
-    private byte ClampToByte(int value) {
-        if (value < byte.MinValue) return byte.MinValue;
-        if (value > byte.MaxValue) return byte.MaxValue;
-        return (byte)value;
-    }
+    private static byte ClampToByte(int value) => (uint)value <= 255 ? (byte)value : value < 0 ? (byte)0 : (byte)255;
 
 }

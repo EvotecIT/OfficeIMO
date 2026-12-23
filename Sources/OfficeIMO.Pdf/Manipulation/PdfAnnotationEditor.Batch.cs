@@ -72,7 +72,7 @@ internal static partial class PdfAnnotationEditor {
             foreach (int number in removed) objects.Remove(number);
         }
         PdfObjectGraphPruner.PruneUnreachableObjects(objects, catalog, cancellationToken);
-        byte[] rewritten = RewriteAllObjects(objects, catalog, PdfReadDocument.Open(pdf, readOptions, cancellationToken).UncheckedMetadata, pdf, out var map, cancellationToken);
+        byte[] rewritten = RewriteAllObjects(objects, catalog, PdfReadDocument.Open(pdf, readOptions, cancellationToken), pdf, out var map, cancellationToken);
         return CreateFullRewriteResult(pdf, rewritten, selected.Length, plan, annotationsChanged: true, readOptions: readOptions,
             generatedGrowth: growth, objectNumberMap: map, cancellationToken: cancellationToken);
     }

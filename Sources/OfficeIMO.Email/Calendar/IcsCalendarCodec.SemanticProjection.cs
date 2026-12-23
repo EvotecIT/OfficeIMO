@@ -203,11 +203,14 @@ internal static partial class IcsCalendarCodec {
         }
         int? calendarSensitivity = ParseCalendarSensitivity(GetValue(properties, "CLASS"));
         if (calendarSensitivity.HasValue) document.MessageMetadata.Sensitivity = calendarSensitivity;
+        HashSet<string>? categories = null;
         foreach (IcsProperty property in properties.Where(property => property.Name == "CATEGORIES")) {
+            categories ??= new HashSet<string>(document.MessageMetadata.Categories, StringComparer.OrdinalIgnoreCase);
             foreach (string category in SplitEscapedValues(property.Value, ',')) {
-                if (!string.IsNullOrWhiteSpace(category) && !document.MessageMetadata.Categories.Any(existing =>
-                    string.Equals(existing, category, StringComparison.OrdinalIgnoreCase))) {
+                if (!string.IsNullOrWhiteSpace(category) && !categories.Contains(category)) {
                     document.MessageMetadata.Categories.Add(category);
+                    // The collection keeps the name trimmed.
+                    categories.Add(category.Trim());
                 }
             }
         }

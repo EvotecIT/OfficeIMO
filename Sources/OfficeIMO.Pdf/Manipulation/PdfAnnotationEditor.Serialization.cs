@@ -1,13 +1,13 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfAnnotationEditor {
-    private static byte[] RewriteAllObjects(Dictionary<int, PdfIndirectObject> objects, int catalogObjectNumber, PdfDocumentProperties metadata, byte[] sourcePdf) =>
-        RewriteAllObjects(objects, catalogObjectNumber, metadata, sourcePdf, out _);
+    private static byte[] RewriteAllObjects(Dictionary<int, PdfIndirectObject> objects, int catalogObjectNumber, PdfReadDocument source, byte[] sourcePdf) =>
+        RewriteAllObjects(objects, catalogObjectNumber, source, sourcePdf, out _);
 
     private static byte[] RewriteAllObjects(
         Dictionary<int, PdfIndirectObject> objects,
         int catalogObjectNumber,
-        PdfDocumentProperties metadata,
+        PdfReadDocument source,
         byte[] sourcePdf,
         out IReadOnlyDictionary<int, int> rewrittenObjectNumbers, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
@@ -26,11 +26,11 @@ internal static partial class PdfAnnotationEditor {
         }
 
         int infoId = rewritten.Count + 1;
-        rewritten.Add(PdfPageExtractor.WrapObject(infoId, PdfPageExtractor.BuildInfoDictionaryBytesCancellable(metadata, cancellationToken)));
+        rewritten.Add(PdfPageExtractor.WrapObject(infoId, PdfPageExtractor.BuildInfoDictionaryBytesCancellable(source.UncheckedMetadata, cancellationToken)));
 
         PdfFileVersion fileVersion = PdfFileAssembler.ParseHeaderVersionOrDefault(PdfSyntax.GetHeaderVersion(sourcePdf));
         rewrittenObjectNumbers = numberMap;
-        return PdfPageExtractor.Assemble(rewritten, numberMap[catalogObjectNumber], infoId, fileVersion, cancellationToken);
+        return PdfPageExtractor.Assemble(rewritten, numberMap[catalogObjectNumber], infoId, fileVersion, PdfRewriteFileForm.Resolve(source, fileVersion), cancellationToken);
     }
 
 }

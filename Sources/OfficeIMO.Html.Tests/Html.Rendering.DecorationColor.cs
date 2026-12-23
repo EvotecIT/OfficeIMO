@@ -3,6 +3,7 @@ using OfficeIMO.Html;
 using OfficeIMO.Html.Pdf;
 using System.Text;
 using Xunit;
+using OfficeIMO.TestSupport;
 
 namespace OfficeIMO.Tests;
 
@@ -27,7 +28,7 @@ public sealed partial class HtmlRenderingTests {
         var pdfOptions = new HtmlPdfExportOptions(renderOptions) {
             PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions { CompressContentStreams = false }
         };
-        string pdf = Encoding.ASCII.GetString((HtmlConversionDocument.Parse(html).ToPdf(pdfOptions)).ToBytes());
+        string pdf = PdfSyntaxText.Read((HtmlConversionDocument.Parse(html).ToPdf(pdfOptions)).ToBytes());
 
         Assert.Equal(OfficeColor.Blue, text.Color);
         Assert.Equal(OfficeColor.Red, text.DecorationColor);

@@ -23,7 +23,11 @@ public enum ArchiveContainer {
     /// <summary>A portable ASCII cpio archive using newc, crc or odc headers.</summary>
     Cpio,
     /// <summary>An ISO 9660 optical-disc image.</summary>
-    Iso9660
+    Iso9660,
+    /// <summary>An RPM package, listed as the files in its payload.</summary>
+    Rpm,
+    /// <summary>A Debian binary package opened with <see cref="ArchiveReaderOptions.OpenDebAsPackage"/>, listed as the files it installs.</summary>
+    Deb
 }
 
 /// <summary>A compression method: of a whole stream wrapped around a container, of a member, or of a member's folder.
@@ -74,7 +78,9 @@ public enum ArchiveCompression {
     /// <summary>ZIP Reduce (methods 2 through 5). RawCompression identifies the factor.</summary>
     Reduce,
     /// <summary>ZIP Implode (method 6).</summary>
-    Implode
+    Implode,
+    /// <summary>PPMd, as variant H in 7z and variant I revision 1 in ZIP (method 98).</summary>
+    Ppmd
 }
 
 /// <summary>A detected archive format: its member container and the compression wrapped around the whole stream.
@@ -109,6 +115,10 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
     public static ArchiveFormat Cpio => new(ArchiveContainer.Cpio, ArchiveCompression.Stored);
     /// <summary>An ISO 9660 optical-disc image.</summary>
     public static ArchiveFormat Iso9660 => new(ArchiveContainer.Iso9660, ArchiveCompression.Stored);
+    /// <summary>An RPM package.</summary>
+    public static ArchiveFormat Rpm => new(ArchiveContainer.Rpm, ArchiveCompression.Stored);
+    /// <summary>A Debian binary package opened with <see cref="ArchiveReaderOptions.OpenDebAsPackage"/>.</summary>
+    public static ArchiveFormat Deb => new(ArchiveContainer.Deb, ArchiveCompression.Stored);
     /// <summary>An uncompressed TAR archive.</summary>
     public static ArchiveFormat Tar => new(ArchiveContainer.Tar, ArchiveCompression.Stored);
     /// <summary>A gzip-compressed TAR archive (.tar.gz, .tgz).</summary>
@@ -166,7 +176,7 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
         (".tar.xz", TarXz), (".txz", TarXz), (".tar.zst", TarZstandard), (".tzst", TarZstandard), (".tar.lz4", TarLz4),
         (".tar.lz", TarLzip), (".tar.Z", TarUnixCompress), (".taz", TarUnixCompress), (".tar.br", TarBrotli),
         (".tar", Tar), (".zip", Zip), (".7z", SevenZip), (".rar", Rar5), (".cab", Cab), (".msi", Msi), (".a", Ar),
-        (".ar", Ar), (".deb", Ar), (".cpio", Cpio), (".iso", Iso9660), (".gz", GZip), (".bz2", BZip2), (".xz", Xz),
+        (".ar", Ar), (".deb", Ar), (".rpm", Rpm), (".cpio", Cpio), (".iso", Iso9660), (".gz", GZip), (".bz2", BZip2), (".xz", Xz),
         (".zst", Zstandard), (".lz4", Lz4), (".lz", Lzip), (".lzma", LzmaAlone), (".Z", UnixCompress), (".br", Brotli)
     };
 
@@ -175,7 +185,7 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
     /// <exception cref="FormatException">The name is not a known format.</exception>
     public static ArchiveFormat Parse(string name) {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
-        for (ArchiveFormatKind kind = ArchiveFormatKind.Cab; kind <= ArchiveFormatKind.TarBrotli; kind++) {
+        for (ArchiveFormatKind kind = ArchiveFormatKind.Cab; kind <= ArchiveFormatKind.Deb; kind++) {
             if (string.Equals(kind.ToString(), name.Trim(), StringComparison.OrdinalIgnoreCase)) return From(kind);
         }
         throw new FormatException("'" + name + "' is not an archive format.");
@@ -183,7 +193,8 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
 
     /// <summary>Returns the format its file name's extension conventionally names, such as <see cref="TarGZip"/> for
     /// <c>.tar.gz</c> and <c>.tgz</c>, or null when the extension is not an archive's. A <c>.rar</c> name maps to
-    /// <see cref="Rar5"/>; reading detects the RAR generation from content.</summary>
+    /// <see cref="Rar5"/>; reading detects the RAR generation from content. A <c>.deb</c> name maps to <see cref="Ar"/>, the
+    /// format it opens as by default.</summary>
     public static ArchiveFormat? FromFileName(string fileName) {
         ArgumentException.ThrowIfNullOrWhiteSpace(fileName);
         foreach ((string suffix, ArchiveFormat format) in FileSuffixes) {
@@ -204,13 +215,13 @@ public readonly struct ArchiveFormat : IEquatable<ArchiveFormat> {
         ArchiveFormatKind.Ar => Ar, ArchiveFormatKind.Cpio => Cpio, ArchiveFormatKind.TarBZip2 => TarBZip2,
         ArchiveFormatKind.BZip2 => BZip2, ArchiveFormatKind.RarLegacy => RarLegacy, ArchiveFormatKind.LzmaAlone => LzmaAlone,
         ArchiveFormatKind.TarUnixCompress => TarUnixCompress, ArchiveFormatKind.UnixCompress => UnixCompress,
-        ArchiveFormatKind.Iso9660 => Iso9660,
+        ArchiveFormatKind.Iso9660 => Iso9660, ArchiveFormatKind.Rpm => Rpm, ArchiveFormatKind.Deb => Deb,
         ArchiveFormatKind.Brotli => Brotli, ArchiveFormatKind.TarBrotli => TarBrotli,
         _ => throw new ArgumentOutOfRangeException(nameof(kind))
     };
 
     internal bool TryGetKind(out ArchiveFormatKind kind) {
-        for (kind = ArchiveFormatKind.Cab; kind <= ArchiveFormatKind.TarBrotli; kind++) {
+        for (kind = ArchiveFormatKind.Cab; kind <= ArchiveFormatKind.Deb; kind++) {
             if (From(kind) == this) return true;
         }
         kind = default;

@@ -8,6 +8,7 @@ internal static partial class PdfPageExtractor {
         CatalogRewriteState state = ExtractCatalogRewriteState(sourceObjects, trailerRaw, cancellationToken);
         state.SourceEncryption = PdfSourceEncryptionContext.Create(sourceObjects, trailerRaw,
             document.Security, document.ReadOptions, cancellationToken);
+        state.SourceFileForm = PdfRewriteFileForm.Read(document);
         return state;
     }
 
@@ -64,7 +65,8 @@ internal static partial class PdfPageExtractor {
             ? null
             : catalogState.PageMode;
         return new CatalogRewriteState(pageMode, catalogState.PageLayout, catalogState.CatalogVersion, catalogState.CatalogLanguage, outlines, pageLabels, namedDestinations, namedDestinationNameTree, openAction, catalogState.ViewerPreferences, catalogState.XmpMetadata, catalogState.CatalogUri, catalogState.OutputIntents, catalogState.EmbeddedFiles, catalogState.AssociatedFiles, catalogState.OptionalContent) {
-            SourceEncryption = catalogState.SourceEncryption
+            SourceEncryption = catalogState.SourceEncryption,
+            SourceFileForm = catalogState.SourceFileForm
         };
     }
     

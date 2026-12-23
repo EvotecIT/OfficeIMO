@@ -51,10 +51,7 @@ internal static class MsgPropertyReader {
             MapiPropertyType type = (MapiPropertyType)unchecked((ushort)tag);
             // Fixed values are stored in the property stream; only the others have a stream of their own to name.
             bool hasStream = IsVariable(type) || IsMultiple(type);
-            string valueName = hasStream
-                ? string.Concat("__substg1.0_", tag.ToString("X8", CultureInfo.InvariantCulture))
-                : string.Empty;
-            string valuePath = hasStream ? MsgBinary.CombinePath(prefix, valueName) : string.Empty;
+            string valuePath = hasStream ? GetValuePath(prefix, tag) : string.Empty;
             object? value = null;
             byte[]? raw = null;
 
@@ -65,11 +62,11 @@ internal static class MsgPropertyReader {
                     } else if (compound.Streams.TryGetValue(valuePath, out byte[]? streamBytes)) {
                         raw = IsMultiple(type) ? streamBytes : TrimStringTerminator(type, streamBytes);
                         value = IsMultiple(type)
-                            ? DecodeMultiple(type, streamBytes, compound, prefix, valueName, encoding, state, valuePath)
+                            ? DecodeMultiple(type, streamBytes, compound, valuePath, encoding, state)
                             : DecodeScalar(type, streamBytes, encoding, state, valuePath);
                     } else {
                         state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_PROPERTY_STREAM_MISSING",
-                            string.Concat("Property stream ", valueName, " is missing."),
+                            string.Concat("Property stream ", GetValuePath(string.Empty, tag), " is missing."),
                             OfficeDiagnosticSeverity.Warning, valuePath, OfficeConversionLossKind.Omission));
                     }
                 } else {
@@ -79,8 +76,7 @@ internal static class MsgPropertyReader {
             } catch (Exception ex) when (ex is InvalidDataException || ex is ArgumentException || ex is OverflowException) {
                 state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_PROPERTY_INVALID",
                     string.Concat("Property 0x", tag.ToString("X8", CultureInfo.InvariantCulture), " could not be decoded: ", ex.Message),
-                    OfficeDiagnosticSeverity.Warning, hasStream ? valuePath : MsgBinary.CombinePath(prefix,
-                        string.Concat("__substg1.0_", tag.ToString("X8", CultureInfo.InvariantCulture))),
+                    OfficeDiagnosticSeverity.Warning, GetValuePath(prefix, tag),
                     OfficeConversionLossKind.Omission));
             }
 
@@ -90,6 +86,16 @@ internal static class MsgPropertyReader {
             result.Add(new MapiProperty(propertyId, type, value, flags, names.Get(propertyId)) { RawData = raw });
         }
         return result;
+    }
+
+    private static string GetValuePath(string prefix, uint tag) {
+#if NET8_0_OR_GREATER
+        return prefix.Length == 0
+            ? string.Create(CultureInfo.InvariantCulture, stackalloc char[32], $"__substg1.0_{tag:X8}")
+            : string.Create(CultureInfo.InvariantCulture, stackalloc char[128], $"{prefix}/__substg1.0_{tag:X8}");
+#else
+        return MsgBinary.CombinePath(prefix, string.Concat("__substg1.0_", tag.ToString("X8", CultureInfo.InvariantCulture)));
+#endif
     }
 
     private static byte[] TrimStringTerminator(MapiPropertyType type, byte[] value) {
@@ -141,8 +147,7 @@ internal static class MsgPropertyReader {
     }
 
     private static object[] DecodeMultiple(MapiPropertyType type, byte[] lengthOrValueStream,
-        OfficeCompoundFile compound, string prefix, string valueName, MapiStringEncodingContext encoding,
-        MsgParserState state, string location) {
+        OfficeCompoundFile compound, string location, MapiStringEncodingContext encoding, MsgParserState state) {
         if (type == MapiPropertyType.MultipleString8 || type == MapiPropertyType.MultipleUnicode ||
             type == MapiPropertyType.MultipleBinary) {
             int entrySize = type == MapiPropertyType.MultipleBinary ? 8 : 4;
@@ -153,11 +158,10 @@ internal static class MsgPropertyReader {
             for (int index = 0; index < count; index++) {
                 state.ThrowIfCancellationRequested();
                 uint declaredLength = MsgBinary.ReadUInt32(lengthOrValueStream, index * entrySize);
-                string itemName = string.Concat(valueName, "-", index.ToString("X8", CultureInfo.InvariantCulture));
-                string itemPath = MsgBinary.CombinePath(prefix, itemName);
+                string itemPath = string.Concat(location, "-", index.ToString("X8", CultureInfo.InvariantCulture));
                 if (!compound.Streams.TryGetValue(itemPath, out byte[]? itemBytes)) {
                     state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_MULTIVALUE_STREAM_MISSING",
-                        string.Concat("Multiple-value stream ", itemName, " is missing."),
+                        string.Concat("Multiple-value stream ", itemPath.Substring(itemPath.LastIndexOf('/') + 1), " is missing."),
                         OfficeDiagnosticSeverity.Warning, itemPath, OfficeConversionLossKind.Omission));
                     values[index] = Array.Empty<byte>();
                     continue;

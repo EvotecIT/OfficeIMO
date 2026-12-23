@@ -78,7 +78,14 @@ public sealed class PdfTableCellImage {
         Style = source.Style?.Clone();
         LinkUri = source.LinkUri;
         LinkContents = source.LinkContents;
+        Anchor = source.Anchor;
     }
+
+    /// <summary>
+    /// Where an imported picture that takes no room in the cell stands, from the top left of the cell's content;
+    /// null for a picture that flows below the cell's text.
+    /// </summary>
+    internal PdfTableCellImageAnchor? Anchor { get; init; }
 
     internal PdfTableCellImage Clone() => new PdfTableCellImage(this);
 

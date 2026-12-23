@@ -9,6 +9,8 @@ internal static partial class OfficeWebpCodec {
         internal int ColorBits { get; private set; }
         internal int ColorSampleStep { get; private set; } = 1;
         internal int MatchAttempts { get; private set; }
+        // Whether an image whose copies cost more than its literals, as in photographs, skips most of the search for copies.
+        internal bool SkipCostlyCopies { get; private set; } = true;
         // Zero keeps the greedy parse; otherwise the number of cost-based passes.
         internal int ParsePasses { get; private set; }
         internal bool TryBothParseStarts { get; private set; }
@@ -29,7 +31,7 @@ internal static partial class OfficeWebpCodec {
                 Layouts = Vp8lFastLayouts, TrialAttempts = 1, CompareOnRowSample = true
             },
             OfficeImageEncodingEffort.Smallest => new Vp8lEncoderSettings {
-                ColorBits = 6, MatchAttempts = 256, ParsePasses = 2, TryBothParseStarts = true,
+                ColorBits = 6, MatchAttempts = 256, ParsePasses = 2, TryBothParseStarts = true, SkipCostlyCopies = false,
                 MaximumCacheBits = Vp8lMaximumCacheBits, EntropyTiles = 2048, ExactClusters = 192,
                 TrialPixels = 1 << 20
             },
@@ -53,10 +55,11 @@ internal static partial class OfficeWebpCodec {
         Untransformed = 101
     }
 
-    // Single-mode predictors compared on a row sample; the best of them meets the full-image candidates.
+    // Single-mode predictors compared on a row sample; the best of them meets the full-image candidates. The gradient
+    // comes first because it shows best whether copies pay.
     private static readonly Vp8lLayout[] Vp8lSampleLayouts = {
-        Vp8lLayout.Left, Vp8lLayout.Top, Vp8lLayout.TopRight, Vp8lLayout.TopLeft,
-        Vp8lLayout.Select, Vp8lLayout.Gradient, Vp8lLayout.HalfGradient
+        Vp8lLayout.Gradient, Vp8lLayout.Select, Vp8lLayout.HalfGradient, Vp8lLayout.Left, Vp8lLayout.Top,
+        Vp8lLayout.TopRight, Vp8lLayout.TopLeft
     };
     private static readonly Vp8lLayout[] Vp8lFastLayouts = { Vp8lLayout.Select, Vp8lLayout.Untransformed };
 
@@ -73,6 +76,8 @@ internal static partial class OfficeWebpCodec {
         internal uint[] Residuals { get; }
         internal uint[] Map { get; }
         internal bool SubtractGreen { get; }
+        /// <summary>Whether a quick parse showed that copies cost clearly more than coding every pixel as a literal.</summary>
+        internal bool LiteralsPay { get; set; }
         // Map tile size; one predictor everywhere uses the largest tiles, so its map is a handful of pixels.
         internal int Bits => Layout == Vp8lLayout.PerTile ? Vp8lPerTileBits : 9;
     }
@@ -100,15 +105,23 @@ internal static partial class OfficeWebpCodec {
     }
 
     // A quick parse's estimate. A costed parse can fall back to coding everything as literals, so for it
-    // the all-literal estimate counts too when that is cheaper; the greedy parse keeps its copies.
-    private static double EstimateVp8lLayoutBits(uint[] residuals, int width, int attempts, int maximumCacheBits,
-        bool costedParse, Vp8lWorkspace workspace, CancellationToken cancellationToken) {
-        Vp8lTokens tokens = CreateVp8lTokens(residuals, width, attempts, workspace, cancellationToken);
-        SelectVp8lCacheBits(tokens, residuals, maximumCacheBits, workspace, cancellationToken, out double parsedBits, onlyLargest: true);
-        workspace.Return(tokens);
-        if (!costedParse || LiteralsTakeAtLeast(parsedBits, residuals)) return parsedBits;
-        SelectVp8lCacheBits(null, residuals, maximumCacheBits, workspace, cancellationToken, out double literalBits, onlyLargest: true);
-        return Math.Min(parsedBits, literalBits);
+    // the all-literal estimate counts too when that is cheaper; the greedy parse keeps its copies unless they clearly cost more.
+    // Once literals clearly pay for one layout of an image they do for the others, so those are not parsed.
+    private static double EstimateVp8lLayoutBits(uint[] residuals, int width, Vp8lEncoderSettings settings, ref bool literalsPay,
+        Vp8lWorkspace workspace, CancellationToken cancellationToken) {
+        double parsedBits = double.MaxValue, literalBits;
+        if (!literalsPay) {
+            Vp8lTokens tokens = CreateVp8lTokens(residuals, width, settings.TrialAttempts, workspace, cancellationToken);
+            SelectVp8lCacheBits(tokens, residuals, settings.MaximumCacheBits, workspace, cancellationToken, out parsedBits, onlyLargest: true);
+            // The greedy parse only wants to know about images that are mostly literals already.
+            bool copiesSettled = settings.ParsePasses == 0 && tokens.Count < residuals.Length / 2;
+            workspace.Return(tokens);
+            if (copiesSettled || LiteralsTakeAtLeast(parsedBits, residuals)) return parsedBits;
+        }
+        SelectVp8lCacheBits(null, residuals, settings.MaximumCacheBits, workspace, cancellationToken, out literalBits, onlyLargest: true);
+        // On a small image a few copies decide the size, and the full search costs little.
+        literalsPay |= settings.SkipCostlyCopies && residuals.Length > 1 << 16 && literalBits < parsedBits * 0.95;
+        return settings.ParsePasses > 0 || literalsPay ? Math.Min(parsedBits, literalBits) : parsedBits;
     }
 
     /// <summary>
@@ -120,15 +133,15 @@ internal static partial class OfficeWebpCodec {
     /// </summary>
     private static Vp8lPrediction ChooseVp8lPrediction(uint[] pixels, int width, int height, Vp8lEncoderSettings settings,
         Vp8lWorkspace workspace, CancellationToken cancellationToken) {
-        // Unpredicted pixels first, then the best single predictor, then a predictor per tile.
+        // The best single predictor first, then unpredicted pixels, then a predictor per tile.
         var candidates = new List<Vp8lLayout>();
-        if (Array.IndexOf(settings.Layouts, Vp8lLayout.Untransformed) >= 0) candidates.Add(Vp8lLayout.Untransformed);
         foreach (Vp8lLayout layout in settings.Layouts) {
             if (layout != Vp8lLayout.Untransformed && layout != Vp8lLayout.PerTile) candidates.Add(layout);
         }
         if (settings.TrialPixels > 0) {
             candidates.Add(ChooseVp8lSampleLayout(pixels, width, height, settings, workspace, cancellationToken));
         }
+        if (Array.IndexOf(settings.Layouts, Vp8lLayout.Untransformed) >= 0) candidates.Add(Vp8lLayout.Untransformed);
         bool perTile = Array.IndexOf(settings.Layouts, Vp8lLayout.PerTile) >= 0;
         if (perTile) candidates.Add(Vp8lLayout.PerTile);
         if (candidates.Count == 1) return PredictVp8lLayout(pixels, width, height, candidates[0], workspace, cancellationToken);
@@ -148,22 +161,25 @@ internal static partial class OfficeWebpCodec {
         }
         Vp8lPrediction? best = null;
         double bestBits = double.MaxValue, untransformedBits = double.MaxValue, singleBits = double.MaxValue;
+        bool literalsPay = false;
         foreach (Vp8lLayout layout in candidates) {
             cancellationToken.ThrowIfCancellationRequested();
+            // Unpredicted pixels only win by copies.
+            if (layout == Vp8lLayout.Untransformed && literalsPay) continue;
             if (layout == Vp8lLayout.PerTile && untransformedBits <= singleBits * 0.85) {
                 // Per-tile prediction gains a few percent over the best single predictor, rarely the
                 // 15% it would need to beat the unpredicted pixels here.
                 break;
             }
             Vp8lPrediction prediction = PredictVp8lLayout(compared, width, comparedRows, layout, workspace, cancellationToken);
-            double bits = EstimateVp8lLayoutBits(prediction.Residuals, width, settings.TrialAttempts,
-                settings.MaximumCacheBits, settings.ParsePasses > 0, workspace, cancellationToken);
+            double bits = EstimateVp8lLayoutBits(prediction.Residuals, width, settings, ref literalsPay, workspace, cancellationToken);
+            prediction.LiteralsPay = literalsPay;
             if (layout == Vp8lLayout.Untransformed) untransformedBits = bits;
             else if (layout != Vp8lLayout.PerTile) singleBits = Math.Min(singleBits, bits);
             // Per-tile prediction also gets per-tile colour multipliers, which the estimate leaves out, so
             // another layout has to win clearly.
             if (layout != Vp8lLayout.PerTile && perTile) bits *= 1.03;
-            if (bits < bestBits) {
+            if (bits < bestBits || bits == bestBits && layout == Vp8lLayout.Untransformed) {
                 bestBits = bits;
                 if (best != null) workspace.ReturnResiduals(best.Residuals);
                 best = prediction;
@@ -171,7 +187,10 @@ internal static partial class OfficeWebpCodec {
                 workspace.ReturnResiduals(prediction.Residuals);
             }
         }
-        return compared == pixels ? best! : PredictVp8lLayout(pixels, width, height, best!.Layout, workspace, cancellationToken);
+        if (compared == pixels) return best!;
+        Vp8lPrediction whole = PredictVp8lLayout(pixels, width, height, best!.Layout, workspace, cancellationToken);
+        whole.LiteralsPay = literalsPay;
+        return whole;
     }
 
     private static Vp8lLayout ChooseVp8lSampleLayout(uint[] pixels, int width, int height, Vp8lEncoderSettings settings,
@@ -196,11 +215,11 @@ internal static partial class OfficeWebpCodec {
         bool subtractGreen = workspace.ShouldSubtractGreen(sample, width, sampleRows, cancellationToken);
         Vp8lLayout best = Vp8lSampleLayouts[0];
         double bestBits = double.MaxValue;
+        bool literalsPay = false;
         foreach (Vp8lLayout layout in Vp8lSampleLayouts) {
             cancellationToken.ThrowIfCancellationRequested();
             ApplyVp8lUniformPredictor(sample, residuals, width, sampleRows, 9, (int)layout, subtractGreen, cancellationToken);
-            double bits = EstimateVp8lLayoutBits(residuals, width, 8, settings.MaximumCacheBits, settings.ParsePasses > 0,
-                workspace, cancellationToken);
+            double bits = EstimateVp8lLayoutBits(residuals, width, settings, ref literalsPay, workspace, cancellationToken);
             if (bits < bestBits) {
                 bestBits = bits;
                 best = layout;
@@ -267,7 +286,7 @@ internal static partial class OfficeWebpCodec {
                 // chain heads and the distance-code table come on top.
                 long entropyTiles = candidate.EntropyTiles <= 1 ? 1 :
                     Math.Min(candidate.EntropyTiles, (long)DivideRoundUp(width, 4) * DivideRoundUp(height, 4));
-                long compressionBytes = checked(40L * pixelCount + entropyTiles * 17_500L +
+                long compressionBytes = checked(40L * pixelCount + entropyTiles * 18_500L +
                     (4L << GetVp8lMatchHashBits(pixelCount)) + 32L * width + 256L * 1024L);
                 return IsEncodingWorkingSetWithinLimit(rgba.LongLength, literalFileLength, compressionBytes,
                     metadataBytes, additionalRetainedManagedBytes);
@@ -318,13 +337,14 @@ internal static partial class OfficeWebpCodec {
                 cancellationToken);
         }
 
-        Vp8lTokens tokens;
+        // Without tokens every pixel is a literal.
+        Vp8lTokens? tokens;
         int cacheBits;
         if (settings.ParsePasses > 0) {
-            tokens = CreateVp8lCostedTokens(residuals, width, settings.MatchAttempts, settings.MaximumCacheBits,
-                settings.ParsePasses, settings.TryBothParseStarts, workspace, cancellationToken, out cacheBits);
+            tokens = CreateVp8lCostedTokens(residuals, width, settings, prediction.LiteralsPay, workspace, cancellationToken, out cacheBits);
         } else {
-            tokens = CreateVp8lTokens(residuals, width, settings.MatchAttempts, workspace, cancellationToken);
+            tokens = prediction.LiteralsPay ? null
+                : CreateVp8lTokens(residuals, width, settings.MatchAttempts, workspace, cancellationToken);
             cacheBits = SelectVp8lCacheBits(tokens, residuals, settings.MaximumCacheBits, workspace, cancellationToken, out _,
                 settings.QuickCacheChoice);
         }
@@ -348,7 +368,7 @@ internal static partial class OfficeWebpCodec {
 
         byte[]? WriteStream(Vp8lEntropyPlan streamPlan, int limit) {
             try {
-                var writer = new Vp8lBitWriter(Math.Min(limit, Math.Max(4096, tokens.Count * 2)), limit);
+                var writer = new Vp8lBitWriter(Math.Min(limit, Math.Max(4096, (tokens?.Count ?? residuals.Length) * 2)), limit);
                 writer.WriteBits(0x2F, 8);
                 writer.WriteBits((uint)(width - 1), 14);
                 writer.WriteBits((uint)(height - 1), 14);
@@ -405,7 +425,7 @@ internal static partial class OfficeWebpCodec {
         WriteVp8lImage(writer, pixels, width, tokens, cacheBits, plan, mainImage: false, cancellationToken);
     }
 
-    private static void WriteVp8lImage(ILsbBitWriter writer, uint[] pixels, int width, Vp8lTokens tokens, int cacheBits,
+    private static void WriteVp8lImage(ILsbBitWriter writer, uint[] pixels, int width, Vp8lTokens? tokens, int cacheBits,
         Vp8lEntropyPlan plan, bool mainImage, CancellationToken cancellationToken) {
         writer.WriteBits(cacheBits == 0 ? 0U : 1U, 1);
         if (cacheBits != 0) writer.WriteBits((uint)cacheBits, 4);
@@ -434,26 +454,41 @@ internal static partial class OfficeWebpCodec {
             }
         }
 
-        ReplayVp8lTokens(tokens, pixels, cacheBits, cancellationToken, (position, token, cacheIndex) => {
-            int baseCode = plan.GroupAt(position, width) * 5;
+        var visitor = new Vp8lTokenWriter(writer, plan, width, codes);
+        ReplayVp8lTokens(tokens, pixels, cacheBits, ref visitor, cancellationToken);
+    }
+
+    private struct Vp8lTokenWriter : IVp8lTokenVisitor {
+        private readonly ILsbBitWriter _writer;
+        private readonly Vp8lCodebook[] _codes;
+        private Vp8lTileCursor _tile;
+
+        internal Vp8lTokenWriter(ILsbBitWriter writer, Vp8lEntropyPlan plan, int width, Vp8lCodebook[] codes) {
+            _writer = writer;
+            _codes = codes;
+            _tile = new Vp8lTileCursor(plan.TileGroups, plan.Bits, plan.Columns, width);
+        }
+
+        public void Visit(int position, ulong token, int cacheIndex) {
+            int baseCode = _tile.ValueAt(position) * 5;
             if (Vp8lTokens.IsCopy(token)) {
                 GetVp8lPrefix(Vp8lTokens.Length(token), Vp8lLengthPrefixCount, out int prefix, out int extra, out int value);
-                codes[baseCode].Write(writer, 256 + prefix);
-                writer.WriteBits((uint)value, extra);
+                _codes[baseCode].Write(_writer, 256 + prefix);
+                _writer.WriteBits((uint)value, extra);
                 GetVp8lPrefix(Vp8lTokens.DistanceCode(token), Vp8lDistancePrefixCount,
                     out int distancePrefix, out int distanceExtra, out int distanceValue);
-                codes[baseCode + 4].Write(writer, distancePrefix);
-                writer.WriteBits((uint)distanceValue, distanceExtra);
+                _codes[baseCode + 4].Write(_writer, distancePrefix);
+                _writer.WriteBits((uint)distanceValue, distanceExtra);
             } else if (cacheIndex >= 0) {
-                codes[baseCode].Write(writer, 256 + Vp8lLengthPrefixCount + cacheIndex);
+                _codes[baseCode].Write(_writer, 256 + Vp8lLengthPrefixCount + cacheIndex);
             } else {
                 uint color = Vp8lTokens.Color(token);
-                codes[baseCode].Write(writer, (int)(color >> 8) & 255);
-                codes[baseCode + 1].Write(writer, (int)(color >> 16) & 255);
-                codes[baseCode + 2].Write(writer, (int)color & 255);
-                codes[baseCode + 3].Write(writer, (int)(color >> 24));
+                _codes[baseCode].Write(_writer, (int)(color >> 8) & 255);
+                _codes[baseCode + 1].Write(_writer, (int)(color >> 16) & 255);
+                _codes[baseCode + 2].Write(_writer, (int)color & 255);
+                _codes[baseCode + 3].Write(_writer, (int)(color >> 24));
             }
-        });
+        }
     }
 
     private static void WriteSingleSymbolTree(ILsbBitWriter writer, int symbol) {

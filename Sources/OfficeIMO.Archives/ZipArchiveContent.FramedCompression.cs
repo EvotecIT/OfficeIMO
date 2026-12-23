@@ -7,28 +7,32 @@ namespace OfficeIMO.Archives;
 internal static partial class ZipArchiveContent {
     private const string DeclaredFramedMemberLength = "ZipFramedMemberDeclaredLength";
 
-    private static bool IsFramedMethod(ushort method) => method is (>= 1 and <= 6) or ZipEncryption.BZip2 or ZipEncryption.Lzma or ZipEncryption.Zstandard or ZipEncryption.Xz;
+    private static bool IsFramedMethod(ushort method) => method is (>= 1 and <= 6) or ZipEncryption.BZip2 or ZipEncryption.Lzma or ZipEncryption.Zstandard or ZipEncryption.Xz
+        or ZipEncryption.Ppmd;
 
     private static Stream OpenFramedMember(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record,
-        ZipMemberScheme scheme, ArchiveLimits limits, ref long work, CancellationToken token) {
+        ZipMemberScheme scheme, ArchiveLimits limits, string name, ref long work, CancellationToken token) {
         var decoded = new ArchiveSpillStream();
         try {
-            DecodeFramedMember(source, record, scheme, limits, decoded, ref work, token);
+            DecodeFramedMember(source, record, scheme, limits, name, decoded, ref work, token);
             decoded.Position = 0;
             return decoded;
-        } catch {
+        } catch (Exception error) {
             decoded.Dispose();
+            if (scheme.Cipher == ZipCipher.ZipCrypto && error is InvalidDataException or OfficeInvalidFileException)
+                throw PasswordOrDamage(error, name);
             throw;
         }
     }
 
     private static void DecodeFramedMember(Stream source, OfficeArchiveSafety.ZipCentralDirectoryRecord record,
-        ZipMemberScheme scheme, ArchiveLimits limits, Stream destination, ref long work, CancellationToken token) {
+        ZipMemberScheme scheme, ArchiveLimits limits, string name, Stream destination, ref long work, CancellationToken token) {
         if (scheme.Method == ZipEncryption.Xz && record.UncompressedSize == 0)
             throw ArchiveCorruption.Create("Empty ZIP XZ entries must use Store.");
-        long offset = ZipEncryption.ValidatePayload(source, record, scheme, out _);
-        using var compressed = new SeekableReadWindowStream(source, offset, record.CompressedSize,
-            cancellationToken: scheme.Method == ZipEncryption.Lzma ? token : default);
+        using Stream compressed = scheme.Method == ZipEncryption.Ppmd
+            ? ZipEncryption.Open(source, record, scheme, limits.ZipPassword, name, token)
+            : new SeekableReadWindowStream(source, ZipEncryption.ValidatePayload(source, record, scheme, out _), record.CompressedSize,
+                cancellationToken: scheme.Method == ZipEncryption.Lzma ? token : default);
         var budget = new ArchiveBlockBudget(limits, work, expansionReserved: true);
         try {
             long decoded = scheme.Method switch {
@@ -38,6 +42,7 @@ internal static partial class ZipArchiveContent {
                     DeclaredFramedMemberLength, budget, token, allowConcatenated: false),
                 ZipEncryption.Lzma => LzmaMemberDecoder.DecodeZip(compressed, destination, record.UncompressedSize, record.Flags,
                     DeclaredFramedMemberLength, limits, budget, token),
+                ZipEncryption.Ppmd => PpmdDecoder.DecodeZip(compressed, destination.Write, record.UncompressedSize, budget, token),
                 ZipEncryption.Xz => XzDecoder.DecodeSingle(compressed, destination, new CompressedStreamSettings(
                     record.UncompressedSize, DeclaredFramedMemberLength, limits.Window, budget, null, token)).Length,
                 _ => ZstandardDecoder.Decode(compressed, destination, new ZstandardDecoderSettings(

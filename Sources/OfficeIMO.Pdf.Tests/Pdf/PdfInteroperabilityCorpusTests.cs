@@ -55,7 +55,9 @@ public class PdfInteroperabilityCorpusTests {
                     : PdfRewritePreservationMatrixClassification.RewriteSafe,
                 PreservationOptions = new PdfRewritePreservationOptions {
                     OriginalReadOptions = item.ReadOptions,
-                    RewrittenReadOptions = item.ReadOptions
+                    RewrittenReadOptions = item.ReadOptions,
+                    // A full rewrite writes one revision in the classic form.
+                    PreserveRevisionStructure = item.ExpectedMetadataMode == PdfMutationExecutionMode.AppendOnly
                 }.AllowMetadataChanges("Title")
             }
             .AddSourceFeatures(item.Features.ToArray());

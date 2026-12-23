@@ -22,21 +22,32 @@ public static class EmailMapiProjection {
         string? location = null,
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
-
-        var diagnostics = new List<EmailDiagnostic>();
-        var state = new MsgParserState(options ?? EmailLoadOptions.Defaults, diagnostics, cancellationToken);
-        Apply(document, state, codePage, location);
-        return new EmailReadResult(document, diagnostics, 0);
+        return new EmailReadResult(document, Project(document, codePage, options ?? EmailLoadOptions.Defaults, location,
+            includePropertyValues: true, cancellationToken), 0);
     }
 
-    internal static void Apply(EmailDocument document, MsgParserState state, int? codePage, string? location) {
+    /// <summary>
+    /// Projects a document for a store reader. Without <paramref name="includePropertyValues"/> the values are not
+    /// repeated in <see cref="EmailDocument.Properties"/>, which a summary never reads.
+    /// </summary>
+    internal static List<EmailDiagnostic> Project(EmailDocument document, int? codePage, EmailLoadOptions options,
+        string? location, bool includePropertyValues, CancellationToken cancellationToken) {
+        var diagnostics = new List<EmailDiagnostic>();
+        Apply(document, new MsgParserState(options, diagnostics, cancellationToken), codePage, location, includePropertyValues);
+        return diagnostics;
+    }
+
+    internal static void Apply(EmailDocument document, MsgParserState state, int? codePage, string? location,
+        bool includePropertyValues = true) {
         var encoding = MapiStringEncodingContext.FromCodePage(codePage);
         string sourceLocation = string.IsNullOrWhiteSpace(location) ? "mapi" : location!;
 
         document.OutlookCodePage = codePage ?? document.OutlookCodePage ?? encoding.PrimaryCodePage;
-        MsgProjection.Apply(document, state, sourceLocation, encoding);
-        MsgProjection.ApplyTransportHeaderRecipients(document, state,
-            string.Concat(sourceLocation, "/transport-headers"));
+        MsgProjection.Apply(document, state, sourceLocation, encoding, includePropertyValues);
+        if (document.Headers.Count > 0) {
+            MsgProjection.ApplyTransportHeaderRecipients(document, state,
+                string.Concat(sourceLocation, "/transport-headers"));
+        }
         EmailProtectionProjection.Apply(document, state.Diagnostics,
             string.Concat(sourceLocation, "/protection"));
 

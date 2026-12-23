@@ -36,8 +36,10 @@ public class PdfOptimizerTests {
         using var cancellation = new System.Threading.CancellationTokenSource();
         cancellation.Cancel();
 
-        Assert.Throws<OperationCanceledException>(() =>
-            PdfOptimizationFileAssembler.CompressFlate(new byte[128 * 1024], cancellation.Token));
+        var pack = new PdfObjectStreamPack();
+        pack.Add(1, PdfObjectBytes.WrapIndirectObject(1, "<< >>"));
+
+        Assert.Throws<OperationCanceledException>(() => pack.TakeStreamObject(2, cancellation.Token));
     }
 
     [Fact]
@@ -57,7 +59,6 @@ public class PdfOptimizerTests {
                     incompressibleBody,
                     Encoding.ASCII.GetBytes("<< >>")
                 },
-                new[] { false, true, false },
                 catalogId: 1,
                 infoId: 3,
                 PdfFileVersion.Pdf15,

@@ -78,7 +78,7 @@ function conditionalRules(report: GroupedReportSource, rules: readonly Condition
   if (!Array.isArray(rules)) throw new TypeError("conditionalFormats must be an array.");
   if (rules.length > maximum) throw new OfficeIMOError("RESOURCE_LIMIT", "maxConditionalFormats exceeded.");
   return rules.map(input => {
-    const rule = captureFields(input as unknown as Record<string, unknown>, ["type", "range", "style", "stopIfTrue", "operator", "value", "values", "formula", "stops", "color", "minimum", "maximum", "showValue"]);
+    const rule = captureFields(input as unknown as Record<string, unknown>, ["type", "range", "style", "stopIfTrue", "operator", "value", "values", "formula", "stops", "color", "minimum", "maximum", "showValue", "gradient", "minimumLength", "maximumLength"]);
     const inputRange = rule.range;
     if (typeof inputRange === "string") throw new TypeError("Grouped conditional formats require detail-column selectors rather than A1 or generated-row ranges.");
     fields(inputRange, ["column", "through"], "grouped conditional range");

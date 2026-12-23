@@ -289,6 +289,38 @@ public sealed class TarArchiveTests {
         Assert.Equal(expected, content.ReadToEnd());
     }
 
+#if NET8_0_OR_GREATER
+    [Fact]
+    public void OwnersAreReadFromHeadersAndPaxRecords() {
+        string longName = new('u', 40);
+        using var tar = new MemoryStream();
+        using (var writer = new System.Formats.Tar.TarWriter(tar, leaveOpen: true)) {
+            writer.WriteEntry(new System.Formats.Tar.GnuTarEntry(System.Formats.Tar.TarEntryType.RegularFile, "header") {
+                UserName = "alice", GroupName = "staff", Uid = 1000, Gid = 100 });
+            writer.WriteEntry(new System.Formats.Tar.PaxTarEntry(System.Formats.Tar.TarEntryType.RegularFile, "pax") {
+                UserName = longName, GroupName = "staff", Uid = int.MaxValue, Gid = 100 });
+        }
+        byte[] archive = tar.ToArray();
+        Assert.Contains("uname=" + longName, Encoding.ASCII.GetString(archive));
+        Assert.Contains("uid=" + int.MaxValue, Encoding.ASCII.GetString(archive));
+        tar.Position = 0;
+
+        using var reader = ArchiveReader.Open(tar);
+        ArchiveOwner header = reader.Entries[0].Owner!, pax = reader.Entries[1].Owner!;
+        Assert.Equal(("alice", "staff", 1000ul, 100ul), (header.UserName, header.GroupName, header.UserId, header.GroupId));
+        Assert.Equal((longName, "staff", (ulong)int.MaxValue, 100ul), (pax.UserName, pax.GroupName, pax.UserId, pax.GroupId));
+
+        // An owner id that is not a number is left out, and the member still opens.
+        Encoding.ASCII.GetBytes("nobody!\0").CopyTo(archive, 108);
+        Encoding.ASCII.GetBytes(new string(' ', 8)).CopyTo(archive, 148);
+        int checksum = archive.Take(512).Sum(value => value);
+        Encoding.ASCII.GetBytes(Convert.ToString(checksum, 8).PadLeft(6, '0') + "\0 ").CopyTo(archive, 148);
+        using var damaged = ArchiveReader.Open(new MemoryStream(archive));
+        Assert.Null(damaged.Entries[0].Owner!.UserId);
+        Assert.Equal("alice", damaged.Entries[0].Owner!.UserName);
+    }
+#endif
+
     [Fact]
     public void IndependentMultiMemberGZipIsConcatenated() {
         using var output = new MemoryStream();

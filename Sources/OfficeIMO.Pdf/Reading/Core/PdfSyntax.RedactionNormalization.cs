@@ -64,6 +64,27 @@ internal static partial class PdfSyntax {
             trailer.Items.ContainsKey("Prev") || trailer.Items.ContainsKey("XRefStm");
     }
 
+    /// <summary>
+    /// Checks that a redacted file is one revision holding only its live objects: a classic file, or a file whose
+    /// cross-reference stream selects every object and every object-stream member.
+    /// </summary>
+    internal static bool IsNormalizedRedactionOutput(byte[] pdf, PdfReadDocument document, CancellationToken cancellationToken) {
+        if (!HasCompressedRedactionStructures(document)) return IsClassicRedactionOutput(pdf, document, cancellationToken);
+        int index = 0;
+        if (!TryReadNextTrailerDictionary(document.TrailerRaw, ref index, document.ReadOptions.Limits, out PdfDictionary trailer, cancellationToken) ||
+            trailer.Items.ContainsKey("Prev") || trailer.Items.ContainsKey("XRefStm") ||
+            !CanNormalizeRedactionObjectGraph(pdf, document, cancellationToken)) return false;
+        // A member that the cross-reference does not select would be hidden, retained content.
+        var budget = new PdfDecodedStreamBudget(document.ReadOptions.Limits);
+        foreach (PdfIndirectObject item in document.Objects.Values) {
+            if (item.Value is not PdfStream stream || stream.Dictionary.Get<PdfName>("Type")?.Name != "ObjStm") continue;
+            foreach (var member in ReadRedactionObjectStreamMembers(stream, document.Objects, document.ReadOptions.Limits, budget, cancellationToken)) {
+                if (!document.Objects.TryGetValue(member.Number, out PdfIndirectObject? live) || live.SourceOffset != item.SourceOffset) return false;
+            }
+        }
+        return true;
+    }
+
     /// <summary>Checks the active cross-reference section and typed objects, not raw marker spellings.</summary>
     internal static bool IsClassicRedactionOutput(byte[] pdf, PdfReadDocument document, CancellationToken cancellationToken) {
         if (HasCompressedRedactionStructures(document) || document.RepairReport.HasIncompleteObjectCoverage ||

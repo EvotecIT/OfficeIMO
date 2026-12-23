@@ -4,6 +4,7 @@ internal static partial class PdfFormFiller {
     private static byte[] RewriteAllObjects(Dictionary<int, PdfIndirectObject> objects, int catalogObjectNumber, PdfReadDocument source, byte[] sourcePdf,
         PdfGeneratedOutputGrowth generatedGrowth, out PdfLoadOptions outputReadOptions, CancellationToken cancellationToken = default) {
         PdfSourceEncryptionContext? sourceEncryption = PdfSourceEncryptionContext.Create(source, cancellationToken);
+        PdfRewriteFileForm.RemoveFileStructure(objects);
         var sourceIds = objects.Keys.OrderBy(id => id).ToArray();
         var numberMap = new Dictionary<int, int>(sourceIds.Length);
         for (int i = 0; i < sourceIds.Length; i++) {
@@ -33,7 +34,7 @@ internal static partial class PdfFormFiller {
         }
 
         cancellationToken.ThrowIfCancellationRequested();
-        byte[] result = PdfPageExtractor.Assemble(rewritten, numberMap[catalogObjectNumber], infoId, fileVersion, cancellationToken);
+        byte[] result = PdfPageExtractor.Assemble(rewritten, numberMap[catalogObjectNumber], infoId, fileVersion, PdfRewriteFileForm.Resolve(source, fileVersion), cancellationToken);
         byte[] protectedResult = sourceEncryption?.Protect(result,
             generatedReadOptions: PdfLoadOptions.ForGeneratedOutput(source.ReadOptions, sourcePdf, result, generatedGrowth),
             cancellationToken: cancellationToken) ?? result;

@@ -132,6 +132,29 @@ public sealed class MsgMetadataRoundTripTests {
     }
 
     [Fact]
+    public async Task ReadsALongReplyToListWithoutStalling() {
+        const int count = 100_000;
+        var source = EmailDocument.Create()
+            .Format(EmailFileFormat.OutlookMsg)
+            .Subject("Many reply-to addresses");
+        for (int index = 0; index < count; index++) {
+            source.AddRecipient(new EmailRecipient(EmailRecipientKind.ReplyTo, new EmailAddress(
+                string.Concat("reply", index.ToString(System.Globalization.CultureInfo.InvariantCulture), "@example.com"))));
+        }
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.ReplyTo, new EmailAddress("REPLY0@example.com")));
+        byte[] bytes = source.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg });
+
+        Task<EmailDocument> loading = Task.Run(() => EmailDocument.Load(bytes));
+
+        // The work must grow with the number of addresses, not with its square, which would take minutes.
+        Assert.Same(loading, await Task.WhenAny(loading, Task.Delay(TimeSpan.FromSeconds(30))));
+        using EmailDocument parsed = await loading;
+        Assert.Equal(count, parsed.Recipients.Count);
+        Assert.Equal(EmailRecipientKind.ReplyTo, parsed.Recipients[count - 1].Kind);
+        Assert.Equal("reply0@example.com", parsed.Recipients[0].Address.Address);
+    }
+
+    [Fact]
     public void PreservesUntouchedString8BytesAcrossReadWrite() {
         byte[] shiftJis = new byte[] { 0x93, 0xFA, 0x96, 0x7B };
         var source = EmailDocument.Create()

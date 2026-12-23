@@ -1,7 +1,8 @@
 namespace OfficeIMO.Email.Store;
 
 internal sealed class PstHeap {
-    private readonly PstDataTree _dataTree;
+    private readonly PstDataTree? _dataTree;
+    private readonly ArraySegment<byte> _onlyBlock;
     private readonly IReadOnlyDictionary<uint, PstSubnodeReference> _subnodes;
     private readonly PstNdbReader _ndb;
     private readonly EmailStoreReaderOptions _options;
@@ -10,22 +11,42 @@ internal sealed class PstHeap {
     private readonly uint _userRoot;
 
     internal PstHeap(PstDataTree dataTree, IReadOnlyDictionary<uint, PstSubnodeReference> subnodes,
+        PstNdbReader ndb, EmailStoreReaderOptions options, CancellationToken cancellationToken)
+        : this(dataTree, new ArraySegment<byte>(dataTree.GetBlock(0)), subnodes, ndb, options, cancellationToken) { }
+
+    /// <summary>Reads a heap of one block that <see cref="ReturnBlock"/> gives back to the NDB reader.</summary>
+    internal PstHeap(ArraySegment<byte> onlyBlock, IReadOnlyDictionary<uint, PstSubnodeReference> subnodes,
+        PstNdbReader ndb, EmailStoreReaderOptions options, CancellationToken cancellationToken)
+        : this(null, onlyBlock, subnodes, ndb, options, cancellationToken) { }
+
+    private PstHeap(PstDataTree? dataTree, ArraySegment<byte> first, IReadOnlyDictionary<uint, PstSubnodeReference> subnodes,
         PstNdbReader ndb, EmailStoreReaderOptions options, CancellationToken cancellationToken) {
         _dataTree = dataTree;
+        if (dataTree == null) _onlyBlock = first;
         _subnodes = subnodes;
         _ndb = ndb;
         _options = options;
         _cancellationToken = cancellationToken;
-        byte[] first = _dataTree.GetBlock(0);
-        if (first.Length < 12 || first[2] != 0xEC) {
+        if (first.Count < 12 || first.Array![first.Offset + 2] != 0xEC) {
             throw new InvalidDataException("The PST node does not contain a valid Heap-on-Node header.");
         }
-        _clientSignature = first[3];
-        _userRoot = PstBinary.UInt32(first, 4);
+        _clientSignature = first.Array[first.Offset + 3];
+        _userRoot = PstBinary.UInt32(first.Array, first.Offset + 4);
     }
 
     internal byte ClientSignature => _clientSignature;
     internal uint UserRoot => _userRoot;
+
+    /// <summary>Ends the use of a heap that was read into a shared buffer. Its values are copies and stay valid.</summary>
+    internal void ReturnBlock() {
+        if (_dataTree == null) _ndb.ReturnHeapBlock(_onlyBlock);
+    }
+
+    private ArraySegment<byte> GetBlock(int index) {
+        if (_dataTree != null) return new ArraySegment<byte>(_dataTree.GetBlock(index));
+        if (index != 0) throw new InvalidDataException("A PST data-tree block index is out of range.");
+        return _onlyBlock;
+    }
 
     internal byte[] GetAllocation(uint hid) {
         ArraySegment<byte> allocation = LocateAllocation(hid);
@@ -53,34 +74,42 @@ internal sealed class PstHeap {
             throw new InvalidDataException("A heap allocation identifier is out of range.");
         }
 
-        byte[] block;
+        ArraySegment<byte> segment;
         try {
-            block = _dataTree.GetBlock(blockIndex);
+            segment = GetBlock(blockIndex);
         } catch (InvalidDataException exception) {
             throw new InvalidDataException(string.Concat(
                 "Heap allocation identifier 0x", hid.ToString("X8", CultureInfo.InvariantCulture),
                 " references an unavailable HN data block."), exception);
         }
+        // The block starts its array, which can be longer than the block.
+        byte[] block = segment.Array!;
+        int blockLength = segment.Count;
+        EnsureInBlock(blockLength, 0, 2);
         int mapOffset = PstBinary.UInt16(block, 0);
-        PstBinary.Ensure(block, mapOffset, 4);
+        EnsureInBlock(blockLength, mapOffset, 4);
         int allocationCount = PstBinary.UInt16(block, mapOffset);
         if (allocationIndex >= allocationCount) {
             throw new InvalidDataException(string.Concat(
                 "Heap allocation identifier 0x", hid.ToString("X8", CultureInfo.InvariantCulture),
                 " requests allocation ", (allocationIndex + 1).ToString(CultureInfo.InvariantCulture),
                 " from a page containing ", allocationCount.ToString(CultureInfo.InvariantCulture),
-                " allocations (block-bytes=", block.Length.ToString(CultureInfo.InvariantCulture),
+                " allocations (block-bytes=", blockLength.ToString(CultureInfo.InvariantCulture),
                 ", map-offset=", mapOffset.ToString(CultureInfo.InvariantCulture),
                 ")."));
         }
         int offsetsStart = mapOffset + 4;
-        PstBinary.Ensure(block, offsetsStart, checked((allocationCount + 1) * 2));
+        EnsureInBlock(blockLength, offsetsStart, checked((allocationCount + 1) * 2));
         int start = PstBinary.UInt16(block, offsetsStart + allocationIndex * 2);
         int end = PstBinary.UInt16(block, offsetsStart + (allocationIndex + 1) * 2);
         if (start < 0 || end < start || end > mapOffset) {
             throw new InvalidDataException("A heap allocation range is invalid.");
         }
         return new ArraySegment<byte>(block, start, end - start);
+    }
+
+    private static void EnsureInBlock(int blockLength, int offset, int count) {
+        if (offset > blockLength - count) throw new InvalidDataException("A PST structure is truncated.");
     }
 
     // limitName is the option that set maximumBytes, named when the value exceeds it.
@@ -144,6 +173,10 @@ internal sealed class PstHeap {
             yield return block;
         }
     }
+
+    /// <summary>Returns how many records a tree without index levels holds, or 0 when only reading it can tell.</summary>
+    internal int CountBthLeafRecords(uint rootHid, int recordSize, int indexLevels) =>
+        indexLevels == 0 ? LocateAllocation(rootHid).Count / recordSize : 0;
 
     /// <summary>Streams leaf records as segments of their heap block. The caller must not change them.</summary>
     internal IEnumerable<ArraySegment<byte>> EnumerateBthLeafRecords(uint rootHid, int keySize, int valueSize,

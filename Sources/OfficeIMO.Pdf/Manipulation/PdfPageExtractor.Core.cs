@@ -95,8 +95,10 @@ internal static partial class PdfPageExtractor {
         int serializedObjectCapacity = GetSerializedObjectCapacity(sourceIds.Count, extraObjects.Length, clonedPages, cancellationToken);
         var objects = new List<PdfSerializedObject>(serializedObjectCapacity);
         long serializedObjectBytes = 0L;
-        bool enforceOutputLimit = maximumOutputBytes.HasValue;
-        long objectBytesLimit = maximumOutputBytes ?? long.MaxValue;
+        PdfFileForm form = PdfRewriteFileForm.Limit(catalogState.SourceFileForm, fileVersion);
+        // Object streams make the file smaller than its objects, so only the written bytes can be held to the limit.
+        bool enforceOutputLimit = maximumOutputBytes.HasValue && form != PdfFileForm.ObjectStreams;
+        long objectBytesLimit = enforceOutputLimit ? maximumOutputBytes!.Value : long.MaxValue;
     
         foreach (int sourceId in sourceIds) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -200,8 +202,8 @@ internal static partial class PdfPageExtractor {
             objectBytesLimit, ref serializedObjectBytes);
     
         byte[] result = maximumOutputBytes.HasValue
-            ? AssembleBounded(objects, catalogId, infoId, fileVersion, maximumOutputBytes.Value, cancellationToken)
-            : Assemble(objects, catalogId, infoId, fileVersion, cancellationToken);
+            ? AssembleBounded(objects, catalogId, infoId, fileVersion, form, maximumOutputBytes.Value, cancellationToken)
+            : Assemble(objects, catalogId, infoId, fileVersion, form, cancellationToken);
         if (catalogState.SourceEncryption is { } encryption) {
             result = encryption.ProtectGenerated(result, maximumOutputBytes, cancellationToken);
         }
@@ -250,16 +252,20 @@ internal static partial class PdfPageExtractor {
         int catalogId,
         int infoId,
         PdfFileVersion fileVersion,
+        PdfFileForm form,
         long maximumOutputBytes,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
-        long assembledLength = PdfFileAssembler.GetAssembledLength(objects, catalogId, infoId, fileVersion,
-            cancellationToken: cancellationToken);
-        if (assembledLength > maximumOutputBytes) {
-            throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The extracted PDF exceeds the configured output limit.");
-        }
-        if (assembledLength > int.MaxValue) {
-            throw new InvalidDataException("The extracted PDF exceeds the supported in-memory result size.");
+        if (form == PdfFileForm.ClassicTable) {
+            // Only a classic file has a known length before it is written.
+            long assembledLength = PdfFileAssembler.GetAssembledLength(objects, catalogId, infoId, fileVersion,
+                cancellationToken: cancellationToken);
+            if (assembledLength > maximumOutputBytes) {
+                throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The extracted PDF exceeds the configured output limit.");
+            }
+            if (assembledLength > int.MaxValue) {
+                throw new InvalidDataException("The extracted PDF exceeds the supported in-memory result size.");
+            }
         }
         using FileStream output = PdfTemporaryFile.Create(".extract", FileOptions.RandomAccess, out _);
         using var boundedOutput = new PdfBoundedWriteStream(
@@ -272,6 +278,7 @@ internal static partial class PdfPageExtractor {
             catalogId,
             infoId,
             fileVersion,
+            form: form,
             cancellationToken: cancellationToken);
         boundedOutput.Flush();
         if (output.Length > int.MaxValue) {

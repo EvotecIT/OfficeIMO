@@ -8,6 +8,9 @@ export function canopyXlsxWidth(pixels: number): number {
   return width;
 }
 
+/** Literal text inside a native number format. */
+export function quoteNumberFormat(value: string): string { return value ? '"' + value.replace(/"/g, '"\\""') + '"' : ""; }
+
 /** Escape literal prefixes/suffixes; no browser formatter or CSS becomes workbook code. */
 export function canopyNumberFormat(input: CanopyNumberFormat, report: (diagnostic: CanopyDiagnostic) => void, id: string): string | undefined {
   if (!input || typeof input !== "object" || Array.isArray(input)) throw new TypeError("Canopy numeric format must be an object.");
@@ -18,8 +21,7 @@ export function canopyNumberFormat(input: CanopyNumberFormat, report: (diagnosti
   if (!Number.isInteger(minimum) || !Number.isInteger(maximum) || minimum < 0 || maximum < minimum || maximum > 10 ||
       typeof prefix !== "string" || typeof suffix !== "string" || prefix.length > 16 || suffix.length > 16)
     throw new TypeError("Canopy numeric fraction bounds must be ordered integers from zero through ten, with literal affixes of at most sixteen characters.");
-  const literal = (value: string) => value ? '"' + value.replace(/"/g, '"\\""') + '"' : "";
-  return literal(prefix) + "0" + (maximum ? "." + "0".repeat(minimum) + "#".repeat(maximum - minimum) : "") + literal(suffix);
+  return quoteNumberFormat(prefix) + "0" + (maximum ? "." + "0".repeat(minimum) + "#".repeat(maximum - minimum) : "") + quoteNumberFormat(suffix);
 }
 
 /** Only a contiguous leading left pin can be represented by an Excel freeze pane. */

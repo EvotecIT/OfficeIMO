@@ -70,7 +70,7 @@ internal static partial class PdfAnnotationFlattener {
             return pdf.ToArray();
         }
 
-        return RewriteAllObjects(objects, catalogObjectNumber, read.UncheckedMetadata, out objectNumberMap,
+        return RewriteAllObjects(objects, catalogObjectNumber, read, out objectNumberMap,
             PdfSourceEncryptionContext.Create(read, cancellationToken), PdfFileAssembler.ParseHeaderVersionOrDefault(PdfSyntax.GetHeaderVersion(pdf)),
             pdf, readOptions, generatedGrowth, cancellationToken);
     }

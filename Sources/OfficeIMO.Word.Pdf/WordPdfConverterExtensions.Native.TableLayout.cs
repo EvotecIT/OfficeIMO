@@ -573,7 +573,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static void ApplyNativeTableRowOptions(WordTable table, PdfCore.PdfTableStyle style) {
-            style.AllowRowBreakAcrossPages = table.AllowRowBreakAcrossPages;
+            style.AllowRowBreakAcrossPages = GetNativeVisibleTableRows(table).Any(static row => row.AllowRowBreakAcrossPages);
             List<bool?>? rowBreakPolicies = GetNativeTableRowBreakPolicies(table);
             if (rowBreakPolicies != null) {
                 style.RowAllowBreakAcrossPages = rowBreakPolicies;
@@ -596,10 +596,11 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static List<bool?>? GetNativeTableRowBreakPolicies(WordTable table) {
-            var policies = new List<bool?>(table.Rows.Count);
+            IReadOnlyList<WordTableRow> rows = GetNativeVisibleTableRows(table);
+            var policies = new List<bool?>(rows.Count);
             bool? firstPolicy = null;
             bool hasMixedPolicies = false;
-            foreach (WordTableRow row in table.Rows) {
+            foreach (WordTableRow row in rows) {
                 bool policy = row.AllowRowBreakAcrossPages;
                 policies.Add(policy);
                 if (!firstPolicy.HasValue) {
@@ -614,9 +615,10 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static List<double?>? GetNativeTableRowHeights(WordTable table, bool exact) {
-            var heights = new List<double?>(table.Rows.Count);
+            IReadOnlyList<WordTableRow> rows = GetNativeVisibleTableRows(table);
+            var heights = new List<double?>(rows.Count);
             bool hasHeight = false;
-            foreach (WordTableRow row in table.Rows) {
+            foreach (WordTableRow row in rows) {
                 OfficeXmlNode rowHeight = row.Node().WChild("trPr").WChild("trHeight");
                 string? rule = rowHeight.WAttr("hRule");
                 // Word treats an omitted rule as atLeast, and ignores val for an explicit auto rule.
@@ -686,7 +688,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private static global::OfficeIMO.OfficeAlignment GetNativeCellHorizontalAlignment(WordTableCell cell) {
             global::OfficeIMO.OfficeAlignment? alignment = null;
-            foreach (WordParagraph paragraph in cell.Paragraphs) {
+            foreach (WordParagraph paragraph in GetNativeCellParagraphs(cell)) {
                 if (!HasNativeCellParagraphVisibleText(paragraph)) {
                     continue;
                 }

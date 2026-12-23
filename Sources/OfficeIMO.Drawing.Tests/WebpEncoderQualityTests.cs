@@ -63,6 +63,7 @@ public sealed class WebpEncoderQualityTests {
     [InlineData(33, 65)]
     [InlineData(97, 67)]
     [InlineData(300, 161)]
+    [InlineData(420, 310)]
     public void EveryEffortPreservesEveryRgbaSampleAtBlockEdgesAndThinImages(int width, int height) {
         var pixels = new byte[width * height * 4];
         uint random = 0x812357E1U;

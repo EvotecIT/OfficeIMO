@@ -43,13 +43,22 @@ internal sealed class WordPackagePartCopier {
     /// <summary>The relationships of <paramref name="partName"/> in <paramref name="package"/>.</summary>
     internal static List<Link> Links(OfficeOpcEditablePackage package, string partName) {
         var links = new List<Link>();
-        if (!package.PartExists(OfficeOpcPartNames.GetRelationshipsPartName(partName))) return links;
+        string relationshipsPart = OfficeOpcPartNames.GetRelationshipsPartName(partName);
+        if (!package.PartExists(relationshipsPart)) return links;
         OfficeXmlTree relationships = package.GetRelationships(partName);
+        // Targets resolve from the entries read here: a lookup by id would read every relationship again for each link.
+        string? sourceDirectory = OfficeOpcPartNames.GetRelationshipSourceDirectory(relationshipsPart);
+        var targets = new Dictionary<string, string?>(StringComparer.Ordinal);
         foreach (OfficeXmlNode link in new OfficeXmlNode(relationships, relationships.Root)
                      .Children(OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
             if (link.Attribute("Id") is not { } id) continue;
             bool external = string.Equals(link.Attribute("TargetMode"), "External", StringComparison.OrdinalIgnoreCase);
-            string? part = external ? null : package.GetRelationshipTarget(partName, id);
+            // A repeated id resolves to the target of its first entry.
+            if (!targets.TryGetValue(id, out string? part)) {
+                part = external ? null : OfficeOpcPartNames.ResolveRelationshipTargetFrom(sourceDirectory, link.Attribute("Target"));
+                targets.Add(id, part);
+            }
+            if (external) part = null;
             if (part != null && !package.PartExists(part)) part = null;
             links.Add(new Link(id, link.Attribute("Type") ?? string.Empty, link.Attribute("Target") ?? string.Empty, external,
                 part == null ? null : package.GetPartName(part) ?? part));

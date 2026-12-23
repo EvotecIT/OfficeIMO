@@ -563,7 +563,7 @@ namespace OfficeIMO.Word.Pdf {
                         return;
                     }
                     images ??= new List<PdfCore.PdfTableCellImage>();
-                    AddNativeTableCellImage(images, image, options);
+                    AddNativeTableCellImage(images, image, options, ResolveNativeTableCellImageAnchor(cell, drawing, image.Rotation ?? 0D));
                 }
                 foreach (WordImage image in EnumerateNativeParagraphImages(paragraph, options?.CancellationToken ?? default))
                     AddImage(image);
@@ -706,7 +706,31 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
-        private static void AddNativeTableCellImage(List<PdfCore.PdfTableCellImage> images, WordImage image, WordPdfExportOptions? options) {
+        /// <summary>
+        /// The place of a picture without wrapping that Word lays out inside its cell, measured from the first
+        /// paragraph's corner. Other anchors keep the picture in the cell's flow.
+        /// </summary>
+        private static PdfCore.PdfTableCellImageAnchor? ResolveNativeTableCellImageAnchor(WordTableCell cell, OfficeXmlNode drawing, double rotation) {
+            // A picture inside a text box is anchored to a paragraph of that box, not of the cell.
+            OfficeXmlNode paragraph = drawing.Ancestor(WordXml.W, "p");
+            OfficeXmlNode anchor = drawing.Child(WordXml.Wp, "anchor");
+            if (anchor.IsNone || anchor.Attr("layoutInCell") is "0" or "false" || GetNativeCellTextRotation(cell.TextDirection) != 0 ||
+                paragraph.IsNone || paragraph != cell.Node().Elements().FirstOrDefault(element => element.IsW("p") || element.IsW("tbl") || element.IsW("sdt")) ||
+                !WordConverterNodes.TryReadDrawingLayout(drawing, out WordDrawingLayoutInfo layout) ||
+                layout.WrapKind != WordDrawingWrapKind.None || layout.HorizontalRelativeFrom != "column" || layout.VerticalRelativeFrom != "paragraph" ||
+                layout.HorizontalOffsetPoints is not { } x || layout.VerticalOffsetPoints is not { } y ||
+                layout.HorizontalAlignment != null || layout.VerticalAlignment != null) return null;
+            // Word aligns the picture's frame with its bottom effect extent. Turned nearer to upright than to
+            // level, the frame stands on its side around the same center.
+            double turn = (rotation % 180D + 180D) % 180D;
+            double halfHeight = (turn is >= 45D and < 135D ? layout.WidthPoints : layout.HeightPoints) / 2D;
+            double effect = Math.Max(0L, anchor.Child(WordXml.Wp, "effectExtent").Int64Attr("b") ?? 0L) / 12700D;
+            double bottom = y + layout.HeightPoints / 2D + halfHeight + effect;
+            return new PdfCore.PdfTableCellImageAnchor(x, y, bottom, layout.BehindDocument, layout.RelativeHeight);
+        }
+
+        private static void AddNativeTableCellImage(List<PdfCore.PdfTableCellImage> images, WordImage image, WordPdfExportOptions? options,
+            PdfCore.PdfTableCellImageAnchor? anchor = null) {
             if (!TryPrepareNativeBodyImage(image, options, "table cell image", out byte[] preparedBytes)) return;
 
             if (image.DrawingNode().Exists && HasNativeImageTextWrap(image.DrawingNode()))
@@ -717,7 +741,8 @@ namespace OfficeIMO.Word.Pdf {
             string? linkUri = GetNativeImageLink(image);
             string? linkContents = linkUri != null && !string.IsNullOrWhiteSpace(image.AltText) ? image.AltText : null;
             images.Add(new PdfCore.PdfTableCellImage(preparedBytes, global::OfficeIMO.OfficeLength.Points(width),
-                global::OfficeIMO.OfficeLength.Points(height), CreateNativeImageStyle(), linkUri, linkContents));
+                global::OfficeIMO.OfficeLength.Points(height), anchor == null ? CreateNativeImageStyle() : CreateNativeImageStyle(image, options, "table cell image"),
+                linkUri, linkContents) { Anchor = anchor });
         }
 
         private static void AddNativeParagraphContent(
