@@ -298,19 +298,32 @@ public static partial class WordPdfConverterExtensions {
         return Visible(borders.Top) || Visible(borders.Bottom) || Visible(borders.Left) || Visible(borders.Right) || Visible(borders.Between);
     }
 
-    /// <summary>Returns the effective frame of a paragraph: direct formatting first, then its style chain.</summary>
+    private static readonly string[] NativeFrameAttributes = {
+        "dropCap", "lines", "w", "h", "hRule", "hSpace", "vSpace", "wrap", "hAnchor", "vAnchor", "x", "xAlign", "y", "yAlign", "anchorLock"
+    };
+
+    /// <summary>Returns the effective frame of a paragraph: each setting from direct formatting first, then from its style chain.</summary>
     private static OfficeXmlNode ResolveNativeParagraphFrame(WordParagraph paragraph) {
         OfficeXmlNode source = paragraph.Node();
         if (source.IsNone) return default;
-        OfficeXmlNode frame = source.WChild("pPr").WChild("framePr");
-        if (frame.IsNone) {
-            foreach (var style in GetNativeParagraphStyleChain(paragraph._document, paragraph.StyleId).Reverse()) {
-                frame = style.WChild("pPr").WChild("framePr");
-                if (frame.Exists) break;
+        List<OfficeXmlNode> frames = GetNativeParagraphStyleChain(paragraph._document, paragraph.StyleId).Reverse()
+            .Select(style => style.WChild("pPr").WChild("framePr")).Prepend(source.WChild("pPr").WChild("framePr"))
+            .Where(frame => frame.Exists).ToList();
+        if (frames.Count < 2) return frames.FirstOrDefault();
+
+        OfficeXmlNode merged = CreateNativeDetachedBodyElement(paragraph._document, "framePr");
+        foreach (string name in NativeFrameAttributes) {
+            // An alignment and a distance place the same axis, so the nearer one replaces both.
+            string? other = name switch { "x" => "xAlign", "xAlign" => "x", "y" => "yAlign", "yAlign" => "y", _ => null };
+            foreach (OfficeXmlNode frame in frames) {
+                if (frame.WAttr(name) is { } value) {
+                    merged.SetAttribute(WordXml.W, name, value);
+                    break;
+                }
+                if (other != null && frame.WAttr(other) != null) break;
             }
         }
-
-        return frame;
+        return merged;
     }
 
     private static bool IsNativeDropCapFrame(OfficeXmlNode frame, string? location = null) =>

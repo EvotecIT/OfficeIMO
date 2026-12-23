@@ -18,9 +18,15 @@ namespace OfficeIMO.Word.Pdf {
 
         private const double NativeAutomaticParagraphSpacing = 14D;
 
-        private static bool IsNativeFirstBodyParagraph(WordParagraph paragraph) =>
-            paragraph.Node().Exists && paragraph._document != null &&
-            paragraph.Node() == paragraph._document.BodyNode().ModelDescendants("p").FirstOrDefault();
+        // The first paragraph of the body, or of a header or footer.
+        private static bool IsNativeFirstStoryParagraph(WordParagraph paragraph) {
+            OfficeXmlNode node = paragraph.Node();
+            if (node.IsNone || paragraph._document == null) return false;
+            OfficeXmlNode story = node.Ancestor(WordXml.W, "hdr");
+            if (story.IsNone) story = node.Ancestor(WordXml.W, "ftr");
+            if (story.IsNone) story = paragraph._document.BodyNode();
+            return node == story.ModelDescendants("p").FirstOrDefault();
+        }
 
         private static PdfCore.PdfParagraphStyle CreateNativeParagraphStyle(WordParagraph paragraph) =>
             CreateNativeParagraphStyle(paragraph, GetNativeDocumentDefaults(paragraph._document));
@@ -45,8 +51,8 @@ namespace OfficeIMO.Word.Pdf {
             NativeParagraphSpacing resolvedSpacing = ResolveNativeParagraphSpacing(paragraph, styleDefaults, nativeDefaults);
             if (resolvedSpacing.BeforeAuto == true) {
                 // Automatic (HTML) spacing replaces the authored value. Word omits it
-                // before the first paragraph of the document.
-                style.SpacingBefore = NativeSpacingLength(IsNativeFirstBodyParagraph(paragraph) || IsNativeAdjacentListItem(paragraph, next: false)
+                // before the first paragraph of the document, header or footer.
+                style.SpacingBefore = NativeSpacingLength(IsNativeFirstStoryParagraph(paragraph) || IsNativeAdjacentListItem(paragraph, next: false)
                     ? 0D : NativeAutomaticParagraphSpacing, before: true);
             } else if (spacingInLines.Before.HasValue) {
                 style.SpacingBefore = NativeSpacingLength(spacingInLines.Before.Value, before: true);
