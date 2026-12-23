@@ -42,7 +42,8 @@ internal static partial class ArchiveExtractor {
                     throw ArchiveCorruption.Create(entry.Diagnostic.Message + " " + entry.RawName);
                 string? target = entry.LinkTarget;
                 if (entry.Kind == ArchiveEntryKind.HardLink && target != null) target = PackageArchiveIndex.RelativeName(format, target);
-                limits.LinkPlan.Add(limits.Links, path, entry.Kind, target, ArchiveFormat.From(format).ToString());
+                limits.LinkPlan.Add(limits.Links, path, entry.Kind, target, ArchiveFormat.From(format).ToString(),
+                    entry.LinkTargetIsDirectory);
                 continue;
             }
             if (!entry.CanRead) throw new NotSupportedException(entry.Diagnostic!.Message + " " + entry.RawName);
