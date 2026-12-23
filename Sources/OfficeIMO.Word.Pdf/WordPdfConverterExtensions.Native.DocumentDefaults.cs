@@ -30,7 +30,8 @@ namespace OfficeIMO.Word.Pdf {
             public static NativeDocumentDefaults WordDefault { get; } = new(null, null, 12D, NativeDefaultParagraphLineHeight, 0D, false, NativeDefaultParagraphSpacingAfter, false, true, null) { OpenTypeFeaturesEnabled = true };
         }
 
-        private const double NativeMissingParagraphDefaultLine = 276D;
+        // The spacing of Word's own blank document, which a document without paragraph defaults takes.
+        private const double NativeMissingParagraphDefaultLine = 278D;
         private const double NativeMissingParagraphDefaultAfter = 8D;
 
         private static NativeDocumentDefaults GetNativeDocumentDefaults(
@@ -39,17 +40,21 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode defaults = document == null ? default : WordStyleCatalog.For(document).DocumentDefaultsNode();
             double? defaultTabStopWidth = GetNativeDefaultTabStopWidth(document);
             if (defaults.IsNone) {
+                bool wordDefaults = document != null && document.SourceFormat != WordFileFormat.Doc;
                 return new NativeDocumentDefaults(
                     NativeDocumentDefaults.WordDefault.FontFamily,
                     GetNativeDocumentLanguage(document, default),
                     NativeDocumentDefaults.WordDefault.FontSize,
-                    NativeDocumentDefaults.WordDefault.ParagraphLineHeight,
+                    wordDefaults
+                        ? Math.Max(0.01D, ResolveNativeWordSingleLineHeight(nativeFontMap, (string?)null) * NativeMissingParagraphDefaultLine / 240D)
+                        : NativeDocumentDefaults.WordDefault.ParagraphLineHeight,
                     NativeDocumentDefaults.WordDefault.ParagraphSpacingBefore,
                     NativeDocumentDefaults.WordDefault.ParagraphSpacingBeforeDeclared,
-                    NativeDocumentDefaults.WordDefault.ParagraphSpacingAfter,
-                    NativeDocumentDefaults.WordDefault.ParagraphSpacingAfterDeclared,
+                    wordDefaults ? NativeMissingParagraphDefaultAfter : NativeDocumentDefaults.WordDefault.ParagraphSpacingAfter,
+                    wordDefaults || NativeDocumentDefaults.WordDefault.ParagraphSpacingAfterDeclared,
                     NativeDocumentDefaults.WordDefault.ParagraphWidowControl,
                     defaultTabStopWidth) {
+                    LineSpacing = wordDefaults ? new NativeLineSpacing(NativeMissingParagraphDefaultLine, "auto") : default,
                     OpenTypeFeaturesEnabled = AreNativeOpenTypeFeaturesEnabled(document),
                     Hyphenation = NativeHyphenation.Create(document, GetNativeDocumentLanguage(document, default))
                 };
@@ -64,7 +69,7 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode spacing = defaults.WChild("pPrDefault").WChild("pPr").WChild("spacing");
 
             // Without any paragraph defaults, Word 2007 layout uses its own application defaults
-            // (1.15 lines, 8 pt after) rather than single spacing with no gap.
+            // (1.16 lines, 8 pt after) rather than single spacing with no gap.
             bool missingParagraphDefaults = defaults.WChild("pPrDefault").IsNone && document != null && UsesNativeWord2007Layout(document);
             double lineHeight = missingParagraphDefaults
                 ? Math.Max(0.01D, ResolveNativeWordSingleLineHeight(nativeFontMap, fontFamily) * NativeMissingParagraphDefaultLine / 240D)
