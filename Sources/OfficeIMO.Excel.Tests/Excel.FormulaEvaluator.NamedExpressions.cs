@@ -48,6 +48,9 @@ namespace OfficeIMO.Tests {
                 AddFormulaName(document, "SoFar", "SUM(Data!$A$1:$A1)");
                 AddFormulaName(document, "_Growing", "Data!$A$1:$A1");
                 AddFormulaName(document, "_Reversed", "Data!$A3:$A$1");
+                AddFormulaName(document, "WholeColumn", "Data!$A:$A");
+                AddFormulaName(document, "WholeRow", "Data!$5:$5");
+                data.Cell(5, 10).Value(7d);
                 for (int row = 1; row <= 3; row++) {
                     data.Cell(row, 3).Formula("SameRow*2");
                     data.Cell(row, 5).Formula("SoFar");
@@ -55,6 +58,8 @@ namespace OfficeIMO.Tests {
                 data.Cell(3, 4).Formula("RowAbove");
                 data.Cell(2, 6).Formula("SUM(_Growing)");
                 data.Cell(2, 7).Formula("SUM(_Reversed)");
+                data.Cell(2, 8).Formula("SUM(WholeColumn)");
+                data.Cell(2, 9).Formula("SUM(WholeRow)");
                 document.Calculate();
                 document.Save(path);
             }
@@ -71,6 +76,8 @@ namespace OfficeIMO.Tests {
                 AssertFormulaCache(data, 3, 5, "61");
                 AssertFormulaCache(data, 2, 6, "31");
                 AssertFormulaCache(data, 2, 7, "61");
+                AssertFormulaCache(data, 2, 8, "61");
+                AssertFormulaCache(data, 2, 9, "7");
                 Assert.Contains("Data!A2", Assert.Single(data.InspectFormulas().Formulas, cell => cell.CellReference == "C2").Dependencies);
             }
         }

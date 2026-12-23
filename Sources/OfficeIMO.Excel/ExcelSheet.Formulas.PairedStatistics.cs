@@ -18,14 +18,16 @@ namespace OfficeIMO.Excel {
             if (_formulaReferenceError.IsError) { result = _formulaReferenceError; return true; }
             if (ContainsUnresolvedFormula(y) || ContainsUnresolvedFormula(x)) return false;
 
-            foreach (FormulaArgumentValue value in y.Concat(x)) {
+            foreach (FormulaArgumentValue value in GetStoredValues(y).Concat(GetStoredValues(x))) {
                 if (value.IsError) { result = value; return true; }
             }
             if (y.Count != x.Count) { result = FormulaArgumentValue.Error("#N/A"); return true; }
 
+            // Past the last stored row of either range there is only a blank to pair with.
+            int length = Math.Min(GetAggregateValues(x).Count, GetAggregateValues(y).Count);
             int count = 0;
             double sumX = 0, sumY = 0, squaresX = 0, squaresY = 0, differences = 0, squareDifferences = 0;
-            for (int index = 0; index < x.Count; index++) {
+            for (int index = 0; index < length; index++) {
                 if (!IsStatisticalNumber(x[index]) || !IsStatisticalNumber(y[index])) continue;
                 double pairX = x[index].Number!.Value, pairY = y[index].Number!.Value;
                 sumX += pairX;
@@ -36,13 +38,15 @@ namespace OfficeIMO.Excel {
                 squareDifferences += pairY * pairY - pairX * pairX;
                 count++;
             }
+            // Excel's result for sums without a single pair is not documented, so its stored value is kept.
+            if (count == 0 && function.StartsWith("SUMX", StringComparison.Ordinal)) return false;
             bool covariance = function[0] == 'C' && function != "CORREL";
             int minimum = standardError ? 3 : covariance && function != "COVARIANCE.S" || function.StartsWith("SUMX", StringComparison.Ordinal) ? 1 : 2;
             if (count < minimum) { result = FormulaArgumentValue.Error("#DIV/0!"); return true; }
 
             double meanX = sumX / count, meanY = sumY / count;
             double sumXX = 0, sumYY = 0, sumXY = 0;
-            for (int index = 0; index < x.Count; index++) {
+            for (int index = 0; index < length; index++) {
                 if (!IsStatisticalNumber(x[index]) || !IsStatisticalNumber(y[index])) continue;
                 double dx = x[index].Number!.Value - meanX;
                 double dy = y[index].Number!.Value - meanY;

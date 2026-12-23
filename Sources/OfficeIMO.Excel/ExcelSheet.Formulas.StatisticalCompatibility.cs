@@ -137,8 +137,10 @@ namespace OfficeIMO.Excel {
         private bool TryReadForecastSeries(string token, ref int budget, out IReadOnlyList<FormulaArgumentValue> values) {
             if (!TryEvaluateArrayValue(token, 0, out FormulaArrayValue array, preserveScalarValue: true))
                 return TryReadStatisticalInput(token, ref budget, out values, out _);
-            values = array.Values;
+            values = Array.Empty<FormulaArgumentValue>();
+            if (array.Length > budget) return false;
             budget -= array.Length;
+            values = array.Values;
             return true;
         }
 
