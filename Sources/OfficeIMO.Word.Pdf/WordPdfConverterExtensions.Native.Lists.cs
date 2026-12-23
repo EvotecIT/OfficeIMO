@@ -109,6 +109,10 @@ namespace OfficeIMO.Word.Pdf {
             // List blocks have no paragraph fill; shaded items use the panel-backed paragraph path.
             if (ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)).HasValue) return false;
 
+            // A list block spans its frame; an item that stops short of the right margin is laid out as a paragraph.
+            if (Math.Abs(paragraph.IndentEnd?.ToPoints() ?? GetNativeParagraphStyleDefaults(paragraph).RightIndent ??
+                GetNativeDefaultParagraphIndentation(paragraph._document).Right ?? 0D) > 0.01D) return false;
+
             // Numbering tabs may place the first line before or after the
             // continuation indent. Paragraphs preserve both positions;
             // list blocks expose one shared text column.

@@ -123,6 +123,16 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_NestedListItemStartsAndWrapsAtItsOwnIndents() {
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"2\"/><w:numId w:val=\"1\"/></w:numPr><w:ind w:right=\"5000\"/></w:pPr><w:r><w:t>" + string.Join(" ", Enumerable.Repeat("words", 40)) + "</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty),
+            "<w:pPr/></w:lvl><w:lvl w:ilvl=\"2\"><w:start w:val=\"1\"/><w:numFmt w:val=\"decimal\"/><w:lvlText w:val=\"%3.\"/><w:pPr><w:ind w:left=\"1440\" w:hanging=\"360\"/></w:pPr>");
+        Assert.Equal(72D + 54D, pdf.GetPage(1).Letters.First(letter => letter.Value == "1").StartBaseLine.X, 1);
+        Assert.InRange(pdf.GetPage(1).Letters.Max(letter => letter.BoundingBox.Right), 230D, 595.3D - 72D - 250D);
+    }
+
+    [Fact]
     public void SaveAsPdf_AutomaticSpacingSeparatesAListFromTheTextAroundIt() {
         const string item = "<w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:spacing w:beforeAutospacing=\"1\" w:afterAutospacing=\"1\"/></w:pPr>";
         using PdfPigDocument pdf = RenderTextFlow(

@@ -774,7 +774,6 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
             if (marker != null && !string.IsNullOrEmpty(marker.Value.Marker)) {
-                builder.AddText(new string(' ', Math.Max(0, marker.Value.Level - 1) * 2));
                 WordDocumentTraversal.ListInfo? markerInfo = WordDocumentTraversal.GetListInfo(paragraph);
                 double leadingMarkerOffset = 0D;
                 double trailingMarkerOffset = 0D;
