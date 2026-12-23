@@ -110,7 +110,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         int noWrapStrutStart = 0;
         bool noWrapRangeStartedAfterContent = false;
         InlineWordFitting wordFitting = CreateInlineWordFitting(runs, paragraphStyle,
-            consecutiveHyphenatedLines: () => CountConsecutiveHyphenatedLines(lines));
+            lines: lines);
 
         for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
             HtmlInlineRun run = runs[runIndex];
@@ -233,7 +233,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             int logicalOffset = 0;
             int sourceOffset = 0;
             bool preserveWhitespace = run.Style.PreserveWhitespace;
-            IReadOnlyList<string> tokens = Tokenize(run.Text, preserveWhitespace, run.Style.BreakSpaces).ToList();
+            IReadOnlyList<string> tokens = Tokenize(run.Text, preserveWhitespace, run.Style.BreakSpaces);
             for (int tokenIndex = 0; tokenIndex < tokens.Count; tokenIndex++) {
                 string token = tokens[tokenIndex];
                 int sourceStartOffset = sourceOffset;

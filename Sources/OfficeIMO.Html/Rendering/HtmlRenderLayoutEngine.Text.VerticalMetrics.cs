@@ -123,7 +123,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     // and the registered faces, so they are kept until the face collection changes. Fallback
     // answers come from the host and keep its own reuse rules.
     private const int MaximumRememberedTextFaceMetrics = 16384;
-    private Dictionary<TextFaceMetricsKey, HtmlTextFaceMetrics>? _textFaceMetrics;
+    private OfficeIMO.Core.Internal.OfficeSegmentedDictionary<TextFaceMetricsKey, HtmlTextFaceMetrics>? _textFaceMetrics;
     private object? _textFaceMetricsGeneration;
 
     private HtmlTextFaceMetrics? ResolveTextFaceMetrics(string text, HtmlRenderBoxStyle style) {
@@ -140,7 +140,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var key = new TextFaceMetricsKey(text, style.Font.FamilyName, style.FontDescriptor, style.Font.Size);
         if (_textFaceMetrics != null && _textFaceMetrics.TryGetValue(key, out HtmlTextFaceMetrics remembered)) return remembered;
         if (TryResolveRegisteredTextFaceMetrics(text, style, out HtmlTextFaceMetrics resolved)) {
-            _textFaceMetrics ??= new Dictionary<TextFaceMetricsKey, HtmlTextFaceMetrics>();
+            _textFaceMetrics ??= new OfficeIMO.Core.Internal.OfficeSegmentedDictionary<TextFaceMetricsKey, HtmlTextFaceMetrics>();
             if (_textFaceMetrics.Count < MaximumRememberedTextFaceMetrics) _textFaceMetrics[key] = resolved;
             return resolved;
         }

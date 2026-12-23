@@ -17,7 +17,7 @@ public static partial class HtmlComputedStyleEngine {
     private sealed class StyleSharingCache {
         private const int MaxEntries = 4096;
         private const int MaximumAttributeCharacters = 1024;
-        private readonly Dictionary<IElement, object> _tokens = new();
+        private readonly OfficeIMO.Core.Internal.OfficeSegmentedDictionary<IElement, object> _tokens = new();
         private readonly Dictionary<(object Parent, string LocalName, string Attributes), object> _internedTokens = new();
         private readonly Dictionary<SharedStyleKey, HtmlComputedStyle> _styles = new();
 

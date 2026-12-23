@@ -29,27 +29,34 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (!InlineLine.ContributesFlowContent(run)) continue;
             if (run.AtomicBlock != null || run.LeaderPattern != null || run.PaintOffsetX != 0D || run.PaintOffsetY != 0D
                 || OfficeTextElements.ContainsRightToLeft(segment.Text)
-                || !HasSameOrdinaryProgram(segment.Text, run.Style)) return false;
+                || !HasSameOrdinaryProgram(segment.Text, run.Style, paragraphStyle, paragraphProgram)) return false;
             foreach (HtmlRenderBoxStyle strut in run.InlineStrutStyles) {
-                if (!HasSameOrdinaryProgram(string.Empty, strut)) return false;
+                if (!HasSameOrdinaryProgram(string.Empty, strut, paragraphStyle, paragraphProgram)) return false;
             }
         }
         foreach (HtmlRenderBoxStyle strut in line.EmptyInlineStrutStyles) {
-            if (!HasSameOrdinaryProgram(string.Empty, strut)) return false;
+            if (!HasSameOrdinaryProgram(string.Empty, strut, paragraphStyle, paragraphProgram)) return false;
         }
         return true;
-
-        bool HasSameOrdinaryProgram(string text, HtmlRenderBoxStyle style) {
-            if (!IsOrdinaryInlineFontBoxStyle(style, paragraphStyle)) return false;
-            IOfficeFontProgram? program = ResolveTextFaceProgram(text, style);
-            return program != null && program.Fingerprint == paragraphProgram.Fingerprint
-                && HasExactRegisteredFace(program, style);
-        }
     }
 
-    private bool HasExactRegisteredFace(IOfficeFontProgram program, HtmlRenderBoxStyle style) =>
-        program is IOfficeFontBaselineMetrics && _fonts.Faces.Any(face =>
-            face.Program.Fingerprint == program.Fingerprint && face.Descriptor.Equals(style.FontDescriptor));
+    private bool HasSameOrdinaryProgram(string text, HtmlRenderBoxStyle style, HtmlRenderBoxStyle paragraphStyle,
+        IOfficeFontProgram paragraphProgram) {
+        if (!IsOrdinaryInlineFontBoxStyle(style, paragraphStyle)) return false;
+        IOfficeFontProgram? program = ResolveTextFaceProgram(text, style);
+        return program != null && program.Fingerprint == paragraphProgram.Fingerprint
+            && HasExactRegisteredFace(program, style);
+    }
+
+    private bool HasExactRegisteredFace(IOfficeFontProgram program, HtmlRenderBoxStyle style) {
+        if (program is not IOfficeFontBaselineMetrics) return false;
+        IReadOnlyList<OfficeFontFace> faces = _fonts.Faces;
+        for (int index = 0; index < faces.Count; index++) {
+            if (faces[index].Descriptor.Equals(style.FontDescriptor)
+                && faces[index].Program.Fingerprint == program.Fingerprint) return true;
+        }
+        return false;
+    }
 
     private static bool IsOrdinaryInlineFontBoxStyle(HtmlRenderBoxStyle style, HtmlRenderBoxStyle paragraphStyle) =>
         style.WritingMode == "horizontal-tb" && style.Direction == "ltr" && style.TableVerticalAlignment == "baseline"

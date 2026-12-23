@@ -16,11 +16,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         InlinePaintCapture? paintCapture = null, IReadOnlyList<HtmlFloatExclusion>? flowExclusions = null,
         double localFloatPageHeight = 0D) {
         var visuals = new List<HtmlRenderVisual>();
-        var ownedVisuals = new Dictionary<IElement, List<HtmlRenderVisual>>();
-        var inlineBounds = new Dictionary<IElement, InlineContainingBounds>();
-        var anchorBounds = new Dictionary<IElement, InlineAnchorBounds>();
-        var breakOffsets = new SortedSet<double>();
-        var breakProgress = new List<HtmlInlineBreakProgress>();
+        InlineLineMaps maps = RentInlineLineMaps();
+        Dictionary<IElement, List<HtmlRenderVisual>> ownedVisuals = maps.OwnedVisuals;
+        Dictionary<IElement, InlineContainingBounds> inlineBounds = maps.InlineBounds;
+        Dictionary<IElement, InlineAnchorBounds> anchorBounds = maps.AnchorBounds;
+        // Ascending distinct offsets. Lines add them in order, so an insertion is nearly always an append.
+        var breakOffsets = new List<double>(lines.Count + 1);
+        var breakProgress = new List<HtmlInlineBreakProgress>(lines.Count);
         var runningStringAssignments = new List<HtmlCssRunningStringAssignment>();
         bool hasFloats = floatPlacements?.Count > 0;
         var forcedBreaks = hasFloats ? new List<HtmlRenderForcedBreak>() : null;
@@ -30,9 +32,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         _currentInlineEdgeGeometry.Clear();
         double[] lineJustification = ApplyInlineLineJustification(lines, width, paragraphStyle, out JustificationLimit justificationLimits);
         ReportJustificationLimits(justificationLimits, paragraphStyle, formattingContainer);
-        IReadOnlyList<IReadOnlyList<InlineSegment>> mergedLines = lines
-            .Select(line => (IReadOnlyList<InlineSegment>)MergeAdjacentInlineSegments(line.Segments))
-            .ToArray();
+        var mergedLines = new IReadOnlyList<InlineSegment>[lines.Count];
+        for (int index = 0; index < mergedLines.Length; index++) mergedLines[index] = MergeAdjacentInlineSegments(lines[index].Segments);
         IReadOnlyList<IReadOnlyList<InlineSegment>>? resolvedBidiLines = ResolveInlineParagraphSegments(
             mergedLines,
             paragraphStyle.Direction);
@@ -127,7 +128,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 current.RecordInlineScopePositions(lineStart, _currentInlineEdgeGeometry);
             }
             int lineVisualStart = visuals.Count;
-            foreach (InlineSegment segment in paintLineSegments) {
+            for (int paintIndex = 0; paintIndex < paintLineSegments.Count; paintIndex++) {
+                InlineSegment segment = paintLineSegments[paintIndex];
                 double x = rightToLeftLine
                     ? cursor - segment.LeadingAdvance - segment.Width - segment.JustificationAdvance
                     : cursor + segment.LeadingAdvance;
@@ -374,12 +376,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
 
             flowY = Math.Max(flowY, lineY + lineHeight);
-            logicalCharacters = Math.Max(
-                logicalCharacters,
-                mergedLines[lineIndex].Select(segment => segment.LogicalEndProgress).DefaultIfEmpty(logicalCharacters).Max());
+            IReadOnlyList<InlineSegment> mergedLine = mergedLines[lineIndex];
+            for (int index = 0; index < mergedLine.Count; index++)
+                logicalCharacters = Math.Max(logicalCharacters, mergedLine[index].LogicalEndProgress);
             if (lineHeight > 0D) {
                 double breakOffset = lineY + lineHeight;
-                breakOffsets.Add(breakOffset);
+                AddDistinctOffset(breakOffsets, breakOffset);
                 breakProgress.Add(new HtmlInlineBreakProgress(breakOffset, logicalCharacters, formattingContainer));
             }
         }
@@ -387,29 +389,38 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // Lines can be measured again after paint; the added space is not part of their content width.
         foreach (InlineLine line in lines) ClearInlineLineJustification(line);
         double height = Math.Max(flowY, minimumHeight);
-        if (height > 0D) breakOffsets.Add(height);
+        if (height > 0D) AddDistinctOffset(breakOffsets, height);
         double[] lineBreakOffsets = breakOffsets.ToArray();
         if (floatPlacements != null && floatPlacements.Count > 0) {
             // A line may end while a floated box still occupies the next line band.
             // That line end is not a safe page break for the float's paint.
             const double breakTolerance = 0.0001D;
-            bool CrossesFloat(double offset) => floatPlacements.Any(placement =>
-                offset > placement.Y + breakTolerance && offset < placement.Bottom - breakTolerance);
-            breakOffsets.RemoveWhere(CrossesFloat);
-            breakProgress.RemoveAll(progress => CrossesFloat(progress.Offset));
+            static bool CrossesFloat(IReadOnlyList<InlineFloatPlacement> placements, double offset) {
+                foreach (InlineFloatPlacement placement in placements) {
+                    if (offset > placement.Y + breakTolerance && offset < placement.Bottom - breakTolerance) return true;
+                }
+                return false;
+            }
+            for (int index = breakOffsets.Count - 1; index >= 0; index--) {
+                if (CrossesFloat(floatPlacements, breakOffsets[index])) breakOffsets.RemoveAt(index);
+            }
+            for (int index = breakProgress.Count - 1; index >= 0; index--) {
+                if (CrossesFloat(floatPlacements, breakProgress[index].Offset)) breakProgress.RemoveAt(index);
+            }
         }
         if (lineBreakGroups?.Count > 0 && flowY > 0D) {
             // Explicit float groups must not suppress the surrounding paragraph's
             // own widow/orphan group when the flow block is constructed.
+            double lastLineEnd = flowY - 0.0001D;
+            var interiorOffsets = new List<double>(lineBreakOffsets.Length);
+            foreach (double offset in lineBreakOffsets) if (offset < lastLineEnd) interiorOffsets.Add(offset);
             lineBreakGroups.Add(new HtmlRenderLineBreakGroup(
-                lineBreakOffsets.Where(offset => offset < flowY - 0.0001D),
+                interiorOffsets,
                 paragraphStyle.Orphans, paragraphStyle.Widows, hasImplicitFinalLine: true, end: flowY));
         }
         AppendInlineAnchorFragments(visuals, ownedVisuals, anchorBounds,
             formattingContainer, isInlineContinuation);
-        paintCapture?.Capture(visuals, ownedVisuals, inlineBounds,
-            lines.Where(line => line.HasFlowContent || line.HasForcedBreak)
-                .All(line => CanUseOrdinaryInlineFontBoxes(line, paragraphStyle)));
+        paintCapture?.Capture(visuals, ownedVisuals, inlineBounds, HasOnlyOrdinaryFontBoxes(lines, paragraphStyle));
         IReadOnlyList<HtmlRenderVisual> painted = paintCapture == null
             ? ComposeInlinePositionedVisuals(visuals, ownedVisuals, inlineBounds, formattingContainer, isInlineContinuation)
             : visuals.Concat(ownedVisuals.Values.SelectMany(items => items)).ToArray();
@@ -423,25 +434,67 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 CollectAtomicParallelVisualRanges(painted), localFloatPageHeight)
             : Array.Empty<HtmlRenderBreakRange>();
         safeBreakRanges = ConstrainParallelPaintBreakRanges(safeBreakRanges, painted);
+        // A capture keeps the lists that the maps hold, so only an uncaptured pass returns its maps.
+        if (paintCapture == null) ReturnInlineLineMaps(maps);
+        bool hasInFlowLineBoxes = false;
+        for (int index = 0; index < lines.Count && !hasInFlowLineBoxes; index++)
+            hasInFlowLineBoxes = lines[index].HasFlowContent || lines[index].HasForcedBreak;
         return new HtmlInlineLayout(
             painted,
             height,
             pageBreakOffsets,
-            runningStringAssignments.OrderBy(assignment => assignment.OrderOffset),
+            runningStringAssignments.Count < 2 ? runningStringAssignments
+                : runningStringAssignments.OrderBy(static assignment => assignment.OrderOffset),
             breakProgress,
             supportsContinuationReflow,
             flowY,
             lineBreakOffsets,
-            (floatPlacements?.Select(placement => new HtmlFloatExclusion(
-                placement.X, placement.Y, placement.Width, placement.Height, placement.Run.FloatSide))
-                ?? Enumerable.Empty<HtmlFloatExclusion>()).Concat(flowExclusions ?? Array.Empty<HtmlFloatExclusion>()),
+            floatPlacements == null ? flowExclusions
+                : floatPlacements.Select(static placement => new HtmlFloatExclusion(
+                    placement.X, placement.Y, placement.Width, placement.Height, placement.Run.FloatSide))
+                    .Concat(flowExclusions ?? Array.Empty<HtmlFloatExclusion>()),
             forcedBreaks: forcedBreaks,
             lineBreakGroups: lineBreakGroups,
             continuationGroups: continuationGroups,
             trailingGroups: trailingGroups,
             pagedPaintExtent: hasFloats ? floatPlacements!.Max(placement => placement.Bottom) : height,
-            hasInFlowLineBoxes: lines.Any(line => line.HasFlowContent || line.HasForcedBreak),
+            hasInFlowLineBoxes: hasInFlowLineBoxes,
             safeBreakRanges: safeBreakRanges);
+    }
+
+    private static void AddDistinctOffset(List<double> ascending, double offset) {
+        int index = ascending.Count == 0 || ascending[ascending.Count - 1] < offset ? ~ascending.Count : ascending.BinarySearch(offset);
+        if (index < 0) ascending.Insert(~index, offset);
+    }
+
+    private bool HasOnlyOrdinaryFontBoxes(IReadOnlyList<InlineLine> lines, HtmlRenderBoxStyle paragraphStyle) {
+        foreach (InlineLine line in lines) {
+            if ((line.HasFlowContent || line.HasForcedBreak) && !CanUseOrdinaryInlineFontBoxes(line, paragraphStyle)) return false;
+        }
+        return true;
+    }
+
+    // Every paragraph and table cell paints through these maps, and most leave them empty. One spare set
+    // is kept; an inline layout nested inside a positioned box creates its own.
+    private InlineLineMaps? _spareInlineLineMaps;
+
+    private InlineLineMaps RentInlineLineMaps() {
+        InlineLineMaps maps = _spareInlineLineMaps ?? new InlineLineMaps();
+        _spareInlineLineMaps = null;
+        return maps;
+    }
+
+    private void ReturnInlineLineMaps(InlineLineMaps maps) {
+        maps.OwnedVisuals.Clear();
+        maps.InlineBounds.Clear();
+        maps.AnchorBounds.Clear();
+        _spareInlineLineMaps = maps;
+    }
+
+    private sealed class InlineLineMaps {
+        internal Dictionary<IElement, List<HtmlRenderVisual>> OwnedVisuals { get; } = new();
+        internal Dictionary<IElement, InlineContainingBounds> InlineBounds { get; } = new();
+        internal Dictionary<IElement, InlineAnchorBounds> AnchorBounds { get; } = new();
     }
 
 }

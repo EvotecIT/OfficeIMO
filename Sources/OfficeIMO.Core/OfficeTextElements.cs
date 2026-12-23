@@ -7,16 +7,57 @@ namespace OfficeIMO.Drawing;
 /// </summary>
 internal static class OfficeTextElements {
     /// <summary>Enumerates Unicode grapheme clusters without splitting surrogate pairs or combining sequences.</summary>
-    public static IEnumerable<string> Enumerate(string? value) {
-        if (string.IsNullOrEmpty(value)) {
-            yield break;
-        }
+    public static TextElementSequence Enumerate(string? value) => new TextElementSequence(value ?? string.Empty);
 
-        if (HasOnlyIndependentCodeUnits(value!)) {
-            for (int index = 0; index < value!.Length; index++) yield return SingleCodeUnitElement(value[index]);
-            yield break;
-        }
+    /// <summary>
+    /// The grapheme clusters of one text. Words of independent code units, which are nearly all of them,
+    /// are enumerated by foreach without allocating.
+    /// </summary>
+    internal readonly struct TextElementSequence : IEnumerable<string> {
+        private readonly string _value;
 
+        internal TextElementSequence(string value) => _value = value;
+
+        public Enumerator GetEnumerator() => new Enumerator(_value);
+
+        IEnumerator<string> IEnumerable<string>.GetEnumerator() => GetEnumerator();
+
+        System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
+
+        internal struct Enumerator : IEnumerator<string> {
+            private readonly string _value;
+            private readonly IEnumerator<string>? _segmented;
+            private int _index;
+
+            internal Enumerator(string value) {
+                _value = value;
+                _segmented = HasOnlyIndependentCodeUnits(value) ? null : Segment(value).GetEnumerator();
+                _index = 0;
+                Current = string.Empty;
+            }
+
+            public string Current { get; private set; }
+
+            object System.Collections.IEnumerator.Current => Current;
+
+            public bool MoveNext() {
+                if (_segmented != null) {
+                    if (!_segmented.MoveNext()) return false;
+                    Current = _segmented.Current;
+                    return true;
+                }
+                if (_index >= _value.Length) return false;
+                Current = SingleCodeUnitElement(_value[_index++]);
+                return true;
+            }
+
+            public void Dispose() => _segmented?.Dispose();
+
+            public void Reset() => throw new NotSupportedException();
+        }
+    }
+
+    private static IEnumerable<string> Segment(string value) {
         // .NET Framework splits emoji ZWJ sequences, skin-tone modifiers and flags that newer
         // runtimes keep as one grapheme, so join them here. On newer runtimes nothing is joined.
         TextElementEnumerator enumerator = StringInfo.GetTextElementEnumerator(value);
@@ -107,7 +148,7 @@ internal static class OfficeTextElements {
 
     /// <summary>Splits text into Unicode grapheme clusters.</summary>
     public static IReadOnlyList<string> Split(string? value, bool includeEmptyElement = false) {
-        var elements = new List<string>();
+        var elements = new List<string>(value?.Length ?? 0);
         foreach (string element in Enumerate(value)) {
             elements.Add(element);
         }

@@ -20,45 +20,52 @@ internal static partial class HtmlRenderSystemFontLoader {
             fonts, resources, diagnostics, cancellationToken) ?? Array.Empty<string>();
         if (!options.SystemFontFallback) return;
         bool allowDocumentFamilies = printOptions?.AllowsDocumentSystemFontFamilies == true;
-        // Every element gets an inherited font and a visibility entry; size those maps once.
         IElement[] elements = document.QuerySelectorAll("*").ToArray();
-        var inherited = new Dictionary<IElement, (string Families, OfficeFontFaceDescriptor Descriptor)>(elements.Length);
+        // Document order visits a parent before its children, so the open ancestors carry the inherited values.
+        var ancestors = new Stack<FontAncestor>();
+        var initialFont = new InheritedFont(options.DefaultFontFamily, OfficeFontFaceDescriptor.Regular);
         var attempted = new Dictionary<(string Family, OfficeFontFaceDescriptor Descriptor), bool>();
         var supplied = new HashSet<string>(fonts.Faces.Select(face => face.FamilyName), StringComparer.OrdinalIgnoreCase);
         supplied.UnionWith(configuredDefaults);
         var defaultFamilies = new HashSet<string>(fonts.GetParsedFamilyNames(options.DefaultFontFamily), StringComparer.OrdinalIgnoreCase);
-        var visibility = new Dictionary<IElement, DefaultFontVisibility>(elements.Length);
-        var visibleText = new HashSet<IElement>();
-        var defaults = new List<(IElement Element, string Families, OfficeFontFaceDescriptor Descriptor, bool NeedsText, bool DirectText)>();
+        var parentIndexes = new int[elements.Length];
+        var visibleText = new bool[elements.Length];
+        var defaults = new List<(InheritedFont Font, int Index, bool NeedsText, bool DirectText)>();
+        var suppliedPrefixes = new Dictionary<string, string>(StringComparer.Ordinal);
         var disclosures = new HtmlDisclosureState();
         var counterStyles = new Lazy<HtmlCounterStyleRegistry>(() => HtmlCounterStyleRegistry.Parse(document, options));
         bool limitReported = false;
-        foreach (IElement element in elements) {
+        for (int elementIndex = 0; elementIndex < elements.Length; elementIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
-            if (!styles.Elements.TryGetValue(element, out HtmlComputedStyle? computed)) continue;
-            (string Families, OfficeFontFaceDescriptor Descriptor) parent = element.ParentElement != null
-                && inherited.TryGetValue(element.ParentElement, out var found)
-                ? found : (options.DefaultFontFamily, OfficeFontFaceDescriptor.Regular);
+            IElement element = elements[elementIndex];
+            IElement? parentElement = element.ParentElement;
+            while (ancestors.Count > 0 && !ReferenceEquals(ancestors.Peek().Element, parentElement)) ancestors.Pop();
+            FontAncestor? ancestor = ancestors.Count > 0 ? ancestors.Peek() : null;
+            parentIndexes[elementIndex] = ancestor?.Index ?? -1;
+            if (!styles.Elements.TryGetValue(element, out HtmlComputedStyle? computed)) {
+                ancestors.Push(new FontAncestor(element, elementIndex, initialFont, DefaultFontVisibility.Visible));
+                continue;
+            }
+            InheritedFont parent = ancestor?.Font ?? initialFont;
             string tag = element.TagName.ToLowerInvariant();
             string fallback = HtmlRenderStyleResolver.UsesDocumentMonospaceFamily(tag, options) ? HtmlRenderStyleResolver.ResolveInitialFontFamily(tag, options) : parent.Families;
             string families = HtmlRenderStyleResolver.ResolveElementFontFamily(tag, computed, fallback, options);
             OfficeFontFaceDescriptor descriptor = HtmlRenderStyleResolver.ResolveFontFaceDescriptor(tag, computed, parent.Descriptor);
-            inherited[element] = (families, descriptor);
-            DefaultFontVisibility parentVisibility = element.ParentElement != null
-                && visibility.TryGetValue(element.ParentElement, out DefaultFontVisibility inheritedVisibility)
-                ? inheritedVisibility : DefaultFontVisibility.Visible;
-            DefaultFontVisibility currentVisibility = ResolveDefaultFontVisibility(element, computed, parentVisibility, disclosures);
-            visibility[element] = currentVisibility;
+            InheritedFont font = descriptor.Equals(parent.Descriptor) && string.Equals(families, parent.Families, StringComparison.Ordinal)
+                ? parent : new InheritedFont(families, descriptor);
+            DefaultFontVisibility currentVisibility = ResolveDefaultFontVisibility(element, computed,
+                ancestor?.Visibility ?? DefaultFontVisibility.Visible, disclosures);
+            ancestors.Push(new FontAncestor(element, elementIndex, font, currentVisibility));
             bool paintsText = currentVisibility.CanPaint && HasDirectDefaultFontText(element, computed, disclosures);
             int suppliedCoverageBoundary = allowDocumentFamilies && paintsText
                 ? FindCoveredSuppliedPrefix(element, families, descriptor, fonts, supplied,
-                    disclosures, computed, counterStyles, cancellationToken)
+                    suppliedPrefixes, disclosures, computed, counterStyles, cancellationToken)
                 : int.MaxValue;
             LoadList(families, descriptor, documentRequest: paintsText,
                 suppliedCoverageBoundary: suppliedCoverageBoundary);
             if (paintsText) {
-                visibleText.Add(element);
-                defaults.Add((element, families, descriptor, false, true));
+                visibleText[elementIndex] = true;
+                defaults.Add((font, elementIndex, false, true));
             }
             foreach (HtmlPseudoElementKind kind in Pseudos) {
                 if (!styles.TryGetPseudoStyle(element, kind, out HtmlComputedStyle pseudo)) continue;
@@ -68,7 +75,7 @@ internal static partial class HtmlRenderSystemFontLoader {
                     && TryGetDefaultPseudoRequest(element, kind, pseudo, out _);
                 LoadList(pseudoFamilies, pseudoDescriptor, documentRequest: paintsPseudo);
                 if (paintsPseudo && TryGetDefaultPseudoRequest(element, kind, pseudo, out bool needsText))
-                    defaults.Add((element, pseudoFamilies, pseudoDescriptor, needsText, false));
+                    defaults.Add((new InheritedFont(pseudoFamilies, pseudoDescriptor), elementIndex, needsText, false));
             }
         }
 
@@ -76,16 +83,14 @@ internal static partial class HtmlRenderSystemFontLoader {
         // Aggregate that evidence once instead of repeatedly allocating TextContent.
         for (int index = elements.Length - 1; index >= 0; index--) {
             cancellationToken.ThrowIfCancellationRequested();
-            IElement element = elements[index];
-            if (visibleText.Contains(element) && element.ParentElement != null)
-                visibleText.Add(element.ParentElement);
+            if (visibleText[index] && parentIndexes[index] >= 0) visibleText[parentIndexes[index]] = true;
         }
         foreach (var request in defaults) {
             cancellationToken.ThrowIfCancellationRequested();
-            if ((!request.NeedsText || visibleText.Contains(request.Element))
-                && (!request.DirectText || !ScopedFacesCoverDirectText(request.Element, request.Families, request.Descriptor,
-                    fonts, supplied, disclosures, styles.Elements[request.Element], counterStyles, cancellationToken)))
-                LoadDefaults(request.Families, request.Descriptor);
+            if ((!request.NeedsText || visibleText[request.Index])
+                && (!request.DirectText || !ScopedFacesCoverDirectText(elements[request.Index], request.Font.Families, request.Font.Descriptor,
+                    fonts, supplied, disclosures, styles.Elements[elements[request.Index]], counterStyles, cancellationToken)))
+                LoadDefaults(request.Font.Families, request.Font.Descriptor);
         }
 
         if (pageRules != null && document.DocumentElement is IElement root && styles.Elements.TryGetValue(root, out HtmlComputedStyle? rootStyle)) {
@@ -98,7 +103,7 @@ internal static partial class HtmlRenderSystemFontLoader {
         }
 
         LoadShapedScriptFaces(defaults.Where(request => request.DirectText)
-                .Select(request => (request.Element, request.Families, request.Descriptor)),
+                .Select(request => (elements[request.Index], request.Font.Families, request.Font.Descriptor)),
             fonts, options, resources, diagnostics, printOptions == null || allowDocumentFamilies, disclosures, cancellationToken);
 
         void LoadDefaults(string familyNames, OfficeFontFaceDescriptor descriptor) {

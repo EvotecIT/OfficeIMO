@@ -10,6 +10,31 @@ internal static partial class HtmlRenderSystemFontLoader {
         internal bool CanPaint => !Blocked && PaintVisible && !ZeroFont;
     }
 
+    /// <summary>One inherited font request, shared by the descendants that keep it.</summary>
+    private sealed class InheritedFont {
+        internal InheritedFont(string families, OfficeFontFaceDescriptor descriptor) {
+            Families = families;
+            Descriptor = descriptor;
+        }
+
+        internal string Families { get; }
+        internal OfficeFontFaceDescriptor Descriptor { get; }
+    }
+
+    private sealed class FontAncestor {
+        internal FontAncestor(IElement element, int index, InheritedFont font, DefaultFontVisibility visibility) {
+            Element = element;
+            Index = index;
+            Font = font;
+            Visibility = visibility;
+        }
+
+        internal IElement Element { get; }
+        internal int Index { get; }
+        internal InheritedFont Font { get; }
+        internal DefaultFontVisibility Visibility { get; }
+    }
+
     /// <summary>Filters default host requests before loading, while allowing a visible child of hidden text.</summary>
     private static DefaultFontVisibility ResolveDefaultFontVisibility(IElement element, HtmlComputedStyle computed,
         DefaultFontVisibility parent, HtmlDisclosureState disclosures) {
@@ -67,13 +92,18 @@ internal static partial class HtmlRenderSystemFontLoader {
     /// <summary>Finds the first supplied prefix that covers the element's actual text requirements.</summary>
     private static int FindCoveredSuppliedPrefix(IElement element, string families,
         OfficeFontFaceDescriptor descriptor, OfficeFontFaceCollection fonts, ISet<string> suppliedFamilies,
-        HtmlDisclosureState disclosures, HtmlComputedStyle computed, Lazy<HtmlCounterStyleRegistry> counterStyles,
-        CancellationToken cancellationToken) {
+        Dictionary<string, string> suppliedPrefixes, HtmlDisclosureState disclosures, HtmlComputedStyle computed,
+        Lazy<HtmlCounterStyleRegistry> counterStyles, CancellationToken cancellationToken) {
         IReadOnlyList<string> parsed = fonts.GetParsedFamilyNames(families);
         for (int index = 0; index < parsed.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             if (!suppliedFamilies.Contains(parsed[index])) continue;
-            string prefix = string.Join(",", parsed.Take(index + 1).Select(OfficeFontFamilyParser.Quote));
+            // Elements inherit one stack, whose first supplied family is almost always the answer.
+            bool leading = index == 0;
+            if (!leading || !suppliedPrefixes.TryGetValue(parsed[0], out string? prefix)) {
+                prefix = string.Join(",", parsed.Take(index + 1).Select(OfficeFontFamilyParser.Quote));
+                if (leading) suppliedPrefixes.Add(parsed[0], prefix);
+            }
             if (ScopedFacesCoverDirectText(element, prefix, descriptor, fonts, suppliedFamilies,
                     disclosures, computed, counterStyles, cancellationToken)) return index;
         }
