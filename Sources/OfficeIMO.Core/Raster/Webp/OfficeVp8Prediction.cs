@@ -27,6 +27,14 @@ internal static partial class OfficeVp8Prediction {
         18, 2, 17, 1, 17, 1, 16, 0, 16, 0, 13, 13, 13, 13, 13, 13
     };
 
+    /// <summary>The 4x4 mode that neighbouring blocks see for a block predicted with its whole macroblock (RFC 6386 section 11.3).</summary>
+    internal static byte GetEquivalentSubblockMode(int macroblockMode) => macroblockMode switch {
+        ModeVPred => BModeVEPred,
+        ModeHPred => BModeHEPred,
+        ModeTMPred => BModeTMPred,
+        _ => 0
+    };
+
     private static byte ClampToByte(int value) => (byte)Math.Max(0, Math.Min(255, value));
     private static byte GetPlaneSampleOrDefault(byte[] plane, int width, int height, int x, int y, byte fallback) =>
         (uint)x < (uint)width && (uint)y < (uint)height ? plane[y * width + x] : fallback;

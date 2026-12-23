@@ -5,74 +5,58 @@
 namespace OfficeIMO.Drawing;
 
 /// <summary>
-/// Managed VP8 lossy encoder (minimal intra-only encoder).
+/// Managed VP8 key-frame encoder. Prediction modes and coefficients are chosen by their cost in bits and squared
+/// error, and the coefficient probabilities are fitted to the image before anything is written.
 /// </summary>
 internal sealed partial class OfficeVp8Encoder {
     private const int BlockSize = 4;
     private const int MacroblockSize = 16;
-    private const int MacroblockSubBlockCount = 16;
-    private const int MacroblockChromaBlocks = 4;
-    private const int Intra4x4ModeCount = 10;
-    private const int IntraUvModeCount = 4;
-    private const int SegmentCount = 4;
-    private const int SegmentProbCount = 3;
-    private const int YModeBPred = 4;
-    private const int BModeDcPred = 0;
-    private const int ModeDcPred = 0;
-    private const int BlockTypeY2 = OfficeVp8Tables.LumaSecondOrder;
-    private const int BlockTypeY = OfficeVp8Tables.LumaWithDc;
-    private const int BlockTypeUv = OfficeVp8Tables.Chroma;
-    private const int CoeffBlockTypes = 4;
-    private const int CoeffBands = 8;
-    private const int CoeffPrevContexts = 3;
-    private const int CoeffEntropyNodes = 11;
     private const int CoefficientsPerBlock = 16;
-    private const int MaxCoefficientMagnitude = 2047;
-
-    private static readonly int[] CoeffBandTable =
-    {
-        0, 1, 2, 3,
-        6, 4, 5, 6,
-        6, 6, 6, 6,
-        6, 6, 6, 7,
-    };
-
-    private static readonly int[] ZigZagToNaturalOrder =
-    {
-        0, 1, 4, 8,
-        5, 2, 3, 6,
-        9, 12, 13, 10,
-        7, 11, 14, 15,
-    };
-
-    private static readonly int[] CoeffCategoryBase = { 5, 7, 11, 19, 35, 67 };
+    private const int MaximumFirstPartitionBytes = 0x7FFFF;
 
     private readonly CancellationToken _cancellationToken;
     private readonly Action<OfficeRasterEncodingCheckpoint>? _checkpointObserver;
     private readonly OfficeVp8DecodeScratch _scratch = new OfficeVp8DecodeScratch();
-    private readonly int _maximumPayloadBytes;
-    private readonly OfficeVp8EncodingMemory _memory;
+    private readonly int _width, _height, _columns, _rows;
+    private readonly byte[] _sourceY, _sourceU, _sourceV;
+    private readonly byte[] _reconstructedY, _reconstructedU, _reconstructedV;
+    private readonly OfficeVp8BoolEncoder _tokenWriter;
 
-    private OfficeVp8Encoder(CancellationToken cancellationToken, int maximumPayloadBytes, OfficeVp8EncodingMemory memory,
-        Action<OfficeRasterEncodingCheckpoint>? checkpointObserver) {
+    private OfficeVp8Encoder(byte[] rgba, int width, int height, bool hasAlpha, int maximumPayloadBytes, OfficeVp8EncodingMemory memory,
+        CancellationToken cancellationToken, Action<OfficeRasterEncodingCheckpoint>? checkpointObserver) {
         _cancellationToken = cancellationToken;
-        _maximumPayloadBytes = maximumPayloadBytes;
-        _memory = memory;
         _checkpointObserver = checkpointObserver;
+        Checkpoint();
+        _columns = (width + MacroblockSize - 1) / MacroblockSize;
+        _rows = (height + MacroblockSize - 1) / MacroblockSize;
+        _width = _columns * MacroblockSize;
+        _height = _rows * MacroblockSize;
+        ConvertRgbaToYuv420(rgba, width, height, width * 4, hasAlpha, _width, _height, out _sourceY, out _sourceU, out _sourceV);
+        _reconstructedY = new byte[_sourceY.Length];
+        _reconstructedU = new byte[_sourceU.Length];
+        _reconstructedV = new byte[_sourceV.Length];
+
+        int macroblocks = _columns * _rows;
+        _lumaModes = new byte[macroblocks];
+        _chromaModes = new byte[macroblocks];
+        _skipped = new bool[macroblocks];
+        _subblockModes = new byte[macroblocks * SubblockCount];
+        // Every macroblock keeps a byte for its other modes and flags, and the frame header takes at most a few kilobytes.
+        _subblockModeBudget = (MaximumFirstPartitionBytes - 8192L - macroblocks) * 8 * 256;
+        _aboveNonZero = new byte[_columns * ContextsPerMacroblock];
+        _aboveSubblockModes = new byte[_columns * BlockSize];
+        // The caller's reserve covers two bytes for every padded pixel; the tokens take what the arrays above leave.
+        _tokens = new ushort[Math.Min(MaximumBufferedTokens, _sourceY.Length / 8 * 7) + 2 * MaximumMacroblockTokens];
+        _tokenWriter = new OfficeVp8BoolEncoder(Math.Min(4096, maximumPayloadBytes), maximumPayloadBytes, cancellationToken, memory);
     }
 
-    internal static void EncodeRgba32(byte[] rgba, int width, int height, int quality,
+    internal static byte[] EncodeRgba32(byte[] rgba, int width, int height, bool hasAlpha, int quality,
         int maximumPayloadBytes, OfficeVp8EncodingMemory memory, CancellationToken cancellationToken,
-        Action<OfficeRasterEncodingCheckpoint>? checkpointObserver,
-        out byte[] payload, out byte[] alphaPayload) {
-        var encoder = new OfficeVp8Encoder(cancellationToken, maximumPayloadBytes, memory, checkpointObserver);
+        Action<OfficeRasterEncodingCheckpoint>? checkpointObserver) {
+        var encoder = new OfficeVp8Encoder(rgba, width, height, hasAlpha, maximumPayloadBytes, memory, cancellationToken, checkpointObserver);
+        byte[] payload = encoder.Encode(width, height, quality, maximumPayloadBytes, memory);
         encoder.Checkpoint();
-        if (!encoder.TryEncodeVp8Payload(rgba, width, height, checked(width * 4), quality, out payload, out string reason)) {
-            throw new NotSupportedException(reason);
-        }
-        alphaPayload = encoder.ComputeAlphaUsed(rgba, width, height, width * 4)
-            ? encoder.BuildAlphPayload(rgba, width, height, width * 4) : Array.Empty<byte>();
-        encoder.Checkpoint();
+        return payload;
     }
 
     private void Checkpoint() {
@@ -80,142 +64,38 @@ internal sealed partial class OfficeVp8Encoder {
         _cancellationToken.ThrowIfCancellationRequested();
     }
 
-    private bool TryEncodeVp8Payload(
-        byte[] rgba,
-        int width,
-        int height,
-        int stride,
-        int quality,
-        out byte[] payload,
-        out string reason) {
-        payload = Array.Empty<byte>();
-        reason = string.Empty;
-
-        int visibleWidth = width, visibleHeight = height;
-        var baseQIndex = QualityToBaseQIndex(quality);
-
-        width = GetMacroblockDimension(visibleWidth) * MacroblockSize;
-        height = GetMacroblockDimension(visibleHeight) * MacroblockSize;
-        ConvertRgbaToYuv420(rgba, visibleWidth, visibleHeight, stride, width, height, out var yPlane, out var uPlane, out var vPlane);
-        var reconY = new byte[yPlane.Length];
-        var reconU = new byte[uPlane.Length];
-        var reconV = new byte[vPlane.Length];
-
-        var macroblockCols = GetMacroblockDimension(width);
-        var macroblockRows = GetMacroblockDimension(height);
-        if (macroblockCols <= 0 || macroblockRows <= 0) {
-            reason = "Invalid macroblock geometry.";
-            return false;
-        }
-
-        var segmentIds = BuildSegmentMap(yPlane, width, height, macroblockCols, macroblockRows, baseQIndex, out var segmentationEnabled, out var quantizerDeltas, out var segmentProbabilities);
-        var dequantSegments = BuildDequantFactors(baseQIndex, quantizerDeltas, segmentationEnabled);
-
-        var headerWriter = new OfficeVp8BoolEncoder(Math.Min(4096, _maximumPayloadBytes), Math.Min(0x7FFFF, _maximumPayloadBytes), _cancellationToken, _memory);
-        WriteControlHeader(headerWriter);
-        WriteSegmentation(headerWriter, segmentationEnabled, quantizerDeltas, segmentProbabilities);
-        WriteLoopFilter(headerWriter, baseQIndex, quality);
-        headerWriter.WriteLiteral(0, 2); // one DCT partition
-        WriteQuantization(headerWriter, baseQIndex);
-        headerWriter.WriteBool(128, false); // refresh entropy probs
-        WriteCoefficientProbabilityUpdates(headerWriter);
-        var enableSkip = true;
-        var skipProbability = ComputeSkipProbability(baseQIndex, segmentationEnabled);
-        headerWriter.WriteBool(128, enableSkip);
-        if (enableSkip) {
-            headerWriter.WriteLiteral(skipProbability, 8);
-        }
-
-        var tokenWriter = new OfficeVp8BoolEncoder(Math.Min(4096, _maximumPayloadBytes), _maximumPayloadBytes, _cancellationToken, _memory);
-
-        var aboveSubModes = new int[macroblockCols * MacroblockSubBlockCount];
-        var currentSubModes = new int[macroblockCols * MacroblockSubBlockCount];
-        var yNzAbove = new byte[macroblockCols * MacroblockSubBlockCount];
-        var yNzCurrent = new byte[macroblockCols * MacroblockSubBlockCount];
-        var y2NzAbove = new byte[macroblockCols];
-        var y2NzCurrent = new byte[macroblockCols];
-        var uNzAbove = new byte[macroblockCols * MacroblockChromaBlocks];
-        var uNzCurrent = new byte[macroblockCols * MacroblockChromaBlocks];
-        var vNzAbove = new byte[macroblockCols * MacroblockChromaBlocks];
-        var vNzCurrent = new byte[macroblockCols * MacroblockChromaBlocks];
-
-        var probabilities = BuildDefaultProbabilities();
-
-        for (var row = 0; row < macroblockRows; row++) {
+    private byte[] Encode(int visibleWidth, int visibleHeight, int quality, int maximumPayloadBytes, OfficeVp8EncodingMemory memory) {
+        int quantizerIndex = QualityToQuantizerIndex(quality);
+        SetQuantizer(quantizerIndex);
+        RefreshTokenCosts();
+        for (int row = 0; row < _rows; row++) {
             Checkpoint();
-            byte y2Left = 0;
-            for (var col = 0; col < macroblockCols; col++) {
-                var macroblockIndex = (row * macroblockCols) + col;
-                var segmentId = segmentationEnabled && segmentIds.Length > macroblockIndex ? segmentIds[macroblockIndex] : 0;
-                EncodeMacroblock(
-                    headerWriter,
-                    tokenWriter,
-                    probabilities,
-                    yPlane,
-                    uPlane,
-                    vPlane,
-                    reconY,
-                    reconU,
-                    reconV,
-                    width,
-                    height,
-                    col,
-                    row,
-                    dequantSegments,
-                    segmentId,
-                    y2NzAbove,
-                    y2NzCurrent,
-                    ref y2Left,
-                    yNzAbove,
-                    yNzCurrent,
-                    uNzAbove,
-                    uNzCurrent,
-                    vNzAbove,
-                    vNzCurrent,
-                    aboveSubModes,
-                    currentSubModes,
-                    segmentationEnabled,
-                    segmentProbabilities,
-                    enableSkip,
-                    skipProbability);
+            Array.Clear(_leftNonZero, 0, _leftNonZero.Length);
+            Array.Clear(_leftSubblockModes, 0, _leftSubblockModes.Length);
+            for (int column = 0; column < _columns; column++) {
+                // Large images take a while, so cancellation is also seen inside a row.
+                if ((column & 15) == 0) Checkpoint();
+                EncodeMacroblock(column, row);
             }
-
-            SwapRowModes(ref aboveSubModes, ref currentSubModes);
-            SwapRowContexts(ref y2NzAbove, ref y2NzCurrent);
-            SwapRowContexts(ref yNzAbove, ref yNzCurrent);
-            SwapRowContexts(ref uNzAbove, ref uNzCurrent);
-            SwapRowContexts(ref vNzAbove, ref vNzCurrent);
+            if (row + 1 < _rows) RefreshTokenCosts();
         }
+        FlushTokens();
+        byte[] tokens = PadToTwoBytes(_tokenWriter.Finish());
 
-        var headerBytes = headerWriter.Finish();
-        if (headerBytes.Length < 2) headerBytes = PadToLength(headerBytes, 2);
-        var tokenBytes = tokenWriter.Finish();
-        if (tokenBytes.Length < 2) tokenBytes = PadToLength(tokenBytes, 2);
-
-        var keyframeHeader = BuildKeyframeHeader(visibleWidth, visibleHeight);
-        _memory.Reserve(keyframeHeader.Length + headerBytes.Length + 24L);
-        var firstPartition = new byte[keyframeHeader.Length + headerBytes.Length];
-        Buffer.BlockCopy(keyframeHeader, 0, firstPartition, 0, keyframeHeader.Length);
-        Buffer.BlockCopy(headerBytes, 0, firstPartition, keyframeHeader.Length, headerBytes.Length);
+        var headerWriter = new OfficeVp8BoolEncoder(Math.Min(4096, maximumPayloadBytes),
+            Math.Min(MaximumFirstPartitionBytes, maximumPayloadBytes), _cancellationToken, memory);
+        WriteFrameHeader(headerWriter, quantizerIndex);
+        WriteMacroblockHeaders(headerWriter);
+        byte[] header = PadToTwoBytes(headerWriter.Finish());
 
         Checkpoint();
-        var firstPartitionSize = headerBytes.Length;
-        if (firstPartitionSize > 0x7FFFF) {
-            reason = "VP8 first partition is too large.";
-            return false;
-        }
-
-        var frameTag = BuildFrameTag(firstPartitionSize, version: 0, showFrame: true, keyframe: true);
-
-        int totalBytes = checked(frameTag.Length + firstPartition.Length + tokenBytes.Length);
-        if (totalBytes > _maximumPayloadBytes) throw new ArgumentException("VP8 output exceeds encoded-size limits.");
-        _memory.Reserve(totalBytes + 24L);
-        payload = new byte[totalBytes];
-        Buffer.BlockCopy(frameTag, 0, payload, 0, frameTag.Length);
-        Buffer.BlockCopy(firstPartition, 0, payload, frameTag.Length, firstPartition.Length);
-        Buffer.BlockCopy(tokenBytes, 0, payload, frameTag.Length + firstPartition.Length, tokenBytes.Length);
-
-        return true;
+        int total = checked(FramePrefixLength + header.Length + tokens.Length);
+        if (total > maximumPayloadBytes) throw new ArgumentException("VP8 output exceeds encoded-size limits.");
+        memory.Reserve(total + 24L);
+        var payload = new byte[total];
+        WriteFramePrefix(payload, header.Length, visibleWidth, visibleHeight);
+        Buffer.BlockCopy(header, 0, payload, FramePrefixLength, header.Length);
+        Buffer.BlockCopy(tokens, 0, payload, FramePrefixLength + header.Length, tokens.Length);
+        return payload;
     }
-
 }
