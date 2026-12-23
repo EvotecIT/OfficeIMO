@@ -81,6 +81,14 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_NumberingLevelWithEmptyTextShowsNoNumber() {
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:t>Item</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty), numberingLevel: "<w:lvlText w:val=\"\"/>");
+        Assert.Equal("Item", string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)).Trim());
+    }
+
+    [Fact]
     public void SaveAsPdf_HiddenParagraphLeavesNoSpacingOrBorder() {
         const string hidden = "<w:p><w:pPr><w:pBdr><w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"3\" w:color=\"auto\"/></w:pBdr><w:spacing w:before=\"400\" w:after=\"400\"/><w:rPr><w:vanish/></w:rPr></w:pPr><w:r><w:rPr><w:vanish/></w:rPr><w:t>Hidden</w:t></w:r></w:p>";
         using PdfPigDocument pdf = RenderTextFlow(

@@ -104,6 +104,8 @@ namespace OfficeIMO.Word.Pdf {
             // Space and nothing suffixes follow each item's actual marker advance.
             // The paragraph path retains that per-item position instead of a shared column.
             if (info.Value.LevelSuffix is WordListLevelSuffix.Space or WordListLevelSuffix.Nothing) return false;
+            // A level with empty text numbers nothing, where a list block would fall back to its own marker.
+            if (string.IsNullOrEmpty(marker.Marker)) return false;
             // List blocks have no paragraph fill; shaded items use the panel-backed paragraph path.
             if (ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)).HasValue) return false;
 
