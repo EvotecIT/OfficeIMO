@@ -101,7 +101,7 @@ namespace OfficeIMO.Word.Pdf {
                     TryAddNativeBodyShapeGroup(pageSize, paragraph, drawing, layout, native ? scene : null, options, style, ref imageCount)) continue;
                 // A header or footer story stacks its in-front groups over its own text, as Word does.
                 if (!TryGetNativeGroupPosition(pageSize, paragraph, layout, options, out double x, out double y,
-                        out bool paragraphRelative, out double? horizontalMarginOrigin, allowInFrontOfText: runningStory, anchorSection)) {
+                        out bool paragraphRelative, out double? horizontalMarginOrigin, drawing.Child(Wp, "anchor"), allowInFrontOfText: runningStory, anchorSection)) {
                     if (native) {
                         renderFlowObject?.Invoke(scene);
                         renderedFlowObject = true;
@@ -311,7 +311,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool TryGetNativeGroupPosition(global::OfficeIMO.OfficePageSize pageSize, WordParagraph paragraph,
             WordDrawingLayoutInfo layout, WordPdfExportOptions? options, out double x, out double y,
-            out bool paragraphRelative, out double? horizontalMarginOrigin, bool allowInFrontOfText = false, WordSection? anchorSection = null) {
+            out bool paragraphRelative, out double? horizontalMarginOrigin, OfficeXmlNode anchor, bool allowInFrontOfText = false, WordSection? anchorSection = null) {
             x = y = 0D;
             horizontalMarginOrigin = null;
             paragraphRelative = layout.VerticalRelativeFrom == "paragraph";
@@ -334,7 +334,7 @@ namespace OfficeIMO.Word.Pdf {
             }
             if (horizontal == "margin") horizontalMarginOrigin = margins.Left.ToPoints();
             if (!TryGetNativeGroupAxis(horizontal, layout.HorizontalOffsetPoints,
-                    layout.HorizontalAlignment, pageSize.Width.ToPoints(), margins.Left.ToPoints(), margins.Right.ToPoints(), layout.WidthPoints, false, out x) ||
+                    layout.HorizontalAlignment, pageSize.Width.ToPoints(), margins.Left.ToPoints(), margins.Right.ToPoints(), layout.WidthPoints, false, out x, anchor) ||
                 !TryGetNativeGroupAxis(layout.VerticalRelativeFrom, layout.VerticalOffsetPoints,
                     layout.VerticalAlignment, pageSize.Height.ToPoints(), margins.Top.ToPoints(), margins.Bottom.ToPoints(), layout.HeightPoints, true, out y)) return false;
             // A group may run past the page edge, as a full-bleed band often does; the page box clips it.
@@ -342,8 +342,13 @@ namespace OfficeIMO.Word.Pdf {
                 (paragraphRelative || y < pageSize.Height.ToPoints() && y + layout.HeightPoints > 0D);
         }
 
+        /// <summary>
+        /// Places a drawing on one axis from its distance or its alignment. Word aligns across the page with the room it
+        /// records beside the drawing for effects such as a shadow, which <paramref name="anchor"/> supplies.
+        /// </summary>
         private static bool TryGetNativeGroupAxis(string? reference, double? offset, string? alignment,
-            double pageLength, double leadingMargin, double trailingMargin, double length, bool vertical, out double position) {
+            double pageLength, double leadingMargin, double trailingMargin, double length, bool vertical, out double position,
+            OfficeXmlNode anchor = default) {
             position = 0D;
             bool paragraph = vertical && reference == "paragraph";
             if (reference != "page" && reference != "margin" && !paragraph) return false;
@@ -351,7 +356,10 @@ namespace OfficeIMO.Word.Pdf {
             double available = reference == "margin" ? pageLength - leadingMargin - trailingMargin : pageLength;
             if (offset.HasValue) { position = origin + offset.Value; return true; }
             if (paragraph) return false;
-            position = origin + (alignment == "center" ? (available - length) / 2D
+            double Extent(string side) => anchor.IsNone ? 0D : Math.Max(0L, anchor.Child(Wp, "effectExtent").Int64Attr(side) ?? 0L) / NativeEmusPerPoint;
+            double leading = Extent("l");
+            length += leading + Extent("r");
+            position = origin + leading + (alignment == "center" ? (available - length) / 2D
                 : alignment == "right" || alignment == "bottom" ? available - length : 0D);
             return alignment is "left" or "right" or "top" or "bottom" or "center";
         }

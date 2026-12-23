@@ -500,7 +500,7 @@ public static partial class WordPdfConverterExtensions {
             horizontalReference = "margin";
             verticalReference = "paragraph";
         } else if (!TryGetNativeGroupAxis(horizontalReference, layout.HorizontalOffsetPoints, layout.HorizontalAlignment,
-                page.Width.ToPoints(), margins.Left.ToPoints(), margins.Right.ToPoints(), width, false, out x) ||
+                page.Width.ToPoints(), margins.Left.ToPoints(), margins.Right.ToPoints(), width, false, out x, anchor) ||
             !TryGetNativeGroupAxis(verticalReference, layout.VerticalOffsetPoints, layout.VerticalAlignment,
                 page.Height.ToPoints(), margins.Top.ToPoints(), margins.Bottom.ToPoints(), height, true, out y)) return false;
 
