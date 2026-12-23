@@ -116,6 +116,8 @@ internal sealed class TarSource : IDisposable {
         Codec = codec;
         GZip = gzip; Checksummed = checksummed; DecodeWork = decodeWork;
     }
+    private TarSource(ArchiveSpillStream staged, bool isTar, StreamCodec codec, GZipReadResult gzip, long decodeWork)
+        : this(staged, staged, isTar, codec, gzip, checksummed: true, decodeWork) { }
     internal Stream Stream { get; }
     internal StreamCodec Codec { get; }
     internal bool Checksummed { get; }
@@ -211,6 +213,21 @@ internal sealed class TarSource : IDisposable {
             // The content is classified as it is decoded, so a single file is held to its own limit before it can use the
             // TAR allowance.
             var classifier = new ClassifyingStream(staged, limits, token);
+            if (codec == StreamCodec.GZip) {
+                GZipReadResult? once = GZipContent.TryDecompressOnce(source, classifier, cap, ArchiveSpillStream.DefaultMemoryLimit, budget, token, out byte[]? content);
+                if (once != null) {
+                    if (content != null && TarArchiveContent.IsHeader(content, content.Length)) {
+                        staged.Dispose();
+                        return new TarSource(new ArchiveSpillStream(content), isTar: true, codec, once, budget.Work);
+                    }
+                    if (content != null) classifier.Write(content, 0, content.Length);
+                    bool isTar = classifier.Complete();
+                    staged.Position = 0;
+                    return new TarSource(staged, isTar, codec, once, budget.Work);
+                }
+                staged.Reset();
+                classifier = new ClassifyingStream(staged, limits, token);
+            }
             var (gzip, work, checksummed) = StreamCodecs.Decompress(codec, source, classifier, cap, limits, budget, token);
             bool tar = classifier.Complete();
             staged.Position = 0;

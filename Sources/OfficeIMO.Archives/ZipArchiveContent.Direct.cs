@@ -19,7 +19,7 @@ internal static partial class ZipArchiveContent {
         int packed = (int)record.CompressedSize, size = (int)record.UncompressedSize;
         if (payload < 0 || payload > archive.Count - packed) return null;
         int start = archive.Offset + (int)payload;
-        byte[] result = size == 0 ? Array.Empty<byte>() : new byte[size];
+        byte[] result = ArchiveBuffers.Allocate(size);
         if (record.CompressionMethod == 0) {
             if (packed != size) return null;
             token.ThrowIfCancellationRequested();

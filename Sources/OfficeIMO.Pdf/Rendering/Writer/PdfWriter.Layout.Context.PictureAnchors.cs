@@ -82,8 +82,8 @@ internal static partial class PdfWriter {
 
         private IEnumerable<PictureAnchorPlacement> CurrentPictureExclusions() {
             foreach (PictureAnchorPlacement placement in pictureAnchors.Working.Values) {
-                if (placement.Page != PicturePage || placement.Key.Story != pictureStory ||
-                    placement.Key.StoryPage != PictureStoryPage || placement.Exclusion == null) continue;
+                if (placement.Page != PicturePage || placement.Exclusion == null) continue;
+                if (!IsOwnStory(placement) && !ReachesBodyFromRunningStory(placement)) continue;
                 double translation = isRunningContent && placement.ParagraphY
                     ? (pictureStoryOrigin ?? yStart) - placement.StoryOrigin : 0D;
                 yield return translation == 0D ? placement : placement with { Top = placement.Top + translation };
@@ -91,6 +91,49 @@ internal static partial class PdfWriter {
         }
 
         private bool HasPictureExclusions => CurrentPictureExclusions().Any();
+
+        private bool HasOwnPictureExclusions => CurrentPictureExclusions().Any(IsOwnStory);
+
+        private bool IsOwnStory(PictureAnchorPlacement placement) =>
+            placement.Key.Story == pictureStory && placement.Key.StoryPage == PictureStoryPage;
+
+        /// <summary>
+        /// Word also keeps the body clear of the wrapped pictures that its page's header and footer anchor.
+        /// Most of them, such as a logo, stay in the margin and leave the body's layout alone.
+        /// </summary>
+        private bool ReachesBodyFromRunningStory(PictureAnchorPlacement placement) {
+            if (isRunningContent || pictureStory != "Body" || placement.Key.Story is not ("Header" or "Footer") ||
+                placement.Key.StoryPage != PicturePage) return false;
+            // Text keeps clear of a wrap polygon, which can reach past the picture, and tables of the whole box.
+            return ReachesBody(GetPictureTextExclusion(placement)) || ReachesBody(GetPictureTextExclusion(placement, wholeBox: true));
+
+            bool ReachesBody(TextExclusionBounds bounds) =>
+                bounds.Bottom < yStart - .001D && bounds.Top > currentOpts.MarginBottom.ToPoints() + .001D;
+        }
+
+        /// <summary>
+        /// Moves a body table clear of the wrapped pictures its first row on the page would meet, as Word does:
+        /// into the room beside the picture when the whole table fits there, otherwise below it.
+        /// Returns the table's left edge and lowers the flow position when the table moves down.
+        /// At the top of a frame the table stays where it is when the frame has no room for the row below the picture,
+        /// because the next frame can hold the same header picture.
+        /// The room must hold the table's indent as well, and starts beside the whole box of a picture with a wrap polygon.
+        /// </summary>
+        private double ClearTableOfPictures(double left, double tableWidth, double rowHeight, double requiredHeight, double bottom,
+            double indent, Func<RichTextInterval, double> placeBeside) {
+            if (isRunningContent || rowHeight <= 0D || !HasPictureExclusions) return left;
+            // A narrow table can have a frame of its own; the room beside a picture is the column's.
+            PdfCreateOptions column = activeColumnFlow?.FrameOptions ?? PageAnchorOptions;
+            double columnLeft = column.MarginLeft.ToPoints();
+            double columnWidth = column.PageWidth.ToPoints() - columnLeft - column.MarginRight.ToPoints();
+            double needed = Math.Min(tableWidth + indent, columnWidth);
+            RichTextRowFrame row = ResolveTextRowFrame(columnLeft, columnWidth, y, rowHeight, needed,
+                CurrentPictureExclusions().Select(picture => GetPictureTextExclusion(picture, wholeBox: true)).ToArray());
+            if (row.Gap > .001D && y >= GetCurrentFramePageStartY() - .001D && y - row.Gap - requiredHeight < bottom - .001D) return left;
+            y -= row.Gap;
+            RichTextInterval room = row.Intervals.First(interval => interval.Width + RichTextWidthTolerance >= needed);
+            return room.Width >= columnWidth - .001D ? left : placeBeside(room);
+        }
 
         /// <summary>
         /// Paragraph text wraps through the shared exclusion rows whenever a picture or a floating

@@ -3,6 +3,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Runtime.Intrinsics;
 using System.Runtime.Intrinsics.X86;
+using ArmAes = System.Runtime.Intrinsics.Arm.Aes;
 using ArmCrc32 = System.Runtime.Intrinsics.Arm.Crc32;
 #endif
 
@@ -29,12 +30,9 @@ internal static class OfficeCrc32 {
     }
 
     internal static uint Append(uint crc, ReadOnlySpan<byte> data) {
-        if (Pclmulqdq.IsSupported && Sse2.IsSupported && data.Length >= 64) {
-            crc = Fold(crc, ref data);
-        } else if (ArmCrc32.Arm64.IsSupported) {
-            return AppendArm(crc, data);
-        }
-        return AppendTable(crc, data);
+        // Folding overtakes the ARM CRC instructions, which run one after another, once its setup is spread over more input.
+        if (Pclmulqdq.IsSupported && Sse2.IsSupported && data.Length >= 64 || ArmAes.IsSupported && data.Length >= 256) crc = Fold(crc, ref data);
+        return AppendWords(crc, data);
 #else
         int end = offset + count;
         for (; offset <= end - 8; offset += 8) {
@@ -66,6 +64,9 @@ internal static class OfficeCrc32 {
         Complete(Append(Begin(), data, offset, count));
 
 #if NET8_0_OR_GREATER
+    private static uint AppendWords(uint crc, ReadOnlySpan<byte> data) =>
+        ArmCrc32.Arm64.IsSupported ? AppendArm(crc, data) : AppendTable(crc, data);
+
     private static uint AppendTable(uint crc, ReadOnlySpan<byte> data) {
         int index = 0;
         for (; index <= data.Length - 8; index += 8) {
@@ -103,7 +104,7 @@ internal static class OfficeCrc32 {
 
     /// <summary>Folds whole 16-byte blocks, leaving the unfolded tail in <paramref name="data"/>.</summary>
     /// <remarks>The register is added to the first four bytes, then the folded remainder is run through the
-    /// table from a zero register, which gives the register the processed bytes would have produced.</remarks>
+    /// table or CRC instructions from a zero register, which gives the register the processed bytes would have produced.</remarks>
     private static uint Fold(uint crc, ref ReadOnlySpan<byte> data) {
         ref byte source = ref MemoryMarshal.GetReference(data);
         Vector128<ulong> a = Load(ref source, 0) ^ Vector128.CreateScalar((ulong)crc);
@@ -112,7 +113,8 @@ internal static class OfficeCrc32 {
         Vector128<ulong> d = Load(ref source, 48);
         int position = 64;
         Vector128<ulong> wide = FoldBy512;
-        for (; position + 64 <= data.Length; position += 64) {
+        // Subtracting from the length can't overflow, as adding to the position could near 2 GiB.
+        for (; position <= data.Length - 64; position += 64) {
             a = Multiply(a, wide) ^ Load(ref source, position);
             b = Multiply(b, wide) ^ Load(ref source, position + 16);
             c = Multiply(c, wide) ^ Load(ref source, position + 32);
@@ -120,18 +122,20 @@ internal static class OfficeCrc32 {
         }
         Vector128<ulong> narrow = FoldBy128;
         Vector128<ulong> folded = Multiply(Multiply(Multiply(a, narrow) ^ b, narrow) ^ c, narrow) ^ d;
-        for (; position + 16 <= data.Length; position += 16) {
+        for (; position <= data.Length - 16; position += 16) {
             folded = Multiply(folded, narrow) ^ Load(ref source, position);
         }
         data = data.Slice(position);
         Span<byte> remainder = stackalloc byte[16];
         Unsafe.WriteUnaligned(ref MemoryMarshal.GetReference(remainder), folded);
-        return AppendTable(0, remainder);
+        return AppendWords(0, remainder);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Vector128<ulong> Multiply(Vector128<ulong> block, Vector128<ulong> constants) =>
-        Pclmulqdq.CarrylessMultiply(block, constants, 0x00) ^ Pclmulqdq.CarrylessMultiply(block, constants, 0x11);
+        ArmAes.IsSupported
+            ? ArmAes.PolynomialMultiplyWideningLower(block.GetLower(), constants.GetLower()) ^ ArmAes.PolynomialMultiplyWideningUpper(block, constants)
+            : Pclmulqdq.CarrylessMultiply(block, constants, 0x00) ^ Pclmulqdq.CarrylessMultiply(block, constants, 0x11);
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static Vector128<ulong> Load(ref byte source, int offset) =>

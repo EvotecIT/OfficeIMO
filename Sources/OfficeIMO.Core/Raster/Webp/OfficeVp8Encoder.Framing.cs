@@ -1,70 +1,28 @@
-// Adapted from CodeGlyphX commit 3c9103da07623e15804450ec0bca284bfcbf4a2c.
-// OfficeIMO's copy is licensed under the repository's MIT license by the original author.
-// OfficeIMO adaptation adds bounded output, cancellation, and shared prediction/reconstruction.
-
 namespace OfficeIMO.Drawing;
 
 internal sealed partial class OfficeVp8Encoder {
-    private byte[] BuildKeyframeHeader(int width, int height) {
-        var header = new byte[7];
-        header[0] = 0x9D;
-        header[1] = 0x01;
-        header[2] = 0x2A;
-        WriteU16LE(header, 3, width & 0x3FFF);
-        WriteU16LE(header, 5, height & 0x3FFF);
-        return header;
+    // The frame tag, the start code and the dimensions of a key frame (RFC 6386 section 9.1).
+    private const int FramePrefixLength = 10;
+
+    private static void WriteFramePrefix(byte[] payload, int firstPartitionLength, int width, int height) {
+        // Key frame, version 0, shown.
+        int tag = (firstPartitionLength << 5) | (1 << 4);
+        payload[0] = (byte)tag;
+        payload[1] = (byte)(tag >> 8);
+        payload[2] = (byte)(tag >> 16);
+        payload[3] = 0x9D;
+        payload[4] = 0x01;
+        payload[5] = 0x2A;
+        payload[6] = (byte)width;
+        payload[7] = (byte)(width >> 8);
+        payload[8] = (byte)height;
+        payload[9] = (byte)(height >> 8);
     }
 
-    private byte[] BuildFrameTag(int partitionSize, int version, bool showFrame, bool keyframe) {
-        var tag = (partitionSize << 5) | ((showFrame ? 1 : 0) << 4) | (version << 1) | (keyframe ? 0 : 1);
-        var bytes = new byte[3];
-        bytes[0] = (byte)(tag & 0xFF);
-        bytes[1] = (byte)((tag >> 8) & 0xFF);
-        bytes[2] = (byte)((tag >> 16) & 0xFF);
-        return bytes;
-    }
-
-    private void WriteU16LE(byte[] buffer, int offset, int value) {
-        buffer[offset] = (byte)(value & 0xFF);
-        buffer[offset + 1] = (byte)((value >> 8) & 0xFF);
-    }
-
-    private void SwapRowContexts(ref byte[] above, ref byte[] current) {
-        var temp = above;
-        above = current;
-        current = temp;
-        Array.Clear(current, 0, current.Length);
-    }
-
-    private void SwapRowModes(ref int[] above, ref int[] current) {
-        var temp = above;
-        above = current;
-        current = temp;
-        Array.Clear(current, 0, current.Length);
-    }
-
-    private byte[] PadToLength(byte[] data, int length) {
-        if (data.Length >= length) return data;
-        var padded = new byte[length];
+    private static byte[] PadToTwoBytes(byte[] data) {
+        if (data.Length >= 2) return data;
+        var padded = new byte[2];
         Buffer.BlockCopy(data, 0, padded, 0, data.Length);
         return padded;
-    }
-
-    private readonly struct DequantFactors {
-        public DequantFactors(int y1Dc, int y1Ac, int y2Dc, int y2Ac, int uvDc, int uvAc) {
-            Y1Dc = y1Dc;
-            Y1Ac = y1Ac;
-            Y2Dc = y2Dc;
-            Y2Ac = y2Ac;
-            UvDc = uvDc;
-            UvAc = uvAc;
-        }
-
-        public int Y1Dc { get; }
-        public int Y1Ac { get; }
-        public int Y2Dc { get; }
-        public int Y2Ac { get; }
-        public int UvDc { get; }
-        public int UvAc { get; }
     }
 }

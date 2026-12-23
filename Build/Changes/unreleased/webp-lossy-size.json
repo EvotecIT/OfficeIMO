@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "pr": 4689,
+  "packages": ["OfficeIMO.Core"],
+  "description": "Lossy WebP files are about half the size at the same visual quality, and pictures with transparency shrink further because their alpha is now compressed. Alpha stays exact; the color of fully transparent pixels is no longer kept."
+}

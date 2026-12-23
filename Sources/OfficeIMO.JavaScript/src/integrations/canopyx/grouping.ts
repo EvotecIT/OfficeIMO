@@ -1,5 +1,5 @@
-import { createGroupedReport } from "../../core/grouped-report.js";
-import type { GroupedReportSource, GroupedReportLevel, GroupedReportEvent } from "../../core/grouped-report.js";
+import { groupedReport } from "../../core/grouped-report.js";
+import type { GroupedReportSource, GroupedReportLevel, GroupedReportTotals } from "../../core/grouped-report.js";
 import type { CellValue, ExportLimits, ExportValue } from "../../core/index.js";
 import { checkAbort } from "../../core/iteration.js";
 import { createTotals } from "../../internal/totals.js";
@@ -10,27 +10,20 @@ import { canopyIdentityValue } from "./source.js";
 import type { CanopyCapture, CanopyDiagnostic, CanopyExport, CanopyExportGroup, CanopyFormat, CanopySourceOptions } from "./types.js";
 
 interface Range {
-  readonly index: number;
   readonly offset: number;
   readonly end: number;
   readonly value: CellValue;
   readonly instant: number | string | undefined;
   readonly text: string;
-  readonly expected: Readonly<Record<string, number | null>>;
-}
-/** @internal */
-export interface CanopyGrouped {
-  readonly report: GroupedReportSource;
-  verifiedTotals(event: Extract<GroupedReportEvent, { kind: "groupEnd" | "complete" }>): readonly (number | null)[];
 }
 const identity = (value: CellValue): string => value instanceof Date ? "date:" + value.getTime() : typeof value + ":" + String(value);
 const scalar = canopyIdentityValue;
 const instant = (value: CellValue): number | string | undefined => typeof value === "string" || value instanceof Date ? canopyInstant(value) : undefined;
 
 /** Validate captured ranges, then use the owned grouping factory and its existing writers.
- * Only ranges, labels and at most four active aggregate vectors are retained; no detail body is buffered. */
+ * Only ranges, labels and captured totals are retained; no detail body is buffered. */
 export function canopyGrouped(source: CanopyExport, request: CanopyCapture["request"], options: CanopySourceOptions,
-  limits: ExportLimits | undefined, report: (diagnostic: CanopyDiagnostic) => void, format: CanopyFormat): CanopyGrouped | undefined {
+  limits: ExportLimits | undefined, report: (diagnostic: CanopyDiagnostic) => void, format: CanopyFormat): GroupedReportSource | undefined {
   const input = request.grouping;
   if (input === undefined) return undefined; // query.groupBy never manufactures a group snapshot.
   if (request.values !== "raw") { report({ code: "GROUPING_REQUIRES_RAW_VALUES" }); return undefined; }
@@ -70,7 +63,9 @@ export function canopyGrouped(source: CanopyExport, request: CanopyCapture["requ
     return Object.freeze(snapshot);
   };
   const grandExpected = expected(grouping.totals), byDepth: Range[][] = levels.map(() => []), labels = levels.map(() => new Map<string, string>());
-  let groups = 0, characters = 0;
+  // In captured pre-order, the order in which the report opens and numbers its groups.
+  const groupExpected: { readonly depth: number; readonly totals: Readonly<Record<string, number | null>> }[] = [];
+  let characters = 0;
   const ranges = (inputs: readonly CanopyExportGroup[], offset: number, end: number, depth: number): void => {
     if (!Array.isArray(inputs)) throw new TypeError("Canopy groups must be ordered arrays.");
     let cursor = offset;
@@ -90,11 +85,11 @@ export function canopyGrouped(source: CanopyExport, request: CanopyCapture["requ
       const previousLabel = labels[depth]!.get(key);
       if (previousLabel !== undefined && previousLabel !== text) throw new TypeError("The same grouping value needs consistent captured text at one level.");
       labels[depth]!.set(key, text); keys.add(group.key); values.add(key);
-      if (++groups > 1000 || (characters += group.key.length + key.length + text.length) > 1000000)
+      if (groupExpected.push({ depth, totals: expected(group.aggregates) }) > 1000 || (characters += group.key.length + key.length + text.length) > 1000000)
         throw new RangeError("Canopy group metadata exceeds the existing bounded report profile.");
       const next = group.offset + group.count;
-      byDepth[depth]!.push(Object.freeze({ index: groups - 1, offset: group.offset, end: next, value, text,
-        instant: levelDates[depth] && levels[depth]!.bucket === undefined ? instant(value) : undefined, expected: expected(group.aggregates) }));
+      byDepth[depth]!.push(Object.freeze({ offset: group.offset, end: next, value, text,
+        instant: levelDates[depth] && levels[depth]!.bucket === undefined ? instant(value) : undefined }));
       if (depth + 1 < levels.length) ranges(group.groups ?? [], group.offset, next, depth + 1);
       else if (group.groups !== undefined && group.groups.length) throw new TypeError("Canopy nested groups exceed their declared levels.");
       cursor = next;
@@ -102,30 +97,7 @@ export function canopyGrouped(source: CanopyExport, request: CanopyCapture["requ
     if (cursor !== end) throw new TypeError("Canopy grouping does not cover its complete exported detail range.");
   };
   ranges(grouping.groups, 0, source.rowCount, 0);
-  // Validate the producer's wire arithmetic separately from the grouped writer's native formula caches.
-  // Canopy sum/average use compensated accumulation and return null without numeric inputs.
-  const wireTotals = () => {
-    const ordinary = createTotals(source.columns, totals), sums = source.columns.map(() => 0), corrections = source.columns.map(() => 0), counts = source.columns.map(() => 0);
-    return {
-      accept(values: readonly ExportValue[]): void {
-        for (let index = 0; index < values.length; index++) {
-          const value = scalar(values[index]), operation = totals[source.columns[index]!.key];
-          if (operation !== "sum" && operation !== "average") { ordinary[index]!.accept(value); continue; }
-          if (typeof value !== "number" || !Number.isFinite(value)) continue;
-          counts[index] = counts[index]! + 1;
-          // The larger operand decides which rounding error is kept, exactly as the grid adds, so equal rows give an equal total.
-          const sum = sums[index]!, total = sum + value;
-          corrections[index]! += Math.abs(sum) >= Math.abs(value) ? sum - total + value : value - total + sum; sums[index] = total;
-        }
-      },
-      value(index: number): number | null {
-        const operation = totals[source.columns[index]!.key];
-        return operation === "sum" || operation === "average" ? !counts[index] ? null
-          : operation === "sum" ? sums[index]! + corrections[index]! : (sums[index]! + corrections[index]!) / counts[index]! : ordinary[index]!.value();
-      }
-    };
-  };
-  const indexes = levels.map(() => 0), active: ({ range: Range; aggregates: ReturnType<typeof wireTotals> } | undefined)[] = levels.map(() => undefined);
+  const indexes = levels.map(() => 0);
   const at = (depth: number, row: number): Range => {
     const list = byDepth[depth]!;
     while (list[indexes[depth]!] && list[indexes[depth]!]!.end <= row) indexes[depth] = indexes[depth]! + 1;
@@ -134,21 +106,27 @@ export function canopyGrouped(source: CanopyExport, request: CanopyCapture["requ
     return range;
   };
   const positions = declarations.map(declaration => source.columns.findIndex(column => column.key === declaration.column));
-  const verify = (actual: ReturnType<typeof wireTotals>, expected: Readonly<Record<string, number | null>>): readonly (number | null)[] => {
-    const verified = source.columns.map((): number | null => null);
+  // The grid shows the captured totals, so every writer reports them; the consumed rows only confirm that they belong to them.
+  // Inline summaries add exactly as the report does. A hosted summary may add in a store's order and arithmetic.
+  // It may also combine the grand average from the first level's averages, so those groups' sums are kept.
+  const firstLevel = declarations.map(() => ({ groups: 0, sums: 0 }));
+  const verifiedTotals: GroupedReportTotals = (aggregates, groupIndex) => {
+    const group = groupIndex === undefined ? undefined : groupExpected[groupIndex]!, expected = group?.totals ?? grandExpected, verified = source.columns.map((): number | null => null);
     for (const [index, declaration] of declarations.entries()) {
-      const position = positions[index]!, observed = actual.value(position), declared = expected[declaration.id]!;
-      // Exact producer-wire comparison retains wrong-scope rejection without rounding native caches or applying an epsilon.
-      if (observed !== declared) throw new TypeError("Canopy captured aggregate differs from its consumed rows: " + declaration.id + ".");
+      const position = positions[index]!, actual = aggregates[position]!, declared = expected[declaration.id]!;
+      // Without numeric inputs a total is blank; a store's empty sum may also be zero.
+      const matches = actual.count === 0 && actual.operation !== "count" ? declared === null || declared === 0 && actual.operation === "sum"
+        : declared !== null && (group ? actual.matches(declared) : actual.matches(declared, firstLevel[index]!.groups, firstLevel[index]!.sums));
+      if (!matches) throw new TypeError("Canopy captured aggregate differs from its consumed rows: " + declaration.id + ".");
       verified[position] = declared;
+      if (group?.depth === 0 && actual.operation === "average" && actual.count) {
+        firstLevel[index]!.groups++; firstLevel[index]!.sums += Math.abs(actual.value()! * actual.count);
+      }
     }
-    return Object.freeze(verified);
+    return verified;
   };
-  const verifiedGroups = new Map<number, readonly (number | null)[]>();
-  let verifiedGrand: readonly (number | null)[] | undefined;
   async function* rows(): AsyncGenerator<readonly ExportValue[]> {
     let index = 0;
-    const grand = wireTotals();
     for await (const values of source.rows()) {
       checkAbort(options.signal);
       for (let depth = 0; depth < levels.length; depth++) {
@@ -162,21 +140,10 @@ export function canopyGrouped(source: CanopyExport, request: CanopyCapture["requ
               throw new TypeError("Canopy detail value disagrees with its captured group range.");
           }
         }
-        if (range.offset === index) active[depth] = { range, aggregates: wireTotals() };
       }
-      grand.accept(values);
-      for (const group of active) group!.aggregates.accept(values);
       index++;
-      for (let depth = levels.length - 1; depth >= 0; depth--) {
-        const group = active[depth]!;
-        if (group.range.end === index) {
-          verifiedGroups.set(group.range.index, verify(group.aggregates, group.range.expected));
-          active[depth] = undefined;
-        }
-      }
       yield values;
     }
-    verifiedGrand = verify(grand, grandExpected);
   }
   // The factory's hidden fields keep raw group identity separate from projected
   // detail labels. Never override a declared output column's value getter.
@@ -197,13 +164,6 @@ export function canopyGrouped(source: CanopyExport, request: CanopyCapture["requ
     ...(limits.maxCells === undefined ? {} : { maxCells: limits.maxCells }),
     ...(limits.maxTextCharacters === undefined ? {} : { maxTextCharacters: limits.maxTextCharacters })
   };
-  const groupedReport = createGroupedReport(rows(), { columns: source.columns, groupBy, totals,
-    ...(options.signal === undefined ? {} : { signal: options.signal }), ...(sourceLimits === undefined ? {} : { limits: sourceLimits }) });
-  return { report: groupedReport, verifiedTotals(event) {
-    // The core opens groups in the capture's validated pre-order. Values are admitted only after the final detail.
-    const verified = event.kind === "complete" ? verifiedGrand : verifiedGroups.get(event.groupIndex);
-    if (!verified) throw new TypeError("Missing verified Canopy aggregate data.");
-    if (event.kind === "groupEnd") verifiedGroups.delete(event.groupIndex);
-    return verified;
-  } };
+  return groupedReport(rows(), { columns: source.columns, groupBy, totals,
+    ...(options.signal === undefined ? {} : { signal: options.signal }), ...(sourceLimits === undefined ? {} : { limits: sourceLimits }) }, verifiedTotals);
 }

@@ -134,25 +134,17 @@ public sealed partial class ArchiveReader {
                 ?? ArchiveExtractor.Detect(stream, cancellationToken, null, limits.SevenZipPrefix, limits.ZipPrefix);
             stream.Position = 0;
             if (ArchiveReader.UsesStreamInventory(format)) {
-                Stream snapshot = length > MaximumInMemorySnapshotBytes
-                    ? ArchiveTemporaryFile.Create() : new MemoryStream((int)length);
+                Stream snapshot = length > MaximumInMemorySnapshotBytes ? ArchiveTemporaryFile.Create()
+                    : new MemoryStream(ReadInput(stream, (int)length, cancellationToken), 0, (int)length, writable: false, publiclyVisible: true);
                 try {
-                    CopySnapshot(stream, snapshot, length, cancellationToken);
+                    if (length > MaximumInMemorySnapshotBytes) CopySnapshot(stream, snapshot, length, cancellationToken);
                     snapshot.Position = 0;
                     inspection = new ArchiveReader(snapshot, limits, directoryRecords, cancellationToken, format, sourceName);
                     return inspection;
                 } catch { snapshot.Dispose(); throw; }
             }
             ArchiveLimits.Check(length, Math.Min(limits.Input, int.MaxValue), nameof(requested.MaxInputBytes));
-            var data = new byte[(int)length];
-            int offset = 0;
-            while (offset < data.Length) {
-                cancellationToken.ThrowIfCancellationRequested();
-                int read = stream.Read(data, offset, Math.Min(65536, data.Length - offset));
-                if (read <= 0) throw ArchiveCorruption.Create("Package ended before its declared stream length.");
-                offset += read;
-            }
-            cancellationToken.ThrowIfCancellationRequested();
+            byte[] data = ReadInput(stream, (int)length, cancellationToken);
             inspection = new ArchiveReader(data, limits, directoryRecords, cancellationToken, format);
             return inspection;
         } finally {
@@ -254,6 +246,18 @@ public sealed partial class ArchiveReader {
             CopySnapshot(snapshot, bytes, snapshot.Length, token);
             return new ArchiveReader(bytes.GetBuffer(), limits, directoryRecords, token, format);
         } finally { snapshot?.Dispose(); }
+    }
+
+    private static byte[] ReadInput(Stream stream, int length, CancellationToken token) {
+        byte[] data = ArchiveBuffers.Allocate(length);
+        for (int offset = 0; offset < length;) {
+            token.ThrowIfCancellationRequested();
+            int read = stream.Read(data, offset, Math.Min(65536, length - offset));
+            if (read <= 0) throw ArchiveCorruption.Create("Package ended before its declared stream length.");
+            offset += read;
+        }
+        token.ThrowIfCancellationRequested();
+        return data;
     }
 
     private static void CopySnapshot(Stream source, Stream destination, long length, CancellationToken token) {

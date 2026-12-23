@@ -23,13 +23,15 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
     // The first block, before the encoder exists, grown as it fills so a small frame costs no full block.
     private byte[]? _first;
     private ZstandardBlockEncoder? _encoder;
+    private readonly ArchiveEncoderCache? _encoders;
     private const int MinimumFirstBlock = 4096;
     private int _count;
     private bool _faulted;
     private bool _disposed;
 
     internal ZstandardWriteStream(Stream destination, bool leaveOpen, ArchiveCompressionLevel level,
-        ArchivePartEncoding parts = default, CancellationToken token = default, ZstandardDictionaryData? dictionary = null) {
+        ArchivePartEncoding parts = default, CancellationToken token = default, ZstandardDictionaryData? dictionary = null,
+        ArchiveEncoderCache? encoders = null) {
         ArgumentNullException.ThrowIfNull(destination);
         if (!destination.CanWrite) throw new ArgumentException("A writable destination stream is required.", nameof(destination));
         _destination = destination;
@@ -38,6 +40,7 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
         // A dictionary is history before the frame, which a part after the first could not reach.
         if (dictionary != null && parts.Enabled) throw new ArgumentException("A Zstandard dictionary can't be combined with PartSize.", nameof(parts));
         _dictionary = dictionary;
+        _encoders = encoders;
         int windowLog = _level switch {
             ArchiveCompressionLevel.Fastest => 16,
             ArchiveCompressionLevel.Fast => 18,
@@ -149,6 +152,7 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
     protected override void Dispose(bool disposing) {
         if (!disposing || _disposed) return;
         _disposed = true;
+        ZstandardBlockEncoder? finished = null;
         try {
             if (!_faulted) {
                 if (_frames != null) {
@@ -164,9 +168,11 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
                     StoreHeader(_header, unchecked((uint)_checksum.Complete()));
                     _destination.Write(_header, 0, 4);
                 }
+                finished = _encoder;
             }
         } finally {
             _encoder?.ReleaseHistory();
+            if (finished != null) _encoders?.Return(finished);
             _parts?.Dispose();
             if (!_leaveOpen) _destination.Dispose();
             base.Dispose(disposing);
@@ -285,7 +291,9 @@ internal sealed class ZstandardWriteStream : Stream, IAbortableWriteStream {
                     capacity = 4;
                     while (capacity < _count) capacity <<= 1;
                 }
-                _encoder = new ZstandardBlockEncoder(_window, capacity, _level, _dictionary) { PoolHistory = _level == ArchiveCompressionLevel.Default };
+                _encoder = _encoders?.TakeZstandard();
+                if (_encoder == null) _encoder = new ZstandardBlockEncoder(_window, capacity, _level, _dictionary) { PoolHistory = _level == ArchiveCompressionLevel.Default };
+                else _encoder.Restart(capacity);
                 ArraySegment<byte> input = _encoder.Input;
                 Buffer.BlockCopy(data, start, input.Array!, input.Offset, _count);
                 _first = null;

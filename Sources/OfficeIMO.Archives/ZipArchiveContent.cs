@@ -232,7 +232,7 @@ internal static partial class ZipArchiveContent {
 
     internal static byte[] ReadDeclaredPayload(Stream payload, int length, CancellationToken token,
         string shortReadMessage = MemberLengthMismatch) {
-        var result = length == 0 ? Array.Empty<byte>() : new byte[length];
+        byte[] result = ArchiveBuffers.Allocate(length);
         for (int offset = 0; offset < result.Length;) {
             token.ThrowIfCancellationRequested();
             int read = payload.Read(result, offset, Math.Min(65536, result.Length - offset));

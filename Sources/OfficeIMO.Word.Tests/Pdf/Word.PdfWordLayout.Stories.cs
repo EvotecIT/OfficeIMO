@@ -78,9 +78,9 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(Head("w:before=\"0\""), Head("w:before=\"100\" w:beforeAutospacing=\"1\""), 2);
     }
 
-    // The picture leaves 23.3 points beside it, less than Word uses, so an empty line goes below it like a line of text.
+    // The wide picture leaves 13.3 points beside it, less than Word uses, so an empty line goes below it like a line of text.
     [Theory]
-    [InlineData(500D, 60D)]
+    [InlineData(510D, 60D)]
     [InlineData(400D, 0D)]
     public void SaveAsPdf_EmptyLineWithoutRoomBesideAPictureGoesBelowIt(double width, double moved) {
         double Next(double pictureWidth) {

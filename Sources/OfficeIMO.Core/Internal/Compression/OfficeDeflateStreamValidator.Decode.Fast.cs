@@ -88,7 +88,7 @@ namespace OfficeIMO.Core.Internal {
                 int outputPosition = written;
                 int outputLimit = outputLength - 273;
                 int[] literalTable = literals.GetFastLookup(literalScratch, distanceTree: false, out int literalBits, out _);
-                int[] distanceTable = distances.GetFastLookup(distanceScratch, distanceTree: true, out int distanceBits, out int distanceMaximumBits);
+                int[] distanceTable = distances.GetFastLookup(distanceScratch, distanceTree: true, out int distanceBits, out _);
                 if (literalTable.Length == 0) return false;
                 int literalMask = (1 << literalBits) - 1;
                 int distanceMask = (1 << distanceBits) - 1;
@@ -107,7 +107,7 @@ namespace OfficeIMO.Core.Internal {
                     if ((symbols++ & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
                     // A complete match takes at most 15 + 5 + 15 + 13 bits. Refill once, outside
                     // the dependency chain between the length and distance lookups.
-                    if (available < 48) Refill64(ref input, ref position, ref reservoir, ref available);
+                    Refill64(ref input, ref position, ref reservoir, ref available);
                     int entry = LookupEntry(literalTable, reservoir, literalBits, literalMask);
                     if (entry == 0) return false;
                     int bits = entry & 15;
@@ -151,9 +151,44 @@ namespace OfficeIMO.Core.Internal {
                     CopyInflateMatch(ref destination, outputPosition, length, distance);
                     outputPosition += length;
                 }
+                // Near an end of either window every bit and byte is counted before it is used.
+                while (true) {
+                    if (outputPosition >= nextPublication) PublishInflatedPrefix(outputPosition, publish!, ref nextPublication, cancellationToken);
+                    if ((symbols++ & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
+                    if (position <= end - 8) Refill64(ref input, ref position, ref reservoir, ref available);
+                    for (; available <= 56 && position < end; available += 8) reservoir |= (ulong)_bytes[position++] << available;
+                    int entry = LookupEntry(literalTable, reservoir, literalBits, literalMask);
+                    int action = entry & (3 << 24);
+                    // A match's length bits are counted with its code.
+                    int extraBits = action == 2 << 24 ? (entry >> 4) & 15 : 0;
+                    int used = (entry & 15) + extraBits;
+                    if (entry == 0 || action == 3 << 24 || used > available) return false;
+                    int extra = (int)(reservoir >> (entry & 15)) & ((1 << extraBits) - 1);
+                    reservoir >>= used;
+                    available -= used;
+                    if (action == 0) {
+                        if (outputPosition == outputLength) return false;
+                        output[outputPosition++] = (byte)(entry >> 8);
+                        continue;
+                    }
+                    if (action == 1 << 24) break;
+                    int length = ((entry >> 8) & 0xFFFF) + extra;
+
+                    entry = distanceTable.Length == 0 ? 0 : LookupEntry(distanceTable, reservoir, distanceBits, distanceMask);
+                    extraBits = (entry >> 4) & 15;
+                    used = (entry & 15) + extraBits;
+                    if (entry == 0 || (entry & (3 << 24)) != 0 || used > available) return false;
+                    int distance = ((entry >> 8) & 0xFFFF) + ((int)(reservoir >> (entry & 15)) & ((1 << extraBits) - 1));
+                    reservoir >>= used;
+                    available -= used;
+                    if (distance > outputPosition || length > outputLength - outputPosition) return false;
+                    if (length + 15 <= outputLength - outputPosition) CopyInflateMatch(ref destination, outputPosition, length, distance);
+                    else for (int index = outputPosition; index < outputPosition + length; index++) output[index] = output[index - distance];
+                    outputPosition += length;
+                }
                 written = outputPosition;
                 SaveInflateState(position, reservoir, available);
-                return TryInflateCompressedBlock(this, literals, distances, output, outputLength, ref written, publish, ref nextPublication, cancellationToken);
+                return true;
             }
 
             [MethodImpl(MethodImplOptions.AggressiveInlining)]

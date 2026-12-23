@@ -27,6 +27,28 @@ public sealed class TarWrapperTests {
     }
 
     [Fact]
+    public void TarSplitAcrossGZipMembersReadsLikeOneMemberAndEveryTrailerIsChecked() {
+        byte[] tar = ReadFixture("archive.tar");
+        int half = tar.Length / 2;
+        byte[] first = GZipMember(tar, 0, half), second = GZipMember(tar, half, tar.Length - half);
+        IReadOnlyList<ArchiveMemberData> expected = ArchiveFormatReader.ReadTar(tar);
+        foreach (byte[] package in new[] { GZipMember(tar, 0, tar.Length), first.Concat(second).ToArray() }) {
+            IReadOnlyList<ArchiveMemberData> files = ArchiveFormatReader.ReadTar(package);
+            Assert.Equal(expected.Select(file => file.RelativePath), files.Select(file => file.RelativePath));
+            for (int index = 0; index < files.Count; index++) Assert.Equal(expected[index].Data, files[index].Data);
+
+            package[package.Length - 8] ^= 1;
+            Assert.Throws<OfficeInvalidFileException>(() => ArchiveFormatReader.ReadTar(package));
+        }
+    }
+
+    private static byte[] GZipMember(byte[] data, int offset, int count) {
+        using var output = new MemoryStream();
+        GZipArchive.Compress(new MemoryStream(data, offset, count), output);
+        return output.ToArray();
+    }
+
+    [Fact]
     public void TarInspectionDeferralPreservesDefaultAndAggregateSizeChecks() {
         using var source = new MemoryStream();
         TestArchives.Write(ArchiveFormat.Tar, source, [
