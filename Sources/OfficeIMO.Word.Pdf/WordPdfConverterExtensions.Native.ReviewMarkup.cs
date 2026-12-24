@@ -65,8 +65,8 @@ namespace OfficeIMO.Word.Pdf {
             CurrentNativeReviewMarkup?.GetAuthorColor(revision.WAttr("author")) ?? NativeReviewMarkup.AuthorPalette[0];
 
         /// <summary>Remembers that a revision run drawn as markup stands for <paramref name="source"/>.</summary>
-        private static void MapNativeRevisionMarkupRun(OfficeXmlNode source, OfficeXmlNode markupRun) =>
-            CurrentNativeReviewMarkup?.MapRevisionRun(source, markupRun);
+        private static void MapNativeRevisionMarkupRun(OfficeXmlNode source, OfficeXmlNode markupRun, bool reuse) =>
+            CurrentNativeReviewMarkup?.MapRevisionRun(source, markupRun, reuse);
 
         /// <summary>Installs the page overlay when the view draws change bars or the markup pane.</summary>
         private static void ConfigureNativeReviewMarkupOverlay(PdfCore.PdfCreateOptions options) {
@@ -126,6 +126,7 @@ namespace OfficeIMO.Word.Pdf {
             private readonly Dictionary<string, string> _parentIds = new(StringComparer.Ordinal);
             private readonly HashSet<string> _leadingPoints = new(StringComparer.Ordinal);
             private readonly Dictionary<OfficeXmlNode, OfficeXmlNode> _revisionRuns = new();
+            private readonly Dictionary<OfficeXmlNode, OfficeXmlNode> _markupRuns = new();
             private readonly Dictionary<string, NativeComment> _comments = new(StringComparer.Ordinal);
             private readonly Dictionary<string, NativeComment> _deletedCells = new(StringComparer.Ordinal);
             private bool _hasRevisions;
@@ -170,9 +171,14 @@ namespace OfficeIMO.Word.Pdf {
                 return AuthorPalette[index % AuthorPalette.Length];
             }
 
-            internal void MapRevisionRun(OfficeXmlNode source, OfficeXmlNode markupRun) {
-                if (source != markupRun) _revisionRuns[markupRun] = source;
+            internal void MapRevisionRun(OfficeXmlNode source, OfficeXmlNode markupRun, bool reuse) {
+                if (source == markupRun) return;
+                _revisionRuns[markupRun] = source;
+                if (reuse) _markupRuns[source] = markupRun;
             }
+
+            internal OfficeXmlNode GetMarkupRun(OfficeXmlNode source) =>
+                _markupRuns.TryGetValue(source, out OfficeXmlNode markupRun) ? markupRun : default;
 
             /// <summary>Whether a run is inserted and not deleted again.</summary>
             internal bool IsInserted(OfficeXmlNode runNode) {

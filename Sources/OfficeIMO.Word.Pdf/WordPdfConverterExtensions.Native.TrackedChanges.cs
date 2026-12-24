@@ -72,6 +72,8 @@ namespace OfficeIMO.Word.Pdf {
                 if (revision.IsNone) revision = ancestor;
             }
             if (!deleted && !inserted) return sourceRun;
+            // Every reading of a run gets the same markup, so what one finds in it, such as a picture, another recognizes.
+            if (sourceRun == content && !pageNumber && CurrentNativeReviewMarkup?.GetMarkupRun(sourceRun) is { Exists: true } known) return known;
 
             OfficeXmlNode markupRun = sourceRun.Clone();
             if (deleted) {
@@ -98,7 +100,7 @@ namespace OfficeIMO.Word.Pdf {
                 properties.RemoveChildren(WordXml.W, "u");
                 AppendNativeMarkupProperty(properties, "u", "single");
             }
-            MapNativeRevisionMarkupRun(sourceRun, markupRun);
+            MapNativeRevisionMarkupRun(sourceRun, markupRun, reuse: sourceRun == content && !pageNumber);
             return markupRun;
         }
 
