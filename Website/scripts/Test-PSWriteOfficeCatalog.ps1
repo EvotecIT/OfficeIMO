@@ -3,6 +3,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$SiteRoot = (Resolve-Path -LiteralPath $SiteRoot).Path
 . (Join-Path $PSScriptRoot 'PSWriteOfficeApiDocs.Catalog.ps1')
 . (Join-Path $PSScriptRoot 'PSWriteOfficeApiDocs.Documentation.ps1')
 . (Join-Path $PSScriptRoot 'PSWriteOfficeApiDocs.Checkout.ps1')

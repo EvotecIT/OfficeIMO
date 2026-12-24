@@ -188,7 +188,7 @@ function Resolve-ApiReference([string] $Uid) {
 $unlinkedApis = [System.Collections.Generic.SortedSet[string]]::new([StringComparer]::Ordinal)
 $publicApiFiles = if ($snapshot.IsCurrent) { @() } else { @(Get-ChildItem -Path (Join-Path $repoRoot 'Sources/*/PublicAPI.*.txt') -File) }
 function Test-SourceApi([string] $Uid) {
-    $declaration = '^(static |abstract |virtual |override |readonly |const )*' + [regex]::Escape($Uid) + '($|[<(. ])'
+    $declaration = '^~?(static |abstract |virtual |override |readonly |const )*' + [regex]::Escape($Uid) + '($|[<( ]|\.(get|set|init) )'
     [bool] ($publicApiFiles | Select-String -Pattern $declaration -CaseSensitive -Quiet | Where-Object { $_ })
 }
 

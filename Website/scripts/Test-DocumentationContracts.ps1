@@ -3,6 +3,7 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$SiteRoot = (Resolve-Path -LiteralPath $SiteRoot).Path
 # Git ignores these files because earlier pipeline steps write them, so a plain checkout has to produce them first.
 $producers = [ordered]@{
     'static/data/aot-compatibility.json' = '../Build/Test-AotProjectCoverage.ps1 -JsonOutputPath ./static/data/aot-compatibility.json'

@@ -3,10 +3,12 @@
 # These functions tell the two apart and read the same facts from the module sources, so checks work in both.
 
 function Get-PSWriteOfficeSnapshotState {
-    <# Compares the committed reference with the module in this checkout. #>
+    <# Compares the committed reference with the module it is built from: PSWRITEOFFICE_ROOT when a build sets it, else this checkout. #>
     param([Parameter(Mandatory)][string] $SiteRoot)
 
-    $moduleRoot = Join-Path (Split-Path -Parent $SiteRoot) 'PowerShell/PSWriteOffice'
+    $SiteRoot = (Resolve-Path -LiteralPath $SiteRoot).Path
+    $moduleRoot = if ([string]::IsNullOrWhiteSpace($env:PSWRITEOFFICE_ROOT)) { Join-Path (Split-Path -Parent $SiteRoot) 'PowerShell/PSWriteOffice' }
+        else { (Resolve-Path -LiteralPath $env:PSWRITEOFFICE_ROOT).Path }
     $checkout = Import-PowerShellDataFile -LiteralPath (Join-Path $moduleRoot 'PSWriteOffice.psd1')
     $snapshot = Import-PowerShellDataFile -LiteralPath (Join-Path $SiteRoot 'data/apidocs/powershell/PSWriteOffice.psd1')
     $getCommands = { param($manifest) @(@($manifest.CmdletsToExport) + @($manifest.FunctionsToExport) | Where-Object { $_ -and $_ -ne '*' } | Sort-Object -Unique) }
