@@ -2,5 +2,5 @@
   "kind": "fixed",
   "pr": 0,
   "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf"],
-  "description": "Floated content in HTML to PDF and image rendering stands where browsers place it: a float never starts above an earlier one, negative-margin columns, `::after` clearfixes, `<br clear>` and `align=\"left\"` on images and tables work, and a gallery or long column fills the rest of the page before it continues on the next. Floated, flex, grid, inline-block and positioned boxes now keep the margins of their content inside, so a card's background covers the space above its heading."
+  "description": "Floated content in HTML to PDF and image rendering stands where browsers place it: a float never starts above an earlier one, negative-margin columns, `::after` clearfixes, `<br clear>` and `align=\"left\"` on images and tables work, and a gallery or long column fills the rest of the page before it continues on the next."
 }
