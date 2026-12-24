@@ -69,10 +69,16 @@ internal sealed partial class HtmlRenderStyleResolver {
         };
     }
 
-    /// <summary>Reads hspace and vspace; authored margins are applied afterwards and win.</summary>
-    private static void ApplyLegacyImageSpacing(IElement element, HtmlRenderBoxStyle style) {
-        if (HtmlLegacyAttributes.TryPixels(element.GetAttribute("hspace"), out double horizontal)) style.MarginLeft = style.MarginRight = horizontal;
-        if (HtmlLegacyAttributes.TryPixels(element.GetAttribute("vspace"), out double vertical)) style.MarginTop = style.MarginBottom = vertical;
+    /// <summary>Reads hspace and vspace for the sides without an authored margin.</summary>
+    private static void ApplyLegacyImageSpacing(IElement element, HtmlComputedStyle computed, HtmlRenderBoxStyle style) {
+        if (HtmlLegacyAttributes.TryPixels(element.GetAttribute("hspace"), out double horizontal)) {
+            if (!HasAuthoredValue(computed, "margin-left")) style.MarginLeft = horizontal;
+            if (!HasAuthoredValue(computed, "margin-right")) style.MarginRight = horizontal;
+        }
+        if (HtmlLegacyAttributes.TryPixels(element.GetAttribute("vspace"), out double vertical)) {
+            if (!HasAuthoredValue(computed, "margin-top")) style.MarginTop = vertical;
+            if (!HasAuthoredValue(computed, "margin-bottom")) style.MarginBottom = vertical;
+        }
     }
 
     private static bool IsNestedList(IElement element) {

@@ -254,8 +254,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     line.Add(new InlineSegment(string.Empty, 0D, run, string.Empty));
                     CommitFloatLine(lines, ref line, ref y, context, defaultLineHeight, includeEmpty: true);
                     double clearance = context.Clearance(run.BreakClearSide);
+                    // The empty line after the break may already stand below the floats, and it is dropped at the end.
+                    lines[lines.Count - 1].ClearedBottom = clearance;
                     if (clearance > line.Y) {
-                        lines[lines.Count - 1].ClearedBottom = y = clearance;
+                        y = clearance;
                         line = CreateFloatLine(context, ref y, defaultLineHeight, paragraphStyle);
                     }
                     previousWasCollapsibleSpace = false;

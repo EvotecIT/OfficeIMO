@@ -383,6 +383,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         continuationTarget = null;
                         continuationLogicalCharacters = 0;
                     }
+                    if (floatContext.ShiftBreaksFloatOrder(floatPlacementState.Placements, anticipatedMarginAdjustment - marginAdjustment)) {
+                        anticipatedMarginAdjustment = marginAdjustment;
+                        childFloats?.Clear();
+                        childBlock = LayoutPlacedChild();
+                    }
                     childBlock = childBlock.AdjustLeadingFlowSpace(marginAdjustment);
                     // A margin of a nested block is only known now, after the child placed its floats without it.
                     if (Math.Abs(marginAdjustment - anticipatedMarginAdjustment) > 0.0001D)

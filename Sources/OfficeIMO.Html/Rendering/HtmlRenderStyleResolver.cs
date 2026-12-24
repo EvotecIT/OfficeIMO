@@ -452,7 +452,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         if (!pseudoElement) ApplyTableDefaults(element, physicalComputed, parent, style);
         if (!pseudoElement && !style.BorderBox && !HasAuthoredValue(physicalComputed, "box-sizing")
             && UsesBorderBoxByDefault(element, tag)) style.BorderBox = true;
-        if (!pseudoElement && tag == "img") ApplyLegacyImageSpacing(element, style);
+        if (!pseudoElement && tag == "img") ApplyLegacyImageSpacing(element, computed, style);
         ApplyBoxValues(physicalComputed, containingWidth, fontSize, style);
         if (!pseudoElement && tag == "table" && !HasAuthoredValue(physicalComputed, "margin-bottom") && IsInsideTableCell(element)) style.MarginBottom = 0D;
         if (!pseudoElement && tag == "fieldset") ApplyFieldsetDefaults(physicalComputed, fontSize, style);

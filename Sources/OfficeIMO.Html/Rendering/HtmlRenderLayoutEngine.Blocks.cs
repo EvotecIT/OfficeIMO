@@ -361,7 +361,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         // The floats were placed before a collapsed child margin moved out of this box.
-        double floatsBottom = contentFloats.Bottom - collapsedChildTopMargin;
+        double floatsBottom = contentFloats.Bottom > 0D ? contentFloats.Bottom - collapsedChildTopMargin : 0D;
         if (ownsFloatContext) contentHeight = Math.Max(contentHeight, floatsBottom);
 
         HtmlRenderFlowBlock? projectedContent = null;

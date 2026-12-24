@@ -829,8 +829,10 @@ one that doesn't fit the current line waits for the next, and negative margins,
 clearfix pseudo-elements and `<br clear>` work as in browsers. `align="left"` and
 `align="right"` on images, tables and iframes float them, with `hspace` and
 `vspace` around images. Gallery rows fill the rest of a page before continuing on
-the next. A small float that doesn't fit there moves whole; a float taller than
-half a page starts on the current page and continues at its next safe break.
+the next. A small float that doesn't fit there moves whole. A float taller than
+half a page starts on the current page when it may break there, without
+`break-inside: avoid` and with a safe break past the middle of the free space;
+otherwise it moves whole too.
 Splitting a small float and placement beside adjacent tables are not qualified.
 
 ## Optional bridges

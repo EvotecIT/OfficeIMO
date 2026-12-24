@@ -20,12 +20,22 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<style>.row::after{content:'';display:table;clear:both}</style><div class='row'><div id='a' style='float:left;width:90px;height:40px'></div></div>"
         + "<div id='next' style='height:10px'></div>", "a:0,0 next:0,40")]
     [InlineData("<div><div id='a' style='float:left;width:90px;height:40px'></div>text<br clear='all'></div><div id='next' style='height:10px'></div>", "a:0,0 next:0,40")]
+    [InlineData("<div>text<span id='a' style='float:left;width:400px;height:40px'></span><br clear='all'></div><div id='next' style='height:10px'></div>", "a:0,10 next:0,50")]
+    // The clearing box keeps its own margin when that already reaches below the float.
+    [InlineData("<style>.row::after{content:'';display:block;clear:both;margin-top:100px;height:10px}</style><div class='row'><div id='a' style='float:left;width:90px;height:40px'></div></div>"
+        + "<div id='next' style='height:10px'></div>", "a:0,0 next:0,110")]
+    [InlineData("<style>.row::after{content:'';display:block;clear:both;margin-top:15px;height:10px}</style><div class='row'><div id='a' style='float:left;width:90px;height:40px'></div></div>"
+        + "<div id='next' style='height:10px'></div>", "a:0,0 next:0,50")]
+    // A margin that collapses with the one above moves the box up, but not its float above an earlier one.
+    [InlineData("<p style='margin:0 0 20px'>text</p><div style='float:left;width:400px;height:40px'></div><div id='a' style='float:left;width:90px;height:10px'></div>"
+        + "<div><div id='b' style='float:left;width:90px;height:10px'></div><p style='margin:20px 0'>text</p></div>", "a:0,70 b:90,70")]
     // The margin of the first paragraph leaves its box, and the picture before it moves along.
     [InlineData("<div id='box'><div id='a' style='float:left;width:90px;height:10px'></div><p style='margin:20px 0'>text</p></div>", "a:0,20 box:0,20")]
     // A cleared section stands right below the float, without adding the margin of its paragraph again.
     [InlineData("<style>section{clear:both}p{margin:20px 0}</style><section><div id='a' style='float:left;width:90px;height:40px'></div><p>text</p></section>"
         + "<section id='box'><div id='b' style='float:left;width:90px;height:40px'></div><p>text</p></section>", "a:0,20 box:0,60 b:0,60")]
     // Markup from before CSS floats.
+    [InlineData("<img id='a' hspace='20' vspace='15' style='float:left;width:40px;height:40px;margin:auto' src='data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'>", "a:0,0")]
     [InlineData("<table id='a' align='right' width='100' cellspacing='0' cellpadding='0'><tr><td>x</td></tr></table>text", "a:300,0")]
     public void HtmlFloat_StandsWhereBrowsersPlaceIt(string html, string expected) {
         HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><style>body{margin:0;font:10px/10px Arial}[id]{background:#eee}</style>" + html, 400D);
