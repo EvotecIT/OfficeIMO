@@ -124,7 +124,7 @@ internal static partial class PdfWriter {
     // that fits the space left on the line. Word-style text breaks inside a word only after a hyphen or dash.
     private static bool TrySplitTokenAtLineEnd(string token, double available, PdfCreateOptions? options, bool dashBreaksOnly,
         Func<string, double> measure, out string head, out double headWidth, out int consumed, out bool addedHyphen,
-        PdfTextHyphenation? hyphenation = null, string wordStart = "", string precedingText = "",
+        PdfTextHyphenation? hyphenation = null, string wordStart = "", string precedingText = "", PdfTextLineBreakRules? rules = null,
         System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         head = string.Empty;
@@ -133,7 +133,7 @@ internal static partial class PdfWriter {
         addedHyphen = false;
         if (available <= 0D) return false;
         SortedDictionary<int, bool> candidates = GetLineEndBreakPositions(token, precedingText, dashBreaksOnly,
-            options?.BreaksBetweenIdeographs == true, cancellationToken);
+            options?.BreaksBetweenIdeographs == true, rules ?? PdfTextLineBreakRules.Default, cancellationToken);
         foreach (int position in GetValidHyphenationBreakpoints(token, options, hyphenation, wordStart)) {
             if (!candidates.ContainsKey(position)) candidates[position] = true;
         }
@@ -161,28 +161,23 @@ internal static partial class PdfWriter {
         return consumed > 0;
     }
 
-    // Positions in the token; the text before it in the same word decides whether a hyphen that starts the token ends a line.
+    // Positions in the token. The rules decide after which dashes imported text breaks; the text before the token in the same
+    // word matters between ideographs.
     private static SortedDictionary<int, bool> GetLineEndBreakPositions(string token, string precedingText, bool dashBreaksOnly,
-        bool ideographicBreaks, System.Threading.CancellationToken cancellationToken) {
+        bool ideographicBreaks, PdfTextLineBreakRules rules, System.Threading.CancellationToken cancellationToken) {
         var candidates = new SortedDictionary<int, bool>();
         if (dashBreaksOnly && precedingText.Length > 0) {
-            foreach (int position in GetLineEndBreakPositions(precedingText + token, "", dashBreaksOnly, ideographicBreaks, cancellationToken).Keys)
+            foreach (int position in GetLineEndBreakPositions(precedingText + token, "", dashBreaksOnly, ideographicBreaks, rules, cancellationToken).Keys)
                 if (position > precedingText.Length) candidates[position - precedingText.Length] = false;
             return candidates;
         }
         foreach (int position in OfficeTextLineBreaks.GetBreakPositions(token, allowCjkBreaks: true, cancellationToken)) {
-            if (!dashBreaksOnly || position > 0 && position <= token.Length && (IsLineEndDash(token[position - 1]) ||
-                ideographicBreaks && (IsEastAsianText(token[position - 1]) || position < token.Length && IsEastAsianText(token[position])))) candidates[position] = false;
+            if (!dashBreaksOnly || ideographicBreaks && position > 0 && position <= token.Length &&
+                (IsEastAsianText(token[position - 1]) || position < token.Length && IsEastAsianText(token[position]))) candidates[position] = false;
         }
         if (dashBreaksOnly) {
-            // Word also breaks after a hyphen between a letter or digit and a following digit (2023-|2024,
-            // 059-608-|123), where the Unicode rules keep the number together. Joiners and combining marks
-            // after the hyphen are not digits, so they keep their no-break rules.
-            for (int index = 1; index < token.Length - 1; index++) {
-                if (IsHyphenCharacter(token[index]) && token[index] != '\u2011' && char.IsLetterOrDigit(token[index - 1]) &&
-                    char.IsDigit(token[index + 1]))
-                    candidates[index + 1] = false;
-            }
+            for (int index = 1; index < token.Length; index++)
+                if (rules.BreaksBetween(token[index - 1], token[index])) candidates[index] = false;
         }
         return candidates;
     }
@@ -194,17 +189,24 @@ internal static partial class PdfWriter {
         value >= '\uD840' && value <= '\uD8BF' || value >= '\uF900' && value <= '\uFAFF' ||
         value >= '\uFE30' && value <= '\uFE6F' || value >= '\uFF00' && value <= '\uFFEF';
 
+    // Text in scripts that write words without spaces between them, which break by their own rules.
+    private static bool HasUnspacedScript(string text) => text.Any(character => IsEastAsianText(character) ||
+        character >= '\u0E00' && character <= '\u0EFF' || character >= '\u1000' && character <= '\u109F' || character >= '\u1780' && character <= '\u17FF' ||
+        char.IsWhiteSpace(character));
+
     // The last position in a word made of several runs where Word may end the line after a hyphen or dash that still
     // fits: a position in the token, or beyond its length when the break is in one of the following runs. 0 without one.
     private static (int Consumed, double Width) FindDashBreakAcrossRuns(string token, double tokenWidth, IReadOnlyList<RichSeg>? parts, double available,
-        string precedingText, Func<string, double> measureToken, PdfCreateOptions? options, System.Threading.CancellationToken cancellationToken) {
-        if (parts == null || available <= 0D) return (0, 0D);
+        string precedingText, Func<string, double> measureToken, PdfCreateOptions? options, PdfTextLineBreakRules? rules, System.Threading.CancellationToken cancellationToken) {
+        if (available <= 0D) return (0, 0D);
+        parts ??= Array.Empty<RichSeg>();
         string word = token + string.Concat(parts.Select(part => part.Text));
         // A word this long has no line of its own; its pieces are placed one by one.
         if (word.Length > 4096) return (0, 0D);
         int found = 0;
         double foundWidth = 0D;
-        foreach (int position in GetLineEndBreakPositions(word, precedingText, dashBreaksOnly: true, options?.BreaksBetweenIdeographs == true, cancellationToken).Keys) {
+        foreach (int position in GetLineEndBreakPositions(word, precedingText, dashBreaksOnly: true, options?.BreaksBetweenIdeographs == true,
+                     rules ?? parts.Select(part => part.LineBreakRules).FirstOrDefault(part => part != null) ?? PdfTextLineBreakRules.Default, cancellationToken).Keys) {
             if (position <= 0 || position >= word.Length) continue;
             double width = position < token.Length ? measureToken(word.Substring(0, position)) : tokenWidth;
             int start = token.Length;
@@ -228,14 +230,16 @@ internal static partial class PdfWriter {
             .Any(position => position > 0 && position < token.Length && (char.IsWhiteSpace(token[position - 1]) || token[position - 1] == '\u200B'));
 
     // Whether a word that earlier runs began can end a line right before the token.
-    private static bool StartsAtLineEndBreak(string precedingText, string token, PdfCreateOptions? options, System.Threading.CancellationToken cancellationToken) {
+    private static bool StartsAtLineEndBreak(string precedingText, string token, PdfCreateOptions? options, PdfTextLineBreakRules? rules, System.Threading.CancellationToken cancellationToken) {
         if (precedingText.Length == 0 || token.Length == 0) return false;
         bool ideographicBreaks = options?.BreaksBetweenIdeographs == true;
         char last = precedingText[precedingText.Length - 1];
         // Only the text around the boundary decides, so a long run is not scanned again.
-        if (!IsLineEndDash(last) && !(ideographicBreaks && (IsEastAsianText(last) || IsEastAsianText(token[0])))) return false;
+        rules ??= PdfTextLineBreakRules.Default;
+        if (rules.BreaksBetween(last, token[0])) return true;
+        if (!(ideographicBreaks && (IsEastAsianText(last) || IsEastAsianText(token[0])))) return false;
         string following = token.Length > 64 ? token.Substring(0, 64) : token;
-        return GetLineEndBreakPositions(precedingText + following, "", dashBreaksOnly: true, ideographicBreaks, cancellationToken).ContainsKey(precedingText.Length);
+        return GetLineEndBreakPositions(precedingText + following, "", dashBreaksOnly: true, ideographicBreaks, rules, cancellationToken).ContainsKey(precedingText.Length);
     }
 
     // The end of the line's last word that belongs to earlier runs, when the next token continues it.
@@ -261,6 +265,4 @@ internal static partial class PdfWriter {
     }
 
     private static bool IsHyphenCharacter(char ch) => ch == '-' || ch == '\u2010' || ch == '\u2011';
-
-    private static bool IsLineEndDash(char ch) => ch == '-' || ch == '\u2010' || ch == '\u2013' || ch == '\u2014';
 }

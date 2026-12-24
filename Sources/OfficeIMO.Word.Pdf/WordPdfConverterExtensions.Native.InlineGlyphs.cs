@@ -25,7 +25,7 @@ public static partial class WordPdfConverterExtensions {
                 if (text.Elements().Any()) continue;
                 string value = text.InnerText;
                 if (value.IndexOfAny(NativeLiteralControls) >= 0)
-                    text.SetInnerText(NormalizeNativeDirectText(value).Replace('\u00AD', '-'));
+                    text.SetInnerText(NormalizeNativeDirectText(value).Replace('\u00AD', '\u2011'));
             }
         }
     }

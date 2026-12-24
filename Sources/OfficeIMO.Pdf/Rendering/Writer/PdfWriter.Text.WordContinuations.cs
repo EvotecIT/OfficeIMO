@@ -33,6 +33,7 @@ internal static partial class PdfWriter {
             double largestSize = prefix.Length > 0 ? size : 0D;
             if (prefix.Length > 0) {
                 prefixes.Add(CreateRunKerningProbe(prefix, run, baseFont, fontSize, options));
+                prefixes[prefixes.Count - 1].LineBreakRules = run.LineBreakRules;
                 counts[index] = 1;
             }
             extendsWord[index] = separator < 0;

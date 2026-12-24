@@ -79,6 +79,11 @@ namespace OfficeIMO.Word.Pdf {
                 _eastAsianSubstitutes.TryGetValue(NormalizeNativeFontFamily(familyName), out IReadOnlyList<string>? substitutes)
                     ? substitutes : Array.Empty<string>();
 
+            /// <summary>Whether the font table describes the family as an East Asian font, or null when it has no entry. Word ignores such an entry for a Latin font it knows.</summary>
+            public bool? HasEastAsianCharset(string familyName) =>
+                _eastAsianSubstitutes.TryGetValue(NormalizeNativeFontFamily(familyName), out IReadOnlyList<string>? substitutes)
+                    ? substitutes.Count > 0 && !PdfCore.PdfStandardFontMapper.TryMapFontFamily(OfficeFontFamilyParser.Quote(familyName), out _) : null;
+
             /// <summary>Whether missing fonts and East Asian characters take the installed fonts Word would use; otherwise only registered ones.</summary>
             public bool UsesInstalledFonts { get; set; }
 
