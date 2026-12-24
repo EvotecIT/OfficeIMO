@@ -22,7 +22,7 @@ namespace OfficeIMO.Word.Pdf {
 
             // The PDF table grid is drawn before cell borders. Convert it to cell borders
             // so an explicit Word nil or none side can suppress its own inherited line.
-            // Only nil suppresses the opposing side in a collapsed-border conflict.
+            // On a shared edge nil also suppresses a line the neighbour inherits from the table, but not one the neighbour declares.
             MaterializeNativeTableBorderGrid(style, layout, effective);
 
             foreach (var entry in directBorders) {
@@ -132,23 +132,6 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
-            foreach (var entry in spans) {
-                if (!borders.TryGetValue(entry.Key, out PdfCore.PdfCellBorder? border)) {
-                    continue;
-                }
-                int row = entry.Key.Item1;
-                int column = entry.Key.Item2;
-                if (IsNativeHiddenCellBorderSide(border.RightBorder) && IsNativeNilBorderSide(table, layout, tableStyleDefaults, headerRowCount, columnCount, entry.Key, entry.Value.Columns, NativeBorderEdge.Right, directBorders)) {
-                    for (int offset = 0; offset < entry.Value.Rows; offset++) {
-                        HideNativeNeighborBorder(occupied, spans, borders, entry.Key, (row + offset, column + entry.Value.Columns), NativeBorderEdge.Left);
-                    }
-                }
-                if (IsNativeHiddenCellBorderSide(border.LeftBorder) && IsNativeNilBorderSide(table, layout, tableStyleDefaults, headerRowCount, columnCount, entry.Key, entry.Value.Columns, NativeBorderEdge.Left, directBorders)) {
-                    for (int offset = 0; offset < entry.Value.Rows; offset++) {
-                        HideNativeNeighborBorder(occupied, spans, borders, entry.Key, (row + offset, column - 1), NativeBorderEdge.Right);
-                    }
-                }
-            }
             ReconcileNativeCellTableBorders(table, layout, tableStyleDefaults, headerRowCount, columnCount,
                 spans, occupied, borders, directBorders);
             style.CellBorders = borders;
@@ -181,7 +164,7 @@ namespace OfficeIMO.Word.Pdf {
 
             string? conditional = GetNativeConditionalCellBorderValue(table, layout, defaults,
                 headerRowCount, columnCount, key, columnSpan, edge);
-            // Word's nil wins a collapsed shared edge; none hides only its own side.
+            // Word's nil also hides the neighbour's inherited line on a shared edge; none hides only its own side.
             return conditional != "none";
         }
 
