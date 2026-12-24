@@ -574,6 +574,11 @@ internal static partial class PdfWriter {
                             AddLayoutAnchorRectangle(annots, s.LayoutAnchor, inlineX, lineY - GetDescenderForOptions(s.Font, s.NamedFont, runFontSize, opts),
                                 pictureEnd, lineY + s.InlineElement.BaselineOffset.ToPoints() + s.InlineElement.Height.ToPoints(), lineInterval);
                     }
+                    if (s.InlineElement is PdfInlineBox && (s.Underline || s.Strike)) {
+                        // The gap between a list label and its text is ruled where the label is.
+                        AddSegmentTextRules(ref textRules, s, command: null, opts, inlineX, s.InlineElement.Width.ToPoints(), lineY + textRise, runFontSize,
+                            block.DefaultColor ?? opts.DefaultTextColor ?? global::OfficeIMO.OfficeColor.Black);
+                    }
                     xCursor += s.InlineElement.Width.ToPoints() + s.JustificationAdvance;
                     content = new ContentStreamBuilder(sb)
                         .BeginText()

@@ -880,6 +880,12 @@ internal static partial class PdfWriter {
             if (run.InlineElement != null) {
                 oversizedWordContinuation = false;
                 PdfInlineElement inlineElement = run.InlineElement;
+                // A gap after a list label that no line has room for moves the text to the next line, as a tab past the line end does.
+                if (inlineElement is PdfInlineBox { IsTextSpacer: true } && lines[lines.Count - 1].Count > 0 && pendingLeadingAdvance <= 0D &&
+                    lineWidth + inlineElement.Width.ToPoints() > CurrentMaxWidth() + 0.001D && inlineElement.Width.ToPoints() > maxWidthPts + 0.001D) {
+                    StartNewLine();
+                    continue;
+                }
                 // An inline drawing wider than the line is scaled down to it, as a block drawing is to the content width.
                 if (inlineElement is PdfInlineImage drawingImage) inlineElement = drawingImage.FitDrawingToWidth(CurrentMaxWidth());
                 double inlineHeight;
@@ -1068,6 +1074,7 @@ internal static partial class PdfWriter {
                 double candidateBoundary = !pendingLeadingSeparator && lines[lines.Count - 1].Count > 0
                     ? runKerning.MeasureBoundary(lines[lines.Count - 1], tokenProbe) : 0D;
                 var trialLine = lines[lines.Count - 1];
+                bool startsWord = pendingLeadingSeparator;
                 double? completeWordCapacity = compressWordSpaces && token.Length > 0
                     ? CompressionCandidateCapacity(tokenProbe!, continuation.Parts) : null;
                 double completeWordNaturalWidth = lineWidth + candidateLeading + wordWidth + candidateBoundary;
@@ -1087,6 +1094,10 @@ internal static partial class PdfWriter {
                     AppendRetainedSpaceFragments(ref pendingLeadingAdvance);
                     ResetPendingLeading();
                 }
+                // The spaces before a word that does not fit are clipped at the line end, which leaves it no more room.
+                bool completeWordOverflows = completeWordCapacity.HasValue && !completeWordFits && startsWord && !pendingLeadingIsTab &&
+                    preserveWhitespace && trialLine.Any(IsLineTextSegment) &&
+                    wordWidth <= maxWidthPts + RichTextWidthTolerance && !token.Any(IsEastAsianText);
                 if (preserveWhitespace && !pendingLeadingIsTab && pendingSpaceFragments.Count > 0 && (token.Length > 0 || hadNewline)) {
                     // Retain the originating runs, including clipped portions of literal
                     // spaces, so a later cell/column continuation can remeasure them.
@@ -1363,7 +1374,8 @@ internal static partial class PdfWriter {
                 // A word that overflows the line end wraps at its last fitting Unicode line-break
                 // opportunity (hyphen, solidus, CJK boundary) or opt-in hyphenation point, unless the
                 // options keep a word that fits a fresh line whole.
-                if (MinimumCandidateWidth(tokenProbe, continuation.Parts, lineWidth + needed + boundaryAdvance) > currentMaxWidth + RichTextWidthTolerance && lastLine.Count > 0
+                completeWordOverflows &= ReferenceEquals(lastLine, trialLine);
+                if ((completeWordOverflows || MinimumCandidateWidth(tokenProbe, continuation.Parts, lineWidth + needed + boundaryAdvance) > currentMaxWidth + RichTextWidthTolerance) && lastLine.Count > 0
                     && token.Length > 1 && acrossRunsBreak < token.Length && (continuation.Width <= 0D || acrossRunsBreak > 0) && !pendingLeadingIsTab
                     && (options?.SplitWordsAtLineEnd != false || wrappingWidth > maxWidthPts + RichTextWidthTolerance)
                     && TrySplitTokenAtLineEnd(token, partAvailable + DashBreakCompression(tokenProbe, partAvailable, FindTokenBreak), options,
@@ -1388,7 +1400,7 @@ internal static partial class PdfWriter {
                     needed = tokenW;
                     currentMaxWidth = CurrentMaxWidth();
                 }
-                if ((preferEarlierWordBreak && ReferenceEquals(lastLine, trialLine) ||
+                if (((preferEarlierWordBreak || completeWordOverflows && acrossRunsBreak < token.Length) && ReferenceEquals(lastLine, trialLine) ||
                      MinimumCandidateWidth(tokenProbe, continuation.Parts, lineWidth + needed + boundaryAdvance) > currentMaxWidth + RichTextWidthTolerance) && lastLine.Count > 0
                     && (token.Length > 0 || whitespaceMode != PdfTextWhitespaceMode.Preserve)) {
                     if (pendingLeadingAdvance > 0D) {
@@ -1411,7 +1423,7 @@ internal static partial class PdfWriter {
                     StartNewLine();
                     // The next line can enter a narrower floating frame. A pending word
                     // that fit the previous frame must obtain enough space again.
-                    PrepareLineFrame(RunLineHeight(wordFontSize), wrappingWidth);
+                    PrepareLineFrame(RunLineHeight(wordFontSize), Math.Min(wrappingWidth, maxWidthPts));
                     if (token.Length > 0 && pendingLeadingIsTab) {
                         ResolvePendingLeadingTabForCurrentLine(wordWidth, spaceW, token, fontForRun, runFontSize, baseline, tabField);
                         RevalidateLeadingTabFrame(RunLineHeight(wordFontSize), wordWidth, spaceW, token, fontForRun, runFontSize, baseline, tabField);

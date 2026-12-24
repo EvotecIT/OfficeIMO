@@ -51,13 +51,14 @@ internal static partial class PdfWriter {
     private static OfficeIMO.OfficeTextDecorationStyle RunStrikethroughStyle(OfficeIMO.OfficeTextDecorationStyle style) =>
         style == OfficeIMO.OfficeTextDecorationStyle.None ? OfficeIMO.OfficeTextDecorationStyle.Single : style;
 
-    private static void AddSegmentTextRules(ref List<TextRule>? rules, RichSeg segment, PdfTextShowCommand command, PdfCreateOptions options,
+    private static void AddSegmentTextRules(ref List<TextRule>? rules, RichSeg segment, PdfTextShowCommand? command, PdfCreateOptions options,
         double x, double width, double baseline, double fontSize, global::OfficeIMO.OfficeColor defaultColor) {
         if (!segment.Underline && !segment.Strike) return;
         global::OfficeIMO.OfficeColor color = segment.DecorationColor ?? segment.Color ?? defaultColor;
         if (segment.Underline) {
             (double offset, double thickness) = MeasureTextRule(segment.Font, segment.NamedFont, fontSize, underline: true, options, fontSize * -0.15D, 0.5D);
             if (segment.UnderlineStyle == OfficeIMO.OfficeTextDecorationStyle.Words) {
+                if (command == null) return;
                 List<TextRule> words = rules ??= new List<TextRule>();
                 VisitRichWordDecorationAdvances(segment, command, options, (start, end) =>
                     words.Add(new TextRule(x + start, x + end, baseline + offset, thickness, color, OfficeIMO.OfficeTextDecorationStyle.Single)));

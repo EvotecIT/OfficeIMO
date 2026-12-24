@@ -79,7 +79,10 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>The revision colour Word gives <paramref name="revision"/>'s author.</summary>
         private static string GetNativeRevisionColor(OfficeXmlNode revision) =>
-            CurrentNativeReviewMarkup?.GetAuthorColor(revision.WAttr("author")) ?? NativeReviewMarkup.AuthorPalette[0];
+            IsNativeMove(revision) ? NativeReviewMarkup.MoveColor : CurrentNativeReviewMarkup?.GetAuthorColor(revision.WAttr("author")) ?? NativeReviewMarkup.AuthorPalette[0];
+
+        /// <summary>Whether a revision moves text. Word marks moves with double lines in a green of their own, whoever made them.</summary>
+        private static bool IsNativeMove(OfficeXmlNode revision) => revision.IsW("moveFrom") || revision.IsW("moveTo");
 
         /// <summary>Remembers that a revision run drawn as markup stands for <paramref name="source"/>.</summary>
         private static void MapNativeRevisionMarkupRun(OfficeXmlNode source, OfficeXmlNode markupRun, bool reuse) =>
@@ -101,6 +104,7 @@ namespace OfficeIMO.Word.Pdf {
             internal static readonly string[] AuthorPalette = {
                 "D13438", "0078D4", "038387", "B146C2", "CA5010", "4E6AED", "0B6A0B", "881798", "6D5700", "8E562E", "CC3595", "005B70"
             };
+            internal const string MoveColor = "2C6234";
             private const string UnknownAuthorColor = "605E5C";
             // Comment ids are numbers, so a deleted cell's balloon id cannot collide with one.
             private const string DeletedCellPrefix = "cellDel";
