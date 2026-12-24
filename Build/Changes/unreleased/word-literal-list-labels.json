@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4704,
+  "packages": ["OfficeIMO.Word.Markdown", "OfficeIMO.Word.Html"],
+  "description": "A Word list level that has a label but no number, such as \"Note:\", keeps the label in Markdown and HTML."
+}
