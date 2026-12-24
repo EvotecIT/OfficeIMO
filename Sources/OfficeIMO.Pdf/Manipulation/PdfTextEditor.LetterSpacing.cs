@@ -291,20 +291,19 @@ internal static partial class PdfTextEditor {
 
             /// <summary>
             /// Accepts a match that needs the joined letters. Part of a spaced number is refused, because a row of
-            /// separate digits, such as page links, contains every short number.
+            /// separate digits, such as page links, contains every short number. A code such as "A 1 2 3" can match in part.
             /// </summary>
             internal bool Accepts(int start, int end) {
                 int matched = 0;
-                bool joinsLetters = false, hasLetter = false;
+                bool joinsLetters = false;
                 for (int index = start; index < end; index++) {
                     if (_characterStarts[index]) matched++;
                     joinsLetters |= IgnoredWhitespace[index];
-                    hasLetter |= char.IsLetter(_text, index);
                 }
-                return joinsLetters && matched >= MinimumSpacedCharacters && (hasLetter || !SplitsNumber(start) && !SplitsNumber(end));
+                return joinsLetters && matched >= MinimumSpacedCharacters && !SplitsNumber(start, start, end) && !SplitsNumber(end, start, end);
             }
 
-            private bool SplitsNumber(int position) {
+            private bool SplitsNumber(int position, int matchStart, int matchEnd) {
                 // Words are in text order, so the last one that starts before the position is the only one that can hold it.
                 int low = 0, high = _words.Count;
                 while (low < high) {
@@ -315,7 +314,13 @@ internal static partial class PdfTextEditor {
                 int left = position - 1, right = position;
                 while (char.IsWhiteSpace(_text[left])) left--;
                 while (char.IsWhiteSpace(_text[right])) right++;
-                return char.IsDigit(_text, left) && char.IsDigit(_text, right);
+                if (!char.IsDigit(_text, left) || !char.IsDigit(_text, right)) return false;
+                // Only a letter matched in the same spaced word makes it a code; one elsewhere in the phrase doesn't.
+                int wordEnd = Math.Min(_words[low - 1].End, matchEnd);
+                for (int index = Math.Max(_words[low - 1].Start, matchStart); index < wordEnd; index++) {
+                    if (char.IsLetter(_text, index)) return false;
+                }
+                return true;
             }
         }
     }

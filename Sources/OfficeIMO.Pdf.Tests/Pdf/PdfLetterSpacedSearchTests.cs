@@ -26,6 +26,7 @@ public sealed class PdfLetterSpacedSearchTests {
         { "BT /F1 12 Tf 72 700 Td (T O P   S E C R E T) Tj ET\n", "TOP SECRET" },
         { PlaceLetters("TOP SECRET", 72, 700, 4), "top secret" },
         { PlaceLetters("TOP SECRET", 72, 700, 4), "SECRET" },
+        { "BT /F1 12 Tf 72 700 Td (Pages 1 2 3 4) Tj ET\n", "Pages 1234" },
         { "BT /F1 12 Tf 0 1 -1 0 300 200 Tm (S E C R E T) Tj ET\n", "SECRET" }
     };
 
@@ -62,6 +63,8 @@ public sealed class PdfLetterSpacedSearchTests {
     [InlineData("BT /F1 12 Tf 72 700 Td (1 2 3 4 5 6 7 8 9) Tj ET\n", "345")]
     // The same row with a navigation symbol, which leaves the digits a number of their own.
     [InlineData("BT /F1 12 Tf 72 700 Td (1 2 3 4 5 6 7 8 9 >) Tj ET\n", "345")]
+    // A word before the numbers doesn't make part of the row a match.
+    [InlineData("BT /F1 12 Tf 72 700 Td (Pages 1 2 3 4 5 6 7 8 9) Tj ET\n", "Pages 123")]
     // Two single letters.
     [InlineData("BT /F1 12 Tf 72 700 Td (Y N Y Y N) Tj ET\n", "NY")]
     // Letters far enough apart to be columns.
