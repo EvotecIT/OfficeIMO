@@ -102,6 +102,4 @@ internal sealed class PdfCanvasAnchoredImageItem : PdfCanvasItem {
     internal PdfImageTextExclusion? Exclusion { get; }
     /// <summary>The content that sizes a box which resizes to fit its text. Text then keeps clear of the fitted height.</summary>
     internal PdfCanvasFlowItem? FittedContent { get; init; }
-    /// <summary>The room between the fitted content and the bottom of its box.</summary>
-    internal double FittedContentBottomInset { get; init; }
 }
