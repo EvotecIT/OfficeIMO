@@ -58,6 +58,35 @@ public sealed class PdfRepeatedFormTests {
         Assert.Empty(document.Render.Drawing(1).Elements);
     }
 
+    [Theory]
+    [InlineData("/A Do", true)]
+    // The second form is also drawn directly, where the first one is not active and does lead to the unreadable form.
+    [InlineData("/A Do /B Do", false)]
+    public void AnUnreadableFormBlocksThePageOnlyWhereItCanBeReached(string content, bool readable) {
+        byte[] pdf = Build(content, "/XObject << /A 5 0 R /B 6 0 R /X 6 0 R >>", new[] {
+            Form("/X Do"),
+            Form("/A Do", "/Resources << /XObject << /A 5 0 R /X 7 0 R >> >>"),
+            Form("0 0 9 9 re f", "/Filter /UnknownDecode")
+        });
+
+        Assert.Equal(readable, PdfInspector.Preflight(pdf).ReadBlockers.Count == 0);
+    }
+
+    [Fact]
+    public void FormsInMarkedContentWithInvalidOperandsDoNotCountTowardsTheContentLimit() {
+        // The reader hides content marked with operands it cannot read, so the large forms are never drawn.
+        var forms = new List<string> { Form("0 0 9 9 re f") };
+        for (int level = 0; level < 9; level++) {
+            forms.Add(Form(string.Concat(Enumerable.Repeat("/F Do ", 10)), "/Resources << /XObject << /F " + (7 + level) + " 0 R >> >>"));
+        }
+        forms.Add(Form("0 0 9 9 re f"));
+        PdfDocument document = PdfDocument.Load(Build(
+            "/OC +- BDC /F Do EMC " + string.Concat(Enumerable.Repeat("/A Do ", 4200)),
+            "/XObject << /A 5 0 R /F 6 0 R >>", forms));
+
+        Assert.Equal(4200, document.Render.Drawing(1).Elements.Count);
+    }
+
     private static string Form(string content, string entries = "") =>
         "<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] " + entries + " /Length " + content.Length + " >>\nstream\n" + content + "\nendstream";
 

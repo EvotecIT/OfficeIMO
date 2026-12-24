@@ -1062,11 +1062,12 @@ public sealed partial class PdfReadPage {
         string content,
         PdfDictionary? resources,
         List<string> unsupported,
-        HashSet<(PdfStream Form, PdfDictionary? Resources)> visitedForms,
+        FormFilterScan scan,
         PageContentBudget pageContentBudget,
         PdfTextClippingBudget textClippingBudget,
         int contentNestingDepth = 0) {
         EnsureContentNestingBudget(contentNestingDepth);
+        var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (var invocation in TextContentParser.ExtractFormInvocations(
                      content,
                      maxOperations: _limits.MaxContentOperations,
@@ -1077,27 +1078,46 @@ public sealed partial class PdfReadPage {
                      inlineImageComponentCount: name => GetDeclaredColorSpaceComponentCount(resources, name),
                      cancellationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested)) {
             pageContentBudget.CancellationToken.ThrowIfCancellationRequested();
-            if (!TryGetFormStream(resources, invocation.Name, out var formStream)) {
+            if (!names.Add(invocation.Name) || !TryGetFormStream(resources, invocation.Name, out var formStream)) {
                 continue;
             }
 
-            // The filters of a form and of what it draws are the same wherever it is drawn.
+            // A form is not drawn again inside itself, whichever resources its names would be looked up in.
+            if (!scan.Active.Add(formStream)) {
+                scan.SkippedInsideThemselves++;
+                continue;
+            }
+
             PdfDictionary? formResources = ResolveFormResources(formStream, resources);
-            if (!visitedForms.Add((formStream, formResources))) {
-                continue;
-            }
-
+            int skippedBefore = scan.SkippedInsideThemselves;
+            bool isNew = false;
             try {
+                // The filters of a form and of what it draws are the same wherever it is drawn.
+                isNew = scan.Visited.Add((formStream, formResources));
+                if (!isNew) {
+                    continue;
+                }
+
                 if (AddUnsupportedFilters(formStream, unsupported)) {
                     continue;
                 }
 
-                CollectUnsupportedFormFilters(PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream)), formResources, unsupported, visitedForms, pageContentBudget, textClippingBudget, contentNestingDepth + 1);
+                CollectUnsupportedFormFilters(PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream)), formResources, unsupported, scan, pageContentBudget, textClippingBudget, contentNestingDepth + 1);
             } catch (OfficeLimitExceededException exception) when (PdfReadLimit.IsCallStackExhaustion(exception) && pageContentBudget.SkipsFormsBeyondStack) {
                 // A form nested deeper than this thread's stack allows is skipped; the rest of the content is kept.
                 pageContentBudget.RecordRenderDegradation(PdfRenderCapabilities.FormNestingStackId, invocation.Name);
+            } finally {
+                scan.Active.Remove(formStream);
+                // What was skipped here can still be drawn where the outer form is not active, so read this form again there.
+                if (isNew && scan.SkippedInsideThemselves != skippedBefore) scan.Visited.Remove((formStream, formResources));
             }
         }
+    }
+
+    private sealed class FormFilterScan {
+        internal HashSet<(PdfStream Form, PdfDictionary? Resources)> Visited { get; } = new();
+        internal HashSet<PdfStream> Active { get; } = new();
+        internal int SkippedInsideThemselves { get; set; }
     }
 
     private bool AddUnsupportedFilters(PdfStream stream, List<string> unsupported) {

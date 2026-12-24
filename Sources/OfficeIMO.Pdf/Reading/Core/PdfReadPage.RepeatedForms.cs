@@ -96,7 +96,7 @@ public sealed partial class PdfReadPage {
                 switch (operation.Name) {
                     case "BDC":
                     case "BMC":
-                        bool hidden = operation.Name == "BDC" && operation.Operands.Count > 1 &&
+                        bool hidden = operation.HasInvalidOperands || operation.Name == "BDC" && operation.Operands.Count > 1 &&
                             operation.Operands[operation.Operands.Count - 2] is "OC" && IsHiddenMarkedContent(operation, visibility);
                         markedContent.Push(hidden);
                         if (hidden) hiddenLayers++;
