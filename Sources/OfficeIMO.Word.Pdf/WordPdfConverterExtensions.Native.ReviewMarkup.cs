@@ -633,6 +633,7 @@ namespace OfficeIMO.Word.Pdf {
                 foreach (NativeComment comment in _comments.Values) {
                     var runs = new List<PdfCore.PdfTextRun>();
                     bool firstParagraph = true;
+                    double? lineHeight = null;
                     // Comment paragraphs come back once per run; each paragraph is laid out once.
                     var seen = new HashSet<OfficeXmlNode>();
                     foreach (WordParagraph paragraph in comment.Source.Paragraphs) {
@@ -641,6 +642,8 @@ namespace OfficeIMO.Word.Pdf {
                         using (UseNativeReviewMarkup(null)) {
                             paragraphRuns = CreateNativeCellParagraphRuns(paragraph, null, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap);
                         }
+                        lineHeight = Math.Min(lineHeight ?? double.PositiveInfinity,
+                            ResolveNativeParagraphSingleLineHeight(paragraph, nativeDefaults, GetNativeParagraphStyleDefaults(paragraph), nativeFontMap: nativeFontMap));
                         if (!firstParagraph) runs.Add(new PdfCore.PdfTextRun("\n"));
                         firstParagraph = false;
                         runs.AddRange(paragraphRuns.Where(run => run.InlineElement == null && run.FormField == null));
@@ -652,6 +655,7 @@ namespace OfficeIMO.Word.Pdf {
                     label.ContributesLineBoxDescent = runs.Count == 0;
                     runs.Insert(0, label);
                     comment.Runs = runs;
+                    comment.LineHeight = lineHeight ?? NativeBalloonLineHeight;
                 }
                 foreach (NativeComment cell in _deletedCells.Values) {
                     cell.Runs = new List<PdfCore.PdfTextRun> { CreateLabel("Deleted Cells", nativeFontMap) };
@@ -839,7 +843,7 @@ namespace OfficeIMO.Word.Pdf {
                         PaddingBottom = OfficeLength.Points(scale * fit * _layout.BalloonPaddingBottom),
                         FontSize = OfficeLength.Points(_balloonFontSize * scale * fit),
                         // Balloon text is single spaced whatever the comment's paragraphs ask for.
-                        LineSpacing = new NativeLineSpacing().ToPdfLineSpacing(NativeBalloonLineHeight)
+                        LineSpacing = new NativeLineSpacing().ToPdfLineSpacing(comment.LineHeight)
                     };
                     double height = Math.Max(scale * fit * 8D, page.MeasureTextBoxHeight(runs, balloonWidth, style));
                     double desired = top + scale * place.LastTop;
@@ -932,6 +936,8 @@ namespace OfficeIMO.Word.Pdf {
                 internal string Label { get; set; } = string.Empty;
                 internal bool Resolved { get; set; }
                 internal List<PdfCore.PdfTextRun>? Runs { get; set; }
+                // The line of the comment's font, for text without line metrics of its own.
+                internal double LineHeight { get; set; } = NativeBalloonLineHeight;
             }
         }
     }

@@ -87,7 +87,9 @@ internal static partial class PdfWriter {
             CancellationToken cancellationToken = default) {
         double textWidth = width - style.EffectivePaddingLeft - style.EffectivePaddingRight;
         double size = (style.FontSize?.ToPoints()) ?? options.DefaultFontSize.ToPoints();
-        double leading = (style.LineHeight?.ToPoints()) ?? size * 1.2D;
+        // Spacing measured in the font's own line box is the least a line takes.
+        double leading = style.LineHeight?.ToPoints() ??
+            (style.LineSpacing is { FontLineBoxMultiplier: not null } spacing ? spacing.GetAdvance(size) : size * 1.2D);
         PdfStandardFont baseFont = ChooseNormal(style.Font ?? options.DefaultFont);
         var wrap = WrapRichRunsWithSpacing(runs, textWidth - style.EffectiveTextLeftInset, size, baseFont, leading,
             null, DefaultParagraphTabStopWidth, options, style.LineSpacing, cancellationToken: cancellationToken);

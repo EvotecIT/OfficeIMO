@@ -52,7 +52,8 @@ public partial class Word {
     public void SaveAsPdf_LineEndsAfterTheDashesWordBreaksAt(string text, string lastWord, int mode = 15, string? punctuation = null, string? run = null, string? paragraph = null) {
         using PdfPigDocument pdf = RenderTextFlow($"<w:p><w:pPr>{paragraph}<w:ind w:right=\"{9026 - 64 * 20}\"/></w:pPr><w:r><w:rPr>{run}</w:rPr><w:t>{text}</w:t></w:r></w:p>",
             MonospacedDefaults, compatibilityMode: mode, settings: punctuation == null ? null : $"<w:characterSpacingControl w:val=\"{punctuation}\"/>");
-        Assert.Equal(lastWord, FirstLineWords(pdf).Last().Text);
+        // A font with the hyphen character keeps it; others draw the hyphen-minus.
+        Assert.Equal(lastWord, FirstLineWords(pdf).Last().Text.Replace('\u2010', '-'));
     }
 
     [Theory]
