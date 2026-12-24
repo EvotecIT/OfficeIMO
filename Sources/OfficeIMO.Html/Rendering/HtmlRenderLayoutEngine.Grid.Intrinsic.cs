@@ -23,7 +23,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // An item that also spans a fractional column asks that column for room, not the automatic ones beside it.
             bool growsOnlyFractions = fractionsTakeSpanningItems && spannedTracks.Any(track => track.Kind == GridTrackKind.Fraction);
             // Without a size of its own, an item that spans several columns may be narrower than its longest word there.
-            if (growsOnlyFractions && item.ColumnSpan > 1 && !item.Item.Style.ExplicitWidth.HasValue && !item.Item.Style.MinWidth.HasValue) continue;
+            if (growsOnlyFractions && item.ColumnSpan > 1 && !item.Item.Style.ExplicitWidth.HasValue && !item.Item.Style.MinWidth.HasValue
+                && !spannedTracks.Any(track => track.Kind == GridTrackKind.Fraction && track.MinimumSizing != GridIntrinsicSizing.None)) continue;
             bool usesMaxContentContribution = minimumContribution
                 ? spannedTracks.Any(track => track.MinimumSizing == GridIntrinsicSizing.MaxContent)
                 : autoTracksUseMaxContent && !growsOnlyFractions && spannedTracks.Any(track => track.Kind == GridTrackKind.Auto)
@@ -47,6 +48,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         && (!growsOnlyFractions || tracks[index].Kind == GridTrackKind.Fraction)));
             }
             if (intrinsicTracks.Count == 0) continue;
+            double factors = growsOnlyFractions ? intrinsicTracks.Sum(index => tracks[index].Value) : 0D;
+            if (factors > 0D) {
+                // Fractional columns share the item's width by their factors, which keeps the authored ratio.
+                double shared = required - current + intrinsicTracks.Sum(index => sizes[index]);
+                foreach (int index in intrinsicTracks) sizes[index] = Math.Max(sizes[index], shared * tracks[index].Value / factors);
+                continue;
+            }
             double remainingDeficit = deficit;
             var growableTracks = new List<int>(intrinsicTracks);
             while (remainingDeficit > 0.0001D && growableTracks.Count > 0) {

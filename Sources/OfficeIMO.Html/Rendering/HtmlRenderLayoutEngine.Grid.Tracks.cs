@@ -271,7 +271,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double gap,
         int depth,
         Dictionary<FlexItem, (double Minimum, double Maximum)> measurements) {
-        if (!tracks.Any(track => !track.IsCollapsed && track.Kind == GridTrackKind.Auto)) return;
+        if (!tracks.Any(track => !track.IsCollapsed && track.Kind is GridTrackKind.Auto or GridTrackKind.Intrinsic)) return;
         double free = trackSpace - sizes.Sum();
         if (tracks.Any(track => !track.IsCollapsed && track.Kind == GridTrackKind.Fraction)) {
             List<double> minimums = ResolveGridIntrinsicTrackBases(tracks, contributions, availableSize, gap,

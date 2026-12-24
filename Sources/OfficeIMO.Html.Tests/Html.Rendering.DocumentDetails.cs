@@ -125,6 +125,20 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(expected, Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>(), text => text.Text == "value").X, 1);
     }
 
+    [Theory]
+    [InlineData("auto minmax(min-content,1fr)", "<i>label</i><b style='grid-column:1/3'><u style='display:inline-block;width:400px'>x</u></b>", 400D)]
+    [InlineData("min-content 1fr", "<i>label</i><b style='grid-column:1/3;width:400px'>x</b>", 400D)]
+    [InlineData("auto 1fr 3fr", "<i></i><b style='grid-column:2/4;width:300px'>x</b><i></i><p id='mark'>x</p>", 100D)]
+    [InlineData("auto 1fr 3fr", "<i></i><b style='grid-column:2/4;width:360px'>x</b><i></i><p id='mark'><u style='display:inline-block;width:150px'>x</u></p>", 150D)]
+    public void SpanningItems_ReserveRoomInFractionalColumns(string columns, string items, double expected) {
+        bool ratio = columns.EndsWith("3fr", StringComparison.Ordinal);
+        HtmlRenderDocument rendered = RenderFlex("<style>i{display:block;width:" + (ratio ? "0" : "40px") + "}#mark{margin:0;background:#00f}</style>"
+            + "<div style='display:grid;font:10px Arial;width:" + (ratio ? "400px" : "300px") + ";grid-template-columns:" + columns + "'>" + items
+            + (ratio ? "" : "<p id='mark' style='grid-column:1/3'>x</p>") + "</div>", 500D);
+
+        Assert.InRange(FindFlexShape(rendered, "p#mark").Width, expected - 0.5D, expected + 0.5D);
+    }
+
     [Fact]
     public void RoundedOverflow_ClipsAChildThatFillsItsParent() {
         OfficeRasterImage raster = RasterizeDetails("<div style='display:flex;width:40px;height:40px;overflow:hidden;border-radius:20px'>"
