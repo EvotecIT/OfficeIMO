@@ -6,6 +6,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
         private const string DefaultTableFooterColorArgb = "FFE8EAED";
         private const int DefaultGoogleSheetsRowCount = 1000;
         private const int DefaultGoogleSheetsColumnCount = 26;
+        private const long MaximumGoogleSheetsCells = 10_000_000L;
 
         internal static GoogleSheetsBatch Build(ExcelDocument document, GoogleSheetsSaveOptions options) {
             var plan = GoogleSheetsPlanBuilder.Build(document, options);
@@ -89,12 +90,12 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     });
                 }
 
-                foreach (var column in worksheet.Columns) {
+                foreach (var column in worksheet.Columns.Where(column => column.StartIndex <= columnCount)) {
                     batch.Add(new GoogleSheetsUpdateDimensionPropertiesRequest {
                         SheetName = worksheet.Name,
                         DimensionKind = GoogleSheetsDimensionKind.Columns,
                         StartIndex = column.StartIndex - 1,
-                        EndIndexExclusive = column.EndIndex,
+                        EndIndexExclusive = Math.Min(column.EndIndex, columnCount),
                         PixelSize = (column.Width?.CharacterCount) is double width ? ConvertExcelColumnWidthToPixels(width) : null,
                         Hidden = column.Hidden,
                         OutlineLevel = column.OutlineLevel,
@@ -113,7 +114,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                     });
                 }
 
-                AppendDimensionGroups(batch, worksheet);
+                AppendDimensionGroups(batch, worksheet, columnCount);
 
                 foreach (var table in worksheet.Tables) {
                     if (!tableStyleNoticeAdded && !string.IsNullOrWhiteSpace(table.StyleName)) {
@@ -249,7 +250,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
             long totalCells = 0L;
             foreach (GoogleSheetsAddSheetRequest sheet in batch.Requests.OfType<GoogleSheetsAddSheetRequest>()) {
                 totalCells = checked(totalCells + ((long)sheet.RowCount * sheet.ColumnCount));
-                if (totalCells > 10_000_000L) {
+                if (totalCells > MaximumGoogleSheetsCells) {
                     throw new NotSupportedException(
                         $"The compiled spreadsheet requires {totalCells.ToString(CultureInfo.InvariantCulture)} grid cells across all sheets, which exceeds Google Sheets limits.");
                 }
@@ -264,8 +265,8 @@ namespace OfficeIMO.Excel.GoogleSheets {
             GoogleSheetsSaveOptions options,
             out int rowCount,
             out int columnCount) {
-            rowCount = DefaultGoogleSheetsRowCount;
-            columnCount = DefaultGoogleSheetsColumnCount;
+            rowCount = 1;
+            columnCount = 1;
             string usedRange = worksheet.UsedRangeA1.Replace("$", string.Empty);
             if (ExcelA1.TryParseRange(usedRange, out _, out _, out int lastRow, out int lastColumn)) {
                 rowCount = Math.Max(rowCount, lastRow);
@@ -311,9 +312,7 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 rowCount = Math.Max(rowCount, row.Index);
             }
 
-            foreach (ExcelColumnInfo column in worksheet.Columns) {
-                columnCount = Math.Max(columnCount, column.EndIndex);
-            }
+            columnCount = Math.Max(columnCount, GetLastFormattedColumn(worksheet.Columns));
 
             if (worksheet.Protection != null
                 && options.Protection.UnprotectedRangesBySheet.TryGetValue(worksheet.Name, out var unprotectedRanges)) {
@@ -331,40 +330,44 @@ namespace OfficeIMO.Excel.GoogleSheets {
                 }
 
                 if (string.Equals(targetSheetName, worksheet.Name, StringComparison.OrdinalIgnoreCase)) {
-                    ExpandGridToIncludeNamedRange(rangeText, ref rowCount, ref columnCount);
+                    ExpandGridToInclude(rangeText, ref rowCount, ref columnCount);
                 }
             }
 
             rowCount = Math.Max(rowCount, worksheet.FrozenRowCount);
-            columnCount = Math.Max(columnCount, worksheet.FrozenColumnCount);
-            if (columnCount > 18_278 || checked((long)rowCount * columnCount) > 10_000_000L) {
+            columnCount = Math.Max(columnCount, Math.Max(worksheet.FrozenColumnCount, DefaultGoogleSheetsColumnCount));
+            // The spare rows of a new sheet are left out when only they would exceed the limit.
+            if ((long)Math.Max(rowCount, DefaultGoogleSheetsRowCount) * columnCount <= MaximumGoogleSheetsCells) {
+                rowCount = Math.Max(rowCount, DefaultGoogleSheetsRowCount);
+            }
+            if (columnCount > 18_278 || checked((long)rowCount * columnCount) > MaximumGoogleSheetsCells) {
                 throw new NotSupportedException(
                     $"Worksheet '{worksheet.Name}' requires a {rowCount} by {columnCount} grid, which exceeds Google Sheets limits.");
             }
         }
 
-        private static void ExpandGridToInclude(string a1Range, ref int rowCount, ref int columnCount) {
-            string normalizedRange = a1Range.Replace("$", string.Empty);
-            if (!ExcelA1.TryParseRange(normalizedRange, out _, out _, out int lastRow, out int lastColumn)) {
-                return;
+        /// <summary>
+        /// The last column with formatting of its own. Formatting that continues to Excel's last column covers the whole
+        /// sheet instead of describing used columns, so that block does not count.
+        /// </summary>
+        private static int GetLastFormattedColumn(IReadOnlyList<ExcelColumnInfo> columns) {
+            int openFrom = ExcelA1.MaxColumns + 1;
+            foreach (ExcelColumnInfo column in columns.OrderByDescending(column => column.EndIndex)) {
+                if (column.EndIndex < openFrom - 1) return column.EndIndex;
+                openFrom = Math.Min(openFrom, column.StartIndex);
             }
-
-            rowCount = Math.Max(rowCount, lastRow);
-            columnCount = Math.Max(columnCount, lastColumn);
+            return 0;
         }
 
-        private static void ExpandGridToIncludeNamedRange(string a1Range, ref int rowCount, ref int columnCount) {
+        // A range that ends at Excel's last row or column is open-ended there and is sent without that bound.
+        private static void ExpandGridToInclude(string a1Range, ref int rowCount, ref int columnCount) {
             string normalizedRange = a1Range.Replace("$", string.Empty);
             if (!ExcelA1.TryParseRange(normalizedRange, out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) {
                 return;
             }
 
-            if (firstRow != 1 || lastRow != ExcelA1.MaxRows) {
-                rowCount = Math.Max(rowCount, lastRow);
-            }
-            if (firstColumn != 1 || lastColumn != ExcelA1.MaxColumns) {
-                columnCount = Math.Max(columnCount, lastColumn);
-            }
+            rowCount = Math.Max(rowCount, lastRow == ExcelA1.MaxRows ? firstRow : lastRow);
+            columnCount = Math.Max(columnCount, lastColumn == ExcelA1.MaxColumns ? firstColumn : lastColumn);
         }
 
         private static string ResolveTitle(ExcelDocument document, ExcelWorkbookInfo workbookSnapshot, GoogleSheetsSaveOptions options) {

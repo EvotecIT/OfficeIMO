@@ -90,7 +90,8 @@ public static partial class ExcelOdsConverterExtensions {
                     targetSheet.AddChart(type, categories, series,
                         snapshot.RowIndex - 1L, snapshot.ColumnIndex - 1L,
                         new OfficeRect(snapshot.OffsetX, snapshot.OffsetY, snapshot.Width, snapshot.Height),
-                        snapshot.Title, snapshot.Name);
+                        OfficeIMO.Core.Internal.OfficeXmlCharacters.ReplaceOrNull(snapshot.Title),
+                        OfficeIMO.Core.Internal.OfficeXmlCharacters.ReplaceOrNull(snapshot.Name));
                     if (anchorCells.Add(coordinate)) materializedCells++;
                     converted++;
                 } catch (Exception exception) when (exception is InvalidOperationException or NotSupportedException or

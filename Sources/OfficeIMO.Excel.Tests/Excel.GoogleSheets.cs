@@ -1157,7 +1157,7 @@ namespace OfficeIMO.Tests {
                 using (var document = ExcelDocument.Create(filePath)) {
                     var data = document.AddSheet("Data");
                     data.Cell(1, 1).Value("Quantity");
-                    data.Range("A1:A1048576").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 10);
+                    data.Range("A1:A1048575").Validation().WholeNumber(ExcelDataValidationOperator.Between, 1, 10);
                     document.Save();
                 }
 

@@ -343,5 +343,65 @@ namespace OfficeIMO.Tests
                     File.Delete(path);
             }
         }
+
+        [Fact]
+        public void GoogleSheetsGridFollowsContentWhenFormattingCoversEveryColumn() {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(1, 1).Value("Value");
+            sheet.Cell(3, 28).Value("Last");
+            for (int column = 1; column <= 40; column++) sheet.ColumnWidth(column, ExcelColumnWidth.Characters(16));
+            sheet.Range("B2:B1048576").Validation().List("one", "two");
+            using ExcelDocument source = LoadWithColumns(document,
+                "<col min=\"1\" max=\"40\" width=\"16\" customWidth=\"1\"/><col min=\"41\" max=\"16384\" width=\"9\" hidden=\"1\" outlineLevel=\"1\" customWidth=\"1\"/>");
+
+            GoogleSheetsBatch batch = source.BuildGoogleSheetsBatch();
+
+            GoogleSheetsAddSheetRequest grid = Assert.Single(batch.Requests.OfType<GoogleSheetsAddSheetRequest>());
+            Assert.Equal((1000, 28), (grid.RowCount, grid.ColumnCount));
+            GoogleSheetsUpdateDimensionPropertiesRequest width = Assert.Single(
+                batch.Requests.OfType<GoogleSheetsUpdateDimensionPropertiesRequest>(),
+                request => request.DimensionKind == GoogleSheetsDimensionKind.Columns);
+            Assert.Equal((0, 28), (width.StartIndex, width.EndIndexExclusive));
+            Assert.Empty(batch.Requests.OfType<GoogleSheetsAddDimensionGroupRequest>());
+            GoogleSheetsApiGridRangePayload validation = Assert.Single(
+                GoogleSheetsApiPayloadBuilder.BuildBatchUpdatePayload(batch).Requests,
+                request => request.SetDataValidation != null).SetDataValidation!.Range;
+            Assert.Equal(1, validation.StartRowIndex);
+            Assert.Null(validation.EndRowIndex);
+            Assert.Equal(2, validation.EndColumnIndex);
+        }
+
+        [Fact]
+        public void GoogleSheetsGridKeepsLimitForUsedCells() {
+            using var document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Data");
+            sheet.Cell(20, 16384).Value("Last column");
+
+            GoogleSheetsAddSheetRequest grid = Assert.Single(
+                document.BuildGoogleSheetsBatch().Requests.OfType<GoogleSheetsAddSheetRequest>());
+            Assert.Equal((20, 16384), (grid.RowCount, grid.ColumnCount));
+
+            sheet.Cell(1000, 1).Value("Too many rows for that width");
+            Assert.Throws<NotSupportedException>(() => document.BuildGoogleSheetsBatch());
+        }
+
+        private static ExcelDocument LoadWithColumns(ExcelDocument document, string columns) {
+            var package = new MemoryStream();
+            document.Save(package);
+            using (var archive = new System.IO.Compression.ZipArchive(package, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+                System.IO.Compression.ZipArchiveEntry entry = archive.GetEntry("xl/worksheets/sheet1.xml")!;
+                string xml;
+                using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+                entry.Delete();
+                string replaced = System.Text.RegularExpressions.Regex.Replace(xml, "<(\\w+:)?cols>.*?</(\\w+:)?cols>",
+                    "<cols xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">" + columns + "</cols>");
+                Assert.NotEqual(xml, replaced);
+                using var writer = new StreamWriter(archive.CreateEntry("xl/worksheets/sheet1.xml").Open());
+                writer.Write(replaced);
+            }
+            package.Position = 0;
+            return ExcelDocument.Load(package);
+        }
     }
 }

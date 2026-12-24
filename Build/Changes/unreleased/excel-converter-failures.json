@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Reader.Excel",
+    "OfficeIMO.Excel.OpenDocument",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.Excel.GoogleSheets"
+  ],
+  "description": "More Excel workbooks convert to OpenDocument and Google Sheets. Formatting that covers every column no longer makes an ODS conversion take minutes or a Google Sheets export fail the cell limit; the exported grid follows the used cells. ODS conversion also accepts names for whole rows or columns, and replaces characters XML cannot hold with U+FFFD and reports it. The reader opens workbooks whose header picture markup uses an undeclared prefix."
+}
