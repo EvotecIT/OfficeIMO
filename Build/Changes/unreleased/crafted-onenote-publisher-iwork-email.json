@@ -6,7 +6,16 @@
     "OfficeIMO.Email",
     "OfficeIMO.OneNote",
     "OfficeIMO.Publisher",
-    "OfficeIMO.IWork"
+    "OfficeIMO.IWork",
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.Visio",
+    "OfficeIMO.Project",
+    "OfficeIMO.Access",
+    "OfficeIMO.Archives",
+    "OfficeIMO.Rtf",
+    "OfficeIMO.Reporting.Crystal"
   ],
-  "description": "Small damaged or crafted `.one`, `.pub`, `.pages`, `.numbers`, `.key`, `.msg`, `.eml` and TNEF files no longer exhaust memory, overflow the stack or keep a process busy for minutes. Content that a file refers to many times is decoded once or counted against a limit, and compound files whose streams claim the same sectors are rejected. Large iWork tables also load faster."
+  "description": "Small damaged or crafted `.one`, `.pub`, `.pages`, `.numbers`, `.key`, `.msg`, `.eml` and TNEF files no longer exhaust memory, overflow the stack or keep a process busy for minutes. Content that a file refers to many times is decoded once or counted against a limit, and compound files, including `.doc`, `.xls`, `.ppt`, `.vsd` and `.mpp`, are rejected when their streams claim the same sectors or their storage paths are far longer than the file. A OneNote section whose pages repeat the same content reports `IsContentComplete` as false. Large iWork tables also load faster."
 }

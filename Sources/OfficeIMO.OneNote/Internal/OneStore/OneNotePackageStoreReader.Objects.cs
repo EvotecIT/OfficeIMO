@@ -1,7 +1,7 @@
 namespace OfficeIMO.OneNote;
 
 internal static partial class OneNotePackageStoreReader {
-    private static List<PackageDecodedObject> ReadObjectGroup(
+    private static List<PackageObjectAccumulator> ReadObjectGroup(
         Stream stream,
         PackageDataElement group,
         OneNoteLoadOptions options) {
@@ -61,36 +61,19 @@ internal static partial class OneNotePackageStoreReader {
             }
         }
 
-        var decoded = new List<PackageDecodedObject>(order.Count);
-        foreach (PackageObjectAccumulator accumulator in order) {
-            OneNotePropertySet? propertySet = null;
-            // File-data objects carry an ObjectSpaceObjectPropSet in FSSHTTP even
-            // though their JCID does not set the IsPropertySet flag.
-            if (accumulator.PropertyData != null) {
-                Dictionary<uint, OneNoteExtendedGuid> mappings = BuildCompactIdMappings(
-                    accumulator.PropertyData,
-                    accumulator.ObjectReferences,
-                    accumulator.CellReferences,
-                    options,
-                    accumulator.Offset);
-                propertySet = OneNotePropertySetReader.Read(accumulator.PropertyData, mappings, options, (ulong)Math.Max(0, accumulator.Offset));
-            }
-            decoded.Add(new PackageDecodedObject(accumulator, propertySet));
-        }
-        return decoded;
+        return order;
     }
 
     private static void DeclareObjects(
         Stream stream,
-        List<PackageDecodedObject> objects,
+        List<PackageObjectAccumulator> objects,
         PackageRevisionElement revision,
         IReadOnlyDictionary<PackageGuidKey, PackageDataElement> blobs,
         PackageGraph graph,
         HashSet<PackageGuidKey> seenObjects,
         HashSet<Guid> fileDataIds,
         OneNoteLoadOptions options) {
-        foreach (PackageDecodedObject item in objects) {
-            PackageObjectAccumulator accumulator = item.Source;
+        foreach (PackageObjectAccumulator accumulator in objects) {
             if (graph.Objects.Count >= options.MaxObjects) {
                 throw OneNoteInput.Limit("ONENOTE_OBJECT_LIMIT", nameof(OneNoteLoadOptions.MaxObjects), options.MaxObjects, "The object declaration limit was exceeded.");
             }
@@ -106,7 +89,8 @@ internal static partial class OneNotePackageStoreReader {
                     throw OneNoteInput.Invalid("ONENOTE_PACKAGE_OBJECT_SPACE", "A property-set object is not associated with a storage cell.", accumulator.Offset);
                 }
                 record.SetRawPropertyBytes(accumulator.PropertyData);
-                record.PropertySet = item.PropertySet;
+                // Decoded after the object limit check, and kept for the other revisions that declare this object.
+                record.PropertySet = accumulator.PropertySet ??= ReadPropertySet(accumulator, accumulator.PropertyData, options);
                 ApplyFileDataProperties(record);
             }
             graph.Objects.Add(record);
@@ -136,6 +120,18 @@ internal static partial class OneNotePackageStoreReader {
                 graph.FileDataObjects.Add(new OneNoteFileDataStoreObject(fileDataId, OneNoteBinaryPayload.FromOwnedBytes(bytes)));
             }
         }
+    }
+
+    // File-data objects carry an ObjectSpaceObjectPropSet in FSSHTTP even
+    // though their JCID does not set the IsPropertySet flag.
+    private static OneNotePropertySet ReadPropertySet(PackageObjectAccumulator accumulator, byte[] propertyData, OneNoteLoadOptions options) {
+        Dictionary<uint, OneNoteExtendedGuid> mappings = BuildCompactIdMappings(
+            propertyData,
+            accumulator.ObjectReferences,
+            accumulator.CellReferences,
+            options,
+            accumulator.Offset);
+        return OneNotePropertySetReader.Read(propertyData, mappings, options, (ulong)Math.Max(0, accumulator.Offset));
     }
 
     private static PackageObjectDeclaration ReadDeclaration(Stream stream, FssHttpStreamObject item, OneNoteLoadOptions options) {
@@ -302,15 +298,7 @@ internal static partial class OneNotePackageStoreReader {
         internal IReadOnlyList<OneNoteExtendedGuid> ObjectReferences { get; set; } = Array.Empty<OneNoteExtendedGuid>();
         internal IReadOnlyList<FssHttpCellId> CellReferences { get; set; } = Array.Empty<FssHttpCellId>();
         internal OneNoteExtendedGuid? BlobElementId { get; set; }
-    }
-
-    private sealed class PackageDecodedObject {
-        internal PackageDecodedObject(PackageObjectAccumulator source, OneNotePropertySet? propertySet) {
-            Source = source;
-            PropertySet = propertySet;
-        }
-        internal PackageObjectAccumulator Source { get; }
-        internal OneNotePropertySet? PropertySet { get; }
+        internal OneNotePropertySet? PropertySet { get; set; }
     }
 
     private sealed class PackageCompactStream {

@@ -23,6 +23,7 @@ public sealed class RepeatedReferenceTests {
         Assert.Equal("Leaf", Assert.Single(Assert.Single(OneNoteElementTraversal.Enumerate(page).OfType<OneNoteParagraph>()).Runs).Text);
         Assert.Contains(loaded.Diagnostics, item => item.Code == "ONENOTE_REPEATED_CONTENT" &&
             item.LossKind == global::OfficeIMO.OfficeConversionLossKind.Omission);
+        Assert.False(loaded.IsContentComplete);
     }
 
     [Fact]
@@ -82,6 +83,30 @@ public sealed class RepeatedReferenceTests {
         Assert.Equal(new[] { 1, 0 }, loaded.Sections.Select(item => item.Pages.Count));
         Assert.Contains(loaded.Diagnostics, item => item.Code == "ONENOTE_TOC_SECTION_REPEATED");
         Assert.False(loaded.IsContentComplete);
+    }
+
+    [Fact]
+    public void RecognizedInkIsReadThroughTheShortestPath() {
+        var section = OneNoteSection.Create().Name("Ink");
+        var page = new OneNotePage { Title = "Ink" };
+        var ink = new OneNoteInk();
+        ink.Ink.Add(new global::OfficeIMO.Drawing.OfficeInkStroke { RecognizedText = "hello", LanguageId = 1033 }.AddPoint(0.1, 0.2).AddPoint(0.3, 0.4));
+        page.AddDirectContent(ink);
+        section.AddPage(page);
+        OneNoteWriteGraph graph = new OneNoteWriteGraphBuilder().BuildSection(section);
+        OneNoteWriteObjectSpace space = graph.ObjectSpaces.Single(item => item.Id.Equals(page.Id));
+        OneNoteWriteProperty Recognized(params OneNoteExtendedGuid[] ids) =>
+            new OneNoteWriteProperty(OneNoteSchema.RecognizedTextChildNodes, references: ids);
+        OneNoteExtendedGuid line = space.Objects.Single(item => item.Jcid == OneNoteSchema.JcidRecognizedTextLine).Id;
+        // The first branch reaches the line so late that its word lies past the supported depth.
+        for (uint index = 1; index <= 6; index++)
+            space.Objects.Add(new OneNoteWriteObject(Id(index), OneNoteSchema.JcidRecognizedTextLine, new[] { Recognized(index == 6 ? line : Id(index + 1)) }));
+        SetProperty(space, OneNoteSchema.JcidRecognizedTextRoot, Recognized(Id(1), line));
+
+        using OneNoteSection loaded = OneNoteSection.Load(new MemoryStream(OneNoteRevisionStoreWriter.Write(graph)));
+
+        OneNoteInk result = Assert.Single(OneNoteElementTraversal.Enumerate(Assert.Single(loaded.Pages)).OfType<OneNoteInk>());
+        Assert.Equal("hello", Assert.Single(result.Strokes).RecognizedText);
     }
 
     private static OneNoteWriteGraph BuildPage(out OneNoteWriteObjectSpace space) {

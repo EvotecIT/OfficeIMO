@@ -143,17 +143,23 @@ internal static partial class OneNoteSemanticMapper {
         var map = new Dictionary<OneNoteExtendedGuid, InkRecognitionValue>();
         OneNoteExtendedGuid? rootId = GetReferences(pageNode, OneNoteSchema.PageRecognizedTextContainer).FirstOrDefault();
         if (rootId == null) return map;
-        CollectInkRecognition(space, rootId, map, new HashSet<OneNoteExtendedGuid>(), 0);
+        // Level by level, so that an object first named deep in one branch is still read when a shorter path names it.
+        var visited = new HashSet<OneNoteExtendedGuid> { rootId };
+        var level = new List<OneNoteExtendedGuid> { rootId };
+        for (int depth = 0; depth <= 8 && level.Count > 0; depth++) {
+            var next = new List<OneNoteExtendedGuid>();
+            foreach (OneNoteExtendedGuid id in level) ReadInkRecognitionNode(space, id, map, visited, next);
+            level = next;
+        }
         return map;
     }
 
-    private static void CollectInkRecognition(
+    private static void ReadInkRecognitionNode(
         OneNoteMaterializedObjectSpace space,
         OneNoteExtendedGuid id,
         IDictionary<OneNoteExtendedGuid, InkRecognitionValue> map,
         HashSet<OneNoteExtendedGuid> visited,
-        int depth) {
-        if (depth > 8 || !visited.Add(id)) return;
+        List<OneNoteExtendedGuid> children) {
         OneNoteRevisionStoreObject? item = space.GetObject(id);
         if (item == null) return;
         if (item.Jcid.Value == OneNoteSchema.JcidRecognizedTextWord) {
@@ -171,7 +177,7 @@ internal static partial class OneNoteSemanticMapper {
             return;
         }
         foreach (OneNoteExtendedGuid childId in GetReferences(item, OneNoteSchema.RecognizedTextChildNodes)) {
-            CollectInkRecognition(space, childId, map, visited, depth + 1);
+            if (visited.Add(childId)) children.Add(childId);
         }
     }
 

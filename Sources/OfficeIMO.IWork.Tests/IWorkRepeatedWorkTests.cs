@@ -25,9 +25,11 @@ public sealed partial class IWorkBoundaryTests {
         IWorkLimitAssert.Throws(nameof(IWorkLoadOptions.MaxFormulaRenderingOperations), () => source.ReadNumbers());
     }
 
-    [Fact]
-    public void Oversized_list_level_vectors_do_not_replace_the_parent_levels() {
-        byte[] fields = BytesField(11, Enumerable.Repeat((byte)2, 100_000).ToArray());
+    [Theory]
+    [InlineData(65)]
+    [InlineData(100_000)]
+    public void Oversized_list_level_vectors_do_not_replace_the_parent_levels(int levels) {
+        byte[] fields = BytesField(11, new byte[levels]);
         using MemoryStream package = ListDeclarationPackage(IWorkDocumentKind.Numbers, fields);
 
         IWorkTextContent text = Assert.Single(ReadSelectedRichTable(

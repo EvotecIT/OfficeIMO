@@ -144,8 +144,8 @@ internal static partial class OneNoteSemanticMapper {
                 propertySetScope?.ReleaseTracked();
             }
         }
-        section.IsContentComplete = !pageMapping.HasUnavailableContent;
-        if (!section.IsContentComplete) {
+        section.IsContentComplete = !pageMapping.HasUnavailableContent && !pageMapping.HasRepeatedContent;
+        if (pageMapping.HasUnavailableContent) {
             section.DiagnosticList.Add(new OneNoteDiagnostic {
                 Code = "ONENOTE_SECTION_PAGE_OMITTED",
                 Message = "The section contains page series, current pages, conflicts, or version history that could not be read.",
@@ -271,21 +271,24 @@ internal static partial class OneNoteSemanticMapper {
                 if (element is OneNoteOutline outline && !outline.IsOutlineElementWrapper) page.OutlineList.Add(outline);
                 else if (element != null) page.DirectContentList.Add(element);
             }
-            if (placed.HasRepeats) pageMapping.MarkRepeatedContent();
             ApplyInkRecognition(page, ReadInkRecognition(space, pageNode));
 
+            bool titleRepeats = false;
             if (string.IsNullOrWhiteSpace(page.Title)) {
                 foreach (OneNoteExtendedGuid titleId in GetReferences(pageNode, StructureElementChildNodes)) {
                     OneNoteRevisionStoreObject? title = space.GetObject(titleId);
                     if (title?.Jcid.Value != JcidTitleNode) continue;
                     // The first title outline holds the title text; the outlines after it hold the page date and time.
+                    var placedInTitle = new PlacedObjects();
                     page.Title = string.Join(" ", GetReferences(title, ElementChildNodes).Take(1)
-                        .Select(id => BuildElement(space, id, materializer, options, 0, new PlacedObjects()))
+                        .Select(id => BuildElement(space, id, materializer, options, 0, placedInTitle))
                         .Where(element => element != null)
                         .SelectMany(EnumerateText)
                         .Where(text => !string.IsNullOrWhiteSpace(text))).Trim();
+                    titleRepeats |= placedInTitle.HasRepeats;
                 }
             }
+            if (placed.HasRepeats || titleRepeats) pageMapping.MarkRepeatedContent();
 
             PreserveUnknownObjects(page.UnknownObjectList, space);
             if (selectedRevision != null) return page;

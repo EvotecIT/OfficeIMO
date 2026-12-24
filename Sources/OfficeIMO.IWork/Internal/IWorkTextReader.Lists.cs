@@ -71,6 +71,7 @@ internal static partial class IWorkTextReader {
     private const int MaximumListLevels = 64;
     private const int MaximumVarintBytes = 10;
 
+    // Checked before decoding. A packed vector can still hold more levels than the limit, so its values are counted afterwards.
     private static bool HasTooManyLevels(IWorkWireMessage message, int field, bool packed) =>
         message.FieldCount(field) > MaximumListLevels
         || packed && message.EnumerateRepeatedBytes(field).Any(bytes => bytes.Length > MaximumListLevels * MaximumVarintBytes);
@@ -83,7 +84,7 @@ internal static partial class IWorkTextReader {
         if (typesComplete) {
             try {
                 types = message.GetRepeatedUnsigned(11, packed: true);
-                typesComplete = types.All(type => type <= 3); // None, image, string, number.
+                typesComplete = types.Count <= MaximumListLevels && types.All(type => type <= 3); // None, image, string, number.
             } catch (InvalidDataException exception) when (!IWorkProtobuf.IsLimitException(exception)) {
                 typesComplete = false;
             }
@@ -101,7 +102,7 @@ internal static partial class IWorkTextReader {
         if (numbersComplete) {
             try {
                 numbers = message.GetRepeatedUnsigned(15, packed: true);
-                numbersComplete = numbers.All(number => number <= 64);
+                numbersComplete = numbers.Count <= MaximumListLevels && numbers.All(number => number <= 64);
             } catch (InvalidDataException exception) when (!IWorkProtobuf.IsLimitException(exception)) {
                 numbersComplete = false;
             }
@@ -115,7 +116,7 @@ internal static partial class IWorkTextReader {
         if (tieredComplete) {
             try {
                 tiered = message.GetRepeatedUnsigned(25, packed: true);
-                tieredComplete = tiered.All(value => value <= 1);
+                tieredComplete = tiered.Count <= MaximumListLevels && tiered.All(value => value <= 1);
             } catch (InvalidDataException exception) when (!IWorkProtobuf.IsLimitException(exception)) {
                 tieredComplete = false;
             }
