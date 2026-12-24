@@ -594,6 +594,10 @@ public static partial class ExcelOdsConverterExtensions {
                     }
                 }
                 var cellLengths = new long?[cellRuns.Count];
+                // The text budget only shrinks, so a run whose copy didn't fit once is never visited again.
+                List<int> activeRuns = Enumerable.Range(0, cellRuns.Count).ToList();
+                var rejectedRuns = new HashSet<int>();
+                bool layoutOnly = false;
                 for (long row = rowRun.StartRow; row < lastRowExclusive; row++) {
                     int excelRow = checked((int)row + 1);
                     bool needsIndividualLayout = hiddenRowRun || rowHeight.HasValue && !uniformDefaultRowHeight.HasValue;
@@ -609,8 +613,10 @@ public static partial class ExcelOdsConverterExtensions {
                     } else if (rowHeight.HasValue && uniformDefaultRowHeight.HasValue) {
                         rowLayouts++;
                     }
+                    if (layoutOnly) continue;
 
-                    for (int cellIndex = 0; cellIndex < cellRuns.Count; cellIndex++) {
+                    long expandedBeforeRow = expandedCells;
+                    foreach (int cellIndex in activeRuns) {
                         OdsCellRun cellRun = cellRuns[cellIndex];
                         long cellColumnEnd = SaturatingAdd(cellRun.StartColumn, cellRun.RepeatCount);
                         long lastColumnExclusive = Math.Min(cellColumnEnd, effective.MaxColumns);
@@ -634,7 +640,11 @@ public static partial class ExcelOdsConverterExtensions {
                             if (expandedCells >= effective.MaxCells) { truncated = true; break; }
                             if (row > rowRun.StartRow || column > cellRun.StartColumn) {
                                 long length = cellLengths[cellIndex] ??= GetRepeatedLength(cellRun);
-                                if (length > maxRepeatedCharacters - repeatedCharacters) { truncated = true; break; }
+                                if (length > maxRepeatedCharacters - repeatedCharacters) {
+                                    truncated = true;
+                                    rejectedRuns.Add(cellIndex);
+                                    break;
+                                }
                                 repeatedCharacters += length;
                             }
                             expandedCells++;
@@ -743,6 +753,17 @@ public static partial class ExcelOdsConverterExtensions {
                     if (unsupportedInheritedBlankStyles < int.MaxValue && inheritedUnserializedTail)
                         unsupportedInheritedBlankStyles++;
                     if (expandedCells >= effective.MaxCells) break;
+                    if (rejectedRuns.Count > 0) {
+                        activeRuns.RemoveAll(rejectedRuns.Contains);
+                        rejectedRuns.Clear();
+                        if (expandedCells == expandedBeforeRow) {
+                            // No copy fits any more: the remaining rows only carry their height and visibility.
+                            if (!needsIndividualLayout) break;
+                            layoutOnly = true;
+                            lastRowExclusive = Math.Min(lastRowExclusive,
+                                SaturatingAdd(row + 1, effective.MaxRowLayoutRows - materializedRowLayouts));
+                        }
+                    }
                 }
                 if (expandedCells >= effective.MaxCells) break;
             }
@@ -878,9 +899,10 @@ public static partial class ExcelOdsConverterExtensions {
 
     /// <summary>The characters one more copy of a repeated cell adds. A note counts its worksheet drawing shape as well.</summary>
     private static long GetRepeatedLength(OdsCellRun cell) {
-        long length = cell.Text.Length + (long)(cell.Formula?.Length ?? 0) + (cell.HyperlinkHref?.Length ?? 0);
+        long length = Math.Max(cell.Text.Length, cell.Value.LexicalValue.Length) +
+            (long)(cell.Formula?.Length ?? 0) + (cell.HyperlinkHref?.Length ?? 0);
         foreach (OdsAnnotation annotation in cell.Annotations)
-            length += CommentShapeCharacters + annotation.Text.Length + (annotation.Creator?.Length ?? 0);
+            length += CommentShapeCharacters + FormatAnnotationForExcel(annotation).Length + (annotation.Creator?.Length ?? 0);
         return length;
     }
 

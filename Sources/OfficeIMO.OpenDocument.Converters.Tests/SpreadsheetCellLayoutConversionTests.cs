@@ -518,4 +518,56 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         Assert.Equal(2001, Assert.Single(output.Inspect().Worksheets).Cells.Count);
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "expansion-limits");
     }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RepeatedRowsKeepTheirShortCellsAndTheRowsAfterThemOnceLongCopiesAreDropped(bool withShortCell) {
+        const int longCells = 100;
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Data");
+        for (int column = 0; column < longCells; column++)
+            sheet.Cell(0, column).Text(new string((char)('a' + column % 26), 32_000));
+        if (withShortCell) sheet.Cell(0, longCells).Text("s");
+        sheet.Cell(1, 0).Text("after");
+        source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-row").First()
+            .SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 1_000);
+        source.Package.MarkXmlDirty("content.xml");
+
+        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
+        using ExcelDocument output = result.Value;
+
+        var cells = Assert.Single(output.Inspect().Worksheets).Cells;
+        Assert.Equal(withShortCell ? 1_000 : 0, cells.Count(cell => cell.Column == longCells + 1));
+        // The first row of long cells, then no more than 64 million characters of copies.
+        Assert.InRange(cells.Count(cell => cell.Column <= longCells), longCells + 1_900, longCells + 2_001);
+        Assert.Contains(cells, cell => cell.Row == 1_001 && cell.Column == 1);
+        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "expansion-limits");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void HiddenStringValuesAndNoteNamesCountTowardsTheRepeatBudget(bool note) {
+        string text = new string('x', 32_000);
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Data");
+        sheet.Cell(0, 0).Text("v");
+        if (note) sheet.Cell(0, 0).AddAnnotation("n", name: text);
+        source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-row").First()
+            .SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 4_000);
+        if (!note) {
+            XElement cell = source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-cell").First();
+            cell.SetAttributeValue(OdfNamespaces.Office + "value-type", "string");
+            cell.SetAttributeValue(OdfNamespaces.Office + "string-value", text);
+            cell.Elements(OdfNamespaces.Text + "p").Remove();
+        }
+        source.Package.MarkXmlDirty("content.xml");
+
+        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
+        using ExcelDocument output = result.Value;
+
+        Assert.InRange(Assert.Single(output.Inspect().Worksheets).Cells.Count, 1_900, 2_001);
+        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "expansion-limits");
+    }
 }

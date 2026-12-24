@@ -59,4 +59,31 @@ public sealed class PowerPointCustomGeometryLengthTests {
 
         Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == "unsupported-custom-geometry");
     }
+
+    [Theory]
+    [InlineData(PowerPointPdfPageLayout.Slides)]
+    [InlineData(PowerPointPdfPageLayout.NotesPages)]
+    [InlineData(PowerPointPdfPageLayout.Handouts)]
+    public void ZeroSlideWidthIsRefusedInEveryPageLayout(PowerPointPdfPageLayout layout) {
+        using var document = PowerPointDocument.Create();
+        document.AddSlide().AddRectangle(OfficeLength.Points(10), OfficeLength.Points(10),
+            OfficeLength.Points(20), OfficeLength.Points(20));
+        using var package = new MemoryStream();
+        byte[] bytes = document.ToBytes();
+        package.Write(bytes, 0, bytes.Length);
+        using (var archive = new System.IO.Compression.ZipArchive(package, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            System.IO.Compression.ZipArchiveEntry entry = archive.GetEntry("ppt/presentation.xml")!;
+            System.Xml.Linq.XDocument xml;
+            using (Stream input = entry.Open()) xml = System.Xml.Linq.XDocument.Load(input);
+            xml.Descendants().Single(element => element.Name.LocalName == "sldSz").SetAttributeValue("cx", 0);
+            entry.Delete();
+            using Stream output = archive.CreateEntry("ppt/presentation.xml").Open();
+            xml.Save(output);
+        }
+        package.Position = 0;
+        using var damaged = PowerPointDocument.Load(package);
+
+        Assert.Throws<InvalidDataException>(() =>
+            damaged.SaveAsPdf(new MemoryStream(), new PowerPointPdfExportOptions { PageLayout = layout }));
+    }
 }
