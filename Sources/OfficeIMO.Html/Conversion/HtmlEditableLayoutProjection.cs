@@ -209,6 +209,8 @@ internal static partial class HtmlEditableLayoutProjector {
         IReadOnlyList<IHtmlStyleElement> callerStyles = HtmlRenderAdditionalStylesheetApplier.Apply(
             adapterDocument, options.AdditionalStylesheets.ToList());
         options.AdditionalStylesheets.Clear();
+        options.EnableEditableLayoutRegions = true;
+        options.OmitLegacyMarkupHints = true;
         HtmlComputedStyleSet computedStyles = HtmlComputedStyleEngine.ComputeForRendering(
             adapterDocument, options, effectiveLimits);
         IReadOnlyDictionary<IElement, HtmlComputedStyle> styles = computedStyles.Elements;
@@ -326,7 +328,6 @@ internal static partial class HtmlEditableLayoutProjector {
                 System.Globalization.CultureInfo.InvariantCulture));
         }
 
-        options.EnableEditableLayoutRegions = true;
         HtmlRenderDocument rendered = HtmlRenderEngine.Render(
             adapterDocument, options, document, effectiveLimits);
         double continuousSurfaceHeight = rendered.Pages.Count == 0

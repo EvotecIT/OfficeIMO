@@ -123,7 +123,7 @@ namespace OfficeIMO.PowerPoint.Tests {
                 });
             Assert.False(HasLoadedSlideXml(loaded.Slides[0]));
             if (withinCharacterLimit) Assert.NotEmpty(loaded.ToBytes());
-            else Assert.Throws<System.Xml.XmlException>(() => loaded.ToBytes());
+            else Assert.Throws<OfficeLimitExceededException>(() => loaded.ToBytes());
         }
 
         [Fact]

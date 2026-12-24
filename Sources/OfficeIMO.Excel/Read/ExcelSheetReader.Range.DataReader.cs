@@ -160,6 +160,12 @@ namespace OfficeIMO.Excel {
             }
 
             ValidateDataReaderBufferedRows(_opt, Math.Min(rows, chunkRows), cols);
+            if (schemaSampleRows == 0
+                && CanUseRangeStreamXmlReader()
+                && TryCreateUtf8SourceToWorksheetEnd(r1, c1, r2, cols, ct, out ExcelUtf8RangeRowSource? source)) {
+                return new ExcelXmlRangeDataReader(this, r1, c1, r2, c2, cols, headersInFirstRow, _opt, ct,
+                    source, utf8SourceFirstColumn: c1, trackCellPresence: trackCellPresence);
+            }
 
             IEnumerable<RangeChunk> chunks = ReadRangeStreamForDataReader(a1Range, chunkRows, mode, ct, trackCellPresence);
             return new ExcelRangeDataReader(chunks, r1, r2, cols, headersInFirstRow, schemaSampleRows, _opt, _dateSystem, ct);
@@ -529,7 +535,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 _columnNames = headersInFirstRow
-                    ? ExcelHeaderNameHelper.BuildUniqueHeaders(fieldCount, c => GetHeaderText(headerValues, c), options.NormalizeHeaders)
+                    ? ExcelHeaderNameHelper.BuildUniqueHeaders(fieldCount, c => GetHeaderText(headerValues, c, options.Culture), options.NormalizeHeaders)
                     : CreateGeneratedColumnNames(fieldCount);
 
                 _prefetchedRows = new List<object?[]>(Math.Min(schemaSampleRows, 1024));
@@ -849,9 +855,9 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            private static string? GetHeaderText(object?[]? headerValues, int ordinal) =>
+            private static string? GetHeaderText(object?[]? headerValues, int ordinal, CultureInfo culture) =>
                 headerValues != null && ordinal < headerValues.Length
-                    ? MaterializeDataReaderValue(headerValues[ordinal])?.ToString() : null;
+                    ? ExcelCellValueText.FormatHeader(MaterializeDataReaderValue(headerValues[ordinal]), culture) : null;
 
             private static string[] CreateGeneratedColumnNames(int fieldCount) {
                 var names = new string[fieldCount];

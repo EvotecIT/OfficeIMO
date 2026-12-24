@@ -9,11 +9,13 @@ public sealed partial class RtfDocument {
         return ApplyParagraphListFormatting(ApplyParagraphInheritance(result));
     }
 
-    internal RtfParagraph GetParagraphFormatting(RtfParagraph paragraph) => ApplyParagraphListFormatting(ApplyParagraphInheritance(BindFormattingView(paragraph.CopyFormattingView())));
+    internal RtfParagraph GetParagraphFormatting(RtfParagraph paragraph) => ApplyParagraphListFormatting(ApplyParagraphInheritance(BindFormattingView(paragraph.CopyFormattingView(), paragraph)));
 
-    // Colours set through the public members get table indexes before inheritance compares indexes.
-    private T BindFormattingView<T>(T view) where T : IRtfColorElement {
-        foreach (IRtfColorElement style in _styles) style.BindColors(this);
+    // Colours set through the public members get table indexes before inheritance compares indexes. Only the styles this
+    // view inherits from matter, and a stylesheet can be long, so the others are left for the whole-document binding.
+    private T BindFormattingView<T>(T view, RtfParagraph paragraph, RtfRun? run = null) where T : IRtfColorElement {
+        foreach (IRtfColorElement style in GetFormattingStyleChain(paragraph.StyleId ?? 0, RtfStyleKind.Paragraph)) style.BindColors(this);
+        if (run != null) foreach (IRtfColorElement style in GetFormattingStyleChain(run.StyleId, RtfStyleKind.Character)) style.BindColors(this);
         view.BindColors(this);
         return view;
     }
@@ -104,7 +106,7 @@ public sealed partial class RtfDocument {
         return ApplyRunInheritance(paragraph, result);
     }
 
-    internal RtfRun GetRunFormatting(RtfParagraph paragraph, RtfRun run) => ApplyRunInheritance(paragraph, BindFormattingView(run.CopyFormattingView()));
+    internal RtfRun GetRunFormatting(RtfParagraph paragraph, RtfRun run) => ApplyRunInheritance(paragraph, BindFormattingView(run.CopyFormattingView(), paragraph, run));
 
     private RtfRun ApplyRunInheritance(RtfParagraph paragraph, RtfRun result) {
         IEnumerable<RtfStyle> styles = GetFormattingStyleChain(result.StyleId, RtfStyleKind.Character).Reverse();
@@ -153,11 +155,33 @@ public sealed partial class RtfDocument {
         return (alignment.Value, paragraphDirection ?? direction);
     }
 
+    // Word stops at ten levels. Each paragraph and run walks its chain, so an endless one would make a small file slow.
+    private const int MaxFormattingStyleDepth = 64;
+
+    private Dictionary<(int Id, RtfStyleKind Kind), RtfStyle>? _styleIndex;
+
+    private RtfStyle? FindStyle(int id, RtfStyleKind kind) {
+        if (_styles.Count == 0) return null;
+        Dictionary<(int Id, RtfStyleKind Kind), RtfStyle>? index = _styleIndex;
+        if (index != null && index.TryGetValue((id, kind), out RtfStyle? indexed)) return indexed;
+        if (index != null) return null;
+        // The last definition wins. Adding a style or changing its kind starts a new index.
+        index = new Dictionary<(int Id, RtfStyleKind Kind), RtfStyle>();
+        foreach (RtfStyle style in _styles) {
+            style.IndexOwner = this;
+            index[(style.Id, style.Kind)] = style;
+        }
+        _styleIndex = index;
+        return index.TryGetValue((id, kind), out RtfStyle? found) ? found : null;
+    }
+
+    internal void ResetStyleIndex() => _styleIndex = null;
+
     private IReadOnlyList<RtfStyle> GetFormattingStyleChain(int? id, RtfStyleKind kind) {
         var chain = new Stack<RtfStyle>();
         var visited = new HashSet<int>();
-        while (id.HasValue && visited.Add(id.Value)) {
-            RtfStyle? current = Styles.LastOrDefault(style => style.Id == id.Value && style.Kind == kind);
+        while (id.HasValue && chain.Count < MaxFormattingStyleDepth && visited.Add(id.Value)) {
+            RtfStyle? current = FindStyle(id.Value, kind);
             if (current == null) break;
             chain.Push(current);
             id = current.BasedOnStyleId;

@@ -178,6 +178,12 @@ public sealed partial class OfficeWorkflowRunner {
             if (pdfAConversion is not null && (!IsPdfAProfile(pdfAConversion.Profile) || !Enum.IsDefined(typeof(OfficeIMO.Pdf.PdfAAttachmentPolicy), pdfAConversion.Attachments)))
                 throw new ArgumentException("Choose a PDF/A-2b, 2u, 3b, 3u, 4 or 4f profile and a defined attachment policy.", nameof(request));
         }
+        if (request.PdfOptimization is not null) {
+            if (request.Operation != OfficeWorkflowOperation.Optimize)
+                throw new ArgumentException("PDF optimization settings are valid only for Optimize.", nameof(request));
+            if (request.OutputProfile != OfficeConversionProfile.Faithful)
+                throw new ArgumentException("Choose either PDF optimization settings or an output profile.", nameof(request));
+        }
         bool securityOutput = request.Operation is OfficeWorkflowOperation.ProtectPdf or OfficeWorkflowOperation.RemovePdfProtection;
         if (request.Operation == OfficeWorkflowOperation.ProtectPdf) {
             if (encryption is null || !OfficeRuntimeCompatibility.IsDefined(encryption.Algorithm))
@@ -234,7 +240,8 @@ public sealed partial class OfficeWorkflowRunner {
             inputStream, request.ComparisonStream, request.OutputStream, encryption, request.PdfOwnerPassword ?? request.PdfPassword,
             request.OutputSigner, signatureOptions, request.OutputSignatureValidator, conversionOptions, scanCleanup, registration, registeredSettings, wordImageOptimization, providerPackage,
             request.PageSelector, request.MaxExtractedPages, request.ComparisonExpectedPages, request.ComparisonActualPages, unifiedOptions,
-            pdfAConversion);
+            pdfAConversion,
+            request.PdfOptimization?.Clone());
     }
 
     private static bool IsPdfAProfile(OfficeIMO.Pdf.PdfComplianceProfile profile) => profile is OfficeIMO.Pdf.PdfComplianceProfile.PdfA2B or

@@ -73,6 +73,9 @@ internal static class BrowserPortablePdfProfile {
     internal static IReadOnlyList<string> FontCoverage => Data.Value.Coverage;
     internal static IReadOnlyList<PdfFontFamilySubstitution> FontFamilySubstitutions =>
         Data.Value.Substitutions;
+    internal static PdfEmbeddedFontFamily DefaultPdfFontFamily => Data.Value.DefaultPdfFontFamily;
+    /// <summary>The fallback set for PDF text, once its assembly is loaded; otherwise null.</summary>
+    internal static PdfEmbeddedFontFallbackSet? PdfFontFallbacks => Fallback?.PdfFontFallbacks;
     internal static byte[] CarlitoRegularBytes => Data.Value.CarlitoRegular;
 
     /// <summary>The Japanese, Arabic and symbol fallbacks, once their assembly is loaded; otherwise null.</summary>

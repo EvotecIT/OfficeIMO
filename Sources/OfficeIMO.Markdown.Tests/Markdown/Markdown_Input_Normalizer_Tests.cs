@@ -8,8 +8,78 @@ public class Markdown_Input_Normalizer_Tests {
     public void Normalize_DefaultOptions_LeavesInputUnchanged() {
         var markdown = "**Status\nHEALTHY** and `a\nb`";
 
-        var normalized = MarkdownInputNormalizer.Normalize(markdown);
+        var normalized = MarkdownInputNormalizer.Normalize(markdown, new MarkdownInputNormalizationOptions());
         Assert.Equal(markdown, normalized);
+    }
+
+    [Theory]
+    [InlineData("Run `a:****b**** 1)x`")]
+    [InlineData("Run ``a ` ****b****``")]
+    [InlineData("Run `first\n1)second ****b****` now")]
+    [InlineData("```\na\u200Bb ****c****\n1)x\n```")]
+    [InlineData("```\n- **CPU:** healthy\n#\n## Title\n```")]
+    [InlineData("Run `x\n2. first\n3. second\nend`")]
+    [InlineData("Run \\``x ->**label**`")]
+    [InlineData("Run ``x\n` y`` and ``use \\`x\\` here``")]
+    [InlineData("Text\n\n    1. a\n    2. b\n")]
+    [InlineData("Run `a\n    # x ->**label**\nb`")]
+    public void Normalize_LeavesCodeAlone(string markdown) {
+        var options = new MarkdownInputNormalizationOptions()
+            .ApplyPreset(MarkdownInputNormalizationPreset.IntelligenceXTranscript)
+            .SeparateOrderedListItems();
+
+        Assert.Equal(markdown, MarkdownInputNormalizer.Normalize(markdown, options));
+    }
+
+    [Theory]
+    [InlineData("A stray ` tick and ****bold****", "A stray ` tick and **bold**")]
+    [InlineData("A stray ` tick\n\nand ****bold**** with ` another", "A stray ` tick\n\nand **bold** with ` another")]
+    public void Normalize_StillRepairsTextAfterABacktickThatOpensNoCode(string markdown, string expected) {
+        var options = new MarkdownInputNormalizationOptions { NormalizeLooseStrongDelimiters = true };
+
+        Assert.Equal(expected, MarkdownInputNormalizer.Normalize(markdown, options));
+    }
+
+    [Theory]
+    [InlineData("\uFEFF~~~text\n****a****\n~~~", "~~~text\n****a****\n~~~")]
+    [InlineData("  \uFEFF~~~text\n****a****\n  ~~~", "  ~~~text\n****a****\n  ~~~")]
+    [InlineData("> \uFEFF~~~text\n> ****a****\n> ~~~", "> ~~~text\n> ****a****\n> ~~~")]
+    [InlineData("\uFEFF```json{\"a\":1}\n```", "```json\n{\"a\":1}\n```")]
+    public void Normalize_FindsFenceAfterByteOrderMark(string markdown, string expected) {
+        var options = new MarkdownInputNormalizationOptions {
+            NormalizeZeroWidthSpacingArtifacts = true,
+            NormalizeLooseStrongDelimiters = true,
+            NormalizeCompactFenceBodyBoundaries = true
+        };
+
+        Assert.Equal(expected, MarkdownInputNormalizer.Normalize(markdown, options));
+    }
+
+    [Theory]
+    [InlineData("# `Title\n****body****\n`", "# `Title\n**body**\n`")]
+    [InlineData("`Title\n===\n****body****\n`", "`Title\n===\n**body**\n`")]
+    [InlineData("Before `a\n> ****bold****\nend`", "Before `a\n> **bold**\nend`")]
+    [InlineData("> `first\n>\n> ****body****\n> `", "> `first\n>\n> **body**\n> `")]
+    [InlineData("> # `Title\n> ****body****\n> `", "> # `Title\n> **body**\n> `")]
+    [InlineData("| `heading | value |\n| --- | --- |\n| ****body**** | ` |", "| `heading | value |\n| --- | --- |\n| **body** | ` |")]
+    [InlineData("> Before `a\n> ****code****`", "> Before `a\n> ****code****`")]
+    [InlineData("Before `a\n01. ****bold****\nend`", "Before `a\n01. **bold**\nend`")]
+    [InlineData("- `one\n- ****two****\n- three`", "- `one\n- **two**\n- three`")]
+    [InlineData("Before `a\n- ****bold****\nend`", "Before `a\n- **bold**\nend`")]
+    [InlineData("Before `a\n2. ****code****`", "Before `a\n2. ****code****`")]
+    public void Normalize_BacktickDoesNotPairAcrossBlocks(string markdown, string expected) {
+        var options = new MarkdownInputNormalizationOptions { NormalizeLooseStrongDelimiters = true };
+
+        Assert.Equal(expected, MarkdownInputNormalizer.Normalize(markdown, options));
+    }
+
+    [Theory]
+    [InlineData("- **Usage:**\n```\ncode\n```", "- Usage\n```\ncode\n```")]
+    [InlineData("- **CPU:** healthy\r\n\r\nNext", "- CPU **healthy**\r\n\r\nNext")]
+    public void Normalize_MetricRepairsStayOnTheirLine(string markdown, string expected) {
+        var options = new MarkdownInputNormalizationOptions { NormalizeCollapsedMetricChains = true };
+
+        Assert.Equal(expected, MarkdownInputNormalizer.Normalize(markdown, options));
     }
 
     [Fact]
@@ -895,5 +965,23 @@ Top-IDs(AD1/AD2)
 
         var normalized = MarkdownInputNormalizer.Normalize(markdown, options);
         Assert.Equal(markdown, normalized);
+    }
+
+    [Theory]
+    [InlineData("- parent\n  ```\n  code\n  ```\n    1. first\n    2. second", "- parent\n  ```\n  code\n  ```\n    1. first\n\n    2. second")]
+    [InlineData("---\n\n    1. a\n    2. b", "---\n\n    1. a\n    2. b")]
+    [InlineData("* * *\n\n    1. a\n    2. b", "* * *\n\n    1. a\n    2. b")]
+    public void SeparateOrderedListItems_KnowsWhetherAListIsOpen(string source, string expected) {
+        Assert.Equal(expected, MarkdownInputNormalizer.Normalize(source, new MarkdownInputNormalizationOptions { SeparateOrderedListItems = true }));
+    }
+
+    [Theory]
+    [InlineData("Run `a\n\t# x ->**label**\nb`")]
+    [InlineData("Run `a\n\u200Bb`")]
+    public void Normalize_LeavesInlineCodeOverSeveralLines(string source) {
+        Assert.Equal(source, MarkdownInputNormalizer.Normalize(source, new MarkdownInputNormalizationOptions {
+            NormalizeTightArrowStrongBoundaries = true,
+            NormalizeZeroWidthSpacingArtifacts = true
+        }));
     }
 }

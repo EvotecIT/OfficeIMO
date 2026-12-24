@@ -39,13 +39,13 @@ internal static partial class RtfPdfConverter {
         }
 
         ApplyHeaderFooters(document, firstPageSetup, pdfOptions, normalized,
-            document.Sections.Count == 0 ? document.HeaderFooters : document.GetEffectiveHeaderFooters(document.Sections[0]));
+            document.Sections.Count == 0 ? document.HeaderFooters : normalized.GetEffectiveHeaderFooters(document, document.Sections[0]));
 
         PdfCore.PdfDocument pdf = PdfCore.PdfDocument.CreateForImportedLayout(pdfOptions);
         ApplyMetadata(document, pdf, normalized);
         PdfRenderState state = new PdfRenderState(document, fontSlots, pdf.Options);
         ApplyHeaderFooterContent(document, firstPageSetup, pdf, pdf.Options, normalized, state,
-            document.Sections.Count == 0 ? document.HeaderFooters : document.GetEffectiveHeaderFooters(document.Sections[0]),
+            document.Sections.Count == 0 ? document.HeaderFooters : normalized.GetEffectiveHeaderFooters(document, document.Sections[0]),
             build => pdf.Header(build), build => pdf.Footer(build));
 
         RenderDocumentBlocks(document, pdf, normalized, state, documentDefaults);

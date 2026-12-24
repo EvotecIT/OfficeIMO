@@ -88,7 +88,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             bool textLineMetrics = !emptyAtomicBaseline
                 && TryResolveTextOnlyLineMetrics(current, paragraphStyle, ref lineHeight, out resolvedTextBaseline, out ordinaryLineCarrier);
             alignTextBaseline |= textLineMetrics;
-            double baseline = emptyAtomicBaseline ? resolvedEmptyBaseline : textLineMetrics ? resolvedTextBaseline : alignTextBaseline || current.HasReplacedImage
+            double baseline = emptyAtomicBaseline ? resolvedEmptyBaseline : textLineMetrics ? resolvedTextBaseline : alignTextBaseline || current.SharesAtomicBaseline
                 ? ResolveInlineSharedBaseline(current, paragraphStyle, ref lineHeight)
                 : current.ResolveBaseline(paragraphStyle);
             AlignedInlineLine? aligned = current.AlignedMetrics ?? ResolveAlignedInlineLine(current, paragraphStyle);
@@ -164,7 +164,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 } else if (segment.Run.AtomicBlock != null) {
                     HtmlRenderFlowBlock atomic = segment.Run.AtomicBlock;
                     double atomicBaseline = segment.Run.AtomicBaseline ?? atomic.Height;
-                    double atomicY = lineY + Math.Max(0D, (current.HasReplacedImage || emptyAtomicBaseline ? baseline : lineHeight) - atomicBaseline);
+                    double atomicY = lineY + Math.Max(0D, (current.SharesAtomicBaseline || emptyAtomicBaseline ? baseline : lineHeight) - atomicBaseline);
                     if (segment.Run.Style.TableVerticalAlignment == "top") atomicY = lineY;
                     if (aligned != null && aligned.AtomicTops.TryGetValue(segment.Run, out double alignedTop))
                         atomicY = lineY + aligned.Baseline + alignedTop;
@@ -178,8 +178,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     }
                     EnsureInlineStackingOwner(segment.Run.OwnerElement, formattingContainer, ownedVisuals);
                     if (segment.Run.Style.PaintVisible) {
+                        // An enclosing inline-block takes the baseline of this line, not of the text inside a box on it.
+                        double enclosingBaseline = segment.Run.Style.TableVerticalAlignment == "baseline" ? atomicBaseline : lineY + baseline - atomicY;
                         foreach (HtmlRenderVisual visual in atomic.Visuals) {
                             HtmlRenderVisual translated = visual.Translate(x, atomicY, visuals.Count);
+                            if (!visual.IsOutOfFlowPaint) {
+                                translated.InlineBaselineInset = enclosingBaseline - (visual.Y - visual.RelativePaintOffsetY) - visual.Height;
+                            }
                             if (Math.Abs(segment.Run.PaintOffsetX) > 0.0001D || Math.Abs(segment.Run.PaintOffsetY) > 0.0001D) {
                                 translated = translated.TranslateRelativePaint(segment.Run.PaintOffsetX, segment.Run.PaintOffsetY, visuals.Count);
                             }
@@ -223,16 +228,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     EnsureInlineStackingOwner(segment.Run.OwnerElement, formattingContainer, ownedVisuals);
                 } else if (segment.Text.Length > 0) {
                     double segmentBaseline = aligned != null ? ResolveAlignedTextBaseline(aligned, segment) : baseline;
-                    double textLineHeight = current.HasReplacedImage || alignTextBaseline || emptyAtomicBaseline ? segment.Run.Style.LineHeight : lineHeight;
+                    double textLineHeight = current.SharesAtomicBaseline || alignTextBaseline || emptyAtomicBaseline ? segment.Run.Style.LineHeight : lineHeight;
                     double paintLineHeight = textLineHeight;
-                    if (current.HasReplacedImage || alignTextBaseline || emptyAtomicBaseline) {
+                    if (current.SharesAtomicBaseline || alignTextBaseline || emptyAtomicBaseline) {
                         // A smaller run shares the line baseline without extending
                         // its inherited leading below the containing line box.
                         double baselineOffset = Math.Max(0D, segmentBaseline - segment.Run.Style.Font.Size);
                         paintLineHeight = Math.Min(textLineHeight, Math.Max(0.01D, lineHeight - baselineOffset));
                         if (!textLineMetrics) textLineHeight = paintLineHeight;
                     }
-                    ResolveInlineTextVerticalPlacement(segment, current.HasReplacedImage || alignTextBaseline || emptyAtomicBaseline, lineY,
+                    ResolveInlineTextVerticalPlacement(segment, current.SharesAtomicBaseline || alignTextBaseline || emptyAtomicBaseline, lineY,
                         paintLineHeight, segmentBaseline, textLineMetrics, out double textY, out double paintHeight,
                         out double paintTopOverflow);
                     // A legal zero CSS line height still paints glyphs. Retain that

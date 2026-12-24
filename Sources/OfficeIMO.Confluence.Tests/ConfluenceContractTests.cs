@@ -104,6 +104,19 @@ public sealed class ConfluenceContractTests {
     }
 
     [Fact]
+    public void PageDatesFollowTheCultureOfTheExport() {
+        var page = new ConfluencePage { Body = new ConfluencePageBodies { AtlasDocFormat = new ConfluencePageBody {
+            Representation = "atlas_doc_format",
+            Value = """{"version":1,"type":"doc","content":[{"type":"paragraph","content":[{"type":"date","attrs":{"timestamp":"1798070400000"}}]}]}"""
+        } } };
+        var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+
+        Assert.Contains("2026-12-24", page.ToHtml());
+        Assert.Contains("24.12.2026", page.ToHtml(new ConfluenceHtmlExportOptions { Culture = german }));
+        Assert.Contains("24.12.2026", page.ToMarkdown(new ConfluenceMarkdownExportOptions { Culture = german }).ToMarkdown());
+    }
+
+    [Fact]
     public void UpdatePlan_IsDryAndCarriesOptimisticVersion() {
         ConfluencePageBody body = MarkdownDocument.Parse("# Ready").ToConfluence();
 

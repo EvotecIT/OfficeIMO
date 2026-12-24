@@ -33,6 +33,18 @@ internal static class OfficeInvalidFile {
         }
     }
 
+    /// <summary>
+    /// Runs a save of a loaded document in its own format. A part that the load left alone is parsed here for the first time,
+    /// so XML that does not parse is damaged content of the loaded file. Other failures stay as they are.
+    /// </summary>
+    internal static T Save<T>(string owner, Func<T> save) {
+        try {
+            return save();
+        } catch (XmlException exception) {
+            throw Translate(owner, exception);
+        }
+    }
+
     /// <inheritdoc cref="Read{T}"/>
     internal static async Task<T> ReadAsync<T>(string owner, Func<Task<T>> read) {
         try {

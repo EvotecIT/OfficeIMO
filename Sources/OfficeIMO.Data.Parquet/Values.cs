@@ -99,7 +99,7 @@ internal static class Values {
             ParquetType.TimeMicros => TimeSpan.FromTicks(checked((long)value * 10)),
             ParquetType.TimestampMillis => Timestamp(field, checked((long)value * TimeSpan.TicksPerMillisecond)),
             ParquetType.TimestampMicros => Timestamp(field, checked((long)value * 10)),
-            ParquetType.String => Wire.Utf8.GetString((byte[])value),
+            ParquetType.String => Wire.Text((byte[])value),
             ParquetType.Binary or ParquetType.FixedBinary => ((byte[])value).Clone(),
             ParquetType.Uuid => new Guid(GuidBytes((byte[])value)),
             _ => value

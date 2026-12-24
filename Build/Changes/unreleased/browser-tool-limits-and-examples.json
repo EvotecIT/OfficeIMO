@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "Website"
+  ],
+  "description": "The page of every browser tool lists its limits and shows the same job in Studio, C# and PowerShell. A \"PDF tools\" menu opens the tools for merging, splitting, converting, compressing and protecting PDFs directly."
+}

@@ -11,12 +11,12 @@ Writes a smaller or sanitized copy of a PDF.
 ## SYNTAX
 ### Path (Default)
 ```powershell
-Optimize-OfficePdf [-Path] <string[]> -OutputPath <string> [-NoCompressStream] [-KeepUnreferencedObject] [-KeepDuplicateStream] [-AllowLarger] [-MinimumStreamCompressionSize <Int32>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Optimize-OfficePdf [-Path] <string[]> -OutputPath <string> [-ImageQuality <PdfImageQuality>] [-TargetSize <Int64>] [-NoCompressStream] [-KeepUnreferencedObject] [-KeepDuplicateStream] [-AllowLarger] [-MinimumStreamCompressionSize <Int32>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PathDirectory
 ```powershell
-Optimize-OfficePdf [-Path] <string[]> -OutputDirectory <string> [-NoCompressStream] [-KeepUnreferencedObject] [-KeepDuplicateStream] [-AllowLarger] [-MinimumStreamCompressionSize <Int32>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Optimize-OfficePdf [-Path] <string[]> -OutputDirectory <string> [-ImageQuality <PdfImageQuality>] [-TargetSize <Int64>] [-NoCompressStream] [-KeepUnreferencedObject] [-KeepDuplicateStream] [-AllowLarger] [-MinimumStreamCompressionSize <Int32>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### PathSanitize
@@ -31,7 +31,7 @@ Optimize-OfficePdf [-Path] <string[]> -OutputDirectory <string> -Sanitize [-Pass
 
 ### LiteralPath
 ```powershell
-Optimize-OfficePdf -OutputPath <string> -LiteralPath <string[]> [-NoCompressStream] [-KeepUnreferencedObject] [-KeepDuplicateStream] [-AllowLarger] [-MinimumStreamCompressionSize <Int32>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Optimize-OfficePdf -OutputPath <string> -LiteralPath <string[]> [-ImageQuality <PdfImageQuality>] [-TargetSize <Int64>] [-NoCompressStream] [-KeepUnreferencedObject] [-KeepDuplicateStream] [-AllowLarger] [-MinimumStreamCompressionSize <Int32>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPathSanitize
@@ -41,7 +41,7 @@ Optimize-OfficePdf -OutputPath <string> -Sanitize -LiteralPath <string[]> [-Pass
 
 ### LiteralPathDirectory
 ```powershell
-Optimize-OfficePdf -OutputDirectory <string> -LiteralPath <string[]> [-NoCompressStream] [-KeepUnreferencedObject] [-KeepDuplicateStream] [-AllowLarger] [-MinimumStreamCompressionSize <Int32>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
+Optimize-OfficePdf -OutputDirectory <string> -LiteralPath <string[]> [-ImageQuality <PdfImageQuality>] [-TargetSize <Int64>] [-NoCompressStream] [-KeepUnreferencedObject] [-KeepDuplicateStream] [-AllowLarger] [-MinimumStreamCompressionSize <Int32>] [-Password <securestring>] [-IgnorePermissionRestrictions] [-LoadOptions <PdfLoadOptions>] [-NoClobber] [-PassThru] [-WhatIf] [-Confirm] [<CommonParameters>]
 ```
 
 ### LiteralPathSanitizeDirectory
@@ -61,6 +61,12 @@ Optimize-OfficePdf -Path .\Reports\Annual-Report.pdf -OutputPath .\Reports\Annua
 
 
 ### EXAMPLE 2
+```powershell
+Optimize-OfficePdf -Path .\Contracts\Scan.pdf -OutputPath .\Contracts\Scan-Small.pdf -TargetSize 1MB
+```
+
+
+### EXAMPLE 3
 ```powershell
 $null = New-Item -Path .\Archive\Optimized -ItemType Directory -Force
 Get-ChildItem -Path .\Archive -Filter '*.pdf' | ForEach-Object {
@@ -118,6 +124,22 @@ Type: SwitchParameter
 Parameter Sets: Path, PathDirectory, PathSanitize, PathSanitizeDirectory, LiteralPath, LiteralPathSanitize, LiteralPathDirectory, LiteralPathSanitizeDirectory
 Aliases: None
 Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -ImageQuality
+Best quality kept for photos and scans. Original, the default, loses nothing; High, Medium and Low lower the resolution and store images as JPEG.
+
+```yaml
+Type: PdfImageQuality
+Parameter Sets: Path, PathDirectory, LiteralPath, LiteralPathDirectory
+Aliases: None
+Possible values: Original, High, Medium, Low
 
 Required: False
 Position: named
@@ -328,6 +350,22 @@ Aliases: None
 Possible values:
 
 Required: True
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -TargetSize
+Largest acceptable output in bytes, such as 1MB. Images lose only as much quality as needed; a warning tells when the size cannot be reached.
+
+```yaml
+Type: Int64
+Parameter Sets: Path, PathDirectory, LiteralPath, LiteralPathDirectory
+Aliases: None
+Possible values:
+
+Required: False
 Position: named
 Default value: None
 Accept pipeline input: False

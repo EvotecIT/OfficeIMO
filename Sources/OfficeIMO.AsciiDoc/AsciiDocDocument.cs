@@ -101,8 +101,14 @@ public sealed partial class AsciiDocDocument {
 
     /// <summary>Enumerates attribute snapshots with bounded compound traversal and cooperative cancellation.</summary>
     public IEnumerable<AsciiDocBlockContext> GetBlockContexts(IReadOnlyDictionary<string, string>? initialValues, bool expandAssignmentValues, int maxNestingDepth, System.Threading.CancellationToken cancellationToken = default) {
-        return GetBlockContextsFromSnapshot(AsciiDocDocumentAttributes.Create(initialValues),
-            expandAssignmentValues, maxNestingDepth, cancellationToken);
+        return EnumerateBlockContexts(AsciiDocDocumentAttributes.Create(initialValues), expandAssignmentValues, maxNestingDepth, cancellationToken);
+    }
+
+    // Each enumeration has its own expansion budget, and the snapshots it hands out carry none.
+    private IEnumerable<AsciiDocBlockContext> EnumerateBlockContexts(AsciiDocDocumentAttributes attributes,
+        bool expandAssignmentValues, int maxNestingDepth, System.Threading.CancellationToken cancellationToken) {
+        foreach (AsciiDocBlockContext context in GetBlockContextsFromSnapshot(attributes.WithExpansionBudget(), expandAssignmentValues, maxNestingDepth, cancellationToken))
+            yield return new AsciiDocBlockContext(context.Block, context.Attributes.WithBudget(null));
     }
 
     internal IEnumerable<AsciiDocBlockContext> GetBlockContextsFromSnapshot(AsciiDocDocumentAttributes attributes,

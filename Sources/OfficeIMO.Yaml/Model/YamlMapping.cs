@@ -143,6 +143,24 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
         return EntryAt(index).Key is YamlScalar key && key.IsMergeKey();
     }
 
+    private bool IsAliasKeyAt(int index) =>
+        TryGetKeyRecord(index, out int record) ? Table.Records[record].Kind == YamlRecordKind.Alias : EntryAt(index).Key is YamlAlias;
+
+    /// <summary>The key lookup index, built when there is none or an edit behind an aliased key outdated it.</summary>
+    private YamlKeyIndex KeyIndex() {
+        YamlKeyIndex? index = _keyIndex;
+        if (index is null || !index.IsCurrent) _keyIndex = index = YamlKeyIndex.Build(this);
+        return index;
+    }
+
+    /// <summary>
+    /// Counts edits to scalars that aliases may refer to. The mappings with such aliases as keys are not known from the
+    /// scalar and may belong to no document, so their indexes compare this count instead.
+    /// </summary>
+    private static int _anchoredEdits;
+
+    internal static void NoteAnchoredEdit() => Interlocked.Increment(ref _anchoredEdits);
+
     private bool IsCollectionKeyAt(int index) {
         if (TryGetKeyRecord(index, out int record)) {
             YamlNodeTable table = Table;
@@ -288,7 +306,7 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
     /// <summary>Returns the position of the mapping's own entry with the key text, or -1. Merged keys are not counted.</summary>
     public int IndexOf(string key) {
         if (key is null) throw new ArgumentNullException(nameof(key));
-        return (_keyIndex ??= YamlKeyIndex.Build(this)).Find(this, key);
+        return KeyIndex().Find(this, key);
     }
 
     /// <summary>
@@ -306,6 +324,11 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
 
     /// <summary>Drops the key lookup index after keys change.</summary>
     internal void ResetIndex() => _keyIndex = null;
+
+    /// <summary>Updates the key lookup index after an entry was inserted at a position.</summary>
+    internal void IndexInserted(int index) {
+        if (index != _count - 1 || _keyIndex?.TryAppend(this) != true) _keyIndex = null;
+    }
 
     /// <summary>Gets the value of the key with the given text, looking through merge keys where they apply (see the remarks).</summary>
     /// <exception cref="ArgumentNullException"><paramref name="key"/> is null.</exception>
@@ -326,7 +349,7 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
     private bool TryGetValueCore(string key, out YamlNode? value) {
-        YamlKeyIndex index = _keyIndex ??= YamlKeyIndex.Build(this);
+        YamlKeyIndex index = KeyIndex();
         int found = index.Find(this, key);
         if (found >= 0) {
             value = EntryAt(found).Value;
@@ -346,7 +369,7 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
             YamlMapping mapping = pending.Pop();
             if (!visited.Add(mapping)) continue;
 
-            YamlKeyIndex index = mapping._keyIndex ??= YamlKeyIndex.Build(mapping);
+            YamlKeyIndex index = mapping.KeyIndex();
             int found = index.Find(mapping, key);
             if (found >= 0) {
                 value = mapping.EntryAt(found).Value;
@@ -378,7 +401,7 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
     /// it when no scalar key has the text; equal collection keys follow the duplicate-key policy.
     /// </summary>
     internal int IndexOfCollectionKey(string text) {
-        YamlKeyIndex index = _keyIndex ??= YamlKeyIndex.Build(this);
+        YamlKeyIndex index = KeyIndex();
         if (!index.HasCollectionKeys) return -1;
         bool first = Document?.DuplicateKeys == YamlDuplicateKeyPolicy.FirstWins;
         int found = -1;
@@ -416,19 +439,26 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
     /// no node objects and no strings.
     /// </summary>
     private sealed class YamlKeyIndex {
-        private static readonly YamlKeyIndex Empty = new YamlKeyIndex(null, null, null, Array.Empty<int>(), hasCollectionKeys: false);
+        private static readonly YamlKeyIndex Empty = new YamlKeyIndex(null, null, null, Array.Empty<int>(), hasCollectionKeys: false, aliasKeys: false, anchoredEdits: 0);
 
         private readonly int[]? _buckets;
-        private readonly int[]? _next;
-        private readonly int[]? _hashes;
+        private int[]? _next;
+        private int[]? _hashes;
+        private bool _aliasKeys;
+        private int _anchoredEditsSeen;
 
-        private YamlKeyIndex(int[]? buckets, int[]? next, int[]? hashes, int[] merges, bool hasCollectionKeys) {
+        private YamlKeyIndex(int[]? buckets, int[]? next, int[]? hashes, int[] merges, bool hasCollectionKeys, bool aliasKeys, int anchoredEdits) {
             _buckets = buckets;
             _next = next;
             _hashes = hashes;
+            _aliasKeys = aliasKeys;
+            _anchoredEditsSeen = anchoredEdits;
             Merges = merges;
             HasCollectionKeys = hasCollectionKeys;
         }
+
+        /// <summary>Whether the indexed texts still hold: a key's own changes drop the index, an anchored scalar's cannot.</summary>
+        public bool IsCurrent => !_aliasKeys || _anchoredEditsSeen == Volatile.Read(ref _anchoredEdits);
 
         public int[] Merges { get; }
 
@@ -457,15 +487,42 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
             return found;
         }
 
+        /// <summary>
+        /// Adds the entry just appended to the mapping, so filling a mapping does not rebuild the index for each key.
+        /// Returns false when the index has to be built again.
+        /// </summary>
+        public bool TryAppend(YamlMapping mapping) {
+            int added = mapping._count - 1;
+            if (_buckets is null || !IsCurrent || mapping._count > _buckets.Length || mapping.IsMergeKeyAt(added) || mapping.IsCollectionKeyAt(added)
+                || !mapping.TryGetKeyText(added, out ReadOnlySpan<char> text)) return false;
+            if (added >= _next!.Length) {
+                Array.Resize(ref _next, _buckets.Length);
+                Array.Resize(ref _hashes, _buckets.Length);
+            }
+            if (!_aliasKeys && mapping.IsAliasKeyAt(added)) {
+                _aliasKeys = true;
+                _anchoredEditsSeen = Volatile.Read(ref _anchoredEdits);
+            }
+            int hash = YamlNodeTable.HashText(text);
+            int bucket = hash & (_buckets.Length - 1);
+            _hashes![added] = hash;
+            _next[added] = _buckets[bucket];
+            _buckets[bucket] = added + 1;
+            return true;
+        }
+
         public static YamlKeyIndex Build(YamlMapping mapping) {
             // The index examines every key, so allocate the full slot array once.
             _ = mapping.Slots;
+            int anchoredEdits = Volatile.Read(ref _anchoredEdits);
             int count = mapping._count;
             int merges = 0;
             bool collectionKeys = false;
+            bool aliasKeys = false;
             for (int i = 0; i < count; i++) {
                 if (mapping.IsMergeKeyAt(i)) merges++;
                 else if (mapping.IsCollectionKeyAt(i)) collectionKeys = true;
+                else if (mapping.IsAliasKeyAt(i)) aliasKeys = true;
             }
             int[]? buckets = null, next = null, hashes = null;
             if (count > LinearLookupLimit) {
@@ -488,7 +545,7 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
             for (int i = 0, m = 0; m < merges; i++) {
                 if (mapping.IsMergeKeyAt(i)) mergeEntries[m++] = i;
             }
-            return new YamlKeyIndex(buckets, next, hashes, mergeEntries, collectionKeys);
+            return new YamlKeyIndex(buckets, next, hashes, mergeEntries, collectionKeys, aliasKeys, anchoredEdits);
         }
     }
 

@@ -174,7 +174,7 @@ public sealed partial class HtmlRenderingTests {
             Enumerable.Range(32, 95).ToDictionary(scalar => scalar,
                 scalar => zeroAdvance ? (ushort)0 : scalar == '0' ? zeroGlyphAdvance : (ushort)500)));
         string width = (availableWidth + 40D).ToString("R", System.Globalization.CultureInfo.InvariantCulture);
-        string html = "<style>html,body,p{margin:0;padding:0;font:20px/20px '" + family
+        string html = "<!DOCTYPE html><style>html,body,p{margin:0;padding:0;font:20px/20px '" + family
             + "';font-kerning:none}@page{size:" + width + "px 300px;margin:60px 20px;font:20px/20px '"
             + family + "';" + boxes + "}</style>" + body;
         return HtmlRenderEngine.Render(HtmlConversionDocument.Parse(html), options);

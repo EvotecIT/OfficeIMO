@@ -222,7 +222,7 @@ public static class EmailBodyProjection {
         HtmlConversionDocument sourceDocument = HtmlConversionDocument.Parse(selectedHtml, htmlOptions);
         baseUri = sourceDocument.BaseUri;
         htmlOptions.BaseUri = baseUri;
-        string safeHtml = CreateSafeEmailHtml(sourceDocument);
+        string safeHtml = CreateSafeEmailHtml(sourceDocument, keepDoctype: true);
         HtmlConversionDocument document = HtmlConversionDocument.Parse(safeHtml, htmlOptions);
         long declaredResourceBytes = 0;
         foreach (EmailBodyResource resource in projectedResources) {
@@ -279,11 +279,14 @@ public static class EmailBodyProjection {
     private static Uri? ResolveBaseUri(string? value) =>
         Uri.TryCreate(value, UriKind.Absolute, out Uri? uri) ? uri : null;
 
-    internal static string CreateSafeEmailHtml(HtmlConversionDocument document) {
+    internal static string CreateSafeEmailHtml(HtmlConversionDocument document, bool keepDoctype = false) {
         AngleSharp.Html.Dom.IHtmlDocument safe = document.CreateNativeDocumentForConversion();
         EmailHtmlActiveContent.Remove(safe);
         string styles = string.Concat(safe.Head?.QuerySelectorAll("style")
             .Select(element => element.OuterHtml) ?? Enumerable.Empty<string>());
-        return styles + (safe.Body?.InnerHtml ?? safe.DocumentElement?.InnerHtml ?? string.Empty);
+        // The doctype selects the browser rendering mode, so a standards-mode message has to keep it.
+        string doctype = keepDoctype && !document.ProjectSourceDocument(HtmlComputedStyleEngine.UsesQuirksRendering)
+            ? "<!DOCTYPE html>" : string.Empty;
+        return doctype + styles + (safe.Body?.InnerHtml ?? safe.DocumentElement?.InnerHtml ?? string.Empty);
     }
 }

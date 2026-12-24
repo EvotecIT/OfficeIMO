@@ -26,7 +26,7 @@ namespace OfficeIMO.Excel {
             [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(
             string a1Range, int r1, int c1, int r2, int c2, int cols, CancellationToken ct, out List<T> results) where T : new() {
             results = [];
-            if (!TryCreateTypedObjectsUtf8Source<T>(a1Range, r1, c1, r2, c2, cols, ct, out var source, out var bindings, allowSmallRange: true)) {
+            if (!TryCreateTypedObjectsUtf8Source<T>(a1Range, r1, c1, r2, c2, cols, ct, out var source, out var bindings, reportDamagedCells: true)) {
                 return false;
             }
             using (source) {
@@ -41,22 +41,9 @@ namespace OfficeIMO.Excel {
             [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties)] T>(
             string a1Range, int r1, int c1, int r2, int c2, int cols, CancellationToken ct,
             out ExcelUtf8RangeRowSource? source, out TypedPropertyBinding<T>?[]? bindings,
-            bool allowSmallRange = false) where T : new() {
-            source = null;
+            bool reportDamagedCells = false) where T : new() {
             bindings = null;
-            if ((!allowSmallRange && !ShouldAttemptUtf8Range(r1, r2))
-                || !RangeReachesDeclaredWorksheetEnd(r2)) {
-                return false;
-            }
-
-            try {
-                if (!ExcelUtf8RangeRowSource.TryCreate(this, r1, r2, c1, cols, ct, out source)) return false;
-            } catch (NotSupportedException) {
-                // Indexing checks every cell, including shared formulas outside the
-                // requested columns. Decline before invoking any user mapping code;
-                // the typed XML reader can handle this narrower projection.
-                return false;
-            }
+            if (!TryCreateUtf8SourceToWorksheetEnd(r1, c1, r2, cols, ct, out source, reportDamagedCells: reportDamagedCells)) return false;
 
             try {
                 if (source!.SelectRow(r1, ct, ct)) {
@@ -66,7 +53,7 @@ namespace OfficeIMO.Excel {
                             out _, out _, out _, out _, out _, out _, out headerValues[columnOffset]);
                     }
                     var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(
-                        cols, columnOffset => headerValues[columnOffset]?.ToString(), _opt.NormalizeHeaders);
+                        cols, columnOffset => ExcelCellValueText.FormatHeader(headerValues[columnOffset], _opt.Culture), _opt.NormalizeHeaders);
                     bindings = GetTypedHeaderBindings<T>(headers, a1Range).Bindings;
                     if (CanUseUtf8TypedBindings(bindings)) return true;
                 }

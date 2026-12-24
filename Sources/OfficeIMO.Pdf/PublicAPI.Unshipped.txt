@@ -3085,3 +3085,40 @@ OfficeIMO.Pdf.PdfDocumentReadResult.Properties.get -> OfficeIMO.Pdf.PdfDocumentP
 OfficeIMO.Pdf.PdfDocumentInfo.Properties.get -> OfficeIMO.Pdf.PdfDocumentProperties!
 OfficeIMO.Pdf.PdfAnnotationEditResult.TextDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextEncodingDiagnostic!>!
 OfficeIMO.Pdf.PdfInteractiveContentFlattenResult.TextDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextEncodingDiagnostic!>!
+OfficeIMO.Pdf.PdfWatermarkOptions.RenderingOptions.get -> OfficeIMO.Pdf.PdfCreateOptions?
+OfficeIMO.Pdf.PdfWatermarkOptions.RenderingOptions.set -> void
+static OfficeIMO.Pdf.PdfWatermarkOptionsFluent.RenderingOptions(this OfficeIMO.Pdf.PdfWatermarkOptions! pdfWatermarkOptions, OfficeIMO.Pdf.PdfCreateOptions? value) -> OfficeIMO.Pdf.PdfWatermarkOptions!
+static OfficeIMO.Pdf.PdfWatermarkOptionsFluent.RenderingOptions(this OfficeIMO.Pdf.PdfWatermarkOptions! pdfWatermarkOptions, System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.Pdf.PdfWatermarkOptions!
+OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions.AppearanceFontFamily.get -> OfficeIMO.Pdf.PdfEmbeddedFontFamily?
+OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions.AppearanceFontFamily.set -> void
+OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions.AppearanceFontFallbacks.get -> OfficeIMO.Pdf.PdfEmbeddedFontFallbackSet?
+OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions.AppearanceFontFallbacks.set -> void
+static OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptionsFluent.AppearanceFontFamily(this OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions! pdfIncrementalFormFieldUpdateOptions, OfficeIMO.Pdf.PdfEmbeddedFontFamily? value) -> OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions!
+static OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptionsFluent.AppearanceFontFallbacks(this OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions! pdfIncrementalFormFieldUpdateOptions, OfficeIMO.Pdf.PdfEmbeddedFontFallbackSet? value) -> OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions!
+OfficeIMO.Pdf.PdfDocumentOptimization.Estimate(OfficeIMO.Pdf.PdfOptimizationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfOptimizationEstimate!
+OfficeIMO.Pdf.PdfImageQuality
+OfficeIMO.Pdf.PdfImageQuality.High = 1 -> OfficeIMO.Pdf.PdfImageQuality
+OfficeIMO.Pdf.PdfImageQuality.Low = 3 -> OfficeIMO.Pdf.PdfImageQuality
+OfficeIMO.Pdf.PdfImageQuality.Medium = 2 -> OfficeIMO.Pdf.PdfImageQuality
+OfficeIMO.Pdf.PdfImageQuality.Original = 0 -> OfficeIMO.Pdf.PdfImageQuality
+OfficeIMO.Pdf.PdfOptimizationActionResult.ImageDpi.get -> int?
+OfficeIMO.Pdf.PdfOptimizationActionResult.ImageJpegQuality.get -> int?
+OfficeIMO.Pdf.PdfOptimizationActionResult.TargetSizeReached.get -> bool?
+OfficeIMO.Pdf.PdfOptimizationEstimate
+OfficeIMO.Pdf.PdfOptimizationEstimate.EstimatedLengthBytes.get -> long
+OfficeIMO.Pdf.PdfOptimizationEstimate.ImageDpi.get -> int?
+OfficeIMO.Pdf.PdfOptimizationEstimate.ImageJpegQuality.get -> int?
+OfficeIMO.Pdf.PdfOptimizationEstimate.IsExact.get -> bool
+OfficeIMO.Pdf.PdfOptimizationEstimate.MaximumLengthBytes.get -> long
+OfficeIMO.Pdf.PdfOptimizationEstimate.MinimumLengthBytes.get -> long
+OfficeIMO.Pdf.PdfOptimizationEstimate.OriginalLengthBytes.get -> long
+OfficeIMO.Pdf.PdfOptimizationEstimate.TargetSizeReached.get -> bool?
+OfficeIMO.Pdf.PdfOptimizationOptions.ImageQuality.get -> OfficeIMO.Pdf.PdfImageQuality
+OfficeIMO.Pdf.PdfOptimizationOptions.ImageQuality.set -> void
+OfficeIMO.Pdf.PdfOptimizationOptions.Progress.get -> System.IProgress<OfficeIMO.OfficeProgress!>?
+OfficeIMO.Pdf.PdfOptimizationOptions.Progress.set -> void
+OfficeIMO.Pdf.PdfOptimizationOptions.TargetSizeBytes.get -> long?
+OfficeIMO.Pdf.PdfOptimizationOptions.TargetSizeBytes.set -> void
+static OfficeIMO.Pdf.PdfOptimizationOptionsFluent.ImageQuality(this OfficeIMO.Pdf.PdfOptimizationOptions! pdfOptimizationOptions, OfficeIMO.Pdf.PdfImageQuality value) -> OfficeIMO.Pdf.PdfOptimizationOptions!
+static OfficeIMO.Pdf.PdfOptimizationOptionsFluent.Progress(this OfficeIMO.Pdf.PdfOptimizationOptions! pdfOptimizationOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Pdf.PdfOptimizationOptions!
+static OfficeIMO.Pdf.PdfOptimizationOptionsFluent.TargetSizeBytes(this OfficeIMO.Pdf.PdfOptimizationOptions! pdfOptimizationOptions, long? value) -> OfficeIMO.Pdf.PdfOptimizationOptions!

@@ -141,8 +141,8 @@ internal static partial class RtfPdfConverter {
     private static bool RunningStoriesDiffer(RtfDocument document, RtfSection currentSection, RtfSection requestedSection,
         RtfPdfExportOptions options, bool isFooter) {
         if (!options.Includes(RtfPdfContent.HeaderFooters) || HasRunningStoryPresentationOverrides(options.PdfOptions, isFooter)) return false;
-        IReadOnlyList<RtfHeaderFooter> current = document.GetEffectiveHeaderFooters(currentSection);
-        IReadOnlyList<RtfHeaderFooter> requested = document.GetEffectiveHeaderFooters(requestedSection);
+        IReadOnlyList<RtfHeaderFooter> current = options.GetEffectiveHeaderFooters(document, currentSection);
+        IReadOnlyList<RtfHeaderFooter> requested = options.GetEffectiveHeaderFooters(document, requestedSection);
         RtfPageSetup currentSetup = document.GetPageSetup(currentSection);
         RtfPageSetup requestedSetup = document.GetPageSetup(requestedSection);
         if (!ReferenceEquals(GetDefaultHeaderFooter(current, isFooter), GetDefaultHeaderFooter(requested, isFooter))) return true;

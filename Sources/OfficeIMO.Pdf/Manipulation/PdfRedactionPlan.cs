@@ -64,6 +64,9 @@ public sealed partial class PdfRedactionPlan {
 
     internal IReadOnlyList<IReadOnlyList<PdfRedactionTextObjectScope>> ReviewedTextObjectScopes { get; }
 
+    /// <summary>Form fields with a widget below an area. They lose their value wherever another widget still shows them.</summary>
+    internal IReadOnlyCollection<string> ClearedFields { get; set; } = Array.Empty<string>();
+
     internal HashSet<string> AlternateTextSections { get; }
 
     /// <summary>Per page, how many painted sections each alternate-text value describes, keyed by value fingerprint.</summary>
@@ -110,8 +113,9 @@ public sealed partial class PdfRedactionPlan {
     internal static IReadOnlyList<string> CapturePageIdentities(
         PdfReadDocument document,
         IReadOnlyList<PdfRedactionArea> reviewedAreas,
-        IReadOnlyList<IReadOnlyList<PdfRedactionTextObjectScope>> reviewedTextObjectScopes) =>
-        CapturePageIdentities(document, reviewedAreas, reviewedTextObjectScopes, includeInteractiveContent: true);
+        IReadOnlyList<IReadOnlyList<PdfRedactionTextObjectScope>> reviewedTextObjectScopes,
+        IReadOnlyCollection<string>? clearedFields = null) =>
+        CapturePageIdentities(document, reviewedAreas, reviewedTextObjectScopes, includeInteractiveContent: true, clearedFields);
 
     // Used only between an already verified redaction and its sanitization rewrite. This compares
     // all page content, including the redacted areas, while the sanitizer separately checks its
@@ -124,7 +128,7 @@ public sealed partial class PdfRedactionPlan {
         PdfReadDocument document,
         IReadOnlyList<PdfRedactionArea> reviewedAreas,
         IReadOnlyList<IReadOnlyList<PdfRedactionTextObjectScope>> reviewedTextObjectScopes,
-        bool includeInteractiveContent) {
+        bool includeInteractiveContent, IReadOnlyCollection<string>? clearedFields = null) {
         Guard.NotNull(document, nameof(document));
         Guard.NotNull(reviewedAreas, nameof(reviewedAreas));
         Guard.NotNull(reviewedTextObjectScopes, nameof(reviewedTextObjectScopes));
@@ -132,7 +136,7 @@ public sealed partial class PdfRedactionPlan {
         var tilingSourceIdentities = new Dictionary<PdfPageTilingPatternResource, string>();
         // A cleared field changes on every page its widgets reach, including pages with no area.
         var affectedFields = new HashSet<string>(reviewedAreas.Where(static area => area.SearchCriteria is not null)
-            .SelectMany(static area => area.SearchCriteria!.AffectedFields), StringComparer.Ordinal);
+            .SelectMany(static area => area.SearchCriteria!.AffectedFields).Concat(clearedFields ?? Array.Empty<string>()), StringComparer.Ordinal);
         HashSet<int> removedAnnotations = includeInteractiveContent ? FindRemovedAnnotations(document, reviewedAreas) : new HashSet<int>();
         Func<PdfDictionary, string, bool> includeEntry = CreateIdentityEntryFilter(document, reviewedAreas, removedAnnotations);
         var identities = new string[document.Pages.Count];
@@ -154,14 +158,14 @@ public sealed partial class PdfRedactionPlan {
             IReadOnlyList<PdfRedactionTextObjectScope> pageReviewedTextObjectScopes = i < reviewedTextObjectScopes.Count
                 ? reviewedTextObjectScopes[i]
                 : Array.Empty<PdfRedactionTextObjectScope>();
-            AppendUnredactedTextIdentity(identity, document, page, pageAreas, pageReviewedTextObjectScopes, drawingEffects, includeEntry);
+            HashSet<string> keptFonts = AppendUnredactedTextIdentity(identity, document, page, pageAreas, pageReviewedTextObjectScopes, drawingEffects, includeEntry);
             AppendUnredactedPathIdentity(identity, document, page, pageAreas, drawingEffects, tilingSourceIdentities, includeEntry);
             AppendUnredactedImageIdentity(identity, document, page, pageNumber, pageAreas, drawingEffects, includeEntry);
             if (includeInteractiveContent) {
                 AppendUnredactedAnnotationIdentity(identity, document, page, pageAreas, stablePageReferences, affectedFields, removedAnnotations, includeEntry);
                 AppendUnredactedLinkIdentity(identity, page, pageAreas, removedAnnotations);
             }
-            AppendPageRenderingResourceIdentity(identity, document, page, reviewedAreas, includeEntry);
+            AppendPageRenderingResourceIdentity(identity, document, page, reviewedAreas, keptFonts, includeEntry);
             identity.Append("|C:OCProperties:");
             PdfRedactionImageIdentity.AppendObjectGraph(
                 identity,
@@ -204,7 +208,8 @@ public sealed partial class PdfRedactionPlan {
             ? page.GetGlyphTextSpans(includeHiddenOptionalContent: true, ignoreActualText: true)
             : page.GetTextSpansIncludingHiddenOptionalContent(requireMappedText: true, ignoreActualText: true);
 
-    private static void AppendUnredactedTextIdentity(
+    /// <summary>Returns the names of the fonts the text outside the areas uses.</summary>
+    private static HashSet<string> AppendUnredactedTextIdentity(
         System.Text.StringBuilder identity,
         PdfReadDocument document,
         PdfReadPage page,
@@ -212,6 +217,7 @@ public sealed partial class PdfRedactionPlan {
         IReadOnlyList<PdfRedactionTextObjectScope> reviewedTextObjectScopes,
         IReadOnlyList<PdfPageDrawingEffectTransition> drawingEffects, Func<PdfDictionary, string, bool>? includeEntry = null) {
         IReadOnlyList<PdfTextSpan> spans = GetIdentityTextSpans(page, pageAreas);
+        var keptFonts = new HashSet<string>(StringComparer.Ordinal);
         var ignoredTextObjectKeys = new HashSet<PdfContentOrderKey>();
         PdfRedactionTextObjectScope[] currentTextObjectScopes = CreateTextObjectScopes(page, spans, pageAreas);
         int[] matchedScopeIndices = MatchReviewedTextObjectScopes(reviewedTextObjectScopes, currentTextObjectScopes);
@@ -230,6 +236,7 @@ public sealed partial class PdfRedactionPlan {
             PdfTextSpanBounds bounds = PdfTextSpanGeometry.GetRedactionBounds(span);
             if (span.TextObjectOrderKey != null && ignoredTextObjectKeys.Contains(span.TextObjectOrderKey) ||
                 span.TextObjectOrderKey == null && IntersectsReviewedArea(pageAreas, bounds.Left, bounds.Bottom, bounds.Width, bounds.Height)) continue;
+            keptFonts.Add(span.FontResource);
             identity.Append("|T:")
                 .Append(span.Text.Length.ToString(System.Globalization.CultureInfo.InvariantCulture))
                 .Append(':').Append(span.Text)
@@ -255,6 +262,7 @@ public sealed partial class PdfRedactionPlan {
             PdfRedactionImageIdentity.AppendClip(identity, span.ClipPath);
             AppendDrawingEffectIdentity(identity, document, PdfReadPage.ResolveDrawingEffect(drawingEffects, span.PaintOrder, contentOrderKey: span.ContentOrderKey), includeEntry);
         }
+        return keptFonts;
     }
 
     internal static int[] MatchReviewedTextObjectScopes(
@@ -433,7 +441,7 @@ public sealed partial class PdfRedactionPlan {
         System.Text.StringBuilder identity,
         PdfReadDocument document,
         PdfReadPage page,
-        IReadOnlyList<PdfRedactionArea> reviewedAreas, Func<PdfDictionary, string, bool>? includeEntry = null) {
+        IReadOnlyList<PdfRedactionArea> reviewedAreas, HashSet<string> keptFonts, Func<PdfDictionary, string, bool>? includeEntry = null) {
         PdfDictionary? current = page.PageDictionary;
         var visited = new HashSet<int>();
         while (current != null) {
@@ -441,13 +449,13 @@ public sealed partial class PdfRedactionPlan {
                 PdfObjectLookup.TryResolveReferenceChain(document.Objects, resourcesObject, out PdfObject? resolvedResources) &&
                 resolvedResources is PdfDictionary resources) {
                 identity.Append("|R:Font:");
-                PdfRedactionImageIdentity.AppendObjectGraph(identity, resources.Items.TryGetValue("Font", out PdfObject? fonts) ? fonts : null, document.Objects, includeEntry);
+                PdfRedactionImageIdentity.AppendObjectGraph(identity, FindIdentityFonts(document.Objects, resources, keptFonts), document.Objects, includeEntry);
                 identity.Append("|R:ExtGState:");
-                PdfRedactionImageIdentity.AppendObjectGraph(identity, resources.Items.TryGetValue("ExtGState", out PdfObject? states) ? states : null, document.Objects, includeEntry);
+                PdfRedactionImageIdentity.AppendObjectGraph(identity, FindIdentityStates(document.Objects, resources), document.Objects, includeEntry);
                 identity.Append("|R:Properties:");
                 PdfRedactionImageIdentity.AppendObjectGraph(identity, FindOptionalContentProperties(document.Objects, resources), document.Objects, includeEntry);
                 AppendFormRenderingResourceIdentity(identity, document.Objects, resources,
-                    PdfRedactionApplier.FindUnpaintedFormsHoldingSearch(document.Objects, page.PageDictionary, reviewedAreas, document.ReadOptions.Limits), includeEntry);
+                    PdfRedactionApplier.FindUnpaintedFormsHoldingSearch(document.Objects, page.PageDictionary, reviewedAreas, document.ReadOptions.Limits), keptFonts, includeEntry);
                 break;
             }
             if (!current.Items.TryGetValue("Parent", out PdfObject? parentObject) ||
@@ -457,6 +465,33 @@ public sealed partial class PdfRedactionPlan {
                 parentIndirect.Value is not PdfDictionary parentDictionary) return;
             current = parentDictionary;
         }
+    }
+
+    /// <summary>The fonts of a resource dictionary, without the drawn ones that no kept text uses: redaction clears those.</summary>
+    private static PdfObject? FindIdentityFonts(Dictionary<int, PdfIndirectObject> objects, PdfDictionary resources, HashSet<string> keptFonts) {
+        if (!resources.Items.TryGetValue("Font", out PdfObject? value) || PdfObjectLookup.Resolve(objects, value) is not PdfDictionary fonts) return value;
+        var kept = new PdfDictionary();
+        foreach (KeyValuePair<string, PdfObject> entry in fonts.Items) {
+            if (keptFonts.Contains(entry.Key) || PdfObjectLookup.Resolve(objects, entry.Value) is not PdfDictionary font ||
+                font.Get<PdfName>("Subtype")?.Name != "Type3" && !PdfRedactionApplier.IsClearedFont(font)) kept.Items[entry.Key] = entry.Value;
+        }
+        return kept;
+    }
+
+    /// <summary>The graphics states of a resource dictionary, without their soft masks. The content a mask applies to identifies it.</summary>
+    private static PdfObject? FindIdentityStates(Dictionary<int, PdfIndirectObject> objects, PdfDictionary resources) {
+        if (!resources.Items.TryGetValue("ExtGState", out PdfObject? value) || PdfObjectLookup.Resolve(objects, value) is not PdfDictionary states) return value;
+        var kept = new PdfDictionary();
+        foreach (KeyValuePair<string, PdfObject> entry in states.Items) {
+            PdfObject projected = entry.Value;
+            if (PdfObjectLookup.Resolve(objects, entry.Value) is PdfDictionary state && state.Items.ContainsKey("SMask")) {
+                var unmasked = new PdfDictionary();
+                foreach (KeyValuePair<string, PdfObject> item in state.Items) if (item.Key != "SMask") unmasked.Items[item.Key] = item.Value;
+                projected = unmasked;
+            }
+            kept.Items[entry.Key] = projected;
+        }
+        return kept;
     }
 
     // Only optional-content lists affect what a page paints. Others describe it, and redaction clears those.
@@ -473,7 +508,7 @@ public sealed partial class PdfRedactionPlan {
         System.Text.StringBuilder identity,
         Dictionary<int, PdfIndirectObject> objects,
         PdfDictionary pageResources,
-        HashSet<PdfStream> removedForms, Func<PdfDictionary, string, bool>? includeEntry = null) {
+        HashSet<PdfStream> removedForms, HashSet<string> keptFonts, Func<PdfDictionary, string, bool>? includeEntry = null) {
         const int maximumDepth = 64;
         const int maximumContexts = 16384;
         var visited = new HashSet<(PdfStream Form, PdfDictionary Resources)>();
@@ -512,9 +547,9 @@ public sealed partial class PdfRedactionPlan {
                     objects, includeEntry);
                 if (declaredResources != null) {
                     formIdentity.Append(":Font:");
-                    PdfRedactionImageIdentity.AppendObjectGraph(formIdentity, effectiveResources.Items.TryGetValue("Font", out PdfObject? fonts) ? fonts : null, objects, includeEntry);
+                    PdfRedactionImageIdentity.AppendObjectGraph(formIdentity, FindIdentityFonts(objects, effectiveResources, keptFonts), objects, includeEntry);
                     formIdentity.Append(":ExtGState:");
-                    PdfRedactionImageIdentity.AppendObjectGraph(formIdentity, effectiveResources.Items.TryGetValue("ExtGState", out PdfObject? states) ? states : null, objects, includeEntry);
+                    PdfRedactionImageIdentity.AppendObjectGraph(formIdentity, FindIdentityStates(objects, effectiveResources), objects, includeEntry);
                 } else {
                     formIdentity.Append(":inherited");
                 }

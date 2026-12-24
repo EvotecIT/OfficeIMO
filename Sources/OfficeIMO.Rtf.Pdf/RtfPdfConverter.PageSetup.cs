@@ -146,7 +146,7 @@ internal static partial class RtfPdfConverter {
     private static void ApplySectionHeaderFooters(RtfDocument document, RtfSection section, PdfCore.PdfPageBuilder page,
         PdfCore.PdfDocument pdf, RtfPdfExportOptions options, PdfRenderState state) {
         if (!options.Includes(RtfPdfContent.HeaderFooters)) return;
-        IReadOnlyList<RtfHeaderFooter> declarations = document.GetEffectiveHeaderFooters(section);
+        IReadOnlyList<RtfHeaderFooter> declarations = options.GetEffectiveHeaderFooters(document, section);
         if (declarations.Count == 0) return;
         RtfPageSetup setup = document.GetPageSetup(section);
         ApplyHeaderFooters(document, setup, page.Options, options, declarations);

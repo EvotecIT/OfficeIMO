@@ -105,12 +105,22 @@ public static partial class EngineExports {
 
     private static string Describe(Exception error) {
         if (error.GetType().Name.Contains("PdfTextEncodingPreflightException", StringComparison.Ordinal)) {
-            return "The document uses text that needs a font the browser version doesn't include. " + error.Message;
+            return "The document uses text that needs a font the browser version doesn't include. " + PlainMessage(error);
         }
         // Package readers report damage as a bare code such as "FileContainsCorruptedData".
         return LooksDamaged(error)
             ? "It looks damaged, or it isn't the kind of file its name says. Try opening and re-saving it in the app that made it."
-            : error.Message;
+            : PlainMessage(error);
+    }
+
+    // Argument errors end with the parameter's name, which means nothing to a visitor. Trimmed builds spell it as a resource key.
+    internal static string PlainMessage(Exception error) {
+        string message = error.Message;
+        foreach (string suffix in new[] { " Arg_ParamName_Name", " (Parameter '" }) {
+            int index = message.IndexOf(suffix, StringComparison.Ordinal);
+            if (index > 0) message = message[..index];
+        }
+        return message;
     }
 
     private static bool LooksDamaged(Exception error) =>

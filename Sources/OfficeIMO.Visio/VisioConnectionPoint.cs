@@ -27,12 +27,36 @@ namespace OfficeIMO.Visio {
         private double _dirY;
 
         // Coordinates and directions set through the model, by cell name. A loaded row can leave a cell to its master,
-        // which the model reads as zero, so a zero set on purpose cannot be told from the value alone.
+        // so the value alone does not tell whether it was set on purpose.
         private HashSet<string>? _editedCells;
 
         internal bool IsCellEdited(string name) => _editedCells?.Contains(name) == true;
 
         private void MarkEdited(string name) => (_editedCells ??= new HashSet<string>(StringComparer.Ordinal)).Add(name);
+
+        // Coordinates the loaded row takes from the master's formula, which follows the size of the shape.
+        private Func<double>? _inheritedX, _inheritedY;
+
+        /// <summary>Takes the coordinates the loaded row leaves to its master. A formula stays in use when the shape is resized.</summary>
+        internal void InheritX(double value, Func<double>? formula) { XInches = formula?.Invoke() ?? value; _inheritedX = formula; }
+
+        internal void InheritY(double value, Func<double>? formula) { YInches = formula?.Invoke() ?? value; _inheritedY = formula; }
+
+        internal void InheritDirection(double? x, double? y) { _dirX = x ?? _dirX; _dirY = y ?? _dirY; }
+
+        /// <summary>
+        /// Moves the point with its resized shape. A coordinate left to the master's formula goes where the formula puts
+        /// it, as when the file is opened. Any other takes the scaled value and is stored in the shape's row.
+        /// </summary>
+        internal void MoveWithShape(VisioShape shape, double x, double y) {
+            bool loaded = HasSourceRowFor(shape);
+            if (loaded && _inheritedX != null && !IsCellEdited("X")) x = _inheritedX();
+            else if (x != XInches) MarkEdited("X");
+            if (loaded && _inheritedY != null && !IsCellEdited("Y")) y = _inheritedY();
+            else if (y != YInches) MarkEdited("Y");
+            XInches = x;
+            YInches = y;
+        }
 
         internal int? SectionIndex { get; set; }
 

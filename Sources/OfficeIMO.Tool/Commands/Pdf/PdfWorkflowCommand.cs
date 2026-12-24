@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Ocr;
 using OfficeIMO.Tool.Agent;
 using OfficeIMO.Tool.Commands.Workflow;
@@ -20,7 +21,10 @@ Usage:
   officeimo pdf ocr <input.pdf> --output <copy.pdf> --ocr-provider <id>
              --ocr-provider-assembly <provider.dll> [--ocr-language <language>]
              [--ocr-option <key=value>] [--ocr-min-confidence 0..1] [--pages <selection>] [--dpi 36..600] [--force]
-  officeimo pdf optimize|sanitize <input.pdf> --output <copy.pdf> [--force]
+  officeimo pdf optimize <input.pdf> --output <copy.pdf> [--image-quality original|high|medium|low]
+             [--target-size <bytes|100KB|1MB>] [--force]
+  officeimo pdf optimize <input.pdf> --estimate [--image-quality original|high|medium|low] [--target-size <bytes|100KB|1MB>]
+  officeimo pdf sanitize <input.pdf> --output <copy.pdf> [--force]
   officeimo pdf convert-to-pdfa <input.pdf> --output <copy.pdf> [--profile 2b|2u|3b|3u|4|4f]
              [--attachments remove|refuse] [--font <family>[:bold|italic|bold-italic]=<font.ttf>]...
              [--font-substitution installed-fonts|none]
@@ -35,6 +39,8 @@ All writes require a separate explicit output. Use a new folder for asset extrac
 Other workflows refuse existing outputs unless --force is supplied.
 Flattening renders page appearances only: native text, forms, links, signatures, and attachments are omitted.
 OCR adds searchable text to the source pages; recognition confidence is provider evidence, not a correctness guarantee.
+Optimization is lossless unless --image-quality or --target-size allows photos and scans to lose detail. A target size keeps
+the best quality that fits; when none fits, the smallest copy is written and standard error says so. --estimate writes nothing.
 PDF/A conversion writes a PDF/A copy, or refuses (exit 4) and writes nothing. Standard error lists every change or
 violation; the JSON pdfA report keeps exact counts and is trimmed to the output budget (truncated=true).
 --attachments defaults to remove; pass --attachments refuse to keep a source with embedded files unconverted.
@@ -68,11 +74,16 @@ JSON results contain bounded artifact metadata and diagnostic codes, never docum
                 "convert-to-pdfa" => await service.ConvertToPdfAAsync(parsed.Input!, parsed.Output!, parsed.PdfA, parsed.Settings,
                     maxOutputCharacters: 64000, completeReport: report => completeReport = report, cancellationToken: cancellationToken).ConfigureAwait(false),
                 "ocr" => await service.SearchablePdfAsync(parsed.Input!, parsed.Output!, parsed.Provider!, parsed.Settings, parsed.Language, parsed.Confidence, cancellationToken: cancellationToken).ConfigureAwait(false),
-                _ => await service.PdfAsync(parsed.Input!, parsed.Output!, parsed.Operation, parsed.Settings, cancellationToken: cancellationToken).ConfigureAwait(false)
+                "optimize" when parsed.Estimate => service.EstimatePdfOptimization(parsed.Input!, parsed.Optimization!, parsed.Settings, cancellationToken: cancellationToken),
+                _ => await service.PdfAsync(parsed.Input!, parsed.Output!, parsed.Operation, parsed.Settings, optimization: parsed.Optimization, cancellationToken: cancellationToken).ConfigureAwait(false)
             };
             await output.WriteLineAsync(AgentJson.Serialize(result)).ConfigureAwait(false);
             // Standard error lists the complete report; the JSON report is bounded with exact counts.
             if (completeReport is { } report) await WritePdfAReportAsync(report, error).ConfigureAwait(false);
+            if (result.Optimization?.TargetSizeReached == false)
+                await error.WriteLineAsync((result.Optimization.Estimated
+                    ? "The target size is unlikely to be reached; the smallest readable copy is estimated at "
+                    : "The target size cannot be reached; the smallest readable copy has ") + result.Optimization.OptimizedBytes.ToString(CultureInfo.InvariantCulture) + " bytes.").ConfigureAwait(false);
             if (result.Succeeded) return 0;
             await error.WriteLineAsync("PDF " + parsed.Operation + " " + result.Status.ToLowerInvariant() + "; " + string.Join(", ", result.Diagnostics.Select(item => item.Code))).ConfigureAwait(false);
             return WorkflowCommand.MapStatus(Enum.Parse<OfficeWorkflowStatus>(result.Status), Enum.Parse<OfficeWorkflowFailureKind>(result.FailureKind));

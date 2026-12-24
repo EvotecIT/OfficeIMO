@@ -31,6 +31,7 @@ public partial class VisioDocument {
             if (!cells.Contains("FillPattern")) shape.FillPattern = source.FillPattern;
         }
         VisioNativePaintStyleResolver.ApplyLocalTransparency(shape, element);
+        InheritRowCells(shape, source);
         shape.Type ??= source.Type;
         if (element.Element(ns + "Text") == null) {
             shape.Text = source.Text;

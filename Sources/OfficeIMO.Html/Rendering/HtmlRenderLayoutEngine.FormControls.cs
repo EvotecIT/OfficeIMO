@@ -8,6 +8,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static readonly OfficeColor ControlBorderColor = OfficeColor.FromRgb(118, 118, 118);
     private static readonly OfficeColor ControlDisabledBorderColor = OfficeColor.FromRgb(180, 180, 180);
     private static readonly OfficeColor ControlDisabledFillColor = OfficeColor.FromRgb(242, 242, 242);
+    private static readonly OfficeColor ControlButtonFillColor = OfficeColor.FromRgb(239, 239, 239);
     private static readonly OfficeColor ControlPlaceholderColor = OfficeColor.FromRgb(105, 105, 105);
     private static readonly OfficeColor ControlAccentColor = OfficeColor.FromRgb(0, 95, 184);
 
@@ -18,6 +19,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         || tag == "button"
         || tag == "progress"
         || tag == "meter";
+
+    private static bool IsPushButton(IElement element) =>
+        element.LocalName == "button" || element.LocalName == "input" && IsButtonInputType(NormalizeInputType(element));
 
     private double ResolveFormControlOuterWidth(IElement element, HtmlRenderBoxStyle style, double availableWidth) {
         if (IsInputType(element, "image")) {
@@ -125,7 +129,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && !Declared("background-color")) {
             style.BackgroundColor = element.HasAttribute("disabled")
                 ? ControlDisabledFillColor
-                : OfficeColor.White;
+                : IsPushButton(element) ? ControlButtonFillColor : OfficeColor.White;
         }
         if (!compact && !range && !Declared("padding")) {
             if (style.PaddingLeft == 0D && !Declared("padding-left"))

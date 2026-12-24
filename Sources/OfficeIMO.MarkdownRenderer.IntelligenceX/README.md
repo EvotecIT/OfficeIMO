@@ -56,6 +56,36 @@ foreach (var diagnostic in result.TransformDiagnostics) {
 }
 ```
 
+### Clean and export transcript text
+
+Clean a message without reformatting it:
+
+```csharp
+using OfficeIMO.Markdown;
+
+var repairs = new MarkdownInputNormalizationOptions()
+    .ApplyPreset(MarkdownInputNormalizationPreset.IntelligenceXTranscript)
+    .SeparateOrderedListItems();
+
+string message = MarkdownInputNormalizer.Normalize(markdownText, repairs);
+string preview = MarkdownInputNormalizer.Normalize(partialText, repairs, isPartial: true);
+```
+
+Export a transcript as portable Markdown. Charts, networks and tables stored as plain `json` blocks get the standard `chart`, `network` and `dataview` fences:
+
+```csharp
+using OfficeIMO.Markdown;
+using OfficeIMO.MarkdownRenderer;
+using OfficeIMO.MarkdownRenderer.IntelligenceX;
+
+var options = new MarkdownLoadOptions();
+options.DocumentTransforms.Add(
+    new MarkdownJsonVisualCodeBlockTransform(MarkdownVisualFenceLanguageMode.GenericSemanticFence));
+options.ApplyPlugin(IntelligenceXMarkdownRenderer.TranscriptPlugin);
+
+string portable = MarkdownDocument.Parse(markdownText, options).ToMarkdown();
+```
+
 ## What it adds
 
 - IntelligenceX transcript presets and desktop-shell defaults.

@@ -7,6 +7,12 @@ public abstract partial class HtmlRenderVisual {
         get => _context?.RelativePaintOffsetY ?? 0D;
         private set { if (!RelativePaintOffsetY.Equals(value)) OwnContext().RelativePaintOffsetY = value; }
     }
+    // Distance from this visual's bottom edge to the line baseline that its image or other bottom-aligned
+    // inline box stands on, so that an inline-block can align with a line that has no text.
+    internal double? InlineBaselineInset {
+        get => _context?.InlineBaselineInset;
+        set { if (InlineBaselineInset != value) OwnContext().InlineBaselineInset = value; }
+    }
     internal bool IsOutOfFlowPaint { get; private set; }
     // An automatic vertical inset follows its static source point through
     // columns without contributing to its containing box's normal advance.

@@ -57,7 +57,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData(HtmlRenderIntentProfile.ScreenMediaPaged, 230D, false)]
     public void HtmlFloatPaint_ClippedOwnerKeepsParagraphVisibleBesidePositionedFloat(
         HtmlRenderIntentProfile profile, double pageHeight, bool positionedTable) {
-        string html = "<style>html,body{margin:0;font:20px/26px Pinned;color:black}"
+        string html = "<!DOCTYPE html><style>html,body{margin:0;font:20px/26px Pinned;color:black}"
             + "#outer{background:#ddd;overflow:hidden}#normal{float:left;width:200px}"
             + "p{margin:0}table{background:lightblue;float:left;"
             + (positionedTable ? "position:relative" : "") + "}</style>"

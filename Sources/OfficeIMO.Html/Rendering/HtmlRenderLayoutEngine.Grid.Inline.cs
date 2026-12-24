@@ -32,7 +32,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             HtmlRenderStyleResolver.DescribeSource(element),
             inheritedPaintOffsetX,
             inheritedPaintOffsetY,
-            element));
+            element,
+            atomicBaseline: ResolveInlineBoxBaseline(atomic, inlineStyle)));
     }
 
     private double ResolveInlineGridWidth(IElement element, double availableWidth, HtmlRenderBoxStyle style, int depth) =>

@@ -95,7 +95,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (!ContributesFlowContent(Segments[i].Run)) continue;
                 height = Math.Max(height, Segments[i].Run.AtomicBlock?.Height ?? Segments[i].Run.Style.LineHeight);
             }
-            if (!HasReplacedImage) {
+            if (!SharesAtomicBaseline) {
                 // Content-derived atomic baselines retain their separate route.
                 // Text-only face metrics are resolved by the layout engine below.
                 if (HasAtomicFlowContent
@@ -123,8 +123,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     ascent = Math.Max(ascent, atomicBaseline);
                     descent = Math.Max(descent, run.AtomicBlock.Height - atomicBaseline);
                 } else {
-                    ascent = Math.Max(ascent, ResolveTextAscent(run.Style));
-                    descent = Math.Max(descent, Math.Max(0D, run.Style.LineHeight - ResolveTextAscent(run.Style)));
+                    ascent = Math.Max(ascent, ResolveSharedTextAscent(run.Style));
+                    descent = Math.Max(descent, Math.Max(0D, run.Style.LineHeight - ResolveSharedTextAscent(run.Style)));
                 }
             }
             return Math.Max(0.01D, Math.Max(height, ascent + descent));
@@ -136,6 +136,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 return false;
             }
         }
+
+        /// <summary>Whether an image, form control or inline box on the line is placed by its own baseline.</summary>
+        internal bool SharesAtomicBaseline {
+            get {
+                foreach (InlineSegment segment in Segments)
+                    if (segment.Run.IsReplacedImage || segment.Run.AtomicBaseline.HasValue) return true;
+                return false;
+            }
+        }
+
+        // Without face metrics, text beside an image uses an estimated ascent. Text beside an inline box uses
+        // the paint baseline that the text inside that box uses, so both estimates cancel out.
+        private double ResolveSharedTextAscent(HtmlRenderBoxStyle style) => HasReplacedImage ? ResolveTextAscent(style) : style.Font.Size;
 
         private bool HasAtomicFlowContent {
             get {
@@ -163,7 +176,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         internal double ResolveBaseline(HtmlRenderBoxStyle paragraphStyle) {
-            if (!HasReplacedImage) {
+            if (!SharesAtomicBaseline) {
                 // Positioned text in the shared drawing model paints its baseline
                 // at Y + the source font size. Keep mixed-size text on that same
                 // baseline, including the containing paragraph's line strut.
@@ -174,12 +187,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
                 return baseline;
             }
-            double ascent = ResolveTextAscent(paragraphStyle);
+            double ascent = ResolveSharedTextAscent(paragraphStyle);
             for (int i = 0; i < Segments.Count; i++) {
                 HtmlInlineRun run = Segments[i].Run;
                 if (!ContributesFlowContent(run)) continue;
                 ascent = Math.Max(ascent, run.AtomicBlock == null
-                    ? ResolveTextAscent(run.Style)
+                    ? ResolveSharedTextAscent(run.Style)
                     : Math.Min(run.AtomicBlock.Height, Math.Max(0D, run.AtomicBaseline ?? run.AtomicBlock.Height)));
             }
             return ascent;

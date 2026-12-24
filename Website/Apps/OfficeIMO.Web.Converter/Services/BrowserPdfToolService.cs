@@ -7,6 +7,7 @@ namespace OfficeIMO.Web.Converter.Services;
 
 internal sealed partial class BrowserPdfToolService {
     internal const int MaxPdfFiles = 10;
+    internal const int MaxImageFiles = 30;
     internal const long MaxAggregatePdfBytes = 75L * 1024L * 1024L;
     internal const int MaxComparisonPages = 25;
 
@@ -28,6 +29,11 @@ internal sealed partial class BrowserPdfToolService {
             PdfToolKind.Unlock => Unlock(request),
             PdfToolKind.Redact => Redact(request),
             PdfToolKind.Compare => Compare(request),
+            PdfToolKind.ImagesToPdf => ImagesToPdf(request, Settings<PdfImagePageSettings>(request)),
+            PdfToolKind.PageNumbers => AddPageNumbers(request, Settings<PdfPageNumberSettings>(request)),
+            PdfToolKind.Watermark => AddWatermark(request, Settings<PdfWatermarkSettings>(request)),
+            PdfToolKind.Sign => PlaceSignature(request, Settings<PdfSignatureSettings>(request)),
+            PdfToolKind.FillForm => FillForm(request, Settings<PdfFormFillSettings>(request)),
             _ => throw new ArgumentOutOfRangeException(nameof(request), request.Tool.Kind, "Unsupported browser PDF tool.")
         };
 
@@ -54,29 +60,29 @@ internal sealed partial class BrowserPdfToolService {
         int minimum = request.Tool.InputMode switch {
             PdfToolInputMode.Single => 1,
             PdfToolInputMode.Pair => 2,
-            PdfToolInputMode.Multiple => 2,
+            PdfToolInputMode.Multiple => request.Tool.AcceptsImages ? 1 : 2,
             _ => throw new ArgumentOutOfRangeException(nameof(request), request.Tool.InputMode, "Unsupported PDF input mode.")
         };
-        int maximum = request.Tool.InputMode == PdfToolInputMode.Multiple ? MaxPdfFiles : minimum;
+        int maximum = request.Tool.InputMode == PdfToolInputMode.Multiple ? (request.Tool.AcceptsImages ? MaxImageFiles : MaxPdfFiles) : minimum;
         if (count < minimum || count > maximum) {
             string expected = minimum == maximum ? minimum.ToString(System.Globalization.CultureInfo.InvariantCulture) : $"{minimum} to {maximum}";
-            throw new ArgumentException($"{request.Tool.Label} requires {expected} PDF files.", nameof(request));
+            throw new ArgumentException($"{request.Tool.Label} requires {expected} {(request.Tool.AcceptsImages ? "images" : "PDF files")}.", nameof(request));
         }
 
         long aggregateBytes = 0;
         for (int index = 0; index < request.Files.Count; index++) {
             SelectedDocument file = request.Files[index];
-            if (!string.Equals(file.Extension, ".pdf", StringComparison.OrdinalIgnoreCase)) {
+            if (!request.Tool.AcceptsImages && !string.Equals(file.Extension, ".pdf", StringComparison.OrdinalIgnoreCase)) {
                 throw new InvalidDataException($"{file.Name} is not a PDF file.");
             }
             if (file.Bytes.LongLength > BrowserPdfPolicy.MaxInputBytes) {
-                throw new InvalidDataException($"{file.Name} exceeds the browser PDF limit of {FormatBytes(BrowserPdfPolicy.MaxInputBytes)}.");
+                throw new InvalidDataException($"{file.Name} exceeds the browser limit of {FormatBytes(BrowserPdfPolicy.MaxInputBytes)}.");
             }
-            EnsurePdf(file.Bytes, file.Name);
+            if (!request.Tool.AcceptsImages) EnsurePdf(file.Bytes, file.Name);
             aggregateBytes = checked(aggregateBytes + file.Bytes.LongLength);
         }
         if (aggregateBytes > MaxAggregatePdfBytes) {
-            throw new InvalidDataException($"Selected PDFs total {FormatBytes(aggregateBytes)}; the browser workbench limit is {FormatBytes(MaxAggregatePdfBytes)}.");
+            throw new InvalidDataException($"The selected files total {FormatBytes(aggregateBytes)}; the browser limit is {FormatBytes(MaxAggregatePdfBytes)}.");
         }
 
         if (request.Tool.RequiresPageSelection && string.IsNullOrWhiteSpace(request.PageSelection)) {
@@ -101,6 +107,9 @@ internal sealed partial class BrowserPdfToolService {
             throw new InvalidOperationException("Confirm that this operation permanently changes the downloaded copy.");
         }
     }
+
+    private static T Settings<T>(PdfToolRequest request) where T : PdfToolSettings =>
+        request.Settings as T ?? throw new ArgumentException($"{request.Tool.Label} needs its settings.", nameof(request));
 
     private static PdfDocument Open(SelectedDocument file, string? password = null) => BrowserPdfPolicy.Open(file, password);
 

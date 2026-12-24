@@ -27,7 +27,7 @@ public sealed class MhtmlDocumentTests {
 
     [Fact]
     public async Task ScreenSnapshotClampsNegativeHeadingOutlineDestination() {
-        var archive = MhtmlDocument.Create("<h1 style='position:relative;top:-100px'>ShiftedHeading</h1><p>Body</p>");
+        var archive = MhtmlDocument.Create("<!DOCTYPE html><h1 style='position:relative;top:-100px'>ShiftedHeading</h1><p>Body</p>");
         HtmlRenderRequest request = HtmlRenderRequest.Create(
             HtmlRenderIntentProfile.ScreenSnapshotPaged,
             HtmlRenderEncoder.Pdf,
