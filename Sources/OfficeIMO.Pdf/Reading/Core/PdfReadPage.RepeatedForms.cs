@@ -208,6 +208,18 @@ public sealed partial class PdfReadPage {
             }
         }
 
+        // Forms that draw other forms multiply, so a few of them can stand for millions of draws of a few bytes each.
+        // Ordinary pages repeat such draws a few hundred times at most.
+        private const int NestedRepeatsChargedByLength = 4096;
+        private const long MinimumNestedRepeatCharge = 4096L;
+        private int _nestedRepeats;
+
+        private long GetRepeatedNestedCharge(long length) {
+            if (_nestedRepeats == NestedRepeatsChargedByLength) return Math.Max(length, MinimumNestedRepeatCharge);
+            _nestedRepeats++;
+            return length;
+        }
+
         /// <summary>The bytes of a stream this budget already decoded and charged.</summary>
         internal bool TryGetDecoded(PdfStream stream, out byte[] content) {
             content = null!;

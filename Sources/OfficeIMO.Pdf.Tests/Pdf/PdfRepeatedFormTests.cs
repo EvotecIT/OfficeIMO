@@ -130,6 +130,22 @@ public sealed class PdfRepeatedFormTests {
         Assert.False(ReportsHiddenPrintContent(PdfDocument.Load(PrintLayerPdf(draws, names, forms), options)));
     }
 
+    [Fact]
+    public void ManyTinyFormsDrawnFromInsideOtherFormsReachTheContentLimit() {
+        // Six forms of about 60 bytes that each draw the next one ten times make a million draws, far below the limit in bytes.
+        static PdfDocument Tree(int levels) {
+            string draws = string.Join(" ", Enumerable.Repeat("/Next Do", 10));
+            string[] forms = Enumerable.Range(0, levels).Select(level => level == levels - 1
+                ? Form("0 0 5 5 re f")
+                : Form(draws, "/Resources << /XObject << /Next " + (level + 6) + " 0 R >> >>")).ToArray();
+            return PdfDocument.Load(Build(draws, "/XObject << /Next 5 0 R >>", forms));
+        }
+
+        Assert.Equal(1000, Tree(3).Render.Drawing(1).Elements.Count);
+        OfficeLimitExceededException exceeded = Assert.Throws<OfficeLimitExceededException>(() => Tree(6).Render.Drawing(1));
+        Assert.Equal(nameof(PdfReadLimits.MaxPageContentBytes), exceeded.LimitName);
+    }
+
     private static byte[] PrintLayerPdf(string content, string resources, string[] objects) {
         string layer = "[" + (objects.Length + 4) + " 0 R]";
         return PdfProductionPreflightTests.RawPrintLayerPdf(content, resources,

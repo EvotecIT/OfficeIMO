@@ -1536,7 +1536,7 @@ public sealed partial class PdfReadPage {
                         continue;
                     }
                 }
-                string decodedFormContent = PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream));
+                string decodedFormContent = PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream, insideForm: contentNestingDepth > 0));
                 PdfContentSource formContent = WrapFormForReading(decodedFormContent, formDictionary);
                 PdfFontResourceSet formFonts = CreateInheritedFormFontResources(fontResources, formResources,
                     invocation.TextState, out PdfTextStateSnapshot formTextState, pageContentBudget.CancellationToken);

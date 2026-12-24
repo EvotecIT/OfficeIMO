@@ -1459,7 +1459,7 @@ public sealed partial class PdfReadPage {
                     formWidths,
                     formFonts);
                 var combinedTransform = ApplyFormMatrix(invocation.Transform, formDict);
-                PdfContentSource formContent = WrapFormContentBytes(pageContentBudget.Decode(formStream), formDict, combinedTransform, out int formContentOffset);
+                PdfContentSource formContent = WrapFormContentBytes(pageContentBudget.Decode(formStream, insideForm: contentNestingDepth > 0), formDict, combinedTransform, out int formContentOffset);
                 PdfContentOrderKey? formOrderPrefix = contentOrderPrefix?.Append(invocation.SourceOperatorIndex + contentOrderOffset);
                 if (pageContentBudget.HasProjectedTransparencyGroup(formOrderPrefix)) continue;
                 bool effectiveArtifactContent = inheritedArtifactContent || invocation.IsArtifactContent;
@@ -1728,7 +1728,7 @@ public sealed partial class PdfReadPage {
                 if (IsRepeatedFormWithout(FormContents.Images, formStream, formResources, pageContentBudget)) continue;
                 Matrix2D formTransform = ApplyFormMatrix(invocationTransform, formDict);
                 cancellationCheck?.Invoke();
-                PdfContentSource formContent = WrapFormForReading(PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream)), formDict);
+                PdfContentSource formContent = WrapFormForReading(PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream, insideForm: contentNestingDepth > 0)), formDict);
                 cancellationCheck?.Invoke();
                 CollectImagePlacementsAndForms(
                     formContent,
@@ -3137,10 +3137,12 @@ public sealed partial class PdfReadPage {
             }
         }
 
-        internal byte[] Decode(PdfStream stream) {
+        /// <param name="stream">Stream to decode.</param>
+        /// <param name="insideForm">Whether a form, rather than the page itself, draws the stream.</param>
+        internal byte[] Decode(PdfStream stream, bool insideForm = false) {
             CancellationToken.ThrowIfCancellationRequested();
             if (_decodedStreams is not null && _decodedStreams.TryGetValue(stream, out byte[]? cached)) {
-                Charge(cached.LongLength);
+                Charge(insideForm ? GetRepeatedNestedCharge(cached.LongLength) : cached.LongLength);
                 CountRepeatedRead();
                 return cached;
             }

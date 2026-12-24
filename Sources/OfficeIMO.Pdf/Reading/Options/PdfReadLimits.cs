@@ -50,7 +50,10 @@ public sealed partial class PdfReadLimits {
     /// <summary>Maximum aggregate decoded stream bytes cached while parsing one document. Default: 512 MiB.</summary>
     public long MaxTotalDecodedStreamBytes { get; set; } = DefaultMaxTotalDecodedStreamBytes;
 
-    /// <summary>Maximum aggregate decoded content-stream bytes materialized for one page. Default: 256 MiB.</summary>
+    /// <summary>
+    /// Maximum aggregate decoded content-stream bytes materialized for one page. Default: 256 MiB. A form counts each time
+    /// it is drawn. After 4,096 repeated draws from inside other forms, each further one counts as at least 4 KiB.
+    /// </summary>
     public int MaxPageContentBytes { get; set; } = DefaultMaxPageContentBytes;
 
     /// <summary>Maximum aggregate decoded content-stream bytes retained by one document-wide validation operation. Default: 512 MiB.</summary>
