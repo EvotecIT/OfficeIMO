@@ -146,6 +146,33 @@ public sealed class PdfRepeatedFormTests {
         Assert.Equal(nameof(PdfReadLimits.MaxPageContentBytes), exceeded.LimitName);
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DrawsFromRepeatedMasksAndAnnotationsReachTheContentLimit(bool useMask) {
+        // One stream with 500 draws, used again and again. The bytes add up to far less than the limit.
+        static PdfDocument Page(bool useMask, int uses) {
+            const string empty = "/Resources << /XObject << /Empty 6 0 R >> >>";
+            string draws = string.Concat(Enumerable.Repeat("/Empty Do ", 500));
+            // Each use of the mask has its own position, so it is drawn again.
+            string content = useMask
+                ? string.Concat(Enumerable.Range(0, uses).Select(static index => "q 1 0 0 1 " + index + " 0 cm /Mask gs 0 0 5 5 re f Q "))
+                : "0 0 5 5 re f";
+            string resources = useMask ? "/ExtGState << /Mask << /SMask << /S /Luminosity /G 5 0 R >> >> >>" : string.Empty;
+            string annotations = useMask ? string.Empty : "/Annots [" + string.Concat(Enumerable.Repeat("7 0 R ", uses)) + "]";
+            byte[] pdf = Build(content, resources, new[] {
+                Form(draws, useMask ? "/Group << /S /Transparency /CS /DeviceGray >> " + empty : empty),
+                Form("n"),
+                "<< /Type /Annot /Subtype /Stamp /F 4 /Rect [0 0 200 200] /AP << /N 5 0 R >> >>"
+            }, annotations);
+            return PdfDocument.Load(pdf, new PdfLoadOptions { Limits = new PdfReadLimits { MaxPageContentBytes = 8 * 1024 * 1024 } });
+        }
+
+        Assert.NotEmpty(Page(useMask, 4).Render.Drawing(1).Elements);
+        OfficeLimitExceededException exceeded = Assert.Throws<OfficeLimitExceededException>(() => Page(useMask, 40).Render.Drawing(1));
+        Assert.Equal(nameof(PdfReadLimits.MaxPageContentBytes), exceeded.LimitName);
+    }
+
     [Fact]
     public void SavedStatesOfAPatternDoNotCountAgainstThePageSizeCheck() {
         static string Saves(int count) => string.Concat(Enumerable.Repeat("q ", count));
@@ -205,11 +232,11 @@ public sealed class PdfRepeatedFormTests {
     private static string Form(string content, string entries = "") =>
         "<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] " + entries + " /Length " + content.Length + " >>\nstream\n" + content + "\nendstream";
 
-    private static byte[] Build(string content, string resources, IEnumerable<string> objects) {
+    private static byte[] Build(string content, string resources, IEnumerable<string> objects, string pageEntries = "") {
         var bodies = new List<string> {
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << " + resources + " >> >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << " + resources + " >> " + pageEntries + " >>",
             "<< /Length " + content.Length + " >>\nstream\n" + content + "\nendstream"
         };
         bodies.AddRange(objects);

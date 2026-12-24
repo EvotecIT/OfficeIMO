@@ -1459,7 +1459,7 @@ public sealed partial class PdfReadPage {
                     formWidths,
                     formFonts);
                 var combinedTransform = ApplyFormMatrix(invocation.Transform, formDict);
-                PdfContentSource formContent = WrapFormContentBytes(pageContentBudget.Decode(formStream, insideForm: contentNestingDepth > 0), formDict, combinedTransform, out int formContentOffset);
+                PdfContentSource formContent = WrapFormContentBytes(pageContentBudget.DecodeForm(formStream, contentNestingDepth), formDict, combinedTransform, out int formContentOffset);
                 PdfContentOrderKey? formOrderPrefix = contentOrderPrefix?.Append(invocation.SourceOperatorIndex + contentOrderOffset);
                 if (pageContentBudget.HasProjectedTransparencyGroup(formOrderPrefix)) continue;
                 bool effectiveArtifactContent = inheritedArtifactContent || invocation.IsArtifactContent;
@@ -1728,7 +1728,7 @@ public sealed partial class PdfReadPage {
                 if (IsRepeatedFormWithout(FormContents.Images, formStream, formResources, pageContentBudget)) continue;
                 Matrix2D formTransform = ApplyFormMatrix(invocationTransform, formDict);
                 cancellationCheck?.Invoke();
-                PdfContentSource formContent = WrapFormForReading(PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream, insideForm: contentNestingDepth > 0)), formDict);
+                PdfContentSource formContent = WrapFormForReading(PdfEncoding.Latin1GetString(pageContentBudget.DecodeForm(formStream, contentNestingDepth)), formDict);
                 cancellationCheck?.Invoke();
                 CollectImagePlacementsAndForms(
                     formContent,
@@ -3137,12 +3137,17 @@ public sealed partial class PdfReadPage {
             }
         }
 
-        /// <param name="stream">Stream to decode.</param>
-        /// <param name="insideForm">Whether a form, rather than the page itself, draws the stream.</param>
-        internal byte[] Decode(PdfStream stream, bool insideForm = false) {
+        /// <summary>
+        /// Decodes a form that the content being read draws. Only draws from the page itself count by their length alone.
+        /// </summary>
+        internal byte[] DecodeForm(PdfStream form, int drawnAtDepth) => Decode(form, isNestedDraw: drawnAtDepth > 0 || ReadsContentApartFromPage);
+
+        internal byte[] Decode(PdfStream stream) => Decode(stream, isNestedDraw: false);
+
+        private byte[] Decode(PdfStream stream, bool isNestedDraw) {
             CancellationToken.ThrowIfCancellationRequested();
             if (_decodedStreams is not null && _decodedStreams.TryGetValue(stream, out byte[]? cached)) {
-                Charge(insideForm ? GetRepeatedNestedCharge(cached.LongLength) : cached.LongLength);
+                Charge(isNestedDraw ? GetRepeatedNestedCharge(cached.LongLength) : cached.LongLength);
                 CountRepeatedRead();
                 return cached;
             }
@@ -3208,7 +3213,7 @@ public sealed partial class PdfReadPage {
 
         /// <summary>
         /// Charges page streams that another pass decoded under the same fresh-budget limits, in the
-        /// order and amounts <see cref="Decode"/> would have charged them.
+        /// order and amounts <see cref="Decode(PdfStream)"/> would have charged them.
         /// </summary>
         internal void ChargeReusedDecodes(KeyValuePair<PdfStream, byte[]>[] decodedStreams) {
             for (int index = 0; index < decodedStreams.Length; index++) {

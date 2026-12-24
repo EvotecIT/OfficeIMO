@@ -52,7 +52,8 @@ public sealed partial class PdfReadLimits {
 
     /// <summary>
     /// Maximum aggregate decoded content-stream bytes materialized for one page. Default: 256 MiB. A form counts each time
-    /// it is drawn. After 4,096 repeated draws from inside other forms, each further one counts as at least 4 KiB.
+    /// it is drawn. After 4,096 repeated draws from inside other forms, soft masks, patterns or annotation appearances, each
+    /// further one counts as at least 4 KiB.
     /// </summary>
     public int MaxPageContentBytes { get; set; } = DefaultMaxPageContentBytes;
 

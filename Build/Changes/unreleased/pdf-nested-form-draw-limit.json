@@ -4,5 +4,5 @@
   "packages": [
     "OfficeIMO.Pdf"
   ],
-  "description": "Drawing a small PDF whose forms draw each other up to a million times stops after about a second with the `MaxPageContentBytes` limit error; before, it could take a minute or more. After 4,096 repeated draws from inside other forms, each further one counts as at least 4 KiB. Preflight also reports a page as blocked when it has too many such forms to check all of them."
+  "description": "Drawing a small PDF whose forms draw each other up to a million times stops after about a second with the `MaxPageContentBytes` limit error; before, it could take a minute or more. After 4,096 repeated draws from inside other forms, soft masks or annotation appearances, each further one counts as at least 4 KiB. Preflight also reports a page as blocked when it has too many such forms to check all of them."
 }
