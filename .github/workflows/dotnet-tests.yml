@@ -2207,7 +2207,7 @@ jobs:
           sample_resources & native_sampler_pid=$!
           trap 'kill "$native_sampler_pid" 2>/dev/null || true; wait "$native_sampler_pid" 2>/dev/null || true' EXIT
           pwsh -NoProfile -File ./Build/Test-AotProjectCoverage.ps1 -JsonOutputPath ./artifacts/aot/project-matrix.json
-          pwsh -NoProfile -File ./Build/Test-AotScenarios.ps1 -RuntimeIdentifier linux-x64 -Configuration '${{ env.BUILD_CONFIGURATION }}' -ScenarioGroup '${{ matrix.group }}' -TargetFramework '${{ matrix.framework }}' -JsonOutputPath './artifacts/aot/linux-x64-${{ matrix.group }}${{ matrix.framework }}.json'
+          pwsh -NoProfile -File ./Build/Test-AotScenarios.ps1 -RuntimeIdentifier linux-x64 -Configuration '${{ env.BUILD_CONFIGURATION }}' -ScenarioGroup '${{ matrix.group }}' -TargetFramework '${{ matrix.framework }}' -LibrariesAnalyzedSeparately -JsonOutputPath './artifacts/aot/linux-x64-${{ matrix.group }}${{ matrix.framework }}.json'
 
       - name: Report final Linux native build resources
         if: always()
@@ -2302,7 +2302,7 @@ jobs:
         shell: pwsh
         run: |
           ./Build/Test-AotProjectCoverage.ps1 -JsonOutputPath ./artifacts/aot/project-matrix.json
-          ./Build/Test-AotScenarios.ps1 -RuntimeIdentifier win-x64 -Configuration ${{ env.BUILD_CONFIGURATION }} -ScenarioGroup '${{ matrix.group }}' -TargetFramework '${{ matrix.framework }}' -JsonOutputPath './artifacts/aot/win-x64-${{ matrix.group }}${{ matrix.framework }}.json'
+          ./Build/Test-AotScenarios.ps1 -RuntimeIdentifier win-x64 -Configuration ${{ env.BUILD_CONFIGURATION }} -ScenarioGroup '${{ matrix.group }}' -TargetFramework '${{ matrix.framework }}' -LibrariesAnalyzedSeparately -JsonOutputPath './artifacts/aot/win-x64-${{ matrix.group }}${{ matrix.framework }}.json'
 
       - name: Upload Windows NativeAOT evidence
         if: ${{ !cancelled() && (failure() || github.event_name == 'workflow_dispatch') }}
