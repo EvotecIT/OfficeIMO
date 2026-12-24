@@ -66,6 +66,10 @@ public sealed partial class PdfTableStyle {
     /// <summary>Drops the horizontal padding of a column narrower than it, as Word does for thin spacer columns, instead of rejecting the table.</summary>
     internal bool DropPaddingInNarrowColumns { get; set; }
     internal bool PreservePartialCellLines { get; set; }
+    /// <summary>Paints the visible part of a line that a fixed-height row is too low for, as Word does, instead of leaving the line out.</summary>
+    internal bool PreservePartialFixedRowLines { get; set; }
+    internal bool PreservesPartialLinesInRow(int row) => PreservePartialCellLines ||
+        PreservePartialFixedRowLines && FixedRowHeights != null && row < FixedRowHeights.Count && FixedRowHeights[row].HasValue;
     /// <summary>Document adapters center the complete line boxes, including their line spacing, as the source application does.</summary>
     internal bool CentersCompleteLineBoxes { get; set; }
     /// <summary>
@@ -721,6 +725,7 @@ public sealed partial class PdfTableStyle {
             ConsumesVerticalFlow = ConsumesVerticalFlow,
             ClipTextToCellBounds = ClipTextToCellBounds,
             PreservePartialCellLines = PreservePartialCellLines,
+            PreservePartialFixedRowLines = PreservePartialFixedRowLines,
             DropPaddingInNarrowColumns = DropPaddingInNarrowColumns,
             Position = Position,
             BorderWidth = BorderWidth,

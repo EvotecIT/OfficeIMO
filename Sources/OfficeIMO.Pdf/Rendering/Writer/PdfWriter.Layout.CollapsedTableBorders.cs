@@ -1,7 +1,7 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
-    /// <summary>A nil edge suppresses its neighbour even when this cell has no visible border paint.</summary>
+    /// <summary>A nil edge suppresses its neighbour's table border even when this cell has no visible border paint.</summary>
     private static bool HasCellBorderPaintOrConflict(PdfCellBorder? border, CollapsedTableBorders? collapsedBorders) =>
         HasRenderableCellBorder(border) || collapsedBorders != null && border != null &&
         (border.TopPriority == PdfCellBorderPriority.Nil || border.BottomPriority == PdfCellBorderPriority.Nil);
@@ -74,7 +74,6 @@ internal static partial class PdfWriter {
         }
 
         private static bool Suppresses(Edge winner, Edge other) =>
-            winner.Priority == PdfCellBorderPriority.Nil ||
-            winner.Priority == PdfCellBorderPriority.Cell && other.Priority == PdfCellBorderPriority.Table;
+            winner.Priority != PdfCellBorderPriority.Table && other.Priority == PdfCellBorderPriority.Table;
     }
 }

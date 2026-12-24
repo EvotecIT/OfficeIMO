@@ -347,7 +347,8 @@ internal static partial class PdfWriter {
         int available = System.Math.Max(0, layout.Lines.Count - startLine);
         int visible = System.Math.Max(0, System.Math.Min(lineCount, available));
         if (visible == 0) {
-            return fallbackLeading;
+            // A cell whose text ended before this part of the row takes no line in it.
+            return startLine > 0 ? 0D : fallbackLeading;
         }
 
         double height = startLine == 0 ? layout.TopSpacing : 0D;

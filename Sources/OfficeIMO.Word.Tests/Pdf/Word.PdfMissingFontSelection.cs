@@ -20,12 +20,15 @@ public sealed class WordPdfMissingFontSelectionTests {
     [InlineData("020B0504020202020204", "swiss", "Calibri", "4D")]
     [InlineData("00000000000000000000", "auto", "Calibri")]
     [InlineData(null, null, "Cambria")]
-    public void MissingFontTakesTheAvailableFaceItsDescriptionMatches(string? panose, string? family, string expected, string charset = "00") {
+    // Some programs repeat the name as its own alternate, which names no other font.
+    [InlineData("020B0503030403020204", "swiss", "Segoe UI", "00", Missing)]
+    [InlineData("00000000000000000000", "swiss", "Calibri", "00", Missing)]
+    public void MissingFontTakesTheAvailableFaceItsDescriptionMatches(string? panose, string? family, string expected, string charset = "00", string? alternate = null) {
         using WordDocument document = WordDocument.Create();
         if (panose != null) WordPartXml.EditFonts(document, fonts => fonts.Append(new W.Font(
             new W.Panose1Number { Val = panose }, new W.FontCharSet { Val = charset },
             new W.FontFamily { Val = family switch { "swiss" => W.FontFamilyValues.Swiss, "roman" => W.FontFamilyValues.Roman, _ => W.FontFamilyValues.Auto } }) {
-            Name = Missing
+            Name = Missing, AltName = alternate == null ? null : new W.AltName { Val = alternate }
         }));
         document.AddParagraph("Sample").EditRun(run => run.RunProperties =
             new W.RunProperties(new W.RunFonts { Ascii = Missing, HighAnsi = Missing }));

@@ -117,11 +117,42 @@ internal static partial class PdfWriter {
                     double height = MeasurePreparedTableRowSegmentHeight(table, style, rows, columns, widths, gap,
                         row, 0, count, suppressCellObjects: false);
                     completesRow = !hasIndependentSpan && count == rows.LineCounts[row];
+                    // No line before the last suits all cells, but each cell can still have a break of its own.
+                    if (count > 1 && count == rows.LineCounts[row] &&
+                        MeasureOwnCellFirstFragments(table, style, rows, cells, spanFlow, columns, widths, gap, row, fullHeight) is double own &&
+                        own < height - 0.001D) {
+                        completesRow = false;
+                        return own;
+                    }
                     return hasIndependentSpan ? Math.Min(height, rows.IntrinsicHeights[row]) : height;
                 }
             }
             completesRow = !hasIndependentSpan;
             return rows.Heights[row];
+        }
+
+        /// <summary>
+        /// Measures the least a row places when every cell breaks on its own: the tallest of the cells' first legal
+        /// fragments. Returns null for a row that keeps one boundary for all its cells.
+        /// </summary>
+        private static double? MeasureOwnCellFirstFragments(TableBlock table, PdfTableStyle style, PreparedFlowTableRows rows,
+            IReadOnlyList<TableCellLayout> cells, TableSpanFlow spanFlow, int columns, double[] widths, double gap, int row, double fullHeight) {
+            if (cells.Count < 2 || cells.Any(cell => cell.TextRotation != 0) || IsTableRowCoveredByMergedCell(table, spanFlow, row, columns)) return null;
+            double tallest = Math.Max(GetTableRowFixedHeight(style, row) ?? GetTableRowMinHeight(style, row),
+                GetTableRowInitialTextHeight(table, row, columns, rows.Leadings[row]) +
+                GetTableRowMaxPaddingTop(table, style, row, columns) + GetTableRowMaxPaddingBottom(table, style, row, columns));
+            foreach (TableCellLayout cell in cells) {
+                TableCellTextLayout layout = rows.Lines[row][cell.Column];
+                var single = new[] { cell };
+                int count = 1;
+                while (count < layout.Lines.Count &&
+                    !IsTableRowFragmentBoundaryAllowed(rows.Lines[row], single, 0, count, fullHeight, requireDefaultFirstFragment: true)) count++;
+                double left = GetTableCellPaddingLeft(style, row, cell.Column), right = GetTableCellPaddingRight(style, row, cell.Column);
+                tallest = Math.Max(tallest, MeasureTableCellContentHeight(cell, layout, 0, count, rows.Leadings[row],
+                    GetTableCellWidth(widths, cell.Column, cell.ColumnSpan, gap) - left - right, includeObjects: true) +
+                    GetTableCellPaddingTop(style, row, cell.Column) + GetTableCellPaddingBottom(style, row, cell.Column));
+            }
+            return tallest;
         }
 
         /// <summary>Measures a row-column table row's first legal fragment, including the cell spacing a whole row reserves.</summary>

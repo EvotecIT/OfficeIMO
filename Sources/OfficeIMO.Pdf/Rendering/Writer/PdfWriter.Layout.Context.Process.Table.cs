@@ -205,7 +205,7 @@ internal static partial class PdfWriter {
                 y = PositionTableY(verticalPosition, Math.Min(maxContentHeight, tableContentHeight));
                 // Word keeps such a frame on the page, moving it up rather than past the edge.
                 if (unboundedFloat) y = Math.Max(y, Math.Min(tableContentHeight, currentOpts.PageHeight.ToPoints()));
-                else if (LiftSplitPageTable(verticalPosition, rowHeights, rowGapPx, flowYBeforeTable, FootnoteBodyBottom)) pageBounded = false;
+                else if (LiftSplitPageTable(verticalPosition, rowHeights, rowGapPx, flowYBeforeTable, FootnoteBodyBottom, MeasureSplitRow)) pageBounded = false;
                 AvoidFloatingTable(verticalPosition, xOrigin, tableWidth, tableContentHeight);
             }
             int[] viewportRowGroups = GetTableViewportRowGroups(tb, cols);
@@ -745,6 +745,24 @@ internal static partial class PdfWriter {
                 }
             }
 
+            // The height the page's last row takes in the room left for it when it splits, or 0 when it moves whole.
+            double MeasureSplitRow(int rowIndex, double available) {
+                if (rowIndex < repeatHeaderRowCount || rowLineCounts[rowIndex] <= 1 || TableRowHasViewport(tb, rowIndex, cols) ||
+                    !GetTableRowAllowBreakAcrossPages(style, rowIndex)) return 0D;
+                PreparedFlowTableRows rows = PreviewOwnCellBreaks(rowIndex, available) ?? preparedRows;
+                int lines = GetPreparedTableRowSegmentLineCountThatFits(tb, style, rows, cols, colPixel, colGapPx,
+                    rowIndex, 0, available, maxContentHeight, canMoveToNextFrame: true, requireDefaultFirstFragment: true, spanFlow: spanFlow);
+                return lines > 0 ? MeasurePreparedTableRowSegmentHeight(tb, style, rows, cols, colPixel, colGapPx,
+                    rowIndex, 0, lines, suppressCellObjects: false) : 0D;
+            }
+
+            // The row as it splits when every cell breaks on its own, or null when the cells keep one boundary.
+            PreparedFlowTableRows? PreviewOwnCellBreaks(int rowIndex, double available) {
+                PreparedFlowTableRows rows = preparedRows.WithIndependentHeights();
+                return TryAlignTableRowCellBreaks(tb, style, rows, spanFlow, cols, colPixel, colGapPx, rowIndex, 0, available,
+                    MaximumContinuationHeight(), activeColumnFlow?.Options.BalanceTableRowLines == true) ? rows : null;
+            }
+
             double MeasureTableRowSegmentHeight(int rowIndex, int startLine, int lineCount, bool suppressCellObjects) =>
                 MeasurePreparedTableRowSegmentHeight(tb, style, preparedRows, cols, colPixel, colGapPx,
                     rowIndex, startLine, lineCount, suppressCellObjects);
@@ -756,7 +774,7 @@ internal static partial class PdfWriter {
                 int take = GetPreparedTableRowSegmentLineCountThatFits(tb, style, preparedRows, cols, colPixel, colGapPx,
                     rowIndex, startLine, available, MaximumContinuationHeight(),
                     (canMoveToNextFrame ?? tableFrameHasBodyContent) ||
-                        MaximumContinuationHeight() > maxContentHeight + 0.001D, requireDefaultFirstFragment);
+                        MaximumContinuationHeight() > maxContentHeight + 0.001D, requireDefaultFirstFragment, spanFlow: spanFlow);
                 double finalClosing = rowIndex == tb.Rows.Count - 1 && startLine + take == rowLineCounts[rowIndex]
                     ? GetClosingTextPadding(style.SpacingAfter.ToPoints()) : 0D;
                 // A complete row that cannot also close the table leaves its last line for the next frame.
@@ -766,7 +784,7 @@ internal static partial class PdfWriter {
                         rowIndex, startLine, available, MaximumContinuationHeight(),
                         (canMoveToNextFrame ?? tableFrameHasBodyContent) ||
                             MaximumContinuationHeight() > maxContentHeight + .001D, requireDefaultFirstFragment,
-                        maximumLineCount: rowLineCounts[rowIndex] - startLine - 1);
+                        maximumLineCount: rowLineCounts[rowIndex] - startLine - 1, spanFlow: spanFlow);
                 while (take > 0) {
                     double height = MeasureTableRowSegmentHeight(rowIndex, startLine, take, suppressCellObjects: false);
                     double closing = rowIndex == tb.Rows.Count - 1 && startLine + take == rowLineCounts[rowIndex]
@@ -776,7 +794,7 @@ internal static partial class PdfWriter {
                         rowIndex, startLine, available, MaximumContinuationHeight(),
                         (canMoveToNextFrame ?? tableFrameHasBodyContent) ||
                             MaximumContinuationHeight() > maxContentHeight + .001D, requireDefaultFirstFragment,
-                        maximumLineCount: take - 1);
+                        maximumLineCount: take - 1, spanFlow: spanFlow);
                 }
                 return take;
             }
@@ -787,7 +805,11 @@ internal static partial class PdfWriter {
                 !TableRowHasViewport(tb, rowIndex, cols) &&
                 GetTableRowAllowBreakAcrossPages(style, rowIndex) &&
                 rowLineCounts[rowIndex] > 1 &&
-                GetTableRowSegmentLineCountThatFits(rowIndex, 0, y - TableBottom(), requireDefaultFirstFragment: true) > 0;
+                (GetTableRowSegmentLineCountThatFits(rowIndex, 0, y - TableBottom(), requireDefaultFirstFragment: true) > 0 ||
+                // No line suits all cells, but each cell can still have a break of its own.
+                PreviewOwnCellBreaks(rowIndex, y - TableBottom()) is { } rows &&
+                GetPreparedTableRowSegmentLineCountThatFits(tb, style, rows, cols, colPixel, colGapPx, rowIndex, 0, y - TableBottom(),
+                    MaximumContinuationHeight(), canMoveToNextFrame: true, requireDefaultFirstFragment: true, spanFlow: spanFlow) > 0);
 
             bool ShouldBreakBeforeFinalBodyRows(int rowIndex) {
                 if (viewportRowGroups[rowIndex] >= rowIndex && !StartsTableViewportRowGroup(viewportRowGroups, rowIndex)) return false;
@@ -886,7 +908,7 @@ internal static partial class PdfWriter {
                         available = y - TableBottom();
                     }
 
-                    if (TryAlignTableRowCellBreaks(tb, style, preparedRows, cols, colPixel, colGapPx, rowIndex, startLine, available,
+                    if (TryAlignTableRowCellBreaks(tb, style, preparedRows, spanFlow, cols, colPixel, colGapPx, rowIndex, startLine, available,
                         MaximumContinuationHeight(), activeColumnFlow?.Options.BalanceTableRowLines == true))
                         totalLines = rowLineCounts[rowIndex];
                     int take = Math.Min(totalLines - startLine, GetTableRowSegmentLineCountThatFits(rowIndex, startLine, available));

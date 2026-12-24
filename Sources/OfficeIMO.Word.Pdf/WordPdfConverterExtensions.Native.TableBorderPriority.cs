@@ -11,7 +11,7 @@ namespace OfficeIMO.Word.Pdf {
             (table.ConditionalFormattingNoHorizontalBand != true && (defaults.Band1HorizontalStyle.CellBorders.HasChildren() || defaults.Band2HorizontalStyle.CellBorders.HasChildren())) ||
             (table.ConditionalFormattingNoVerticalBand != true && (defaults.Band1VerticalStyle.CellBorders.HasChildren() || defaults.Band2VerticalStyle.CellBorders.HasChildren()));
 
-        /// <summary>Word cell borders take precedence over adjacent borders inherited from the table.</summary>
+        /// <summary>Word cell borders, nil included, take precedence over adjacent borders inherited from the table, but not over one another.</summary>
         private static void ReconcileNativeCellTableBorders(WordTable table, TableLayout layout,
             NativeTableStyleDefaults defaults, int headerRows, int columns,
             Dictionary<(int Row, int Column), (int Rows, int Columns)> spans,
@@ -26,8 +26,10 @@ namespace OfficeIMO.Word.Pdf {
                 Reconcile(NativeBorderEdge.Left, border.Left, border.LeftBorder);
 
                 void Reconcile(NativeBorderEdge edge, bool enabled, PdfCore.PdfCellBorderSide? side) {
-                    if (!enabled || side?.Color == null || side.Width <= OfficeLength.Zero ||
-                        !HasCellOverride(entry.Key, entry.Value.Columns, edge)) return;
+                    bool visible = enabled && side?.Color != null && side.Width > OfficeLength.Zero &&
+                        HasCellOverride(entry.Key, entry.Value.Columns, edge);
+                    if (!visible && !(IsNativeHiddenCellBorderSide(side) && IsNativeNilBorderSide(table, layout, defaults,
+                        headerRows, columns, entry.Key, entry.Value.Columns, edge, direct))) return;
                     bool horizontal = edge == NativeBorderEdge.Top || edge == NativeBorderEdge.Bottom;
                     int segments = horizontal ? entry.Value.Columns : entry.Value.Rows;
                     NativeBorderEdge opposing = edge switch {
