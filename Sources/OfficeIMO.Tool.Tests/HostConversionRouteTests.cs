@@ -199,6 +199,7 @@ public sealed class HostConversionRouteTests {
             message.AddRecipient(new EmailRecipient(EmailRecipientKind.Bcc, new EmailAddress("copy@example.test")));
             byte[] attachment = [1, 2, 3];
             message.AddAttachment(new EmailAttachment { FileName = "notes.bin", Content = attachment });
+            message.AddMapiProperty(new MapiProperty(0x1090, MapiPropertyType.Integer32, 2)); // A follow-up flag has no place in EML.
             File.WriteAllBytes(source, message.ToBytes(new EmailSaveOptions { Format = sourceFormat }));
 
             string diagnostics = await ConvertAsync(source, output);

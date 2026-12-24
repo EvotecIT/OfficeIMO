@@ -75,9 +75,9 @@ internal static class EmailConversionAnalyzer {
                     "source-metadata/tnef"));
             }
             if (targetFormat == EmailFileFormat.Eml &&
-                HasSourceSpecificMetadata(item.Document)) {
+                EmlSourceMetadata.DescribeLoss(item.Document, options) is string lostMetadata) {
                 Add(CreateLossDiagnostic(options.LossPolicy, EmailArtifactDiagnosticCodes.SourceMetadataNotRepresentedInEml,
-                    "The common message content is representable, but opaque MAPI, TNEF, compound-storage, conversation, reaction, or editor metadata has no portable EML equivalent.",
+                    string.Concat("The message content is kept, but EML has no place for this Outlook metadata: ", lostMetadata, "."),
                     "source-metadata"));
             }
             // Only the outer RFC message has an EMLX envelope for its Apple metadata.
@@ -386,15 +386,6 @@ internal static class EmailConversionAnalyzer {
                 : "Review the regenerated artifact and its diagnostics before transport or archival use.",
             isRetryable: false,
             lossKind: OfficeConversionLossKind.Omission);
-    }
-
-    private static bool HasSourceSpecificMetadata(EmailDocument document) {
-        EmailMessageMetadata metadata = document.MessageMetadata;
-        return document.MapiProperties.Count > 0 || document.TnefAttributes.Count > 0 ||
-            document.Attachments.Any(attachment => attachment.MapiProperties.Count > 0 ||
-                attachment.TnefAttributes.Count > 0 || attachment.StructuredStorageStreams.Count > 0) ||
-            metadata.ConversationIndex != null || metadata.ConversationId != null || metadata.ReactionsSummary != null ||
-            metadata.OwnerReactionHistory != null || metadata.IconIndex.HasValue || metadata.EditorFormat.HasValue;
     }
 
     private static bool IsDistributionList(EmailDocument document) =>

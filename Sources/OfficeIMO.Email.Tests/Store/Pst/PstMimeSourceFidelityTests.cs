@@ -176,6 +176,27 @@ public sealed class PstMimeSourceFidelityTests {
     });
 
     [Fact]
+    public void Html_only_messages_convert_to_pst_under_the_default_settings() => WithRoot(root => {
+        const string html = "<p>First</p><p>Second</p>";
+        string source = CreateStore(root, EmailStoreFormat.Mbox, "", "",
+            Message.Replace("text/plain", "text/html").Replace("Body\r\n", html + "\r\n"));
+
+        EmailDocument stored = Convert(root, source);
+
+        Assert.Equal(html, stored.Body.Html!.TrimEnd());
+        using EmailStoreSession session = EmailStoreSession.Open(source);
+        EmailDocument original = session.ReadItem(Assert.Single(session.EnumerateItems())).Document;
+        Assert.Null(original.Body.Text);
+        AssertMatches(true);
+        // Only the text derived from this HTML is accepted.
+        stored.Body.Text += "!";
+        AssertMatches(false);
+
+        void AssertMatches(bool expected) => Assert.Equal(expected, PstWriterProjection.Compare(original, stored,
+            EmailSemanticComparisonOptions.Defaults, CancellationToken.None).IsMatch);
+    });
+
+    [Fact]
     public void Verification_rejects_every_altered_source_value() => WithRoot(root => {
         string destination = Path.Combine(root, "converted.pst");
         string source = CreateStore(root, EmailStoreFormat.Mbox, "", "");
