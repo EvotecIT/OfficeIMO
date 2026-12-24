@@ -158,7 +158,7 @@ public sealed partial class PdfReadPage {
         var textOutputBudget = CreateTextOutputBudget();
         var pageContentBudget = new PageContentBudget(this, configureDrawing, cancellationToken) {
             FunctionShadingScale = functionShadingScale, MaximumFunctionPixels = maximumFunctionPixels ?? OfficeImageExportOptions.DefaultMaxRasterPixels,
-            FunctionPixelLimitName = maximumFunctionPixels.HasValue ? nameof(OfficeImageExportOptions.MaxRasterPixels) : PageContentBudget.FixedFunctionPixelLimitName, SkipsFormsBeyondStack = true
+            FunctionPixelLimitName = maximumFunctionPixels.HasValue ? nameof(OfficeImageExportOptions.MaxRasterPixels) : PageContentBudget.FixedFunctionPixelLimitName, SkipsFormsBeyondStack = true, DrawsEveryForm = true
         };
         var type3GlyphBudget = new Type3GlyphBudget(_limits.MaxType3GlyphInvocationsPerPage);
         var invocationTextClippingBudget = new PdfTextClippingBudget(_limits) { ClipsToGlyphOutlines = true };

@@ -313,21 +313,16 @@ public sealed partial class PdfReadPage {
                 ? patternTypeObject
                 : null);
         if (subtype != "Form" && patternType != 1) return false;
-        if (!activeStreams.Add(stream)) return false;
-        try {
-            PdfDictionary? resources = ResolveDictionary(
-                stream.Dictionary.Items.TryGetValue("Resources", out PdfObject? resourcesObject) ? resourcesObject : null) ??
-                inheritedResources;
-            return ContentUsesOptionalContent(
-                PdfEncoding.Latin1GetString(budget.Decode(stream)),
-                resources,
-                activeStreams,
-                budget,
-                type3GlyphBudget,
-                depth, hiddenOnly, unsupportedOnly);
-        } finally {
-            activeStreams.Remove(stream);
-        }
+        // The search stops at the first match, so a stream already read with these resources has none.
+        PdfDictionary? resources = ResolveFormResources(stream, inheritedResources);
+        if (!budget.VisitedForms.Add((stream, resources))) return false;
+        return ContentUsesOptionalContent(
+            PdfEncoding.Latin1GetString(budget.Decode(stream)),
+            resources,
+            activeStreams,
+            budget,
+            type3GlyphBudget,
+            depth, hiddenOnly, unsupportedOnly);
     }
 
     private bool HasEffectiveOptionalContentEntry(PdfDictionary dictionary) =>

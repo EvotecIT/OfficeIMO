@@ -1,0 +1,66 @@
+using System.Text;
+using OfficeIMO.Pdf;
+using Xunit;
+
+namespace OfficeIMO.Tests.Pdf;
+
+public sealed class PdfRepeatedFormTests {
+    [Fact]
+    public void FormsThatMultiplyToATrillionDrawsAreReadAndOnlyRenderingIsRefused() {
+        // Twelve levels of forms, each drawing the next one ten times, and a rectangle at the end.
+        var forms = new List<string>();
+        for (int level = 0; level < 12; level++) {
+            forms.Add(Form(string.Concat(Enumerable.Repeat("/F Do ", 10)), "/Resources << /XObject << /F " + (6 + level) + " 0 R >> >>"));
+        }
+        forms.Add(Form("0 0 9 9 re f"));
+        PdfDocument document = PdfDocument.Load(Build("/F Do", "/XObject << /F 5 0 R >>", forms));
+
+        Assert.Equal(string.Empty, document.ExtractText().Trim());
+        Assert.Empty(document.Images.Extract());
+        Assert.Single(document.Read().Pages);
+        OfficeLimitExceededException refused = Assert.Throws<OfficeLimitExceededException>(() => document.Render.Drawing(1));
+        Assert.Equal(nameof(PdfReadLimits.MaxPageContentBytes), refused.LimitName);
+    }
+
+    [Fact]
+    public void ARepeatedFormKeepsItsNestedTextAndImagesForEveryDraw() {
+        const string pageResources = "/XObject << /Outer 5 0 R /Inner 6 0 R /Shape 7 0 R /Im 8 0 R >> /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>";
+        // The outer form has no resources of its own, so its names are looked up in the page's.
+        PdfDocument document = PdfDocument.Load(Build(
+            "/Shape Do /Shape Do q /Outer Do Q q 1 0 0 1 0 40 cm /Outer Do Q q 1 0 0 1 0 80 cm /Outer Do Q",
+            pageResources,
+            new[] {
+                Form("/Shape Do /Inner Do"),
+                Form("BT /F1 12 Tf 10 10 Td (Seen) Tj ET q 5 0 0 5 60 10 cm /Im Do Q"),
+                Form("0 0 9 9 re f"),
+                "<< /Type /XObject /Subtype /Image /Width 1 /Height 1 /ColorSpace /DeviceGray /BitsPerComponent 8 /Length 1 >>\nstream\nA\nendstream"
+            }));
+
+        Assert.Equal(3, document.ExtractText().Split(new[] { "Seen" }, StringSplitOptions.None).Length - 1);
+        Assert.Equal(3, document.Images.GetPlacements().Count);
+    }
+
+    private static string Form(string content, string entries = "") =>
+        "<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] " + entries + " /Length " + content.Length + " >>\nstream\n" + content + "\nendstream";
+
+    private static byte[] Build(string content, string resources, IEnumerable<string> objects) {
+        var bodies = new List<string> {
+            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << " + resources + " >> >>",
+            "<< /Length " + content.Length + " >>\nstream\n" + content + "\nendstream"
+        };
+        bodies.AddRange(objects);
+        var pdf = new StringBuilder("%PDF-1.7\n");
+        var offsets = new List<int>();
+        for (int index = 0; index < bodies.Count; index++) {
+            offsets.Add(pdf.Length);
+            pdf.Append(index + 1).Append(" 0 obj\n").Append(bodies[index]).Append("\nendobj\n");
+        }
+        int xref = pdf.Length;
+        pdf.Append("xref\n0 ").Append(bodies.Count + 1).Append("\n0000000000 65535 f \n");
+        foreach (int offset in offsets) pdf.Append(offset.ToString("D10")).Append(" 00000 n \n");
+        pdf.Append("trailer\n<< /Size ").Append(bodies.Count + 1).Append(" /Root 1 0 R >>\nstartxref\n").Append(xref).Append("\n%%EOF\n");
+        return Encoding.ASCII.GetBytes(pdf.ToString());
+    }
+}
