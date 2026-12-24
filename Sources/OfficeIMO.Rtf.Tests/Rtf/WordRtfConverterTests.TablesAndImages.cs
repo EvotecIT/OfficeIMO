@@ -482,7 +482,7 @@ public partial class WordRtfConverterTests {
     }
 
     [Fact]
-    public void Word_Rtf_Image_Diagnostics_Report_Images_In_Skipped_Header_Tables() {
+    public void Word_Rtf_Keeps_Images_Of_Header_Tables_And_Reports_The_Flattened_Table() {
         byte[] png = OfficePngWriter.Encode(new OfficeRasterImage(1, 1, OfficeColor.White));
         using WordDocument word = WordDocument.Create();
         WordTableCell cell = word.Sections[0].PageSetup.Header
@@ -495,9 +495,10 @@ public partial class WordRtfConverterTests {
 
         RtfConversionResult<RtfDocument> conversion = word.ConvertToRtfWithEvidence();
 
+        Assert.Single(conversion.Value.HeaderFooters.SelectMany(header => header.Paragraphs).SelectMany(paragraph => paragraph.Inlines).OfType<RtfImage>());
         RtfConversionDiagnostic diagnostic = Assert.Single(
             conversion.Report.NativeDiagnostics,
-            item => item.Code == "WordRtfImagesOmitted");
+            item => item.Code == "WordRtfStoryTablesFlattened");
         Assert.Equal(1, diagnostic.Count);
         Assert.Throws<RtfConversionLossException>(() => conversion.ThrowIfLoss());
     }

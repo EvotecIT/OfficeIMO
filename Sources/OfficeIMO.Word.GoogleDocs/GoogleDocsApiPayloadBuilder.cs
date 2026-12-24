@@ -105,8 +105,10 @@ namespace OfficeIMO.Word.GoogleDocs {
                     var sourceRow = sourceTable.Rows[rowIndex];
                     var liveRow = liveTable.Rows[rowIndex];
 
-                    for (int cellIndex = 0; cellIndex < Math.Min(sourceRow.Cells.Count, liveRow.Cells.Count); cellIndex++) {
-                        var sourceCell = sourceRow.Cells[cellIndex];
+                    foreach (var sourceCell in sourceRow.Cells) {
+                        // The new table has a cell in every column, also in the ones a merged cell covers later.
+                        int cellIndex = sourceCell.ColumnIndex;
+                        if (cellIndex >= liveRow.Cells.Count) break;
                         var liveCell = liveRow.Cells[cellIndex];
                         if (!TryGetFirstWritableParagraphIndex(liveCell, out var insertionIndex)) {
                             batch.Report.Add(
@@ -171,8 +173,10 @@ namespace OfficeIMO.Word.GoogleDocs {
                     var sourceRow = sourceTable.Rows[rowIndex];
                     var liveRow = liveTable.Rows[rowIndex];
 
-                    for (int cellIndex = 0; cellIndex < Math.Min(sourceRow.Cells.Count, liveRow.Cells.Count); cellIndex++) {
-                        var sourceCell = sourceRow.Cells[cellIndex];
+                    foreach (var sourceCell in sourceRow.Cells) {
+                        // The new table has a cell in every column, also in the ones a merged cell covers later.
+                        int cellIndex = sourceCell.ColumnIndex;
+                        if (cellIndex >= liveRow.Cells.Count) break;
                         var liveCell = liveRow.Cells[cellIndex];
                         if (!TryGetFirstWritableParagraphIndex(liveCell, out var insertionIndex)) {
                             report.Add(

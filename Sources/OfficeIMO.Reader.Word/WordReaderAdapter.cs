@@ -192,7 +192,7 @@ internal static class WordReaderAdapter {
                         richTableIndex++,
                         headings.Path,
                         readerOptions.MaxTableRows);
-                    string? markdown = lean ? null : RenderTable(readerTable);
+                    string? markdown = lean ? null : RenderTable(readerTable) + (options.IncludeFootnotes ? RenderCellNotes(table) : string.Empty);
                     chunks.Add(new ReaderChunk {
                         Id = chunkIdPrefix + "table:" + tableIndex.ToString("D4", CultureInfo.InvariantCulture),
                         Kind = ReaderInputKind.Word,
@@ -477,6 +477,18 @@ internal static class WordReaderAdapter {
         result.Append('|').Append(string.Join(" | ", table.Columns.Select(static _ => "---"))).AppendLine(" |");
         foreach (IReadOnlyList<string> row in table.Rows) result.Append('|').Append(string.Join(" | ", row.Select(Escape))).AppendLine(" |");
         return result.ToString().TrimEnd();
+    }
+
+    // A table row holds one line per cell, so the notes its cells refer to follow the table.
+    private static string RenderCellNotes(WordTableInfo table) {
+        var result = new StringBuilder();
+        foreach (WordRunInfo run in WordRichMapping.EnumerateWordParagraphs(new[] { table }).SelectMany(paragraph => paragraph.RunsWithFieldResults)) {
+            IReadOnlyList<WordParagraphInfo>? note = run.Footnote?.Paragraphs ?? run.Endnote?.Paragraphs;
+            if (note == null) continue;
+            string text = string.Join(" ", note.Select(static item => item.Text).Where(static item => !string.IsNullOrWhiteSpace(item)));
+            if (text.Length > 0) result.AppendLine().AppendLine().Append("[^note: ").Append(text).Append(']');
+        }
+        return result.ToString();
     }
 
     private static string Escape(string value) => (value ?? string.Empty).Replace("|", "\\|").Replace("\r", " ").Replace("\n", " ");

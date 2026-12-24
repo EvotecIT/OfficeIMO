@@ -134,7 +134,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                             imageNoticeAdded = true;
                         }
 
-                        if (!footnoteNoticeAdded && paragraph.RunsWithFieldResults.Any(run => run.Footnote != null)) {
+                        if (!footnoteNoticeAdded && paragraph.RunsWithFieldResults.Any(run => run.Footnote != null || run.Endnote != null)) {
                             report.Add(
                                 OfficeDiagnosticSeverity.Information,
                                 "Footnotes",
@@ -478,7 +478,10 @@ namespace OfficeIMO.Word.GoogleDocs {
                         Uri = run.HyperlinkUri,
                         Anchor = run.HyperlinkAnchor,
                     } : null,
-                    Footnote = run.Footnote == null ? null : ConvertFootnote(run.Footnote),
+                    Footnote = run.Footnote != null ? ConvertNote(run.Footnote.ReferenceId, run.Footnote.Paragraphs)
+                        // Google Docs has no endnotes; the text stays with its reference as a footnote.
+                        : run.Endnote != null ? ConvertNote(run.Endnote.ReferenceId, run.Endnote.Paragraphs)
+                        : null,
                     InlineImage = run.InlineImage == null ? null : new GoogleDocsInlineImage {
                         FilePath = run.InlineImage.FilePath,
                         FileName = run.InlineImage.FileName,
@@ -516,12 +519,17 @@ namespace OfficeIMO.Word.GoogleDocs {
             return value.Replace("\t", fill + "\t");
         }
 
-        private static GoogleDocsFootnote ConvertFootnote(WordFootnoteInfo footnote) {
+        // The cell's paragraphs in reading order, with the cells of a nested table in its place.
+        private static IEnumerable<WordParagraphInfo> CellParagraphs(WordTableCellInfo cell) => cell.Content.SelectMany(block =>
+            block is WordTableInfo table ? table.Rows.SelectMany(row => row.Cells).SelectMany(CellParagraphs)
+            : block is WordParagraphInfo paragraph ? new[] { paragraph } : Enumerable.Empty<WordParagraphInfo>());
+
+        private static GoogleDocsFootnote ConvertNote(long? referenceId, IReadOnlyList<WordParagraphInfo> paragraphs) {
             var converted = new GoogleDocsFootnote {
-                ReferenceId = footnote.ReferenceId,
+                ReferenceId = referenceId,
             };
 
-            foreach (var paragraph in footnote.Paragraphs) {
+            foreach (var paragraph in paragraphs) {
                 converted.AddParagraph(ConvertParagraph(paragraph));
             }
 
@@ -596,7 +604,7 @@ namespace OfficeIMO.Word.GoogleDocs {
         private static GoogleDocsTable ConvertTable(WordTableInfo table) {
             var converted = new GoogleDocsTable {
                 RowCount = table.RowCount,
-                ColumnCount = table.ColumnCount,
+                ColumnCount = table.GridColumnCount,
                 StyleName = table.StyleName,
                 Title = table.Title,
                 Description = table.Description,
@@ -616,7 +624,7 @@ namespace OfficeIMO.Word.GoogleDocs {
 
                 foreach (var cell in row.Cells) {
                     var convertedCell = new GoogleDocsTableCell {
-                        ColumnIndex = cell.ColumnIndex,
+                        ColumnIndex = (int)cell.LogicalColumnIndex,
                         ColumnSpan = Math.Max(1, cell.ColumnSpan),
                         RowSpan = Math.Max(1, cell.RowSpan),
                         ShadingFillColorHex = cell.FillColor?.ToRgbHex(),
@@ -628,7 +636,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                         HasVerticalMerge = cell.HasVerticalMerge,
                     };
 
-                    foreach (var paragraph in cell.Paragraphs) {
+                    foreach (var paragraph in CellParagraphs(cell)) {
                         convertedCell.AddParagraph(ConvertParagraph(paragraph));
                     }
 

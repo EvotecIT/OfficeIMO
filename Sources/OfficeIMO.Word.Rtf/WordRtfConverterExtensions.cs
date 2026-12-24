@@ -71,7 +71,8 @@ public static partial class WordRtfConverterExtensions {
         }
 
         RtfHeaderFooter destination = addDestination(kind);
-        foreach (WordParagraph wordParagraph in source.Paragraphs.GroupBy(paragraph => paragraph.Node()).Select(group => group.First())) {
+        // RTF headers and footers hold paragraphs only, so table cells contribute their paragraphs in reading order.
+        foreach (WordParagraph wordParagraph in WordInlineCollections.TextParagraphs(source.Node()).Select(node => source.Document.ParagraphView(node))) {
             RtfParagraph paragraph = destination.AddParagraph();
             CopyParagraphFormatting(wordParagraph, paragraph, rtf);
             AppendFormattedRuns(wordParagraph, paragraph, rtf, revisionAuthorIndexes);
@@ -193,6 +194,10 @@ public static partial class WordRtfConverterExtensions {
                     break;
                 case "sdt":
                 case "sdtContent":
+                case "smartTag":
+                case "customXml":
+                case "bdo":
+                case "dir":
                     hasRuns |= AppendInlineContainerContent(
                         wordParagraph,
                         element,
@@ -213,6 +218,14 @@ public static partial class WordRtfConverterExtensions {
                     hasRuns = true;
                     break;
             }
+        }
+
+        // A field that ends in a later paragraph, as a table of contents does, has no end to complete it here.
+        // RTF keeps a field inside one paragraph, so the part of the result in this paragraph becomes ordinary content.
+        foreach (ComplexFieldCapture open in complexFields.Reverse()) {
+            if (!open.CapturingResult) break;
+            CopyInlines(open.Result, paragraph);
+            hasRuns |= open.Result.Inlines.Count > 0;
         }
 
         if (!hasRuns && !string.IsNullOrEmpty(wordParagraph.Text)) {
@@ -336,6 +349,10 @@ public static partial class WordRtfConverterExtensions {
                     break;
                 case "sdt":
                 case "sdtContent":
+                case "smartTag":
+                case "customXml":
+                case "bdo":
+                case "dir":
                     hasContent |= AppendInlineContainerContent(
                         wordParagraph,
                         child,
@@ -452,6 +469,10 @@ public static partial class WordRtfConverterExtensions {
                     break;
                 case "sdt":
                 case "sdtContent":
+                case "smartTag":
+                case "customXml":
+                case "bdo":
+                case "dir":
                     hasContent |= AppendInlineContainerContent(
                         wordParagraph,
                         child,

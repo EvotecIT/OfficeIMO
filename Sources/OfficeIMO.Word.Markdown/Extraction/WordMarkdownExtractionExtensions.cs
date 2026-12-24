@@ -61,6 +61,8 @@ public static class WordMarkdownExtractionExtensions {
                 combined.AddRange(section.Tables);
                 elements = combined;
             }
+            elements = WordToMarkdownConverter.ExpandBlockControls(elements, markdownOptions, cancellationToken);
+            converter.MarkSeparateTextBoxes(elements);
 
             var convertedParagraphs = new HashSet<OfficeXmlNode>();
             for (int i = 0; i < elements.Count; i++) {
@@ -68,7 +70,7 @@ public static class WordMarkdownExtractionExtensions {
 
                 string? blockMarkdown;
                 using (conversionState.Enter()) {
-                    blockMarkdown = ConvertBlock(elements, i, markdownOptions, converter, headingStack, convertedParagraphs);
+                    blockMarkdown = ConvertBlock(elements, i, markdownOptions, converter, headingStack, convertedParagraphs, cancellationToken);
                 }
 
                 if (string.IsNullOrWhiteSpace(blockMarkdown)) continue;
@@ -76,6 +78,7 @@ public static class WordMarkdownExtractionExtensions {
                 var headingPath = BuildHeadingPath(headingStack);
                 AppendBlockOrFlush(
                     chunking,
+                    markdownOptions,
                     sourcePath,
                     headingPath,
                     blockMarkdown!,
@@ -98,21 +101,17 @@ public static class WordMarkdownExtractionExtensions {
             var sb = new StringBuilder();
             sb.AppendLine("## Footnotes");
             sb.AppendLine();
-            var notes = document.Footnotes.OrderBy(note => note.ReferenceId).Select(note => (Id: note.ReferenceId, note.Paragraphs, Endnote: false))
-                .Concat(document.Endnotes.OrderBy(note => note.ReferenceId).Select(note => (Id: note.ReferenceId, note.Paragraphs, Endnote: true)));
-            foreach (var note in notes) {
-                cancellationToken.ThrowIfCancellationRequested();
-                if (note.Id.HasValue) {
-                    sb.Append("[^").Append(WordToMarkdownConverter.NoteLabel(note.Id.Value, note.Endnote)).Append("]: ");
-                    using (conversionState.Enter()) {
-                        sb.AppendLine(converter.RenderNote(note.Paragraphs, markdownOptions));
-                    }
+            using (conversionState.Enter()) {
+                foreach (OfficeIMO.Markdown.IMarkdownBlock note in converter.BuildNotes(document, markdownOptions)) {
+                    cancellationToken.ThrowIfCancellationRequested();
+                    sb.AppendLine(note.RenderMarkdown());
                 }
             }
 
             var headingPath = BuildHeadingPath(headingStack);
             AppendBlockOrFlush(
                 chunking,
+                markdownOptions,
                 sourcePath,
                 headingPath,
                 sb.ToString().TrimEnd(),
@@ -149,50 +148,43 @@ public static class WordMarkdownExtractionExtensions {
         WordMarkdownExportOptions markdownOptions,
         WordToMarkdownConverter converter,
         List<(int Level, string Text)> headingStack,
-        HashSet<OfficeXmlNode> convertedParagraphs) {
+        HashSet<OfficeXmlNode> convertedParagraphs,
+        CancellationToken cancellationToken) {
         var el = elements[i];
-        if (el is WordParagraph p) {
-            bool hasRuns = false;
-            try {
-                hasRuns = p.GetRuns().Any();
-            } catch (InvalidOperationException ex) {
-                Debug.WriteLine($"GetRuns() failed for paragraph during chunk extraction: {ex.Message}");
-                hasRuns = false;
-            }
-
-            // Only render once per underlying OpenXml paragraph (see converter logic).
-            // Also look ahead to detect checkbox state across wrappers.
-            bool paraHasCheckbox = p.IsCheckBox;
-            bool paraCheckboxChecked = p.CheckBox?.IsChecked == true;
-            int j = i + 1;
-            while (j < elements.Count && elements[j] is WordParagraph p2 && p2.Equals(p)) {
-                if (p2.IsCheckBox) { paraHasCheckbox = true; paraCheckboxChecked = p2.CheckBox?.IsChecked == true; }
-                j++;
-            }
-            if (hasRuns && !convertedParagraphs.Add(p.Node())) return null;
-
-            // Track heading path for better chunk metadata (best-effort).
-            int? headingLevel = p.Style.HasValue
-                ? WordHeadingStyleMapper.GetLevelForHeadingStyle(p.Style.Value)
-                : (int?)null;
-            if (headingLevel.HasValue && headingLevel.Value > 0) {
-                var headingText = SafePlainTextFromParagraph(p, markdownOptions, converter);
-                UpdateHeadingStack(headingStack, headingLevel.Value, headingText);
-            }
-
-            return converter.ConvertParagraph(p, markdownOptions, paraHasCheckbox, paraCheckboxChecked);
+        // Text boxes, equations, tables and the other elements with content of their own go through the document converter.
+        if (el is not WordParagraph p || p.IsTextBox || p._document.EquationOccurrences(p.Node()).Count > 0) {
+            return converter.RenderElement(el, convertedParagraphs, markdownOptions, cancellationToken);
         }
 
-        if (el is WordTable t) {
-            return converter.ConvertTable(t, markdownOptions);
+        bool hasRuns = false;
+        try {
+            hasRuns = p.GetRuns().Any();
+        } catch (InvalidOperationException ex) {
+            Debug.WriteLine($"GetRuns() failed for paragraph during chunk extraction: {ex.Message}");
+            hasRuns = false;
         }
 
-        if (el is WordEmbeddedDocument ed) {
-            var html = ed.GetHtml();
-            if (!string.IsNullOrWhiteSpace(html)) return html!.TrimEnd();
+        // Only render once per underlying OpenXml paragraph (see converter logic).
+        // Also look ahead to detect checkbox state across wrappers.
+        bool paraHasCheckbox = p.IsCheckBox;
+        bool paraCheckboxChecked = p.CheckBox?.IsChecked == true;
+        int j = i + 1;
+        while (j < elements.Count && elements[j] is WordParagraph p2 && p2.Equals(p)) {
+            if (p2.IsCheckBox) { paraHasCheckbox = true; paraCheckboxChecked = p2.CheckBox?.IsChecked == true; }
+            j++;
+        }
+        if (hasRuns && !convertedParagraphs.Add(p.Node())) return null;
+
+        // Track heading path for better chunk metadata (best-effort).
+        int? headingLevel = p.Style.HasValue
+            ? WordHeadingStyleMapper.GetLevelForHeadingStyle(p.Style.Value)
+            : (int?)null;
+        if (headingLevel.HasValue && headingLevel.Value > 0) {
+            var headingText = SafePlainTextFromParagraph(p, markdownOptions, converter);
+            UpdateHeadingStack(headingStack, headingLevel.Value, headingText);
         }
 
-        return null;
+        return converter.ConvertParagraph(p, markdownOptions, paraHasCheckbox, paraCheckboxChecked);
     }
 
     private sealed class ConversionState {
@@ -225,8 +217,12 @@ public static class WordMarkdownExtractionExtensions {
         }
     }
 
+    private static readonly System.Text.RegularExpressions.Regex EmbeddedImageData = new(@"\]\(data:image/[^)\s]*\)",
+        System.Text.RegularExpressions.RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
     private static void AppendBlockOrFlush(
         WordMarkdownChunkingOptions chunking,
+        WordMarkdownExportOptions markdownOptions,
         string? sourcePath,
         string? headingPath,
         string blockMarkdown,
@@ -241,10 +237,23 @@ public static class WordMarkdownExtractionExtensions {
 
         // Add a blank line between blocks.
         string block = blockMarkdown.TrimEnd();
+        var blockWarnings = new List<string>();
+        if (block.Length > chunking.MaxChars) {
+            // Embedded image data would use up the chunk, so it goes before any text does.
+            string withoutImages = EmbeddedImageData.Replace(block, "]()");
+            if (withoutImages.Length != block.Length) {
+                block = withoutImages;
+                blockWarnings.Add("The data of an embedded image exceeded MaxChars and was left out.");
+            }
+        }
         if (block.Length > chunking.MaxChars) {
             // Hard-cap a single pathological block so callers don't accidentally ingest megabytes in one chunk.
             block = block.Substring(0, chunking.MaxChars) + "\n\n<!-- truncated -->";
-            warnings.Add("A single block exceeded MaxChars and was truncated.");
+            blockWarnings.Add("A single block exceeded MaxChars and was truncated.");
+        }
+        foreach (string warning in blockWarnings) {
+            markdownOptions.DiagnosticSink?.Invoke(new WordMarkdownConversionDiagnostic(OfficeDiagnosticCodes.WordToMarkdownWarning,
+                warning, OfficeConversionLossKind.Omission, location: "Chunk", format: "Word"));
         }
         int extra = (current.Length == 0 ? 0 : 2) + block.Length;
 
@@ -263,6 +272,7 @@ public static class WordMarkdownExtractionExtensions {
             firstHeadingPath = null;
         }
 
+        warnings.AddRange(blockWarnings);
         if (firstBlockIndex == null) {
             firstBlockIndex = blockIndex;
             firstHeadingPath = headingPath;

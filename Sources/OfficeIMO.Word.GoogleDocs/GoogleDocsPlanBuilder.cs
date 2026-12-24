@@ -36,7 +36,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                 if (section.PageSetup.GetFooter(OfficeHeaderFooterKind.First) != null) plan.FooterCount++;
             }
 
-            plan.RequiresIndexAwareSections = plan.SectionCount > 1 || plan.HeaderCount > 0 || plan.FooterCount > 0 || plan.FootnoteCount > 0;
+            plan.RequiresIndexAwareSections = plan.SectionCount > 1 || plan.HeaderCount > 0 || plan.FooterCount > 0 || plan.FootnoteCount > 0 || document.Endnotes.Count > 0;
 
             if (plan.ShapeCount > 0 || plan.TextBoxCount > 0) {
                 AddUnsupported(
@@ -105,7 +105,16 @@ namespace OfficeIMO.Word.GoogleDocs {
             }
 
             if (plan.NestedTableCount > 0) {
-                report.Add(OfficeDiagnosticSeverity.Information, "NestedTables", "Nested tables are present and may require staged insertion logic in Google Docs.");
+                report.Add(OfficeDiagnosticSeverity.Warning, "NestedTables",
+                    $"The document contains {plan.NestedTableCount} nested table(s); the text of their cells is written as paragraphs of the cell that holds them.",
+                    code: "DOCS.NESTED_TABLE.FLATTENED", action: TranslationAction.Flatten, count: plan.NestedTableCount);
+            }
+
+            int endnoteCount = document.Endnotes.Count;
+            if (endnoteCount > 0) {
+                report.Add(OfficeDiagnosticSeverity.Warning, "Endnotes",
+                    $"The document contains {endnoteCount} endnote(s); Google Docs has footnotes only, so they are written as footnotes.",
+                    code: "DOCS.ENDNOTE.FLATTENED", action: TranslationAction.Flatten, count: endnoteCount);
             }
 
             return plan;

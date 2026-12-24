@@ -10,13 +10,13 @@ public static partial class WordOdtConverterExtensions {
         ref int hyperlinks, ref int images, ref int unsupportedImages,
         ref int bookmarks, NoteMappingStats notes) {
         int rows = Math.Max(1, source.RowCount);
-        int columns = Math.Max(1, source.ColumnCount);
+        int columns = source.GridColumnCount;
         OdtTable target = targetDocument.AddTable(rows, columns, source.Title);
         var covered = new bool[rows, columns];
         foreach (WordTableRowInfo row in source.Rows) {
             foreach (WordTableCellInfo cell in row.Cells) {
-                int column = cell.ColumnIndex;
-                if (row.RowIndex < 0 || row.RowIndex >= rows || column < 0 || column >= columns || covered[row.RowIndex, column]) continue;
+                int column = (int)cell.LogicalColumnIndex;
+                if (row.RowIndex < 0 || row.RowIndex >= rows || covered[row.RowIndex, column]) continue;
                 OdtTableCell targetCell = target.Cell(row.RowIndex, column);
                 for (int paragraphIndex = 0; paragraphIndex < cell.Paragraphs.Count; paragraphIndex++) {
                     OdtParagraph targetParagraph = paragraphIndex == 0
