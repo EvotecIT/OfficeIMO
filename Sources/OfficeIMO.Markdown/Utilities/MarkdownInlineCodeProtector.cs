@@ -74,10 +74,12 @@ internal sealed class MarkdownInlineCodeProtector {
         return output.ToString();
     }
 
-    // A code span can't continue past a blank line, so each paragraph is matched on its own.
+    // A code span can't continue past a blank line, a heading or into the next list item, so each of these is matched on its own.
     private static int FindParagraphEnd(string text, int start, List<(int Start, int Length)> runs) {
         runs.Clear();
-        var lineIsBlank = false;
+        var isHeading = IsHeading(text, start);
+        var isListItem = IsListItem(text, start);
+        var lineIsBlank = true;
         var position = start;
         while (position < text.Length) {
             var c = text[position];
@@ -94,7 +96,7 @@ internal sealed class MarkdownInlineCodeProtector {
 
             position++;
             if (c == '\n' || (c == '\r' && (position >= text.Length || text[position] != '\n'))) {
-                if (lineIsBlank) {
+                if (lineIsBlank || isHeading || IsHeading(text, position) || (isListItem && IsListItem(text, position))) {
                     return position;
                 }
 
@@ -102,6 +104,37 @@ internal sealed class MarkdownInlineCodeProtector {
             } else if (!char.IsWhiteSpace(c)) {
                 lineIsBlank = false;
             }
+        }
+
+        return position;
+    }
+
+    private static bool IsHeading(string text, int lineStart) {
+        var position = SkipSpaces(text, lineStart);
+        var markers = 0;
+        while (position < text.Length && text[position] == '#') {
+            position++;
+            markers++;
+        }
+
+        return markers is > 0 and <= 6 && (position == text.Length || char.IsWhiteSpace(text[position]));
+    }
+
+    private static bool IsListItem(string text, int lineStart) {
+        var position = SkipSpaces(text, lineStart);
+        var digits = position;
+        while (position < text.Length && text[position] is >= '0' and <= '9') {
+            position++;
+        }
+
+        return position + 1 < text.Length
+            && (position > digits ? text[position] is '.' or ')' : text[position] is '-' or '*' or '+')
+            && text[position + 1] is ' ' or '\t';
+    }
+
+    private static int SkipSpaces(string text, int position) {
+        while (position < text.Length && text[position] is ' ' or '\t') {
+            position++;
         }
 
         return position;
@@ -125,6 +158,12 @@ internal sealed class MarkdownInlineCodeProtector {
             latestByLength[runs[i].Length] = i;
         }
 
+        // The line break at the end stays outside, because a fence may follow it.
+        var contentEnd = end;
+        while (contentEnd > start && text[contentEnd - 1] is '\r' or '\n') {
+            contentEnd--;
+        }
+
         var position = start;
         for (var i = 0; i < runs.Count; i++) {
             var openStart = runs[i].Start;
@@ -146,7 +185,7 @@ internal sealed class MarkdownInlineCodeProtector {
                 continue;
             }
 
-            var codeEnd = closingRun < 0 ? end : runs[closingRun].Start + runs[closingRun].Length;
+            var codeEnd = closingRun < 0 ? contentEnd : runs[closingRun].Start + runs[closingRun].Length;
             output.Append(text, position, openStart - position);
             output.Append('`').Append(_token).Append(_code.Count.ToString(CultureInfo.InvariantCulture)).Append(_token).Append('`');
             _code.Add(text.Substring(openStart, codeEnd - openStart));

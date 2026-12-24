@@ -38,6 +38,15 @@ public class Markdown_Input_Normalizer_Tests {
     }
 
     [Theory]
+    [InlineData("# `Title\n****body****\n`", "# `Title\n**body**\n`")]
+    [InlineData("- `one\n- ****two****\n- three`", "- `one\n- **two**\n- three`")]
+    public void Normalize_BacktickDoesNotPairAcrossBlocks(string markdown, string expected) {
+        var options = new MarkdownInputNormalizationOptions { NormalizeLooseStrongDelimiters = true };
+
+        Assert.Equal(expected, MarkdownInputNormalizer.Normalize(markdown, options));
+    }
+
+    [Theory]
     [InlineData("- **Usage:**\n```\ncode\n```", "- Usage\n```\ncode\n```")]
     [InlineData("- **CPU:** healthy\r\n\r\nNext", "- CPU **healthy**\r\n\r\nNext")]
     public void Normalize_MetricRepairsStayOnTheirLine(string markdown, string expected) {
