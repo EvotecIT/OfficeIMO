@@ -12,9 +12,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         int depth = 1,
         bool minimumContribution = false,
         bool autoTracksUseMaxContent = false,
-        Dictionary<FlexItem, (double Minimum, double Maximum)>? measurements = null) {
+        Dictionary<FlexItem, (double Minimum, double Maximum)>? measurements = null,
+        IReadOnlyList<double>? startingSizes = null) {
         measurements ??= new Dictionary<FlexItem, (double Minimum, double Maximum)>();
-        var sizes = tracks.Select(track => track.IsCollapsed ? 0D : Math.Max(0D, track.Kind == GridTrackKind.Fixed ? Math.Max(track.Value, track.Minimum) : track.Minimum)).ToList();
+        List<double> sizes = startingSizes?.ToList() ?? tracks.Select(track => track.IsCollapsed ? 0D : Math.Max(0D, track.Kind == GridTrackKind.Fixed ? Math.Max(track.Value, track.Minimum) : track.Minimum)).ToList();
         foreach (GridIntrinsicContribution contribution in contributions.OrderBy(value => value.Item.ColumnSpan)) {
             GridItem item = contribution.Item;
             IReadOnlyList<GridTrack> spannedTracks = tracks.Skip(item.Column).Take(item.ColumnSpan).ToList();

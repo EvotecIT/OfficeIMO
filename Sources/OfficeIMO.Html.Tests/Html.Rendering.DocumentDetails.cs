@@ -94,6 +94,28 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Fact]
+    public void GridItemsSpanningAutomaticAndFractionalColumns_StayInsideTheGrid() {
+        HtmlRenderDocument rendered = RenderFlex("<div style='display:grid;grid-template-columns:auto 1fr;width:250px'>"
+            + "<div style='grid-column:1/3;width:200px'>fixed</div><div style='grid-column:1/3;background:#00f'>stretched</div></div>", 300D);
+
+        Assert.Equal(250D, Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderShape>(),
+            shape => shape.Shape.FillColor == OfficeColor.FromRgb(0, 0, 255)).Width, 1);
+    }
+
+    [Theory]
+    [InlineData("content:'';padding:8px;vertical-align:20px", "Text", 20D)]
+    [InlineData("content:'New';padding:8px;vertical-align:20px", "Text", 20D)]
+    [InlineData("content:'New';padding:8px", "\u05E9\u05DC\u05D5\u05DD text", 0D)]
+    public void GeneratedInlineBox_FollowsVerticalAlignmentAndReorderedText(string css, string text, double lift) {
+        HtmlRenderDocument rendered = RenderFlex("<style>p{margin:40px 0 0;font:10px Arial}p::before{" + css + ";background:#00f}</style><p>" + text + "</p>", 300D);
+        HtmlRenderVisual[] visuals = EnumerateRenderVisuals(rendered.Pages[0].Scene).ToArray();
+
+        HtmlRenderShape box = Assert.Single(visuals.OfType<HtmlRenderShape>(), shape => shape.Shape.FillColor == OfficeColor.FromRgb(0, 0, 255));
+        double textMiddle = visuals.OfType<HtmlRenderText>().Where(item => item.Text != "New").Select(item => item.Y + item.Height / 2D).First();
+        Assert.InRange(textMiddle - lift - (box.Y + box.Height / 2D), -3D, 3D);
+    }
+
+    [Fact]
     public void RoundedOverflow_ClipsAChildThatFillsItsParent() {
         OfficeRasterImage raster = RasterizeDetails("<div style='display:flex;width:40px;height:40px;overflow:hidden;border-radius:20px'>"
             + "<div style='width:40px;height:40px;background:black'></div></div>");

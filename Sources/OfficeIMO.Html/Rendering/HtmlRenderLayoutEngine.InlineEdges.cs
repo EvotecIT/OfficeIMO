@@ -124,6 +124,23 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
     }
 
+    /// <summary>Reordered lines have no exact edges, so a generated box there spans the content it encloses.</summary>
+    private void RecordReorderedGeneratedBoxes(IReadOnlyList<InlineSegment> segments, double lineStart) {
+        _currentInlineEdgeGeometry.Clear();
+        double cursor = lineStart;
+        foreach (InlineSegment segment in segments) {
+            double left = cursor + segment.LeadingAdvance;
+            double right = left + segment.Width + segment.JustificationAdvance;
+            foreach (HtmlInlineEdgeScope scope in segment.Run.InlineEdgeScopes) {
+                if (scope.GeneratedSource == null) continue;
+                _currentInlineEdgeGeometry[scope] = _currentInlineEdgeGeometry.TryGetValue(scope, out var edges)
+                    ? (Math.Min(edges.Left, left), Math.Max(edges.Right, right))
+                    : (left, right);
+            }
+            cursor += segment.Advance;
+        }
+    }
+
     private static void MarkSkippedInlineEdges(HtmlInlineRun run) {
         foreach (HtmlInlineEdgeScope scope in run.InlineEdgeScopes) {
             scope.FirstContent ??= scope; // A sliced continuation has already consumed its real start.

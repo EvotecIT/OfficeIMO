@@ -116,7 +116,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 && current.Segments.Any(segment => OfficeTextElements.ContainsRightToLeft(segment.Text));
             double cursor = rightToLeftLine ? lineStart + lineExtent : lineStart;
             if (lineBidiResolved) {
-                _currentInlineEdgeGeometry.Clear();
+                RecordReorderedGeneratedBoxes(paintLineSegments, lineStart);
                 foreach (HtmlInlineEdgeScope scope in current.Segments.SelectMany(segment => segment.Run.InlineEdgeScopes).Distinct()) {
                     if (_reportedInlineEdgeFallbacks.Add(scope.Element)) _diagnostics.Add(ComponentName,
                         HtmlRenderDiagnosticCodes.InlinePaintEffectUnsupported,
@@ -135,8 +135,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     : cursor + segment.LeadingAdvance;
                 void PaintEmptyGeneratedBox() {
                     if (segment.Run.InlineEdgeScopes.Count == 0 || !segment.Run.Style.PaintVisible) return;
-                    // Without glyphs of its own, the box stands on the baseline of its line.
-                    AddGeneratedInlineBoxPaint(current, segment.Run, lineY + baseline, visuals, ownedVisuals, formattingContainer);
+                    // Without glyphs of its own, the box stands on the baseline of its line, moved by its vertical alignment.
+                    double boxBaseline = aligned != null ? ResolveAlignedTextBaseline(aligned, segment) : baseline;
+                    AddGeneratedInlineBoxPaint(current, segment.Run, lineY + boxBaseline + segment.Run.Style.BaselineOffset, visuals, ownedVisuals, formattingContainer);
                 }
                 if (segment.Run.RunningStringElement != null) {
                     runningStringAssignments.AddRange(ResolveRunningStringAssignments(
@@ -153,6 +154,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     RecordInlineAnchorGeometry(segment.Run, formattingContainer, x, lineY,
                         segment.Width, lineHeight, anchorBounds);
                     EnsureInlineStackingOwner(segment.Run.OwnerElement, formattingContainer, ownedVisuals);
+                    PaintEmptyGeneratedBox();
                     if (segment.Width > 0.0001D && segment.Run.Style.PaintVisible && segment.Run.LeaderPattern != " ") {
                         HtmlRenderVisual leaderVisual = CreateLeaderVisual(segment.Run, x, lineY, segment.Width, lineHeight, visuals.Count);
                         AddInlineOwnedVisual(
@@ -266,7 +268,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         cursor += rightToLeftLine ? -segment.Advance : segment.Advance;
                         continue;
                     }
-                    AddGeneratedInlineBoxPaint(current, segment.Run, textY + segment.Run.Style.Font.Size, visuals, ownedVisuals, formattingContainer);
+                    AddGeneratedInlineBoxPaint(current, segment.Run, textY + segment.Run.Style.Font.Size + segment.Run.Style.BaselineOffset, visuals, ownedVisuals, formattingContainer);
                     double frameTolerance = Math.Max(1D, segment.Run.Style.Font.Size * 0.35D);
                     IReadOnlyList<InlinePaintSegment> paintSegments = ApplyJustificationToPaint(segment,
                         ResolveInlinePaintSegments(segment, x));

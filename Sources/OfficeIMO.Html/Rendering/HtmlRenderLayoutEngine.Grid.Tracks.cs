@@ -275,7 +275,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double free = trackSpace - sizes.Sum();
         if (free > 0.0001D && tracks.Any(track => !track.IsCollapsed && track.Kind == GridTrackKind.Fraction)) {
             List<double> minimums = ResolveGridIntrinsicTrackBases(tracks, contributions, availableSize, gap,
-                includeFractionTracks: true, depth: depth, minimumContribution: true, measurements: measurements);
+                includeFractionTracks: true, depth: depth, minimumContribution: true, measurements: measurements, startingSizes: sizes);
             for (int index = 0; index < tracks.Count; index++) {
                 if (tracks[index].Kind != GridTrackKind.Fraction || tracks[index].HasExplicitMinimum || minimums[index] <= sizes[index]) continue;
                 free -= minimums[index] - sizes[index];

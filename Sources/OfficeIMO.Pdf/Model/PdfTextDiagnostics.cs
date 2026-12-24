@@ -1169,6 +1169,9 @@ internal static partial class PdfTextDiagnostics {
                     coveredLength = ligatureLength;
                     return index;
                 }
+
+                // A font that has the letters keeps them. A ligature is no reason to move on to a later font.
+                if (CoversTextElement(fonts[index], text, textIndex, ligatureLength)) break;
             }
         }
 
