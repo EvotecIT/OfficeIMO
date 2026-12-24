@@ -9,7 +9,7 @@ internal static partial class IWorkTableReader {
         IWorkArchiveRecord model, int rows, int columns, IWorkProjectionBudget budget,
         IWorkSourceReferenceIssueCollector references,
         Dictionary<int, double> rowHeights, Dictionary<int, double> columnWidths,
-        List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
+        IWorkDiagnosticList diagnostics, ref bool supportsEditableReconstruction) {
         bool complete = true;
         IWorkWireMessage? rowHeaders = IWorkObjectIndex.TryGetMessage(store, 1, out bool malformedRows);
         if (malformedRows) references.Declarations.Record(model, "4/1", store.FieldCount(1));

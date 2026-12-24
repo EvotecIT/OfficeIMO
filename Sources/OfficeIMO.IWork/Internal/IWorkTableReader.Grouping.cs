@@ -5,7 +5,7 @@ internal static partial class IWorkTableReader {
     // Disabled category metadata occurs on ordinary native tables and is safe to leave opaque.
     private static bool AssessGrouping(IWorkDocument source, IWorkArchiveRecord model,
         IWorkWireMessage message, IWorkProjectionBudget budget, IWorkSourceReferenceIssueCollector references,
-        List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
+        IWorkDiagnosticList diagnostics, ref bool supportsEditableReconstruction) {
         bool ordinary = true;
         if (message.HasField(85)) {
             references.ReadOne(model, message, 85, allowedType: type => type == 6370);

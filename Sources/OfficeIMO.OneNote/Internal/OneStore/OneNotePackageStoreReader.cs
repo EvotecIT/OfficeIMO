@@ -98,10 +98,18 @@ internal static partial class OneNotePackageStoreReader {
         var blobs = elements.Where(item => item.Type == ObjectBlobType)
             .ToDictionary(item => new PackageGuidKey(item.Id));
         var seenObjects = new HashSet<PackageGuidKey>();
+        var fileDataIds = new HashSet<Guid>();
+        // Revisions can share an object group; its objects are decoded once and declared again for each revision.
+        var readGroups = new Dictionary<PackageGuidKey, List<PackageObjectAccumulator>>();
         foreach (PackageRevisionElement revision in revisionElements.Where(item => item.Manifest.ObjectSpaceId != null)) {
             foreach (OneNoteExtendedGuid groupId in revision.ObjectGroupIds) {
-                if (!objectGroups.TryGetValue(new PackageGuidKey(groupId), out PackageDataElement? group)) continue;
-                ReadObjectGroup(stream, group, revision, blobs, graph, seenObjects, options);
+                var groupKey = new PackageGuidKey(groupId);
+                if (!objectGroups.TryGetValue(groupKey, out PackageDataElement? group)) continue;
+                if (!readGroups.TryGetValue(groupKey, out List<PackageObjectAccumulator>? objects)) {
+                    objects = ReadObjectGroup(stream, group, options);
+                    readGroups.Add(groupKey, objects);
+                }
+                DeclareObjects(stream, objects, revision, blobs, graph, seenObjects, fileDataIds, options);
             }
         }
         return graph;

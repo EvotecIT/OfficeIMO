@@ -5,7 +5,7 @@ internal static partial class IWorkTableReader {
     private static bool TryReadCellLimits(IWorkDocument source, IWorkWireMessage row,
         IWorkArchiveRecord tile, int position, int columns, int bufferLength, byte[] offsets,
         bool wide, IWorkProjectionBudget budget, IWorkSourceReferenceIssueCollector references,
-        List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction,
+        IWorkDiagnosticList diagnostics, ref bool supportsEditableReconstruction,
         out int availableColumns, out Dictionary<int, int> cellLimits) {
         int slotCount = offsets.Length / 2;
         availableColumns = Math.Min(columns, slotCount);
@@ -57,7 +57,7 @@ internal static partial class IWorkTableReader {
     }
 
     private static void RecordInvalidCellOffsets(IWorkWireMessage row, IWorkArchiveRecord tile,
-        int position, IWorkSourceReferenceIssueCollector references, List<IWorkDiagnostic> diagnostics,
+        int position, IWorkSourceReferenceIssueCollector references, IWorkDiagnosticList diagnostics,
         ref bool supportsEditableReconstruction) {
         references.Declarations.Record(tile, TileRowPath(position) + "/7", row.FieldCount(7),
             IWorkSourceDeclarationIssueKind.InvalidSelectionMetadata);

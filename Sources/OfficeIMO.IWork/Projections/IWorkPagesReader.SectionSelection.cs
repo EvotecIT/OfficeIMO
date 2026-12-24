@@ -4,7 +4,7 @@ namespace OfficeIMO.IWork;
 
 internal static partial class IWorkPagesReader {
     private static bool ReadSectionSelectionFlag(IWorkWireMessage message, IWorkArchiveRecord owner,
-        int field, IWorkSourceReferenceIssueCollector references, List<IWorkDiagnostic> diagnostics,
+        int field, IWorkSourceReferenceIssueCollector references, IWorkDiagnosticList diagnostics,
         ref bool complete) {
         if (!message.HasField(field)) return false;
         ulong? value = message.GetUnsigned(field);

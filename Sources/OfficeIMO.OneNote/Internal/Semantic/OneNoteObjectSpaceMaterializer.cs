@@ -10,9 +10,13 @@ internal sealed class OneNoteObjectSpaceMaterializer {
     private readonly Dictionary<Guid, OneNoteFileDataStoreObject> _fileData;
     private readonly HashSet<OneNoteExtendedGuid> _mappedObjectIds = new HashSet<OneNoteExtendedGuid>();
     private readonly Func<string, OneNoteBinaryPayload?>? _externalFiles;
+    private readonly Dictionary<(OneNoteExtendedGuid Space, OneNoteExtendedGuid? Context), OneNoteRevisionManifest> _currentRevisions;
+    private readonly OneNoteLoadOptions _options;
+    private long _remainingWork;
 
-    public OneNoteObjectSpaceMaterializer(OneNoteRevisionStore store, Func<string, OneNoteBinaryPayload?>? externalFiles = null) {
+    public OneNoteObjectSpaceMaterializer(OneNoteRevisionStore store, Func<string, OneNoteBinaryPayload?>? externalFiles = null, OneNoteLoadOptions? options = null) {
         _externalFiles = externalFiles;
+        _options = options ?? new OneNoteLoadOptions();
         _revisions = store.Revisions.ToDictionary(revision => revision.Id, revision => revision);
         _spaces = store.Revisions.Where(revision => revision.ObjectSpaceId != null)
             .GroupBy(revision => revision.ObjectSpaceId!)
@@ -21,6 +25,24 @@ internal sealed class OneNoteObjectSpaceMaterializer {
             .GroupBy(item => item.RevisionId!)
             .ToDictionary(group => group.Key, group => group.ToList());
         _fileData = store.FileDataObjects.GroupBy(item => item.Id).ToDictionary(group => group.Key, group => group.Last());
+
+        // Later associations for the same object space, context, and role supersede earlier ones.
+        _currentRevisions = new Dictionary<(OneNoteExtendedGuid, OneNoteExtendedGuid?), OneNoteRevisionManifest>();
+        foreach (var current in store.Revisions.Where(revision => revision.ObjectSpaceId != null)
+            .SelectMany(revision => revision.RoleAssociations.Select(association => (Revision: revision, Association: association)))
+            .Where(item => item.Association.Role == 1)
+            .OrderBy(item => item.Association.SourceOrder)) {
+            _currentRevisions[(current.Revision.ObjectSpaceId!, current.Association.ContextId)] = current.Revision;
+        }
+
+        // Every page, conflict, and version is mapped as a full copy of its object space. The allowance covers the
+        // stored objects several times over, but not thousands of versions that all depend on the same large revision.
+        var storedBuffers = new HashSet<byte[]>();
+        long storedBytes = 0;
+        foreach (OneNoteRevisionStoreObject item in store.Objects) {
+            if (item.RawPropertyBuffer is { } buffer && storedBuffers.Add(buffer)) storedBytes += buffer.Length;
+        }
+        _remainingWork = _options.MaxObjects / 2 + 4L * (store.Objects.Count + storedBytes / 256) + store.Revisions.Count;
     }
 
     public OneNoteMaterializedObjectSpace FindCurrentSpaceByRootJcid(uint jcid, string errorCode, string errorMessage) {
@@ -45,15 +67,8 @@ internal sealed class OneNoteObjectSpaceMaterializer {
     public OneNoteMaterializedObjectSpace? TryGetSpace(OneNoteExtendedGuid id, OneNoteExtendedGuid? contextId) {
         string key = GetSpaceKey(id, contextId);
         if (_cache.TryGetValue(key, out OneNoteMaterializedObjectSpace? cached)) return cached;
-        if (!_spaces.TryGetValue(id, out List<OneNoteRevisionManifest>? revisions)) return null;
-        OneNoteRevisionManifest? current = revisions
-            .SelectMany(revision => revision.RoleAssociations.Select(association => new { Revision = revision, Association = association }))
-            .Where(item => item.Association.Role == 1 && ContextEquals(item.Association.ContextId, contextId))
-            .OrderBy(item => item.Association.SourceOrder)
-            .Select(item => item.Revision)
-            .LastOrDefault();
-        if (current == null) return null;
-        OneNoteMaterializedObjectSpace result = Materialize(id, current, "current");
+        if (!_currentRevisions.TryGetValue((id, contextId), out OneNoteRevisionManifest? current)) return null;
+        OneNoteMaterializedObjectSpace result = Materialize(id, current, "current", charge: true);
         _cache[key] = result;
         return result;
     }
@@ -66,7 +81,7 @@ internal sealed class OneNoteObjectSpaceMaterializer {
     public OneNoteMaterializedObjectSpace MaterializeRevision(OneNoteRevisionManifest revision) =>
         Materialize(revision.ObjectSpaceId!, revision, "selected");
 
-    private OneNoteMaterializedObjectSpace Materialize(OneNoteExtendedGuid id, OneNoteRevisionManifest revision, string label) {
+    private OneNoteMaterializedObjectSpace Materialize(OneNoteExtendedGuid id, OneNoteRevisionManifest revision, string label, bool charge = false) {
         if (revision.IsEncrypted) {
             throw new NotSupportedException(
                 $"The {label} OneNote revision for object space '{id}' is encrypted and cannot be materialized. An older plaintext revision will not be substituted (ONENOTE_ENCRYPTED_CURRENT_REVISION).");
@@ -79,6 +94,8 @@ internal sealed class OneNoteObjectSpaceMaterializer {
                 $"The {label} OneNote revision for object space '{id}' depends on encrypted revision '{encryptedDependency.Id}' and cannot be materialized safely (ONENOTE_ENCRYPTED_REVISION_DEPENDENCY).");
         }
 
+        if (charge) ChargeWork(revisionChain);
+
         var objects = new Dictionary<OneNoteExtendedGuid, OneNoteRevisionStoreObject>();
         var roots = new Dictionary<uint, OneNoteExtendedGuid>();
         foreach (OneNoteRevisionManifest item in revisionChain) {
@@ -88,6 +105,21 @@ internal sealed class OneNoteObjectSpaceMaterializer {
             foreach (OneNoteRootObjectReference root in item.RootObjects) roots[root.Role] = root.ObjectId;
         }
         return new OneNoteMaterializedObjectSpace(revision, objects, roots, objectId => _mappedObjectIds.Add(objectId));
+    }
+
+    private void ChargeWork(IReadOnlyList<OneNoteRevisionManifest> revisionChain) {
+        foreach (OneNoteRevisionManifest item in revisionChain) {
+            _remainingWork--;
+            if (_objectsByRevision.TryGetValue(item.Id, out List<OneNoteRevisionStoreObject>? declarations)) {
+                foreach (OneNoteRevisionStoreObject declaration in declarations) {
+                    _remainingWork -= 1 + (declaration.RawPropertyBuffer?.Length ?? 0) / 256;
+                }
+            }
+            if (_remainingWork < 0) {
+                throw OneNoteInput.Limit("ONENOTE_MATERIALIZED_OBJECT_LIMIT", nameof(OneNoteLoadOptions.MaxObjects), _options.MaxObjects,
+                    "The pages and versions of the section repeat far more objects than the configured object limit allows.");
+            }
+        }
     }
 
     public static string GetSpaceKey(OneNoteExtendedGuid id, OneNoteExtendedGuid? contextId) {
@@ -133,10 +165,6 @@ internal sealed class OneNoteObjectSpaceMaterializer {
         if (!Guid.TryParse(value, out id) || !_fileData.TryGetValue(id, out OneNoteFileDataStoreObject? fileData)) return false;
         payload = fileData.Payload;
         return true;
-    }
-
-    private static bool ContextEquals(OneNoteExtendedGuid? left, OneNoteExtendedGuid? right) {
-        return left == null ? right == null : left.Equals(right);
     }
 }
 
