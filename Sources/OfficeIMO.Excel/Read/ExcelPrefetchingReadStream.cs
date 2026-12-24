@@ -11,6 +11,8 @@ namespace OfficeIMO.Excel {
     /// </summary>
     internal sealed class ExcelPrefetchingReadStream : Stream {
         private const int ChunkSize = 1024 * 1024;
+        // The first chunks are handed over sooner, so the caller starts parsing while the first megabyte is still read.
+        private const int FirstChunkSize = 128 * 1024;
         private const int ChunkCount = 4;
         private readonly Stream _source;
         private readonly object _gate = new object();
@@ -45,6 +47,7 @@ namespace OfficeIMO.Excel {
         }
 
         private void Produce() {
+            int wanted = FirstChunkSize;
             try {
                 while (true) {
                     byte[] chunk;
@@ -55,8 +58,8 @@ namespace OfficeIMO.Excel {
                     }
                     int length = 0;
                     try {
-                        while (length < ChunkSize) {
-                            int read = _source.Read(chunk, length, ChunkSize - length);
+                        while (length < wanted) {
+                            int read = _source.Read(chunk, length, wanted - length);
                             if (read == 0) break;
                             length += read;
                         }
@@ -74,10 +77,11 @@ namespace OfficeIMO.Excel {
                     lock (_gate) {
                         if (length > 0) _filled.Enqueue((chunk, length));
                         else _free.Push(chunk);
-                        if (length < ChunkSize) _completed = true;
+                        if (length < wanted) _completed = true;
                         Monitor.PulseAll(_gate);
                         if (_completed) return;
                     }
+                    wanted = Math.Min(ChunkSize, wanted * 2);
                 }
             } finally {
                 ExcelParallelReadBudget.Release(1);
