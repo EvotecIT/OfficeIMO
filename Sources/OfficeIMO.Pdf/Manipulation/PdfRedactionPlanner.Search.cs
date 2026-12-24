@@ -79,7 +79,7 @@ internal static partial class PdfRedactionPlanner {
             .Distinct().ToArray();
         var embeddedBreakSpans = new Dictionary<int, PdfTextSpan[]>();
         var letterSpacedPages = new List<int>();
-        if (search.LiteralText.Count > 0) {
+        if (search.LiteralText.Count > 0 || expressions.Length > 0 || search.EntitySearch != null) {
             for (int pageNumber = 1; pageNumber <= readDocument.Pages.Count; pageNumber++) {
                 if (search.SearchedPages.Count > 0 && !search.SearchedPages.Contains(pageNumber)) continue;
                 IReadOnlyList<PdfTextSpan> pageSpans = readDocument.Pages[pageNumber - 1].GetTextSpans(search.CancellationToken);
@@ -115,9 +115,7 @@ internal static partial class PdfRedactionPlanner {
             }
         }
         if (letterSpacedPages.Count > 0) {
-            foreach (string literal in search.LiteralText) {
-                foreach (PdfRedactionBlockCandidate spaced in PdfTextEditor.FindLetterSpacedBlockCandidates(pdf, literal, search.MatchCase, letterSpacedPages.ToArray(), readOptions, workBudget, search.CancellationToken)) AddBlock(spaced);
-            }
+            foreach (PdfRedactionBlockCandidate spaced in PdfTextEditor.FindLetterSpacedBlockCandidates(pdf, search, expressions, letterSpacedPages.ToArray(), readOptions, workBudget)) AddBlock(spaced);
         }
         foreach (PdfRedactionBlockCandidate hidden in PdfTextEditor.FindHiddenLayerBlockCandidates(pdf, search, expressions, readOptions, workBudget)) AddBlock(hidden);
         IReadOnlyList<PdfDiagnosticFinding> selectionFindings = Array.Empty<PdfDiagnosticFinding>();
@@ -129,7 +127,6 @@ internal static partial class PdfRedactionPlanner {
                 AddArea(areas, keys, area, search.MaxCandidates, area.ContentScope);
             }
         }
-        selectionFindings = selectionFindings.Concat(PdfTextEditor.FindMissedLetterSpacing(pdf, readDocument, search, expressions, readOptions, workBudget)).ToArray();
         PdfRedactionSearchCriteria? textCriteria = AddAnnotationOnlyAreas(readDocument, search,
             PdfRedactionSearchCriteria.Create(search.LiteralText, expressions, search.MatchCase, search.SearchedPages.Count == 0, search.SearchedPages.ToArray(), search.EntitySearch), areas, keys);
         var requestedFields = new HashSet<string>(search.FormFieldNames, StringComparer.Ordinal);
