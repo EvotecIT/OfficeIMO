@@ -336,7 +336,10 @@ public sealed class JsonData {
     // Values can share subtrees, as YAML aliases do; remembering container pairs already found equal keeps the
     // comparison linear in the number of distinct nodes.
     private static bool DeepEquals(JsonData? left, JsonData? right, HashSet<KeyValuePair<JsonData, JsonData>>? equal, Action<long>? charge) {
-        if (ReferenceEquals(left, right)) return true;
+        if (ReferenceEquals(left, right)) {
+            charge?.Invoke(1);
+            return true;
+        }
         if (left is null || right is null || left.Kind != right.Kind) return false;
         charge?.Invoke(CompareCost(left, right));
         if (left.Kind is JsonDataKind.Array or JsonDataKind.Object) {
@@ -365,6 +368,8 @@ public sealed class JsonData {
         }
         if (left.PropertyArray.Length != right.PropertyArray.Length) return false;
         foreach (KeyValuePair<string, JsonData> property in left.PropertyArray) {
+            // Finding the name reads all of it.
+            if (property.Key.Length >= 64) charge?.Invoke(property.Key.Length / 64);
             if (!right.TryGetProperty(property.Key, out JsonData other) || !DeepEquals(property.Value, other, equal, charge)) return false;
         }
         return true;

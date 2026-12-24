@@ -444,6 +444,7 @@ internal static class JsonPathRegex {
             if (whole) text.Append("^(?:");
             int i = 0;
             while (i < pattern.Length) {
+                if (text.Length > MaxLength) throw new ArgumentException("The pattern is too long.");
                 char c = pattern[i];
                 if (c == '[') {
                     i = AppendClass(text, pattern, i + 1);
@@ -522,8 +523,10 @@ internal static class JsonPathRegex {
                 text.Append(AnyPair);
             }
         } else {
-            if (units.Length > 0) text.Append("(?![\\uD800-\\uDFFF])[").Append(units).Append("]|");
-            text.Append(anyPair || pairs.Length == 0 ? AnyPair : pairs.ToString());
+            if (units.Length > 0) text.Append("(?![\\uD800-\\uDFFF])[").Append(units).Append(']');
+            if (units.Length > 0 && (anyPair || pairs.Length > 0)) text.Append('|');
+            if (anyPair) text.Append(AnyPair);
+            else text.Append(pairs);
         }
         text.Append(')');
         return i + 1;

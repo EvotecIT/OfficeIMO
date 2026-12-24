@@ -124,6 +124,8 @@ public sealed class JsonPathTests {
     [InlineData("match('a\\uD842\\uDFB7b', '[\\\\p{L}0]+')", true)]
     [InlineData("match('\\uD842\\uDFB7', '[^\\\\p{L}]')", false)]
     [InlineData("match('\\uD842\\uDFB7', '[\\\\P{Lu}]')", true)]
+    [InlineData("match('\\uD83D\\uDE00', '[a-\\uFFFF]')", false)]
+    [InlineData("match('b', '[a-\\uFFFF]')", true)]
     [InlineData("match('^', '[\\uD83D\\uDE00^a]')", true)]
     [InlineData("match('b', '[\\uD83D\\uDE00^a]')", false)]
     [InlineData("match('\\uD83D\\uDE00', '[\\uD83D\\uDE01-\\uD83D\\uDE00]')", false)]
@@ -203,6 +205,13 @@ public sealed class JsonPathTests {
         });
         foreach (string filter in new[] { "$.left == $.right", "$.text < $.other", "length($.text) == 1" }) {
             Assert.Throws<InvalidOperationException>(() => JsonPath.Parse("$.items[?" + filter + "]").Select(same));
+        }
+        // Two arrays that repeat one value, and two objects with the same long name.
+        JsonData Repeated(int count) => JsonData.CreateArray(Enumerable.Repeat(JsonData.CreateNull(), count));
+        JsonData Named() => JsonData.Parse("{\"" + new string('n', 1_000_000) + "\":0}");
+        foreach ((JsonData left, JsonData right) in new[] { (Repeated(20_000), Repeated(20_000)), (Named(), Named()) }) {
+            JsonData document = JsonData.CreateObject(new Dictionary<string, JsonData> { ["left"] = left, ["right"] = right, ["items"] = Repeated(20_000) });
+            Assert.Throws<InvalidOperationException>(() => JsonPath.Parse("$.items[?$.left == $.right]").Select(document));
         }
         using var cancelled = new CancellationTokenSource();
         cancelled.Cancel();

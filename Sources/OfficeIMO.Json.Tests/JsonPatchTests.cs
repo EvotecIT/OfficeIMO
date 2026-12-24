@@ -153,7 +153,7 @@ public sealed class JsonPatchTests {
     public void ATargetThatNeedsTooManyOperationsIsRefused() {
         JsonData target = JsonData.CreateNull();
         for (int i = 0; i < 1022; i++) target = JsonData.CreateArray(new[] { target });
-        for (int i = 0; i < 2; i++) target = JsonData.CreateArray(Enumerable.Repeat(target, 2_000));
+        for (int i = 0; i < 2; i++) target = JsonData.CreateArray(Enumerable.Repeat(target, 100_000));
         Assert.Throws<InvalidOperationException>(() => JsonPatch.Create(JsonData.CreateNull(), target));
     }
 

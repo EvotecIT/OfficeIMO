@@ -347,6 +347,7 @@ public sealed class JsonPatch {
 
         /// <summary>Adds or replaces a value. One too deep to fit in an operation is built from its items or members.</summary>
         private void Put(string name, JsonPointerPath? path, JsonData value) {
+            if (_steps > MaxSteps) return;
             if (value.Height <= MaxValueHeight) {
                 Append(name, path, value);
             } else if (value.Kind == JsonDataKind.Array) {
