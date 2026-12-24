@@ -20,7 +20,7 @@ public partial class Word {
             cell.Borders.TopStyle = WordBorderStyle.Nil;
         }
 
-        Assert.Throws<InvalidDataException>(() => document.ConvertToPdfWithEvidence(
+        Assert.Throws<OfficeInvalidFileException>(() => document.ConvertToPdfWithEvidence(
             new WordPdfExportOptions { IncludePageNumbers = false }));
     }
 

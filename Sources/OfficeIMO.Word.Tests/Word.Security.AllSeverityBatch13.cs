@@ -132,7 +132,7 @@ public sealed class WordAllSeverityBatch13SecurityTests {
         using WordDocument document = WordDocument.Load(stream);
         Assert.Throws<InvalidDataException>(() => WordDocumentTraversal.BuildListIndices(document));
         Assert.Throws<InvalidDataException>(() => WordDocumentTraversal.BuildListMarkers(document));
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeInvalidFileException>(() =>
             document.ToMarkdown(new WordMarkdownExportOptions { MaxListNestingDepth = 8 }));
         Assert.Throws<OfficeIMO.OfficeLimitExceededException>(() =>
             document.ExtractMarkdownChunks(

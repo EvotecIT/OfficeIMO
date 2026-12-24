@@ -53,7 +53,7 @@ public static partial class WordRtfConverterExtensions {
         out bool animationDiscarded) {
         sourceFormat = OfficeImageFormat.Unknown;
         animationDiscarded = false;
-        if (source.IsExternal) {
+        if (!source.HasContent) {
             return null;
         }
 

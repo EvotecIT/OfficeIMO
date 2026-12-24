@@ -59,8 +59,8 @@ public partial class WordSettings {
 
     private OfficeXmlNode ReadDefaultRunProperties() => _document.GetDefaultRunProperties(edit: false);
 
-    private OfficeLength? ReadFontSize(string name) => ReadDefaultRunProperties().ChildVal(name) is { } value
-        ? OfficeLength.Emus((long)int.Parse(value, CultureInfo.InvariantCulture) * 6350)
+    private OfficeLength? ReadFontSize(string name) => OfficeXmlViewValues.ParseInt32(ReadDefaultRunProperties().ChildVal(name)) is { } halfPoints
+        ? OfficeLength.Emus(halfPoints * 6350L)
         : null;
 
     private void SetFontSize(string name, OfficeLength? value) {

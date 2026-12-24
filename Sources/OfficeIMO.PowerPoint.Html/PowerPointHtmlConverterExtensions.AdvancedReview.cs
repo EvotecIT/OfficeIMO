@@ -100,7 +100,7 @@ public static partial class PowerPointHtmlConverterExtensions {
         body.Append("<span class=\"officeimo-feature-label\">").Append(OfficeHtmlText.Escape(label)).Append("</span>");
         if (!smartArt.TryGetOfficeDiagramSnapshot(out OfficeDiagramSnapshot snapshot)) {
             IReadOnlyList<string> nodeTexts;
-            try { nodeTexts = smartArt.NodeTexts; } catch { nodeTexts = Array.Empty<string>(); }
+            try { nodeTexts = smartArt.NodeTexts.ToArray(); } catch { nodeTexts = Array.Empty<string>(); }
             body.Append("<div class=\"officeimo-diagnostic\" data-officeimo-loss=\"simplified\">")
                 .Append("SmartArt layout is preservation-only; editable node text is shown without invented geometry.</div>");
             AppendTextItems(body, nodeTexts);

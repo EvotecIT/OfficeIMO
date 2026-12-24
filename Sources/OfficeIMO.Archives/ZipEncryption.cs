@@ -58,7 +58,7 @@ internal static partial class ZipEncryption {
             if (record.CompressionMethod is not (Stored or Deflate or BZip2 or Zstandard or Xz)
                 && !(allowReadOnlyMethods && record.CompressionMethod is Deflate64 or Lzma or Ppmd or (>= 1 and <= 6)))
                 return new ArchiveInspectionDiagnostic("ZIP_COMPRESSION", "The ZIP member compression method is unsupported.");
-            if (!OfficeArchiveSafety.HasSupportedZipFlags(record.Flags, record.CompressionMethod,
+            if (!OfficeArchiveSafety.HasSupportedZipFlags(record.SupportFlags, record.CompressionMethod,
                 allowZstandard: true, allowBZip2: true, allowDeflate64: allowReadOnlyMethods, allowLzma: allowReadOnlyMethods, allowXz: true, allowLegacy: allowReadOnlyMethods, allowPpmd: allowReadOnlyMethods))
                 return new ArchiveInspectionDiagnostic("ZIP_FLAGS", "The ZIP member uses unsupported flags.");
 

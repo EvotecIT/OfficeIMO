@@ -48,6 +48,7 @@
     <InternalsVisibleTo Include="OfficeIMO" />
     <InternalsVisibleTo Include="OfficeIMO.Workflows" />
     <InternalsVisibleTo Include="OfficeIMO.Reader.Epub" />
+    <InternalsVisibleTo Include="OfficeIMO.Epub.Image" />
     <InternalsVisibleTo Include="OfficeIMO.Comic" />
     <InternalsVisibleTo Include="OfficeIMO.Fb2" />
     <InternalsVisibleTo Include="OfficeIMO.Mobi" />

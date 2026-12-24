@@ -248,9 +248,9 @@ namespace OfficeIMO.Word {
         /// <summary>Gets or sets physical grid geometry independently of preferred widths.</summary>
         public IReadOnlyList<global::OfficeIMO.OfficeLength> GridColumnWidths {
             get => TableNode.WChild("tblGrid").WElements("gridCol")
-                .Select(column => column.WAttr("w"))
+                .Select(column => ParseInt32(column.WAttr("w")))
                 .Where(width => width != null)
-                .Select(width => OfficeLength.Emus(checked((long)int.Parse(width!, System.Globalization.CultureInfo.InvariantCulture) * 635)))
+                .Select(width => OfficeLength.Emus(Math.Max(0, width!.Value) * 635L))
                 .ToList();
             set {
                 ArgumentNullException.ThrowIfNull(value);

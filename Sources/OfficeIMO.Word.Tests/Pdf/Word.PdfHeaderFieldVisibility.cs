@@ -20,7 +20,7 @@ public partial class Word {
             paragraph.Edit(p => p.Append(new W.Run(new W.FieldChar { FieldCharType = W.FieldCharValues.End })));
         }
 
-        InvalidDataException error = Assert.Throws<InvalidDataException>(() =>
+        OfficeInvalidFileException error = Assert.Throws<OfficeInvalidFileException>(() =>
             document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
         Assert.Contains("scan limit", error.Message);
     }

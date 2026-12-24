@@ -129,8 +129,8 @@ namespace OfficeIMO.Word {
 
     internal static partial class WordDrawingLayoutReader {
         /// <summary>
-        /// Reads the persisted frame of a <c>w:drawing</c>. A malformed number in an attribute throws
-        /// <see cref="FormatException"/>; a malformed <c>wp:posOffset</c> reads as unknown.
+        /// Reads the persisted frame of a <c>w:drawing</c>. A malformed value in an attribute or in <c>wp:posOffset</c> reads
+        /// as unknown.
         /// </summary>
         internal static bool TryRead(OfficeXmlNode drawing, out WordDrawingLayoutInfo snapshot) {
             OfficeXmlNode inline = WordAlternateContentResolver.EffectiveChild(drawing, Wp, "inline");
@@ -261,18 +261,15 @@ namespace OfficeIMO.Word {
         }
 
         private static long? ReadInt64(OfficeXmlNode element, string localName) {
-            string? value = element.IsNone ? null : element.Attribute(localName);
-            return value == null ? null : XmlConvert.ToInt64(value);
+            return element.IsNone ? null : OfficeXmlViewValues.ParseInt64(element.Attribute(localName));
         }
 
         private static uint? ReadUInt32(OfficeXmlNode element, string localName) {
-            string? value = element.Attribute(localName);
-            return value == null ? null : XmlConvert.ToUInt32(value);
+            return OfficeXmlViewValues.ParseUInt32(element.Attribute(localName));
         }
 
         private static bool? ReadBoolean(OfficeXmlNode element, string localName) {
-            string? value = element.Attribute(localName);
-            return value == null ? null : XmlConvert.ToBoolean(value);
+            return OfficeXmlViewValues.ParseBoolean(element.Attribute(localName));
         }
 
         private static OfficeLength? ReadOffset(string? text) =>

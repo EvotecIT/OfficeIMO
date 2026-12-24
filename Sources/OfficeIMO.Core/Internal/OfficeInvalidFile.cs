@@ -18,6 +18,19 @@ internal static class OfficeInvalidFile {
         }
     }
 
+    /// <summary>
+    /// Runs a conversion of a loaded document. Parts and values that the load left alone are read here for the first time, and
+    /// readers report a stored number or token that does not parse with <see cref="FormatException"/> or
+    /// <see cref="OverflowException"/>, so those count as damaged content as well.
+    /// </summary>
+    internal static T Convert<T>(string owner, Func<T> convert) => Read(owner, () => {
+        try {
+            return convert();
+        } catch (Exception exception) when (exception is FormatException or OverflowException) {
+            throw new InvalidDataException(exception.Message, exception);
+        }
+    });
+
     /// <inheritdoc cref="Read{T}"/>
     internal static async Task<T> ReadAsync<T>(string owner, Func<Task<T>> read) {
         try {

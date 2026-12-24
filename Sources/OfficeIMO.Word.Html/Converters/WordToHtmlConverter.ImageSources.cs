@@ -16,7 +16,7 @@ namespace OfficeIMO.Word.Html {
         /// <summary>
         /// Decides the <c>src</c> of a linked image, or of a stored image that <see cref="WordHtmlExportOptions.ImageSourceResolver"/>
         /// maps to a URL. Returns false when the image follows <see cref="WordHtmlExportOptions.ImageExportMode"/>.
-        /// Returns true with a null source when a linked image has no source a reader can load; the image
+        /// Returns true with a null source when the image has no source a reader can load; the image
         /// then keeps its size and alternative text without one.
         /// </summary>
         private static bool TryGetLinkedImageSource(WordImage image, WordHtmlExportOptions options, out string? source) {
@@ -51,6 +51,13 @@ namespace OfficeIMO.Word.Html {
                         "ImageSourceResolver returned a URL that is not a web, relative or data URL, so it was not used.",
                         OfficeConversionLossKind.Omission);
                 }
+            }
+
+            if (!image.HasContent) {
+                AddExportDiagnostic(options, "word-image-missing",
+                    "The document refers to an image that it does not contain, so the image was written without a source.",
+                    OfficeConversionLossKind.Omission);
+                return true;
             }
 
             return false;

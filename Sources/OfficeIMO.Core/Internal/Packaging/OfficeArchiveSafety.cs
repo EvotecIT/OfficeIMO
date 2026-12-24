@@ -657,6 +657,11 @@ internal static partial class OfficeArchiveSafety {
         }
 
         internal ushort Flags { get; }
+        /// <summary>
+        /// The flags to check for support. .NET stores an empty entry and still sets the Deflate level bits, which mean nothing
+        /// without compressed data.
+        /// </summary>
+        internal ushort SupportFlags => CompressionMethod == 0 && CompressedSize == 0 && UncompressedSize == 0 ? (ushort)(Flags & ~0x0006) : Flags;
         internal ushort CompressionMethod { get; }
         internal uint Crc32 { get; }
         internal long CompressedSize { get; }

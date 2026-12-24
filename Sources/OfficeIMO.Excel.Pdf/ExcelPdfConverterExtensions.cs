@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
 
@@ -145,7 +146,10 @@ namespace OfficeIMO.Excel.Pdf {
         }
 
         /// <summary>Converts with options already copied and validated by <see cref="ExcelPdfExportOptions.CreateEffective"/>.</summary>
-        private static PdfCore.PdfDocumentConversionResult ConvertEffective(ExcelDocument document, ExcelPdfExportOptions operation, CancellationToken cancellationToken) {
+        private static PdfCore.PdfDocumentConversionResult ConvertEffective(ExcelDocument document, ExcelPdfExportOptions operation, CancellationToken cancellationToken) =>
+            OfficeInvalidFile.Convert(OfficeLimitOwners.Excel, () => ConvertEffectiveCore(document, operation, cancellationToken));
+
+        private static PdfCore.PdfDocumentConversionResult ConvertEffectiveCore(ExcelDocument document, ExcelPdfExportOptions operation, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             ArgumentNullException.ThrowIfNull(document);
             operation.CancellationToken = cancellationToken;

@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Excel.Legacy;
 using OfficeIMO.Excel.LegacyXls;
 using OfficeIMO.Excel.Xlsb.Model;
@@ -36,7 +37,7 @@ public partial class ExcelDocument {
         return value;
     }
     internal OfficeConversionReport CreateLoadReport(string source, TimeSpan elapsed) =>
-        new ExcelLoadReport(this, source, Sheets.Count, elapsed);
+        new ExcelLoadReport(this, source, OfficeInvalidFile.Read(OfficeLimitOwners.Excel, () => Sheets.Count), elapsed);
 
     /// <summary>Adds a finding about the source that was found after loading, such as a repair made while reading a worksheet.</summary>
     internal void AddSourceLoadDiagnostic(OfficeDiagnostic diagnostic) {

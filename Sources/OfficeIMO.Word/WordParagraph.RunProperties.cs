@@ -350,7 +350,8 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Gets or sets the character style applied to the run.
+        /// Gets or sets the character style applied to the run. A style outside <see cref="WordCharacterStyle"/>, such as
+        /// Hyperlink or a custom style, reads as null; <see cref="CharacterStyleId"/> holds its identifier.
         /// </summary>
         public WordCharacterStyle? CharacterStyle {
             get {

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Word;
@@ -8,7 +9,10 @@ namespace OfficeIMO.Word.OpenDocument;
 /// <summary>Explicit conversions between OfficeIMO Word and native OpenDocument text models.</summary>
 public static partial class WordOdtConverterExtensions {
     internal static OdfConversionResult<OdtDocument> ConvertToOdtWithEvidence(this WordDocument source,
-        WordOdtExportOptions? options = null) {
+        WordOdtExportOptions? options = null) =>
+        OfficeInvalidFile.Convert(OfficeLimitOwners.Word, () => ConvertToOdtWithEvidenceCore(source, options));
+
+    private static OdfConversionResult<OdtDocument> ConvertToOdtWithEvidenceCore(WordDocument source, WordOdtExportOptions? options) {
         ArgumentNullException.ThrowIfNull(source);
         WordOdtExportOptions effective = WordOdtExportOptions.CreateEffective(options);
         WordDocumentInfo snapshot = source.InspectForConversion();
@@ -150,7 +154,10 @@ public static partial class WordOdtConverterExtensions {
     }
 
     internal static OdfConversionResult<WordDocument> ConvertToWordWithEvidence(this OdtDocument source,
-        OdtWordExportOptions? options = null) {
+        OdtWordExportOptions? options = null) =>
+        OfficeInvalidFile.Convert(OfficeLimitOwners.OpenDocument, () => ConvertToWordWithEvidenceCore(source, options));
+
+    private static OdfConversionResult<WordDocument> ConvertToWordWithEvidenceCore(OdtDocument source, OdtWordExportOptions? options) {
         ArgumentNullException.ThrowIfNull(source);
         OdtWordExportOptions effective = OdtWordExportOptions.CreateEffective(options);
         ValidateOdtTableExpansion(source, effective);
@@ -412,7 +419,10 @@ public static partial class WordOdtConverterExtensions {
                         if (!notes.Images.TryReserve(bytes.Length)) break;
                         reservedImageBytes = bytes.Length;
                         using var stream = new MemoryStream(bytes, writable: false);
-                        target.AddImage(stream, OfficeIMO.OfficeLength.Points(image.WidthValue.ToPoints()), OfficeIMO.OfficeLength.Points(image.HeightValue.ToPoints()), new OfficeIMO.Word.WordImageOptions { FileName = fileName });
+                        // A frame without a usable size shows the image at its own size.
+                        OfficeLength? imageWidth = ReadImageSize(image.WidthValue), imageHeight = ReadImageSize(image.HeightValue);
+                        if (imageWidth == null || imageHeight == null) unsupportedMeasurements++;
+                        target.AddImage(stream, imageWidth, imageHeight, new OfficeIMO.Word.WordImageOptions { FileName = fileName });
                         images++;
                     } catch (Exception exception) when (exception is OfficeLimitExceededException or NotSupportedException || exception is InvalidDataException ||
                         exception is ArgumentException) {
@@ -757,6 +767,9 @@ public static partial class WordOdtConverterExtensions {
         if (TryPoints(source.MarginRight, out double right) && right >= 0D) target.PageSetup.Margins.Right = global::OfficeIMO.OfficeLength.Points((checked((uint)Math.Round(right * 20D))) / 20D); else unsupported++;
         return unsupported;
     }
+
+    private static OfficeLength? ReadImageSize(OdfLength value) =>
+        value.TryToPoints(out double points) && points > 0D ? OfficeIMO.OfficeLength.Points(points) : null;
 
     private static bool TryPoints(OfficeIMO.OfficeLength length, out double points) {
         points = length.ToPoints();

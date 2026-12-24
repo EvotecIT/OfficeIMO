@@ -30,7 +30,7 @@ internal static partial class PowerPointSlideImageRenderer {
 
         for (int row = 0; row < table.RowCount; row++) {
             for (int column = 0; column < table.ColumnCount; column++) {
-                if (coveredCells[row, column]) {
+                if (coveredCells[row, column] || !table.HasCell(row, column)) {
                     continue;
                 }
 

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Drawing;
@@ -10,7 +11,10 @@ namespace OfficeIMO.PowerPoint.OpenDocument;
 public static partial class PowerPointOdpConverterExtensions {
     private const int MaximumOdpSlideNameLength = 128;
     internal static OdfConversionResult<OdpDocument> ConvertToOdpWithEvidence(this PowerPointDocument source,
-        PowerPointOdpExportOptions? options = null) {
+        PowerPointOdpExportOptions? options = null) =>
+        OfficeInvalidFile.Convert(OfficeLimitOwners.PowerPoint, () => ConvertToOdpWithEvidenceCore(source, options));
+
+    private static OdfConversionResult<OdpDocument> ConvertToOdpWithEvidenceCore(PowerPointDocument source, PowerPointOdpExportOptions? options) {
         ArgumentNullException.ThrowIfNull(source);
         PowerPointOdpSettings effective = PowerPointOdpSettings.From(PowerPointOdpExportOptions.CreateEffective(options));
         OdpDocument target = OdpDocument.Create();
@@ -134,6 +138,7 @@ public static partial class PowerPointOdpConverterExtensions {
                     var merges = new List<(int Row, int Column, int RowSpan, int ColumnSpan)>();
                     for (int row = 0; row < table.RowCount; row++) {
                         for (int column = 0; column < table.ColumnCount; column++) {
+                            if (!table.HasCell(row, column)) continue;
                             PowerPointTableCell cell = table.GetCell(row, column);
                             if (cell.IsMergedCell) continue;
                             CopyPowerPointTableCellToOdp(cell, converted.Cell(row, column),
@@ -283,7 +288,10 @@ public static partial class PowerPointOdpConverterExtensions {
     }
 
     internal static OdfConversionResult<PowerPointDocument> ConvertToPowerPointWithEvidence(this OdpDocument source,
-        OdpPowerPointExportOptions? options = null) {
+        OdpPowerPointExportOptions? options = null) =>
+        OfficeInvalidFile.Convert(OfficeLimitOwners.OpenDocument, () => ConvertToPowerPointWithEvidenceCore(source, options));
+
+    private static OdfConversionResult<PowerPointDocument> ConvertToPowerPointWithEvidenceCore(OdpDocument source, OdpPowerPointExportOptions? options) {
         ArgumentNullException.ThrowIfNull(source);
         PowerPointOdpSettings effective = PowerPointOdpSettings.From(OdpPowerPointExportOptions.CreateEffective(options));
         PowerPointDocument target = PowerPointDocument.CreateForImport();

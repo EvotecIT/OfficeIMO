@@ -77,7 +77,7 @@ public sealed class HtmlAllSeverityBatch13SecurityTests {
         WordParagraph paragraph = document.Paragraphs.Single(item => item.IsListItem);
         paragraph.ListItemLevel = int.MaxValue;
 
-        Assert.Throws<InvalidDataException>(() =>
+        Assert.Throws<OfficeInvalidFileException>(() =>
             document.ToHtml(new WordHtmlExportOptions { MaxListNestingDepth = 8 }));
     }
 

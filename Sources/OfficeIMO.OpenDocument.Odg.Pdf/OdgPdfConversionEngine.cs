@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 
@@ -6,7 +7,10 @@ namespace OfficeIMO.OpenDocument.Odg.Pdf;
 internal static class OdgPdfConversionEngine {
     // Entry points pass the validated snapshot from OdgPdfExportOptions.CreateEffective. LossPolicy.Fail throws
     // OdfConversionLossException with the losses of every page before any PDF is written; Report returns them instead.
-    internal static PdfDocumentConversionResult Convert(OdgDocument source, OdgPdfExportOptions operation, CancellationToken token) {
+    internal static PdfDocumentConversionResult Convert(OdgDocument source, OdgPdfExportOptions operation, CancellationToken token) =>
+        OfficeInvalidFile.Convert(OfficeLimitOwners.OpenDocument, () => ConvertCore(source, operation, token));
+
+    private static PdfDocumentConversionResult ConvertCore(OdgDocument source, OdgPdfExportOptions operation, CancellationToken token) {
         ArgumentNullException.ThrowIfNull(source);
         token.ThrowIfCancellationRequested();
         var pdfReport = new PdfConversionReport();

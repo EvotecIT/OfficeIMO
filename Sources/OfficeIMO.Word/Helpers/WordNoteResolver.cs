@@ -1,12 +1,11 @@
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
-using System.Xml;
 using static OfficeIMO.Word.OpenXml.WordXml;
 
 namespace OfficeIMO.Word {
     /// <summary>Resolves referenced ordinary note bodies independently of their numeric identifiers.</summary>
     internal static class WordNoteResolver {
-        internal static long? ReferenceId(OfficeXmlNode reference) => reference.WAttr("id") is { } id ? XmlConvert.ToInt64(id) : null;
+        internal static long? ReferenceId(OfficeXmlNode reference) => ParseInt64(reference.WAttr("id"));
 
         internal static string Relationship(string name) => name == "footnote"
             ? WordPackageView.FootnotesRelationshipType : WordPackageView.EndnotesRelationshipType;
@@ -23,19 +22,11 @@ namespace OfficeIMO.Word {
 
         /// <summary>
         /// Whether a <c>w:footnote</c> or <c>w:endnote</c> is an ordinary note, whose type defaults to normal. Separator,
-        /// continuation separator and continuation notice stories return false; an unrecognized type throws
-        /// <see cref="FormatException"/>.
+        /// continuation separator and continuation notice stories return false; an unrecognized type is ignored.
         /// </summary>
         internal static bool IsOrdinary(OfficeXmlNode note) {
             string? type = note.Attribute(OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.WordprocessingML, "type");
-            switch (type) {
-                case null: case "normal":
-                    return true;
-                case "separator": case "continuationSeparator": case "continuationNotice":
-                    return false;
-                default:
-                    throw new FormatException("The text value is not a valid enumeration value.");
-            }
+            return type is not ("separator" or "continuationSeparator" or "continuationNotice");
         }
 
     }

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Xps;
@@ -10,7 +11,10 @@ public static partial class XpsPdfExtensions {
 
     // Entry points pass the validated snapshot from XpsPdfExportOptions.CreateEffective.
     private static PdfDocumentConversionResult Convert(XpsDocument document, XpsPdfExportOptions options,
-        CancellationToken cancellationToken) {
+        CancellationToken cancellationToken) =>
+        OfficeInvalidFile.Convert(OfficeLimitOwners.Xps, () => ConvertCore(document, options, cancellationToken));
+
+    private static PdfDocumentConversionResult ConvertCore(XpsDocument document, XpsPdfExportOptions options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(document);
         cancellationToken.ThrowIfCancellationRequested();
         var report = new PdfConversionReport();

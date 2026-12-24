@@ -260,7 +260,7 @@ public partial class Word {
 
         WordPartXml.EditBody(document, body => body.Append(nested));
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
             document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }));
         Assert.Contains("nesting exceeds", exception.Message, StringComparison.Ordinal);
     }

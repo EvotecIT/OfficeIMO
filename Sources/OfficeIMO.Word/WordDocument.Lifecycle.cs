@@ -70,7 +70,7 @@ namespace OfficeIMO.Word {
                         _disposedPackageBytes = model.CurrentBytes();
                         _disposedElementPositions = model.ElementPositions();
                         CaptureRunningStoryPositions();
-                    } catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException) {
+                    } catch (Exception exception) when (exception is ArgumentException or InvalidOperationException or IOException or InvalidDataException or System.Xml.XmlException) {
                         // A document that can't be written keeps no copy; its paragraphs then fail as on a disposed document.
                         _disposedPackageBytes = null;
                     }

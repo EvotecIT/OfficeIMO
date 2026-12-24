@@ -63,10 +63,10 @@ internal static class WordXmlEdits {
 
     /// <summary>
     /// Reads an on/off property: missing is off, present with no value or with a true value is on. A value that isn't
-    /// a valid on/off token throws <see cref="FormatException"/>.
+    /// a valid on/off token is ignored, so the property is on as if it had none.
     /// </summary>
     internal static bool ReadOnOff(OfficeXmlNode element) =>
-        !element.IsNone && (OfficeXmlViewValues.ParseOnOffStrict(element.Attribute(W, "val")) ?? true);
+        !element.IsNone && (OfficeXmlViewValues.ParseOnOff(element.Attribute(W, "val")) ?? true);
 
     /// <summary>The <c>w:val</c> of a child element, or null when there is no such child or value.</summary>
     internal static string? ChildValue(OfficeXmlNode parent, string localName) {

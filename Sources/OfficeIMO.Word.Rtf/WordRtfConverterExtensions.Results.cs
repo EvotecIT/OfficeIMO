@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Rtf.Writing;
 
@@ -7,7 +8,10 @@ namespace OfficeIMO.Word.Rtf;
 /// Provides result-bearing Word/RTF conversion APIs and fidelity analysis.
 /// </content>
 public static partial class WordRtfConverterExtensions {
-    internal static RtfConversionResult<RtfDocument> ConvertToRtfWithEvidence(this WordDocument document) {
+    internal static RtfConversionResult<RtfDocument> ConvertToRtfWithEvidence(this WordDocument document) =>
+        OfficeInvalidFile.Convert(OfficeLimitOwners.Word, () => ConvertToRtfWithEvidenceCore(document));
+
+    private static RtfConversionResult<RtfDocument> ConvertToRtfWithEvidenceCore(WordDocument document) {
         ArgumentNullException.ThrowIfNull(document);
         RtfDocument converted = document.ConvertToRtfDocument();
         var report = new RtfConversionReport();

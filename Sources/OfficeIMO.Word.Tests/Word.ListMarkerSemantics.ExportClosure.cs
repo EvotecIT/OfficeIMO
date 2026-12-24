@@ -450,7 +450,7 @@ public sealed partial class WordListMarkerSemanticsTests {
         }
         document.AddParagraph("Body");
 
-        InvalidDataException exception = Assert.Throws<InvalidDataException>(() => document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() => document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         Assert.Contains("text-box nesting exceeds", exception.Message, StringComparison.OrdinalIgnoreCase);
     }
 

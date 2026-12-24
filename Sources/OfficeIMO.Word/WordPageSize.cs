@@ -194,7 +194,7 @@ namespace OfficeIMO.Word {
         }
 
         private static ushort? ReadCode(OfficeXmlNode size) =>
-            size.Attribute(W, "code") is { } token ? ushort.Parse(token, CultureInfo.InvariantCulture) : (ushort?)null;
+            OfficeXmlViewValues.ParseUInt32(size.Attribute(W, "code")) is uint code and <= ushort.MaxValue ? (ushort)code : null;
 
         /// <summary>Gets or sets the paper code.</summary>
         public ushort? Code {

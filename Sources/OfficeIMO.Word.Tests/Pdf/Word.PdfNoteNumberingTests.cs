@@ -60,7 +60,7 @@ public sealed class WordPdfNoteNumberingTests {
         for (int index = 0; index < 40; index++)
             source.AddParagraph("REF").AddFootnote("BODY");
 
-        Assert.Throws<InvalidDataException>(() => source.ToPdf(new WordPdfExportOptions {
+        Assert.Throws<OfficeInvalidFileException>(() => source.ToPdf(new WordPdfExportOptions {
             IncludePageNumbers = false
         }).ToBytes());
     }

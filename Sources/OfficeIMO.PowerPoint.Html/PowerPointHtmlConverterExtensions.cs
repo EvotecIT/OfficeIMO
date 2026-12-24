@@ -36,7 +36,10 @@ public static partial class PowerPointHtmlConverterExtensions {
     }
 
     internal static PowerPointToHtmlResult ConvertToHtmlWithEvidence(this PptCore.PowerPointDocument presentation,
-        PowerPointHtmlExportOptions? options, CancellationToken cancellationToken) {
+        PowerPointHtmlExportOptions? options, CancellationToken cancellationToken) =>
+        OfficeInvalidFile.Convert(OfficeLimitOwners.PowerPoint, () => ConvertToHtmlWithEvidenceCore(presentation, options, cancellationToken));
+
+    private static PowerPointToHtmlResult ConvertToHtmlWithEvidenceCore(PptCore.PowerPointDocument presentation, PowerPointHtmlExportOptions? options, CancellationToken cancellationToken) {
         ArgumentNullException.ThrowIfNull(presentation);
         cancellationToken.ThrowIfCancellationRequested();
         PowerPointHtmlExportOptions operation = PowerPointHtmlExportOptions.CreateEffective(options);

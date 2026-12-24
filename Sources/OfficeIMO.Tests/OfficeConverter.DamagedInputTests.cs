@@ -1,0 +1,141 @@
+using System.IO.Compression;
+using OfficeIMO.Drawing;
+using OfficeIMO.Epub;
+using OfficeIMO.Excel;
+using OfficeIMO.Excel.Csv;
+using OfficeIMO.OpenDocument;
+using OfficeIMO.Pdf;
+using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.OpenDocument;
+using OfficeIMO.Word;
+using OfficeIMO.Word.OpenDocument;
+
+namespace OfficeIMO.Tests;
+
+/// <summary>Damaged and unusual files either convert or fail as an invalid file, never with a raw parser exception.</summary>
+public sealed class OfficeConverterDamagedInputTests {
+    [Fact]
+    public async Task EpubChaptersMayUseHtmlEntitiesWithoutADoctype() {
+        EpubPublication book = EpubPublication.Create(new EpubPublicationCreateOptions { Title = "Book", Language = "en", Identifier = "urn:officeimo:entities" });
+        book.AddChapter("one", "EPUB/one.xhtml", "One", "<p>Caf#ENTITY# &amp; tea</p>");
+        byte[] input = Edit(book.ToBytes(), "EPUB/one.xhtml", xml => xml.Replace("#ENTITY#", "&eacute;&nbsp;&mdash;", StringComparison.Ordinal));
+
+        using PdfDocument pdf = PdfDocument.Load(await ConvertToPdfAsync(input, ".epub"));
+
+        Assert.Contains("Caf\u00e9 \u2014 & tea", pdf.ExtractText().Replace('\u00a0', ' '), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(".docx", "word/styles.xml")]
+    [InlineData(".docx", "word/footnotes.xml")]
+    [InlineData(".xlsx", "xl/worksheets/sheet1.xml")]
+    [InlineData(".xlsx", "xl/styles.xml")]
+    [InlineData(".pptx", "ppt/slides/slide1.xml")]
+    public async Task MalformedPartsFailTheConversionAsAnInvalidFile(string format, string part) {
+        byte[] input = Edit(Author(format), part, xml => xml.Substring(0, xml.Length - 12));
+
+        await Assert.ThrowsAsync<OfficeInvalidFileException>(() => ConvertToPdfAsync(input, format));
+    }
+
+    [Fact]
+    public void WorksheetWithoutCellsBecomesAnEmptyCsvFile() {
+        using ExcelDocument workbook = ExcelDocument.Create();
+        using var csv = new MemoryStream();
+
+        workbook.AddSheet("Empty").SaveAsCsv(csv);
+
+        Assert.Equal("", Encoding.UTF8.GetString(csv.ToArray()).Trim('\uFEFF', '\r', '\n'));
+    }
+
+    [Fact]
+    public void EmptyPartsStoredByDotNetZipArchiveDoNotBlockSaving() {
+        // ZipArchive stores an empty entry and still sets the Deflate level flags in its header.
+        byte[] input = Edit(Author(".docx"), "word/webSettings.xml", _ => "");
+        using WordDocument document = WordDocument.Load(new MemoryStream(input));
+        document.AddParagraph("Added");
+
+        using WordDocument saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
+
+        Assert.Contains(saved.Paragraphs, paragraph => paragraph.Text == "Added");
+    }
+
+    [Fact]
+    public async Task TableRowWithFewerCellsThanTheGridStillConverts() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointTable table = deck.AddSlide().AddTable(2, 2);
+        table.GetCell(0, 0).Text = "Kept";
+        byte[] input = Edit(deck.ToBytes(), "ppt/slides/slide1.xml", xml => {
+            int end = xml.LastIndexOf("</a:tc>", StringComparison.Ordinal) + "</a:tc>".Length;
+            return xml.Remove(xml.LastIndexOf("<a:tc>", StringComparison.Ordinal), end - xml.LastIndexOf("<a:tc>", StringComparison.Ordinal));
+        });
+
+        using PdfDocument pdf = PdfDocument.Load(await ConvertToPdfAsync(input, ".pptx"));
+        Assert.Contains("Kept", pdf.ExtractText(), StringComparison.Ordinal);
+        using PowerPointDocument damaged = PowerPointDocument.Load(new MemoryStream(input));
+        using OdpDocument odp = damaged.ToOdp();
+        Assert.NotEmpty(odp.Slides);
+    }
+
+    [Fact]
+    public void BadOpenDocumentLengthsDoNotFailTheConversion() {
+        using WordDocument source = WordDocument.Create();
+        source.AddParagraph("Kept text").AddImage(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(4, 4, OfficeColor.Black), OfficeImageExportFormat.Png),
+            OfficeLength.Points(40), OfficeLength.Points(40));
+        using OdtDocument odt = source.ToOdt();
+        byte[] input = Edit(odt.ToBytes(), "content.xml", xml =>
+            System.Text.RegularExpressions.Regex.Replace(xml, "svg:(width|height)=\"[^\"]*\"", "svg:$1=\"wide\""));
+
+        using OdtDocument damaged = OdtDocument.Load(new MemoryStream(input));
+        using WordDocument converted = damaged.ToWord();
+
+        Assert.Contains(converted.Paragraphs, paragraph => paragraph.Text.Contains("Kept text", StringComparison.Ordinal));
+    }
+
+    private static byte[] Author(string format) {
+        switch (format) {
+            case ".docx":
+                using (WordDocument document = WordDocument.Create()) {
+                    document.AddParagraph("Body").AddFootnote("Note");
+                    return document.ToBytes();
+                }
+            case ".xlsx":
+                using (ExcelDocument workbook = ExcelDocument.Create()) {
+                    workbook.AddSheet("Data").Cell(1, 1).Value("Value");
+                    return workbook.ToBytes();
+                }
+            default:
+                using (PowerPointDocument deck = PowerPointDocument.Create()) {
+                    deck.AddSlide().AddTextBox("Text");
+                    return deck.ToBytes();
+                }
+        }
+    }
+
+    private static async Task<byte[]> ConvertToPdfAsync(byte[] input, string source) {
+        string folder = Directory.CreateTempSubdirectory("officeimo-damaged-").FullName;
+        try {
+            string path = Path.Combine(folder, "input" + source), output = Path.Combine(folder, "output.pdf");
+            File.WriteAllBytes(path, input);
+            await OfficeConverter.ConvertAsync(path, output);
+            return File.ReadAllBytes(output);
+        } finally {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    private static byte[] Edit(byte[] package, string part, Func<string, string> change) {
+        using var stream = new MemoryStream();
+        stream.Write(package, 0, package.Length);
+        using (var zip = new ZipArchive(stream, ZipArchiveMode.Update, leaveOpen: true)) {
+            ZipArchiveEntry entry = Assert.Single(zip.Entries, item => item.FullName == part);
+            string content;
+            using (var reader = new StreamReader(entry.Open())) content = reader.ReadToEnd();
+            string changed = change(content);
+            Assert.NotEqual(content, changed);
+            entry.Delete();
+            using var writer = new StreamWriter(zip.CreateEntry(part, CompressionLevel.Fastest).Open(), new UTF8Encoding(false));
+            writer.Write(changed);
+        }
+        return stream.ToArray();
+    }
+}

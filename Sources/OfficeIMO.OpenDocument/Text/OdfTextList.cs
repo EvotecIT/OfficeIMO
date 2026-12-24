@@ -33,7 +33,7 @@ public sealed class OdfTextListItem {
     internal OdfTextListItem(OdfDocument document, XElement element, XElement graphic) { _document = document; _element = element; _graphic = graphic; }
     /// <summary>Optional nonnegative numbering restart for this item. Null uses the list counter.</summary>
     public long? StartValue {
-        get => _element.Attribute(OdfNamespaces.Text + "start-value") is XAttribute attribute ? long.Parse(attribute.Value, CultureInfo.InvariantCulture) : null;
+        get => long.TryParse((string?)_element.Attribute(OdfNamespaces.Text + "start-value"), NumberStyles.None, CultureInfo.InvariantCulture, out long start) ? start : null;
         set {
             if (value < 0) throw new ArgumentOutOfRangeException(nameof(value));
             _element.SetAttributeValue(OdfNamespaces.Text + "start-value", value?.ToString(CultureInfo.InvariantCulture));

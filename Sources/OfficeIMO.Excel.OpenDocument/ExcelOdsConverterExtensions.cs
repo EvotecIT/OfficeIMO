@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Excel;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Spreadsheet;
@@ -10,7 +11,10 @@ namespace OfficeIMO.Excel.OpenDocument;
 /// <summary>Explicit conversions between OfficeIMO Excel and native OpenDocument spreadsheet models.</summary>
 public static partial class ExcelOdsConverterExtensions {
     internal static OdfConversionResult<OdsDocument> ConvertToOdsWithEvidence(this ExcelDocument source,
-        ExcelOdsExportOptions? options = null) {
+        ExcelOdsExportOptions? options = null) =>
+        OfficeInvalidFile.Convert(OfficeLimitOwners.Excel, () => ConvertToOdsWithEvidenceCore(source, options));
+
+    private static OdfConversionResult<OdsDocument> ConvertToOdsWithEvidenceCore(ExcelDocument source, ExcelOdsExportOptions? options) {
         ArgumentNullException.ThrowIfNull(source);
         ExcelOdsExportOptions effective = ExcelOdsExportOptions.CreateEffective(options);
         ExcelWorkbookInfo snapshot = source.Inspect();
@@ -390,7 +394,10 @@ public static partial class ExcelOdsConverterExtensions {
     }
 
     internal static OdfConversionResult<ExcelDocument> ConvertToExcelWithEvidence(this OdsDocument source,
-        OdsExcelExportOptions? options = null) {
+        OdsExcelExportOptions? options = null) =>
+        OfficeInvalidFile.Convert(OfficeLimitOwners.OpenDocument, () => ConvertToExcelWithEvidenceCore(source, options));
+
+    private static OdfConversionResult<ExcelDocument> ConvertToExcelWithEvidenceCore(OdsDocument source, OdsExcelExportOptions? options) {
         ArgumentNullException.ThrowIfNull(source);
         OdsExcelExportOptions effective = OdsExcelExportOptions.CreateEffective(options);
         ExcelDocument target = ExcelDocument.Create(new MemoryStream());

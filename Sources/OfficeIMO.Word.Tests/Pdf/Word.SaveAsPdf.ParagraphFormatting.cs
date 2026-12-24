@@ -310,7 +310,7 @@ namespace OfficeIMO.Tests {
             });
             WordPartXml.EditSectionProperties(document.Sections[0], properties => properties.Append(new DocGrid { Type = DocGridValues.Lines, LinePitch = int.MaxValue }));
 
-            InvalidDataException exception = Assert.Throws<InvalidDataException>(() =>
+            OfficeInvalidFileException exception = Assert.Throws<OfficeInvalidFileException>(() =>
                 document.ConvertToPdfWithEvidence(new WordPdfExportOptions { IncludePageNumbers = false }));
             Assert.Contains(before ? "Initial paragraph spacing" : "Paragraph spacing after", exception.Message);
         }

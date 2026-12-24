@@ -14,7 +14,8 @@ public partial class PowerPointTable {
             List<OfficeXmlNode> cells = rows[row];
             for (int column = 0; column < columns; column++) {
                 if (coveredUntilRow[column] > row) continue;
-                if (column >= cells.Count) throw new ArgumentOutOfRangeException(nameof(column), "The row has fewer cells than the table grid has columns.");
+                // A damaged table can have a row with fewer cells than the grid has columns.
+                if (column >= cells.Count) break;
                 PowerPointTableCell cell = CellFor(cells[column]);
                 if (cell.IsMergedCell) continue;
                 (int rowSpan, int columnSpan) = cell.Merge;
