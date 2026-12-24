@@ -86,7 +86,8 @@ public partial class Word {
         using WordDocument source = WordDocument.Create();
         source.AddParagraph("FIELDS");
         using var package = new MemoryStream();
-        package.Write(source.ToBytes());
+        byte[] bytes = source.ToBytes();
+        package.Write(bytes, 0, bytes.Length);
         using (var zip = new System.IO.Compression.ZipArchive(package, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
             var entry = zip.GetEntry("word/document.xml")!;
             string xml;
@@ -99,6 +100,18 @@ public partial class Word {
         return WordDocument.Load(new MemoryStream(package.ToArray()));
     }
 
+    [Theory]
+    [InlineData("A/B", null, "«A/B»")]
+    [InlineData("Amount", "\\# \"0.00\"", "«Amount»")]
+    [InlineData("\"First name\"", "\\b \"Dear \"", "«First name»")]
+    [InlineData(null, null, "[Document MergeField]")]
+    public void MergeField_ShowsItsWholeName(string? name, string? format, string expected) {
+        using WordDocument document = WordDocument.Create();
+        WordField field = document.AddParagraph().AddField(WordFieldType.MergeField, parameters: new[] { name, format }.OfType<string>().ToList());
+        Assert.Equal(expected, field.Text);
+        Assert.Equal(name == null, field.UpdateField);
+    }
+
     /// <summary>A name with letters outside ASCII is read whole, both for the shown name and when merging.</summary>
     [Fact]
     public void MergeField_ReadsAnUnquotedNameWithAccents() {
@@ -106,7 +119,6 @@ public partial class Word {
         WordField field = document.AddParagraph().AddField(WordFieldType.MergeField, parameters: ["Prénom"]);
         Assert.Equal("«Prénom»", field.Text);
         Assert.False(field.UpdateField);
-        Assert.True(document.AddParagraph().AddField(WordFieldType.MergeField, parameters: ["A/B"]).UpdateField);
 
         WordMailMerge.Execute(document, new Dictionary<string, string> { ["Prénom"] = "Zoé" });
         Assert.Equal("Zoé", document.Paragraphs[0].Text);

@@ -20,9 +20,7 @@ namespace OfficeIMO.Word {
         public static WordField AddField(WordParagraph paragraph, WordFieldType wordFieldType, WordFieldFormat? wordFieldFormat = null, string? customFormat = null, bool advanced = false, List<string>? parameters = null) {
             OfficeXmlNode parent = paragraph.EditParagraphForField();
             string instruction = GenerateField(wordFieldType, wordFieldFormat, customFormat, parameters);
-            // A name the parser cannot read in full keeps the placeholder and its mark.
-            string? mergeName = wordFieldType == WordFieldType.MergeField && new WordFieldParser(instruction) is { Diagnostics.Count: 0 } parsed
-                ? parsed.Instructions.FirstOrDefault()?.Trim('"') : null;
+            string? mergeName = wordFieldType == WordFieldType.MergeField ? MergeFieldName.Match(instruction).Groups[1].Value.Trim('"') : null;
             // An unmerged MERGEFIELD shows its name in guillemets, as in Word.
             string text = string.IsNullOrEmpty(mergeName) ? "[Document " + wordFieldType + "]" : "«" + mergeName + "»";
             WordField field;
@@ -49,6 +47,9 @@ namespace OfficeIMO.Word {
             if (string.IsNullOrEmpty(mergeName) && !IsRefreshedOnOpen(wordFieldType, parent)) field.UpdateField = true;
             return field;
         }
+
+        // The whole first argument, quoted or up to the next space or switch.
+        private static readonly System.Text.RegularExpressions.Regex MergeFieldName = new(@"^\s*MERGEFIELD\s+(""[^""]+""|[^\s""\\]+)");
 
         /// <summary>Whether Word calculates the field each time it opens the document, without being asked to.</summary>
         private static bool IsRefreshedOnOpen(WordFieldType type, OfficeXmlNode parent) {
