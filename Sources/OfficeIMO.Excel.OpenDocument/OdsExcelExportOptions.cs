@@ -12,6 +12,10 @@ public sealed class OdsExcelExportOptions : OfficeOutputOptions {
     /// <summary>Copy the basic font, fill, and number-format subset exposed by both typed models.</summary>
     public bool IncludeBasicStyles { get; set; } = true;
     /// <summary>Maximum number of cells that conversion may materialize, including covered cells created by merges.</summary>
+    /// <remarks>
+    /// Repeats of a cell also share a budget of 64 characters for each allowed cell, never less than 64 million in total, so a small file
+    /// cannot repeat one long cell or note into gigabytes of content. The first copy of every cell is always converted.
+    /// </remarks>
     public long MaxCells { get; set; } = 1_000_000;
     /// <summary>Maximum number of individual row-height or hidden-row layouts materialized from an ODS sheet.</summary>
     public int MaxRowLayoutRows { get; set; } = 4096;

@@ -125,15 +125,15 @@ public sealed class LaterSpreadsheetImportTests {
         ExcelSheet sheet = document.AddSheet("Report");
         using var cancellation = new CancellationTokenSource();
         Assert.Throws<OperationCanceledException>(() => sheet.AddImportedComments(
-            new CancelingComments(cancellation), "Legacy source", cancellation.Token));
+            new CancelingComments(cancellation), cancellation.Token));
     }
 
-    private sealed class CancelingComments : IReadOnlyList<(int Row, int Column, string Text)> {
+    private sealed class CancelingComments : IReadOnlyList<(int Row, int Column, string Text, string Author)> {
         private readonly CancellationTokenSource _cancellation;
         public CancelingComments(CancellationTokenSource cancellation) => _cancellation = cancellation;
         public int Count => 20;
-        public (int Row, int Column, string Text) this[int index] => (index + 1, 1, "Note");
-        public IEnumerator<(int Row, int Column, string Text)> GetEnumerator() {
+        public (int Row, int Column, string Text, string Author) this[int index] => (index + 1, 1, "Note", "Legacy source");
+        public IEnumerator<(int Row, int Column, string Text, string Author)> GetEnumerator() {
             for (int index = 0; index < Count; index++) {
                 if (index == 5) _cancellation.Cancel();
                 yield return this[index];

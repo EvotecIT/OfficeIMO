@@ -501,4 +501,21 @@ public sealed class SpreadsheetCellLayoutConversionTests {
                 LossPolicy = OfficeLossPolicy.Fail
             }));
     }
+
+    [Fact]
+    public void RepeatedLongCellsStopAtTheSharedTextBudget() {
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Data");
+        sheet.Cell(0, 0).Text(new string('x', 32_000));
+        source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-row").First()
+            .SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 4000);
+        source.Package.MarkXmlDirty("content.xml");
+
+        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
+        using ExcelDocument output = result.Value;
+
+        // The first row, then 64 million characters of copies.
+        Assert.Equal(2001, Assert.Single(output.Inspect().Worksheets).Cells.Count);
+        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "expansion-limits");
+    }
 }
