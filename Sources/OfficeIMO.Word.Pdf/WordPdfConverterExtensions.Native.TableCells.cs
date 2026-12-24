@@ -809,7 +809,7 @@ namespace OfficeIMO.Word.Pdf {
                     : CreateNativeCellLinkRun(value, paragraph, hyperlink, tableStyleDefaults, nativeDefaults, nativeFontMap, segment.Style), tabStops, ref tabIndex);
             }
             if (CurrentNativeReviewMarkup == null) return;
-            List<PdfCore.PdfTextRun> added = KeepNativeBalloonAnchorAtEnd(target.GetRange(firstRun, target.Count - firstRun));
+            List<PdfCore.PdfTextRun> added = KeepNativeBalloonAnchorAtItsWord(target.GetRange(firstRun, target.Count - firstRun));
             target.RemoveRange(firstRun, target.Count - firstRun);
             target.AddRange(added);
         }

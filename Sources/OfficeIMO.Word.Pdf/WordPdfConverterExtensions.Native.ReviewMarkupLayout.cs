@@ -4,9 +4,10 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         private const string NativeMacBalloonLabelFont = "Times New Roman";
-        // Word's built-in Balloon Text style, used when the document does not define it.
-        private const string NativeBalloonTextFont = "Segoe UI";
+        // The size of Word's built-in Balloon Text style, used when the document does not define it.
         private const double NativeBalloonTextSize = 9D;
+        // The line of a font without line metrics.
+        private const double NativeBalloonLineHeight = 1.2D;
 
         // Word for Windows writes text for a 600 dpi device, one glyph at a time. Word for Mac writes it for 300 dpi, but
         // keeps each line's exact glyph spacing.
@@ -30,14 +31,14 @@ namespace OfficeIMO.Word.Pdf {
         /// </summary>
         private sealed class NativeMarkupPaneLayout {
             private static readonly NativeMarkupPaneLayout Mac = new() {
-                ScaleSteps = 300D, SheetAllowance = 277.4D, ContentLeft = 0.96D, PaneGap = 9.12D, PaneWidth = 257.28D,
-                BalloonInset = 22.3D, BalloonWidth = 230.5D, BalloonTextScale = 0.912D, BalloonPaddingX = 4.55D, BalloonPaddingY = 2.1D,
+                ScaleSteps = 300D, ScaleRounding = 0.35D, SheetAllowance = 278.1D, ContentLeft = 0.96D, PaneGap = 9.12D, PaneWidth = 257.28D,
+                BalloonInset = 22.3D, BalloonWidth = 230.5D, BalloonFont = NativeMacBalloonLabelFont, BalloonPaddingX = 4.55D, BalloonPaddingTop = 2.1D, BalloonPaddingBottom = 2.1D,
                 BalloonGap = 1D
             };
 
             private static readonly NativeMarkupPaneLayout Windows = new() {
-                ScaleSteps = 600D, SheetAllowance = 265.4D, ContentLeft = 0D, PaneGap = 9.03D, PaneWidth = 257.4D,
-                BalloonInset = 22.55D, BalloonWidth = 230.25D, BalloonTextScale = 1D, BalloonPaddingX = 4.45D, BalloonPaddingY = 2.25D,
+                ScaleSteps = 600D, ScaleRounding = 0.45D, SheetAllowance = 266.225D, ContentLeft = 0D, PaneGap = 9.03D, PaneWidth = 257.4D,
+                BalloonInset = 22.55D, BalloonWidth = 230.25D, BalloonFont = "Segoe UI", BalloonPaddingX = 4.45D, BalloonPaddingTop = 2.25D, BalloonPaddingBottom = 2.1D,
                 BalloonGap = 1.1D, IsWindows = true
             };
 
@@ -49,32 +50,39 @@ namespace OfficeIMO.Word.Pdf {
 
             internal bool IsWindows { get; private init; }
             internal double ScaleSteps { get; private init; }
+            /// <summary>The part of a step from which Word rounds the scale up.</summary>
+            internal double ScaleRounding { get; private init; }
             internal double SheetAllowance { get; private init; }
             internal double ContentLeft { get; private init; }
             internal double PaneGap { get; private init; }
             internal double PaneWidth { get; private init; }
             internal double BalloonInset { get; private init; }
             internal double BalloonWidth { get; private init; }
-            internal double BalloonTextScale { get; private init; }
+            /// <summary>The font of the built-in Balloon Text style.</summary>
+            internal string BalloonFont { get; private init; } = NativeMacBalloonLabelFont;
             internal double BalloonPaddingX { get; private init; }
-            internal double BalloonPaddingY { get; private init; }
+            internal double BalloonPaddingTop { get; private init; }
+            internal double BalloonPaddingBottom { get; private init; }
             internal double BalloonGap { get; private init; }
 
-            /// <summary>The scale that fits the page's text column and the pane on the paper.</summary>
-            internal double GetPageScale(double pageWidth, double marginRight) {
-                double sheet = Math.Max(1D, pageWidth - marginRight + SheetAllowance);
-                double scale = Math.Floor(ScaleSteps * pageWidth / sheet) / ScaleSteps;
-                return scale is > 0D and <= 1D ? scale : Math.Min(1D, Math.Max(0.05D, pageWidth / sheet));
+            /// <summary>
+            /// The scale that fits the page's text column and the pane on the paper, and where the shrunk page starts below
+            /// the top of the paper. Word centers the page before it rounds the scale to its steps.
+            /// </summary>
+            internal (double Scale, double Top) GetPagePlacement(double pageWidth, double pageHeight, double marginRight) {
+                double fit = Math.Min(1D, Math.Max(0.05D, pageWidth / Math.Max(1D, pageWidth - marginRight + SheetAllowance)));
+                double steps = ScaleSteps / 72D;
+                return (Math.Floor(ScaleSteps * fit + ScaleRounding) / ScaleSteps, Math.Ceiling((pageHeight - fit * pageHeight) / 2D * steps - 1E-6) / steps);
             }
         }
 
-        /// <summary>The font family and size Word for Windows writes balloons in: the document's Balloon Text style.</summary>
-        private static (string FontFamily, double FontSize) GetNativeBalloonTextStyle(WordDocument document) {
+        /// <summary>The font family and size Word writes balloons in: the document's Balloon Text style.</summary>
+        private static (string FontFamily, double FontSize) GetNativeBalloonTextStyle(WordDocument document, string defaultFont) {
             OfficeXmlNode style = document.StylesNode().WElements("style").FirstOrDefault(candidate =>
                 string.Equals(candidate.WChild("name").WVal(), "Balloon Text", StringComparison.OrdinalIgnoreCase));
             OfficeXmlNode run = style.WChild("rPr");
             string? family = GetNativeRunFontFamilies(document, run.WChild("rFonts")).Primary;
-            return (string.IsNullOrWhiteSpace(family) ? NativeBalloonTextFont : family!,
+            return (string.IsNullOrWhiteSpace(family) ? defaultFont : family!,
                 ParseNativeDefaultFontSize(run.WChild("sz").WVal()) ?? NativeBalloonTextSize);
         }
     }

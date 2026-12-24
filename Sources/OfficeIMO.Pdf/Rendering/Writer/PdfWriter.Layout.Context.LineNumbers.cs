@@ -34,6 +34,8 @@ internal static partial class PdfWriter {
             }
             double available = y - FootnoteBodyBottom;
             ConsumeSpacer(line.FitHeight <= available + .001D ? Math.Min(line.Height, available) : line.Height);
+            if (line.LayoutAnchor is { } anchor)
+                currentPage!.Annotations.Add(new LinkAnnotation { X1 = currentOpts.MarginLeft.ToPoints(), X2 = currentOpts.MarginLeft.ToPoints(), Y1 = y, Y2 = y + line.Height, LayoutAnchor = anchor.Name, LineBelow = anchor.SpacingAfter });
             // An empty line has no glyphs to stand on; its number takes the usual share of the line below the baseline.
             if (numbered) NumberLine(y + line.Height * .22D);
         }

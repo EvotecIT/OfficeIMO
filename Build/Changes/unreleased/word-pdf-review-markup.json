@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4704,
+  "packages": ["OfficeIMO.Word.Pdf"],
+  "description": "Word to PDF export with tracked changes and comments scales and places the page beside the comment pane as Word does, hangs each balloon from the end of its comment's text, numbers comments and replies like Word for Windows or Word for Mac, draws change bars over whole lines, table rows and paragraph marks, shows tracked pictures in table cells, and keeps page numbers in tracked headers and footers in their own color. Highlights fill the height of their line, theme colors get Word's shades and tints, and the color of a paragraph mark no longer reaches its text."
+}

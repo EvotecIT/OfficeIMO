@@ -1,0 +1,104 @@
+using OfficeIMO;
+using OfficeIMO.Pdf;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
+using Xunit;
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+
+namespace OfficeIMO.Tests;
+
+// Where the comment balloons, their lines and the pane stand. Expected places come from Word's own PDF export.
+public partial class Word {
+    private const string CommentStart = "<w:commentRangeStart w:id=\"1\"/>";
+    private const string CommentEnd = "<w:commentRangeEnd w:id=\"1\"/>";
+    private const string CommentMark = "<w:r><w:commentReference w:id=\"1\"/></w:r>";
+
+    private static string BalloonParagraph(params string[] parts) => "<w:p>" + string.Concat(parts) + "</w:p>";
+
+    private static string BalloonRun(string text, string properties = "") => "<w:r><w:rPr>" + properties + "</w:rPr><w:t xml:space=\"preserve\">" + text + "</w:t></w:r>";
+
+    private static string BalloonComment(int id, string text, string properties = "") =>
+        "<w:comment w:id=\"" + id + "\" w:author=\"Anna Smith\" w:initials=\"AS\">" +
+        string.Concat(text.Split('|').Select(line => "<w:p><w:pPr>" + properties + "</w:pPr><w:r><w:t>" + line + "</w:t></w:r></w:p>")) + "</w:comment>";
+
+    private static PdfPigDocument RenderBalloons(string body, string comments, WordPdfWordEdition edition = WordPdfWordEdition.WordForWindows, string? section = null) {
+        using WordDocument document = LoadReviewMarkupDocument(body, "<w:comments " + ReviewMarkupWordNamespaces + ">" + comments + "</w:comments>", sectionXml: section);
+        return PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { Markup = WordPdfMarkupView.AllMarkup, WordEdition = edition })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+    }
+
+    private static double BalloonBaseline(PdfPigDocument pdf, string text) =>
+        Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == text).Letters[0].StartBaseLine.Y;
+
+    [Theory]
+    [InlineData(WordPdfWordEdition.WordForWindows, 612D, 792D, 72D, 95.4D, 195.2D)]
+    [InlineData(WordPdfWordEdition.WordForMac, 612D, 792D, 72D, 99.84D, 192.1D)]
+    [InlineData(WordPdfWordEdition.WordForMac, 792D, 612D, 36D, 71.76D, 197.25D)]
+    public void SaveAsPdf_CentersThePageBesideTheMarkupPane(WordPdfWordEdition edition, double width, double height, double right, double top, double paneWidth) {
+        string section = $"<w:pgSz w:w=\"{width * 20:0}\" w:h=\"{height * 20:0}\"/><w:pgMar w:top=\"1440\" w:right=\"{right * 20:0}\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"720\" w:footer=\"720\" w:gutter=\"0\"/>";
+        using PdfPigDocument pdf = RenderBalloons(BalloonParagraph(CommentStart, BalloonRun("Reviewed"), CommentEnd, CommentMark), BalloonComment(1, "Check"), edition, section);
+
+        var pane = pdf.GetPage(1).Paths.Select(path => path.GetBoundingRectangle()).Where(box => box.HasValue).Select(box => box!.Value).OrderByDescending(box => box.Height).First();
+        Assert.Equal(top, height - pane.Top, 0.05D);
+        Assert.Equal(paneWidth, pane.Width, 0.1D);
+    }
+
+    [Theory]
+    [InlineData("paragraphs")]
+    [InlineData("table")]
+    [InlineData("mark")]
+    [InlineData("start")]
+    [InlineData("startMac")]
+    public void SaveAsPdf_HangsABalloonFromTheEndOfItsComment(string scenario) {
+        string other = BalloonParagraph(BalloonRun("Other"));
+        string body = scenario switch {
+            "paragraphs" => BalloonParagraph(CommentStart, BalloonRun("Other")) + BalloonParagraph(BalloonRun("Target"), CommentEnd, CommentMark),
+            // A comment that ends right behind a table hangs from its start.
+            "table" => BalloonParagraph(BalloonRun("Before")) + BalloonParagraph(CommentStart, BalloonRun("Target")) +
+                "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc>" + other + "</w:tc></w:tr></w:tbl>" + CommentEnd +
+                BalloonParagraph(CommentMark, BalloonRun("After")),
+            // The mark of an empty paragraph holds a balloon too.
+            "mark" => BalloonParagraph(CommentStart, BalloonRun("Other")) + "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc>" +
+                BalloonParagraph(BalloonRun("Target")) + "</w:tc></w:tr></w:tbl>" + BalloonParagraph("<w:r><w:commentReference w:id=\"2\"/></w:r>", CommentEnd, CommentMark) + BalloonParagraph(BalloonRun("After")),
+            // A comment without text at the start of a paragraph ends with the paragraph before it, for Mac with its own.
+            "start" => BalloonParagraph(BalloonRun("Target")) + BalloonParagraph(CommentMark, BalloonRun("After")),
+            _ => BalloonParagraph(BalloonRun("Other")) + BalloonParagraph(CommentMark, BalloonRun("Target"))
+        };
+
+        using PdfPigDocument pdf = RenderBalloons(body, BalloonComment(1, "Check"), scenario == "startMac" ? WordPdfWordEdition.WordForMac : WordPdfWordEdition.WordForWindows);
+
+        double expected = scenario == "mark" ? (BalloonBaseline(pdf, "Target") + BalloonBaseline(pdf, "After")) / 2D : BalloonBaseline(pdf, "Target");
+        Assert.Equal(expected, BalloonBaseline(pdf, "[AS1]:"), 3D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_SetsBalloonTextSingleSpacedInItsFont() {
+        const string single = "<w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr>";
+        using PdfPigDocument pdf = RenderBalloons(BalloonParagraph(single, CommentStart, BalloonRun("Upper"), CommentEnd, CommentMark) + BalloonParagraph(single, BalloonRun("Lower")),
+            BalloonComment(1, "First|Second|Third", "<w:spacing w:before=\"0\" w:after=\"0\" w:line=\"480\" w:lineRule=\"auto\"/>"));
+
+        double Pitch(string line, string next) =>
+            (BalloonBaseline(pdf, line) - BalloonBaseline(pdf, next)) / Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == line).Letters[0].PointSize;
+        Assert.Equal(Pitch("Upper", "Lower"), Pitch("Second", "Third"), 0.01D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_NumbersCommentsInTheOrderOfTheirMarks() {
+        string Mark(int id) => "<w:commentRangeEnd w:id=\"" + id + "\"/><w:r><w:commentReference w:id=\"" + id + "\"/></w:r>";
+        using PdfPigDocument pdf = RenderBalloons(BalloonParagraph("<w:commentRangeStart w:id=\"1\"/><w:commentRangeStart w:id=\"2\"/>", BalloonRun("Reviewed"), Mark(2), Mark(1)),
+            BalloonComment(1, "Outer") + BalloonComment(2, "Inner"));
+
+        var words = pdf.GetPage(1).GetWords().Select(word => word.Text).ToList();
+        Assert.Equal("[AS1]:", words[words.IndexOf("Inner") - 1]);
+        Assert.Equal("[AS2]:", words[words.IndexOf("Outer") - 1]);
+    }
+
+    [Fact]
+    public void SaveAsPdf_CountsACommentWordForMacDrawsNoBalloonFor() {
+        const string body = CommentStart + "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:p/></w:tc></w:tr></w:tbl>";
+        using PdfPigDocument pdf = RenderBalloons(body + BalloonParagraph(BalloonRun("Between"), CommentEnd, CommentMark, BalloonRun("Reviewed"), "<w:r><w:commentReference w:id=\"2\"/></w:r>"),
+            BalloonComment(1, "Encloses") + BalloonComment(2, "Follows"), WordPdfWordEdition.WordForMac);
+
+        Assert.Equal("[AS2]:", Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text.StartsWith("[AS", StringComparison.Ordinal)).Text);
+    }
+}
