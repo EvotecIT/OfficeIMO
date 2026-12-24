@@ -55,13 +55,25 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var blocks = new List<HtmlRenderFlowBlock>();
         IElement? continuationChild = FindDirectChildContaining(container, continuationTarget);
         bool seekingContinuation = continuationChild != null;
-        if (includeGeneratedBefore && !seekingContinuation) AddGeneratedContentBlock(blocks, container, HtmlPseudoElementKind.Before, width, parentStyle);
+        if (includeGeneratedBefore && !seekingContinuation) AddGeneratedContentBlock(blocks, container, HtmlPseudoElementKind.Before, width, parentStyle, floatContext, 0D);
         double flowHeight = blocks.Sum(block => block.NormalFlowAdvance);
         var adjoiningMargins = new AdjoiningMarginState();
         var inlineNodes = new List<INode>();
+        int inheritedFloatCount = inheritedFloats?.Count ?? 0;
+        double leadingFloatShift = 0D;
         List<HtmlFloatExclusion>? activeFloats = pageBoundary.HasValue || emittedFloats != null
             ? inheritedFloats == null ? new List<HtmlFloatExclusion>() : new List<HtmlFloatExclusion>(inheritedFloats)
             : null;
+        // The floats before the first paragraph stand at the edge of this box, which the paragraph's margin moves down.
+        void ShiftLeadingFloats(double margin) {
+            double offset = margin - leadingFloatShift;
+            if (Math.Abs(offset) <= 0.0001D) return;
+            leadingFloatShift = margin;
+            floatContext.ShiftPlacements(firstLocalFloat, offset);
+            for (int index = inheritedFloatCount; index < activeFloats?.Count; index++) activeFloats[index] = activeFloats[index].Shift(0D, offset);
+            if (emittedFloats is not List<HtmlFloatExclusion> emitted) return;
+            for (int index = 0; index < emitted.Count; index++) emitted[index] = emitted[index].Shift(0D, offset);
+        }
         foreach (TableFlowEntry entry in EnumerateTableFlowEntries(container, nodes, width, parentStyle)) {
             if (entry.TableNodes != null) {
                 if (seekingContinuation && !entry.TableNodes.OfType<IElement>().Any(element => ReferenceEquals(element, continuationChild))) continue;
@@ -232,6 +244,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             borderOffset = borderTop - flowHeight;
                         }
                     }
+                    bool followsLeadingFloats = blocks.Count > 0 && flowHeight <= 0.0001D && childStyle.ClearSide == "none"
+                        && CanCollapseParentMargin(parentStyle, top: true) && blocks.All(IsFloatOnlyBlock);
+                    if (followsLeadingFloats) ShiftLeadingFloats(childStyle.MarginTop);
                     if (activeFloats == null) {
                         double blockY = flowHeight + borderOffset;
                         childStyle = PlaceIndependentBlockBesideFloats(childStyle, width, floatContext, ref blockY, tableMinimumOuterWidth);
@@ -295,6 +310,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
                             childBlock = LayoutPlacedChild();
                         }
                     }
+                    if (followsLeadingFloats) {
+                        double margin = childBlock.HasCollapsibleMargins ? childBlock.CollapsibleMarginTop : 0D;
+                        if (Math.Abs(margin - leadingFloatShift) > 0.0001D) {
+                            floatContext.RestorePlacementState(floatPlacementState);
+                            ShiftLeadingFloats(margin);
+                            childFloats?.Clear();
+                            childBlock = LayoutPlacedChild();
+                        }
+                    }
                     // Descendant controls and inherited page names are only known
                     // after layout. Keep the sibling group intact until that point.
                     if (StartsPageMarginGroup(blocks.Count > 0 ? blocks[blocks.Count - 1] : null, childBlock)) {
@@ -331,6 +355,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         continuationLogicalCharacters = 0;
                     }
                     childBlock = childBlock.AdjustLeadingFlowSpace(marginAdjustment);
+                    // A margin of a nested block is only known now, after the child placed its floats without it.
+                    if (Math.Abs(marginAdjustment - anticipatedMarginAdjustment) > 0.0001D)
+                        floatContext.ShiftPlacements(floatPlacementState.Placements, anticipatedMarginAdjustment - marginAdjustment);
                     if (childFloats != null) {
                         foreach (HtmlFloatExclusion exclusion in childFloats) {
                             HtmlFloatExclusion positioned = exclusion.Shift(
@@ -378,9 +405,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         double trailingInlineHeight = FlushInlineNodes(blocks, inlineNodes, width, parentStyle, container, depth, out bool hasTrailingLineBoxes, pageBoundary?.Shift(flowHeight), activeFloats, emittedFloats, flowHeight, floatContext.At(width, 0D, flowHeight));
         flowHeight += trailingInlineHeight;
-        if (ownsFloatContext && floatContext.Bottom > flowHeight) blocks.Add(CreateFloatClearanceBlock(width, floatContext.Bottom - flowHeight));
+        if (ownsFloatContext && floatContext.Bottom > flowHeight) {
+            blocks.Add(CreateFloatClearanceBlock(width, floatContext.Bottom - flowHeight));
+            flowHeight = floatContext.Bottom;
+        }
         if (trailingInlineHeight > 0D || hasTrailingLineBoxes) adjoiningMargins.Clear();
-        if (includeGeneratedAfter) AddGeneratedContentBlock(blocks, container, HtmlPseudoElementKind.After, width, parentStyle);
+        if (includeGeneratedAfter) AddGeneratedContentBlock(blocks, container, HtmlPseudoElementKind.After, width, parentStyle, floatContext, flowHeight);
         return blocks;
     }
 

@@ -73,13 +73,27 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement element,
         HtmlPseudoElementKind kind,
         double containingWidth,
-        HtmlRenderBoxStyle parentStyle) {
+        HtmlRenderBoxStyle parentStyle,
+        InlineFloatContext floats,
+        double flowY) {
         if (!_generatedContent.TryGetContent(element, kind, out HtmlGeneratedContent content)
             || !_styleResolver.TryResolvePseudo(element, kind, containingWidth, parentStyle, out HtmlRenderBoxStyle style)
             || style.Display == "none") {
             return;
         }
         if (CanPositionGeneratedContentLocally(style, parentStyle)) return;
+
+        if (style.ClearSide != "none" && !style.Display.StartsWith("inline", StringComparison.Ordinal)) {
+            // The usual clearfix: the generated box moves below the floats and takes the end of its host along.
+            double clearance = floats.Clearance(style.ClearSide) - flowY;
+            if (clearance > 0D) {
+                blocks.Add(CreateFloatClearanceBlock(containingWidth, clearance));
+                if (style.MarginTop != 0D) {
+                    style = style.Clone();
+                    style.MarginTop = 0D;
+                }
+            }
+        }
 
         if (style.Display is "inline-block" or "inline-flex" or "inline-grid") {
             string source = DescribePseudoSource(element, kind);

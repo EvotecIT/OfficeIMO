@@ -8,6 +8,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         || (style.OverflowY != "visible" && style.OverflowY != "clip")
         || IsVerticalWritingMode(style.WritingMode);
 
+    /// <summary>Tells whether a block only carries floats, which leaves the normal flow where it was.</summary>
+    private static bool IsFloatOnlyBlock(HtmlRenderFlowBlock block) =>
+        block.OwnerElement == null && block.NormalFlowAdvance <= 0.0001D && block.PagedPaintExtent > 0.0001D
+        && !block.HasZeroHeightOrdinaryContent && !block.RetainsZeroHeightFlowCarrier;
+
     private static HtmlRenderFlowBlock CreateFloatClearanceBlock(double width, double height) =>
         new HtmlRenderFlowBlock(width, height, Array.Empty<HtmlRenderVisual>(),
             HtmlPageBreakTarget.None, HtmlPageBreakTarget.None, false, "float-clearance");
@@ -49,6 +54,28 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         internal double FirstLineIndent;
+        private List<InlineFloatPlacement>? _linePlacements;
+        private List<HtmlInlineRun>? _waitingFloats;
+        internal PagedFloatBoundary? PageBoundary { get; private set; }
+        /// <summary>Where the current line was requested, before earlier floats moved it down.</summary>
+        internal double LineStart { get; set; }
+        internal bool HasWaitingFloats => _waitingFloats?.Count > 0;
+
+        /// <summary>Collects the floats of one run of lines in the given list.</summary>
+        internal void BeginLines(List<InlineFloatPlacement> placements, PagedFloatBoundary? pageBoundary) {
+            _linePlacements = placements;
+            _waitingFloats = null;
+            PageBoundary = pageBoundary;
+        }
+
+        internal void WaitForLineEnd(HtmlInlineRun run) => (_waitingFloats ??= new List<HtmlInlineRun>()).Add(run);
+
+        internal IReadOnlyList<HtmlInlineRun> TakeWaitingFloats() {
+            IReadOnlyList<HtmlInlineRun>? waiting = _waitingFloats;
+            _waitingFloats = null;
+            return waiting ?? Array.Empty<HtmlInlineRun>();
+        }
+
         internal bool IndentAtRight;
 
         internal InlineFloatContext(double width, Action<long> chargeScannedFloats, IReadOnlyList<HtmlFloatExclusion>? inheritedFloats = null)
@@ -78,6 +105,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal (int Placements, int Exclusions) CapturePlacementState() =>
             (_placements.Count, _originatingPageExclusions.Count);
 
+        /// <summary>Moves the floats placed since a captured state along with the box that contains them.</summary>
+        internal void ShiftPlacements(int first, double offset) {
+            for (int index = first; index < _placements.Count; index++) {
+                InlineFloatPlacement item = _placements[index];
+                _placements[index] = new InlineFloatPlacement(item.Run, item.X, item.Y + offset, item.Width, item.Height);
+            }
+        }
+
         /// <summary>Discards only the effects appended by an abandoned child layout.</summary>
         internal void RestorePlacementState((int Placements, int Exclusions) state) {
             _placements.RemoveRange(state.Placements, _placements.Count - state.Placements);
@@ -94,27 +129,40 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
         }
 
+        internal static double OuterWidth(HtmlInlineRun run) => run.FloatOuterWidth ?? Math.Max(0.01D, run.FloatingBlock!.Width);
+
         internal InlineFloatPlacement Place(HtmlInlineRun run, double requestedY) {
-            HtmlRenderFlowBlock block = run.FloatingBlock!;
-            double boxWidth = Math.Min(_width, Math.Max(0.01D, block.Width));
-            double boxHeight = Math.Max(0.01D, block.Height);
-            double y = Math.Max(requestedY, Clearance(run.ClearSide));
-            while (true) {
-                InlineFloatBand band = ResolveBand(y, boxHeight);
-                if (boxWidth <= band.Width + 0.0001D) {
-                    double x = run.FloatSide == "right" ? band.Right - boxWidth : band.Left;
-                    var placement = new InlineFloatPlacement(run, x, y, boxWidth, boxHeight);
-                    Register(placement);
-                    return placement;
-                }
+            InlineFloatPlacement placement = Locate(run, requestedY);
+            Register(placement);
+            _linePlacements?.Add(placement);
+            return placement;
+        }
+
+        /// <summary>
+        /// Finds the highest place for a float: not above an earlier float, below the floats it clears,
+        /// and where its margin box fits beside the floats that are already there.
+        /// </summary>
+        internal InlineFloatPlacement Locate(HtmlInlineRun run, double requestedY) {
+            double outerWidth = OuterWidth(run);
+            double height = Math.Max(0.01D, run.FloatingBlock!.Height);
+            double y = Math.Max(Math.Max(requestedY, Clearance(run.ClearSide)), LastFloatTop);
+            InlineFloatBand band = ResolveBand(y, height);
+            while (outerWidth > band.Width + 0.0001D) {
                 double next = NextBottomAfter(y);
-                if (next <= y + 0.0001D) {
-                    double x = run.FloatSide == "right" ? Math.Max(0D, _width - boxWidth) : 0D;
-                    var placement = new InlineFloatPlacement(run, x, y, boxWidth, boxHeight);
-                    Register(placement);
-                    return placement;
-                }
+                if (next <= y + 0.0001D) break;
                 y = next;
+                band = ResolveBand(y, height);
+            }
+            double x = run.FloatSide == "right" ? band.Right - outerWidth : band.Left;
+            return new InlineFloatPlacement(run, x, y, Math.Max(0.01D, outerWidth), height);
+        }
+
+        // Every float starts at or below the one before it, so the newest one is the lowest.
+        private double LastFloatTop {
+            get {
+                double top = _placements.Count > 0 ? _placements[_placements.Count - 1].Y : double.NegativeInfinity;
+                foreach (HtmlFloatExclusion exclusion in _inheritedFloats) top = Math.Max(top, exclusion.Y);
+                return top - _originY;
             }
         }
 
@@ -135,12 +183,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double right = _width;
             double bottom = y + Math.Max(0.01D, height);
             foreach (HtmlFloatExclusion exclusion in _inheritedFloats.Concat(_originatingPageExclusions)) {
+                if (exclusion.Width <= 0.01D) continue;
                 if (exclusion.Y >= bottom + _originY - 0.0001D || exclusion.Bottom <= y + _originY + 0.0001D) continue;
                 if (exclusion.Right <= _originX || exclusion.X >= _originX + _width) continue;
                 if (exclusion.Side == "right") right = Math.Max(0D, Math.Min(right, exclusion.X - _originX));
                 else left = Math.Min(_width, Math.Max(left, exclusion.Right - _originX));
             }
             foreach (InlineFloatPlacement placement in _placements) {
+                // Negative margins can leave a float without any width; it takes no room from the content.
+                if (placement.Width <= 0.01D) continue;
                 if (placement.Y >= bottom + _originY - 0.0001D || placement.Bottom <= y + _originY + 0.0001D) continue;
                 if (placement.Right <= _originX || placement.X >= _originX + _width) continue;
                 if (placement.Run.FloatSide == "right") right = Math.Max(0D, Math.Min(right, placement.X - _originX));

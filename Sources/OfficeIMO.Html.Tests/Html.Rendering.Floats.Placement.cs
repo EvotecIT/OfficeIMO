@@ -1,0 +1,84 @@
+using OfficeIMO.Drawing;
+using OfficeIMO.Html;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+public sealed partial class HtmlRenderingTests {
+    /// <summary>Positions come from the CSS float rules, for a page 400 pixels wide.</summary>
+    [Theory]
+    // A float never starts above an earlier one, even when the space there is free.
+    [InlineData("<div id='a' style='float:left;width:200px;height:40px'></div><div id='b' style='float:left;width:250px;height:20px'></div>"
+        + "<div id='c' style='float:right;width:50px;height:10px'></div>", "a:0,0 b:0,40 c:350,40")]
+    // A right float wider than its box sticks out on the left, and a left one on the right.
+    [InlineData("<div style='margin-left:200px'><div id='a' style='float:right;width:300px;height:10px'></div>"
+        + "<div id='b' style='float:left;width:300px;height:10px'></div></div>", "a:100,0 b:200,10")]
+    // Old column layouts pull the side column over the free margin of a full-width main column.
+    [InlineData("<div id='main' style='float:left;width:100%;height:50px'></div><div id='left' style='float:left;width:80px;height:30px;margin-left:-100%'></div>"
+        + "<div id='right' style='float:left;width:60px;height:30px;margin-left:-60px'></div>", "main:0,0 left:0,0 right:340,0")]
+    // The usual ways to end a row of floats.
+    [InlineData("<style>.row::after{content:'';display:table;clear:both}</style><div class='row'><div id='a' style='float:left;width:90px;height:40px'></div></div>"
+        + "<div id='next' style='height:10px'></div>", "a:0,0 next:0,40")]
+    [InlineData("<div><div id='a' style='float:left;width:90px;height:40px'></div>text<br clear='all'></div><div id='next' style='height:10px'></div>", "a:0,0 next:0,40")]
+    // The margin of the first paragraph leaves its box, and the picture before it moves along.
+    [InlineData("<div id='box'><div id='a' style='float:left;width:90px;height:10px'></div><p style='margin:20px 0'>text</p></div>", "a:0,20 box:0,20")]
+    // Markup from before CSS floats.
+    [InlineData("<table id='a' align='right' width='100' cellspacing='0' cellpadding='0'><tr><td>x</td></tr></table>text", "a:300,0")]
+    public void HtmlFloat_StandsWhereBrowsersPlaceIt(string html, string expected) {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><style>body{margin:0;font:10px/10px Arial}[id]{background:#eee}</style>" + html, 400D);
+
+        foreach (string item in expected.Split(' ')) {
+            string[] parts = item.Split(':', ',');
+            HtmlRenderShape shape = Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderShape>(),
+                candidate => candidate.Source.EndsWith("#" + parts[0], StringComparison.Ordinal) && candidate.Shape.FillColor.HasValue);
+            Assert.Equal(item, parts[0] + ":" + Math.Round(shape.X) + "," + Math.Round(shape.Y));
+        }
+    }
+
+    [Theory]
+    [InlineData("", "float:left")]
+    [InlineData("position:relative", "position:absolute")]
+    [InlineData("display:flex", "")]
+    [InlineData("display:grid", "")]
+    [InlineData("", "display:inline-block")]
+    public void IndependentBox_KeepsTheMarginsOfItsContentInside(string parent, string style) {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><style>body{margin:0;font:10px/10px Arial}p{margin:20px 0}</style><div style='" + parent
+            + "'><div id='card' style='background:#eee;width:100px;" + style + "'><p>text</p></div></div>", 400D);
+
+        HtmlRenderShape card = FindFlexShape(rendered, "div#card");
+        Assert.Equal(0D, card.Y, 2);
+        Assert.Equal(50D, card.Height, 2);
+    }
+
+    [Theory]
+    [InlineData("<div>{0}</div>")]
+    [InlineData("<div><div style='height:100px'>Intro</div><div>{0}</div></div>", 0D)]
+    public void HtmlFloat_GalleryFillsThePageBeforeItContinues(string wrapper, double introHeight = 100D) {
+        string items = string.Concat(Enumerable.Range(1, 6).Select(index =>
+            "<div id='item" + index + "' style='float:left;width:100px;height:100px;background:#eee'><div style='height:60px'>x</div></div>"));
+        HtmlRenderDocument rendered = RenderFloatPages("<div style='height:" + introHeight + "px'></div>" + wrapper.Replace("{0}", items), 300D, 250D);
+
+        string[] pages = rendered.Pages.Select(page => string.Join(" ", EnumerateRenderVisuals(page.Scene).OfType<HtmlRenderShape>()
+            .Where(shape => shape.Source.StartsWith("div#item", StringComparison.Ordinal))
+            .Select(shape => shape.Source.Substring(8) + ":" + Math.Round(shape.Y)))).ToArray();
+        Assert.Equal(new[] { "1:100 2:100 3:100", "4:0 5:0 6:0" }, pages);
+    }
+
+    [Fact]
+    public void HtmlFloat_LongColumnStartsOnTheRemainingPage() {
+        string column = string.Concat(Enumerable.Range(1, 9).Select(index => "<p style='margin:0 0 10px'>line" + index + "</p>"));
+        HtmlRenderDocument rendered = RenderFloatPages("<div style='height:40px'>Header</div><div style='float:left;width:200px'>" + column + "</div>", 300D, 200D);
+
+        Assert.Contains(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>(), text => text.Text.Contains("line1", StringComparison.Ordinal));
+        Assert.Contains(EnumerateRenderVisuals(rendered.Pages[1].Scene).OfType<HtmlRenderText>(), text => text.Text.Contains("line9", StringComparison.Ordinal));
+    }
+
+    private static HtmlRenderDocument RenderFloatPages(string html, double width, double height) =>
+        HtmlRenderTestDriver.Render("<!DOCTYPE html><style>body{margin:0;font:10px/10px Arial}</style><body>" + html + "</body>", new HtmlRenderOptions {
+            Mode = HtmlRenderMode.Paged,
+            PageSize = new OfficePageSize(global::OfficeIMO.OfficeLength.Inches(width / HtmlRenderOptions.CssPixelsPerInch),
+                global::OfficeIMO.OfficeLength.Inches(height / HtmlRenderOptions.CssPixelsPerInch)),
+            HonorCssPageRules = false,
+            Margins = HtmlRenderMargins.All(0D)
+        });
+}

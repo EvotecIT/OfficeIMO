@@ -178,14 +178,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double collapsedChildTopMargin = 0D;
         HtmlCollapsedMargin collapsedTopGroup = new HtmlCollapsedMargin(style.MarginTop);
         HtmlCollapsedMargin collapsedBottomGroup = new HtmlCollapsedMargin(style.MarginBottom);
-        if (!usesVerticalBlockFormatting && children.Count > 0 && CanCollapseParentMargin(style, top: true) && children[0].HasCollapsibleMargins) {
-            HtmlRenderFlowBlock first = children[0];
+        // Floats at the start of a box take no room, so the margin of the first paragraph after them still leaves the box.
+        int firstFlowChild = 0;
+        while (firstFlowChild < children.Count && IsFloatOnlyBlock(children[firstFlowChild])) firstFlowChild++;
+        if (!usesVerticalBlockFormatting && firstFlowChild < children.Count && CanCollapseParentMargin(style, top: true)
+            && children[firstFlowChild].HasCollapsibleMargins) {
+            HtmlRenderFlowBlock first = children[firstFlowChild];
             double childMargin = first.CollapsibleMarginTop;
             collapsedChildTopMargin = childMargin;
             style = style.Clone();
             collapsedTopGroup = collapsedTopGroup.Combine(first.CollapsibleMarginTopGroup);
             style.MarginTop = collapsedTopGroup.Value;
-            children[0] = first
+            children[firstFlowChild] = first
                 .AdjustLeadingFlowSpace(childMargin)
                 .WithCollapsibleMargins(0D, first.CollapsibleMarginBottom, first.OwnerElement!,
                     bottomGroup: first.CollapsibleMarginBottomGroup);
@@ -356,7 +360,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             trailingGroups.AddRange(inline.TrailingGroups);
         }
 
-        if (ownsFloatContext) contentHeight = Math.Max(contentHeight, contentFloats.Bottom);
+        // The floats were placed before a collapsed child margin moved out of this box.
+        double floatsBottom = contentFloats.Bottom - collapsedChildTopMargin;
+        if (ownsFloatContext) contentHeight = Math.Max(contentHeight, floatsBottom);
 
         HtmlRenderFlowBlock? projectedContent = null;
         double pagedEntryGap = 0D;
@@ -567,7 +573,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double? sourceContentHeight = !usesVerticalBlockFormatting && children.Any(child => child.UnfragmentedHeight.HasValue)
             ? children.Sum(child => child.UnfragmentedHeight ?? child.Height) : null;
         if (sourceContentHeight.HasValue && ownsFloatContext)
-            sourceContentHeight = Math.Max(sourceContentHeight.Value, contentFloats.Bottom);
+            sourceContentHeight = Math.Max(sourceContentHeight.Value, floatsBottom);
         // A projected column set can leave a retained source-allocation tail.
         // Its last painted line need not travel with the wrapper's bottom edge.
         HtmlRenderAvoidBreakRange? trailingBoxKeep = ResolveTrailingBoxKeepRange(style,
@@ -605,7 +611,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (pagedPaintExtent > outerHeight + 0.0001D || hasPagedFloats) {
             IReadOnlyList<(double Top, double Bottom)> atomicRanges = CollectAtomicParallelVisualRanges(visuals);
             IReadOnlyList<InlineFloatPlacement> fragmentPlacements = hasPagedFloats
-                ? contentFloats.GetFragmentPlacements(contentYForBreaks) : Array.Empty<InlineFloatPlacement>();
+                ? contentFloats.GetFragmentPlacements(contentYForBreaks - collapsedChildTopMargin) : Array.Empty<InlineFloatPlacement>();
             breakOffsets = hasPagedFloats
                 ? CollectSafeFloatBreaks(breakOffsets, fragmentPlacements, atomicRanges,
                     pageBoundary?.PageHeight ?? _activePageGeometry.ContentHeight)

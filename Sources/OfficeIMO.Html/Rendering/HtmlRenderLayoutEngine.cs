@@ -115,6 +115,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private int? _activeSubgridRowLineCount;
     private double _activeSubgridRowGap;
     private bool _pagedFloatDeferredInRelayout;
+    // A long float started on the page in the last relayout, so its breaks are already settled.
+    private bool _pagedFloatStartedInRelayout;
 
     internal HtmlRenderLayoutEngine(IHtmlDocument document, HtmlComputedStyleSet computedStyles, HtmlRenderOptions options, HtmlDiagnosticReport diagnostics, HtmlResourceSession? resources = null, HtmlCssPageRuleSet? pageRules = null, OfficeFontFaceCollection? fonts = null, HtmlConversionLimits? limits = null, int logicalTextOrderStart = 0, int semanticNodeIdStart = 0, HtmlRenderOperationBudget? operationBudget = null, CancellationToken cancellationToken = default, HtmlRenderFontFaceUsage? fontUsage = null) {
         _fontUsage = fontUsage;

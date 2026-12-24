@@ -269,8 +269,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         switch (style.Display) {
             case "inline-flex": display = "flex"; break;
             case "inline-grid": display = "grid"; break;
+            // The margins of the content stay inside a box that lays out its own flow.
+            case "block":
             case "inline":
-            case "inline-block": display = "block"; break;
+            case "inline-block": display = "flow-root"; break;
             default: return style;
         }
 
