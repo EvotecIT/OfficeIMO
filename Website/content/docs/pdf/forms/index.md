@@ -6,7 +6,7 @@ packages:
   - OfficeIMO.Pdf
 cmdlets:
   - Set-OfficePdfFormField
-limits: "On hybrid AcroForm/XFA forms the AcroForm fields are filled; XFA-aware viewers may keep showing the original XFA data. For signed or certified forms, `Forms.AppendRevision(values)` adds the values as a new revision after the original bytes instead of rewriting the file."
+limits: "On hybrid AcroForm/XFA forms the AcroForm fields are filled; XFA-aware viewers may keep showing the original XFA data. For signed or certified forms, `Forms.AppendRevision(values)` adds the values as a new revision after the original bytes instead of rewriting the file. For answers the form's own font can't write, set `AppearanceFontFamily` on the options of either method; `AppendRevision` also needs `GenerateAppearanceStreams = true` to draw them."
 search_terms:
   - fill pdf form
   - acroform

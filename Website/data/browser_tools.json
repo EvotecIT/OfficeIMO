@@ -3,7 +3,7 @@
   "engineBase": "/apps/officeimo-converter/",
   "groups": [
     { "id": "convert", "title": "Convert documents", "summary": "Turn Office files, PDFs, HTML and Markdown into other formats. You see what changed before you download." },
-    { "id": "pdf", "title": "Work with PDFs", "summary": "Inspect, organize, compress and secure PDFs. Every tool saves a new file and leaves your original alone." },
+    { "id": "pdf", "title": "Work with PDFs", "summary": "Create, organize, number, sign, fill in and secure PDFs. Every tool saves a new file and leaves your original alone." },
     { "id": "inspect", "title": "Inspect and clean", "summary": "See what would leave with a file before you share it, and save a copy without it." }
   ],
   "tools": [
@@ -402,7 +402,7 @@
       "title": "Reorder pages",
       "summary": "Drag pages into a new order and save the result.",
       "seoTitle": "Reorder PDF pages online | OfficeIMO",
-      "seoDescription": "Reorder PDF pages in your browser by entering the page sequence you want. Review the new order and download a copy while keeping the original file.",
+      "seoDescription": "Reorder PDF pages in your browser by dragging them into the order you want. Review the new order and download a copy while keeping the original file.",
       "input": { "kind": "file", "accept": ".pdf", "label": "PDF", "sample": "samples/page-tools-sample.pdf", "sampleName": "OfficeIMO-Six-Pages.pdf" },
       "options": [ { "id": "pages", "type": "pages", "mode": "order", "label": "Page order" } ],
       "engine": { "kind": "pdf", "target": "reorder", "action": "run", "assemblies": ["OfficeIMO.Pdf.wasm", "OfficeIMO.Web.Fonts.wasm"] },
@@ -433,6 +433,142 @@
       "next": ["compress-pdf"],
       "legacy": ["workspace=pdf&tool=rotate"],
       "guide": "/pdf/rotate-pages/", "package": "OfficeIMO.Pdf"
+    },
+    {
+      "id": "images-to-pdf", "group": "pdf", "category": "Create",
+      "title": "Images to PDF",
+      "summary": "Put photos and scans into one PDF, one picture per page, in the order you choose.",
+      "seoTitle": "Images to PDF in your browser | OfficeIMO",
+      "seoDescription": "Turn JPEG, PNG, WebP and TIFF pictures into one PDF in your browser. Choose the order, paper size and margin, check every page and download the file.",
+      "input": { "kind": "files", "accept": ".jpg,.jpeg,.png,.webp,.gif,.bmp,.tif,.tiff", "label": "images", "min": 1, "max": 30, "sample": "samples/scanned-dispatch-note.png", "sampleName": "Dispatch-Note.png", "sampleSecond": "samples/scanned-itinerary.png", "sampleSecondName": "Itinerary.png" },
+      "options": [
+        { "id": "paper", "type": "choice", "label": "Page size", "default": "a4", "columns": 3, "choices": [
+          { "value": "a4", "label": "A4" },
+          { "value": "letter", "label": "Letter" },
+          { "value": "image", "label": "Picture size" }
+        ] },
+        { "id": "margin", "type": "choice", "label": "Margin", "default": "none", "columns": 3, "choices": [
+          { "value": "none", "label": "None" },
+          { "value": "small", "label": "Small" },
+          { "value": "large", "label": "Large" }
+        ] }
+      ],
+      "engine": { "kind": "pdf", "target": "images-to-pdf", "action": "run", "assemblies": ["OfficeIMO.Pdf.wasm", "OfficeIMO.Web.Fonts.wasm"] },
+      "run": { "label": "Create PDF", "step": "Choose the page size", "busy": ["Reading the pictures", "Placing them on pages", "Writing the PDF"] },
+      "expect": "Wide pictures get a sideways page. Pictures keep their quality, and text in them stays a picture: it can't be searched or copied.",
+      "next": ["compress-pdf", "add-page-numbers", "protect-pdf"],
+      "legacy": ["workspace=pdf&tool=images-to-pdf"],
+      "guide": "/pdf/images-to-pdf/", "studio": "combine", "package": "OfficeIMO.Pdf"
+    },
+    {
+      "id": "add-page-numbers", "group": "pdf", "category": "Edit",
+      "title": "Add page numbers",
+      "summary": "Number the pages of a PDF. Pick the position and style, and see the numbers on the page as you choose.",
+      "seoTitle": "Add page numbers to a PDF online | OfficeIMO",
+      "seoDescription": "Add page numbers to a PDF in your browser. Choose the position, style, size and first number, check the pages, then download a numbered copy.",
+      "input": { "kind": "file", "accept": ".pdf", "label": "PDF", "sample": "samples/page-tools-sample.pdf", "sampleName": "OfficeIMO-Six-Pages.pdf", "auto": true, "live": true },
+      "options": [
+        { "id": "position", "type": "choice", "label": "Position", "default": "bottom-center", "columns": 3, "choices": [
+          { "value": "top-left", "label": "Top left" },
+          { "value": "top-center", "label": "Top" },
+          { "value": "top-right", "label": "Top right" },
+          { "value": "bottom-left", "label": "Bottom left" },
+          { "value": "bottom-center", "label": "Bottom" },
+          { "value": "bottom-right", "label": "Bottom right" }
+        ] },
+        { "id": "format", "type": "choice", "label": "Style", "default": "number", "columns": 2, "choices": [
+          { "value": "number", "label": "1" },
+          { "value": "number-of", "label": "1 of 9" },
+          { "value": "page", "label": "Page 1" },
+          { "value": "page-of", "label": "Page 1 of 9" }
+        ] },
+        { "id": "size", "type": "range", "label": "Text size", "default": 10, "min": 6, "max": 24, "step": 1 },
+        { "id": "start", "type": "number", "label": "Number of the first page", "default": 1, "min": 0, "max": 99999 },
+        { "id": "skipFirst", "type": "flag", "label": "Leave the first page without a number", "hint": "For a cover. The second page still counts as the second." },
+        { "id": "wording", "type": "text", "label": "Your own wording", "placeholder": "Strona {n} z {total}", "hint": "Write {n} for the page number and {total} for the last number. This replaces the style above.", "maxLength": 80, "advanced": true }
+      ],
+      "engine": { "kind": "pdf", "target": "page-numbers", "action": "run", "assemblies": ["OfficeIMO.Pdf.wasm", "OfficeIMO.Web.Fonts.wasm"] },
+      "run": { "label": "Update the numbers", "step": "Choose the position and style", "busy": ["Reading the PDF", "Numbering pages", "Writing the PDF"] },
+      "expect": "Numbers go on top of the page, so check that they don't cover anything. Numbers already in the PDF stay. A digitally signed PDF can't be numbered without breaking its signature.",
+      "next": ["compress-pdf", "protect-pdf", "add-watermark"],
+      "legacy": ["workspace=pdf&tool=page-numbers"],
+      "guide": "/pdf/add-page-numbers/", "studio": "page-stamps", "package": "OfficeIMO.Pdf"
+    },
+    {
+      "id": "add-watermark", "group": "pdf", "category": "Edit",
+      "title": "Add a watermark",
+      "summary": "Put a word such as DRAFT, or your logo, across the pages of a PDF. You see it on the page as you change it.",
+      "seoTitle": "Add a watermark to a PDF online | OfficeIMO",
+      "seoDescription": "Add a text or picture watermark to a PDF in your browser. Set its size, strength and direction, check it on the pages and download a new copy.",
+      "input": { "kind": "file", "accept": ".pdf", "label": "PDF", "sample": "samples/renewal-proposal.pdf", "sampleName": "Renewal-Proposal.pdf", "auto": true, "live": true },
+      "options": [
+        { "id": "kind", "type": "choice", "label": "Watermark", "default": "text", "columns": 2, "choices": [
+          { "value": "text", "label": "Words" },
+          { "value": "picture", "label": "Picture" }
+        ] },
+        { "id": "text", "type": "text", "label": "Words", "default": "DRAFT", "maxLength": 120, "required": true, "showWhen": "kind=text" },
+        { "id": "color", "type": "choice", "label": "Color", "default": "gray", "columns": 3, "showWhen": "kind=text", "choices": [
+          { "value": "gray", "label": "Gray" },
+          { "value": "red", "label": "Red" },
+          { "value": "blue", "label": "Blue" }
+        ] },
+        { "id": "picture", "type": "picture", "label": "Picture", "showWhen": "kind=picture" },
+        { "id": "size", "type": "choice", "label": "Size", "default": "medium", "columns": 3, "choices": [
+          { "value": "small", "label": "Small" },
+          { "value": "medium", "label": "Medium" },
+          { "value": "large", "label": "Large" }
+        ] },
+        { "id": "direction", "type": "choice", "label": "Direction", "default": "diagonal", "columns": 2, "choices": [
+          { "value": "diagonal", "label": "Diagonal" },
+          { "value": "straight", "label": "Straight" }
+        ] },
+        { "id": "opacity", "type": "range", "label": "Strength", "default": 25, "min": 5, "max": 100, "step": 5, "unit": "%" },
+        { "id": "layer", "type": "choice", "label": "Place it", "default": "over", "columns": 2, "choices": [
+          { "value": "over", "label": "Over the page" },
+          { "value": "behind", "label": "Behind the text" }
+        ] },
+        { "id": "pages", "type": "text", "label": "Pages", "placeholder": "All pages, or for example 1-3,5,last", "maxLength": 200, "advanced": true }
+      ],
+      "engine": { "kind": "pdf", "target": "watermark", "action": "run", "assemblies": ["OfficeIMO.Pdf.wasm", "OfficeIMO.Web.Fonts.wasm"] },
+      "run": { "label": "Update the watermark", "step": "Choose how it looks", "busy": ["Reading the PDF", "Adding the watermark", "Writing the PDF"] },
+      "expect": "A watermark is a visible notice, not protection: someone with a PDF editor can take it off. Behind the text, it can be hidden by scans and colored backgrounds.",
+      "next": ["protect-pdf", "compress-pdf", "add-page-numbers"],
+      "legacy": ["workspace=pdf&tool=watermark"],
+      "guide": "/pdf/add-watermark/", "studio": "page-stamps", "package": "OfficeIMO.Pdf"
+    },
+    {
+      "id": "sign-pdf", "group": "pdf", "category": "Edit",
+      "title": "Sign a PDF",
+      "summary": "Draw, type or upload your signature and put it where it belongs on the page. It's a picture of your signature, not a certificate signature.",
+      "seoTitle": "Sign a PDF online without uploading it | OfficeIMO",
+      "seoDescription": "Draw, type or upload a signature and place it on a PDF page in your browser. Move and resize it, then download a signed copy. No file is uploaded.",
+      "input": { "kind": "file", "accept": ".pdf", "label": "PDF", "sample": "samples/renewal-proposal.pdf", "sampleName": "Renewal-Proposal.pdf" },
+      "stage": "signature",
+      "options": [],
+      "engine": { "kind": "pdf", "target": "sign", "action": "run", "assemblies": ["OfficeIMO.Pdf.wasm", "OfficeIMO.Web.Fonts.wasm"] },
+      "run": { "label": "Save the signed PDF", "step": "Place your signature", "busy": ["Placing the signature", "Writing the PDF"] },
+      "expect": "This adds a picture of your signature. It doesn't prove who signed, and it doesn't show later changes, the way a certificate signature does. Ask the other side which kind they need.",
+      "next": ["protect-pdf", "compress-pdf"],
+      "legacy": ["workspace=pdf&tool=sign"],
+      "guide": "/pdf/sign-pdf/", "studio": "handwritten-signature", "package": "OfficeIMO.Pdf"
+    },
+    {
+      "id": "fill-pdf-form", "group": "pdf", "category": "Edit",
+      "title": "Fill in a PDF form",
+      "summary": "Type into the fields of a PDF form right on the page, then download the filled-in copy.",
+      "seoTitle": "Fill in a PDF form online | OfficeIMO",
+      "seoDescription": "Fill in text fields, check boxes and lists of a PDF form in your browser. Check the result and download a filled copy without uploading your answers.",
+      "input": { "kind": "file", "accept": ".pdf", "label": "PDF form", "sample": "samples/equipment-inspection-form.pdf", "sampleName": "Equipment-Inspection-Form.pdf" },
+      "stage": "form",
+      "options": [
+        { "id": "flatten", "type": "flag", "label": "Lock the answers", "hint": "Turns the fields into plain page content, so nobody can change them in a form app." }
+      ],
+      "engine": { "kind": "pdf", "target": "fill-form", "action": "run", "assemblies": ["OfficeIMO.Pdf.wasm", "OfficeIMO.Web.Fonts.wasm"] },
+      "run": { "label": "Save the filled form", "step": "Fill in the fields", "busy": ["Writing your answers", "Writing the PDF"] },
+      "expect": "Works with real PDF form fields. Lines and boxes that are only drawn on the page, and scanned forms, have no fields to fill in. Calculations and checks built into the form don't run here.",
+      "next": ["sign-pdf", "protect-pdf"],
+      "legacy": ["workspace=pdf&tool=fill-form"],
+      "guide": "/pdf/fill-form/", "studio": "fill-forms", "package": "OfficeIMO.Pdf"
     },
     {
       "id": "compress-pdf", "group": "pdf", "category": "Publish",

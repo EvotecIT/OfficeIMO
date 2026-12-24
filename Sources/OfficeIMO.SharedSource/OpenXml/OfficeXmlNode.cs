@@ -338,7 +338,7 @@ namespace OfficeIMO.OpenXml.Internal {
         /// </summary>
         internal OfficeXmlNode CreateElement(int namespaceId, string localName) {
             if (_tree != null) return new OfficeXmlNode(_tree, _tree.CreateElement(namespaceId, localName));
-            OfficeXmlTree scratch = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), namespaceId, localName, 8);
+            OfficeXmlTree scratch = OfficeXmlTree.Create(OfficeXmlNamespaces.Table.CreateSmall(), namespaceId, localName, 8);
             return new OfficeXmlNode(scratch, scratch.Root);
         }
 
@@ -348,7 +348,7 @@ namespace OfficeIMO.OpenXml.Internal {
         /// </summary>
         internal OfficeXmlNode CreateElement(string namespaceUri, string localName, string prefix) {
             if (_tree != null) return new OfficeXmlNode(_tree, _tree.CreateElement(namespaceUri, localName, prefix));
-            var table = new OfficeXmlNamespaces.Table();
+            var table = OfficeXmlNamespaces.Table.CreateSmall();
             OfficeXmlTree scratch = OfficeXmlTree.Create(table, OfficeXmlNamespaces.None, "scratch", 8);
             int node = scratch.CreateElement(namespaceUri, localName, prefix);
             scratch.Append(scratch.Root, node);

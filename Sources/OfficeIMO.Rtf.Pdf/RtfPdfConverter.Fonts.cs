@@ -211,17 +211,17 @@ internal static partial class RtfPdfConverter {
                     options.CancellationToken.ThrowIfCancellationRequested();
                     RtfSection section = document.Sections[index];
                     if (index == 0) {
-                        CollectStories(document.GetPageSetup(section), document.GetEffectiveHeaderFooters(section));
+                        CollectStories(document.GetPageSetup(section), options.GetEffectiveHeaderFooters(document, section));
                     } else if (StartsNewPdfPage(section.BreakKind)) {
                         current = defaults.Clone();
                         ApplyPageSetup(document, section, current, defaults);
                         currentSection = section;
-                        CollectStories(document.GetPageSetup(section), document.GetEffectiveHeaderFooters(section));
+                        CollectStories(document.GetPageSetup(section), options.GetEffectiveHeaderFooters(document, section));
                     } else if (canContinueRunningStories && TryPrepareContinuousRunningStoryOptions(document, section,
                         currentSection, current, defaults, options, out PdfCore.PdfCreateOptions? requested)) {
                         current = requested!;
                         currentSection = section;
-                        CollectStories(document.GetPageSetup(section), document.GetEffectiveHeaderFooters(section));
+                        CollectStories(document.GetPageSetup(section), options.GetEffectiveHeaderFooters(document, section));
                     }
                 }
             }

@@ -78,7 +78,7 @@ public partial class Excel {
         }
         using var document = ExcelDocumentReader.Open(path, new ExcelReaderOptions { NormalizeHeaders = false, CellValueConverter = _ => ExcelCellValue.NotHandled });
         using var reader = document.GetSheet("Data").ReadRangeAsDataReader($"A1:{(char)('A' + width - 1)}4098", schemaSampleRows: samples);
-        Assert.Equal(DateTime.FromOADate(1.5d).ToString(), reader.GetName(0));
+        Assert.Equal("12/31/1899 12:00:00", reader.GetName(0));
         Assert.True(reader.Read());
         Assert.Equal(1.5d, reader.GetDouble(0));
     }

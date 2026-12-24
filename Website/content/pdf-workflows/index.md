@@ -1,6 +1,6 @@
 ---
 title: "PDF tools for browsers and .NET"
-description: "Inspect, compare, organize, optimize, protect, unlock, and redact PDF files locally in your browser or through the OfficeIMO.Pdf API."
+description: "Create, number, sign, fill in, compare, organize, optimize, protect and redact PDF files in your browser or through the OfficeIMO.Pdf API."
 layout: conversion
 slug: index
 meta.eyebrow: "PDF workflows"

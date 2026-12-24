@@ -8,11 +8,29 @@ namespace OfficeIMO.Excel {
         private readonly object _gate = new object();
         private readonly FileStream _stream;
         private readonly long _length;
+        // Opening a package takes many short reads, so a small file is read once.
+        private const int MaximumBufferedLength = 80 * 1024;
+        private readonly byte[]? _content;
         private bool _disposed;
 
         private SharedReadOnlyFileSnapshot(FileStream stream) {
             _stream = stream;
             _length = stream.Length;
+            if (_length is > 0 and <= MaximumBufferedLength) _content = TryReadAll(stream, (int)_length);
+        }
+
+        /// <summary>Reads the whole file, or returns null when it no longer holds that many bytes.</summary>
+        private static byte[]? TryReadAll(FileStream stream, int length) {
+            var content = new byte[length];
+            stream.Position = 0;
+            stream.Position = 0;
+            int total = 0;
+            while (total < length) {
+                int read = stream.Read(content, total, length - total);
+                if (read == 0) return null;
+                total += read;
+            }
+            return content;
         }
 
         internal long Length => _length;
@@ -54,6 +72,10 @@ namespace OfficeIMO.Excel {
                 return 0;
             }
             count = checked((int)Math.Min(count, _length - position));
+            if (_content != null) {
+                Buffer.BlockCopy(_content, (int)position, buffer, offset, count);
+                return count;
+            }
 #if NET8_0_OR_GREATER
             return RandomAccess.Read(_stream.SafeFileHandle, buffer.AsSpan(offset, count), position);
 #else
@@ -72,6 +94,10 @@ namespace OfficeIMO.Excel {
                 return 0;
             }
             int count = checked((int)Math.Min(buffer.Length, _length - position));
+            if (_content != null) {
+                _content.AsSpan((int)position, count).CopyTo(buffer);
+                return count;
+            }
             return RandomAccess.Read(_stream.SafeFileHandle, buffer.Slice(0, count), position);
         }
 #endif

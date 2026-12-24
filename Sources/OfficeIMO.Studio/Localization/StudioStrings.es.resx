@@ -2976,6 +2976,9 @@
   <data name="Redaction.SanitizeScope" xml:space="preserve">
     <value>Eliminar también metadatos de usuario, archivos incrustados, acciones inseguras, comentarios y marcas. Vuelva a comprobar el PDF final antes de aceptarlo.</value>
   </data>
+  <data name="Redaction.TextCopies" xml:space="preserve">
+    <value>El texto cubierto también aparece en otras partes de este documento, como sus propiedades, marcadores, comentarios, campos de formulario o adjuntos. «Sanear después de censurar» elimina los comentarios, los adjuntos y las propiedades excepto el título; compruebe el título y el resto antes de compartir el archivo.</value>
+  </data>
   <data name="Redaction.SaveCopy" xml:space="preserve">
     <value>Guardar copia PDF verificada</value>
   </data>
@@ -6937,7 +6940,7 @@ Opción 2</value>
     <value>Rectángulo</value>
   </data>
   <data name="Editor.Tool.Rectangle.Hint" xml:space="preserve">
-    <value>Dibujar una anotación rectangular</value>
+    <value>Dibujar una anotación rectangular. Cubre el texto sin eliminarlo; para eliminarlo, use la censura.</value>
   </data>
   <data name="Editor.Tool.Ellipse.Label" xml:space="preserve">
     <value>Elipse</value>

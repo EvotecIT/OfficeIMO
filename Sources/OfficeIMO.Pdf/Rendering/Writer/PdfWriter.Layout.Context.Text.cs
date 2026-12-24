@@ -145,12 +145,35 @@ internal static partial class PdfWriter {
         private double FirstTextBaselineFromTop(PdfStandardFont font, double fontSize, double topY) =>
             topY - GetAscenderForOptions(font, fontSize, currentOpts);
 
+        /// <summary>The fonts a list of runs paints with under one set of page options.</summary>
+        private sealed class RichFontUse {
+            internal RichFontUse(PdfCreateOptions options) => Options = options;
+
+            internal PdfCreateOptions Options { get; }
+            internal HashSet<(PdfStandardFont Font, PdfNamedFontFace? Named)> Fonts { get; } = new();
+            internal bool HasBold { get; set; }
+            internal bool HasItalic { get; set; }
+            internal bool HasBoldItalic { get; set; }
+        }
+
         private void MarkRichFonts(System.Collections.Generic.IEnumerable<PdfTextRun> runs, bool forceBold = false) {
+            RichFontUse? use = null;
+            MarkRichFonts(runs, ref use, forceBold);
+        }
+
+        /// <summary>Marks the fonts of runs that can continue over many pages. Keep <paramref name="use"/> between the pages, so the runs are read once.</summary>
+        private void MarkRichFonts(System.Collections.Generic.IEnumerable<PdfTextRun> runs, ref RichFontUse? use, bool forceBold = false) {
+            if (!ReferenceEquals(use?.Options, currentOpts)) use = CollectRichFonts(runs, forceBold);
+            foreach ((PdfStandardFont font, PdfNamedFontFace? named) in use!.Fonts) MarkPageRichTextFont(currentPage!, currentOpts, font, named);
+            if (use.HasBold) { currentPage!.UsedBold = true; usedBold = true; }
+            if (use.HasItalic) { currentPage!.UsedItalic = true; usedItalic = true; }
+            if (use.HasBoldItalic) { currentPage!.UsedBoldItalic = true; usedBoldItalic = true; }
+        }
+
+        private RichFontUse CollectRichFonts(System.Collections.Generic.IEnumerable<PdfTextRun> runs, bool forceBold) {
+            var use = new RichFontUse(currentOpts);
             System.Collections.Generic.IReadOnlyList<PdfTextRun> effectiveRuns = NormalizeFallbackRuns(runs,
                 GetTableRowFont(currentOpts, forceBold), currentOpts);
-            bool hasBold = false;
-            bool hasItalic = false;
-            bool hasBoldItalic = false;
             for (int runIndex = 0; runIndex < effectiveRuns.Count; runIndex++) {
                 PdfTextRun run = effectiveRuns[runIndex];
                 // An ascent-only strut sits beside the painted text it raises, such as a list marker
@@ -158,9 +181,9 @@ internal static partial class PdfWriter {
                 if (run.IsLineBoxStrut && !run.ContributesLineBoxDescent && run.Text.Length == 0) continue;
                 bool isBold = run.Bold || forceBold;
                 bool isItalic = run.Italic;
-                hasBold |= isBold;
-                hasItalic |= isItalic;
-                hasBoldItalic |= isBold && isItalic;
+                use.HasBold |= isBold;
+                use.HasItalic |= isItalic;
+                use.HasBoldItalic |= isBold && isItalic;
                 if (run.InlineElement != null && run.InlineElement is not PdfInlineFormWidget { SourceRun: not null }) {
                     continue;
                 }
@@ -173,16 +196,11 @@ internal static partial class PdfWriter {
                         : run.Italic
                             ? ChooseItalic(runBaseFont)
                             : runBaseFont;
-                if (currentOpts.TryResolveNamedFontFace(run.FontFamily, run.Bold, run.Italic, out PdfNamedFontFace namedFont)) {
-                    MarkPageRichTextFont(currentPage!, currentOpts, runFont, namedFont);
-                } else {
-                    MarkPageRichTextFont(currentPage!, currentOpts, runFont, null);
-                }
+                use.Fonts.Add(currentOpts.TryResolveNamedFontFace(run.FontFamily, run.Bold, run.Italic, out PdfNamedFontFace namedFont)
+                    ? (runFont, namedFont)
+                    : (runFont, null));
             }
-
-            if (hasBold) { currentPage!.UsedBold = true; usedBold = true; }
-            if (hasItalic) { currentPage!.UsedItalic = true; usedItalic = true; }
-            if (hasBoldItalic) { currentPage!.UsedBoldItalic = true; usedBoldItalic = true; }
+            return use;
         }
 
         private void MarkSimpleFont(PdfStandardFont font) {

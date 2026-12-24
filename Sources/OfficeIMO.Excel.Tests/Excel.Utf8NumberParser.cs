@@ -137,6 +137,41 @@ public partial class Excel {
         minimum + (long)(random.NextDouble() * (maximum - minimum));
 #endif
 
+    /// <summary>Full-precision literals, as date-time serials and computed doubles have, give the nearest double.</summary>
+    [Fact]
+    public void Utf8NumberParser_FullPrecisionLiteralsMatchGeneralParserBitForBit() {
+        var random = new Random(0x51CA1E);
+        for (int digitCount = 16; digitCount <= 19; digitCount++) {
+            for (int scale = 1; scale <= 22; scale++) {
+                for (int sample = 0; sample < 400; sample++) {
+                    string digits = NextInt64(random, 100_000_000, 1_000_000_000).ToString(CultureInfo.InvariantCulture)
+                        + NextInt64(random, 1_000_000_000, 10_000_000_000).ToString(CultureInfo.InvariantCulture);
+                    digits = digits.Substring(0, digitCount);
+                    string text = scale < digits.Length
+                        ? digits.Insert(digits.Length - scale, ".")
+                        : "0." + new string('0', scale - digits.Length) + digits;
+                    AssertParserMatchesGeneralParser((sample & 1) == 0 ? text : "-" + text);
+                }
+            }
+        }
+        // Halfway between two doubles, and next to it.
+        foreach (string text in new[] { "9007199254740993.0", "9007199254740993.01", "9007199254740992.99", "9007199254740995.00", "4503599627370496.25", "43831.000694444445" })
+            AssertParserMatchesGeneralParser(text);
+#if !NETFRAMEWORK
+        for (int position = 0; position < 18; position++) {
+            foreach (char invalid in "/:.-e\u00B0") {
+                char[] text = "43831.000694444445".ToCharArray();
+                if (position == 5) continue;
+                text[position] = invalid;
+                byte[] utf8 = Encoding.UTF8.GetBytes(text);
+                bool expected = Utf8Parser.TryParse(utf8, out double number, out int consumed) && consumed == utf8.Length;
+                Assert.Equal(expected, ExcelUtf8NumberParser.TryParseDouble(utf8, out double actual));
+                if (expected) Assert.Equal(number, actual);
+            }
+        }
+#endif
+    }
+
     // .NET 10's results. System.Memory's Utf8Parser on .NET Framework returns the neighbouring double for the
     // long texts and drops the sign of the zero.
     [Theory]

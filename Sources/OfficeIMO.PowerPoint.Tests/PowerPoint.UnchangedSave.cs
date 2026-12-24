@@ -341,7 +341,7 @@ public class PowerPointUnchangedSaveTests {
         });
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
 
-        Assert.Throws<System.Xml.XmlException>(() => presentation.ToBytes());
+        Assert.Throws<OfficeInvalidFileException>(() => presentation.ToBytes());
     }
 
     [Fact]
@@ -412,7 +412,7 @@ public class PowerPointUnchangedSaveTests {
         using var presentation = PowerPointDocument.Load(new MemoryStream(source));
         using var output = new MemoryStream();
         if (externalRelationship) Assert.Throws<InvalidDataException>(() => presentation.Save(output));
-        else Assert.Throws<System.Xml.XmlException>(() => presentation.Save(output));
+        else Assert.Throws<OfficeInvalidFileException>(() => presentation.Save(output));
         Assert.Equal(0, output.Length);
     }
 

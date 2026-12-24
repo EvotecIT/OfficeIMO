@@ -105,6 +105,36 @@ public sealed class WebpEncoderQualityTests {
         AssertExact(image, encoded);
     }
 
+    // Soft round edges repeat somewhere else in the plane for a few pixels at a time, but those far copies cost more
+    // than shorter ones from the row above. The color is constant, so nearly every byte is alpha.
+    [Theory]
+    [InlineData(OfficeImageEncodingEffort.Balanced)]
+    [InlineData(OfficeImageEncodingEffort.Smallest)]
+    public void SoftAlphaEdgesAreCodedFromTheRowAboveAndStayExact(OfficeImageEncodingEffort effort) {
+        const int size = 512;
+        var image = new OfficeRasterImage(size, size);
+        for (int y = 0; y < size; y++) {
+            for (int x = 0; x < size; x++) {
+                int alpha = 0;
+                for (int disc = 0; disc < 6; disc++) {
+                    double dx = x - (90 + disc % 3 * 160), dy = y - (130 + disc / 3 * 240);
+                    double inside = 40 + disc * 9 - Math.Sqrt(dx * dx + dy * dy);
+                    alpha = Math.Max(alpha, (int)Math.Max(0, Math.Min(255, 128 + inside * 21)));
+                }
+                image.SetPixel(x, y, OfficeColor.FromRgba(20, 60, 120, (byte)alpha));
+            }
+        }
+
+        byte[] encoded = OfficeWebpCodec.Encode(image, new OfficeWebpEncodeOptions {
+            Mode = OfficeWebpEncodingMode.Lossy, Effort = effort
+        });
+
+        Assert.True(encoded.Length < 7600, $"Expected nearby copies, got {encoded.Length} bytes.");
+        Assert.True(OfficeWebpCodec.TryDecode(encoded, out OfficeRasterImage? decoded));
+        byte[] expected = image.GetPixels(), actual = decoded!.GetPixels();
+        for (int offset = 3; offset < expected.Length; offset += 4) Assert.Equal(expected[offset], actual[offset]);
+    }
+
     [Fact]
     public void RepeatedTilesSurviveLongCopiesAndMatchWindowRollover() {
         const int width = 257, height = 300, tilePixels = 509;

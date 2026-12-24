@@ -82,6 +82,7 @@ public sealed partial class RtfStyle : IRtfCloneable {
     object IRtfCloneable.CloneModel(RtfCloneContext context) {
         var clone = (RtfStyle)MemberwiseClone();
         context.Register(this, clone);
+        clone.IndexOwner = null;
         clone._tabStops = context.CloneList(_tabStops);
         clone.KeyCode = context.Clone(KeyCode)!;
         clone.TopBorder = context.Clone(TopBorder)!;

@@ -4,6 +4,9 @@ using System.Buffers;
 
 namespace OfficeIMO.Excel {
     internal sealed partial class OpenXmlPackagePartBufferReader {
+        // Below this, starting a worker costs about as much as indexing after inflation.
+        private const int MinimumPipelinedBytes = 256 * 1024;
+
         /// <summary>Allows overlap only on a worksheet archive independent of metadata cursors.</summary>
         internal bool AllowsPipelining { get; }
 
@@ -24,7 +27,7 @@ namespace OfficeIMO.Excel {
             ct.ThrowIfCancellationRequested();
             string normalized = NormalizePartName(partName);
             if (!_entries.TryGetValue(normalized, out var entry)
-                || entry.Length < 1_048_576 || entry.Length > maximumBytes || entry.Length > int.MaxValue
+                || entry.Length < MinimumPipelinedBytes || entry.Length > maximumBytes || entry.Length > int.MaxValue
                 || entry.CompressedLength >= entry.Length) return false;
             int total = checked((int)entry.Length);
             // The indexing worker counts against the process-wide read budget. When concurrent readers

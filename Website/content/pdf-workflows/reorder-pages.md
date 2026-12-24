@@ -22,7 +22,7 @@ meta.howto.steps:
   - name: "Select"
     text: "Choose one PDF and review the current page order."
   - name: "Sequence"
-    text: "Enter every source page exactly once in the desired order, such as 3,1,2,4-last."
+    text: "Enter every source page exactly once in the desired order, such as 3,1,2,4-6 for a six-page PDF."
   - name: "Create"
     text: "Generate the reordered PDF and download its operation report."
 ---
@@ -38,7 +38,7 @@ using OfficeIMO;
 using OfficeIMO.Pdf;
 
 PdfDocument source = PdfDocument.Load("scan.pdf");
-OfficePageSelector order = OfficePageSelector.Parse("3,1,2,4-last");
+OfficePageSelector order = OfficePageSelector.Parse("3,1,2,4-6");
 source.Pages.Reorder(order);
 
 source.Save("scan.reordered.pdf");

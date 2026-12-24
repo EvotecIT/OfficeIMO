@@ -97,6 +97,10 @@ public sealed class MhtmlResource {
 
     internal static MhtmlResource FromEmailAttachment(EmailAttachment attachment) {
         ArgumentNullException.ThrowIfNull(attachment);
+        if (string.IsNullOrWhiteSpace(attachment.ContentId) && string.IsNullOrWhiteSpace(attachment.ContentLocation) &&
+            string.IsNullOrWhiteSpace(attachment.FileName)) {
+            throw new InvalidDataException("An MHTML resource has no Content-ID, Content-Location, or filename.");
+        }
         if (attachment.Content != null) {
             return new MhtmlResource(
                 attachment.Content,

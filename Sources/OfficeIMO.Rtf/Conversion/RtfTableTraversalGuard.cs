@@ -5,6 +5,7 @@ namespace OfficeIMO.Rtf;
 /// </summary>
 internal static class RtfTableTraversalGuard {
     internal const int MaxDepth = 64;
+    private const long MaxMissingCells = 2_000_000;
 
     internal static void ValidateDocument(RtfDocument document) {
         ArgumentNullException.ThrowIfNull(document);
@@ -31,6 +32,21 @@ internal static class RtfTableTraversalGuard {
 
         throw new InvalidDataException(
             $"RTF table nesting depth exceeded the supported maximum of {MaxDepth}.");
+    }
+
+    /// <summary>
+    /// Rejects a table whose rows are so uneven that filling them to one width would take far more room than the table
+    /// itself. The cells a table really has do not count.
+    /// </summary>
+    internal static void EnsureGridSize(RtfTable table) {
+        long cells = 0;
+        long columns = 0;
+        foreach (RtfTableRow row in table.Rows) {
+            cells += row.Cells.Count;
+            columns = Math.Max(columns, row.Cells.Count);
+        }
+        if (columns * table.Rows.Count - cells > MaxMissingCells)
+            throw new InvalidDataException($"RTF table rows leave out more than the supported maximum of {MaxMissingCells} cells.");
     }
 
     private static void PushTables(IReadOnlyList<IRtfBlock> blocks, int depth, Stack<TableFrame> pending) {

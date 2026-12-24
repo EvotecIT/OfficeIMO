@@ -1,0 +1,32 @@
+{{~ # Studio, C# and PowerShell equivalents for the current browser tool, from data/browser_tool_guides.json. ~}}
+{{~ if tool_guide ~}}
+{{~ code_package = tool.package ~}}{{~ if tool_guide.package ~}}{{~ code_package = tool_guide.package ~}}{{~ end ~}}
+      <section class="bt-more" aria-labelledby="bt-more-title">
+        <h2 id="bt-more-title">{{ tool.title | html.escape }} without the browser</h2>
+{{~ if tool_guide.studio ~}}
+        <div class="bt-more__studio">
+          <div>
+            <h3>In OfficeIMO Studio</h3>
+            <p>{{ tool_guide.studio.text | html.escape }} Studio is a desktop app for Windows and Linux.</p>
+          </div>
+          <p class="bt-more__links"><a class="bt-btn" href="/studio/">See Studio</a><a href="/studio/#feature-{{ tool_guide.studio.feature }}">What it does on each system</a></p>
+        </div>
+{{~ end ~}}
+        <div class="bt-more__code">
+          <div>
+            <h3>In C#</h3>
+            <p>Add <a href="https://www.nuget.org/packages/{{ code_package }}" aria-label="{{ code_package }} on NuGet"><code>{{ code_package }}</code></a> to a .NET project. Microsoft Office isn't needed.</p>
+            <pre class="bt-code" tabindex="0"><code>dotnet add package {{ code_package }}</code></pre>
+            <pre class="bt-code" tabindex="0"><code class="language-csharp">{{ tool_guide.csharp | html.escape }}</code></pre>
+          </div>
+{{~ if tool_guide.powershell ~}}
+          <div>
+            <h3>In PowerShell</h3>
+            <p>The <a href="/powershell/">PSWriteOffice</a> module runs on Windows PowerShell 5.1 and PowerShell 7.{{ if tool_guide.powershellNote }} {{ tool_guide.powershellNote | html.escape }}{{ end }}</p>
+            <pre class="bt-code" tabindex="0"><code>Install-Module PSWriteOffice</code></pre>
+            <pre class="bt-code" tabindex="0"><code class="language-powershell">{{ tool_guide.powershell | html.escape }}</code></pre>
+          </div>
+{{~ end ~}}
+        </div>
+      </section>
+{{~ end ~}}

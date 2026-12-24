@@ -21,7 +21,9 @@ internal enum YamlNodeState : ushort {
     /// <summary>The node took the region of a block collection, so it starts on the key's line rather than below it.</summary>
     ReplacedBlock = 256,
     /// <summary>The scalar is a loaded key whose source text is its value, so its string is shared through the table's key cache.</summary>
-    VerbatimKey = 512
+    VerbatimKey = 512,
+    /// <summary>An alias to the node was created, whether or not it joined a document. Unlike <see cref="Aliased"/> it says nothing about the node's document.</summary>
+    AliasCreated = 1024
 }
 
 /// <summary>

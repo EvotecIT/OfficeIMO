@@ -235,6 +235,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         int rowBackgroundStart = visuals.Count;
         var rowBackgroundLayers = new List<TableRowBackgroundLayer>();
         var reusableHeaders = new List<TableRowBackgroundLayer>();
+        List<HtmlRenderVisual>? fadedGroupBackground = null;
         double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft;
         double rowY = tableY + style.BorderTopWidth + style.PaddingTop + verticalSpacing;
         double contentPaintExtent = rowY;
@@ -255,6 +256,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             var rowVisuals = new List<HtmlRenderVisual>();
             double rowPaintX = contentX + horizontalSpacing;
             double rowPaintWidth = Math.Max(0.01D, contentWidth - horizontalSpacing * 2D);
+            double groupOpacity = ResolveTableRowOpacity(row.GroupStyle);
+            double rowOpacity = ResolveTableRowOpacity(row.Style);
+            // A translucent row or group fades as a whole, so its background is painted with its cells instead of below them.
+            List<HtmlRenderVisual>? fadedRowBackground = null;
             void PaintRowBackground(HtmlRenderBoxStyle paintStyle, int count, double height, IElement element, bool group) {
                 string description = HtmlRenderStyleResolver.DescribeSource(element);
                 TableRowBackgroundLayer Paint(CollapsedTableBorderLayout? layout) {
@@ -274,6 +279,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 }
 
                 TableRowBackgroundLayer current = Paint(fragmentBorders);
+                if (groupOpacity < 1D || !group && rowOpacity < 1D) {
+                    if (group) fadedGroupBackground = current.Visuals.ToList();
+                    else fadedRowBackground = current.Visuals.ToList();
+                    return;
+                }
                 if (current.Visuals.Count > 0) rowBackgroundLayers.Add(current);
                 // A resumed body can win the header edge for this fragment only.
                 if (row.IsHeader) {
@@ -284,6 +294,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
             bool startsRowGroup = row.GroupElement != null
                 && (rowIndex == 0 || !ReferenceEquals(rowLayouts[rowIndex - 1].GroupElement, row.GroupElement));
+            if (startsRowGroup || row.GroupElement == null) fadedGroupBackground = null;
             if (startsRowGroup && row.GroupStyle != null) {
                 int groupRowCount = 0;
                 double groupHeight = 0D;
@@ -322,6 +333,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     runningStringAssignments.Add(assignment.Translate(textY));
                 }
                 AddBoxOutlinePaint(cellVisuals, cell.Style, cellX, rowY, cell.Width, cellHeight, cell.Element);
+                string cellSource = HtmlRenderStyleResolver.DescribeSource(cell.Element);
+                cellVisuals = FadeTablePaint(cellVisuals, ResolveTableRowOpacity(cell.Style), cellX, rowY, cell.Width, cellHeight, cellSource);
+                InsertFadedTableBackground(cellVisuals, fadedRowBackground, cellX, rowY, cell.Width, cellHeight);
+                cellVisuals = FadeTablePaint(cellVisuals, rowOpacity, cellX, rowY, cell.Width, cellHeight, cellSource);
+                InsertFadedTableBackground(cellVisuals, fadedGroupBackground, cellX, rowY, cell.Width, cellHeight);
+                cellVisuals = FadeTablePaint(cellVisuals, groupOpacity, cellX, rowY, cell.Width, cellHeight, cellSource);
                 bool headerCell = formatting.SemanticTable && !cell.Anonymous && HasHeaderCellSemantics(cell.Element);
                 HtmlRenderSemanticGroupRole cellRole = formatting.SemanticTable && (cell.Anonymous || HasCellSemantics(cell.Element))
                     ? headerCell ? HtmlRenderSemanticGroupRole.TableHeaderCell : HtmlRenderSemanticGroupRole.TableCell

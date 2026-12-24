@@ -379,6 +379,38 @@ public partial class Excel {
         }
     }
 
+    /// <summary>Medium worksheets are indexed on several threads and read like a sequential read.</summary>
+    [Fact]
+    public void OpenReader_MediumWorksheetsReadLikeASequentialRead() {
+        var rows = Enumerable.Range(0, 5_000).Select(row => new object?[] {
+            row, row % 7 == 0 ? null : row * 1.25m, new DateTime(2020, 1, 1).AddMinutes(row), row % 2 == 0, "Name " + row % 50
+        }).ToArray();
+        using var workbook = new MemoryStream();
+        using (var writer = ExcelDocument.CreateWriter(workbook, new ExcelWriterOptions { LeaveOpen = true }))
+        using (var table = writer.BeginTable("Data")) {
+            foreach (object?[] row in rows) table.WriteRow(new[] { "Id", "Amount", "On", "Active", "Name" }, row);
+            table.Complete();
+        }
+        workbook.Position = 0;
+        using (var archive = new System.IO.Compression.ZipArchive(workbook, System.IO.Compression.ZipArchiveMode.Read, leaveOpen: true))
+            Assert.InRange(archive.GetEntry("xl/worksheets/sheet1.xml")!.Length, 300 * 1024, 1024 * 1024 - 1);
+
+        workbook.Position = 0;
+        var sequential = new ExcelReaderOptions();
+        sequential.Execution.Mode = ExcelExecutionMode.Sequential;
+        using DbDataReader expected = ExcelDocument.OpenReader(workbook, sequential);
+        workbook.Position = 0;
+        using DbDataReader actual = ExcelDocument.OpenReader(workbook);
+        int count = 0;
+        while (expected.Read()) {
+            Assert.True(actual.Read());
+            count++;
+            for (int ordinal = 0; ordinal < expected.FieldCount; ordinal++) Assert.Equal(expected.GetValue(ordinal), actual.GetValue(ordinal));
+        }
+        Assert.False(actual.Read());
+        Assert.Equal(rows.Length, count);
+    }
+
     private static void AssertReadsLikeValidatingFirst(string path, int markupRow, string expectedText, int expectedRows = HandoverRows - 1) {
         using DbDataReader expected = ExcelDocument.OpenReader(path, new ExcelReaderOptions { ValidateWorksheetBeforeFirstRow = true });
         using DbDataReader actual = ExcelDocument.OpenReader(path);

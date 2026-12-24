@@ -280,6 +280,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private HtmlListMarker? ResolveListMarker(IElement element, HtmlRenderBoxStyle style, double containingWidth) {
+        // A list item given another display, such as inline-block for a menu, has no marker.
+        if (style.Display != "list-item") return null;
         bool hasPseudoStyle = _styleResolver.TryResolvePseudo(
             element, HtmlPseudoElementKind.Marker, containingWidth, style, out HtmlRenderBoxStyle markerStyle);
         if (_generatedContent.Suppresses(element, HtmlPseudoElementKind.Marker)) return null;

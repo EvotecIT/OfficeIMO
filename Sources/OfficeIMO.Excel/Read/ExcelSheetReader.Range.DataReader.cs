@@ -535,7 +535,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 _columnNames = headersInFirstRow
-                    ? ExcelHeaderNameHelper.BuildUniqueHeaders(fieldCount, c => GetHeaderText(headerValues, c), options.NormalizeHeaders)
+                    ? ExcelHeaderNameHelper.BuildUniqueHeaders(fieldCount, c => GetHeaderText(headerValues, c, options.Culture), options.NormalizeHeaders)
                     : CreateGeneratedColumnNames(fieldCount);
 
                 _prefetchedRows = new List<object?[]>(Math.Min(schemaSampleRows, 1024));
@@ -855,9 +855,9 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            private static string? GetHeaderText(object?[]? headerValues, int ordinal) =>
+            private static string? GetHeaderText(object?[]? headerValues, int ordinal, CultureInfo culture) =>
                 headerValues != null && ordinal < headerValues.Length
-                    ? MaterializeDataReaderValue(headerValues[ordinal])?.ToString() : null;
+                    ? ExcelCellValueText.FormatHeader(MaterializeDataReaderValue(headerValues[ordinal]), culture) : null;
 
             private static string[] CreateGeneratedColumnNames(int fieldCount) {
                 var names = new string[fieldCount];

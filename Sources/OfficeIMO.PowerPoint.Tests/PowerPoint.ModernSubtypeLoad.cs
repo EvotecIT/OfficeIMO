@@ -219,9 +219,9 @@ public sealed class PowerPointModernSubtypeLoadTests {
 
     [Theory]
     [InlineData("missing video", typeof(InvalidOperationException))]
-    [InlineData("unexpected relationship child", typeof(System.Xml.XmlException))]
-    [InlineData("unexpected root attribute", typeof(System.Xml.XmlException))]
-    [InlineData("unexpected edge attribute", typeof(System.Xml.XmlException))]
+    [InlineData("unexpected relationship child", typeof(OfficeInvalidFileException))]
+    [InlineData("unexpected root attribute", typeof(OfficeInvalidFileException))]
+    [InlineData("unexpected edge attribute", typeof(OfficeInvalidFileException))]
     [InlineData("wrong view content type", typeof(InvalidDataException))]
     public void SameSubtypeSaveRejectsInvalidPackageRelationships(string invalidPart, Type expectedException) {
         byte[] fixture = CreateFixture(PresentationDocumentType.Template, signed: false);
@@ -268,7 +268,7 @@ public sealed class PowerPointModernSubtypeLoadTests {
             tree.RemoveAttribute(created, package.Namespaces.GetId("http://www.w3.org/2001/XMLSchema-instance"), "type");
         });
 
-        AssertTemplateSaveFailure(fixture, typeof(System.Xml.XmlException));
+        AssertTemplateSaveFailure(fixture, typeof(OfficeInvalidFileException));
     }
 
     [Fact]

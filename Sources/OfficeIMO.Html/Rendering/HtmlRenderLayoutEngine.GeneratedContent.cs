@@ -51,6 +51,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 inheritedPaintOffsetX + offsetX, inheritedPaintOffsetY + offsetY, element));
             return;
         }
+        HtmlInlineEdgeScope? edges = style.FloatSide == "none" && style.Position is not ("absolute" or "fixed")
+            ? ResolveInlineEdgeScope(element, style, parentStyle, inheritedPaintOffsetX + offsetX, source) : null;
+        if (edges != null) runs.Add(CreateInlineEdgeBoundary(edges, true, link, inheritedPaintOffsetX + offsetX, inheritedPaintOffsetY + offsetY));
         AddGeneratedInlineFragments(
             content,
             element,
@@ -61,7 +64,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             inheritedPaintOffsetX + offsetX,
             inheritedPaintOffsetY + offsetY,
             runs,
-            retainCasingContext: true, semanticSourceOrder: GetGeneratedSemanticSourceOrder(element, kind));
+            retainCasingContext: true, semanticSourceOrder: GetGeneratedSemanticSourceOrder(element, kind), edgesPaintedAround: edges != null);
+        if (edges != null) runs.Add(CreateInlineEdgeBoundary(edges, false, link, inheritedPaintOffsetX + offsetX, inheritedPaintOffsetY + offsetY));
     }
 
     private void AddGeneratedContentBlock(
@@ -231,6 +235,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double paintOffsetY,
         ICollection<HtmlInlineRun> runs,
         bool insideGeneratedBox = false,
+        bool edgesPaintedAround = false,
         bool retainCasingContext = false, int? semanticSourceOrder = null) {
         // The outer box owns the originating element's inline paint and hit area.
         // Its anonymous contents must not capture those ancestors a second time.
@@ -296,14 +301,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
             imageElement.SetAttribute("src", fragment.Value);
             // A replaced child inherits text properties, not the pseudo box's
             // authored dimensions, margins, decoration or paint effects.
-            HtmlRenderBoxStyle imageStyle = insideGeneratedBox
+            bool ownsNoEdges = insideGeneratedBox || edgesPaintedAround;
+            HtmlRenderBoxStyle imageStyle = ownsNoEdges
                 ? _styleResolver.Resolve(imageElement, containingWidth, style)
                 : style;
-            if (insideGeneratedBox) {
+            if (ownsNoEdges) {
                 // The anonymous child has no computed entry, so carry the two
                 // inherited image properties without copying noninherited box values.
                 imageStyle.ApplyEmbeddedImageOrientation = style.ApplyEmbeddedImageOrientation;
                 imageStyle.ImageResolutionDpi = style.ImageResolutionDpi;
+                if (edgesPaintedAround) imageStyle.TableVerticalAlignment = style.TableVerticalAlignment;
             }
             double imageWidth = ResolveFloatingImageOuterWidth(imageElement, imageStyle);
             HtmlRenderFlowBlock image = LayoutImage(imageElement, imageWidth, imageStyle, link);

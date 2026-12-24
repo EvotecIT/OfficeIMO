@@ -8,6 +8,8 @@ namespace OfficeIMO.Excel {
         private sealed partial class ExcelUtf8RangeRowSource {
             private const int MinimumRowBatchPartBytes = 1024 * 1024;
             private const int RowBatchRows = 4096;
+            // Once the first rows are handed over, shorter batches keep the reader from waiting on the background pass.
+            private const int LaterRowBatchRows = 1024;
 
             // Producer side: the qualification indexer copies each finished row into the filling batch.
             private RowBatchChannel? _batchSink;
@@ -512,6 +514,7 @@ namespace OfficeIMO.Excel {
                 private bool _canceled;
                 private int _fieldCount;
                 private int _batchRows;
+                private bool _handedOver;
                 private ExceptionDispatchInfo? _fault;
 
                 internal void PublishRange(RowBatchRange range, int batchRows) {
@@ -572,13 +575,15 @@ namespace OfficeIMO.Excel {
 #endif
                     batch.RowIndexes[batch.Count++] = rowIndex;
                     batch.ByteLength += length;
-                    if (batch.Count == _batchRows || batch.ByteLength >= MaximumBatchBytes) Flush();
+                    if (batch.Count == _batchRows || _handedOver && batch.Count == LaterRowBatchRows
+                        || batch.ByteLength >= MaximumBatchBytes) Flush();
                 }
 
                 internal void Flush() {
                     RowBatch? batch = _filling;
                     if (batch == null || batch.Count == 0) return;
                     _filling = null;
+                    _handedOver = true;
                     RowBatchFlushedForTests.Value?.Invoke(batch.Count, batch.ByteLength);
                     lock (_gate) {
                         _ready.Enqueue(batch);

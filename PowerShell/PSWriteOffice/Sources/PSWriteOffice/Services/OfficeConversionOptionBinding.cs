@@ -44,32 +44,38 @@ internal static partial class OfficeConversionOptionBinding {
                 if (values!.Length != 1) throw new PSArgumentException("A complete OfficeConversionOptions object cannot be combined with other option values.");
                 return options.Clone();
             }
-            Apply(engine, result, value, routes);
+            Apply(engine, result, value, routes, sharedCulture: true);
             result = result.Clone();
         }
         return result.Clone();
     }
 
     private static void Apply(EngineIntrinsics engine, OfficeConversionOptions destination, object? value,
-        IReadOnlyList<OfficeConversionCapability> routes) {
+        IReadOnlyList<OfficeConversionCapability> routes, bool sharedCulture) {
         if (value is IDictionary dictionary && IsFormatDictionary(dictionary)) {
             foreach (DictionaryEntry entry in dictionary) {
                 var format = OfficeFormatSelection.Parse((string)entry.Key)!;
                 var selected = routes.Where(route => route.SourceExtensions.Any(format.Matches)).ToArray();
                 if (selected.Length == 0) throw new PSArgumentException("No selected conversion route uses source format '" + entry.Key + "'.");
-                Apply(engine, destination, Unwrap(entry.Value), selected);
+                Apply(engine, destination, Unwrap(entry.Value), selected, sharedCulture: false);
             }
             return;
         }
-        if (value is IDictionary flat && (value = ApplyConversionSettings(destination, flat)) == null) return;
+        if (value is IDictionary flat && (value = ApplyConversionSettings(destination, flat, sharedCulture)) == null) return;
         OfficeOptionPropertyBinding.Apply(engine, value, GetSlots(destination, routes).ToArray());
     }
 
     // Conversion-wide switches and limits, such as CompressPdfOutput, sit on OfficeConversionOptions itself rather than on a
-    // format's options, so a flat table sets them directly. Returns the keys left for the format options, or null when none are.
-    private static IDictionary? ApplyConversionSettings(OfficeConversionOptions destination, IDictionary values) {
+    // format's options, so a flat table sets them directly. Culture is one of them unless the table belongs to one source format.
+    // Returns the keys left for the format options, or null when none are.
+    private static IDictionary? ApplyConversionSettings(OfficeConversionOptions destination, IDictionary values, bool sharedCulture) {
         var remaining = new Hashtable(StringComparer.OrdinalIgnoreCase);
         foreach (DictionaryEntry entry in values) {
+            if (sharedCulture && entry.Key is string name && name.Equals(nameof(OfficeOutputOptions.Culture), StringComparison.OrdinalIgnoreCase)) {
+                object? culture = Unwrap(entry.Value);
+                destination.Culture = culture == null ? null : LanguagePrimitives.ConvertTo<System.Globalization.CultureInfo>(culture);
+                continue;
+            }
             PropertyInfo? property = entry.Key is string key ? typeof(OfficeConversionOptions).GetProperty(key,
                 BindingFlags.Public | BindingFlags.Instance | BindingFlags.IgnoreCase | BindingFlags.DeclaredOnly) : null;
             if (property?.SetMethod?.IsPublic == true && property.PropertyType.IsValueType)

@@ -25,6 +25,9 @@ public sealed partial class OfficeManagedTextShapingProvider {
     private static void RetainPresentationForms(OfficeTextShapingRequest request, IOfficeFontProgram font,
         List<OfficeOpenTypeSubstitution.GlyphToken> tokens) {
         int output = 0;
+        // A fixed-pitch font gives the form one cell where its letters take two or three, and browsers keep the letters.
+        bool fixedPitch = font.TryGetGlyphMetrics('f', out _, out int narrow) && font.TryGetGlyphMetrics('m', out _, out int wide) && narrow == wide;
+        if (fixedPitch) return;
         for (int i = 0; i < tokens.Count; i++) {
             request.CancellationToken.ThrowIfCancellationRequested();
             var token = tokens[i];
