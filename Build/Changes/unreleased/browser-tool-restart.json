@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "Website"
+  ],
+  "description": "When a browser tool can't finish loading, for example because the connection drops, its page now says so and offers a \"Try again\" button that keeps the chosen files. Before, the page could wait forever or fail until it was reloaded."
+}
