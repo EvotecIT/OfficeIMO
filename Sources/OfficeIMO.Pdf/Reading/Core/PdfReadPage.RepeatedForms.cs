@@ -149,12 +149,48 @@ public sealed partial class PdfReadPage {
     private PdfDictionary? ResolveFormResources(PdfStream form, PdfDictionary? callerResources) =>
         ResolveDictionary(form.Dictionary.Items.TryGetValue("Resources", out PdfObject? own) ? own : null) ?? callerResources;
 
+    /// <summary>
+    /// Follows a search through the streams a page draws, reading each stream once with the same resources. A stream is
+    /// not drawn again inside itself, whichever resources its names would be looked up in.
+    /// </summary>
+    private sealed class StreamScan {
+        /// <summary>How many streams skipped under other resources are followed up before the rest is left unread.</summary>
+        private const int MaximumFollowedSkips = 1000;
+        private readonly Dictionary<PdfStream, PdfDictionary?> _active = new();
+        private readonly Stack<(PdfStream Stream, int Skips, int Read)> _open = new();
+        private readonly HashSet<(PdfStream Stream, PdfDictionary? Resources)> _read = new();
+        private readonly List<(PdfStream Stream, PdfDictionary? Resources)> _readOrder = new();
+        private int _skips;
+
+        /// <summary>Whether streams that depend on where they are drawn were too many to follow, so nothing found proves nothing.</summary>
+        internal bool IsIncomplete => _skips > MaximumFollowedSkips;
+
+        internal bool TryEnter(PdfStream stream, PdfDictionary? resources) {
+            if (_active.TryGetValue(stream, out PdfDictionary? activeResources)) {
+                // With the same resources, the read in progress already covers it.
+                if (!ReferenceEquals(activeResources, resources)) _skips++;
+                return false;
+            }
+            if (!_read.Add((stream, resources))) return false;
+            _active.Add(stream, resources);
+            _open.Push((stream, _skips, _readOrder.Count));
+            _readOrder.Add((stream, resources));
+            return true;
+        }
+
+        internal void Leave() {
+            (PdfStream stream, int skips, int read) = _open.Pop();
+            _active.Remove(stream);
+            if (skips == _skips || IsIncomplete) return;
+            // What was skipped can still be drawn where the outer stream is not active, so everything read here is read again there.
+            for (int index = read; index < _readOrder.Count; index++) _read.Remove(_readOrder[index]);
+            _readOrder.RemoveRange(read, _readOrder.Count - read);
+        }
+    }
+
     internal sealed partial class PageContentBudget {
         private HashSet<(PdfStream Form, PdfDictionary? Resources)>? _visitedForms;
         private Dictionary<(PdfStream Form, PdfDictionary? Resources), FormContents>? _knownFormContents;
-
-        /// <summary>How often a pass left a stream out because it was already reading it.</summary>
-        internal int StreamsSkippedInsideThemselves { get; set; }
 
         internal HashSet<(PdfStream Form, PdfDictionary? Resources)> VisitedForms => _visitedForms ??= new();
         internal Dictionary<(PdfStream Form, PdfDictionary? Resources), FormContents> KnownFormContents => _knownFormContents ??= new();

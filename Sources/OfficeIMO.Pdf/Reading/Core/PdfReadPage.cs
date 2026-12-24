@@ -1062,7 +1062,7 @@ public sealed partial class PdfReadPage {
         string content,
         PdfDictionary? resources,
         List<string> unsupported,
-        HashSet<PdfStream> activeForms,
+        StreamScan scan,
         PageContentBudget pageContentBudget,
         PdfTextClippingBudget textClippingBudget,
         int contentNestingDepth = 0) {
@@ -1082,32 +1082,22 @@ public sealed partial class PdfReadPage {
                 continue;
             }
 
-            if (!TryEnterStream(formStream, activeForms, pageContentBudget)) {
+            PdfDictionary? formResources = ResolveFormResources(formStream, resources);
+            if (!scan.TryEnter(formStream, formResources)) {
                 continue;
             }
 
-            PdfDictionary? formResources = ResolveFormResources(formStream, resources);
-            int skippedBefore = pageContentBudget.StreamsSkippedInsideThemselves;
-            bool isNew = false;
             try {
-                // The filters of a form and of what it draws are the same wherever it is drawn.
-                isNew = pageContentBudget.VisitedForms.Add((formStream, formResources));
-                if (!isNew) {
-                    continue;
-                }
-
                 if (AddUnsupportedFilters(formStream, unsupported)) {
                     continue;
                 }
 
-                CollectUnsupportedFormFilters(PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream)), formResources, unsupported, activeForms, pageContentBudget, textClippingBudget, contentNestingDepth + 1);
+                CollectUnsupportedFormFilters(PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream)), formResources, unsupported, scan, pageContentBudget, textClippingBudget, contentNestingDepth + 1);
             } catch (OfficeLimitExceededException exception) when (PdfReadLimit.IsCallStackExhaustion(exception) && pageContentBudget.SkipsFormsBeyondStack) {
                 // A form nested deeper than this thread's stack allows is skipped; the rest of the content is kept.
                 pageContentBudget.RecordRenderDegradation(PdfRenderCapabilities.FormNestingStackId, invocation.Name);
             } finally {
-                activeForms.Remove(formStream);
-                // What was skipped here can still be drawn where the outer form is not active, so read this form again there.
-                if (isNew && pageContentBudget.StreamsSkippedInsideThemselves != skippedBefore) pageContentBudget.VisitedForms.Remove((formStream, formResources));
+                scan.Leave();
             }
         }
     }

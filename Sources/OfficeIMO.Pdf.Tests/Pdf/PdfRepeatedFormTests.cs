@@ -97,13 +97,47 @@ public sealed class PdfRepeatedFormTests {
             Form("/OC /Hidden BDC 0 0 9 9 re f EMC", "/Resources << /Properties << /Hidden 8 0 R >> >>"),
             "<< /Type /OCG /Name (Hidden) /Usage << /Print << /PrintState /OFF >> >> >>"
         };
-        byte[] pdf = PdfProductionPreflightTests.RawPrintLayerPdf(content, "/XObject << /A 5 0 R /B 6 0 R /X 6 0 R >>",
-            string.Join("\n", forms.Select(static (form, index) => (index + 5) + " 0 obj\n" + form + "\nendobj")), "[8 0 R]", "[8 0 R]", size: 9);
+        PdfDocument document = PdfDocument.Load(PrintLayerPdf(content, "/XObject << /A 5 0 R /B 6 0 R /X 6 0 R >>", forms));
 
-        PdfProductionPreflightReport report = PdfDocument.Load(pdf).Proof.PreflightProduction();
-
-        Assert.Equal(reached, report.Findings.Any(static finding => finding.Kind == PdfProductionFindingKind.UninspectableFont));
+        Assert.Equal(reached, ReportsHiddenPrintContent(document));
     }
+
+    [Fact]
+    public void HiddenPrintContentIsFoundAfterACycleWasReadWithoutIt() {
+        // Inside /X, reading /B stops at /A and /A stops at /X. Drawn from the page, /B leads to /X with the names of /A.
+        string[] forms = {
+            Form("/A Do /H Do"),
+            Form("/B Do /X Do", "/Resources << /XObject << /B 7 0 R /X 5 0 R /H 8 0 R >> >>"),
+            Form("/A Do", "/Resources << /XObject << /A 6 0 R >> >>"),
+            Form("/OC /Hidden BDC 0 0 9 9 re f EMC", "/Resources << /Properties << /Hidden 10 0 R >> >>"),
+            Form("0 0 9 9 re f"),
+            "<< /Type /OCG /Name (Hidden) /Usage << /Print << /PrintState /OFF >> >> >>"
+        };
+
+        Assert.True(ReportsHiddenPrintContent(PdfDocument.Load(PrintLayerPdf(
+            "/X Do /B Do", "/XObject << /X 5 0 R /A 6 0 R /B 7 0 R /H 9 0 R >>", forms))));
+    }
+
+    [Fact]
+    public void FormsThatAllDrawEachOtherAreReadOnceWhenLookingForHiddenPrintContent() {
+        string names = "/XObject << " + string.Join(" ", Enumerable.Range(5, 8).Select(static number => "/F" + number + " " + number + " 0 R")) + " >>";
+        string draws = string.Join(" ", Enumerable.Range(5, 8).Select(static number => "/F" + number + " Do"));
+        string[] forms = Enumerable.Repeat(Form(draws, "/Resources << " + names + " >>"), 8)
+            .Append("<< /Type /OCG /Name (Hidden) /Usage << /Print << /PrintState /OFF >> >> >>").ToArray();
+        // Following every order in which the forms can be nested reads about 5 MB.
+        var options = new PdfLoadOptions { Limits = new PdfReadLimits { MaxPageContentBytes = 100_000 } };
+
+        Assert.False(ReportsHiddenPrintContent(PdfDocument.Load(PrintLayerPdf(draws, names, forms), options)));
+    }
+
+    private static byte[] PrintLayerPdf(string content, string resources, string[] objects) {
+        string layer = "[" + (objects.Length + 4) + " 0 R]";
+        return PdfProductionPreflightTests.RawPrintLayerPdf(content, resources,
+            string.Join("\n", objects.Select(static (item, index) => (index + 5) + " 0 obj\n" + item + "\nendobj")), layer, layer, size: objects.Length + 5);
+    }
+
+    private static bool ReportsHiddenPrintContent(PdfDocument document) =>
+        document.Proof.PreflightProduction().Findings.Any(static finding => finding.Kind == PdfProductionFindingKind.UninspectableFont);
 
     [Fact]
     public void ANestedFormStartsWithItsOwnSavedStatesWhenThePageSizeIsCounted() {
