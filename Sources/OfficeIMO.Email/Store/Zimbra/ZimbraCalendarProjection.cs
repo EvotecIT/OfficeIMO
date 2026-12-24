@@ -245,7 +245,7 @@ internal static class ZimbraCalendarProjection {
 
     private static void AddDuration(ContentLineComponent component, string name, string? value) {
         if (!string.IsNullOrWhiteSpace(value) && value!.All(static character => "+-PWDTHMS0123456789".IndexOf(character) >= 0)) {
-            component.AddProperty(name, value);
+            component.AddProperty(name, value!);
         }
     }
 
