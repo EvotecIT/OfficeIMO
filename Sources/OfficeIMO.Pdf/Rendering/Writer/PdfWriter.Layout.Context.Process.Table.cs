@@ -205,7 +205,7 @@ internal static partial class PdfWriter {
                 y = PositionTableY(verticalPosition, Math.Min(maxContentHeight, tableContentHeight));
                 // Word keeps such a frame on the page, moving it up rather than past the edge.
                 if (unboundedFloat) y = Math.Max(y, Math.Min(tableContentHeight, currentOpts.PageHeight.ToPoints()));
-                else if (LiftSplitPageTable(verticalPosition, rowHeights, rowGapPx, flowYBeforeTable, FootnoteBodyBottom)) pageBounded = false;
+                else if (LiftSplitPageTable(verticalPosition, rowHeights, rowGapPx, flowYBeforeTable, FootnoteBodyBottom, MeasureSplitRow)) pageBounded = false;
                 AvoidFloatingTable(verticalPosition, xOrigin, tableWidth, tableContentHeight);
             }
             int[] viewportRowGroups = GetTableViewportRowGroups(tb, cols);
@@ -743,6 +743,17 @@ internal static partial class PdfWriter {
                     pageSummary.PendingContinuation = null;
                     UpdateSummaryReserve(rowIndex);
                 }
+            }
+
+            // The height the page's last row takes in the room left for it when it splits, or 0 when it moves whole.
+            double MeasureSplitRow(int rowIndex, double available) {
+                if (rowIndex < repeatHeaderRowCount || rowLineCounts[rowIndex] <= 1 || TableRowHasViewport(tb, rowIndex, cols) ||
+                    !GetTableRowAllowBreakAcrossPages(style, rowIndex)) return 0D;
+                PreparedFlowTableRows rows = PreviewOwnCellBreaks(rowIndex, available) ?? preparedRows;
+                int lines = GetPreparedTableRowSegmentLineCountThatFits(tb, style, rows, cols, colPixel, colGapPx,
+                    rowIndex, 0, available, maxContentHeight, canMoveToNextFrame: true, requireDefaultFirstFragment: true, spanFlow: spanFlow);
+                return lines > 0 ? MeasurePreparedTableRowSegmentHeight(tb, style, rows, cols, colPixel, colGapPx,
+                    rowIndex, 0, lines, suppressCellObjects: false) : 0D;
             }
 
             // The row as it splits when every cell breaks on its own, or null when the cells keep one boundary.

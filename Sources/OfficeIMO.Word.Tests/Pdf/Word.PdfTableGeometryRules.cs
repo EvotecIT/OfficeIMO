@@ -95,6 +95,21 @@ public partial class Word {
         Assert.Equal(After(GeometryCell(3000, "", string.Concat(Enumerable.Repeat(small, 5)))), After(GeometryCell(3000, "", small)), 1);
     }
 
+    // Lines of 20 points: five rows of 100 and seven lines of the sixth fill 640 of the 648 points on the page, so
+    // the table that asks for 150 stands at 80 and three lines go to the next page.
+    [Fact]
+    public void SaveAsPdf_PageAnchoredTableRisesForThePartOfTheRowThatSplits() {
+        string rows = string.Concat(Enumerable.Range(1, 5).Select(row =>
+            "<w:tr><w:trPr><w:cantSplit/><w:trHeight w:val=\"2000\" w:hRule=\"exact\"/></w:trPr>" + GeometryCell(9360, "", GeometryLine("ROW" + row)) + "</w:tr>"));
+        using WordDocument document = LoadReviewMarkupDocument(GeometryTable(
+            "<w:tblpPr w:vertAnchor=\"page\" w:horzAnchor=\"margin\" w:tblpY=\"3000\"/>", new[] { 9360 },
+            rows + "<w:tr>" + GeometryCell(9360, "", string.Concat(Enumerable.Range(1, 10).Select(line => GeometryLine("LINE" + line)))) + "</w:tr>"));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+        Assert.Equal(new[] { "LINE8", "LINE9", "LINE10" }, pdf.GetPage(2).GetWords().Select(word => word.Text));
+        // The second page starts at the top margin, 72.
+        Assert.Equal(8D, TextFlowWord(pdf, "LINE8").Y - TextFlowWord(pdf, "ROW1").Y, 0);
+    }
+
     private static string GeometryTable(string properties, int[] columns, string rows) =>
         "<w:tbl><w:tblPr>" + properties + "<w:tblW w:w=\"" + columns.Sum() + "\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid>" +
         string.Concat(columns.Select(width => "<w:gridCol w:w=\"" + width + "\"/>")) + "</w:tblGrid>" + rows + "</w:tbl><w:p/>";
