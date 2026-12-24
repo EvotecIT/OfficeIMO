@@ -610,6 +610,17 @@ if ($powerShellExample.Count -ne 1) {
     $helpNamespaces.AddNamespace('command', 'http://schemas.microsoft.com/maml/dev/command/2004/10')
     $helpNamespaces.AddNamespace('maml', 'http://schemas.microsoft.com/maml/2004/10')
 
+    # Between releases the example may use commands and parameters that the committed help does not have yet.
+    . (Join-Path $PSScriptRoot 'PSWriteOfficeApiDocs.Checkout.ps1')
+    $snapshot = Get-PSWriteOfficeSnapshotState -SiteRoot $SiteRoot
+    if (-not $snapshot.IsCurrent) {
+        $checkoutHelp = Get-PSWriteOfficeCheckoutHelp -ModuleRoot $snapshot.ModuleRoot -Commands $snapshot.Commands
+        $commandByName = @{}
+        foreach ($name in $checkoutHelp.Keys) {
+            $commandByName[$name] = $name
+            foreach ($alias in $checkoutHelp[$name].Aliases) { $commandByName[$alias] = $name }
+        }
+    }
     $commandAsts = @($exampleAst.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] }, $true))
     foreach ($commandAst in $commandAsts) {
         $invokedName = $commandAst.GetCommandName()
@@ -619,6 +630,14 @@ if ($powerShellExample.Count -ne 1) {
         }
 
         $canonicalName = $commandByName[$invokedName]
+        if (-not $snapshot.IsCurrent) {
+            foreach ($parameterAst in @($commandAst.CommandElements | Where-Object { $_ -is [System.Management.Automation.Language.CommandParameterAst] })) {
+                if (-not $checkoutHelp[$canonicalName].Parameters.Contains($parameterAst.ParameterName)) {
+                    Add-Failure "The home PowerShell example uses unknown parameter '-$($parameterAst.ParameterName)' on '$invokedName'."
+                }
+            }
+            continue
+        }
         $helpCommand = $help.SelectSingleNode("//command:command[command:details/command:name='$canonicalName']", $helpNamespaces)
         if ($null -eq $helpCommand) {
             Add-Failure "The home PowerShell example command '$invokedName' has no generated help entry for '$canonicalName'."
