@@ -36,6 +36,9 @@ internal sealed class PdfContentOperands : IReadOnlyList<object> {
     /// <summary>Operand slots currently allocated, for callers that cap retained buffers.</summary>
     internal int Capacity => _values.Length;
 
+    /// <summary>True while the buffers are small enough to keep for another content stream.</summary>
+    internal bool IsSmall => _values.Length <= 256 && _strings.Length <= 4096;
+
     /// <summary>Object view matching an eager operand list: numbers as <c>double</c>, strings as <c>byte[]</c>, names and arrays.</summary>
     public object this[int index] {
         get {

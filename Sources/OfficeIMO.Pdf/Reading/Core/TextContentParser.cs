@@ -78,6 +78,13 @@ internal static partial class TextContentParser {
         internal ref readonly TextGraphicsState Top => ref _items[Count - 1];
 
         internal void DiscardTop() => _items[--Count] = default;
+
+        internal bool IsSmall => _items.Length <= 32;
+
+        internal void Clear() {
+            Array.Clear(_items, 0, Count);
+            Count = 0;
+        }
     }
 
     private readonly struct TextGraphicsState {
@@ -495,12 +502,13 @@ internal static partial class TextContentParser {
         // One text run is decoded at a time and spans copy what they keep, so every run of this
         // parse reuses the same glyph evidence lists and text buffer. Runs without glyph evidence
         // never add to the lists.
-        var runAdvances = new List<double>();
-        var runGlyphCharacterLengths = new List<int>();
-        var runGlyphBytes = new List<byte[]>();
-        var runGlyphPaintedAdvances = new List<double>();
-        var runGlyphLogicalTexts = new List<string>();
-        var runText = new StringBuilder();
+        ParseBuffers buffers = ParseBuffers.Rent();
+        List<double> runAdvances = buffers.RunAdvances;
+        List<int> runGlyphCharacterLengths = buffers.RunGlyphCharacterLengths;
+        List<byte[]> runGlyphBytes = buffers.RunGlyphBytes;
+        List<double> runGlyphPaintedAdvances = buffers.RunGlyphPaintedAdvances;
+        List<string> runGlyphLogicalTexts = buffers.RunGlyphLogicalTexts;
+        StringBuilder runText = buffers.RunText;
         // Decoders and width providers read probe and glyph codes without retaining them.
         byte[]? reusableSingleByteCode = null;
         byte[]? reusableTwoByteCode = null;
@@ -545,7 +553,7 @@ internal static partial class TextContentParser {
         int strokeLineJoin = initialStrokeLineJoin;
         double miterLimit = initialMiterLimit;
         string strokeDashIdentity = initialStrokeDashIdentity;
-        var outlineDashCache = new Dictionary<(string Identity, double Scale), (IReadOnlyList<double>? Pattern, double Phase)>();
+        Dictionary<(string Identity, double Scale), (IReadOnlyList<double>? Pattern, double Phase)>? outlineDashCache = null;
         // Consecutive spans usually share their paint state, so the identity text is formatted once per state.
         (int FillColor, int StrokeColor, (bool, long) FillOpacity, (bool, long) StrokeOpacity, OfficeBlendMode BlendMode, bool HasSoftMask,
             bool HasUnsupportedEffect, bool UsesStroke, long StrokeWidth, int StrokeLineCap, int StrokeLineJoin, long MiterLimit,
@@ -603,7 +611,7 @@ internal static partial class TextContentParser {
         PdfPaintColorSelection? effectiveInitialFillColorSelection = fillColorSelection;
         PdfPaintColorSelection? effectiveInitialStrokeColorSelection = strokeColorSelection;
         var clipPathBuilder = new PdfPageClipPathBuilder(pageHeight);
-        var pendingTextClipPaths = new List<PdfPageClipPath>();
+        List<PdfPageClipPath>? pendingTextClipPaths = null;
         PdfContentOrderKey? pendingTextClipObject = null;
         // Text clips still in force for the scene, innermost last, with the graphics-state depth that set each one.
         List<(int Depth, PdfContentOrderKey TextObject, PdfPageClipPath Frames, PdfContentOrderKey Start)>? openTextClips = null;
@@ -611,9 +619,9 @@ internal static partial class TextContentParser {
         Matrix2D lineMatrix = Matrix2D.Identity;
         (PdfUnsupportedTextMappingException Failure, int? Stream)? unknownTextPosition = null;
         // Graphics state (CTM) and stack
-        Matrix2D ctm = Matrix2D.Identity; var gstack = new TextGraphicsStateStack();
+        Matrix2D ctm = Matrix2D.Identity; TextGraphicsStateStack gstack = buffers.GraphicsStates;
         // Operand buffer for the current operator.
-        var args = new PdfContentOperands();
+        PdfContentOperands args = buffers.Operands;
         PdfContentOperands? numericTextArray = null;
         int pendingLineBreaks = 0;
         bool emittedTextInTextObject = false;
@@ -632,7 +640,7 @@ internal static partial class TextContentParser {
         int textObjectFirstSpanIndex = 0;
         PersistentGraphicsStateFlags textObjectPersistentState = PersistentGraphicsStateFlags.None;
         bool textObjectHasCollateralVisual = false;
-        var pendingPersistentTextStates = new List<PendingPersistentTextState>();
+        List<PendingPersistentTextState>? pendingPersistentTextStates = null;
         var markedContentStack = new Stack<MarkedContentState>();
         // Only text runs read the stream that holds the current operation, so it is looked up on demand.
         bool currentContentStreamObjectNumberResolved = true;
@@ -645,6 +653,15 @@ internal static partial class TextContentParser {
             }
             return currentContentStreamObjectNumberValue;
         }
+        // Plain string extraction reads most runs through a shorter path with one glyph table per font.
+        PlainRunReader? plainRuns = !retainEditingEvidence && useLogicalTextFilters && !requireMappedText && !preserveGlyphText &&
+            !ignoreActualText && !initialArtifactContent && inheritedActualTextState is null && onCompletedDrawingScope is null &&
+            onTextSpan is null && decodeWithFontWithinLimit is not null && drawingFontForResource is not null
+            ? PlainRunReader.Rent(drawingFontForResource, decodeWithFontWithinLimit, sumWidth1000ForFont)
+            : null;
+        bool markedContentKeepsText = true;
+        PdfTextSpan? previousPlainSpan = null;
+        var plainBuffer = spans as PdfTextSpan.PlainBuffer;
         PdfContentStreamInterpreter.Interpret(content, maxOperations, operation => {
             cancellationCheck?.Invoke();
             operatorVisitor?.Invoke(operation.Name);
@@ -658,7 +675,7 @@ internal static partial class TextContentParser {
             if (onCompletedDrawingScope != null && !HasActiveHiddenContent() && IsDrawingPaintOperator(op))
                 GetActiveDrawingActualTextState()?.ObserveDrawingPaint();
             if (string.Equals(op, "BT", StringComparison.Ordinal)) {
-                currentTextObjectOrderKey = CurrentContentOrderKey();
+                if (plainRuns is null) currentTextObjectOrderKey = CurrentContentOrderKey();
                 textObjectFirstSpanIndex = spans.Count;
                 textObjectPersistentState = PersistentGraphicsStateFlags.None;
                 textObjectHasCollateralVisual = false;
@@ -788,13 +805,18 @@ internal static partial class TextContentParser {
                 case "rg": case "RG": case "g": case "G": case "k": case "K": case "sc": case "scn": case "SC": case "SCN":
                     InterpretColorOperator(op);
                     break;
-                case "BDC": case "BMC": case "EMC": InterpretMarkedContentOperator(op, operation); break;
+                case "BDC": case "BMC": case "EMC":
+                    InterpretMarkedContentOperator(op, operation);
+                    markedContentKeepsText = !HasActiveHiddenContent() && !HasActiveArtifact() && GetActiveActualTextState() is null;
+                    break;
                 default: InterpretStateOperator(op, operation, paintOrder); break;
             }
         }, inlineImageComponentCount: inlineImageComponentCount, maxNestingDepth: maxNestingDepth, maxOperands: maxOperands, inlineImageArrayComponentCount: inlineImageArrayComponentCount, operandBuffer: args, maxGraphicsStateDepth: maxGraphicsStateDepth);
         ApplyPendingTextClippingPath();
         CloseTextClips(-1, contentOrderPrefix?.Append(int.MaxValue));
         ReturnGlyphMemos(glyphMemos);
+        PlainRunReader.Return(plainRuns);
+        ParseBuffers.Return(buffers);
         return spans;
 
         // Helpers
@@ -1090,13 +1112,14 @@ internal static partial class TextContentParser {
                 return;
             }
             if (textObjectPersistentState != PersistentGraphicsStateFlags.None) {
-                pendingPersistentTextStates.Add(new PendingPersistentTextState(textObjectFirstSpanIndex, spanCount, gstack.Count, textObjectPersistentState));
+                (pendingPersistentTextStates ??= new List<PendingPersistentTextState>()).Add(new PendingPersistentTextState(textObjectFirstSpanIndex, spanCount, gstack.Count, textObjectPersistentState));
             }
         }
 
         void OverridePendingPersistentState(PersistentGraphicsStateFlags changedState) {
             PersistentGraphicsStateFlags overrideable = changedState & ~PersistentGraphicsStateFlags.Transform & ~PersistentGraphicsStateFlags.ExtendedState;
             if (overrideable == PersistentGraphicsStateFlags.None) return;
+            if (pendingPersistentTextStates is null) return;
             for (int index = pendingPersistentTextStates.Count - 1; index >= 0; index--) {
                 PendingPersistentTextState pending = pendingPersistentTextStates[index];
                 pending.Flags &= ~overrideable;
@@ -1106,12 +1129,14 @@ internal static partial class TextContentParser {
 
         void DiscardRestoredPendingState() {
             int restoredDepth = gstack.Count;
+            if (pendingPersistentTextStates is null) return;
             for (int index = pendingPersistentTextStates.Count - 1; index >= 0; index--) {
                 if (pendingPersistentTextStates[index].GraphicsDepth >= restoredDepth) pendingPersistentTextStates.RemoveAt(index);
             }
         }
 
         void MarkPendingPersistentStateAsUnsafe() {
+            if (pendingPersistentTextStates is null) return;
             for (int index = 0; index < pendingPersistentTextStates.Count; index++) {
                 PendingPersistentTextState pending = pendingPersistentTextStates[index];
                 MarkSpansCannotRestamp(pending.FirstSpanIndex, pending.SpanCount);
@@ -1193,6 +1218,7 @@ internal static partial class TextContentParser {
         bool ShowTextRun(byte[] bytes, double paintOrder, bool forceCannotRestamp, double[]? kerningAfterByte = null,
             bool retryAsOperands = false) {
             if (!inText || bytes == null || bytes.Length == 0) return true;
+            if (plainRuns is not null && unknownTextPosition is null && TryShowPlainRun(plainRuns, bytes, paintOrder, kerningAfterByte)) return true;
             if (onUnmappableText is null || !useLogicalTextFilters || requireMappedText) {
                 return ProcessTextRun(bytes, paintOrder, forceCannotRestamp, kerningAfterByte, retryAsOperands: false);
             }
@@ -1212,6 +1238,32 @@ internal static partial class TextContentParser {
                 onUnmappableText(failure, CurrentContentStreamObjectNumber());
                 return true;
             }
+        }
+
+        // The span and text position the complete path gives a filled run of independently mapped codes.
+        bool TryShowPlainRun(PlainRunReader reader, byte[] bytes, double paintOrder, double[]? kerningAfterByte) {
+            if (textRenderingMode != 0 || !markedContentKeepsText || !fillColorResolved || fillColorSpace.SuppressesPaint ||
+                !reader.TryRead(font, bytes, kerningAfterByte, textOutputBudget.GetRemainingDecodedTextCharacters(), size, charSpacing,
+                    wordSpacing, hScale, cancellationCheck, out string text, out double advance)) return false;
+            textOutputBudget.ChargeDecodedText(reader.Length);
+            (double originX, double originY) = textMatrix.Transform(0, textRise);
+            (double x, double y) = ctm.Transform(originX, originY);
+            (double textEndX, double textEndY) = textMatrix.Transform(advance, textRise);
+            (double endX, double endY) = ctm.Transform(textEndX, textEndY);
+            (double textUnitX, double textUnitY) = textMatrix.Transform(1D, textRise);
+            (double unitX, double unitY) = ctm.Transform(textUnitX, textUnitY);
+            double direction = hScale < 0D ? -1D : 1D;
+            previousPlainSpan = PdfTextSpan.CreatePlain(plainBuffer, previousPlainSpan, text, font, reader.Font, size,
+                ApplyTextOpacity(fillColor, useStrokePaint: false), Matrix2D.Multiply(ctm, textMatrix), x, y,
+                Math.Sqrt(((endX - x) * (endX - x)) + ((endY - y) * (endY - y))),
+                CalculateRotationDegrees((unitX - x) * direction, (unitY - y) * direction), clipPath, paintOrder, pendingLineBreaks,
+                reader.StartsWithSpace, reader.EndsWithSpace, CurrentContentOrderKey(), currentTextObjectOrderKey, GetActiveMcid(),
+                reader.GlyphsAreTextElements && endX - x > Math.Max(0.000001D, Math.Abs(endY - y)));
+            spans.Add(previousPlainSpan);
+            emittedTextInTextObject = true;
+            pendingLineBreaks = 0;
+            textMatrix = Matrix2D.Multiply(textMatrix, Matrix2D.Translation(advance, 0));
+            return true;
         }
 
         Dictionary<int, GlyphMemo> GetGlyphMemo() {
@@ -1749,6 +1801,7 @@ internal static partial class TextContentParser {
                     // Text strokes use the user-space line width of the CTM, not the text matrix.
                     double strokeScale = Math.Sqrt(Math.Abs((ctm.A * ctm.D) - (ctm.B * ctm.C)));
                     var dashKey = (strokeDashIdentity, strokeScale);
+                    outlineDashCache ??= new Dictionary<(string Identity, double Scale), (IReadOnlyList<double>? Pattern, double Phase)>();
                     if (outlineDashCache.TryGetValue(dashKey, out var dash) ||
                         TryReadOutlineDash(strokeDashIdentity, strokeScale, out dash.Pattern, out dash.Phase)) {
                         if (outlineDashCache.Count < 64) outlineDashCache[dashKey] = dash;
@@ -1809,12 +1862,13 @@ internal static partial class TextContentParser {
                     OfficeFillRule.NonZero,
                     out PdfPageClipPath textClipPath)) {
                 textClippingBudget.ChargePath();
-                pendingTextClipPaths.Add(textClipPath);
+                (pendingTextClipPaths ??= new List<PdfPageClipPath>()).Add(textClipPath);
                 pendingTextClipObject = currentTextObjectOrderKey;
             }
         }
 
         void ApplyPendingTextClippingPath() {
+            if (pendingTextClipPaths is null) return;
             if (PdfPageClipPath.TryCombineTextClippingPaths(pendingTextClipPaths, out PdfPageClipPath textClipPath)) {
                 if (onCompletedDrawingScope != null && pendingTextClipObject != null && CurrentContentOrderKey() is { } start) {
                     (openTextClips ??= new()).Add((gstack.Count, pendingTextClipObject, textClipPath, start));
@@ -2103,9 +2157,9 @@ internal static partial class TextContentParser {
             return OfficeColor.FromRgba(color.R, color.G, color.B, (byte)Math.Round(color.A * Clamp01(opacity.Value)));
         }
         bool TryApplyFillColor(PdfPageColorSpace colorSpace, out OfficeColor color) =>
-            PdfPaintColorSelection.TryCreate(args, colorSpace.WithDeviceDefault(colorSpaces), renderingIntent, fillColorSelection, out fillColorSelection, out color, outputIntentColorTransform);
+            PdfPaintColorSelection.TryCreate(args, colorSpace.WithDeviceDefault(colorSpaces), renderingIntent, buffers.Colors, out fillColorSelection, out color, outputIntentColorTransform);
         bool TryApplyStrokeColor(PdfPageColorSpace colorSpace, out OfficeColor color) =>
-            PdfPaintColorSelection.TryCreate(args, colorSpace.WithDeviceDefault(colorSpaces), renderingIntent, strokeColorSelection, out strokeColorSelection, out color, outputIntentColorTransform);
+            PdfPaintColorSelection.TryCreate(args, colorSpace.WithDeviceDefault(colorSpaces), renderingIntent, buffers.Colors, out strokeColorSelection, out color, outputIntentColorTransform);
         bool TryReadColorSpace(string name, out PdfPageColorSpace colorSpace) {
             switch (name) {
                 case "DeviceRGB":
@@ -2157,6 +2211,7 @@ internal static partial class TextContentParser {
                 return 0D;
             }
 
+            if (y == 0D && x > 0D) return 0D;
             double angle = Math.Atan2(y, x) * 180D / Math.PI;
             return Math.Abs(angle) <= 0.000001D ? 0D : angle;
         }
@@ -2166,24 +2221,6 @@ internal static partial class TextContentParser {
             var scaled = new double[advances.Count];
             for (int index = 0; index < scaled.Length; index++) scaled[index] = advances[index] * scale;
             return scaled;
-        }
-
-        // Runs are decoded glyph by glyph, so most calls see one character and no ligature.
-        static string NormalizeDecodedGlyphText(string text) =>
-            !ContainsLatinLigature(text)
-                ? text
-                : text
-                    .Replace("\uFB00", "ff")
-                    .Replace("\uFB01", "fi")
-                    .Replace("\uFB02", "fl")
-                    .Replace("\uFB03", "ffi")
-                    .Replace("\uFB04", "ffl");
-
-        static bool ContainsLatinLigature(string text) {
-            for (int index = 0; index < text.Length; index++) {
-                if (text[index] is >= '\uFB00' and <= '\uFB04') return true;
-            }
-            return false;
         }
 
         static bool ShouldUseWholeDecodedText(string chunkedText, string wholeDecoded) {
@@ -2315,6 +2352,24 @@ internal static partial class TextContentParser {
             }
             return breaks;
         }
+    }
+
+    // Runs are decoded glyph by glyph, so most calls see one character and no ligature.
+    private static string NormalizeDecodedGlyphText(string text) =>
+        !ContainsLatinLigature(text)
+            ? text
+            : text
+                .Replace("\uFB00", "ff")
+                .Replace("\uFB01", "fi")
+                .Replace("\uFB02", "fl")
+                .Replace("\uFB03", "ffi")
+                .Replace("\uFB04", "ffl");
+
+    private static bool ContainsLatinLigature(string text) {
+        for (int index = 0; index < text.Length; index++) {
+            if (text[index] is >= '\uFB00' and <= '\uFB04') return true;
+        }
+        return false;
     }
 
     private const int KernedRunScratchLengths = 512;
