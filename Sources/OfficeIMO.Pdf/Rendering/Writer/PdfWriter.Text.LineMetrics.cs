@@ -154,8 +154,8 @@ internal static partial class PdfWriter {
             ascent = Math.Max(inlineAscent, ascent - bodyAscent * (1D - Math.Min(1D, spacing.MultipleValue!.Value / natural)));
         else if (spacing?.FontLineBoxMultiplier != null && spacing.Rule == OfficeLineSpacingRule.AtLeast)
             ascent = Math.Max(ascent, spacing.Height!.Value.ToPoints() - descent - extraAscent - extraDescent);
-        ascent += extraAscent;
         if (ascent == 0D) return fallbackAscent;
+        ascent += extraAscent;
         // A line set only in a smaller-ascent face, such as inline code in a table cell, keeps the paragraph
         // font's baseline as CSS line boxes do with their strut, so it lines up with neighbouring text.
         // Only text at the paragraph size takes the strut; deliberately smaller text keeps its own line box.

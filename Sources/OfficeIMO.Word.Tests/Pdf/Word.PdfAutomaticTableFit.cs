@@ -197,6 +197,29 @@ public partial class Word {
         Assert.InRange(72D + FitTextWidth - k.EndBaseLine.X - 5.4D - 10D - 5.4D, -.5D, .5D);
     }
 
+    // The rule belongs to the first cell, although the cell below claims to continue a merged one.
+    [Fact]
+    public void SaveAsPdf_RuleOfACellStaysAboveAMergedPartWithoutAStart() {
+        static string Row(string first, string text) => "<w:tr>" + GeometryCell(3000, first, GeometryLine("")) + GeometryCell(3000, "", GeometryLine(text)) + "</w:tr>";
+        using PdfPigDocument pdf = RenderTextFlow(GeometryTable("", new[] { 3000, 3000 },
+            Row("<w:tcBorders><w:bottom w:val=\"single\" w:sz=\"24\"/></w:tcBorders>", "One") + Row("<w:vMerge/>", "Two") + Row("", "Three")), "");
+        Assert.Equal(23D, TextFlowWord(pdf, "One").Y - TextFlowWord(pdf, "Two").Y, 1);
+        Assert.Equal(20D, TextFlowWord(pdf, "Two").Y - TextFlowWord(pdf, "Three").Y, 1);
+    }
+
+    // Text lowered by more than its ascent needs no room above the baseline of its line.
+    [Fact]
+    public void SaveAsPdf_LineWithOnlyFarLoweredTextStartsAtItsBaseline() {
+        static string Line(string text) => "<w:p><w:pPr><w:spacing w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr>" + text + "</w:p>";
+        double Height(string properties) {
+            using PdfPigDocument pdf = RenderTextFlow(Line("<w:r><w:t>First</w:t></w:r>") + Line("<w:r>" + properties + "<w:t>x</w:t></w:r>") + Line("<w:r><w:t>Third</w:t></w:r>"), "");
+            return TextFlowWord(pdf, "First").Y - TextFlowWord(pdf, "Third").Y;
+        }
+        // Both lines are as high as the font without the lowered text. With it, one of them only adds the descent below 40 points.
+        double plain = Height("") / 2D, added = Height("<w:rPr><w:position w:val=\"-80\"/></w:rPr>") - plain - 40D;
+        Assert.InRange(added, 0D, plain / 2D);
+    }
+
     private static string Words(int count) => string.Join(" ", Enumerable.Repeat("w", count));
 
     private static double FitColumn(PdfPigDocument pdf, string first, string second) {

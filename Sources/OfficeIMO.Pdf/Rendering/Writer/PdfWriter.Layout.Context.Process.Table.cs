@@ -941,7 +941,7 @@ internal static partial class PdfWriter {
                     while (take == 0) {
                         NewTablePage(rowIndex, startLine);
                         totalLines = rowLineCounts[rowIndex];
-                        take = GetTableRowSegmentLineCountThatFits(rowIndex, startLine, y - TableBottom(), canMoveToNextFrame: false);
+                        take = GetTableRowSegmentLineCountThatFits(rowIndex, startLine, GetRowFragmentRoom(rowIndex), canMoveToNextFrame: false);
                         if (take == 0 && !HasPageFootnotes && MaximumContinuationHeight() <= maxContentHeight + 0.001D)
                             throw new ArgumentException("The table row reference and the first legal footnote fragment cannot fit within a fresh page content frame.");
                     }

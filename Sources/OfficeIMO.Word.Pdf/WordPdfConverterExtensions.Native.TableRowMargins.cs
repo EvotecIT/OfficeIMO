@@ -65,7 +65,7 @@ namespace OfficeIMO.Word.Pdf {
                 if (!IsNativeVerticalMergeContinuation(cell)) {
                     PdfCore.PdfCellPadding? padding = null;
                     style.CellPaddings?.TryGetValue((row, column), out padding);
-                    int end = GetNativeMergedCellEndRow(layout, row, column) + 1;
+                    int end = GetNativeCellEndRow(layout, cell, row) + 1;
                     // Layout already insets each cell by the part of its own rules that lies inside the cell.
                     double topPadding = Math.Max(0D, textTop - rules.Above(row) - rules.CellInset(row, column, span));
                     double bottomPadding = Math.Max(0D, bottom + rules.Above(end) - rules.CellInset(end, column, span));
@@ -81,20 +81,8 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
-        private static int GetNativeMergedCellEndRow(TableLayout layout, int row, int column) {
-            while (row + 1 < layout.Rows.Count) {
-                int candidate = GetNativeTableRowStartColumn(layout, row + 1);
-                WordTableCell? below = null;
-                foreach (WordTableCell cell in layout.Rows[row + 1]) {
-                    if (IsNativeHorizontalMergeContinuation(cell)) continue;
-                    if (candidate == column) below = cell;
-                    candidate += GetNativeCellColumnSpan(cell);
-                }
-                if (below == null || !IsNativeVerticalMergeContinuation(below)) break;
-                row++;
-            }
-            return row;
-        }
+        private static int GetNativeCellEndRow(TableLayout layout, WordTableCell cell, int row) =>
+            Math.Min(row + GetNativeCellRowSpan(cell), layout.Rows.Count) - 1;
 
         /// <summary>Word leaves room for whole twips of a rule: 17 for a size of 7 eighths of a point.</summary>
         private static double InWholeTwips(double points) => Math.Floor(points * 20D + .001D) / 20D;
@@ -113,7 +101,7 @@ namespace OfficeIMO.Word.Pdf {
                 foreach (var cell in EnumerateNativeTableCellPositions(layout)) {
                     PdfCore.PdfCellBorder? border = null;
                     style.CellBorders?.TryGetValue((cell.Row, cell.Column), out border);
-                    int end = GetNativeMergedCellEndRow(layout, cell.Row, cell.Column) + 1;
+                    int end = GetNativeCellEndRow(layout, cell.Cell, cell.Row) + 1;
                     for (int segment = 0; segment < cell.ColumnSpan && cell.Column + segment < _columns; segment++) {
                         if (border == null) {
                             _tops[cell.Row, cell.Column + segment] = _bottoms[end, cell.Column + segment] = ordinary;

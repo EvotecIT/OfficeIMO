@@ -13,9 +13,10 @@ namespace OfficeIMO.Word.Pdf {
                 : style.CellBorders.ToDictionary(static pair => pair.Key, static pair => pair.Value);
             bool changed = false;
             int columnCount = GetNativeTableColumnCount(layout);
+            bool olderLayout = !UsesModernNativeWordLayout(table.Document);
             foreach (var cell in EnumerateNativeTableCellPositions(layout)) {
                 var key = (cell.Row, cell.Column);
-                foreach (NativeTableStyleRegion region in GetNativeTableStyleRegions(table, layout, tableStyleDefaults,
+                foreach (NativeTableStyleRegion region in GetNativeTableStyleRegions(table, layout, tableStyleDefaults, olderLayout,
                     style.HeaderRowCount, columnCount, key, (GetNativeCellRowSpan(cell.Cell), cell.ColumnSpan))) {
                     PdfCore.PdfCellBorder? border = CreateNativeTableConditionalCellBorder(region);
                     if (border == null) continue;

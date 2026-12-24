@@ -28,15 +28,16 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
-        /// <summary>The parts of the table style that hold a cell, each overriding the ones before it.</summary>
+        /// <summary>
+        /// The parts of the table style that hold a cell, each overriding the ones before it.
+        /// In layouts before Word 2013, a column cannot hide the rules between its rows.
+        /// </summary>
         private static IEnumerable<NativeTableStyleRegion> GetNativeTableStyleRegions(WordTable table, TableLayout layout,
-            NativeTableStyleDefaults defaults, int headerRows, int columns, (int Row, int Column) cell, (int Rows, int Columns) span) {
+            NativeTableStyleDefaults defaults, bool olderLayout, int headerRows, int columns, (int Row, int Column) cell, (int Rows, int Columns) span) {
             int rows = layout.Rows.Count, lastRow = Math.Min(rows, cell.Row + span.Rows) - 1, lastColumn = cell.Column + span.Columns - 1;
             bool left = cell.Column == 0, right = lastColumn >= columns - 1, top = cell.Row == 0, bottom = lastRow == rows - 1;
             bool hasFooter = table.ConditionalFormattingLastRow == true && rows > headerRows;
             int footerStart = hasFooter ? rows - 1 : rows;
-            // Before Word 2013 layout, a column cannot hide the rules between its rows.
-            bool olderLayout = !UsesModernNativeWordLayout(table.Document);
 
             OfficeXmlNode band = GetNativeHorizontalBandStyle(table, defaults, cell.Row, headerRows, footerStart).CellBorders;
             if (band.Exists) {
@@ -62,7 +63,7 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>Whether a conditional part of the table style sets this side of the cell.</summary>
         private static bool HasNativeConditionalCellBorder(WordTable table, TableLayout layout, NativeTableStyleDefaults defaults,
-            int headerRows, int columns, (int Row, int Column) cell, (int Rows, int Columns) span, NativeBorderEdge edge) =>
-            GetNativeTableStyleRegions(table, layout, defaults, headerRows, columns, cell, span).Any(region => region.Side(edge).Exists);
+            bool olderLayout, int headerRows, int columns, (int Row, int Column) cell, (int Rows, int Columns) span, NativeBorderEdge edge) =>
+            GetNativeTableStyleRegions(table, layout, defaults, olderLayout, headerRows, columns, cell, span).Any(region => region.Side(edge).Exists);
     }
 }
