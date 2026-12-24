@@ -166,6 +166,17 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_NumberingLevelAlignsItsParagraphBeforeTheStyle() {
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:pPr><w:pStyle w:val=\"Centered\"/><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:t>Item</w:t></w:r></w:p>" +
+            "<w:p><w:pPr><w:pStyle w:val=\"Centered\"/><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:jc w:val=\"right\"/></w:pPr><w:r><w:t>Own</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty) + "<w:style w:type=\"paragraph\" w:styleId=\"Centered\"><w:name w:val=\"Centered\"/><w:pPr><w:jc w:val=\"center\"/></w:pPr></w:style>",
+            numberingLevel: "<w:pPr><w:jc w:val=\"left\"/><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr>");
+        Assert.Equal(72D + 36D, TextFlowWord(pdf, "Item").X, 1);
+        Assert.True(TextFlowWord(pdf, "Own").X > 400D);
+    }
+
+    [Fact]
     public void SaveAsPdf_EastAsianLineEndsBeforeALatinWordOfTheNextRun() {
         const string ideograph = "\u5DE5";
         string text = string.Concat(Enumerable.Repeat(ideograph, 44));
