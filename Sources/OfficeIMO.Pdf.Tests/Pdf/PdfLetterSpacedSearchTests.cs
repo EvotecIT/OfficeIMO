@@ -9,6 +9,7 @@ public sealed class PdfLetterSpacedSearchTests {
     private const string WrittenSpaces = "BT /F1 12 Tf 72 700 Td (S E C R E T) Tj ET\n";
     // The clip ends inside the last letter.
     private const string Clipped = "q 60 680 74 40 re W n " + WrittenSpaces + "Q\n";
+    private const string SpacedIdentifier = "BT /F1 12 Tf 72 700 Td (PESEL: 4 4 0 5 1 4 0 1 3 5 9) Tj ET\n";
     private const string PlacedByAdjustment = "BT /F1 12 Tf 72 700 Td [(S) -450 (E) -450 (C) -450 (R) -450 (E) -450 (T)] TJ ET\n";
     private const string PublicLine = "BT /F1 12 Tf 72 600 Td (Public summary) Tj ET\n";
 
@@ -132,22 +133,56 @@ public sealed class PdfLetterSpacedSearchTests {
     }
 
     [Theory]
-    [InlineData(WrittenSpaces, PdfRedactionTextSelection.LogicalBlocks)]
-    [InlineData(WrittenSpaces, PdfRedactionTextSelection.MatchedGlyphs)]
-    [InlineData(Clipped, PdfRedactionTextSelection.LogicalBlocks)]
-    [InlineData(Clipped, PdfRedactionTextSelection.MatchedGlyphs)]
-    [InlineData("/OC /Hidden BDC " + WrittenSpaces + "EMC\n", PdfRedactionTextSelection.LogicalBlocks)]
-    [InlineData("/OC /Hidden BDC " + WrittenSpaces + "EMC\n", PdfRedactionTextSelection.MatchedGlyphs)]
-    public void RedactionReportsLetterSpacedWordsThatARegularExpressionMisses(string content, PdfRedactionTextSelection selection) {
+    [InlineData(WrittenSpaces, "\\bSECRET\\b", null, PdfRedactionTextSelection.LogicalBlocks)]
+    [InlineData(WrittenSpaces, "\\bSECRET\\b", null, PdfRedactionTextSelection.MatchedGlyphs)]
+    [InlineData(Clipped, "\\bSECRET\\b", null, PdfRedactionTextSelection.LogicalBlocks)]
+    [InlineData(Clipped, "\\bSECRET\\b", null, PdfRedactionTextSelection.MatchedGlyphs)]
+    [InlineData("/OC /Hidden BDC " + WrittenSpaces + "EMC\n", "\\bSECRET\\b", null, PdfRedactionTextSelection.LogicalBlocks)]
+    [InlineData("/OC /Hidden BDC " + WrittenSpaces + "EMC\n", "\\bSECRET\\b", null, PdfRedactionTextSelection.MatchedGlyphs)]
+    [InlineData(SpacedIdentifier, null, "PL.PESEL", PdfRedactionTextSelection.LogicalBlocks)]
+    [InlineData(SpacedIdentifier, null, "PL.PESEL", PdfRedactionTextSelection.MatchedGlyphs)]
+    public void PatternAndEntityRedactionRemovesLetterSpacedText(string content, string? pattern, string? entity, PdfRedactionTextSelection selection) {
         PdfDocument document = PdfDocument.Load(BuildPdf(content + PublicLine));
-        PdfRedactionPlan Search(string pattern) =>
-            document.Redactions.Search(new PdfRedactionSearchOptions { TextSelection = selection }.AddRegex(pattern));
+        var search = new PdfRedactionSearchOptions { TextSelection = selection };
+        if (pattern != null) search.AddRegex(pattern);
+        if (entity != null) search.AddEntity(entity);
 
-        PdfDiagnosticFinding finding = Assert.Single(Search("SECRET|Public").Findings, static finding => finding.Code == "redaction-search-letter-spaced-text");
+        PdfRedactionPlan plan = document.Redactions.Search(search);
 
-        Assert.Equal(OfficeDiagnosticSeverity.Warning, finding.Severity);
-        Assert.Equal(1, finding.PageNumber);
-        Assert.DoesNotContain(Search("S E C R E T|Public").Findings, found => found.Code == finding.Code);
+        Assert.True(plan.IsReviewable, string.Join("; ", plan.Findings.Select(static finding => finding.Message)));
+        PdfRedactionArea area = Assert.Single(plan.Areas);
+        Assert.Equal(entity, area.Entities.FirstOrDefault()?.Scheme);
+        PdfRedactionApplyResult result = document.Redactions.Apply(plan);
+        Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
+        // Clipped text and the hidden layer count too, so no letter or digit of the match may be left anywhere.
+        string left = string.Join("|", PdfReadDocument.Open(result.ToDocument().ToBytes()).Pages[0]
+            .GetGlyphTextSpans(includeHiddenOptionalContent: true).Select(static span => span.Text.Trim()).Where(static text => text.Length > 0));
+        // Whole-block selection takes the label on the same line as well.
+        bool keepsLabel = entity != null && selection == PdfRedactionTextSelection.MatchedGlyphs;
+        Assert.Equal(keepsLabel ? "PESEL:|Public summary" : "Public summary", left);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OrdinaryMatchesDoNotCountTowardsTheLimitOfTheLetterSpacedSearch(bool usePattern) {
+        PdfDocument document = PdfDocument.Load(BuildPdf(WrittenSpaces + "BT /F1 12 Tf 72 600 Td (secret secret secret) Tj ET\n"),
+            new PdfLoadOptions { Limits = new PdfReadLimits { MaxTextSearchMatches = 2 } });
+        var search = new PdfRedactionSearchOptions();
+        if (usePattern) search.AddRegex("(?i)secret"); else search.AddLiteral("secret");
+
+        PdfRedactionPlan plan = document.Redactions.Search(search);
+
+        Assert.Equal(2, plan.Areas.Count);
+    }
+
+    [Theory]
+    [InlineData(PdfRedactionTextSelection.LogicalBlocks)]
+    [InlineData(PdfRedactionTextSelection.MatchedGlyphs)]
+    public void PatternRedactionDoesNotTakePartOfARowOfNumbers(PdfRedactionTextSelection selection) {
+        PdfDocument document = PdfDocument.Load(BuildPdf("BT /F1 12 Tf 72 700 Td (Pages 1 2 3 4 5 6 7 8 9) Tj ET\n"));
+
+        Assert.Empty(document.Redactions.Search(new PdfRedactionSearchOptions { TextSelection = selection }.AddRegex("\\d{3}")).Areas);
     }
 
     private static string PlaceLetters(string text, double x, double y, double gap) {
