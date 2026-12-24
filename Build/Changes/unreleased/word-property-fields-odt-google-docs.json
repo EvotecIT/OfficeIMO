@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 0,
+  "packages": [
+    "OfficeIMO.Word.GoogleDocs",
+    "OfficeIMO.Word.OpenDocument"
+  ],
+  "description": "Converting a Word document to ODT or Google Docs before saving it shows the values of fields added with `AddField` for a document property or variable, as the saved file does, instead of a placeholder such as `[Document Title]`."
+}

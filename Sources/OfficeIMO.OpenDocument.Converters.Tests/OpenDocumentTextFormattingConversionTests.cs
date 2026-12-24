@@ -16,6 +16,16 @@ namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 public sealed class OpenDocumentTextFormattingConversionTests {
     [Fact]
+    public void WordToOdtShowsPropertyFieldsBeforeTheFirstSave() {
+        using WordDocument source = WordDocument.Create();
+        source.Properties.Title = "Quarterly";
+        source.AddParagraph("Title: ").AddField(WordFieldType.Title);
+
+        Assert.Equal("Title: Quarterly", Assert.Single(source.ToOdt().Paragraphs).Text);
+        Assert.Equal("[Document Title]", Assert.Single(source.Fields).Text);
+    }
+
+    [Fact]
     public void WordAndOdtPreserveNativeDecorationScriptAndCapsSemantics() {
         using WordDocument source = WordDocument.Create();
         WordParagraph run = source.AddParagraph("Styled");
