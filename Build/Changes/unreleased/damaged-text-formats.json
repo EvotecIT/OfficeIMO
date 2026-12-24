@@ -1,0 +1,20 @@
+{
+  "kind": "fixed",
+  "pr": 4737,
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.AsciiDoc",
+    "OfficeIMO.AsciiDoc.Markdown",
+    "OfficeIMO.Rtf",
+    "OfficeIMO.Rtf.Pdf",
+    "OfficeIMO.Rtf.Markdown",
+    "OfficeIMO.Reader.Rtf",
+    "OfficeIMO.Yaml",
+    "OfficeIMO.Project",
+    "OfficeIMO.Mhtml",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Word",
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Small damaged or crafted AsciiDoc, RTF, YAML and Project XML input no longer keeps a conversion busy for minutes or uses gigabytes of memory, and RTF tables whose merged cells fill whole rows convert to PDF. Saving a Word or PowerPoint file with a damaged part now throws `OfficeInvalidFileException`, or `OfficeLimitExceededException` for a part over `MaxCharactersInPart`, instead of `XmlException`. MHTML files with a resource that has no identifier are reported as invalid files."
+}
