@@ -2,5 +2,5 @@
   "kind": "fixed",
   "packages": ["OfficeIMO.PowerPoint.Pdf"],
   "description": "PowerPoint freeform shapes with points on or outside the edge of their frame export to PDF, drawn where PowerPoint draws them, instead of stopping the export. A presentation with a zero slide size is refused with `InvalidDataException`.",
-  "pr": 0
+  "pr": 4722
 }

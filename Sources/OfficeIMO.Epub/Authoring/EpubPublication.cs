@@ -192,7 +192,7 @@ public sealed partial class EpubPublication {
         using XmlReader reader = XmlReader.Create(stream, new XmlReaderSettings {
             DtdProcessing = DtdProcessing.Ignore, XmlResolver = null, MaxCharactersInDocument = maximumBytes
         });
-        return XDocument.Load(reader, LoadOptions.PreserveWhitespace);
+        return XDocument.Load(OfficeXmlLimitingReader.Create(reader, "EPUB XML"), LoadOptions.PreserveWhitespace);
     }
     internal static OfficeLimitExceededException Limit(string limitName, long limit, string message) =>
         new(OfficeLimitOwners.Epub, limitName, limit, message: message);
