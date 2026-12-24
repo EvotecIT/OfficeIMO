@@ -632,12 +632,34 @@ OfficeIMO.Email.EmailAttachmentPatchOperation
 OfficeIMO.Email.EmailAttachmentPatchOperation.Add = 0 -> OfficeIMO.Email.EmailAttachmentPatchOperation
 OfficeIMO.Email.EmailAttachmentPatchOperation.RemoveAt = 1 -> OfficeIMO.Email.EmailAttachmentPatchOperation
 OfficeIMO.Email.EmailAttachmentPatchOperation.ReplaceAt = 2 -> OfficeIMO.Email.EmailAttachmentPatchOperation
+OfficeIMO.Email.EmailAttachmentSummary
+OfficeIMO.Email.EmailAttachmentSummary.ContentInspected.get -> bool
+OfficeIMO.Email.EmailAttachmentSummary.DeclaredContentType.get -> string?
+OfficeIMO.Email.EmailAttachmentSummary.DetectedContentType.get -> string?
+OfficeIMO.Email.EmailAttachmentSummary.FileName.get -> string?
+OfficeIMO.Email.EmailAttachmentSummary.Index.get -> int
+OfficeIMO.Email.EmailAttachmentSummary.Length.get -> long
 OfficeIMO.Email.EmailAttachmentTextReader
 OfficeIMO.Email.EmailAttachmentTextResult
 OfficeIMO.Email.EmailAttachmentTextResult.BytesRead.get -> long
 OfficeIMO.Email.EmailAttachmentTextResult.Charset.get -> string!
 OfficeIMO.Email.EmailAttachmentTextResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
 OfficeIMO.Email.EmailAttachmentTextResult.Text.get -> string!
+OfficeIMO.Email.EmailAuthenticationClaim
+OfficeIMO.Email.EmailAuthenticationClaim.ArcInstance.get -> int?
+OfficeIMO.Email.EmailAuthenticationClaim.AuthenticationServer.get -> string?
+OfficeIMO.Email.EmailAuthenticationClaim.HeaderIndex.get -> int
+OfficeIMO.Email.EmailAuthenticationClaim.HeaderName.get -> string!
+OfficeIMO.Email.EmailAuthenticationClaim.IsMalformed.get -> bool
+OfficeIMO.Email.EmailAuthenticationClaim.Results.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailAuthenticationClaimResult!>!
+OfficeIMO.Email.EmailAuthenticationClaimProperty
+OfficeIMO.Email.EmailAuthenticationClaimProperty.Name.get -> string!
+OfficeIMO.Email.EmailAuthenticationClaimProperty.Value.get -> string!
+OfficeIMO.Email.EmailAuthenticationClaimResult
+OfficeIMO.Email.EmailAuthenticationClaimResult.Method.get -> string!
+OfficeIMO.Email.EmailAuthenticationClaimResult.Properties.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailAuthenticationClaimProperty!>!
+OfficeIMO.Email.EmailAuthenticationClaimResult.Reason.get -> string?
+OfficeIMO.Email.EmailAuthenticationClaimResult.Result.get -> string!
 OfficeIMO.Email.EmailAuthenticationOptions
 OfficeIMO.Email.EmailAuthenticationOptions.AllowedClockSkew.get -> System.TimeSpan
 OfficeIMO.Email.EmailAuthenticationOptions.AllowedClockSkew.set -> void
@@ -659,6 +681,11 @@ OfficeIMO.Email.EmailAuthenticationOptions.RejectBodyLengthLimit.set -> void
 OfficeIMO.Email.EmailAuthenticationOptions.VerificationTime.get -> System.DateTimeOffset?
 OfficeIMO.Email.EmailAuthenticationOptions.VerificationTime.set -> void
 OfficeIMO.Email.EmailAuthenticationOptionsFluent
+OfficeIMO.Email.EmailAuthenticationSummary
+OfficeIMO.Email.EmailAuthenticationSummary.Arc.get -> OfficeIMO.Email.EmailArcVerificationResult?
+OfficeIMO.Email.EmailAuthenticationSummary.Dkim.get -> OfficeIMO.Email.EmailDkimVerificationResult?
+OfficeIMO.Email.EmailAuthenticationSummary.HeaderClaims.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailAuthenticationClaim!>!
+OfficeIMO.Email.EmailAuthenticationSummary.Verification.get -> OfficeIMO.Email.EmailSignatureVerificationStatus
 OfficeIMO.Email.EmailBody
 OfficeIMO.Email.EmailBody.EmailBody() -> void
 OfficeIMO.Email.EmailBody.Html.get -> string?
@@ -741,6 +768,56 @@ OfficeIMO.Email.EmailDataLossRisk.Confirmed = 2 -> OfficeIMO.Email.EmailDataLoss
 OfficeIMO.Email.EmailDataLossRisk.None = 0 -> OfficeIMO.Email.EmailDataLossRisk
 OfficeIMO.Email.EmailDataLossRisk.Possible = 1 -> OfficeIMO.Email.EmailDataLossRisk
 OfficeIMO.Email.EmailDataLossRisk.Unknown = 3 -> OfficeIMO.Email.EmailDataLossRisk
+OfficeIMO.Email.EmailDeliveryAction
+OfficeIMO.Email.EmailDeliveryAction.Delayed = 2 -> OfficeIMO.Email.EmailDeliveryAction
+OfficeIMO.Email.EmailDeliveryAction.Delivered = 3 -> OfficeIMO.Email.EmailDeliveryAction
+OfficeIMO.Email.EmailDeliveryAction.Expanded = 5 -> OfficeIMO.Email.EmailDeliveryAction
+OfficeIMO.Email.EmailDeliveryAction.Failed = 1 -> OfficeIMO.Email.EmailDeliveryAction
+OfficeIMO.Email.EmailDeliveryAction.Relayed = 4 -> OfficeIMO.Email.EmailDeliveryAction
+OfficeIMO.Email.EmailDeliveryAction.Unknown = 0 -> OfficeIMO.Email.EmailDeliveryAction
+OfficeIMO.Email.EmailDeliveryHop
+OfficeIMO.Email.EmailDeliveryHop.By.get -> string?
+OfficeIMO.Email.EmailDeliveryHop.Date.get -> System.DateTimeOffset?
+OfficeIMO.Email.EmailDeliveryHop.DateText.get -> string?
+OfficeIMO.Email.EmailDeliveryHop.Delay.get -> System.TimeSpan?
+OfficeIMO.Email.EmailDeliveryHop.DelaySinceHop.get -> int?
+OfficeIMO.Email.EmailDeliveryHop.For.get -> string?
+OfficeIMO.Email.EmailDeliveryHop.From.get -> string?
+OfficeIMO.Email.EmailDeliveryHop.FromDetails.get -> string?
+OfficeIMO.Email.EmailDeliveryHop.HasUnknownTimeZone.get -> bool
+OfficeIMO.Email.EmailDeliveryHop.HeaderIndex.get -> int
+OfficeIMO.Email.EmailDeliveryHop.Id.get -> string?
+OfficeIMO.Email.EmailDeliveryHop.Index.get -> int
+OfficeIMO.Email.EmailDeliveryHop.Protocol.get -> string?
+OfficeIMO.Email.EmailDeliveryPath
+OfficeIMO.Email.EmailDeliveryPath.Hops.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDeliveryHop!>!
+OfficeIMO.Email.EmailDeliveryPath.IsTruncated.get -> bool
+OfficeIMO.Email.EmailDeliveryPath.SubmissionDelay.get -> System.TimeSpan?
+OfficeIMO.Email.EmailDeliveryPath.TotalDuration.get -> System.TimeSpan?
+OfficeIMO.Email.EmailDeliveryStatusClass
+OfficeIMO.Email.EmailDeliveryStatusClass.PermanentFailure = 5 -> OfficeIMO.Email.EmailDeliveryStatusClass
+OfficeIMO.Email.EmailDeliveryStatusClass.Success = 2 -> OfficeIMO.Email.EmailDeliveryStatusClass
+OfficeIMO.Email.EmailDeliveryStatusClass.TemporaryFailure = 4 -> OfficeIMO.Email.EmailDeliveryStatusClass
+OfficeIMO.Email.EmailDeliveryStatusClass.Unknown = 0 -> OfficeIMO.Email.EmailDeliveryStatusClass
+OfficeIMO.Email.EmailDeliveryStatusRecipient
+OfficeIMO.Email.EmailDeliveryStatusRecipient.Action.get -> OfficeIMO.Email.EmailDeliveryAction
+OfficeIMO.Email.EmailDeliveryStatusRecipient.DiagnosticCode.get -> OfficeIMO.Email.EmailReportTypedValue?
+OfficeIMO.Email.EmailDeliveryStatusRecipient.Fields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailReportField!>!
+OfficeIMO.Email.EmailDeliveryStatusRecipient.FinalRecipient.get -> OfficeIMO.Email.EmailReportTypedValue?
+OfficeIMO.Email.EmailDeliveryStatusRecipient.LastAttemptDate.get -> System.DateTimeOffset?
+OfficeIMO.Email.EmailDeliveryStatusRecipient.OriginalRecipient.get -> OfficeIMO.Email.EmailReportTypedValue?
+OfficeIMO.Email.EmailDeliveryStatusRecipient.RemoteMta.get -> OfficeIMO.Email.EmailReportTypedValue?
+OfficeIMO.Email.EmailDeliveryStatusRecipient.Status.get -> string?
+OfficeIMO.Email.EmailDeliveryStatusRecipient.StatusClass.get -> OfficeIMO.Email.EmailDeliveryStatusClass
+OfficeIMO.Email.EmailDeliveryStatusRecipient.WillRetryUntil.get -> System.DateTimeOffset?
+OfficeIMO.Email.EmailDeliveryStatusReport
+OfficeIMO.Email.EmailDeliveryStatusReport.ArrivalDate.get -> System.DateTimeOffset?
+OfficeIMO.Email.EmailDeliveryStatusReport.DsnGateway.get -> OfficeIMO.Email.EmailReportTypedValue?
+OfficeIMO.Email.EmailDeliveryStatusReport.Fields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailReportField!>!
+OfficeIMO.Email.EmailDeliveryStatusReport.OriginalEnvelopeId.get -> string?
+OfficeIMO.Email.EmailDeliveryStatusReport.ReceivedFromMta.get -> OfficeIMO.Email.EmailReportTypedValue?
+OfficeIMO.Email.EmailDeliveryStatusReport.Recipients.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDeliveryStatusRecipient!>!
+OfficeIMO.Email.EmailDeliveryStatusReport.ReportingMta.get -> OfficeIMO.Email.EmailReportTypedValue?
 OfficeIMO.Email.EmailDiagnostic
 OfficeIMO.Email.EmailDiagnostic.ActualValue.get -> long?
 OfficeIMO.Email.EmailDiagnostic.ByteOffset.get -> long?
@@ -765,6 +842,28 @@ OfficeIMO.Email.EmailDiagnosticDisposition.Observed = 0 -> OfficeIMO.Email.Email
 OfficeIMO.Email.EmailDiagnosticDisposition.Recovered = 1 -> OfficeIMO.Email.EmailDiagnosticDisposition
 OfficeIMO.Email.EmailDiagnosticDisposition.Skipped = 2 -> OfficeIMO.Email.EmailDiagnosticDisposition
 OfficeIMO.Email.EmailDiagnosticDisposition.Stopped = 3 -> OfficeIMO.Email.EmailDiagnosticDisposition
+OfficeIMO.Email.EmailDispositionMode
+OfficeIMO.Email.EmailDispositionMode.Automatic = 2 -> OfficeIMO.Email.EmailDispositionMode
+OfficeIMO.Email.EmailDispositionMode.Manual = 1 -> OfficeIMO.Email.EmailDispositionMode
+OfficeIMO.Email.EmailDispositionMode.Unknown = 0 -> OfficeIMO.Email.EmailDispositionMode
+OfficeIMO.Email.EmailDispositionReport
+OfficeIMO.Email.EmailDispositionReport.ActionMode.get -> OfficeIMO.Email.EmailDispositionMode
+OfficeIMO.Email.EmailDispositionReport.Disposition.get -> OfficeIMO.Email.EmailDispositionType
+OfficeIMO.Email.EmailDispositionReport.Errors.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Email.EmailDispositionReport.Fields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailReportField!>!
+OfficeIMO.Email.EmailDispositionReport.FinalRecipient.get -> OfficeIMO.Email.EmailReportTypedValue?
+OfficeIMO.Email.EmailDispositionReport.MdnGateway.get -> OfficeIMO.Email.EmailReportTypedValue?
+OfficeIMO.Email.EmailDispositionReport.Modifiers.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Email.EmailDispositionReport.OriginalMessageId.get -> string?
+OfficeIMO.Email.EmailDispositionReport.OriginalRecipient.get -> OfficeIMO.Email.EmailReportTypedValue?
+OfficeIMO.Email.EmailDispositionReport.ReportingUserAgent.get -> string?
+OfficeIMO.Email.EmailDispositionReport.SendingMode.get -> OfficeIMO.Email.EmailDispositionMode
+OfficeIMO.Email.EmailDispositionType
+OfficeIMO.Email.EmailDispositionType.Deleted = 2 -> OfficeIMO.Email.EmailDispositionType
+OfficeIMO.Email.EmailDispositionType.Dispatched = 3 -> OfficeIMO.Email.EmailDispositionType
+OfficeIMO.Email.EmailDispositionType.Displayed = 1 -> OfficeIMO.Email.EmailDispositionType
+OfficeIMO.Email.EmailDispositionType.Processed = 4 -> OfficeIMO.Email.EmailDispositionType
+OfficeIMO.Email.EmailDispositionType.Unknown = 0 -> OfficeIMO.Email.EmailDispositionType
 OfficeIMO.Email.EmailDkim
 OfficeIMO.Email.EmailDkimCanonicalization
 OfficeIMO.Email.EmailDkimCanonicalization.Relaxed = 1 -> OfficeIMO.Email.EmailDkimCanonicalization
@@ -933,6 +1032,83 @@ OfficeIMO.Email.EmailDocument.TnefAttributes.get -> System.Collections.Generic.I
 OfficeIMO.Email.EmailDocument.ToBytes(OfficeIMO.Email.EmailSaveOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> byte[]!
 OfficeIMO.Email.EmailDocument.UserProperties.get -> OfficeIMO.Email.OutlookUserPropertyCollection!
 OfficeIMO.Email.EmailDocumentFluent
+OfficeIMO.Email.EmailExplainer
+OfficeIMO.Email.EmailExplanation
+OfficeIMO.Email.EmailExplanation.Attachments.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailAttachmentSummary!>!
+OfficeIMO.Email.EmailExplanation.Authentication.get -> OfficeIMO.Email.EmailAuthenticationSummary!
+OfficeIMO.Email.EmailExplanation.Coverage.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailExplanationCoverage!>!
+OfficeIMO.Email.EmailExplanation.Delivery.get -> OfficeIMO.Email.EmailDeliveryPath!
+OfficeIMO.Email.EmailExplanation.Findings.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailFinding!>!
+OfficeIMO.Email.EmailExplanation.LinkCount.get -> int
+OfficeIMO.Email.EmailExplanation.Report.get -> OfficeIMO.Email.EmailReport?
+OfficeIMO.Email.EmailExplanation.Sender.get -> OfficeIMO.Email.EmailSenderSummary!
+OfficeIMO.Email.EmailExplanationArea
+OfficeIMO.Email.EmailExplanationArea.Attachments = 5 -> OfficeIMO.Email.EmailExplanationArea
+OfficeIMO.Email.EmailExplanationArea.Authentication = 1 -> OfficeIMO.Email.EmailExplanationArea
+OfficeIMO.Email.EmailExplanationArea.Delivery = 0 -> OfficeIMO.Email.EmailExplanationArea
+OfficeIMO.Email.EmailExplanationArea.HiddenText = 4 -> OfficeIMO.Email.EmailExplanationArea
+OfficeIMO.Email.EmailExplanationArea.Links = 3 -> OfficeIMO.Email.EmailExplanationArea
+OfficeIMO.Email.EmailExplanationArea.Report = 6 -> OfficeIMO.Email.EmailExplanationArea
+OfficeIMO.Email.EmailExplanationArea.Sender = 2 -> OfficeIMO.Email.EmailExplanationArea
+OfficeIMO.Email.EmailExplanationCoverage
+OfficeIMO.Email.EmailExplanationCoverage.Area.get -> OfficeIMO.Email.EmailExplanationArea
+OfficeIMO.Email.EmailExplanationCoverage.Message.get -> string?
+OfficeIMO.Email.EmailExplanationCoverage.Status.get -> OfficeIMO.Email.EmailExplanationStatus
+OfficeIMO.Email.EmailExplanationOptions
+OfficeIMO.Email.EmailExplanationOptions.Authentication.get -> OfficeIMO.Email.EmailAuthenticationOptions!
+OfficeIMO.Email.EmailExplanationOptions.Authentication.set -> void
+OfficeIMO.Email.EmailExplanationOptions.EmailExplanationOptions() -> void
+OfficeIMO.Email.EmailExplanationOptions.HtmlInspector.get -> OfficeIMO.Email.IEmailHtmlInspector?
+OfficeIMO.Email.EmailExplanationOptions.HtmlInspector.set -> void
+OfficeIMO.Email.EmailExplanationOptions.KeyResolver.get -> OfficeIMO.Email.IEmailDkimKeyResolver?
+OfficeIMO.Email.EmailExplanationOptions.KeyResolver.set -> void
+OfficeIMO.Email.EmailExplanationOptions.MaxAttachmentBytes.get -> long
+OfficeIMO.Email.EmailExplanationOptions.MaxAttachmentBytes.set -> void
+OfficeIMO.Email.EmailExplanationOptions.MaxAttachments.get -> int
+OfficeIMO.Email.EmailExplanationOptions.MaxAttachments.set -> void
+OfficeIMO.Email.EmailExplanationOptions.MaxAuthenticationHeaders.get -> int
+OfficeIMO.Email.EmailExplanationOptions.MaxAuthenticationHeaders.set -> void
+OfficeIMO.Email.EmailExplanationOptions.MaxBodyCharacters.get -> int
+OfficeIMO.Email.EmailExplanationOptions.MaxBodyCharacters.set -> void
+OfficeIMO.Email.EmailExplanationOptions.MaxDeliveryHops.get -> int
+OfficeIMO.Email.EmailExplanationOptions.MaxDeliveryHops.set -> void
+OfficeIMO.Email.EmailExplanationOptions.MaxFindingsPerArea.get -> int
+OfficeIMO.Email.EmailExplanationOptions.MaxFindingsPerArea.set -> void
+OfficeIMO.Email.EmailExplanationOptions.MaxLinks.get -> int
+OfficeIMO.Email.EmailExplanationOptions.MaxLinks.set -> void
+OfficeIMO.Email.EmailExplanationOptions.SignatureVerifier.get -> OfficeIMO.Security.IOfficePublicKeySignatureVerifier?
+OfficeIMO.Email.EmailExplanationOptions.SignatureVerifier.set -> void
+OfficeIMO.Email.EmailExplanationOptions.SlowHopThreshold.get -> System.TimeSpan
+OfficeIMO.Email.EmailExplanationOptions.SlowHopThreshold.set -> void
+OfficeIMO.Email.EmailExplanationOptionsFluent
+OfficeIMO.Email.EmailExplanationStatus
+OfficeIMO.Email.EmailExplanationStatus.Completed = 0 -> OfficeIMO.Email.EmailExplanationStatus
+OfficeIMO.Email.EmailExplanationStatus.NotChecked = 2 -> OfficeIMO.Email.EmailExplanationStatus
+OfficeIMO.Email.EmailExplanationStatus.Partial = 1 -> OfficeIMO.Email.EmailExplanationStatus
+OfficeIMO.Email.EmailFeedbackReport
+OfficeIMO.Email.EmailFeedbackReport.ArrivalDate.get -> System.DateTimeOffset?
+OfficeIMO.Email.EmailFeedbackReport.AuthenticationResults.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailAuthenticationClaim!>!
+OfficeIMO.Email.EmailFeedbackReport.FeedbackType.get -> OfficeIMO.Email.EmailFeedbackType
+OfficeIMO.Email.EmailFeedbackReport.FeedbackTypeText.get -> string?
+OfficeIMO.Email.EmailFeedbackReport.Fields.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailReportField!>!
+OfficeIMO.Email.EmailFeedbackReport.Incidents.get -> long?
+OfficeIMO.Email.EmailFeedbackReport.OriginalEnvelopeId.get -> string?
+OfficeIMO.Email.EmailFeedbackReport.OriginalMailFrom.get -> string?
+OfficeIMO.Email.EmailFeedbackReport.OriginalRecipients.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Email.EmailFeedbackReport.ReportedDomains.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Email.EmailFeedbackReport.ReportedUris.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Email.EmailFeedbackReport.ReportingMta.get -> OfficeIMO.Email.EmailReportTypedValue?
+OfficeIMO.Email.EmailFeedbackReport.SourceIp.get -> string?
+OfficeIMO.Email.EmailFeedbackReport.UserAgent.get -> string?
+OfficeIMO.Email.EmailFeedbackReport.Version.get -> string?
+OfficeIMO.Email.EmailFeedbackType
+OfficeIMO.Email.EmailFeedbackType.Abuse = 1 -> OfficeIMO.Email.EmailFeedbackType
+OfficeIMO.Email.EmailFeedbackType.AuthenticationFailure = 6 -> OfficeIMO.Email.EmailFeedbackType
+OfficeIMO.Email.EmailFeedbackType.Fraud = 2 -> OfficeIMO.Email.EmailFeedbackType
+OfficeIMO.Email.EmailFeedbackType.NotSpam = 5 -> OfficeIMO.Email.EmailFeedbackType
+OfficeIMO.Email.EmailFeedbackType.Other = 4 -> OfficeIMO.Email.EmailFeedbackType
+OfficeIMO.Email.EmailFeedbackType.Unknown = 0 -> OfficeIMO.Email.EmailFeedbackType
+OfficeIMO.Email.EmailFeedbackType.Virus = 3 -> OfficeIMO.Email.EmailFeedbackType
 OfficeIMO.Email.EmailFileFormat
 OfficeIMO.Email.EmailFileFormat.Eml = 1 -> OfficeIMO.Email.EmailFileFormat
 OfficeIMO.Email.EmailFileFormat.Emlx = 6 -> OfficeIMO.Email.EmailFileFormat
@@ -941,6 +1117,18 @@ OfficeIMO.Email.EmailFileFormat.OutlookMsg = 2 -> OfficeIMO.Email.EmailFileForma
 OfficeIMO.Email.EmailFileFormat.OutlookTemplate = 5 -> OfficeIMO.Email.EmailFileFormat
 OfficeIMO.Email.EmailFileFormat.Tnef = 3 -> OfficeIMO.Email.EmailFileFormat
 OfficeIMO.Email.EmailFileFormat.Unknown = 0 -> OfficeIMO.Email.EmailFileFormat
+OfficeIMO.Email.EmailFinding
+OfficeIMO.Email.EmailFinding.Area.get -> OfficeIMO.Email.EmailExplanationArea
+OfficeIMO.Email.EmailFinding.Basis.get -> OfficeIMO.Email.EmailFindingBasis
+OfficeIMO.Email.EmailFinding.Code.get -> string!
+OfficeIMO.Email.EmailFinding.Evidence.get -> System.Collections.Generic.IReadOnlyDictionary<string!, string!>!
+OfficeIMO.Email.EmailFinding.Location.get -> string?
+OfficeIMO.Email.EmailFinding.Message.get -> string!
+OfficeIMO.Email.EmailFinding.Severity.get -> OfficeIMO.OfficeDiagnosticSeverity
+OfficeIMO.Email.EmailFindingBasis
+OfficeIMO.Email.EmailFindingBasis.HeaderClaim = 1 -> OfficeIMO.Email.EmailFindingBasis
+OfficeIMO.Email.EmailFindingBasis.MessageContent = 0 -> OfficeIMO.Email.EmailFindingBasis
+OfficeIMO.Email.EmailFindingBasis.VerifiedHere = 2 -> OfficeIMO.Email.EmailFindingBasis
 OfficeIMO.Email.EmailHeader
 OfficeIMO.Email.EmailHeader.EmailHeader(string! name, string! value, string? rawValue = null) -> void
 OfficeIMO.Email.EmailHeader.Name.get -> string!
@@ -950,6 +1138,22 @@ OfficeIMO.Email.EmailHeader.RawValue.set -> void
 OfficeIMO.Email.EmailHeader.Value.get -> string!
 OfficeIMO.Email.EmailHeader.Value.set -> void
 OfficeIMO.Email.EmailHeaderFluent
+OfficeIMO.Email.EmailHtmlHiddenText
+OfficeIMO.Email.EmailHtmlHiddenText.EmailHtmlHiddenText(string! mechanism, string! text, int length, string? location, bool isInstructionLike) -> void
+OfficeIMO.Email.EmailHtmlHiddenText.IsInstructionLike.get -> bool
+OfficeIMO.Email.EmailHtmlHiddenText.Length.get -> int
+OfficeIMO.Email.EmailHtmlHiddenText.Location.get -> string?
+OfficeIMO.Email.EmailHtmlHiddenText.Mechanism.get -> string!
+OfficeIMO.Email.EmailHtmlHiddenText.Text.get -> string!
+OfficeIMO.Email.EmailHtmlInspection
+OfficeIMO.Email.EmailHtmlInspection.EmailHtmlInspection(System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailHtmlLink!>! links, System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailHtmlHiddenText!>! hiddenText, string? incompleteReason = null) -> void
+OfficeIMO.Email.EmailHtmlInspection.HiddenText.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailHtmlHiddenText!>!
+OfficeIMO.Email.EmailHtmlInspection.IncompleteReason.get -> string?
+OfficeIMO.Email.EmailHtmlInspection.Links.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailHtmlLink!>!
+OfficeIMO.Email.EmailHtmlLink
+OfficeIMO.Email.EmailHtmlLink.EmailHtmlLink(string! target, string! text) -> void
+OfficeIMO.Email.EmailHtmlLink.Target.get -> string!
+OfficeIMO.Email.EmailHtmlLink.Text.get -> string!
 OfficeIMO.Email.EmailInlinePgpKind
 OfficeIMO.Email.EmailInlinePgpKind.CleartextSigned = 1 -> OfficeIMO.Email.EmailInlinePgpKind
 OfficeIMO.Email.EmailInlinePgpKind.Message = 2 -> OfficeIMO.Email.EmailInlinePgpKind
@@ -1231,6 +1435,26 @@ OfficeIMO.Email.EmailRecipientKind.Resource = 5 -> OfficeIMO.Email.EmailRecipien
 OfficeIMO.Email.EmailRecipientKind.Room = 6 -> OfficeIMO.Email.EmailRecipientKind
 OfficeIMO.Email.EmailRecipientKind.To = 1 -> OfficeIMO.Email.EmailRecipientKind
 OfficeIMO.Email.EmailRecipientKind.Unknown = 0 -> OfficeIMO.Email.EmailRecipientKind
+OfficeIMO.Email.EmailReport
+OfficeIMO.Email.EmailReport.DeliveryStatus.get -> OfficeIMO.Email.EmailDeliveryStatusReport?
+OfficeIMO.Email.EmailReport.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
+OfficeIMO.Email.EmailReport.Disposition.get -> OfficeIMO.Email.EmailDispositionReport?
+OfficeIMO.Email.EmailReport.Explanation.get -> string?
+OfficeIMO.Email.EmailReport.Feedback.get -> OfficeIMO.Email.EmailFeedbackReport?
+OfficeIMO.Email.EmailReport.IsReportContainer.get -> bool
+OfficeIMO.Email.EmailReport.Kind.get -> OfficeIMO.Email.EmailReportKind
+OfficeIMO.Email.EmailReport.OriginalHeaders.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailReportField!>!
+OfficeIMO.Email.EmailReport.OriginalMessageAttachmentIndex.get -> int?
+OfficeIMO.Email.EmailReportField
+OfficeIMO.Email.EmailReportField.Name.get -> string!
+OfficeIMO.Email.EmailReportField.Value.get -> string!
+OfficeIMO.Email.EmailReportKind
+OfficeIMO.Email.EmailReportKind.DeliveryStatus = 0 -> OfficeIMO.Email.EmailReportKind
+OfficeIMO.Email.EmailReportKind.Disposition = 1 -> OfficeIMO.Email.EmailReportKind
+OfficeIMO.Email.EmailReportKind.Feedback = 2 -> OfficeIMO.Email.EmailReportKind
+OfficeIMO.Email.EmailReportTypedValue
+OfficeIMO.Email.EmailReportTypedValue.Type.get -> string?
+OfficeIMO.Email.EmailReportTypedValue.Value.get -> string!
 OfficeIMO.Email.EmailSaveOptions
 OfficeIMO.Email.EmailSaveOptions.Base64LineLength.get -> int
 OfficeIMO.Email.EmailSaveOptions.Base64LineLength.set -> void
@@ -1314,6 +1538,12 @@ OfficeIMO.Email.EmailSemanticFingerprint.HexDigest.get -> string!
 OfficeIMO.Email.EmailSemanticFingerprint.Profile.get -> OfficeIMO.Email.EmailSemanticComparisonProfile
 OfficeIMO.Email.EmailSemanticFingerprint.RecipientCount.get -> int
 OfficeIMO.Email.EmailSemanticFingerprint.SchemaVersion.get -> int
+OfficeIMO.Email.EmailSenderSummary
+OfficeIMO.Email.EmailSenderSummary.From.get -> string?
+OfficeIMO.Email.EmailSenderSummary.FromDisplayName.get -> string?
+OfficeIMO.Email.EmailSenderSummary.ReplyTo.get -> System.Collections.Generic.IReadOnlyList<string!>!
+OfficeIMO.Email.EmailSenderSummary.ReturnPath.get -> string?
+OfficeIMO.Email.EmailSenderSummary.Sender.get -> string?
 OfficeIMO.Email.EmailShareCopy
 OfficeIMO.Email.EmailShareCopyOptions
 OfficeIMO.Email.EmailShareCopyOptions.AddressReplacements.get -> System.Collections.Generic.IDictionary<string!, string?>!
@@ -1358,6 +1588,10 @@ OfficeIMO.Email.EmailShareFields.Date = 8 -> OfficeIMO.Email.EmailShareFields
 OfficeIMO.Email.EmailShareFields.None = 0 -> OfficeIMO.Email.EmailShareFields
 OfficeIMO.Email.EmailShareFields.Recipients = 4 -> OfficeIMO.Email.EmailShareFields
 OfficeIMO.Email.EmailShareFields.Subject = 1 -> OfficeIMO.Email.EmailShareFields
+OfficeIMO.Email.EmailSignatureVerificationStatus
+OfficeIMO.Email.EmailSignatureVerificationStatus.NotRequested = 0 -> OfficeIMO.Email.EmailSignatureVerificationStatus
+OfficeIMO.Email.EmailSignatureVerificationStatus.Performed = 2 -> OfficeIMO.Email.EmailSignatureVerificationStatus
+OfficeIMO.Email.EmailSignatureVerificationStatus.SourceUnavailable = 1 -> OfficeIMO.Email.EmailSignatureVerificationStatus
 OfficeIMO.Email.EmailSmime
 OfficeIMO.Email.EmailSmimeCreationResult
 OfficeIMO.Email.EmailSmimeCreationResult.Diagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Email.EmailDiagnostic!>!
@@ -1427,6 +1661,8 @@ OfficeIMO.Email.IEmailContentSource.OpenRead() -> System.IO.Stream!
 OfficeIMO.Email.IEmailContentSource.OpenReadAsync(System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<System.IO.Stream!>!
 OfficeIMO.Email.IEmailDkimKeyResolver
 OfficeIMO.Email.IEmailDkimKeyResolver.ResolveTxtAsync(string! queryName, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Email.EmailDkimKeyLookupResult!>!
+OfficeIMO.Email.IEmailHtmlInspector
+OfficeIMO.Email.IEmailHtmlInspector.Inspect(string! html, int maxLinks, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Email.EmailHtmlInspection!
 OfficeIMO.Email.IcsComponentExtensions
 OfficeIMO.Email.IcsCreateOptions
 OfficeIMO.Email.IcsCreateOptions.IcsCreateOptions() -> void
@@ -4253,6 +4489,7 @@ const OfficeIMO.Email.OutlookDistributionList.MaxMemberPropertyBytes = 15000 -> 
 override OfficeIMO.Email.AddressBook.OfflineAddressBookSearchCheckpoint.ToString() -> string!
 override OfficeIMO.Email.EmailAddress.ToString() -> string!
 override OfficeIMO.Email.EmailConversionReport.HasLoss.get -> bool
+override OfficeIMO.Email.EmailReportTypedValue.ToString() -> string!
 override OfficeIMO.Email.EmailSaveReport.HasLoss.get -> bool
 override OfficeIMO.Email.IcsRecurrenceRule.ToString() -> string!
 override OfficeIMO.Email.IcsTemporalValue.Equals(object? obj) -> bool
@@ -4492,6 +4729,20 @@ static OfficeIMO.Email.EmailDocumentFluent.Task(this OfficeIMO.Email.EmailDocume
 static OfficeIMO.Email.EmailDocumentFluent.Task(this OfficeIMO.Email.EmailDocument! emailDocument, System.Action<OfficeIMO.Email.OutlookTask!>! configure) -> OfficeIMO.Email.EmailDocument!
 static OfficeIMO.Email.EmailDocumentFluent.TaskCommunication(this OfficeIMO.Email.EmailDocument! emailDocument, OfficeIMO.Email.OutlookTaskCommunication? value) -> OfficeIMO.Email.EmailDocument!
 static OfficeIMO.Email.EmailDocumentFluent.TaskCommunication(this OfficeIMO.Email.EmailDocument! emailDocument, System.Action<OfficeIMO.Email.OutlookTaskCommunication!>! configure) -> OfficeIMO.Email.EmailDocument!
+static OfficeIMO.Email.EmailExplainer.ExplainAsync(OfficeIMO.Email.EmailDocument! document, OfficeIMO.Email.EmailExplanationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> System.Threading.Tasks.Task<OfficeIMO.Email.EmailExplanation!>!
+static OfficeIMO.Email.EmailExplanationOptionsFluent.Authentication(this OfficeIMO.Email.EmailExplanationOptions! emailExplanationOptions, OfficeIMO.Email.EmailAuthenticationOptions! value) -> OfficeIMO.Email.EmailExplanationOptions!
+static OfficeIMO.Email.EmailExplanationOptionsFluent.Authentication(this OfficeIMO.Email.EmailExplanationOptions! emailExplanationOptions, System.Action<OfficeIMO.Email.EmailAuthenticationOptions!>! configure) -> OfficeIMO.Email.EmailExplanationOptions!
+static OfficeIMO.Email.EmailExplanationOptionsFluent.HtmlInspector(this OfficeIMO.Email.EmailExplanationOptions! emailExplanationOptions, OfficeIMO.Email.IEmailHtmlInspector? value) -> OfficeIMO.Email.EmailExplanationOptions!
+static OfficeIMO.Email.EmailExplanationOptionsFluent.KeyResolver(this OfficeIMO.Email.EmailExplanationOptions! emailExplanationOptions, OfficeIMO.Email.IEmailDkimKeyResolver? value) -> OfficeIMO.Email.EmailExplanationOptions!
+static OfficeIMO.Email.EmailExplanationOptionsFluent.MaxAttachmentBytes(this OfficeIMO.Email.EmailExplanationOptions! emailExplanationOptions, long value) -> OfficeIMO.Email.EmailExplanationOptions!
+static OfficeIMO.Email.EmailExplanationOptionsFluent.MaxAttachments(this OfficeIMO.Email.EmailExplanationOptions! emailExplanationOptions, int value) -> OfficeIMO.Email.EmailExplanationOptions!
+static OfficeIMO.Email.EmailExplanationOptionsFluent.MaxAuthenticationHeaders(this OfficeIMO.Email.EmailExplanationOptions! emailExplanationOptions, int value) -> OfficeIMO.Email.EmailExplanationOptions!
+static OfficeIMO.Email.EmailExplanationOptionsFluent.MaxBodyCharacters(this OfficeIMO.Email.EmailExplanationOptions! emailExplanationOptions, int value) -> OfficeIMO.Email.EmailExplanationOptions!
+static OfficeIMO.Email.EmailExplanationOptionsFluent.MaxDeliveryHops(this OfficeIMO.Email.EmailExplanationOptions! emailExplanationOptions, int value) -> OfficeIMO.Email.EmailExplanationOptions!
+static OfficeIMO.Email.EmailExplanationOptionsFluent.MaxFindingsPerArea(this OfficeIMO.Email.EmailExplanationOptions! emailExplanationOptions, int value) -> OfficeIMO.Email.EmailExplanationOptions!
+static OfficeIMO.Email.EmailExplanationOptionsFluent.MaxLinks(this OfficeIMO.Email.EmailExplanationOptions! emailExplanationOptions, int value) -> OfficeIMO.Email.EmailExplanationOptions!
+static OfficeIMO.Email.EmailExplanationOptionsFluent.SignatureVerifier(this OfficeIMO.Email.EmailExplanationOptions! emailExplanationOptions, OfficeIMO.Security.IOfficePublicKeySignatureVerifier? value) -> OfficeIMO.Email.EmailExplanationOptions!
+static OfficeIMO.Email.EmailExplanationOptionsFluent.SlowHopThreshold(this OfficeIMO.Email.EmailExplanationOptions! emailExplanationOptions, System.TimeSpan value) -> OfficeIMO.Email.EmailExplanationOptions!
 static OfficeIMO.Email.EmailHeaderFluent.Name(this OfficeIMO.Email.EmailHeader! emailHeader, string! value) -> OfficeIMO.Email.EmailHeader!
 static OfficeIMO.Email.EmailHeaderFluent.RawValue(this OfficeIMO.Email.EmailHeader! emailHeader, string? value) -> OfficeIMO.Email.EmailHeader!
 static OfficeIMO.Email.EmailHeaderFluent.Value(this OfficeIMO.Email.EmailHeader! emailHeader, string! value) -> OfficeIMO.Email.EmailHeader!
@@ -4590,6 +4841,7 @@ static OfficeIMO.Email.EmailRecipientFluent.MapiObjectType(this OfficeIMO.Email.
 static OfficeIMO.Email.EmailRecipientFluent.MapiProperties(this OfficeIMO.Email.EmailRecipient! emailRecipient, System.Collections.Generic.IEnumerable<OfficeIMO.Email.MapiProperty!>! items) -> OfficeIMO.Email.EmailRecipient!
 static OfficeIMO.Email.EmailRecipientFluent.MapiProperty(this OfficeIMO.Email.EmailRecipient! emailRecipient, OfficeIMO.Email.MapiProperty! item) -> OfficeIMO.Email.EmailRecipient!
 static OfficeIMO.Email.EmailRecipientFluent.MapiRowId(this OfficeIMO.Email.EmailRecipient! emailRecipient, int? value) -> OfficeIMO.Email.EmailRecipient!
+static OfficeIMO.Email.EmailReport.TryRead(OfficeIMO.Email.EmailDocument! document, out OfficeIMO.Email.EmailReport? report, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> bool
 static OfficeIMO.Email.EmailSaveOptionsFluent.Base64LineLength(this OfficeIMO.Email.EmailSaveOptions! emailSaveOptions, int value) -> OfficeIMO.Email.EmailSaveOptions!
 static OfficeIMO.Email.EmailSaveOptionsFluent.Configure(this OfficeIMO.Email.EmailSaveOptions! emailSaveOptions, System.Action<OfficeIMO.Email.EmailSaveOptions!>! configure) -> OfficeIMO.Email.EmailSaveOptions!
 static OfficeIMO.Email.EmailSaveOptionsFluent.FileConflict(this OfficeIMO.Email.EmailSaveOptions! emailSaveOptions, OfficeIMO.OfficeFileConflictPolicy value) -> OfficeIMO.Email.EmailSaveOptions!

@@ -111,6 +111,9 @@ OfficeIMO.Email.EmailHtmlInspectionFinding
 OfficeIMO.Email.EmailHtmlInspectionFinding.IsInstructionLike.get -> bool
 OfficeIMO.Email.EmailHtmlInspectionFinding.Kind.get -> string!
 OfficeIMO.Email.EmailHtmlInspectionFinding.Risk.get -> string!
+OfficeIMO.Email.EmailHtmlInspector
+OfficeIMO.Email.EmailHtmlInspector.EmailHtmlInspector() -> void
+OfficeIMO.Email.EmailHtmlInspector.Inspect(string! html, int maxLinks, System.Threading.CancellationToken cancellationToken) -> OfficeIMO.Email.EmailHtmlInspection!
 OfficeIMO.Email.EmailHtmlShareCopy
 OfficeIMO.Email.EmailHtmlShareCopyResult
 OfficeIMO.Email.EmailHtmlShareCopyResult.BodyDiagnosticCodes.get -> System.Collections.Generic.IReadOnlyList<string!>!

@@ -1,0 +1,113 @@
+namespace OfficeIMO.Email;
+
+/// <summary>
+/// Explains a loaded message offline: how it travelled, what authenticates it, and what stands out about its sender, links,
+/// hidden text and attachments.
+/// </summary>
+public static class EmailExplainer {
+    /// <summary>
+    /// Explains an EML or MSG message or a store item. The document is not changed and nothing is opened, run or downloaded.
+    /// Attached messages are not explained; pass their <see cref="EmailAttachment.EmbeddedDocument"/> to explain them.
+    /// </summary>
+    /// <param name="document">Loaded message.</param>
+    /// <param name="options">Keys and an HTML inspector that enable further checks, and limits; or null for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the checks.</param>
+    public static async Task<EmailExplanation> ExplainAsync(EmailDocument document, EmailExplanationOptions? options = null,
+        CancellationToken cancellationToken = default) {
+        ArgumentNullException.ThrowIfNull(document);
+        options ??= new EmailExplanationOptions();
+        options.Validate();
+        cancellationToken.ThrowIfCancellationRequested();
+
+        var findings = new EmailFindingCollector(options.MaxFindingsPerArea);
+        EmailDeliveryPath delivery = EmailDeliveryAnalyzer.Analyze(document, options, findings);
+        EmailSenderSummary sender = EmailSenderAnalyzer.Analyze(document, findings, out string? fromDomain);
+        EmailAuthenticationSummary authentication = await EmailAuthenticationAnalyzer.AnalyzeAsync(document,
+            fromDomain == null ? null : EmailHost.Normalize(fromDomain), options, findings, cancellationToken).ConfigureAwait(false);
+        cancellationToken.ThrowIfCancellationRequested();
+        EmailHtmlInspection? html = InspectHtml(document, options, findings, cancellationToken);
+        int linkCount = EmailLinkAnalyzer.Analyze(document, html, options, findings, cancellationToken);
+        if (html != null) ReportHiddenText(html, findings);
+        IReadOnlyList<EmailAttachmentSummary> attachments = await EmailAttachmentAnalyzer.AnalyzeAsync(document, options, findings,
+            cancellationToken).ConfigureAwait(false);
+        if (EmailReport.TryRead(document, out EmailReport? report, cancellationToken)) DescribeReport(report!, findings);
+        return new EmailExplanation(delivery, authentication, sender, attachments, report, linkCount,
+            findings.BuildFindings(), findings.BuildCoverage());
+    }
+
+    private static EmailHtmlInspection? InspectHtml(EmailDocument document, EmailExplanationOptions options, EmailFindingCollector findings,
+        CancellationToken cancellationToken) {
+        string? body = document.Body.Html;
+        if (string.IsNullOrWhiteSpace(body)) {
+            if (string.IsNullOrWhiteSpace(document.Body.Rtf)) return null;
+            findings.NotChecked(EmailExplanationArea.HiddenText, "The message has an RTF body, which is not checked for hidden text.");
+            findings.Gap(EmailExplanationArea.Links, "The message has an RTF body, whose links are not checked.");
+            return null;
+        }
+        string? reason = options.HtmlInspector == null ? "The HTML body was not checked because no HtmlInspector was supplied."
+            : body!.Length > options.MaxBodyCharacters ? "The HTML body is longer than the configured limit and was not checked." : null;
+        if (reason != null) {
+            findings.NotChecked(EmailExplanationArea.HiddenText, reason);
+            findings.Gap(EmailExplanationArea.Links, reason);
+            return null;
+        }
+        EmailHtmlInspection inspection = options.HtmlInspector!.Inspect(body!, options.MaxLinks == int.MaxValue ? int.MaxValue : options.MaxLinks + 1, cancellationToken)
+            ?? throw new InvalidOperationException("The HtmlInspector returned no result.");
+        if (inspection.IncompleteReason != null) {
+            findings.Gap(EmailExplanationArea.HiddenText, inspection.IncompleteReason);
+            findings.Gap(EmailExplanationArea.Links, inspection.IncompleteReason);
+        }
+        return inspection;
+    }
+
+    private static void ReportHiddenText(EmailHtmlInspection html, EmailFindingCollector findings) {
+        foreach (IGrouping<(string Mechanism, bool IsInstructionLike), EmailHtmlHiddenText> group in html.HiddenText
+            .GroupBy(item => (item.Mechanism, item.IsInstructionLike))) {
+            EmailHtmlHiddenText first = group.First();
+            findings.Add("EMAIL_HTML_HIDDEN_TEXT", EmailExplanationArea.HiddenText,
+                group.Key.IsInstructionLike ? OfficeDiagnosticSeverity.Warning : OfficeDiagnosticSeverity.Information,
+                EmailFindingBasis.MessageContent,
+                group.Key.IsInstructionLike
+                    ? "The HTML body contains text that a reader does not see and that reads like instructions to a program or an assistant."
+                    : "The HTML body contains text that a reader does not see. Newsletters use this for preview text, and it can also hide content from readers or filters.",
+                first.Location == null ? "body/html" : "body/html" + (first.Location[0] == '/' ? string.Empty : "/") + first.Location,
+                ("mechanism", group.Key.Mechanism), ("text", first.Text),
+                ("characters", group.Sum(item => (long)item.Length).ToString(CultureInfo.InvariantCulture)),
+                ("occurrences", group.Count().ToString(CultureInfo.InvariantCulture)));
+        }
+    }
+
+    private static void DescribeReport(EmailReport report, EmailFindingCollector findings) {
+        const EmailExplanationArea area = EmailExplanationArea.Report;
+        foreach (EmailDiagnostic diagnostic in report.Diagnostics) {
+            if (diagnostic.Code is "EMAIL_REPORT_CONTENT_NOT_LOADED" or "EMAIL_REPORT_TRUNCATED" or "EMAIL_REPORT_EMPTY" or "EMAIL_LIMIT_EXCEEDED") {
+                findings.Gap(area, diagnostic.Message);
+            }
+        }
+        if (report.DeliveryStatus is { } delivery) {
+            int failed = delivery.Recipients.Count(recipient => recipient.Action == EmailDeliveryAction.Failed);
+            int delayed = delivery.Recipients.Count(recipient => recipient.Action == EmailDeliveryAction.Delayed);
+            EmailDeliveryStatusRecipient? example = delivery.Recipients.FirstOrDefault(recipient => recipient.Action == EmailDeliveryAction.Failed)
+                ?? delivery.Recipients.FirstOrDefault();
+            findings.Information("EMAIL_REPORT_DELIVERY_STATUS", area, EmailFindingBasis.MessageContent,
+                failed > 0 ? "This is a delivery report. It states that delivery failed for at least one recipient."
+                    : delayed > 0 ? "This is a delivery report. It states that delivery is delayed for at least one recipient."
+                    : "This is a delivery report.",
+                "report", ("recipients", delivery.Recipients.Count.ToString(CultureInfo.InvariantCulture)),
+                ("failed", failed.ToString(CultureInfo.InvariantCulture)), ("delayed", delayed.ToString(CultureInfo.InvariantCulture)),
+                ("recipient", (example?.FinalRecipient ?? example?.OriginalRecipient)?.Value), ("status", example?.Status),
+                ("diagnostic", example?.DiagnosticCode?.Value), ("reportedBy", delivery.ReportingMta?.Value));
+        } else if (report.Disposition is { } disposition) {
+            findings.Information("EMAIL_REPORT_DISPOSITION", area, EmailFindingBasis.MessageContent,
+                disposition.Disposition == EmailDispositionType.Displayed
+                    ? "This is a read receipt. It states that the message was displayed, which does not show that anyone read it."
+                    : "This is a receipt that states what happened to a message at its recipient.",
+                "report", ("disposition", disposition.Disposition.ToString()), ("recipient", disposition.FinalRecipient?.Value),
+                ("originalMessageId", disposition.OriginalMessageId));
+        } else if (report.Feedback is { } feedback) {
+            findings.Information("EMAIL_REPORT_FEEDBACK", area, EmailFindingBasis.MessageContent,
+                "This is an abuse report about another message.",
+                "report", ("type", feedback.FeedbackTypeText), ("sourceIp", feedback.SourceIp), ("reportedBy", feedback.UserAgent));
+        }
+    }
+}

@@ -1,0 +1,165 @@
+namespace OfficeIMO.Email;
+
+/// <summary>Verifies signatures through the existing DKIM and ARC verifiers and compares them with what header fields state.</summary>
+internal static class EmailAuthenticationAnalyzer {
+    private const EmailExplanationArea Area = EmailExplanationArea.Authentication;
+
+    internal static async Task<EmailAuthenticationSummary> AnalyzeAsync(EmailDocument document, string? fromDomain,
+        EmailExplanationOptions options, EmailFindingCollector findings, CancellationToken cancellationToken) {
+        List<EmailAuthenticationClaim> claims = ReadClaims(document, options, findings);
+        ReportFailingClaims(claims, findings);
+
+        if (options.KeyResolver == null || options.SignatureVerifier == null) {
+            findings.Gap(Area, "No signature was verified here because no key resolver and signature verifier were supplied.");
+            return new EmailAuthenticationSummary(EmailSignatureVerificationStatus.NotRequested, null, null, claims);
+        }
+        if (document.Format != EmailFileFormat.Eml || document.RawSource == null) {
+            findings.Gap(Area, "No signature was verified here because the original message bytes are not available. " +
+                "Load an EML message with PreserveRawSource enabled.");
+            return new EmailAuthenticationSummary(EmailSignatureVerificationStatus.SourceUnavailable, null, null, claims);
+        }
+        if (document.RawSourceModelFingerprint != null && !EmailDocumentStateFingerprint.Matches(document, document.RawSourceModelFingerprint)) {
+            findings.Gap(Area, "No signature was verified here because the message was edited after it was loaded.");
+            return new EmailAuthenticationSummary(EmailSignatureVerificationStatus.SourceUnavailable, null, null, claims);
+        }
+
+        EmailDkimVerificationResult dkim = await EmailDkim.VerifyAsync(document, options.KeyResolver, options.SignatureVerifier,
+            options.Authentication, cancellationToken).ConfigureAwait(false);
+        EmailArcVerificationResult arc = await EmailArc.VerifyAsync(document, options.KeyResolver, options.SignatureVerifier,
+            options.Authentication, cancellationToken).ConfigureAwait(false);
+        foreach (EmailDiagnostic diagnostic in dkim.Diagnostics.Concat(arc.Diagnostics)) {
+            if (diagnostic.Severity != OfficeDiagnosticSeverity.Information) findings.Gap(Area, diagnostic.Message);
+        }
+        ReportDkim(dkim, fromDomain, findings);
+        ReportArc(arc, findings);
+        ReportConflicts(claims, dkim, findings);
+        return new EmailAuthenticationSummary(EmailSignatureVerificationStatus.Performed, dkim, arc, claims);
+    }
+
+    private static List<EmailAuthenticationClaim> ReadClaims(EmailDocument document, EmailExplanationOptions options,
+        EmailFindingCollector findings) {
+        var claims = new List<EmailAuthenticationClaim>();
+        for (int index = 0; index < document.Headers.Count; index++) {
+            EmailHeader header = document.Headers[index];
+            string? name = header.Name.Equals("Authentication-Results", StringComparison.OrdinalIgnoreCase) ? "Authentication-Results"
+                : header.Name.Equals("ARC-Authentication-Results", StringComparison.OrdinalIgnoreCase) ? "ARC-Authentication-Results" : null;
+            if (name == null) continue;
+            if (claims.Count >= options.MaxAuthenticationHeaders) {
+                findings.Gap(Area, "The message has more Authentication-Results header fields than the configured limit; the lowest were not read.");
+                break;
+            }
+            claims.Add(EmailAuthenticationResultsParser.Parse(name, index, header.RawValue ?? header.Value));
+        }
+        return claims;
+    }
+
+    private static void ReportFailingClaims(List<EmailAuthenticationClaim> claims, EmailFindingCollector findings) {
+        foreach (EmailAuthenticationClaim claim in claims) {
+            foreach (EmailAuthenticationClaimResult result in claim.Results) {
+                if (result.Result is not ("fail" or "softfail" or "hardfail")) continue;
+                findings.Warning("EMAIL_AUTH_CLAIM_FAILED", Area, EmailFindingBasis.HeaderClaim,
+                    "A header field states that the " + EmailFindingCollector.Clean(result.Method.ToUpperInvariant()) +
+                    " check failed at another server. This was not checked here.",
+                    Location(claim.HeaderIndex), ("header", claim.HeaderName), ("server", claim.AuthenticationServer),
+                    ("result", result.Method + "=" + result.Result), ("reason", result.Reason),
+                    ("domain", FindDomain(result)));
+            }
+        }
+    }
+
+    private static void ReportDkim(EmailDkimVerificationResult dkim, string? fromDomain, EmailFindingCollector findings) {
+        if (dkim.Signatures.Count == 0) {
+            if (dkim.Diagnostics.All(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Information)) {
+                findings.Information("EMAIL_AUTH_DKIM_NONE", Area, EmailFindingBasis.MessageContent,
+                    "The message has no DKIM signature.", "headers");
+            }
+            return;
+        }
+        foreach (EmailDkimSignatureResult signature in dkim.Signatures) {
+            string location = Location(signature.HeaderIndex);
+            if (signature.Result == EmailDkimResult.Fail) {
+                findings.Warning("EMAIL_AUTH_DKIM_FAILED", Area, EmailFindingBasis.VerifiedHere,
+                    "A DKIM signature was checked here and does not match. The message was changed after it was signed, the signature expired, or it is not genuine.",
+                    location, ("domain", signature.Domain), ("selector", signature.Selector),
+                    ("reason", signature.FailureReason.ToString()), ("details", signature.Message));
+            } else if (!signature.IsPass) {
+                findings.Information("EMAIL_AUTH_DKIM_NOT_VERIFIED", Area, EmailFindingBasis.VerifiedHere,
+                    "A DKIM signature could not be verified here, so it says nothing about the message.",
+                    location, ("domain", signature.Domain), ("selector", signature.Selector),
+                    ("result", signature.Result.ToString()), ("reason", signature.FailureReason.ToString()), ("details", signature.Message));
+            } else {
+                findings.Information("EMAIL_AUTH_DKIM_PASSED", Area, EmailFindingBasis.VerifiedHere,
+                    "A DKIM signature was verified here. It shows that the signing domain sent the signed content, not that the content is trustworthy.",
+                    location, ("domain", signature.Domain), ("selector", signature.Selector));
+                if (signature.UnsignedBodyBytes > 0) {
+                    findings.Warning("EMAIL_AUTH_DKIM_PARTIAL_BODY", Area, EmailFindingBasis.VerifiedHere,
+                        "A valid DKIM signature covers only the beginning of the body. Anyone could have added the rest.",
+                        location, ("domain", signature.Domain),
+                        ("unsignedBytes", signature.UnsignedBodyBytes.ToString(CultureInfo.InvariantCulture)));
+                }
+            }
+        }
+        string[] passing = dkim.Signatures.Where(signature => signature.IsPass && signature.Domain != null)
+            .Select(signature => signature.Domain!).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        if (fromDomain != null && passing.Length > 0 && !passing.Any(domain => EmailHost.AreRelated(EmailHost.Normalize(domain), fromDomain))) {
+            findings.Information("EMAIL_AUTH_DKIM_OTHER_DOMAIN", Area, EmailFindingBasis.VerifiedHere,
+                "The verified DKIM signatures belong to other domains than the From address, so they do not confirm the author.",
+                "headers/from", ("fromDomain", fromDomain), ("signingDomains", string.Join(", ", passing)));
+        }
+    }
+
+    private static void ReportArc(EmailArcVerificationResult arc, EmailFindingCollector findings) {
+        string? newest = arc.Sets.Count == 0 ? null : arc.Sets[arc.Sets.Count - 1].Seal?.Domain;
+        if (arc.Status == EmailArcChainStatus.Fail) {
+            findings.Warning("EMAIL_AUTH_ARC_FAILED", Area, EmailFindingBasis.VerifiedHere,
+                "The ARC chain that records earlier authentication results was checked here and is broken.",
+                "headers/arc", ("reason", arc.FailureReason.ToString()), ("details", arc.Message));
+        } else if (arc.Status == EmailArcChainStatus.Pass) {
+            findings.Information("EMAIL_AUTH_ARC_PASSED", Area, EmailFindingBasis.VerifiedHere,
+                "The ARC chain was verified here. The results it records are only as reliable as the servers that sealed it.",
+                "headers/arc", ("sealedBy", newest), ("sets", arc.Sets.Count.ToString(CultureInfo.InvariantCulture)));
+        } else if (arc.Status == EmailArcChainStatus.NotVerified) {
+            findings.Information("EMAIL_AUTH_ARC_NOT_VERIFIED", Area, EmailFindingBasis.VerifiedHere,
+                "The ARC chain could not be verified here.", "headers/arc", ("reason", arc.FailureReason.ToString()), ("details", arc.Message));
+        }
+    }
+
+    // A forwarder can change a message after an honest check, so a conflict is evidence, not proof of a forged field.
+    private static void ReportConflicts(List<EmailAuthenticationClaim> claims, EmailDkimVerificationResult dkim, EmailFindingCollector findings) {
+        foreach (EmailAuthenticationClaim claim in claims) {
+            foreach (EmailAuthenticationClaimResult result in claim.Results) {
+                if (result.Method != "dkim" || result.Result != "pass") continue;
+                string? domain = FindDomain(result);
+                if (domain == null) continue;
+                string host = EmailHost.Normalize(domain);
+                EmailDkimSignatureResult[] same = dkim.Signatures
+                    .Where(signature => signature.Domain != null && EmailHost.AreRelated(EmailHost.Normalize(signature.Domain), host)).ToArray();
+                // Forwarders remove signatures that earlier ARC sets still describe.
+                if (same.Length == 0 && claim.ArcInstance != null) continue;
+                bool contradicted = same.Length == 0
+                    ? dkim.Diagnostics.All(diagnostic => diagnostic.Severity == OfficeDiagnosticSeverity.Information)
+                    : same.All(signature => signature.Result == EmailDkimResult.Fail);
+                if (!contradicted) continue;
+                findings.Warning("EMAIL_AUTH_CLAIM_CONFLICT", Area, EmailFindingBasis.VerifiedHere,
+                    same.Length == 0
+                        ? "A header field states that a DKIM signature passed, but the message has no signature from that domain."
+                        : "A header field states that a DKIM signature passed, but the same signature failed here.",
+                    Location(claim.HeaderIndex), ("header", claim.HeaderName), ("server", claim.AuthenticationServer), ("domain", domain));
+            }
+        }
+    }
+
+    private static string? FindDomain(EmailAuthenticationClaimResult result) {
+        string[] names = result.Method == "dkim"
+            ? new[] { "header.d", "header.i" }
+            : new[] { "header.from", "smtp.mailfrom", "smtp.helo", "header.d" };
+        foreach (string name in names) {
+            string? value = result.Properties.FirstOrDefault(property => property.Name == name)?.Value;
+            if (string.IsNullOrEmpty(value)) continue;
+            return value!.Substring(value.LastIndexOf('@') + 1);
+        }
+        return null;
+    }
+
+    private static string Location(int headerIndex) => "headers[" + headerIndex.ToString(CultureInfo.InvariantCulture) + "]";
+}

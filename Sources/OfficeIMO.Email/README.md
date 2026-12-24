@@ -622,6 +622,79 @@ for one selector, never passes. Signatures with an `l=` body length limit are ev
 failures report `TempError` (DKIM) or `NotVerified` (ARC), never a failure or a pass. Bare LF line endings from files
 saved on disk are treated as CRLF and reported in the diagnostics.
 
+## Explain a message
+
+`EmailExplainer.ExplainAsync` takes a loaded EML or MSG message or a store item and describes how it travelled, what
+authenticates it and what stands out. It works offline, changes nothing and never says whether a message is safe: every
+finding is an observation with a stable code, a severity, a sentence in plain language and its evidence.
+
+```csharp
+using OfficeIMO.Email;
+using OfficeIMO.Security;
+
+EmailDocument message = EmailDocument.Load("received.eml", new EmailLoadOptions { PreserveRawSource = true });
+EmailExplanation explanation = await EmailExplainer.ExplainAsync(message, new EmailExplanationOptions {
+    HtmlInspector = new EmailHtmlInspector(),                 // OfficeIMO.Email.Html: links and hidden text in HTML
+    KeyResolver = new EmailDkimStaticKeyResolver()            // your DKIM and ARC keys
+        .Add("selector1", "example.com", "v=DKIM1; k=rsa; p=MIIBIjANBgkq..."),
+    SignatureVerifier = OfficeSecurityProvider.Default        // OfficeIMO.Security
+});
+
+foreach (EmailDeliveryHop hop in explanation.Delivery.Hops)
+    Console.WriteLine($"{hop.From} -> {hop.By}: {hop.Delay}");
+foreach (EmailFinding finding in explanation.Findings)
+    Console.WriteLine($"{finding.Severity} {finding.Code}: {finding.Message}");
+foreach (EmailExplanationCoverage area in explanation.Coverage.Where(area => area.Status != EmailExplanationStatus.Completed))
+    Console.WriteLine($"{area.Area}: {area.Message}");
+```
+
+All options are optional. `Coverage` names each area that was checked only partly or not at all, such as an HTML body
+without an `HtmlInspector` or a message above a limit, so an empty list of findings is never mistaken for a full check.
+The result serializes with `System.Text.Json`.
+
+`EmailFinding.Basis` keeps three kinds of evidence apart:
+
+- `VerifiedHere`: a signature was checked in this call with your keys. It needs an unedited EML message loaded with
+  `PreserveRawSource`.
+- `HeaderClaim`: an `Authentication-Results` field states it. Anyone can add such a field, so trust it only from your own
+  mail server.
+- `MessageContent`: read from the message itself. The delivery path is of this kind too, because a sender can add
+  `Received` fields.
+
+| Codes | What they report |
+| --- | --- |
+| `EMAIL_DELIVERY_NO_PATH`, `EMAIL_DELIVERY_DATE_MISSING`, `EMAIL_DELIVERY_DATE_INVALID`, `EMAIL_DELIVERY_DATE_ORDER`, `EMAIL_DELIVERY_SLOW_HOP` | Missing path, unreadable or contradicting dates, and hops slower than `SlowHopThreshold` |
+| `EMAIL_AUTH_CLAIM_FAILED` | A header field states that a check failed elsewhere |
+| `EMAIL_AUTH_DKIM_NONE`, `EMAIL_AUTH_DKIM_PASSED`, `EMAIL_AUTH_DKIM_FAILED`, `EMAIL_AUTH_DKIM_NOT_VERIFIED`, `EMAIL_AUTH_DKIM_PARTIAL_BODY`, `EMAIL_AUTH_DKIM_OTHER_DOMAIN` | DKIM signatures checked here, and whether they belong to the author's domain |
+| `EMAIL_AUTH_ARC_PASSED`, `EMAIL_AUTH_ARC_FAILED`, `EMAIL_AUTH_ARC_NOT_VERIFIED`, `EMAIL_AUTH_CLAIM_CONFLICT` | ARC chain checked here, and header fields that contradict the DKIM result |
+| `EMAIL_SENDER_FROM_MISSING`, `EMAIL_SENDER_MULTIPLE_FROM`, `EMAIL_SENDER_REPLY_TO_DIFFERS`, `EMAIL_SENDER_SENDER_DIFFERS`, `EMAIL_SENDER_RETURN_PATH_DIFFERS`, `EMAIL_SENDER_NAME_HAS_OTHER_ADDRESS` | Sender fields that disagree, and display names that contain another address |
+| `EMAIL_SENDER_HOST_MIXED_SCRIPT`, `EMAIL_SENDER_HOST_INTERNATIONAL`, `EMAIL_LINK_HOST_MIXED_SCRIPT`, `EMAIL_LINK_HOST_INTERNATIONAL` | Host names that mix alphabets or use international characters |
+| `EMAIL_LINK_TEXT_HOST_DIFFERS`, `EMAIL_LINK_IP_HOST`, `EMAIL_LINK_CREDENTIALS` | Links whose text names another host, that open an IP address, or that have a user name before the host |
+| `EMAIL_HTML_HIDDEN_TEXT` | Text a reader does not see; a warning when it reads like instructions to a program or an assistant |
+| `EMAIL_ATTACHMENT_EXTENSION_MISMATCH`, `EMAIL_ATTACHMENT_TYPE_MISMATCH`, `EMAIL_ATTACHMENT_DOUBLE_EXTENSION`, `EMAIL_ATTACHMENT_EXECUTABLE`, `EMAIL_ATTACHMENT_MACRO_CAPABLE`, `EMAIL_ATTACHMENT_HAS_MACROS` | Attachments whose content, name and declared type disagree, and files that can run code |
+| `EMAIL_REPORT_DELIVERY_STATUS`, `EMAIL_REPORT_DISPOSITION`, `EMAIL_REPORT_FEEDBACK` | The message is a delivery report, a read receipt or an abuse report |
+
+Ordinary mail produces findings too. Newsletters hide preview text, link-tracking services make link text and target
+differ, and mail services send with their own return path. Content is recognized by its signature for common document,
+archive, picture and program formats. Files inside archives are not examined, and attached messages are explained only
+when you pass their `EmbeddedDocument`.
+
+## Read delivery reports, read receipts and abuse reports
+
+`EmailReport.TryRead` reads the machine-readable part of a report message: delivery status (RFC 3464), read receipts
+(RFC 8098) and abuse reports (RFC 5965).
+
+```csharp
+if (EmailReport.TryRead(message, out EmailReport? report) && report!.DeliveryStatus is { } delivery) {
+    foreach (EmailDeliveryStatusRecipient recipient in delivery.Recipients)
+        Console.WriteLine($"{recipient.FinalRecipient?.Value}: {recipient.Action} {recipient.Status} {recipient.DiagnosticCode?.Value}");
+}
+```
+
+`Disposition` and `Feedback` hold the other two kinds, and `OriginalHeaders` the headers of the message the report is
+about when it includes them. Each report also keeps all its fields in order, including extensions. Reports are as easy to
+forge as any other message. Outlook's own non-delivery items, which hold MAPI properties instead of a report part, are not read.
+
 ## OpenPGP
 
 `EmailPgp.Verify` checks PGP/MIME `multipart/signed` messages (RFC 3156) over the exact bytes of the signed part, and
