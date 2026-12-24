@@ -17,6 +17,8 @@ public sealed class PdfWatermarkOptions : IPdfOperationCancellation {
 
     object IPdfOperationCancellation.CloneForOperation() => MemberwiseClone();
 
+    private PdfCreateOptions? _renderingOptions;
+
     /// <summary>Stable identifier for this watermark. Reusing it revises the existing watermark; use a new identifier to add another.</summary>
     public string Id { get; set; } = Guid.NewGuid().ToString("N");
     /// <summary>Text to draw when <see cref="ImageBytes"/> is null.</summary>
@@ -57,6 +59,17 @@ public sealed class PdfWatermarkOptions : IPdfOperationCancellation {
 
     /// <summary>Text color. Image pixels retain their own colors.</summary>
     public global::OfficeIMO.OfficeColor Color { get; set; } = global::OfficeIMO.OfficeColor.FromNormalizedRgb(0.5D, 0.5D, 0.5D);
+
+    /// <summary>
+    /// Optional rendering defaults used to draw the watermark on an existing page, for example embedded fonts for text the
+    /// standard fonts can't write. Page size and margins come from the page. A watermark for new pages uses the document's own options.
+    /// </summary>
+    public PdfCreateOptions? RenderingOptions {
+        get => _renderingOptions?.Clone();
+        set => _renderingOptions = value?.Clone();
+    }
+
+    internal PdfCreateOptions? RenderingOptionsSnapshot => _renderingOptions?.Clone();
 
     /// <summary>
     /// Creates an image watermark sized to the image as displayed, one point per pixel. EXIF orientations
@@ -101,8 +114,8 @@ public sealed class PdfWatermarkOptions : IPdfOperationCancellation {
 
     internal void ValidateForComposition(string parameterName) {
         Validate();
-        if (TargetPages is not null || X.HasValue || Y.HasValue)
-            throw new ArgumentException("A watermark for new pages is centered on every page of its slot; TargetPages, X and Y apply only when stamping existing pages.", parameterName);
+        if (TargetPages is not null || X.HasValue || Y.HasValue || _renderingOptions is not null)
+            throw new ArgumentException("A watermark for new pages is centered on every page of its slot; TargetPages, X, Y and RenderingOptions apply only when stamping existing pages.", parameterName);
     }
 
     internal PdfTextWatermark? ToTextWatermark() => ImageBytes is not null ? null : new PdfTextWatermark(Text) {

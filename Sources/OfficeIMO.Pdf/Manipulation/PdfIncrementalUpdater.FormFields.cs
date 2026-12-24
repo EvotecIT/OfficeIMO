@@ -97,6 +97,7 @@ internal static partial class PdfIncrementalUpdater {
 
         var remaining = new HashSet<string>(fieldValues.Keys, StringComparer.Ordinal);
         var changedObjectNumbers = new HashSet<int>();
+        PdfFormFillerOptions? appearanceOptions = effectiveOptions.CreateAppearanceOptions();
         int inheritedFlags = 0;
         int nextObjectNumber = objects.Keys.Count == 0 ? 1 : objects.Keys.Max() + 1;
         int helveticaFontObjectNumber = 0;
@@ -120,6 +121,7 @@ internal static partial class PdfIncrementalUpdater {
                 remaining,
                 changedObjectNumbers,
                 generateAppearanceStreams,
+                appearanceOptions,
                 new HashSet<int>(),
                 ref nextObjectNumber,
                 ref helveticaFontObjectNumber,
@@ -301,6 +303,7 @@ internal static partial class PdfIncrementalUpdater {
         HashSet<string> remaining,
         HashSet<int> changedObjectNumbers,
         bool generateAppearanceStreams,
+        PdfFormFillerOptions? appearanceOptions,
         HashSet<int> visited,
         ref int nextObjectNumber,
         ref int helveticaFontObjectNumber,
@@ -356,7 +359,7 @@ internal static partial class PdfIncrementalUpdater {
                         maximumVisibleTextCharacters, cancellationToken);
                 }
                 SetIncrementalTextWidgetAppearances(objects, field, preparedValue.AppearanceValue, fieldFlags, fieldQuadding, fieldMaxLength,
-                    defaultResources, defaultAppearance, preparedValue.ForceMultilineAppearance, changedObjectNumbers, new HashSet<int>(),
+                    defaultResources, defaultAppearance, preparedValue.ForceMultilineAppearance, appearanceOptions, changedObjectNumbers, new HashSet<int>(),
                     ref nextObjectNumber, ref helveticaFontObjectNumber, choiceAppearance, maximumDecodedBytes, maximumVisibleTextCharacters, cancellationToken);
             }
 
@@ -374,7 +377,7 @@ internal static partial class PdfIncrementalUpdater {
         for (int i = 0; i < kids.Items.Count; i++) {
 
             UpdateFormField(objects, kids.Items[i], kidsContainerObjectNumber, fullName, fieldType, fieldFlags, fieldQuadding, fieldMaxLength,
-                defaultResources, defaultAppearance, fieldOptions, fieldValues, remaining, changedObjectNumbers, generateAppearanceStreams, visited,
+                defaultResources, defaultAppearance, fieldOptions, fieldValues, remaining, changedObjectNumbers, generateAppearanceStreams, appearanceOptions, visited,
                 ref nextObjectNumber, ref helveticaFontObjectNumber, maximumDecodedBytes, maximumVisibleTextCharacters, cancellationToken);
         }
     }
@@ -390,6 +393,7 @@ internal static partial class PdfIncrementalUpdater {
         PdfDictionary? inheritedDefaultResources,
         string? inheritedDefaultAppearance,
         bool forceMultilineAppearance,
+        PdfFormFillerOptions? appearanceOptions,
         HashSet<int> changedObjectNumbers,
         HashSet<int> visited,
         ref int nextObjectNumber,
@@ -418,12 +422,15 @@ internal static partial class PdfIncrementalUpdater {
             objects[appearanceObjectNumber] = new PdfIndirectObject(
                 appearanceObjectNumber,
                 0,
-                PdfFormFiller.ApplyWidgetRotation(CreateIncrementalTextAppearanceStream(objects, defaultResources, widgetAppearanceResources, widgetPageResources, defaultAppearance, value, width, height, style, fontSize, ref nextObjectNumber, ref helveticaFontObjectNumber, choiceAppearance, maximumDecodedBytes, maximumMeasurementCharacters, cancellationToken), turn, width, height));
+                PdfFormFiller.ApplyWidgetRotation(CreateIncrementalTextAppearanceStream(objects, defaultResources, widgetAppearanceResources, widgetPageResources, defaultAppearance, value, width, height, style, fontSize, appearanceOptions, ref nextObjectNumber, ref helveticaFontObjectNumber, choiceAppearance, maximumDecodedBytes, maximumMeasurementCharacters, cancellationToken), turn, width, height));
 
             var appearance = new PdfDictionary();
             appearance.Items["N"] = new PdfReference(appearanceObjectNumber, 0);
             field.Items["AP"] = appearance;
-            changedObjectNumbers.Add(appearanceObjectNumber);
+            // The appearance and any font embedded for it are new objects, numbered from here on.
+            for (int added = appearanceObjectNumber; added < nextObjectNumber; added++) {
+                if (objects.ContainsKey(added)) changedObjectNumbers.Add(added);
+            }
             if (helveticaFontObjectNumber > 0) {
                 changedObjectNumbers.Add(helveticaFontObjectNumber);
             }
@@ -443,7 +450,7 @@ internal static partial class PdfIncrementalUpdater {
 
             if (ResolveObject(objects, kidObject) is PdfDictionary kid) {
                 SetIncrementalTextWidgetAppearances(objects, kid, value, fieldFlags, fieldQuadding, fieldMaxLength, defaultResources,
-                    defaultAppearance, forceMultilineAppearance, changedObjectNumbers, visited, ref nextObjectNumber,
+                    defaultAppearance, forceMultilineAppearance, appearanceOptions, changedObjectNumbers, visited, ref nextObjectNumber,
                     ref helveticaFontObjectNumber, choiceAppearance, maximumDecodedBytes, maximumMeasurementCharacters, cancellationToken);
                 if (kidObjectNumber.HasValue) {
                     changedObjectNumbers.Add(kidObjectNumber.Value);
@@ -537,6 +544,7 @@ internal static partial class PdfIncrementalUpdater {
         double height,
         PdfFormFieldStyle style,
         double fontSize,
+        PdfFormFillerOptions? appearanceOptions,
         ref int nextObjectNumber,
         ref int helveticaFontObjectNumber, PdfFormFiller.ChoiceAppearanceData? choiceAppearance, int maximumDecodedBytes,
         int maximumMeasurementCharacters, CancellationToken cancellationToken) {
@@ -549,7 +557,7 @@ internal static partial class PdfIncrementalUpdater {
 
         string effectiveAppearance = "/" + fontResourceName + " " + fontSize.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture) + " Tf";
         return PdfFormFiller.CreateUpdatedTextWidgetAppearance(objects, resources, widgetAppearanceResources, widgetPageResources, effectiveAppearance, value,
-            width, height, style, fontSize, choiceAppearance, ref nextObjectNumber, maximumDecodedBytes, maximumMeasurementCharacters, cancellationToken);
+            width, height, style, fontSize, choiceAppearance, appearanceOptions, ref nextObjectNumber, maximumDecodedBytes, maximumMeasurementCharacters, cancellationToken);
     }
 
     private static PdfStream CreateIncrementalButtonAppearanceStream(double width, double height, bool selected, bool isRadioButton, PdfFormFieldStyle? style = null) {

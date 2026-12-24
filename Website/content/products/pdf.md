@@ -54,6 +54,8 @@ The [browser document workspace](/browser/inspect-pdf/) runs a focused set of `O
 |---|---|
 | [Inspect](/pdf/inspect/) | Page, encryption, form, annotation, attachment, active-content, signature-marker, and rewrite-readiness evidence |
 | Organize | [Merge PDFs](/pdf/merge/), [split PDFs](/pdf/split/), [extract PDF pages](/pdf/extract-pages/), [delete PDF pages](/pdf/delete-pages/), [reorder PDF pages](/pdf/reorder-pages/), and [rotate PDF pages](/pdf/rotate-pages/) without changing the selected source files |
+| Create | [Images to PDF](/pdf/images-to-pdf/), one picture per page |
+| Edit | [Page numbers](/pdf/add-page-numbers/), [watermarks](/pdf/add-watermark/), a [handwritten signature](/pdf/sign-pdf/) and [form filling](/pdf/fill-form/), saved in a new copy |
 | [Optimize](/pdf/optimize/) | Deterministic lossless optimization and Fast Web View profiles without rasterizing pages |
 | Protect or unlock | [AES-256 Standard password protection](/pdf/protect/), or a [separate unprotected copy](/pdf/unlock/) |
 | [Redact](/pdf/redact/) | Literal text removal followed by checks of extracted text, encoded strings, and decoded streams |

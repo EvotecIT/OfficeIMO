@@ -466,7 +466,8 @@
           "/css/browser-tool.css"
         ],
         "Js": [
-          "/js/browser-pages.js"
+          "/js/browser-pages.js",
+          "/js/browser-stage.js"
         ]
       }
     ],

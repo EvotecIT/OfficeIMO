@@ -47,4 +47,23 @@ public sealed class PdfFormSubsetAppearanceTests {
         Assert.Contains("ZX91", string.Concat(text.Where(character => !char.IsWhiteSpace(character))), StringComparison.Ordinal);
         Assert.Equal(original, source.ToBytes());
     }
+
+    [Fact]
+    public void AppendedAnswerEmbedsTheSuppliedFontAndKeepsTheOriginalBytes() {
+        using PdfDocument source = PdfDocument.Create().TextField("inspector", width: OfficeLength.Points(280));
+        byte[] original = source.ToBytes();
+        using PdfDocument document = PdfDocument.Load(original);
+        document.Forms.AppendRevision(new Dictionary<string, string> { ["inspector"] = "Gęślą" }, new PdfIncrementalFormFieldUpdateOptions {
+            GenerateAppearanceStreams = true,
+            AppearanceFontFamily = new PdfEmbeddedFontFamily("Answers", File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Typography", "Carlito-Regular.ttf")))
+        });
+
+        byte[] filled = document.ToBytes();
+        Assert.Equal(original, filled.Take(original.Length));
+        using PdfDocument flattened = PdfDocument.Load(filled);
+        flattened.Forms.Flatten();
+        // The painted answer proves that the appended font was written, not only the field value.
+        using var independent = UglyToad.PdfPig.PdfDocument.Open(flattened.ToBytes());
+        Assert.Contains("Gęślą", independent.GetPage(1).Text, StringComparison.Ordinal);
+    }
 }

@@ -7,7 +7,7 @@ namespace OfficeIMO.Web.Converter.Engine;
 
 /// <summary>Worker-local state: staged inputs, the latest artifacts, and state a follow-up action needs.</summary>
 internal sealed class ToolSession {
-    internal const int MaxInputs = BrowserPdfToolService.MaxPdfFiles;
+    internal const int MaxInputs = BrowserPdfToolService.MaxImageFiles;
     private readonly SelectedDocument?[] _inputs = new SelectedDocument?[MaxInputs];
     private readonly List<BrowserConversionArtifact> _artifacts = [];
     // Keep PDF-specific types out of generic cache operations: text-only workers do not load the PDF assembly.

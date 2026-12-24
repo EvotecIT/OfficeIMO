@@ -40,6 +40,7 @@ public sealed partial class PdfDocumentStamper {
             CancellationToken = snapshot.CancellationToken,
             ContentIdentifier = snapshot.Id,
             WatermarkSettings = snapshot,
+            RenderingOptions = snapshot.RenderingOptionsSnapshot,
             TargetPages = snapshot.TargetPages, Opacity = snapshot.Opacity, BehindContent = snapshot.BehindContent
         }, null, cancellationToken: cancellationToken));
     }

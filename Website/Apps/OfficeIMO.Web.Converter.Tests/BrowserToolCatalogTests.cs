@@ -101,6 +101,33 @@ public sealed class BrowserToolCatalogTests {
                         case ("pdf", "rotation"):
                             Assert.Contains(value, new[] { "90", "180", "270" });
                             break;
+                        case ("pdf", "paper"):
+                            Assert.Contains(value, new[] { "a4", "letter", "image" });
+                            break;
+                        case ("pdf", "margin"):
+                            Assert.Contains(value, new[] { "none", "small", "large" });
+                            break;
+                        case ("pdf", "position"):
+                            Assert.Matches("^(top|bottom)-(left|center|right)$", value);
+                            break;
+                        case ("pdf", "format"):
+                            Assert.Contains(value, new[] { "number", "number-of", "page", "page-of" });
+                            break;
+                        case ("pdf", "kind"):
+                            Assert.Contains(value, new[] { "text", "picture" });
+                            break;
+                        case ("pdf", "color"):
+                            Assert.Contains(value, new[] { "gray", "red", "blue" });
+                            break;
+                        case ("pdf", "size"):
+                            Assert.Contains(value, new[] { "small", "medium", "large" });
+                            break;
+                        case ("pdf", "direction"):
+                            Assert.Contains(value, new[] { "diagonal", "straight" });
+                            break;
+                        case ("pdf", "layer"):
+                            Assert.Contains(value, new[] { "over", "behind" });
+                            break;
                         default:
                             Assert.Fail($"{tool.GetProperty("id").GetString()} has an unchecked choice option '{id}'. Add it to this test.");
                             break;
