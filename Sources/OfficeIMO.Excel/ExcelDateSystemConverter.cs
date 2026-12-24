@@ -132,7 +132,7 @@ namespace OfficeIMO.Excel {
         /// The double product is correctly rounded, so it can only land on a half when the exact product is close to
         /// one; that case is decided exactly.
         /// </summary>
-        private static long RoundFractionToMilliseconds(double fraction) {
+        internal static long RoundFractionToMilliseconds(double fraction) {
             double product = fraction * MillisecondsPerDay;
             double floor = Math.Floor(product);
             long milliseconds = (long)floor;
