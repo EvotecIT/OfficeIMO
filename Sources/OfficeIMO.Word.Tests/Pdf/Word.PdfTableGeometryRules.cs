@@ -110,6 +110,23 @@ public partial class Word {
         Assert.Equal(8D, TextFlowWord(pdf, "LINE8").Y - TextFlowWord(pdf, "ROW1").Y, 0);
     }
 
+    // The first cell's text starts where the table's edge would without its default indent; the last cell's text
+    // ends on the right margin.
+    [Fact]
+    public void SaveAsPdf_SpacedTableOfAnOlderLayoutFillsTheTextWidthWithItsText() {
+        string text = string.Join(" ", Enumerable.Repeat("word", 120));
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/><w:tblCellSpacing w:w=\"50\" w:type=\"dxa\"/>" +
+            "<w:tblBorders><w:top w:val=\"single\" w:sz=\"4\"/><w:left w:val=\"single\" w:sz=\"4\"/><w:bottom w:val=\"single\" w:sz=\"4\"/><w:right w:val=\"single\" w:sz=\"4\"/></w:tblBorders>" +
+            "<w:tblCellMar><w:left w:w=\"80\" w:type=\"dxa\"/><w:right w:w=\"80\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr>" +
+            "<w:tblGrid><w:gridCol w:w=\"3000\"/><w:gridCol w:w=\"6000\"/></w:tblGrid><w:tr>" +
+            "<w:tc><w:p><w:r><w:t>" + text + "</w:t></w:r></w:p></w:tc>" +
+            "<w:tc><w:p><w:pPr><w:jc w:val=\"right\"/></w:pPr><w:r><w:t>End</w:t></w:r></w:p><w:p><w:r><w:t>" + text + "</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>",
+            "", compatibilityMode: 12);
+        var end = Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "End").Letters.Last();
+        Assert.Equal(595.3D - 72D, end.EndBaseLine.X, 0);
+    }
+
     private static string GeometryTable(string properties, int[] columns, string rows) =>
         "<w:tbl><w:tblPr>" + properties + "<w:tblW w:w=\"" + columns.Sum() + "\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid>" +
         string.Concat(columns.Select(width => "<w:gridCol w:w=\"" + width + "\"/>")) + "</w:tblGrid>" + rows + "</w:tbl><w:p/>";
