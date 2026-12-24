@@ -39,6 +39,8 @@ Use this skill for OfficeIMO.com browser tool work.
    (`kind`: file, files, pair, or text; `accept`; optional `sample`, `sampleSecond`, `sampleOptions`, `auto`, `live`),
    `options` (choice, flag, number, text, password, pages), `engine` (`kind`, `target`, `action`, optional `commit`,
    `find`, `confirm`, and the lazy `assemblies`), `run` labels, `expect`, `next`, `legacy`, `guide`, `package`.
+   Add the tool's limits, Studio feature and C#/PowerShell examples to `Website/data/browser_tool_guides.json`. Take limits
+   from the engine code and run the examples before publishing them.
 2. If the engine can already run it (a new conversion route or PDF operation), no C# is needed. Otherwise add a handler
    beside `Engine/ConvertTool.cs` / `PdfTool.cs` / `ShareTool.cs` / `TextTool.cs` and dispatch it in `EngineExports.Run`.
    Return a `ToolResultDocument` with a plain verdict.
