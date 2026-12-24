@@ -694,34 +694,9 @@ internal static partial class HtmlPdfRenderedConverter {
                     ? PdfCore.PdfFormFieldTextAlignment.Right
                     : PdfCore.PdfFormFieldTextAlignment.Left;
 
-    private static bool ContainsRenderableVisual(HtmlRenderVisual visual, double surfaceWidth, double surfaceHeight, ClipBounds? activeClip) {
-        if (!ContainsPaintableVisual(visual)) return false;
-        if (activeClip.HasValue) return true;
-        if (visual is HtmlRenderLayoutRegion layoutRegion)
-            return layoutRegion.Visuals.Any(child => ContainsRenderableVisual(child, surfaceWidth, surfaceHeight, activeClip));
-        if (visual is HtmlRenderSemanticGroup semanticGroup)
-            return semanticGroup.Visuals.Any(child => ContainsRenderableVisual(child, surfaceWidth, surfaceHeight, activeClip));
-        if (visual is HtmlRenderLogicalTextGroup logicalTextGroup)
-            return logicalTextGroup.Visuals.Any(child => ContainsRenderableVisual(child, surfaceWidth, surfaceHeight, activeClip));
-        if (visual is HtmlRenderClipGroup or HtmlRenderPathClipGroup or HtmlRenderEffectGroup)
-            return IntersectsSurface(visual, surfaceWidth, surfaceHeight);
-        return IntersectsSurface(visual, surfaceWidth, surfaceHeight);
-    }
-
     private static bool IntersectsSurface(HtmlRenderVisual visual, double surfaceWidth, double surfaceHeight) =>
         visual.X + visual.Width > 0D && visual.Y + visual.Height > 0D
         && visual.X < surfaceWidth && visual.Y < surfaceHeight;
-
-    private static bool ContainsPaintableVisual(HtmlRenderVisual visual) {
-        if (visual is HtmlRenderBookmarkAnchor || visual is HtmlRenderNamedDestination) return false;
-        if (visual is HtmlRenderLayoutRegion layoutRegion) return layoutRegion.Visuals.Any(ContainsPaintableVisual);
-        if (visual is HtmlRenderSemanticGroup semanticGroup) return semanticGroup.Visuals.Any(ContainsPaintableVisual);
-        if (visual is HtmlRenderLogicalTextGroup logicalTextGroup) return logicalTextGroup.Visuals.Any(ContainsPaintableVisual);
-        if (visual is HtmlRenderClipGroup clipGroup) return clipGroup.Visuals.Any(ContainsPaintableVisual);
-        if (visual is HtmlRenderPathClipGroup pathClipGroup) return pathClipGroup.Visuals.Any(ContainsPaintableVisual);
-        if (visual is HtmlRenderEffectGroup effectGroup) return effectGroup.Visuals.Any(ContainsPaintableVisual);
-        return true;
-    }
 
     private static bool IsTextContentGroup(HtmlRenderSemanticGroupRole role) =>
         HtmlRenderSemanticGroup.IsTextContentRole(role);
