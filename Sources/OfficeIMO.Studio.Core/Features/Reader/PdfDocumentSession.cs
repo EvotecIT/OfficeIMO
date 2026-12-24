@@ -57,7 +57,7 @@ internal sealed class PdfDocumentSession {
         if (pageNumber <= 0 || pageNumber > Pages.Count) throw new ArgumentOutOfRangeException(nameof(pageNumber));
         if (!CanSearch) throw new NotSupportedException("Copying text is restricted by this document's permissions.");
         cancellationToken.ThrowIfCancellationRequested();
-        return _document.Render.Interactions(pageNumber, TextOptions).TextRegions;
+        return _document.Reader.Interactions(pageNumber, TextOptions, cancellationToken).TextRegions;
     }
 
     /// <summary>
@@ -128,7 +128,7 @@ internal sealed class PdfDocumentSession {
             }
             OfficeIMO.Drawing.OfficeDrawing drawing = _document.Render.Drawing(pageNumber);
             cancellationToken.ThrowIfCancellationRequested();
-            PdfPageInteractionMap interactions = _document.Render.Interactions(pageNumber, SelectionOptions);
+            PdfPageInteractionMap interactions = _document.Reader.Interactions(pageNumber, SelectionOptions, cancellationToken);
             IReadOnlyList<PdfRenderCapabilityDiagnostic> diagnostics =
                 _document.Render.CapabilityDiagnostics(pageNumber);
             IReadOnlyList<string> adapterDiagnostics =
@@ -150,8 +150,7 @@ internal sealed class PdfDocumentSession {
     private string? ReadAccessibleText(int pageNumber, CancellationToken cancellationToken) {
         if (!CanSearch) return null;
         try {
-            cancellationToken.ThrowIfCancellationRequested();
-            return string.Concat(_document.Render.Interactions(pageNumber, AccessibleTextOptions).TextRegions.Select(static region => region.Text));
+            return _document.Reader.Interactions(pageNumber, AccessibleTextOptions, cancellationToken).GetText();
         } catch (Exception error) when (error is OfficeLimitExceededException or PdfUnsupportedTextMappingException) {
             return null;
         }

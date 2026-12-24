@@ -41,7 +41,8 @@ public sealed partial class PdfPageInteractionMap {
         byte[] pdf,
         int pageNumber,
         PdfPageInteractionOptions? options = null,
-        PdfLoadOptions? readOptions = null) {
+        PdfLoadOptions? readOptions = null,
+        CancellationToken cancellationToken = default) {
         Guard.NotNull(pdf, nameof(pdf));
         if (pageNumber <= 0) {
             throw new ArgumentOutOfRangeException(nameof(pageNumber), "Page number must be positive.");
@@ -55,7 +56,7 @@ public sealed partial class PdfPageInteractionMap {
             throw new ArgumentOutOfRangeException(nameof(options), "Maximum image regions must be positive.");
         }
 
-        PdfReadDocument document = PdfReadDocument.Open(pdf, readOptions);
+        PdfReadDocument document = PdfReadDocument.Open(pdf, readOptions, cancellationToken);
         if (pageNumber > document.Pages.Count) {
             throw new ArgumentOutOfRangeException(nameof(pageNumber), "Page number exceeds the PDF page count.");
         }
@@ -64,7 +65,8 @@ public sealed partial class PdfPageInteractionMap {
         (double Width, double Height) size = page.GetInteractionPageSize();
         var regions = new List<PdfPageInteractionRegion>();
         var watermarkIdentity = page.CreateWatermarkIdentityResolver();
-        AddTextRegions(page, size.Width, size.Height, effective, regions, watermarkIdentity);
+        AddTextRegions(page, size.Width, size.Height, effective, regions, watermarkIdentity, cancellationToken: cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
         if (effective.TextOnly) return new PdfPageInteractionMap(pageNumber, size.Width, size.Height, regions.AsReadOnly());
         PdfPageInfo pageInfo = PdfInspector.Inspect(pdf, readOptions).Pages[pageNumber - 1];
         AddImageRegions(document, pdf, page, pageNumber, size.Width, size.Height, effective, regions, watermarkIdentity);
@@ -259,6 +261,9 @@ public sealed partial class PdfPageInteractionMap {
     /// break between lines where the text does not already contain one.</summary>
     public string GetSelectedText(double x1, double y1, double x2, double y2) =>
         JoinSelectedText(SelectText(x1, y1, x2, y2));
+
+    /// <summary>All text of the page, joined like <see cref="GetSelectedText"/>.</summary>
+    internal string GetText() => JoinSelectedText(TextRegions);
 
     private static string JoinSelectedText(IReadOnlyList<PdfPageInteractionRegion> selected) {
         var text = new StringBuilder();

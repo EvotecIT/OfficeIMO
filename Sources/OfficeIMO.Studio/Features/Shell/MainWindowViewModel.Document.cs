@@ -394,7 +394,11 @@ public sealed partial class MainWindowViewModel {
     private bool CanExportDocument(string? kind) => _workspace is not null && !IsWorkspaceBusy &&
         (kind != nameof(PdfExportKind.FormData) || FormFields.Count > 0);
 
-    private void ExplainDeniedCopying() => ErrorMessage = UiText("Capability.CopyingDenied");
+    private void ExplainDeniedCopying() {
+        // Shown where Copy was pressed, also while another task is running.
+        using var notifications = BeginNotificationScope();
+        ErrorMessage = UiText("Capability.CopyingDenied");
+    }
 
     [RelayCommand(CanExecute = nameof(CanExportDocument))]
     private async Task ExportDocumentAsync(string? kind, CancellationToken cancellationToken) {

@@ -130,7 +130,12 @@ public sealed class StudioRestrictedViewingTests {
                 Assert.False(model.HasVisibleError);
                 await model.ExportDocumentCommand.ExecuteAsync("Text");
                 Assert.True(model.HasVisibleError);
+                // While a task from another mode runs, the notice still appears where Copy is pressed.
+                model.IsWorkspaceBusy = true;
                 model.DocumentMode = reading;
+                canvas.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.C, KeyModifiers = KeyModifiers.Control });
+                Assert.True(model.HasVisibleError);
+                model.IsWorkspaceBusy = false;
                 foreach (string kind in new[] { "Text", "Markdown", "Json", "Images" }) {
                     model.ErrorMessage = null;
                     await model.ExportDocumentCommand.ExecuteAsync(kind);
