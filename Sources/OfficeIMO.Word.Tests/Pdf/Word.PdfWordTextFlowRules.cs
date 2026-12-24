@@ -328,6 +328,14 @@ public partial class Word {
         Assert.True(After(16, 16) > tall + 5D);
     }
 
+    [Fact]
+    public void SaveAsPdf_SingleLevelListNumbersEveryParagraphAtItsFirstLevel() {
+        using PdfPigDocument pdf = RenderTextFlow(string.Concat(new[] { 0, 1, 0 }.Select(level =>
+                $"<w:p><w:pPr><w:numPr><w:ilvl w:val=\"{level}\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:t>Item</w:t></w:r></w:p>")),
+            string.Format(TextFlowDefaults, string.Empty), multiLevelType: "singleLevel");
+        Assert.Equal(new[] { "1.", "Item", "2.", "Item", "3.", "Item" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
     private static (double X, double Y) TextFlowWord(PdfPigDocument pdf, string text) {
         var letter = pdf.GetPages().SelectMany(page => page.GetWords()).First(word => word.Text == text).Letters[0];
         return (letter.StartBaseLine.X, letter.StartBaseLine.Y);
