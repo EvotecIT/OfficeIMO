@@ -120,6 +120,8 @@ namespace OfficeIMO.Word {
                 WordFieldUpdateResult result = UpdateField(
                     document, candidate, state, updateDateTime, dateTimeEvaluationReason);
                 results.Add(result);
+                // Word calculates a field that is still marked, and with it the field whose instruction contains it.
+                if (candidate.IsMarkedForUpdate && candidate.InstructionParentSequence is { } parent) state.EstimatedFields.Add(parent);
                 if (result.Status == WordFieldUpdateStatus.Updated &&
                     candidate.Representation == WordFieldRepresentation.Complex &&
                     candidate.EndRun.Exists) {
@@ -227,11 +229,11 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Clears the update mark of a calculated field. An estimated result keeps it, and so does the field whose
-        /// instruction contains that result, such as a formula or an IF field.
+        /// Clears the update mark of a calculated field. An estimated result keeps it, and so does a field that reads one
+        /// from its instruction or from a table cell, such as a formula or an IF field.
         /// </summary>
         private static void ClearUpdateMarkUnlessEstimated(MutableFieldCandidate candidate, FieldEvaluationState state, bool estimated) {
-            if (!estimated && !state.EstimatedFields.Contains(candidate.Sequence)) {
+            if (!estimated && !candidate.ReadsMarkedCell && !state.EstimatedFields.Contains(candidate.Sequence)) {
                 candidate.ClearUpdateMark();
             } else if (candidate.InstructionParentSequence is { } parent) {
                 state.EstimatedFields.Add(parent);
@@ -1272,6 +1274,11 @@ namespace OfficeIMO.Word {
             /// <summary>The value of the field's <c>w:dirty</c> attribute, or null without one.</summary>
             internal string? UpdateMark => _markers[0].Attribute(FieldNamespace, "dirty");
 
+            internal bool IsMarkedForUpdate => _markers.Any(marker => WordFieldInventory.ReadFlag(marker, "dirty"));
+
+            /// <summary>Whether the formula took a number from a table cell with a field that is still marked for update.</summary>
+            internal bool ReadsMarkedCell { get; set; }
+
             /// <summary>The stored result is current, so nothing has to ask Word to calculate it.</summary>
             internal void ClearUpdateMark() {
                 foreach (OfficeXmlNode marker in _markers) {
@@ -1408,7 +1415,7 @@ namespace OfficeIMO.Word {
         }
 
         private sealed class FieldEvaluationState {
-            /// <summary><c>MutableFieldCandidate.Sequence</c> of the fields whose result depends on an estimated page number.</summary>
+            /// <summary><c>MutableFieldCandidate.Sequence</c> of the fields whose result depends on an estimated page number or on a field Word still has to calculate.</summary>
             internal HashSet<int> EstimatedFields { get; } = new();
 
             /// <summary>Names of the SEQ sequences last reset to an estimated page number.</summary>

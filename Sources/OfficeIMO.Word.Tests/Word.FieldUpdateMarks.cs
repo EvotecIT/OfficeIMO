@@ -79,17 +79,54 @@ public partial class Word {
         Assert.Equal(new[] { estimated, estimated }, document.InspectFields().Select(field => field.IsDirty));
     }
 
+    /// <summary>Word still has to calculate the nested field, so the field that shows its text has to follow.</summary>
+    [Fact]
+    public void UpdateFields_KeepsTheMarkOfAFieldAroundOneItCannotCalculate() {
+        using WordDocument document = LoadWithRuns(Marker("begin") + Code("IF ") +
+            Marker("begin") + Code(" USERNAME ") + Marker("separate") + Result("a") + Marker("end") +
+            Code(" = \"a\" \"yes\" \"no\" ") + Marker("separate") + Result("old") + Marker("end"));
+
+        document.UpdateFields();
+
+        Assert.Equal(new[] { true, true }, document.InspectFields().Select(field => field.IsDirty));
+    }
+
+    [Theory]
+    [InlineData("=SUM(LEFT)")]
+    [InlineData("=A1+1")]
+    [InlineData("=SUM(R1C1:R1C1)")]
+    public void UpdateFields_KeepsTheMarkOfAFormulaThatReadsAnEstimatedPageCountFromItsTable(string formula) {
+        using WordDocument document = WordDocument.Create();
+        WordTable table = document.AddTable(2, 2);
+        table.Rows[0].Cells[0].Paragraphs[0].AddField(WordFieldType.NumPages).UpdateField = true;
+        table.Rows[1].Cells[0].Paragraphs[0].Text = "3";
+        AddFormula(0, formula);
+        AddFormula(1, "=A2+1");
+
+        document.UpdateFields();
+
+        Assert.Equal(new[] { true, true, false }, document.InspectFields().Select(field => field.IsDirty));
+
+        void AddFormula(int row, string code) => table.Rows[row].Cells[1].Paragraphs[0].Edit(paragraph => {
+            var field = BuildSimpleField(code, "old");
+            field.Dirty = true;
+            paragraph.Append(field);
+        });
+    }
+
     /// <summary>Numbers counted on from an estimated reset value keep their mark until the sequence is reset again.</summary>
     [Fact]
     public void UpdateFields_KeepsTheMarksOfASequenceResetToAnEstimatedPageCount() {
         string Field(string code) => Marker("begin") + Code(code) + Marker("separate") + Result("old") + Marker("end");
         using WordDocument document = LoadWithRuns(
             Marker("begin") + Code(" SEQ Figure \\r ") + Field(" NUMPAGES ") + Marker("separate") + Result("old") + Marker("end") +
-            Field(" SEQ Figure ") + Field(" SEQ Figure \\c ") + Field(" SEQ Table ") + Field(" SEQ Figure \\r 5 ") + Field(" SEQ Figure "));
+            Field(" SEQ Figure ") + Field(" SEQ Figure \\c ") + Field(" SEQ Table ") + 
+            Marker("begin") + Code("= ") + Field(" SEQ Figure \\c ") + Code(" + 1 ") + Marker("separate") + Result("old") + Marker("end") +
+            Field(" SEQ Figure \\r 5 ") + Field(" SEQ Figure "));
 
         Assert.All(document.UpdateFields().Results, result => Assert.Equal(WordFieldUpdateStatus.Updated, result.Status));
 
-        Assert.Equal(new[] { true, true, true, true, false, false, false }, document.InspectFields().Select(field => field.IsDirty));
+        Assert.Equal(new[] { true, true, true, true, false, true, true, false, false }, document.InspectFields().Select(field => field.IsDirty));
     }
 
     private static string Marker(string type) => $"<w:r><w:fldChar w:fldCharType=\"{type}\" w:dirty=\"true\"/></w:r>";
@@ -124,6 +161,10 @@ public partial class Word {
         WordField field = document.AddParagraph().AddField(WordFieldType.MergeField, parameters: new[] { name, format }.OfType<string>().ToList());
         Assert.Equal(expected, field.Text);
         Assert.Equal(name == null, field.UpdateField);
+
+        if (name == null || format != null) return;
+        WordMailMerge.Execute(document, new Dictionary<string, string> { [name] = "filled" });
+        Assert.Equal("filled", document.Paragraphs[0].Text);
     }
 
     /// <summary>A name with letters outside ASCII is read whole, both for the shown name and when merging.</summary>
