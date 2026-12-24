@@ -95,6 +95,7 @@
   outline: 3px solid var(--imo-accent-glow); outline-offset: 2px;
 }
 .bt-link { background: none; border: 0; padding: 4px 2px; color: var(--imo-primary); font: inherit; font-size: var(--imo-font-size-sm); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.bt-retry { justify-self: start; }
 .bt-chip {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 7px 12px; border-radius: 999px;
