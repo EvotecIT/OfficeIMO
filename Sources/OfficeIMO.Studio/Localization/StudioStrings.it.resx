@@ -2976,6 +2976,9 @@
   <data name="Redaction.SanitizeScope" xml:space="preserve">
     <value>Rimuovi anche metadati utente, file incorporati, azioni non sicure, commenti e annotazioni. Ricontrolla il PDF finale prima di accettarlo.</value>
   </data>
+  <data name="Redaction.TextCopies" xml:space="preserve">
+    <value>Il testo coperto compare anche altrove in questo documento, ad esempio in proprietà, segnalibri, commenti, campi modulo o allegati. "Sanifica dopo l'oscuramento" rimuove commenti, allegati e proprietà tranne il titolo; controlla il titolo e il resto prima di condividere il file.</value>
+  </data>
   <data name="Redaction.SaveCopy" xml:space="preserve">
     <value>Salva copia PDF verificata</value>
   </data>
@@ -6937,7 +6940,7 @@ Opzione 2</value>
     <value>Rettangolo</value>
   </data>
   <data name="Editor.Tool.Rectangle.Hint" xml:space="preserve">
-    <value>Disegna un'annotazione rettangolare</value>
+    <value>Disegna un'annotazione rettangolare. Copre il testo senza rimuoverlo; per rimuoverlo, usa l'oscuramento.</value>
   </data>
   <data name="Editor.Tool.Ellipse.Label" xml:space="preserve">
     <value>Ellisse</value>

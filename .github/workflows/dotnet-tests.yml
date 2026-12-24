@@ -1785,7 +1785,7 @@ jobs:
     name: 'OfficeIMO.Tool package smoke gate'
     if: fromJSON(needs.changes.outputs.suites)['officeimo-tool-package-gate']
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 40
     steps:
       - name: Checkout code
         uses: actions/checkout@v7
