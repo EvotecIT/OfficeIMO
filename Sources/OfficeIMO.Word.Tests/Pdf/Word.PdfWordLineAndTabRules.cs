@@ -131,6 +131,24 @@ public partial class Word {
         Assert.InRange(pdf.GetPage(1).Letters.First(letter => letter.Value == "1").StartBaseLine.X - lastEnd, 0D, advance);
     }
 
+    private static string FloatingRectangle(string wrap) =>
+        "<w:r><w:drawing><wp:anchor xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">" +
+        "<wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"column\"><wp:posOffset>0</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>0</wp:posOffset></wp:positionV>" +
+        $"<wp:extent cx=\"1270000\" cy=\"508000\"/><wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/>{wrap}<wp:docPr id=\"1\" name=\"Shape\"/><wp:cNvGraphicFramePr/>" +
+        "<a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:wsp xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:cNvSpPr/>" +
+        "<wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"1270000\" cy=\"508000\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"00BFB3\"/></a:solidFill></wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>";
+
+    [Fact]
+    public void SaveAsPdf_TextWrapsAroundAFloatingShape() {
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p>{FloatingRectangle("<wp:wrapSquare wrapText=\"bothSides\"/>")}<w:r><w:t>Beside</w:t></w:r></w:p><w:p><w:r><w:t>Below</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(72D + 100D, TextFlowWord(pdf, "Beside").X, 1);
+        Assert.Equal(72D + 100D, TextFlowWord(pdf, "Below").X, 1);
+        // The shape takes no room of its own in the text.
+        Assert.InRange(TextFlowWord(pdf, "Beside").Y - TextFlowWord(pdf, "Below").Y, 10D, 13D);
+        Assert.InRange(TextFlowWord(pdf, "Beside").Y, 841.9D - 72D - 13D, 841.9D - 72D);
+    }
+
     [Fact]
     public void SaveAsPdf_EastAsianLineEndsBeforeALatinWordOfTheNextRun() {
         const string ideograph = "\u5DE5";
