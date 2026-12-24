@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "Website"
+  ],
+  "description": "The Markdown to HTML, HTML to Markdown and Markdown to Word browser tools work again. They stopped with an error on every document."
+}
