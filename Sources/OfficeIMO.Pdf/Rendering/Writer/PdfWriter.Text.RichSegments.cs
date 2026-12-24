@@ -168,6 +168,8 @@ internal static partial class PdfWriter {
 
         /// <summary>The source run's automatic hyphenation, so text that continues in another frame is still hyphenated.</summary>
         internal PdfTextHyphenation? Hyphenation { get; set; }
+        /// <summary>Whether this is the first segment of a source run.</summary>
+        internal bool StartsRun { get; set; }
         /// <summary>Whether the last character is a hyphen this layout added, not one the document has.</summary>
         internal bool EndsWithAddedHyphen { get; set; }
         /// <summary>Whether this segment starts a line with the rest of a word that hyphenated text broke after <paramref name="previous"/>.</summary>
@@ -209,6 +211,7 @@ internal static partial class PdfWriter {
             BaselineShift = source.BaselineShift;
             ScriptLineBoxSize = source.ScriptLineBoxSize;
             Hyphenation = source.Hyphenation;
+            StartsRun = source.StartsRun;
             EndsWithAddedHyphen = source.EndsWithAddedHyphen;
             PreservesPaintedGlyphs = source.PreservesPaintedGlyphs;
             FormField = source.FormField;
@@ -378,6 +381,7 @@ internal static partial class PdfWriter {
             slice.KerningAdvance = 0D;
             slice.CompressionPlan = null;
             slice.TextSeparatorStyle = last ? TextSeparatorStyle : null;
+            slice.StartsRun = first && StartsRun;
             slice.EndsWithAddedHyphen = last && EndsWithAddedHyphen;
             slice.LeadingIsOrdinarySpace = first && LeadingIsOrdinarySpace;
             slice.FootnoteReference = first ? FootnoteReference : null;

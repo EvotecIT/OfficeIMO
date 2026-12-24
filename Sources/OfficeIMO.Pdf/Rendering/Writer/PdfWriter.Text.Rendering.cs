@@ -263,7 +263,9 @@ internal static partial class PdfWriter {
                 continue;
             }
 
-            double lineY = AdjustRichLineBaseline(startY - backgroundYOffset - (lineTopGaps != null ? lineTopGaps[li] : 0D), lines[li], opts, fontSize, baselineFont);
+            double authoredBaseline = startY - backgroundYOffset - (lineTopGaps != null ? lineTopGaps[li] : 0D);
+            double lineY = AdjustRichLineBaseline(authoredBaseline, lines[li], opts, fontSize, baselineFont);
+            RunBackgroundBand band = GetRunBackgroundBand(authoredBaseline, lines[li], li < lineHeights.Count ? lineHeights[li] : defaultLeading, opts, fontSize, baselineFont);
             double lineWidthUsed = ResolveRichLineWidth(widthUsed, firstLineWidthOverride, lineWidths, li);
             double lineXOrigin = ResolveRichLineXOrigin(xOrigin, firstLineXOverride, lineXOffsets, li);
             OfficeAlignment lineAlign = ResolveRichLineAlignment(ResolveParagraphAlignment(block), lineAlignments, li);
@@ -289,21 +291,15 @@ internal static partial class PdfWriter {
                 if (backgroundBidi != null) {
                     // Word and gap occupy separate visual positions; highlight each.
                     if (s.BackgroundColor.HasValue && (!captureInlineForms || s.FormField == null) && leadingAdvance > 0D) {
-                        var (_, gapAbove, gapBelow) = GetRichTextBackgroundBox(lines[li], s, opts);
-                        AddBackground(ref backgrounds, lineXOrigin + dx + backgroundBidi.GapX[si], lineY - gapBelow,
-                            leadingAdvance, gapAbove + gapBelow, s.BackgroundColor.Value);
+                        var gapBox = band.GetBox(s, lineXOrigin + dx + backgroundBidi.GapX[si], leadingAdvance, lineY, opts, pad: false);
+                        AddBackground(ref backgrounds, gapBox.X, gapBox.Y, gapBox.Width, gapBox.Height, s.BackgroundColor.Value);
                     }
                     xCursor = dx + backgroundBidi.VisualX[si];
                     leadingAdvance = 0D;
                 }
                 if (s.BackgroundColor.HasValue && (!captureInlineForms || s.FormField == null) && (wSeg > 0 || leadingAdvance > 0)) {
-                    var (padX, above, below) = GetRichTextBackgroundBox(lines[li], s, opts);
-                    AddBackground(ref backgrounds,
-                        lineXOrigin + xCursor - leadingAdvance - padX,
-                        lineY - below,
-                        wSeg + leadingAdvance + (padX * 2D),
-                        above + below,
-                        s.BackgroundColor.Value);
+                    var box = band.GetBox(s, lineXOrigin + xCursor - leadingAdvance, wSeg + leadingAdvance, lineY, opts);
+                    AddBackground(ref backgrounds, box.X, box.Y, box.Width, box.Height, s.BackgroundColor.Value);
                 }
 
                 xCursor += wSeg;
@@ -629,6 +625,7 @@ internal static partial class PdfWriter {
                 if (HasRichTextSpacing(s.HorizontalTextScaling, s.CharacterSpacing)) {
                     ApplyRichTextSpacing(content, s.HorizontalTextScaling, s.CharacterSpacing, pdfWordSpacing);
                 }
+                if (s.StartsRun) content.RestartGlyphGrid();
                 if (linkMarkedContentId.HasValue) {
                     content.EndText();
                     if (textMarkedContentOpen) {
@@ -748,7 +745,7 @@ internal static partial class PdfWriter {
 
         if (textRules != null) {
             if (decorationGraphicsState != null) new ContentStreamBuilder(sb).SaveState().GraphicsState(decorationGraphicsState);
-            AppendTextRules(sb, textRules, markedContentId.HasValue);
+            AppendTextRules(sb, textRules, markedContentId.HasValue, opts);
             if (decorationGraphicsState != null) new ContentStreamBuilder(sb).RestoreState();
         }
 

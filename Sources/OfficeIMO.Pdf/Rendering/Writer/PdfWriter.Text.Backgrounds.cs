@@ -18,4 +18,31 @@ internal static partial class PdfWriter {
         return (GetAscenderForOptions(segment.Font, segment.NamedFont, size, options) + rise,
             GetDescenderForOptions(segment.Font, segment.NamedFont, size, options) - rise);
     }
+
+    /// <summary>
+    /// The vertical extent of the backgrounds on one line, shared by layout capture and painting. Text painted on a device grid
+    /// fills the line's text box from edge to edge for every run, whatever its size; other text gets the box of <see cref="GetRichTextBackgroundBox"/>.
+    /// </summary>
+    private readonly record struct RunBackgroundBand(IReadOnlyList<RichSeg> Line, PaintGrid? Grid, double Bottom, double Top) {
+        internal (double X, double Y, double Width, double Height) GetBox(RichSeg segment, double x, double width, double baseline, PdfCreateOptions options, bool pad = true) {
+            if (Grid is { } grid) {
+                double left = grid.SnapX(x);
+                return (left, Bottom, grid.SnapX(x + width) - left, Top - Bottom);
+            }
+            var (margin, above, below) = GetRichTextBackgroundBox(Line, segment, options);
+            if (!pad) margin = 0D;
+            return (x - margin, baseline - below, width + 2D * margin, above + below);
+        }
+    }
+
+    /// <summary>Resolves the band from the line's unadjusted baseline, as <see cref="AdjustRichLineBaseline"/> takes it, and the line's height.</summary>
+    private static RunBackgroundBand GetRunBackgroundBand(double baseline, IReadOnlyList<RichSeg> segments, double lineHeight,
+        PdfCreateOptions options, double fontSize, PdfStandardFont? baselineFont) {
+        if (PaintGrid.For(options) is not { } grid || segments is not RichLine line) return new RunBackgroundBand(segments, null, 0D, 0D);
+        double top = grid.PageHeight - baseline - GetAscenderForOptions(baselineFont ?? ChooseNormal(options.DefaultFont), fontSize, options);
+        (double topRow, double bottomRow) = line.FontDescent is { } descent
+            ? GetTextBoxRows(top, line, descent, grid.Placement)
+            : (grid.Placement.GetGridLine(top), grid.Placement.GetGridLine(top + lineHeight));
+        return new RunBackgroundBand(line, grid, grid.Placement.GetY(bottomRow, grid.PageHeight), grid.Placement.GetY(topRow, grid.PageHeight));
+    }
 }

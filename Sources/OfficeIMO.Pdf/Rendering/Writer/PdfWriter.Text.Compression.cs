@@ -5,16 +5,21 @@ namespace OfficeIMO.Pdf;
 internal static partial class PdfWriter {
     /// <summary>One native-source line's immutable admission result; authored and natural advances remain unchanged.</summary>
     private sealed class WordCompressionPlan {
-        internal WordCompressionPlan(double naturalWidth, double availableWidth, double[] deltas) {
+        internal WordCompressionPlan(double naturalWidth, double availableWidth, double[] deltas, double characterAdjustment) {
             NaturalWidth = naturalWidth;
             AvailableWidth = availableWidth;
             LeadingDeltas = Array.AsReadOnly((double[])deltas.Clone());
-            Width = naturalWidth + deltas.Sum();
-            HasCompression = deltas.Any(delta => delta < 0D);
+            CharacterAdjustment = characterAdjustment;
+            WidthBeforeCharacters = naturalWidth + deltas.Sum();
+            HasCompression = characterAdjustment < 0D || deltas.Any(delta => delta < 0D);
         }
         internal double NaturalWidth { get; }
         internal double AvailableWidth { get; }
-        internal double Width { get; }
+        /// <summary>The line's width once its spaces are compressed.</summary>
+        internal double WidthBeforeCharacters { get; }
+        /// <summary>What the line's characters, its spaces among them, then give up in equal shares.</summary>
+        internal double CharacterAdjustment { get; }
+        internal double Width => WidthBeforeCharacters + CharacterAdjustment;
         internal bool HasCompression { get; }
         internal System.Collections.ObjectModel.ReadOnlyCollection<double> LeadingDeltas { get; }
     }
@@ -93,15 +98,15 @@ internal static partial class PdfWriter {
 
     /// <summary>
     /// The compression a line may take. Without a fixed allowance each ordinary space gives up a quarter of its width.
-    /// A fixed allowance replaces that, but only the spaces absorb it, so it is capped at nine tenths of their width
-    /// (3.6 times the quarter allowance): every space keeps a tenth of its width and a word never overlaps the one before it.
+    /// A fixed allowance replaces that. It is capped at nine tenths of the spaces' width (3.6 times the quarter allowance),
+    /// so a line with few spaces does not squeeze its letters visibly.
     /// </summary>
     private static double EffectiveWordCompression(double spaceCapacity, double fixedCompression) =>
         fixedCompression > 0D && spaceCapacity > 0D ? Math.Min(fixedCompression, spaceCapacity * 3.6D) : spaceCapacity;
 
     /// <summary>Binds the final kerned natural line to its actual admission frame, including zero-demand native lines.</summary>
-    private static void BindWordCompressionPlan(List<RichSeg> line, double availableWidth, double fixedCompression = 0D) {
-        double naturalWidth = MeasureRichLineWidth(line);
+    private static void BindWordCompressionPlan(List<RichSeg> line, double availableWidth, PdfCreateOptions? options, double fixedCompression = 0D) {
+        double naturalWidth = MeasureRichLineWidth(line), characterAdjustment = 0D;
         var deltas = new double[line.Count];
         double spaceCapacity = naturalWidth > availableWidth ? MeasureWordCompressionCapacity(line) : 0D;
         double lineCapacity = EffectiveWordCompression(spaceCapacity, fixedCompression);
@@ -109,19 +114,21 @@ internal static partial class PdfWriter {
             var resources = new List<OfficeTextSpacingResource>();
             for (int index = WordCompressionStart(line); index < line.Count; index++) {
                 double capacity = WordCompressionCapacity(line[index]);
-                // A fixed allowance is shared by the line's spaces in proportion to their own allowance.
-                if (capacity > 0D && lineCapacity != spaceCapacity) capacity *= lineCapacity / spaceCapacity;
+                // Under a fixed allowance the spaces of a fixed-pitch font stay as wide as its letters.
+                if (fixedCompression > 0D && capacity > 0D && IsFixedPitchFont(line[index].Font, line[index].NamedFont, options)) capacity = 0D;
                 if (capacity > 0D) resources.Add(new OfficeTextSpacingResource(index, 0, capacity, 0D));
             }
             OfficeTextSpacingAllocation allocation = OfficeTextSpacingAllocator.Allocate(line.Count, resources, availableWidth - naturalWidth);
             for (int index = 0; index < deltas.Length; index++) deltas[index] = allocation.Deltas[index];
+            // A fixed allowance can exceed what the spaces give up on their own; all characters share the rest.
+            if (fixedCompression > 0D) characterAdjustment = Math.Min(0D, availableWidth - naturalWidth - allocation.AppliedAdjustment);
         }
-        var plan = new WordCompressionPlan(naturalWidth, availableWidth, deltas);
+        var plan = new WordCompressionPlan(naturalWidth, availableWidth, deltas, characterAdjustment);
         for (int index = 0; index < line.Count; index++) line[index] = line[index].WithCompressionPlan(plan);
     }
 
     /// <summary>Resolves an accepted negative plan for paint. A different frame or changed natural line must be rebound by layout.</summary>
-    private static bool TryApplyWordCompressionPlan(List<RichSeg> segments, double availableWidth,
+    private static bool TryApplyWordCompressionPlan(List<RichSeg> segments, double availableWidth, PdfCreateOptions options,
         out RichLineJustification result) {
         result = default;
         if (segments.Count == 0 || segments[0].CompressionPlan is not { HasCompression: true } plan ||
@@ -134,7 +141,9 @@ internal static partial class PdfWriter {
             double delta = plan.LeadingDeltas[index];
             adjusted.Add(delta == 0D ? segment : segment.WithJustification(0D, segment.LeadingAdvance + delta, null));
         }
-        result = new RichLineJustification(adjusted, 0D, plan.Width);
+        result = plan.CharacterAdjustment < 0D
+            ? PlanRichCharacterDistribution(adjusted, plan.WidthBeforeCharacters, plan.Width, options, useWordJustificationSpacing: false)
+            : new RichLineJustification(adjusted, 0D, plan.Width);
         return true;
     }
 }
