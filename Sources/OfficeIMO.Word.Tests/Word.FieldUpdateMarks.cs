@@ -70,9 +70,6 @@ public partial class Word {
     [InlineData("= ", " + 1 ", false)]
     [InlineData("IF ", " > 0 \"yes\" \"no\" ", false)]
     public void UpdateFields_KeepsTheMarkOfAResultBasedOnAnEstimatedPageCount(string before, string after, bool estimated) {
-        string Marker(string type) => $"<w:r><w:fldChar w:fldCharType=\"{type}\" w:dirty=\"true\"/></w:r>";
-        string Code(string text) => $"<w:r><w:instrText xml:space=\"preserve\">{System.Security.SecurityElement.Escape(text)}</w:instrText></w:r>";
-        string Result(string text) => $"<w:r><w:t>{text}</w:t></w:r>";
         using WordDocument document = LoadWithRuns(Marker("begin") + Code(before) +
             Marker("begin") + Code(estimated ? " NUMPAGES " : " QUOTE \"1\" ") + Marker("separate") + Result("7") + Marker("end") +
             Code(after) + Marker("separate") + Result("old") + Marker("end"));
@@ -81,6 +78,23 @@ public partial class Word {
 
         Assert.Equal(new[] { estimated, estimated }, document.InspectFields().Select(field => field.IsDirty));
     }
+
+    /// <summary>Numbers counted on from an estimated reset value keep their mark until the sequence is reset again.</summary>
+    [Fact]
+    public void UpdateFields_KeepsTheMarksOfASequenceResetToAnEstimatedPageCount() {
+        string Field(string code) => Marker("begin") + Code(code) + Marker("separate") + Result("old") + Marker("end");
+        using WordDocument document = LoadWithRuns(
+            Marker("begin") + Code(" SEQ Figure \\r ") + Field(" NUMPAGES ") + Marker("separate") + Result("old") + Marker("end") +
+            Field(" SEQ Figure ") + Field(" SEQ Figure \\c ") + Field(" SEQ Table ") + Field(" SEQ Figure \\r 5 ") + Field(" SEQ Figure "));
+
+        Assert.All(document.UpdateFields().Results, result => Assert.Equal(WordFieldUpdateStatus.Updated, result.Status));
+
+        Assert.Equal(new[] { true, true, true, true, false, false, false }, document.InspectFields().Select(field => field.IsDirty));
+    }
+
+    private static string Marker(string type) => $"<w:r><w:fldChar w:fldCharType=\"{type}\" w:dirty=\"true\"/></w:r>";
+    private static string Code(string text) => $"<w:r><w:instrText xml:space=\"preserve\">{System.Security.SecurityElement.Escape(text)}</w:instrText></w:r>";
+    private static string Result(string text) => $"<w:r><w:t>{text}</w:t></w:r>";
 
     private static WordDocument LoadWithRuns(string runs) {
         using WordDocument source = WordDocument.Create();

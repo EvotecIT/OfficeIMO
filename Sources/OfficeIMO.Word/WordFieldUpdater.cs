@@ -1408,8 +1408,11 @@ namespace OfficeIMO.Word {
         }
 
         private sealed class FieldEvaluationState {
-            /// <summary>Sequences of the fields whose instruction contains an estimated page number.</summary>
+            /// <summary><c>MutableFieldCandidate.Sequence</c> of the fields whose result depends on an estimated page number.</summary>
             internal HashSet<int> EstimatedFields { get; } = new();
+
+            /// <summary>Names of the SEQ sequences last reset to an estimated page number.</summary>
+            internal HashSet<string> EstimatedSequences { get; } = new(StringComparer.OrdinalIgnoreCase);
 
             private readonly WordDocument _document;
             private FieldPositions? _positions;
