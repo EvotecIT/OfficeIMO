@@ -133,6 +133,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 double x = rightToLeftLine
                     ? cursor - segment.LeadingAdvance - segment.Width - segment.JustificationAdvance
                     : cursor + segment.LeadingAdvance;
+                void PaintEmptyGeneratedBox() {
+                    if (segment.Run.InlineEdgeScopes.Count == 0 || !segment.Run.Style.PaintVisible) return;
+                    // Without glyphs of its own, the box stands on the baseline of its line.
+                    AddGeneratedInlineBoxPaint(current, segment.Run, lineY + baseline, visuals, ownedVisuals, formattingContainer);
+                }
                 if (segment.Run.RunningStringElement != null) {
                     runningStringAssignments.AddRange(ResolveRunningStringAssignments(
                         segment.Run.RunningStringElement,
@@ -161,6 +166,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     RecordInlineOwnerGeometry(segment.Run, formattingContainer, x, lineY, 0D, lineHeight, inlineBounds);
                     RecordInlineAnchorGeometry(segment.Run, formattingContainer, x, lineY, 0D, lineHeight, anchorBounds);
                     EnsureInlineStackingOwner(segment.Run.OwnerElement, formattingContainer, ownedVisuals);
+                    PaintEmptyGeneratedBox();
                 } else if (segment.Run.AtomicBlock != null) {
                     HtmlRenderFlowBlock atomic = segment.Run.AtomicBlock;
                     double atomicBaseline = segment.Run.AtomicBaseline ?? atomic.Height;
@@ -222,10 +228,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     RecordInlineOwnerGeometry(segment.Run, formattingContainer, x, lineY, 0D, lineHeight, inlineBounds);
                     RecordInlineAnchorGeometry(segment.Run, formattingContainer, x, lineY, 0D, lineHeight, anchorBounds);
                     EnsureInlineStackingOwner(segment.Run.OwnerElement, formattingContainer, ownedVisuals);
-                    if (segment.Run.InlineEdgeScopes.Count > 0) {
-                        ResolveInlineTextVerticalPlacement(segment, false, lineY, lineHeight, baseline, textLineMetrics, out double emptyY, out _, out _);
-                        AddGeneratedInlineBoxPaint(current, segment.Run, emptyY + segment.Run.Style.Font.Size, visuals, ownedVisuals, formattingContainer);
-                    }
+                    PaintEmptyGeneratedBox();
                 } else if (segment.Text.Length > 0) {
                     double segmentBaseline = aligned != null ? ResolveAlignedTextBaseline(aligned, segment) : baseline;
                     double textLineHeight = current.HasReplacedImage || alignTextBaseline || emptyAtomicBaseline ? segment.Run.Style.LineHeight : lineHeight;

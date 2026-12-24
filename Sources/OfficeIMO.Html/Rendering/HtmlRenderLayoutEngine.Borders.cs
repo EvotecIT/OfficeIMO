@@ -416,7 +416,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private static void ApplyStrokeDashStyle(OfficeShape shape, string style) {
         shape.StrokeDashStyle = MapStrokeDashStyle(style);
-        if (style != "dotted") return;
+        if (style != "dotted" || shape.StrokeWidth <= 0D) return;
         // CSS dots are as long as the border is wide, with equal gaps. Browsers draw thin ones square and wider ones round.
         double width = shape.StrokeWidth;
         if (width < 3D) {

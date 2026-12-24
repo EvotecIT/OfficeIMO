@@ -48,7 +48,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         bool IsOwnBoxPaint(HtmlRenderVisual visual) =>
             ReferenceEquals(visual.BoxPaintOwner, element)
-            || (visual is HtmlRenderShape || visual is HtmlRenderLayoutBox)
+            // Rules draw their line without a box of their own.
+            || element.LocalName == "hr" && (visual is HtmlRenderShape || visual is HtmlRenderLayoutBox)
                 && string.Equals(visual.Source, source, StringComparison.Ordinal)
                 && Math.Abs(visual.X - style.MarginLeft) <= 0.0001D
                 && Math.Abs(visual.Y - style.MarginTop) <= 0.0001D

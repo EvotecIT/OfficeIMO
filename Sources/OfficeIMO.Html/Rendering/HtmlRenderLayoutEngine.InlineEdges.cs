@@ -107,7 +107,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             HtmlTextFaceMetrics? face = ResolveTextFaceMetrics(string.Empty, style);
             double height = IsUsableTextFaceMetrics(face) ? face!.Value.Height : style.Font.Size * 1.15D;
             double ascent = IsUsableTextFaceMetrics(face) ? face!.Value.BaselineOffset : style.Font.Size * 0.92D;
-            bool start = scope.Clone || !scope.HasPaintedFragment;
+            // A continuation on a later page starts inside the box, after its real start.
+            bool start = scope.Clone || !scope.HasPaintedFragment && !ReferenceEquals(scope.FirstContent, scope);
             bool end = scope.Clone || line.EndsInlineScope(scope);
             scope.HasPaintedFragment = true;
             HtmlRenderBoxStyle fragmentStyle = CreateInlineFragmentPaintStyle(style, start, end);

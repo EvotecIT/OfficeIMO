@@ -77,6 +77,39 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Fact]
+    public void GeneratedInlineBox_IsPaintedWithoutAnyContent() {
+        HtmlRenderDocument rendered = RenderFlex("<style>p{margin:0;font:10px Arial}p::before{content:'';padding:0 8px;background:#00f}</style><p>Text</p>", 300D);
+
+        Assert.Equal(16D, Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderShape>(),
+            shape => shape.Shape.FillColor == OfficeColor.FromRgb(0, 0, 255)).Width, 1);
+    }
+
+    [Fact]
+    public void AutomaticGridColumns_LeaveFractionsRoomForTheirLongestWord() {
+        HtmlRenderDocument rendered = RenderFlex("<div style='display:grid;grid-template-columns:auto 1fr 1fr;width:300px;font:10px Arial'>"
+            + "<span>An automatic column with a long sentence that has to wrap at some point</span><span><b style='display:inline-block;width:120px'>wide</b></span><span>last</span></div>", 300D);
+
+        HtmlRenderText[] texts = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>().ToArray();
+        Assert.True(Assert.Single(texts, text => text.Text == "last").X >= Assert.Single(texts, text => text.Text == "wide").X + 119.9D);
+    }
+
+    [Fact]
+    public void RoundedOverflow_ClipsAChildThatFillsItsParent() {
+        OfficeRasterImage raster = RasterizeDetails("<div style='display:flex;width:40px;height:40px;overflow:hidden;border-radius:20px'>"
+            + "<div style='width:40px;height:40px;background:black'></div></div>");
+
+        AssertPixel(raster, 1, 1, 255, 255, 255);
+        AssertPixel(raster, 20, 20, 0, 0, 0);
+    }
+
+    [Fact]
+    public void DottedBorder_AcceptsSidesWithoutWidth() {
+        HtmlRenderDocument rendered = RenderFlex("<div style='width:100px;height:20px;border-style:dotted;border-width:0 .00001px'>Text</div>", 300D);
+
+        Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>());
+    }
+
+    [Fact]
     public void RepeatingGradient_PaintsDozensOfCyclesWithDefaultLimits() {
         OfficeRasterImage raster = RasterizeDetails(
             "<div style='width:400px;height:20px;background:repeating-linear-gradient(90deg,black 0 4px,white 4px 8px)'></div>");
