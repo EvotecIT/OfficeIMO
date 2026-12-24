@@ -13,6 +13,7 @@ internal sealed class PdfFlattenedContentGrowth {
     private int _maximumRawGeneratedBytes;
     private int _maximumDecodedGeneratedBytes;
     private int _maximumOperations;
+    private int _pageFormDraws;
     private int _maximumOperands;
     private int _contexts;
     private long _operations;
@@ -54,6 +55,7 @@ internal sealed class PdfFlattenedContentGrowth {
     internal void AddPage(PdfDictionary page, PdfStream addedStream, int isolationBytes) {
         _cancellationToken.ThrowIfCancellationRequested();
         _sourcePageWorkBytes = 0;
+        _pageFormDraws = 0;
         PdfDictionary? resources = page.Items.TryGetValue("Resources", out PdfObject? value)
             ? PdfObjectLookup.ResolveChainCancellable(_objects, value, _cancellationToken) as PdfDictionary : null;
         long pageBytes = addedStream.Data.LongLength + isolationBytes;
@@ -66,7 +68,8 @@ internal sealed class PdfFlattenedContentGrowth {
             new HashSet<PdfStream>(), ref pageBytes, ref operations, ref operands);
         _maximumPageBytes = Math.Max(_maximumPageBytes, (int)Math.Min(int.MaxValue, pageBytes));
         _totalPageBytes = checked(_totalPageBytes + pageBytes);
-        _maximumOperations = Math.Max(_maximumOperations, operations);
+        // Reading the page back counts every form it draws as several content operations.
+        _maximumOperations = Math.Max(_maximumOperations, checked(operations + _pageFormDraws * (PdfReadLimits.OperationsPerFormDraw - 1)));
         _maximumOperands = Math.Max(_maximumOperands, operands);
         _operations = checked(_operations + operations);
     }
@@ -91,6 +94,7 @@ internal sealed class PdfFlattenedContentGrowth {
                     !xObjects.Items.TryGetValue(name, out PdfObject? xObject) ||
                     PdfObjectLookup.ResolveChainCancellable(_objects, xObject, _cancellationToken) is not PdfStream stream ||
                     stream.Dictionary.Get<PdfName>("Subtype")?.Name != "Form") return;
+                if (generated) _pageFormDraws++;
                 // A nested form clipped to an empty box paints nothing and needs no stream decoding.
                 if (PdfAppearancePlacement.IsKnownEmpty(stream.Dictionary,
                     value => PdfObjectLookup.ResolveChainCancellable(_objects, value, _cancellationToken), 1D, 1D)) return;

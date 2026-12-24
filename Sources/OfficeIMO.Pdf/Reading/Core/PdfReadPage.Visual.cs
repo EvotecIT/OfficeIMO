@@ -1317,7 +1317,7 @@ public sealed partial class PdfReadPage {
                       maxOperations: _limits.MaxContentOperations,
                       maxNestingDepth: _limits.MaxContentNestingDepth,
                       isForm: name => TryGetFormStream(resources, name, out _),
-                     maxGraphicsStateDepth: _limits.MaxGraphicsStateDepth,
+                      maxGraphicsStateDepth: _limits.MaxGraphicsStateDepth,
                       maxOperands: _limits.MaxContentOperands,
                       fonts: fonts,
                       fontWidthProviders: widthProviders,
@@ -2662,7 +2662,7 @@ public sealed partial class PdfReadPage {
             maxOperations: _limits.MaxContentOperations,
             maxNestingDepth: _limits.MaxContentNestingDepth,
             isForm: name => TryGetFormStream(resources, name, out _),
-                     maxGraphicsStateDepth: _limits.MaxGraphicsStateDepth,
+            maxGraphicsStateDepth: _limits.MaxGraphicsStateDepth,
             maxOperands: _limits.MaxContentOperands,
             pageWidth: pageSize.Width,
             xObjectPaintChannelResolver: (name, paintState) => {

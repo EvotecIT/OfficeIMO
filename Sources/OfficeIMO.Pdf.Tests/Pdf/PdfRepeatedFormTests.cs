@@ -259,6 +259,52 @@ public sealed class PdfRepeatedFormTests {
         }
     }
 
+    [Fact]
+    public void FormDrawsCountWhicheverReadOfThePageComesFirst() {
+        // A page keeps the operations of its first read for later ones, and the first read may not have counted draws.
+        PdfReadPage Page(int draws) => PdfReadDocument.Open(
+            Build(string.Concat(Enumerable.Repeat("/F Do ", draws)), "/XObject << /F 5 0 R >>", new[] { Form("0 0 9 9 re f") }),
+            new PdfLoadOptions { Limits = new PdfReadLimits { MaxContentOperations = 1610 } }).Pages[0];
+        var reads = new Action<PdfReadPage>[] {
+            static page => page.ToDrawing(), static page => page.GetTextSpans(), static page => page.GetImagePlacements(),
+            static page => page.GetIdentityVisualPrimitives(), static page => page.GetIdentityGraphicsEffectTransitions(), static page => page.GetTextlessPageMarkedContent(static () => { }, default)
+        };
+
+        foreach (Action<PdfReadPage> first in reads) {
+            foreach (Action<PdfReadPage> second in reads.Take(3)) {
+                PdfReadPage allowed = Page(100), refused = Page(101);
+                first(allowed);
+                second(allowed);
+                Record.Exception(() => first(refused));
+                OfficeLimitExceededException exceeded = Assert.Throws<OfficeLimitExceededException>(() => second(refused));
+                Assert.Equal(nameof(PdfReadLimits.MaxContentOperations), exceeded.LimitName);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FlattenedAppearancesCanBeReadUnderATightSourceLimit(bool fields) {
+        const int count = 10;
+        string references = string.Join(" ", Enumerable.Range(5, count).Select(static number => number + " 0 R"));
+        string kind = fields ? "/Subtype /Widget /FT /Tx /T (Field{0})" : "/Subtype /Stamp";
+        IEnumerable<string> objects = Enumerable.Range(0, count)
+            .Select(index => "<< /Type /Annot " + kind.Replace("{0}", index.ToString()) + " /F 4 /P 3 0 R /Rect [" + index * 15 + " 10 " + (index * 15 + 10) + " 20] /AP << /N 15 0 R >> >>")
+            .Append(Form("0 0 200 200 re f"));
+        PdfDocument source = PdfDocument.Load(
+            Build("0 0 9 9 re f", "", objects, "/Annots [" + references + "]", fields ? "/AcroForm << /Fields [" + references + "] >>" : ""),
+            new PdfLoadOptions { Limits = new PdfReadLimits { MaxContentOperations = 30 } });
+
+        PdfDocument flattened = source.Edited(copy => {
+            if (fields) copy.Forms.Flatten(); else copy.Annotations.Flatten();
+        });
+
+        Assert.Equal(count + 1, flattened.Render.Drawing(1).Elements.Count);
+        Assert.Empty(flattened.ExtractText().Trim());
+        Assert.True(flattened.ReadOptions.Limits.MaxContentOperations < 300);
+    }
+
     private static byte[] PrintLayerPdf(string content, string resources, string[] objects) {
         string layer = "[" + (objects.Length + 4) + " 0 R]";
         return PdfProductionPreflightTests.RawPrintLayerPdf(content, resources,
@@ -282,9 +328,9 @@ public sealed class PdfRepeatedFormTests {
     private static string Form(string content, string entries = "") =>
         "<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] " + entries + " /Length " + content.Length + " >>\nstream\n" + content + "\nendstream";
 
-    private static byte[] Build(string content, string resources, IEnumerable<string> objects, string pageEntries = "") {
+    private static byte[] Build(string content, string resources, IEnumerable<string> objects, string pageEntries = "", string catalogEntries = "") {
         var bodies = new List<string> {
-            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Catalog /Pages 2 0 R " + catalogEntries + " >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << " + resources + " >> " + pageEntries + " >>",
             "<< /Length " + content.Length + " >>\nstream\n" + content + "\nendstream"
