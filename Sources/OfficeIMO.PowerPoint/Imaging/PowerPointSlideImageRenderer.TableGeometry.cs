@@ -26,32 +26,19 @@ internal static partial class PowerPointSlideImageRenderer {
         double[] columnLefts = CreateOffsets(columnWidths);
         double[] rowTops = CreateOffsets(rowHeights);
         OfficeXmlNode tableStyle = ResolveTableStyleElement(table);
-        bool[,] coveredCells = new bool[table.RowCount, table.ColumnCount];
 
-        for (int row = 0; row < table.RowCount; row++) {
-            for (int column = 0; column < table.ColumnCount; column++) {
-                if (coveredCells[row, column]) {
-                    continue;
-                }
-
-                PowerPointTableCell cell = table.GetCell(row, column);
-                if (cell.IsMergedCell) {
-                    continue;
-                }
-
-                (int rowSpan, int columnSpan) = cell.Merge;
-                MarkCoveredTableCells(coveredCells, row, column, rowSpan, columnSpan);
-                double cellLeft = left + columnLefts[column];
-                double cellTop = top + rowTops[row];
-                double cellWidth = SumSpan(columnWidths, column, columnSpan);
-                double cellHeight = SumSpan(rowHeights, row, rowSpan);
-                if (cellWidth <= 0D || cellHeight <= 0D) {
-                    continue;
-                }
-
-                AddTableCellShape(drawing, table, cell, row, column, rowSpan, columnSpan, tableStyle, cellLeft, cellTop, cellWidth, cellHeight, left, top, width, height, colorScheme);
-                AddTableCellText(drawing, table, cell, cellLeft, cellTop, cellWidth, cellHeight, left, top, width, height, diagnostics, mapping, colorScheme);
+        foreach ((int row, int column, PowerPointTableCell cell) in table.EnumerateAnchorCells()) {
+            (int rowSpan, int columnSpan) = cell.Merge;
+            double cellLeft = left + columnLefts[column];
+            double cellTop = top + rowTops[row];
+            double cellWidth = SumSpan(columnWidths, column, columnSpan);
+            double cellHeight = SumSpan(rowHeights, row, rowSpan);
+            if (cellWidth <= 0D || cellHeight <= 0D) {
+                continue;
             }
+
+            AddTableCellShape(drawing, table, cell, row, column, rowSpan, columnSpan, tableStyle, cellLeft, cellTop, cellWidth, cellHeight, left, top, width, height, colorScheme);
+            AddTableCellText(drawing, table, cell, cellLeft, cellTop, cellWidth, cellHeight, left, top, width, height, diagnostics, mapping, colorScheme);
         }
     }
 
@@ -66,20 +53,6 @@ internal static partial class PowerPointSlideImageRenderer {
         }
         reason = null;
         return true;
-    }
-
-    private static void MarkCoveredTableCells(bool[,] coveredCells, int row, int column, int rowSpan, int columnSpan) {
-        int rowEnd = Math.Min(coveredCells.GetLength(0), row + Math.Max(1, rowSpan));
-        int columnEnd = Math.Min(coveredCells.GetLength(1), column + Math.Max(1, columnSpan));
-        for (int coveredRow = row; coveredRow < rowEnd; coveredRow++) {
-            for (int coveredColumn = column; coveredColumn < columnEnd; coveredColumn++) {
-                if (coveredRow == row && coveredColumn == column) {
-                    continue;
-                }
-
-                coveredCells[coveredRow, coveredColumn] = true;
-            }
-        }
     }
 
     private static void AddTableCellShape(

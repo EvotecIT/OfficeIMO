@@ -64,7 +64,8 @@ namespace OfficeIMO.Word.Markdown {
             WordMarkdownExportOptions effectiveOptions,
             CancellationToken cancellationToken = default) {
             List<WordMarkdownConversionDiagnostic> diagnostics = CollectDiagnostics(effectiveOptions);
-            MarkdownDocument value = new WordToMarkdownConverter().ConvertToDocument(document, effectiveOptions, cancellationToken);
+            MarkdownDocument value = OfficeInvalidFile.Convert(OfficeLimitOwners.Word,
+                () => new WordToMarkdownConverter().ConvertToDocument(document, effectiveOptions, cancellationToken));
             return new WordToMarkdownResult(value, new WordMarkdownConversionReport(diagnostics));
         }
 

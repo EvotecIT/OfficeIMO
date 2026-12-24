@@ -33,6 +33,12 @@ public static partial class PowerPointPdfConverterExtensions {
             rowCells[rowIndex].Add(CreatePdfTableCell(anchor.Cell, fallbackFontFamily, fallbackFontSize,
                 style.LineHeight ?? 1.2D, slideNumber, options, tableDefaults));
         }
+        // Empty cells keep the grid of a damaged table whose rows end early.
+        if (table.CountMissingCells() is { } missingCells) {
+            for (int row = 0; row < missingCells.Length; row++) {
+                for (int missing = 0; missing < missingCells[row]; missing++) rowCells[row].Add(new PdfCore.PdfTableCell(string.Empty));
+            }
+        }
         var rows = rowCells.Select(row => row.ToArray()).ToList();
 
         double authoredHeight = height;
@@ -263,7 +269,7 @@ public static partial class PowerPointPdfConverterExtensions {
         var fills = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>();
         ForEachTableAnchorCell(table, (row, column, cell) => {
             if (includePresentationTableStyle) {
-                OfficeColor fill = PptCore.PowerPointSlideImageRenderer.ResolveTableCellFillColorForExport(table, row, column);
+                OfficeColor fill = PptCore.PowerPointSlideImageRenderer.ResolveTableCellFillColorForExport(table, cell, row, column);
                 if (fill.A > 0) {
                     fills[(row, column)] = fill;
                 }
@@ -272,7 +278,7 @@ public static partial class PowerPointPdfConverterExtensions {
             }
 
             if (cell.Element.Child(DrawingNamespace, "tcPr").Child(DrawingNamespace, "solidFill").Exists) {
-                OfficeColor fill = PptCore.PowerPointSlideImageRenderer.ResolveTableCellFillColorForExport(table, row, column);
+                OfficeColor fill = PptCore.PowerPointSlideImageRenderer.ResolveTableCellFillColorForExport(table, cell, row, column);
                 if (fill.A > 0) fills[(row, column)] = fill;
             }
         });
@@ -327,13 +333,13 @@ public static partial class PowerPointPdfConverterExtensions {
         var borders = new Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>();
         ForEachTableAnchorCell(table, (row, column, cell) => {
             if (includePresentationTableStyle) {
-                OfficeBorderBox border = PptCore.PowerPointSlideImageRenderer.ResolveTableCellBordersForExport(table, row, column);
+                OfficeBorderBox border = PptCore.PowerPointSlideImageRenderer.ResolveTableCellBordersForExport(table, cell, row, column);
                 borders[(row, column)] = CreatePdfTableCellBorder(border);
                 return;
             }
 
             OfficeColor? directBorder = cell.Element.Child(DrawingNamespace, "tcPr").Child(DrawingNamespace, "lnL").Child(DrawingNamespace, "solidFill").Exists
-                ? PptCore.PowerPointSlideImageRenderer.ResolveTableCellBordersForExport(table, row, column).Left?.Color
+                ? PptCore.PowerPointSlideImageRenderer.ResolveTableCellBordersForExport(table, cell, row, column).Left?.Color
                 : null;
             if (directBorder.HasValue && directBorder.Value.A > 0) {
                 borders[(row, column)] = new PdfCore.PdfCellBorder {

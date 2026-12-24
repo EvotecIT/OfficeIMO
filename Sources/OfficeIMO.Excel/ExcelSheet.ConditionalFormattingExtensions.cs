@@ -121,6 +121,8 @@ namespace OfficeIMO.Excel {
             if (string.IsNullOrWhiteSpace(value)) return null;
             string token = value!.Trim();
             if (Enum.TryParse(token, ignoreCase: true, out T parsed)
+                // TryParse also accepts any number.
+                && Enum.IsDefined(typeof(T), parsed)
                 && string.Equals(token, parsed.ToString(), StringComparison.OrdinalIgnoreCase)) return parsed;
             unrecognized = value;
             return null;

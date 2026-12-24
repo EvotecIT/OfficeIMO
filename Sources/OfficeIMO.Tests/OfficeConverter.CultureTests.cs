@@ -76,6 +76,12 @@ public sealed class OfficeConverterCultureTests {
             changed.NumberFormat.NumberGroupSizes = [3, 3, 3, 2];
             batch.ConversionOptions.Culture = changed;
             Assert.Throws<NotSupportedException>(() => batch.ToJson(root));
+
+            // The cutoff of two-digit years changes dates read from CSV, so a saved name alone would lose it.
+            var cutoff = (CultureInfo)CultureInfo.GetCultureInfo("de-DE").Clone();
+            cutoff.DateTimeFormat.Calendar.TwoDigitYearMax = 2099;
+            batch.ConversionOptions.Culture = cutoff;
+            Assert.Throws<NotSupportedException>(() => batch.ToJson(root));
         } finally { Directory.Delete(root, true); }
     }
 

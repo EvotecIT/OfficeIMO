@@ -22,7 +22,7 @@ namespace OfficeIMO.PowerPoint {
                     throw new InvalidOperationException("Chart reference not found for the shape.");
                 }
                 if (!OwnerPartRef.TryGetRelationship(relationshipId, out PowerPointRelationship relationship) || relationship.TargetPart.IsNone) {
-                    throw new ArgumentOutOfRangeException(nameof(relationshipId), "The chart relationship '" + relationshipId + "' was not found.");
+                    throw new InvalidDataException("The slide refers to a chart that the presentation does not contain (relationship '" + relationshipId + "').");
                 }
                 return relationship.TargetPart;
             }

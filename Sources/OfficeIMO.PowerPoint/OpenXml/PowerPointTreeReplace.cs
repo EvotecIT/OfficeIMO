@@ -73,29 +73,20 @@ internal static class PowerPointTreeReplace {
         return count;
     }
 
-    // Rows in order and, in each, the cells the grid has columns for; a row with fewer cells, or a table without a grid,
-    // fails in the model, which then reports it.
+    // Rows in order and every cell a row stores, as in the model. A table without a grid is left to the model.
     private static int PlanTable(OfficeXmlTree slide, int table, Search search, List<Edit> edits) {
-        int grid = slide.FindChild(table, OfficeXmlNamespaces.DrawingML, "tblGrid");
-        if (grid == OfficeXmlTree.NoNode) return -1;
-        int columns = 0;
-        for (int column = slide.FindChild(grid, OfficeXmlNamespaces.DrawingML, "gridCol"); column != OfficeXmlTree.NoNode;
-             column = slide.FindNextSibling(column, OfficeXmlNamespaces.DrawingML, "gridCol")) {
-            columns++;
-        }
+        if (slide.FindChild(table, OfficeXmlNamespaces.DrawingML, "tblGrid") == OfficeXmlTree.NoNode) return -1;
         int count = 0;
         for (int row = slide.FindChild(table, OfficeXmlNamespaces.DrawingML, "tr"); row != OfficeXmlTree.NoNode;
              row = slide.FindNextSibling(row, OfficeXmlNamespaces.DrawingML, "tr")) {
-            int cell = slide.FindChild(row, OfficeXmlNamespaces.DrawingML, "tc");
-            for (int column = 0; column < columns; column++) {
-                if (cell == OfficeXmlTree.NoNode) return -1;
+            for (int cell = slide.FindChild(row, OfficeXmlNamespaces.DrawingML, "tc"); cell != OfficeXmlTree.NoNode;
+                 cell = slide.FindNextSibling(cell, OfficeXmlNamespaces.DrawingML, "tc")) {
                 int body = slide.FindChild(cell, OfficeXmlNamespaces.DrawingML, "txBody");
                 if (body != OfficeXmlTree.NoNode) {
                     int found = PlanBody(slide, body, search, edits);
                     if (found < 0) return -1;
                     count += found;
                 }
-                cell = slide.FindNextSibling(cell, OfficeXmlNamespaces.DrawingML, "tc");
             }
         }
         return count;

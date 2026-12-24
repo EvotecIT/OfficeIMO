@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Net;
 using System.Text.RegularExpressions;
+using System.Xml;
+using OfficeIMO.Html;
 
 namespace OfficeIMO.Epub;
 
@@ -31,6 +33,20 @@ internal static class EpubXhtmlNamedEntities {
                 ? "&#" + ((int)decoded[0]).ToString(CultureInfo.InvariantCulture) + ";"
                 : match.Value;
         });
+    }
+
+    /// <summary>
+    /// Parses a chapter for an export. The chapter keeps the markup the publication stores, so it accepts the same undeclared
+    /// XHTML entities as the reader does.
+    /// </summary>
+    internal static HtmlConversionDocument ParseChapter(string source, HtmlLoadOptions options, CancellationToken token) {
+        try {
+            return HtmlConversionDocument.ParseXhtml(source, options, token);
+        } catch (XmlException) {
+            string normalized = Normalize(source, token);
+            if (string.Equals(normalized, source, StringComparison.Ordinal)) throw;
+            return HtmlConversionDocument.ParseXhtml(normalized, options, token);
+        }
     }
 
     private static bool IsStandardDtd(Match declaration) {

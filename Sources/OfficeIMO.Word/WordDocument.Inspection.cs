@@ -445,7 +445,7 @@ namespace OfficeIMO.Word {
             FilePath = string.IsNullOrWhiteSpace(image.FilePath) ? null : image.FilePath,
             FileName = image.FileName,
             ContentType = ResolveImageContentType(image),
-            Bytes = !includeImageBytes || image.IsExternal ? null : image.ToBytes(),
+            Bytes = !includeImageBytes || !image.HasContent ? null : image.ToBytes(),
             AltText = image.AltText,
             AltTextTitle = image.AltTextTitle,
             Width = image.Width,

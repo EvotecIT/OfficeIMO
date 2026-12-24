@@ -1703,10 +1703,14 @@ namespace OfficeIMO.Word.Markdown {
             return $"data:{mime};base64,{base64}";
         }
 
+        private const string MissingImageWarning = "The document refers to an image that it does not contain, so the image was emitted without a source.";
+
         private static bool TryGetExternalImageSource(WordImage image, WordMarkdownExportOptions options, out string source) {
             source = string.Empty;
             if (!image.IsExternal) {
-                return false;
+                if (image.HasContent) return false;
+                options.Warn(MissingImageWarning);
+                return true;
             }
 
             if (!options.FallbackExternalImagesToLinks) {

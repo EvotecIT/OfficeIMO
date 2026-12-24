@@ -68,13 +68,13 @@ public sealed partial class OdpDocument : OdfDocument {
 
     /// <summary>Width of the default presentation page.</summary>
     public OfficeLength PageWidth {
-        get => PageWidthValue.ToOfficeLength();
+        get => OdfLength.ToOfficeLength(PageWidthValue) ?? OfficeLength.Centimeters(33.867);
         set => GetPageLayoutProperties().SetLength(OdfNamespaces.Fo + "page-width", value);
     }
 
     /// <summary>Height of the default presentation page.</summary>
     public OfficeLength PageHeight {
-        get => PageHeightValue.ToOfficeLength();
+        get => OdfLength.ToOfficeLength(PageHeightValue) ?? OfficeLength.Centimeters(19.05);
         set => GetPageLayoutProperties().SetLength(OdfNamespaces.Fo + "page-height", value);
     }
 

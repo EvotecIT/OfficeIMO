@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4724,
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Reading `WordParagraph.CharacterStyle` on a run with a style outside the enumeration, such as `Hyperlink` or a custom style, now returns null instead of throwing. `CharacterStyleId` still returns the style identifier."
+}

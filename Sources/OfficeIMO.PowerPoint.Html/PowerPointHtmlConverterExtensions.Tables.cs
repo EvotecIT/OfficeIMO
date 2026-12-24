@@ -80,7 +80,7 @@ public static partial class PowerPointHtmlConverterExtensions {
         PptCore.PowerPointTableCell cell, int row, int column, OfficeXmlNode tableStyle,
         List<(string Message, int Count)>? borderLosses) {
         var css = new StringBuilder();
-        AppendCss(css, "background-color", PptCore.PowerPointSlideImageRenderer.ResolveTableCellFillColorForExport(table, row, column, tableStyle).ToCssColor());
+        AppendCss(css, "background-color", PptCore.PowerPointSlideImageRenderer.ResolveTableCellFillColorForExport(table, cell, row, column, tableStyle).ToCssColor());
         AppendCss(css, "padding-left", FormatNumber(cell.PaddingLeft?.ToPoints() ?? 7.2D) + "pt");
         AppendCss(css, "padding-right", FormatNumber(cell.PaddingRight?.ToPoints() ?? 7.2D) + "pt");
         AppendCss(css, "padding-top", FormatNumber(cell.PaddingTop?.ToPoints() ?? 3.6D) + "pt");
@@ -97,7 +97,7 @@ public static partial class PowerPointHtmlConverterExtensions {
             global::OfficeIMO.OfficeTextVerticalAlignment.Bottom => "bottom",
             _ => "top"
         });
-        OfficeBorderBox borders = PptCore.PowerPointSlideImageRenderer.ResolveTableCellBordersForExport(table, row, column, tableStyle);
+        OfficeBorderBox borders = PptCore.PowerPointSlideImageRenderer.ResolveTableCellBordersForExport(table, cell, row, column, tableStyle);
         AppendBorder("left", borders.Left);
         AppendBorder("top", borders.Top);
         AppendBorder("right", borders.Right);

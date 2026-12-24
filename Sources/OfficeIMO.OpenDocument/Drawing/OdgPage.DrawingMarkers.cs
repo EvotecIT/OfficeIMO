@@ -43,7 +43,7 @@ public sealed partial class OdgPage {
             if (width == 0) return null;
             OdfMarker marker = source.Document.Styles.FindMarker(name) ?? throw new InvalidDataException("Missing marker '" + name + "'.");
             OdfMarkerGeometry geometry = marker.Geometry;
-            bool center = (position == "start" ? source.StrokeStartMarkerCentered : source.StrokeEndMarkerCentered) ?? false;
+            bool center = source.ReadDeclaredMarkerCenter(position) ?? false;
             var bounds = geometry.Bounds;
             double scale = width / (bounds.Right - bounds.Left), height = (bounds.Bottom - bounds.Top)*scale;
             OfficeShape painted = OfficeShape.Path(width, height, geometry.Commands.Select(command => command.Translate(bounds.Left, bounds.Top).Scale(scale, scale)));

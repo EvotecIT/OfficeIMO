@@ -81,6 +81,10 @@ public static class ExcelSheetCsvExtensions {
         ArgumentNullException.ThrowIfNull(sheet);
         ExcelCsvExportOptions resolved = ExcelCsvExportOptions.CreateEffective(options);
         report = ExportReport(sheet, resolved);
+        return OfficeInvalidFile.Convert(OfficeLimitOwners.Excel, () => ReadValues(sheet, resolved, cancellationToken));
+    }
+
+    private static CsvDocument ReadValues(ExcelSheet sheet, ExcelCsvExportOptions resolved, CancellationToken cancellationToken) {
         using ExcelWorkbookDataReader reader = OpenSheet(sheet, resolved, cancellationToken);
         var document = CsvDocument.Create();
         if (reader.FieldCount == 0) return document;
@@ -112,11 +116,17 @@ public static class ExcelSheetCsvExtensions {
         ArgumentNullException.ThrowIfNull(sheet);
         ExcelCsvExportOptions resolved = ExcelCsvExportOptions.CreateEffective(options);
         OfficeConversionReport report = ExportReport(sheet, resolved);
-        using ExcelWorkbookDataReader reader = OpenSheet(sheet, resolved, cancellationToken);
-        OfficeConversionReport written = report;
-        OfficeConversionFailures.Run(report, () => written = CsvDocument.WriteDataReader(path, reader,
-            resolved.CreateCsvSave(path), cancellationToken));
-        return OfficeConversionOutput.WithPath(report.WithAddedDiagnostics(written.Diagnostics), Path.GetFullPath(path));
+        return OfficeInvalidFile.Convert(OfficeLimitOwners.Excel, () => {
+            using ExcelWorkbookDataReader reader = OpenSheet(sheet, resolved, cancellationToken);
+            CsvSaveOptions save = resolved.CreateCsvSave(path);
+            // A worksheet without cells has no fields and becomes an empty file.
+            bool empty = reader.FieldCount == 0;
+            OfficeConversionReport written = report;
+            OfficeConversionFailures.Run(report, () => written = empty
+                ? CsvDocument.Create().Save(path, save, cancellationToken)
+                : CsvDocument.WriteDataReader(path, reader, save, cancellationToken));
+            return OfficeConversionOutput.WithPath(report.WithAddedDiagnostics(written.Diagnostics), Path.GetFullPath(path));
+        });
     }
 
     /// <summary>Streams the worksheet's values as CSV to a stream, left open.</summary>
@@ -126,11 +136,17 @@ public static class ExcelSheetCsvExtensions {
         ArgumentNullException.ThrowIfNull(sheet);
         ExcelCsvExportOptions resolved = ExcelCsvExportOptions.CreateEffective(options);
         OfficeConversionReport report = ExportReport(sheet, resolved);
-        using ExcelWorkbookDataReader reader = OpenSheet(sheet, resolved, cancellationToken);
-        OfficeConversionReport written = report;
-        OfficeConversionFailures.Run(report, () => written = CsvDocument.WriteDataReader(stream, reader,
-            resolved.CreateCsvSave(null), leaveOpen: true, cancellationToken: cancellationToken));
-        return report.WithAddedDiagnostics(written.Diagnostics);
+        return OfficeInvalidFile.Convert(OfficeLimitOwners.Excel, () => {
+            using ExcelWorkbookDataReader reader = OpenSheet(sheet, resolved, cancellationToken);
+            CsvSaveOptions save = resolved.CreateCsvSave(null);
+            // A worksheet without cells has no fields and becomes an empty file.
+            bool empty = reader.FieldCount == 0;
+            OfficeConversionReport written = report;
+            OfficeConversionFailures.Run(report, () => written = empty
+                ? CsvDocument.Create().Save(stream, save, cancellationToken)
+                : CsvDocument.WriteDataReader(stream, reader, save, leaveOpen: true, cancellationToken: cancellationToken));
+            return report.WithAddedDiagnostics(written.Diagnostics);
+        });
     }
 
     /// <summary>Streams the worksheet's values to a CSV file on a worker thread.</summary>

@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Html;
 
@@ -7,7 +8,10 @@ namespace OfficeIMO.Excel.Html;
 /// Extension methods enabling HTML conversions for OfficeIMO Excel documents.
 /// </summary>
 public static partial class ExcelHtmlConverterExtensions {
-    internal static HtmlTextConversionResult ConvertToHtmlWithEvidence(this ExcelDocument workbook, ExcelHtmlExportOptions? options = null) {
+    internal static HtmlTextConversionResult ConvertToHtmlWithEvidence(this ExcelDocument workbook, ExcelHtmlExportOptions? options = null) =>
+        OfficeInvalidFile.Convert(OfficeLimitOwners.Excel, () => ConvertToHtmlWithEvidenceCore(workbook, options));
+
+    private static HtmlTextConversionResult ConvertToHtmlWithEvidenceCore(ExcelDocument workbook, ExcelHtmlExportOptions? options) {
         ArgumentNullException.ThrowIfNull(workbook);
         ExcelHtmlExportOptions operation = ExcelHtmlExportOptions.CreateEffective(options);
         var diagnostics = new List<HtmlDiagnostic>();
@@ -20,7 +24,10 @@ public static partial class ExcelHtmlConverterExtensions {
         return new HtmlTextConversionResult(html, diagnostics);
     }
 
-    internal static HtmlTextConversionResult ConvertToHtmlWithEvidence(this ExcelSheet sheet, ExcelHtmlExportOptions? options = null) {
+    internal static HtmlTextConversionResult ConvertToHtmlWithEvidence(this ExcelSheet sheet, ExcelHtmlExportOptions? options = null) =>
+        OfficeInvalidFile.Convert(OfficeLimitOwners.Excel, () => ConvertToHtmlWithEvidenceCore(sheet, options));
+
+    private static HtmlTextConversionResult ConvertToHtmlWithEvidenceCore(ExcelSheet sheet, ExcelHtmlExportOptions? options) {
         ArgumentNullException.ThrowIfNull(sheet);
         ExcelHtmlExportOptions operation = ExcelHtmlExportOptions.CreateEffective(options);
         var diagnostics = new List<HtmlDiagnostic>();

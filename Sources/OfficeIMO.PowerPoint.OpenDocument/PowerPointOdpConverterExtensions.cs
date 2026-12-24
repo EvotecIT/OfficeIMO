@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Drawing;
@@ -10,7 +11,10 @@ namespace OfficeIMO.PowerPoint.OpenDocument;
 public static partial class PowerPointOdpConverterExtensions {
     private const int MaximumOdpSlideNameLength = 128;
     internal static OdfConversionResult<OdpDocument> ConvertToOdpWithEvidence(this PowerPointDocument source,
-        PowerPointOdpExportOptions? options = null) {
+        PowerPointOdpExportOptions? options = null) =>
+        OfficeInvalidFile.Convert(OfficeLimitOwners.PowerPoint, () => ConvertToOdpWithEvidenceCore(source, options));
+
+    private static OdfConversionResult<OdpDocument> ConvertToOdpWithEvidenceCore(PowerPointDocument source, PowerPointOdpExportOptions? options) {
         ArgumentNullException.ThrowIfNull(source);
         PowerPointOdpSettings effective = PowerPointOdpSettings.From(PowerPointOdpExportOptions.CreateEffective(options));
         OdpDocument target = OdpDocument.Create();
@@ -132,14 +136,11 @@ public static partial class PowerPointOdpConverterExtensions {
                     OdpTable converted = targetSlide.AddTable(ToOdfRect(table), rowCount, columnCount, table.Name);
                     CopyShapeAppearance(table, converted, effective);
                     var merges = new List<(int Row, int Column, int RowSpan, int ColumnSpan)>();
-                    for (int row = 0; row < table.RowCount; row++) {
-                        for (int column = 0; column < table.ColumnCount; column++) {
-                            PowerPointTableCell cell = table.GetCell(row, column);
-                            if (cell.IsMergedCell) continue;
-                            CopyPowerPointTableCellToOdp(cell, converted.Cell(row, column),
-                                effective, textState);
-                            if (cell.IsMergeAnchor) merges.Add((row, column, cell.Merge.rows, cell.Merge.columns));
-                        }
+                    foreach ((int row, int column, PowerPointTableCell cell) in table.EnumerateStoredCells()) {
+                        if (cell.IsMergedCell) continue;
+                        CopyPowerPointTableCellToOdp(cell, converted.Cell(row, column),
+                            effective, textState);
+                        if (cell.IsMergeAnchor) merges.Add((row, column, cell.Merge.rows, cell.Merge.columns));
                     }
                     foreach (var merge in merges) converted.MergeCells(merge.Row, merge.Column, merge.RowSpan, merge.ColumnSpan);
                     tables++;
@@ -283,7 +284,10 @@ public static partial class PowerPointOdpConverterExtensions {
     }
 
     internal static OdfConversionResult<PowerPointDocument> ConvertToPowerPointWithEvidence(this OdpDocument source,
-        OdpPowerPointExportOptions? options = null) {
+        OdpPowerPointExportOptions? options = null) =>
+        OfficeInvalidFile.Convert(OfficeLimitOwners.OpenDocument, () => ConvertToPowerPointWithEvidenceCore(source, options));
+
+    private static OdfConversionResult<PowerPointDocument> ConvertToPowerPointWithEvidenceCore(OdpDocument source, OdpPowerPointExportOptions? options) {
         ArgumentNullException.ThrowIfNull(source);
         PowerPointOdpSettings effective = PowerPointOdpSettings.From(OdpPowerPointExportOptions.CreateEffective(options));
         PowerPointDocument target = PowerPointDocument.CreateForImport();

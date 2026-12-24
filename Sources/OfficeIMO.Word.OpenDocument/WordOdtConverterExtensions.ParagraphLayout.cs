@@ -60,6 +60,8 @@ public static partial class WordOdtConverterExtensions {
                 if (multiple <= 0D || multiple > int.MaxValue / 240D) return 1;
                 target.LineSpacing = OfficeLineSpacing.Multiple(multiple);
                 return 0;
+            case var _ when !TryPoints(spacing.Height!.Value, out _):
+                return 1;
             case OfficeLineSpacingRule.Exact:
                 target.LineSpacing = OfficeLineSpacing.Exact(spacing.Height!.Value);
                 return 0;

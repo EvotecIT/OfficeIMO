@@ -247,11 +247,12 @@ namespace OfficeIMO.Word {
 
         /// <summary>Gets or sets physical grid geometry independently of preferred widths.</summary>
         public IReadOnlyList<global::OfficeIMO.OfficeLength> GridColumnWidths {
-            get => TableNode.WChild("tblGrid").WElements("gridCol")
-                .Select(column => column.WAttr("w"))
-                .Where(width => width != null)
-                .Select(width => OfficeLength.Emus(checked((long)int.Parse(width!, System.Globalization.CultureInfo.InvariantCulture) * 635)))
-                .ToList();
+            get {
+                List<string?> widths = TableNode.WChild("tblGrid").WElements("gridCol").Select(column => column.WAttr("w")).ToList();
+                if (widths.TrueForAll(width => width == null)) return Array.Empty<OfficeLength>();
+                // A missing, unreadable or negative width counts as zero, so the columns after it keep their position.
+                return widths.Select(width => OfficeLength.Emus(Math.Max(0, ParseInt32(width) ?? 0) * 635L)).ToList();
+            }
             set {
                 ArgumentNullException.ThrowIfNull(value);
                 string[] widths = value.Select(width => WordTableWidth.Length(width).ToNativeValue().ToString(System.Globalization.CultureInfo.InvariantCulture)).ToArray();

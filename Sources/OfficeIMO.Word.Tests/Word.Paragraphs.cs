@@ -489,6 +489,7 @@ namespace OfficeIMO.Tests {
 
                 Assert.Equal(WordCharacterStyle.Heading1Char, paragraph.CharacterStyle);
                 Assert.Equal("Hyperlink", run.CharacterStyleId);
+                Assert.Null(run.CharacterStyle);
 
                 document.Save();
             }

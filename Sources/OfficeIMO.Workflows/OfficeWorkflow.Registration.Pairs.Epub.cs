@@ -63,8 +63,9 @@ public static partial class OfficeWorkflow {
         private static OfficeConversionReport ConvertAzw3(Stream source, Stream destination, OfficeConversionOptions options,
             CancellationToken token, long? stagedInputLimit = null) {
             try {
-                OfficeConversionReport report = MobiWriter.WriteAzw3(source, destination, stagedInputLimit ?? options.MaxInputBytes,
-                    new EpubAzw3ExportOptions { MaxOutputBytes = options.MaxOutputBytes, LossPolicy = options.LossPolicy }, token);
+                OfficeConversionReport report = OfficeInvalidFile.Convert(OfficeLimitOwners.Epub, () =>
+                    MobiWriter.WriteAzw3(source, destination, stagedInputLimit ?? options.MaxInputBytes,
+                        new EpubAzw3ExportOptions { MaxOutputBytes = options.MaxOutputBytes, LossPolicy = options.LossPolicy }, token));
                 return new OfficeConversionReport(options.SourceName!, options.TargetName!, itemsWritten: report.ItemsWritten,
                     diagnostics: report.Diagnostics);
             } catch (OfficeConversionException error) {

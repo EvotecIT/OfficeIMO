@@ -21,7 +21,7 @@ internal static partial class OfficeArchiveSafety {
         ushort localFlags = Provenance.OfficeProvenanceBinary.ReadUInt16(bytes, metadata.LocalHeaderOffset + 6, littleEndian: true);
         ushort localMethod = Provenance.OfficeProvenanceBinary.ReadUInt16(bytes, metadata.LocalHeaderOffset + 8, littleEndian: true);
         if (localFlags != metadata.GeneralPurposeFlags || localMethod != metadata.CompressionMethod
-            || !HasSupportedZipFlags(localFlags, localMethod)) {
+            || !HasSupportedZipFlags(localMethod == 0 && compressedLength == 0 && entry.Length == 0 ? (ushort)(localFlags & ~0x0006) : localFlags, localMethod)) {
             throw new InvalidDataException("ZIP entry uses conflicting, encrypted or unsupported compression metadata.");
         }
         using (var validation = new MemoryStream(bytes, writable: false)) {

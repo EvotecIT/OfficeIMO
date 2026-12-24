@@ -220,7 +220,7 @@ internal sealed class OfficeZipPackageReader : IDisposable {
         member = default;
         if (!_entries.TryGetValue(name, out int index)) return false;
         OfficeArchiveSafety.ZipCentralDirectoryRecord record = _records[index];
-        if (!OfficeArchiveSafety.HasSupportedZipFlags(record.Flags, record.CompressionMethod) || record.CompressedSize > int.MaxValue - 64) return false;
+        if (!OfficeArchiveSafety.HasSupportedZipFlags(record.SupportFlags, record.CompressionMethod) || record.CompressedSize > int.MaxValue - 64) return false;
         long payload = OfficeArchiveSafety.ValidateEntryPayload(_source, record);
         int count = (int)record.CompressedSize;
         OfficePooledBytes bytes = OfficePooledBytes.Rent(count);
@@ -260,7 +260,7 @@ internal sealed class OfficeZipPackageReader : IDisposable {
     }
 
     private void EnsureReadable(OfficeArchiveSafety.ZipCentralDirectoryRecord record) {
-        if (!OfficeArchiveSafety.HasSupportedZipFlags(record.Flags, record.CompressionMethod))
+        if (!OfficeArchiveSafety.HasSupportedZipFlags(record.SupportFlags, record.CompressionMethod))
             throw new InvalidDataException("A package member is encrypted or uses an unsupported compression method.");
         if (record.UncompressedSize > _maximumEntryLength || record.UncompressedSize > int.MaxValue - 64)
             throw new InvalidDataException("A package member is larger than the reader accepts.");
