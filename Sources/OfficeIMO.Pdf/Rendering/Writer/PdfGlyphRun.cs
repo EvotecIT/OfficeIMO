@@ -365,7 +365,7 @@ internal sealed class PdfUnicodeScalarTextShaper : IPdfTextShaper {
             int levelIndex = scalarIndex++;
             if (options.ShapingMode == PdfTextShapingMode.LatinLigatures &&
                 OfficeTextLigatures.TryGetLatinPresentationForm(text, scalarStart, out int ligatureScalar, out int ligatureLength) &&
-                font.TryGetGlyphId(ligatureScalar, out int ligatureGlyphId) &&
+                font.TryGetLigatureGlyphId(ligatureScalar, out int ligatureGlyphId) &&
                 ligatureGlyphId > 0) {
                 if (options.RecordGlyphUsage) {
                     font.RecordGlyphUsage(ligatureGlyphId, text.Substring(scalarStart, ligatureLength));
@@ -438,7 +438,7 @@ internal sealed class PdfUnicodeScalarTextShaper : IPdfTextShaper {
             int scalarStart = index;
             if (options.ShapingMode == PdfTextShapingMode.LatinLigatures &&
                 OfficeTextLigatures.TryGetLatinPresentationForm(text, scalarStart, out int ligatureScalar, out int ligatureLength) &&
-                font.TryGetGlyphId(ligatureScalar, out int ligatureGlyphId) && ligatureGlyphId > 0) {
+                font.TryGetLigatureGlyphId(ligatureScalar, out int ligatureGlyphId) && ligatureGlyphId > 0) {
                 index += ligatureLength;
                 continue;
             }
@@ -503,7 +503,7 @@ internal sealed class PdfUnicodeScalarTextShaper : IPdfTextShaper {
             int scalarStart = index;
             if (options.ShapingMode == PdfTextShapingMode.LatinLigatures &&
                 OfficeTextLigatures.TryGetLatinPresentationForm(text, scalarStart, out int ligatureScalar, out int ligatureLength) &&
-                font.TryGetGlyphId(ligatureScalar, out int ligatureGlyphId) &&
+                font.TryGetLigatureGlyphId(ligatureScalar, out int ligatureGlyphId) &&
                 ligatureGlyphId > 0) {
                 if (options.RecordGlyphUsage) {
                     if (usageLockHeld) font.RecordGlyphUsageHoldingLock(ligatureGlyphId, text.Substring(scalarStart, ligatureLength));
@@ -564,7 +564,7 @@ internal sealed class PdfUnicodeScalarTextShaper : IPdfTextShaper {
             int scalarStart = index;
             if (options.ShapingMode == PdfTextShapingMode.LatinLigatures &&
                 OfficeTextLigatures.TryGetLatinPresentationForm(text, scalarStart, out int ligatureScalar, out int ligatureLength) &&
-                font.TryGetGlyphId(ligatureScalar, out int ligatureGlyphId) &&
+                font.TryGetLigatureGlyphId(ligatureScalar, out int ligatureGlyphId) &&
                 ligatureGlyphId > 0) {
                 if (options.RecordGlyphUsage) {
                     font.RecordGlyphUsageHoldingLock(ligatureGlyphId, text.Substring(scalarStart, ligatureLength));

@@ -91,6 +91,8 @@ namespace OfficeIMO.Excel {
 
         private bool TryParseValueCalendarText(string text, out double number) {
             number = 0;
+            int month = text.IndexOf(' ') + 1, year = month > 1 && month < text.Length && char.IsLetter(text[month]) ? text.IndexOf(' ', month) : -1;
+            if (year > 0) text = text.Substring(0, month - 1) + "-" + text.Substring(month, year - month) + "-" + text.Substring(year + 1);
             if (text.Length < 8 || text.IndexOf('-') < 0 && text.IndexOf('/') < 0) return false;
             int separator = text.IndexOf(' ');
             string day = separator < 0 ? text : text.Substring(0, separator);
@@ -112,7 +114,7 @@ namespace OfficeIMO.Excel {
         }
 
         private static readonly string[] ValueCalendarFormats = {
-            "yyyy-M-d", "yyyy/M/d", "M/d/yyyy", "d-MMM-yyyy"
+            "yyyy-M-d", "yyyy/M/d", "M/d/yyyy", "d-MMM-yyyy", "d-MMMM-yyyy"
         };
 
         private static bool TryParseValueTimeText(string text, out double number) {

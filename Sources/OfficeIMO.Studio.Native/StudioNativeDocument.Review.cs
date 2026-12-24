@@ -204,7 +204,8 @@ internal sealed partial class StudioNativeDocument {
                 string.IsNullOrWhiteSpace(apply.RemovedText) ? null : apply.RemovedText, cancellationToken, hiddenDataOptions: sanitization).ConfigureAwait(false);
             PdfRedactionEvidenceReport evidence = verified.Evidence;
             return new StudioNativeRedactionResult(StudioNativeAbi.Version, _workspace.Revision, Verification: new StudioNativeRedactionVerification(
-                evidence.IsVerified, evidence.VerifiedAbsentCount, evidence.ResidualCount, evidence.InconclusiveCount, evidence.AffectedPageNumbers.ToArray()));
+                evidence.IsVerified, evidence.VerifiedAbsentCount, evidence.ResidualCount, evidence.InconclusiveCount, evidence.AffectedPageNumbers.ToArray(),
+                plan.Findings.Any(static finding => finding.Code == PdfWorkspace.RedactedTextCopiesCode)));
         } finally { _gate.Release(); }
     }
 
@@ -249,7 +250,8 @@ internal sealed record StudioNativeRedactionApply(IReadOnlyList<StudioNativeReda
 
 internal sealed record StudioNativeRedactionRequest(StudioNativeRedactionFind? Find = null, StudioNativeRedactionApply? Apply = null);
 
-internal sealed record StudioNativeRedactionVerification(bool Verified, int Removed, int Residual, int Inconclusive, IReadOnlyList<int> Pages);
+/// <summary>How a redaction was checked; <c>textCopies</c> says the removed text was also in document data that no area reaches.</summary>
+internal sealed record StudioNativeRedactionVerification(bool Verified, int Removed, int Residual, int Inconclusive, IReadOnlyList<int> Pages, bool TextCopies);
 
 internal sealed record StudioNativeRedactionResult(int AbiVersion, long Revision, IReadOnlyList<StudioNativeRedactionMark>? Marks = null,
     StudioNativeRedactionVerification? Verification = null);

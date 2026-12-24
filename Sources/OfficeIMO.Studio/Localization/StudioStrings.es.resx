@@ -2976,6 +2976,9 @@
   <data name="Redaction.SanitizeScope" xml:space="preserve">
     <value>Eliminar también metadatos de usuario, archivos incrustados, acciones inseguras, comentarios y marcas. Vuelva a comprobar el PDF final antes de aceptarlo.</value>
   </data>
+  <data name="Redaction.TextCopies" xml:space="preserve">
+    <value>El texto cubierto también aparece en otras partes de este documento, como sus propiedades, marcadores, comentarios, campos de formulario o adjuntos. «Sanear después de censurar» elimina los comentarios, los adjuntos y las propiedades excepto el título; compruebe el título y el resto antes de compartir el archivo.</value>
+  </data>
   <data name="Redaction.SaveCopy" xml:space="preserve">
     <value>Guardar copia PDF verificada</value>
   </data>
@@ -6937,7 +6940,7 @@ Opción 2</value>
     <value>Rectángulo</value>
   </data>
   <data name="Editor.Tool.Rectangle.Hint" xml:space="preserve">
-    <value>Dibujar una anotación rectangular</value>
+    <value>Dibujar una anotación rectangular. Cubre el texto sin eliminarlo; para eliminarlo, use la censura.</value>
   </data>
   <data name="Editor.Tool.Ellipse.Label" xml:space="preserve">
     <value>Elipse</value>
@@ -7640,5 +7643,80 @@ Opción 2</value>
   </data>
   <data name="OcrSetup.ChosenMissing" xml:space="preserve">
     <value>No se encontró la copia de Tesseract elegida. Elige otra o usa la detección automática.</value>
+  </data>
+  <data name="Templates.Title" xml:space="preserve">
+    <value>Empezar con una plantilla</value>
+  </data>
+  <data name="Templates.Description" xml:space="preserve">
+    <value>Guarda un documento nuevo de Word, Excel o PowerPoint y rellénalo. El texto de las plantillas está en inglés.</value>
+  </data>
+  <data name="Templates.Save" xml:space="preserve">
+    <value>Guardar el documento nuevo</value>
+  </data>
+  <data name="Templates.Saved" xml:space="preserve">
+    <value>Se guardó {0}. Sustituye los campos marcados por tu propio texto.</value>
+  </data>
+  <data name="Templates.InUse" xml:space="preserve">
+    <value>Ese archivo está abierto en Studio. Elige otro nombre.</value>
+  </data>
+  <data name="Templates.Invoice.Title" xml:space="preserve">
+    <value>Factura</value>
+  </data>
+  <data name="Templates.Invoice.Description" xml:space="preserve">
+    <value>Conceptos, impuesto, total y datos de pago</value>
+  </data>
+  <data name="Templates.Quote.Title" xml:space="preserve">
+    <value>Oferta</value>
+  </data>
+  <data name="Templates.Quote.Description" xml:space="preserve">
+    <value>Conceptos con precio, condiciones y espacio para firmar</value>
+  </data>
+  <data name="Templates.Letter.Title" xml:space="preserve">
+    <value>Carta</value>
+  </data>
+  <data name="Templates.Letter.Description" xml:space="preserve">
+    <value>Una carta comercial con tus datos de contacto</value>
+  </data>
+  <data name="Templates.Cv.Title" xml:space="preserve">
+    <value>Currículum</value>
+  </data>
+  <data name="Templates.Cv.Description" xml:space="preserve">
+    <value>Perfil, experiencia, formación y competencias</value>
+  </data>
+  <data name="Templates.Minutes.Title" xml:space="preserve">
+    <value>Acta de reunión</value>
+  </data>
+  <data name="Templates.Minutes.Description" xml:space="preserve">
+    <value>Temas, decisiones y tareas con responsable y fecha</value>
+  </data>
+  <data name="Templates.ProjectReport.Title" xml:space="preserve">
+    <value>Informe de proyecto</value>
+  </data>
+  <data name="Templates.ProjectReport.Description" xml:space="preserve">
+    <value>Estado, hitos, riesgos y decisiones pendientes</value>
+  </data>
+  <data name="Templates.Timesheet.Title" xml:space="preserve">
+    <value>Hoja de horas</value>
+  </data>
+  <data name="Templates.Timesheet.Description" xml:space="preserve">
+    <value>Horas por proyecto, sumadas y comparadas con el objetivo</value>
+  </data>
+  <data name="Templates.Budget.Title" xml:space="preserve">
+    <value>Presupuesto</value>
+  </data>
+  <data name="Templates.Budget.Description" xml:space="preserve">
+    <value>Importes previstos y reales, y lo que queda</value>
+  </data>
+  <data name="Templates.ExpenseClaim.Title" xml:space="preserve">
+    <value>Nota de gastos</value>
+  </data>
+  <data name="Templates.ExpenseClaim.Description" xml:space="preserve">
+    <value>Recibos, anticipo e importe a reembolsar</value>
+  </data>
+  <data name="Templates.SlideDeck.Title" xml:space="preserve">
+    <value>Presentación</value>
+  </data>
+  <data name="Templates.SlideDeck.Description" xml:space="preserve">
+    <value>Cinco diapositivas: título, puntos, opciones, cifras y próximos pasos</value>
   </data>
 </root>

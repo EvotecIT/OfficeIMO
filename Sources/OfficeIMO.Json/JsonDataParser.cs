@@ -4,7 +4,7 @@ namespace OfficeIMO.Json;
 /// <summary>A strict RFC 8259 parser that records the line and column of every value.</summary>
 internal sealed class JsonDataParser {
     internal const int MaxDepth = 512;
-    private const int NameSlots = 128, MaxSharedNameLength = 64;
+    private const int SharedSlots = 128, MaxSharedNameLength = 64, MaxSharedValueLength = 12;
     private const long MaxDigitsBeforeNext = 100_000_000_000_000_000;
 
     private readonly string _text;
@@ -23,8 +23,8 @@ internal sealed class JsonDataParser {
     // Decoded text of strings with escapes, and of numbers that need rewriting.
     private char[] _buffer = Array.Empty<char>();
     private int _bufferLength;
-    // Names seen earlier by hash, so the objects of a list share their names. The first object has none to share.
-    private string?[]? _names;
+    // Names and short texts seen earlier by hash, so the objects of a list share them. The first object has none to share.
+    private string?[]? _names, _values;
     private int _objects;
 
     public JsonDataParser(string text, bool rejectDuplicateNames = false) {
@@ -67,7 +67,10 @@ internal sealed class JsonDataParser {
         _pos++;
         int start = _propertyCount;
         HashSet<string>? names = _rejectDuplicateNames ? new HashSet<string>(StringComparer.Ordinal) : null;
-        if (++_objects == 2) _names = new string?[NameSlots];
+        if (++_objects == 2) {
+            _names = new string?[SharedSlots];
+            _values = new string?[SharedSlots];
+        }
         SkipWhitespace();
         if (Peek() == '}') {
             _pos++;
@@ -142,15 +145,27 @@ internal sealed class JsonDataParser {
     }
 
     private string ParseString(bool isName = false) {
-        _pos++;
-        int start = _pos;
-        while (_pos < _text.Length) {
-            char c = _text[_pos];
-            if (c == '"') return FinishString(isName ? ReadName(start, _pos - start) : _text.Substring(start, _pos - start));
+        string text = _text;
+        int start = ++_pos, end = start;
+        bool surrogates = false;
+        while (end < text.Length) {
+            char c = text[end];
+            if (c == '"') {
+                _pos = end;
+                string value = isName ? ReadShared(_names, MaxSharedNameLength, start, end - start) : ReadShared(_values, MaxSharedValueLength, start, end - start);
+                if (surrogates) return FinishString(value);
+                _pos++;
+                return value;
+            }
             if (c == '\\') break;
-            if (c < 0x20) throw Error("Control characters must be escaped in strings");
-            _pos++;
+            if (c < 0x20) {
+                _pos = end;
+                throw Error("Control characters must be escaped in strings");
+            }
+            surrogates |= char.IsSurrogate(c);
+            end++;
         }
+        _pos = end;
         _bufferLength = 0;
         for (int i = start; i < _pos; i++) Append(_text[i]);
         while (_pos < _text.Length) {
@@ -205,12 +220,12 @@ internal sealed class JsonDataParser {
         return true;
     }
 
-    /// <summary>Gets the name at a position, reusing the string of an equal name read before.</summary>
-    private string ReadName(int start, int length) {
-        if (_names is null || length > MaxSharedNameLength) return _text.Substring(start, length);
+    /// <summary>Gets the text at a position, reusing the string of an equal text read before when it is short.</summary>
+    private string ReadShared(string?[]? shared, int maxLength, int start, int length) {
+        if (shared is null || length > maxLength) return _text.Substring(start, length);
         int hash = length;
         for (int i = start; i < start + length; i++) hash = unchecked(hash * 31 + _text[i]);
-        ref string? slot = ref _names[(hash ^ hash >> 15) & NameSlots - 1];
+        ref string? slot = ref shared[(hash ^ hash >> 15) & SharedSlots - 1];
         if (slot is null || slot.Length != length || string.CompareOrdinal(slot, 0, _text, start, length) != 0) slot = _text.Substring(start, length);
         return slot;
     }

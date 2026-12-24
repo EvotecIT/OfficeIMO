@@ -95,8 +95,10 @@ internal sealed class PdfNormalizedSearchText {
     /// <summary>
     /// Collapses whitespace runs to one space. A run that contains a line break and follows a letter-hyphen pair before
     /// another letter is dropped when there is exactly one logical line break; with <paramref name="removeLineEndHyphens"/> the hyphen is dropped too.
+    /// Whitespace marked in <paramref name="ignoredWhitespace"/> is letter spacing and is dropped.
     /// </summary>
-    internal static PdfNormalizedSearchText Create(string source, int[] lineBreaks, bool removeLineEndHyphens, out bool hasHyphenJunction) {
+    internal static PdfNormalizedSearchText Create(string source, int[] lineBreaks, bool removeLineEndHyphens, out bool hasHyphenJunction,
+        bool[]? ignoredWhitespace = null) {
         hasHyphenJunction = false;
         var text = new System.Text.StringBuilder(source.Length);
         var starts = new List<int>(source.Length);
@@ -107,6 +109,10 @@ internal sealed class PdfNormalizedSearchText {
                 text.Append(source[index]);
                 starts.Add(index);
                 ends.Add(index + 1);
+                index++;
+                continue;
+            }
+            if (ignoredWhitespace?[index] == true) {
                 index++;
                 continue;
             }

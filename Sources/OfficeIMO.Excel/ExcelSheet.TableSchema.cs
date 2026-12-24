@@ -115,8 +115,7 @@ namespace OfficeIMO.Excel {
                     throw new ArgumentException("The table range width must match the number of column names.", nameof(columnNames));
                 }
                 int headerRows = (int)(ReadLayoutUInt32(table, "headerRowCount") ?? 1U);
-                int totalsRows = (int)(ReadLayoutUInt32(table, "totalsRowCount") ?? 0U);
-                if (ReadLayoutBoolean(table, "totalsRowShown")) totalsRows = Math.Max(1, totalsRows);
+                int totalsRows = HasActiveTotalsRow(table) ? Math.Max(1, (int)(ReadLayoutUInt32(table, "totalsRowCount") ?? 1U)) : 0;
                 if (targetBounds.r2 - targetBounds.r1 + 1 < Math.Max(1, headerRows + totalsRows)) {
                     throw new InvalidOperationException("The resized table must retain its configured header and totals rows.");
                 }

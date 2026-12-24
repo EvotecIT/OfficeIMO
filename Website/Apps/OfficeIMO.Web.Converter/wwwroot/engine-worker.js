@@ -15,13 +15,31 @@ let lazyAssets = [];
 
 const post = (message, transfer) => self.postMessage(message, transfer || []);
 
+// .NET exits without settling create() when a startup download fails, so the downloads report the failure themselves.
+let failStart;
+const startFailed = new Promise((_, reject) => { failStart = reject; });
+startFailed.catch(() => {}); // a later download can fail when nobody is waiting for the start
+
+async function download(uri, init) {
+  for (let attempt = 1; ; attempt++) {
+    let failure;
+    try {
+      const response = await fetch(uri, init);
+      if (response.ok) return response;
+      failure = new Error(`${response.status} for ${uri}`);
+    } catch (error) { failure = error; }
+    if (attempt === 3) { failStart(failure); throw failure; }
+    await new Promise(resolve => setTimeout(resolve, attempt * 400));
+  }
+}
+
 function counted(responsePromise) {
   return responsePromise.then(response => {
-    if (!response.ok || !response.body) return response;
+    if (!response.body) return response;
     const reader = response.body.getReader();
     const body = new ReadableStream({
       async pull(controller) {
-        const { done, value } = await reader.read();
+        const { done, value } = await reader.read().catch(error => { failStart(error); throw error; });
         if (done) { controller.close(); return; }
         downloaded += value.byteLength;
         post({ type: "progress", bytes: downloaded });
@@ -33,20 +51,24 @@ function counted(responsePromise) {
   });
 }
 
-const fetchAsset = (uri, integrity) => counted(fetch(uri, integrity ? { integrity, credentials: "omit" } : { credentials: "omit" }));
+const fetchAsset = (uri, integrity) => counted(download(uri, integrity ? { integrity, credentials: "omit" } : { credentials: "omit" }));
 
 function prefetchWanted() {
   for (const asset of lazyAssets) {
     const logical = asset.virtualPath || asset.name;
     if (!wanted.has(logical) || loaded.has(logical) || prefetched.has(asset.name)) continue;
-    prefetched.set(asset.name, fetchAsset(new URL("./_framework/" + asset.name, import.meta.url).href, asset.integrity || asset.hash));
+    const response = fetchAsset(new URL("./_framework/" + asset.name, import.meta.url).href, asset.integrity || asset.hash);
+    prefetched.set(asset.name, response);
+    // The loader reports a failure it picked up. One it never reached is dropped, so a later request downloads the file again.
+    response.catch(() => { if (prefetched.get(asset.name) === response) prefetched.delete(asset.name); });
   }
 }
 
+// The runtime can't start twice in one worker. After a failed start the page replaces the worker.
 function boot() {
   booting ??= (async () => {
     const started = performance.now();
-    runtime = await dotnet
+    const created = dotnet
       .withModuleConfig({
         onConfigLoaded(config) {
           lazyAssets = config.resources?.lazyAssembly || [];
@@ -60,17 +82,11 @@ function boot() {
         return fetchAsset(defaultUri, integrity);
       })
       .create();
+    runtime = await Promise.race([created, startFailed]);
     const config = runtime.getConfig();
     engine = (await runtime.getAssemblyExports(config.mainAssemblyName)).OfficeIMO.Web.Converter.Engine.EngineExports;
     return { ms: Math.round(performance.now() - started), bytes: downloaded };
-  })().catch(error => {
-    runtime = engine = booting = null;
-    loaded.clear();
-    prefetched.clear();
-    lazyAssets = [];
-    downloaded = 0;
-    throw error;
-  });
+  })();
   return booting;
 }
 

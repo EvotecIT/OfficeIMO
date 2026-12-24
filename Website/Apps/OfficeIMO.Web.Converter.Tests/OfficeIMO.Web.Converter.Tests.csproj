@@ -32,6 +32,7 @@
           CopyToOutputDirectory="PreserveNewest" />
     <!-- Keep the positioned-text and dash regression fixture stable when gallery examples are regenerated. -->
     <None Include="..\OfficeIMO.Web.Converter\wwwroot\samples\page-tools-sample.pdf" Link="samples\page-tools-sample.pdf" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\static\downloads\showcase\workflows\pdf-equipment-inspection\example.pdf" Link="samples\equipment-inspection-form.pdf" CopyToOutputDirectory="PreserveNewest" />
     <None Update="samples\showcase-dashboard.pdf"
           CopyToOutputDirectory="PreserveNewest" />
     <None Update="samples\view-only.pdf" CopyToOutputDirectory="PreserveNewest" />

@@ -276,7 +276,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         or "stroke-linejoin" or "stroke-miterlimit" or "opacity" or "display" or "visibility"
         or "font-family" or "font-size" or "font-style" or "font-weight" or "line-height"
         or "writing-mode" or "text-orientation" or "text-anchor" or "dominant-baseline"
-        or "baseline-shift" or "transform" or "clip-path" or "filter" or "mask"
+        or "alignment-baseline" or "baseline-shift" or "transform" or "clip-path" or "filter" or "mask"
         or "mix-blend-mode" or "marker-start" or "marker-mid" or "marker-end";
 
     private bool TryReadSvgDrawing(

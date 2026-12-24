@@ -73,6 +73,7 @@ public class JsonSchemaTestSuiteTests {
                     string? actual;
                     try {
                         actual = schema is null ? "load failed: " + loadError
+                            : schema.Validate(data).IsValid != schema.IsValid(data) ? "IsValid and Validate disagree"
                             : schema.Validate(data).IsValid == expected.GetBoolean() ? null
                             : "expected " + (expected.GetBoolean() ? "valid" : "invalid");
                     } catch (Exception error) when (error is JsonSchemaException or InvalidOperationException) {

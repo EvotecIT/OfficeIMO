@@ -171,6 +171,16 @@ internal sealed partial class PdfTrueTypeFontProgram {
     public bool TryGetGlyphId(int unicodeScalar, out int glyphId) =>
         _glyphLookup.TryGetValue(unicodeScalar, out glyphId);
 
+    /// <summary>Finds an fi or fl style presentation form. Fixed-pitch faces keep the letters, because the form fills one cell instead of two or three.</summary>
+    internal bool TryGetLigatureGlyphId(int ligatureScalar, out int glyphId) {
+        if (TryGetGlyphId('f', out int narrow) && TryGetGlyphId('m', out int wide) && GetGlyphWidth1000(narrow) == GetGlyphWidth1000(wide)) {
+            glyphId = 0;
+            return false;
+        }
+
+        return TryGetGlyphId(ligatureScalar, out glyphId);
+    }
+
     // A face chosen for layout must retain every glyph the regular face could paint later.
     internal bool HasCoverageWithin(PdfTrueTypeFontProgram other) {
         foreach (KeyValuePair<int, int> mapping in _cmap) {

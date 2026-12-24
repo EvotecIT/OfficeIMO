@@ -1,4 +1,5 @@
 using System.Text.Json.Serialization;
+using OfficeIMO.Web.Converter.Models;
 
 namespace OfficeIMO.Web.Converter.Engine;
 
@@ -12,7 +13,8 @@ internal sealed record ToolResultDocument(
     ToolPreview? Preview,
     long ElapsedMilliseconds,
     long? PeakRetainedBytes = null,
-    string[]? Needs = null) {
+    string[]? Needs = null,
+    PdfFormView? Form = null) {
     internal static ToolResultDocument Failure(string title, string detail, long elapsedMilliseconds = 0) =>
         new(false, new ToolVerdict(ToolTone.Bad, title, detail), [], [], [], null, elapsedMilliseconds);
 
@@ -79,4 +81,6 @@ internal static class ToolState {
 [JsonSerializable(typeof(ToolResultDocument))]
 [JsonSerializable(typeof(PdfProbeDocument))]
 [JsonSerializable(typeof(Dictionary<string, string>))]
+[JsonSerializable(typeof(Dictionary<string, string[]>))]
+[JsonSerializable(typeof(PdfPagePlacement[]))]
 internal sealed partial class EngineJsonContext : JsonSerializerContext;

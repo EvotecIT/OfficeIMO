@@ -22,7 +22,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (CanPositionGeneratedContentLocally(style, parentStyle)) return;
 
         string source = DescribePseudoSource(element, kind);
-        ReportUnsupportedGeneratedLayout(style, source);
+        ReportUnsupportedGeneratedLayout(style, content, source);
         ResolvePositionPaintOffset(style, width, containingHeight, source, out double offsetX, out double offsetY);
         if (content.Fragments.Count == 1
             && content.Fragments[0].Kind == HtmlGeneratedContentFragmentKind.Text
@@ -45,12 +45,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 inheritedPaintOffsetX + offsetX, inheritedPaintOffsetY + offsetY, element));
             return;
         }
-        if (style.Display == "inline-block") {
+        if (style.Display is "inline-block" or "inline-flex" or "inline-grid") {
             HtmlRenderFlowBlock box = CreateGeneratedInlineBox(element, style, content, link, source, width, GetGeneratedSemanticSourceOrder(element, kind));
             runs.Add(new HtmlInlineRun(box, style, link, source,
                 inheritedPaintOffsetX + offsetX, inheritedPaintOffsetY + offsetY, element));
             return;
         }
+        HtmlInlineEdgeScope? edges = style.FloatSide == "none" && style.Position is not ("absolute" or "fixed")
+            ? ResolveInlineEdgeScope(element, style, parentStyle, inheritedPaintOffsetX + offsetX, source) : null;
+        if (edges != null) runs.Add(CreateInlineEdgeBoundary(edges, true, link, inheritedPaintOffsetX + offsetX, inheritedPaintOffsetY + offsetY));
         AddGeneratedInlineFragments(
             content,
             element,
@@ -61,7 +64,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             inheritedPaintOffsetX + offsetX,
             inheritedPaintOffsetY + offsetY,
             runs,
-            retainCasingContext: true, semanticSourceOrder: GetGeneratedSemanticSourceOrder(element, kind));
+            retainCasingContext: true, semanticSourceOrder: GetGeneratedSemanticSourceOrder(element, kind), edgesPaintedAround: edges != null);
+        if (edges != null) runs.Add(CreateInlineEdgeBoundary(edges, false, link, inheritedPaintOffsetX + offsetX, inheritedPaintOffsetY + offsetY));
     }
 
     private void AddGeneratedContentBlock(
@@ -77,12 +81,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         if (CanPositionGeneratedContentLocally(style, parentStyle)) return;
 
-        if (style.Display == "inline-block") {
+        if (style.Display is "inline-block" or "inline-flex" or "inline-grid") {
             string source = DescribePseudoSource(element, kind);
             string? link = string.Equals(element.TagName, "a", StringComparison.OrdinalIgnoreCase)
                 ? ResolveSafeLink(element.GetAttribute("href"), element)
                 : null;
             HtmlRenderFlowBlock box = CreateGeneratedInlineBox(element, style, content, link, source, containingWidth, GetGeneratedSemanticSourceOrder(element, kind));
+            ReportUnsupportedGeneratedLayout(style, content, source);
             blocks.Add(ApplyPositioning(box, style, containingWidth, ResolveContainingBlockHeight(parentStyle), source));
             return;
         }
@@ -95,29 +100,29 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double containingWidth,
         HtmlRenderBoxStyle parentStyle,
         HtmlRenderBoxStyle style,
-        HtmlGeneratedContent content,
-        bool positioned = false) {
+        HtmlGeneratedContent content) {
 
         string source = DescribePseudoSource(element, kind);
-        ReportUnsupportedGeneratedLayout(style, source);
+        ReportUnsupportedGeneratedLayout(style, content, source);
         double availableWidth = Math.Max(1D, containingWidth - style.MarginLeft - style.MarginRight);
         double boxWidth = ResolveBoxWidth(availableWidth, style);
         double contentWidth = Math.Max(1D, boxWidth - style.HorizontalInsets);
         string? link = string.Equals(element.TagName, "a", StringComparison.OrdinalIgnoreCase)
             ? ResolveSafeLink(element.GetAttribute("href"), element)
             : null;
-        bool paintsBlockBox = style.Display == "block" || style.Display == "flow-root" || style.Display == "list-item";
+        bool paintsBlockBox = style.Display is "block" or "flow-root" or "list-item" or "flex" or "grid";
         var runs = new List<HtmlInlineRun>();
         AddGeneratedInlineFragments(content, element, style, link, source, contentWidth, 0D, 0D, runs,
             insideGeneratedBox: paintsBlockBox, semanticSourceOrder: GetGeneratedSemanticSourceOrder(element, kind));
         runs = ApplyScopedFontFallbacks(runs);
-        HtmlInlineLayout inline = LayoutInlineRuns(runs, contentWidth, style, element);
+        HtmlInlineLayout inline = LayoutGeneratedBoxContent(runs, contentWidth, style, element, out double itemOffset);
         double boxHeight = ResolveBoxHeight(inline.Height, boxWidth, style);
         double outerHeight = Math.Max(0.01D, style.MarginTop + boxHeight + style.MarginBottom);
         var visuals = new List<HtmlRenderVisual>();
         if (paintsBlockBox) AddGeneratedBoxPaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element, source);
-        double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft;
-        double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop;
+        double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft + itemOffset;
+        double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop
+            + ResolveGeneratedFlexCrossOffset(style, boxHeight - style.VerticalInsets - inline.Height);
         foreach (HtmlRenderVisual visual in inline.Visuals) {
             visuals.Add(visual.Translate(contentX, contentY, visuals.Count));
         }
@@ -127,7 +132,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             .Select(offset => contentY + offset)
             .Concat(new[] { outerHeight });
         var block = new HtmlRenderFlowBlock(
-            positioned ? style.MarginLeft + boxWidth + style.MarginRight : containingWidth,
+            containingWidth,
             outerHeight,
             visuals,
             style.BreakBefore,
@@ -139,19 +144,17 @@ internal sealed partial class HtmlRenderLayoutEngine {
             style.Orphans,
             style.Widows,
             pageName: style.PageName ?? parentStyle.PageName);
-        return positioned
-            ? block
-            : ApplyPositioning(block, style, containingWidth, ResolveContainingBlockHeight(parentStyle), source);
+        return ApplyPositioning(block, style, containingWidth, ResolveContainingBlockHeight(parentStyle), source);
     }
 
     private static bool CanPositionGeneratedContentLocally(HtmlRenderBoxStyle style, HtmlRenderBoxStyle parentStyle) =>
         style.Position == "absolute"
         // An absolutely positioned box is blockified, so inline display is the usual case.
-        && (style.Display is "block" or "flow-root" or "list-item" or "inline" or "inline-block")
-        && (parentStyle.Position is "relative" or "sticky")
-        && (parentStyle.Display is "block" or "flow-root" or "list-item" or "inline-block")
-        // A right-anchored box needs a used width, which auto sizing doesn't give here yet.
-        && (style.ExplicitWidth.HasValue || IsAutoInset(style.Right));
+        && (style.Display is "block" or "flow-root" or "list-item" or "inline" or "inline-block"
+            or "flex" or "inline-flex" or "grid" or "inline-grid")
+        && (parentStyle.IsPositionedLayer || parentStyle.Position is "relative" or "sticky" or "absolute" or "fixed")
+        && (parentStyle.Display is "block" or "flow-root" or "list-item" or "inline-block"
+            or "flex" or "inline-flex" or "grid" or "inline-grid");
 
     private bool TryGetLocallyPositionedGeneratedContentZIndex(
         IElement element,
@@ -182,20 +185,42 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || !CanPositionGeneratedContentLocally(style, parentStyle)) return;
 
         string source = DescribePseudoSource(element, kind);
-        if (style.Display is "inline" or "inline-block") {
-            style = style.Clone();
-            style.Display = "block";
-        }
-        HtmlRenderFlowBlock block = CreateGeneratedContentBlock(
-            element, kind, containingWidth, parentStyle, style, content, positioned: true);
-        block = ApplyPaintEffects(block, style, containingWidth, source, out _);
+        style = style.Clone();
+        style.Display = style.Display switch {
+            "inline" or "inline-block" => "block",
+            "inline-flex" => "flex",
+            "inline-grid" => "grid",
+            string display => display
+        };
+        ReportUnsupportedGeneratedLayout(style, content, source);
         double? left = ResolveOutOfFlowInset(style.Left, containingWidth, style, source, "left");
         double? right = ResolveOutOfFlowInset(style.Right, containingWidth, style, source, "right");
         double? top = ResolveOutOfFlowInset(style.Top, containingHeight, style, source, "top");
         double? bottom = ResolveOutOfFlowInset(style.Bottom, containingHeight, style, source, "bottom");
-        // Auto insets on both sides keep the static position, the start of the parent's content box.
-        double x = left ?? (right.HasValue ? containingWidth - right.Value - block.Width : parentStyle.PaddingLeft);
-        double y = top ?? (bottom.HasValue ? containingHeight - bottom.Value - block.Height : parentStyle.PaddingTop);
+        double? percentageHeight = _styleResolver.ResolvePositionedPercentageHeight(element, containingHeight, style.Font.Size, kind);
+        if (percentageHeight.HasValue) style.ExplicitHeight = percentageHeight.Value;
+        // Opposite insets stretch an automatic size; one inset leaves it to shrink to its content.
+        if (!style.ExplicitWidth.HasValue && left.HasValue && right.HasValue)
+            SetPositionedExplicitWidth(style, containingWidth - left.Value - right.Value);
+        if (!style.ExplicitHeight.HasValue && top.HasValue && bottom.HasValue)
+            SetPositionedExplicitHeight(style, containingHeight - top.Value - bottom.Value);
+        string? link = string.Equals(element.TagName, "a", StringComparison.OrdinalIgnoreCase)
+            ? ResolveSafeLink(element.GetAttribute("href"), element)
+            : null;
+        HtmlRenderFlowBlock block = CreateGeneratedInlineBox(element, style, content, link, source,
+            Math.Max(1D, containingWidth - (left ?? 0D) - (right ?? 0D)), GetGeneratedSemanticSourceOrder(element, kind));
+        // Auto insets on both sides keep the static position: the start of the parent's content box, or where a flex or grid parent aligns it.
+        bool rightToLeft = string.Equals(parentStyle.Direction, "rtl", StringComparison.OrdinalIgnoreCase);
+        PositionedPoint staticPoint = parentStyle.Display switch {
+            "flex" or "inline-flex" => ResolveFlexStaticPoint(style, block, containingWidth, containingHeight, parentStyle,
+                HtmlRenderStyleResolver.DescribeSource(element), rightToLeft),
+            "grid" or "inline-grid" => ResolveGridStaticPoint(style, block, containingWidth, containingHeight, parentStyle, rightToLeft: rightToLeft),
+            _ => new PositionedPoint(rightToLeft ? containingWidth - parentStyle.PaddingRight - block.Width : parentStyle.PaddingLeft, parentStyle.PaddingTop)
+        };
+        double x = left ?? (right.HasValue ? containingWidth - right.Value - block.Width : staticPoint.X);
+        double y = top ?? (bottom.HasValue ? containingHeight - bottom.Value - block.Height : staticPoint.Y);
+        x += ResolvePositionedAutoMarginOffset(left, right, containingWidth, block.Width, style.MarginLeftAuto, style.MarginRightAuto);
+        y += ResolvePositionedAutoMarginOffset(top, bottom, containingHeight, block.Height, style.MarginTopAuto, style.MarginBottomAuto);
         foreach (HtmlRenderVisual visual in block.Visuals) {
             visuals.Add(visual.Translate(originX + x, originY + y, visuals.Count).IdentifyOutOfFlowPaint());
         }
@@ -212,6 +237,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double paintOffsetY,
         ICollection<HtmlInlineRun> runs,
         bool insideGeneratedBox = false,
+        bool edgesPaintedAround = false,
         bool retainCasingContext = false, int? semanticSourceOrder = null) {
         // The outer box owns the originating element's inline paint and hit area.
         // Its anonymous contents must not capture those ancestors a second time.
@@ -277,14 +303,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
             imageElement.SetAttribute("src", fragment.Value);
             // A replaced child inherits text properties, not the pseudo box's
             // authored dimensions, margins, decoration or paint effects.
-            HtmlRenderBoxStyle imageStyle = insideGeneratedBox
+            bool ownsNoEdges = insideGeneratedBox || edgesPaintedAround;
+            HtmlRenderBoxStyle imageStyle = ownsNoEdges
                 ? _styleResolver.Resolve(imageElement, containingWidth, style)
                 : style;
-            if (insideGeneratedBox) {
+            if (ownsNoEdges) {
                 // The anonymous child has no computed entry, so carry the two
                 // inherited image properties without copying noninherited box values.
                 imageStyle.ApplyEmbeddedImageOrientation = style.ApplyEmbeddedImageOrientation;
                 imageStyle.ImageResolutionDpi = style.ImageResolutionDpi;
+                if (edgesPaintedAround) imageStyle.TableVerticalAlignment = style.TableVerticalAlignment;
             }
             double imageWidth = ResolveFloatingImageOuterWidth(imageElement, imageStyle);
             HtmlRenderFlowBlock image = LayoutImage(imageElement, imageWidth, imageStyle, link);
@@ -341,12 +369,67 @@ internal sealed partial class HtmlRenderLayoutEngine {
             _ => "::footnote-marker"
         });
 
-    private void ReportUnsupportedGeneratedLayout(HtmlRenderBoxStyle style, string source) {
+    /// <summary>
+    /// Lays out the lines of a generated box. In a flex or grid box the text forms one item, which is placed as a whole
+    /// and keeps the authored text alignment between its own lines.
+    /// </summary>
+    private HtmlInlineLayout LayoutGeneratedBoxContent(IReadOnlyList<HtmlInlineRun> runs, double contentWidth, HtmlRenderBoxStyle style,
+        IElement? element, out double itemOffset) {
+        itemOffset = 0D;
+        bool grid = style.Display is "grid" or "inline-grid";
+        if (!grid && style.Display is not ("flex" or "inline-flex")) return LayoutInlineRuns(runs, contentWidth, style, element);
+        bool column = style.FlexDirection.StartsWith("column", StringComparison.Ordinal);
+        string placement = grid ? style.JustifyItems is "normal" or "legacy" ? style.JustifyContent : style.JustifyItems
+            : column ? style.AlignItems : style.JustifyContent;
+        if ((grid || column) && placement is ("normal" or "stretch")) return LayoutInlineRuns(runs, contentWidth, style, element);
+        double itemWidth = Math.Min(contentWidth, Math.Max(1D, MeasureGeneratedShrinkToFitWidth(runs, style, contentWidth)));
+        bool rightToLeft = string.Equals(style.Direction, "rtl", StringComparison.OrdinalIgnoreCase);
+        double share = placement is "center" or "space-around" or "space-evenly" ? 0.5D
+            : placement is "left" or "right" ? placement == "right" ? 1D : 0D
+            : IsPlacedAtAxisEnd(placement, !grid && style.FlexDirection == "row-reverse") != rightToLeft ? 1D : 0D;
+        itemOffset = (contentWidth - itemWidth) * share;
+        return LayoutInlineRuns(runs, itemWidth, style, element);
+    }
+
+    private double MeasureGeneratedShrinkToFitWidth(IEnumerable<HtmlInlineRun> runs, HtmlRenderBoxStyle style, double availableWidth) {
+        var intrinsic = new List<IntrinsicTextRun> { IntrinsicTextRun.ParagraphStart(style) };
+        foreach (HtmlInlineRun run in runs) {
+            if (run.AtomicBlock != null) intrinsic.Add(IntrinsicTextRun.Replaced(run.AtomicBlock.Width, run.Style));
+            else if (run.Text.Length > 0) intrinsic.Add(new IntrinsicTextRun(run.Text, run.Style));
+        }
+        IReadOnlyList<IntrinsicTextRun> normalized = NormalizeIntrinsicTextRuns(intrinsic);
+        return Math.Min(MeasureMaxContentRuns(normalized), Math.Max(MeasureMinContentRuns(normalized), availableWidth));
+    }
+
+    // start and end follow the writing direction, while flex-start, flex-end and the default follow the flex axis.
+    private static bool IsPlacedAtAxisEnd(string placement, bool reversedAxis) => placement switch {
+        "start" or "left" or "right" => false,
+        "end" => true,
+        "flex-end" => !reversedAxis,
+        _ => reversedAxis
+    };
+
+    private static double ResolveGeneratedFlexCrossOffset(HtmlRenderBoxStyle style, double freeSpace) {
+        if (style.Display is not ("flex" or "inline-flex" or "grid" or "inline-grid")) return 0D;
+        bool grid = style.Display is "grid" or "inline-grid";
+        string block = grid ? style.AlignItems is "normal" ? style.AlignContent : style.AlignItems
+            : style.FlexDirection.StartsWith("column", StringComparison.Ordinal) ? style.JustifyContent : style.AlignItems;
+        return block switch {
+            "center" or "space-around" or "space-evenly" => freeSpace / 2D,
+            _ => IsPlacedAtAxisEnd(block, !grid && style.FlexDirection == "column-reverse") ? freeSpace : 0D
+        };
+    }
+
+    private void ReportUnsupportedGeneratedLayout(HtmlRenderBoxStyle style, HtmlGeneratedContent content, string source) {
+        // Text and counters share one anonymous item. An image beside them is an item of its own, and explicit grid tracks are not sized.
         string display = style.Display;
+        bool mixed = content.Fragments.Count > 1 && content.Fragments.Any(fragment => fragment.Kind == HtmlGeneratedContentFragmentKind.Image);
+        bool tracks = display is "grid" or "inline-grid" && (style.GridTemplateColumns != "none" || style.GridTemplateRows != "none");
+        if (!mixed && !tracks) return;
         if (display == "flex" || display == "inline-flex") {
-            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.FlexLayoutPending, "Flex layout is not yet active for generated content; text uses normal flow.", OfficeDiagnosticSeverity.Warning, source);
+            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.FlexLayoutPending, "Flex layout is not yet active for generated content that mixes images and text; it uses normal flow.", OfficeDiagnosticSeverity.Warning, source);
         } else if (display == "grid" || display == "inline-grid") {
-            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GridLayoutPending, "Grid layout is not yet active for generated content; text uses normal flow.", OfficeDiagnosticSeverity.Warning, source);
+            _diagnostics.Add(ComponentName, HtmlRenderDiagnosticCodes.GridLayoutPending, "Grid layout is not yet active for generated content with explicit tracks or with images beside text; its content fills the box.", OfficeDiagnosticSeverity.Warning, source);
         }
     }
 }

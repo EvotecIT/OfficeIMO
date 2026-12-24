@@ -225,6 +225,8 @@ namespace OfficeIMO.Word {
             Dictionary<OfficeXmlNode, List<OfficeXmlNode>> tables = RepairEmptyTableStructure();
             // A save without changes writes the tables, nested ones included, exactly as they were loaded.
             if (model.IsChanged) NormalizeTablesForOnline(tables);
+            // The table of contents takes the text of the headings, so their fields come first.
+            FillPropertyFields();
             if (AutoUpdateToc) TableOfContents?.QueueUpdateOnOpen(force: true);
             RefreshGeneratedTableOfContent();
             if (_customProperties != null || model.HasCustomProperties) WordCustomProperties.Write(this);
@@ -233,6 +235,39 @@ namespace OfficeIMO.Word {
             WordOwnedSave.PrepareForSave(model);
         }
 
+        // The fields showing a document property that were added since the document was opened, by the element that carries
+        // their update mark, with the text the library calculated for them, or null before that.
+        private Dictionary<OfficeXmlNode, string?>? _propertyFields;
+
+        internal void RememberPropertyField(OfficeXmlNode marker) =>
+            (_propertyFields ??= new Dictionary<OfficeXmlNode, string?>())[marker] = null;
+
+        /// <summary>Notes the text calculated for a property field, so saving follows its property. Other fields are ignored.</summary>
+        internal void NotePropertyFieldText(OfficeXmlNode marker, string text) {
+            if (_propertyFields?.ContainsKey(marker) == true) _propertyFields[marker] = text;
+        }
+
+        /// <summary>Follows a property field whose update mark another element carries now.</summary>
+        internal void MovePropertyField(OfficeXmlNode from, OfficeXmlNode to) {
+            if (_propertyFields == null || !_propertyFields.TryGetValue(from, out string? text)) return;
+            _propertyFields.Remove(from);
+            _propertyFields[to] = text;
+        }
+
+        /// <summary>Takes over the property fields of content that was copied here from another tree.</summary>
+        internal void CarryPropertyFields(WordDocument source, OfficeXmlTree from, Dictionary<int, WordMovedNodes.Destination> moved) {
+            if (source._propertyFields == null) return;
+            foreach (KeyValuePair<OfficeXmlNode, string?> field in source._propertyFields.ToList()) {
+                if (!ReferenceEquals(field.Key.Tree, from) || !moved.TryGetValue(field.Key.Node, out WordMovedNodes.Destination copy) ||
+                    !ReferenceEquals(copy.Document, this)) continue;
+                source._propertyFields.Remove(field.Key);
+                (_propertyFields ??= new Dictionary<OfficeXmlNode, string?>())[new OfficeXmlNode(copy.Tree, copy.Node)] = field.Value;
+            }
+        }
+
+        private void FillPropertyFields() {
+            if (_propertyFields != null) WordFieldUpdater.FillPropertyPlaceholders(this, _propertyFields);
+        }
 
     }
 }

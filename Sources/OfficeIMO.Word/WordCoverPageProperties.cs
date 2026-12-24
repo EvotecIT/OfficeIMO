@@ -96,9 +96,6 @@ namespace OfficeIMO.Word {
                 EnsureCoverPageSchema(store);
                 main.AddCustomXmlPart(WriteXml(data), WriteXml(new XDocument(store)));
             }
-
-            // Encourage Word to refresh data-bound cover controls when it opens the document.
-            _document.Settings.UpdateFieldsOnOpen = true;
         }
 
         private (WordPartView Data, WordPartView Properties, XDocument Metadata)? FindCoverPageData(WordPartView? main = null) {

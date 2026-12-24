@@ -5,8 +5,7 @@ namespace OfficeIMO.Excel {
             result = default;
             int first = _excelDocument.DateSystem == ExcelDateSystem.NineteenHundred ? Math.Max(0, prior) : prior;
             if (function == "COUPDAYS") {
-                if (basis == 1) return false;
-                result = FormulaArgumentValue.FromNumber((basis == 3 ? 365d : 360d) / frequency);
+                result = FormulaArgumentValue.FromNumber(basis == 1 ? next - first : (basis == 3 ? 365d : 360d) / frequency);
                 return true;
             }
 

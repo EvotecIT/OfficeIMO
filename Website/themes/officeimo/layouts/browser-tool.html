@@ -31,9 +31,9 @@
 {{~ has_pages = false ~}}{{~ advanced_count = 0 ~}}
 {{~ for option in tool.options ~}}{{~ if option.type == "pages" ~}}{{~ has_pages = true ~}}{{~ end ~}}{{~ if option.advanced ~}}{{~ advanced_count = advanced_count + 1 ~}}{{~ end ~}}{{~ for choice in option.choices ~}}{{~ if choice.advanced ~}}{{~ advanced_count = advanced_count + 1 ~}}{{~ end ~}}{{~ end ~}}{{~ end ~}}
 {{~ add_label = "Add a file" ~}}
-{{~ if input.kind == "text" ~}}{{~ add_label = "Add your " + input.label ~}}{{~ else if input.kind == "files" ~}}{{~ add_label = "Add your PDFs" ~}}{{~ else if input.kind == "pair" ~}}{{~ add_label = "Add both PDFs" ~}}{{~ end ~}}
+{{~ if input.kind == "text" ~}}{{~ add_label = "Add your " + input.label ~}}{{~ else if input.kind == "files" ~}}{{~ add_label = "Add your " + input.label ~}}{{~ else if input.kind == "pair" ~}}{{~ add_label = "Add both PDFs" ~}}{{~ end ~}}
 {{~ middle_label = "Run the tool" ~}}
-{{~ if tool.engine.commit || tool.engine.find ~}}{{~ middle_label = "Review what's found" ~}}{{~ else if tool.options.size > 0 ~}}{{~ middle_label = "Choose options" ~}}{{~ else if input.auto ~}}{{~ middle_label = "Review the result" ~}}{{~ end ~}}
+{{~ if tool.run.step ~}}{{~ middle_label = tool.run.step ~}}{{~ else if tool.engine.commit || tool.engine.find ~}}{{~ middle_label = "Review what's found" ~}}{{~ else if tool.options.size > 0 ~}}{{~ middle_label = "Choose options" ~}}{{~ else if input.auto ~}}{{~ middle_label = "Review the result" ~}}{{~ end ~}}
 {{~ slots = "" ~}}{{~ if input.slots ~}}{{~ slots = input.slots | array.join "|" ~}}{{~ end ~}}
 {{~ sample_options = [] ~}}{{~ if input.sampleOptions ~}}{{~ for key in (object.keys input.sampleOptions) ~}}{{~ sample_options = array.add sample_options (key + "=" + input.sampleOptions[key]) ~}}{{~ end ~}}{{~ end ~}}
     <div class="bt-shell">
@@ -89,7 +89,7 @@
         data-run-label="{{ tool.run.label | html.escape }}"
         data-confirm-label="{{ tool.run.confirmLabel | html.escape }}"
         data-busy="{{ tool.run.busy | array.join "|" | html.escape }}">
-        <div class="bt-grid">
+        <div class="bt-grid{{ if tool.stage }} bt-grid--stage{{ end }}">
           <div class="bt-panel bt-input">
 {{~ if input.kind == "text" ~}}
             <div class="bt-editor">
@@ -108,7 +108,7 @@
               <input id="bt-file" class="bt-visually-hidden" type="file" accept="{{ input.accept }}" {{ if input.kind == "files" || input.kind == "pair" }}multiple{{ end }} data-bt-file-input />
               <label class="bt-drop__target" for="bt-file">
                 <svg class="bt-drop__icon" viewBox="0 0 32 32" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 4H8a2 2 0 0 0-2 2v20a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V11Z"/><path d="M19 4v7h7M16 24v-9m-4 4 4-4 4 4"/></svg>
-                <strong>{{ if input.kind == "files" }}Drop your PDFs here{{ else if input.kind == "pair" }}Drop two PDFs here{{ else }}Drop your {{ input.label | html.escape }} here{{ end }}</strong>
+                <strong>{{ if input.kind == "files" }}Drop your {{ input.label | html.escape }} here{{ else if input.kind == "pair" }}Drop two PDFs here{{ else }}Drop your {{ input.label | html.escape }} here{{ end }}</strong>
                 <small>{{ input.accept | string.replace "," ", " | string.upcase | string.replace "." "" }} · up to 25 MB{{ if input.max }} · up to {{ input.max }} files{{ end }}</small>
                 <span class="bt-btn bt-btn--primary" data-bt-choose>Choose {{ if input.kind == "files" || input.kind == "pair" }}files{{ else }}a file{{ end }}</span>
               </label>
@@ -116,12 +116,15 @@
             </div>
             <ul class="bt-files" data-bt-files hidden></ul>
 {{~ end ~}}
+{{~ if tool.stage ~}}
+            <div data-bt-stage="{{ tool.stage }}" hidden></div>
+{{~ end ~}}
 {{~ if tool.options.size > 0 ~}}
             <form class="bt-options" data-bt-options novalidate>
 {{~ for option in tool.options ~}}
 {{~ if !option.advanced ~}}
 {{~ if option.type == "choice" ~}}
-              <fieldset class="bt-choice" data-option="{{ option.id }}">
+              <fieldset class="bt-choice{{ if option.columns }} bt-choice--tiles{{ end }}" data-option="{{ option.id }}"{{ if option.columns }} style="--bt-columns: {{ option.columns }}"{{ end }}{{ if option.showWhen }} data-show-when="{{ option.showWhen }}"{{ end }}>
                 <legend>{{ option.label | html.escape }}</legend>
 {{~ for choice in option.choices ~}}{{~ if !choice.advanced ~}}
                 <label class="bt-choice__item"><input type="radio" name="{{ option.id }}" value="{{ choice.value }}" {{ if choice.value == option.default }}checked{{ end }} /><span><b>{{ choice.label | html.escape }}</b>{{ if choice.hint }}<small>{{ choice.hint | html.escape }}</small>{{ end }}</span></label>
@@ -129,8 +132,12 @@
               </fieldset>
 {{~ else if option.type == "number" ~}}
               <label class="bt-field"><span>{{ option.label | html.escape }}</span><input type="number" name="{{ option.id }}" value="{{ option.default }}" min="{{ option.min }}" max="{{ option.max }}" inputmode="numeric" /></label>
+{{~ else if option.type == "range" ~}}
+              <label class="bt-field"><span>{{ option.label | html.escape }}</span><span class="bt-range"><input type="range" name="{{ option.id }}" value="{{ option.default }}" min="{{ option.min }}" max="{{ option.max }}" step="{{ option.step }}" data-unit="{{ option.unit }}" /><output>{{ option.default }}{{ option.unit }}</output></span></label>
+{{~ else if option.type == "picture" ~}}
+              <div class="bt-field" data-bt-picture{{ if option.showWhen }} data-show-when="{{ option.showWhen }}"{{ end }}><span>{{ option.label | html.escape }}</span></div>
 {{~ else if option.type == "text" ~}}
-              <label class="bt-field"><span>{{ option.label | html.escape }}</span><input type="text" name="{{ option.id }}" placeholder="{{ option.placeholder | html.escape }}" autocomplete="off" {{ if option.maxLength }}maxlength="{{ option.maxLength }}"{{ end }} {{ if option.required }}data-required{{ end }} /></label>
+              <label class="bt-field"{{ if option.showWhen }} data-show-when="{{ option.showWhen }}"{{ end }}><span>{{ option.label | html.escape }}</span><input type="text" name="{{ option.id }}" value="{{ option.default | html.escape }}" placeholder="{{ option.placeholder | html.escape }}" autocomplete="off" {{ if option.maxLength }}maxlength="{{ option.maxLength }}"{{ end }} {{ if option.required }}data-required{{ end }} />{{ if option.hint }}<small>{{ option.hint | html.escape }}</small>{{ end }}</label>
 {{~ else if option.type == "flag" ~}}
               <label class="bt-check"><input type="checkbox" name="{{ option.id }}" value="true" /><span><b>{{ option.label | html.escape }}</b>{{ if option.hint }}<small>{{ option.hint | html.escape }}</small>{{ end }}</span></label>
 {{~ else if option.type == "password" ~}}
@@ -157,7 +164,7 @@
 {{~ if option.type == "flag" ~}}
                 <label class="bt-check"><input type="checkbox" name="{{ option.id }}" value="true" /><span><b>{{ option.label | html.escape }}</b>{{ if option.hint }}<small>{{ option.hint | html.escape }}</small>{{ end }}</span></label>
 {{~ else if option.type == "text" ~}}
-                <label class="bt-field"><span>{{ option.label | html.escape }}</span><input type="text" name="{{ option.id }}" placeholder="{{ option.placeholder | html.escape }}" autocomplete="off" {{ if option.maxLength }}maxlength="{{ option.maxLength }}"{{ end }} {{ if option.required }}data-required{{ end }} /></label>
+                <label class="bt-field"{{ if option.showWhen }} data-show-when="{{ option.showWhen }}"{{ end }}><span>{{ option.label | html.escape }}</span><input type="text" name="{{ option.id }}" value="{{ option.default | html.escape }}" placeholder="{{ option.placeholder | html.escape }}" autocomplete="off" {{ if option.maxLength }}maxlength="{{ option.maxLength }}"{{ end }} {{ if option.required }}data-required{{ end }} />{{ if option.hint }}<small>{{ option.hint | html.escape }}</small>{{ end }}</label>
 {{~ else if option.type == "password" ~}}
                 <label class="bt-field"><span>{{ option.label | html.escape }}</span><span class="bt-password"><input type="password" name="{{ option.id }}" autocomplete="new-password" /><button type="button" class="bt-link" data-bt-reveal>Show</button></span>{{ if option.hint }}<small>{{ option.hint | html.escape }}</small>{{ end }}</label>
 {{~ end ~}}
@@ -193,6 +200,7 @@
         <div>
           <h2>What to expect</h2>
           <p>{{ tool.expect | html.escape }}</p>
+          {{~ if tool.studio ~}}<p>For bigger files or more pages, use <a href="/studio/#feature-{{ tool.studio }}">OfficeIMO Studio</a> on your computer.</p>{{~ end ~}}
           <a href="{{ tool.guide }}">Read the guide</a>
         </div>
 {{~ tool_guide = data.browser_tool_guides.tools[tool.id] ~}}

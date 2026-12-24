@@ -451,7 +451,7 @@ public sealed class ExcelOrdinaryFormulaTests {
     [Theory]
     [InlineData("DCOUNT(A1:A5000,,C1:C2)", "4999")]
     [InlineData("DCOUNTA(A1:A5000,,C1:C2)", "4999")]
-    [InlineData("DGET(A1:A5000,1,C1:C2)", "#NUM!")]
+    [InlineData("DGET(A1:A5000,1,C1:C2)", "1")]
     [InlineData("DCOUNT(A1:A5000,,D1:D2)", "4990")]
     [InlineData("DSUM(A:A,1,C1:C2)", "1")]
     public void Database_functions_count_the_blank_records_of_their_range(string formula, string expected) {

@@ -56,6 +56,8 @@
     resetText: root.querySelector('[data-bt-reset-text]'),
     form: root.querySelector('[data-bt-options]'),
     pages: root.querySelector('[data-bt-pages]'),
+    stage: root.querySelector('[data-bt-stage]'),
+    picture: root.querySelector('[data-bt-picture]'),
     run: root.querySelector('[data-bt-run]'),
     hint: root.querySelector('[data-bt-hint]'),
     output: root.querySelector('[data-bt-output]'),
@@ -74,6 +76,11 @@
     stale: false,
     probe: null,
     grid: null,
+    stage: null,        // signature or form shown on the page (browser-stage.js)
+    picture: null,      // picture option, such as a watermark logo
+    stagedPicture: null,
+    previewPage: 1,
+    previewNode: null,
     generation: 0,
     inputGeneration: 0,
     intakeGeneration: 0,
@@ -132,6 +139,8 @@
   }
 
   // ---------------------------------------------------------------- engine
+  var LOAD_FAILED = 'The tool couldn’t load. Check your connection and try again.';
+  var UNSUPPORTED = 'This browser can’t run the tool. Try a current version of Edge, Chrome, Firefox or Safari.';
   var engine = (function () {
     var worker = null, seq = 0, waiting = {}, progress = [], broken = null;
     function fail(message) {
@@ -142,6 +151,7 @@
       ready = null;
       engineReady = false;
       state.inputReady = false;
+      showEngineFailure(message);
     }
     function start() {
       if (worker) return worker;
@@ -149,7 +159,7 @@
       try {
         worker = new Worker(cfg.base + 'engine-worker.js', { type: 'module' });
       } catch (error) {
-        fail('This browser can’t run the tool. Try a current version of Edge, Chrome, Firefox or Safari.');
+        fail(UNSUPPORTED);
         return null;
       }
       worker.onmessage = function (event) {
@@ -162,7 +172,7 @@
       };
       worker.onerror = function (event) {
         if (event && event.preventDefault) event.preventDefault();
-        fail('The tool couldn’t start. Check your connection, then reload the page.');
+        fail(LOAD_FAILED);
       };
       return worker;
     }
@@ -179,7 +189,7 @@
         catch (error) { delete waiting[id]; reject(error); fail(error.message); }
       });
     }
-    return { call: call, onProgress: function (fn) { progress.push(fn); } };
+    return { call: call, fail: fail, onProgress: function (fn) { progress.push(fn); } };
   })();
 
   var ready = null;
@@ -191,18 +201,54 @@
   });
   function ensureReady() {
     if (ready) return ready;
+    showRetry(false);
     ready = engine.call('prepare', { kind: cfg.kind, assemblies: cfg.assemblies }).then(function () {
-    engineReady = true;
-    if (ui.status) ui.status.textContent = 'Ready · runs in this tab, nothing is uploaded';
-    if (ui.statusBox) ui.statusBox.setAttribute('data-state', 'ready');
-    return true;
-  }, function (error) {
-    ready = null;
-    if (ui.status) ui.status.textContent = error.message;
-    if (ui.statusBox) ui.statusBox.setAttribute('data-state', 'error');
-    throw error;
-  });
+      engineReady = true;
+      if (ui.status) ui.status.textContent = 'Ready · runs in this tab, nothing is uploaded';
+      if (ui.statusBox) ui.statusBox.setAttribute('data-state', 'ready');
+      return true;
+    }, function (error) {
+      if (error.message === UNSUPPORTED) throw error;
+      // .NET can't start twice in one worker, so a failed load drops the worker and the next try gets a new one.
+      if (error.message !== LOAD_FAILED) { console.warn(error); engine.fail(LOAD_FAILED); }
+      throw new Error(LOAD_FAILED);
+    });
     return ready;
+  }
+
+  var retryButtons = [];
+  function showRetry(visible) {
+    if (visible && !retryButtons.length) {
+      [ui.status, ui.hint].forEach(function (text) {
+        if (!text) return;
+        var button = el('button', 'bt-link bt-retry', 'Try again');
+        button.type = 'button';
+        button.addEventListener('click', retryLoad);
+        text.parentNode.insertBefore(button, text.nextSibling);
+        retryButtons.push(button);
+      });
+    }
+    retryButtons.forEach(function (button) { button.hidden = !visible; });
+  }
+  function showEngineFailure(message) {
+    if (ui.status) ui.status.textContent = message;
+    if (ui.statusBox) ui.statusBox.setAttribute('data-state', 'error');
+    showRetry(message !== UNSUPPORTED);
+  }
+  // Keeps the chosen files and settings, so the visitor carries on where the load failed.
+  function retryLoad() {
+    var inputGeneration = state.inputGeneration;
+    if (state.result && !state.result.ok) clearResult();
+    if (ui.status) ui.status.textContent = 'Getting the tool ready';
+    if (ui.statusBox) ui.statusBox.setAttribute('data-state', 'loading');
+    state.probe = null;
+    state.staging = state.files.length ? stageFiles() : ensureReady().catch(function () {});
+    updateRunButton();
+    state.staging.then(function () {
+      if (!engineReady || inputGeneration !== state.inputGeneration) return;
+      afterInputChanged();
+      if (cfg.live) liveRun();
+    });
   }
   ensureReady().catch(function () {});
 
@@ -289,7 +335,10 @@
     state.inputGeneration++;
     state.inputReady = false;
     state.probe = null;
+    state.previewPage = 1;
+    state.previewNode = null;
     setupPages();
+    setupStage();
     clearResult();
     renderFiles();
     // The visitor can press the button straight away; the run waits for staging, which waits for the engine.
@@ -302,7 +351,7 @@
 
   function stageFiles() {
     var generation = state.inputGeneration;
-    var chain = ensureReady().then(function () { return engine.call('clear'); });
+    var chain = ensureReady().then(function () { state.stagedPicture = null; return engine.call('clear'); });
     state.files.forEach(function (file, index) {
       chain = chain.then(function () {
         if (generation !== state.inputGeneration) return;
@@ -325,8 +374,29 @@
     });
   }
 
+  // The picture goes next to the PDF. It is sent again only when it changed or the inputs were cleared.
+  function stagePicture() {
+    var picture = (state.stage && state.stage.picture()) || (state.picture && state.picture.picture());
+    if (!picture || picture === state.stagedPicture) return Promise.resolve();
+    var copy = picture.buffer.slice(0);
+    return engine.call('stage', { slot: 1, bytes: copy, name: 'picture.png' }, [copy]).then(function () { state.stagedPicture = picture; });
+  }
+
+  var thumbs = [];
+  function fileThumb(file) {
+    // Pictures show themselves, so putting them in order doesn't depend on names like IMG_0412.
+    if (!/^\.(png|jpe?g|webp|gif|bmp)$/.test(file.ext)) return null;
+    var img = el('img', 'bt-file__thumb');
+    img.alt = '';
+    img.src = URL.createObjectURL(new Blob([file.buffer]));
+    thumbs.push(img.src);
+    return img;
+  }
+  function revokeThumbs() { thumbs.forEach(function (url) { URL.revokeObjectURL(url); }); thumbs = []; }
+
   function renderFiles() {
     if (!ui.files) return;
+    revokeThumbs();
     ui.files.innerHTML = '';
     ui.files.hidden = state.files.length === 0;
     if (ui.drop) ui.drop.classList.toggle('has-files', state.files.length > 0);
@@ -338,7 +408,7 @@
       if (cfg.slots[index]) meta.appendChild(el('small', 'bt-file__slot', cfg.slots[index]));
       meta.appendChild(el('b', null, file.name));
       meta.appendChild(el('small', null, bytes(file.size)));
-      item.appendChild(badge);
+      item.appendChild((cfg.target === 'images-to-pdf' && fileThumb(file)) || badge);
       item.appendChild(meta);
       var actions = el('span', 'bt-file__actions');
       if (cfg.input === 'files' || cfg.input === 'pair') {
@@ -460,7 +530,7 @@
             problem = problem || 'Enter a whole number' + (field.min !== '' && field.max !== '' ? ' from ' + field.min + ' to ' + field.max : '') + ' for “' + labelFor(field) + '”.';
           }
         }
-        if (field.hasAttribute('data-required') && !field.value.trim()) problem = problem || 'Fill in “' + labelFor(field) + '”.';
+        if (field.hasAttribute('data-required') && !field.closest('[hidden]') && !field.value.trim()) problem = problem || 'Fill in “' + labelFor(field) + '”.';
       }
       var confirms = ui.form.querySelectorAll('[data-confirms]');
       for (var c = 0; c < confirms.length; c++) {
@@ -474,6 +544,14 @@
       else if (pages.problem) problem = problem || pages.problem;
       options[state.grid.name] = pages.value;
     }
+    if (state.stage) {
+      var staged = state.stage.value(options);
+      problem = problem || staged.problem;
+      options[state.stage.name] = staged.value;
+    } else if (ui.stage && state.inputReady) {
+      problem = problem || 'Reading the PDF…';
+    }
+    if (state.picture && options.kind === 'picture' && !state.picture.picture()) problem = problem || 'Choose a picture first.';
     if (cfg.id === 'protect-pdf' && !options.ownerPassword) options.ownerPassword = options.userPassword || '';
     return { values: options, problem: problem };
   }
@@ -507,7 +585,7 @@
     if (waitingForFirstFile) { setHint(''); return; }
     if (!complete) {
       if (cfg.input === 'pair') setHint(state.files.length === 1 ? 'Add the second PDF to compare.' : 'Add two PDFs to compare.');
-      else if (cfg.input === 'files') setHint(state.files.length === 1 ? 'Add at least one more PDF.' : 'Add two or more PDFs.');
+      else if (cfg.input === 'files') setHint(cfg.min === 1 ? 'Add one or more ' + cfg.label + '.' : state.files.length === 1 ? 'Add at least one more PDF.' : 'Add two or more PDFs.');
       else if (cfg.input === 'text') setHint('Type or paste some ' + cfg.label + ' first.');
       else setHint('Add a file to start.');
     } else if (state.probe && !state.probe.ok) {
@@ -531,6 +609,7 @@
 
   function afterInputChanged() {
     setupPages();
+    setupStage();
     if (cfg.target === 'unlock' && state.probe && !state.probe.encrypted) setHint('This PDF doesn’t have a password, so there’s nothing to remove.', 'warn');
     setStep(inputComplete() ? 2 : 1);
     updateRunButton();
@@ -555,6 +634,37 @@
       generation: state.inputGeneration, currentGeneration: function () { return state.inputGeneration; },
       element: el, engine: engine, form: ui.form, plural: plural,
       changed: function () { markStale(); updateRunButton(); }
+    });
+  }
+
+  // ---------------------------------------------------------------- page stage
+  function setupStage() {
+    if (!ui.stage) return;
+    var count = state.probe && state.probe.ok && !state.probe.needsPassword ? state.probe.pageCount : 0;
+    if (state.stage && count && state.stage.generation === state.inputGeneration) return;
+    if (state.stage) state.stage.dispose();
+    state.stage = null;
+    ui.stage.hidden = !count;
+    if (!count) return;
+    state.stage = window.OfficeIMOBrowserStage[ui.stage.getAttribute('data-bt-stage')]({
+      host: ui.stage, count: count, kind: cfg.kind, target: cfg.target,
+      generation: state.inputGeneration, currentGeneration: function () { return state.inputGeneration; },
+      element: el, engine: engine, plural: plural,
+      changed: function () { markStale(); updateRunButton(); }
+    });
+    state.stage.generation = state.inputGeneration;
+  }
+  // Options that only matter for one choice, such as the words of a text watermark, hide for the others.
+  function syncOptions() {
+    if (!ui.form) return;
+    Array.prototype.forEach.call(ui.form.querySelectorAll('[data-show-when]'), function (node) {
+      var rule = node.getAttribute('data-show-when').split('=');
+      var chosen = ui.form.querySelector('[name="' + rule[0] + '"]:checked');
+      node.hidden = !chosen || chosen.value !== rule[1];
+    });
+    Array.prototype.forEach.call(ui.form.querySelectorAll('input[type="range"]'), function (range) {
+      var shown = range.parentNode.querySelector('output');
+      if (shown) shown.textContent = range.value + (range.getAttribute('data-unit') || '');
     });
   }
 
@@ -588,7 +698,7 @@
     }).then(function () {
       if (requiresStagedInput() && !state.inputReady) throw new Error((state.probe && state.probe.error) || 'The input couldn’t be prepared. Choose the file again.');
       if (generation !== state.generation) return null;
-      return engine.call('run', { kind: cfg.kind, target: cfg.target, action: action, options: options });
+      return stagePicture().then(function () { return engine.call('run', { kind: cfg.kind, target: cfg.target, action: action, options: options }); });
     }).then(function (result) {
       if (generation !== state.generation) return null;
       return fetchArtifacts(result, generation).then(function () { return result; });
@@ -621,7 +731,23 @@
     Array.prototype.forEach.call(ui.form.querySelectorAll('[data-bt-reveal]'), function (button) { button.textContent = 'Show'; });
   }
 
+  // The dimmed result of a live tool no longer matches the settings, so the keyboard can't download it either.
+  if (cfg.live) ui.output.addEventListener('click', function (event) {
+    if (!/\bis-(stale|updating)\b/.test(ui.output.className) || !event.target.closest('.bt-downloads')) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+
   function discardRun() {
+    // A live tool keeps the last result in view, dimmed, until the next one replaces it.
+    if (cfg.live && cfg.input !== 'text' && state.result && state.result.ok) {
+      ui.output.classList.remove('is-updating');
+      ui.output.classList.add('is-stale');
+      state.stale = true;
+      updateRunButton();
+      liveRun();
+      return;
+    }
     ui.output.classList.remove('is-updating', 'is-stale');
     clearResult();
     updateRunButton();
@@ -693,13 +819,14 @@
   function markStale() {
     state.generation++;
     state.stale = true;
-    if (!state.result) return;
+    if (!state.result) { if (cfg.live) liveRun(); return; }
     ui.output.classList.add('is-stale');
     Array.prototype.forEach.call(ui.output.querySelectorAll('[data-bt-commit]'), function (button) { button.disabled = true; });
     if (cfg.live) { liveRun(); return; }
   }
 
   function showResult(result, action) {
+    if (state.stage) state.previewPage = state.stage.page();
     state.result = result;
     state.resultAction = action;
     if (cfg.kind === 'text' && state.textFromFile && result.ok && result.preview && ui.text && action === cfg.action) {
@@ -990,16 +1117,20 @@
     nav.appendChild(prev); nav.appendChild(label); nav.appendChild(next);
     wrap.appendChild(stage);
     wrap.appendChild(nav);
-    var page = 1;
+    var keepsPage = cfg.live || !!ui.stage;
+    var page = keepsPage ? Math.max(1, Math.min(state.previewPage, pageCount || 1)) : 1;
     var cache = {};
     function show() {
       label.textContent = pageCount ? 'Page ' + page + ' of ' + pageCount : 'Preview';
       nav.hidden = pageCount <= 1;
+      if (keepsPage) state.previewPage = page;
       prev.disabled = page <= 1;
       next.disabled = !pageCount || page >= pageCount;
       if (cache[page]) { stage.innerHTML = ''; stage.appendChild(cache[page]); return; }
       stage.innerHTML = '';
-      stage.appendChild(el('span', 'bt-spinner'));
+      // While a live tool redraws, the page it replaces stays in view instead of a spinner.
+      if (cfg.live && state.previewNode && state.previewNode.page === page) stage.appendChild(state.previewNode.node);
+      else stage.appendChild(el('span', 'bt-spinner'));
       var requested = page;
       engine.call('render', { source: 'artifact', index: artifactIndex, page: page, size: 1100 }).then(function (buffer) {
         if (generation !== state.generation) return;
@@ -1012,7 +1143,14 @@
           node = el('p', 'bt-hint', 'This page can’t be previewed here, but it’s in the download.');
         }
         cache[requested] = node;
-        if (requested === page) { stage.innerHTML = ''; stage.appendChild(node); }
+        if (requested !== page) return;
+        function put() {
+          if (requested !== page) return;
+          stage.innerHTML = '';
+          stage.appendChild(node);
+          state.previewNode = { page: requested, node: node };
+        }
+        if (node.decode) node.decode().then(put, put); else put();
       }).catch(function () {
         if (generation === state.generation && requested === page) {
           stage.innerHTML = '';
@@ -1156,7 +1294,9 @@
   }
 
   // ---------------------------------------------------------------- live text tools
-  var liveRun = debounce(function () { if (inputComplete()) run(cfg.action); }, 450);
+  var liveRun = debounce(function () {
+    if (inputComplete() && (cfg.input === 'text' || (state.inputReady && !passwordBlocked()))) run(cfg.action);
+  }, 450);
 
   // ---------------------------------------------------------------- WebMCP
   // One Website Tool per tool page. It runs the visible tool on the file the visitor already chose; it never
@@ -1297,8 +1437,9 @@
   }
   if (ui.resetText) ui.resetText.addEventListener('click', function () { setText(ui.text.getAttribute('data-sample') || '', false); });
   if (ui.form) {
-    ui.form.addEventListener('input', function () { markStale(); updateRunButton(); });
-    ui.form.addEventListener('change', function () { markStale(); updateRunButton(); });
+    ui.form.addEventListener('input', function () { syncOptions(); markStale(); updateRunButton(); });
+    ui.form.addEventListener('change', function () { syncOptions(); markStale(); updateRunButton(); });
+    syncOptions();
     ui.form.addEventListener('submit', function (event) { event.preventDefault(); if (!ui.run.disabled) run(cfg.find || cfg.action); });
     Array.prototype.forEach.call(ui.form.querySelectorAll('[data-bt-reveal]'), function (button) {
       button.addEventListener('click', function () {
@@ -1309,11 +1450,14 @@
       });
     });
   }
+  if (ui.picture) {
+    state.picture = window.OfficeIMOBrowserStage.picture({ host: ui.picture, element: el, changed: function () { markStale(); updateRunButton(); } });
+  }
   if (ui.run) ui.run.addEventListener('click', function () { run(cfg.find || cfg.action); });
 
   window.addEventListener('pagehide', function (event) {
     clearPasswords();
-    if (!event.persisted) { revokeUrls(); if (state.grid) state.grid.dispose(); }
+    if (!event.persisted) { revokeUrls(); revokeThumbs(); if (state.grid) state.grid.dispose(); if (state.stage) state.stage.dispose(); }
   });
 
   // The originating tab keeps the bytes in memory until this tab receives them.

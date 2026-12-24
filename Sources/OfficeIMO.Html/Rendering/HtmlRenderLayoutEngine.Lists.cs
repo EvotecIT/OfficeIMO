@@ -28,6 +28,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 markerVisuals = existingLabel.Visuals.ToList();
             }
             (double x, double y, double markerWidth, double markerHeight) = ResolveSemanticBounds(markerVisuals, width, height);
+            // An inside marker lies on the item's own box, whose background and borders must not cover it.
+            while (bodyVisuals.Count > 0 && bodyVisuals[0] is HtmlRenderShape { PaintPhase: HtmlRenderPaintPhase.BlockBackground } box
+                && x >= box.X && x < box.X + box.Width) {
+                itemVisuals.Add(box.Translate(0D, 0D, itemVisuals.Count));
+                bodyVisuals.RemoveAt(0);
+            }
             itemVisuals.Add(new HtmlRenderSemanticGroup(
                 HtmlRenderSemanticGroupRole.ListLabel, x, y, markerWidth, markerHeight,
                 markerVisuals, itemVisuals.Count, "list-marker",

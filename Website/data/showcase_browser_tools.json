@@ -67,6 +67,16 @@
       "artifact": "/downloads/showcase/workflows/pdf-workshop-pack/example.pdf"
     },
     {
+      "title": "Add page numbers",
+      "url": "/browser/add-page-numbers/",
+      "artifact": "/downloads/showcase/workflows/pdf-workshop-pack/example.pdf"
+    },
+    {
+      "title": "Add a watermark",
+      "url": "/browser/add-watermark/",
+      "artifact": "/downloads/showcase/workflows/pdf-workshop-pack/example.pdf"
+    },
+    {
       "title": "Clean a file before sharing",
       "url": "/browser/clean-before-sharing/",
       "artifact": "/downloads/showcase/workflows/pdf-workshop-pack/example.pdf"
@@ -92,6 +102,11 @@
       "artifact": "/downloads/showcase/workflows/pdf-workshop-pack/example.pdf"
     },
     {
+      "title": "Fill in a PDF form",
+      "url": "/browser/fill-pdf-form/",
+      "artifact": "/downloads/showcase/workflows/pdf-workshop-pack/example.pdf"
+    },
+    {
       "title": "Protect PDF",
       "url": "/browser/protect-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-workshop-pack/example.pdf"
@@ -109,6 +124,11 @@
     {
       "title": "Rotate pages",
       "url": "/browser/rotate-pages/",
+      "artifact": "/downloads/showcase/workflows/pdf-workshop-pack/example.pdf"
+    },
+    {
+      "title": "Sign a PDF",
+      "url": "/browser/sign-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-workshop-pack/example.pdf"
     },
     {
@@ -267,6 +287,16 @@
       "artifact": "/downloads/showcase/workflows/pdf-branded-invoice/example.pdf"
     },
     {
+      "title": "Add page numbers",
+      "url": "/browser/add-page-numbers/",
+      "artifact": "/downloads/showcase/workflows/pdf-branded-invoice/example.pdf"
+    },
+    {
+      "title": "Add a watermark",
+      "url": "/browser/add-watermark/",
+      "artifact": "/downloads/showcase/workflows/pdf-branded-invoice/example.pdf"
+    },
+    {
       "title": "Clean a file before sharing",
       "url": "/browser/clean-before-sharing/",
       "artifact": "/downloads/showcase/workflows/pdf-branded-invoice/example.pdf"
@@ -292,6 +322,11 @@
       "artifact": "/downloads/showcase/workflows/pdf-branded-invoice/example.pdf"
     },
     {
+      "title": "Fill in a PDF form",
+      "url": "/browser/fill-pdf-form/",
+      "artifact": "/downloads/showcase/workflows/pdf-branded-invoice/example.pdf"
+    },
+    {
       "title": "Protect PDF",
       "url": "/browser/protect-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-branded-invoice/example.pdf"
@@ -309,6 +344,11 @@
     {
       "title": "Rotate pages",
       "url": "/browser/rotate-pages/",
+      "artifact": "/downloads/showcase/workflows/pdf-branded-invoice/example.pdf"
+    },
+    {
+      "title": "Sign a PDF",
+      "url": "/browser/sign-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-branded-invoice/example.pdf"
     },
     {
@@ -354,6 +394,16 @@
       "artifact": "/downloads/showcase/workflows/pdf-dispatch-note/example.pdf"
     },
     {
+      "title": "Add page numbers",
+      "url": "/browser/add-page-numbers/",
+      "artifact": "/downloads/showcase/workflows/pdf-dispatch-note/example.pdf"
+    },
+    {
+      "title": "Add a watermark",
+      "url": "/browser/add-watermark/",
+      "artifact": "/downloads/showcase/workflows/pdf-dispatch-note/example.pdf"
+    },
+    {
       "title": "Clean a file before sharing",
       "url": "/browser/clean-before-sharing/",
       "artifact": "/downloads/showcase/workflows/pdf-dispatch-note/example.pdf"
@@ -379,6 +429,11 @@
       "artifact": "/downloads/showcase/workflows/pdf-dispatch-note/example.pdf"
     },
     {
+      "title": "Fill in a PDF form",
+      "url": "/browser/fill-pdf-form/",
+      "artifact": "/downloads/showcase/workflows/pdf-dispatch-note/example.pdf"
+    },
+    {
       "title": "Protect PDF",
       "url": "/browser/protect-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-dispatch-note/example.pdf"
@@ -396,6 +451,11 @@
     {
       "title": "Rotate pages",
       "url": "/browser/rotate-pages/",
+      "artifact": "/downloads/showcase/workflows/pdf-dispatch-note/example.pdf"
+    },
+    {
+      "title": "Sign a PDF",
+      "url": "/browser/sign-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-dispatch-note/example.pdf"
     },
     {
@@ -441,6 +501,16 @@
       "artifact": "/downloads/showcase/workflows/pdf-service-catalog/example.pdf"
     },
     {
+      "title": "Add page numbers",
+      "url": "/browser/add-page-numbers/",
+      "artifact": "/downloads/showcase/workflows/pdf-service-catalog/example.pdf"
+    },
+    {
+      "title": "Add a watermark",
+      "url": "/browser/add-watermark/",
+      "artifact": "/downloads/showcase/workflows/pdf-service-catalog/example.pdf"
+    },
+    {
       "title": "Clean a file before sharing",
       "url": "/browser/clean-before-sharing/",
       "artifact": "/downloads/showcase/workflows/pdf-service-catalog/example.pdf"
@@ -466,6 +536,11 @@
       "artifact": "/downloads/showcase/workflows/pdf-service-catalog/example.pdf"
     },
     {
+      "title": "Fill in a PDF form",
+      "url": "/browser/fill-pdf-form/",
+      "artifact": "/downloads/showcase/workflows/pdf-service-catalog/example.pdf"
+    },
+    {
       "title": "Protect PDF",
       "url": "/browser/protect-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-service-catalog/example.pdf"
@@ -483,6 +558,11 @@
     {
       "title": "Rotate pages",
       "url": "/browser/rotate-pages/",
+      "artifact": "/downloads/showcase/workflows/pdf-service-catalog/example.pdf"
+    },
+    {
+      "title": "Sign a PDF",
+      "url": "/browser/sign-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-service-catalog/example.pdf"
     },
     {
@@ -528,6 +608,16 @@
       "artifact": "/downloads/showcase/workflows/pdf-weekly-brief/example.pdf"
     },
     {
+      "title": "Add page numbers",
+      "url": "/browser/add-page-numbers/",
+      "artifact": "/downloads/showcase/workflows/pdf-weekly-brief/example.pdf"
+    },
+    {
+      "title": "Add a watermark",
+      "url": "/browser/add-watermark/",
+      "artifact": "/downloads/showcase/workflows/pdf-weekly-brief/example.pdf"
+    },
+    {
       "title": "Clean a file before sharing",
       "url": "/browser/clean-before-sharing/",
       "artifact": "/downloads/showcase/workflows/pdf-weekly-brief/example.pdf"
@@ -553,6 +643,11 @@
       "artifact": "/downloads/showcase/workflows/pdf-weekly-brief/example.pdf"
     },
     {
+      "title": "Fill in a PDF form",
+      "url": "/browser/fill-pdf-form/",
+      "artifact": "/downloads/showcase/workflows/pdf-weekly-brief/example.pdf"
+    },
+    {
       "title": "Protect PDF",
       "url": "/browser/protect-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-weekly-brief/example.pdf"
@@ -570,6 +665,11 @@
     {
       "title": "Rotate pages",
       "url": "/browser/rotate-pages/",
+      "artifact": "/downloads/showcase/workflows/pdf-weekly-brief/example.pdf"
+    },
+    {
+      "title": "Sign a PDF",
+      "url": "/browser/sign-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-weekly-brief/example.pdf"
     },
     {
@@ -781,6 +881,16 @@
       "artifact": "/downloads/showcase/workflows/pdf-equipment-inspection/example.pdf"
     },
     {
+      "title": "Add page numbers",
+      "url": "/browser/add-page-numbers/",
+      "artifact": "/downloads/showcase/workflows/pdf-equipment-inspection/example.pdf"
+    },
+    {
+      "title": "Add a watermark",
+      "url": "/browser/add-watermark/",
+      "artifact": "/downloads/showcase/workflows/pdf-equipment-inspection/example.pdf"
+    },
+    {
       "title": "Clean a file before sharing",
       "url": "/browser/clean-before-sharing/",
       "artifact": "/downloads/showcase/workflows/pdf-equipment-inspection/example.pdf"
@@ -806,6 +916,11 @@
       "artifact": "/downloads/showcase/workflows/pdf-equipment-inspection/example.pdf"
     },
     {
+      "title": "Fill in a PDF form",
+      "url": "/browser/fill-pdf-form/",
+      "artifact": "/downloads/showcase/workflows/pdf-equipment-inspection/example.pdf"
+    },
+    {
       "title": "Protect PDF",
       "url": "/browser/protect-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-equipment-inspection/example.pdf"
@@ -823,6 +938,11 @@
     {
       "title": "Rotate pages",
       "url": "/browser/rotate-pages/",
+      "artifact": "/downloads/showcase/workflows/pdf-equipment-inspection/example.pdf"
+    },
+    {
+      "title": "Sign a PDF",
+      "url": "/browser/sign-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-equipment-inspection/example.pdf"
     },
     {
@@ -868,6 +988,16 @@
       "artifact": "/downloads/showcase/workflows/pdf-linked-resource-guide/example.pdf"
     },
     {
+      "title": "Add page numbers",
+      "url": "/browser/add-page-numbers/",
+      "artifact": "/downloads/showcase/workflows/pdf-linked-resource-guide/example.pdf"
+    },
+    {
+      "title": "Add a watermark",
+      "url": "/browser/add-watermark/",
+      "artifact": "/downloads/showcase/workflows/pdf-linked-resource-guide/example.pdf"
+    },
+    {
       "title": "Clean a file before sharing",
       "url": "/browser/clean-before-sharing/",
       "artifact": "/downloads/showcase/workflows/pdf-linked-resource-guide/example.pdf"
@@ -893,6 +1023,11 @@
       "artifact": "/downloads/showcase/workflows/pdf-linked-resource-guide/example.pdf"
     },
     {
+      "title": "Fill in a PDF form",
+      "url": "/browser/fill-pdf-form/",
+      "artifact": "/downloads/showcase/workflows/pdf-linked-resource-guide/example.pdf"
+    },
+    {
       "title": "Protect PDF",
       "url": "/browser/protect-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-linked-resource-guide/example.pdf"
@@ -910,6 +1045,11 @@
     {
       "title": "Rotate pages",
       "url": "/browser/rotate-pages/",
+      "artifact": "/downloads/showcase/workflows/pdf-linked-resource-guide/example.pdf"
+    },
+    {
+      "title": "Sign a PDF",
+      "url": "/browser/sign-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-linked-resource-guide/example.pdf"
     },
     {
@@ -955,6 +1095,16 @@
       "artifact": "/downloads/showcase/workflows/pdf-navigable-handbook/example.pdf"
     },
     {
+      "title": "Add page numbers",
+      "url": "/browser/add-page-numbers/",
+      "artifact": "/downloads/showcase/workflows/pdf-navigable-handbook/example.pdf"
+    },
+    {
+      "title": "Add a watermark",
+      "url": "/browser/add-watermark/",
+      "artifact": "/downloads/showcase/workflows/pdf-navigable-handbook/example.pdf"
+    },
+    {
       "title": "Clean a file before sharing",
       "url": "/browser/clean-before-sharing/",
       "artifact": "/downloads/showcase/workflows/pdf-navigable-handbook/example.pdf"
@@ -980,6 +1130,11 @@
       "artifact": "/downloads/showcase/workflows/pdf-navigable-handbook/example.pdf"
     },
     {
+      "title": "Fill in a PDF form",
+      "url": "/browser/fill-pdf-form/",
+      "artifact": "/downloads/showcase/workflows/pdf-navigable-handbook/example.pdf"
+    },
+    {
       "title": "Protect PDF",
       "url": "/browser/protect-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-navigable-handbook/example.pdf"
@@ -997,6 +1152,11 @@
     {
       "title": "Rotate pages",
       "url": "/browser/rotate-pages/",
+      "artifact": "/downloads/showcase/workflows/pdf-navigable-handbook/example.pdf"
+    },
+    {
+      "title": "Sign a PDF",
+      "url": "/browser/sign-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-navigable-handbook/example.pdf"
     },
     {
@@ -1278,6 +1438,16 @@
       "artifact": "/downloads/showcase/workflows/pdf-travel-itinerary/example.pdf"
     },
     {
+      "title": "Add page numbers",
+      "url": "/browser/add-page-numbers/",
+      "artifact": "/downloads/showcase/workflows/pdf-travel-itinerary/example.pdf"
+    },
+    {
+      "title": "Add a watermark",
+      "url": "/browser/add-watermark/",
+      "artifact": "/downloads/showcase/workflows/pdf-travel-itinerary/example.pdf"
+    },
+    {
       "title": "Clean a file before sharing",
       "url": "/browser/clean-before-sharing/",
       "artifact": "/downloads/showcase/workflows/pdf-travel-itinerary/example.pdf"
@@ -1303,6 +1473,11 @@
       "artifact": "/downloads/showcase/workflows/pdf-travel-itinerary/example.pdf"
     },
     {
+      "title": "Fill in a PDF form",
+      "url": "/browser/fill-pdf-form/",
+      "artifact": "/downloads/showcase/workflows/pdf-travel-itinerary/example.pdf"
+    },
+    {
       "title": "Protect PDF",
       "url": "/browser/protect-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-travel-itinerary/example.pdf"
@@ -1320,6 +1495,11 @@
     {
       "title": "Rotate pages",
       "url": "/browser/rotate-pages/",
+      "artifact": "/downloads/showcase/workflows/pdf-travel-itinerary/example.pdf"
+    },
+    {
+      "title": "Sign a PDF",
+      "url": "/browser/sign-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-travel-itinerary/example.pdf"
     },
     {
@@ -1365,6 +1545,16 @@
       "artifact": "/downloads/showcase/workflows/pdf-event-badges/example.pdf"
     },
     {
+      "title": "Add page numbers",
+      "url": "/browser/add-page-numbers/",
+      "artifact": "/downloads/showcase/workflows/pdf-event-badges/example.pdf"
+    },
+    {
+      "title": "Add a watermark",
+      "url": "/browser/add-watermark/",
+      "artifact": "/downloads/showcase/workflows/pdf-event-badges/example.pdf"
+    },
+    {
       "title": "Clean a file before sharing",
       "url": "/browser/clean-before-sharing/",
       "artifact": "/downloads/showcase/workflows/pdf-event-badges/example.pdf"
@@ -1390,6 +1580,11 @@
       "artifact": "/downloads/showcase/workflows/pdf-event-badges/example.pdf"
     },
     {
+      "title": "Fill in a PDF form",
+      "url": "/browser/fill-pdf-form/",
+      "artifact": "/downloads/showcase/workflows/pdf-event-badges/example.pdf"
+    },
+    {
       "title": "Protect PDF",
       "url": "/browser/protect-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-event-badges/example.pdf"
@@ -1407,6 +1602,11 @@
     {
       "title": "Rotate pages",
       "url": "/browser/rotate-pages/",
+      "artifact": "/downloads/showcase/workflows/pdf-event-badges/example.pdf"
+    },
+    {
+      "title": "Sign a PDF",
+      "url": "/browser/sign-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-event-badges/example.pdf"
     },
     {
@@ -1452,6 +1652,16 @@
       "artifact": "/downloads/showcase/workflows/pdf-maintenance-job-card/example.pdf"
     },
     {
+      "title": "Add page numbers",
+      "url": "/browser/add-page-numbers/",
+      "artifact": "/downloads/showcase/workflows/pdf-maintenance-job-card/example.pdf"
+    },
+    {
+      "title": "Add a watermark",
+      "url": "/browser/add-watermark/",
+      "artifact": "/downloads/showcase/workflows/pdf-maintenance-job-card/example.pdf"
+    },
+    {
       "title": "Clean a file before sharing",
       "url": "/browser/clean-before-sharing/",
       "artifact": "/downloads/showcase/workflows/pdf-maintenance-job-card/example.pdf"
@@ -1477,6 +1687,11 @@
       "artifact": "/downloads/showcase/workflows/pdf-maintenance-job-card/example.pdf"
     },
     {
+      "title": "Fill in a PDF form",
+      "url": "/browser/fill-pdf-form/",
+      "artifact": "/downloads/showcase/workflows/pdf-maintenance-job-card/example.pdf"
+    },
+    {
       "title": "Protect PDF",
       "url": "/browser/protect-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-maintenance-job-card/example.pdf"
@@ -1494,6 +1709,11 @@
     {
       "title": "Rotate pages",
       "url": "/browser/rotate-pages/",
+      "artifact": "/downloads/showcase/workflows/pdf-maintenance-job-card/example.pdf"
+    },
+    {
+      "title": "Sign a PDF",
+      "url": "/browser/sign-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-maintenance-job-card/example.pdf"
     },
     {
@@ -1539,6 +1759,16 @@
       "artifact": "/downloads/showcase/workflows/pdf-risk-assessment/example.pdf"
     },
     {
+      "title": "Add page numbers",
+      "url": "/browser/add-page-numbers/",
+      "artifact": "/downloads/showcase/workflows/pdf-risk-assessment/example.pdf"
+    },
+    {
+      "title": "Add a watermark",
+      "url": "/browser/add-watermark/",
+      "artifact": "/downloads/showcase/workflows/pdf-risk-assessment/example.pdf"
+    },
+    {
       "title": "Clean a file before sharing",
       "url": "/browser/clean-before-sharing/",
       "artifact": "/downloads/showcase/workflows/pdf-risk-assessment/example.pdf"
@@ -1564,6 +1794,11 @@
       "artifact": "/downloads/showcase/workflows/pdf-risk-assessment/example.pdf"
     },
     {
+      "title": "Fill in a PDF form",
+      "url": "/browser/fill-pdf-form/",
+      "artifact": "/downloads/showcase/workflows/pdf-risk-assessment/example.pdf"
+    },
+    {
       "title": "Protect PDF",
       "url": "/browser/protect-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-risk-assessment/example.pdf"
@@ -1581,6 +1816,11 @@
     {
       "title": "Rotate pages",
       "url": "/browser/rotate-pages/",
+      "artifact": "/downloads/showcase/workflows/pdf-risk-assessment/example.pdf"
+    },
+    {
+      "title": "Sign a PDF",
+      "url": "/browser/sign-pdf/",
       "artifact": "/downloads/showcase/workflows/pdf-risk-assessment/example.pdf"
     },
     {
@@ -1679,6 +1919,16 @@
       "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
     },
     {
+      "title": "Add page numbers",
+      "url": "/browser/add-page-numbers/",
+      "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+    },
+    {
+      "title": "Add a watermark",
+      "url": "/browser/add-watermark/",
+      "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+    },
+    {
       "title": "Clean a file before sharing",
       "url": "/browser/clean-before-sharing/",
       "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
@@ -1704,6 +1954,11 @@
       "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
     },
     {
+      "title": "Fill in a PDF form",
+      "url": "/browser/fill-pdf-form/",
+      "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+    },
+    {
       "title": "Protect PDF",
       "url": "/browser/protect-pdf/",
       "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
@@ -1724,6 +1979,11 @@
       "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
     },
     {
+      "title": "Sign a PDF",
+      "url": "/browser/sign-pdf/",
+      "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+    },
+    {
       "title": "Split PDF",
       "url": "/browser/split-pdf/",
       "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
@@ -1732,6 +1992,126 @@
       "title": "Unlock PDF",
       "url": "/browser/unlock-pdf/",
       "artifact": "/downloads/showcase/workflows/reporting-monthly-sales/preview.pdf"
+    }
+  ],
+  "template-invoice": [
+    {
+      "title": "Word to PDF",
+      "url": "/browser/word-to-pdf/",
+      "artifact": "/downloads/showcase/workflows/template-invoice/template.docx"
+    },
+    {
+      "title": "Clean a file before sharing",
+      "url": "/browser/clean-before-sharing/",
+      "artifact": "/downloads/showcase/workflows/template-invoice/template.docx"
+    }
+  ],
+  "template-quote": [
+    {
+      "title": "Word to PDF",
+      "url": "/browser/word-to-pdf/",
+      "artifact": "/downloads/showcase/workflows/template-quote/template.docx"
+    },
+    {
+      "title": "Clean a file before sharing",
+      "url": "/browser/clean-before-sharing/",
+      "artifact": "/downloads/showcase/workflows/template-quote/template.docx"
+    }
+  ],
+  "template-letter": [
+    {
+      "title": "Word to PDF",
+      "url": "/browser/word-to-pdf/",
+      "artifact": "/downloads/showcase/workflows/template-letter/template.docx"
+    },
+    {
+      "title": "Clean a file before sharing",
+      "url": "/browser/clean-before-sharing/",
+      "artifact": "/downloads/showcase/workflows/template-letter/template.docx"
+    }
+  ],
+  "template-cv": [
+    {
+      "title": "Word to PDF",
+      "url": "/browser/word-to-pdf/",
+      "artifact": "/downloads/showcase/workflows/template-cv/template.docx"
+    },
+    {
+      "title": "Clean a file before sharing",
+      "url": "/browser/clean-before-sharing/",
+      "artifact": "/downloads/showcase/workflows/template-cv/template.docx"
+    }
+  ],
+  "template-meeting-minutes": [
+    {
+      "title": "Word to PDF",
+      "url": "/browser/word-to-pdf/",
+      "artifact": "/downloads/showcase/workflows/template-meeting-minutes/template.docx"
+    },
+    {
+      "title": "Clean a file before sharing",
+      "url": "/browser/clean-before-sharing/",
+      "artifact": "/downloads/showcase/workflows/template-meeting-minutes/template.docx"
+    }
+  ],
+  "template-project-report": [
+    {
+      "title": "Word to PDF",
+      "url": "/browser/word-to-pdf/",
+      "artifact": "/downloads/showcase/workflows/template-project-report/template.docx"
+    },
+    {
+      "title": "Clean a file before sharing",
+      "url": "/browser/clean-before-sharing/",
+      "artifact": "/downloads/showcase/workflows/template-project-report/template.docx"
+    }
+  ],
+  "template-timesheet": [
+    {
+      "title": "Excel to PDF",
+      "url": "/browser/excel-to-pdf/",
+      "artifact": "/downloads/showcase/workflows/template-timesheet/template.xlsx"
+    },
+    {
+      "title": "Clean a file before sharing",
+      "url": "/browser/clean-before-sharing/",
+      "artifact": "/downloads/showcase/workflows/template-timesheet/template.xlsx"
+    }
+  ],
+  "template-budget": [
+    {
+      "title": "Excel to PDF",
+      "url": "/browser/excel-to-pdf/",
+      "artifact": "/downloads/showcase/workflows/template-budget/template.xlsx"
+    },
+    {
+      "title": "Clean a file before sharing",
+      "url": "/browser/clean-before-sharing/",
+      "artifact": "/downloads/showcase/workflows/template-budget/template.xlsx"
+    }
+  ],
+  "template-expense-claim": [
+    {
+      "title": "Excel to PDF",
+      "url": "/browser/excel-to-pdf/",
+      "artifact": "/downloads/showcase/workflows/template-expense-claim/template.xlsx"
+    },
+    {
+      "title": "Clean a file before sharing",
+      "url": "/browser/clean-before-sharing/",
+      "artifact": "/downloads/showcase/workflows/template-expense-claim/template.xlsx"
+    }
+  ],
+  "template-slide-deck": [
+    {
+      "title": "PowerPoint to PDF",
+      "url": "/browser/powerpoint-to-pdf/",
+      "artifact": "/downloads/showcase/workflows/template-slide-deck/template.pptx"
+    },
+    {
+      "title": "Clean a file before sharing",
+      "url": "/browser/clean-before-sharing/",
+      "artifact": "/downloads/showcase/workflows/template-slide-deck/template.pptx"
     }
   ]
 }

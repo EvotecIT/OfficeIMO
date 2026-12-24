@@ -10,7 +10,8 @@
 
     - .NET packages from data/documentation_catalog.json (with each package's guide URL)
     - PowerShell commands from the PSWriteOffice command metadata that the pipeline syncs before this step, the same
-      inventory the PowerShell reference pages are built from
+      inventory the PowerShell reference pages are built from; between releases, when the committed metadata is
+      older than the module in this checkout, from the module's exports instead
     - CLI command groups from data/cli/commands.json
     - MCP tools and agent skills from data/agent_integrations.json
     - Studio support on each system from data/studio_features.json
@@ -58,6 +59,13 @@ $commands = @{}
 foreach ($command in $data.powershell.commands) {
     if ($command.kind -ne 'Alias') { $commands[[string] $command.name] = $command }
 }
+. (Join-Path $PSScriptRoot 'PSWriteOfficeApiDocs.Checkout.ps1')
+$snapshot = Get-PSWriteOfficeSnapshotState -SiteRoot $siteRoot
+if (-not $snapshot.IsCurrent) {
+    Write-Warning $snapshot.Message
+    $commands = @{}
+    foreach ($name in $snapshot.Commands) { $commands[$name] = $name }
+}
 $cliGroups = @{}
 foreach ($group in $data.cli.groups) { $cliGroups[[string] $group.id] = $group }
 $cliCommand = [string] $data.cli.tool.command
@@ -92,7 +100,7 @@ $jobs = foreach ($job in $data.jobs.jobs) {
     $cells.dotnet = New-Cell $guide $items $extra
 
     $items = foreach ($name in $job.powershell.commands) {
-        if (-not $commands.ContainsKey([string] $name)) { $problems.Add("Job '$($job.id)' names command '$name', which the website's PSWriteOffice snapshot does not list. Run scripts/Sync-PSWriteOfficeApiDocs.ps1 if the module exports it."); continue }
+        if (-not $commands.ContainsKey([string] $name)) { $problems.Add("Job '$($job.id)' names command '$name', which PSWriteOffice does not export."); continue }
         [ordered]@{ label = [string] $name; url = "/api/powershell/$(([string] $name).ToLowerInvariant())/" }
     }
     $extra = if ($job.routes) { "$($routeCounts['powershell']) conversion routes" } else { '' }

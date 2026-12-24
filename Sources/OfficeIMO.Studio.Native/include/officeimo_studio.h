@@ -104,7 +104,8 @@ void officeimo_document_close(officeimo_document document);
  *   "canMakeSearchable", "canFillForms", "isEncrypted", "canChangeProtection", "canSign", "canRotatePages",
  *   "canInsertBlankPages", "maxPrintDpi", "requiresOwnerPasswordForProtection", "canAuthorForms" }
  * hasRecovery reports unsaved edits kept from an earlier session for this file. maxRenderPixels is the largest page
- * image officeimo_document_render_page produces. canExtractText allows search; canMutatePages allows deleting,
+ * image officeimo_document_render_page produces. canExtractText allows search and
+ * reading page text to a screen reader; canExtractContent allows copying text and exporting; canMutatePages allows deleting,
  * duplicating and reordering pages; canRotatePages and canInsertBlankPages describe their own operations independently.
  * canExtractPages allows officeimo_document_extract_pages; canEditAnnotations
  * allows adding, changing and removing annotations, which a tagged or signed document may take as an appended revision.
@@ -204,6 +205,13 @@ int32_t officeimo_document_form_fields_json(officeimo_document document, int32_t
  */
 int32_t officeimo_document_fill_form_json(officeimo_document document, const char *request, officeimo_cancellation cancellation,
                                           char **error);
+
+/*
+ * Builds a blank Office document from a template and returns its bytes. id is "Invoice", "Quote", "Letter", "Cv", "Minutes"
+ * or "ProjectReport" for a Word document, "Timesheet", "Budget" or "ExpenseClaim" for an Excel workbook, or "SlideDeck" for
+ * a PowerPoint presentation. Release *output with officeimo_free.
+ */
+int32_t officeimo_template_create(const char *id, officeimo_cancellation cancellation, uint8_t **output, size_t *size, char **error);
 
 /*
  * The document formats that convert and what each converts to, as JSON:
@@ -367,7 +375,8 @@ int32_t officeimo_document_acknowledge_ordered_save(officeimo_document document,
  * { "path", "userPassword", "ownerPassword", "currentOwnerPassword", "allowPrinting", "allowCopying", "allowChanges" }
  * ownerPassword unlocks the permissions and is required when any allow flag is false. It must differ from userPassword
  * after AES-256 FormKC normalization and truncation to 127 UTF-8 bytes. The allow flags default to true. An empty userPassword writes the
- * document without password protection. allowCopying=false disables both content copying and accessibility text extraction.
+ * document without password protection. allowCopying=false denies copying
+ * and exporting content; screen readers keep access to the text.
  * currentOwnerPassword is needed when the document was opened with its
  * user password and its permissions forbid changing security. The document itself keeps its protection and location.
  */
@@ -499,13 +508,14 @@ int32_t officeimo_document_compare_json(officeimo_document document, officeimo_d
  *   "find": { "text", "regex", "matchCase", "pages" } -> { "marks": [ { "page", "bounds", "preview" } ] }: the found text's
  *     own glyphs, in points of the page as displayed; the document is unchanged.
  *   "apply": { "revision", "areas": [ { "page", "bounds" } ], "find", "include", "removedText", "sanitize" } -> { "verification":
- *     { "verified", "removed", "residual", "inconclusive", "pages" } }: removes the text, images and drawings under each
+ *     { "verified", "removed", "residual", "inconclusive", "pages", "textCopies" } }: removes the text, images and drawings under each
  *     drawn area and each match of find (all of them, or the marks listed by index in include), paints them black and
  *     checks that the content is gone, as one undoable change. find is searched again on the same revision, so it keeps
  *     the exact glyphs. revision is required: use the find result's revision, or the document facts revision on which
  *     drawn areas were reviewed. A missing or stale revision is rejected before mutation, including after undo/redo.
  *     removedText, when given, must be absent afterwards; sanitize also removes metadata,
  *     attachments, actions and markup.
+ *     textCopies says the removed text was also in document data no area reaches, such as properties or bookmarks.
  * Returns { "abiVersion", "revision" } with marks or verification.
  */
 int32_t officeimo_document_redact_json(officeimo_document document, const char *request, officeimo_cancellation cancellation,
