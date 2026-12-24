@@ -301,9 +301,23 @@ public static partial class WordPdfConverterExtensions {
                 AppendNativeVisibleRunContent(runs, CreateNativeRunContentView(view, pending.ToArray()));
                 pending.Clear();
             }
-            foreach (OfficeXmlNode baseRun in child.WChild("rubyBase").WElements("r"))
+            foreach (OfficeXmlNode baseRun in EnumerateNativeRubyBaseRuns(child.WChild("rubyBase")))
                 AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, baseRun, hyperlink));
         }
         if (pending.Count > 0) AppendNativeVisibleRunContent(runs, CreateNativeRunContentView(view, pending));
+    }
+
+    // The runs of a ruby's base text, also inside its fields, links, direction marks and visible tracked changes.
+    private static IEnumerable<OfficeXmlNode> EnumerateNativeRubyBaseRuns(OfficeXmlNode rubyBase) {
+        var pending = new Stack<OfficeXmlNode>();
+        pending.Push(rubyBase.FirstChild);
+        while (pending.Count > 0) {
+            OfficeXmlNode element = pending.Pop();
+            if (element.IsNone) continue;
+            pending.Push(element.NextSibling);
+            if (element.IsW("r")) yield return element;
+            else if (element.IsW("fldSimple") || element.IsW("hyperlink") || IsNativeInlineWrapper(element)) pending.Push(element.FirstChild);
+            else if (GetNativeVisibleRevisionContainer(element) is { Exists: true } revision) pending.Push(revision.FirstChild);
+        }
     }
 }

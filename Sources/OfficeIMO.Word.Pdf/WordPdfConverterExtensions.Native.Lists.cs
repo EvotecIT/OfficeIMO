@@ -645,7 +645,7 @@ namespace OfficeIMO.Word.Pdf {
                             nested = element.WChild("sdtContent");
                         }
                     }
-                } else if (element.IsW("customXml") || element.IsW("smartTag")) {
+                } else if (IsNativeInlineWrapper(element)) {
                     nested = element;
                 } else if (GetNativeVisibleRevisionContainer(element) is { Exists: true } revision) {
                     nested = revision;
@@ -656,6 +656,10 @@ namespace OfficeIMO.Word.Pdf {
                 pending.Push((nested.FirstChild, nestedHyperlink, frame.Depth + 1));
             }
         }
+
+        // Elements that mark the runs in them, for example with a direction, without changing what is shown.
+        private static bool IsNativeInlineWrapper(OfficeXmlNode element) =>
+            element.IsW("customXml") || element.IsW("smartTag") || element.IsW("bdo") || element.IsW("dir");
 
         private static bool TryGetNativeSdtRunPropertyValue(WordDocument document, OfficeXmlNode sdtRun, out string? value) {
             OfficeXmlNode properties = sdtRun.WChild("sdtPr");

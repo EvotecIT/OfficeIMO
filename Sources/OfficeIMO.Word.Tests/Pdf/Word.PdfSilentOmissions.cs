@@ -244,6 +244,22 @@ public partial class Word {
         AssertSilentOmissionReported(report, "content-omitted", OfficeConversionLossKind.Omission);
     }
 
+    // Direction marks and a field in ruby base text only wrap the runs in them.
+    [Theory]
+    [InlineData("<w:bdo w:val=\"ltr\"><w:r><w:t>WRAPPED</w:t></w:r></w:bdo>")]
+    [InlineData("<w:dir w:val=\"ltr\"><w:r><w:t>WRAPPED</w:t></w:r></w:dir>")]
+    [InlineData("<w:r><w:ruby><w:rubyPr><w:hps w:val=\"10\"/><w:hpsRaise w:val=\"18\"/><w:hpsBaseText w:val=\"20\"/><w:lid w:val=\"ja-JP\"/></w:rubyPr>" +
+        "<w:rt><w:r><w:t>GUIDE</w:t></w:r></w:rt><w:rubyBase><w:fldSimple w:instr=\" QUOTE WRAPPED \"><w:r><w:t>WRAPPED</w:t></w:r></w:fldSimple></w:rubyBase></w:ruby></w:r>")]
+    public void SaveAsPdf_DrawsWrappedTextBetweenOtherRuns(string wrapped) {
+        string Paragraph(string before, string after) =>
+            "<w:p><w:r><w:t>" + before + "</w:t></w:r>" + wrapped + "<w:r><w:t>" + after + "</w:t></w:r></w:p>";
+
+        string text = ConvertSilentOmissionDocument(Paragraph("BODY", "END"), out _, headerXml: "<w:hdr " + SilentOmissionNamespaces + ">" + Paragraph("HEAD", "TAIL") + "</w:hdr>");
+
+        Assert.Contains("BODYWRAPPEDEND", text, StringComparison.Ordinal);
+        Assert.Contains("HEADWRAPPEDTAIL", text, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void SaveAsPdf_ReportsVerticalAndCombinedEastAsianRuns() {
         string body = "<w:p><w:r><w:rPr><w:eastAsianLayout w:id=\"1\" w:vert=\"1\"/></w:rPr><w:t>Upright</w:t></w:r>" +
