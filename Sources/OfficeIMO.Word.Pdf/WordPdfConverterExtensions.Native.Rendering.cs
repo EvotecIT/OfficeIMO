@@ -828,6 +828,10 @@ namespace OfficeIMO.Word.Pdf {
             double? inlineMarkerColumnWidth = null,
             bool projectedContentOnly = false,
             IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages = null) {
+            // The paragraph's own setting gives its direction, never its text. Left-to-right text alone needs none.
+            bool rightToLeft = IsNativeBiDiParagraph(paragraph);
+            if (rightToLeft || OfficeUnicodeBidi.ContainsRightToLeft(content) || runs.Any(run => OfficeUnicodeBidi.ContainsRightToLeft(run.Text)))
+                builder.BaseDirection = rightToLeft ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight;
             if (needsAnchorLine) {
                 // An image-only paragraph still participates in pagination and decoration. Its line is the mark's, as
                 // for an empty paragraph: a run that holds only a floating object does not size it.

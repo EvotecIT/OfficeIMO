@@ -198,6 +198,22 @@ public partial class Word {
         Assert.Equal(TextFlowWord(pdf, "Second").Y - TextFlowWord(pdf, "Third").Y, TextFlowWord(pdf, "First").Y - TextFlowWord(pdf, "Second").Y, 1);
     }
 
+    [Theory]
+    [InlineData("", true)]
+    [InlineData("<w:bidi/>", false)]
+    public void SaveAsPdf_ParagraphDirectionComesFromItsSettingAndNotFromItsText(string bidi, bool leftToRight) {
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:pPr>{bidi}</w:pPr><w:r><w:t xml:space=\"preserve\">\u05E9\u05DC\u05D5\u05DD \u05D0\u05D1\u05D2 </w:t></w:r><w:r><w:t>Latin</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        var letters = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value)).ToList();
+        double latin = letters.First(letter => letter.Value == "L").StartBaseLine.X;
+        double hebrew = letters.First(letter => letter.Value == "\u05E9").StartBaseLine.X;
+        Assert.Equal(leftToRight, hebrew < latin);
+        // The Hebrew words keep their own order either way.
+        Assert.True(letters.First(letter => letter.Value == "\u05D0").StartBaseLine.X < hebrew - 10D);
+        double edge = leftToRight ? letters.Min(letter => letter.GlyphRectangle.Left) - 72D : 595.3D - 72D - letters.Max(letter => letter.GlyphRectangle.Right);
+        Assert.InRange(edge, -1D, 2D);
+    }
+
     [Fact]
     public void SaveAsPdf_SpacesPastTheEndOfAJustifiedLineKeepTheNextWordOffIt() {
         string Body(string properties) => $"<w:p><w:pPr>{properties}</w:pPr><w:r><w:t xml:space=\"preserve\">Alpha gamma delta omega{new string(' ', 20)}z more words follow the line and wrap</w:t></w:r></w:p>";
