@@ -14,6 +14,7 @@ namespace OfficeIMO.Word {
             }
 
             SetResultText(document, candidate, value);
+            candidate.ClearUpdateMark();
             return candidate.ToResult(WordFieldType.If, WordFieldUpdateStatus.Updated, value, message);
         }
     }

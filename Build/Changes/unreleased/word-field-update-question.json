@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4751,
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Word no longer asks whether to update fields each time it opens a document with header or footer page numbers, dates, times or merge fields added by OfficeIMO. `UpdateField` is now false by default for the fields Word works out itself, and setting it to true still works. Word still asks for a table of contents that has not been generated, for page numbers in the body, and for fields such as Title or Author until `UpdateFields()` runs, which now clears the mark on each result it calculates. A new merge field shows its name as «Name», and setting a cover page property no longer turns on `UpdateFieldsOnOpen`."
+}

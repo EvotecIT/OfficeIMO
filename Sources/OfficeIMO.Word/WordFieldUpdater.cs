@@ -214,6 +214,8 @@ namespace OfficeIMO.Word {
             string previous = GetResultText(candidate);
             if (previous.Length != value!.Length || previous.Length == 0 || !previous.All(IsDigit) || !value.All(IsDigit)) state.ForgetTextCounts();
             SetResultText(document, candidate, value!);
+            // Page numbers counted from page breaks alone are estimates, so a field marked for update stays marked.
+            if (usedLayout || parsed.FieldType is not (WordFieldType.Page or WordFieldType.NumPages or WordFieldType.PageRef or WordFieldType.SectionPages)) candidate.ClearUpdateMark();
             WordFieldEvaluationReason reason = parsed.FieldType is WordFieldType.Date or WordFieldType.Time
                 ? dateTimeEvaluationReason
                 : usedLayout
@@ -1129,7 +1131,7 @@ namespace OfficeIMO.Word {
 
                     if (stack.Count == 0) continue;
                     if (fieldCharType == "separate") {
-                        stack.Peek().HasSeparator = true;
+                        stack.Peek().SeparatorRun = run;
                     } else if (fieldCharType == "end") {
                         ComplexFieldBuilder completed = stack.Pop();
                         completed.EndRun = run;
@@ -1169,7 +1171,7 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode simpleField,
                 List<OfficeXmlNode> resultRuns,
                 OfficeXmlNode endRun,
-                bool hasSeparator,
+                OfficeXmlNode separatorRun,
                 bool isLocked) {
                 Sequence = sequence;
                 Representation = representation;
@@ -1183,7 +1185,7 @@ namespace OfficeIMO.Word {
                 SimpleField = simpleField;
                 ResultRuns = resultRuns;
                 EndRun = endRun;
-                HasSeparator = hasSeparator;
+                _separatorRun = separatorRun;
                 IsLocked = isLocked;
             }
 
@@ -1243,7 +1245,21 @@ namespace OfficeIMO.Word {
 
             internal OfficeXmlNode EndRun { get; }
 
-            internal bool HasSeparator { get; }
+            private readonly OfficeXmlNode _separatorRun;
+
+            internal bool HasSeparator => _separatorRun.Exists;
+
+            /// <summary>The stored result is current, so nothing has to ask Word to calculate it.</summary>
+            internal void ClearUpdateMark() {
+                Clear(SimpleField);
+                foreach (OfficeXmlNode run in new[] { AnchorElement, _separatorRun, EndRun }) {
+                    if (run.Exists) Clear(run.Is(FieldNamespace, "fldChar") ? run : run.Child(FieldNamespace, "fldChar"));
+                }
+
+                static void Clear(OfficeXmlNode marker) {
+                    if (marker.Exists && WordFieldInventory.ReadFlag(marker, "dirty")) marker.SetAttribute(FieldNamespace, "dirty", "false");
+                }
+            }
 
             internal bool IsLocked { get; }
 
@@ -1261,7 +1277,7 @@ namespace OfficeIMO.Word {
                     simpleField,
                     simpleField.Children(FieldNamespace, "r").ToList(),
                     default,
-                    true,
+                    default,
                     WordFieldInventory.ReadFlag(simpleField, "fldLock"));
             }
 
@@ -1299,7 +1315,7 @@ namespace OfficeIMO.Word {
                     default,
                     builder.ResultRuns,
                     builder.EndRun,
-                    builder.HasSeparator,
+                    builder.SeparatorRun,
                     builder.IsLocked);
             }
         }
@@ -1326,7 +1342,9 @@ namespace OfficeIMO.Word {
 
             internal int? InstructionParentSequence { get; set; }
 
-            internal bool HasSeparator { get; set; }
+            internal OfficeXmlNode SeparatorRun { get; set; }
+
+            internal bool HasSeparator => SeparatorRun.Exists;
 
             internal bool IsLocked { get; set; }
 
