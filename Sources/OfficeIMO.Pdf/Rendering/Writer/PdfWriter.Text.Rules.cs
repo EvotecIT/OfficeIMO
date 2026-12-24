@@ -66,10 +66,12 @@ internal static partial class PdfWriter {
         if (segment.Underline) {
             (double offset, double thickness) = MeasureTextRule(segment.Font, segment.NamedFont, fontSize, underline: true, options, fontSize * -0.15D, 0.5D);
             if (segment.UnderlineStyle == OfficeIMO.OfficeTextDecorationStyle.Words) {
-                if (command == null) return;
-                List<TextRule> words = rules ??= new List<TextRule>();
-                VisitRichWordDecorationAdvances(segment, command, options, (start, end) =>
-                    words.Add(new TextRule(x + start, x + end, baseline + offset, thickness, color, OfficeIMO.OfficeTextDecorationStyle.Single)));
+                // A gap without text has no words to rule.
+                if (command != null) {
+                    List<TextRule> words = rules ??= new List<TextRule>();
+                    VisitRichWordDecorationAdvances(segment, command, options, (start, end) =>
+                        words.Add(new TextRule(x + start, x + end, baseline + offset, thickness, color, OfficeIMO.OfficeTextDecorationStyle.Single)));
+                }
             } else {
                 AddTextRule(ref rules, new TextRule(x, x + width, baseline + offset, thickness, color, segment.UnderlineStyle));
             }
