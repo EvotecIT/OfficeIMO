@@ -111,12 +111,12 @@ public partial class WordTable {
             bool normalize = allPercent || (allLength && explicitTable);
             double total = resolved.Sum();
             var columns = new List<global::OfficeIMO.OfficeLength>(count);
-            int allocated = 0;
+            long allocated = 0;
             for (int i = 0; i < count; i++) {
                 int twips = checked((int)Math.Round(normalize && total > 0 ? target * resolved[i] / total : resolved[i]));
-                if (normalize && total > 0 && i == count - 1) twips = Math.Max(0, target - allocated);
+                if (normalize && total > 0 && i == count - 1) twips = (int)Math.Max(0L, target - allocated);
                 twips = Math.Max(1, twips);
-                allocated = checked(allocated + twips);
+                allocated += twips;
                 columns.Add(global::OfficeIMO.OfficeLength.Emus((long)twips * 635));
             }
             GridColumnWidths = columns;

@@ -228,7 +228,7 @@ namespace OfficeIMO.PowerPoint {
         private static bool HasVisibleText(PowerPointShape shape) {
             if (shape is PowerPointTextBox textBox) return !string.IsNullOrWhiteSpace(textBox.Text);
             if (shape is PowerPointTable table) {
-                return table.Rows.SelectMany(row => row.Cells).Any(cell => !string.IsNullOrWhiteSpace(cell.Text));
+                return table.EnumerateAnchorCells().Any(anchor => !string.IsNullOrWhiteSpace(anchor.Cell.Text));
             }
             return false;
         }
