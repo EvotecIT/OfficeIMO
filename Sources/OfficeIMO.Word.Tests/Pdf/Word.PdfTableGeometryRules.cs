@@ -127,6 +127,19 @@ public partial class Word {
         Assert.Equal(595.3D - 72D, end.EndBaseLine.X, 0);
     }
 
+    // Word asks for no more than 22 inches for a cell, however long its unwrapped text.
+    [Fact]
+    public void SaveAsPdf_LongTextStopsTakingRoomFromItsNeighbourColumn() {
+        double Second(int words) {
+            using PdfPigDocument pdf = RenderTextFlow(
+                "<w:tbl><w:tblPr><w:tblW w:w=\"0\" w:type=\"auto\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"3000\"/><w:gridCol w:w=\"6000\"/></w:tblGrid><w:tr>" +
+                "<w:tc><w:p><w:r><w:t>" + string.Join(" ", Enumerable.Repeat("name", 40)) + "</w:t></w:r></w:p></w:tc>" +
+                "<w:tc><w:p><w:r><w:t>Start " + string.Join(" ", Enumerable.Repeat("text", words)) + "</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>", "");
+            return TextFlowWord(pdf, "Start").X;
+        }
+        Assert.Equal(Second(100), Second(400), 1);
+    }
+
     private static string GeometryTable(string properties, int[] columns, string rows) =>
         "<w:tbl><w:tblPr>" + properties + "<w:tblW w:w=\"" + columns.Sum() + "\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid>" +
         string.Concat(columns.Select(width => "<w:gridCol w:w=\"" + width + "\"/>")) + "</w:tblGrid>" + rows + "</w:tbl><w:p/>";

@@ -247,6 +247,7 @@ internal static partial class PdfWriter {
                         textProfile,
                         value => measurer.MeasureWidth(value, measurementStyle) * 72D / measurementStyle.Dpi,
                         preferredSegments);
+                if (automaticImportedPreferences) measuredTextWidth = Math.Min(measuredTextWidth, MaximumImportedLineWidth);
                 double measuredPoints = System.Math.Max(
                     measuredTextWidth,
                     MeasureTableCellObjectWidth(cell));
@@ -502,6 +503,9 @@ internal static partial class PdfWriter {
         return new AutoFitTableMeasurements(profiles, preferredWidths, minimumWidths, paddingWidths,
             sourcePreferredWidths, physicalMinimumWidths);
     }
+
+    /// <summary>Word measures the unwrapped text of a cell up to its widest page, 22 inches; longer text asks for no more room.</summary>
+    private const double MaximumImportedLineWidth = 1584D;
 
     private static double IntrinsicBorderHalfWidth(bool enabled, PdfCellBorderSide? side, PdfCellBorder border) {
         PdfCellBorderSide? resolved = enabled ? ResolveCellBorderSide(side, border) : null;
