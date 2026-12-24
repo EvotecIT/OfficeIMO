@@ -16,6 +16,9 @@ namespace OfficeIMO.Excel {
             _ => Convert.ToString(value, culture) ?? string.Empty
         };
 
+        /// <summary>The column name a header cell gives; null for an empty cell.</summary>
+        internal static string? FormatHeader(object? value, CultureInfo culture) => value is null ? null : value as string ?? Format(value, culture);
+
         /// <summary>
         /// Formats a cell date with the culture. A date outside the culture's calendar range, such as a time-only value
         /// before an Um Al Qura calendar's first date, cannot be formatted with that culture and uses the invariant culture.

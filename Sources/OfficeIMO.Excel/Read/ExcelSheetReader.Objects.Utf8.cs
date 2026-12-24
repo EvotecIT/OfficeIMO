@@ -53,7 +53,7 @@ namespace OfficeIMO.Excel {
                             out _, out _, out _, out _, out _, out _, out headerValues[columnOffset]);
                     }
                     var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(
-                        cols, columnOffset => headerValues[columnOffset]?.ToString(), _opt.NormalizeHeaders);
+                        cols, columnOffset => ExcelCellValueText.FormatHeader(headerValues[columnOffset], _opt.Culture), _opt.NormalizeHeaders);
                     bindings = GetTypedHeaderBindings<T>(headers, a1Range).Bindings;
                     if (CanUseUtf8TypedBindings(bindings)) return true;
                 }

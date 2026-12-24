@@ -25,7 +25,7 @@ namespace OfficeIMO.Excel {
                     if (headerCells[column] is CellRaw cell) headerValues[column] = ConvertRaw(cell).TypedValue;
                 }
             }
-            var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, column => headerValues[column]?.ToString(), _opt.NormalizeHeaders);
+            var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, column => ExcelCellValueText.FormatHeader(headerValues[column], _opt.Culture), _opt.NormalizeHeaders);
             var bindings = GetTypedHeaderBindings<T>(headers, a1Range).Bindings;
             headerCells = null;
             // Map each merged logical row once, after qualifying its final header.

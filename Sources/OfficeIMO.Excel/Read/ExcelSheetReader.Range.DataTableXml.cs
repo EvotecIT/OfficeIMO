@@ -28,7 +28,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (headersInFirstRow && rows > 0) {
-                var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => headerValues?[c]?.ToString(), _opt.NormalizeHeaders);
+                var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => ExcelCellValueText.FormatHeader(headerValues?[c], _opt.Culture), _opt.NormalizeHeaders);
                 for (int c = 0; c < cols; c++) {
                     dt.Columns.Add(headers[c], columnTypes?[c] ?? typeof(object));
                 }
@@ -333,7 +333,7 @@ namespace OfficeIMO.Excel {
                 : null;
 
             if (headersInFirstRow && rows > 0) {
-                var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => values[0, c]?.ToString(), _opt.NormalizeHeaders);
+                var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => ExcelCellValueText.FormatHeader(values[0, c], _opt.Culture), _opt.NormalizeHeaders);
                 for (int c = 0; c < cols; c++) {
                     dt.Columns.Add(headers[c], columnTypes?[c] ?? typeof(object));
                 }
@@ -441,7 +441,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => headerValues[c]?.ToString(), _opt.NormalizeHeaders);
+            var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => ExcelCellValueText.FormatHeader(headerValues[c], _opt.Culture), _opt.NormalizeHeaders);
             int dataRowCount = rows - 1;
             var rowValues = new object?[dataRowCount][];
 
