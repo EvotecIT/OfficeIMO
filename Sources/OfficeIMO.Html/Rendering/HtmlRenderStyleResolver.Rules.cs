@@ -16,16 +16,21 @@ internal sealed partial class HtmlRenderStyleResolver {
             : HtmlLegacyAttributes.TryColor(element.GetAttribute("color"), out OfficeColor legacy) ? legacy
             : OfficeColor.Black;
         style.Borders = new HtmlRenderBorderEdges(
-            ResolveDefaultBorderSide(computed, "border-top", style.Borders.Top, lineWidth, lineColor),
-            ResolveDefaultBorderSide(computed, "border-right", style.Borders.Right, 0D, lineColor),
-            ResolveDefaultBorderSide(computed, "border-bottom", style.Borders.Bottom, 0D, lineColor),
-            ResolveDefaultBorderSide(computed, "border-left", style.Borders.Left, 0D, lineColor));
+            ResolveSide("border-top", style.Borders.Top, lineWidth),
+            ResolveSide("border-right", style.Borders.Right, 0D),
+            ResolveSide("border-bottom", style.Borders.Bottom, 0D),
+            ResolveSide("border-left", style.Borders.Left, 0D));
         style.BorderDeclared = true;
 
         if (!HasAuthoredValue(computed, "width") && !HasAuthoredValue(computed, "max-width") && !element.HasAttribute("width")) return;
         string? align = element.GetAttribute("align")?.Trim().ToLowerInvariant();
         if (align != "left" && !HasAuthoredValue(computed, "margin-left")) style.MarginLeftAuto = true;
         if (align != "right" && !HasAuthoredValue(computed, "margin-right")) style.MarginRightAuto = true;
+
+        // A side with an authored line style is as wide as the line that browsers draw around a rule.
+        HtmlRenderBorderSide ResolveSide(string side, HtmlRenderBorderSide authored, double defaultWidth) =>
+            ResolveDefaultBorderSide(computed, side, authored,
+                HasAuthoredValue(computed, side + "-style") || HasAuthoredValue(computed, "border-style") ? Math.Max(1D, defaultWidth) : defaultWidth, lineColor);
     }
 
     // The space after a document table separates it from the text that follows. Email and layout tables
