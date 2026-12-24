@@ -21,4 +21,7 @@ public sealed class PdfPageInteractionOptions {
 
     /// <summary>Emits text regions alone, which a document that allows only screen readers still permits.</summary>
     internal bool TextOnly { get; set; }
+
+    /// <summary>Skips text without a readable mapping and stops at the region limit, where the default is to throw.</summary>
+    internal bool ReadableTextOnly { get; set; }
 }

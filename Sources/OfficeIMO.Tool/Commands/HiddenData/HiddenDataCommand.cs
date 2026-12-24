@@ -77,7 +77,7 @@ JSON is the default output and carries a versioned schema identifier.
             await standardError.WriteLineAsync("Hidden-data workflow cancelled.").ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.Cancelled;
         } catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException) {
-            await standardError.WriteLineAsync("Hidden-data workflow failed: " + exception.GetType().Name + ": " + exception.Message).ConfigureAwait(false);
+            await standardError.WriteLineAsync("Hidden-data workflow failed: " + (OfficeIMO.Workflows.WorkflowFailureText.Permission(exception) ?? exception.GetType().Name + ": " + exception.Message)).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.OperationFailed;
         }
 

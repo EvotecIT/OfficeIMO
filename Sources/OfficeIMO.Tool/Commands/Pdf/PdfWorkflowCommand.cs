@@ -119,7 +119,7 @@ JSON results contain bounded artifact metadata and diagnostic codes, never docum
             await error.WriteLineAsync("The input file or configured optional provider assembly was not found.").ConfigureAwait(false); return (int)OfficeImoToolExitCode.InputNotFound;
         } catch (Exception exception) {
             // Optional providers own arbitrary messages; do not echo provider errors or secret configuration.
-            await error.WriteLineAsync("PDF workflow failed: " + exception.GetType().Name).ConfigureAwait(false); return (int)OfficeImoToolExitCode.OperationFailed;
+            await error.WriteLineAsync("PDF workflow failed: " + (OfficeIMO.Workflows.WorkflowFailureText.Describe(exception) ?? exception.GetType().Name)).ConfigureAwait(false); return (int)OfficeImoToolExitCode.OperationFailed;
         }
     }
 

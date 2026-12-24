@@ -65,7 +65,7 @@ artifact paths, never document text.
             await error.WriteLineAsync("An input PDF was not found.").ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.InputNotFound;
         } catch (Exception exception) {
-            await error.WriteLineAsync("PDF redline failed: " + exception.GetType().Name).ConfigureAwait(false);
+            await error.WriteLineAsync("PDF redline failed: " + (OfficeIMO.Workflows.WorkflowFailureText.Describe(exception) ?? exception.GetType().Name)).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.OperationFailed;
         }
     }

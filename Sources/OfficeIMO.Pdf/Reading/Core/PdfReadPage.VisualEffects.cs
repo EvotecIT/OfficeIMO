@@ -886,6 +886,7 @@ public sealed partial class PdfReadPage {
         // are no invoked forms whose inherited effects need another traversal.
         if (!invokedResources.HasObjectPaint) return;
 
+        var formsReadHere = new HashSet<PdfStream>();
         foreach (PdfPageXObjectInvocation invocation in PdfPageXObjectInvocationParser.Parse(
                      content,
                      baseTransform,
@@ -915,6 +916,7 @@ public sealed partial class PdfReadPage {
                      textClippingBudget: textClippingBudget,
                      initialStrokeDashPattern: initialStrokeDashPattern,
                      operationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested,
+                     isForm: name => TryGetFormStream(resources, name, out _),
                      maxGraphicsStateDepth: _limits.MaxGraphicsStateDepth,
                      clipFontResolver: name => FindFontResource(resources, name))) {
             if (!TryGetFormStream(resources, invocation.Name, out PdfStream formStream) || !activeForms.Add(formStream)) continue;
@@ -933,8 +935,11 @@ public sealed partial class PdfReadPage {
                     continue;
                 }
                 PdfDictionary? formResources = ResolveDictionary(dictionary.Items.TryGetValue("Resources", out PdfObject? resourcesObject) ? resourcesObject : null) ?? resources;
+                PdfContentSource formContent = pageContentBudget.ReadForm(formStream, contentNestingDepth);
+                // The first read here ends by restoring the state around the form. A form that changes no state adds nothing more.
+                if (!formsReadHere.Add(formStream) && hasContentOrderKeys && inherited.RenderingIntent == invocation.RenderingIntent &&
+                    (GetFormContents(formStream, formResources, pageContentBudget) & FormContents.Effects) == 0) continue;
                 Matrix2D formTransform = ApplyFormMatrix(invocation.Transform, dictionary);
-                PdfContentSource formContent = WrapFormForReading(PdfEncoding.Latin1GetString(pageContentBudget.DecodeForm(formStream, contentNestingDepth)), dictionary);
                 CollectGraphicsEffectTransitions(
                     formContent,
                     formResources,
@@ -962,7 +967,8 @@ public sealed partial class PdfReadPage {
                     textClippingBudget: textClippingBudget,
                     pageContentBudget: pageContentBudget,
                     contentOrderPrefix: formOrderPrefix,
-                    skipTransparencyGroupForms: skipTransparencyGroupForms);
+                    skipTransparencyGroupForms: skipTransparencyGroupForms,
+                    invokedResourceNames: pageContentBudget.GetFormResourceNames(formStream, formResources, formContent));
                 transitions.Add(new PdfPageDrawingEffectTransition(
                     invocation.PaintOrder + (Math.Abs(paintOrderScale) * 0.25D),
                     inherited,
@@ -995,7 +1001,7 @@ public sealed partial class PdfReadPage {
     }
 
     private static PdfPageDrawingEffect ResolveDrawingEffectByContentOrder(
-        List<PdfPageDrawingEffectTransition> transitions,
+        IReadOnlyList<PdfPageDrawingEffectTransition> transitions,
         PdfContentOrderKey contentOrderKey,
         PdfPageDrawingEffect initial) {
         int low = 0;
@@ -1022,12 +1028,16 @@ public sealed partial class PdfReadPage {
     private static void OverlayDrawingEffects(
         List<PdfPageDrawingElement> elements,
         IReadOnlyList<PdfPageDrawingEffectTransition> transitions) {
+        bool isOrdered = true;
+        for (int i = 0; isOrdered && i < transitions.Count; i++) {
+            isOrdered = transitions[i].ContentOrderKey != null &&
+                (i == 0 || transitions[i - 1].ContentOrderKey!.CompareTo(transitions[i].ContentOrderKey) <= 0);
+        }
         for (int i = 0; i < elements.Count; i++) {
             PdfPageDrawingElement element = elements[i];
-            PdfPageDrawingEffect inherited = ResolveDrawingEffect(
-                transitions,
-                element.PaintOrder,
-                contentOrderKey: element.ContentOrderKey);
+            PdfPageDrawingEffect inherited = isOrdered && element.ContentOrderKey != null
+                ? ResolveDrawingEffectByContentOrder(transitions, element.ContentOrderKey, PdfPageDrawingEffect.Default)
+                : ResolveDrawingEffect(transitions, element.PaintOrder, contentOrderKey: element.ContentOrderKey);
             elements[i] = element.WithEffect(element.Effect.OverlayOn(inherited));
         }
     }

@@ -8,7 +8,13 @@ public sealed partial class PdfReadPage {
         Text = 1,
         /// <summary>Image XObjects and inline images.</summary>
         Images = 2,
-        All = Text | Images
+        /// <summary>Painted paths and shadings.</summary>
+        Paint = 4,
+        /// <summary>Operators that change the blend mode, soft mask or rendering intent.</summary>
+        Effects = 8,
+        /// <summary>A transparency group, which is drawn as an object of its own even when it paints nothing.</summary>
+        Group = 16,
+        All = Text | Images | Paint | Effects | Group
     }
 
     /// <summary>
@@ -18,6 +24,25 @@ public sealed partial class PdfReadPage {
     /// </summary>
     private bool IsRepeatedFormWithout(FormContents wanted, PdfStream form, PdfDictionary? resources, PageContentBudget budget) =>
         !budget.VisitedForms.Add((form, resources)) && (GetFormContents(form, resources, budget) & wanted) == 0;
+
+    /// <summary>
+    /// Whether a form was already read on this page and adds nothing to its painted paths: it has none, or the page is
+    /// drawn and the form lies outside it. Text is always read, because its glyphs can be drawings too, and so are groups.
+    /// </summary>
+    private bool IsRepeatedFormWithoutVisiblePaint(PdfStream form, PdfDictionary? resources, Matrix2D transform,
+        double pageWidth, double pageHeight, PageContentBudget budget) {
+        if (budget.VisitedForms.Add((form, resources))) return false;
+        FormContents contents = GetFormContents(form, resources, budget);
+        if ((contents & (FormContents.Text | FormContents.Group)) != 0) return false;
+        if ((contents & FormContents.Paint) == 0) return true;
+        if (!budget.DrawsEveryForm || !TryReadBox(form.Dictionary.Items.TryGetValue("BBox", out PdfObject? value) ? value : null, out (double X1, double Y1, double X2, double Y2) box) ||
+            box.X2 <= box.X1 || box.Y2 <= box.Y1) return false;
+        (double X, double Y) a = transform.Transform(box.X1, box.Y1), b = transform.Transform(box.X2, box.Y1),
+            c = transform.Transform(box.X1, box.Y2), d = transform.Transform(box.X2, box.Y2);
+        // Comparisons with NaN are false, so a transform without a finite result never counts as outside.
+        return Math.Max(Math.Max(a.X, b.X), Math.Max(c.X, d.X)) < -1D || Math.Min(Math.Min(a.X, b.X), Math.Min(c.X, d.X)) > pageWidth + 1D ||
+            Math.Max(Math.Max(a.Y, b.Y), Math.Max(c.Y, d.Y)) < -1D || Math.Min(Math.Min(a.Y, b.Y), Math.Min(c.Y, d.Y)) > pageHeight + 1D;
+    }
 
     private FormContents GetFormContents(PdfStream form, PdfDictionary? resources, PageContentBudget budget) {
         Dictionary<(PdfStream Form, PdfDictionary? Resources), FormContents> known = budget.KnownFormContents;
@@ -33,6 +58,7 @@ public sealed partial class PdfReadPage {
                 break;
             }
 
+            if (current.Dictionary.Items.ContainsKey("Group")) contents |= FormContents.Group;
             PdfContentStreamInterpreter.Interpret(PdfContentSource.FromBytes(content), _limits.MaxContentOperations, operation => {
                 budget.CancellationToken.ThrowIfCancellationRequested();
                 switch (operation.Name) {
@@ -41,6 +67,12 @@ public sealed partial class PdfReadPage {
                         break;
                     case "BI":
                         contents |= FormContents.Images;
+                        break;
+                    case "f": case "F": case "f*": case "B": case "B*": case "b": case "b*": case "S": case "s": case "sh":
+                        contents |= FormContents.Paint;
+                        break;
+                    case "gs": case "ri":
+                        contents |= FormContents.Effects;
                         break;
                     case "Do":
                         if (operation.Operands.Count == 0 || operation.Operands[operation.Operands.Count - 1] is not string name ||
@@ -226,6 +258,31 @@ public sealed partial class PdfReadPage {
             if (_nestedRepeats == NestedRepeatsChargedByLength) return Math.Max(length, MinimumNestedRepeatCharge);
             _nestedRepeats++;
             return length;
+        }
+
+        // A page can draw a symbol a hundred thousand times, so what every draw of a small form needs is prepared once.
+        private const int MaximumSharedFormBytes = 64 * 1024;
+        private Dictionary<PdfStream, PdfContentSource>? _formSources;
+        private Dictionary<(PdfStream Form, PdfDictionary? Resources), PdfPageInvokedResourceNames>? _formResourceNames;
+
+        /// <summary>Charges a draw of a form and returns its content inside the clip of its bounding box.</summary>
+        internal PdfContentSource ReadForm(PdfStream form, int drawnAtDepth) {
+            byte[] decoded = DecodeForm(form, drawnAtDepth);
+            _formSources ??= new();
+            if (_formSources.TryGetValue(form, out PdfContentSource known)) return known;
+            PdfContentSource content = _page.WrapFormBytes(decoded, form.Dictionary);
+            if (decoded.Length <= MaximumSharedFormBytes) _formSources.Add(form, content);
+            return content;
+        }
+
+        /// <summary>The names a form invokes, which depend on its content and resources but not on where it is drawn.</summary>
+        internal PdfPageInvokedResourceNames GetFormResourceNames(PdfStream form, PdfDictionary? resources, PdfContentSource content) {
+            _formResourceNames ??= new();
+            if (!_formResourceNames.TryGetValue((form, resources), out PdfPageInvokedResourceNames? names)) {
+                names = _page.GetInvokedResourceNames(content, resources, CancellationToken.ThrowIfCancellationRequested);
+                _formResourceNames.Add((form, resources), names);
+            }
+            return names;
         }
 
         /// <summary>The bytes of a stream this budget already decoded and charged.</summary>

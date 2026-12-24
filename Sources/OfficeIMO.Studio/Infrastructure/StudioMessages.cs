@@ -12,6 +12,8 @@ internal static class StudioMessages {
     internal static string Describe(Exception error) {
         ArgumentNullException.ThrowIfNull(error);
         if (error is StudioDocumentLimitException limit) return DescribeLimit(limit);
+        if (error is OfficeIMO.Pdf.PdfPermissionDeniedException { Permission: OfficeIMO.Pdf.PdfStandardPermissions.CopyContents })
+            return Localization.StudioLocalization.Current.Get("Capability.CopyingDenied");
         if (DescribeSystemFailure(error) is { } system) return system;
         string message = error.Message;
         if (error is ArgumentException { ParamName: { Length: > 0 } parameter })

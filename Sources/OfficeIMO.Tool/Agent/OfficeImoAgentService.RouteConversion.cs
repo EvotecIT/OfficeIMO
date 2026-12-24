@@ -112,6 +112,7 @@ internal sealed partial class OfficeImoAgentService {
             PublicationGuard = new AgentConversionPublicationGuard(_pathPolicy, input)
         };
         OfficeWorkflowResult workflow = await runner.RunAsync(request, cancellationToken: token).ConfigureAwait(false);
+        if (workflow.Failure is { } failure && WorkflowFailureText.Describe(failure) is { } reason) workflow = workflow.WithFailureMessage(reason);
         return new AgentConvertResult {
             SourcePath = input, OutputPath = workflow.OutputPath ?? string.Empty, Format = format,
             LengthBytes = workflow.OutputBytes, Sha256 = workflow.OutputSha256 ?? string.Empty,
