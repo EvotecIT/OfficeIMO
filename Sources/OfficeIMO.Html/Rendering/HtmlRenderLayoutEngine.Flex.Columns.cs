@@ -65,7 +65,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         string source = HtmlRenderStyleResolver.DescribeSource(element);
         double crossGap = lines.Count > 1 ? style.ColumnGap : 0D;
-        ResolveFlexLineOffsets(lines, style, contentWidth, crossGap, source);
+        ResolveFlexLineOffsets(lines, style, contentWidth, crossGap, source, IsRightToLeft(style));
         double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop;
         bool pagedAutoColumn = pageBoundary.HasValue && !hasDefiniteHeight && lines.Count == 1;
         int layoutPasses = pagedAutoColumn ? Math.Min(8, orderedItems.Count + 2) : 1;
@@ -363,11 +363,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return item.Style.MarginLeftAuto ? remaining : 0D;
         }
         bool reverse = containerStyle.FlexWrap == "wrap-reverse";
-        if (alignment == "flex-end") return reverse ? 0D : remaining;
-        if (alignment == "end") return remaining;
+        bool rightToLeft = IsRightToLeft(containerStyle);
+        if (alignment == "flex-end") return reverse != rightToLeft ? 0D : remaining;
+        if (alignment == "end") return rightToLeft ? 0D : remaining;
         if (alignment == "center") return remaining / 2D;
-        if (alignment == "stretch" || alignment == "flex-start") return reverse ? remaining : 0D;
-        if (alignment == "start") return 0D;
+        if (alignment == "stretch" || alignment == "flex-start") return reverse != rightToLeft ? remaining : 0D;
+        if (alignment == "start") return rightToLeft ? remaining : 0D;
         ReportUnsupportedFlexValue(item, "align-self=" + alignment);
         return 0D;
     }
