@@ -24,6 +24,8 @@ internal sealed record OfficeBatchRendererSettings {
     public OfficeDocumentFormat? SourceFormat { get; init; }
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? SourceExtension { get; init; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public System.Globalization.CultureInfo? Culture { get; init; }
     public OfficeIMO.Word.WordLoadOptions? WordLoad { get; init; }
     public OfficeIMO.Excel.ExcelLoadOptions? ExcelLoad { get; init; }
     public OfficeIMO.PowerPoint.PowerPointLoadOptions? PowerPointLoad { get; init; }
@@ -57,7 +59,7 @@ internal sealed record OfficeBatchRendererSettings {
     public PdfHtmlExportOptions? PdfHtml { get; init; }
     public PdfTextImportOptions? PlainText { get; init; }
     internal static OfficeBatchRendererSettings Capture(OfficeConversionOptions options) => new() {
-        SourceFormat = options.SourceFormat, SourceExtension = options.SourceExtension,
+        SourceFormat = options.SourceFormat, SourceExtension = options.SourceExtension, Culture = options.Culture,
         EpubSave = options.EpubSave == null ? null : DescribeEpub(options.EpubSave),
         WordLoad = options.WordLoad, ExcelLoad = options.ExcelLoad, PowerPointLoad = options.PowerPointLoad,
         WordSave = options.WordSave, ExcelSave = options.ExcelSave, PowerPointSave = options.PowerPointSave,

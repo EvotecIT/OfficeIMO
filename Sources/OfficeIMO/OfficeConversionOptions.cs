@@ -31,8 +31,10 @@ namespace OfficeIMO;
 /// rejects reported loss before the destination is written, <see cref="OfficeOutputOptions.MaxOutputBytes"/> bounds the output and
 /// <see cref="OfficeOutputOptions.FileConflict"/> decides what happens to an existing file. A file conversion often picks its own
 /// output name, so an existing file is refused unless you choose otherwise. MSG to EML and TNEF to MSG conversions refuse an item
-/// the target has no form for, such as an Outlook note in EML, with either loss policy; save it with OfficeIMO.Email to accept that. Set a culture on the adapter that formats values; the
-/// router reports no progress, so <see cref="OfficeOutputOptions.Culture"/> and <see cref="OfficeOutputOptions.Progress"/> must stay null.
+/// the target has no form for, such as an Outlook note in EML, with either loss policy; save it with OfficeIMO.Email to accept that.
+/// <see cref="OfficeOutputOptions.Culture"/> formats the numbers, dates and chart labels a route writes as text, and reads those of
+/// CSV sources; a culture on the format's own settings takes precedence, null keeps the format's default, and a route that formats
+/// no values rejects it. The router reports no progress, so <see cref="OfficeOutputOptions.Progress"/> must stay null.
 /// </remarks>
 [PowerForge.Fluent.Fluent]
 public sealed partial class OfficeConversionOptions : OfficeOutputOptions {
@@ -187,6 +189,7 @@ public sealed partial class OfficeConversionOptions : OfficeOutputOptions {
     /// <inheritdoc />
     protected override OfficeOutputOptions CloneCore() {
         var copy = (OfficeConversionOptions)MemberwiseClone();
+        CopyOutputOptionsTo(copy);
         copy.WordPdf = WordPdf?.Clone(); copy.ExcelPdf = ExcelPdf?.Clone(); copy.PowerPointPdf = PowerPointPdf?.Clone();
         copy.HtmlLoad = HtmlLoad?.Clone();
         copy.Reader = Reader?.Copy();
@@ -222,7 +225,6 @@ public sealed partial class OfficeConversionOptions : OfficeOutputOptions {
         if (MaxInputBytes < 1) throw new ArgumentOutOfRangeException(nameof(MaxInputBytes), MaxInputBytes, "MaxInputBytes must be positive.");
         if (MaxXmlCharactersInPart < 1)
             throw new ArgumentOutOfRangeException(nameof(MaxXmlCharactersInPart), MaxXmlCharactersInPart, "MaxXmlCharactersInPart must be positive.");
-        if (Culture != null) throw new ArgumentException("Set Culture on the options of the format that writes the values.", nameof(Culture));
         if (Progress != null) throw new ArgumentException("Routed conversions report no progress, so Progress must stay null.", nameof(Progress));
         if (!OfficeRuntimeCompatibility.IsDefined(CompatibilityMode) || !OfficeRuntimeCompatibility.IsDefined(OutputProfile))
             throw new ArgumentException("Choose a supported output profile and compatibility policy.");

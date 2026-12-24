@@ -1,5 +1,6 @@
 using System.Globalization;
 using OfficeIMO.Pdf;
+using OfficeIMO.Tool.Commands.Convert;
 using OfficeIMO.Workflows;
 using OfficeIMO.Workflows.IWork;
 
@@ -81,6 +82,10 @@ internal static class WorkflowBatchCommand {
                 case "--save-job": saveJob = value; break;
                 case "--pages": settings.ConversionOptions.PdfLoad = new PdfLoadOptions { PageSelector = OfficePageSelector.Parse(value), Password = settings.ConversionOptions.PdfLoad?.Password }; break;
                 case "--source-extension": extensions.Add(value); break;
+                case "--culture":
+                    if (!ConvertCulture.TryParse(value, out CultureInfo? culture, out string cultureError)) throw new WorkflowUsageException(cultureError);
+                    settings.ConversionOptions.Culture = culture;
+                    break;
                 case "--text-encoding": text.EncodingName = value; break;
                 case "--tab-size": text.TabSize = Number(value, option, 32); break;
                 case "--concurrency": settings.MaxParallelism = Number(value, option, 32); break;

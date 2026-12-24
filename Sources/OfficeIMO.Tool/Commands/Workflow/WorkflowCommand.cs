@@ -30,7 +30,7 @@ Usage:
              [--target pdf|docx|xlsx|pptx|html|json|jsonl|yaml|toml|xml|csv|tsv] [--checkpoint <folder>] [--route <id>]
              [--source-extension <extension>] [--no-recursive] [--concurrency 1..32]
              [--conflict fail|rename|replace] [--retry-failed] [--text-encoding <name>] [--tab-size 1..32]
-             [--allow-legacy-loss] [--pages <selection>]
+             [--allow-legacy-loss] [--pages <selection>] [--culture <name>]
              [--profile faithful|lightweight|printready|textonly] [--max-files <count>]
              [--max-input-bytes <bytes>] [--max-output-bytes <bytes>]
              [--max-xml-characters-in-part <characters>] [--diagram-layers screen|print] [--diagram-max-pages <count>] [--require-no-loss]
@@ -66,6 +66,7 @@ Batch and saved jobs fail when no inputs are selected unless --allow-empty is su
 --target defaults to pdf, or to the target of --route when a route is named. Data targets (json, jsonl,
 yaml, toml, xml, csv, tsv and xlsx) run the structured-data routes.
 Files without a route to the target are skipped and counted on standard error; --verbose lists each one.
+--culture formats numbers, dates and chart labels for a language such as pl-PL in the files whose route writes them as text.
 Passwords are read only from the environment variables named by --source-password-env and --pdf-password-env.
 --save-job writes a definition without converting files. Saved jobs contain secret references only.
 --report records an attempt independently of checkpoint receipts; job report inspects it without executing work.

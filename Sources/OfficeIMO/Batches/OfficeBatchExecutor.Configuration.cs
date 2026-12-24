@@ -52,6 +52,7 @@ internal static partial class OfficeBatchExecutor {
         if (!OfficeConverter.IsBuiltinRoute(routeId)) {
             string identity = (registered ?? throw new NotSupportedException("The registered route cannot fingerprint its runtime configuration."))
                 + "\n" + settings.MaxXmlCharactersInPart.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (options.Culture != null) identity += "\nCulture=" + JsonSerializer.Serialize(options.Culture, ConfigurationContext.CultureInfo);
             if (options.EpubSave != null) identity += "\nEpubSave=" + OfficeBatchRendererSettings.DescribeEpub(options.EpubSave);
             return Hash(identity);
         }
