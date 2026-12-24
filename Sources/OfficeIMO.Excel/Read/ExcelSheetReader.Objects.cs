@@ -54,7 +54,6 @@ namespace OfficeIMO.Excel {
             if (decided != OfficeIMO.Excel.ExcelExecutionMode.Parallel
                 && _opt.CellValueConverter == null
                 && _opt.TypeConverter == null
-                && RangeReachesDeclaredWorksheetEnd(r2)
                 && TryReadObjectsFromUtf8Materialized<T>(a1Range, r1, c1, r2, c2, cols, ct, out var utf8Rows)) {
                 ReportActual(OfficeIMO.Excel.ExcelExecutionMode.Sequential);
                 return utf8Rows;
@@ -146,7 +145,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => headerValues[c]?.ToString(), _opt.NormalizeHeaders);
+            var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => ExcelCellValueText.FormatHeader(headerValues[c], _opt.Culture), _opt.NormalizeHeaders);
 
             var headerBindings = GetTypedHeaderBindings<T>(headers, a1Range);
             var map = headerBindings.Bindings;
@@ -412,7 +411,7 @@ namespace OfficeIMO.Excel {
 
                 if (rowIndex == r1) {
                     object?[] headerValues = ReadXmlRowValues(reader, rowIndex, c1, c2, cols, ct);
-                    var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => headerValues[c]?.ToString(), _opt.NormalizeHeaders);
+                    var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => ExcelCellValueText.FormatHeader(headerValues[c], _opt.Culture), _opt.NormalizeHeaders);
                     bindings = GetTypedHeaderBindings<T>(headers, a1Range).Bindings;
                     canTrackMappedColumns = TryGetMappedColumnMask(bindings, out mappedColumns);
                     continue;
@@ -465,7 +464,7 @@ namespace OfficeIMO.Excel {
             }
 
             object?[,] values = ReadRange(a1Range, OfficeIMO.Excel.ExcelExecutionMode.Sequential, ct);
-            var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => values[0, c]?.ToString(), _opt.NormalizeHeaders);
+            var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => ExcelCellValueText.FormatHeader(values[0, c], _opt.Culture), _opt.NormalizeHeaders);
             var headerBindings = GetTypedHeaderBindings<T>(headers, a1Range);
             var bindings = headerBindings.Bindings;
 

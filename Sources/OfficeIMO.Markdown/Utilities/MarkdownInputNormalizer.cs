@@ -4,14 +4,28 @@ using System.Text;
 namespace OfficeIMO.Markdown;
 
 /// <summary>
-/// Stateless markdown input normalizer intended for chat/model outputs before strict parsing.
+/// Repairs common formatting mistakes in Markdown text and returns the text, without parsing and rewriting the document.
 /// </summary>
-internal static partial class MarkdownInputNormalizer {
+/// <remarks>
+/// Use it when the cleaned text itself is stored, compared or streamed. When the Markdown is parsed or converted anyway,
+/// set the same options on <see cref="MarkdownLoadOptions.InputNormalization"/> instead.
+/// </remarks>
+/// <example>
+/// <code>
+/// var options = new MarkdownInputNormalizationOptions().ApplyPreset(MarkdownInputNormalizationPreset.DocsLoose);
+/// string cleaned = MarkdownInputNormalizer.Normalize(markdown, options);
+/// </code>
+/// </example>
+public static partial class MarkdownInputNormalizer {
     private const int StrongFlattenMaxIterations = 32;
     private const int LabeledOuterStrongPrefixMaxChars = 120;
 
     private static readonly Regex ZeroWidthWhitespaceRegex = new Regex(
         @"[\u200B\u2060\uFEFF]",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
+    private static readonly Regex ZeroWidthBeforeFenceRegex = new Regex(
+        @"(?m)^(?<indent>(?: {0,3}>[ \t]?)* {0,3})[\u200B\u2060\uFEFF]+(?= {0,3}(?:`{3}|~{3}))",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex EmojiWordJoinRegex = new Regex(
@@ -28,10 +42,6 @@ internal static partial class MarkdownInputNormalizer {
 
     private static readonly Regex SentenceCollapsedBulletRegex = new Regex(
         @"(?<=[\.\!\?\)\]])\s*(?=-\s*(?:\*\*[^\r\n]|[A-Z]{2,}\d+\b))",
-        RegexOptions.CultureInvariant | RegexOptions.Compiled);
-
-    private static readonly Regex InlineCodeSpanRegex = new Regex(
-        "`([^`]+)`",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex SoftWrappedStrongRegex = new Regex(
@@ -71,11 +81,11 @@ internal static partial class MarkdownInputNormalizer {
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex LegacyStatusSummaryRegex = new Regex(
-        @"(?m)^(?<indent>\s*)\*\*Status:\s*(?<value>[^*\r\n]+)\*\*\s*$",
+        @"(?m)^(?<indent>\s*)\*\*Status:[ \t]*(?<value>[^*\r\n]+)\*\*[ \t]*(?=\r?$)",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex LegacyBoldMetricBulletRegex = new Regex(
-        @"(?m)^(?<indent>\s*-\s)\*\*(?<label>[^*\r\n:]+):\*\*\s*(?<value>[^\r\n]*?)\s*$",
+        @"(?m)^(?<indent>\s*-\s)\*\*(?<label>[^*\r\n:]+):\*\*[ \t]*(?<value>[^\r\n]*?)[ \t]*(?=\r?$)",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex LineStartHostLabelBulletRegex = new Regex(
@@ -241,29 +251,61 @@ internal static partial class MarkdownInputNormalizer {
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     /// <summary>
-    /// Normalizes markdown text based on <paramref name="options"/>.
+    /// Applies the enabled repairs to Markdown text.
     /// </summary>
-    /// <param name="markdown">Input markdown.</param>
-    /// <param name="options">Normalization options.</param>
-    /// <returns>Normalized markdown.</returns>
-    public static string Normalize(string? markdown, MarkdownInputNormalizationOptions? options = null) {
+    /// <remarks>
+    /// Text in fenced code blocks and inline code is left alone, except by the repairs that exist for code:
+    /// <see cref="MarkdownInputNormalizationOptions.NormalizeInlineCodeSpanLineBreaks"/>,
+    /// <see cref="MarkdownInputNormalizationOptions.NormalizeEscapedInlineCodeSpans"/> and
+    /// <see cref="MarkdownInputNormalizationOptions.NormalizeCompactFenceBodyBoundaries"/>.
+    /// </remarks>
+    /// <param name="markdown">Markdown text, or null for empty text.</param>
+    /// <param name="options">Repairs to apply. A new instance has every repair turned off.</param>
+    /// <param name="isPartial">
+    /// Set to <see langword="true"/> while the text is still arriving, for example from a chat response. Ordinary text then only
+    /// gets the enabled repairs for line starts and bold markers, so the visible text doesn't jump as more arrives, and code that
+    /// isn't closed yet is left alone.
+    /// </param>
+    /// <returns>The repaired text.</returns>
+    public static string Normalize(string? markdown, MarkdownInputNormalizationOptions options, bool isPartial = false) {
+        ArgumentNullException.ThrowIfNull(options);
+
         var value = markdown ?? string.Empty;
         if (value.Length == 0) {
             return value;
         }
 
-        options ??= new MarkdownInputNormalizationOptions();
-
         if (options.NormalizeZeroWidthSpacingArtifacts) {
-            value = ZeroWidthWhitespaceRegex.Replace(value, string.Empty);
+            // An invisible character in front of a fence, such as a byte order mark, hides the fence from every step below.
+            value = MarkdownFence.ApplyTransformOutsideFencedCodeBlocks(value, static prose => ZeroWidthBeforeFenceRegex.Replace(prose, "${indent}"));
+        }
+
+        if (options.NormalizeCompactFenceBodyBoundaries && !isPartial) {
+            value = NormalizeCompactFenceBodyBoundaries(value);
+        }
+
+        var code = new MarkdownInlineCodeProtector(value, protectUnclosed: isPartial);
+        var insideList = false;
+        value = MarkdownFence.ApplyTransformOutsideFencedCodeBlocks(code.Text, prose => {
+            prose = isPartial ? NormalizePartialProse(prose, options) : NormalizeProse(prose, options);
+            return options.SeparateOrderedListItems ? MarkdownOrderedLists.SeparateAdjacentOrderedListItems(prose, ref insideList) : prose;
+        }, fenceLine => insideList = MarkdownOrderedLists.IsInsideList(fenceLine, insideList));
+
+        return code.Restore(value, joinLines: options.NormalizeInlineCodeSpanLineBreaks && !isPartial);
+    }
+
+    // Receives the text between fenced blocks, with the content of inline code replaced by tokens.
+    private static string NormalizeProse(string value, MarkdownInputNormalizationOptions options) {
+        if (options.NormalizeZeroWidthSpacingArtifacts) {
+            value = ZeroWidthWhitespaceRegex.Replace(value, static _ => string.Empty);
         }
 
         if (options.NormalizeBrokenTwoLineStrongLeadIns) {
-            value = ApplyTransformOutsideFencedCodeBlocks(value, RepairBrokenTwoLineStrongLeadIns);
+            value = RepairBrokenTwoLineStrongLeadIns(value);
         }
 
         if (options.NormalizeSoftWrappedStrongSpans) {
-            value = ApplyRegexOutsideFencedCodeBlocks(value, SoftWrappedStrongRegex, static match => {
+            value = SoftWrappedStrongRegex.Replace(value, static match => {
                 var left = match.Groups["left"].Value.Trim();
                 var right = match.Groups["right"].Value.Trim();
                 if (left.Length == 0 || right.Length == 0) {
@@ -282,10 +324,7 @@ internal static partial class MarkdownInputNormalizer {
         }
 
         if (options.NormalizeWrappedSignalFlowStrongRuns) {
-            value = ApplyRegexOutsideFencedCodeBlocks(
-                value,
-                WrappedSignalFlowLineRegex,
-                static match => {
+            value = WrappedSignalFlowLineRegex.Replace(value, static match => {
                     var inner = match.Groups["inner"].Value;
                     var markerIndex = inner.IndexOf("-> **", StringComparison.Ordinal);
                     if (markerIndex < 0) {
@@ -315,20 +354,20 @@ internal static partial class MarkdownInputNormalizer {
         }
 
         if (options.NormalizeSignalFlowLabelSpacing) {
-            value = ApplyTransformOutsideFencedCodeBlocks(value, NormalizeSignalFlowLabelSpacing);
+            value = NormalizeSignalFlowLabelSpacing(value);
         }
 
         if (options.NormalizeEmojiWordJoins) {
-            value = ApplyRegexOutsideFencedCodeBlocks(value, EmojiWordJoinRegex, static match => match.Groups[1].Value + " ");
+            value = EmojiWordJoinRegex.Replace(value, static match => match.Groups[1].Value + " ");
         }
 
         if (options.NormalizeCompactNumberedChoiceBoundaries) {
-            value = ApplyRegexOutsideFencedCodeBlocks(value, NumberedChoiceJoinRegex, static match => match.Groups[1].Value + " ");
-            value = ApplyRegexOutsideFencedCodeBlocks(value, LetterToNumberedChoiceJoinRegex, static _ => " ");
+            value = NumberedChoiceJoinRegex.Replace(value, static match => match.Groups[1].Value + " ");
+            value = LetterToNumberedChoiceJoinRegex.Replace(value, static _ => " ");
         }
 
         if (options.NormalizeSentenceCollapsedBullets) {
-            value = ApplyRegexOutsideFencedCodeBlocks(value, SentenceCollapsedBulletRegex, static _ => "\n", preserveInlineCodeSpans: true);
+            value = SentenceCollapsedBulletRegex.Replace(value, static _ => "\n");
         }
 
         if (options.NormalizeCollapsedMetricChains) {
@@ -338,15 +377,15 @@ internal static partial class MarkdownInputNormalizer {
         }
 
         if (options.NormalizeHostLabelBulletArtifacts) {
-            value = ApplyTransformOutsideFencedCodeBlocks(value, NormalizeHostLabelBulletArtifacts);
+            value = NormalizeHostLabelBulletArtifacts(value);
         }
 
         if (options.NormalizeNestedStrongDelimiters) {
-            value = FlattenNestedStrongSpansOutsideFencedCodeBlocks(value);
+            value = FlattenNestedStrongSpans(value);
         }
 
         if (options.NormalizeLooseStrongDelimiters) {
-            value = ApplyRegexOutsideFencedCodeBlocks(value, RepeatedStrongDelimiterRunRegex, static match => {
+            value = RepeatedStrongDelimiterRunRegex.Replace(value, static match => {
                 var leftLength = match.Groups["left"].Value.Length;
                 var rightLength = match.Groups["right"].Value.Length;
                 if (leftLength != rightLength || leftLength % 2 != 0) {
@@ -362,7 +401,7 @@ internal static partial class MarkdownInputNormalizer {
                 return "**" + trimmed + "**";
             });
 
-            value = ApplyRegexOutsideFencedCodeBlocks(value, LooseStrongDelimiterWhitespaceRegex, static match => {
+            value = LooseStrongDelimiterWhitespaceRegex.Replace(value, static match => {
                 var inner = match.Groups["inner"].Value;
                 var trimmed = inner.Trim();
                 if (trimmed.Length == 0 || trimmed.Length == inner.Length) {
@@ -382,28 +421,21 @@ internal static partial class MarkdownInputNormalizer {
         }
 
         if (options.NormalizeCollapsedOrderedListBoundaries) {
-            value = ApplyRegexOutsideFencedCodeBlocks(value, CollapsedOrderedListAfterDetailRegex, static _ => "\n");
-            value = ApplyRegexOutsideFencedCodeBlocks(value, CollapsedOrderedListAfterStrongRegex, static _ => "\n");
-            value = ApplyRegexOutsideFencedCodeBlocks(value, CollapsedOrderedListAfterParenRegex, static _ => "\n");
+            value = CollapsedOrderedListAfterDetailRegex.Replace(value, static _ => "\n");
+            value = CollapsedOrderedListAfterStrongRegex.Replace(value, static _ => "\n");
+            value = CollapsedOrderedListAfterParenRegex.Replace(value, static _ => "\n");
         }
 
         if (options.NormalizeTightStrongBoundaries) {
-            value = ApplyRegexOutsideFencedCodeBlocks(value, TightStrongSuffixRegex, static match => match.Groups[1].Value + " ");
+            value = TightStrongSuffixRegex.Replace(value, static match => match.Groups[1].Value + " ");
         }
 
         if (options.NormalizeTightArrowStrongBoundaries) {
-            value = ApplyRegexOutsideFencedCodeBlocks(
-                value,
-                TightArrowStrongBoundaryRegex,
-                static _ => "-> ",
-                preserveInlineCodeSpans: true);
+            value = TightArrowStrongBoundaryRegex.Replace(value, static _ => "-> ");
         }
 
         if (options.NormalizeBrokenStrongArrowLabels) {
-            value = ApplyRegexOutsideFencedCodeBlocks(
-                value,
-                BrokenStrongArrowLabelRegex,
-                static match => {
+            value = BrokenStrongArrowLabelRegex.Replace(value, static match => {
                     var left = match.Groups["left"].Value.Trim();
                     var label = match.Groups["label"].Value.Trim();
                     if (left.Length == 0 || label.Length == 0) {
@@ -411,17 +443,12 @@ internal static partial class MarkdownInputNormalizer {
                     }
 
                     return "**" + left + "** -> **" + label + ":**";
-                },
-                preserveInlineCodeSpans: true);
+                });
         }
 
         if (options.NormalizeCompactHeadingBoundaries) {
             value = SplitCollapsedTableHeadingBoundaries(value);
-            value = ApplyRegexOutsideFencedCodeBlocks(
-                value,
-                CompactHeadingBoundaryRegex,
-                static match => "\n" + match.Groups["marker"].Value + " ",
-                preserveInlineCodeSpans: true);
+            value = CompactHeadingBoundaryRegex.Replace(value, static match => "\n" + match.Groups["marker"].Value + " ");
         }
 
         if (options.NormalizeStandaloneHashHeadingSeparators) {
@@ -429,55 +456,35 @@ internal static partial class MarkdownInputNormalizer {
         }
 
         if (options.NormalizeHeadingListBoundaries) {
-            value = ApplyRegexOutsideFencedCodeBlocks(
-                value,
-                HeadingListBoundaryRegex,
-                static match => match.Groups["heading"].Value.TrimEnd() + "\n" + match.Groups["marker"].Value + " ",
-                preserveInlineCodeSpans: true);
+            value = HeadingListBoundaryRegex.Replace(value, static match => match.Groups["heading"].Value.TrimEnd() + "\n" + match.Groups["marker"].Value + " ");
         }
 
         if (options.NormalizeCompactStrongLabelListBoundaries) {
-            value = ApplyRegexOutsideFencedCodeBlocks(
-                value,
-                CompactStrongLabelListBoundaryRegex,
-                static match => "\n" + match.Groups["marker"].Value + " ",
-                preserveInlineCodeSpans: true);
+            value = CompactStrongLabelListBoundaryRegex.Replace(value, static match => "\n" + match.Groups["marker"].Value + " ");
         }
 
         if (options.NormalizeColonListBoundaries) {
-            value = ApplyRegexOutsideFencedCodeBlocks(
-                value,
-                ColonListBoundaryRegex,
-                static match => ":\n" + match.Groups["marker"].Value + " ",
-                preserveInlineCodeSpans: true);
-        }
-
-        if (options.NormalizeCompactFenceBodyBoundaries) {
-            value = NormalizeCompactFenceBodyBoundaries(value);
+            value = ColonListBoundaryRegex.Replace(value, static match => ":\n" + match.Groups["marker"].Value + " ");
         }
 
         if (options.NormalizeOrderedListMarkerSpacing) {
-            value = ApplyRegexOutsideFencedCodeBlocks(value, OrderedListMarkerMissingSpaceRegex, static match => match.Groups["prefix"].Value + " ");
+            value = OrderedListMarkerMissingSpaceRegex.Replace(value, static match => match.Groups["prefix"].Value + " ");
         }
 
         if (options.NormalizeOrderedListParenMarkers) {
-            value = ApplyRegexOutsideFencedCodeBlocks(value, OrderedListParenMarkerRegex, static match => match.Groups["indent"].Value + match.Groups["num"].Value + ". ");
+            value = OrderedListParenMarkerRegex.Replace(value, static match => match.Groups["indent"].Value + match.Groups["num"].Value + ". ");
         }
 
         if (options.NormalizeOrderedListCaretArtifacts) {
-            value = ApplyRegexOutsideFencedCodeBlocks(value, OrderedListCaretArtifactRegex, static match => match.Groups["lead"].Value + " ");
+            value = OrderedListCaretArtifactRegex.Replace(value, static match => match.Groups["lead"].Value + " ");
         }
 
         if (options.NormalizeTightParentheticalSpacing) {
-            value = ApplyRegexOutsideFencedCodeBlocks(
-                value,
-                TightParentheticalSpacingRegex,
-                static _ => " (",
-                preserveInlineCodeSpans: true);
+            value = TightParentheticalSpacingRegex.Replace(value, static _ => " (");
         }
 
         if (options.NormalizeOrderedListStrongDetailClosures) {
-            value = ApplyRegexOutsideFencedCodeBlocks(value, OrderedItemStrongMissingCloseBeforeParenRegex, static match => {
+            value = OrderedItemStrongMissingCloseBeforeParenRegex.Replace(value, static match => {
                 var lead = match.Groups["lead"].Value;
                 var title = match.Groups["title"].Value.Trim();
                 var detail = match.Groups["detail"].Value.Trim();
@@ -488,7 +495,7 @@ internal static partial class MarkdownInputNormalizer {
         // Keep a final loose-strong pass after ordered-list detail repair because that step can
         // introduce new boundary whitespace inside reconstructed strong delimiters.
         if (options.NormalizeLooseStrongDelimiters) {
-            value = ApplyRegexOutsideFencedCodeBlocks(value, RepeatedStrongDelimiterRunRegex, static match => {
+            value = RepeatedStrongDelimiterRunRegex.Replace(value, static match => {
                 var leftLength = match.Groups["left"].Value.Length;
                 var rightLength = match.Groups["right"].Value.Length;
                 if (leftLength != rightLength || leftLength % 2 != 0) {
@@ -504,7 +511,7 @@ internal static partial class MarkdownInputNormalizer {
                 return "**" + trimmed + "**";
             });
 
-            value = ApplyRegexOutsideFencedCodeBlocks(value, LooseStrongDelimiterWhitespaceRegex, static match => {
+            value = LooseStrongDelimiterWhitespaceRegex.Replace(value, static match => {
                 var inner = match.Groups["inner"].Value;
                 var trimmed = inner.Trim();
                 if (trimmed.Length == 0 || trimmed.Length == inner.Length) {
@@ -515,26 +522,8 @@ internal static partial class MarkdownInputNormalizer {
             });
         }
 
-        if (options.NormalizeInlineCodeSpanLineBreaks) {
-            value = ApplyRegexOutsideFencedCodeBlocks(value, InlineCodeSpanRegex, static match => {
-                var body = match.Groups[1].Value;
-                if (body.IndexOfAny(new[] { '\r', '\n' }) < 0) {
-                    return match.Value;
-                }
-
-                var compact = body.Replace("\r\n", " ")
-                    .Replace('\r', ' ')
-                    .Replace('\n', ' ')
-                    .Trim();
-                return compact.Length == 0 ? "``" : "`" + compact + "`";
-            });
-        }
-
         if (options.NormalizeEscapedInlineCodeSpans) {
-            value = ApplyRegexOutsideFencedCodeBlocks(value, EscapedInlineCodeSpanRegex, static match => {
-                var body = match.Groups["code"].Value;
-                return body.Length == 0 ? "``" : "`" + body + "`";
-            });
+            value = EscapedInlineCodeSpanRegex.Replace(value, static match => "`" + match.Groups["code"].Value + "`");
         }
 
         return value;

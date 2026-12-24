@@ -3,7 +3,7 @@ using System.Text;
 
 namespace OfficeIMO.Markdown;
 
-internal static partial class MarkdownInputNormalizer {
+public static partial class MarkdownInputNormalizer {
     private static string NormalizeSignalFlowLabelSpacing(string text) {
         if (string.IsNullOrEmpty(text) || text.IndexOf("->", StringComparison.Ordinal) < 0) {
             return text ?? string.Empty;
@@ -16,8 +16,7 @@ internal static partial class MarkdownInputNormalizer {
 
         for (var i = 0; i < lines.Length; i++) {
             var line = lines[i] ?? string.Empty;
-            if (line.IndexOf("->", StringComparison.Ordinal) < 0
-                || line.IndexOf('`') >= 0) {
+            if (line.IndexOf("->", StringComparison.Ordinal) < 0) {
                 continue;
             }
 

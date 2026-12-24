@@ -141,7 +141,7 @@ namespace OfficeIMO.Excel {
                         }
 
                         object?[] headerValues = ReadXmlRowValues(reader, rowIndex, c1, c2, cols, ct);
-                        var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => headerValues[c]?.ToString(), _opt.NormalizeHeaders);
+                        var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => ExcelCellValueText.FormatHeader(headerValues[c], _opt.Culture), _opt.NormalizeHeaders);
                         bindings = GetTypedHeaderBindings<T>(headers, a1Range).Bindings;
                         canTrackMappedColumns = TryGetMappedColumnMask(bindings, out mappedColumns);
                         sawHeader = true;
@@ -267,7 +267,7 @@ namespace OfficeIMO.Excel {
 
                 if (rowIndex == r1) {
                     object?[] headerValues = ReadXmlRowValues(reader, rowIndex, c1, c2, cols, ct);
-                    var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => headerValues[c]?.ToString(), _opt.NormalizeHeaders);
+                    var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => ExcelCellValueText.FormatHeader(headerValues[c], _opt.Culture), _opt.NormalizeHeaders);
                     bindings = GetTypedHeaderBindings<T>(headers, a1Range).Bindings;
                     canTrackMappedColumns = TryGetMappedColumnMask(bindings, out mappedColumns);
                     continue;

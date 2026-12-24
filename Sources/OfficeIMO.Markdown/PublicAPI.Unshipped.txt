@@ -696,3 +696,8 @@ OfficeIMO.Markdown.MarkdownNativeImageBlock.HyperlinkSourceSpan.get -> OfficeIMO
 *REMOVED*OfficeIMO.Markdown.UnorderedListBlock.UnorderedListBlock() -> void
 OfficeIMO.Markdown.OrderedListBlock.OrderedListBlock(System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.ListItem!>? items = null) -> void
 OfficeIMO.Markdown.UnorderedListBlock.UnorderedListBlock(System.Collections.Generic.IEnumerable<OfficeIMO.Markdown.ListItem!>? items = null) -> void
+OfficeIMO.Markdown.MarkdownInputNormalizationOptions.SeparateOrderedListItems.get -> bool
+OfficeIMO.Markdown.MarkdownInputNormalizationOptions.SeparateOrderedListItems.set -> void
+OfficeIMO.Markdown.MarkdownInputNormalizer
+static OfficeIMO.Markdown.MarkdownInputNormalizationOptionsFluent.SeparateOrderedListItems(this OfficeIMO.Markdown.MarkdownInputNormalizationOptions! markdownInputNormalizationOptions, bool value = true) -> OfficeIMO.Markdown.MarkdownInputNormalizationOptions!
+static OfficeIMO.Markdown.MarkdownInputNormalizer.Normalize(string? markdown, OfficeIMO.Markdown.MarkdownInputNormalizationOptions! options, bool isPartial = false) -> string!

@@ -145,7 +145,7 @@ public sealed partial class HtmlRenderingTests {
 
     private static HtmlRenderDocument RenderRowSpanPagination(string borderModel, string alignment = "top",
         string additionalCss = "", string secondSpan = "SPAN-2", HtmlRenderIntentProfile profile = HtmlRenderIntentProfile.PrintPaged) {
-        string html = "<style>@page{size:400px " + (borderModel == "separate" ? 286 : 278) + "px;margin:20px}html,body{margin:0;font:14px/18px Arial}"
+        string html = "<!DOCTYPE html><style>@page{size:400px " + (borderModel == "separate" ? 286 : 278) + "px;margin:20px}html,body{margin:0;font:14px/18px Arial}"
             + "table{width:300px;table-layout:fixed;border-collapse:" + borderModel + ";border-spacing:0;background:#6bb7e6}"
             + "tbody>tr{height:60px}td,th{border:2px solid #172033;padding:4px;vertical-align:" + alignment + "}"
             + ".span{background:red}thead tr{height:28px}thead,tfoot{break-inside:avoid}thead{background:#23395d;color:white}tfoot{background:#ddd}p{margin:0}"

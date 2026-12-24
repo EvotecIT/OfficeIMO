@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4734,
+  "packages": [
+    "OfficeIMO.Visio"
+  ],
+  "description": "Connection points, shape data, user cells and hyperlinks on a loaded Visio shape read the cells they leave to the master, such as a connection point's direction or the label of a shape data field. Saving no longer replaces those cells with blanks."
+}

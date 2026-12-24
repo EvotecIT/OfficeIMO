@@ -67,7 +67,7 @@ namespace OfficeIMO.Excel {
                         }
 
                         ReadXmlRowValuesInto(reader, rowIndex, c1, c2, headerValues, ct);
-                        headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => headerValues[c]?.ToString(), _opt.NormalizeHeaders);
+                        headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => ExcelCellValueText.FormatHeader(headerValues[c], _opt.Culture), _opt.NormalizeHeaders);
                         continue;
                     }
 
@@ -76,7 +76,7 @@ namespace OfficeIMO.Excel {
                         return false;
                     }
 
-                    headers ??= ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => headerValues[c]?.ToString(), _opt.NormalizeHeaders);
+                    headers ??= ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => ExcelCellValueText.FormatHeader(headerValues[c], _opt.Culture), _opt.NormalizeHeaders);
                     while (nextDataRow < rowIndex) {
                         if (canCancel) {
                             ct.ThrowIfCancellationRequested();
@@ -91,7 +91,7 @@ namespace OfficeIMO.Excel {
                     nextDataRow = rowIndex + 1;
                 }
 
-                headers ??= ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => headerValues[c]?.ToString(), _opt.NormalizeHeaders);
+                headers ??= ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => ExcelCellValueText.FormatHeader(headerValues[c], _opt.Culture), _opt.NormalizeHeaders);
                 while (nextDataRow <= r2) {
                     if (canCancel) {
                         ct.ThrowIfCancellationRequested();
@@ -354,7 +354,7 @@ namespace OfficeIMO.Excel {
 
                 }
 
-                var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => headerValues[c]?.ToString(), _opt.NormalizeHeaders);
+                var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => ExcelCellValueText.FormatHeader(headerValues[c], _opt.Culture), _opt.NormalizeHeaders);
                 result = new List<Dictionary<string, object?>>(dataRowCount);
                 for (int r = 0; r < dataRowCount; r++) {
                     if (canCancel && (r & 1023) == 0) {
@@ -446,7 +446,7 @@ namespace OfficeIMO.Excel {
                         }
                     }
 
-                    headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => headerValues[c]?.ToString(), _opt.NormalizeHeaders);
+                    headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => ExcelCellValueText.FormatHeader(headerValues[c], _opt.Culture), _opt.NormalizeHeaders);
                     for (int r = 0; r < dataRowCount; r++) {
                         if (canCancel && (r & 1023) == 0) {
                             ct.ThrowIfCancellationRequested();

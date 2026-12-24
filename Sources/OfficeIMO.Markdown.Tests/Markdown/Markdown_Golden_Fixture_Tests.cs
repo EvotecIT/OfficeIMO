@@ -190,9 +190,9 @@ public sealed class Markdown_Golden_Fixture_Tests {
 
         var sb = new StringBuilder();
         AppendSection(sb, "ix-compat.markdown", NormalizeText(
-            MarkdownTranscriptPreparation.PrepareIntelligenceXTranscriptForExport(markdown)));
+            OfficeIMO.Tests.MarkdownTranscriptExport.ToMarkdown(markdown)));
         AppendSection(sb, "portable-export.markdown", NormalizeText(
-            MarkdownTranscriptPreparation.PrepareIntelligenceXTranscriptForExport(
+            OfficeIMO.Tests.MarkdownTranscriptExport.ToMarkdown(
                 markdown,
                 MarkdownVisualFenceLanguageMode.GenericSemanticFence)));
 

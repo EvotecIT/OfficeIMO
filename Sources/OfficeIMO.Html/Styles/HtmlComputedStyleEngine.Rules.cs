@@ -20,6 +20,7 @@ public static partial class HtmlComputedStyleEngine {
         HtmlCssProcessingBudget budget,
         StylesheetSyntaxCache? syntaxCache) {
         var rules = new List<StyleRule>();
+        if (environment.IncludesLegacyMarkup && document.QuerySelector("q") != null) rules.AddRange(CreateQuotationRules());
         var layers = new CascadeLayerRegistry();
         // Raw recovery supplements declarations AngleSharp cannot retain. Match each
         // parsed author rule once so recovery neither duplicates it nor charges it twice.

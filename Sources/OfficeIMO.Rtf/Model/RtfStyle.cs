@@ -21,7 +21,18 @@ public sealed partial class RtfStyle : IRtfColorElement {
     public string Name { get; set; }
 
     /// <summary>Style kind.</summary>
-    public RtfStyleKind Kind { get; set; }
+    public RtfStyleKind Kind {
+        get => _kind;
+        set {
+            _kind = value;
+            IndexOwner?.ResetStyleIndex();
+        }
+    }
+
+    private RtfStyleKind _kind;
+
+    /// <summary>The document whose style index holds this style under its current kind.</summary>
+    internal RtfDocument? IndexOwner { get; set; }
 
     /// <summary>Optional base style id.</summary>
     public int? BasedOnStyleId { get; set; }

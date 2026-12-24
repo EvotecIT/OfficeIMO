@@ -20,7 +20,9 @@ public sealed class PdfOptimizationActionResult : IPdfEditOutput {
         bool candidateUsesObjectStreams,
         bool candidateLinearized,
         bool returnedOriginal,
-        PdfLoadOptions? readOptions = null) {
+        PdfLoadOptions? readOptions = null,
+        bool? targetSizeReached = null,
+        PdfImageCompressionStep? images = null) {
         _bytes = (byte[])bytes.Clone();
         _readOptions = PdfLoadOptions.WithMinimumInputBytes(readOptions, _bytes.LongLength);
         OriginalLengthBytes = originalLengthBytes;
@@ -36,6 +38,11 @@ public sealed class PdfOptimizationActionResult : IPdfEditOutput {
         CandidateUsesObjectStreams = candidateUsesObjectStreams;
         CandidateLinearized = candidateLinearized;
         ReturnedOriginal = returnedOriginal;
+        TargetSizeReached = targetSizeReached;
+        if (!returnedOriginal) {
+            ImageDpi = images?.Dpi;
+            ImageJpegQuality = images?.JpegQuality;
+        }
     }
 
     /// <summary>Optimized PDF bytes, or original bytes when no smaller optimized form was produced.</summary>
@@ -91,6 +98,15 @@ public sealed class PdfOptimizationActionResult : IPdfEditOutput {
 
     /// <summary>True when the original bytes were returned because the optimized candidate was not smaller.</summary>
     public bool ReturnedOriginal { get; }
+
+    /// <summary>Whether the returned PDF fits the requested target size, or null when no target was set.</summary>
+    public bool? TargetSizeReached { get; }
+
+    /// <summary>Highest image resolution kept, in pixels per inch, or null when no image lost detail.</summary>
+    public int? ImageDpi { get; }
+
+    /// <summary>JPEG quality used for images, from 1 through 100, or null when no image lost detail.</summary>
+    public int? ImageJpegQuality { get; }
 
     /// <summary>True when the returned bytes are smaller than the input bytes.</summary>
     public bool Applied => !ReturnedOriginal && SavedBytes > 0;

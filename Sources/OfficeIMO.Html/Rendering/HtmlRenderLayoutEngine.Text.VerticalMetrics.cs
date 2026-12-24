@@ -43,6 +43,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private double ResolveInlineSharedBaseline(InlineLine line, HtmlRenderBoxStyle paragraphStyle, ref double lineHeight) {
+        bool sharesAtomic = line.SharesAtomicBaseline;
         bool hasImage = line.HasReplacedImage;
         bool useNormalImageMetrics = UsesNormalImageLineMetrics(line, paragraphStyle);
         string strutText = line.Segments.FirstOrDefault(segment => segment.Run.AtomicBlock == null
@@ -53,7 +54,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         foreach (InlineSegment segment in line.Segments) {
             if (!InlineLine.ContributesFlowContent(segment.Run)) continue;
             HtmlRenderFlowBlock? atomic = segment.Run.AtomicBlock;
-            if (atomic != null && !hasImage) continue;
+            if (atomic != null && !sharesAtomic) continue;
             InlineTextLineMetrics source = atomic != null
                 ? new InlineTextLineMetrics(atomic.Height,
                     Math.Min(atomic.Height, Math.Max(0D, segment.Run.AtomicBaseline ?? atomic.Height)))
@@ -65,7 +66,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // Replace the preliminary em-based estimate with the same used metrics
         // that align the image. Keeping its old descent as a minimum would leave
         // text-containing image lines taller than their image-only equivalents.
-        if (hasImage) lineHeight = useNormalImageMetrics
+        if (sharesAtomic) lineHeight = useNormalImageMetrics
             ? Math.Max(0.01D, baseline + descent)
             : Math.Max(lineHeight, baseline + descent);
         return baseline;

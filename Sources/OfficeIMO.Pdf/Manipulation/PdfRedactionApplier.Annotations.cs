@@ -5,7 +5,7 @@ internal static partial class PdfRedactionApplier {
         Dictionary<int, PdfIndirectObject> objects,
         PdfDictionary pageDictionary,
         IReadOnlyList<PdfRedactionMatch> matches,
-        HashSet<int> formFieldObjectNumbers, System.Threading.CancellationToken cancellationToken) {
+        HashSet<int> formFieldObjectNumbers, HashSet<PdfDictionary> removedWidgets, System.Threading.CancellationToken cancellationToken) {
         PdfRedactionMatch[] annotationMatches = matches
             .Where(match => match.Kind == PdfRedactionMatchKind.Annotation)
             .ToArray();
@@ -37,6 +37,7 @@ internal static partial class PdfRedactionApplier {
             }
 
             AddPopupObjectNumber(annotation, popupObjectNumbers);
+            if (string.Equals(TryReadName(objects, annotation, "Subtype"), "Widget", StringComparison.OrdinalIgnoreCase)) removedWidgets.Add(annotation);
             if (reference is not null) {
                 annotationObjectNumbers.Add(reference.ObjectNumber);
                 bool remainsOwnedByFormField =

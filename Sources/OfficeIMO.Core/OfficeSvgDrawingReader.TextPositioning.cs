@@ -4,6 +4,29 @@ using System.Xml.Linq;
 namespace OfficeIMO.Drawing;
 
 public static partial class OfficeSvgDrawingReader {
+    /// <summary>Resolves an x, y, dx or dy text length, including the font-relative and absolute CSS units charts use.</summary>
+    private static bool TryTextPositionLength(string token, double percentageReference, double fontSize,
+        out double value, out bool percentage) {
+        if (TryViewportLength(token, percentageReference, out value, out percentage)) return true;
+        int unitStart = token.Length;
+        while (unitStart > 0 && char.IsLetter(token[unitStart - 1])) unitStart--;
+        // Without the x-height of the selected face, CSS uses half an em for ex.
+        double multiplier = token.Substring(unitStart).ToLowerInvariant() switch {
+            "em" => fontSize,
+            "ex" => fontSize * 0.5D,
+            "pt" => 96D / 72D,
+            "pc" => 16D,
+            "in" => 96D,
+            "cm" => 96D / 2.54D,
+            "mm" => 96D / 25.4D,
+            "q" => 96D / 101.6D,
+            _ => double.NaN
+        };
+        if (double.IsNaN(multiplier) || !OfficeCssNumber.TryParse(token.Substring(0, unitStart), out double number)) return false;
+        value = number * multiplier;
+        return !double.IsNaN(value) && !double.IsInfinity(value);
+    }
+
     private sealed class SvgTextPositioning {
         private readonly SvgTextPositioning? _parent;
         private readonly IReadOnlyList<double>? _x;
@@ -41,11 +64,12 @@ public static partial class OfficeSvgDrawingReader {
             double viewY,
             double viewportWidth,
             double viewportHeight,
+            double fontSize,
             ref int unsupported) {
-            IReadOnlyList<double>? x = ParseLengthList(element, "x", viewportWidth, viewX, ref unsupported);
-            IReadOnlyList<double>? y = ParseLengthList(element, "y", viewportHeight, viewY, ref unsupported);
-            IReadOnlyList<double>? dx = ParseLengthList(element, "dx", viewportWidth, 0D, ref unsupported);
-            IReadOnlyList<double>? dy = ParseLengthList(element, "dy", viewportHeight, 0D, ref unsupported);
+            IReadOnlyList<double>? x = ParseLengthList(element, "x", viewportWidth, viewX, fontSize, ref unsupported);
+            IReadOnlyList<double>? y = ParseLengthList(element, "y", viewportHeight, viewY, fontSize, ref unsupported);
+            IReadOnlyList<double>? dx = ParseLengthList(element, "dx", viewportWidth, 0D, fontSize, ref unsupported);
+            IReadOnlyList<double>? dy = ParseLengthList(element, "dy", viewportHeight, 0D, fontSize, ref unsupported);
             IReadOnlyList<double>? rotate = ParseRotationList(element, ref unsupported);
             return x == null && y == null && dx == null && dy == null && rotate == null
                 ? parent
@@ -101,6 +125,7 @@ public static partial class OfficeSvgDrawingReader {
             string name,
             double percentageReference,
             double percentageOrigin,
+            double fontSize,
             ref int unsupported) {
             string? text = element.Attribute(name)?.Value;
             if (string.IsNullOrWhiteSpace(text)) return null;
@@ -111,7 +136,7 @@ public static partial class OfficeSvgDrawingReader {
             }
             var values = new List<double>(tokens.Length);
             foreach (string token in tokens) {
-                if (!TryViewportLength(token, percentageReference, out double value, out bool percentage)) {
+                if (!TryTextPositionLength(token, percentageReference, fontSize, out double value, out bool percentage)) {
                     unsupported++;
                     return null;
                 }

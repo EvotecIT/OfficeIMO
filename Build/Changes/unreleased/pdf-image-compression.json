@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "pr": 4738,
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Workflows", "OfficeIMO.Tool", "PSWriteOffice"],
+  "description": "PDF optimization can compress photos and scans. Set `ImageQuality` to `High`, `Medium` or `Low`, or set `TargetSizeBytes` to keep the best quality that fits a size such as 1 MB; the result says when it cannot be reached. `Optimization.Estimate` reports the size without changing the document. The same settings are in `officeimo pdf optimize`, the `officeimo_optimize_pdf` MCP tool, OfficeIMO.Workflows and `Optimize-OfficePdf`. Optimization stays lossless when neither is set."
+}

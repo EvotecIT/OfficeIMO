@@ -180,7 +180,8 @@ internal static partial class PdfPageExtractor {
         }
     }
 
-    private static long CountSerializedObjectBytes(PdfObject value, SerializationContext context, long maximumBytes) {
+    /// <summary>Counts the bytes an object takes when it is written, without its number and end marker.</summary>
+    internal static long CountSerializedObjectBytes(PdfObject value, SerializationContext context, long maximumBytes) {
         if (value is PdfStream stream) return CountStreamBytes(stream, context, maximumBytes);
         return AddCounted(CountValueBytes(value, context, maximumBytes), 1L, maximumBytes);
     }

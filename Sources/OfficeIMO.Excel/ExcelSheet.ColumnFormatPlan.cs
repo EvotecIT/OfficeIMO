@@ -19,10 +19,11 @@ namespace OfficeIMO.Excel {
             if (headerRow.HasValue && headerRow.Value <= 0) throw new ArgumentOutOfRangeException(nameof(headerRow), "Header row must be 1 or greater.");
 
             var results = new List<ExcelColumnFormatResult>(plan.Rules.Count);
+            Dictionary<string, int>? explicitHeaders = null;
             foreach (ExcelColumnFormatRule rule in plan.Rules) {
                 string numberFormat = rule.ResolveNumberFormat();
                 bool ruleIncludeHeader = includeHeaderRow || rule.IncludeHeaderRow;
-                if (!TryResolveColumnFormatRule(rule, ruleIncludeHeader, headerRow, options, out int columnIndex, out bool directCandidateMatched, out bool directCandidateAvailable)) {
+                if (!TryResolveColumnFormatRule(rule, ruleIncludeHeader, headerRow, options, ref explicitHeaders, out int columnIndex, out bool directCandidateMatched, out bool directCandidateAvailable)) {
                     results.Add(new ExcelColumnFormatResult(
                         rule.Header,
                         columnIndex: null,
@@ -67,6 +68,7 @@ namespace OfficeIMO.Excel {
             bool includeHeaderRow,
             int? headerRow,
             ExcelReaderOptions? options,
+            ref Dictionary<string, int>? explicitHeaders,
             out int columnIndex,
             out bool directCandidateMatched,
             out bool directCandidateAvailable) {
@@ -86,52 +88,42 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            return headerRow.HasValue
-                ? TryGetColumnIndexByHeaderRow(rule.Header, headerRow.Value, out columnIndex, options)
-                : TryGetColumnIndexByHeader(rule.Header, out columnIndex, options);
+            if (!headerRow.HasValue) return TryGetColumnIndexByHeader(rule.Header, out columnIndex, options);
+
+            if (string.IsNullOrWhiteSpace(rule.Header)) return false;
+            ExcelReaderOptions readOptions = options ?? DefaultHeaderReadOptions;
+            explicitHeaders ??= ReadHeaderRow(headerRow.Value, readOptions);
+            return explicitHeaders.TryGetValue(ExcelHeaderNameHelper.NormalizeHeader(rule.Header, readOptions.NormalizeHeaders), out columnIndex);
         }
 
-        private bool TryGetColumnIndexByHeaderRow(string header, int headerRow, out int columnIndex, ExcelReaderOptions? options) {
-            columnIndex = 0;
-            if (string.IsNullOrWhiteSpace(header)) {
-                return false;
-            }
-
-            string usedRange = GetUsedRangeA1();
-            var (_, firstColumn, _, lastColumn) = ExcelA1.ParseRange(usedRange);
+        /// <summary>Column names of any row, formatted from the typed cell values like the names of the first row.</summary>
+        private Dictionary<string, int> ReadHeaderRow(int headerRow, ExcelReaderOptions options) {
+            var columns = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            var (_, firstColumn, _, lastColumn) = ExcelA1.ParseRange(GetUsedRangeA1());
             int columnCount = lastColumn - firstColumn + 1;
-            if (columnCount <= 0) {
-                return false;
+            if (columnCount <= 0 || headerRow > ExcelA1.MaxRows) return columns;
+
+            using var reader = _excelDocument.CreateReader(options);
+            object?[,] values = reader.GetSheet(Name).ReadRange(
+                ExcelA1.CellReference(headerRow, firstColumn) + ":" + ExcelA1.CellReference(headerRow, lastColumn));
+            if (values.GetLength(0) == 0) return columns;
+
+            var names = new string?[columnCount];
+            for (int offset = 0; offset < columnCount; offset++) names[offset] = ExcelCellValueText.FormatHeader(values[0, offset], options.Culture);
+            AddHeaderNames(columns, names, firstColumn, options.NormalizeHeaders);
+
+            // The stored text also names a column, such as 1 for a TRUE header, unless it is the name of another column.
+            for (int offset = 0; offset < columnCount; offset++) names[offset] = TryGetCellText(headerRow, firstColumn + offset, out string text) ? text : null;
+            AddHeaderNames(columns, names, firstColumn, options.NormalizeHeaders);
+            return columns;
+        }
+
+        private static void AddHeaderNames(Dictionary<string, int> columns, string?[] names, int firstColumn, bool normalizeHeaders) {
+            string[] headers = ExcelHeaderNameHelper.BuildUniqueHeaders(names.Length, offset => names[offset], normalizeHeaders);
+            for (int offset = 0; offset < names.Length; offset++) {
+                // An empty cell has only a generated name, which no rule can mean.
+                if (!string.IsNullOrWhiteSpace(names[offset]) && !columns.ContainsKey(headers[offset])) columns.Add(headers[offset], firstColumn + offset);
             }
-
-            var headerValues = new string?[columnCount];
-            bool hasExplicitHeader = false;
-            for (int offset = 0; offset < columnCount; offset++) {
-                headerValues[offset] = TryGetCellText(headerRow, firstColumn + offset, out string text) ? text : null;
-                if (!string.IsNullOrWhiteSpace(headerValues[offset])) {
-                    hasExplicitHeader = true;
-                }
-            }
-
-            if (!hasExplicitHeader) {
-                return false;
-            }
-
-            bool normalizeHeaders = options?.NormalizeHeaders ?? true;
-            var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(columnCount, c => headerValues[c], normalizeHeaders);
-            string normalizedHeader = ExcelHeaderNameHelper.NormalizeHeader(header, normalizeHeaders);
-            for (int offset = 0; offset < headers.Length; offset++) {
-                if (string.IsNullOrWhiteSpace(headerValues[offset])) {
-                    continue;
-                }
-
-                if (string.Equals(headers[offset], normalizedHeader, StringComparison.OrdinalIgnoreCase)) {
-                    columnIndex = firstColumn + offset;
-                    return true;
-                }
-            }
-
-            return false;
         }
 
         private void ApplyColumnNumberFormat(int columnIndex, int? headerRow, bool includeHeaderRow, string numberFormat) {

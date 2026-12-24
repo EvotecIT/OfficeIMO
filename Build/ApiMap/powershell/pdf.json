@@ -12769,6 +12769,18 @@
               "pipeline": "none"
             },
             {
+              "name": "ImageQuality",
+              "type": "PdfImageQuality",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "TargetSize",
+              "type": "long",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "NoCompressStream",
               "type": "switch",
               "mandatory": false,
@@ -12848,6 +12860,18 @@
               "name": "OutputDirectory",
               "type": "string",
               "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "ImageQuality",
+              "type": "PdfImageQuality",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "TargetSize",
+              "type": "long",
+              "mandatory": false,
               "pipeline": "none"
             },
             {
@@ -13066,6 +13090,18 @@
               "pipeline": "none"
             },
             {
+              "name": "ImageQuality",
+              "type": "PdfImageQuality",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "TargetSize",
+              "type": "long",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
               "name": "NoCompressStream",
               "type": "switch",
               "mandatory": false,
@@ -13148,6 +13184,18 @@
               "name": "OutputDirectory",
               "type": "string",
               "mandatory": true,
+              "pipeline": "none"
+            },
+            {
+              "name": "ImageQuality",
+              "type": "PdfImageQuality",
+              "mandatory": false,
+              "pipeline": "none"
+            },
+            {
+              "name": "TargetSize",
+              "type": "long",
+              "mandatory": false,
               "pipeline": "none"
             },
             {

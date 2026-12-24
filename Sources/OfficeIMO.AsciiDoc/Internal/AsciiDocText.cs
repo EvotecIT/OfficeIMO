@@ -39,11 +39,13 @@ internal static class AsciiDocText {
     internal static bool IsAttributeName(string value) {
         if (value.Length == 0) return false;
         for (int index = 0; index < value.Length; index++) {
-            char current = value[index];
-            if (char.IsWhiteSpace(current) || current == ':' || current == '!') return false;
+            if (!IsAttributeNameCharacter(value[index])) return false;
         }
         return true;
     }
+
+    internal static bool IsAttributeNameCharacter(char value) =>
+        !char.IsWhiteSpace(value) && value != ':' && value != '!';
 
     internal static bool IsAsciiLetter(char value) =>
         (value >= 'a' && value <= 'z') || (value >= 'A' && value <= 'Z');

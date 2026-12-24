@@ -131,7 +131,7 @@ internal static partial class ProjectXmlCodec {
                 } else nodes.Add(node);
             }
             parent.ReplaceNodes(nodes);
-        } else foreach (var child in replacement) ProjectXmlFields.Insert(parent, child, order ?? Array.Empty<string>());
+        } else if (replacement.Length != 0) ProjectXmlFields.Insert(parent, childName, replacement, order ?? Array.Empty<string>());
     }
     private static void ReplaceContainer(XElement parent, string containerName, string childName, IEnumerable<XElement> output, string[] order) {
         var replacement = output.ToArray();

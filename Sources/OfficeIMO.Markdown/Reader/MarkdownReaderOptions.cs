@@ -169,7 +169,7 @@ public sealed class MarkdownLoadOptions {
             AllowedUrlSchemes = AllowedUrlSchemes == null
                 ? Array.Empty<string>()
                 : (string[])AllowedUrlSchemes.Clone(),
-            InputNormalization = CloneInputNormalizationOptions(InputNormalization),
+            InputNormalization = InputNormalization?.Clone() ?? new MarkdownInputNormalizationOptions(),
             PreserveTrivia = PreserveTrivia,
             MaxInputBytes = MaxInputBytes,
             Encoding = Encoding is { IsReadOnly: false } ? (System.Text.Encoding)Encoding.Clone() : Encoding,
@@ -769,46 +769,5 @@ public sealed class MarkdownLoadOptions {
         }
 
         return copy.Count == 0 ? null : copy;
-    }
-
-    private static MarkdownInputNormalizationOptions CloneInputNormalizationOptions(MarkdownInputNormalizationOptions? source) {
-        if (source == null) {
-            return new MarkdownInputNormalizationOptions();
-        }
-
-        return new MarkdownInputNormalizationOptions {
-            NormalizeZeroWidthSpacingArtifacts = source.NormalizeZeroWidthSpacingArtifacts,
-            NormalizeEmojiWordJoins = source.NormalizeEmojiWordJoins,
-            NormalizeCompactNumberedChoiceBoundaries = source.NormalizeCompactNumberedChoiceBoundaries,
-            NormalizeSentenceCollapsedBullets = source.NormalizeSentenceCollapsedBullets,
-            NormalizeSoftWrappedStrongSpans = source.NormalizeSoftWrappedStrongSpans,
-            NormalizeInlineCodeSpanLineBreaks = source.NormalizeInlineCodeSpanLineBreaks,
-            NormalizeEscapedInlineCodeSpans = source.NormalizeEscapedInlineCodeSpans,
-            NormalizeTightStrongBoundaries = source.NormalizeTightStrongBoundaries,
-            NormalizeTightArrowStrongBoundaries = source.NormalizeTightArrowStrongBoundaries,
-            NormalizeBrokenStrongArrowLabels = source.NormalizeBrokenStrongArrowLabels,
-            NormalizeWrappedSignalFlowStrongRuns = source.NormalizeWrappedSignalFlowStrongRuns,
-            NormalizeSignalFlowLabelSpacing = source.NormalizeSignalFlowLabelSpacing,
-            NormalizeCollapsedMetricChains = source.NormalizeCollapsedMetricChains,
-            NormalizeHostLabelBulletArtifacts = source.NormalizeHostLabelBulletArtifacts,
-            NormalizeTightColonSpacing = source.NormalizeTightColonSpacing,
-            NormalizeHeadingListBoundaries = source.NormalizeHeadingListBoundaries,
-            NormalizeCompactStrongLabelListBoundaries = source.NormalizeCompactStrongLabelListBoundaries,
-            NormalizeCompactHeadingBoundaries = source.NormalizeCompactHeadingBoundaries,
-            NormalizeStandaloneHashHeadingSeparators = source.NormalizeStandaloneHashHeadingSeparators,
-            NormalizeBrokenTwoLineStrongLeadIns = source.NormalizeBrokenTwoLineStrongLeadIns,
-            NormalizeColonListBoundaries = source.NormalizeColonListBoundaries,
-            NormalizeCompactFenceBodyBoundaries = source.NormalizeCompactFenceBodyBoundaries,
-            NormalizeLooseStrongDelimiters = source.NormalizeLooseStrongDelimiters,
-            NormalizeOrderedListMarkerSpacing = source.NormalizeOrderedListMarkerSpacing,
-            NormalizeOrderedListParenMarkers = source.NormalizeOrderedListParenMarkers,
-            NormalizeOrderedListCaretArtifacts = source.NormalizeOrderedListCaretArtifacts,
-            NormalizeCollapsedOrderedListBoundaries = source.NormalizeCollapsedOrderedListBoundaries,
-            NormalizeOrderedListStrongDetailClosures = source.NormalizeOrderedListStrongDetailClosures,
-            NormalizeTightParentheticalSpacing = source.NormalizeTightParentheticalSpacing,
-            NormalizeNestedStrongDelimiters = source.NormalizeNestedStrongDelimiters,
-            NormalizeDanglingTrailingStrongListClosers = source.NormalizeDanglingTrailingStrongListClosers,
-            NormalizeMetricValueStrongRuns = source.NormalizeMetricValueStrongRuns
-        };
     }
 }

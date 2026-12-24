@@ -104,7 +104,7 @@ namespace OfficeIMO.Excel {
                 var map = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
                 bool anyHeader = false;
                 for (int c = 0; c < cols; c++) {
-                    if (!string.IsNullOrEmpty(ExcelHeaderNameHelper.NormalizeHeader(values[0, c]?.ToString(), opt.NormalizeHeaders))) {
+                    if (!string.IsNullOrEmpty(ExcelHeaderNameHelper.NormalizeHeader(ExcelCellValueText.FormatHeader(values[0, c], opt.Culture), opt.NormalizeHeaders))) {
                         anyHeader = true;
                         break;
                     }
@@ -122,7 +122,7 @@ namespace OfficeIMO.Excel {
                     return _headerMapCache;
                 }
 
-                var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => values[0, c]?.ToString(), opt.NormalizeHeaders);
+                var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => ExcelCellValueText.FormatHeader(values[0, c], opt.Culture), opt.NormalizeHeaders);
 
                 for (int c = 0; c < cols; c++) {
                     map[headers[c]] = c1 + c;
@@ -175,7 +175,7 @@ namespace OfficeIMO.Excel {
 
                 int cols = values.GetLength(1);
                 headerCellCount = CountHeaderValues(values, cols);
-                PopulateHeaderMapFromValues(map, values, cols, c1, opt.NormalizeHeaders);
+                PopulateHeaderMapFromValues(map, values, cols, c1, opt.NormalizeHeaders, opt.Culture);
                 return true;
             } catch (ObjectDisposedException) {
                 return false;
@@ -201,10 +201,10 @@ namespace OfficeIMO.Excel {
             return count;
         }
 
-        private static void PopulateHeaderMapFromValues(Dictionary<string, int> map, object?[,] values, int cols, int firstColumn, bool normalizeHeaders) {
+        private static void PopulateHeaderMapFromValues(Dictionary<string, int> map, object?[,] values, int cols, int firstColumn, bool normalizeHeaders, CultureInfo culture) {
             bool anyHeader = false;
             for (int c = 0; c < cols; c++) {
-                if (!string.IsNullOrEmpty(ExcelHeaderNameHelper.NormalizeHeader(values[0, c]?.ToString(), normalizeHeaders))) {
+                if (!string.IsNullOrEmpty(ExcelHeaderNameHelper.NormalizeHeader(ExcelCellValueText.FormatHeader(values[0, c], culture), normalizeHeaders))) {
                     anyHeader = true;
                     break;
                 }
@@ -214,7 +214,7 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => values[0, c]?.ToString(), normalizeHeaders);
+            var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => ExcelCellValueText.FormatHeader(values[0, c], culture), normalizeHeaders);
             for (int c = 0; c < cols; c++) {
                 map[headers[c]] = firstColumn + c;
             }
@@ -296,7 +296,7 @@ namespace OfficeIMO.Excel {
 
             bool anyHeader = false;
             for (int c = 0; c < columnCount; c++) {
-                if (!string.IsNullOrEmpty(ExcelHeaderNameHelper.NormalizeHeader(headerValues[c]?.ToString(), options.NormalizeHeaders))) {
+                if (!string.IsNullOrEmpty(ExcelHeaderNameHelper.NormalizeHeader(ExcelCellValueText.FormatHeader(headerValues[c], options.Culture), options.NormalizeHeaders))) {
                     anyHeader = true;
                     break;
                 }
@@ -306,7 +306,7 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(columnCount, c => headerValues[c]?.ToString(), options.NormalizeHeaders);
+            var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(columnCount, c => ExcelCellValueText.FormatHeader(headerValues[c], options.Culture), options.NormalizeHeaders);
             for (int c = 0; c < columnCount; c++) {
                 map[headers[c]] = firstColumn + c;
             }

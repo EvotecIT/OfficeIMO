@@ -41,6 +41,9 @@ public sealed class OfficeJpegEncodeOptions : OfficeImageEncodeOptions {
     /// <summary>Background used when flattening transparent RGBA pixels into JPEG.</summary>
     public OfficeColor Background { get; set; } = OfficeColor.White;
 
+    /// <summary>Writes three components even when every pixel is grey, for callers whose container declares a three-component image.</summary>
+    internal bool KeepColorComponents { get; set; }
+
     internal long RetainedManagedBytes { get; set; }
 
     internal OfficeJpegEncodeOptions WithAdditionalRetainedManagedBytes(long bytes) {
@@ -53,6 +56,7 @@ public sealed class OfficeJpegEncodeOptions : OfficeImageEncodeOptions {
             Metadata = Metadata,
             WriteJfifHeader = WriteJfifHeader,
             Background = Background,
+            KeepColorComponents = KeepColorComponents,
             DpiX = DpiX,
             DpiY = DpiY,
             RetainedManagedBytes = checked(RetainedManagedBytes + bytes)

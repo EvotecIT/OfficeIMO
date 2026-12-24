@@ -1,5 +1,6 @@
 using System.Text;
 using OfficeIMO.Drawing;
+using OfficeIMO.Excel.OpenDocument;
 using OfficeIMO.OpenDocument.Odp.Pdf;
 using OfficeIMO.OpenDocument.Ods.Pdf;
 using OfficeIMO.OpenDocument.Odt.Pdf;
@@ -75,6 +76,23 @@ public sealed class OpenDocumentPdfConversionContracts {
         Assert.Contains("Quarter total", text, StringComparison.Ordinal);
         Assert.Single(PdfDocument.Load(new System.IO.MemoryStream(bytes)).Pages);
         Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.LossKind == OfficeConversionLossKind.Failure);
+    }
+
+    [Fact]
+    public void OdsValuesFollowTheCultureInPdfAndImages() {
+        OdsDocument source = OdsDocument.Create();
+        source.AddSheet("Values").Cell(0, 0).Number(1.5);
+        var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+
+        Assert.Contains("1.5", Text(null));
+        Assert.Contains("1,5", Text(german));
+        Assert.Contains("1,5", Encoding.UTF8.GetString(source.ToImages(new OdsImageExportOptions {
+            Format = OfficeImageExportFormat.Svg, Culture = german })[0].Bytes));
+
+        string Text(System.Globalization.CultureInfo? culture) {
+            using PdfDocument pdf = source.ToPdf(new OdsPdfExportOptions { Culture = culture });
+            return PdfDocument.Load(new System.IO.MemoryStream(pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText();
+        }
     }
 
     [Fact]

@@ -7,30 +7,36 @@ internal static class AsciiDocSectionIdentifier {
     internal static string Title(AsciiDocInlineSequence inlines, AsciiDocDocumentAttributes attributes, CancellationToken token, out bool approximate) {
         var output = new StringBuilder();
         bool simplified = false;
-        Append(inlines, 0);
+        Append(inlines, 0, false);
         approximate = simplified;
         return output.ToString();
 
-        void Append(AsciiDocInlineSequence sequence, int depth) {
+        // Text that comes from a substitution keeps its unresolved references: resolving them again
+        // would multiply a cyclic attribute at every level.
+        void Append(AsciiDocInlineSequence sequence, int depth, bool resolved) {
             if (depth >= 128) throw new InvalidDataException("Section title traversal exceeds the inline nesting limit.");
             foreach (AsciiDocInline inline in sequence.Items) {
                 token.ThrowIfCancellationRequested();
                 switch (inline) {
                     case AsciiDocTextInline text: output.Append(text.Text.Replace("<", "&lt;").Replace(">", "&gt;")); break;
-                    case AsciiDocFormattedInline formatted: Append(formatted.Content, depth + 1); break;
+                    case AsciiDocFormattedInline formatted: Append(formatted.Content, depth + 1, resolved); break;
+                    case AsciiDocAttributeReferenceInline reference when resolved: output.Append(reference.OriginalText); break;
                     case AsciiDocAttributeReferenceInline reference:
                         var substitution = AsciiDocAttributeSubstitutor.Substitute("{" + reference.Name + "}", attributes);
                         simplified |= substitution.Diagnostics.Count > 0;
                         if (substitution.Value == "{" + reference.Name + "}") { output.Append(substitution.Value); break; }
-                        Append(AsciiDocInlineSequence.Parse(substitution.Value, cancellationToken: token), depth + 1);
+                        Append(AsciiDocInlineSequence.Parse(substitution.Value, cancellationToken: token), depth + 1, true);
                         break;
                     case AsciiDocAnchorInline _: break;
                     case AsciiDocMacroInline macro when macro.Name == "http" || macro.Name == "https" || macro.Name == "ftp" || macro.Name == "link":
                         string label = macro.Attributes.Entries.FirstOrDefault(entry => entry.Kind == AsciiDocElementAttributeKind.Positional)?.Value ??
                             ((macro.Name == "http" || macro.Name == "https" || macro.Name == "ftp") ? macro.Name + ":" + macro.Target : macro.Target);
-                        var expanded = AsciiDocAttributeSubstitutor.Substitute(label, attributes);
-                        simplified |= expanded.Diagnostics.Count > 0;
-                        Append(AsciiDocInlineSequence.Parse(expanded.Value, cancellationToken: token), depth + 1);
+                        if (!resolved) {
+                            var expanded = AsciiDocAttributeSubstitutor.Substitute(label, attributes);
+                            simplified |= expanded.Diagnostics.Count > 0;
+                            label = expanded.Value;
+                        }
+                        Append(AsciiDocInlineSequence.Parse(label, cancellationToken: token), depth + 1, true);
                         break;
                     case AsciiDocPassthroughInline passthrough: output.Append(passthrough.Content); simplified = true; break;
                     case AsciiDocMacroInline macro when macro.Name == "pass": output.Append(macro.AttributeList); simplified = true; break;

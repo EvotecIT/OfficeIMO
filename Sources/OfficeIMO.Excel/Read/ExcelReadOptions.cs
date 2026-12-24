@@ -272,7 +272,7 @@ namespace OfficeIMO.Excel {
         public bool TreatDatesUsingNumberFormat { get; set; } = true;
 
         /// <summary>
-        /// Culture used when parsing numbers and dates stored as strings.
+        /// Culture used when parsing numbers and dates stored as strings, and for column names taken from number or date cells.
         /// </summary>
         public CultureInfo Culture { get; set; } = CultureInfo.InvariantCulture;
 

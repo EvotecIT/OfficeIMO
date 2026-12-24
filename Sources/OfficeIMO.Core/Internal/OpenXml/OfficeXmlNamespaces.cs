@@ -228,6 +228,9 @@ internal static class OfficeXmlNamespaces {
 
         internal Table() => _dynamicUris = new DynamicUris(8);
 
+        /// <summary>A table for a detached element, with room for a few names rather than those of a whole part.</summary>
+        internal static Table CreateSmall() => new() { _xmlNames = new QualifiedNames(8) };
+
         private Table(Table source) {
             _xmlNames = source._xmlNames;
             _dynamicUris = source._dynamicUris;

@@ -6,6 +6,105 @@ namespace OfficeIMO.Yaml.Tests;
 // keeping source spellings, layout inference for new nodes, path editing, anchors and the shared-node diagnostic.
 public class YamlDocumentEditingTests {
     [Fact]
+    public void AMergeKeyAddedToALargeMappingSuppliesItsValues() {
+        using var document = YamlDocument.Parse("%YAML 1.1\n---\n" + string.Concat(Enumerable.Range(0, 12).Select(index => "key" + index + ": 1\n")));
+        var map = document.Root!.AsMapping();
+        Assert.False(map.ContainsKey("port"));
+
+        map.Add(new YamlScalar("<<", YamlStyle.Plain), new YamlMapping { ["port"] = 80 });
+
+        Assert.True(map.ContainsKey("port"));
+    }
+
+    [Fact]
+    public void AnAliasedKeyAddedToALargeMappingFollowsItsAnchor() {
+        using var document = YamlDocument.Parse("name: &name old\nmap:\n" + string.Concat(Enumerable.Range(0, 12).Select(index => "  key" + index + ": 1\n")));
+        var root = document.Root!.AsMapping();
+        var map = root["map"].AsMapping();
+        Assert.False(map.ContainsKey("old"));
+        map.Add(new YamlAlias(root["name"]), new YamlScalar("1"));
+
+        root["name"] = "new";
+        Assert.True(map.ContainsKey("new"));
+
+        root["name"] = "newer";
+        Assert.True(map.ContainsKey("newer"));
+        Assert.False(map.ContainsKey("new"));
+
+        root["name"] = "newest";
+        map.Add("extra", 2);
+        Assert.True(map.ContainsKey("newest"));
+    }
+
+    [Fact]
+    public void AKeyChangedBeforeItsMappingJoinsADocumentIsFound() {
+        var map = new YamlMapping();
+        for (int index = 0; index < 12; index++) map.Add("key" + index, index);
+
+        map.RenameKey("key0", "renamed");
+        Assert.True(map.ContainsKey("renamed"));
+        Assert.False(map.ContainsKey("key0"));
+
+        map[1].Key.AsScalar().SetValue("other");
+        map.Add("extra", 12);
+        Assert.True(map.ContainsKey("other"));
+
+        Assert.Throws<ArgumentException>(() => map[1].Key.AsScalar().SetValue("key5"));
+        Assert.True(map.ContainsKey("other"));
+    }
+
+    [Fact]
+    public void AnAliasedKeyOutsideADocumentFollowsItsAnchor() {
+        var anchored = new YamlScalar("old").Anchor("name");
+        var map = new YamlMapping();
+        map.Add(new YamlAlias(anchored), 1);
+        for (int index = 0; index < 12; index++) map.Add("key" + index, index);
+        Assert.True(map.ContainsKey("old"));
+
+        anchored.AsScalar().SetValue("new");
+        Assert.True(map.ContainsKey("new"));
+        Assert.False(map.ContainsKey("old"));
+    }
+
+    [Fact]
+    public void AKeyThatBecomesAMergeKeyIsFollowedInAnIndexedMapping() {
+        using var document = YamlDocument.Parse("base: &base\n  shared: 1\nmap:\n  parent: *base\n" + string.Concat(Enumerable.Range(0, 12).Select(index => "  key" + index + ": 1\n")));
+        var root = document.Root!.AsMapping();
+        var map = root["map"].AsMapping();
+        Assert.False(map.ContainsKey("shared"));
+
+        map[0].Key.SetTag("tag:yaml.org,2002:merge");
+        Assert.True(map.ContainsKey("shared"));
+        map[0].Key.SetTag(null);
+        map.Add("extra", 1);
+        Assert.False(map.ContainsKey("shared"));
+
+        // Outside a document '<<' is an ordinary key; the document it joins makes it a merge key.
+        var added = new YamlMapping();
+        added.Add(new YamlScalar("<<", YamlStyle.Plain), new YamlAlias(root["base"]));
+        for (int index = 0; index < 12; index++) added.Add("key" + index, index);
+        Assert.False(added.ContainsKey("shared"));
+        root.Add("added", added);
+        Assert.True(added.ContainsKey("shared"));
+    }
+
+    [Fact]
+    public void EveryKeyIsFoundWhileALargeMappingGrows() {
+        using var document = YamlDocument.Parse("start: 0\nremoved: x\n");
+        var map = document.Root!.AsMapping();
+        for (int index = 0; index < 500; index++) {
+            map.Add("key" + index, index);
+            Assert.True(map.ContainsKey("key" + index));
+            Assert.False(map.ContainsKey("key" + (index + 1)));
+            if (index == 100) map.Remove("removed");
+        }
+
+        Assert.False(map.ContainsKey("removed"));
+        Assert.Throws<ArgumentException>(() => map.Add("key250", 1));
+        for (int index = 0; index < 500; index++) Assert.Equal(index.ToString(), map["key" + index].ToString()!.Trim());
+    }
+
+    [Fact]
     public void FirstMappingEntryKeepsIdentityAcrossEditsAndLaterAliasReads() {
         const string input = "first: &a original\nsecond: 2\nthird: 3\nlast: *a\n";
         using var document = YamlDocument.Parse(input);

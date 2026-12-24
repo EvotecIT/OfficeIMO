@@ -39,7 +39,7 @@ namespace OfficeIMO.Excel {
             if (headersInFirstRow && rows > 0) {
                 var headerValues = new object?[cols];
                 FillSequentialBuffers(r1, c1, r2, c2, cols, startRow, headerValues, rowValues, ct);
-                var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => headerValues[c]?.ToString(), _opt.NormalizeHeaders);
+                var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => ExcelCellValueText.FormatHeader(headerValues[c], _opt.Culture), _opt.NormalizeHeaders);
                 Type[]? columnTypes = _opt.InferDataTableColumnTypes ? InferDataTableColumnTypes(rowValues, cols) : null;
                 for (int c = 0; c < cols; c++) {
                     dt.Columns.Add(headers[c], columnTypes?[c] ?? typeof(object));
@@ -105,7 +105,7 @@ namespace OfficeIMO.Excel {
                 if (headersInFirstRow && rowIndex == r1) {
                     var headerValues = new object?[cols];
                     FillHeaderValues(row, c1, c2, cols, headerValues, ct, ref convertedCells);
-                    var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => headerValues[c]?.ToString(), _opt.NormalizeHeaders);
+                    var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => ExcelCellValueText.FormatHeader(headerValues[c], _opt.Culture), _opt.NormalizeHeaders);
                     for (int c = 0; c < cols; c++) {
                         dt.Columns.Add(headers[c], typeof(object));
                     }
@@ -210,7 +210,7 @@ namespace OfficeIMO.Excel {
 
             FillSequentialBuffers(r1, c1, r2, c2, cols, startRow: 1, headerValues, rowValues, ct);
 
-            var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => headerValues[c]?.ToString(), _opt.NormalizeHeaders);
+            var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => ExcelCellValueText.FormatHeader(headerValues[c], _opt.Culture), _opt.NormalizeHeaders);
             var result = new List<Dictionary<string, object?>>(dataRowCount);
             for (int r = 0; r < dataRowCount; r++) {
                 var values = rowValues[r];

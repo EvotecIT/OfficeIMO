@@ -970,7 +970,7 @@ public sealed partial class PdfReadPage {
             .ToArray();
     }
 
-    private IReadOnlyList<PdfImagePlacement> GetImagePlacements(
+    internal IReadOnlyList<PdfImagePlacement> GetImagePlacements(
         int pageNumber,
         bool includeHiddenOptionalContent,
         int maximumPlacements = int.MaxValue, string placementLimitName = "ImagePlacements",

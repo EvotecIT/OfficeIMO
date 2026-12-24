@@ -219,7 +219,7 @@ public sealed partial class HtmlRenderingTests {
                 "footnote" => "<div style='float:footnote'>" + content + "</div>",
                 _ => "<table><tr><td>" + content + "</td></tr></table>"
             };
-            string html = "<style>@page{size:400px 200px;margin:0}html,body{margin:0;padding:0}"
+            string html = "<!DOCTYPE html><style>@page{size:400px 200px;margin:0}html,body{margin:0;padding:0}"
                 + "body{font:16px/20px Arial}table{border-collapse:collapse;margin:0}td{padding:0}</style>" + wrapper;
             return HtmlRenderTestDriver.Render(html,
                 new HtmlRenderOptions { Mode = HtmlRenderMode.Paged, ViewportWidth = 400D, Margins = HtmlRenderMargins.All(0D) });

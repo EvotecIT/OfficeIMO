@@ -63,6 +63,7 @@ public sealed partial class RtfDocument {
             RemapBorder(style.RightBorder, colors);
             _styles.Add(style);
         }
+        ResetStyleIndex();
         int? defaultStyle = map.Style(0, RtfStyleKind.Paragraph);
         if (!defaultStyle.HasValue) {
             var normal = new RtfStyle(styleId, "Imported Normal") {
@@ -70,6 +71,7 @@ public sealed partial class RtfDocument {
                 UnderlineStyle = OfficeTextDecorationStyle.None, Alignment = OfficeAlignment.Left
             };
             _styles.Add(normal);
+            ResetStyleIndex();
             defaultStyle = normal.Id;
         }
         map.DefaultParagraphStyle = defaultStyle.Value;

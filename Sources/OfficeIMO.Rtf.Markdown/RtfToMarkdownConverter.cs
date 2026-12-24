@@ -362,6 +362,7 @@ internal static class RtfToMarkdownConverter {
     }
 
     private static TableBlock ConvertTable(RtfDocument document, RtfTable table, RtfToMarkdownConversionContext context, ref int imageIndex) {
+        RtfTableTraversalGuard.EnsureGridSize(table);
         var markdown = new TableBlock {
             CellsContainRenderedMarkdown = true
         };
