@@ -391,6 +391,16 @@ public partial class Word {
         Assert.Contains("Symbol", pdf.GetPage(1).Letters.First(letter => letter.Value == "\u2610").FontName, StringComparison.OrdinalIgnoreCase);
     }
 
+    [Fact]
+    public void SaveAsPdf_ThaiTextShowsInAFontWithoutThaiLetters() {
+        // Windows installs Leelawadee UI for Thai; other systems have other Thai fonts.
+        if (!OfficeIMO.Pdf.PdfEmbeddedFontFamily.TryFromSystem("Leelawadee UI", out _)) return;
+        const string thai = "\u0E44\u0E17\u0E22";
+        using PdfPigDocument pdf = RenderTextFlow($"<w:p><w:r><w:t>{thai}</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(thai, string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value)).Trim());
+        Assert.All(pdf.GetPage(1).Letters, letter => Assert.Contains("Leelawadee", letter.FontName, StringComparison.Ordinal));
+    }
+
     private static (double X, double Y) TextFlowWord(PdfPigDocument pdf, string text) {
         var letter = pdf.GetPages().SelectMany(page => page.GetWords()).First(word => word.Text == text).Letters[0];
         return (letter.StartBaseLine.X, letter.StartBaseLine.Y);
