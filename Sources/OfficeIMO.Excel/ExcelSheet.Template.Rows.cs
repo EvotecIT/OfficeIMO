@@ -75,9 +75,9 @@ namespace OfficeIMO.Excel {
                 }
 
                 ExcelPartRef.SaveWorksheetElement(this);
+                foreach ((string name, string range) in grownTables) ResizeTable(name, range);
             });
 
-            foreach ((string name, string range) in grownTables) ResizeTable(name, range);
             return replacements;
         }
 

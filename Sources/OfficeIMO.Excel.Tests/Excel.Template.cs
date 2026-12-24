@@ -807,6 +807,35 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_ExcelTemplate_RepeatingTableRowKeepsRecordsWhenOnlyTheTotalsFlagIsSet() {
+            string filePath = Path.Combine(_directoryWithFiles, "ExcelTemplate.RepeatingTableRowTotalsFlag.xlsx");
+            using (var document = ExcelDocument.Create(filePath)) {
+                var sheet = document.AddSheet("Budget");
+                sheet.Cell(3, 1).Value("Item");
+                sheet.Cell(4, 1).Value("{{Item}}");
+                sheet.AddTable("A3:A4", hasHeaderRow: true, name: "Budget", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2);
+                document.Save();
+            }
+
+            using (SpreadsheetDocument spreadsheet = SpreadsheetDocument.Open(filePath, true)) {
+                Table table = spreadsheet.WorkbookPart!.WorksheetParts.Single().TableDefinitionParts.Single().Table;
+                table.TotalsRowShown = true;
+                table.TotalsRowCount = 0U;
+                table.Save();
+            }
+
+            using (var document = ExcelDocument.Load(filePath)) {
+                var sheet = document["Budget"];
+                sheet.ApplyTemplateRows(4, new[] { "First", "Second", "Third" }
+                    .Select(item => new Dictionary<string, object?> { ["Item"] = item }));
+
+                Assert.Equal("A3:A6", sheet.GetTableRange("Budget"));
+                Assert.Equal(new[] { "First", "Second", "Third" },
+                    Enumerable.Range(4, 3).Select(row => sheet.Cell(row, 1).GetValue<string>()));
+            }
+        }
+
+        [Fact]
         public void Test_ExcelTemplate_RemovingOptionalRowsRebasesNamedRangesAndTables() {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelTemplate.OptionalRowsNamedRangesTables.xlsx");
 
