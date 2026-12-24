@@ -123,12 +123,14 @@ internal static partial class SpreadsheetNumberFormatDisplay {
         return syntax.IsValid && syntax.Tokens.Any(token => ElapsedUnit(token) != '\0');
     }
 
-    /// <summary>Recognizes fractional-second placeholders without treating literals as precision.</summary>
-    internal static bool HasFractionalSecondToken(string formatCode) {
+    /// <summary>Whether a format shows seconds, whose rounding needs the time as stored rather than rounded to milliseconds.</summary>
+    internal static bool HasSecondToken(string formatCode) {
         var syntax = SpreadsheetNumberFormatSyntax.Parse(formatCode);
-        return syntax.IsValid && syntax.Tokens.Select((_, index) => index)
-            .Any(index => IsFractionalSecond(syntax.Tokens, index));
+        return syntax.IsValid && syntax.Tokens.Any(IsSecond);
     }
+
+    private static bool IsSecond(SpreadsheetNumberFormatToken token) => ElapsedUnit(token) == 's'
+        || token.Kind == SpreadsheetNumberFormatTokenKind.DateTimeSymbol && token.Text[0] is 's' or 'S';
 
     /// <summary>Formats Excel-style elapsed time from a serial measured in days.</summary>
     internal static bool TryFormatElapsedValue(double value, string formatCode, out string text, IFormatProvider? provider = null) {
@@ -213,7 +215,7 @@ internal static partial class SpreadsheetNumberFormatDisplay {
     private static bool TryRoundTemporalTicks(long ticks, IReadOnlyList<SpreadsheetNumberFormatToken> tokens, out long rounded) {
         rounded = ticks;
         // Seconds shown without a fraction round too, while a format that stops at minutes cuts them off.
-        int precision = tokens.Any(token => token.Kind == SpreadsheetNumberFormatTokenKind.DateTimeSymbol && token.Text[0] is 's' or 'S') ? 0 : 7;
+        int precision = tokens.Any(IsSecond) ? 0 : 7;
         bool fraction = false;
         for (int index = 0; index < tokens.Count; index++) {
             if (!IsFractionalSecond(tokens, index)) continue;

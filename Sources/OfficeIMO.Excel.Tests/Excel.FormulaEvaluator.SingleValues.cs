@@ -18,6 +18,7 @@ public sealed class ExcelSingleValueFormulaTests {
     [InlineData("SUM((A1,IFS(FALSE,A2,TRUE,A2:A3)))", "21")]
     [InlineData("SUM((A1,SWITCH(1,1,A2)))", "12")]
     [InlineData("SUM((A1,XLOOKUP(7,A1:A3,B1:B3)))", "25")]
+    [InlineData("ROWS(B1:XLOOKUP(7,Z1:Z10000,Y1:Y10000))", "10000")]
     [InlineData("COUNT((A1,A2%))", "0")]
     [InlineData("COUNT(OFFSET(A1,-1,0))", "0")]
     // Arguments that take one value read the cell beside the formula, except for functions with a rule of their own.
@@ -33,6 +34,7 @@ public sealed class ExcelSingleValueFormulaTests {
     [InlineData("T(C1:C3)", "apple")]
     [InlineData("T(A1:C1)", "")]
     [InlineData("SQRTPI(A1:A3)", "#VALUE!")]
+    [InlineData("QUOTIENT(1,A1:A3)", "#VALUE!")]
     // One value has one row and column.
     [InlineData("ROWS(1+ROUND(1,1))", "1")]
     [InlineData("TRANSPOSE(INDEX(A1,1,1))", "5")]
@@ -48,6 +50,7 @@ public sealed class ExcelSingleValueFormulaTests {
     [InlineData("ISO.CEILING(2,2/15)", "2")]
     [InlineData("TEXT(1.0032134,\"hh:mm:ss\")", "00:04:38")]
     [InlineData("TEXT(1.0032134,\"hh:mm\")", "00:04")]
+    [InlineData("TEXT(46027+1.4996/86400,\"hh:mm:ss\")", "00:00:01")]
     public void Formulas_with_one_value_match_Excel(string formula, string expected) {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");
@@ -62,6 +65,9 @@ public sealed class ExcelSingleValueFormulaTests {
         sheet.Cell(1, 4).Value(true);
         sheet.Cell(2, 4).Value("true");
         sheet.Cell(2, 6).Value("B3");
+        // The found row is far below the last value of the returned column.
+        sheet.Cell(10000, 26).Value(7);
+        sheet.Cell(1, 25).Value(1);
         document.SetNamedRange("Block", "Data!A1:B2");
         document.SetNamedRange("First", "Data!A1");
         sheet.Cell(2, 8).Formula(formula);
@@ -100,6 +106,23 @@ public sealed class ExcelSingleValueFormulaTests {
 
         sheet.TryGetCachedFormulaValue(1, 6, out string? value);
         Assert.Equal("6", value);
+    }
+
+    [Theory]
+    [InlineData("ISNONTEXT(A1:A3)")] // the cell beside the formula holds a function that was never calculated
+    [InlineData("USDOLLAR(1E307,-308)")]
+    public void Formulas_without_a_certain_result_keep_the_stored_one(string formula) {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        sheet.Cell(2, 1).Value("text");
+        sheet.Cell(2, 1).Formula("UNKNOWN()");
+        sheet.Cell(2, 8).Value(42);
+        sheet.Cell(2, 8).Formula(formula);
+
+        document.Calculate();
+
+        sheet.TryGetCachedFormulaValue(2, 8, out string? value);
+        Assert.Equal("42", value);
     }
 
     private static ExcelDocument CreateRecords() {

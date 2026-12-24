@@ -124,6 +124,8 @@ public class ExcelTemporalNumberFormatTests {
     [InlineData(-46800d, "[h]:mm:ss;([h]:mm:ss)", "(13:00:00)")]
     [InlineData(93600d, "[h]\"h\" m\"m\"", "26h 0m")]
     [InlineData(3661.75d, "[h]:mm:ss", "1:01:02")]
+    [InlineData(11.75d, "[s]", "12")]
+    [InlineData(46027d * 86400d + 1.4996d, "hh:mm:ss", "00:00:01")]
     public void Saved_elapsed_serials_preserve_integral_unit_boundaries(
         double seconds, string format, string expected) {
         AssertSavedDisplay(seconds / 86400d, format, expected);

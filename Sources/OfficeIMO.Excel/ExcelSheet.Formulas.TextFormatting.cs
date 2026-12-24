@@ -48,6 +48,8 @@ namespace OfficeIMO.Excel {
             }
             decimals = Math.Truncate(decimals);
             if (decimals > 127) { result = FormulaArgumentValue.Error("#VALUE!"); return true; }
+            // Rounding a number this large that far can pass the largest number.
+            if (decimals < -300 && Math.Abs(number) >= 1E299) return false;
             string text = FormatFixedNumber(Math.Abs(number), (int)Math.Max(decimals, -308), !noCommas, out bool isZero);
             bool negative = number < 0 && !isZero;
             if (dollar) text = negative ? "($" + text + ")" : "$" + text;

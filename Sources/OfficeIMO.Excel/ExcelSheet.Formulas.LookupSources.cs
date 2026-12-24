@@ -67,10 +67,12 @@ namespace OfficeIMO.Excel {
             internal FormulaLookupSource Column(int column) => Slice(0, column, Rows, 1);
             internal FormulaLookupSource Row(int row) => Slice(row, 0, 1, Columns);
             internal FormulaLookupSource Slice(int row, int column, int rows, int columns) {
+                // Blank rows past the stored ones read alike, but a reference keeps the row it stands for.
+                if (_owner != null)
+                    return new(rows, columns, null, 0, 0, _owner, _sheet, _top + row, _left + column, false, default,
+                        Math.Max(1, Math.Min(rows, _storedRows - row)));
                 if (row >= _storedRows) row = _storedRows - 1;
                 int storedRows = Math.Min(rows, _storedRows - row);
-                if (_owner != null)
-                    return new(rows, columns, null, 0, 0, _owner, _sheet, _top + row, _left + column, false, default, storedRows);
                 if (_constant) return new(rows, columns, _values, 0, 0, null, null, 0, 0, true, default, 1);
                 return new(rows, columns, _values, _offset + row * _stride + column, _stride, null, null, 0, 0, false, default, storedRows);
             }
