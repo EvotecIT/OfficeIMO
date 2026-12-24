@@ -80,7 +80,7 @@ namespace OfficeIMO.Visio {
                     writer.WriteEndElement();
                 }
 
-                if (!userCell.InheritsPrompt && (userCell.Prompt != null ||
+                if (!userCell.InheritsPrompt && (userCell.Prompt != null || userCell.ClearsPrompt ||
                     !string.IsNullOrEmpty(userCell.PromptFormula) ||
                     userCell.PreservedPromptAttributes.Count > 0)) {
                     writer.WriteStartElement("Cell", ns);
@@ -274,6 +274,8 @@ namespace OfficeIMO.Visio {
             string? value = GetShapeDataCellValue(row, data, cellName, template);
             string? formula = GetShapeDataCellFormula(row, data, cellName, template);
             string? unit = cellName == "Value" ? row.ValueUnit ?? template?.Attribute("U")?.Value : template?.Attribute("U")?.Value;
+            // A cell cleared on purpose hides the master's with an empty one.
+            if (value == null && formula == null && template == null && row.InheritedCells?.ContainsKey(cellName) == true) value = string.Empty;
             if (template == null && (value == null && formula == null || IsInherited(row, cellName, value))) {
                 return;
             }

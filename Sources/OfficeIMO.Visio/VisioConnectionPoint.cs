@@ -34,12 +34,24 @@ namespace OfficeIMO.Visio {
 
         private void MarkEdited(string name) => (_editedCells ??= new HashSet<string>(StringComparer.Ordinal)).Add(name);
 
-        /// <summary>Takes the values a loaded row leaves to its master; null keeps the row's own.</summary>
-        internal void Inherit(double? x, double? y, double? dirX, double? dirY) {
-            XInches = x ?? XInches;
-            YInches = y ?? YInches;
-            _dirX = dirX ?? _dirX;
-            _dirY = dirY ?? _dirY;
+        // Coordinates the loaded row takes from its master as they are, whatever the size of the shape.
+        private bool _inheritsFixedX, _inheritsFixedY;
+
+        internal void InheritX(double value, bool followsSize) { XInches = value; _inheritsFixedX = !followsSize; }
+
+        internal void InheritY(double value, bool followsSize) { YInches = value; _inheritsFixedY = !followsSize; }
+
+        internal void InheritDirection(double? x, double? y) { _dirX = x ?? _dirX; _dirY = y ?? _dirY; }
+
+        /// <summary>
+        /// Moves the point with its resized shape. The master's formula gives the same position when the file is opened;
+        /// a fixed one has to be replaced in the shape's row.
+        /// </summary>
+        internal void MoveWithShape(double x, double y) {
+            if (_inheritsFixedX && x != XInches) MarkEdited("X");
+            if (_inheritsFixedY && y != YInches) MarkEdited("Y");
+            XInches = x;
+            YInches = y;
         }
 
         internal int? SectionIndex { get; set; }

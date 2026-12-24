@@ -76,6 +76,47 @@ public class VisioInheritedSectionRows {
         Assert.Equal("Manual", shape.Hyperlinks[0].Description);
     }
 
+    [Fact]
+    public void ClearedCellsHideTheMastersAndCopiedRowsStayInherited() {
+        VisioDocument document = Load(CreateDrawing());
+        VisioShape shape = document.Pages[0].Shapes.Single(candidate => candidate.Id == "1");
+        VisioShape copy = document.Pages[0].DuplicateShapes(new[] { shape }).Single();
+        shape.ShapeData[0].Label = null;
+        shape.UserCells.Single(cell => cell.Name == "State").Value = null;
+        shape.ShapeData[0].Invisible = true;
+        shape.Hyperlinks[0].RowName = "Renamed";
+
+        VisioPage page = Load(document.ToBytes()).Pages[0];
+        VisioShape saved = page.Shapes.Single(candidate => candidate.Id == "1");
+        Assert.True(string.IsNullOrEmpty(saved.ShapeData[0].Label));
+        Assert.True(string.IsNullOrEmpty(saved.UserCells.Single(cell => cell.Name == "State").Value));
+        // The master has no row with the new name to take these from.
+        Assert.Equal(("Manual", true), (saved.Hyperlinks[0].Description, saved.Hyperlinks[0].NewWindow));
+        Assert.Equal("Invisible=1,Label=,Value=25", Cells(Saved(document, LocalSections[1])));
+        Assert.Equal("Value=25", Cells(PackageEntries.ReadXml(document.ToBytes(), PagePart).Descendants(Ns + "Shape")
+            .Single(candidate => (string?)candidate.Attribute("ID") == copy.Id).Elements(Ns + "Section")
+            .Single(section => (string?)section.Attribute("N") == "Property")));
+    }
+
+    [Theory]
+    [InlineData("Width+1", "3", 5, 9)]
+    [InlineData("Width*0.5", "1", 2, 4)]
+    [InlineData("GUARD(Height*2)", "2", 2, 4)]
+    [InlineData(null, "1.5", 1.5, 3)]
+    public void ConnectionPointPositionsFollowTheMastersFormula(string? formula, string masterX, double expected, double resized) {
+        byte[] drawing = Edit(CreateDrawing(), "visio/masters/master1.xml", shape => {
+            XElement cell = shape.Descendants(Ns + "Row").Where(row => (string?)row.Attribute("IX") == "1").Elements(Ns + "Cell").First();
+            cell.SetAttributeValue("V", masterX);
+            cell.SetAttributeValue("F", formula);
+        });
+        VisioDocument document = Load(drawing);
+        VisioShape shape = document.Pages[0].Shapes.Single(candidate => candidate.Id == "1");
+        Assert.Equal(expected, shape.ConnectionPoints[0].X.ToInches(), 9);
+
+        document.Pages[0].ResizeShape(shape, OfficeLength.Inches(8), OfficeLength.Inches(2));
+        Assert.Equal(resized, Load(document.ToBytes()).Pages[0].Shapes.Single(candidate => candidate.Id == "1").ConnectionPoints[0].X.ToInches(), 9);
+    }
+
     private static XElement Section(string name, params XElement[] rows) => new(Ns + "Section", new XAttribute("N", name), rows);
 
     private static XElement Row(XAttribute identity, params XElement[] cells) => new(Ns + "Row", identity, cells);

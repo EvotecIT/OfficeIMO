@@ -92,6 +92,8 @@ namespace OfficeIMO.Visio {
         internal void CopyValueAssignmentsFrom(VisioHyperlink source) {
             _assignedValues.Clear();
             _assignedValues.UnionWith(source._assignedValues);
+            _inherits = source._inherits;
+            _inheritedRowName = source._inheritedRowName;
         }
 
         private void Assign<T>(ref T field, T value, string cellName) {
@@ -106,13 +108,18 @@ namespace OfficeIMO.Visio {
         internal int? RowIndex { get; set; }
 
         private bool _inherits;
+        private string? _inheritedRowName;
 
-        /// <summary>Whether the loaded row leaves the cell to its master and nothing was assigned to it since.</summary>
+        /// <summary>
+        /// Whether the loaded row leaves the cell to its master and nothing was assigned to it since. A renamed row no
+        /// longer matches the master's.
+        /// </summary>
         internal bool IsInherited(string cellName) =>
-            _inherits && !PreservedKnownCells.ContainsKey(cellName) && !_assignedValues.Contains(cellName);
+            _inherits && RowName == _inheritedRowName && !PreservedKnownCells.ContainsKey(cellName) && !_assignedValues.Contains(cellName);
 
         internal void InheritFrom(VisioHyperlink source) {
             _inherits = true;
+            _inheritedRowName = RowName;
             if (IsInherited("Description")) _description = source._description;
             if (IsInherited("Address")) _address = source._address;
             if (IsInherited("SubAddress")) _subAddress = source._subAddress;
