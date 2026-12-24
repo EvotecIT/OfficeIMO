@@ -14,11 +14,18 @@ internal static class PdfPageText {
     /// <summary>Height of a line for each point of its size.</summary>
     private const double LineHeight = 1.6D;
 
+    /// <summary>Families that join Devanagari letters, which the broad Unicode fonts leave apart.</summary>
+    private const string JoiningFamilies = "Nirmala UI, Kohinoor Devanagari, Noto Sans Devanagari";
+
+    /// <summary>Common scripts that the document font lists have no family for on every system: Thai, Hebrew, Khmer and Burmese.</summary>
+    private const string OtherScripts = "Leelawadee UI, Noto Sans Thai, Noto Sans Hebrew, Khmer MN, Myanmar MN";
+
     /// <summary>Returns the size used, which is below the chosen one when the wording is long.</summary>
     internal static double AddPageNumbers(PdfDocument document, PdfPageNumberOptions options, OfficePageSelector? pages, CancellationToken cancellationToken = default) {
         options = options.Snapshot();
         PdfCreateOptions fonts = options.RenderingOptions ?? Fonts(options.Text) ?? new PdfCreateOptions();
-        int pageCount = document.Inspect().PageCount;
+        // Page geometry stays readable in a document that allows changes and denies copying.
+        int pageCount = document.GetPageLayouts(null, cancellationToken).Count;
         string total = ((long)options.StartNumber + pageCount - 1).ToString(CultureInfo.InvariantCulture);
         string Number(string number) => options.Text.Replace("{total}", total).Replace("{n}", number);
         // Every page gets the size that fits the longest wording, so numbers on equally wide pages look the same.
@@ -57,8 +64,9 @@ internal static class PdfPageText {
             if (!PdfWinAnsiEncoding.CanEncode(character, out _) && !missing.Contains(character)) missing.Add(character);
         }
         if (missing.Count == 0) return null;
-        const string Families = PdfCreateOptions.DefaultDocumentFontFamilyFallback + ", " + PdfCreateOptions.DefaultDocumentMultilingualFontFamilyFallback
-            + ", " + PdfCreateOptions.DefaultDocumentSymbolAndEmojiFontFamilyFallback;
+        const string Families = PdfCreateOptions.DefaultDocumentFontFamilyFallback + ", " + JoiningFamilies + ", "
+            + PdfCreateOptions.DefaultDocumentMultilingualFontFamilyFallback + ", " + OtherScripts + ", "
+            + PdfCreateOptions.DefaultDocumentSymbolAndEmojiFontFamilyFallback;
         var chosen = new List<PdfEmbeddedFontFallbackCandidate>();
         foreach (string name in Families.Split(',').Select(static name => name.Trim()).Distinct(StringComparer.OrdinalIgnoreCase)) {
             if (find(name) is not { } family) continue;
@@ -68,7 +76,8 @@ internal static class PdfPageText {
             chosen.Add(candidate);
             if (missing.Count == 0) break;
         }
-        var options = new PdfCreateOptions();
+        // Without the font's own shaping, Indic letters would stand apart instead of joining.
+        var options = new PdfCreateOptions { TextShapingMode = PdfTextShapingMode.OpenTypeLigatures };
         options.RegisterAutomaticFontFallbackCandidates(chosen, []);
         return options;
     }

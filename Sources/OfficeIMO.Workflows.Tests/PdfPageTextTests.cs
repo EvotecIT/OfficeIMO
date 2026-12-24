@@ -8,9 +8,8 @@ public sealed class PdfPageTextTests {
     [Fact]
     public void FontsAreChosenByTheTextAndNotByTheirPlaceInTheList() {
         PdfEmbeddedFontFamily latin = Font("RobotoFlex.ttf"), thai = Font("NotoSansThai-Regular.ttf");
-        // Every usual family is installed, and only the last one has Thai letters.
-        string last = PdfCreateOptions.DefaultDocumentMultilingualFontFamilyFallback.Split(',').Last().Trim();
-        PdfEmbeddedFontFamily Find(string name) => name == last ? thai : latin;
+        // Every usual family is installed, and only one far down the list has Thai letters.
+        PdfEmbeddedFontFamily Find(string name) => name == "Noto Sans Thai" ? thai : latin;
 
         Assert.Null(PdfPageText.Fonts("Page {n} – Café", Find));
         Assert.Equal(1, PdfPageText.Fonts("หน้า {n}", Find)!.EmbeddedFontFallbacks!.Candidates.Count);

@@ -500,13 +500,16 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         PdfDocumentPreflight preflight = PdfDocument.Preflight(bytes, loadOptions, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         PdfDocumentInfo? info = preflight.DocumentInfo;
+        int pageCount = info?.PageCount ?? 0;
         PdfRepairReport? repairs = null;
         var diagnostics = new List<string>(preflight.Diagnostics);
         if (preflight.CanRead) {
             try {
-                PdfAnalysisReport analysis = PdfDocument.Load(bytes, loadOptions)
-                    .Analyze(PdfComplianceProfile.None, cancellationToken);
+                PdfDocument document = PdfDocument.Load(bytes, loadOptions);
+                if (info is null) pageCount = document.GetPageLayouts(null, cancellationToken).Count;
+                PdfAnalysisReport analysis = document.Analyze(PdfComplianceProfile.None, cancellationToken);
                 info = analysis.Info;
+                pageCount = info.PageCount;
                 repairs = analysis.Repair;
                 diagnostics.AddRange(repairs.Diagnostics.Select(static item => item.Message));
             } catch (Exception ex) when (ex is not OperationCanceledException and not OutOfMemoryException and not StackOverflowException) {
@@ -517,7 +520,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         PdfDocumentSecurityInfo security = info?.Security ?? preflight.Probe.Security;
         return new PdfHealthSnapshot(
             bytes.LongLength,
-            info?.PageCount ?? 0,
+            pageCount,
             info?.EffectiveVersion ?? info?.HeaderVersion,
             preflight.CanRead,
             preflight.CanRewrite,
@@ -595,8 +598,10 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                     PdfDocument document = await PdfDocument
                         .LoadAsync(stagingPath, loadOptions, cancellationToken)
                         .ConfigureAwait(false);
-                    PdfDocumentInfo info = document.Inspect(loadOptions, cancellationToken);
-                    if (info.PageCount == 0) throw new InvalidOperationException("Generated PDF has no pages.");
+                    // An edited copy can deny the copying permission that a full inspection needs.
+                    PdfDocumentViewInfo view = document.InspectForViewing(loadOptions, cancellationToken);
+                    int pageCount = view.CanExtractContent ? document.Inspect(loadOptions, cancellationToken).PageCount : view.Pages.Count;
+                    if (pageCount == 0) throw new InvalidOperationException("Generated PDF has no pages.");
                     break;
                 }
             case ".doc":

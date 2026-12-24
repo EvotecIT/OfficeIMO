@@ -95,6 +95,28 @@ public sealed class PdfEditCommandTests : IDisposable {
         Assert.Equal((int)OfficeImoToolExitCode.Usage, unguarded.Exit);
     }
 
+    [Theory]
+    [InlineData("page-numbers", true)]
+    [InlineData("watermark", true)]
+    [InlineData("crop", true)]
+    [InlineData("protect", false)] // Only the owner may change the protection.
+    [InlineData("repair", false)] // Nothing is damaged.
+    public async Task ACopyThatDeniesCopyingStillTakesTheChangesItAllows(string command, bool allowed) {
+        string locked = Path("locked.pdf"), output = Path("edited.pdf"), open = Variable("reader-secret"), owner = Variable("owner-secret");
+        await Succeeds("protect", Source(2), "--output", locked, "--open-password-env", open, "--permissions-password-env", owner, "--deny", "copying");
+        string[] settings = command switch {
+            "watermark" => ["--text", "DRAFT"], "crop" => ["--margin", "10"], "protect" => ["--open-password-env", owner], _ => []
+        };
+
+        var result = await Run([command, locked, "--output", output, "--password-env", open, .. settings]);
+
+        Assert.True(result.Exit == 0 == allowed, result.Output + result.Error);
+        Assert.Equal(allowed, File.Exists(output));
+        if (!allowed) return;
+        PdfDocumentSecurityInfo security = PdfDocument.Load(output, new PdfLoadOptions { Password = "reader-secret" }).InspectForViewing().Security;
+        Assert.False(security.AllowedStandardPermissions!.Value.HasFlag(PdfStandardPermissions.CopyContents));
+    }
+
     [Fact]
     public async Task EditsThatWouldBreakASignatureAreRefused() {
         string signed = Path("signed.pdf"), password = Variable("open-secret");
