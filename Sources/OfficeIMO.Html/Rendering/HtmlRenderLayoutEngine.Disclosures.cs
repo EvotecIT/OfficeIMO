@@ -24,7 +24,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || style.Display != "list-item" && style.DisplayWasSpecified
             || style.ListStyleType == "none" && (_styleResolver.IsPropertyAuthored(summary, "list-style") || _styleResolver.IsPropertyAuthored(summary, "list-style-type"))
             || _generatedContent.Suppresses(summary, HtmlPseudoElementKind.Marker)) return null;
+        if (_generatedContent.TryGetContent(summary, HtmlPseudoElementKind.Marker, out HtmlGeneratedContent authored))
+            return authored.Text.Length == 0 ? null : new HtmlListMarker(ApplyTextTransform(authored.Text, style), style, "inside");
         double size = style.Font.Size;
+        if (size <= 0D) return null;
         double side = size * 0.66D, depth = size * 0.54D;
         bool open = details.HasAttribute("open");
         bool rightToLeft = string.Equals(style.Direction, "rtl", StringComparison.OrdinalIgnoreCase);
@@ -39,5 +42,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (style.PaintVisible) visuals.Add(new HtmlRenderShape(triangle, rightToLeft ? size - (open ? side : depth) : 0D, 0D, 0, source: "list-marker"));
         var block = new HtmlRenderFlowBlock(size, size * 0.68D, visuals, HtmlPageBreakTarget.None, HtmlPageBreakTarget.None, true, "list-marker");
         return new HtmlListMarker(string.Empty, style, "inside", block);
+    }
+
+    /// <summary>A marker followed by block content, such as a heading, stands on a line of its own above it.</summary>
+    private HtmlRenderFlowBlock? CreateDisclosureMarkerLine(IElement summary, HtmlRenderBoxStyle style, double contentWidth) {
+        HtmlListMarker? marker = ResolveDisclosureMarker(summary, style);
+        if (marker == null) return null;
+        HtmlInlineLayout line = LayoutInlineRuns(new List<HtmlInlineRun> { CreateListMarkerRun(marker, summary) }, contentWidth, style, summary);
+        return line.Height <= 0D ? null : new HtmlRenderFlowBlock(contentWidth, line.Height, line.Visuals,
+            HtmlPageBreakTarget.None, HtmlPageBreakTarget.None, true, "list-marker");
     }
 }

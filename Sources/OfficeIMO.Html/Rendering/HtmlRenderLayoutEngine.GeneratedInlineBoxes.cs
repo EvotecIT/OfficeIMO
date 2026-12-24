@@ -10,7 +10,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         string? link,
         string source,
         double containingWidth, int? semanticSourceOrder = null) {
-        style = AlignGeneratedFlexText(style);
         var runs = new List<HtmlInlineRun>();
         AddGeneratedInlineFragments(content, element, style, link, source, containingWidth, 0D, 0D, runs,
             insideGeneratedBox: true, semanticSourceOrder: semanticSourceOrder);
@@ -20,25 +19,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (style.ExplicitWidth.HasValue) {
             boxWidth = ResolveBoxWidth(availableWidth, style);
         } else {
-            var intrinsic = new List<IntrinsicTextRun> { IntrinsicTextRun.ParagraphStart(style) };
-            foreach (HtmlInlineRun run in runs) {
-                if (run.AtomicBlock != null) intrinsic.Add(IntrinsicTextRun.Replaced(run.AtomicBlock.Width, run.Style));
-                else if (run.Text.Length > 0) intrinsic.Add(new IntrinsicTextRun(run.Text, run.Style));
-            }
-            IReadOnlyList<IntrinsicTextRun> normalized = NormalizeIntrinsicTextRuns(intrinsic);
-            double contentWidth = Math.Min(MeasureMaxContentRuns(normalized),
-                Math.Max(MeasureMinContentRuns(normalized), Math.Max(1D, availableWidth - style.HorizontalInsets)));
+            double contentWidth = MeasureGeneratedShrinkToFitWidth(runs, style, Math.Max(1D, availableWidth - style.HorizontalInsets));
             // Reuse the normal width constraints after resolving auto to its shrink-to-fit width.
             HtmlRenderBoxStyle sized = style.Clone();
             SetPositionedExplicitWidth(sized, contentWidth + style.HorizontalInsets + style.MarginLeft + style.MarginRight);
             boxWidth = ResolveBoxWidth(availableWidth, sized);
         }
 
-        HtmlInlineLayout inline = LayoutInlineRuns(runs, Math.Max(1D, boxWidth - style.HorizontalInsets), style, element);
+        HtmlInlineLayout inline = LayoutGeneratedBoxContent(runs, Math.Max(1D, boxWidth - style.HorizontalInsets), style, element, out double itemOffset);
         double boxHeight = ResolveBoxHeight(inline.Height, boxWidth, style);
         var visuals = new List<HtmlRenderVisual>();
         AddGeneratedBoxPaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element, source);
-        double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft;
+        double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft + itemOffset;
         double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop
             + ResolveGeneratedFlexCrossOffset(style, boxHeight - style.VerticalInsets - inline.Height);
         var contentVisuals = new List<HtmlRenderVisual>();

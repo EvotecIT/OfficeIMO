@@ -149,6 +149,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 inheritedFloats,
                 EstablishesFloatContainingBlock(style) ? null : childContentFloats, contentFloats).ToList()
             : new List<HtmlRenderFlowBlock>();
+        if (tag == "summary" && children.Count > 0 && CreateDisclosureMarkerLine(element, style, childContainingWidth) is { } markerLine)
+            children.Insert(0, markerLine);
         if (usesBlockFormatting && _inlineFloatOverhangs.ContainsKey(element)
             && (children.Count != 1 || children[0].OwnerElement != null)) {
             // An earlier inline run does not establish a float overhang for the

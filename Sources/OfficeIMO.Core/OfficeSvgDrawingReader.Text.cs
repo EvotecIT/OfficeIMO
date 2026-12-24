@@ -233,7 +233,7 @@ public static partial class OfficeSvgDrawingReader {
         if (positioning == null || !positioning.RequiresPerCharacterRuns) {
             double rotation = positioning?.Apply(ref cursor, viewX, viewY) ?? 0D;
             double width = MeasureSvgText(text, fontSize, style, fonts, out IOfficeFontProgram? fontProgram, references.CancellationToken);
-            double baseline = ResolveTextBaseline(cursor.Baseline, fontSize, style.DominantBaseline) - baselineShift;
+            double baseline = ResolveTextBaseline(cursor.Baseline, fontSize, style.AlignmentBaseline ?? style.DominantBaseline) - baselineShift;
             runs.Add(new SvgTextRun(text, cursor.X, baseline, width, fontSize, cursor.Chunk, style.TextAnchor, style, transform, fontProgram, rotation));
             cursor.X += width;
             cursor.HasText = true;
@@ -247,7 +247,7 @@ public static partial class OfficeSvgDrawingReader {
             }
             double rotation = positioning.Apply(ref cursor, viewX, viewY);
             double width = MeasureSvgText(glyph, fontSize, style, fonts, out IOfficeFontProgram? fontProgram, references.CancellationToken);
-            double baseline = ResolveTextBaseline(cursor.Baseline, fontSize, style.DominantBaseline) - baselineShift;
+            double baseline = ResolveTextBaseline(cursor.Baseline, fontSize, style.AlignmentBaseline ?? style.DominantBaseline) - baselineShift;
             runs.Add(new SvgTextRun(
                 glyph, cursor.X, baseline, width, fontSize, cursor.Chunk, style.TextAnchor,
                 style, transform, fontProgram, rotation));
@@ -403,6 +403,19 @@ public static partial class OfficeSvgDrawingReader {
             run.HasExplicitAdvance = true;
         }
         cursor.X = origin + ((cursor.X - origin) * scale);
+    }
+
+    private static bool TryParseSvgBaseline(string value, out SvgDominantBaseline baseline) {
+        baseline = SvgDominantBaseline.Alphabetic;
+        switch (value.ToLowerInvariant()) {
+            case "auto" or "alphabetic": return true;
+            case "hanging": baseline = SvgDominantBaseline.Hanging; return true;
+            case "text-before-edge": baseline = SvgDominantBaseline.TextBeforeEdge; return true;
+            case "middle": baseline = SvgDominantBaseline.Middle; return true;
+            case "central": baseline = SvgDominantBaseline.Central; return true;
+            case "text-after-edge" or "ideographic": baseline = SvgDominantBaseline.TextAfterEdge; return true;
+            default: return false;
+        }
     }
 
     private static double ResolveTextBaseline(double authoredY, double fontSize, SvgDominantBaseline baseline) {

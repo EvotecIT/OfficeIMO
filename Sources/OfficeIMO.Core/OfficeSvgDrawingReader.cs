@@ -1199,6 +1199,8 @@ public static partial class OfficeSvgDrawingReader {
         // unicode-bidi CSS property itself is non-inherited.
         result.AncestorPlaintextBidi = inherited.AncestorPlaintextBidi || inherited.PlaintextBidi;
         result.PlaintextBidi = false;
+        result.InheritedAlignmentBaseline = inherited.AlignmentBaseline;
+        result.AlignmentBaseline = null;
         ApplyProperty("color", element.Attribute("color")?.Value, paintServers, ref result, ref unsupported);
         string? styleText = element.Attribute("style")?.Value;
         string[] declarations = string.IsNullOrWhiteSpace(styleText) ? Array.Empty<string>() : styleText!.Split(';');
@@ -1494,16 +1496,13 @@ public static partial class OfficeSvgDrawingReader {
                 break;
             case "alignment-baseline":
                 // Browsers place a text element by its alignment-baseline as they do by its dominant-baseline.
-                if (normalized.ToLowerInvariant() is "auto" or "baseline" or "inherit" or "initial" or "unset") break;
-                goto case "dominant-baseline";
+                if (normalized.Equals("inherit", StringComparison.OrdinalIgnoreCase)) style.AlignmentBaseline = style.InheritedAlignmentBaseline;
+                else if (normalized.ToLowerInvariant() is "auto" or "baseline" or "initial" or "unset") style.AlignmentBaseline = null;
+                else if (TryParseSvgBaseline(normalized, out SvgDominantBaseline alignmentBaseline)) style.AlignmentBaseline = alignmentBaseline;
+                else unsupported++;
+                break;
             case "dominant-baseline":
-                string baseline = normalized.ToLowerInvariant();
-                if (baseline is "auto" or "alphabetic") style.DominantBaseline = SvgDominantBaseline.Alphabetic;
-                else if (baseline == "hanging") style.DominantBaseline = SvgDominantBaseline.Hanging;
-                else if (baseline == "text-before-edge") style.DominantBaseline = SvgDominantBaseline.TextBeforeEdge;
-                else if (baseline == "middle") style.DominantBaseline = SvgDominantBaseline.Middle;
-                else if (baseline == "central") style.DominantBaseline = SvgDominantBaseline.Central;
-                else if (baseline is "text-after-edge" or "ideographic") style.DominantBaseline = SvgDominantBaseline.TextAfterEdge;
+                if (TryParseSvgBaseline(normalized, out SvgDominantBaseline dominantBaseline)) style.DominantBaseline = dominantBaseline;
                 else unsupported++;
                 break;
             case "baseline-shift":
@@ -1865,6 +1864,9 @@ public static partial class OfficeSvgDrawingReader {
         internal bool InheritedPlaintextBidi;
         internal bool AncestorPlaintextBidi;
         internal SvgDominantBaseline DominantBaseline;
+        /// <summary>The element's own alignment-baseline, which its children do not inherit.</summary>
+        internal SvgDominantBaseline? AlignmentBaseline;
+        internal SvgDominantBaseline? InheritedAlignmentBaseline;
         internal SvgBaselineShift BaselineShift;
         internal SvgWritingMode WritingMode;
         internal SvgTextOrientation TextOrientation;

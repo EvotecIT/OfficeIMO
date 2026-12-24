@@ -668,12 +668,26 @@ public class DrawingSvgReaderTests {
     [Theory]
     [InlineData("dominant-baseline='middle'", 2.6D)]
     [InlineData("alignment-baseline='middle'", 2.6D)]
+    [InlineData("style='alignment-baseline:middle'", 2.6D)]
     [InlineData("dominant-baseline='central'", 3.5D)]
     [InlineData("style='dominant-baseline:hanging'", 7.2D)]
     [InlineData("dominant-baseline='text-before-edge'", 9.05D)]
     public void SvgReaderPlacesTheRequestedBaselineOfTheTextOnItsPosition(string attribute, double expectedOffset) {
         double Baseline(string value) {
             string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60'><text x='5' y='30' font-size='10' " + value + ">Label</text></svg>";
+            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out _));
+            return Assert.Single(SvgTestScene.Content(drawing!).Elements.OfType<OfficeDrawingText>()).Y;
+        }
+
+        Assert.Equal(expectedOffset, Baseline(attribute) - Baseline(string.Empty), 6);
+    }
+
+    [Theory]
+    [InlineData("alignment-baseline='middle'", 0D)]
+    [InlineData("dominant-baseline='middle'", 2.6D)]
+    public void SvgReaderInheritsOnlyTheDominantBaseline(string attribute, double expectedOffset) {
+        double Baseline(string value) {
+            string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60'><g " + value + "><text x='5' y='30' font-size='10'>Label</text></g></svg>";
             Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out _));
             return Assert.Single(SvgTestScene.Content(drawing!).Elements.OfType<OfficeDrawingText>()).Y;
         }

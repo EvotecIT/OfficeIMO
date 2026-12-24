@@ -444,7 +444,6 @@ internal sealed partial class HtmlRenderStyleResolver {
         if (!pseudoElement) ApplyDefaultMargins(tag, fontSize, style);
         if (!pseudoElement) ApplyTableDefaults(element, physicalComputed, parent, style);
         ApplyBoxValues(physicalComputed, containingWidth, fontSize, style);
-        if (!pseudoElement && tag == "hr") ApplyRuleDefaults(element, physicalComputed, style);
         if (!pseudoElement && tag == "table" && !HasAuthoredValue(physicalComputed, "margin-bottom") && IsInsideTableCell(element)) style.MarginBottom = 0D;
         if (!pseudoElement && tag == "table"
             && string.Equals(element.GetAttribute("align")?.Trim(), "center", StringComparison.OrdinalIgnoreCase)) {
@@ -456,6 +455,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         ApplyReplacedElementValues(computed, fontSize, style);
         if (declarationFacts.HasPaintState || _options.MaxTextShadowLayers <= 0)
             ApplyPaint(element, computed, style, pseudoElement);
+        if (!pseudoElement && tag == "hr") ApplyRuleDefaults(element, physicalComputed, style);
         ApplyInheritedTextShadows(computed, style, parent);
         if (style.OutlineColorInvert) {
             OfficeColor backdrop = style.BackgroundColor ?? parent?.BackgroundColor ?? OfficeColor.White;

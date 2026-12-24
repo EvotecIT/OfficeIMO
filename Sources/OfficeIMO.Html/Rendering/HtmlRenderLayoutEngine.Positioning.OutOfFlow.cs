@@ -422,6 +422,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (ReferenceEquals(request.Element, _document.DocumentElement) && style.Display == "block")
             style.Display = "flow-root";
         style.Position = "static";
+        style.IsPositionedLayer = true;
         style.ZIndex = "auto";
         HtmlRenderFlowBlock block = LayoutElementWithoutEditableRegionMarker(
             request.Element, Math.Max(1D, outerWidth), style, parentStyle, request.Depth, continuationTarget, continuationCharacters, pageBoundary);

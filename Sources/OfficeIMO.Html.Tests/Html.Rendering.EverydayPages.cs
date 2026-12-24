@@ -36,6 +36,66 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
+    [InlineData("border-bottom:1px solid #ff0000", "border-bottom,border-top")]
+    [InlineData("border-width:0 0 1px", "border-bottom")]
+    [InlineData("border:none", "")]
+    [InlineData("background:none", "border-top")]
+    [InlineData("background:transparent", "border-top")]
+    [InlineData("height:2px;background:#ff0000", "")]
+    [InlineData("border-style:none none solid", "border-bottom")]
+    public void HorizontalRule_KeepsItsDefaultLineOnlyWhereTheTopBorderIsNotStyled(string style, string expected) {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><hr id='rule' style='" + style + "'>", 400D);
+
+        string[] sides = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderShape>()
+            .Where(shape => shape.Source?.StartsWith("hr#rule:border-", StringComparison.Ordinal) == true)
+            .Select(shape => shape.Source!.Substring("hr#rule:".Length)).Distinct().OrderBy(side => side, StringComparer.Ordinal).ToArray();
+        Assert.Equal(expected, string.Join(",", sides));
+    }
+
+    [Theory]
+    [InlineData("", "Title", true)]
+    [InlineData("", "<h3>Title</h3>", true)]
+    [InlineData("summary::marker{content:''}", "Title", false)]
+    [InlineData("summary{font-size:0}", "<span style='font-size:16px'>Title</span>", false)]
+    public void DisclosureTriangle_FollowsTheSummary(string css, string summary, bool triangle) {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><style>" + css + "</style><details><summary>" + summary + "</summary>Body</details>", 400D);
+
+        HtmlRenderVisual[] visuals = EnumerateRenderVisuals(rendered.Pages[0].Scene).ToArray();
+        Assert.Equal("Title", Assert.Single(visuals.OfType<HtmlRenderText>()).Text);
+        Assert.Equal(triangle, visuals.OfType<HtmlRenderShape>().Any(shape => shape.Shape.Kind == OfficeShapeKind.Polygon));
+    }
+
+    [Theory]
+    [InlineData("position:absolute;width:200px", "absolute", 10D)]
+    [InlineData("position:absolute;width:200px", "fixed", null)]
+    [InlineData("position:relative;width:200px", "absolute", 10D)]
+    [InlineData("width:200px", "absolute", null)]
+    public void OutOfFlowGeneratedBox_TakesNoSpaceFromFlexItems(string container, string position, double? barX) {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><style>body{margin:0}#row{display:flex;" + container + "}"
+            + "#row::before{content:'';position:" + position + ";left:10px;top:0;width:50px;height:4px;background:#ff0000}</style><div id='row'><p style='margin:0'>Text</p></div>", 400D);
+
+        HtmlRenderVisual[] visuals = EnumerateRenderVisuals(rendered.Pages[0].Scene).ToArray();
+        Assert.InRange(Assert.Single(visuals.OfType<HtmlRenderText>()).X, 0D, 1D);
+        double[] bars = visuals.OfType<HtmlRenderShape>().Where(shape => shape.Shape.FillColor == OfficeColor.FromRgb(255, 0, 0)).Select(shape => shape.X).ToArray();
+        Assert.Equal(barX.HasValue ? new[] { barX.Value } : Array.Empty<double>(), bars);
+    }
+
+    [Fact]
+    public void GeneratedFlexItem_GrowsToItsShareAndKeepsItsTextAlignment() {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><style>body{margin:0}#line{display:flex;width:100px}"
+            + "#line::before{content:'';width:10px;height:2px;flex-grow:1;background:#ff0000}"
+            + "#text::before{content:'WWWW\\A i';white-space:pre;display:flex;justify-content:flex-start;text-align:right}</style>"
+            + "<div id='line'></div><div id='text'></div>", 400D);
+
+        HtmlRenderVisual[] visuals = EnumerateRenderVisuals(rendered.Pages[0].Scene).ToArray();
+        Assert.Equal(100D, Assert.Single(visuals.OfType<HtmlRenderShape>(), shape => shape.Shape.FillColor == OfficeColor.FromRgb(255, 0, 0)).Width, 2);
+        HtmlRenderText wide = Assert.Single(visuals.OfType<HtmlRenderText>(), text => text.Text.Trim() == "WWWW");
+        HtmlRenderText narrow = Assert.Single(visuals.OfType<HtmlRenderText>(), text => text.Text.Trim() == "i");
+        Assert.InRange(wide.X, 0D, 1D);
+        Assert.True(narrow.X > wide.X + 20D && narrow.X < 200D);
+    }
+
+    [Theory]
     [InlineData("top:5px;right:10px;width:20px;height:8px", 70D, 5D, 20D, 8D)]
     [InlineData("top:0;left:0;width:4px;height:100%", 0D, 0D, 4D, 60D)]
     [InlineData("inset:10px", 10D, 10D, 80D, 40D)]
