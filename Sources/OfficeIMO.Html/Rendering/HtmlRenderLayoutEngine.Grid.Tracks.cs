@@ -246,7 +246,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         int depth) {
         List<GridIntrinsicContribution> contributions = CollectGridIntrinsicContributions(items, availableSize, gap, columnLineNames, rowLineNames, depth);
         var measurements = new Dictionary<FlexItem, (double Minimum, double Maximum)>();
-        List<double> sizes = ResolveGridIntrinsicTrackBases(tracks, contributions, availableSize, gap, includeFractionTracks: false, depth: depth, measurements: measurements);
+        List<double> sizes = ResolveGridIntrinsicTrackBases(tracks, contributions, availableSize, gap, includeFractionTracks: false, depth: depth, measurements: measurements, fractionsTakeSpanningItems: true);
         double trackSpace = Math.Max(0D, availableSize - gap * CountGridBaseGaps(tracks));
         GrowGridAutoTracks(tracks, contributions, sizes, availableSize, trackSpace, gap, depth, measurements);
         double fractionTotal = tracks.Where(track => !track.IsCollapsed && track.Kind == GridTrackKind.Fraction).Sum(track => track.Value);
@@ -273,9 +273,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         Dictionary<FlexItem, (double Minimum, double Maximum)> measurements) {
         if (!tracks.Any(track => !track.IsCollapsed && track.Kind == GridTrackKind.Auto)) return;
         double free = trackSpace - sizes.Sum();
-        if (free > 0.0001D && tracks.Any(track => !track.IsCollapsed && track.Kind == GridTrackKind.Fraction)) {
+        if (tracks.Any(track => !track.IsCollapsed && track.Kind == GridTrackKind.Fraction)) {
             List<double> minimums = ResolveGridIntrinsicTrackBases(tracks, contributions, availableSize, gap,
-                includeFractionTracks: true, depth: depth, minimumContribution: true, measurements: measurements, startingSizes: sizes);
+                includeFractionTracks: true, depth: depth, minimumContribution: true, measurements: measurements, startingSizes: sizes, fractionsTakeSpanningItems: true);
             for (int index = 0; index < tracks.Count; index++) {
                 if (tracks[index].Kind != GridTrackKind.Fraction || tracks[index].HasExplicitMinimum || minimums[index] <= sizes[index]) continue;
                 free -= minimums[index] - sizes[index];
@@ -284,7 +284,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         if (free <= 0.0001D) return;
         List<double> limits = ResolveGridIntrinsicTrackBases(tracks, contributions, availableSize, gap,
-            includeFractionTracks: false, depth: depth, autoTracksUseMaxContent: true, measurements: measurements);
+            includeFractionTracks: false, depth: depth, autoTracksUseMaxContent: true, measurements: measurements, fractionsTakeSpanningItems: true);
         var growing = Enumerable.Range(0, tracks.Count).Where(index => !tracks[index].IsCollapsed
             && tracks[index].Kind == GridTrackKind.Auto && limits[index] > sizes[index] + 0.0001D).ToList();
         while (free > 0.0001D && growing.Count > 0) {

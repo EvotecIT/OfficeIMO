@@ -115,6 +115,16 @@ public sealed partial class HtmlRenderingTests {
         Assert.InRange(textMiddle - lift - (box.Y + box.Height / 2D), -3D, 3D);
     }
 
+    [Theory]
+    [InlineData("<b style='grid-column:1/3'>A heading that is much longer than any label</b>", 40D)]
+    [InlineData("<div style='grid-column:1/3;width:200px'>fixed</div>", 40D)]
+    public void ItemsAcrossAnAutomaticAndAFractionalColumn_DoNotWidenTheAutomaticOne(string wide, double expected) {
+        HtmlRenderDocument rendered = RenderFlex("<div style='display:grid;grid-template-columns:auto 1fr;width:300px;font:10px Arial'>" + wide
+            + "<i style='display:block;width:40px'>label</i><span>value</span></div>", 400D);
+
+        Assert.Equal(expected, Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>(), text => text.Text == "value").X, 1);
+    }
+
     [Fact]
     public void RoundedOverflow_ClipsAChildThatFillsItsParent() {
         OfficeRasterImage raster = RasterizeDetails("<div style='display:flex;width:40px;height:40px;overflow:hidden;border-radius:20px'>"
