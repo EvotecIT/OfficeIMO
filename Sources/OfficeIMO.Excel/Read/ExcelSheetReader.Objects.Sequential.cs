@@ -208,7 +208,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => headerValues[c]?.ToString(), _opt.NormalizeHeaders);
+            var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => ExcelCellValueText.FormatHeader(headerValues[c], _opt.Culture), _opt.NormalizeHeaders);
             return GetTypedHeaderBindings<T>(headers, a1Range).Bindings;
         }
 

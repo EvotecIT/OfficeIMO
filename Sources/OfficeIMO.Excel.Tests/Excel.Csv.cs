@@ -9,6 +9,29 @@ using Xunit;
 namespace OfficeIMO.Excel.Tests;
 
 public class ExcelCsvExtensionsTests {
+    [Theory]
+    [InlineData(null, "1234.5", "03/05/2026 00:00:00")]
+    [InlineData("de-DE", "1234,5", "05.03.2026 00:00:00")]
+    public void NumberAndDateHeadersFollowTheExportCultureAndNotTheMachine(string? culture, string number, string date) {
+        CultureInfo machine = CultureInfo.CurrentCulture;
+        try {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fi-FI");
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Values");
+            sheet.Cell(1, 1).Value(1234.5);
+            sheet.Cell(1, 2).Value(new DateTime(2026, 3, 5));
+            sheet.Cell(2, 1).Value(2.5);
+            using var output = new MemoryStream();
+            sheet.SaveAsCsv(output, new ExcelCsvExportOptions {
+                Culture = culture == null ? null : CultureInfo.GetCultureInfo(culture), CsvSave = new CsvSaveOptions { Delimiter = ';' }
+            });
+            Assert.StartsWith(number + ";" + date, Encoding.UTF8.GetString(output.ToArray()).TrimStart('\uFEFF'));
+            Assert.Equal(new[] { "1234.5", "03/05/2026 00:00:00" }, sheet.ReadRows().First().Keys);
+        } finally {
+            CultureInfo.CurrentCulture = machine;
+        }
+    }
+
     [Fact]
     public void TsvFilesConvertToWorkbooksWithQuotesAsData() {
         string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));

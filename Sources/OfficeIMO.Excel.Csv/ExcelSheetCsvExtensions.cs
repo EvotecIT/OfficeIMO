@@ -1,5 +1,6 @@
 using System.Data;
 using System.Data.Common;
+using System.Globalization;
 using OfficeIMO.Core.Internal;
 using OfficeIMO.Csv;
 using OfficeIMO.Excel;
@@ -188,6 +189,9 @@ public static class ExcelSheetCsvExtensions {
         var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, source.CancellationToken);
         try {
             ExcelReaderOptions effective = source.ForSheet(sheet.Name, options.Range, options.HasHeaderRow, linked.Token);
+            // The reader formats number and date headers, so they need the culture the writer gives the values.
+            if (effective.Culture.Equals(CultureInfo.InvariantCulture))
+                effective.Culture = options.CsvSave.Culture ?? options.Culture ?? effective.Culture;
             return sheet.CreateDataReader(effective).OwnLifetime(linked);
         } catch {
             linked.Dispose();

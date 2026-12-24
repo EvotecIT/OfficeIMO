@@ -311,6 +311,31 @@ public sealed class ConvertDocumentRuntimeWorkflowTests : IDisposable {
         Assert.False(File.Exists(output));
     }
 
+    [Theory]
+    [InlineData("@{ Culture = 'de-DE' }", "1,5")]
+    [InlineData("@{ xlsx = @{ Culture = 'de-DE' } }", "1,5")]
+    [InlineData("@{ Culture = 'pl-PL' }, @{ xlsx = @{ Culture = 'en-US' } }", "1.5")]
+    public void CultureInOptionTablesReachesTheFilesThatFormatValues(string options, string expected) {
+        string folder = Directory.CreateDirectory(Path.Combine(_root, "culture")).FullName, destination = Path.Combine(_root, "converted");
+        using (var workbook = OfficeIMO.Excel.ExcelDocument.Create()) {
+            workbook.AddSheet("Values").Cell(1, 1).Value(1.5);
+            workbook.Save(Path.Combine(folder, "values.xlsx"));
+        }
+        // Word to PDF formats no values and refuses a culture on its own, so the batch must not hand it one.
+        using (var word = WordDocument.Create()) { word.AddParagraph("Text"); word.Save(Path.Combine(folder, "text.docx")); }
+        using var runspace = Open();
+        using var shell = PowerShell.Create();
+        shell.Runspace = runspace;
+        shell.AddScript("Convert-OfficeDocument -Path '" + folder + "' -To Pdf -OutputDirectory '" + destination + "' -Options " + options + " -ErrorAction Stop");
+
+        shell.Invoke();
+
+        Assert.False(shell.HadErrors, Errors(shell));
+        Assert.True(File.Exists(Path.Combine(destination, "text.pdf")));
+        using var pdf = PdfDocument.Load(Path.Combine(destination, "values.pdf"));
+        Assert.Contains(expected, pdf.ExtractText());
+    }
+
     private static Runspace Open() {
         var state = InitialSessionState.CreateDefault();
         state.ImportPSModule(new[] { typeof(ConvertOfficeDocumentCommand).Assembly.Location });

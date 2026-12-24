@@ -78,6 +78,23 @@ public sealed class OpenDocumentPdfConversionContracts {
     }
 
     [Fact]
+    public void OdsValuesFollowTheCultureInPdfAndImages() {
+        OdsDocument source = OdsDocument.Create();
+        source.AddSheet("Values").Cell(0, 0).Value(1.5);
+        var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+
+        Assert.Contains("1.5", Text(null));
+        Assert.Contains("1,5", Text(german));
+        Assert.Contains("1,5", Encoding.UTF8.GetString(source.ToImages(new OdsImageExportOptions {
+            Format = OfficeImageExportFormat.Svg, Culture = german })[0].Bytes));
+
+        string Text(System.Globalization.CultureInfo? culture) {
+            using PdfDocument pdf = source.ToPdf(new OdsPdfExportOptions { Culture = culture });
+            return PdfDocument.Load(new System.IO.MemoryStream(pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }))).ExtractText();
+        }
+    }
+
+    [Fact]
     public void OdpFacadeUsesPowerPointPdfEngineAndKeepsAnimationLoss() {
         OdpDocument source = OdpDocument.Create();
         OdpSlide slide = source.AddSlide("Overview");

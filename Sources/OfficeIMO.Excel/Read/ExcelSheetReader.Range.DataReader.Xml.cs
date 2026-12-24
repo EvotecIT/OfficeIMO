@@ -133,7 +133,7 @@ namespace OfficeIMO.Excel {
                     }
 
                     _columnNames = headersInFirstRow
-                        ? ExcelHeaderNameHelper.BuildUniqueHeaders(fieldCount, c => GetHeaderText(headerValues, c), options.NormalizeHeaders)
+                        ? ExcelHeaderNameHelper.BuildUniqueHeaders(fieldCount, c => GetHeaderText(headerValues, c, options.Culture), options.NormalizeHeaders)
                         : CreateGeneratedColumnNames(fieldCount);
                     _columnTypes = CreateObjectColumnTypes(fieldCount);
                     _hasRows = _nextLogicalRow <= _lastRow;
@@ -699,9 +699,9 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            private static string? GetHeaderText(object?[]? headerValues, int ordinal) =>
+            private static string? GetHeaderText(object?[]? headerValues, int ordinal, CultureInfo culture) =>
                 headerValues != null && ordinal < headerValues.Length
-                    ? (headerValues[ordinal] is ExcelDataReaderDateSerial serial ? serial.MaterializeValue() : headerValues[ordinal])?.ToString() : null;
+                    ? ExcelCellValueText.FormatHeader(headerValues[ordinal] is ExcelDataReaderDateSerial serial ? serial.MaterializeValue() : headerValues[ordinal], culture) : null;
 
             private static string[] CreateGeneratedColumnNames(int fieldCount) {
                 var names = new string[fieldCount];

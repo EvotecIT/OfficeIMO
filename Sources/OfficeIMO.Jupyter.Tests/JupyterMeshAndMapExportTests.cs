@@ -104,6 +104,21 @@ public sealed class JupyterMeshAndMapExportTests {
         Assert.True(scatter.Descendants(svg + "line").Count() >= 19);
     }
 
+    [Theory]
+    [InlineData("""{"data":[{"type":"choropleth","locations":["POL"],"locationmode":"ISO-3","z":[12.5]}]}""", "Value: 12,5")]
+    [InlineData("""{"data":[{"type":"scatter3d","x":[0.25,1.5],"y":[0.5,2.5],"z":[0.75,3.5]}]}""", "x 0,25, y 0,5, z 0,75")]
+    public void MapAndSceneValuesFollowTheCulture(string specification, string expected) {
+        using var notebook = CreatePlotlyNotebook(specification);
+
+        string html = notebook.ToHtml(new JupyterHtmlExportOptions {
+            IncludeInteractiveCharts = true, Culture = System.Globalization.CultureInfo.GetCultureInfo("de-DE")
+        });
+
+        using var marks = JsonDocument.Parse(Regex.Match(html, "<template data-officeimo-chart-marks>([^<]+)</template>").Groups[1].Value);
+        Assert.Contains(marks.RootElement.EnumerateArray(), mark => mark[4].GetString()!.EndsWith(expected, StringComparison.Ordinal));
+        Assert.DoesNotMatch(@"\d\.\d", string.Concat(ExtractSvg(html).Descendants().Where(element => element.Name.LocalName == "text").Select(element => element.Value)));
+    }
+
     private static XDocument ExtractSvg(string html) {
         Match svg = Regex.Match(html, "data:image/svg\\+xml;base64,([^\"]+)\"");
         Assert.True(svg.Success);
