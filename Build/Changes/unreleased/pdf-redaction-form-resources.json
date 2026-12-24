@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Redacting a PDF no longer hangs when many placements of a form overlap the redacted area, or when unused forms share resources. Unused forms that refer back to each other no longer crash the process."
+}
