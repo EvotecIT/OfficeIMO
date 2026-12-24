@@ -11,6 +11,7 @@ internal static class MarkdownOrderedLists {
         StringBuilder? output = null;
         var copied = 0;
         var previousIsItem = false;
+        var insideList = false;
         var previousEnding = string.Empty;
         var position = 0;
         while (position < markdown.Length) {
@@ -20,7 +21,14 @@ internal static class MarkdownOrderedLists {
                 lineEnd = markdown.Length;
             }
 
-            var isItem = IsOrderedListLine(markdown.Substring(lineStart, lineEnd - lineStart));
+            var line = markdown.Substring(lineStart, lineEnd - lineStart);
+            var isIndented = line.StartsWith("    ", StringComparison.Ordinal) || line.StartsWith("\t", StringComparison.Ordinal);
+            if (!isIndented && !string.IsNullOrWhiteSpace(line)) {
+                insideList = IsOrderedListLine(line) || line.TrimStart()[0] is '-' or '*' or '+' || (insideList && line[0] == ' ');
+            }
+
+            // Four spaces outside a list make code, not a nested item.
+            var isItem = (insideList || !isIndented) && IsOrderedListLine(line);
             if (isItem && previousIsItem) {
                 output ??= new StringBuilder(markdown.Length + 32);
                 output.Append(markdown, copied, lineStart - copied).Append(previousEnding);

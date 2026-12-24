@@ -40,10 +40,6 @@ public static partial class MarkdownInputNormalizer {
         @"(?<=[\.\!\?\)\]])\s*(?=-\s*(?:\*\*[^\r\n]|[A-Z]{2,}\d+\b))",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
-    private static readonly Regex InlineCodeSpanRegex = new Regex(
-        "`([^`]+)`",
-        RegexOptions.CultureInvariant | RegexOptions.Compiled);
-
     private static readonly Regex SoftWrappedStrongRegex = new Regex(
         "\\*\\*(?<left>[^\\r\\n*]{1,80})\\r?\\n(?<right>[^\\r\\n*]{1,80})\\*\\*",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
@@ -280,12 +276,12 @@ public static partial class MarkdownInputNormalizer {
         }
 
         var code = new MarkdownInlineCodeProtector(value, protectUnclosed: isPartial);
-        value = code.Restore(MarkdownFence.ApplyTransformOutsideFencedCodeBlocks(code.Text, prose => {
+        value = MarkdownFence.ApplyTransformOutsideFencedCodeBlocks(code.Text, prose => {
             prose = isPartial ? NormalizePartialProse(prose, options) : NormalizeProse(prose, options);
             return options.SeparateOrderedListItems ? MarkdownOrderedLists.SeparateAdjacentOrderedListItems(prose) : prose;
-        }));
+        });
 
-        return isPartial ? value : NormalizeInlineCode(value, options);
+        return code.Restore(value, joinLines: options.NormalizeInlineCodeSpanLineBreaks && !isPartial);
     }
 
     // Receives the text between fenced blocks, with the content of inline code replaced by tokens.
@@ -516,30 +512,8 @@ public static partial class MarkdownInputNormalizer {
             });
         }
 
-        return value;
-    }
-
-    private static string NormalizeInlineCode(string value, MarkdownInputNormalizationOptions options) {
-        if (options.NormalizeInlineCodeSpanLineBreaks) {
-            value = MarkdownFence.ApplyTransformOutsideFencedCodeBlocks(value, prose => InlineCodeSpanRegex.Replace(prose, static match => {
-                var body = match.Groups[1].Value;
-                if (body.IndexOfAny(new[] { '\r', '\n' }) < 0) {
-                    return match.Value;
-                }
-
-                var compact = body.Replace("\r\n", " ")
-                    .Replace('\r', ' ')
-                    .Replace('\n', ' ')
-                    .Trim();
-                return compact.Length == 0 ? "``" : "`" + compact + "`";
-            }));
-        }
-
         if (options.NormalizeEscapedInlineCodeSpans) {
-            value = MarkdownFence.ApplyTransformOutsideFencedCodeBlocks(value, prose => EscapedInlineCodeSpanRegex.Replace(prose, static match => {
-                var body = match.Groups["code"].Value;
-                return body.Length == 0 ? "``" : "`" + body + "`";
-            }));
+            value = EscapedInlineCodeSpanRegex.Replace(value, static match => "`" + match.Groups["code"].Value + "`");
         }
 
         return value;

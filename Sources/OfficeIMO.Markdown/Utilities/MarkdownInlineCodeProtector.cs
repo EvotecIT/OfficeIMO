@@ -10,6 +10,7 @@ namespace OfficeIMO.Markdown;
 internal sealed class MarkdownInlineCodeProtector {
     private readonly List<string> _code = new();
     private readonly char _token;
+    private static readonly char[] LineEndings = { '\r', '\n' };
 
     /// <param name="markdown">Markdown text.</param>
     /// <param name="protectUnclosed">Whether a code span that never closes is protected up to the end of its paragraph.</param>
@@ -34,7 +35,9 @@ internal sealed class MarkdownInlineCodeProtector {
     /// <summary>The text with every code span replaced by a token.</summary>
     public string Text { get; }
 
-    public string Restore(string text) {
+    /// <param name="text">Text with tokens.</param>
+    /// <param name="joinLines">Whether code between single backticks is put back on one line.</param>
+    public string Restore(string text, bool joinLines = false) {
         if (_code.Count == 0) {
             return text;
         }
@@ -50,12 +53,18 @@ internal sealed class MarkdownInlineCodeProtector {
 
             // The token stands for the code including its backticks.
             output.Append(text, position, start - 1 - position);
-            output.Append(_code[int.Parse(text.Substring(start + 1, end - start - 1), NumberStyles.None, CultureInfo.InvariantCulture)]);
+            var code = _code[int.Parse(text.Substring(start + 1, end - start - 1), NumberStyles.None, CultureInfo.InvariantCulture)];
+            output.Append(joinLines ? JoinLines(code) : code);
             position = end + 2;
         }
 
         return output.Append(text, position, text.Length - position).ToString();
     }
+
+    private static string JoinLines(string code) =>
+        code[1] == '`' || code.IndexOfAny(LineEndings) < 0
+            ? code
+            : "`" + code.Substring(1, code.Length - 2).Replace("\r\n", " ").Replace('\r', ' ').Replace('\n', ' ').Trim() + "`";
 
     private string Protect(string text, bool protectUnclosed) {
         if (text.IndexOf('`') < 0) {

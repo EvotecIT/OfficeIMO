@@ -20,6 +20,8 @@ public class Markdown_Input_Normalizer_Tests {
     [InlineData("```\n- **CPU:** healthy\n#\n## Title\n```")]
     [InlineData("Run `x\n1. first\n2. second\nend`")]
     [InlineData("Run \\``x ->**label**`")]
+    [InlineData("Run ``x\n` y`` and ``use \\`x\\` here``")]
+    [InlineData("Text\n\n    1. a\n    2. b\n")]
     public void Normalize_LeavesCodeAlone(string markdown) {
         var options = new MarkdownInputNormalizationOptions()
             .ApplyPreset(MarkdownInputNormalizationPreset.IntelligenceXTranscript)

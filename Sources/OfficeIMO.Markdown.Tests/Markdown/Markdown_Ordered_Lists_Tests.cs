@@ -34,7 +34,8 @@ public sealed class MarkdownOrderedListsTests {
     [Theory]
     [InlineData("alpha\r\nbeta", "alpha\r\nbeta")]
     [InlineData("1. a\r\n2. b\r\n", "1. a\r\n\r\n2. b\r\n")]
-    public void SeparateOrderedListItems_KeepsLineEndings(string markdown, string expected) =>
+    [InlineData("- a\n    1. b\n    2. c", "- a\n    1. b\n\n    2. c")]
+    public void SeparateOrderedListItems_KeepsIndentationAndLineEndings(string markdown, string expected) =>
         Assert.Equal(expected, MarkdownInputNormalizer.Normalize(markdown, new MarkdownInputNormalizationOptions { SeparateOrderedListItems = true }));
 
     [Fact]
