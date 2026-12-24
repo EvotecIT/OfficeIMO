@@ -33,6 +33,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double nextTop = double.PositiveInfinity;
             bool intersectsFloat = false;
             foreach (HtmlFloatExclusion exclusion in activeFloats) {
+                if (exclusion.Width <= 0.01D) continue;
                 if (exclusion.Y >= top + extent - 0.0001D || exclusion.Bottom <= top + 0.0001D) continue;
                 intersectsFloat = true;
                 if (exclusion.Side == "left") left = Math.Max(left, exclusion.Right);
