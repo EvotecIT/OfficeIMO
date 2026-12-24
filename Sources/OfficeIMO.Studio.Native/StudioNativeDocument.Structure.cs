@@ -355,8 +355,7 @@ internal sealed partial class StudioNativeDocument {
     private async Task<(IReadOnlyList<string> Files, string? Notes)> ExportAsync(StudioNativeExport export, CancellationToken cancellationToken) {
         if (string.IsNullOrWhiteSpace(export.Path)) throw new ArgumentException("A destination is required.", nameof(export));
         string format = export.Format ?? string.Empty;
-        bool allowed = format == "text" ? _workspace.ViewInfo.CanExtractText : _workspace.ViewInfo.CanExtractContent;
-        if (!allowed) throw new NotSupportedException("This document doesn't allow its content to be copied.");
+        if (!_workspace.ViewInfo.CanExtractContent) throw new NotSupportedException("This document doesn't allow its content to be copied.");
         if (DocumentConversion.PdfTargets.ContainsKey(format)) {
             ConversionResult result = await DocumentConversion.ConvertPdfAsync(_workspace.CopyBytes(), _workspace.ReadOptions, format,
                 Path.GetFullPath(export.Path), cancellationToken).ConfigureAwait(false);
