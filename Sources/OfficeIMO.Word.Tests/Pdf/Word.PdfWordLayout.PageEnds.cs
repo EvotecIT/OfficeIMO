@@ -49,6 +49,16 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(10D, Left("IN") - Left("OUT"), 0.1D);
     }
 
+    // A cell whose end mark is left out of the row height gives an empty last paragraph no room.
+    [Fact]
+    public void SaveAsPdf_CellWithHiddenEndMarkLeavesOutItsEmptyLastParagraph() {
+        double Next(string properties) {
+            using PdfPigDocument pdf = Render(Table(200D, Row(Cell(200D, Exact("CELL", 20D) + "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"600\" w:lineRule=\"exact\"/></w:pPr></w:p>", properties))) + Exact("AFTER", 20D));
+            return Below(pdf.GetPage(1), "AFTER");
+        }
+        Assert.Equal(30D, Next("") - Next("<w:hideMark/>"), 0.1D);
+    }
+
     // A legacy check box is a square as large as a line of its font, not a character of another font.
     [Theory]
     [InlineData(0, 0)]

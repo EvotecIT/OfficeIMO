@@ -270,6 +270,10 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
+                // "Ignore the end of the cell in the row height": an empty last paragraph takes no room below the others.
+                if (i > 0 && i == cellElements.Count - 1 && cellElements[i - 1] is WordParagraph && !listMarker.HasValue &&
+                    HasNativeHiddenCellMark(cell) && GetNativeRuns(paragraph).Count == 0) continue;
+
                 if (runs.Count > 0) {
                     runs.Add(PdfCore.PdfTextRun.LineBreak());
                 }
