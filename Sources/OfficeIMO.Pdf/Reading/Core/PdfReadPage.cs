@@ -1062,11 +1062,12 @@ public sealed partial class PdfReadPage {
         string content,
         PdfDictionary? resources,
         List<string> unsupported,
-        HashSet<PdfStream> activeForms,
+        StreamScan scan,
         PageContentBudget pageContentBudget,
         PdfTextClippingBudget textClippingBudget,
         int contentNestingDepth = 0) {
         EnsureContentNestingBudget(contentNestingDepth);
+        var names = new HashSet<string>(StringComparer.Ordinal);
         foreach (var invocation in TextContentParser.ExtractFormInvocations(
                      content,
                      maxOperations: _limits.MaxContentOperations,
@@ -1077,11 +1078,12 @@ public sealed partial class PdfReadPage {
                      inlineImageComponentCount: name => GetDeclaredColorSpaceComponentCount(resources, name),
                      cancellationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested)) {
             pageContentBudget.CancellationToken.ThrowIfCancellationRequested();
-            if (!TryGetFormStream(resources, invocation.Name, out var formStream)) {
+            if (!names.Add(invocation.Name) || !TryGetFormStream(resources, invocation.Name, out var formStream)) {
                 continue;
             }
 
-            if (!activeForms.Add(formStream)) {
+            PdfDictionary? formResources = ResolveFormResources(formStream, resources);
+            if (!scan.TryEnter(formStream, formResources)) {
                 continue;
             }
 
@@ -1090,13 +1092,12 @@ public sealed partial class PdfReadPage {
                     continue;
                 }
 
-                var formResources = ResolveDictionary(formStream.Dictionary.Items.TryGetValue("Resources", out var resObj) ? resObj : null) ?? resources;
-                CollectUnsupportedFormFilters(PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream)), formResources, unsupported, activeForms, pageContentBudget, textClippingBudget, contentNestingDepth + 1);
+                CollectUnsupportedFormFilters(PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream)), formResources, unsupported, scan, pageContentBudget, textClippingBudget, contentNestingDepth + 1);
             } catch (OfficeLimitExceededException exception) when (PdfReadLimit.IsCallStackExhaustion(exception) && pageContentBudget.SkipsFormsBeyondStack) {
                 // A form nested deeper than this thread's stack allows is skipped; the rest of the content is kept.
                 pageContentBudget.RecordRenderDegradation(PdfRenderCapabilities.FormNestingStackId, invocation.Name);
             } finally {
-                activeForms.Remove(formStream);
+                scan.Leave();
             }
         }
     }
@@ -1438,7 +1439,9 @@ public sealed partial class PdfReadPage {
                     optionalContentVisibility.IsHidden(formOptionalContent)) {
                     continue;
                 }
-                var formResources = ResolveDictionary(formDict.Items.TryGetValue("Resources", out var resObj) ? resObj : null) ?? resources;
+                PdfDictionary? formResources = ResolveFormResources(formStream, resources);
+                if (onCompletedDrawingScope is null && inheritedActualTextState is null && !actualTextForms.ContainsKey(invocation.SourceOperatorIndex) &&
+                    IsRepeatedFormWithout(FormContents.Text, formStream, formResources, pageContentBudget)) continue;
                 PdfFontResourceSet formFontResources = _fontResourceCache.GetOrCreate(formResources, _objects,
                     staysInDocument: spans is PdfTextSpan.PlainBuffer);
                 var formDecoders = MergeDecoders(decoders, formFontResources.Decoders);
@@ -1721,7 +1724,8 @@ public sealed partial class PdfReadPage {
                     optionalContentVisibility.IsHidden(formOptionalContent)) {
                     continue;
                 }
-                var formResources = ResolveDictionary(formDict.Items.TryGetValue("Resources", out var resObj) ? resObj : null) ?? resources;
+                PdfDictionary? formResources = ResolveFormResources(formStream, resources);
+                if (IsRepeatedFormWithout(FormContents.Images, formStream, formResources, pageContentBudget)) continue;
                 Matrix2D formTransform = ApplyFormMatrix(invocationTransform, formDict);
                 cancellationCheck?.Invoke();
                 PdfContentSource formContent = WrapFormForReading(PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream)), formDict);
@@ -3137,6 +3141,7 @@ public sealed partial class PdfReadPage {
             CancellationToken.ThrowIfCancellationRequested();
             if (_decodedStreams is not null && _decodedStreams.TryGetValue(stream, out byte[]? cached)) {
                 Charge(cached.LongLength);
+                CountRepeatedRead();
                 return cached;
             }
 
