@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4753,
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf"],
+  "description": "Drop caps written as `::first-letter { float: left }` (or `right`) now float in HTML to PDF and image rendering: the first lines start at the top of the paragraph and wrap beside the letter, which keeps its padding, border, margin and background. Before, the letter stayed in the line and pushed the first line down."
+}

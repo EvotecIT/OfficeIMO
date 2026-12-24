@@ -42,7 +42,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             foreach (InlineFloatPlacement placement in floatPlacements) {
                 HtmlInlineRun run = placement.Run;
                 HtmlRenderFlowBlock block = run.FloatingBlock!;
-                RecordInlineOwnerGeometry(run, formattingContainer, placement.X, placement.Y, placement.Width, placement.Height, inlineBounds);
+                RecordInlineOwnerGeometry(run, formattingContainer, placement.X, placement.Y, placement.Width, placement.Height, inlineBounds,
+                    decorationFragment: !run.IsFirstLetter);
                 bool ownsAnchorFragment = AtomicRunOwnsAnchorFragment(run, block);
                 if (!ownsAnchorFragment) RecordInlineAnchorGeometry(run, formattingContainer, placement.X, placement.Y,
                     placement.Width, placement.Height, anchorBounds);
@@ -53,6 +54,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (run.Style.PaintVisible) {
                     foreach (HtmlRenderVisual visual in block.Visuals) {
                         HtmlRenderVisual floated = visual.Translate(placement.X, placement.Y, visuals.Count);
+                        if (run.PaintOffsetX != 0D || run.PaintOffsetY != 0D) {
+                            floated = floated.TranslateRelativePaint(run.PaintOffsetX, run.PaintOffsetY, visuals.Count);
+                        }
                         floated.PaintPhase = HtmlRenderPaintPhase.Float;
                         AddInlineOwnedVisual(
                             visuals,
@@ -68,7 +72,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         AddInlineOwnedVisual(
                             visuals,
                             ownedVisuals,
-                            new HtmlRenderShape(linkArea, placement.X, placement.Y, visuals.Count, run.LinkUri, run.Source),
+                            new HtmlRenderShape(linkArea, placement.X, placement.Y, visuals.Count, run.LinkUri, run.Source)
+                                .TranslateRelativePaint(run.PaintOffsetX, run.PaintOffsetY, visuals.Count),
                             run.OwnerElement,
                             formattingContainer);
                     }
