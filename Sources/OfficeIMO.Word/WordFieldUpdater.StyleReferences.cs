@@ -105,9 +105,12 @@ namespace OfficeIMO.Word {
         internal static void UpdateInsertedFields(WordDocument document, IReadOnlyCollection<OfficeXmlNode> beginRuns) {
             var state = new FieldEvaluationState(document);
             List<MutableFieldCandidate> candidates = EnumerateFields(document);
+            // The captions of a document mostly share one instruction.
+            var instructions = new Dictionary<string, WordFieldInventory.ParsedFieldInstruction>(StringComparer.Ordinal);
             foreach (MutableFieldCandidate candidate in SortFieldsForEvaluation(candidates)) {
                 bool inserted = beginRuns.Contains(candidate.AnchorElement);
-                WordFieldInventory.ParsedFieldInstruction parsed = WordFieldInventory.ParseInstruction(candidate.InstructionText);
+                if (!instructions.TryGetValue(candidate.InstructionText, out WordFieldInventory.ParsedFieldInstruction? parsed))
+                    instructions.Add(candidate.InstructionText, parsed = WordFieldInventory.ParseInstruction(candidate.InstructionText));
                 if (parsed.Diagnostics.Count > 0 || !inserted && parsed.FieldType != WordFieldType.Seq) continue;
                 if (TryEvaluate(document, candidate, parsed, state, DateTime.Now, out string? value, out WordFieldUpdateStatus status, out _, out _) &&
                     inserted && status == WordFieldUpdateStatus.Updated) {

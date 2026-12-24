@@ -27,12 +27,24 @@ internal sealed partial class WordPartView {
     }
 
     internal bool RemoveImageRelationship(string id) {
-        WordPartRelationship image = Relationships.FirstOrDefault(relationship => relationship.Id == id &&
-            relationship.Type == WordPackageView.ImageRelationshipType);
-        if (image.Target == null) return false;
-        RemoveOwnedInlineAssetRelationships(new HashSet<string>(StringComparer.Ordinal) { id });
-        Added(id);
+        // The relationships part is searched directly: a removal makes the list read from it out of date.
+        if (!RemoveOwnedPartRelationships(Package.OwnedPackage, PartName, link => link.Attribute("Id") == id &&
+            OfficeXmlNamespaces.NormalizeRelationshipType(link.Attribute("Type") ?? string.Empty) == WordPackageView.ImageRelationshipType)) return false;
+        Package.Document?._ownedModel?.MarkChanged();
+        _relationshipSnapshot = null;
         return true;
+    }
+
+    /// <summary>Removes a hyperlink relationship; one of another type with the id stays.</summary>
+    internal void RemoveHyperlinkRelationship(string id) {
+        OfficeOpcEditablePackage package = Package.OwnedPackage;
+        if (!package.PartExists(OfficeOpcPartNames.GetRelationshipsPartName(PartName))) return;
+        OfficeXmlTree tree = package.GetRelationships(PartName);
+        foreach (OfficeXmlNode link in new OfficeXmlNode(tree, tree.Root).Elements(OfficeXmlNamespaces.PackageRelationships, "Relationship")) {
+            if (link.Attribute("Id") != id) continue;
+            if (OfficeXmlNamespaces.NormalizeRelationshipType(link.Attribute("Type") ?? string.Empty) == WordPackageView.HyperlinkRelationshipType) link.Remove();
+            return;
+        }
     }
 
     internal static bool IsInlineAssetRelationship(string type) => type is
@@ -101,9 +113,11 @@ internal sealed partial class WordPartView {
         var candidateRelationships = new HashSet<string>(candidates.Values
             .Select(path => OfficeOpcPackage.GetPartIdentity(OfficeOpcPartNames.GetRelationshipsPartName(path))),
             OfficeAsciiIgnoreCaseComparer.Instance);
+        // Only a target that ends in a candidate's file name can protect one; resolving every other one is wasted.
+        var candidateNames = new HashSet<string>(candidates.Values.Select(FileName), OfficeAsciiIgnoreCaseComparer.Instance);
         foreach (string path in package.PartNames) {
             if (path.EndsWith(".rels", StringComparison.OrdinalIgnoreCase) &&
-                !candidateRelationships.Contains(OfficeOpcPackage.GetPartIdentity(path))) EnqueueTargets(path);
+                !candidateRelationships.Contains(OfficeOpcPackage.GetPartIdentity(path))) EnqueueTargets(path, candidateNames);
         }
 
         while (pending.Count > 0) {
@@ -119,13 +133,20 @@ internal sealed partial class WordPartView {
             package.DeletePart(part);
         }
 
-        void EnqueueTargets(string path) {
+        static string FileName(string path) => path.Substring(path.LastIndexOf('/') + 1);
+
+        void EnqueueTargets(string path, HashSet<string>? names = null) {
             if (!package.PartExists(path)) return;
             foreach (OfficeXmlNode link in RelationshipElements(package, path)) {
+                // A target with an escape, a query or another separator is resolved to be compared.
+                if (names != null && link.Attribute("Target") is { } raw && raw.IndexOfAny(TargetSyntax) < 0 && !raw.EndsWith(".", StringComparison.Ordinal) &&
+                    raw.Trim().Length == raw.Length && !names.Contains(FileName(raw))) continue;
                 if (InternalTarget(path, link) is { } target) pending.Enqueue(target);
             }
         }
     }
+
+    private static readonly char[] TargetSyntax = { '%', '?', '#', '\\' };
 
     private static IEnumerable<OfficeXmlNode> RelationshipElements(OfficeOpcEditablePackage package, string partName) {
         OfficeXmlTree tree = package.GetXml(partName);

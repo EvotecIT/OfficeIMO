@@ -223,15 +223,7 @@ namespace OfficeIMO.Word {
             WordPartView? part = string.IsNullOrEmpty(id) ? null : WordPackageView.PartContaining(_document, paragraph);
             ElementNode.Remove();
             // Relationships belong to an entire part. Retained compatibility markup can share the same ID.
-            if (part != null && !part.Root.DescendantElements().Any(node => node.Attribute(WordXml.R, "id") == id)) {
-                if (part.HyperlinkTarget(id) != null) {
-                    OfficeXmlTree tree = part.Package.OwnedPackage.GetRelationships(part.PartName);
-                    var root = new OfficeXmlNode(tree, tree.Root);
-                    OfficeXmlNode relationship = root.Elements(OfficeXmlNamespaces.PackageRelationships, "Relationship")
-                        .FirstOrDefault(candidate => candidate.Attribute("Id") == id);
-                    if (!relationship.IsNone) relationship.Remove();
-                }
-            }
+            if (part?.Root.Tree is { } story && !WordElementIndex.ReferencesRelationship(story, id!)) part.RemoveHyperlinkRelationship(id!);
 
             if (includingParagraph && !paragraph.Elements().Any(child => !child.Is(WordXml.W, "pPr")))
                 paragraph.Remove();

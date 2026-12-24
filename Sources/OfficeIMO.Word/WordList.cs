@@ -44,6 +44,24 @@ public sealed partial class WordList : WordElement {
         }
     }
 
+    private WordElementFeed _itemStyles;
+
+    /// <summary>
+    /// <see cref="IsToc"/> for the next item. While no item has a heading style, only styles set since the last call are
+    /// read, so adding items one at a time doesn't check every earlier one again.
+    /// </summary>
+    private bool HasHeadingItem() {
+        if (_listItems.Count == 0 || _listItems[_listItems.Count - 1].ParagraphNode.Tree is not { } tree) return IsToc;
+        string plain = GetListParagraphStyleId();
+        int first = _itemStyles.Advance(tree);
+        bool changed = first == 0;
+        for (int node = first; !changed && node < tree.NodeCount; node++)
+            changed = tree.IsElement(node, WList, "pStyle") && new OfficeXmlNode(tree, node).WVal() != plain;
+        if (!changed || !IsToc) return false;
+        _itemStyles = default;
+        return true;
+    }
+
     /// <summary>
     /// Gets all the list items associated with this WordList.
     /// </summary>

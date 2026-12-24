@@ -1,4 +1,5 @@
 using System.Net.Http;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     public partial class WordDocument {
@@ -66,26 +67,38 @@ namespace OfficeIMO.Word {
         /// <returns>The matching control or <c>null</c>.</returns>
         public T? GetContentControl<T>(string tagOrAlias, WordContentControlFormKey key = WordContentControlFormKey.TagThenAlias) where T : class {
             ArgumentNullException.ThrowIfNull(tagOrAlias);
-            var candidates = ContentControlCandidates(typeof(T)).ToArray();
             bool byTag = key != WordContentControlFormKey.Alias;
             bool byAlias = key != WordContentControlFormKey.Tag;
             bool aliasFirst = key == WordContentControlFormKey.Alias || key == WordContentControlFormKey.AliasThenTag;
             object? match = null;
-            if (!aliasFirst && byTag) match = candidates.FirstOrDefault(candidate => candidate.Tag == tagOrAlias).Control;
-            if (match == null && byAlias) match = candidates.FirstOrDefault(candidate => candidate.Alias == tagOrAlias).Control;
-            if (match == null && aliasFirst && byTag) match = candidates.FirstOrDefault(candidate => candidate.Tag == tagOrAlias).Control;
+            if (!aliasFirst && byTag) match = ContentControlCandidates(typeof(T), "tag", tagOrAlias).FirstOrDefault(candidate => candidate.Tag == tagOrAlias).Control;
+            if (match == null && byAlias) match = ContentControlCandidates(typeof(T), "alias", tagOrAlias).FirstOrDefault(candidate => candidate.Alias == tagOrAlias).Control;
+            if (match == null && aliasFirst && byTag) match = ContentControlCandidates(typeof(T), "tag", tagOrAlias).FirstOrDefault(candidate => candidate.Tag == tagOrAlias).Control;
             return (T?)match;
         }
 
-        private IEnumerable<(object? Control, string? Tag, string? Alias)> ContentControlCandidates(Type type) {
-            if (type == typeof(WordStructuredDocumentTag)) return StructuredDocumentTags.Select(control => ((object?)control, control.Tag, control.Alias));
-            if (type == typeof(WordCheckBox)) return CheckBoxes.Select(control => ((object?)control, control.Tag, control.Alias));
-            if (type == typeof(WordDatePicker)) return DatePickers.Select(control => ((object?)control, control.Tag, control.Alias));
-            if (type == typeof(WordDropDownList)) return DropDownLists.Select(control => ((object?)control, control.Tag, control.Alias));
-            if (type == typeof(WordComboBox)) return ComboBoxes.Select(control => ((object?)control, control.Tag, control.Alias));
-            if (type == typeof(WordPictureControl)) return PictureControls.Select(control => ((object?)control, control.Tag, control.Alias));
-            if (type == typeof(WordRepeatingSection)) return RepeatingSections.Select(control => ((object?)control, control.Tag, control.Alias));
+        /// <summary>The controls of a type in the body blocks that hold a control with the tag or alias.</summary>
+        private IEnumerable<(object? Control, string? Tag, string? Alias)> ContentControlCandidates(Type type, string attribute, string value) {
+            HashSet<OfficeXmlNode>? blocks = value.Length == 0 || WordFieldInventory.BodyNode(this).Tree is not { } tree ? null
+                : WordElementIndex.BlocksWithControl(tree, attribute, value);
+            if (type == typeof(WordStructuredDocumentTag)) return Find(section => section.GetStructuredControls(blocks), control => control.Tag, control => control.Alias);
+            if (type == typeof(WordCheckBox)) return Find(section => section.GetInlineControls(paragraph => paragraph.CheckBox, blocks), control => control.Tag, control => control.Alias);
+            if (type == typeof(WordDatePicker)) return Find(section => section.GetInlineControls(paragraph => paragraph.DatePicker, blocks), control => control.Tag, control => control.Alias);
+            if (type == typeof(WordDropDownList)) return Find(section => section.GetInlineControls(paragraph => paragraph.DropDownList, blocks), control => control.Tag, control => control.Alias);
+            if (type == typeof(WordComboBox)) return Find(section => section.GetInlineControls(paragraph => paragraph.ComboBox, blocks), control => control.Tag, control => control.Alias);
+            if (type == typeof(WordPictureControl)) return Find(section => section.GetInlineControls(paragraph => paragraph.PictureControl, blocks), control => control.Tag, control => control.Alias);
+            if (type == typeof(WordRepeatingSection)) return Find(section => section.GetInlineControls(paragraph => paragraph.RepeatingSection, blocks), control => control.Tag, control => control.Alias);
             throw new NotSupportedException(type.Name + " is not a Word content control type.");
+
+            List<(object? Control, string? Tag, string? Alias)> Find<TControl>(Func<WordSection, IEnumerable<TControl>> read,
+                Func<TControl, string?> tag, Func<TControl, string?> alias) where TControl : class {
+                var found = new List<(object? Control, string? Tag, string? Alias)>();
+                if (blocks is { Count: 0 }) return found;
+                using (UseBodySectionSnapshot()) {
+                    foreach (WordSection section in Sections) found.AddRange(read(section).Select(control => ((object?)control, tag(control), alias(control))));
+                }
+                return found;
+            }
         }
 
         /// <summary>

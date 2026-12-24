@@ -24,7 +24,7 @@ namespace OfficeIMO.Word {
         }
 
         private WordParagraph AddItemCore(string? text, int level, WordParagraph? wordParagraph, bool preferSuppliedReference) {
-            bool isHeadingList = _isToc || IsToc;
+            bool isHeadingList = _isToc || HasHeadingItem();
             int levelIndex = isHeadingList ? Math.Max(0, Math.Min(level, 8)) : level;
 
             string styleId = GetListParagraphStyleId();
@@ -195,18 +195,39 @@ namespace OfficeIMO.Word {
         private bool HasNumberingReferences() {
             if (_numberId <= 0) return false;
             foreach (var story in WordFieldInventory.EnumerateStories(_document)) {
-                foreach (OfficeXmlNode paragraph in WordFieldInventory.EnumerateFieldContent(story.Root)) {
-                    if (!WordParagraph.IsStoryParagraph(paragraph)) continue;
-                    OfficeXmlNode number = paragraph.WChild("pPr").WChild("numPr").WChild("numId");
-                    int? direct = number.WInt32("val");
-                    if (direct.HasValue) {
-                        if (direct.Value == _numberId) return true;
-                        continue;
-                    }
+                if (story.Root.Tree is not { } tree) continue;
+                foreach (OfficeXmlNode number in WordElementIndex.ReferencesToList(tree, _numberId)) {
+                    OfficeXmlNode properties = number.Parent.Parent;
+                    if (number.Parent.Is(WList, "numPr") && properties.Is(WList, "pPr") && WordParagraph.IsStoryParagraph(properties.Parent)) return true;
+                }
+            }
+            return IsUsedByStyles() && HasStyledItems();
+        }
 
-                    if (paragraph.Tree is { } tree && story.LocationKind != WordFieldLocationKind.Body)
-                        _document.RegisterRunningStory(story.PartUri, tree);
-                    if (WordListNumberingResolver.TryResolve(WordParagraph.Wrap(_document, paragraph), out var resolved) &&
+        /// <summary>Whether a paragraph can get the list from its style alone: the style names the list, or a list level names a style.</summary>
+        private bool IsUsedByStyles() {
+            WordPartView? main = WordPackageView.For(_document).Main;
+            foreach (string type in new[] { WordPackageView.StylesRelationshipType, WordPackageView.StylesWithEffectsRelationshipType }) {
+                if (main?.FirstPart(type)?.Root.Tree is { } styles && WordElementIndex.ReferencesToList(styles, _numberId).Count > 0) return true;
+            }
+            if (_document.GetNumberingNode(create: false).Tree is not { } numbering) return false;
+            // Definitions that share an identity are read as one.
+            string? identity = GetAbstractNum().ChildVal("nsid");
+            foreach (OfficeXmlNode linked in WordElementIndex.LevelsLinkedToStyles(numbering)) {
+                OfficeXmlNode definition = linked.Ancestor(WList, "abstractNum");
+                if (definition.IsNone ? linked.Ancestor(WList, "num").WInt32("numId") == _numberId
+                    : definition.WInt32("abstractNumId") == _abstractId || !string.IsNullOrEmpty(identity) && definition.ChildVal("nsid") == identity) return true;
+            }
+            return false;
+        }
+
+        private bool HasStyledItems() {
+            WordListNumberingResolver.StyleCatalog catalog = WordListNumberingResolver.CreateStyleCatalog(_document);
+            foreach (var story in WordFieldInventory.EnumerateStories(_document)) {
+                foreach (OfficeXmlNode paragraph in WordFieldInventory.EnumerateFieldContent(story.Root)) {
+                    if (!WordParagraph.IsStoryParagraph(paragraph) ||
+                        paragraph.WChild("pPr").WChild("numPr").WChild("numId").WInt32("val").HasValue) continue;
+                    if (WordListNumberingResolver.TryResolve(paragraph, _document, out var resolved, catalog) &&
                         resolved.NumberId == _numberId) return true;
                 }
             }
@@ -249,6 +270,7 @@ namespace OfficeIMO.Word {
                     item.MarkInlineEdit(id);
                 }
                 documentList._listItems.Remove(item);
+                _itemStyles = default;
                 item._list = this;
                 _listItems.Add(item);
             }

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Word.OpenXml;
 using static OfficeIMO.Word.OpenXml.WordXml;
@@ -33,7 +34,7 @@ namespace OfficeIMO.Word {
                     }
 
                     string? name = start.WAttr("name");
-                    if (string.IsNullOrEmpty(name) || identifiers.BookmarkNames.Add(name!)) {
+                    if (string.IsNullOrEmpty(name) || identifiers.TryUseBookmarkName(name!)) {
                         continue;
                     }
 
@@ -172,59 +173,106 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Identifiers in use by the destination before the merge.
+        /// The bookmark and paragraph identifiers a document's stories use, and those given to content on its way in.
         /// </summary>
         internal sealed class DestinationIdentifiers {
-            private int _nextBookmarkId;
+            private readonly Dictionary<OfficeXmlTree, WordElementFeed> _stories = new();
+            private readonly Dictionary<string, List<OfficeXmlNode>> _bookmarks = new(StringComparer.OrdinalIgnoreCase);
+            private readonly Dictionary<(string Name, string? Type), List<OfficeXmlNode>> _headerReferences = new();
+            private readonly Dictionary<string, int> _bookmarkSuffixes = new(StringComparer.OrdinalIgnoreCase);
+            private readonly HashSet<string> _importedBookmarks = new(StringComparer.OrdinalIgnoreCase);
+            private int _lastBookmarkId = -1;
             private uint _nextParagraphId;
 
-            internal DestinationIdentifiers(WordPartView main) {
-                int maxBookmarkId = -1;
-                Scan(main.Root);
+            internal DestinationIdentifiers(WordPartView main) => Refresh(main);
+
+            /// <summary>
+            /// Takes in what the stories gained since the last call. Elements read earlier are not read again unless an
+            /// attribute of one changed, so appending many documents doesn't read the growing document for each.
+            /// </summary>
+            internal void Refresh(WordPartView main) {
+                _importedBookmarks.Clear();
+                var current = new HashSet<OfficeXmlTree>();
+                Read(main);
                 foreach (string type in new[] { WordPackageView.FootnotesRelationshipType, WordPackageView.EndnotesRelationshipType,
                     WordPackageView.CommentsRelationshipType, WordPackageView.HeaderRelationshipType, WordPackageView.FooterRelationshipType }) {
-                    foreach (WordPartView part in main.Parts(type)) Scan(part.Root);
+                    foreach (WordPartView part in main.Parts(type)) Read(part);
                 }
-                _nextBookmarkId = checked(maxBookmarkId + 1);
+                foreach (OfficeXmlTree tree in _stories.Keys.Where(tree => !current.Contains(tree)).ToList()) {
+                    _stories.Remove(tree);
+                    Forget(tree);
+                }
 
-                void Scan(OfficeXmlNode root) {
-                    foreach (OfficeXmlNode element in EnumerateImportedReferences(root)) {
-                        if (element.NamespaceId != W) continue;
-                        switch (element.LocalName) {
-                            case "bookmarkStart":
-                                if (element.WAttr("name") is string name) BookmarkNames.Add(name);
-                                maxBookmarkId = Math.Max(maxBookmarkId, ParseId(element.WAttr("id")));
-                                break;
-                            case "bookmarkEnd":
-                                maxBookmarkId = Math.Max(maxBookmarkId, ParseId(element.WAttr("id")));
-                                break;
-                            case "p":
-                            case "tr":
-                                if (WordXmlNodes.Attribute(element, W14, "paraId") is string id) ParagraphIds.Add(id);
-                                break;
-                        }
+                void Read(WordPartView part) {
+                    if (part.Root.Tree is { } tree && current.Add(tree)) this.Read(tree);
+                }
+            }
+
+            private void Forget(OfficeXmlTree tree) {
+                foreach (List<OfficeXmlNode> bookmarks in _bookmarks.Values) bookmarks.RemoveAll(node => ReferenceEquals(node.Tree, tree));
+                foreach (List<OfficeXmlNode> references in _headerReferences.Values) references.RemoveAll(node => ReferenceEquals(node.Tree, tree));
+            }
+
+            private void Read(OfficeXmlTree tree) {
+                bool known = _stories.TryGetValue(tree, out WordElementFeed feed);
+                int first = feed.Advance(tree);
+                _stories[tree] = feed;
+                // Identifiers changed in place: read the whole story again.
+                if (known && first == 0) Forget(tree);
+                for (int node = first; node < tree.NodeCount; node++) {
+                    if (tree.KindOf(node) != OfficeXmlTreeNodeKind.Element) continue;
+                    var element = new OfficeXmlNode(tree, node);
+                    if (element.NamespaceId != W) continue;
+                    switch (element.LocalName) {
+                        case "bookmarkStart":
+                            if (element.WAttr("name") is string name) Add(_bookmarks, name, element);
+                            _lastBookmarkId = Math.Max(_lastBookmarkId, ParseId(element.WAttr("id")));
+                            break;
+                        case "bookmarkEnd":
+                            _lastBookmarkId = Math.Max(_lastBookmarkId, ParseId(element.WAttr("id")));
+                            break;
+                        case "p":
+                        case "tr":
+                            if (WordXmlNodes.Attribute(element, W14, "paraId") is string id) ParagraphIds.Add(id);
+                            break;
+                        case "headerReference":
+                        case "footerReference":
+                            Add(_headerReferences, (element.LocalName, element.WAttr("type")), element);
+                            break;
                     }
                 }
+
+                static void Add<TKey>(Dictionary<TKey, List<OfficeXmlNode>> elements, TKey key, OfficeXmlNode element) where TKey : notnull {
+                    if (!elements.TryGetValue(key, out List<OfficeXmlNode>? found)) elements.Add(key, found = new List<OfficeXmlNode>(1));
+                    found.Add(element);
+                }
             }
 
-            internal HashSet<string> BookmarkNames { get; } = new(StringComparer.OrdinalIgnoreCase);
-
+            // Ids of removed paragraphs stay reserved; a new id is always free.
             internal HashSet<string> ParagraphIds { get; } = new(StringComparer.OrdinalIgnoreCase);
 
-            internal string CreateBookmarkId() {
-                return (_nextBookmarkId++).ToString(CultureInfo.InvariantCulture);
-            }
+            /// <summary>Whether a section of the document itself, not of content being imported, has the header or footer.</summary>
+            internal bool HasHeaderReference(string name, string type) =>
+                _headerReferences.TryGetValue((name, type), out List<OfficeXmlNode>? references) && references.Exists(WordElementIndex.IsAttached);
+
+            /// <summary>Reserves a bookmark name for imported content; false when the document or the content already uses it.</summary>
+            internal bool TryUseBookmarkName(string name) =>
+                !(_bookmarks.TryGetValue(name, out List<OfficeXmlNode>? bookmarks) && bookmarks.Exists(WordElementIndex.IsAttached)) &&
+                _importedBookmarks.Add(name);
+
+            internal string CreateBookmarkId() => (_lastBookmarkId = checked(_lastBookmarkId + 1)).ToString(CultureInfo.InvariantCulture);
 
             internal string CreateBookmarkName(string name) {
-                for (int suffix = 1; ; suffix++) {
+                if (!_bookmarkSuffixes.TryGetValue(name, out int suffix)) suffix = 1;
+                for (; ; suffix++) {
                     string tail = "_" + suffix.ToString(CultureInfo.InvariantCulture);
                     string stem = name.Length + tail.Length > MaxBookmarkNameLength
                         ? name.Substring(0, Math.Max(0, MaxBookmarkNameLength - tail.Length))
                         : name;
                     string candidate = stem + tail;
-                    if (BookmarkNames.Add(candidate)) {
-                        return candidate;
-                    }
+                    if (!TryUseBookmarkName(candidate)) continue;
+                    _bookmarkSuffixes[name] = suffix + 1;
+                    return candidate;
                 }
             }
 

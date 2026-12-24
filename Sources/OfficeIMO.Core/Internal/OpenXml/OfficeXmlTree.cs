@@ -51,6 +51,18 @@ internal sealed partial class OfficeXmlTree {
     /// <summary>Counts insertions and removals of children; see <see cref="ChildListChangedAt"/>.</summary>
     internal int ChildListVersion { get; private set; }
 
+    /// <summary>Counts attribute edits to nodes the tree already had at the last <see cref="SettleNodes"/> call.</summary>
+    internal int SettledAttributeEdits { get; private set; }
+
+    private int _settledNodeCount;
+
+    /// <summary>
+    /// Marks the current nodes as read by an index of elements and returns how many there are. New nodes are only ever
+    /// added after them, so the index stays complete by reading those, unless <see cref="SettledAttributeEdits"/> has
+    /// changed. Removed nodes stay in the tree without a parent, so the index checks that what it finds is attached.
+    /// </summary>
+    internal int SettleNodes() => _settledNodeCount = _nodeCount;
+
     // The parents of the most recent insertions and removals, so a cache that depends on the children of a few elements
     // can tell whether later edits touched them without rebuilding. Allocated by the first insertion or removal; the
     // size is a power of two so the position wraps with a mask.
@@ -578,7 +590,7 @@ internal sealed partial class OfficeXmlTree {
             BindDeclaration(ref _attrs[index], declarationPrefix, value);
             _attrs[index].Value = value;
             _attrs[index].Changed = true;
-            MarkChanged(node, StartTagChanged);
+            MarkAttributeChanged(node);
             return;
         }
         if (index < 0) {
@@ -592,7 +604,7 @@ internal sealed partial class OfficeXmlTree {
         }
         _attrs[index].Value = value;
         _attrs[index].Changed = true;
-        MarkChanged(node, StartTagChanged);
+        MarkAttributeChanged(node);
     }
 
     internal bool RemoveAttribute(int node, int namespaceId, string localName) {
@@ -604,7 +616,7 @@ internal sealed partial class OfficeXmlTree {
         Array.Copy(_attrs, index + 1, _attrs, index, end - index - 1);
         _attrs[end - 1] = default;
         record.AttrCount--;
-        MarkChanged(node, StartTagChanged);
+        MarkAttributeChanged(node);
         return true;
     }
 
@@ -1037,6 +1049,11 @@ internal sealed partial class OfficeXmlTree {
         _childListChanges ??= new int[RememberedChildListChanges];
         _childListChanges[ChildListVersion & (RememberedChildListChanges - 1)] = parent;
         ChildListVersion++;
+    }
+
+    private void MarkAttributeChanged(int node) {
+        if (node < _settledNodeCount) SettledAttributeEdits++;
+        MarkChanged(node, StartTagChanged);
     }
 
     private void MarkChanged(int node, byte flag) {
