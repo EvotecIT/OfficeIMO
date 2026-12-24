@@ -332,28 +332,43 @@ public partial class DrawingTests {
             OfficeRasterFrameDisposal.None,
             OfficeRasterFrameBlend.Over,
             isDefaultImage: false);
-        using var cancellation = new CancellationTokenSource();
-        Exception? workerException = null;
-        var worker = new Thread(() => {
-            try {
-                OfficeApngDecoder.Composite(canvas, frameImage, frame, cancellation.Token);
-            } catch (Exception exception) {
-                Volatile.Write(ref workerException, exception);
+        const int firstAlpha = 3;
+        const int lastAlpha = (width * 4) - 1;
+        CancellationTokenSource? current = null;
+        bool finished = false;
+        // Cancels a pass only after that pass has drawn its first pixel.
+        var canceller = new Thread(() => {
+            while (!Volatile.Read(ref finished)) {
+                CancellationTokenSource? pass = Volatile.Read(ref current);
+                if (pass != null && Volatile.Read(ref canvas.PixelBuffer[firstAlpha]) != 0) pass.Cancel();
+                Thread.Yield();
             }
         }) { IsBackground = true };
-        worker.Start();
+        canceller.Start();
 
+        bool cancelled = false;
         try {
-            Assert.True(SpinWait.SpinUntil(
-                () => Volatile.Read(ref canvas.PixelBuffer[(32 * 4) + 3]) != 0,
-                TimeSpan.FromSeconds(5)),
-                "APNG composition did not begin within the bounded wait.");
-            cancellation.Cancel();
+            // A busy machine can compose the whole row before the other thread runs. That pass was never
+            // cancelled inside the row, so it says nothing, and the next one starts.
+            for (int pass = 0; pass < 200 && !cancelled; pass++) {
+                Volatile.Write(ref canvas.PixelBuffer[firstAlpha], 0);
+                canvas.PixelBuffer[lastAlpha] = 0;
+                var cancellation = new CancellationTokenSource();
+                Volatile.Write(ref current, cancellation);
+                try {
+                    OfficeApngDecoder.Composite(canvas, frameImage, frame, cancellation.Token);
+                } catch (OperationCanceledException) {
+                    cancelled = true;
+                }
+            }
         } finally {
-            Assert.True(worker.Join(TimeSpan.FromSeconds(5)));
+            Volatile.Write(ref finished, true);
+            canceller.Join();
         }
 
-        Assert.IsType<OperationCanceledException>(Volatile.Read(ref workerException));
+        Assert.True(cancelled, "Composition did not stop inside the row.");
+        Assert.NotEqual(0, canvas.PixelBuffer[firstAlpha]);
+        Assert.Equal(0, canvas.PixelBuffer[lastAlpha]);
     }
 
     [Fact]

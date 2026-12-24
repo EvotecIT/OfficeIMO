@@ -703,6 +703,12 @@ remaining zero-size text stays suppressed. Font and color properties not overrid
 by the pseudo-element retain the selected descendant's values. Intrinsic min/max
 sizing measures the same restored content used by the shared scene and PDF output.
 
+A `::first-letter` with `float:left` or `float:right` becomes a drop cap: the letter gets
+its own shrink-to-fit box with its margins, borders, padding and background, and the
+first lines start at the top of the paragraph and wrap beside it. At a page break the
+letter stays with its first lines, so the start of the paragraph moves to the next page
+instead of the letter alone.
+
 Supported inline SVG font and paint presentation attributes participate in the CSS cascade before layout. A label's `font-family`, `font-size` and `font-weight` attributes can override inherited HTML fonts, while author CSS and inline declarations retain their cascade priority. Relative font weights resolve once before inheritance, and nested text adds a baseline shift only when that element declares one.
 
 An authored `<details>` disclosure without `open` renders its first `<summary>` and hides its remaining content. Hidden disclosure content does not size table columns, flex/grid tracks or shrink-to-fit boxes, consume image resources, advance generated counters or footnote numbering, or contribute PDF bookmarks. Adding `open` includes the body; a closed outer disclosure also hides nested disclosures. For a complete report export, prepare script-free HTML with the intended disclosures explicitly open and all required sections and dataset rows materialized. The static renderer does not execute `beforeprint` handlers.
@@ -816,7 +822,18 @@ Horizontal block flow shares float exclusions across ordinary nested and sibling
 blocks. Side-specific `clear` advances the following block; independent formatting
 contexts fit beside a float or move below it when their width cannot fit. Block
 backgrounds paint below floats, and normal text paints above them. Float paint
-metadata survives page fragmentation without repeating its text label. A float can move whole to the next page; browser-style float splitting and placement beside adjacent tables are not qualified.
+metadata survives page fragmentation without repeating its text label.
+
+Floats follow the CSS placement order: a float never starts above an earlier one,
+one that doesn't fit the current line waits for the next, and negative margins,
+clearfix pseudo-elements and `<br clear>` work as in browsers. `align="left"` and
+`align="right"` on images, tables and iframes float them, with `hspace` and
+`vspace` around images. Gallery rows fill the rest of a page before continuing on
+the next. A small float that doesn't fit there moves whole. A float taller than
+half a page starts on the current page when it may break there, without
+`break-inside: avoid` and with a safe break past the middle of the free space;
+otherwise it moves whole too.
+Splitting a small float and placement beside adjacent tables are not qualified.
 
 ## Optional bridges
 

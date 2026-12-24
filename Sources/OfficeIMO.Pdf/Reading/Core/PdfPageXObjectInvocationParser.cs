@@ -106,12 +106,13 @@ internal static partial class PdfPageXObjectInvocationParser {
         string? initialStrokeResourceName = null,
         Action<string>? formColorSpaceVisitor = null,
         Action<string>? hiddenXObjectVisitor = null,
-        Func<string, PdfFontResource?>? clipFontResolver = null) {
+        Func<string, PdfFontResource?>? clipFontResolver = null,
+        Func<string, bool>? isForm = null) {
         if (content.IsNullOrEmpty) {
             return Array.Empty<PdfPageXObjectInvocation>();
         }
 
-        var parser = new Parser(content, baseTransform, pageHeight, pageWidth, graphicsStates, colorSpaces, optionalContentVisibility, initialFillColor, initialFillColorSpace, initialFillOpacity, paintOrderBase, paintOrderScale, paintOrderOffset, initialClipPath, initialStrokeColor, initialStrokeColorSpace, initialStrokeOpacity, initialStrokeWidth, initialStrokeDashStyle, initialStrokeLineCap, initialStrokeLineJoin, maxOperations, maxNestingDepth, maxOperands, fonts, fontWidthProviders, type3TextVisitor, renderedType3PaintOrders, type3GlyphBudgetConsumer, unsupportedTextVisitor, unsupportedGraphicsEffectVisitor, unsupportedPatternVisitor, unsupportedColorVisitor, visibleFontVisitor, patternInvocationVisitor, patternInvocationWithIntentVisitor, authoredPatternInvocationVisitor, graphicsStateVisitor, allowSupportedGraphicsEffects, patternBaseColorSpaces, initialFillPattern, initialFillPatternBaseColorSpace, initialStrokePattern, initialStrokePatternBaseColorSpace, tilingPatterns, shadingPatterns, type3PaintChannelResolver, xObjectPaintChannelResolver, softMaskVisibilityResolver, visibleShadingVisitor, visibleShadingWithIntentVisitor, graphicsEffectPaintVisitor, invalidPatternSelectionVisitor, ordinaryTextPaintVisitor, patternSelectionVisitor, contentOrderPrefix, textClippingBudget, initialBlendMode, initialAuthoredBlendMode, initialHasUnsupportedBlendMode, initialHasUnsupportedPaintState, initialHasUnsupportedImagePaintEffect, initialImagePaintEffectState, initialHasSoftMask, initialHasAuthoredRenderingIntent, initialRenderingIntent, initialFillColorSelection, initialStrokeColorSelection, outputIntentColorTransform, inlineImageArrayComponentCount, visibleColorSpaceVisitor, initialStrokeDashPattern, mcidForProperty, operationCheck, maxGraphicsStateDepth);
+        var parser = new Parser(content, baseTransform, pageHeight, pageWidth, graphicsStates, colorSpaces, optionalContentVisibility, initialFillColor, initialFillColorSpace, initialFillOpacity, paintOrderBase, paintOrderScale, paintOrderOffset, initialClipPath, initialStrokeColor, initialStrokeColorSpace, initialStrokeOpacity, initialStrokeWidth, initialStrokeDashStyle, initialStrokeLineCap, initialStrokeLineJoin, maxOperations, maxNestingDepth, maxOperands, fonts, fontWidthProviders, type3TextVisitor, renderedType3PaintOrders, type3GlyphBudgetConsumer, unsupportedTextVisitor, unsupportedGraphicsEffectVisitor, unsupportedPatternVisitor, unsupportedColorVisitor, visibleFontVisitor, patternInvocationVisitor, patternInvocationWithIntentVisitor, authoredPatternInvocationVisitor, graphicsStateVisitor, allowSupportedGraphicsEffects, patternBaseColorSpaces, initialFillPattern, initialFillPatternBaseColorSpace, initialStrokePattern, initialStrokePatternBaseColorSpace, tilingPatterns, shadingPatterns, type3PaintChannelResolver, xObjectPaintChannelResolver, softMaskVisibilityResolver, visibleShadingVisitor, visibleShadingWithIntentVisitor, graphicsEffectPaintVisitor, invalidPatternSelectionVisitor, ordinaryTextPaintVisitor, patternSelectionVisitor, contentOrderPrefix, textClippingBudget, initialBlendMode, initialAuthoredBlendMode, initialHasUnsupportedBlendMode, initialHasUnsupportedPaintState, initialHasUnsupportedImagePaintEffect, initialImagePaintEffectState, initialHasSoftMask, initialHasAuthoredRenderingIntent, initialRenderingIntent, initialFillColorSelection, initialStrokeColorSelection, outputIntentColorTransform, inlineImageArrayComponentCount, visibleColorSpaceVisitor, initialStrokeDashPattern, mcidForProperty, operationCheck, maxGraphicsStateDepth) { IsForm = isForm };
         parser.InitializeTextState(initialTextState ?? PdfTextStateSnapshot.Default);
         parser.InitializeResourceDiscovery(initialFillResourceName, initialStrokeResourceName, formColorSpaceVisitor, hiddenXObjectVisitor);
         parser.OperatorVisitor = operatorVisitor;
@@ -197,6 +198,8 @@ internal static partial class PdfPageXObjectInvocationParser {
         private readonly int _maxOperations;
         private readonly int _maxNestingDepth;
         private readonly int _maxGraphicsStateDepth;
+        /// <summary>Whether a name draws a form, which counts as several operations.</summary>
+        internal Func<string, bool>? IsForm { get; set; }
         private readonly int _maxOperands;
         private readonly IReadOnlyDictionary<string, PdfFontResource>? _fonts;
         private readonly IReadOnlyDictionary<string, Func<byte[], double>>? _fontWidthProviders;
@@ -452,7 +455,8 @@ internal static partial class PdfPageXObjectInvocationParser {
                 inlineImageArrayComponentCount: _inlineImageArrayComponentCount,
                 operandBuffer: _args,
                 maxGraphicsStateDepth: _maxGraphicsStateDepth,
-                stopRequested: StopRequested);
+                stopRequested: StopRequested,
+                isForm: IsForm);
 
             ApplyPendingTextClippingPath();
 

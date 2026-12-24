@@ -16,6 +16,16 @@ namespace OfficeIMO.OpenDocument.Converters.Tests;
 
 public sealed class OpenDocumentTextFormattingConversionTests {
     [Fact]
+    public void WordToOdtShowsPropertyFieldsBeforeTheFirstSave() {
+        using WordDocument source = WordDocument.Create();
+        source.Properties.Title = "Quarterly";
+        source.AddParagraph("Title: ").AddField(WordFieldType.Title);
+
+        Assert.Equal("Title: Quarterly", Assert.Single(source.ToOdt().Paragraphs).Text);
+        Assert.Equal("[Document Title]", Assert.Single(source.Fields).Text);
+    }
+
+    [Fact]
     public void WordAndOdtPreserveNativeDecorationScriptAndCapsSemantics() {
         using WordDocument source = WordDocument.Create();
         WordParagraph run = source.AddParagraph("Styled");
@@ -323,5 +333,15 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         odpRun.TextCase = OfficeTextCase.Capitalize;
         using PowerPointDocument powerPoint = odp.ToPowerPoint();
         Assert.Equal("IPhone EBOOK", powerPoint.Slides.Single().TextBoxes.Single().Paragraphs.Single().Text);
+    }
+
+    [Fact]
+    public void WordToOdtKeepsTextOfTrackedInsertions() {
+        using WordDocument source = WordDocument.Create();
+        WordParagraph paragraph = source.AddParagraph("Agreed ");
+        source.TrackChanges = true;
+        paragraph.AddText("later");
+
+        Assert.Equal("Agreed later", Assert.Single(source.ToOdt().Paragraphs).Text);
     }
 }

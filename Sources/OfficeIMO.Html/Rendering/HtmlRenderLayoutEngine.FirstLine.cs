@@ -33,6 +33,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var previewLine = new InlineLine();
         bool firstLine = true;
         bool hasContent = false;
+        double? widthBelowFirstLetter = null;
         for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
             HtmlInlineRun run = runs[runIndex];
             if (run.InlineEdgeBoundary != null) {
@@ -42,6 +43,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             if (!firstLine || run.AtomicBlock != null || run.Text.Length == 0 || run.IsBidiBoundary) {
                 styledRuns.Add(run);
+                // A floated first letter takes its width from the first line.
+                if (run.IsFirstLetter && run.FloatingBlock != null) {
+                    widthBelowFirstLetter = width;
+                    width = Math.Max(0.01D, width - run.FloatingBlock.Width);
+                }
                 if (firstLine && run.AtomicBlock != null) {
                     if (hasContent && previewLine.PreviewAdvance(run, run.AtomicBlock.Width) > width) firstLine = false;
                     else {
@@ -86,6 +92,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 double tokenWidth = tokenStyle.PreserveWhitespace && measuredToken.IndexOf('\t') >= 0
                     ? MeasureTabExpandedText(measuredToken, tokenStyle, previewLine.PreviewContentStart(run))
                     : MeasureInlineText(measuredToken, tokenStyle, run);
+                bool followsFirstLetter = widthBelowFirstLetter.HasValue && !hasContent;
+                if (followsFirstLetter && !run.Style.PreserveWhitespace && IsWhitespaceToken(token)) {
+                    // A space after the floated letter opens the line, where it collapses.
+                    styledRuns.Add(run.CloneText(token, logicalToken, tokenStyle));
+                    continue;
+                }
                 double remainingWidth = Math.Max(0D, width - previewLine.PreviewAdvance(run, 0D, false));
                 bool preventWrapping = parentStyle.PreventTextWrapping || run.Style.PreventTextWrapping;
                 bool canBreakBefore = wordFitting.CanBreakBefore(run, sourceStartOffset);
@@ -106,12 +118,24 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     styledRuns.Add(run.CloneText(token, logicalToken, run.Style, run.IsFirstLetter));
                     continue;
                 }
-                if (!preventWrapping
+                int split = -1;
+                HyphenationToken? prepared = null;
+                bool TrySplit() => !preventWrapping
                     && previewAdvance > width
                     && !IsWhitespaceToken(token)
                     && remainingWidth > 0.0001D
                     && TryResolveFirstLineTokenSplit(token, logicalToken, run.Style, tokenStyle, remainingWidth,
-                        wordFitting.GetPrecedingCategory(run, sourceStartOffset), out int split, out HyphenationToken? prepared)) {
+                        wordFitting.GetPrecedingCategory(run, sourceStartOffset), out split, out prepared);
+                bool splits = TrySplit();
+                if (!splits && followsFirstLetter && previewAdvance > width + 0.0001D
+                    && (width <= 0.01D || !AllowsEmergencyTokenBreak(run.Style))) {
+                    // As in float layout, the line starts below the letter, at full width, when there is no room beside it
+                    // or the first word has no break that fits there.
+                    remainingWidth += widthBelowFirstLetter!.Value - width;
+                    width = widthBelowFirstLetter.Value;
+                    splits = TrySplit();
+                }
+                if (splits) {
                     string prefix = token.Substring(0, split);
                     string suffix = token.Substring(split);
                     HtmlInlineRun prefixRun = run.CloneText(prefix, logicalToken.Substring(0, split), tokenStyle, run.IsFirstLetter);

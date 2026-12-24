@@ -45,7 +45,8 @@
         "-File",
         "./scripts/Sync-PSWriteOfficeApiDocs.ps1",
         "-SiteRoot",
-        "."
+        ".",
+        "-LibrariesAnalyzedSeparately"
       ],
       "workingDirectory": "."
     },

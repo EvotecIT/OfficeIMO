@@ -22,6 +22,14 @@
     <EnableAotAnalyzer>true</EnableAotAnalyzer>
   </PropertyGroup>
 
+  <!-- The analyzers take most of the compile time, and a website run compiles the same libraries several times.
+       Its main job analyzes them once, when it builds the libraries for the API reference. The repeated compiles
+       skip the analyzers: the module export sets OfficeIMOAnalyzedSeparately, and the additional API reference
+       jobs set POWERFORGE_APIDOCS_SHARD. -->
+  <PropertyGroup Condition="('$(OfficeIMOAnalyzedSeparately)' == 'true' Or '$(POWERFORGE_APIDOCS_SHARD)' != '') And $([System.String]::Copy('$(MSBuildProjectName)').StartsWith('OfficeIMO'))">
+    <RunAnalyzers>false</RunAnalyzers>
+  </PropertyGroup>
+
   <!-- Keep release libraries and the PDF comparison graph reproducible across
        checkout and external intermediate paths. Tests retain physical
        CallerFilePath values for Verify snapshots; Debug builds retain local

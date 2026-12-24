@@ -209,6 +209,129 @@ public sealed class PdfRepeatedFormTests {
         Assert.Contains(preflight.ReadBlockers, blocker => blocker.Kind == expected);
     }
 
+    [Fact]
+    public void ARepeatedFormIsDrawnLikeSeparateCopiesOfIt() {
+        const string states = "/ExtGState << /Multiply << /BM /Multiply /ca .5 >> /Normal << /BM /Normal /ca 1 >> >>";
+        const string font = "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>";
+        string[] symbols = {
+            Form("0 0 9 9 re f"),
+            Form("/Multiply gs 0 0 9 9 re f", "/Resources << " + states + " >>"),
+            Form("BT /F1 9 Tf (Ab) Tj ET", "/Resources << " + font + " >>"),
+            Form("0 0 9 9 re f 4 4 9 9 re f", "/Group << /S /Transparency /I true >>"),
+            Form("q 1 0 0 1 3 3 cm /Next Do Q 0 0 2 2 re f", "/Resources << /XObject << /Next 6 0 R >> >>"),
+            Form("1 0 0 1 5 5 cm q Q"),
+        };
+        // Each symbol is drawn in every place, and the places change the blend mode, the clip and the color between draws.
+        string[] places = {
+            "1 0 0 1 10 10 cm", "1 0 0 rg 2 0 0 2 40 10 cm", "1 0 0 1 900 10 cm", "/Multiply gs 1 0 0 1 80 10 cm",
+            "0 0 1 rg 1 0 0 1 -5 100 cm", "120 10 5 5 re W n 1 0 0 1 120 10 cm", ".7 .7 -.7 .7 150 60 cm"
+        };
+        var content = new StringBuilder();
+        int draws = 0;
+        foreach (string place in places) {
+            for (int symbol = 0; symbol < symbols.Length; symbol++) content.Append("q ").Append(place).Append(" /D").Append(draws++).Append(" Do Q ");
+            content.Append(draws % 4 == 0 ? "/Multiply gs " : "/Normal gs ");
+        }
+
+        string Draw(bool copies) {
+            IEnumerable<string> names = Enumerable.Range(0, draws).Select(draw => "/D" + draw + " " + (5 + (copies ? draw : draw % symbols.Length)) + " 0 R");
+            IEnumerable<string> objects = Enumerable.Range(0, copies ? draws : symbols.Length).Select(draw => symbols[draw % symbols.Length]);
+            PdfReadDocument document = PdfReadDocument.Open(Build(content.ToString(), "/XObject << " + string.Join(" ", names) + " >> " + states, objects));
+            return OfficeIMO.Drawing.OfficeDrawingSvgExporter.ToSvg(document.Pages[0].ToDrawing());
+        }
+
+        Assert.Equal(Draw(copies: true), Draw(copies: false));
+    }
+
+    [Fact]
+    public void EveryDrawOfAFormCountsAsSixteenContentOperations() {
+        // Ten operations are left over for the transform the reader puts around a page.
+        static PdfDocument Page(int draws) => PdfDocument.Load(
+            Build(string.Concat(Enumerable.Repeat("/F Do ", draws)), "/XObject << /F 5 0 R >>", new[] { Form("0 0 9 9 re f") }),
+            new PdfLoadOptions { Limits = new PdfReadLimits { MaxContentOperations = 1610 } });
+
+        Assert.Equal(100, Page(100).Render.Drawing(1).Elements.Count);
+        foreach (Action<PdfDocument> read in new Action<PdfDocument>[] {
+            static document => document.Render.Drawing(1), static document => document.ExtractText(), static document => document.Images.GetPlacements()
+        }) {
+            OfficeLimitExceededException exceeded = Assert.Throws<OfficeLimitExceededException>(() => read(Page(101)));
+            Assert.Equal(nameof(PdfReadLimits.MaxContentOperations), exceeded.LimitName);
+        }
+    }
+
+    [Fact]
+    public void FormDrawsCountWhicheverReadOfThePageComesFirst() {
+        // A page keeps the operations of its first read for later ones, and the first read may not have counted draws.
+        PdfReadPage Page(int draws) => PdfReadDocument.Open(
+            Build(string.Concat(Enumerable.Repeat("/F Do ", draws)), "/XObject << /F 5 0 R >>", new[] { Form("0 0 9 9 re f") }),
+            new PdfLoadOptions { Limits = new PdfReadLimits { MaxContentOperations = 1610 } }).Pages[0];
+        var reads = new Action<PdfReadPage>[] {
+            static page => page.ToDrawing(), static page => page.GetTextSpans(), static page => page.GetImagePlacements(),
+            static page => page.GetIdentityVisualPrimitives(), static page => page.GetIdentityGraphicsEffectTransitions(), static page => page.GetTextlessPageMarkedContent(static () => { }, default)
+        };
+
+        foreach (Action<PdfReadPage> first in reads) {
+            foreach (Action<PdfReadPage> second in reads.Take(3)) {
+                PdfReadPage allowed = Page(100), refused = Page(101);
+                first(allowed);
+                second(allowed);
+                Record.Exception(() => first(refused));
+                OfficeLimitExceededException exceeded = Assert.Throws<OfficeLimitExceededException>(() => second(refused));
+                Assert.Equal(nameof(PdfReadLimits.MaxContentOperations), exceeded.LimitName);
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FlattenedAppearancesCanBeReadUnderATightSourceLimit(bool fields) {
+        const int count = 10;
+        PdfDocument source = AppearancesPdf(count, fields, maxContentOperations: 30, Form("0 0 200 200 re f"));
+
+        PdfDocument flattened = source.Edited(copy => Flatten(copy, fields));
+
+        Assert.Equal(count + 1, flattened.Render.Drawing(1).Elements.Count);
+        Assert.Empty(flattened.ExtractText().Trim());
+        Assert.True(flattened.ReadOptions.Limits.MaxContentOperations < 300);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FlatteningCountsTheFormDrawsOfARetainedAppearance(bool fields) {
+        PdfDocument Source(int draws) => AppearancesPdf(1, fields, maxContentOperations: 80,
+            Form(string.Concat(Enumerable.Repeat("/G Do ", draws)), "/Resources << /XObject << /G 7 0 R >> >>"), Form("0 0 200 200 re f"));
+
+        PdfDocument flattened = Source(5).Edited(copy => Flatten(copy, fields));
+        Assert.Equal(6, flattened.Render.Drawing(1).Elements.Count);
+        Assert.Empty(flattened.ExtractText().Trim());
+
+        // Flattened, this appearance would be page content that no longer fits the limit.
+        PdfDocument refused = Source(6);
+        Assert.Empty(refused.ExtractText().Trim());
+        byte[] original = refused.ToBytes();
+        OfficeLimitExceededException exceeded = Assert.Throws<OfficeLimitExceededException>(() => Flatten(refused, fields));
+        Assert.Equal(nameof(PdfReadLimits.MaxContentOperations), exceeded.LimitName);
+        Assert.Equal(original, refused.ToBytes());
+    }
+
+    private static void Flatten(PdfDocument document, bool fields) {
+        if (fields) document.Forms.Flatten(); else document.Annotations.Flatten();
+    }
+
+    /// <summary>A page with one rectangle and annotations or fields that share the first of the forms as their appearance.</summary>
+    private static PdfDocument AppearancesPdf(int count, bool fields, int maxContentOperations, params string[] forms) {
+        string references = string.Join(" ", Enumerable.Range(5, count).Select(static number => number + " 0 R"));
+        string kind = fields ? "/Subtype /Widget /FT /Tx /T (Field{0})" : "/Subtype /Stamp";
+        IEnumerable<string> objects = Enumerable.Range(0, count)
+            .Select(index => "<< /Type /Annot " + kind.Replace("{0}", index.ToString()) + " /F 4 /P 3 0 R /Rect [" + index * 15 + " 10 " + (index * 15 + 10) + " 20] /AP << /N " + (5 + count) + " 0 R >> >>")
+            .Concat(forms);
+        return PdfDocument.Load(
+            Build("0 0 9 9 re f", "", objects, "/Annots [" + references + "]", fields ? "/AcroForm << /Fields [" + references + "] >>" : ""),
+            new PdfLoadOptions { Limits = new PdfReadLimits { MaxContentOperations = maxContentOperations } });
+    }
+
     private static byte[] PrintLayerPdf(string content, string resources, string[] objects) {
         string layer = "[" + (objects.Length + 4) + " 0 R]";
         return PdfProductionPreflightTests.RawPrintLayerPdf(content, resources,
@@ -232,9 +355,9 @@ public sealed class PdfRepeatedFormTests {
     private static string Form(string content, string entries = "") =>
         "<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] " + entries + " /Length " + content.Length + " >>\nstream\n" + content + "\nendstream";
 
-    private static byte[] Build(string content, string resources, IEnumerable<string> objects, string pageEntries = "") {
+    private static byte[] Build(string content, string resources, IEnumerable<string> objects, string pageEntries = "", string catalogEntries = "") {
         var bodies = new List<string> {
-            "<< /Type /Catalog /Pages 2 0 R >>",
+            "<< /Type /Catalog /Pages 2 0 R " + catalogEntries + " >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
             "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << " + resources + " >> " + pageEntries + " >>",
             "<< /Length " + content.Length + " >>\nstream\n" + content + "\nendstream"

@@ -9,7 +9,8 @@ namespace OfficeIMO.Word.GoogleDocs {
             cancellationToken.ThrowIfCancellationRequested();
             var plan = GoogleDocsPlanBuilder.Build(document, options);
             var report = plan.Report;
-            var snapshot = document.Inspect();
+            using WordDocument? filled = document.CreateSnapshotWithPropertyFields();
+            var snapshot = (filled ?? document).Inspect();
             var title = ResolveTitle(document, snapshot, options);
             var batch = new GoogleDocsBatch(title, plan, report, snapshot);
 
@@ -84,7 +85,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                             styleNoticeAdded = true;
                         }
 
-                        if (!capsNoticeAdded && paragraph.Runs.Any(run => run.Capitalization == OfficeCapitalization.AllCaps)) {
+                        if (!capsNoticeAdded && paragraph.RunsWithFieldResults.Any(run => run.Capitalization == OfficeCapitalization.AllCaps)) {
                             report.Add(
                                 OfficeDiagnosticSeverity.Information,
                                 "TextStyles",
@@ -125,7 +126,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                             tabStopNoticeAdded = true;
                         }
 
-                        if (!imageNoticeAdded && paragraph.Runs.Any(run => run.InlineImage != null)) {
+                        if (!imageNoticeAdded && paragraph.RunsWithFieldResults.Any(run => run.InlineImage != null)) {
                             report.Add(
                                 OfficeDiagnosticSeverity.Information,
                                 "InlineImages",
@@ -133,7 +134,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                             imageNoticeAdded = true;
                         }
 
-                        if (!footnoteNoticeAdded && paragraph.Runs.Any(run => run.Footnote != null)) {
+                        if (!footnoteNoticeAdded && paragraph.RunsWithFieldResults.Any(run => run.Footnote != null)) {
                             report.Add(
                                 OfficeDiagnosticSeverity.Information,
                                 "Footnotes",
@@ -141,7 +142,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                             footnoteNoticeAdded = true;
                         }
 
-                        if (!bookmarkNoticeAdded && (!string.IsNullOrWhiteSpace(paragraph.BookmarkName) || paragraph.Runs.Any(run => !string.IsNullOrWhiteSpace(run.HyperlinkAnchor)))) {
+                        if (!bookmarkNoticeAdded && (!string.IsNullOrWhiteSpace(paragraph.BookmarkName) || paragraph.RunsWithFieldResults.Any(run => !string.IsNullOrWhiteSpace(run.HyperlinkAnchor)))) {
                             report.Add(
                                 OfficeDiagnosticSeverity.Information,
                                 "Bookmarks",
@@ -395,7 +396,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                 || paragraph.AvoidWidowAndOrphan
                 || paragraph.PageBreakBefore
                 || paragraph.TabStops.Count > 0
-                || paragraph.Runs.Any(run =>
+                || paragraph.RunsWithFieldResults.Any(run =>
                     run.Bold
                     || run.Italic
                     || run.Underline
@@ -452,7 +453,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                 BookmarkId = paragraph.BookmarkId,
             };
 
-            foreach (var run in paragraph.Runs) {
+            foreach (var run in paragraph.RunsWithFieldResults) {
                 string text = run.Capitalization == OfficeCapitalization.AllCaps
                     ? (run.Text ?? string.Empty).ToUpperInvariant()
                     : run.Text ?? string.Empty;

@@ -2541,6 +2541,9 @@
   <data name="Capability.RestrictedViewingSearch" xml:space="preserve">
     <value>To hasło pozwala na wyświetlanie i wyszukiwanie tekstu, ale wyodrębnianie logicznej treści jest ograniczone. Wybieranie i sprawdzanie obiektów są niedostępne. Otwórz ponownie przy użyciu hasła właściciela, aby uzyskać pełny dostęp.</value>
   </data>
+  <data name="Capability.CopyingDenied" xml:space="preserve">
+    <value>Ten dokument nie zezwala na kopiowanie jego zawartości.</value>
+  </data>
   <data name="Capability.SearchRestricted" xml:space="preserve">
     <value>Uprawnienia tego dokumentu ograniczają wyszukiwanie tekstu.</value>
   </data>
@@ -7643,5 +7646,80 @@ Opcja 2</value>
   </data>
   <data name="OcrSetup.ChosenMissing" xml:space="preserve">
     <value>Nie znaleziono wybranej kopii Tesseract. Wybierz inną albo użyj automatycznego wykrywania.</value>
+  </data>
+  <data name="Templates.Title" xml:space="preserve">
+    <value>Zacznij od szablonu</value>
+  </data>
+  <data name="Templates.Description" xml:space="preserve">
+    <value>Zapisz nowy dokument programu Word, Excel lub PowerPoint i uzupełnij go. Tekst w szablonach jest w języku angielskim.</value>
+  </data>
+  <data name="Templates.Save" xml:space="preserve">
+    <value>Zapisz nowy dokument</value>
+  </data>
+  <data name="Templates.Saved" xml:space="preserve">
+    <value>Zapisano plik {0}. Zastąp oznaczone pola własnym tekstem.</value>
+  </data>
+  <data name="Templates.InUse" xml:space="preserve">
+    <value>Ten plik jest otwarty w Studio. Wybierz inną nazwę.</value>
+  </data>
+  <data name="Templates.Invoice.Title" xml:space="preserve">
+    <value>Faktura</value>
+  </data>
+  <data name="Templates.Invoice.Description" xml:space="preserve">
+    <value>Pozycje, podatek, suma i dane do płatności</value>
+  </data>
+  <data name="Templates.Quote.Title" xml:space="preserve">
+    <value>Oferta cenowa</value>
+  </data>
+  <data name="Templates.Quote.Description" xml:space="preserve">
+    <value>Wycenione pozycje, warunki i miejsce na podpis</value>
+  </data>
+  <data name="Templates.Letter.Title" xml:space="preserve">
+    <value>List</value>
+  </data>
+  <data name="Templates.Letter.Description" xml:space="preserve">
+    <value>List służbowy z danymi kontaktowymi</value>
+  </data>
+  <data name="Templates.Cv.Title" xml:space="preserve">
+    <value>CV</value>
+  </data>
+  <data name="Templates.Cv.Description" xml:space="preserve">
+    <value>Profil, doświadczenie, wykształcenie i umiejętności</value>
+  </data>
+  <data name="Templates.Minutes.Title" xml:space="preserve">
+    <value>Protokół ze spotkania</value>
+  </data>
+  <data name="Templates.Minutes.Description" xml:space="preserve">
+    <value>Tematy, decyzje oraz zadania z osobami i terminami</value>
+  </data>
+  <data name="Templates.ProjectReport.Title" xml:space="preserve">
+    <value>Raport z projektu</value>
+  </data>
+  <data name="Templates.ProjectReport.Description" xml:space="preserve">
+    <value>Stan, kamienie milowe, ryzyka i potrzebne decyzje</value>
+  </data>
+  <data name="Templates.Timesheet.Title" xml:space="preserve">
+    <value>Karta czasu pracy</value>
+  </data>
+  <data name="Templates.Timesheet.Description" xml:space="preserve">
+    <value>Godziny w projektach, zsumowane i porównane z normą</value>
+  </data>
+  <data name="Templates.Budget.Title" xml:space="preserve">
+    <value>Budżet</value>
+  </data>
+  <data name="Templates.Budget.Description" xml:space="preserve">
+    <value>Kwoty planowane i rzeczywiste oraz to, co zostało</value>
+  </data>
+  <data name="Templates.ExpenseClaim.Title" xml:space="preserve">
+    <value>Rozliczenie wydatków</value>
+  </data>
+  <data name="Templates.ExpenseClaim.Description" xml:space="preserve">
+    <value>Rachunki, zaliczka i kwota do zwrotu</value>
+  </data>
+  <data name="Templates.SlideDeck.Title" xml:space="preserve">
+    <value>Prezentacja</value>
+  </data>
+  <data name="Templates.SlideDeck.Description" xml:space="preserve">
+    <value>Pięć slajdów: tytuł, punkty, opcje, liczby i kolejne kroki</value>
   </data>
 </root>

@@ -19,7 +19,8 @@ internal static class PdfContentStreamInterpreter {
         PdfContentOperands? operandBuffer = null,
         int maxGraphicsStateDepth = PdfReadLimits.DefaultMaxGraphicsStateDepth,
         Func<bool>? stopRequested = null,
-        bool replayGeometry = false) {
+        bool replayGeometry = false,
+        Func<string, bool>? isForm = null) {
         content.ThrowIfNull(nameof(content));
         Guard.NotNull(visit, nameof(visit));
         var limits = new PdfContentOperationReplay.Limits(maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth);
@@ -35,10 +36,10 @@ internal static class PdfContentStreamInterpreter {
             ? replay?.Start(limits)
             : null;
         if (content.Bytes is byte[] bytes) {
-            new Reader<PdfByteArrayContentText>(new PdfByteArrayContentText(bytes), maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth, inlineImageComponentCount, inlineImageArrayComponentCount, dispatchInvalidOperations, operandBuffer, content.WrapperDepth)
+            new Reader<PdfByteArrayContentText>(new PdfByteArrayContentText(bytes), maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth, inlineImageComponentCount, inlineImageArrayComponentCount, dispatchInvalidOperations, operandBuffer, content.WrapperDepth, isForm)
                 .InterpretAll(visit, stopRequested, capture);
         } else {
-            new Reader<PdfStringContentText>(new PdfStringContentText(content.Text!), maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth, inlineImageComponentCount, inlineImageArrayComponentCount, dispatchInvalidOperations, operandBuffer, content.WrapperDepth)
+            new Reader<PdfStringContentText>(new PdfStringContentText(content.Text!), maxOperations, maxOperands, maxNestingDepth, maxGraphicsStateDepth, inlineImageComponentCount, inlineImageArrayComponentCount, dispatchInvalidOperations, operandBuffer, content.WrapperDepth, isForm)
                 .InterpretAll(visit, stopRequested, capture);
         }
     }
@@ -209,6 +210,7 @@ internal static class PdfContentStreamInterpreter {
         private readonly int _maxNestingDepth;
         private readonly int _maxGraphicsStateDepth;
         private readonly int _wrapperDepth;
+        private readonly Func<string, bool>? _isForm;
         private readonly Func<string, int>? _inlineImageComponentCount;
         private readonly Func<PdfArray, int>? _inlineImageArrayComponentCount;
         private readonly bool _dispatchInvalidOperations;
@@ -239,8 +241,10 @@ internal static class PdfContentStreamInterpreter {
             Func<PdfArray, int>? inlineImageArrayComponentCount,
             bool dispatchInvalidOperations,
             PdfContentOperands? operandBuffer = null,
-            int wrapperDepth = 0) {
+            int wrapperDepth = 0,
+            Func<string, bool>? isForm = null) {
             _wrapperDepth = wrapperDepth;
+            _isForm = isForm;
             _content = content;
             _maxOperations = maxOperations;
             _maxOperands = maxOperands;
@@ -320,6 +324,13 @@ internal static class PdfContentStreamInterpreter {
                         nameof(PdfReadLimits.MaxContentOperations),
                         _maxOperations,
                         _operationCount);
+                }
+
+                // A few bytes can draw a form millions of times, and each draw costs far more than an ordinary operator.
+                if (_isForm != null && name == "Do" && _operands.Count > 0 && _operands[_operands.Count - 1] is string drawn && _isForm(drawn)) {
+                    long counted = _operationCount + (long)PdfReadLimits.OperationsPerFormDraw - 1L;
+                    if (counted > _maxOperations) throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxContentOperations), _maxOperations, counted);
+                    _operationCount = (int)counted;
                 }
 
                 bool hasInvalidOperand = _hasInvalidOperand;

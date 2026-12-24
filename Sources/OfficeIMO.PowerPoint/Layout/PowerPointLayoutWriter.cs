@@ -83,16 +83,25 @@ namespace OfficeIMO.PowerPoint {
                 alpha *= literal.A / 255D;
                 hex = literal.ToRgbHex();
             }
+            string? scheme = SchemeOf(hex);
+            string a = alpha < 0.999D ? "<a:alpha val=\"" + I(alpha * 100000D) + "\"/>" : string.Empty;
+            return scheme != null
+                ? "<a:schemeClr val=\"" + scheme + "\">" + a + "</a:schemeClr>"
+                : "<a:srgbClr val=\"" + hex + "\">" + a + "</a:srgbClr>";
+        }
+
+        private string? SchemeOf(string hex) {
             string? scheme = null;
             if (string.Equals(hex, _theme.Text, StringComparison.OrdinalIgnoreCase)) scheme = "tx1";
             else if (string.Equals(hex, _theme.Background, StringComparison.OrdinalIgnoreCase)) scheme = "bg1";
             else if (string.Equals(hex, _theme.Accent1, StringComparison.OrdinalIgnoreCase)) scheme = "accent1";
             else if (string.Equals(hex, _theme.Accent2, StringComparison.OrdinalIgnoreCase)) scheme = "accent2";
             else if (string.Equals(hex, _theme.Accent3, StringComparison.OrdinalIgnoreCase)) scheme = "accent3";
-            string a = alpha < 0.999D ? "<a:alpha val=\"" + I(alpha * 100000D) + "\"/>" : string.Empty;
-            return scheme != null
-                ? "<a:schemeClr val=\"" + scheme + "\">" + a + "</a:schemeClr>"
-                : "<a:srgbClr val=\"" + hex + "\">" + a + "</a:srgbClr>";
+            // Only a theme part written here is known to hold these two; another presentation can use the slots differently.
+            else if (!_slide.OwnerDocument.OwnsLayoutTheme) return null;
+            else if (string.Equals(hex, _theme.TextMuted, StringComparison.OrdinalIgnoreCase)) scheme = "dk2";
+            else if (string.Equals(hex, _theme.Surface, StringComparison.OrdinalIgnoreCase)) scheme = "lt2";
+            return scheme;
         }
 
         private string ExplicitColorXml(OfficeColor color, double alpha) {
@@ -288,7 +297,13 @@ namespace OfficeIMO.PowerPoint {
 
         /// <summary>Sets a solid slide background.</summary>
         internal void Background(string hex) {
-            Slide.BackgroundColor = OfficeColor.Parse(hex);
+            Slide.BackgroundColor = (_slide.OwnerDocument.OwnsLayoutTheme ? SchemeOf(hex) : null) switch {
+                "tx1" => OfficeColor.Text,
+                "bg1" => OfficeColor.Background,
+                "lt2" => OfficeColor.Background2,
+                "accent1" => OfficeColor.Accent1,
+                _ => OfficeColor.Parse(hex)
+            };
         }
     }
 }

@@ -2541,6 +2541,9 @@
   <data name="Capability.RestrictedViewingSearch" xml:space="preserve">
     <value>Dieses Kennwort erlaubt das Ansehen und die Textsuche, aber die Extraktion logischer Inhalte ist eingeschränkt. Objektauswahl und Objektprüfung sind nicht verfügbar. Öffnen Sie die Datei erneut mit dem Eigentümerkennwort für vollständigen Zugriff.</value>
   </data>
+  <data name="Capability.CopyingDenied" xml:space="preserve">
+    <value>Dieses Dokument erlaubt das Kopieren seines Inhalts nicht.</value>
+  </data>
   <data name="Capability.SearchRestricted" xml:space="preserve">
     <value>Die Berechtigungen dieses Dokuments schränken die Textsuche ein.</value>
   </data>
@@ -7643,5 +7646,80 @@ Option 2</value>
   </data>
   <data name="OcrSetup.ChosenMissing" xml:space="preserve">
     <value>Die gewählte Tesseract-Kopie wurde nicht gefunden. Wählen Sie eine andere oder nutzen Sie die automatische Suche.</value>
+  </data>
+  <data name="Templates.Title" xml:space="preserve">
+    <value>Mit einer Vorlage beginnen</value>
+  </data>
+  <data name="Templates.Description" xml:space="preserve">
+    <value>Speichern Sie ein neues Word-, Excel- oder PowerPoint-Dokument und füllen Sie es aus. Der Text in den Vorlagen ist Englisch.</value>
+  </data>
+  <data name="Templates.Save" xml:space="preserve">
+    <value>Neues Dokument speichern</value>
+  </data>
+  <data name="Templates.Saved" xml:space="preserve">
+    <value>{0} wurde gespeichert. Ersetzen Sie die markierten Felder durch Ihren eigenen Text.</value>
+  </data>
+  <data name="Templates.InUse" xml:space="preserve">
+    <value>Diese Datei ist in Studio geöffnet. Wählen Sie einen anderen Namen.</value>
+  </data>
+  <data name="Templates.Invoice.Title" xml:space="preserve">
+    <value>Rechnung</value>
+  </data>
+  <data name="Templates.Invoice.Description" xml:space="preserve">
+    <value>Positionen, Steuer, Summe und Zahlungsangaben</value>
+  </data>
+  <data name="Templates.Quote.Title" xml:space="preserve">
+    <value>Angebot</value>
+  </data>
+  <data name="Templates.Quote.Description" xml:space="preserve">
+    <value>Positionen mit Preisen, Bedingungen und Unterschriftsfeld</value>
+  </data>
+  <data name="Templates.Letter.Title" xml:space="preserve">
+    <value>Brief</value>
+  </data>
+  <data name="Templates.Letter.Description" xml:space="preserve">
+    <value>Ein Geschäftsbrief mit Ihren Kontaktdaten</value>
+  </data>
+  <data name="Templates.Cv.Title" xml:space="preserve">
+    <value>Lebenslauf</value>
+  </data>
+  <data name="Templates.Cv.Description" xml:space="preserve">
+    <value>Profil, Berufserfahrung, Ausbildung und Kenntnisse</value>
+  </data>
+  <data name="Templates.Minutes.Title" xml:space="preserve">
+    <value>Besprechungsprotokoll</value>
+  </data>
+  <data name="Templates.Minutes.Description" xml:space="preserve">
+    <value>Themen, Entscheidungen und Aufgaben mit Termin</value>
+  </data>
+  <data name="Templates.ProjectReport.Title" xml:space="preserve">
+    <value>Projektbericht</value>
+  </data>
+  <data name="Templates.ProjectReport.Description" xml:space="preserve">
+    <value>Status, Meilensteine, Risiken und nötige Entscheidungen</value>
+  </data>
+  <data name="Templates.Timesheet.Title" xml:space="preserve">
+    <value>Stundenzettel</value>
+  </data>
+  <data name="Templates.Timesheet.Description" xml:space="preserve">
+    <value>Stunden je Projekt, summiert und mit dem Soll verglichen</value>
+  </data>
+  <data name="Templates.Budget.Title" xml:space="preserve">
+    <value>Budget</value>
+  </data>
+  <data name="Templates.Budget.Description" xml:space="preserve">
+    <value>Geplante und tatsächliche Beträge und der Rest</value>
+  </data>
+  <data name="Templates.ExpenseClaim.Title" xml:space="preserve">
+    <value>Spesenabrechnung</value>
+  </data>
+  <data name="Templates.ExpenseClaim.Description" xml:space="preserve">
+    <value>Belege, Vorschuss und Erstattungsbetrag</value>
+  </data>
+  <data name="Templates.SlideDeck.Title" xml:space="preserve">
+    <value>Präsentation</value>
+  </data>
+  <data name="Templates.SlideDeck.Description" xml:space="preserve">
+    <value>Fünf Folien: Titel, Punkte, Optionen, Zahlen und nächste Schritte</value>
   </data>
 </root>

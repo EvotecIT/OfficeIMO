@@ -7,10 +7,14 @@
     <IsPackable>false</IsPackable>
   </PropertyGroup>
 
-  <!-- JsonSchema.Net stays in this opt-in project; OfficeIMO runtime projects do not use it. -->
+  <!-- The compared libraries stay in this opt-in project; OfficeIMO runtime projects do not use them. -->
   <ItemGroup>
     <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
+    <PackageReference Include="JsonPatch.Net" Version="[5.1.1]" />
+    <PackageReference Include="JsonPath.Net" Version="[3.2.1]" />
     <PackageReference Include="JsonSchema.Net" Version="[9.7.3]" />
+    <PackageReference Include="Microsoft.AspNetCore.JsonPatch.SystemTextJson" Version="[10.0.16]" />
+    <PackageReference Include="Newtonsoft.Json" Version="[13.0.4]" />
   </ItemGroup>
 
   <ItemGroup>

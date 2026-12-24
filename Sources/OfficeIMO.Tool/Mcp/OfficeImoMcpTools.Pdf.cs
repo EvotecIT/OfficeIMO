@@ -3,6 +3,7 @@ using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
 using OfficeIMO.Pdf;
 using OfficeIMO.Tool.Agent;
+using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Tool.Mcp;
 
@@ -124,6 +125,115 @@ internal sealed partial class OfficeImoMcpTools {
         CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.PdfAsync(path, outputPath, "sanitize",
             Settings(null, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken: cancellationToken));
 
+    [McpServerTool(Name = "officeimo_add_pdf_page_numbers", Title = "Add page numbers to a PDF copy", ReadOnly = false,
+        Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
+    [Description("Write page numbers on a copy of a PDF. Signed PDFs are refused, because the change would break the signature. The source is never changed.")]
+    public Task<CallToolResult> AddPdfPageNumbersAsync(
+        [Description("Local source PDF within allowed roots.")] string path,
+        [Description("Separate destination .pdf within allowed roots.")] string outputPath,
+        [Description("Wording of each number: {n} is the page's number and {total} the last one, for example 'Page {n} of {total}'.")] string text = "{n}",
+        [Description("Number of the first page in the document.")] int start = 1,
+        [Description("top-left, top-center, top-right, bottom-left, bottom-center, or bottom-right.")] string position = "bottom-center",
+        [Description("Text size in points, 6-36. Long wording gets smaller to stay on one line.")] double fontSize = 10,
+        [Description("Optional document-relative page selection, such as 1-3,last or odd.")] string? pages = null,
+        [Description("Host-admitted environment-variable name containing the source password.")] string? passwordEnvironmentVariable = null,
+        [Description("Explicit permission to replace an existing output copy.")] bool overwrite = false,
+        [Description("Maximum input bytes, 1-268435456.")] long maxInputBytes = 268435456,
+        [Description("Maximum output bytes, 1-536870912.")] long maxOutputBytes = 536870912,
+        [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
+        CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.AddPdfPageNumbersAsync(path, outputPath,
+            new PdfPageNumberSettings { Text = text, Start = start, Position = position, FontSize = fontSize },
+            Settings(pages, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken));
+
+    [McpServerTool(Name = "officeimo_add_pdf_watermark", Title = "Add a watermark to a PDF copy", ReadOnly = false,
+        Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
+    [Description("Write words across the pages of a copy of a PDF. Signed PDFs are refused, because the change would break the signature. The source is never changed.")]
+    public Task<CallToolResult> AddPdfWatermarkAsync(
+        [Description("Local source PDF within allowed roots.")] string path,
+        [Description("Separate destination .pdf within allowed roots.")] string outputPath,
+        [Description("Words to write on one line, at most 200 characters.")] string text,
+        [Description("Largest share of the page the words take up, 10-100 percent.")] double size = 65,
+        [Description("Opacity, 1-100 percent.")] double opacity = 25,
+        [Description("diagonal or level.")] string direction = "diagonal",
+        [Description("gray, red, or blue.")] string color = "gray",
+        [Description("Draw the words beneath the page content.")] bool behindContent = false,
+        [Description("Optional document-relative page selection, such as 1-3,last or odd.")] string? pages = null,
+        [Description("Host-admitted environment-variable name containing the source password.")] string? passwordEnvironmentVariable = null,
+        [Description("Explicit permission to replace an existing output copy.")] bool overwrite = false,
+        [Description("Maximum input bytes, 1-268435456.")] long maxInputBytes = 268435456,
+        [Description("Maximum output bytes, 1-536870912.")] long maxOutputBytes = 536870912,
+        [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
+        CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.AddPdfWatermarkAsync(path, outputPath,
+            new PdfWatermarkSettings { Text = text, Size = size, Opacity = opacity, Direction = direction, Color = color, BehindContent = behindContent },
+            Settings(pages, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken));
+
+    [McpServerTool(Name = "officeimo_crop_pdf", Title = "Crop the pages of a PDF copy", ReadOnly = false,
+        Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
+    [Description("Crop the pages of a copy of a PDF by distances from the page edges as displayed. Cropped content is hidden, not removed from the file. Signed PDFs are refused. The source is never changed.")]
+    public Task<CallToolResult> CropPdfAsync(
+        [Description("Local source PDF within allowed roots.")] string path,
+        [Description("Separate destination .pdf within allowed roots.")] string outputPath,
+        [Description("Points to crop from every edge.")] double margin = 0,
+        [Description("Points to crop from the left edge; null uses margin.")] double? marginLeft = null,
+        [Description("Points to crop from the top edge; null uses margin.")] double? marginTop = null,
+        [Description("Points to crop from the right edge; null uses margin.")] double? marginRight = null,
+        [Description("Points to crop from the bottom edge; null uses margin.")] double? marginBottom = null,
+        [Description("Optional document-relative page selection, such as 1-3,last or odd.")] string? pages = null,
+        [Description("Host-admitted environment-variable name containing the source password.")] string? passwordEnvironmentVariable = null,
+        [Description("Explicit permission to replace an existing output copy.")] bool overwrite = false,
+        [Description("Maximum input bytes, 1-268435456.")] long maxInputBytes = 268435456,
+        [Description("Maximum output bytes, 1-536870912.")] long maxOutputBytes = 536870912,
+        [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
+        CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.CropPdfAsync(path, outputPath,
+            new PdfCropSettings { Margin = margin, Left = marginLeft, Top = marginTop, Right = marginRight, Bottom = marginBottom },
+            Settings(pages, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken));
+
+    [McpServerTool(Name = "officeimo_protect_pdf", Title = "Create a password-protected PDF copy", ReadOnly = false,
+        Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
+    [Description("Write an AES-256 encrypted copy of a PDF. Passwords come only from environment variables that the host admitted. Signed PDFs are refused. The source is never changed.")]
+    public Task<CallToolResult> ProtectPdfAsync(
+        [Description("Local source PDF within allowed roots.")] string path,
+        [Description("Separate destination .pdf within allowed roots.")] string outputPath,
+        [Description("Host-admitted environment-variable name containing the password to open the copy; null lets anybody open it.")] string? openPasswordEnvironmentVariable = null,
+        [Description("Host-admitted environment-variable name containing the password that guards the restrictions; required with deny.")] string? permissionsPasswordEnvironmentVariable = null,
+        [Description("What the copy doesn't allow: printing, copying, changes. Screen readers keep access.")] string[]? deny = null,
+        [Description("Host-admitted environment-variable name containing the owner password of a source that is already protected.")] string? passwordEnvironmentVariable = null,
+        [Description("Explicit permission to replace an existing output copy.")] bool overwrite = false,
+        [Description("Maximum input bytes, 1-268435456.")] long maxInputBytes = 268435456,
+        [Description("Maximum output bytes, 1-536870912.")] long maxOutputBytes = 536870912,
+        [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
+        CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.ProtectPdfAsync(path, outputPath,
+            new PdfProtectionSettings {
+                OpenPasswordEnvironmentVariable = openPasswordEnvironmentVariable,
+                PermissionsPasswordEnvironmentVariable = permissionsPasswordEnvironmentVariable, Deny = deny ?? []
+            },
+            Settings(null, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken));
+
+    [McpServerTool(Name = "officeimo_repair_pdf", Title = "Create a repaired PDF copy", ReadOnly = false,
+        Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
+    [Description("Write a repaired copy of a PDF with a damaged structure, after checking that it reads cleanly. Signed, encrypted and undamaged PDFs are refused. The source is never changed.")]
+    public Task<CallToolResult> RepairPdfAsync(
+        [Description("Local source PDF within allowed roots.")] string path,
+        [Description("Separate destination .pdf within allowed roots.")] string outputPath,
+        [Description("Host-admitted environment-variable name containing the source password.")] string? passwordEnvironmentVariable = null,
+        [Description("Explicit permission to replace an existing output copy.")] bool overwrite = false,
+        [Description("Maximum input bytes, 1-268435456.")] long maxInputBytes = 268435456,
+        [Description("Maximum output bytes, 1-536870912.")] long maxOutputBytes = 536870912,
+        [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
+        CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.RepairPdfAsync(path, outputPath,
+            Settings(null, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken));
+
+    [McpServerTool(Name = "officeimo_plan_pdf_repair", Title = "Check whether a PDF needs a repair", ReadOnly = true,
+        Destructive = false, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
+    [Description("Report whether a PDF has a damaged structure and whether officeimo_repair_pdf can write a repaired copy. Nothing is written.")]
+    public Task<CallToolResult> PlanPdfRepairAsync(
+        [Description("Local source PDF within allowed roots.")] string path,
+        [Description("Host-admitted environment-variable name containing the source password.")] string? passwordEnvironmentVariable = null,
+        [Description("Maximum input bytes, 1-268435456.")] long maxInputBytes = 268435456,
+        [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
+        CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.PlanPdfRepairAsync(path,
+            Settings(null, passwordEnvironmentVariable, false, 100, 150, maxInputBytes, 536870912), maxOutputCharacters, cancellationToken));
+
     [McpServerTool(Name = "officeimo_convert_pdf_to_pdfa", Title = "Create a PDF/A copy", ReadOnly = false,
         Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
     [Description("Convert a PDF to PDF/A in a separate explicit destination. Conversion fixes what it can without moving page content and reports its changes; when the source cannot be made compliant it writes nothing and reports the violations by location and object number. Counts are exact; entries are trimmed to maxOutputCharacters and truncated is true when any are left out. Fonts and ICC profiles must be files within allowed roots.")]
@@ -238,7 +348,8 @@ internal sealed partial class OfficeImoMcpTools {
     };
 
     private static Task<CallToolResult> ExecutePdfAsync(Func<Task<AgentPdfWorkflowResult>> action) =>
-        ExecuteSafePdfAsync(action, result => "PDF " + result.Operation + ": " + result.Status + "; " + result.ArtifactCount + " artifact(s).", result => result.Succeeded);
+        ExecuteSafePdfAsync(action, result => "PDF " + result.Operation + ": " + result.Status + "; " + result.ArtifactCount + " artifact(s)." +
+            (result.Succeeded || result.Summary is null ? "" : " " + result.Summary), result => result.Succeeded);
 
     private static async Task<CallToolResult> ExecuteSafePdfAsync<T>(Func<Task<T>> action, Func<T, string> summary,
         Func<T, bool>? succeeded = null) where T : class {
@@ -252,7 +363,7 @@ internal sealed partial class OfficeImoMcpTools {
         catch (FileNotFoundException) { return Error("The selected local input or configured OCR provider assembly was not found."); }
         catch (OperationCanceledException) { throw; }
         catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException) {
-            return Error("The operation failed (" + exception.GetType().Name + "). Check host configuration and diagnostic codes; no provider message or document text is returned.");
+            return Error(WorkflowFailureText.Describe(exception) ?? "The operation failed (" + exception.GetType().Name + "). Check host configuration and diagnostic codes; no provider message or document text is returned.");
         }
     }
 }

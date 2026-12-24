@@ -50,6 +50,37 @@ internal sealed partial class HtmlRenderStyleResolver {
         };
     }
 
+    /// <summary>Returns the side that the align attribute floats an image or table to, or null.</summary>
+    internal static string? ResolveLegacyFloatSide(IElement element) {
+        if (element.LocalName is not ("img" or "table" or "iframe")) return null;
+        string? align = element.GetAttribute("align")?.Trim().ToLowerInvariant();
+        return align is "left" or "right" ? align : null;
+    }
+
+    /// <summary>Applies the align attribute of images and tables and the clear attribute of line breaks where CSS says nothing.</summary>
+    private static void ApplyLegacyFloat(IElement element, string tag, HtmlComputedStyle computed, HtmlRenderBoxStyle style) {
+        if (ResolveLegacyFloatSide(element) is string side && !HasAuthoredValue(computed, "float")) style.FloatSide = side;
+        if (tag != "br" || HasAuthoredValue(computed, "clear")) return;
+        style.ClearSide = element.GetAttribute("clear")?.Trim().ToLowerInvariant() switch {
+            "left" => "left",
+            "right" => "right",
+            "all" or "both" => "both",
+            _ => style.ClearSide
+        };
+    }
+
+    /// <summary>Reads hspace and vspace for the sides without an authored margin.</summary>
+    private static void ApplyLegacyImageSpacing(IElement element, HtmlComputedStyle computed, HtmlRenderBoxStyle style) {
+        if (HtmlLegacyAttributes.TryPixels(element.GetAttribute("hspace"), out double horizontal)) {
+            if (!HasAuthoredValue(computed, "margin-left")) style.MarginLeft = horizontal;
+            if (!HasAuthoredValue(computed, "margin-right")) style.MarginRight = horizontal;
+        }
+        if (HtmlLegacyAttributes.TryPixels(element.GetAttribute("vspace"), out double vertical)) {
+            if (!HasAuthoredValue(computed, "margin-top")) style.MarginTop = vertical;
+            if (!HasAuthoredValue(computed, "margin-bottom")) style.MarginBottom = vertical;
+        }
+    }
+
     private static bool IsNestedList(IElement element) {
         for (IElement? ancestor = element.ParentElement; ancestor != null; ancestor = ancestor.ParentElement) {
             if (ancestor.LocalName is "ul" or "ol") return true;
