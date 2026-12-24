@@ -515,6 +515,41 @@ string? customValue = item.Mapi.GetValueOrDefault(customName);
 item.Mapi.Set(customName, "Retained with the artifact");
 ```
 
+### Calendar occurrences
+
+`IcsDocument.ExpandOccurrences` lists the occurrences of events, tasks and journal entries that overlap a time window:
+
+```csharp
+IcsDocument calendar = IcsDocument.Load("team.ics");
+IcsOccurrenceExpansionResult result = calendar.ExpandOccurrences(
+    new DateTimeOffset(2026, 7, 1, 0, 0, 0, TimeSpan.Zero),
+    new DateTimeOffset(2026, 8, 1, 0, 0, 0, TimeSpan.Zero),
+    new IcsOccurrenceExpansionOptions { FloatingTimeZone = TimeZoneInfo.Local, MaxOccurrences = 500 });
+
+foreach (IcsOccurrence occurrence in result.Occurrences) {
+    string? summary = occurrence.Component.GetFirstProperty("SUMMARY")?.Value;
+    Console.WriteLine($"{occurrence.StartInstant:g} - {occurrence.EndInstant:g} {summary}");
+}
+
+foreach (EmailDiagnostic diagnostic in result.Diagnostics)
+    Console.WriteLine($"{diagnostic.Location}: {diagnostic.Message}");
+```
+
+- `RRULE` supports every frequency from `SECONDLY` to `YEARLY` and all `BY*` parts, with `RDATE` (including periods),
+  `EXDATE` and `RECURRENCE-ID` changes, single or `RANGE=THISANDFUTURE`. Components that don't recur are returned once.
+- `Start` and `End` keep the form the calendar uses. `StartInstant` and `EndInstant` place them in time. A `TZID` is
+  read from the calendar's own `VTIMEZONE`, or from the system time zones when the calendar doesn't define it.
+  `FloatingTimeZone` places dates and times without a zone; it defaults to UTC.
+- A local time repeated when clocks go back is its first occurrence. One skipped when clocks go forward keeps the
+  offset from before the change, so 02:30 becomes 03:30 that day. Set `OmitSkippedLocalTimes` to leave it out instead.
+- Rules repeat by the local clock, `HOURLY` and shorter ones included, so the second pass of a repeated hour has no
+  occurrences of its own.
+- `MaxOccurrences` keeps the earliest occurrences and `MaxCandidates` ends rules that never match. `Truncated` is then
+  true and a diagnostic names the limit.
+- Cancelled occurrences are returned with `IsCancelled` set.
+- `Diagnostics` lists what could not be expanded, such as unknown time zones, invalid rules, `EXRULE` and calendar
+  scales other than Gregorian.
+
 ## RTF bodies
 
 `EmailBody.Rtf` contains the byte-preserving RTF source decoded from `PidTagRtfCompressed`. The MSG and TNEF writers serialize an assigned RTF body with the MS-OXRTFCP compression format, and the reader accepts both the `LZFu` and `MELA` forms.
