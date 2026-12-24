@@ -342,7 +342,7 @@ namespace OfficeIMO.Visio {
             clone.NativeLayerMembership = source.NativeLayerMembership?.Clone();
             CopyHyperlinks(source.HyperlinkList, clone.HyperlinkList, VisioHyperlinkRowNames.Inherited(source, sourceDocument));
             CopyDictionary(source.Data, clone.Data);
-            CopyShapeData(source.ShapeData, clone.ShapeDataList, clone.Data);
+            CopyShapeData(source.ShapeData, clone.ShapeDataList, source.Data, clone.Data);
             CopyProtection(source.Protection, clone.Protection);
             CopyElements(source.PreservedGeometrySections, clone.PreservedGeometrySections);
             CopyElements(source.PreservedCellElements, clone.PreservedCellElements);
@@ -476,7 +476,7 @@ namespace OfficeIMO.Visio {
             }
         }
 
-        private static void CopyShapeData(IEnumerable<VisioShapeDataRow> source, IList<VisioShapeDataRow> target, IDictionary<string, string> data) {
+        private static void CopyShapeData(IEnumerable<VisioShapeDataRow> source, IList<VisioShapeDataRow> target, IDictionary<string, string> sourceData, IDictionary<string, string> data) {
             foreach (VisioShapeDataRow row in source) {
                 VisioShapeDataRow clone = new(row.Name, row.Value) {
                     ValueUnit = row.ValueUnit,
@@ -516,7 +516,7 @@ namespace OfficeIMO.Visio {
                 }
 
                 clone.CopyValueAssignmentsFrom(row);
-                if (row.InheritedCells != null) clone.InheritedFor = data;
+                if (ReferenceEquals(row.InheritedFor, sourceData)) clone.InheritedFor = data;
                 target.Add(clone);
                 if (clone.Value != null && !data.ContainsKey(clone.Name)) {
                     data[clone.Name] = clone.Value;

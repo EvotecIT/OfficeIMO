@@ -71,8 +71,10 @@ public class VisioInheritedSectionRows {
         shape.ShapeData[0].Prompt = null;
         shape.UserCells.Single(cell => cell.Name == "State").Prompt = null;
         shape.Master = null;
+        shape.ShapeData[0].Format = null;
         // Another master may have the same rows, so a cleared cell is written empty.
         Assert.Contains("Prompt=", Cells(Saved(document, LocalSections[1])).Split(','));
+        Assert.Contains("Format=", Cells(Saved(document, LocalSections[1])).Split(','));
         Assert.Contains("Prompt=", Cells(Saved(document, LocalSections[2])).Split(','));
 
         shape = Load(document.ToBytes()).Pages[0].Shapes.Single(candidate => candidate.Id == "1");
@@ -110,10 +112,12 @@ public class VisioInheritedSectionRows {
         VisioShape shape = document.Pages[0].Shapes.Single(candidate => candidate.Id == "1");
         VisioShape other = document.Pages[0].Shapes.First(candidate => candidate.Id != "1");
         other.AddShapeData(shape.ShapeData[0]);
+        VisioShape copy = document.Pages[0].DuplicateShapes(new[] { other }).Single();
 
         Assert.Equal("Value=25", Cells(Saved(document, LocalSections[1])));
-        VisioShape saved = Load(document.ToBytes()).Pages[0].Shapes.Single(candidate => candidate.Id == other.Id);
-        Assert.Equal("Unit cost", saved.ShapeData.Single(row => row.Name == "Cost").Label);
+        VisioPage page = Load(document.ToBytes()).Pages[0];
+        foreach (string id in new[] { other.Id, copy.Id })
+            Assert.Equal("Unit cost", page.Shapes.Single(candidate => candidate.Id == id).ShapeData.Single(row => row.Name == "Cost").Label);
     }
 
     [Theory]
