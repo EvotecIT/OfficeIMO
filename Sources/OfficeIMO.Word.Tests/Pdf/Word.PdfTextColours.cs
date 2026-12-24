@@ -25,6 +25,11 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_ParagraphMarkColourStaysOffTextWithoutAColour() =>
+        Assert.Equal((0D, 0D, 0D), TextColour("<w:p><w:pPr><w:rPr><w:color w:val=\"FF0000\"/></w:rPr></w:pPr><w:r><w:t>Text</w:t></w:r></w:p>",
+            "word/styles.xml", "<w:color [^>]*/>", string.Empty));
+
+    [Fact]
     public void SaveAsPdf_HighlightFillsTheHeightOfItsLine() {
         UglyToad.PdfPig.Core.PdfRectangle Highlight(string size, string beside) {
             using WordDocument document = LoadReviewMarkupDocument("<w:p><w:r><w:rPr><w:highlight w:val=\"yellow\"/><w:sz w:val=\"" + size + "\"/></w:rPr><w:t>Marked</w:t></w:r>" +

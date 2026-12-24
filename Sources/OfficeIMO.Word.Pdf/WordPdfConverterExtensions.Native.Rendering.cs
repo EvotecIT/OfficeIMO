@@ -1559,11 +1559,9 @@ namespace OfficeIMO.Word.Pdf {
                 ? paragraph.Hyperlink?.RunPropertiesNode() ?? default
                 : paragraph.RunPropertiesNode();
 
-        private static global::OfficeIMO.OfficeColor? ResolveNativeParagraphDefaultColor(WordParagraph paragraph) {
-            string? paragraphMarkColor = paragraph.Node().WChild("pPr").WChild("rPr").WChild("color").WVal();
-            return ParseNativeColor(paragraphMarkColor) ??
-                   ParseNativeColor(GetNativeParagraphStyleDefaults(paragraph).ColorHex);
-        }
+        // The colour of the paragraph mark is the mark's own: runs without a colour take the style's.
+        private static global::OfficeIMO.OfficeColor? ResolveNativeParagraphDefaultColor(WordParagraph paragraph) =>
+            ParseNativeColor(GetNativeParagraphStyleDefaults(paragraph).ColorHex);
 
         private static PdfCore.PdfStandardFont? ResolveNativeTextRunFont(WordParagraph paragraph, NativeCharacterStyleDefaults characterStyleDefaults, NativeParagraphStyleDefaults styleDefaults, NativeTableRunStyleDefaults tableRunStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {
             foreach (string family in EnumerateNativeParagraphOwnFontFamilies(paragraph)
