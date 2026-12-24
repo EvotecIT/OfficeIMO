@@ -87,6 +87,20 @@ public partial class Word {
         Assert.Equal(595.3D - 72D + 30D, pdf.GetPage(1).Letters.Last(letter => letter.Value == "g").EndBaseLine.X, 0);
     }
 
+    [Theory]
+    [InlineData("", 0D)]
+    // An indent of the paragraph itself stays, without the hanging first line of the style.
+    [InlineData("<w:ind w:left=\"800\"/>", 40D)]
+    public void SaveAsPdf_ParagraphTakenOutOfTheListOfItsStyleLosesTheIndentsOfTheStyle(string indent, double expected) {
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:pPr><w:pStyle w:val=\"Listed\"/><w:numPr><w:numId w:val=\"0\"/></w:numPr>{indent}</w:pPr><w:r><w:t>First</w:t><w:br/><w:t>Second</w:t></w:r></w:p>" +
+            "<w:p><w:pPr><w:pStyle w:val=\"Listed\"/></w:pPr><w:r><w:t>Item</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty) + "<w:style w:type=\"paragraph\" w:styleId=\"Listed\"><w:name w:val=\"Listed\"/><w:pPr><w:numPr><w:numId w:val=\"1\"/></w:numPr><w:ind w:left=\"600\" w:hanging=\"400\"/></w:pPr></w:style>");
+        Assert.Equal(72D + expected, TextFlowWord(pdf, "First").X, 1);
+        Assert.Equal(72D + expected, TextFlowWord(pdf, "Second").X, 1);
+        Assert.Equal(72D + 30D, TextFlowWord(pdf, "Item").X, 1);
+    }
+
     [Fact]
     public void SaveAsPdf_TabLeadersAlignFromLineToLine() {
         string Entry(string text) => $"<w:p><w:pPr><w:tabs><w:tab w:val=\"right\" w:leader=\"dot\" w:pos=\"9000\"/></w:tabs></w:pPr><w:r><w:t>{text}</w:t><w:tab/><w:t>1</w:t></w:r></w:p>";

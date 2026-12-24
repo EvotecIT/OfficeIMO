@@ -38,6 +38,8 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>The left indent that still applies once numbering from the style chain has set its own.</summary>
             public double? ListLeftIndent { get; init; }
             public double? ListFirstLineIndent { get; init; }
+            /// <summary>Whether a style of the chain puts its paragraphs in a list.</summary>
+            public bool Numbered { get; init; }
             /// <summary>The style's own value. A table style comes between it and the document default.</summary>
             public bool? SuppressAutoHyphens { get; init; }
             public bool? SuppressLineNumbers { get; init; }
@@ -84,6 +86,13 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static NativeParagraphStyleDefaults GetNativeParagraphStyleDefaults(WordParagraph paragraph) {
+            NativeParagraphStyleDefaults defaults = ResolveNativeParagraphStyleDefaults(paragraph);
+            // A paragraph taken out of the list of its style leaves the indents of that style with it.
+            return defaults.Numbered && WordXml.ParseInt32(paragraph.ParagraphPropertiesNode().WChild("numPr").ChildVal("numId")) == 0
+                ? defaults with { LeftIndent = 0D, FirstLineIndent = 0D } : defaults;
+        }
+
+        private static NativeParagraphStyleDefaults ResolveNativeParagraphStyleDefaults(WordParagraph paragraph) {
             NativeStyleLookupCache? cache = GetNativeStyleLookupCache(paragraph._document);
             string? styleId = WordRunFormatting.GetParagraphStyleId(paragraph);
             string? resolvedStyleId = cache?.ResolveParagraphStyleId(styleId);
@@ -134,6 +143,7 @@ namespace OfficeIMO.Word.Pdf {
             double? firstLineIndent = null;
             double? listLeftIndent = null;
             double? listFirstLineIndent = null;
+            bool numbered = false;
             string? alignment = documentAlignment;
             bool? pageBreakBefore = null;
             bool? keepTogether = documentKeepTogether;
@@ -189,7 +199,10 @@ namespace OfficeIMO.Word.Pdf {
                     }
 
                     // The style that attaches the numbering takes the level's indents over those it inherits.
-                    if (paragraphProperties.WChild("numPr").Exists) listLeftIndent = listFirstLineIndent = null;
+                    if (paragraphProperties.WChild("numPr") is { Exists: true } numbering) {
+                        listLeftIndent = listFirstLineIndent = null;
+                        numbered = WordXml.ParseInt32(numbering.ChildVal("numId")) is { } id ? id > 0 : numbered;
+                    }
                     OfficeXmlNode indentation = paragraphProperties.WChild("ind");
                     if (indentation.Exists) {
                         double? styleLeftIndent = ConvertNativeTwipsToPoints(indentation.WAttr("left") ?? indentation.WAttr("start"));
@@ -250,7 +263,7 @@ namespace OfficeIMO.Word.Pdf {
                 widowControl,
                 contextualSpacing,
                 shadingFillColorHex,
-                borders) { SmallCaps = smallCaps, BiDi = bidi, SuppressAutoHyphens = suppressAutoHyphens, SuppressLineNumbers = suppressLineNumbers, FontFamilies = fontFamilies, ComplexScript = complexScript, TextSpacing = textSpacing, LineSpacing = authoredLineSpacing, ParagraphSpacing = paragraphSpacing, ListLeftIndent = listLeftIndent, ListFirstLineIndent = listFirstLineIndent };
+                borders) { SmallCaps = smallCaps, BiDi = bidi, SuppressAutoHyphens = suppressAutoHyphens, SuppressLineNumbers = suppressLineNumbers, FontFamilies = fontFamilies, ComplexScript = complexScript, TextSpacing = textSpacing, LineSpacing = authoredLineSpacing, ParagraphSpacing = paragraphSpacing, ListLeftIndent = listLeftIndent, ListFirstLineIndent = listFirstLineIndent, Numbered = numbered };
             if (cache != null && !string.IsNullOrWhiteSpace(resolvedStyleId)) {
                 cache.ParagraphDefaults[resolvedStyleId!] = result;
             }
