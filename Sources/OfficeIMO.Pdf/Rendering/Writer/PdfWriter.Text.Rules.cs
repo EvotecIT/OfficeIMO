@@ -29,12 +29,13 @@ internal static partial class PdfWriter {
 
     /// <summary>The grid lines the box of a line's text starts and ends on, without the space multiple line spacing adds below it.</summary>
     private static (double Top, double Bottom) GetTextBoxRows(double top, RichLine line, double descent, PdfTextPlacement placement) {
-        double unit = placement.Unit;
         // Multiple spacing rounds the whole line first and its extra leading mostly down, which can leave the text's own box one
-        // step taller. The point where the leading rounds up is measured from Word for Windows and Word for Mac output.
+        // step taller. Word for Mac takes that leading from the rounded height of the text. The point where the leading rounds up is measured from Word for Windows and Word for Mac output.
         double height = line.BaselineOffset + descent;
         double leading = line.FontLeading ?? 0D, topRow = placement.GetGridLine(top);
-        double bottomRow = topRow + Math.Max(placement.GetGridLine(height), placement.GetGridLine(height + leading) - Math.Floor(leading / unit + LeadingRoundUp));
+        double heightRows = placement.GetGridLine(height);
+        double leadingRows = height > 0D ? Math.Floor((placement.WholeAdvances ? height / placement.Unit : heightRows) * leading / height + LeadingRoundUp) : 0D;
+        double bottomRow = topRow + Math.Max(heightRows, placement.GetGridLine(height + leading) - leadingRows);
         if (line.FontLeading.HasValue) bottomRow = Math.Min(bottomRow, placement.GetGridLine(top + height + leading));
         return (topRow, bottomRow);
     }
