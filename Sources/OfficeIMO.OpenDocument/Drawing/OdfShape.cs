@@ -96,9 +96,19 @@ public abstract partial class OdfShape {
     }
     /// <summary>Position and size for shapes exposing SVG bounds.</summary>
     public virtual OfficeRect Bounds {
-        get => new OfficeRect(ReadLength("x").ToOfficeLength(), ReadLength("y").ToOfficeLength(), ReadLength("width").ToOfficeLength(), ReadLength("height").ToOfficeLength());
+        get {
+            // A position or size no length can be read from counts as absent, and a negative size as none.
+            TryReadLength("x", out OfficeLength x);
+            TryReadLength("y", out OfficeLength y);
+            TryReadLength("width", out OfficeLength width);
+            TryReadLength("height", out OfficeLength height);
+            return new OfficeRect(x, y, width < OfficeLength.Zero ? OfficeLength.Zero : width, height < OfficeLength.Zero ? OfficeLength.Zero : height);
+        }
         set { ApplyBounds(Element, value); Dirty(); }
     }
+    /// <summary>The bounds for a caller that reports unreadable geometry instead of drawing it at the origin.</summary>
+    internal OfficeRect ReadDeclaredBounds() => new(ReadLength("x").ToOfficeLength(), ReadLength("y").ToOfficeLength(),
+        ReadLength("width").ToOfficeLength(), ReadLength("height").ToOfficeLength());
     internal OdfPointBounds ReadPointBounds() => new(ReadLength("x").ToPoints(), ReadLength("y").ToPoints(),
         ReadLength("width").ToPoints(), ReadLength("height").ToPoints());
     internal bool TryReadBounds(out OfficeRect bounds) {

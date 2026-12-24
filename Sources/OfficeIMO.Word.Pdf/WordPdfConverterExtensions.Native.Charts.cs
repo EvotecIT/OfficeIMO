@@ -113,6 +113,17 @@ namespace OfficeIMO.Word.Pdf {
             chartElements.Any(chartElement => chartElement.Elements(C, "ser").Any(series => series.Elements(C, localName).Any()));
 
         internal static bool TryCreateNativeWordChartSnapshot(WordChart chart, out OfficeChartSnapshot? snapshot, out string? warning) {
+            try {
+                return TryReadNativeWordChart(chart, out snapshot, out warning);
+            } catch (Exception exception) when (exception is FormatException or OverflowException or InvalidDataException) {
+                // Chart values are read strictly. One that does not parse costs this chart, not the document.
+                snapshot = null;
+                warning = "The Word chart has a value that could not be read: " + exception.Message;
+                return false;
+            }
+        }
+
+        private static bool TryReadNativeWordChart(WordChart chart, out OfficeChartSnapshot? snapshot, out string? warning) {
             snapshot = null;
             warning = null;
 

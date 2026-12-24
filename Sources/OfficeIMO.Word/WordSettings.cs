@@ -176,7 +176,7 @@ namespace OfficeIMO.Word {
 
         /// <summary>Gets or sets the zoom percentage.</summary>
         public int? ZoomPercentage {
-            get => ReadSetting("zoom").WAttr("percent") is { } percent ? int.Parse(percent, CultureInfo.InvariantCulture) : null;
+            get => OfficeXmlViewValues.ParseInt32(ReadSetting("zoom").WAttr("percent"));
             set => SetSettingAttribute("zoom", "percent", value?.ToString(CultureInfo.InvariantCulture));
         }
 

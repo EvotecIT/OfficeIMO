@@ -194,6 +194,11 @@ namespace OfficeIMO.Word.Markdown {
                 return $"![{alt}]({source})";
             }
 
+            if (!image.IsExternal && !image.HasContent) {
+                options.Warn(MissingImageWarning);
+                return $"![{alt}]()";
+            }
+
             if (options.ImageExportMode == OfficeImageExportMode.Files) {
                 string directory = options.ImageDirectory ?? Directory.GetCurrentDirectory();
                 string extension = Path.GetExtension(image.FilePath);

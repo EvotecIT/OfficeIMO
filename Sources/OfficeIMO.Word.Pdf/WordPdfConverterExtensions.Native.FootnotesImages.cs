@@ -284,6 +284,11 @@ namespace OfficeIMO.Word.Pdf {
         private static bool TryPrepareNativeBodyImage(WordImage image, WordPdfExportOptions? options, string source, out byte[] bytes,
             string unsupportedCode = "NativeBodyImageUnsupported", System.Threading.CancellationToken cancellationToken = default,
             WordPdfExportOptions? svgFallbackReport = null) {
+            if (image.Width?.ToPoints() <= 0D || image.Height?.ToPoints() <= 0D) {
+                bytes = System.Array.Empty<byte>();
+                if (options != null) AddNativeExportWarning(options, "native-body-image-empty", source, "Word image was not exported because its size is zero.");
+                return false;
+            }
             try {
                 cancellationToken = options?.CancellationToken ?? cancellationToken;
                 svgFallbackReport ??= options;

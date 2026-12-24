@@ -13,7 +13,7 @@ internal readonly struct OdfLength : IEquatable<OdfLength> {
 
     /// <summary>Creates a length from an ODF lexical value such as `2.54cm` or `12pt`.</summary>
     public static OdfLength Parse(string value) {
-        ArgumentException.ThrowIfNullOrWhiteSpace(value);
+        ArgumentNullException.ThrowIfNull(value);
         return new OdfLength(value.Trim());
     }
 

@@ -13,7 +13,7 @@ namespace OfficeIMO.PowerPoint {
         public string ThemeName {
             get {
                 ThrowIfDisposed();
-                return RequireMasterPartRef(0).RelatedPart(PowerPointPartRef.ThemeRelationshipType).Root.Attribute("name") ?? string.Empty;
+                return MasterPartRef(0).RelatedPart(PowerPointPartRef.ThemeRelationshipType).Root.Attribute("name") ?? string.Empty;
             }
             set {
                 ThrowIfDisposed();

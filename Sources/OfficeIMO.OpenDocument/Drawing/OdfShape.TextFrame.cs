@@ -50,7 +50,7 @@ public abstract partial class OdfShape {
     /// <summary>Inherited top, right, bottom, and left text insets; null removes all local padding declarations.</summary>
     /// <remarks>
     /// Each side resolves its explicit value or <c>fo:padding</c> shorthand at each style level before visiting the parent.
-    /// An omitted side is zero; all sides omitted returns null. Setting writes four explicit sides and removes the local shorthand.
+    /// An omitted or unreadable side is zero; all sides omitted returns null. Setting writes four explicit sides and removes the local shorthand.
     /// Native lexical lengths, including pixels, are retained. Pixels remain outside point-based shared drawing projection.
     /// </remarks>
     /// <exception cref="ArgumentException">An assigned side is not a finite nonnegative absolute ODF schema length.</exception>
@@ -61,8 +61,8 @@ public abstract partial class OdfShape {
             string? bottom = ReadGraphicProperty(OdfNamespaces.Fo + "padding-bottom", OdfNamespaces.Fo + "padding");
             string? left = ReadGraphicProperty(OdfNamespaces.Fo + "padding-left", OdfNamespaces.Fo + "padding");
             return top == null && right == null && bottom == null && left == null ? null
-                : new OfficeInsets(OdfLength.Parse(left ?? "0cm").ToOfficeLength(), OdfLength.Parse(top ?? "0cm").ToOfficeLength(),
-                    OdfLength.Parse(right ?? "0cm").ToOfficeLength(), OdfLength.Parse(bottom ?? "0cm").ToOfficeLength());
+                : new OfficeInsets(OdfLength.ParseOfficeLength(left) ?? OfficeLength.Zero, OdfLength.ParseOfficeLength(top) ?? OfficeLength.Zero,
+                    OdfLength.ParseOfficeLength(right) ?? OfficeLength.Zero, OdfLength.ParseOfficeLength(bottom) ?? OfficeLength.Zero);
         }
         set {
             if (value.HasValue) {

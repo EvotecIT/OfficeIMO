@@ -1,0 +1,33 @@
+{
+  "kind": "fixed",
+  "pr": 4724,
+  "packages": [
+    "OfficeIMO.Archives",
+    "OfficeIMO.Core",
+    "OfficeIMO.DjVu",
+    "OfficeIMO.DjVu.Pdf",
+    "OfficeIMO.Epub",
+    "OfficeIMO.Epub.Image",
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Csv",
+    "OfficeIMO.Excel.Html",
+    "OfficeIMO.Excel.OpenDocument",
+    "OfficeIMO.Excel.Pdf",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.OpenDocument.Odg.Pdf",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.Html",
+    "OfficeIMO.PowerPoint.OpenDocument",
+    "OfficeIMO.PowerPoint.Pdf",
+    "OfficeIMO.Word",
+    "OfficeIMO.Word.Html",
+    "OfficeIMO.Word.Markdown",
+    "OfficeIMO.Word.OpenDocument",
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Word.Rtf",
+    "OfficeIMO.Workflows",
+    "OfficeIMO.Xps",
+    "OfficeIMO.Xps.Pdf"
+  ],
+  "description": "Converting damaged Office, OpenDocument, EPUB, XPS or DjVu files now fails with `OfficeInvalidFileException` instead of a raw XML or number parsing error, and a single bad attribute, missing picture or short table row no longer stops the conversion. EPUB chapters that use HTML entities such as `&nbsp;` without a doctype now convert to PDF and the other formats."
+}

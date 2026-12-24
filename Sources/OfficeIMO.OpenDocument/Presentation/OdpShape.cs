@@ -59,7 +59,7 @@ public sealed class OdpLine : OdpShape {
             new XAttribute(OdfNamespaces.Svg + "y1", y1.ToString()), new XAttribute(OdfNamespaces.Svg + "x2", x2.ToString()),
             new XAttribute(OdfNamespaces.Svg + "y2", y2.ToString())));
     }
-    private OfficeLength ReadEndpoint(string name) => ReadEndpointValue(name).ToOfficeLength();
+    private OfficeLength ReadEndpoint(string name) => OdfLength.ToOfficeLength(ReadEndpointValue(name)) ?? OfficeLength.Zero;
     internal OdfLength ReadEndpointValue(string name) => OdfLength.Parse((string?)Element.Attribute(OdfNamespaces.Svg + name) ?? "0cm");
     private void SetEndpoint(string name, OdfLength value) { Element.SetAttributeValue(OdfNamespaces.Svg + name, value.ToString()); Dirty(); }
 }

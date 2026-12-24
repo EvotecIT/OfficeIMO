@@ -13,7 +13,7 @@ public sealed class OdpImage : OdpShape {
         set => WriteImageCrop(value);
     }
     /// <summary>Returns a defensive copy of the embedded image bytes.</summary>
-    public byte[] ToBytes() => Presentation.GetPackageEntryBytes(Path);
+    public byte[] ToBytes() => Presentation.GetPackageEntryBytes(Path.Length > 0 ? Path : throw new InvalidDataException("The frame names no image."));
     /// <summary>Opens a read-only stream over a copy of the embedded image bytes.</summary>
     public Stream OpenRead() => new MemoryStream(ToBytes(), writable: false);
     /// <summary>Gets the size of the image payload in bytes.</summary>

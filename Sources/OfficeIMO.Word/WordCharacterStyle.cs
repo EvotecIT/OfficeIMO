@@ -75,8 +75,8 @@ namespace OfficeIMO.Word {
         /// Converts the XML string identifier to its corresponding <see cref="WordCharacterStyle"/> value.
         /// </summary>
         /// <param name="style">String identifier.</param>
-        /// <returns>The matching enumeration value.</returns>
-        public static WordCharacterStyle GetStyle(string style) {
+        /// <returns>The matching enumeration value, or null for a style outside the enumeration, such as Hyperlink or a custom style.</returns>
+        public static WordCharacterStyle? GetStyle(string style) {
             switch (style) {
                 case "DefaultParagraphFont": return WordCharacterStyle.DefaultParagraphFont;
                 case "Heading1Char": return WordCharacterStyle.Heading1Char;
@@ -89,7 +89,7 @@ namespace OfficeIMO.Word {
                 case "Heading8Char": return WordCharacterStyle.Heading8Char;
                 case "Heading9Char": return WordCharacterStyle.Heading9Char;
             }
-            throw new ArgumentOutOfRangeException(nameof(style));
+            return null;
         }
 
     }

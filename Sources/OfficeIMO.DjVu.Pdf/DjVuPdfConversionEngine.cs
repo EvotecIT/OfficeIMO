@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.Pdf;
 using OfficeIMO.Reader;
@@ -49,7 +50,10 @@ internal static class DjVuPdfConversionEngine {
     }
 
     private static PdfDocumentConversionResult Build(DjVuDocument document, DjVuPdfExportOptions settings, PdfCreateOptions pdfOptions,
-        DjVuPage[] pages, OfficeDocumentOcrExecutionResult? ocr, CancellationToken token) {
+        DjVuPage[] pages, OfficeDocumentOcrExecutionResult? ocr, CancellationToken token) =>
+        OfficeInvalidFile.Convert(OfficeLimitOwners.DjVu, () => BuildCore(document, settings, pdfOptions, pages, ocr, token));
+
+    private static PdfDocumentConversionResult BuildCore(DjVuDocument document, DjVuPdfExportOptions settings, PdfCreateOptions pdfOptions, DjVuPage[] pages, OfficeDocumentOcrExecutionResult? ocr, CancellationToken token) {
         var pdfReport = new PdfConversionReport();
         pdfOptions.UseContentStreamCompressionByDefault();
         pdfOptions.ReportDiagnosticsTo(pdfReport, "OfficeIMO.DjVu.Pdf");

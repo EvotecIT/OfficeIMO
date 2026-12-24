@@ -12,9 +12,10 @@ public static partial class OfficeWorkflow {
             OfficeConversionOptions options, CancellationToken token) {
             if (Id == "xlsx-csv") {
                 using ExcelDocument workbook = await ExcelDocument.LoadAsync(input, OfficeConverter.ExcelInputOptions(options), token).ConfigureAwait(false);
-                if (workbook.Sheets.Count == 0) throw new InvalidDataException("The workbook has no worksheets to export as CSV.");
-                var export = new ExcelCsvExportOptions { LossPolicy = options.LossPolicy };
                 OfficeConversionReport source = workbook.CreateLoadReport(options.SourceName!, TimeSpan.Zero);
+                if (workbook.Sheets.Count == 0)
+                    throw new OfficeInvalidFileException(OfficeLimitOwners.Excel, "The workbook has no worksheets to export as CSV.");
+                var export = new ExcelCsvExportOptions { LossPolicy = options.LossPolicy };
                 if (workbook.Sheets.Count > 1) source = source.WithAddedDiagnostics(new[] {
                     new OfficeDiagnostic("EXCEL_CSV_SHEETS_OMITTED", OfficeDiagnosticSeverity.Warning,
                         $"CSV holds one table, so only the first of {workbook.Sheets.Count} worksheets was exported.",

@@ -26,12 +26,9 @@ public sealed class OdsDataStyle {
     /// <summary>Data style kind.</summary>
     public OdsDataStyleKind Kind { get; }
     /// <summary>Configured decimal places, or zero when the style has no decimal number component.</summary>
-    public int DecimalPlaces => (int?)Element.Descendants(OdfNamespaces.Number + "number").FirstOrDefault()
-        ?.Attribute(OdfNamespaces.Number + "decimal-places") ?? 0;
+    public int DecimalPlaces => ReadDigits("decimal-places") ?? 0;
     /// <summary>Minimum integer digits requested by the number component.</summary>
-    public int MinimumIntegerDigits => Math.Max(0,
-        (int?)Element.Descendants(OdfNamespaces.Number + "number").FirstOrDefault()
-            ?.Attribute(OdfNamespaces.Number + "min-integer-digits") ?? 1);
+    public int MinimumIntegerDigits => Math.Max(0, ReadDigits("min-integer-digits") ?? 1);
     /// <summary>Whether the style requests grouped thousands.</summary>
     public bool UsesGrouping => OdfBoolean.ReadCompatible(
         (string?)Element.Descendants(OdfNamespaces.Number + "number").FirstOrDefault()
@@ -92,6 +89,8 @@ public sealed class OdsDataStyle {
     }
 
     internal XElement Element => _definition.Element;
+    private int? ReadDigits(string localName) => int.TryParse((string?)Element.Descendants(OdfNamespaces.Number + "number").FirstOrDefault()
+        ?.Attribute(OdfNamespaces.Number + localName), NumberStyles.Integer, CultureInfo.InvariantCulture, out int digits) ? digits : null;
 
     private bool TryBuildNumericComponent(out string number) {
         number = string.Empty;

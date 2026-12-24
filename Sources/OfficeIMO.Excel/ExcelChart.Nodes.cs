@@ -13,7 +13,7 @@ namespace OfficeIMO.Excel {
                 throw new NotSupportedException("This member needs a classic chart; Excel 2016 charts support the name, placement, title, data and accessibility members.");
             string? relationshipId = FrameNode.Child(A, "graphic").Child(A, "graphicData").Child(C, "chart").RelationshipAttribute("id");
             if (relationshipId == null) {
-                throw new InvalidOperationException("Chart reference not found for the shape.");
+                throw new InvalidDataException("The drawing has a chart frame without a chart reference.");
             }
 
             ExcelPartRef part = DrawingsPartRef.GetChartPartById(relationshipId);
@@ -32,7 +32,7 @@ namespace OfficeIMO.Excel {
         private OfficeXmlNode ChartNode() {
             OfficeXmlNode chart = ChartPartRef().Root.Child(C, "chart");
             if (chart.IsNone) {
-                throw new InvalidOperationException("Chart element not found in chart part.");
+                throw new InvalidDataException("The chart part has no chart element.");
             }
             return chart;
         }

@@ -126,7 +126,7 @@ public sealed partial class OdgShape {
         point.Attributes().OrderBy(attribute => attribute.Name.ToString(), StringComparer.Ordinal), point.Nodes());
 
     private static string NativeSegmentOffset(OdgShape shape, OdgGluePointEscapeDirection direction, OfficePoint bend) {
-        OfficeRect bounds = shape.Bounds;
+        OfficeRect bounds = shape.ReadDeclaredBounds();
         OfficePoint nativeBend = NativeConnectorPoint(bend);
         // Derive offsets from the same rounded bend written to svg:d, so repeated encoding cannot drift.
         double offset = direction switch {

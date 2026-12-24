@@ -102,7 +102,7 @@ namespace OfficeIMO.Excel {
                 selected = record;
                 found = true;
             }
-            return found && OfficeArchiveSafety.HasSupportedZipFlags(selected.Flags, selected.CompressionMethod)
+            return found && OfficeArchiveSafety.HasSupportedZipFlags(selected.SupportFlags, selected.CompressionMethod)
                 && selected.CompressedSize == entry.CompressedLength && selected.UncompressedSize == entry.Length;
         }
     }

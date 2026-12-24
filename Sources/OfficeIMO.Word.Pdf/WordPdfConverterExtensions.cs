@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf {
@@ -18,7 +19,10 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         /// <summary>Converts with options already copied and validated by <see cref="WordPdfExportOptions.CreateEffective"/>.</summary>
-        private static PdfCore.PdfDocumentConversionResult ConvertEffective(WordDocument document, WordPdfExportOptions operation, CancellationToken cancellationToken) {
+        private static PdfCore.PdfDocumentConversionResult ConvertEffective(WordDocument document, WordPdfExportOptions operation, CancellationToken cancellationToken) =>
+            OfficeInvalidFile.Convert(OfficeLimitOwners.Word, () => ConvertEffectiveCore(document, operation, cancellationToken));
+
+        private static PdfCore.PdfDocumentConversionResult ConvertEffectiveCore(WordDocument document, WordPdfExportOptions operation, CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             ArgumentNullException.ThrowIfNull(document);
             operation.CancellationToken = cancellationToken;
