@@ -351,11 +351,14 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData("(a)", new[] { "(a)", "Item" })]
-    [InlineData("%1", new[] { "Item" })]
-    public void SaveAsPdf_LevelWithoutANumberFormatShowsOnlyTheTextOfItsLabel(string label, string[] expected) {
+    [InlineData("(a)", "none", new[] { "(a)", "Item" })]
+    [InlineData("%1", "none", new[] { "Item" })]
+    // A label that asks for the number of a deeper level is not drawn at all.
+    [InlineData("%2.", "none", new[] { "Item" })]
+    [InlineData("%1 %2.", "decimal", new[] { "Item" })]
+    public void SaveAsPdf_LabelShowsItsTextAndTheNumbersOfItsOwnAndHigherLevels(string label, string numberFormat, string[] expected) {
         using PdfPigDocument pdf = RenderTextFlow($"<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:t>Item</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty),
-            $"<w:lvlText w:val=\"{label}\"/><w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr>", numberFormat: "none");
+            $"<w:lvlText w:val=\"{label}\"/><w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr>", numberFormat: numberFormat);
         Assert.Equal(expected, pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
 
