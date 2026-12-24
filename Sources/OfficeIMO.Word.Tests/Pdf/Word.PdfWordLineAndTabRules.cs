@@ -187,6 +187,17 @@ public partial class Word {
         Assert.Equal(TextFlowWord(pdf, "Alpha").Y, pdf.GetPage(1).Letters.First(letter => letter.Value == "t").StartBaseLine.Y, 1);
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("<w:r><w:rPr><w:b/></w:rPr></w:r>")]
+    public void SaveAsPdf_SectionMarkWithoutTextAddsNoLine(string run) {
+        const string section = "<w:sectPr><w:type w:val=\"continuous\"/><w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/></w:sectPr>";
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:r><w:t>First</w:t></w:r></w:p><w:p><w:pPr>{section}</w:pPr>{run}</w:p>" +
+            $"<w:p><w:r><w:t>Second</w:t></w:r></w:p><w:p><w:pPr>{section}</w:pPr><w:r><w:t>Third</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(TextFlowWord(pdf, "Second").Y - TextFlowWord(pdf, "Third").Y, TextFlowWord(pdf, "First").Y - TextFlowWord(pdf, "Second").Y, 1);
+    }
+
     [Fact]
     public void SaveAsPdf_SpacesPastTheEndOfAJustifiedLineKeepTheNextWordOffIt() {
         string Body(string properties) => $"<w:p><w:pPr>{properties}</w:pPr><w:r><w:t xml:space=\"preserve\">Alpha gamma delta omega{new string(' ', 20)}z more words follow the line and wrap</w:t></w:r></w:p>";
