@@ -138,6 +138,7 @@ public partial class WordTable {
 
     /// <summary>Hands a merged cell starting in a row about to be removed, with its content, to the next row.</summary>
     internal void ReleaseVerticalMerges(OfficeXmlNode row) {
+        if (!WordTableXml.Cells(row).Any(cell => cell.WChild("tcPr").WChild("vMerge").Exists)) return;
         var rows = WordTableXml.Rows(TableNode).ToList();
         int index = rows.IndexOf(row);
         if (index < 0 || index + 1 >= rows.Count) return;
