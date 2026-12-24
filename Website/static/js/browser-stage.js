@@ -140,7 +140,7 @@
   }
 
   // ---------------------------------------------------------------- one page of the staged PDF with a layer on top
-  function pageView(options, shown) {
+  function pageView(options, shown, waiting) {
     var el = options.element;
     var wrap = el('div', 'bt-stage__view');
     var scroll = el('div', 'bt-stage__scroll');
@@ -179,6 +179,7 @@
       sheet.innerHTML = '';
       sheet.classList.remove('is-loaded');
       image = null;
+      if (waiting) waiting();
       sheet.appendChild(el('span', 'bt-spinner'));
       var requested = page;
       options.engine.call('render', { source: 'input', index: 0, page: page, size: 1400 }).then(function (buffer) {
@@ -302,7 +303,8 @@
     var guide = el('p', 'bt-hint');
     guide.setAttribute('role', 'status');
     wrap.appendChild(guide);
-    var view = pageView(options, placeBox);
+    // Nothing can be placed while a page loads, because its shape isn’t known yet.
+    var view = pageView(options, placeBox, placeBox);
     wrap.appendChild(view.node);
     var again = button(el, 'bt-btn', 'Put the signature on this page too', function () { addPlace(view.page()); placeBox(); options.changed(); });
     wrap.appendChild(again);
@@ -526,6 +528,17 @@
     }
     function fillable(field) { return !field.readOnly && ['text', 'checkbox', 'radio', 'combo', 'list'].indexOf(field.kind) >= 0; }
 
+    /* A PDF counts whole characters, while maxlength counts an emoji as two. Takes away what was typed or pasted last. */
+    function shorten(node, longest) {
+      var extra = longest ? Array.from(node.value).length - longest : 0;
+      if (extra <= 0) return;
+      var caret = node.selectionStart;
+      var before = Array.from(node.value.slice(0, caret)), after = Array.from(node.value.slice(caret));
+      var kept = before.slice(0, Math.max(0, before.length - extra)).join('');
+      node.value = kept + after.slice(0, longest).join('');
+      node.setSelectionRange(kept.length, kept.length);
+    }
+
     function control(field, widget, index) {
       var node;
       var id = 'bt-field-' + fields.indexOf(field);
@@ -539,10 +552,15 @@
       } else if (field.kind === 'text' || (field.kind === 'combo' && field.editable)) {
         node = el(field.multiline ? 'textarea' : 'input');
         if (!field.multiline) node.type = field.password ? 'password' : 'text';
-        if (field.maxLength) node.maxLength = field.maxLength;
         node.autocomplete = 'off';
         node.btShow = function () { node.value = get(field)[0] || ''; };
-        node.addEventListener('input', function () { set(field, [node.value], node); });
+        var typed = function (event) {
+          if (event.isComposing) return;
+          shorten(node, field.maxLength);
+          set(field, [node.value], node);
+        };
+        node.addEventListener('input', typed);
+        node.addEventListener('compositionend', typed);
         if (field.kind === 'combo') {
           var list = el('datalist');
           list.id = id + '-' + index;
