@@ -1115,6 +1115,8 @@ internal static partial class PdfWriter {
                         AppendRetainedSpaceFragments(ref advance, clipped: true);
                         RegisterLineHeight(runLineBoxSize);
                         pendingLeadingAdvance -= sourceAdvance;
+                        // Spaces that run past the end of the line leave no room for the next word, however far the kept ones could give way.
+                        if (compressWordSpaces && !preformattedWhitespace && pendingLeadingAdvance > 0.001D) preferEarlierWordBreak = true;
                         if (!preformattedWhitespace) break;
                     }
                     ResetPendingLeading();

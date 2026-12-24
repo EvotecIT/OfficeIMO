@@ -120,4 +120,17 @@ public partial class Word {
             $"<w:p><w:r><w:t xml:space=\"preserve\">Alpha {text}</w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>{text}</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
         Assert.Equal(TextFlowWord(pdf, "Alpha").Y, pdf.GetPage(1).Letters.First(letter => letter.Value == "t").StartBaseLine.Y, 1);
     }
+
+    [Fact]
+    public void SaveAsPdf_SpacesPastTheEndOfAJustifiedLineKeepTheNextWordOffIt() {
+        string Body(string properties) => $"<w:p><w:pPr>{properties}</w:pPr><w:r><w:t xml:space=\"preserve\">Alpha gamma delta omega{new string(' ', 20)}z more words follow the line and wrap</w:t></w:r></w:p>";
+        double end;
+        using (PdfPigDocument free = RenderTextFlow(Body(string.Empty), string.Format(TextFlowDefaults, string.Empty)))
+            end = free.GetPage(1).Letters.First(letter => letter.Value == "z").StartBaseLine.X;
+        // The spaces are 55.6 points wide and give up a quarter of that, far less than they run past the line.
+        int right = (int)Math.Round((595.3D - 72D - (end - 30D)) * 20D);
+        using PdfPigDocument pdf = RenderTextFlow(
+            Body($"<w:ind w:right=\"{right.ToString(CultureInfo.InvariantCulture)}\"/><w:jc w:val=\"both\"/>"), string.Format(TextFlowDefaults, string.Empty));
+        Assert.True(TextFlowWord(pdf, "Alpha").Y > TextFlowWord(pdf, "z").Y + 5D);
+    }
 }
