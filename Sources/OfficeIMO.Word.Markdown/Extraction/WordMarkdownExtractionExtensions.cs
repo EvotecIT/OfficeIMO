@@ -24,6 +24,8 @@ public static class WordMarkdownExtractionExtensions {
         CancellationToken cancellationToken = default) {
         ArgumentNullException.ThrowIfNull(document);
         var timer = Stopwatch.StartNew();
+        using WordDocument? filled = document.CreateSnapshotWithPropertyFields();
+        if (filled != null) document = filled;
         markdownOptions = WordMarkdownExportOptions.CreateEffective(markdownOptions);
         List<WordMarkdownConversionDiagnostic> diagnostics = WordMarkdownConverterExtensions.CollectDiagnostics(markdownOptions);
         chunking ??= new WordMarkdownChunkingOptions();

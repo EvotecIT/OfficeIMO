@@ -269,5 +269,17 @@ namespace OfficeIMO.Word {
             if (_propertyFields != null) WordFieldUpdater.FillPropertyPlaceholders(this, _propertyFields);
         }
 
+        private bool HasOutdatedPropertyFields =>
+            _propertyFields != null && WordFieldUpdater.HasOutdatedPropertyPlaceholders(this, _propertyFields);
+
+        /// <summary>Hands the property fields and the values not yet written to the package to a copy, and fills the fields there.</summary>
+        private void CopyPropertyFieldsTo(WordDocument copy) {
+            if (_customProperties != null) copy._customProperties = new Dictionary<string, OfficeCustomProperty>(_customProperties, _customProperties.Comparer);
+            if (_documentVariables != null) copy._documentVariables = new Dictionary<string, string>(_documentVariables, _documentVariables.Comparer);
+            if (_propertyFields == null) return;
+            copy._propertyFields = WordFieldUpdater.MapFieldMarkers(this, copy, _propertyFields);
+            copy.FillPropertyFields();
+        }
+
     }
 }

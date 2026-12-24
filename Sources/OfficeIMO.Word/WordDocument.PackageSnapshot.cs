@@ -16,8 +16,9 @@ public partial class WordDocument {
     internal byte[] CurrentPackageBytes() => Model.ToBytes();
 
     /// <summary>
-    /// A writable copy of the document as it stands, carrying the in-memory table and table-of-contents state a save
-    /// reads, so saving the copy leaves this document untouched.
+    /// A writable copy of the document as it stands, carrying the in-memory table, table-of-contents and property state a
+    /// save reads, so saving the copy leaves this document untouched. Fields added for a document property show its value,
+    /// as they do in a saved file.
     /// </summary>
     internal WordDocument CreateWritableSnapshot() => CreateWritableSnapshot(preserveGeneratedToc: true);
 
@@ -34,6 +35,18 @@ public partial class WordDocument {
         copy._tableNormalizationRequired = TableNormalizationRequired;
         if (preserveGeneratedToc) copy._generatedTableOfContent = _generatedTableOfContent?.CopyToOwnedSnapshot(copy);
         _bibliography?.WriteSnapshot(copy);
+        CopyPropertyFieldsTo(copy);
+        return copy;
+    }
+
+    /// <summary>
+    /// A copy for an export that reads the document directly, or null when the document already shows what a saved file
+    /// would show in the fields added for a document property.
+    /// </summary>
+    internal WordDocument? CreateSnapshotWithPropertyFields() {
+        if (!HasOutdatedPropertyFields) return null;
+        WordDocument copy = CreateWritableSnapshot();
+        copy.FilePath = FilePath;
         return copy;
     }
 }
