@@ -3,27 +3,35 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$SiteRoot = (Resolve-Path -LiteralPath $SiteRoot).Path
 . (Join-Path $PSScriptRoot 'PSWriteOfficeApiDocs.Catalog.ps1')
 . (Join-Path $PSScriptRoot 'PSWriteOfficeApiDocs.Documentation.ps1')
-$apiRoot = Join-Path $SiteRoot 'data/apidocs/powershell'
-$catalogPath = Join-Path $SiteRoot 'data/pswriteoffice_command_catalog.json'
-$evidencePath = Join-Path $apiRoot 'documentation-manifest.json'
-$manifest = Import-PowerShellDataFile -LiteralPath (Join-Path $apiRoot 'PSWriteOffice.psd1')
-$source = @([pscustomobject]@{ Ref = (Get-Content -LiteralPath $evidencePath -Raw | ConvertFrom-Json).sourceRef })
-$expected = @{
-    SiteRootPath = $SiteRoot
-    ExpectedSourceRef = $source[0].Ref
-    ExpectedVersion = [version] $manifest.ModuleVersion
-    ExpectedCommandCount = @($manifest.CmdletsToExport | Sort-Object -Unique).Count
-}
-$null = Assert-DocumentationCatalogSnapshot -CatalogPath $catalogPath -EvidencePath $evidencePath @expected
-
+. (Join-Path $PSScriptRoot 'PSWriteOfficeApiDocs.Checkout.ps1')
 $temporaryRoot = Join-Path ([IO.Path]::GetTempPath()) ('officeimo-catalog-' + [guid]::NewGuid().ToString('N'))
 New-Item -ItemType Directory -Path $temporaryRoot | Out-Null
-$temporaryCatalog = Join-Path $temporaryRoot 'catalog.json'
-$temporaryEvidence = Join-Path $temporaryRoot 'documentation-manifest.json'
-$cases = [Collections.Generic.List[string]]::new()
 try {
+    $snapshot = Get-PSWriteOfficeSnapshotState -SiteRoot $SiteRoot
+    if (-not $snapshot.IsCurrent) {
+        Write-Warning $snapshot.Message
+        # Between releases the committed catalog and guides are not a matching set, so check the set the sources produce.
+        $SiteRoot = New-PSWriteOfficeCheckoutSite -SiteRoot $SiteRoot -Snapshot $snapshot -Destination (Join-Path $temporaryRoot 'checkout')
+    }
+    $apiRoot = Join-Path $SiteRoot 'data/apidocs/powershell'
+    $catalogPath = Join-Path $SiteRoot 'data/pswriteoffice_command_catalog.json'
+    $evidencePath = Join-Path $apiRoot 'documentation-manifest.json'
+    $manifest = Import-PowerShellDataFile -LiteralPath (Join-Path $apiRoot 'PSWriteOffice.psd1')
+    $source = @([pscustomobject]@{ Ref = (Get-Content -LiteralPath $evidencePath -Raw | ConvertFrom-Json).sourceRef })
+    $expected = @{
+        SiteRootPath = $SiteRoot
+        ExpectedSourceRef = $source[0].Ref
+        ExpectedVersion = [version] $manifest.ModuleVersion
+        ExpectedCommandCount = @($manifest.CmdletsToExport | Sort-Object -Unique).Count
+    }
+    $null = Assert-DocumentationCatalogSnapshot -CatalogPath $catalogPath -EvidencePath $evidencePath @expected
+
+    $temporaryCatalog = Join-Path $temporaryRoot 'catalog.json'
+    $temporaryEvidence = Join-Path $temporaryRoot 'documentation-manifest.json'
+    $cases = [Collections.Generic.List[string]]::new()
     Copy-Item -LiteralPath $evidencePath -Destination $temporaryEvidence
     # The original regression preserved the version and both aggregate totals.
     foreach ($case in 'description', 'family-allocation', 'url', 'featured-command') {
