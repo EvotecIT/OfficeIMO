@@ -297,14 +297,18 @@ public partial class Word {
     }
 
     [Fact]
-    public void Save_ShowsAnEmptyDocumentPropertyAsBlankTheFirstTime() {
+    public void Save_ShowsAnEmptyPropertyAsBlankTheFirstTime() {
         using WordDocument document = WordDocument.Create();
         document.CustomProperties.Set("Client", new OfficeCustomProperty(""));
+        document.Properties.Subject = "";
+        document.SetDocumentVariable("Region", "");
         document.AddParagraph().AddField(WordFieldType.DocProperty, parameters: ["\"Client\""]);
         document.AddParagraph().AddField(WordFieldType.DocProperty, parameters: ["\"Missing\""]);
         document.AddParagraph().AddField(WordFieldType.Title);
+        document.AddParagraph().AddField(WordFieldType.Subject);
+        document.AddParagraph().AddField(WordFieldType.DocVariable, parameters: ["\"Region\""]);
         using WordDocument saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
-        Assert.Equal(new[] { ("", false), ("[Document DocProperty]", true), ("[Document Title]", true) },
+        Assert.Equal(new[] { ("", false), ("[Document DocProperty]", true), ("[Document Title]", true), ("", false), ("", false) },
             saved.InspectFields().Select(field => (field.ResultText, field.IsDirty)));
     }
 
@@ -323,6 +327,27 @@ public partial class Word {
         using WordDocument saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
         WordFieldInfo field = Assert.Single(saved.InspectFields());
         Assert.Equal((WordFieldRepresentation.Complex, "Second", false), (field.Representation, field.ResultText, field.IsDirty));
+    }
+
+    /// <summary>The generated table of contents repeats the text of a heading, property fields included.</summary>
+    [Fact]
+    public void Save_ShowsPropertyValuesOfHeadingsInTheTableOfContents() {
+        using WordDocument document = WordDocument.Create();
+        document.AddTableOfContents();
+        WordParagraph heading = document.AddParagraph("About ");
+        heading.Style = WordParagraphStyle.Heading1;
+        heading.AddField(WordFieldType.Title);
+        heading.AddField(WordFieldType.DocProperty, parameters: ["\"Client\""]);
+
+        Assert.Contains("About FirstContoso", Contents("First", "Contoso"));
+        Assert.Contains("About SecondFabrikam", Contents("Second", "Fabrikam"));
+
+        string Contents(string title, string client) {
+            document.Properties.Title = title;
+            document.CustomProperties.Set("Client", new OfficeCustomProperty(client));
+            using var saved = DocumentFormat.OpenXml.Packaging.WordprocessingDocument.Open(new MemoryStream(document.ToBytes()), false);
+            return saved.MainDocumentPart!.Document!.Body!.Descendants<DocumentFormat.OpenXml.Wordprocessing.SdtBlock>().First().InnerText;
+        }
     }
 
     [Fact]

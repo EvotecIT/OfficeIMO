@@ -1,4 +1,5 @@
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word;
 
@@ -18,20 +19,25 @@ internal static partial class WordFieldUpdater {
         WordFieldType.DocProperty or WordFieldType.DocVariable;
 
     /// <summary>
-    /// Whether Word shows nothing for the property or variable of the field, which has no value. A DOCPROPERTY field is blank
-    /// only for a property that is there and empty: Word shows an error for one that is missing. It shows a value of its own
-    /// for the author and the creation date.
+    /// Whether Word shows nothing for a field that has no value to show. An empty value is always blank. Without any value,
+    /// Word shows an error for a DOCPROPERTY field and a value of its own for the author and the creation date. The other
+    /// fields are blank in Word, but one that was never <paramref name="filled"/> keeps its placeholder.
     /// </summary>
-    private static bool IsBlankInWord(WordDocument document, WordFieldInventory.ParsedFieldInstruction parsed) {
-        if (parsed.FieldType != WordFieldType.DocProperty) {
-            return parsed.FieldType is WordFieldType.Title or WordFieldType.Subject or WordFieldType.Keywords or
-                WordFieldType.Comments or WordFieldType.DocVariable;
-        }
-        if (parsed.Instructions.FirstOrDefault() is not { } quoted) return false;
-        string name = TrimQuotes(quoted);
-        object? stored = (FindBuiltInProperty(name) is { } property ? ReadCoreProperty(document, property) : null)
-            ?? ReadFieldCustomProperty(document, name, includePendingProperties: true).Value;
-        return stored is string { Length: 0 };
+    private static bool IsBlankInWord(WordDocument document, WordFieldInventory.ParsedFieldInstruction parsed, bool filled) {
+        string? name = parsed.Instructions.FirstOrDefault() is { } quoted ? TrimQuotes(quoted) : null;
+        object? stored = parsed.FieldType switch {
+            WordFieldType.Title => ReadCoreProperty(document, WordCoreProperty.Title),
+            WordFieldType.Subject => ReadCoreProperty(document, WordCoreProperty.Subject),
+            WordFieldType.Keywords => ReadCoreProperty(document, WordCoreProperty.Keywords),
+            WordFieldType.Comments => ReadCoreProperty(document, WordCoreProperty.Description),
+            WordFieldType.DocVariable when name != null => ReadFieldVariable(document, name, includePendingProperties: true).Value,
+            WordFieldType.DocProperty when name != null =>
+                (FindBuiltInProperty(name) is { } property ? ReadCoreProperty(document, property) : null)
+                ?? ReadFieldCustomProperty(document, name, includePendingProperties: true).Value,
+            _ => null
+        };
+        return stored is string { Length: 0 } || filled && parsed.FieldType is WordFieldType.Title or
+            WordFieldType.Subject or WordFieldType.Keywords or WordFieldType.Comments or WordFieldType.DocVariable;
     }
 
     /// <summary>
@@ -55,9 +61,7 @@ internal static partial class WordFieldUpdater {
 
             state ??= new FieldEvaluationState(document) { IncludePendingDocumentProperties = true };
             if (!TryEvaluate(document, candidate, parsed, state, DateTime.Now, out string? value, out _, out _, out _)) {
-                // A TITLE field and the like can't tell a property that was never set from a cleared one, so a new one waits.
-                bool blank = (filled || parsed.FieldType == WordFieldType.DocProperty) && IsBlankInWord(document, parsed);
-                if (!blank) {
+                if (!IsBlankInWord(document, parsed, filled)) {
                     if (!filled) continue;
                     SetResultText(document, candidate, PlaceholderText(parsed.FieldType!.Value));
                     candidate.MarkPlaceholder();

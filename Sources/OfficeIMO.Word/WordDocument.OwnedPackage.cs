@@ -225,12 +225,13 @@ namespace OfficeIMO.Word {
             Dictionary<OfficeXmlNode, List<OfficeXmlNode>> tables = RepairEmptyTableStructure();
             // A save without changes writes the tables, nested ones included, exactly as they were loaded.
             if (model.IsChanged) NormalizeTablesForOnline(tables);
+            // The table of contents takes the text of the headings, so their fields come first.
+            FillPropertyFields();
             if (AutoUpdateToc) TableOfContents?.QueueUpdateOnOpen(force: true);
             RefreshGeneratedTableOfContent();
             if (_customProperties != null || model.HasCustomProperties) WordCustomProperties.Write(this);
             if (_documentVariables != null || model.SettingsHave("docVars")) WordDocumentVariables.Write(this);
             _bibliography?.Write(this);
-            FillPropertyFields();
             WordOwnedSave.PrepareForSave(model);
         }
 
