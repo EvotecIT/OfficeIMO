@@ -614,8 +614,15 @@ internal static partial class PdfWriter {
                 : null;
 
         void SetPendingSeparator(bool hadTab, double spaceW, PdfTabAlignment tabAlignment, PdfTabLeaderStyle tabLeader) {
-            if (hadTab && (pendingLeadingIsTab || pendingTabSourceStyle?.LeadingIsTab == true)) CommitPendingTab();
-            if (hadTab && StartsPastLineEnd()) StartNewLine();
+            if (hadTab) {
+                // Spaces before a tab are part of the line, also when they run past its end.
+                if (preserveWhitespace && pendingSpaceFragments.Count > 0 && pendingLeadingAdvance > 0D &&
+                    (options is { UseFontUnitTextLayout: true } || !pendingSpaceFragments[0].Style.LeadingIsTab)) {
+                    AppendRetainedSpaceFragments(ref pendingLeadingAdvance);
+                    ResetPendingLeading();
+                } else if (pendingLeadingIsTab || pendingTabSourceStyle?.LeadingIsTab == true) CommitPendingTab();
+                if (StartsPastLineEnd()) StartNewLine();
+            }
             oversizedWordContinuation = false;
             pendingLeadingSeparator = true;
             pendingLeadingIsOrdinarySpace = !hadTab;

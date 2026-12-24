@@ -19,6 +19,18 @@ public partial class Word {
         Assert.Equal(72D + expected, TextFlowWord(pdf, "Stop").X, 1);
     }
 
+    // The spaces take up the rest of the line, so both tabs stand on the next one.
+    [Theory]
+    [InlineData("")]
+    [InlineData("<w:tab/>")]
+    public void SaveAsPdf_TabAfterSpacesPastTheLineEndStartsTheNextLine(string beforeSpaces) {
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:r><w:t>Start</w:t>{beforeSpaces}<w:t xml:space=\"preserve\">{new string(' ', 170)}</w:t><w:tab/><w:tab/><w:t>Next</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty));
+        Assert.True(TextFlowWord(pdf, "Start").Y > TextFlowWord(pdf, "Next").Y + 5D);
+        Assert.Equal(72D + 72D, TextFlowWord(pdf, "Next").X, 1);
+    }
+
     [Fact]
     public void SaveAsPdf_HeadingWithNegativeIndentsReachesIntoTheMargins() {
         using PdfPigDocument pdf = RenderTextFlow(
