@@ -225,6 +225,33 @@ public class PdfRedactionHiddenCopyTests {
     }
 
     [Fact]
+    public void SearchRefusesToLeaveTheTextInAnEarlierVersionOfAnAttachedPdf() {
+        string hidden = string.Concat("BT /F1 12 Tf 72 700 Td (HIDDENCOPY) Tj ET".Select(static c => ((int)c).ToString("X2"))) + ">";
+        string first = PdfEncoding.Latin1GetString(Build("", "", "", "BT ET"))
+            .Replace(Stream("", "BT ET"), Stream("/Filter /ASCIIHexDecode", hidden));
+        first = first.Substring(0, first.IndexOf("trailer", StringComparison.Ordinal));
+        string table = "xref\n0 6\n0000000000 65535 f \n" + string.Concat(Enumerable.Range(1, 5).Select(number => first.IndexOf(number + " 0 obj", StringComparison.Ordinal).ToString("D10") + " 00000 n \n"));
+        string attached = first + table + $"trailer\n<< /Root 1 0 R /Size 6 >>\nstartxref\n{first.Length}\n%%EOF\n";
+        int updated = attached.Length;
+        attached += "5 0 obj\n" + Stream("", "BT /F1 12 Tf 72 700 Td (Retained) Tj ET") + "\nendobj\n";
+        int second = attached.Length;
+        attached += $"xref\n5 1\n{updated:D10} 00000 n \ntrailer\n<< /Root 1 0 R /Size 6 /Prev {first.Length} >>\nstartxref\n{second}\n%%EOF\n";
+        Assert.Contains("Retained", PdfDocument.Load(PdfEncoding.Latin1GetBytes(attached)).ExtractText(), StringComparison.Ordinal);
+
+        Assert.Throws<InvalidOperationException>(() => ApplySearchWithAttachment(attached));
+    }
+
+    [Fact]
+    public void TextThatOnlyMentionsThePdfHeaderIsNotRefused() =>
+        Assert.True(ApplySearchWithAttachment("Every file starts with %PDF-1.7 and a line break.").IsVerified);
+
+    private static PdfRedactionApplyResult ApplySearchWithAttachment(string attached) {
+        PdfDocument document = PdfDocument.Load(Build("/Names << /EmbeddedFiles << /Names [(a.bin) 6 0 R] >> >>", "", "", "BT /F1 12 Tf 72 700 Td (HIDDENCOPY) Tj ET",
+            "<< /Type /Filespec /F (a.bin) /EF << /F 7 0 R >> >>", Stream("/Type /EmbeddedFile", attached)));
+        return document.Redactions.Apply(document.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("HIDDENCOPY")));
+    }
+
+    [Fact]
     public void SoftMaskOfAnInlineImageStays() {
         byte[] source = Build("", "", "/ExtGState << /G0 << /SMask << /S /Luminosity /G 6 0 R >> >> >>",
             "BT /F1 12 Tf 72 700 Td (HIDDENCOPY) Tj ET q /G0 gs 40 0 0 40 72 400 cm BI /W 1 /H 1 /BPC 8 /CS /G ID A EI Q",

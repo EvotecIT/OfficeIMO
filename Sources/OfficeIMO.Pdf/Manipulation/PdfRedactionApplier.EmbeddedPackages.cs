@@ -22,7 +22,7 @@ internal static partial class PdfRedactionApplier {
         bool Holds(byte[] bytes, int depth) {
             cancellationToken.ThrowIfCancellationRequested();
             bool archive = StartsWith(bytes, "PK\u0003\u0004");
-            bool pdf = !archive && PdfSyntax.FindHeaderOffset(bytes) >= 0;
+            bool pdf = !archive && IsPdf(bytes);
             if (!archive && !pdf) {
                 // Old Office files, encrypted ones and other archives can hold the text in a form this search can't read.
                 if (UnreadablePackageSignatures.Any(signature => StartsWith(bytes, signature))) undecodable?.Invoke();
@@ -57,17 +57,25 @@ internal static partial class PdfRedactionApplier {
 
         // A package in an ordinary stream counts against the same depth and size as an attached one.
         bool NestedPackageHolds(byte[] bytes, int depth) {
-            if (!StartsWith(bytes, "PK\u0003\u0004") && PdfSyntax.FindHeaderOffset(bytes) < 0) return Holds(bytes, depth);
+            if (!StartsWith(bytes, "PK\u0003\u0004") && !IsPdf(bytes)) return Holds(bytes, depth);
             budget -= bytes.Length;
             if (budget < 0) throw new InvalidDataException("The attached PDF is too large to inspect.");
             return Holds(bytes, depth + 1);
         }
 
-        bool EmbeddedPdfHolds(byte[] bytes, int depth) {
+        bool EmbeddedPdfHolds(byte[] bytes, int depth, bool isEarlierVersion = false) {
             bool NestedHolds(byte[] nested) => NestedPackageHolds(nested, depth);
             PdfReadDocument document = PdfReadDocument.Open(bytes, new PdfLoadOptions { Limits = limits }, cancellationToken);
             // An object the reader had to leave out could hold the text.
             if (document.RepairReport.HasIncompleteObjectCoverage) undecodable?.Invoke();
+            // Saving changes to a PDF can append them and leave the version before them in the file.
+            foreach (int end in isEarlierVersion ? Array.Empty<int>() : PdfSyntax.GetHistoricalRevisionEnds(bytes, document, cancellationToken)) {
+                budget -= end;
+                if (budget < 0) throw new InvalidDataException("The attached PDF is too large to inspect.");
+                var version = new byte[end];
+                Buffer.BlockCopy(bytes, 0, version, 0, end);
+                if (EmbeddedPdfHolds(version, depth, isEarlierVersion: true)) return true;
+            }
             foreach (PdfReadPage page in document.Pages) {
                 if (SearchTextHolds(page.ExtractText(cancellationToken), criteria)) return true;
                 IReadOnlyList<PdfTextSpan> painted = page.GetTextSpansIncludingHiddenOptionalContent(ignoreActualText: true);
@@ -105,6 +113,10 @@ internal static partial class PdfRedactionApplier {
             ContainsOrdinal(text, "&") && SearchTextHolds(System.Net.WebUtility.HtmlDecode(text), criteria) ||
             ContainsOrdinal(text, "<") && SearchTextHolds(System.Net.WebUtility.HtmlDecode(MarkupTags.Replace(text, string.Empty)), criteria);
     }
+
+    // A PDF can have other bytes before its header, but a text that only mentions the header is no PDF.
+    private static bool IsPdf(byte[] data) => StartsWith(data, "%PDF-") ||
+        PdfSyntax.FindHeaderOffset(data) >= 0 && ContainsOrdinal(PdfEncoding.Latin1GetString(data), " obj");
 
     private static bool StartsWith(byte[] data, string signature) {
         if (data.Length < signature.Length) return false;
