@@ -181,7 +181,7 @@ internal static partial class PdfWriter {
                         // The Unicode rules keep 2023-2024 together; joiners and combining marks after the hyphen are not digits.
                         ? index > 1 && IsHyphenCharacter(token[index - 1]) && token[index - 1] != '\u2011' &&
                             char.IsLetterOrDigit(token[index - 2]) && char.IsDigit(token[index])
-                        : rules.BreaksBetween(token[index - 1], token[index])) candidates[index] = false;
+                        : rules.BreaksBetween(token[index - 1], token, index)) candidates[index] = false;
         }
         return candidates;
     }
@@ -243,7 +243,7 @@ internal static partial class PdfWriter {
         char last = precedingText[precedingText.Length - 1];
         // Only the text around the boundary decides, so a long run is not scanned again.
         rules ??= GetDefaultLineBreakRules(options);
-        if (!rules.UsesContext && rules.BreaksBetween(last, token[0])) return true;
+        if (!rules.UsesContext && rules.BreaksBetween(last, token, 0)) return true;
         if (!rules.UsesContext && !(ideographicBreaks && (IsEastAsianText(last) || IsEastAsianText(token[0])))) return false;
         string following = token.Length > 64 ? token.Substring(0, 64) : token;
         return GetLineEndBreakPositions(precedingText + following, "", dashBreaksOnly: true, ideographicBreaks, rules, cancellationToken).ContainsKey(precedingText.Length);

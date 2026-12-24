@@ -37,6 +37,8 @@ public partial class Word {
     [InlineData("aaaa -\u201Dcdefgh", "-")]
     [InlineData("aaaa 2023\u201324cd", "2023\u2013")]
     [InlineData("aaaa ab\u2011cdefg", "aaaa")]
+    // A combining mark outside the basic plane stays with the hyphen it modifies.
+    [InlineData("aaaa ab-\U0001D165cdefg", "aaaa")]
     // Word 2007 layout knows no break after the hyphen character.
     [InlineData("aaaa ab\u2010cdefg", "ab-")]
     [InlineData("aaaa ab\u2010cdefg", "aaaa", 12)]
