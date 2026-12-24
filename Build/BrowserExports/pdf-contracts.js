@@ -7,10 +7,15 @@ globalThis.runPdfContracts = async function ({ regular, bold, symbols, japanese,
   const rows = Array.from({length: 120}, (_, i) => ({ name: 'Row' + String(i).padStart(6, '0'), amount: i + .5,
     state: new ExportCell('Ready', {text: i === 0 ? 'Łódź — Zażółć gęślą jaźń' : 'Ready', presentation: { background: i === 0 ? 'C6EFCE' : 'ffffff' }}) }));
   const reports = [];
+  // The documents always come in the same order, so the last one saved says which step follows.
+  globalThis.pdfContractStep = 'working on the first document';
   async function save(name, blob, required, extra = {}) {
+    globalThis.pdfContractStep = 'reading ' + name;
     const data = new Uint8Array(await blob.arrayBuffer()); let encoded = '';
     for (let offset = 0; offset < data.length; offset += 32768) encoded += String.fromCharCode(...data.subarray(offset, offset + 32768));
+    globalThis.pdfContractStep = 'delivering ' + name;
     await writePdfFixture(name + '.pdf', btoa(encoded), JSON.stringify({required, ...extra}));
+    globalThis.pdfContractStep = 'working on the step after ' + name;
   }
   const logo = {format:'rgba',width:2,height:2,data:Uint8Array.of(255,0,0,255,0,255,0,128,0,0,255,255,255,255,0,0)};
   const documentColumns = [{header:'Item',key:'name'},{header:'Amount',key:'amount'}];

@@ -39,6 +39,8 @@ public sealed class AssistantLayoutTests {
                 Assert.False(question.IsEffectivelyVisible);
                 var setup = Assert.Single(view.GetVisualDescendants().OfType<Button>(), button =>
                     Equals(button.Content, services.Localizer.Get("Connections.ChooseProvider")));
+                // The panel slides open, so its position depends on the frame until it stops.
+                StudioHeadlessInput.WaitForTarget(window, setup);
                 foreach (Control control in new Control[] { setup }) {
                     Point position = control.TranslatePoint(default, window)!.Value;
                     Assert.True(position.X >= 0 && position.X + control.Bounds.Width <= width + 1);
