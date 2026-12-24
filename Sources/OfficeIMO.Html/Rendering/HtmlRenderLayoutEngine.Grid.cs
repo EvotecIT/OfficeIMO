@@ -482,17 +482,35 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private void ApplyInitialGridItemWidth(GridItem item, HtmlRenderBoxStyle containerStyle, double cellWidth) {
-        string alignment = ResolveGridAlignment(item.Item.Style.JustifySelf, containerStyle.JustifyItems);
+        ResolveGridItemPercentages(item.Item, containerStyle, cellWidth);
+        string alignment = ResolveGridItemAlignment(item, item.Item.Style.JustifySelf, containerStyle.JustifyItems);
         double targetWidth = alignment == "stretch" && !item.HasExplicitWidth && !HasHorizontalAutoMargin(item.Item.Style)
             ? cellWidth
             : ResolveColumnFlexCrossBasis(item.Item, cellWidth);
         ApplyGridItemWidth(item, targetWidth);
     }
 
+    /// <summary>The percentages of a grid item refer to its cell, which is known only after the columns are sized.</summary>
+    private void ResolveGridItemPercentages(FlexItem item, HtmlRenderBoxStyle containerStyle, double cellWidth) {
+        HtmlRenderBoxStyle style = item.Style;
+        if (item.Element == null || !style.ExplicitWidthUsesPercentage && !style.MaxWidthUsesPercentage
+            && !style.MinWidthWithIndefiniteReference.HasValue) return;
+        HtmlRenderBoxStyle inCell = _styleResolver.Resolve(item.Element, Math.Max(0D, cellWidth), containerStyle);
+        item.Style = style.Clone();
+        if (style.ExplicitWidthUsesPercentage) item.Style.ExplicitWidth = inCell.ExplicitWidth;
+        if (style.MaxWidthUsesPercentage) item.Style.MaxWidth = inCell.MaxWidth;
+        if (style.MinWidthWithIndefiniteReference.HasValue) item.Style.MinWidth = inCell.MinWidth;
+    }
+
+    // Images keep their own size and ratio unless the author asks for stretching.
+    private static string ResolveGridItemAlignment(GridItem item, string self, string container) =>
+        (self == "auto" ? container : self) == "normal" && IsReplacedImageElementTag(item.Item.TagName)
+            ? "start" : ResolveGridAlignment(self, container);
+
     private void ApplyFinalGridItemSize(GridItem item, HtmlRenderBoxStyle containerStyle, double cellWidth, double cellHeight) {
         HtmlRenderBoxStyle style = item.Item.Style.Clone();
-        string horizontal = ResolveGridAlignment(style.JustifySelf, containerStyle.JustifyItems);
-        string vertical = ResolveGridAlignment(style.AlignSelf, containerStyle.AlignItems);
+        string horizontal = ResolveGridItemAlignment(item, style.JustifySelf, containerStyle.JustifyItems);
+        string vertical = ResolveGridItemAlignment(item, style.AlignSelf, containerStyle.AlignItems);
         if (horizontal == "stretch" && !item.HasExplicitWidth && !HasHorizontalAutoMargin(style)) {
             double targetBoxWidth = Math.Max(0.01D, cellWidth - style.MarginLeft - style.MarginRight);
             style.ExplicitWidth = style.BorderBox ? targetBoxWidth : Math.Max(0.01D, targetBoxWidth - style.HorizontalInsets);

@@ -376,8 +376,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private static void ResolveFlexMainSizes(IReadOnlyList<FlexItem> items, double availableForItems, bool vertical) {
         if (items.Count == 0) return;
-        double basisTotal = items.Sum(item => item.Basis);
-        double free = availableForItems - basisTotal;
+        // Minimum and maximum sizes count here: an item that they keep wider takes the room from the others.
+        double free = availableForItems - items.Sum(item => ClampFlexMainSize(item, item.Basis, vertical));
         bool growing = free > 0.0001D;
         bool shrinking = free < -0.0001D;
         var unfrozen = new HashSet<FlexItem>(items);

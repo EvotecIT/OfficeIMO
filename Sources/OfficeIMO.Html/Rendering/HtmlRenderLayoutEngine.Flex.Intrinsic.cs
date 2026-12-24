@@ -124,7 +124,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         double minimum;
         if (IsReplacedImageElementTag(item.TagName) && item.Element != null) {
-            minimum = ResolveReplacedImageBoxWidth(item.Element, style);
+            // The width that the height and ratio ask for; an authored width caps it below.
+            HtmlRenderBoxStyle contentStyle = style.Clone();
+            contentStyle.ExplicitWidth = null;
+            contentStyle.ExplicitWidthUsesPercentage = false;
+            minimum = ResolveReplacedImageBoxWidth(item.Element, contentStyle);
         } else if (item.Element != null && UsesTableIntrinsicSizing(item.Element, style)) {
             // Measure the content suggestion independently of an authored width.
             // The ordinary specified-size cap below still permits a narrow table

@@ -129,9 +129,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private (double Minimum, double Maximum) ResolveGridContentContributionsCore(FlexItem item, double availableSize, int depth, bool includeDescendantInsets) {
         HtmlRenderBoxStyle style = item.Style;
-        if (!style.HasIntrinsicWidths && TryResolveDefiniteGridContribution(item, availableSize, out double definite)) return (definite, definite);
+        if (!style.HasIntrinsicWidths && TryResolveDefiniteGridContribution(item, availableSize, out double definite)) {
+            // A percentage lets an image shrink with its column, which therefore does not need the image's own width.
+            bool compressible = IsReplacedImageElementTag(item.TagName) && (style.ExplicitWidthUsesPercentage || style.MaxWidthUsesPercentage);
+            return (compressible ? Math.Min(definite, ResolveCompressibleReplacedMinimumWidth(style)) : definite, definite);
+        }
         IReadOnlyList<IntrinsicTextRun> textRuns = ResolveInFlowIntrinsicTextRuns(item, availableSize, depth,
             includeDescendantInsets: includeDescendantInsets || style.HasIntrinsicWidths);
+        if (style.MinWidthWithIndefiniteReference.HasValue) {
+            // A percentage of the column cannot decide the width of that column.
+            style = style.Clone();
+            style.MinWidth = style.MinWidthWithIndefiniteReference;
+        }
         double replaced = ResolveDescendantReplacedGridContribution(item, availableSize);
         double minimum = Math.Max(textRuns.Count == 0 ? 1D : MeasureMinContentRuns(textRuns),
             ResolveDescendantReplacedGridContribution(item, availableSize, minimum: true));
