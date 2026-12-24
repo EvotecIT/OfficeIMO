@@ -25,8 +25,7 @@ namespace OfficeIMO.Excel {
 
             if (function == "TEXTJOIN") {
                 if (tokens.Count < 3 || tokens.Count > 254
-                    || !TryResolveFormulaArgument(tokens[0], out FormulaArgumentValue delimiterValue)
-                    || delimiterValue.IsUnresolvedFormula) return false;
+                    || !TryResolveFormulaBranchArgument(tokens[0], out FormulaArgumentValue delimiterValue)) return false;
                 if (delimiterValue.IsError) { result = delimiterValue; return true; }
                 if (!TryResolveFormulaValueArgument(tokens[1], out FormulaArgumentValue emptyPolicy)) return false;
                 if (emptyPolicy.IsError) {
@@ -257,20 +256,18 @@ namespace OfficeIMO.Excel {
             result = default;
             if (tokens.Count < 2
                 || tokens.Count > 6
+                || YieldsArray(tokens[1])
                 || !TryResolveTextArgument(tokens[0], out string text)
-                || !TryResolveTextArgument(tokens[1], out string delimiter)
-                || delimiter.Length == 0) {
+                || !TryResolveTextArgument(tokens[1], out string delimiter)) {
                 return false;
             }
 
             int instance = 1;
-            if (tokens.Count >= 3 && !TryGetTextWholeNumberArgument(tokens[2], out instance)) {
+            if (tokens.Count >= 3 && tokens[2].Length != 0 && !TryGetTextWholeNumberArgument(tokens[2], out instance)) {
                 return false;
             }
 
-            if (instance == 0) {
-                return false;
-            }
+            if (instance == 0 || Math.Abs((long)instance) > Math.Max(1, text.Length)) return FailFormula("#VALUE!");
 
             int matchMode = 0;
             if (tokens.Count >= 4 && (!TryGetTextWholeNumberArgument(tokens[3], out matchMode) || (matchMode != 0 && matchMode != 1))) {
@@ -286,19 +283,24 @@ namespace OfficeIMO.Excel {
             if (_formulaReferenceError.IsError) return true;
 
             StringComparison comparison = matchMode == 1 ? StringComparison.OrdinalIgnoreCase : StringComparison.Ordinal;
-            if (!TryFindTextDelimiterOccurrence(text, delimiter, instance, comparison, out int index)) {
+            int index;
+            if (delimiter.Length == 0) {
+                // An empty delimiter is found at once, at the end the search starts from.
+                index = instance > 0 ? 0 : text.Length;
+            } else if (!TryFindTextDelimiterOccurrence(text, delimiter, instance, comparison, out index)) {
                 if (matchEnd) {
                     result = new FormulaArgumentValue(null, before ? text : string.Empty);
                     return true;
                 }
 
-                if (tokens.Count >= 6) {
+                if (tokens.Count >= 6 && tokens[5].Length != 0) {
                     if (!TryResolveTextArgument(tokens[5], out string ifNotFound)) return false;
                     result = new FormulaArgumentValue(null, ifNotFound);
                     return true;
                 }
 
-                return false;
+                result = FormulaArgumentValue.Error("#N/A");
+                return true;
             }
 
             string extracted = before

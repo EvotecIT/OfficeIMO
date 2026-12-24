@@ -107,7 +107,8 @@ namespace OfficeIMO.Excel {
                 return TryResolveFormulaBranchArgument(tokens[index + 1], out result);
             }
 
-            return false;
+            result = FormulaArgumentValue.Error("#N/A");
+            return true;
         }
 
         private bool TryEvaluateSwitchValue(string args, out FormulaArgumentValue result) {
@@ -141,8 +142,9 @@ namespace OfficeIMO.Excel {
                 return TryResolveFormulaBranchArgument(tokens[index + 1], out result);
             }
 
-            return hasDefault
-                && TryResolveFormulaBranchArgument(tokens[tokens.Count - 1], out result);
+            if (hasDefault) return TryResolveFormulaBranchArgument(tokens[tokens.Count - 1], out result);
+            result = FormulaArgumentValue.Error("#N/A");
+            return true;
         }
 
         private bool TryEvaluateChooseValue(string args, out FormulaArgumentValue result) {

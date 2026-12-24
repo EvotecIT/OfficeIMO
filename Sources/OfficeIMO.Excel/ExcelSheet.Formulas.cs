@@ -903,6 +903,8 @@ namespace OfficeIMO.Excel {
                         return TryEvaluateRankedAggregate(function, args, out result);
                     }
 
+                    // What Excel reads for an omitted argument here isn't documented.
+                    if (function is "PRODUCT" or "MEDIAN" or "CEILING.MATH" or "FLOOR.MATH" && HasOmittedArgument(args)) return false;
                     if (!TryResolveFormulaArguments(args, out var values,
                         allowThreeDimensionalRanges: AcceptsThreeDimensionalFormulaArguments(function))) {
                         return false;
@@ -957,11 +959,9 @@ namespace OfficeIMO.Excel {
                     }
 
                     if (function == "MROUND") {
-                        if (numbers.Count != 2 || !TryEvaluateMRound(numbers[0], numbers[1], out result)) {
-                            return false;
-                        }
-
-                        return true;
+                        if (numbers.Count != 2) return false;
+                        if (numbers[0] * numbers[1] < 0d) return FailFormula("#NUM!");
+                        return TryEvaluateMRound(numbers[0], numbers[1], out result);
                     }
 
                     if (function == "CEILING.MATH" || function == "FLOOR.MATH") {
@@ -977,13 +977,9 @@ namespace OfficeIMO.Excel {
                             return false;
                         }
 
-                        double value = Math.Pow(numbers[0], numbers[1]);
-                        if (double.IsNaN(value) || double.IsInfinity(value)) {
-                            error = FormulaArgumentValue.Error("#NUM!");
-                            return false;
-                        }
-
-                        result = value;
+                        FormulaArgumentValue power = RaiseFormulaNumber(numbers[0], numbers[1]);
+                        if (power.IsError) { error = power; return false; }
+                        result = power.Number!.Value;
                         return true;
                     }
 

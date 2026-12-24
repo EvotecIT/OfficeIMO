@@ -1643,7 +1643,8 @@ Both paths support saved hierarchies with multiple row and column
 fields, selected page items, multiple measures, default subtotals, and text, numeric, Boolean, date, error or blank
 item keys. Numeric range groups and Years/Months or Years/Quarters/Months date hierarchies on row or column axes use their displayed
 group labels as criteria. A numeric criterion equal to a group's lower bound also selects that group; other raw source
-numbers do not. A year criterion accepts its displayed text
+numbers do not. Months, quarters and years can also be given by number, as Excel writes them (`"Months",3`),
+including in a grouped page field. A year criterion accepts its displayed text
 or an integer year. Lookup follows saved tabular, compact and outline views, including
 subtotals displayed at the top and collapsed groups. A partial selection uses its displayed subtotal, or a single matching
 leaf when no subtotal is displayed. Ambiguous matches and unknown items, fields
