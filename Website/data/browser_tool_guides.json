@@ -323,7 +323,7 @@
         "Up to 30 pictures, 25 MB each and 75 MB together.",
         "JPEG, PNG, WebP, GIF, BMP and TIFF.",
         "Every file becomes one page, also a TIFF with several pages or an animated GIF.",
-        "The page size and margin are the same for all pictures."
+        "One page size setting and margin for all pictures. Wide pictures get a sideways page, and with \"Picture size\" every page follows its own picture."
       ],
       "studio": {
         "feature": "combine",
@@ -382,7 +382,7 @@
         "One PDF at a time, up to 25 MB and 500 pages.",
         "Forms that hold only Adobe XFA data have no fields to fill in here.",
         "A form with a digital signature can be filled in when the signature allows it, but its answers can't be locked.",
-        "Signature fields and buttons are left as they are."
+        "Signature fields and buttons can't be filled in. If you lock the answers, they stop working too, because the whole form becomes plain page content."
       ],
       "needsUnlock": true,
       "studio": {
