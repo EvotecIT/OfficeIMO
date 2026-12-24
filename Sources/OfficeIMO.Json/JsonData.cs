@@ -1,6 +1,5 @@
 using System.Collections.ObjectModel;
 using System.Globalization;
-using System.Text;
 using System.Runtime.CompilerServices;
 
 namespace OfficeIMO.Json;
@@ -342,24 +341,26 @@ public sealed class JsonData {
     /// <summary>Gets an object's property by name.</summary>
     public bool TryGetProperty(string name, out JsonData value) {
         if (name is null) throw new ArgumentNullException(nameof(name));
-        int index = IndexOf(name);
-        value = index < 0 ? null! : PropertyArray[index].Value;
-        return index >= 0;
+        value = null!;
+        if (Kind != JsonDataKind.Object) return false;
+        KeyValuePair<string, JsonData>[] properties = PropertyArray;
+        int index = IndexOf(properties, name);
+        if (index < 0) return false;
+        value = properties[index].Value;
+        return true;
     }
 
     /// <summary>Writes the value as compact JSON. Infinite and NaN numbers, which JSON cannot hold, are written as strings.</summary>
     public override string ToString() {
-        var text = new StringBuilder();
-        Write(text, this, int.MaxValue);
+        using var text = new JsonTextBuilder(int.MaxValue);
+        Write(text, this);
         return text.ToString();
     }
 
     /// <summary>Writes the value as compact JSON, cut to <paramref name="limit"/> characters with an ellipsis, without writing the rest.</summary>
     internal string ToString(int limit) {
-        var text = new StringBuilder();
-        if (Write(text, this, limit)) return text.ToString();
-        text.Length = limit - 3;
-        return text.Append("...").ToString();
+        using var text = new JsonTextBuilder(limit);
+        return Write(text, this) ? text.ToString() : text.ToString().Substring(0, limit - 3) + "...";
     }
 
     /// <summary>Returns whether two values are equal in the JSON data model: numbers by value, objects regardless of property order.</summary>
@@ -494,9 +495,9 @@ public sealed class JsonData {
         return new decimal(unchecked((int)digits), unchecked((int)(digits >> 32)), 0, _bits < 0, (byte)_small);
     }
 
-    internal int IndexOf(string name) {
-        if (Kind != JsonDataKind.Object) return -1;
-        KeyValuePair<string, JsonData>[] properties = PropertyArray;
+    internal int IndexOf(string name) => Kind == JsonDataKind.Object ? IndexOf(PropertyArray, name) : -1;
+
+    private int IndexOf(KeyValuePair<string, JsonData>[] properties, string name) {
         // Larger objects always have their view, which keeps an index.
         if (properties.Length > LinearLookupLimit) return ((JsonDataProperties)_data!).IndexOf(name);
         for (int i = 0; i < properties.Length; i++) {
@@ -534,63 +535,35 @@ public sealed class JsonData {
         _ => "an object"
     };
 
-    /// <summary>Appends the value as compact JSON; stops and returns false once the text exceeds <paramref name="limit"/> characters.</summary>
-    internal static bool Write(StringBuilder text, JsonData value, int limit) {
-        if (text.Length > limit) return false;
+    /// <summary>Appends the value as compact JSON; stops and returns false once the text is longer than its limit.</summary>
+    private static bool Write(JsonTextBuilder text, JsonData value) {
         switch (value.Kind) {
-            case JsonDataKind.Null: text.Append("null"); break;
-            case JsonDataKind.Boolean: text.Append(value._bits != 0 ? "true" : "false"); break;
-            case JsonDataKind.String: WriteString(text, value.Text, limit); break;
+            case JsonDataKind.Null: return text.Append("null");
+            case JsonDataKind.Boolean: return text.Append(value._bits != 0 ? "true" : "false");
+            case JsonDataKind.String: return text.AppendQuoted(value.Text);
             case JsonDataKind.Number:
-                if (value.TryGetSmallInteger(out long integer)) text.Append(integer.ToString(CultureInfo.InvariantCulture));
-                else if (value.HasExact) text.Append(value.Exact.ToString());
-                else WriteString(text, value.DoubleValue.ToString(CultureInfo.InvariantCulture), limit);
-                break;
+                // With more places a number can need an exponent.
+                if (value._form == NumberForm.Small && value._small <= 6) return text.AppendNumber(value._bits, value._small);
+                return value.HasExact ? text.Append(value.Exact.ToString()) : text.AppendQuoted(value.DoubleValue.ToString(CultureInfo.InvariantCulture));
             case JsonDataKind.Array:
                 JsonData[] items = value.ItemArray;
                 text.Append('[');
                 for (int i = 0; i < items.Length; i++) {
                     if (i > 0) text.Append(',');
-                    if (!Write(text, items[i], limit)) return false;
+                    if (!Write(text, items[i])) return false;
                 }
-                text.Append(']');
-                break;
+                return text.Append(']');
             default:
                 KeyValuePair<string, JsonData>[] properties = value.PropertyArray;
                 text.Append('{');
                 for (int i = 0; i < properties.Length; i++) {
                     if (i > 0) text.Append(',');
-                    if (!WriteString(text, properties[i].Key, limit)) return false;
+                    if (!text.AppendQuoted(properties[i].Key)) return false;
                     text.Append(':');
-                    if (!Write(text, properties[i].Value, limit)) return false;
+                    if (!Write(text, properties[i].Value)) return false;
                 }
-                text.Append('}');
-                break;
+                return text.Append('}');
         }
-        return text.Length <= limit;
-    }
-
-    /// <summary>Appends a JSON string; stops and returns false once the text exceeds <paramref name="limit"/> characters.</summary>
-    internal static bool WriteString(StringBuilder text, string value, int limit) {
-        text.Append('"');
-        foreach (char c in value) {
-            if (text.Length > limit) return false;
-            switch (c) {
-                case '"': text.Append("\\\""); break;
-                case '\\': text.Append("\\\\"); break;
-                case '\n': text.Append("\\n"); break;
-                case '\r': text.Append("\\r"); break;
-                case '\t': text.Append("\\t"); break;
-                case '\b': text.Append("\\b"); break;
-                case '\f': text.Append("\\f"); break;
-                default:
-                    if (c < 0x20) text.Append("\\u").Append(((int)c).ToString("x4", CultureInfo.InvariantCulture));
-                    else text.Append(c);
-                    break;
-            }
-        }
-        text.Append('"');
-        return text.Length <= limit;
     }
 }
 

@@ -1,9 +1,13 @@
 using System.Globalization;
+using System.Runtime.CompilerServices;
 using System.Text.RegularExpressions;
 
 namespace OfficeIMO.Json;
 
-/// <summary>Runs a query on one document.</summary>
+/// <summary>
+/// Runs a query on one document. Each value goes through the remaining segments before the next one, which gives the
+/// order of RFC 9535 without lists between the segments, and only selected values get their location built.
+/// </summary>
 internal sealed class JsonPathEvaluation {
     private const long MaxSteps = 10_000_000;
     private readonly JsonData _root;
@@ -11,6 +15,35 @@ internal sealed class JsonPathEvaluation {
     private Dictionary<string, Regex?>? _patterns;
     private readonly Action<long> _charge;
     private long _steps;
+    private int _filters;
+    // The way from the document to the value a selection is at.
+    private Place[] _places = new Place[8];
+
+    /// <summary>One step down the document, with its location once a selected value below it needed one.</summary>
+    private struct Place {
+        public string? Name;
+        public int Index;
+        public JsonPointerPath? Path;
+    }
+
+    /// <summary>What a run of a query is for: listing the matches, or only as many as a filter has to know about.</summary>
+    private sealed class Selection {
+        public readonly List<JsonPathSegment> Segments;
+        public readonly JsonPathSelector[] FixedEnd;
+        public readonly List<JsonPathMatch>? Matches;
+        private readonly int _enough;
+        public int Count;
+        public JsonData? Last;
+
+        public Selection(JsonPathQuery query, List<JsonPathMatch>? matches, int enough) {
+            Segments = query.Segments;
+            FixedEnd = query.FixedEnd;
+            Matches = matches;
+            _enough = enough;
+        }
+
+        public bool Complete => Count >= _enough;
+    }
 
     public JsonPathEvaluation(JsonData root, CancellationToken cancellationToken) {
         _root = root;
@@ -19,18 +52,19 @@ internal sealed class JsonPathEvaluation {
         cancellationToken.ThrowIfCancellationRequested();
     }
 
-    public List<JsonPathNode> Run(JsonPathQuery query, JsonPathNode start) {
-        var nodes = new List<JsonPathNode> { start };
-        foreach (JsonPathSegment segment in query.Segments) {
-            var next = new List<JsonPathNode>();
-            foreach (JsonPathNode node in nodes) {
-                if (segment.Descendant) Descend(segment, node, next);
-                else Select(segment, node, next);
-            }
-            nodes = next;
-            if (nodes.Count == 0) break;
+    public List<JsonPathMatch> Run(JsonPathQuery query) {
+        var matches = new List<JsonPathMatch>();
+        try {
+            Continue(new Selection(query, matches, int.MaxValue), 0, _root, 0);
+        } catch (InsufficientExecutionStackException exception) {
+            throw new InvalidOperationException("The query and the document nest too deep to run on this thread.", exception);
         }
-        return nodes;
+        return matches;
+    }
+
+    /// <summary>Deep documents and filters inside filters multiply; the check costs too much to make for every value.</summary>
+    private void CheckStack(int depth) {
+        if (depth > 64 || _filters > 4) RuntimeHelpers.EnsureSufficientExecutionStack();
     }
 
     private void Step() => Step(1);
@@ -42,72 +76,133 @@ internal sealed class JsonPathEvaluation {
         if (_steps >> 10 != before >> 10) _cancellationToken.ThrowIfCancellationRequested();
     }
 
-    /// <summary>Applies a segment to a value and everything below it, parents first. Data nests at most 1024 levels.</summary>
-    private void Descend(JsonPathSegment segment, JsonPathNode node, List<JsonPathNode> output) {
-        Step();
-        Select(segment, node, output);
-        if (node.Value.Kind == JsonDataKind.Array) {
-            for (int i = 0; i < node.Value.Items.Count; i++) Descend(segment, Item(node, i), output);
-        } else if (node.Value.Kind == JsonDataKind.Object) {
-            for (int i = 0; i < node.Value.Properties.Count; i++) Descend(segment, Member(node, i), output);
+    /// <summary>Applies the segments from <paramref name="segment"/> on to a value; returns false once the selection is complete.</summary>
+    private bool Continue(Selection selection, int segment, JsonData value, int depth) {
+        if (segment < selection.Segments.Count - selection.FixedEnd.Length) {
+            CheckStack(depth);
+            return selection.Segments[segment].Descendant ? Descend(selection, segment, value, depth) : Select(selection, segment, value, depth);
         }
+        if (Follow(selection.FixedEnd, value) is not { } last) return true;
+        selection.Count++;
+        selection.Last = last;
+        selection.Matches?.Add(new JsonPathMatch(last, Location(depth), selection.FixedEnd));
+        return !selection.Complete;
     }
 
-    private static JsonPathNode Item(JsonPathNode node, int index) => new JsonPathNode(node.Value.Items[index], JsonPointerPath.Child(node.Location, index));
-
-    private static JsonPathNode Member(JsonPathNode node, int position) {
-        KeyValuePair<string, JsonData> property = node.Value.Properties[position];
-        return new JsonPathNode(property.Value, JsonPointerPath.Child(node.Location, property.Key));
+    /// <summary>Applies a segment to a value and everything below it, parents first. Data nests at most 1024 levels.</summary>
+    private bool Descend(Selection selection, int segment, JsonData value, int depth) {
+        Step();
+        CheckStack(depth);
+        if (!Select(selection, segment, value, depth)) return false;
+        if (value.Kind == JsonDataKind.Array) {
+            JsonData[] items = value.ItemArray;
+            for (int i = 0; i < items.Length; i++) {
+                if (selection.Matches is not null) Enter(depth, null, i);
+                if (!Descend(selection, segment, items[i], depth + 1)) return false;
+            }
+        } else if (value.Kind == JsonDataKind.Object) {
+            foreach (KeyValuePair<string, JsonData> property in value.PropertyArray) {
+                if (selection.Matches is not null) Enter(depth, property.Key, -1);
+                if (!Descend(selection, segment, property.Value, depth + 1)) return false;
+            }
+        }
+        return true;
     }
 
-    private void Select(JsonPathSegment segment, JsonPathNode node, List<JsonPathNode> output) {
-        foreach (JsonPathSelector selector in segment.Selectors) {
+    /// <summary>Goes on with an item or member of a value, when a filter selects it.</summary>
+    private bool Take(Selection selection, int segment, JsonPathExpression? filter, JsonData value, string? name, int index, int depth) {
+        if (filter is not null) {
+            _filters++;
+            bool selected = Test(filter, value);
+            _filters--;
+            if (!selected) return true;
+        }
+        if (selection.Matches is not null) Enter(depth, name, index);
+        return Continue(selection, segment + 1, value, depth + 1);
+    }
+
+    private void Enter(int depth, string? name, int index) {
+        if (depth == _places.Length) Array.Resize(ref _places, depth * 2);
+        _places[depth] = new Place { Name = name, Index = index };
+    }
+
+    /// <summary>Builds the location of the current value, sharing the part that an earlier match below the same value built.</summary>
+    private JsonPointerPath? Location(int depth) {
+        int built = depth;
+        while (built > 0 && _places[built - 1].Path is null) built--;
+        JsonPointerPath? path = built == 0 ? null : _places[built - 1].Path;
+        for (; built < depth; built++) {
+            ref Place place = ref _places[built];
+            place.Path = path = place.Name is { } name ? JsonPointerPath.Child(path, name) : JsonPointerPath.Child(path, place.Index);
+        }
+        return path;
+    }
+
+    private bool Select(Selection selection, int segment, JsonData value, int depth) {
+        foreach (JsonPathSelector selector in selection.Segments[segment].Selectors) {
             Step();
             switch (selector.Kind) {
                 case JsonPathSelectorKind.Name:
-                    if (node.Value.Kind == JsonDataKind.Object && node.Value.TryGetProperty(selector.Name!, out JsonData member)) {
-                        output.Add(new JsonPathNode(member, JsonPointerPath.Child(node.Location, selector.Name!)));
-                    }
-                    break;
                 case JsonPathSelectorKind.Index:
-                    if (node.Value.Kind != JsonDataKind.Array) break;
-                    long index = selector.Index < 0 ? selector.Index + node.Value.Items.Count : selector.Index;
-                    if (index >= 0 && index < node.Value.Items.Count) output.Add(Item(node, (int)index));
+                    if (Child(selector, value, out int index) is { } child && !Take(selection, segment, null, child, selector.Name, index, depth)) return false;
                     break;
                 case JsonPathSelectorKind.Slice:
-                    if (node.Value.Kind == JsonDataKind.Array) Slice(selector, node, output);
+                    if (value.Kind == JsonDataKind.Array && !Slice(selection, segment, selector, value.ItemArray, depth)) return false;
                     break;
                 default:
-                    int count = node.Value.Kind == JsonDataKind.Array ? node.Value.Items.Count : node.Value.Properties.Count;
-                    for (int i = 0; i < count; i++) {
-                        Step();
-                        JsonPathNode child = node.Value.Kind == JsonDataKind.Array ? Item(node, i) : Member(node, i);
-                        if (selector.Filter is null || Test(selector.Filter, child)) output.Add(child);
+                    if (value.Kind == JsonDataKind.Array) {
+                        JsonData[] items = value.ItemArray;
+                        for (int i = 0; i < items.Length; i++) {
+                            Step();
+                            if (!Take(selection, segment, selector.Filter, items[i], null, i, depth)) return false;
+                        }
+                    } else if (value.Kind == JsonDataKind.Object) {
+                        foreach (KeyValuePair<string, JsonData> property in value.PropertyArray) {
+                            Step();
+                            if (!Take(selection, segment, selector.Filter, property.Value, property.Key, -1, depth)) return false;
+                        }
                     }
                     break;
             }
         }
+        return true;
+    }
+
+    /// <summary>Gets the value at the end of a way of names and indexes, or null.</summary>
+    private JsonData? Follow(JsonPathSelector[] selectors, JsonData value) {
+        JsonData? current = value;
+        for (int i = 0; current is not null && i < selectors.Length; i++) {
+            Step();
+            current = Child(selectors[i], current, out _);
+        }
+        return current;
+    }
+
+    /// <summary>Gets the value a name or index selects, or null.</summary>
+    private static JsonData? Child(JsonPathSelector selector, JsonData value, out int index) {
+        index = -1;
+        if (selector.Kind == JsonPathSelectorKind.Name) return value.Kind == JsonDataKind.Object && value.TryGetProperty(selector.Name!, out JsonData member) ? member : null;
+        if (value.Kind != JsonDataKind.Array) return null;
+        JsonData[] items = value.ItemArray;
+        long position = selector.Index < 0 ? selector.Index + items.Length : selector.Index;
+        if (position < 0 || position >= items.Length) return null;
+        index = (int)position;
+        return items[index];
     }
 
     /// <summary>The slice rules of RFC 9535 section 2.3.4.2.2.</summary>
-    private void Slice(JsonPathSelector selector, JsonPathNode node, List<JsonPathNode> output) {
-        long length = node.Value.Items.Count, step = selector.Step;
-        if (step == 0) return;
+    private bool Slice(Selection selection, int segment, JsonPathSelector selector, JsonData[] items, int depth) {
+        long length = items.Length, step = selector.Step;
+        if (step == 0) return true;
         long start = Normalize(selector.Start ?? (step > 0 ? 0 : length - 1), length);
         long end = selector.End is { } written ? Normalize(written, length) : step > 0 ? length : -1;
-        if (step > 0) {
-            end = Clamp(end, 0, length);
-            for (long i = Clamp(start, 0, length); i < end; i += step) {
-                Step();
-                output.Add(Item(node, (int)i));
-            }
-        } else {
-            end = Clamp(end, -1, length - 1);
-            for (long i = Clamp(start, -1, length - 1); i > end; i += step) {
-                Step();
-                output.Add(Item(node, (int)i));
-            }
+        start = step > 0 ? Clamp(start, 0, length) : Clamp(start, -1, length - 1);
+        end = step > 0 ? Clamp(end, 0, length) : Clamp(end, -1, length - 1);
+        for (long i = start; step > 0 ? i < end : i > end; i += step) {
+            Step();
+            if (!Take(selection, segment, null, items[(int)i], null, (int)i, depth)) return false;
         }
+        return true;
     }
 
     private static long Normalize(long index, long length) => index >= 0 ? index : length + index;
@@ -116,7 +211,7 @@ internal sealed class JsonPathEvaluation {
 
     // ------------------------------------------------------------------ filters
 
-    private bool Test(JsonPathExpression expression, JsonPathNode current) {
+    private bool Test(JsonPathExpression expression, JsonData current) {
         Step();
         switch (expression.Kind) {
             case JsonPathExpressionKind.Or:
@@ -134,20 +229,24 @@ internal sealed class JsonPathEvaluation {
             case JsonPathExpressionKind.Compare:
                 return Compare(expression.Comparison, Evaluate(expression.Operands[0], current), Evaluate(expression.Operands[1], current));
             case JsonPathExpressionKind.Query:
-                return Nodes(expression.Query!, current).Count > 0;
+                return expression.Query!.IsSingular ? Single(expression.Query, current) is not null : Select(expression.Query, current, enough: 1).Complete;
             default:
                 return Matches(expression, current);
         }
     }
 
-    private List<JsonPathNode> Nodes(JsonPathQuery query, JsonPathNode current) =>
-        Run(query, query.Relative ? new JsonPathNode(current.Value, null) : new JsonPathNode(_root, null));
+    /// <summary>Runs a query inside a filter until it has selected enough values.</summary>
+    private Selection Select(JsonPathQuery query, JsonData current, int enough) {
+        var selection = new Selection(query, null, enough);
+        Continue(selection, 0, query.Relative ? current : _root, 0);
+        return selection;
+    }
 
     /// <summary>Gets one value, or null for "nothing": a query that selected nothing, or a function without a result.</summary>
-    private JsonData? Evaluate(JsonPathExpression expression, JsonPathNode current) {
+    private JsonData? Evaluate(JsonPathExpression expression, JsonData current) {
         if (expression.Kind == JsonPathExpressionKind.Literal) return expression.Literal;
         if (expression.Kind == JsonPathExpressionKind.Query) return Single(expression.Query!, current);
-        if (expression.Function == JsonPathFunction.Count) return JsonData.CreateNumber((long)Nodes(expression.Operands[0].Query!, current).Count);
+        if (expression.Function == JsonPathFunction.Count) return JsonData.CreateNumber((long)Select(expression.Operands[0].Query!, current, int.MaxValue).Count);
         if (expression.Function == JsonPathFunction.Value) return Single(expression.Operands[0].Query!, current);
         JsonData? value = Evaluate(expression.Operands[0], current);
         switch (value?.Kind) {
@@ -158,9 +257,17 @@ internal sealed class JsonPathEvaluation {
         }
     }
 
-    private JsonData? Single(JsonPathQuery query, JsonPathNode current) {
-        List<JsonPathNode> nodes = Nodes(query, current);
-        return nodes.Count == 1 ? nodes[0].Value : null;
+    private JsonData? Single(JsonPathQuery query, JsonData current) {
+        if (query.IsSingular) {
+            JsonData? value = query.Relative ? current : _root;
+            for (int i = 0; value is not null && i < query.Segments.Count - query.FixedEnd.Length; i++) {
+                Step();
+                value = Child(query.Segments[i].Single!, value, out _);
+            }
+            return value is null ? null : Follow(query.FixedEnd, value);
+        }
+        Selection selection = Select(query, current, enough: 2);
+        return selection.Count == 1 ? selection.Last : null;
     }
 
     private int CodePoints(string text) {
@@ -172,7 +279,7 @@ internal sealed class JsonPathEvaluation {
         return count;
     }
 
-    private bool Matches(JsonPathExpression expression, JsonPathNode current) {
+    private bool Matches(JsonPathExpression expression, JsonData current) {
         if (Evaluate(expression.Operands[0], current) is not { Kind: JsonDataKind.String } text) return false;
         Regex? pattern = expression.Pattern;
         if (pattern is null) {
