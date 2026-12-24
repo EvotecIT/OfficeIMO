@@ -280,15 +280,18 @@ public static partial class PowerPointPdfConverterExtensions {
         return fills.Count == 0 ? null : fills;
     }
 
+    private static global::OfficeIMO.OfficeLength? NonNegative(global::OfficeIMO.OfficeLength? length) =>
+        length?.ToEmus() < 0 ? global::OfficeIMO.OfficeLength.Points(0D) : length;
+
     private static Dictionary<(int Row, int Column), PdfCore.PdfCellPadding>? CreateTableCellPaddings(PptCore.PowerPointTable table) {
         var paddings = new Dictionary<(int Row, int Column), PdfCore.PdfCellPadding>();
         ForEachTableAnchorCell(table, (row, column, cell) => {
             if (cell.PaddingLeft.HasValue || cell.PaddingRight.HasValue || cell.PaddingTop.HasValue || cell.PaddingBottom.HasValue) {
                 paddings[(row, column)] = new PdfCore.PdfCellPadding {
-                    Left = cell.PaddingLeft,
-                    Right = cell.PaddingRight,
-                    Top = cell.PaddingTop,
-                    Bottom = cell.PaddingBottom
+                    Left = NonNegative(cell.PaddingLeft),
+                    Right = NonNegative(cell.PaddingRight),
+                    Top = NonNegative(cell.PaddingTop),
+                    Bottom = NonNegative(cell.PaddingBottom)
                 };
             }
         });

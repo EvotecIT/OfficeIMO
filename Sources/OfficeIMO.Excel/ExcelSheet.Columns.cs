@@ -226,7 +226,17 @@ namespace OfficeIMO.Excel {
             return column;
         }
 
+        private static bool AreColumnsOrdered(OfficeXmlNode columns) {
+            uint previousMax = 0;
+            foreach (OfficeXmlNode column in columns.Children(OfficeXmlNamespaces.SpreadsheetML, "col")) {
+                if (!(ReadLayoutUInt32(column, "min") > previousMax) || ReadLayoutUInt32(column, "max") is not uint max) return false;
+                previousMax = max;
+            }
+            return true;
+        }
+
         private static void ReorderColumns(OfficeXmlNode columns) {
+            if (AreColumnsOrdered(columns)) return;
             var ordered = new List<(OfficeXmlNode Column, uint Min, uint? Max)>();
             foreach (OfficeXmlNode column in columns.Children(OfficeXmlNamespaces.SpreadsheetML, "col")) {
                 ordered.Add((column, ReadLayoutUInt32(column, "min")!.Value, ReadLayoutUInt32(column, "max")));

@@ -59,27 +59,44 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             int bteArrayOffset = cpArrayOffset + ((binCount + 1) * 4);
             var ranges = new List<LegacyDocCharacterFormatRange>();
 
+            // A page describes its own offsets, so reading one again for another bin adds nothing.
+            var readPages = new HashSet<int>();
             for (int binIndex = 0; binIndex < binCount; binIndex++) {
                 int fcStart = LegacyDocFib.ReadInt32(tableStream, cpArrayOffset + (binIndex * 4));
                 int fcEnd = LegacyDocFib.ReadInt32(tableStream, cpArrayOffset + ((binIndex + 1) * 4));
                 int pageNumber = LegacyDocFib.ReadInt32(tableStream, bteArrayOffset + (binIndex * 4));
-                if (fcEnd <= fcStart) {
+                if (fcEnd <= fcStart || !readPages.Add(pageNumber)) {
                     continue;
                 }
 
                 int pageOffset = checked(pageNumber * OleSectorSize);
                 if (pageOffset < 0 || pageOffset + OleSectorSize > wordDocumentStream.Length) {
                     warning = "A character-format bin table entry points outside the WordDocument stream.";
-                    return ranges;
+                    return OrderRanges(ranges);
                 }
 
                 ReadChpxFkp(wordDocumentStream, pageOffset, ranges, fontFamilies, revisionAuthors);
             }
 
-            return ranges
+            return OrderRanges(ranges);
+        }
+
+        /// <summary>
+        /// Sorts the ranges and trims overlaps, so each offset keeps the first range that covers it
+        /// and readers can find it with a binary search.
+        /// </summary>
+        private static IReadOnlyList<LegacyDocCharacterFormatRange> OrderRanges(List<LegacyDocCharacterFormatRange> ranges) {
+            var ordered = new List<LegacyDocCharacterFormatRange>(ranges.Count);
+            int covered = int.MinValue;
+            foreach (LegacyDocCharacterFormatRange range in ranges
                 .OrderBy(range => range.FileOffsetStart)
-                .ThenBy(range => range.FileOffsetEnd)
-                .ToArray();
+                .ThenBy(range => range.FileOffsetEnd)) {
+                int start = Math.Max(range.FileOffsetStart, covered);
+                if (range.FileOffsetEnd <= start) continue;
+                ordered.Add(new LegacyDocCharacterFormatRange(start, range.FileOffsetEnd, range.Format));
+                covered = range.FileOffsetEnd;
+            }
+            return ordered;
         }
 
         private static void ReadChpxFkp(

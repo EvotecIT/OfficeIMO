@@ -499,6 +499,7 @@ public static partial class ExcelOdsConverterExtensions {
             if (defaultColumnWidth.HasValue) sheet.DefaultColumnWidth(ExcelColumnWidth.Characters(defaultColumnWidth.Value));
             if (uniformDefaultColumnWidth.HasValue)
                 columnLayouts = (int)Math.Min(int.MaxValue, (long)columnLayouts + effective.MaxColumns);
+            var columnWidths = new Dictionary<int, ExcelColumnWidth>();
             foreach (OdsColumnRun columnRun in uniformDefaultColumnWidth.HasValue
                 ? Array.Empty<OdsColumnRun>() : columnRuns) {
                 long columnEnd = SaturatingAdd(columnRun.StartColumn, columnRun.RepeatCount);
@@ -516,13 +517,18 @@ public static partial class ExcelOdsConverterExtensions {
                     int excelColumn = checked((int)column + 1);
                     if (columnRun.Hidden) sheet.ColumnHidden(excelColumn, true);
                     if (columnRun.Width.HasValue) {
-                        if (TryGetPoints(columnRun.Width, out double points)) sheet.ColumnWidth(excelColumn, ExcelColumnWidth.Characters(PointsToExcelWidth(points)));
+                        if (TryGetPoints(columnRun.Width, out double points)) {
+                            double characters = PointsToExcelWidth(points);
+                            if (characters > 0D) columnWidths[excelColumn] = ExcelColumnWidth.Characters(characters);
+                            else sheet.ColumnWidth(excelColumn, ExcelColumnWidth.Characters(characters));
+                        }
                         else unsupportedMeasurements++;
                     }
                     columnLayouts++;
                 }
                 if (columnEnd > effective.MaxColumns) truncated = true;
             }
+            if (columnWidths.Count > 0) sheet.SetColumnWidths(columnWidths);
 
             IReadOnlyList<OdsRowRun> rowRuns = odsSheet.GetRowRuns(columnRuns);
             int materializedRowLayouts = 0;

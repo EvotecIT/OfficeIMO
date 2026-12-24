@@ -420,7 +420,12 @@ namespace OfficeIMO.Excel.LegacyXls.Model {
         /// </summary>
         public int? FirstVisibleColumn { get; private set; }
 
+        internal static void RequireColumn(int column) {
+            if (column > ExcelA1.MaxColumns) throw new InvalidDataException("A legacy XLS cell lies outside the worksheet columns.");
+        }
+
         internal void AddCell(LegacyXlsCell cell) {
+            RequireColumn(cell.Column);
             _cells.Add(cell);
         }
 

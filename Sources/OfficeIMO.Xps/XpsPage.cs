@@ -10,7 +10,8 @@ public sealed partial class XpsPage {
     private HashSet<string>? _namedTargets;
     internal XpsPage(XpsDocument document, string partName, XElement markup) {
         Document = document; PartName = partName; _markup = markup;
-        ValidatePageDimension(PixelWidth); ValidatePageDimension(PixelHeight);
+        try { ValidatePageDimension(PixelWidth); ValidatePageDimension(PixelHeight); }
+        catch (ArgumentOutOfRangeException exception) { throw new InvalidDataException("XPS page dimensions are out of range: " + partName, exception); }
     }
     /// <summary>Native package part name, without a leading slash.</summary>
     public string PartName { get; }

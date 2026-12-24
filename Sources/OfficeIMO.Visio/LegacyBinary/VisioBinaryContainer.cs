@@ -207,6 +207,11 @@ namespace OfficeIMO.Visio {
         internal static int Size(byte[] bytes, int offset) => Size(U32(bytes, offset));
         internal static int Size(uint value) => value <= int.MaxValue ? (int)value
             : throw new InvalidDataException("Binary Visio length exceeds the managed input range.");
+        /// <summary>Decodes UTF-16 text. Characters XML cannot hold are replaced, since the text goes into the XML model.</summary>
+        internal static string Unicode(byte[] data, int offset, int length) {
+            try { return OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(new System.Text.UnicodeEncoding(false, false, true).GetString(data, offset, length).TrimEnd('\0')); }
+            catch (System.Text.DecoderFallbackException exception) { throw new InvalidDataException("Binary Visio text is not valid UTF-16.", exception); }
+        }
         internal static double Number(byte[] bytes, int offset) {
             Require(bytes, offset, 8);
             var bits = (ulong)U32(bytes, offset) | ((ulong)U32(bytes, offset + 4) << 32);

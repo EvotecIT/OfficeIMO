@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Xml;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Archives;
 using OfficeIMO.Epub;
 
@@ -29,10 +30,10 @@ internal static partial class ComicReader {
             }
             stream.Position = 0;
             using XmlReader reader = XmlReader.Create(stream, settings);
-            XElement root = XElement.Load(reader);
+            XElement root = XElement.Load(OfficeXmlLimitingReader.Create(reader, "ComicInfo", token));
             if (root.Name != "ComicInfo") throw new XmlException("ComicInfo root element is missing.");
             return root;
-        } catch (XmlException exception) {
+        } catch (Exception exception) when (exception is XmlException or OfficeLimitExceededException) {
             diagnostics.Add(Loss(format + "_COMICINFO_INVALID", exception.Message, entry.RelativePath));
             return null;
         }

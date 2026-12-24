@@ -12,7 +12,8 @@ namespace OfficeIMO.Visio {
         private static VisioShape ParseShapeCore(XElement shapeElement, XNamespace ns, IReadOnlyDictionary<int, string>? faceNamesById = null, VisioShape? parent = null, int depth = 0, IReadOnlyDictionary<int, string>? textBackgroundColors = null, VisioNativePaintStyleResolver? paintStyles = null, CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
             if (depth > MaxShapeNestingDepth) {
-                throw new InvalidOperationException("Maximum nesting depth exceeded");
+                throw new OfficeLimitExceededException(OfficeLimitOwners.Visio, nameof(MaxShapeNestingDepth), MaxShapeNestingDepth, depth,
+                    $"Visio shapes are nested more than {MaxShapeNestingDepth} levels deep.");
             }
 
             VisioShape shape = ParseShapeBasics(shapeElement, ns);

@@ -650,6 +650,22 @@ public sealed class WordOdtNotesConversionTests {
     }
 
     [Fact]
+    public void RelativePageMarginIsReportedAsLoss() {
+        OdtDocument source = OdtDocument.Create();
+        source.AddParagraph("Body");
+        _ = source.PageLayout;
+        source.Package.GetXml("styles.xml").Descendants(OdfNamespaces.Style + "page-layout-properties").First()
+            .SetAttributeValue(OdfNamespaces.Fo + "margin-left", "25%");
+        source.Package.MarkXmlDirty("styles.xml");
+
+        OdfConversionResult<WordDocument> conversion = source.ConvertToWordWithEvidence();
+        using WordDocument target = conversion.Value;
+
+        Assert.Contains(conversion.Report.Mappings, mapping => mapping.Feature == "page-layout" &&
+            mapping.Status == OdfConversionMappingStatus.Approximated);
+    }
+
+    [Fact]
     public void OdtFootnoteSeparatorConfigurationIsExplicitLoss() {
         OdtDocument source = OdtDocument.Create();
         source.AddParagraph("Body anchor").AddFootnote("Body note");

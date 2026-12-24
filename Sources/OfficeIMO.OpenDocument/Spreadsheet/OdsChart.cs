@@ -178,14 +178,19 @@ public sealed class OdsChart {
 
     internal OdsChart WithFrame(XElement frame, long? anchorRow, long? anchorColumn) {
         var bounds = new OfficeRect(
-            OdfLength.Parse((string?)frame.Attribute(OdfNamespaces.Svg + "x") ?? "0cm").ToOfficeLength(),
-            OdfLength.Parse((string?)frame.Attribute(OdfNamespaces.Svg + "y") ?? "0cm").ToOfficeLength(),
-            OdfLength.Parse((string?)frame.Attribute(OdfNamespaces.Svg + "width") ?? "0cm").ToOfficeLength(),
-            OdfLength.Parse((string?)frame.Attribute(OdfNamespaces.Svg + "height") ?? "0cm").ToOfficeLength());
+            ReadFrameLength(frame, "x"),
+            ReadFrameLength(frame, "y"),
+            NonNegative(ReadFrameLength(frame, "width")),
+            NonNegative(ReadFrameLength(frame, "height")));
         return new OdsChart((string?)frame.Attribute(OdfNamespaces.Draw + "name") ?? string.Empty,
             ChartClass, Title, TitleCellRangeAddress, CategoriesAddress, Series, IsStacked, IsPercentage,
             IsThreeDimensional, VerticalBars, bounds, anchorRow, anchorColumn);
     }
+
+    private static OfficeLength ReadFrameLength(XElement frame, string name) =>
+        OdfLength.ParseOfficeLength((string?)frame.Attribute(OdfNamespaces.Svg + name)).GetValueOrDefault();
+
+    private static OfficeLength NonNegative(OfficeLength length) => length.ToEmus() < 0 ? default : length;
 
     private static Dictionary<string, XElement> IndexChartStyles(XDocument content, XDocument? styles) {
         var index = new Dictionary<string, XElement>(StringComparer.Ordinal);

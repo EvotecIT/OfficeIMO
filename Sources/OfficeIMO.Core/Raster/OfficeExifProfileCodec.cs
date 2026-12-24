@@ -40,7 +40,7 @@ internal static class OfficeExifProfileCodec {
         var profile = new Profile { Bytes = imageTiff && skip == 0 ? bytes : new byte[bytes.Length - skip], Little = bytes[skip] == 73, RetainedManagedBytes = checked(additionallyRetainedBytes + bytes.LongLength * (imageTiff && skip == 0 ? 1 : 2)) };
         if (inspectionFields != null) foreach (OfficeExifFieldEvidence field in inspectionFields) if (field.Value != null) profile.InspectionValueBytes += field.ValueLengthBytes;
         if (!ReferenceEquals(profile.Bytes, bytes)) Buffer.BlockCopy(bytes, skip, profile.Bytes, 0, profile.Bytes.Length);
-        ParseDirectory(profile, OfficeExifDirectory.Image, checked((int)Read(profile.Bytes, 4, 4, profile.Little)), imageTiff, cancellationToken, inspectionFields, inspectionOptions, inspectionSource);
+        ParseDirectory(profile, OfficeExifDirectory.Image, ToInt32(Read(profile.Bytes, 4, 4, profile.Little)), imageTiff, cancellationToken, inspectionFields, inspectionOptions, inspectionSource);
         return profile;
     }
 
@@ -50,7 +50,7 @@ internal static class OfficeExifProfileCodec {
         byte[] bytes = profile.Bytes;
         var directory = new Directory { Offset = offset };
         profile.Directories.Add(kind, directory);
-        int count = checked((int)Read(bytes, offset, 2, profile.Little));
+        int count = ToInt32(Read(bytes, offset, 2, profile.Little));
         for (int index = 0; index < count; index++) {
             if ((index & 255) == 0) token.ThrowIfCancellationRequested();
             int entry = offset + 2 + index * 12;
@@ -58,8 +58,8 @@ internal static class OfficeExifProfileCodec {
             int type = (int)Read(bytes, entry + 2, 2, profile.Little);
             uint length = (uint)Read(bytes, entry + 4, 4, profile.Little);
             int size = Size(type);
-            int byteLength = checked((int)length * size);
-            int valueOffset = byteLength <= 4 ? entry + 8 : checked((int)Read(bytes, entry + 8, 4, profile.Little));
+            int byteLength = ToInt32((ulong)length * (uint)size);
+            int valueOffset = byteLength <= 4 ? entry + 8 : ToInt32(Read(bytes, entry + 8, 4, profile.Little));
             bool selected = !imageTiff || kind != OfficeExifDirectory.Image || IsTiffMetadataTag(id);
             bool structural = id == 34665 || id == 34853 || id == 40965 || id == 330 || id == 513 || id == 514;
             string? omission = !selected ? (IsTiffLayoutTag(id) ? "exif:tiff-layout-value-not-decoded" : "exif:tiff-value-not-decoded") : type < 1 || type > 12 ? "exif:unsupported-type" :
@@ -70,7 +70,7 @@ internal static class OfficeExifProfileCodec {
             OfficeExifValue? evidenceValue = null;
             if (inspectionFields != null && omission == null) {
                 var inspectedTag = new OfficeExifTag(id, (OfficeExifDataType)type, kind, KnownName(kind, id));
-                evidenceValue = new OfficeExifValue(inspectedTag, Decode(bytes, valueOffset, checked((int)length), inspectedTag.DataType, profile.Little, token));
+                evidenceValue = new OfficeExifValue(inspectedTag, Decode(bytes, valueOffset, ToInt32(length), inspectedTag.DataType, profile.Little, token));
                 profile.InspectionValueBytes += byteLength;
             }
             if (inspectionFields != null && inspectionOptions != null && inspectionFields.Count < inspectionOptions.MaxExifFields) {
@@ -83,7 +83,7 @@ internal static class OfficeExifProfileCodec {
                 // thumbnail offsets and malformed pointer-shaped arrays stay omitted.
                 if (type == 4 && length == 1 &&
                     (kind == OfficeExifDirectory.Image && (id == 34665 || id == 34853) || kind == OfficeExifDirectory.Exif && id == 40965)) {
-                    int child = checked((int)Read(bytes, valueOffset, 4, profile.Little));
+                    int child = ToInt32(Read(bytes, valueOffset, 4, profile.Little));
                     if (kind == OfficeExifDirectory.Image && id == 34665) ParseDirectory(profile, OfficeExifDirectory.Exif, child, imageTiff, token, inspectionFields, inspectionOptions, inspectionSource);
                     if (kind == OfficeExifDirectory.Image && id == 34853) ParseDirectory(profile, OfficeExifDirectory.Gps, child, imageTiff, token, inspectionFields, inspectionOptions, inspectionSource);
                     if (kind == OfficeExifDirectory.Exif && id == 40965) ParseDirectory(profile, OfficeExifDirectory.Interoperability, child, imageTiff, token, inspectionFields, inspectionOptions, inspectionSource);
@@ -97,10 +97,10 @@ internal static class OfficeExifProfileCodec {
             if (type < 1 || type > 12) continue;
             var tag = new OfficeExifTag(id, (OfficeExifDataType)type, kind, KnownName(kind, id));
             var field = new Field { Tag = tag, EntryOffset = entry, ValueOffset = valueOffset, ValueLength = byteLength, Count = length };
-            field.Value = Decode(bytes, valueOffset, checked((int)length), tag.DataType, profile.Little, token);
+            field.Value = Decode(bytes, valueOffset, ToInt32(length), tag.DataType, profile.Little, token);
             directory.Fields.Add(field);
             if (type == 4 && length == 1) {
-                int child = checked((int)Read(bytes, valueOffset, 4, profile.Little));
+                int child = ToInt32(Read(bytes, valueOffset, 4, profile.Little));
                 if (kind == OfficeExifDirectory.Image && id == 34665) ParseDirectory(profile, OfficeExifDirectory.Exif, child, imageTiff, token, inspectionFields, inspectionOptions, inspectionSource);
                 if (kind == OfficeExifDirectory.Image && id == 34853) ParseDirectory(profile, OfficeExifDirectory.Gps, child, imageTiff, token, inspectionFields, inspectionOptions, inspectionSource);
                 if (kind == OfficeExifDirectory.Exif && id == 40965) ParseDirectory(profile, OfficeExifDirectory.Interoperability, child, imageTiff, token, inspectionFields, inspectionOptions, inspectionSource);
@@ -108,6 +108,8 @@ internal static class OfficeExifProfileCodec {
         }
         directory.Next = (uint)Read(bytes, offset + 2 + count * 12, 4, profile.Little);
     }
+
+    private static int ToInt32(ulong value) => value <= int.MaxValue ? (int)value : throw new FormatException("An Exif offset or length is out of range.");
 
     internal static byte[] Encode(Profile? source, IDictionary<OfficeExifTag, OfficeExifValue> changes, ISet<OfficeExifTag> removed, bool imageTiff = false, CancellationToken cancellationToken = default, long additionallyRetainedBytes = 0L) {
         cancellationToken.ThrowIfCancellationRequested();

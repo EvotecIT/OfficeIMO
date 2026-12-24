@@ -160,7 +160,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 if (LegacyDocPictureReader.TryCreatePictureRun(
                     character,
                     picturesByCharacterPosition,
-                    GetFormatForFileOffset(formattingRanges, character.FileOffset),
+                    LegacyDocDocument.GetFormatForFileOffset(formattingRanges, character.FileOffset),
                     out LegacyDocTextRun? pictureRun)) {
                     FlushRun();
                     currentRuns.Add(pictureRun!);
@@ -214,7 +214,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                                 }
                                 AppendRunCharacter(
                                     visibleCharacter.Character,
-                                    GetFormatForFileOffset(formattingRanges, visibleCharacter.FileOffset),
+                                    LegacyDocDocument.GetFormatForFileOffset(formattingRanges, visibleCharacter.FileOffset),
                                     visibleCharacter.CharacterPosition,
                                     hyperlinkTarget);
                             }
@@ -229,7 +229,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                         }
                         AppendRunCharacter(
                             resultCharacter.Character,
-                            GetFormatForFileOffset(formattingRanges, resultCharacter.FileOffset),
+                            LegacyDocDocument.GetFormatForFileOffset(formattingRanges, resultCharacter.FileOffset),
                             resultCharacter.CharacterPosition,
                             hyperlinkTarget);
                     }
@@ -320,8 +320,8 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
                 char normalized = character.Character == '\a' ? '\r' : character.Character;
                 if (normalized == '\r') {
-                    LegacyDocParagraphFormat paragraphFormat = GetParagraphFormatForFileOffset(paragraphFormattingRanges, character.FileOffset);
-                    LegacyDocCharacterFormat paragraphMarkFormat = GetFormatForFileOffset(formattingRanges, character.FileOffset);
+                    LegacyDocParagraphFormat paragraphFormat = LegacyDocDocument.GetParagraphFormatForFileOffset(paragraphFormattingRanges, character.FileOffset);
+                    LegacyDocCharacterFormat paragraphMarkFormat = LegacyDocDocument.GetFormatForFileOffset(formattingRanges, character.FileOffset);
                     if (paragraphMarkFormat.HasFormatting) {
                         paragraphFormat = paragraphFormat.WithParagraphMarkFormat(paragraphMarkFormat);
                     }
@@ -340,7 +340,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
                 AppendRunCharacter(
                     normalized,
-                    GetFormatForFileOffset(formattingRanges, character.FileOffset),
+                    LegacyDocDocument.GetFormatForFileOffset(formattingRanges, character.FileOffset),
                     character.CharacterPosition,
                     default);
             }
@@ -377,7 +377,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
                     AppendRunCharacter(
                         normalized,
-                        GetFormatForFileOffset(formattingRanges, resultCharacter.FileOffset),
+                        LegacyDocDocument.GetFormatForFileOffset(formattingRanges, resultCharacter.FileOffset),
                         resultCharacter.CharacterPosition,
                         default);
                 }
@@ -515,26 +515,6 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 runText.Clear();
                 runCharacterPositions.Clear();
             }
-        }
-
-        private static LegacyDocCharacterFormat GetFormatForFileOffset(IReadOnlyList<LegacyDocCharacterFormatRange> ranges, int fileOffset) {
-            for (int i = 0; i < ranges.Count; i++) {
-                if (ranges[i].Contains(fileOffset)) {
-                    return ranges[i].Format;
-                }
-            }
-
-            return LegacyDocCharacterFormat.Default;
-        }
-
-        private static LegacyDocParagraphFormat GetParagraphFormatForFileOffset(IReadOnlyList<LegacyDocParagraphFormatRange> ranges, int fileOffset) {
-            for (int i = 0; i < ranges.Count; i++) {
-                if (ranges[i].Contains(fileOffset)) {
-                    return ranges[i].Format;
-                }
-            }
-
-            return LegacyDocParagraphFormat.Default;
         }
 
         private static bool HasTableFormatting(IReadOnlyList<LegacyDocTextCharacter> characters,

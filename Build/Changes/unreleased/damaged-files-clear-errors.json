@@ -1,0 +1,21 @@
+{
+  "kind": "fixed",
+  "pr": 4720,
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Word",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint",
+    "OfficeIMO.PowerPoint.Pdf",
+    "OfficeIMO.Visio",
+    "OfficeIMO.OpenDocument",
+    "OfficeIMO.Reader.OpenDocument",
+    "OfficeIMO.Reader.Dbf",
+    "OfficeIMO.Xps",
+    "OfficeIMO.DjVu",
+    "OfficeIMO.Access",
+    "OfficeIMO.Project",
+    "OfficeIMO.OneNote"
+  ],
+  "description": "Damaged files are read as far as possible or rejected with an invalid-file error instead of an unrelated argument, overflow or format exception. Names in `.doc`, `.xls`, `.ppt` and `.vsd` files that hold characters XML does not allow now show a replacement character."
+}

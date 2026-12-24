@@ -914,7 +914,7 @@ public sealed partial class OfficeTrueTypeFont : IOfficeBoundedFontProgram, IOff
         // Empty glyphs do not consume the point budget, but can expand exponentially
         // when repeatedly referenced by nested composite glyphs.
         if (++componentVisits > 65536)
-            throw new InvalidOperationException("Font outline expansion exceeded the composite visit budget.");
+            throw OfficeFontOutlineLimit.Exceeded(maximumPointCount);
         if (glyph >= _numGlyphs || depth > 8) return;
         var glyphStart = GlyphOffset(glyph);
         var glyphEnd = GlyphOffset((ushort)(glyph + 1));

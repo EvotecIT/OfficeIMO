@@ -66,6 +66,7 @@ public sealed class XpsDocumentTests {
             var xml = XElement.Parse(Encoding.UTF8.GetString(b)); xml.Elements().Single().SetAttributeValue("TargetMode", "External"); return Encoding.UTF8.GetBytes(xml.ToString());
         })));
         Assert.Equal(OfficeLimitOwners.Xps, external.Owner);
+        Assert.Throws<OfficeInvalidFileException>(() => XpsDocument.Load(Rewrite(bytes, "Documents/1/Pages/1.fpage", b => Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(b).Replace(" Width=\"", " Width=\"-")))));
         var missing = Assert.Throws<OfficeInvalidFileException>(() => XpsDocument.Load(Rewrite(bytes, "Documents/1/FixedDocument.fdoc", b => Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(b).Replace("1.fpage", "missing.fpage")))));
         Assert.Equal(OfficeLimitOwners.Xps, missing.Owner);
     }

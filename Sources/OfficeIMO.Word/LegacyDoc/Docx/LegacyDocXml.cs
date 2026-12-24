@@ -63,7 +63,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
         /// <summary>Creates a <c>w</c> element with a <c>w:val</c> attribute.</summary>
         internal static int Element(OfficeXmlTree tree, string localName, string value) {
             int element = tree.CreateElement(W, localName);
-            tree.SetAttribute(element, W, "val", value);
+            tree.SetAttribute(element, W, "val", OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(value));
             return element;
         }
 
@@ -79,7 +79,7 @@ namespace OfficeIMO.Word.LegacyDoc.Docx {
             Element(tree, localName, enabled ? "true" : "false");
 
         internal static void Set(OfficeXmlTree tree, int element, string localName, string? value) {
-            if (value != null) tree.SetAttribute(element, W, localName, value);
+            if (value != null) tree.SetAttribute(element, W, localName, OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(value));
         }
 
         internal static string? Get(OfficeXmlTree tree, int element, string localName) => tree.GetAttribute(element, W, localName);

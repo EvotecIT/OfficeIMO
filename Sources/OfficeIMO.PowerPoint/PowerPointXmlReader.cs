@@ -1,5 +1,6 @@
 using System.Xml;
 using System.Xml.Linq;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 
 namespace OfficeIMO.PowerPoint;
@@ -15,7 +16,7 @@ internal static class PowerPointXmlReader {
 
     internal static XDocument LoadPackagePartXml(Stream stream, LoadOptions options = LoadOptions.None) {
         using XmlReader reader = XmlReader.Create(stream, PackageXmlReaderSettings);
-        return XDocument.Load(reader, options);
+        return XDocument.Load(OfficeXmlLimitingReader.Create(reader, "PowerPoint XML"), options);
     }
 
     internal static void ValidatePackagePartXml(Stream stream, string? rootName = null,

@@ -97,7 +97,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             try {
                 int offset = 2;
-                string name = ReadUnicodeOrShortByteString(record.Payload, ref offset);
+                string name = OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(ReadUnicodeOrShortByteString(record.Payload, ref offset));
                 style = new LegacyXlsCellStyle(
                     styleFormatIndex,
                     isBuiltIn: false,
@@ -422,7 +422,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             int offset = 16;
             if (offset < record.Payload.Length) {
                 try {
-                    styleName = BiffStringReader.ReadWideString(record.Payload, ref offset);
+                    styleName = OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(BiffStringReader.ReadWideString(record.Payload, ref offset));
                 } catch (InvalidDataException ex) {
                     diagnostics.Add(new XlsImportDiagnostic(
                         OfficeDiagnosticSeverity.Warning,

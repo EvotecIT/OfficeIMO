@@ -103,8 +103,9 @@ public abstract partial class OdfShape {
         ReadLength("width").ToPoints(), ReadLength("height").ToPoints());
     internal bool TryReadBounds(out OfficeRect bounds) {
         bounds = default;
-        if (!ReadLength("x").TryToOfficeLength(out OfficeLength x) || !ReadLength("y").TryToOfficeLength(out OfficeLength y) ||
-            !ReadLength("width").TryToOfficeLength(out OfficeLength width) || !ReadLength("height").TryToOfficeLength(out OfficeLength height)) return false;
+        if (!TryReadLength("x", out OfficeLength x) || !TryReadLength("y", out OfficeLength y) ||
+            !TryReadLength("width", out OfficeLength width) || !TryReadLength("height", out OfficeLength height) ||
+            width.ToEmus() < 0 || height.ToEmus() < 0) return false;
         bounds = new OfficeRect(x, y, width, height);
         return true;
     }
@@ -190,9 +191,14 @@ public abstract partial class OdfShape {
             .Element(OdfNamespaces.Style + "graphic-properties")?.Attribute(colorName))
             .FirstOrDefault(color => color != null);
         value ??= (string?)defaults?.Attribute(colorName);
-        return value == null ? (OdfColor?)null : OdfColor.Parse(value);
+        return OdfColor.TryParse(value, out OdfColor parsed) ? parsed : (OdfColor?)null;
     }
     private XElement? GetDefaultGraphicProperties() => Document.Styles.FindDefaultProperties(
         OdfStyleFamily.Graphic, OdfNamespaces.Style + "graphic-properties");
+    private bool TryReadLength(string localName, out OfficeLength length) {
+        OfficeLength? value = OdfLength.ParseOfficeLength((string?)Element.Attribute(OdfNamespaces.Svg + localName) ?? "0cm");
+        length = value.GetValueOrDefault();
+        return value.HasValue;
+    }
     private OdfLength ReadLength(string localName) => OdfLength.Parse((string?)Element.Attribute(OdfNamespaces.Svg + localName) ?? "0cm");
 }

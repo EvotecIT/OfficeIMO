@@ -50,7 +50,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                     var text = new ArraySegment<LegacyDocTextCharacter>(characters, headerStart + start, end - start);
                     var bookmarks = new LegacyDocBookmarkProjectionTracker(Array.Empty<LegacyDocBookmark>());
                     var blocks = LegacyDocDocument.BuildStoryBlocks(text, characterRanges, paragraphRanges,
-                        bookmarks, new Dictionary<int, LegacyDocPicture>(), orderedFormattingRanges: true, fieldMetadata: fieldMetadata);
+                        bookmarks, new Dictionary<int, LegacyDocPicture>(), fieldMetadata: fieldMetadata);
                     if (blocks.Count == 0) continue;
                     LegacyDocHeaderFooterType type = index >= 4 ? LegacyDocHeaderFooterType.First
                         : index is 0 or 2 ? LegacyDocHeaderFooterType.Even : LegacyDocHeaderFooterType.Default;
