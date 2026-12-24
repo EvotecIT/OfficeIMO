@@ -234,6 +234,75 @@ public partial class Word {
         }
     }
 
+    /// <summary>A field from the file or with the caller's own text keeps it, even when it matches the property.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Save_LeavesFieldsItDidNotFillAlone(bool advanced) {
+        using WordDocument source = WordDocument.Create();
+        source.Properties.Title = "First";
+        source.AddParagraph().AddField(WordFieldType.Title, advanced: advanced);
+        using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
+        WordField own = document.AddParagraph().AddField(WordFieldType.Title, advanced: advanced);
+        own.Text = "First";
+        own.UpdateField = false;
+        document.AddParagraph().AddField(WordFieldType.Title, advanced: advanced);
+
+        AssertSaved("First", "First", "First");
+        document.Properties.Title = "Second";
+        AssertSaved("First", "First", "Second");
+        document.Properties.Title = "Third";
+        AssertSaved("First", "First", "Third");
+
+        void AssertSaved(params string[] texts) {
+            using WordDocument saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
+            Assert.Equal(texts.Select(text => (text, false)), saved.InspectFields().Select(field => (field.ResultText, field.IsDirty)));
+        }
+    }
+
+    /// <summary>
+    /// Word shows a property that is there and empty as blank, and an error for one that is missing. A field follows its
+    /// property again after a lock, after <c>UpdateFields</c>, and in content added from outside the document.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Save_FollowsEachFieldItFilled(bool advanced) {
+        using WordDocument document = WordDocument.Create();
+        document.Properties.Title = "First";
+        var detached = new WordParagraph();
+        detached.AddField(WordFieldType.Title, advanced: advanced);
+        document.AddParagraph(detached);
+        WordField locked = document.AddParagraph().AddField(WordFieldType.Title, advanced: advanced);
+        document.AddParagraph().AddField(WordFieldType.DocProperty, advanced: advanced, parameters: ["\"Title\""]);
+
+        document.UpdateFields();
+        locked.LockField = true;
+        document.Properties.Title = "Second";
+        AssertSaved(("Second", false), ("First", false), ("Second", false));
+        locked.LockField = false;
+        AssertSaved(("Second", false), ("Second", false), ("Second", false));
+        document.Properties.Title = "";
+        AssertSaved(("", false), ("", false), ("", false));
+        document.Properties.Title = null;
+        AssertSaved(("", false), ("", false), ("[Document DocProperty]", true));
+
+        void AssertSaved(params (string, bool)[] fields) {
+            using WordDocument saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
+            Assert.Equal(fields, saved.InspectFields().Select(field => (field.ResultText, field.IsDirty)));
+        }
+    }
+
+    [Fact]
+    public void SplitBySection_FillsPropertyFields() {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph().AddField(WordFieldType.Title);
+        document.Properties.Title = "First";
+        using WordDocument piece = Assert.Single(document.SplitBySection());
+        WordFieldInfo field = Assert.Single(piece.InspectFields());
+        Assert.Equal(("First", false), (field.ResultText, field.IsDirty));
+    }
+
     /// <summary>Word reads cover page controls from their stored data, without updating fields.</summary>
     [Fact]
     public void CoverPageProperties_DoNotAskWordToUpdateFields() {

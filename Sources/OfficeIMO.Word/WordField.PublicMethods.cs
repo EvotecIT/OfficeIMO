@@ -47,7 +47,7 @@ namespace OfficeIMO.Word {
             field._authoringParagraph = paragraph;
             if (string.IsNullOrEmpty(mergeName) && !IsRefreshedOnOpen(wordFieldType, parent)) {
                 field.SetFlag("dirty", WordFieldUpdater.PlaceholderMark);
-                if (WordFieldUpdater.ShowsDocumentProperty(wordFieldType)) paragraph._document.RememberPropertyField();
+                if (WordFieldUpdater.ShowsDocumentProperty(wordFieldType)) paragraph._document.RememberPropertyField(field.UpdateMarker);
             }
             return field;
         }

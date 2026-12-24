@@ -301,6 +301,9 @@ namespace OfficeIMO.Word {
             return false;
         }
 
+        /// <summary>The element that carries the field's <c>w:dirty</c> attribute: the simple field, or the first field character.</summary>
+        internal OfficeXmlNode UpdateMarker => _simpleField.Exists ? _simpleField : _runs[0].Child(W, "fldChar");
+
         private void SetFlag(string attribute, bool value) => SetFlag(attribute, value ? "true" : "false");
 
         private void SetFlag(string attribute, string token) {
