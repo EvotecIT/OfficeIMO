@@ -46,7 +46,11 @@ internal sealed class PublisherEscherReader {
             if (record.Kind == 0xF003 && child.Kind == 0xF004) {
                 PublisherEscherShape? shape = ReadShape(child, childSpace, drawingInstance);
                 if (shape != null && shape.IsGroup) {
-                    childSpace = new PublisherGroupSpace(shape);
+                    try { childSpace = new PublisherGroupSpace(shape); }
+                    catch (ArgumentOutOfRangeException exception) {
+                        // Nested groups multiply their scales, which can leave the finite number range.
+                        throw new InvalidDataException("Publisher group coordinates exceed the supported range.", exception);
+                    }
                     if (!shape.Bounds.HasValue && (shape.Transform.RotationDegrees.GetValueOrDefault() != 0
                         || shape.Transform.FlipHorizontal || shape.Transform.FlipVertical))
                         _context.Add("PUB_GROUP_TRANSFORM_UNRESOLVED", "A transformed group has no resolved anchor. Its inherited transform remains unavailable.",
@@ -198,6 +202,9 @@ internal sealed class PublisherEscherReader {
             _context.AccountImageProcessing(image!.BlipPayloadAvailableLength.GetValueOrDefault());
             if (image!.ReferenceCount == 0 && !references.Contains((uint)index)
                 && (image.IsPayloadTruncated || !ImageUidMatches(image, record))) {
+                // The discarded image was still expanded, possibly from very few stored bytes.
+                _context.AccountImageProcessing(image.WasImageRejectedBySizeLimit
+                    ? Math.Min(_context.Options.MaxImageBytes, remaining) : image.ImageByteCount);
                 _context.Add("PUB_IMAGE_RETIRED_SLOT", "An unreferenced zero-count native image slot retains stale payload metadata. The slot remains reserved and its bytes remain inert; no active image is imported from the stale offset.",
                     OfficeConversionLossKind.None, "Escher/image/" + index);
                 continue;
