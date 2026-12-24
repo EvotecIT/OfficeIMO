@@ -29,17 +29,12 @@ jobs:
       - name: Fetch the PR base
         if: github.event_name == 'pull_request'
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
+          PR_HEAD: ${{ github.event.pull_request.head.sha }}
           GH_TOKEN: ${{ github.token }}
-        run: |
-          auth=$(printf 'x-access-token:%s' "$GH_TOKEN" | base64 | tr -d '\n')
-          GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=http.https://github.com/.extraheader \
-            GIT_CONFIG_VALUE_0="AUTHORIZATION: basic $auth" \
-            git fetch --no-tags --depth=1 origin "$PR_BASE"
+        run: bash Build/Ci/fetch-pr-base.sh
       - name: Classify the complete PR diff
         id: select
         env:
-          PR_BASE: ${{ github.event.pull_request.base.sha }}
           FULL_CI: ${{ contains(github.event.pull_request.labels.*.name, 'full-ci') }}
           DRAFT: ${{ github.event.pull_request.draft }}
         run: |
@@ -54,6 +49,8 @@ jobs:
           draft = os.environ.get('DRAFT') == 'true' and os.environ['FULL_CI'] != 'true'
           if draft:
               build = False
+          elif os.environ['GITHUB_EVENT_NAME'] == 'pull_request' and not os.environ['PR_BASE']:
+              force_full = True
           elif os.environ['GITHUB_EVENT_NAME'] == 'pull_request':
               # Compare the synthetic merge with its base, including old and new
               # paths of renames. No API pagination or changed-file limit.
