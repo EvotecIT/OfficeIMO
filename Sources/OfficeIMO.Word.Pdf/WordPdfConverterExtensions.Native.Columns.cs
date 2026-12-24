@@ -70,7 +70,7 @@ public static partial class WordPdfConverterExtensions {
                     nextElement: GetNextNativeRenderableElement(elements, index));
             }
             RenderNativeImplicitTerminalBodyBarParagraph(flow, section, options, nativeDefaults, nativeFontMap);
-            captureOutgoingSpacingAfter?.Invoke(GetNativeSectionOutgoingSpacingAfter(elements, collapseFlow, nativeDefaults, nativeFontMap));
+            captureOutgoingSpacingAfter?.Invoke(GetNativeSectionOutgoingSpacingAfter(section, elements, collapseFlow, nativeDefaults, nativeFontMap));
         }, columnOptions));
         return true;
     }

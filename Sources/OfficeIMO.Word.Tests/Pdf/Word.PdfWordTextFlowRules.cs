@@ -345,6 +345,20 @@ public partial class Word {
         Assert.Equal(expected, pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
 
+    [Fact]
+    public void SaveAsPdf_SectionMarkAfterATableTakesPartOfTheNextHeadingsSpaceBefore() {
+        const string Page = "<w:pgSz w:w=\"11906\" w:h=\"16838\"/><w:pgMar w:top=\"1440\" w:right=\"1440\" w:bottom=\"1440\" w:left=\"1440\" w:header=\"708\" w:footer=\"708\" w:gutter=\"0\"/>";
+        double Heading(int after) {
+            using PdfPigDocument pdf = RenderTextFlow(
+                "<w:tbl><w:tblPr><w:tblW w:w=\"2000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"2000\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"2000\" w:type=\"dxa\"/></w:tcPr><w:p/></w:tc></w:tr></w:tbl>" +
+                $"<w:p><w:pPr><w:sectPr>{Page}</w:sectPr></w:pPr></w:p>" +
+                "<w:p><w:pPr><w:spacing w:before=\"480\"/></w:pPr><w:r><w:t>Heading</w:t></w:r></w:p>",
+                string.Format(TextFlowDefaults, string.Empty).Replace("<w:spacing ", $"<w:spacing w:after=\"{after}\" "));
+            return TextFlowWord(pdf, "Heading").Y;
+        }
+        Assert.Equal(10D, Heading(200) - Heading(0), 0);
+    }
+
     private static (double X, double Y) TextFlowWord(PdfPigDocument pdf, string text) {
         var letter = pdf.GetPages().SelectMany(page => page.GetWords()).First(word => word.Text == text).Letters[0];
         return (letter.StartBaseLine.X, letter.StartBaseLine.Y);
