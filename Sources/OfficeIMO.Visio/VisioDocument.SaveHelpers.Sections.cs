@@ -276,7 +276,7 @@ namespace OfficeIMO.Visio {
             string? unit = cellName == "Value" ? row.ValueUnit ?? template?.Attribute("U")?.Value : template?.Attribute("U")?.Value;
             // A cell cleared on purpose hides the master's with an empty one.
             if (value == null && formula == null && template == null && row.InheritedCells?.ContainsKey(cellName) == true) value = string.Empty;
-            if (template == null && (value == null && formula == null || IsInherited(row, cellName, value))) {
+            if (template == null && (value == null && formula == null || IsInherited(row, data, cellName, value))) {
                 return;
             }
 

@@ -516,6 +516,7 @@ namespace OfficeIMO.Visio {
                 }
 
                 clone.CopyValueAssignmentsFrom(row);
+                if (row.InheritedCells != null) clone.InheritedFor = data;
                 target.Add(clone);
                 if (clone.Value != null && !data.ContainsKey(clone.Name)) {
                     data[clone.Name] = clone.Value;

@@ -152,6 +152,9 @@ namespace OfficeIMO.Visio {
         /// <summary>The value of each cell the loaded row left to its master.</summary>
         internal IReadOnlyDictionary<string, string>? InheritedCells { get; set; }
 
+        // The data of the shape the cells were inherited for. The same row added to another shape writes them there.
+        internal IDictionary<string, string>? InheritedFor { get; set; }
+
         internal void ClearValueFormula() {
             ValueFormula = null;
             if (!PreservedKnownCells.TryGetValue("Value", out XElement? cell)) return;

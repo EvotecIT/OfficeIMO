@@ -104,10 +104,24 @@ public class VisioInheritedSectionRows {
             .Single(section => (string?)section.Attribute("N") == "Property")));
     }
 
+    [Fact]
+    public void ARowSharedWithAnotherShapeIsWrittenInFullOnlyThere() {
+        VisioDocument document = Load(CreateDrawing());
+        VisioShape shape = document.Pages[0].Shapes.Single(candidate => candidate.Id == "1");
+        VisioShape other = document.Pages[0].Shapes.First(candidate => candidate.Id != "1");
+        other.AddShapeData(shape.ShapeData[0]);
+
+        Assert.Equal("Value=25", Cells(Saved(document, LocalSections[1])));
+        VisioShape saved = Load(document.ToBytes()).Pages[0].Shapes.Single(candidate => candidate.Id == other.Id);
+        Assert.Equal("Unit cost", saved.ShapeData.Single(row => row.Name == "Cost").Label);
+    }
+
     [Theory]
     [InlineData("Width+1", "3", 5, 9)]
     [InlineData("Width*0.5", "1", 2, 4)]
     [InlineData("GUARD(Height*2)", "2", 2, 4)]
+    [InlineData("LocPinX*0+Width", "2", 4, 8)]
+    [InlineData("LocPinX", "1", 2, 4)]
     [InlineData(null, "1.5", 1.5, 3)]
     public void ConnectionPointPositionsFollowTheMastersFormula(string? formula, string masterX, double expected, double resized) {
         byte[] drawing = Edit(CreateDrawing(), "visio/masters/master1.xml", shape => {
@@ -144,10 +158,12 @@ public class VisioInheritedSectionRows {
         drawing = Edit(drawing, "visio/masters/master1.xml", shape => {
             SetCell(shape, "Width", "2");
             SetCell(shape, "Height", "1");
+            SetCell(shape, "LocPinX", "1");
             Replace(shape, MasterSections);
         });
         return Edit(drawing, PagePart, shape => {
             SetCell(shape, "Width", "4");
+            SetCell(shape, "LocPinX", "2");
             Replace(shape, LocalSections);
         });
     }

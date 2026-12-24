@@ -324,18 +324,15 @@ namespace OfficeIMO.Visio {
         /// <param name="row">The row to add.</param>
         /// <param name="index">Zero-based position, or null to append.</param>
         /// <returns>The added row.</returns>
-        public VisioShapeDataRow AddShapeData(VisioShapeDataRow row, int? index = null) {
-            VisioChildList.Add(_shapeData, row, index, nameof(row));
-            // The row may come from a shape with another master, so it keeps its values as its own.
-            row.KeepInheritedCells();
-            return row;
-        }
+        public VisioShapeDataRow AddShapeData(VisioShapeDataRow row, int? index = null) => VisioChildList.Add(_shapeData, row, index, nameof(row));
 
         /// <summary>Removes a Shape Data row and its value.</summary>
         /// <param name="row">The row to remove.</param>
         /// <returns>True when the row was found and removed.</returns>
         public bool RemoveShapeData(VisioShapeDataRow row) {
             if (!VisioChildList.Remove(_shapeData, row, nameof(row))) return false;
+            // The row can be added again after the shape got another master, so it keeps its values as its own.
+            if (ReferenceEquals(row.InheritedFor, Data)) row.KeepInheritedCells();
             if (!_shapeData.Any(other => string.Equals(other.Name, row.Name, StringComparison.Ordinal))) Data.Remove(row.Name);
             return true;
         }

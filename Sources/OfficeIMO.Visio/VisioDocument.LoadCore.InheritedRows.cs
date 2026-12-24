@@ -39,12 +39,13 @@ public partial class VisioDocument {
         Func<double>? Formula(VisioConnectionPoint inherited, string name, double masterValue) {
             string? formula = inherited.SourceRow!.Elements(inherited.SourceRow.Name.Namespace + "Cell")
                 .Where(cell => (string?)cell.Attribute("N") == name).Select(cell => (string?)cell.Attribute("F")).LastOrDefault();
-            bool width = formula?.IndexOf("Width", StringComparison.OrdinalIgnoreCase) >= 0;
-            bool height = formula?.IndexOf("Height", StringComparison.OrdinalIgnoreCase) >= 0;
-            if (!width && !height) return null;
+            if (string.IsNullOrWhiteSpace(formula)) return null;
             if (VisioShapeGeometry.TryParseCellLiteral(formula, source, out double check) && Math.Abs(check - masterValue) <= 1e-6)
                 return () => VisioShapeGeometry.TryParseCellLiteral(formula, shape, out double value) ? value : masterValue;
-            // A formula that can't be evaluated is taken as a share of the one dimension it names.
+            // A formula that can't be evaluated here is taken as a share of the one dimension it names. The cell stays
+            // the master's in the file, so Visio still calculates the exact position.
+            bool width = formula!.IndexOf("Width", StringComparison.OrdinalIgnoreCase) >= 0;
+            bool height = formula.IndexOf("Height", StringComparison.OrdinalIgnoreCase) >= 0;
             double masterSize = width ? source.WidthInches : source.HeightInches;
             if (width == height || masterSize <= 0) return null;
             return () => masterValue * (width ? shape.WidthInches : shape.HeightInches) / masterSize;
@@ -66,12 +67,13 @@ public partial class VisioDocument {
         }
         row.ResetValueAssignments();
         row.InheritedCells = inherited;
+        row.InheritedFor = data;
     }
 
     private static readonly Dictionary<string, string> EmptyData = new();
 
     /// <summary>Whether the cell still holds what the master gives the row, so it needs no cell of its own.</summary>
-    private static bool IsInherited(VisioShapeDataRow row, string cellName, string? value) =>
-        row.InheritedCells != null && row.InheritedCells.TryGetValue(cellName, out string? inherited) &&
+    private static bool IsInherited(VisioShapeDataRow row, IDictionary<string, string> data, string cellName, string? value) =>
+        ReferenceEquals(row.InheritedFor, data) && row.InheritedCells != null && row.InheritedCells.TryGetValue(cellName, out string? inherited) &&
         inherited == value && !row.AssignedValues.Contains(cellName);
 }
