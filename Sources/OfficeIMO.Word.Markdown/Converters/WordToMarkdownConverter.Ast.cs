@@ -507,10 +507,12 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             var inlines = BuildParagraphInlines(paragraph, options, trimBoundaryWhitespace);
+            string? label = GetWrittenLabel(paragraph);
             return BuildParagraphBlocksFromInlines(
                 paragraph,
                 inlines,
                 hasCheckbox,
+                ref label,
                 allowQuoteHeuristic,
                 trimBoundaryWhitespace);
         }
@@ -543,12 +545,14 @@ namespace OfficeIMO.Word.Markdown {
             string? preferredCodeFont = ResolveConfiguredCodeFont(options.CodeFontFamily);
             string? implicitCodeFont = ResolveImplicitCodeFont();
             bool checkboxPending = hasCheckbox;
+            string? pendingLabel = GetWrittenLabel(paragraph);
 
             void FlushInlines() {
                 IReadOnlyList<IMarkdownBlock> inlineBlocks = BuildParagraphBlocksFromInlines(
                     paragraph,
                     inlines,
                     checkboxPending,
+                    ref pendingLabel,
                     allowQuoteHeuristic,
                     trimBoundaryWhitespace);
                 foreach (IMarkdownBlock block in inlineBlocks) {
@@ -714,6 +718,7 @@ namespace OfficeIMO.Word.Markdown {
             string? preferredCodeFont = ResolveConfiguredCodeFont(options.CodeFontFamily);
             string? implicitCodeFont = ResolveImplicitCodeFont();
             bool checkboxPending = hasCheckbox;
+            string? pendingLabel = GetWrittenLabel(paragraph);
             List<OfficeXmlNode> paragraphChildren = WordConverterNodes.ChildNodesIncludingMarkup(paragraph.Node());
             IReadOnlyList<WordEquationOccurrence> equations = paragraph._document.EquationOccurrences(paragraph.Node());
             var expandedEquationContainers = new HashSet<OfficeXmlNode>();
@@ -768,6 +773,7 @@ namespace OfficeIMO.Word.Markdown {
                         preferredCodeFont,
                         implicitCodeFont,
                         ref checkboxPending,
+                        ref pendingLabel,
                         allowQuoteHeuristic,
                         trimBoundaryWhitespace)) {
                         continue;
@@ -778,6 +784,7 @@ namespace OfficeIMO.Word.Markdown {
                         paragraph,
                         segment,
                         checkboxPending,
+                        ref pendingLabel,
                         allowQuoteHeuristic,
                         trimBoundaryWhitespace);
                     checkboxPending = false;
@@ -801,6 +808,7 @@ namespace OfficeIMO.Word.Markdown {
                 paragraph,
                 segment,
                 checkboxPending,
+                ref pendingLabel,
                 allowQuoteHeuristic,
                 trimBoundaryWhitespace);
 
@@ -820,6 +828,7 @@ namespace OfficeIMO.Word.Markdown {
             string? preferredCodeFont,
             string? implicitCodeFont,
             ref bool checkboxPending,
+            ref string? pendingLabel,
             bool allowQuoteHeuristic,
             bool trimBoundaryWhitespace) {
             if (run.Text is not { } runText || runText.IndexOf('\u2028') < 0) {
@@ -840,6 +849,7 @@ namespace OfficeIMO.Word.Markdown {
                             paragraph,
                             segment,
                             checkboxPending,
+                            ref pendingLabel,
                             allowQuoteHeuristic,
                             trimBoundaryWhitespace);
                         checkboxPending = false;
@@ -893,22 +903,26 @@ namespace OfficeIMO.Word.Markdown {
             WordParagraph paragraph,
             InlineSequence segment,
             bool hasCheckbox,
+            ref string? pendingLabel,
             bool allowQuoteHeuristic,
             bool trimBoundaryWhitespace) {
             foreach (var block in BuildParagraphBlocksFromInlines(
                 paragraph,
                 segment,
                 hasCheckbox,
+                ref pendingLabel,
                 allowQuoteHeuristic,
                 trimBoundaryWhitespace)) {
                 blocks.Add(block);
             }
         }
 
+        // The first block takes the label of a paragraph that is split into several.
         private IReadOnlyList<IMarkdownBlock> BuildParagraphBlocksFromInlines(
             WordParagraph paragraph,
             InlineSequence inlines,
             bool hasCheckbox,
+            ref string? pendingLabel,
             bool allowQuoteHeuristic,
             bool trimBoundaryWhitespace) {
             var blocks = new List<IMarkdownBlock>();
@@ -924,8 +938,9 @@ namespace OfficeIMO.Word.Markdown {
                 ? WordHeadingStyleMapper.GetLevelForHeadingStyle(paragraph.Style.Value)
                 : 0;
 
-            if (GetWrittenLabel(paragraph) is string label) {
-                inlines.ReplaceItems(new IMarkdownInline[] { new MarkdownTextRun(label) }.Concat(inlines.Nodes).ToArray());
+            if (pendingLabel != null) {
+                inlines.ReplaceItems(new IMarkdownInline[] { new MarkdownTextRun(pendingLabel) }.Concat(inlines.Nodes).ToArray());
+                pendingLabel = null;
             }
 
             IMarkdownBlock block = headingLevel > 0
