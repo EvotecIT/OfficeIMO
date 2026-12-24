@@ -31,6 +31,12 @@ public sealed class MarkdownOrderedListsTests {
         Assert.Equal(markdown.Replace("\r\n", "\n"), normalized);
     }
 
+    [Theory]
+    [InlineData("alpha\r\nbeta", "alpha\r\nbeta")]
+    [InlineData("1. a\r\n2. b\r\n", "1. a\r\n\r\n2. b\r\n")]
+    public void SeparateOrderedListItems_KeepsLineEndings(string markdown, string expected) =>
+        Assert.Equal(expected, MarkdownInputNormalizer.Normalize(markdown, new MarkdownInputNormalizationOptions { SeparateOrderedListItems = true }));
+
     [Fact]
     public void SeparateOrderedListItems_DoesNotSplitAdjacentOrderedItemsInsideFence() {
         const string markdown = """

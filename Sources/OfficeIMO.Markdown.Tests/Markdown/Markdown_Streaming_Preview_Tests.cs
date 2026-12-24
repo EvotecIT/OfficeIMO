@@ -46,9 +46,9 @@ public sealed class MarkdownStreamingPreviewTests {
 
     [Fact]
     public void NormalizePartial_LeavesCodeThatIsNotClosedYetAlone() {
-        const string markdown = "Total ****12**** from `a ****b****";
+        const string markdown = "Total ****12**** from `a ****b****\n****c****";
 
-        Assert.Equal("Total **12** from `a ****b****", NormalizePartial(markdown));
+        Assert.Equal("Total **12** from `a ****b****\n****c****", NormalizePartial(markdown));
     }
 
     [Fact]

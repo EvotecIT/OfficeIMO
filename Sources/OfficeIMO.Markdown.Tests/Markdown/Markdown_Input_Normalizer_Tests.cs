@@ -17,8 +17,13 @@ public class Markdown_Input_Normalizer_Tests {
     [InlineData("Run ``a ` ****b****``")]
     [InlineData("Run `first\n1)second ****b****` now")]
     [InlineData("```\na\u200Bb ****c****\n1)x\n```")]
+    [InlineData("```\n- **CPU:** healthy\n#\n## Title\n```")]
+    [InlineData("Run `x\n1. first\n2. second\nend`")]
+    [InlineData("Run \\``x ->**label**`")]
     public void Normalize_LeavesCodeAlone(string markdown) {
-        var options = new MarkdownInputNormalizationOptions().ApplyPreset(MarkdownInputNormalizationPreset.IntelligenceXTranscript);
+        var options = new MarkdownInputNormalizationOptions()
+            .ApplyPreset(MarkdownInputNormalizationPreset.IntelligenceXTranscript)
+            .SeparateOrderedListItems();
 
         Assert.Equal(markdown, MarkdownInputNormalizer.Normalize(markdown, options));
     }
@@ -28,6 +33,15 @@ public class Markdown_Input_Normalizer_Tests {
     [InlineData("A stray ` tick\n\nand ****bold**** with ` another", "A stray ` tick\n\nand **bold** with ` another")]
     public void Normalize_StillRepairsTextAfterABacktickThatOpensNoCode(string markdown, string expected) {
         var options = new MarkdownInputNormalizationOptions { NormalizeLooseStrongDelimiters = true };
+
+        Assert.Equal(expected, MarkdownInputNormalizer.Normalize(markdown, options));
+    }
+
+    [Theory]
+    [InlineData("- **Usage:**\n```\ncode\n```", "- Usage\n```\ncode\n```")]
+    [InlineData("- **CPU:** healthy\r\n\r\nNext", "- CPU **healthy**\r\n\r\nNext")]
+    public void Normalize_MetricRepairsStayOnTheirLine(string markdown, string expected) {
+        var options = new MarkdownInputNormalizationOptions { NormalizeCollapsedMetricChains = true };
 
         Assert.Equal(expected, MarkdownInputNormalizer.Normalize(markdown, options));
     }

@@ -61,7 +61,7 @@ The individual codecs, renderers and format helpers are internal; use the format
 | `OfficeTextIntegrityInspector.Inspect(...)` | `OfficeTextIntegrityReview.Inspect(...).Report` |  |
 | `HtmlCssTokenizer.Tokenize(...)` | `HtmlCssSyntaxParser.ParseStyleSheet(...).Tokens` |  |
 | `LatexTokenizer.Tokenize(...)` | `LatexDocument.Parse(...).Tokens` |  |
-| `MarkdownTranscriptPreparation` | `MarkdownInputNormalizer.Normalize(markdown, options)` | Use the `IntelligenceXTranscript` preset. To render or convert, use `IntelligenceXMarkdownRenderer.CreateTranscript(...)` or `MarkdownWordExportOptions.CreateIntelligenceXTranscript(...)`. |
+| `MarkdownTranscriptPreparation` | `MarkdownInputNormalizer.Normalize(markdown, options)` | Use the `IntelligenceXTranscript` preset with `SeparateOrderedListItems` turned on. To render or convert, use `IntelligenceXMarkdownRenderer.CreateTranscript(...)` or `MarkdownWordExportOptions.CreateIntelligenceXTranscript(...)`. |
 | `OneNotePageTraversal.Flatten(...)` | `notebook.GetPageReferences()` | Or `section.GetPageReferences()`. |
 
 ## Drawing shapes

@@ -16,8 +16,7 @@ public static partial class MarkdownInputNormalizer {
 
         for (var i = 0; i < lines.Length; i++) {
             var line = lines[i] ?? string.Empty;
-            if (line.IndexOf("->", StringComparison.Ordinal) < 0
-                || line.IndexOf('`') >= 0) {
+            if (line.IndexOf("->", StringComparison.Ordinal) < 0) {
                 continue;
             }
 

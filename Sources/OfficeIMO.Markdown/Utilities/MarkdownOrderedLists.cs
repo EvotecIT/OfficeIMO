@@ -6,45 +6,40 @@ using System.Text;
 /// Helpers for repairing malformed ordered-list spacing in markdown text.
 /// </summary>
 internal static class MarkdownOrderedLists {
-    /// <summary>
-    /// Inserts a blank line between adjacent ordered-list items that were emitted without paragraph separation.
-    /// </summary>
-    /// <param name="markdown">Markdown source.</param>
-    /// <returns>Markdown with adjacent ordered-list items separated by a blank line.</returns>
-    public static string SeparateAdjacentOrderedListItems(string? markdown) {
-        if (string.IsNullOrEmpty(markdown) || markdown!.IndexOf('\n') < 0) {
-            return markdown ?? string.Empty;
-        }
-
-        return MarkdownFence.ApplyTransformOutsideFencedCodeBlocks(
-            markdown,
-            static segment => SeparateAdjacentOrderedListItemsCore(segment));
-    }
-
-    private static string SeparateAdjacentOrderedListItemsCore(string markdown) {
-        var normalized = markdown.Replace("\r\n", "\n").Replace("\r", "\n");
-        var lines = normalized.Split('\n');
-        if (lines.Length < 2) {
-            return normalized;
-        }
-
-        var sb = new StringBuilder(normalized.Length + 32);
-        for (var i = 0; i < lines.Length; i++) {
-            var current = lines[i] ?? string.Empty;
-            sb.Append(current);
-            if (i >= lines.Length - 1) {
-                continue;
+    /// <summary>Puts a blank line between ordered list items on neighbouring lines. The text must not contain fenced blocks.</summary>
+    public static string SeparateAdjacentOrderedListItems(string markdown) {
+        StringBuilder? output = null;
+        var copied = 0;
+        var previousIsItem = false;
+        var previousEnding = string.Empty;
+        var position = 0;
+        while (position < markdown.Length) {
+            var lineStart = position;
+            var lineEnd = markdown.IndexOfAny(LineEndings, position);
+            if (lineEnd < 0) {
+                lineEnd = markdown.Length;
             }
 
-            sb.Append('\n');
-            var next = lines[i + 1] ?? string.Empty;
-            if (IsOrderedListLine(current) && IsOrderedListLine(next)) {
-                sb.Append('\n');
+            var isItem = IsOrderedListLine(markdown.Substring(lineStart, lineEnd - lineStart));
+            if (isItem && previousIsItem) {
+                output ??= new StringBuilder(markdown.Length + 32);
+                output.Append(markdown, copied, lineStart - copied).Append(previousEnding);
+                copied = lineStart;
             }
+
+            position = lineEnd;
+            if (position < markdown.Length) {
+                position += markdown[position] == '\r' && position + 1 < markdown.Length && markdown[position + 1] == '\n' ? 2 : 1;
+            }
+
+            previousIsItem = isItem;
+            previousEnding = markdown.Substring(lineEnd, position - lineEnd);
         }
 
-        return sb.ToString();
+        return output == null ? markdown : output.Append(markdown, copied, markdown.Length - copied).ToString();
     }
+
+    private static readonly char[] LineEndings = { '\r', '\n' };
 
     private static bool IsOrderedListLine(string? line) {
         if (string.IsNullOrWhiteSpace(line)) {

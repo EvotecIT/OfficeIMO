@@ -71,7 +71,7 @@ string message = MarkdownInputNormalizer.Normalize(markdownText, repairs);
 string preview = MarkdownInputNormalizer.Normalize(partialText, repairs, isPartial: true);
 ```
 
-Export a transcript as portable Markdown, with JSON charts and tables in standard fences:
+Export a transcript as portable Markdown. Charts, networks and tables stored as plain `json` blocks get the standard `chart`, `network` and `dataview` fences:
 
 ```csharp
 using OfficeIMO.Markdown;

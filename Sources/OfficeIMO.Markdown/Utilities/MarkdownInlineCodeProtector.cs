@@ -8,27 +8,25 @@ namespace OfficeIMO.Markdown;
 /// back afterwards. Tokens keep their backticks, because some repairs treat text with code in it differently.
 /// </summary>
 internal sealed class MarkdownInlineCodeProtector {
-    private const char FirstPrivateUse = '\uE000';
-    private const char LastPrivateUse = '\uF8FF';
-
     private readonly List<string> _code = new();
     private readonly char _token;
 
     /// <param name="markdown">Markdown text.</param>
-    /// <param name="protectUnclosed">Whether a code span that never closes is protected up to the end of its line.</param>
+    /// <param name="protectUnclosed">Whether a code span that never closes is protected up to the end of its paragraph.</param>
     public MarkdownInlineCodeProtector(string markdown, bool protectUnclosed) {
         if (markdown.IndexOf('`') < 0) {
             Text = markdown;
             return;
         }
 
-        // A character the text doesn't use, so a token can't be confused with the text around it.
-        _token = FirstPrivateUse;
-        while (_token < LastPrivateUse && markdown.IndexOf(_token) >= 0) {
+        // A character the text doesn't use, so a token can't be confused with the text around it. The first candidates are
+        // private-use characters, which no repair treats as a letter, digit or space.
+        _token = '\uE000';
+        while (_token < char.MaxValue && markdown.IndexOf(_token) >= 0) {
             _token++;
         }
 
-        Text = _token == LastPrivateUse
+        Text = markdown.IndexOf(_token) >= 0
             ? markdown
             : MarkdownFence.ApplyTransformOutsideFencedCodeBlocks(markdown, segment => Protect(segment, protectUnclosed));
     }
@@ -116,34 +114,42 @@ internal sealed class MarkdownInlineCodeProtector {
         List<(int Start, int Length)> runs,
         bool protectUnclosed,
         StringBuilder output) {
-        // For each run, the next run of the same length: the only one that can close it.
+        // For each run, the next run of the same length: the only one that can close it. When the first backtick is escaped,
+        // the rest of the run can still open code, which a run one shorter closes.
         var closing = new int[runs.Count];
+        var closingAfterEscape = new int[runs.Count];
         var latestByLength = new Dictionary<int, int>();
         for (var i = runs.Count - 1; i >= 0; i--) {
             closing[i] = latestByLength.TryGetValue(runs[i].Length, out var next) ? next : -1;
+            closingAfterEscape[i] = latestByLength.TryGetValue(runs[i].Length - 1, out next) ? next : -1;
             latestByLength[runs[i].Length] = i;
         }
 
         var position = start;
         for (var i = 0; i < runs.Count; i++) {
-            var run = runs[i];
-            if (run.Start < position || IsEscaped(text, position, run.Start)) {
+            var openStart = runs[i].Start;
+            if (openStart < position) {
                 continue;
             }
 
-            int codeEnd;
-            if (closing[i] >= 0) {
-                codeEnd = runs[closing[i]].Start + runs[closing[i]].Length;
-            } else if (protectUnclosed) {
-                codeEnd = text.IndexOfAny(new[] { '\r', '\n' }, run.Start, end - run.Start);
-                codeEnd = codeEnd < 0 ? end : codeEnd;
-            } else {
+            var closingRun = closing[i];
+            if (IsEscaped(text, position, openStart)) {
+                if (runs[i].Length == 1) {
+                    continue;
+                }
+
+                openStart++;
+                closingRun = closingAfterEscape[i];
+            }
+
+            if (closingRun < 0 && !protectUnclosed) {
                 continue;
             }
 
-            output.Append(text, position, run.Start - position);
+            var codeEnd = closingRun < 0 ? end : runs[closingRun].Start + runs[closingRun].Length;
+            output.Append(text, position, openStart - position);
             output.Append('`').Append(_token).Append(_code.Count.ToString(CultureInfo.InvariantCulture)).Append(_token).Append('`');
-            _code.Add(text.Substring(run.Start, codeEnd - run.Start));
+            _code.Add(text.Substring(openStart, codeEnd - openStart));
             position = codeEnd;
         }
 
