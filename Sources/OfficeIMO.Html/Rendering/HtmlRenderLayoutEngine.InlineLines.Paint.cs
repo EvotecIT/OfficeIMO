@@ -42,7 +42,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             foreach (InlineFloatPlacement placement in floatPlacements) {
                 HtmlInlineRun run = placement.Run;
                 HtmlRenderFlowBlock block = run.FloatingBlock!;
-                RecordInlineOwnerGeometry(run, formattingContainer, placement.X, placement.Y, placement.Width, placement.Height, inlineBounds);
+                RecordInlineOwnerGeometry(run, formattingContainer, placement.X, placement.Y, placement.Width, placement.Height, inlineBounds,
+                    decorationFragment: !run.IsFirstLetter);
                 bool ownsAnchorFragment = AtomicRunOwnsAnchorFragment(run, block);
                 if (!ownsAnchorFragment) RecordInlineAnchorGeometry(run, formattingContainer, placement.X, placement.Y,
                     placement.Width, placement.Height, anchorBounds);

@@ -33,6 +33,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var previewLine = new InlineLine();
         bool firstLine = true;
         bool hasContent = false;
+        double? widthBelowFirstLetter = null;
         for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
             HtmlInlineRun run = runs[runIndex];
             if (run.InlineEdgeBoundary != null) {
@@ -43,7 +44,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (!firstLine || run.AtomicBlock != null || run.Text.Length == 0) {
                 styledRuns.Add(run);
                 // A floated first letter takes its width from the first line.
-                if (run.IsFirstLetter && run.FloatingBlock != null) width = Math.Max(0.01D, width - run.FloatingBlock.Width);
+                if (run.IsFirstLetter && run.FloatingBlock != null) {
+                    widthBelowFirstLetter = width;
+                    width = Math.Max(0.01D, width - run.FloatingBlock.Width);
+                }
                 if (firstLine && run.AtomicBlock != null) {
                     if (hasContent && previewLine.PreviewAdvance(run, run.AtomicBlock.Width) > width) firstLine = false;
                     else {
@@ -88,6 +92,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 double tokenWidth = tokenStyle.PreserveWhitespace && measuredToken.IndexOf('\t') >= 0
                     ? MeasureTabExpandedText(measuredToken, tokenStyle, previewLine.PreviewContentStart(run))
                     : MeasureInlineText(measuredToken, tokenStyle, run);
+                if (widthBelowFirstLetter.HasValue && !hasContent) {
+                    if (!run.Style.PreserveWhitespace && IsWhitespaceToken(token)) {
+                        // A space after the floated letter opens the line, where it collapses.
+                        styledRuns.Add(run.CloneText(token, logicalToken, tokenStyle));
+                        continue;
+                    }
+                    // A first word too wide for the space beside the letter starts below it, on a full line.
+                    if (tokenWidth > width + 0.0001D && !AllowsEmergencyTokenBreak(run.Style)) width = widthBelowFirstLetter.Value;
+                }
                 double remainingWidth = Math.Max(0D, width - previewLine.PreviewAdvance(run, 0D, false));
                 bool preventWrapping = parentStyle.PreventTextWrapping || run.Style.PreventTextWrapping;
                 bool canBreakBefore = wordFitting.CanBreakBefore(run, sourceStartOffset);

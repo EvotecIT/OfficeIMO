@@ -56,6 +56,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         && _computedStyles.TryGetPseudoStyle(element, HtmlPseudoElementKind.FirstLetter, out HtmlComputedStyle computed)
         && IsFloatValue(computed.GetValue("float"));
 
+    /// <summary>Tells whether an element contributes floats to the flow around it, from its content or its own first letter.</summary>
+    private bool ContainsFloats(IElement element, double width, HtmlRenderBoxStyle style, int depth) =>
+        ContainsFloatingDescendant(element, width, style, depth)
+        || MayHaveFloatingElements() && HasFloatedFirstLetter(element, style);
+
     /// <summary>Lays the letter out as its own shrink-to-fit box and returns the float that carries it.</summary>
     private HtmlInlineRun CreateFirstLetterFloat(
         IElement formattingContainer,
@@ -73,8 +78,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 semanticFragmentOrder: fragmentOrder);
         }
         HtmlRenderFlowBlock box = CreateInlineRunBox(formattingContainer, letterStyle, new List<HtmlInlineRun> { letter }, source, width);
+        // The float still paints inside the inline element its letter came from, with that element's opacity and order.
         return new HtmlInlineRun(box, letterStyle, run.LinkUri, source, letterStyle.FloatSide, letterStyle.ClearSide,
-            formattingContainer) { IsFirstLetter = true };
+            run.OwnerElement ?? formattingContainer) { IsFirstLetter = true };
     }
 
     /// <summary>Resolves the space a floated first letter takes beside the text when its block is sized from its content.</summary>

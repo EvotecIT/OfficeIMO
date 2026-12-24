@@ -62,10 +62,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (start > 0) prepared.Add(new IntrinsicTextRun(text.Substring(0, start), textStyle, textTransformPending: false));
                 string firstLetter = text.Substring(start, end - start);
                 if (IsFloatedFirstLetter(letterStyle)) {
-                    prepared.Add(IntrinsicTextRun.Replaced(
-                        ResolveFirstLetterFloatWidth(firstLetter, letterStyle, firstLetterWidth), letterStyle));
-                    // A space after the float opens the line, where it collapses.
-                    while (!run.Style.PreserveWhitespace && end < text.Length && IsCollapsibleCssWhitespace(text[end])) end++;
+                    IntrinsicTextRun letter = IntrinsicTextRun.Replaced(
+                        ResolveFirstLetterFloatWidth(firstLetter, letterStyle, firstLetterWidth), letterStyle);
+                    letter.IsFloat = true;
+                    prepared.Add(letter);
                 } else {
                     prepared.Add(new IntrinsicTextRun(firstLetter, letterStyle, textTransformPending: false));
                 }
