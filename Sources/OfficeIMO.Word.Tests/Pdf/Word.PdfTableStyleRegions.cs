@@ -39,6 +39,19 @@ public partial class Word {
     private static string RegionRules(string sides, string rule) =>
         string.Concat(sides.Split(' ').Select(side => "<w:" + side + " w:val=\"" + rule + "\" w:sz=\"4\" w:space=\"0\" w:color=\"000000\"/>"));
 
+    // The second row has only a middle cell. It stands between the outer rules of the table, and nothing is drawn beside it.
+    [Theory]
+    [InlineData("top left bottom right insideH insideV", "2332")]
+    [InlineData("top bottom insideH insideV", "0220")]
+    [InlineData("top left bottom right insideH", "2112")]
+    public void SaveAsPdf_RowThatLeavesOutColumnsHasOuterRulesBesideItsCells(string sides, string vertical) {
+        string cell = GeometryCell(2000, "", GeometryLine("Cell")), full = "<w:tr>" + cell + cell + cell + "</w:tr>";
+        using PdfPigDocument pdf = RenderTextFlow(GeometryTable("<w:tblBorders>" + RegionRules(sides, "single") + "</w:tblBorders>", new[] { 2000, 2000, 2000 }, full +
+            "<w:tr><w:trPr><w:gridBefore w:val=\"1\"/><w:gridAfter w:val=\"1\"/><w:wBefore w:w=\"2000\" w:type=\"dxa\"/><w:wAfter w:w=\"2000\" w:type=\"dxa\"/></w:trPr>" +
+            cell + "</w:tr>" + full), "");
+        Assert.Equal(vertical, ReadRegionRules(pdf).Vertical);
+    }
+
     private static string RegionStyle(string table, string regions) =>
         "<w:style w:type=\"table\" w:styleId=\"Regions\"><w:name w:val=\"Regions\"/><w:tblPr>" + table + "</w:tblPr>" + regions + "</w:style>";
 

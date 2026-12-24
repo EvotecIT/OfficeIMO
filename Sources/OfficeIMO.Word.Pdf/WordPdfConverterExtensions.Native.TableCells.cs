@@ -126,6 +126,14 @@ namespace OfficeIMO.Word.Pdf {
         private static int GetNativeTableRowStartColumn(TableLayout layout, int rowIndex) =>
             Math.Max(0, layout.GetRowStartColumn(rowIndex));
 
+        /// <summary>The column after the last cell of a row, which can lie before the end of the table.</summary>
+        private static int GetNativeTableRowEndColumn(TableLayout layout, int rowIndex) {
+            int column = GetNativeTableRowStartColumn(layout, rowIndex);
+            foreach (WordTableCell cell in layout.Rows[rowIndex])
+                if (!IsNativeHorizontalMergeContinuation(cell)) column += GetNativeCellColumnSpan(cell);
+            return column;
+        }
+
         private static int GetNativeTableRowTrailingColumnCount(TableLayout layout, int rowIndex) =>
             Math.Max(0, layout.GetRowTrailingColumnCount(rowIndex));
 

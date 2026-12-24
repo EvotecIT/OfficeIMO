@@ -6,12 +6,13 @@ namespace OfficeIMO.Word.Pdf;
 public static partial class WordPdfConverterExtensions {
     /// <summary>
     /// Hands the authored widths of an automatic table to layout. Word fits such a table again from its cells
-    /// whenever it lays it out, so the stored column grid has no say.
+    /// whenever it lays it out, so the stored column grid has no say, apart from the one that a tracked change leaves in a table outside other tables.
     /// </summary>
     private static void ApplyNativeAutomaticColumnFit(WordTable table, TableLayout layout, PdfCore.PdfTableStyle style,
         double? contentWidth, NativeTableStyleDefaults defaults, double? maximumWidth, bool containedTable) {
-        if (!style.AutoFitColumns || style.BorderFrame?.Border != null || style.CellSpacing.ToPoints() > 0D || layout.StoredWidthsAreFinal) return;
-        var fit = new PdfCore.PdfAutomaticColumnFit { Cells = GetNativeAutomaticCellWidths(layout), MaximumWidth = maximumWidth };
+        if (!style.AutoFitColumns || style.BorderFrame?.Border != null || style.CellSpacing.ToPoints() > 0D ||
+            layout.StoredWidthsAreFinal && !containedTable) return;
+        var fit = new PdfCore.PdfAutomaticColumnFit { Cells = GetNativeAutomaticCellWidths(table, layout), MaximumWidth = maximumWidth };
         OfficeXmlNode width = table.PropertiesNode().WChild("tblW");
         string? type = ResolveNativeTablePreferredWidthType(width);
         if (width.IsNone || type is not ("dxa" or "pct" or "auto")) {
@@ -41,8 +42,9 @@ public static partial class WordPdfConverterExtensions {
         style.AllowWidthBeyondFrame = true;
     }
 
-    private static List<PdfCore.PdfAutomaticColumnFit.CellWidth> GetNativeAutomaticCellWidths(TableLayout layout) {
+    private static List<PdfCore.PdfAutomaticColumnFit.CellWidth> GetNativeAutomaticCellWidths(WordTable table, TableLayout layout) {
         var cells = new List<PdfCore.PdfAutomaticColumnFit.CellWidth>();
+        var authored = new bool[layout.ColumnWidths.Length];
         for (int row = 0; row < layout.Rows.Count; row++) {
             int column = GetNativeTableRowStartColumn(layout, row);
             foreach (WordTableCell cell in layout.Rows[row]) {
@@ -51,11 +53,37 @@ public static partial class WordPdfConverterExtensions {
                 double? points = WordTableWidthNative.AbsoluteCellPoints(cell);
                 if (!points.HasValue && WordTableWidthNative.PreservesCellGrid(cell))
                     points = layout.ColumnWidths.Skip(column).Take(span).Sum(value => (double)value);
-                cells.Add(new PdfCore.PdfAutomaticColumnFit.CellWidth(row, column, span, points,
-                    points.HasValue ? null : GetNativeTableCellPreferredWidthPercent(cell), !cell.WrapText));
-                column += span;
+                double? fraction = points.HasValue ? null : GetNativeTableCellPreferredWidthPercent(cell);
+                cells.Add(new PdfCore.PdfAutomaticColumnFit.CellWidth(row, column, span, points, fraction, !cell.WrapText));
+                for (int end = column + span; column < end; column++)
+                    if (column < authored.Length) authored[column] |= points.HasValue || fraction.HasValue;
             }
         }
+        AddNativeSkippedColumnWidths(table, layout, cells, authored);
         return cells;
+    }
+
+    /// <summary>
+    /// Adds the columns that a row leaves out before its first and after its last cell. Their width counts like that of a cell,
+    /// and as nothing when the row names none, but only where a cell of another row gives the same column a width.
+    /// </summary>
+    private static void AddNativeSkippedColumnWidths(WordTable table, TableLayout layout,
+        List<PdfCore.PdfAutomaticColumnFit.CellWidth> cells, bool[] authored) {
+        IReadOnlyList<WordTableRow>? rows = null;
+        for (int row = 0; row < layout.Rows.Count; row++) {
+            int before = GetNativeTableRowStartColumn(layout, row), after = GetNativeTableRowTrailingColumnCount(layout, row);
+            if (before == 0 && after == 0) continue;
+            rows ??= GetNativeVisibleTableRows(table);
+            OfficeXmlNode properties = rows[row].Node().WChild("trPr");
+            Add(row, 0, before, properties.WChild("wBefore"));
+            Add(row, GetNativeTableRowEndColumn(layout, row), after, properties.WChild("wAfter"));
+        }
+
+        void Add(int row, int column, int span, OfficeXmlNode width) {
+            if (span <= 0 || column >= authored.Length || !authored[column]) return;
+            double? fraction = WordTableWidthNative.ResolveType(width) == "pct" ? GetNativeTablePreferredWidthPercent(width) : null;
+            cells.Add(new PdfCore.PdfAutomaticColumnFit.CellWidth(row, column, span,
+                fraction.HasValue ? null : GetNativeTablePreferredWidth(width, null) ?? 0D, fraction, KeepsPoints: false, IsSkipped: true));
+        }
     }
 }

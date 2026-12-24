@@ -63,12 +63,11 @@ internal static partial class PdfWriter {
         int footerStart = table.Rows.Count - Math.Min(style.FooterRowCount, table.Rows.Count - headers);
         double size = GetTableBodyFontSize(style, fontSize);
         double outside = Math.Max(0D, style.IndentStart.ToPoints());
+        if (style.BorderFrame is { } frame) outside += 2D * (frame.Spacing + frame.HorizontalInset);
         if (style.AutomaticColumnFit is not { } fit) {
-            double width = style.ColumnWidths != null && style.ColumnWidths.Count == columnCount && style.ColumnWidths.All(value => value.HasValue)
-                ? style.ColumnWidths.Sum(value => value!.Value.ToPoints())
-                : style.MaxWidth?.ToPoints() ?? style.PreferredWidth?.ToPoints() ?? 0D;
             if (style.CellSpacing.ToPoints() <= 0D) outside += GetOuterBorderHalfWidths(style, columnCount);
-            return (width + outside, width + outside);
+            (double smallest, double wanted) = MeasureOtherContainedTableWidths(table, options, style, columnCount, size, headers, footerStart);
+            return (smallest + outside, wanted + outside);
         }
         AutomaticFitColumn[] columns = MeasureAutomaticFitColumns(table, options, style, fit, columnCount, size, headers, footerStart);
         double minimum = columns.Sum(column => column.Minimum) / AutomaticFitUnitsPerPoint;
@@ -76,6 +75,25 @@ internal static partial class PdfWriter {
         if (fit.TableWidth.HasValue) minimum = preferred = Math.Max(minimum, fit.TableWidth.Value);
         outside += Math.Max(0D, -fit.AvailableWidthAdjustment);
         return (minimum + outside, Math.Max(minimum, preferred) + outside);
+    }
+
+    /// <summary>The cell grid of a contained table that automatic column fitting leaves alone, such as one with cell spacing.</summary>
+    private static (double Minimum, double Preferred) MeasureOtherContainedTableWidths(TableBlock table, PdfCreateOptions options,
+        PdfTableStyle style, int columnCount, double fontSize, int headerRowCount, int footerStartRowIndex) {
+        double gaps = Math.Max(0, columnCount - 1) * GetTableCellSpacing(style), width;
+        if (style.ColumnWidths != null && style.ColumnWidths.Count == columnCount && style.ColumnWidths.All(value => value.HasValue)) {
+            width = style.ColumnWidths.Sum(value => value!.Value.ToPoints()) + gaps;
+        } else if (style.StoredColumnWidthsAreFinal && style.StoredColumnWidths?.Count == columnCount) {
+            width = style.StoredColumnWidths.Sum() + gaps;
+        } else if (style.AutoFitColumns) {
+            AutoFitTableMeasurements content = MeasureAutoFitTableColumns(table, options, style, fontSize, headerRowCount, footerStartRowIndex);
+            double minimum = content.MinimumWidths.Sum() + gaps;
+            if (style.PreferredWidth.HasValue) return (width = Math.Max(minimum, style.PreferredWidth.Value.ToPoints()), width);
+            return (minimum, content.PreferredWidths.Zip(content.MinimumWidths, Math.Max).Sum() + gaps);
+        } else {
+            width = style.MaxWidth?.ToPoints() ?? style.PreferredWidth?.ToPoints() ?? 0D;
+        }
+        return (width, width);
     }
 
     private static double GetOuterBorderHalfWidths(PdfTableStyle style, int columnCount) {
@@ -96,7 +114,7 @@ internal static partial class PdfWriter {
         foreach (PdfAutomaticColumnFit.CellWidth source in fit.Cells) {
             if (source.Column < 0 || source.Column >= columnCount) continue;
             int span = Math.Min(Math.Max(1, source.ColumnSpan), columnCount - source.Column);
-            (double minimum, double preferred) = content.TryGetValue((source.Row, source.Column), out var measured) ? measured : default;
+            (double minimum, double preferred) = source.IsSkipped ? (AutomaticFitEmptyCellWidth, AutomaticFitEmptyCellWidth) : content.TryGetValue((source.Row, source.Column), out var measured) ? measured : default;
             double? authored = source.Points * AutomaticFitUnitsPerPoint;
             if (source.KeepsPoints && authored.HasValue) minimum = Math.Max(minimum, authored.Value);
             var cell = new AutomaticFitCell(source.Column, span, minimum, preferred, authored, source.Fraction);
@@ -156,11 +174,13 @@ internal static partial class PdfWriter {
                 minimum = Math.Max(minimum, objects);
                 preferred = Math.Max(preferred, objects);
                 foreach (IPdfBlock block in cell.Blocks) {
-                    TableBlock? contained = block as TableBlock ?? (block as ContainerBlock)?.FrameTable;
+                    var frame = block as ContainerBlock;
+                    TableBlock? contained = block as TableBlock ?? frame?.FrameTable;
                     if (contained == null) continue;
                     (double containedMinimum, double containedPreferred) = MeasureContainedTableWidths(contained, options, size);
-                    minimum = Math.Max(minimum, containedMinimum);
-                    preferred = Math.Max(preferred, containedPreferred);
+                    double around = frame == null ? 0D : Math.Max(0D, frame.FrameTableIndent) + frame.Style.HorizontalPadding;
+                    minimum = Math.Max(minimum, containedMinimum + around);
+                    preferred = Math.Max(preferred, containedPreferred + around);
                 }
                 double padding = (GetTableCellPaddingLeft(style, row, cell.Column) + GetTableCellPaddingRight(style, row, cell.Column)) * AutomaticFitUnitsPerPoint;
                 minimum = ToAutomaticFitUnits(minimum) + padding;

@@ -5,10 +5,14 @@ namespace OfficeIMO.Pdf;
 /// content of every cell, so the source application's stored column grid isn't needed.
 /// </summary>
 internal sealed class PdfAutomaticColumnFit {
-    /// <summary>The preferred width of one cell. A cell without <see cref="Points"/> or <see cref="Fraction"/> is automatic.</summary>
-    internal readonly record struct CellWidth(int Row, int Column, int ColumnSpan, double? Points, double? Fraction, bool KeepsPoints);
+    /// <summary>
+    /// The preferred width of one cell. A cell without <see cref="Points"/> or <see cref="Fraction"/> is automatic.
+    /// A skipped one stands for columns that its row leaves out, without content or margins.
+    /// </summary>
+    internal readonly record struct CellWidth(int Row, int Column, int ColumnSpan, double? Points, double? Fraction, bool KeepsPoints,
+        bool IsSkipped = false);
 
-    /// <summary>Every source cell in reading order, vertically merged continuations included.</summary>
+    /// <summary>Every source cell in reading order, vertically merged continuations included, and then the skipped columns.</summary>
     internal System.Collections.Generic.IReadOnlyList<CellWidth> Cells { get; set; } = Array.Empty<CellWidth>();
 
     /// <summary>The authored table width in points.</summary>

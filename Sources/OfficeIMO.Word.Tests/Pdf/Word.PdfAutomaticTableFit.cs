@@ -168,6 +168,35 @@ public partial class Word {
         Assert.Equal(TextFlowWord(pdf, "Margin").X, TextFlowWord(pdf, "Cell").X, 1);
     }
 
+    // The second row leaves out the first column. The width it names for that column counts beside the one that another row
+    // gives it, but not where the other row leaves the column to its content.
+    [Theory]
+    [InlineData("<w:wBefore w:w=\"3000\" w:type=\"dxa\"/>", "<w:tcW w:w=\"1000\" w:type=\"dxa\"/>", 150D)]
+    [InlineData("<w:wBefore w:w=\"600\" w:type=\"dxa\"/>", "<w:tcW w:w=\"1000\" w:type=\"dxa\"/>", 50D)]
+    [InlineData("<w:wBefore w:w=\"3000\" w:type=\"dxa\"/>", "<w:tcW w:w=\"5000\" w:type=\"dxa\"/><w:gridSpan w:val=\"2\"/>", 150D)]
+    [InlineData("", "<w:tcW w:w=\"5000\" w:type=\"dxa\"/><w:gridSpan w:val=\"2\"/>", 0D)]
+    [InlineData("<w:wBefore w:w=\"3000\" w:type=\"dxa\"/>", "", null)]
+    public void SaveAsPdf_AutomaticColumnThatARowLeavesOutTakesTheWidthOfTheRow(string before, string first, double? expected) {
+        const string width = "<w:tcW w:w=\"2000\" w:type=\"dxa\"/>";
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(0, new[] { 1000, 2000 }, "<w:tr>" + FitCell("i", first) + (first.Contains("gridSpan") ? "" : FitCell("k", width)) +
+            "</w:tr><w:tr><w:trPr><w:gridBefore w:val=\"1\"/>" + before + "</w:trPr>" + FitCell("j", width) + "</w:tr>"), "");
+        double content = pdf.GetPage(1).Letters.First(letter => letter.Value == "i").Width + FitCellMargins;
+        Assert.InRange(FitColumn(pdf, "i", "j") - (expected ?? content), -.4D, .4D);
+    }
+
+    // The inner table has a gap of 10 points around each of its two cells, which the outer column has to hold too.
+    [Fact]
+    public void SaveAsPdf_AutomaticColumnHoldsANestedTableWithCellSpacing() {
+        string inner = FitTable(0, new[] { 100, 100 }, "<w:tr>" + FitCell("wwwwwwww", "") + FitCell("k", "") + "</w:tr>")
+            .Replace("<w:tblCellMar>", "<w:tblCellSpacing w:w=\"100\" w:type=\"dxa\"/><w:tblCellMar>");
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(0, new[] { 4000, 100 }, "<w:tr>" + FitCell(Words(200), "") +
+            "<w:tc><w:tcPr/>" + inner + "</w:tc></w:tr>"), "");
+        Assert.Contains(pdf.GetPage(1).GetWords(), word => word.Text == "wwwwwwww");
+        var k = pdf.GetPage(1).Letters.First(letter => letter.Value == "k");
+        // The last cell margin, the gap and the margin of the outer cell lie between the text and the end of the line.
+        Assert.InRange(72D + FitTextWidth - k.EndBaseLine.X - 5.4D - 10D - 5.4D, -.5D, .5D);
+    }
+
     private static string Words(int count) => string.Join(" ", Enumerable.Repeat("w", count));
 
     private static double FitColumn(PdfPigDocument pdf, string first, string second) {
