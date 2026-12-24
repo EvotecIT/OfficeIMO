@@ -136,6 +136,8 @@ internal sealed class CultureFingerprintConverter : JsonConverter<System.Globali
         writer.WriteStartArray();
         writer.WriteStringValue(value.Name);
         writer.WriteStringValue(date.Calendar.GetType().Name);
+        // Decides the century of a two-digit year read from CSV.
+        writer.WriteNumberValue(date.Calendar.TwoDigitYearMax);
         foreach (int[] groups in new[] { number.NumberGroupSizes, number.CurrencyGroupSizes, number.PercentGroupSizes })
             writer.WriteStringValue(string.Join(",", groups));
         // The formatted samples cover the separators and the patterns for signs, percent and currency.
