@@ -81,6 +81,9 @@ internal sealed class PdfFlattenedContentGrowth {
             throw PdfReadLimit.Exceeded(nameof(_limits.MaxContentNestingDepth), _limits.MaxContentNestingDepth, depth);
         var invoked = new List<(PdfStream Stream, bool Generated)>();
         int localOperations = 0, localOperands = 0;
+        PdfDictionary? xObjects = resources is not null && resources.Items.TryGetValue("XObject", out PdfObject? xObjectValue)
+            ? PdfObjectLookup.ResolveChainCancellable(_objects, xObjectValue, _cancellationToken) as PdfDictionary : null;
+        // Reading the output weighs form draws, so a retained appearance has to pass the caller's limit with the same weight.
         PdfContentStreamInterpreter.Interpret(content,
             generated ? Math.Max(1, content.Length) : _limits.MaxContentOperations, operation => {
                 _cancellationToken.ThrowIfCancellationRequested();
@@ -89,19 +92,16 @@ internal sealed class PdfFlattenedContentGrowth {
                 localOperations++;
                 localOperands = checked(localOperands + operation.Operands.Count);
                 if (operation.Name != "Do" || operation.Operands.Count != 1 || operation.Operands[0] is not string name ||
-                    resources is null || !resources.Items.TryGetValue("XObject", out PdfObject? xObjectValue) ||
-                    PdfObjectLookup.ResolveChainCancellable(_objects, xObjectValue, _cancellationToken) is not PdfDictionary xObjects ||
-                    !xObjects.Items.TryGetValue(name, out PdfObject? xObject) ||
-                    PdfObjectLookup.ResolveChainCancellable(_objects, xObject, _cancellationToken) is not PdfStream stream ||
-                    stream.Dictionary.Get<PdfName>("Subtype")?.Name != "Form") return;
+                    GetForm(xObjects, name) is not PdfStream stream) return;
                 if (generated) _pageFormDraws++;
                 // A nested form clipped to an empty box paints nothing and needs no stream decoding.
                 if (PdfAppearancePlacement.IsKnownEmpty(stream.Dictionary,
                     value => PdfObjectLookup.ResolveChainCancellable(_objects, value, _cancellationToken), 1D, 1D)) return;
-                invoked.Add((stream, _firstGeneratedObject.HasValue && xObject is PdfReference reference &&
+                invoked.Add((stream, _firstGeneratedObject.HasValue && xObjects!.Items[name] is PdfReference reference &&
                     reference.ObjectNumber >= _firstGeneratedObject.Value));
             }, maxNestingDepth: _limits.MaxContentNestingDepth, maxGraphicsStateDepth: _limits.MaxGraphicsStateDepth,
-            maxOperands: generated ? Math.Max(1, content.Length) : _limits.MaxContentOperands);
+            maxOperands: generated ? Math.Max(1, content.Length) : _limits.MaxContentOperands,
+            isForm: generated ? null : name => GetForm(xObjects, name) is not null);
         if (generated) {
             operations = checked(operations + localOperations);
             operands = checked(operands + localOperands);
@@ -135,6 +135,11 @@ internal sealed class PdfFlattenedContentGrowth {
             } finally { active.Remove(invocation.Stream); }
         }
     }
+
+    private PdfStream? GetForm(PdfDictionary? xObjects, string name) =>
+        xObjects is not null && xObjects.Items.TryGetValue(name, out PdfObject? value) &&
+        PdfObjectLookup.ResolveChainCancellable(_objects, value, _cancellationToken) is PdfStream form &&
+        form.Dictionary.Get<PdfName>("Subtype")?.Name == "Form" ? form : null;
 
     private void ChargeSourceContentWork(long decodedBytes) {
         _sourcePageWorkBytes = checked(_sourcePageWorkBytes + decodedBytes);

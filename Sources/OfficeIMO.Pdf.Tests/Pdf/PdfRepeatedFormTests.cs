@@ -287,22 +287,49 @@ public sealed class PdfRepeatedFormTests {
     [InlineData(true)]
     public void FlattenedAppearancesCanBeReadUnderATightSourceLimit(bool fields) {
         const int count = 10;
-        string references = string.Join(" ", Enumerable.Range(5, count).Select(static number => number + " 0 R"));
-        string kind = fields ? "/Subtype /Widget /FT /Tx /T (Field{0})" : "/Subtype /Stamp";
-        IEnumerable<string> objects = Enumerable.Range(0, count)
-            .Select(index => "<< /Type /Annot " + kind.Replace("{0}", index.ToString()) + " /F 4 /P 3 0 R /Rect [" + index * 15 + " 10 " + (index * 15 + 10) + " 20] /AP << /N 15 0 R >> >>")
-            .Append(Form("0 0 200 200 re f"));
-        PdfDocument source = PdfDocument.Load(
-            Build("0 0 9 9 re f", "", objects, "/Annots [" + references + "]", fields ? "/AcroForm << /Fields [" + references + "] >>" : ""),
-            new PdfLoadOptions { Limits = new PdfReadLimits { MaxContentOperations = 30 } });
+        PdfDocument source = AppearancesPdf(count, fields, maxContentOperations: 30, Form("0 0 200 200 re f"));
 
-        PdfDocument flattened = source.Edited(copy => {
-            if (fields) copy.Forms.Flatten(); else copy.Annotations.Flatten();
-        });
+        PdfDocument flattened = source.Edited(copy => Flatten(copy, fields));
 
         Assert.Equal(count + 1, flattened.Render.Drawing(1).Elements.Count);
         Assert.Empty(flattened.ExtractText().Trim());
         Assert.True(flattened.ReadOptions.Limits.MaxContentOperations < 300);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void FlatteningCountsTheFormDrawsOfARetainedAppearance(bool fields) {
+        PdfDocument Source(int draws) => AppearancesPdf(1, fields, maxContentOperations: 80,
+            Form(string.Concat(Enumerable.Repeat("/G Do ", draws)), "/Resources << /XObject << /G 7 0 R >> >>"), Form("0 0 200 200 re f"));
+
+        PdfDocument flattened = Source(5).Edited(copy => Flatten(copy, fields));
+        Assert.Equal(6, flattened.Render.Drawing(1).Elements.Count);
+        Assert.Empty(flattened.ExtractText().Trim());
+
+        // Flattened, this appearance would be page content that no longer fits the limit.
+        PdfDocument refused = Source(6);
+        Assert.Empty(refused.ExtractText().Trim());
+        byte[] original = refused.ToBytes();
+        OfficeLimitExceededException exceeded = Assert.Throws<OfficeLimitExceededException>(() => Flatten(refused, fields));
+        Assert.Equal(nameof(PdfReadLimits.MaxContentOperations), exceeded.LimitName);
+        Assert.Equal(original, refused.ToBytes());
+    }
+
+    private static void Flatten(PdfDocument document, bool fields) {
+        if (fields) document.Forms.Flatten(); else document.Annotations.Flatten();
+    }
+
+    /// <summary>A page with one rectangle and annotations or fields that share the first of the forms as their appearance.</summary>
+    private static PdfDocument AppearancesPdf(int count, bool fields, int maxContentOperations, params string[] forms) {
+        string references = string.Join(" ", Enumerable.Range(5, count).Select(static number => number + " 0 R"));
+        string kind = fields ? "/Subtype /Widget /FT /Tx /T (Field{0})" : "/Subtype /Stamp";
+        IEnumerable<string> objects = Enumerable.Range(0, count)
+            .Select(index => "<< /Type /Annot " + kind.Replace("{0}", index.ToString()) + " /F 4 /P 3 0 R /Rect [" + index * 15 + " 10 " + (index * 15 + 10) + " 20] /AP << /N " + (5 + count) + " 0 R >> >>")
+            .Concat(forms);
+        return PdfDocument.Load(
+            Build("0 0 9 9 re f", "", objects, "/Annots [" + references + "]", fields ? "/AcroForm << /Fields [" + references + "] >>" : ""),
+            new PdfLoadOptions { Limits = new PdfReadLimits { MaxContentOperations = maxContentOperations } });
     }
 
     private static byte[] PrintLayerPdf(string content, string resources, string[] objects) {
