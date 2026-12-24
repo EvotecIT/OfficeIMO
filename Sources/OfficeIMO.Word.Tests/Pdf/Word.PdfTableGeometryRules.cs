@@ -165,6 +165,17 @@ public partial class Word {
         Assert.Equal(2D, Gap("<w:pBdr><w:top w:val=\"single\" w:sz=\"8\" w:space=\"1\"/></w:pBdr>") - Gap(string.Empty), 0);
     }
 
+    // The indents of a style that numbers its paragraphs go with the number.
+    [Fact]
+    public void SaveAsPdf_ParagraphTakenOutOfItsStylesListLosesTheStylesIndents() {
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:pPr><w:pStyle w:val=\"Item\"/><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"0\"/></w:numPr></w:pPr><w:r><w:t>First</w:t><w:br/><w:t>Second</w:t></w:r></w:p>",
+            "<w:style w:type=\"paragraph\" w:styleId=\"Base\"><w:name w:val=\"Base\"/><w:pPr><w:ind w:left=\"720\"/></w:pPr></w:style>" +
+            "<w:style w:type=\"paragraph\" w:styleId=\"Item\"><w:name w:val=\"Item\"/><w:basedOn w:val=\"Base\"/><w:pPr><w:numPr><w:numId w:val=\"1\"/></w:numPr></w:pPr></w:style>");
+        Assert.Equal(72D, TextFlowWord(pdf, "First").X, 0);
+        Assert.Equal(72D, TextFlowWord(pdf, "Second").X, 0);
+    }
+
     private static string GeometryTable(string properties, int[] columns, string rows) =>
         "<w:tbl><w:tblPr>" + properties + "<w:tblW w:w=\"" + columns.Sum() + "\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid>" +
         string.Concat(columns.Select(width => "<w:gridCol w:w=\"" + width + "\"/>")) + "</w:tblGrid>" + rows + "</w:tbl><w:p/>";
