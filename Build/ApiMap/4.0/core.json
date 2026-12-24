@@ -239,8 +239,8 @@
         },
         {
           "old": "MarkdownTranscriptPreparation",
-          "new": "IntelligenceXMarkdownRenderer.CreateTranscript(...)",
-          "note": "Or `MarkdownWordExportOptions.CreateIntelligenceXTranscript(...)`."
+          "new": "MarkdownInputNormalizer.Normalize(markdown, options)",
+          "note": "Use the `IntelligenceXTranscript` preset with `SeparateOrderedListItems` turned on. To render or convert, use `IntelligenceXMarkdownRenderer.CreateTranscript(...)` or `MarkdownWordExportOptions.CreateIntelligenceXTranscript(...)`."
         },
         {
           "old": "OneNotePageTraversal.Flatten(...)",
