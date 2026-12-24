@@ -34,12 +34,6 @@ extension DocumentSession {
     var canFlattenForms: Bool { isReady && currentStructure?.canFlattenForms == true }
     var canFlattenMarkup: Bool { isReady && currentStructure?.canFlattenMarkup == true }
     var canSplit: Bool { canExtractPages && pageCount > 1 }
-    var canExportDocument: Bool { ExportFormat.allCases.contains { canExport($0) } }
-
-    func canExport(_ format: ExportFormat) -> Bool {
-        isReady && format.isAllowed(canExtractText: facts?.canExtractText == true,
-                                   canExtractContent: facts?.canExtractContent == true)
-    }
 
     /// Reads the structure once per revision.
     func loadStructure() async {
@@ -197,9 +191,9 @@ extension DocumentSession {
     /// Writes the document in another format, which the export sheet then offers to save: an Office document, a web
     /// page, its text, its pages as PNG images or its embedded images. The file carries the converter's notes.
     func export(_ format: ExportFormat) async throws -> ExportedFile? {
-        guard canExport(format) else {
+        guard canCopyContent else {
             throw EngineError(status: .unsupported, code: EngineStatus.unsupported.rawValue,
-                              message: String(localized: "This document does not allow copying its content."))
+                              message: Self.copyingDenied)
         }
         let name = format.isFolder ? String(localized: "\(documentBaseName) – Images") : "\(documentBaseName).\(format.fileExtension)"
         let pages = pageCount

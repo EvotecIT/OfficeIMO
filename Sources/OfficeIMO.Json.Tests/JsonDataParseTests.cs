@@ -112,4 +112,35 @@ public class JsonDataParseTests {
         // .NET Framework's "R" writes 17 digits for this value.
         Assert.Equal("0.4694715627858908", JsonData.CreateNumber(0.4694715627858908D).ToString());
     }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("true")]
+    [InlineData("12.5")]
+    [InlineData("123456789012345678901234567890")]
+    [InlineData("\"text\"")]
+    [InlineData("[]")]
+    [InlineData("[1,\"a\"]")]
+    [InlineData("{}")]
+    [InlineData("{\"a\":1}")]
+    [InlineData("{\"a\":1,\"b\":2,\"c\":3,\"d\":4,\"e\":5,\"f\":6,\"g\":7,\"h\":8,\"i\":9}")]
+    public void ValuesKeepTheirSourceNodeBesideTheirContent(string json) {
+        JsonData plain = JsonData.Parse(json);
+        var location = new JsonDataLocation(3, 4, new object());
+        JsonData sourced = plain.Kind switch {
+            JsonDataKind.Null => JsonData.CreateNull(location),
+            JsonDataKind.Boolean => JsonData.CreateBoolean(plain.GetBoolean(), location),
+            JsonDataKind.Number => JsonData.ParseNumber(json, location),
+            JsonDataKind.String => JsonData.CreateString(plain.GetString(), location),
+            JsonDataKind.Array => JsonData.CreateArray(plain.Items, location),
+            _ => JsonData.CreateObject(plain.Properties, location)
+        };
+
+        Assert.Null(plain.Source);
+        Assert.Same(location.Source, sourced.Source);
+        Assert.Equal(json, sourced.ToString());
+        Assert.True(JsonData.DeepEquals(plain, sourced));
+        Assert.Equal(plain.Properties.Select(property => property.Key), sourced.Properties.Where(property => sourced.TryGetProperty(property.Key, out _)).Select(property => property.Key));
+        Assert.False(sourced.Items is JsonData[] || plain.Items is JsonData[]);
+    }
 }

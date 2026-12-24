@@ -104,7 +104,8 @@ void officeimo_document_close(officeimo_document document);
  *   "canMakeSearchable", "canFillForms", "isEncrypted", "canChangeProtection", "canSign", "canRotatePages",
  *   "canInsertBlankPages", "maxPrintDpi", "requiresOwnerPasswordForProtection", "canAuthorForms" }
  * hasRecovery reports unsaved edits kept from an earlier session for this file. maxRenderPixels is the largest page
- * image officeimo_document_render_page produces. canExtractText allows search; canMutatePages allows deleting,
+ * image officeimo_document_render_page produces. canExtractText allows search and
+ * reading page text to a screen reader; canExtractContent allows copying text and exporting; canMutatePages allows deleting,
  * duplicating and reordering pages; canRotatePages and canInsertBlankPages describe their own operations independently.
  * canExtractPages allows officeimo_document_extract_pages; canEditAnnotations
  * allows adding, changing and removing annotations, which a tagged or signed document may take as an appended revision.
@@ -367,7 +368,8 @@ int32_t officeimo_document_acknowledge_ordered_save(officeimo_document document,
  * { "path", "userPassword", "ownerPassword", "currentOwnerPassword", "allowPrinting", "allowCopying", "allowChanges" }
  * ownerPassword unlocks the permissions and is required when any allow flag is false. It must differ from userPassword
  * after AES-256 FormKC normalization and truncation to 127 UTF-8 bytes. The allow flags default to true. An empty userPassword writes the
- * document without password protection. allowCopying=false disables both content copying and accessibility text extraction.
+ * document without password protection. allowCopying=false denies copying
+ * and exporting content; screen readers keep access to the text.
  * currentOwnerPassword is needed when the document was opened with its
  * user password and its permissions forbid changing security. The document itself keeps its protection and location.
  */

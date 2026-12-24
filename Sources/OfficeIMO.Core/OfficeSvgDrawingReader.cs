@@ -1199,6 +1199,8 @@ public static partial class OfficeSvgDrawingReader {
         // unicode-bidi CSS property itself is non-inherited.
         result.AncestorPlaintextBidi = inherited.AncestorPlaintextBidi || inherited.PlaintextBidi;
         result.PlaintextBidi = false;
+        result.InheritedAlignmentBaseline = inherited.AlignmentBaseline;
+        result.AlignmentBaseline = null;
         ApplyProperty("color", element.Attribute("color")?.Value, paintServers, ref result, ref unsupported);
         string? styleText = element.Attribute("style")?.Value;
         string[] declarations = string.IsNullOrWhiteSpace(styleText) ? Array.Empty<string>() : styleText!.Split(';');
@@ -1235,6 +1237,7 @@ public static partial class OfficeSvgDrawingReader {
         ApplyProperty("text-anchor", element.Attribute("text-anchor")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("unicode-bidi", element.Attribute("unicode-bidi")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("direction", element.Attribute("direction")?.Value, paintServers, ref result, ref unsupported);
+        ApplyProperty("alignment-baseline", element.Attribute("alignment-baseline")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("dominant-baseline", element.Attribute("dominant-baseline")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("baseline-shift", element.Attribute("baseline-shift")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("display", element.Attribute("display")?.Value, paintServers, ref result, ref unsupported);
@@ -1491,12 +1494,15 @@ public static partial class OfficeSvgDrawingReader {
                     style.PlaintextBidi = style.InheritedPlaintextBidi;
                 } else unsupported++;
                 break;
+            case "alignment-baseline":
+                // Browsers place a text element by its alignment-baseline as they do by its dominant-baseline.
+                if (normalized.Equals("inherit", StringComparison.OrdinalIgnoreCase)) style.AlignmentBaseline = style.InheritedAlignmentBaseline;
+                else if (normalized.ToLowerInvariant() is "auto" or "baseline" or "initial" or "unset") style.AlignmentBaseline = null;
+                else if (TryParseSvgBaseline(normalized, out SvgDominantBaseline alignmentBaseline)) style.AlignmentBaseline = alignmentBaseline;
+                else unsupported++;
+                break;
             case "dominant-baseline":
-                string baseline = normalized.ToLowerInvariant();
-                if (baseline is "auto" or "alphabetic") style.DominantBaseline = SvgDominantBaseline.Alphabetic;
-                else if (baseline is "hanging" or "text-before-edge") style.DominantBaseline = SvgDominantBaseline.Hanging;
-                else if (baseline is "middle" or "central") style.DominantBaseline = SvgDominantBaseline.Middle;
-                else if (baseline is "text-after-edge" or "ideographic") style.DominantBaseline = SvgDominantBaseline.TextAfterEdge;
+                if (TryParseSvgBaseline(normalized, out SvgDominantBaseline dominantBaseline)) style.DominantBaseline = dominantBaseline;
                 else unsupported++;
                 break;
             case "baseline-shift":
@@ -1858,6 +1864,9 @@ public static partial class OfficeSvgDrawingReader {
         internal bool InheritedPlaintextBidi;
         internal bool AncestorPlaintextBidi;
         internal SvgDominantBaseline DominantBaseline;
+        /// <summary>The element's own alignment-baseline, which its children do not inherit.</summary>
+        internal SvgDominantBaseline? AlignmentBaseline;
+        internal SvgDominantBaseline? InheritedAlignmentBaseline;
         internal SvgBaselineShift BaselineShift;
         internal SvgWritingMode WritingMode;
         internal SvgTextOrientation TextOrientation;
@@ -1933,7 +1942,9 @@ public static partial class OfficeSvgDrawingReader {
     private enum SvgDominantBaseline {
         Alphabetic,
         Hanging,
+        TextBeforeEdge,
         Middle,
+        Central,
         TextAfterEdge
     }
 

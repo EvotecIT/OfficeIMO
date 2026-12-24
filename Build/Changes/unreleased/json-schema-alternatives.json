@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "pr": 4760,
+  "packages": ["OfficeIMO.Json"],
+  "description": "`JsonSchemaOptions.ReportAlternatives` lists why each schema in a failed `anyOf` or `oneOf` did not match, after the finding for the group."
+}

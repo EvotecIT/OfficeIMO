@@ -117,6 +117,10 @@ body.imo-body { overflow-x: clip; }
 .imo-header .imo-nav__link .imo-chevron { transform:none; }
 .imo-header .imo-nav__link[aria-expanded="true"] .imo-chevron { transform:rotate(180deg); }
 .imo-header .imo-dropdown--mega { width: min(580px, calc(100vw - 48px)); }
+@media (min-width: 1024px) {
+  /* Four columns: headings and tool names stay on one line. */
+  .imo-header .imo-nav__item--jobs .imo-dropdown--mega { width: min(800px, calc(100vw - 48px)); }
+}
 .imo-documentation-toolbar {
   position: sticky; top: var(--imo-header-height); z-index: 100;
   display: grid; grid-template-columns: var(--imo-navigation-width) minmax(0, 1fr) auto;

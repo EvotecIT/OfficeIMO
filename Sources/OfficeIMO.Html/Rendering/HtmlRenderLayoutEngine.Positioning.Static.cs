@@ -64,12 +64,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (ReferenceEquals(request.DirectParent, request.ContainingBlock)
             && _layoutStyles.TryGetValue(request.DirectParent, out HtmlRenderBoxStyle? containerStyle)
             && (containerStyle.Display == "flex" || containerStyle.Display == "inline-flex")) {
-            return ResolveFlexStaticPoint(request, block, containingWidth, containingHeight, containerStyle);
+            return ResolveFlexStaticPoint(request.Style, block, containingWidth, containingHeight, containerStyle, HtmlRenderStyleResolver.DescribeSource(request.DirectParent));
         }
         if (ReferenceEquals(request.DirectParent, request.ContainingBlock)
             && _layoutStyles.TryGetValue(request.DirectParent, out containerStyle)
             && (containerStyle.Display == "grid" || containerStyle.Display == "inline-grid")) {
-            return ResolveGridStaticPoint(request, block, containingWidth, containingHeight, containerStyle);
+            return ResolveGridStaticPoint(request.Style, block, containingWidth, containingHeight, containerStyle, _positionedContainingRects.ContainsKey(request.Element));
         }
 
         if (_reportedPositionStaticAnchorFallbacks.Add(request.Element)) {
@@ -84,33 +84,45 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return PositionedPoint.Zero;
     }
 
+    /// <summary>
+    /// Places an absolutely positioned box as the only item of its flex container. Flex layout of elements does not mirror
+    /// right-to-left rows, so only callers whose boxes stand on their own ask for the writing direction.
+    /// </summary>
     private PositionedPoint ResolveFlexStaticPoint(
-        PositionedElementRequest request,
+        HtmlRenderBoxStyle style,
         HtmlRenderFlowBlock block,
         double containingWidth,
         double containingHeight,
-        HtmlRenderBoxStyle containerStyle) {
+        HtmlRenderBoxStyle containerStyle,
+        string containerSource,
+        bool rightToLeft = false) {
         double contentWidth = Math.Max(0D, containingWidth - containerStyle.PaddingLeft - containerStyle.PaddingRight);
         double contentHeight = Math.Max(0D, containingHeight - containerStyle.PaddingTop - containerStyle.PaddingBottom);
         bool column = containerStyle.FlexDirection == "column" || containerStyle.FlexDirection == "column-reverse";
         bool reverse = containerStyle.FlexDirection == "row-reverse" || containerStyle.FlexDirection == "column-reverse";
+        string justification = containerStyle.JustifyContent;
+        if (rightToLeft && !column) {
+            reverse = !reverse;
+            justification = justification switch { "start" => "right", "end" => "left", _ => justification };
+        }
         double mainSize = column ? block.Height : block.Width;
         double crossSize = column ? block.Width : block.Height;
         double availableMain = column ? contentHeight : contentWidth;
         double availableCross = column ? contentWidth : contentHeight;
         double mainRemaining = Math.Max(0D, availableMain - mainSize);
         ResolveJustification(
-            containerStyle.JustifyContent,
+            justification,
             1,
             mainRemaining,
             0D,
             reverse,
-            HtmlRenderStyleResolver.DescribeSource(request.DirectParent),
+            containerSource,
             out double mainStart,
             out _);
         double mainOffset = reverse ? availableMain - mainStart - mainSize : mainStart;
-        string alignment = ResolveFlexAlignment(request.Style.AlignSelf, containerStyle.AlignItems);
+        string alignment = ResolveFlexAlignment(style.AlignSelf, containerStyle.AlignItems);
         double crossOffset = ResolveStaticCrossOffset(alignment, Math.Max(0D, availableCross - crossSize), containerStyle.FlexWrap == "wrap-reverse");
+        if (rightToLeft && column) crossOffset = availableCross - crossSize - crossOffset;
         return column
             ? new PositionedPoint(containerStyle.PaddingLeft + crossOffset, containerStyle.PaddingTop + mainOffset)
             : new PositionedPoint(containerStyle.PaddingLeft + mainOffset, containerStyle.PaddingTop + crossOffset);
@@ -125,12 +137,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private PositionedPoint ResolveGridStaticPoint(
-        PositionedElementRequest request,
+        HtmlRenderBoxStyle style,
         HtmlRenderFlowBlock block,
         double containingWidth,
         double containingHeight,
-        HtmlRenderBoxStyle containerStyle) {
-        bool positionedGridArea = _positionedContainingRects.ContainsKey(request.Element);
+        HtmlRenderBoxStyle containerStyle,
+        bool positionedGridArea = false,
+        bool rightToLeft = false) {
         double originX = positionedGridArea ? 0D : containerStyle.PaddingLeft;
         double originY = positionedGridArea ? 0D : containerStyle.PaddingTop;
         double contentWidth = positionedGridArea
@@ -139,9 +152,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double contentHeight = positionedGridArea
             ? containingHeight
             : Math.Max(0D, containingHeight - containerStyle.PaddingTop - containerStyle.PaddingBottom);
-        string horizontal = ResolveGridAlignment(request.Style.JustifySelf, containerStyle.JustifyItems);
-        string vertical = ResolveGridAlignment(request.Style.AlignSelf, containerStyle.AlignItems);
+        string horizontal = ResolveGridAlignment(style.JustifySelf, containerStyle.JustifyItems);
+        string vertical = ResolveGridAlignment(style.AlignSelf, containerStyle.AlignItems);
         double x = ResolveStaticBoxAlignment(horizontal, Math.Max(0D, contentWidth - block.Width));
+        if (rightToLeft) x = contentWidth - block.Width - x;
         double y = ResolveStaticBoxAlignment(vertical, Math.Max(0D, contentHeight - block.Height));
         return new PositionedPoint(originX + x, originY + y);
     }

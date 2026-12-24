@@ -209,8 +209,7 @@ internal static class JsonSchemaFormats {
                 int close = host.IndexOf(']');
                 if (close < 0) return false;
                 string literal = host.Substring(1, close - 1);
-                bool future = literal.Length > 1 && (literal[0] == 'v' || literal[0] == 'V');
-                if (!future && !IsIPv6(literal)) return false;
+                if (!IsIPv6(literal) && !IsFutureAddress(literal)) return false;
                 string port = host.Substring(close + 1);
                 if (port.Length != 0 && (port[0] != ':' || !AllDigits(port, 1))) return false;
             } else {
@@ -218,6 +217,19 @@ internal static class JsonSchemaFormats {
                 int colon = host.IndexOf(':');
                 if (colon >= 0 && !AllDigits(host, colon + 1)) return false;
             }
+        }
+        return true;
+    }
+
+    /// <summary>An address of a later IP version (RFC 3986 section 3.2.2): <c>v</c>, a hexadecimal version, a dot and the address.</summary>
+    private static bool IsFutureAddress(string literal) {
+        int dot = literal.IndexOf('.');
+        if (dot < 2 || dot == literal.Length - 1 || literal[0] is not ('v' or 'V')) return false;
+        for (int i = 1; i < dot; i++) {
+            if (!IsHexDigit(literal[i])) return false;
+        }
+        for (int i = dot + 1; i < literal.Length; i++) {
+            if (!IsAsciiLetterOrDigit(literal[i]) && "-._~!$&'()*+,;=:".IndexOf(literal[i]) < 0) return false;
         }
         return true;
     }

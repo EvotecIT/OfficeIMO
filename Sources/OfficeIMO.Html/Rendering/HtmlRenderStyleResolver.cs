@@ -123,8 +123,9 @@ internal sealed partial class HtmlRenderStyleResolver {
         internal bool UprightVerticalText { get; }
     }
 
-    internal double? ResolvePositionedPercentageHeight(IElement element, double containingHeight, double fontSize) {
-        if (!_computedStyles.Elements.TryGetValue(element, out HtmlComputedStyle? computed)) return null;
+    internal double? ResolvePositionedPercentageHeight(IElement element, double containingHeight, double fontSize, HtmlPseudoElementKind? kind = null) {
+        if (!(kind.HasValue ? _computedStyles.TryGetPseudoStyle(element, kind.Value, out HtmlComputedStyle? computed)
+            : _computedStyles.Elements.TryGetValue(element, out computed)) || computed == null) return null;
         string height = computed.GetValue("height");
         return height.IndexOf('%') >= 0
             ? ReadVerticalLength(height, null, containingHeight, fontSize)
@@ -452,6 +453,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         if (!pseudoElement && !style.BorderBox && !HasAuthoredValue(physicalComputed, "box-sizing")
             && UsesBorderBoxByDefault(element, tag)) style.BorderBox = true;
         ApplyBoxValues(physicalComputed, containingWidth, fontSize, style);
+        if (!pseudoElement && tag == "table" && !HasAuthoredValue(physicalComputed, "margin-bottom") && IsInsideTableCell(element)) style.MarginBottom = 0D;
         if (!pseudoElement && tag == "fieldset") ApplyFieldsetDefaults(physicalComputed, fontSize, style);
         if (!pseudoElement && tag == "table"
             && string.Equals(element.GetAttribute("align")?.Trim(), "center", StringComparison.OrdinalIgnoreCase)) {
@@ -464,6 +466,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         if (!pseudoElement) ApplyDefaultBackground(element, tag, computed, style);
         if (declarationFacts.HasPaintState || _options.MaxTextShadowLayers <= 0)
             ApplyPaint(element, computed, style, pseudoElement);
+        if (!pseudoElement && tag == "hr") ApplyRuleDefaults(element, physicalComputed, style);
         ApplyInheritedTextShadows(computed, style, parent);
         if (style.OutlineColorInvert) {
             OfficeColor backdrop = style.BackgroundColor ?? parent?.BackgroundColor ?? OfficeColor.White;
@@ -916,9 +919,9 @@ internal sealed partial class HtmlRenderStyleResolver {
     private static OfficeFontStyle ResolveTextDecorations(string tag, HtmlComputedStyle computed) {
         OfficeFontStyle result = OfficeFontStyle.Regular;
         string decoration = computed.GetValue("text-decoration-line");
-        // The u, s, strike and del decorations are user-agent defaults; authored text-decoration replaces them.
+        // The u, ins, s, strike and del decorations are user-agent defaults; authored text-decoration replaces them.
         bool tagDefault = !HasAuthoredValue(computed, "text-decoration-line") && !HasAuthoredValue(computed, "text-decoration");
-        if (tagDefault && tag == "u" || decoration.IndexOf("underline", StringComparison.OrdinalIgnoreCase) >= 0) result |= OfficeFontStyle.Underline;
+        if (tagDefault && tag is "u" or "ins" || decoration.IndexOf("underline", StringComparison.OrdinalIgnoreCase) >= 0) result |= OfficeFontStyle.Underline;
         if (tagDefault && (tag == "s" || tag == "strike" || tag == "del") || decoration.IndexOf("line-through", StringComparison.OrdinalIgnoreCase) >= 0) result |= OfficeFontStyle.Strikethrough;
         return result;
     }
@@ -1225,7 +1228,8 @@ internal sealed partial class HtmlRenderStyleResolver {
         } else if (tag.Length == 2 && tag[0] == 'h' && tag[1] >= '1' && tag[1] <= '6') {
             style.MarginTop = fontSize * 0.67D;
             style.MarginBottom = fontSize * 0.67D;
-        } else if (tag == "li") {
+        } else if (tag == "li" && style.Display == "list-item" && style.ListStyleType != "none") {
+            // The gap separates bulleted or numbered entries. A list used as plain layout keeps its items together.
             style.MarginBottom = fontSize * 0.25D;
         } else if (tag == "hr") {
             style.MarginTop = fontSize * 0.5D;

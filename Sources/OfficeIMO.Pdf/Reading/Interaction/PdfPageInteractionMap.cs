@@ -62,10 +62,11 @@ public sealed partial class PdfPageInteractionMap {
 
         PdfReadPage page = document.Pages[pageNumber - 1];
         (double Width, double Height) size = page.GetInteractionPageSize();
-        PdfPageInfo pageInfo = PdfInspector.Inspect(pdf, readOptions).Pages[pageNumber - 1];
         var regions = new List<PdfPageInteractionRegion>();
         var watermarkIdentity = page.CreateWatermarkIdentityResolver();
         AddTextRegions(page, size.Width, size.Height, effective, regions, watermarkIdentity);
+        if (effective.TextOnly) return new PdfPageInteractionMap(pageNumber, size.Width, size.Height, regions.AsReadOnly());
+        PdfPageInfo pageInfo = PdfInspector.Inspect(pdf, readOptions).Pages[pageNumber - 1];
         AddImageRegions(document, pdf, page, pageNumber, size.Width, size.Height, effective, regions, watermarkIdentity);
         AddLinkRegions(page, pageInfo, size.Height, regions);
         AddAnnotationRegions(page, pageInfo, size.Height, regions);

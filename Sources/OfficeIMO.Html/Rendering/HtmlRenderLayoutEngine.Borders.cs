@@ -53,10 +53,37 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return;
         }
 
+        if (TryAddMiteredBorderPaint(visuals, style.Borders, x, y, width, height, radii, sourceDescription)) return;
         AddBorderSidePaint(visuals, HtmlBorderEdge.Top, style.Borders.Top, x, y, width, height, radii, sourceDescription, style.BorderInsets);
         AddBorderSidePaint(visuals, HtmlBorderEdge.Right, style.Borders.Right, x, y, width, height, radii, sourceDescription, style.BorderInsets);
         AddBorderSidePaint(visuals, HtmlBorderEdge.Bottom, style.Borders.Bottom, x, y, width, height, radii, sourceDescription, style.BorderInsets);
         AddBorderSidePaint(visuals, HtmlBorderEdge.Left, style.Borders.Left, x, y, width, height, radii, sourceDescription, style.BorderInsets);
+    }
+
+    /// <summary>
+    /// Cuts solid sides diagonally where they meet a transparent side. The shape is visible then,
+    /// and pages draw arrows and carets with it.
+    /// </summary>
+    private static bool TryAddMiteredBorderPaint(ICollection<HtmlRenderVisual> visuals, HtmlRenderBorderEdges borders,
+        double x, double y, double width, double height, HtmlResolvedBorderRadii radii, string sourceDescription) {
+        HtmlRenderBorderSide[] sides = { borders.Top, borders.Right, borders.Bottom, borders.Left };
+        if (!radii.IsZero || !sides.Any(side => side.ParticipatesInLayout && !side.IsPainted)
+            || sides.Any(side => side.IsPainted && side.Style != "solid")) return false;
+        double top = borders.Top.LayoutWidth, right = borders.Right.LayoutWidth;
+        double bottom = borders.Bottom.LayoutWidth, left = borders.Left.LayoutWidth;
+        OfficePoint[] outer = { new(0D, 0D), new(width, 0D), new(width, height), new(0D, height) };
+        OfficePoint[] inner = { new(left, top), new(width - right, top), new(width - right, height - bottom), new(left, height - bottom) };
+        for (int index = 0; index < sides.Length; index++) {
+            if (!sides[index].IsPainted) continue;
+            int next = (index + 1) % sides.Length;
+            OfficePoint[] points = { outer[index], outer[next], inner[next], inner[index] };
+            double originX = points.Min(point => point.X), originY = points.Min(point => point.Y);
+            var shape = OfficeShape.Polygon(points.Select(point => new OfficePoint(point.X - originX, point.Y - originY)));
+            shape.FillColor = sides[index].Color;
+            shape.StrokeWidth = 0D;
+            visuals.Add(new HtmlRenderShape(shape, x + originX, y + originY, visuals.Count, source: sourceDescription));
+        }
+        return true;
     }
 
     private void AddOutlinePaint(
