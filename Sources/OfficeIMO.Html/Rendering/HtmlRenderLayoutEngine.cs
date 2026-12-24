@@ -364,6 +364,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && !HasDescendantPageDirective(root)
             && SamePageGeometry(_pageRules.ResolveGeometry(1, null, _options), _pageRules.ResolveGeometry(2, null, _options))
             && SamePageGeometry(_pageRules.ResolveGeometry(2, null, _options), _pageRules.ResolveGeometry(3, null, _options));
+        // A grid or a flex row on body places its children beside each other, which separate root blocks cannot do.
+        // Separate blocks remain where they carry page breaks or adapt to pages of different widths.
+        bool arrangedBody = _options.Mode == HtmlRenderMode.Paged
+            && (rootStyle.Display == "grid" || rootStyle.Display == "flex" && (rootStyle.FlexDirection is "row" or "row-reverse"))
+            && !HasDescendantPageDirective(root)
+            && Enumerable.Range(1, 3).All(page =>
+                Math.Abs(_pageRules.ResolveGeometry(page, null, _options).ContentWidth - contentWidth) <= 0.0001D);
         // When html owns the canvas, body still paints its own background box.
         // This also applies to continuous screen layout before snapshot slicing.
         bool layeredBody = !ReferenceEquals(_surfaceRootElement, root)
@@ -372,7 +379,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && !rootStyle.MaxHeight.HasValue
             && !rootStyle.AspectRatio.HasValue;
         if (string.Equals(root.LocalName, "body", StringComparison.OrdinalIgnoreCase)
-            && (_options.UserAgentStyles == HtmlRenderUserAgentStyleMode.Browser || pagedColumnBody || layeredBody
+            && (_options.UserAgentStyles == HtmlRenderUserAgentStyleMode.Browser || pagedColumnBody || arrangedBody || layeredBody
                 || (_options.Mode == HtmlRenderMode.Paged && rootStyle.MaxWidth.HasValue
                     && HasAuthoredRootBoxGeometry(root, rootStyle)))) {
             return new[] { LayoutRootElement(root, contentWidth, rootStyle) };
