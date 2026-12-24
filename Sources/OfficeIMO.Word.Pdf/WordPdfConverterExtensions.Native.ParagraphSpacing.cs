@@ -1,4 +1,5 @@
 using System.Globalization;
+using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf;
 
@@ -12,13 +13,17 @@ public static partial class WordPdfConverterExtensions {
         public bool? BeforeAuto { get; init; }
         public bool? AfterAuto { get; init; }
         public bool? SnapToGrid { get; init; }
+        public bool? AutoSpaceLetters { get; init; }
+        public bool? AutoSpaceDigits { get; init; }
 
         public NativeParagraphSpacing Inherit(NativeParagraphSpacing inherited) => new() {
             BeforeLines = BeforeLines ?? inherited.BeforeLines,
             AfterLines = AfterLines ?? inherited.AfterLines,
             BeforeAuto = BeforeAuto ?? inherited.BeforeAuto,
             AfterAuto = AfterAuto ?? inherited.AfterAuto,
-            SnapToGrid = SnapToGrid ?? inherited.SnapToGrid
+            SnapToGrid = SnapToGrid ?? inherited.SnapToGrid,
+            AutoSpaceLetters = AutoSpaceLetters ?? inherited.AutoSpaceLetters,
+            AutoSpaceDigits = AutoSpaceDigits ?? inherited.AutoSpaceDigits
         };
 
         public NativeParagraphSpacing Merge(OfficeXmlNode properties) {
@@ -28,7 +33,9 @@ public static partial class WordPdfConverterExtensions {
                 AfterLines = ReadLineUnits(spacing.WAttr("afterLines")),
                 BeforeAuto = WordXml.ParseOnOff(spacing.WAttr("beforeAutospacing")),
                 AfterAuto = WordXml.ParseOnOff(spacing.WAttr("afterAutospacing")),
-                SnapToGrid = ReadNativeOnOff(properties.WChild("snapToGrid"))
+                SnapToGrid = ReadNativeOnOff(properties.WChild("snapToGrid")),
+                AutoSpaceLetters = ReadNativeOnOff(properties.WChild("autoSpaceDE")),
+                AutoSpaceDigits = ReadNativeOnOff(properties.WChild("autoSpaceDN"))
             }.Inherit(this);
         }
 
@@ -44,11 +51,12 @@ public static partial class WordPdfConverterExtensions {
     private static (double? Before, double? After) ResolveNativeParagraphSpacingInLines(WordParagraph paragraph,
         NativeParagraphStyleDefaults styles, NativeDocumentDefaults defaults, NativeTableStyleDefaults? table = null) {
         NativeParagraphSpacing spacing = ResolveNativeParagraphSpacing(paragraph, styles, defaults, table);
+        // Zero line units turn an inherited line-unit spacing off and leave the point value in charge.
         // Word uses the section's line-grid pitch even when this paragraph
         // disables snapping. Without an active grid one line unit is 12pt.
         double unit = GetNativeSectionLineGridPitch(paragraph, defaults.NoteContentSection) ?? 12D;
-        return (spacing.BeforeAuto != true && spacing.BeforeLines.HasValue ? spacing.BeforeLines.Value / 100D * unit : null,
-            spacing.AfterAuto != true && spacing.AfterLines.HasValue ? spacing.AfterLines.Value / 100D * unit : null);
+        return (spacing.BeforeAuto != true && spacing.BeforeLines > 0 ? spacing.BeforeLines.Value / 100D * unit : null,
+            spacing.AfterAuto != true && spacing.AfterLines > 0 ? spacing.AfterLines.Value / 100D * unit : null);
     }
 
     private static double? GetNativeSectionLineGridPitch(WordParagraph paragraph, WordSection? sourceSection = null) {
@@ -68,5 +76,11 @@ public static partial class WordPdfConverterExtensions {
         // so normal page/column breaks continue to suppress spacing at the top.
         pdf.Spacer(spacingBefore);
         return true;
+    }
+
+    /// <summary>Drawings anchored to the document's first paragraph are measured from above the space reserved for it.</summary>
+    private static void KeepNativeAnchorsAboveStartSpacing(PdfCore.PdfParagraphStyle style, double spacing) {
+        if (spacing > 0D && style.AnchoredCanvas is { } canvas)
+            style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(canvas.Items) { SpaceAbove = spacing };
     }
 }

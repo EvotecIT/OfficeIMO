@@ -161,7 +161,7 @@ internal static partial class PdfWriter {
 
                 double baselineY = FirstTextBaselineFromTop(listFont, size, y);
                 bool admittedNewFootnote = HasUnscheduledFootnote(segmentLines.SelectMany(line => line));
-                RequireFootnoteSlice(lines, lineIndex, take, y - heightSum - (lineIndex + take == lines.Count ? closingPadding : 0D));
+                RequireFootnoteSlice(lines, lineHeights, lineIndex, take, y - heightSum - (lineIndex + take == lines.Count ? closingPadding : 0D));
                 int? listElementIndex = firstSegment ? EnsurePageStructureContainer("L", ref listStructureElementIndex, ref listStructurePage) : null;
                 SetListNumbering(listElementIndex, prepared.Block);
                 int? listItemElementIndex = firstSegment ? RegisterStructureContainer("LI", listElementIndex) : null;

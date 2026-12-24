@@ -161,15 +161,15 @@ namespace OfficeIMO.Word {
             OfficeXmlNode anchorExtent = WordAlternateContentResolver.EffectiveChild(anchor, Wp, "extent");
             if (ReadInt64(anchorExtent, "cx") is long anchorWidth && ReadInt64(anchorExtent, "cy") is long anchorHeight) {
                 bool usesSimplePosition = ReadBoolean(anchor, "simplePos") == true;
-                OfficeXmlNode horizontal = anchor.Child(Wp, "positionH");
-                OfficeXmlNode vertical = anchor.Child(Wp, "positionV");
+                OfficeXmlNode horizontal = WordAlternateContentResolver.EffectiveChild(anchor, Wp, "positionH");
+                OfficeXmlNode vertical = WordAlternateContentResolver.EffectiveChild(anchor, Wp, "positionV");
                 OfficeXmlNode simplePosition = anchor.Child(Wp, "simplePos");
                 OfficeLength? horizontalOffset = usesSimplePosition
                     ? ReadCoordinate(ReadInt64(simplePosition, "x"))
-                    : ReadOffset(ChildText(horizontal, "posOffset"));
+                    : ReadOffset(horizontal);
                 OfficeLength? verticalOffset = usesSimplePosition
                     ? ReadCoordinate(ReadInt64(simplePosition, "y"))
-                    : ReadOffset(ChildText(vertical, "posOffset"));
+                    : ReadOffset(vertical);
                 snapshot = new WordDrawingLayoutInfo(
                     WordDrawingPlacementKind.Anchored,
                     ReadName(anchor),
@@ -272,10 +272,18 @@ namespace OfficeIMO.Word {
             return OfficeXmlViewValues.ParseBoolean(element.Attribute(localName));
         }
 
-        private static OfficeLength? ReadOffset(string? text) =>
-            long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out long emu)
+        /// <summary>
+        /// Reads a position's distance. Word stores a percentage of the page or margins (<c>wp14:pctPosHOffset</c>) in the
+        /// markup-compatibility choice and the distance it stands for in the fallback of the same position.
+        /// </summary>
+        private static OfficeLength? ReadOffset(OfficeXmlNode position) {
+            string? text = ChildText(position, "posOffset");
+            if (text == null && !position.IsNone && position.Child(Wp, "align").IsNone && position.Parent.LocalName == "Choice")
+                text = ChildText(position.Parent.Parent.Child(OfficeXmlNamespaces.MarkupCompatibility, "Fallback").Child(Wp, position.LocalName), "posOffset");
+            return long.TryParse(text, NumberStyles.Integer, CultureInfo.InvariantCulture, out long emu)
                 ? OfficeLength.Emus(emu)
                 : null;
+        }
 
         private static OfficeLength? ReadCoordinate(long? emu) =>
             emu.HasValue ? OfficeLength.Emus(emu.Value) : null;

@@ -1,4 +1,5 @@
 using OfficeIMO.OpenXml.Internal;
+using OfficeIMO.Word.OpenXml;
 
 namespace OfficeIMO.Word {
     internal static partial class WordDocumentTraversal {
@@ -86,6 +87,9 @@ namespace OfficeIMO.Word {
                     catalog.ListDefinitions.TryGetValue(numbering.NumberId, out ListNumberingDefinition? definition);
                     var key = definition?.AbstractNumberId is int id ? (true, id) : (false, numbering.NumberId);
                     if (!states.TryGetValue(key, out ListCounterState? state)) states.Add(key, state = new ListCounterState());
+                    // A paragraph that was moved away still shows the number it had, but the list goes on without it.
+                    Dictionary<int, long>? unmoved = node.Child(WordXml.W, "pPr").Child(WordXml.W, "rPr").Child(WordXml.W, "moveFrom").Exists
+                        ? new Dictionary<int, long>(state.Indices) : null;
                     foreach (int deeper in state.Indices.Keys.ToArray()) {
                         if (deeper <= level) continue;
                         int? restart = definition != null && definition.Levels.TryGetValue(deeper, out ListLevelDefinition deeperDefinition)
@@ -124,6 +128,10 @@ namespace OfficeIMO.Word {
                     int current = (int)next;
                     state.Indices[level] = next + 1;
                     visit(paragraph, info, current, state.Indices, state.Formats);
+                    if (unmoved == null) continue;
+                    if (firstUse) state.SeenInstanceLevels.Remove((numbering.NumberId, level));
+                    state.Indices.Clear();
+                    foreach (KeyValuePair<int, long> index in unmoved) state.Indices[index.Key] = index.Value;
                 }
             }
         }

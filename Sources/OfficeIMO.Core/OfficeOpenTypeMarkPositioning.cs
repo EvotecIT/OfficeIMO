@@ -89,6 +89,9 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
             if (script != "DFLT" && !mark) inherited = script;
             scripts[index] = mark && !OfficeSoutheastAsianProfiles.UsesManagedPositioning(script) ? inherited : script;
         }
+        // Without a mark there is nothing to attach, whatever lookups the font lists: Times New Roman and Arial
+        // select contextual ones for Arabic, which would otherwise refuse every unvocalized word.
+        if (!hasMarks) return true;
         // Leading inherited marks belong to the next supported script, if any.
         string following = "DFLT";
         for (int index = tokens.Count - 1; index >= 0; index--) {
@@ -97,7 +100,7 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
             else if (result[index].IsMark) scripts[index] = following;
         }
         bool marksEnabled = Enabled(settings, "mark");
-        if (_start < 0) return !hasMarks || !marksEnabled;
+        if (_start < 0) return !marksEnabled;
         var interpretedMarks = new bool[tokens.Count];
         var scriptSet = new HashSet<string>(scripts, StringComparer.Ordinal);
         var active = new SortedDictionary<int, HashSet<string>>();

@@ -18,9 +18,15 @@ namespace OfficeIMO.Word.Pdf {
 
         private const double NativeAutomaticParagraphSpacing = 14D;
 
-        private static bool IsNativeFirstBodyParagraph(WordParagraph paragraph) =>
-            paragraph.Node().Exists && paragraph._document != null &&
-            paragraph.Node() == paragraph._document.BodyNode().ModelDescendants("p").FirstOrDefault();
+        // The first paragraph of the body, or of a header or footer.
+        private static bool IsNativeFirstStoryParagraph(WordParagraph paragraph) {
+            OfficeXmlNode node = paragraph.Node();
+            if (node.IsNone || paragraph._document == null) return false;
+            OfficeXmlNode story = node.Ancestor(WordXml.W, "hdr");
+            if (story.IsNone) story = node.Ancestor(WordXml.W, "ftr");
+            if (story.IsNone) story = paragraph._document.BodyNode();
+            return node == story.ModelDescendants("p").FirstOrDefault();
+        }
 
         private static PdfCore.PdfParagraphStyle CreateNativeParagraphStyle(WordParagraph paragraph) =>
             CreateNativeParagraphStyle(paragraph, GetNativeDocumentDefaults(paragraph._document));
@@ -45,8 +51,8 @@ namespace OfficeIMO.Word.Pdf {
             NativeParagraphSpacing resolvedSpacing = ResolveNativeParagraphSpacing(paragraph, styleDefaults, nativeDefaults);
             if (resolvedSpacing.BeforeAuto == true) {
                 // Automatic (HTML) spacing replaces the authored value. Word omits it
-                // before the first paragraph of the document.
-                style.SpacingBefore = NativeSpacingLength(IsNativeFirstBodyParagraph(paragraph) || IsNativeAdjacentListItem(paragraph, next: false)
+                // before the first paragraph of the document, header or footer.
+                style.SpacingBefore = NativeSpacingLength(IsNativeFirstStoryParagraph(paragraph) || IsNativeAdjacentListItem(paragraph, next: false)
                     ? 0D : NativeAutomaticParagraphSpacing, before: true);
             } else if (spacingInLines.Before.HasValue) {
                 style.SpacingBefore = NativeSpacingLength(spacingInLines.Before.Value, before: true);
@@ -72,22 +78,23 @@ namespace OfficeIMO.Word.Pdf {
                 style.SpacingAfter = NativeSpacingLength(styleDefaults.SpacingAfter.Value, before: false);
             }
 
+            (double? Left, double? Right, double? FirstLine) defaultIndentation = GetNativeDefaultParagraphIndentation(paragraph._document);
             if (paragraph.IndentStart.HasValue) {
                 style.IndentStart = paragraph.IndentStart.Value;
-            } else if (styleDefaults.LeftIndent.HasValue) {
-                style.IndentStart = global::OfficeIMO.OfficeLength.Points(styleDefaults.LeftIndent.Value);
+            } else if ((styleDefaults.LeftIndent ?? defaultIndentation.Left) is { } leftIndent) {
+                style.IndentStart = global::OfficeIMO.OfficeLength.Points(leftIndent);
             }
 
             if (paragraph.IndentEnd.HasValue) {
                 style.IndentEnd = paragraph.IndentEnd.Value;
-            } else if (styleDefaults.RightIndent.HasValue) {
-                style.IndentEnd = global::OfficeIMO.OfficeLength.Points(styleDefaults.RightIndent.Value);
+            } else if ((styleDefaults.RightIndent ?? defaultIndentation.Right) is { } rightIndent) {
+                style.IndentEnd = global::OfficeIMO.OfficeLength.Points(rightIndent);
             }
 
             if (paragraph.FirstLineIndent.HasValue) {
                 style.FirstLineIndent = paragraph.FirstLineIndent.Value;
-            } else if (styleDefaults.FirstLineIndent.HasValue) {
-                style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(styleDefaults.FirstLineIndent.Value);
+            } else if ((styleDefaults.FirstLineIndent ?? defaultIndentation.FirstLine) is { } firstLineIndent) {
+                style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(firstLineIndent);
             }
 
             if (paragraph.HangingIndent.HasValue) {
@@ -107,7 +114,7 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             foreach (PdfCore.PdfTabStop tabStop in ResolveNativeParagraphTabStops(
-                paragraph, style.IndentStart.ToPoints(), style.FirstLineIndent.ToPoints())) {
+                paragraph, style.IndentStart.ToPoints(), style.FirstLineIndent.ToPoints(), style.IndentEnd.ToPoints())) {
                 style.AddTabStop(tabStop);
             }
 
@@ -141,7 +148,7 @@ namespace OfficeIMO.Word.Pdf {
         private static bool IsNativeAdjacentListItem(WordParagraph paragraph, bool next) {
             if (!paragraph.IsListItem) return false;
             OfficeXmlNode sibling = next ? paragraph.Node().NextSibling : paragraph.Node().PreviousSibling;
-            return sibling.IsW("p") && paragraph._document.ParagraphView(sibling).IsListItem;
+            return sibling.IsW("p") && paragraph._listNumberId is { } list && paragraph._document.ParagraphView(sibling)._listNumberId == list;
         }
 
         private static bool UsesNativeContextualSpacing(WordParagraph paragraph) =>
@@ -227,15 +234,6 @@ namespace OfficeIMO.Word.Pdf {
                 .Resolve(fontSize, naturalLineHeight) ?? nativeDefaults.ParagraphLineHeight;
         }
 
-        /// <summary>The single line height of a run's own font, as a multiple of its size.</summary>
-        private static double ResolveNativeRunSingleLineHeight(WordParagraph run, NativeDocumentDefaults nativeDefaults,
-            NativeParagraphStyleDefaults styleDefaults, NativeTableRunStyleDefaults tableRunStyleDefaults, NativeFontMap? nativeFontMap) =>
-            ResolveNativeWordSingleLineHeight(
-                nativeFontMap,
-                EnumerateNativeParagraphOwnFontFamilies(run).Concat(EnumerateNativeStyleFontFamilies(
-                    GetNativeCharacterStyleDefaults(run._document, GetNativeRunProperties(run)), styleDefaults, tableRunStyleDefaults, nativeDefaults,
-                    nativeFontMap?.UsePdfDefaultForDocumentDefaultFont != true)).ToArray());
-
         private static double ResolveNativeParagraphSingleLineHeight(
             WordParagraph paragraph,
             NativeDocumentDefaults nativeDefaults,
@@ -262,10 +260,28 @@ namespace OfficeIMO.Word.Pdf {
 
             if (lineHeight.HasValue) return lineHeight.Value;
             OfficeXmlNode markFonts = GetNativeEmptyParagraphMarkFonts(paragraph, runs);
+            OfficeXmlNode markProperties = paragraph.Node().WChild("pPr").WChild("rPr");
+            NativeCharacterStyleDefaults markStyle = GetNativeCharacterStyleDefaults(paragraph._document, markProperties);
             return ResolveNativeWordSingleLineHeight(
                 nativeFontMap,
-                EnumerateNativeLatinFontFamilies(paragraph._document, markFonts).Concat(EnumerateNativeStyleFontFamilies(
-                    default, styleDefaults, tableRunStyleDefaults, nativeDefaults,
+                ReadNativeOnOff(markProperties.WChild("b")) ?? markStyle.Bold ?? styleDefaults.Bold ?? tableRunStyleDefaults.Bold ?? nativeDefaults.RunStyle.Bold ?? false,
+                ReadNativeOnOff(markProperties.WChild("i")) ?? markStyle.Italic ?? styleDefaults.Italic ?? tableRunStyleDefaults.Italic ?? nativeDefaults.RunStyle.Italic ?? false,
+                EnumerateNativeRunFontFamilies(paragraph._document, markFonts).Concat(EnumerateNativeStyleFontFamilies(
+                    markStyle, styleDefaults, tableRunStyleDefaults, nativeDefaults,
+                    nativeFontMap?.UsePdfDefaultForDocumentDefaultFont != true)).ToArray());
+        }
+
+        /// <summary>The single line height of a run's own font, as a multiple of its size.</summary>
+        private static double ResolveNativeRunSingleLineHeight(WordParagraph run, NativeDocumentDefaults nativeDefaults,
+            NativeParagraphStyleDefaults styleDefaults, NativeTableRunStyleDefaults tableRunStyleDefaults, NativeFontMap? nativeFontMap) {
+            NativeCharacterStyleDefaults characterStyle =
+                GetNativeCharacterStyleDefaults(run._document, GetNativeRunProperties(run));
+            return ResolveNativeWordSingleLineHeight(
+                nativeFontMap,
+                ReadNativeOnOff(GetNativeRunProperties(run).WChild("b")) ?? characterStyle.Bold ?? styleDefaults.Bold ?? tableRunStyleDefaults.Bold ?? nativeDefaults.RunStyle.Bold ?? false,
+                ReadNativeOnOff(GetNativeRunProperties(run).WChild("i")) ?? characterStyle.Italic ?? styleDefaults.Italic ?? tableRunStyleDefaults.Italic ?? nativeDefaults.RunStyle.Italic ?? false,
+                EnumerateNativeParagraphOwnFontFamilies(run).Concat(EnumerateNativeStyleFontFamilies(
+                    characterStyle, styleDefaults, tableRunStyleDefaults, nativeDefaults,
                     nativeFontMap?.UsePdfDefaultForDocumentDefaultFont != true)).ToArray());
         }
 

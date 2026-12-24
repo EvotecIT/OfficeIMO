@@ -438,13 +438,10 @@ public partial class Word {
         document.AddParagraph("Elite Performance").UnderlineStyle = OfficeTextDecorationStyle.Single;
 
         string operators = PdfOperatorSearchText.From(document.ToPdf().ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
-        MatchCollection strokes = Regex.Matches(operators, @"(?<start>\d+(?:\.\d+)?) (?<y>\d+(?:\.\d+)?) m (?<end>\d+(?:\.\d+)?) \k<y> l S");
-        Assert.Equal(3, strokes.Count);
-        for (int i = 1; i < strokes.Count; i++) {
-            double previousEnd = double.Parse(strokes[i - 1].Groups["end"].Value, CultureInfo.InvariantCulture);
-            double nextStart = double.Parse(strokes[i].Groups["start"].Value, CultureInfo.InvariantCulture);
-            Assert.InRange(Math.Abs(previousEnd - nextStart), 0, 0.01);
-        }
+        // One stroke covers both words and the space between them.
+        Match stroke = Assert.Single(Regex.Matches(operators, @"(?<start>\d+(?:\.\d+)?) (?<y>\d+(?:\.\d+)?) m (?<end>\d+(?:\.\d+)?) \k<y> l S").Cast<Match>());
+        double width = double.Parse(stroke.Groups["end"].Value, CultureInfo.InvariantCulture) - double.Parse(stroke.Groups["start"].Value, CultureInfo.InvariantCulture);
+        Assert.InRange(width, 75D, 110D);
     }
 
     [Fact]

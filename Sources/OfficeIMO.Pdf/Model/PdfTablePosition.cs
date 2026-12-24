@@ -61,6 +61,13 @@ public sealed class PdfTablePosition {
     public bool AllowOverlap { get; }
     /// <summary>Whether following text wraps around the table. Word frames with no wrapping let text run under them.</summary>
     internal bool WrapsText { get; init; } = true;
+    /// <summary>Whether text also stays clear of the sides of the table, so following text continues below it.</summary>
+    internal bool ClearsBothSides { get; init; }
+    /// <summary>
+    /// Whether a table placed against the page or its margins stays whole on its page, as Word keeps a frame:
+    /// it moves up rather than past the bottom edge, and the page clips what is taller than itself.
+    /// </summary>
+    internal bool StaysOnPage { get; init; }
     /// <summary>
     /// Page-relative left or right alignment places the table in the page margin against the
     /// text area, as Word does for frames, moving it inward only when it would leave the page.

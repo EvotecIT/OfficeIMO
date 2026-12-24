@@ -21,11 +21,11 @@ internal static partial class PdfWriter {
                         break;
                     case PdfCanvasParagraphAnchorItem paragraphAnchor:
                         RenderCanvasEffect(new PdfCanvasEffectItem(paragraphAnchor.Items,
-                            OfficeTransform.Translate(0D, currentOpts.PageHeight.ToPoints() - (paragraphCanvasTop ?? y)), 1D, OfficeBlendMode.Normal));
+                            OfficeTransform.Translate(0D, currentOpts.PageHeight.ToPoints() - (paragraphCanvasTop ?? y) - (paragraphAnchor.FromFirstLine ? 0D : paragraphCanvasSpaceAbove)), 1D, OfficeBlendMode.Normal));
                         break;
                     case PdfCanvasMarginAnchorItem marginAnchor:
                         RenderCanvasEffect(new PdfCanvasEffectItem(marginAnchor.Items,
-                            OfficeTransform.Translate(currentPage!.Options.MarginLeft.ToPoints() - marginAnchor.AuthoredLeftMargin, 0D),
+                            OfficeTransform.Translate((paragraphCanvasLeft ?? currentPage!.Options.MarginLeft.ToPoints()) - marginAnchor.AuthoredLeftMargin, 0D),
                             1D, OfficeBlendMode.Normal));
                         break;
                     case PdfCanvasArtifactItem artifact:

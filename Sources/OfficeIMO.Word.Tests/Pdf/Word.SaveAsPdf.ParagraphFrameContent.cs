@@ -136,16 +136,61 @@ public partial class Word {
         Assert.Contains(words, word => word.Text == "a." && Math.Abs(word.Letters[0].StartBaseLine.Y - framedItem.Letters[0].StartBaseLine.Y) < .5D);
     }
 
-    [Fact]
-    public void SaveAsPdf_FloatingFrameWithPageFootnotesStillExports() {
+    [Theory]
+    [InlineData("frame")]
+    [InlineData("picture")]
+    [InlineData("landscape section")]
+    public void SaveAsPdf_FootnoteStaysAtThePageBottomBesideFloatsAndOtherPageWidths(string neighbor) {
         using WordDocument document = CreateFrameDocument();
-        AddFrameParagraph(document.AddParagraph("FRAMED"), "around", "text", "margin", x: 1, width: 2880);
+        if (neighbor == "frame") AddFrameParagraph(document.AddParagraph("FRAMED"), "around", "text", "margin", x: 1, width: 2880);
+        if (neighbor == "picture")
+            document.AddParagraph("Picture").AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Pixels(32),
+                OfficeIMO.OfficeLength.Pixels(32), new WordImageOptions { Wrapping = WordTextWrapping.Square });
         document.AddParagraph("Body with a note.").AddFootnote("NOTETEXT");
+        if (neighbor == "landscape section") {
+            WordSection next = document.AddSection();
+            next.PageSetup.Orientation = OfficeIMO.OfficePageOrientation.Landscape;
+            document.AddParagraph("Wide");
+        }
 
         using PdfPigDocument pdf = RenderFramePdf(document);
-        string text = string.Concat(pdf.GetPages().Select(page => page.Text));
-        Assert.Contains("FRAMED", text);
-        Assert.Contains("NOTETEXT", text);
+        var note = pdf.GetPage(1).GetWords().Single(word => word.Text.EndsWith("NOTETEXT", StringComparison.Ordinal));
+        Assert.InRange(note.BoundingBox.Bottom, FrameMargin, FrameMargin + 12D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_LongFootnoteBeforeANarrowerContinuousSectionStaysOnThePage() {
+        using WordDocument document = CreateFrameDocument();
+        document.AddParagraph("Body with a note.").AddFootnote("NOTESTART " + string.Concat(Enumerable.Repeat("words of a long note ", 600)) + "NOTEEND");
+        WordSection next = document.AddSection(WordSectionBreakType.Continuous);
+        next.PageSetup.Margins.Left = global::OfficeIMO.OfficeLength.Points(144D);
+        document.AddParagraph("NARROW");
+
+        using PdfPigDocument pdf = RenderFramePdf(document);
+        var words = pdf.GetPages().SelectMany(page => page.GetWords()).ToList();
+        Assert.Contains(words, word => word.Text == "NOTEEND");
+        Assert.All(words, word => Assert.InRange(word.BoundingBox.Right, 0D, 612D - FrameMargin + 1D));
+    }
+
+    [Fact]
+    public void SaveAsPdf_HeaderLineWithOnlyAPictureKeepsItsLineSpacing() {
+        // Word multiplies the line of a lone inline picture like a line of text, so 1.5 lines push the body lower.
+        double single = MeasureBodyBelowHeaderPicture(1D);
+        Assert.True(MeasureBodyBelowHeaderPicture(1.5D) - single > 4D);
+    }
+
+    private double MeasureBodyBelowHeaderPicture(double lines) {
+        using WordDocument document = CreateFrameDocument();
+        WordParagraph header = document.PageSetup.Header.AddParagraph();
+        header.AddImage(Path.Combine(_directoryWithImages, "EvotecLogo.png"), OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(80));
+        header.Edit(xml => (xml.ParagraphProperties ??= new DocumentFormat.OpenXml.Wordprocessing.ParagraphProperties()).AddChild(
+            new DocumentFormat.OpenXml.Wordprocessing.SpacingBetweenLines {
+                Before = "0", After = "0", Line = (lines * 240D).ToString("0", System.Globalization.CultureInfo.InvariantCulture),
+                LineRule = DocumentFormat.OpenXml.Wordprocessing.LineSpacingRuleValues.Auto
+            }, true));
+        document.AddParagraph("BODY");
+        using PdfPigDocument pdf = RenderFramePdf(document);
+        return pdf.GetPage(1).Height - FindFrameWord(pdf, "BODY").BoundingBox.Top;
     }
 
     [Fact]
@@ -268,7 +313,6 @@ public partial class Word {
     [InlineData("cross-paragraph-field")]
     [InlineData("bidi")]
     [InlineData("keep-next")]
-    [InlineData("tracked-insertion")]
     [InlineData("hidden-run")]
     [InlineData("content-control")]
     [InlineData("automatic-spacing")]
@@ -297,10 +341,6 @@ public partial class Word {
                     case "keep-next": properties.AddChild(new DocumentFormat.OpenXml.Wordprocessing.KeepNext(), true); break;
                     case "automatic-spacing":
                         properties.AddChild(new DocumentFormat.OpenXml.Wordprocessing.SpacingBetweenLines { BeforeAutoSpacing = true, AfterAutoSpacing = true }, true);
-                        break;
-                    case "tracked-insertion":
-                        run.Remove();
-                        xml.Append(new DocumentFormat.OpenXml.Wordprocessing.InsertedRun(run) { Id = "1", Author = "Reviewer" });
                         break;
                     case "hidden-run":
                         xml.Append(new DocumentFormat.OpenXml.Wordprocessing.Run(

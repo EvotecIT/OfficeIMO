@@ -164,11 +164,11 @@ public partial class Word {
         Assert.Equal(plainTop + inset, roundedTop, 1);
     }
     // Full corners on a box whose height is not a whole number of points float at the box position. A corner
-    // guide given as a formula keeps the bounded fallback rather than a guessed radius; both convert.
+    // guide given as a formula takes the preset's own corners and leaves the box where it is anchored.
     [Theory]
-    [InlineData("val 50000", true)]
-    [InlineData("*/ 50000 1 2", false)]
-    public void SaveAsPdf_RoundedBodyTextBoxWithAnyCornerGuideConverts(string formula, bool floats) {
+    [InlineData("val 50000")]
+    [InlineData("*/ 50000 1 2")]
+    public void SaveAsPdf_RoundedBodyTextBoxWithAnyCornerGuideConverts(string formula) {
         using WordDocument document = WordDocument.Create();
         WordTextBox box = document.AddParagraph("BODYTEXT").AddText(string.Empty).AddTextBox("BOXTEXT", new WordTextBoxOptions { Wrapping = WordTextWrapping.InFrontOfText });
         box.HorizontalPositionRelativeFrom = WordHorizontalRelativePosition.Page;
@@ -189,7 +189,7 @@ public partial class Word {
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf().ToBytes());
         var page = pdf.GetPage(1);
         var text = Assert.Single(page.GetWords(), word => word.Text == "BOXTEXT").BoundingBox;
-        Assert.Equal(floats, page.Height - text.Top is >= 400D and <= 430D);
+        Assert.InRange(page.Height - text.Top, 400D, 430D);
     }
 
     // A text box that wraps the body keeps its own text out of its wrap area: its text sits where the same box

@@ -139,6 +139,7 @@ internal static partial class PdfWriter {
         public int TextRotation { get; }
         public double? OrientedRowTextHeight { get; init; }
         public bool SuppressEmptyLine { get; init; }
+        public bool IsGridFiller { get; init; }
         public bool ShrinkTextToFit { get; init; }
         public System.Collections.Generic.IReadOnlyList<IPdfBlock> Blocks { get; init; }
     }

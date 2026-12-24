@@ -26,6 +26,35 @@ public partial class Word {
     }
 
     [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void HeaderPageFieldInsideATrackedChangeShowsTheCurrentPage(bool deleted) {
+        using WordDocument document = CreateJoinedParagraphDocument();
+        document.AddParagraph("BODY");
+        document.AddPageBreak();
+        document.AddParagraph("NEXT");
+        document.PageSetup.Header.AddParagraph().Edit(p => {
+            W.Run[] runs = {
+                new(deleted ? new W.DeletedText("Page") : new W.Text("Page")),
+                new(new W.FieldChar { FieldCharType = W.FieldCharValues.Begin }),
+                new(new W.RunProperties(new W.FontSize { Val = "40" }), deleted ? new W.DeletedFieldCode(" PAGE ") : new W.FieldCode(" PAGE ")),
+                new(new W.FieldChar { FieldCharType = W.FieldCharValues.Separate }),
+                new(new W.FieldChar { FieldCharType = W.FieldCharValues.End })
+            };
+            if (deleted) p.Append(new W.DeletedRun(runs) { Id = "1", Author = "Reviewer" });
+            else p.Append(new W.InsertedRun(runs) { Id = "1", Author = "Reviewer" });
+        });
+
+        using var pdf = OpenJoinedParagraphPdf(document);
+        for (int page = 1; page <= 2; page++) {
+            var letters = pdf.GetPage(page).Letters.Take(5).ToList();
+            Assert.Equal("Page" + page, string.Concat(letters.Select(letter => letter.Value)));
+            // Without a stored result the number takes the formatting of the field code.
+            Assert.Equal(20D, letters[4].PointSize, 1);
+        }
+    }
+
+    [Theory]
     [InlineData(false, false, false)]
     [InlineData(true, true, false)]
     [InlineData(false, true, true)]
@@ -135,5 +164,23 @@ public partial class Word {
         string text = string.Concat(pdf.GetPage(1).Letters.Select(letter => letter.Value));
         Assert.Contains(hiddenParagraph ? "VISIBLE" : "VISIBLE1", text);
         if (hiddenParagraph) Assert.DoesNotContain("1", text);
+    }
+
+    [Fact]
+    public void HeaderBlockBoundToAPropertyKeepsTheFormattingOfItsStoredText() {
+        using WordDocument document = CreateJoinedParagraphDocument();
+        document.Properties.Title = "BoundTitle";
+        document.AddParagraph("BODY");
+        ((WordHeader)document.PageSetup.Header).Edit(document, header => header.PrependChild(new W.SdtBlock(
+            new W.SdtProperties(new W.SdtAlias { Val = "Title" }, new W.DataBinding {
+                PrefixMappings = "xmlns:ns0='http://purl.org/dc/elements/1.1/' xmlns:ns1='http://schemas.openxmlformats.org/package/2006/metadata/core-properties'",
+                XPath = "/ns1:coreProperties[1]/ns0:title[1]", StoreItemId = "{6C3C8BC8-F283-45AE-878A-BAB7291924A1}"
+            }),
+            new W.SdtContentBlock(new W.Paragraph(new W.Run(new W.RunProperties(new W.FontSize { Val = "60" }), new W.Text("BoundTitle")))))));
+
+        using var pdf = OpenJoinedParagraphPdf(document);
+        var letter = pdf.GetPage(1).Letters.First();
+        Assert.Equal("B", letter.Value);
+        Assert.Equal(30D, letter.PointSize, 1);
     }
 }

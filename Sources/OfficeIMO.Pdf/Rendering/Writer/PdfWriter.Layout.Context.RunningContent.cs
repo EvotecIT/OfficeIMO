@@ -254,7 +254,44 @@ internal static partial class PdfWriter {
                 if (definition.AllowTextFallback) return null;
                 throw new InvalidOperationException("Running PDF content starts outside the page.");
             }
-            PdfCreateOptions frame = GetRunningFrameOptions(source, definition.DistanceFromEdge, 0D);
+            double? height = MeasureRunningContentAt(source, definition.DistanceFromEdge, start, blocks, isHeader, measurementWidth,
+                out hasNonFlowTablePaint, out double paintBottom);
+            // A picture placed on the page meets a footer's text only where the footer finally sits. The footer
+            // grows until its text finds room beside, below or above the picture.
+            bool avoidsPagePictures = !isHeader && ExpandTransparentMeasurementBlocks(blocks).OfType<RichParagraphBlock>()
+                .Any(paragraph => EffectiveParagraphStyle(paragraph)?.AnchoredCanvas?.Items.OfType<PdfCanvasAnchoredImageItem>()
+                    .Any(item => item.Exclusion != null && !item.Position.ParagraphY) == true);
+            while (avoidsPagePictures && height is { } settled) {
+                double footerStart = definition.DistanceFromEdge + settled;
+                if (footerStart > start) break;
+                cancellationToken.ThrowIfCancellationRequested();
+                double? placed = MeasureRunningContentAt(source, source.PageHeight.ToPoints() - footerStart, footerStart, blocks,
+                    isHeader, measurementWidth, out _, out _);
+                if (!(placed > settled + 1D)) {
+                    if (placed > settled) height = placed;
+                    break;
+                }
+                height = placed;
+            }
+            if (!height.HasValue) {
+                if (definition.AllowTextFallback) return null;
+                throw new NotSupportedException("Running PDF content must contain bounded, measurable flow; page breaks, deferred flow and page canvases are unsupported.");
+            }
+            double paintHeight = Math.Max(height.Value, start - paintBottom);
+            // A footer grows upward from its edge distance. Reserve only the
+            // extra origin height needed to keep restored overlay paint on-page.
+            double reservedHeight = isHeader ? height.Value
+                : Math.Max(height.Value, paintHeight - definition.DistanceFromEdge);
+            if (paintHeight > start + .001D || reservedHeight > start + .001D) {
+                if (definition.AllowTextFallback) return null;
+                throw new InvalidOperationException("Running PDF content exceeds the physical page height.");
+            }
+            return reservedHeight;
+        }
+
+        private double? MeasureRunningContentAt(PdfCreateOptions source, double top, double start, IReadOnlyList<IPdfBlock> blocks,
+            bool isHeader, double? measurementWidth, out bool hasNonFlowTablePaint, out double paintBottom) {
+            PdfCreateOptions frame = GetRunningFrameOptions(source, top, 0D);
             using var measure = new LayoutContext(frame, cancellationToken: cancellationToken,
                 sharedPageContents: pageContents, isRunningContent: true,
                 drawingPatternAnnotations: drawingPatternAnnotations, pictureAnchors: pictureAnchors, svgForms: svgForms);
@@ -265,20 +302,8 @@ internal static partial class PdfWriter {
             measure.SetPictureStory(isHeader ? "Header" : "Footer", PicturePage, start);
             double? height = measure.MeasureBlockSequence(blocks, frame.MarginLeft.ToPoints(), measure.width, frame.DefaultFontSize.ToPoints());
             hasNonFlowTablePaint = measure.measuredNonFlowTablePaint;
-            if (!height.HasValue) {
-                if (definition.AllowTextFallback) return null;
-                throw new NotSupportedException("Running PDF content must contain bounded, measurable flow; page breaks, deferred flow and page canvases are unsupported.");
-            }
-            double paintHeight = Math.Max(height.Value, start - measure.measuredRunningPaintBottom);
-            // A footer grows upward from its edge distance. Reserve only the
-            // extra origin height needed to keep restored overlay paint on-page.
-            double reservedHeight = isHeader ? height.Value
-                : Math.Max(height.Value, paintHeight - definition.DistanceFromEdge);
-            if (paintHeight > start + .001D || reservedHeight > start + .001D) {
-                if (definition.AllowTextFallback) return null;
-                throw new InvalidOperationException("Running PDF content exceeds the physical page height.");
-            }
-            return reservedHeight;
+            paintBottom = measure.measuredRunningPaintBottom;
+            return height;
         }
 
         private void RenderRunningContent(PdfCreateOptions source, IReadOnlyList<IPdfBlock> blocks, double start, double height,

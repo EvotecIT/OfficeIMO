@@ -1,6 +1,29 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
+    /// <summary>The runs that hold the start and the end of the last word, or -1 when something other than text ends the paragraph.</summary>
+    private static (int Start, int End) FindFinalWordRuns(IReadOnlyList<PdfTextRun> runs) {
+        int end = runs.Count - 1;
+        while (end >= 0 && runs[end].InlineElement == null && string.IsNullOrWhiteSpace(runs[end].Text)) end--;
+        if (end < 0 || runs[end].InlineElement != null) return (-1, -1);
+        int start = end;
+        // The word goes on into the run before for as long as nothing in this one ends it.
+        while (start > 0 && runs[start - 1].InlineElement == null &&
+            (start == end ? runs[start].Text.TrimEnd() : runs[start].Text ?? string.Empty).IndexOfAny(TokenSplitChars) < 0) start--;
+        return (start, end);
+    }
+
+    private static bool IsWhiteSpaceFrom(string text, int start) {
+        for (int index = start; index < text.Length; index++)
+            if (!char.IsWhiteSpace(text[index])) return false;
+        return true;
+    }
+
+    /// <summary>Whether only spaces follow the word read up to <paramref name="next"/>, which may end in a later run.</summary>
+    private static bool IsFinalWord((int Start, int End) finalWordRuns, int run, string text, int next, bool continues) =>
+        run >= finalWordRuns.End ? finalWordRuns.End >= 0 && IsWhiteSpaceFrom(text, next)
+            : continues && run >= finalWordRuns.Start;
+
     /// <summary>
     /// Chooses between a legal expanded prefix and a feasible compressed whole-word candidate
     /// in the same fixed frame. Uses the actual preferred source-space resources, excluding
@@ -12,9 +35,10 @@ internal static partial class PdfWriter {
         double expansion = availableWidth - precedingNaturalWidth;
         double compression = candidateNaturalWidth - availableWidth;
         if (!IsFiniteWordBreakMetric(expansion) || !IsFiniteWordBreakMetric(compression) ||
-            expansion < 0D || compression <= 0D || !preceding.Any(segment => segment.Text.Length > 0))
+            compression <= 0D || !preceding.Any(segment => segment.Text.Length > 0))
             return false;
-        if (expansion == 0D) return true;
+        // A line that is full, or already compressed, takes no further word.
+        if (expansion <= 0D) return true;
 
         double preferred = 0D;
         for (int index = WordCompressionStart(preceding); index < preceding.Count; index++)

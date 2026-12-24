@@ -1458,15 +1458,15 @@ public partial class Word {
     }
 
     [Fact]
-    public void SaveAsPdf_ContextualSpacingComparesTheLastCellParagraphWithTheNextCellInTheRow() {
+    public void SaveAsPdf_ContextualSpacingComparesTheLastCellParagraphWithTheNextCellOrRow() {
         double sameStyleNext = RenderContextualSpacingRowGap(nextCellUsesSameStyle: true, spacedParagraphInLastCell: false);
         double otherStyleNext = RenderContextualSpacingRowGap(nextCellUsesSameStyle: false, spacedParagraphInLastCell: false);
         double lastCell = RenderContextualSpacingRowGap(nextCellUsesSameStyle: true, spacedParagraphInLastCell: true);
 
         Assert.True(otherStyleNext > sameStyleNext + 25D,
             $"Expected the next cell's same-style first paragraph to suppress the spacing. Same style: {sameStyleNext:0.##}; other style: {otherStyleNext:0.##}.");
-        Assert.True(lastCell > sameStyleNext + 25D,
-            $"Expected the end of the row to keep the last cell's spacing. Last cell: {lastCell:0.##}; first cell: {sameStyleNext:0.##}.");
+        Assert.True(Math.Abs(lastCell - sameStyleNext) < 1D,
+            $"Expected the next row's same-style first paragraph to suppress the spacing. Last cell: {lastCell:0.##}; first cell: {sameStyleNext:0.##}.");
     }
 
     [Fact]

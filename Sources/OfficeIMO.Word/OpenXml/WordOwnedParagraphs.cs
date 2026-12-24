@@ -121,9 +121,10 @@ internal static class WordOwnedParagraphs {
         foreach (OfficeXmlNode child in paragraphNode.SelectedChildren()) AppendInline(child, depth: 0);
         if (fieldRuns != null)
             WordComplexFieldRunVisibility.InsertOpenFieldResultRuns(document, paragraphNode, fieldRuns, fieldRunPositions!, list);
-        // A paragraph whose content is all tracked deletions projects no run. Views that show
+        // A paragraph that holds nothing but range markers, such as the end of a bookmark or the start of a move,
+        // is an empty paragraph. One whose content is all tracked deletions projects no run, but views that show
         // revisions still need its handle to reach the deleted runs.
-        if (list.Count == projectedStart && DeletedRevisionParagraphsScope.Value && HasDeletedRevisionContent(paragraphNode))
+        if (list.Count == projectedStart && (DeletedRevisionParagraphsScope.Value || !HasDeletedRevisionContent(paragraphNode)))
             list.Add(WordParagraph.CreateOwned(document, tree, paragraph));
 
         void AppendInline(OfficeXmlNode element, int depth) {

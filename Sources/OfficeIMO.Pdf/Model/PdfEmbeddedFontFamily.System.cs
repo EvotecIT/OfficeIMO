@@ -66,17 +66,21 @@ public sealed partial class PdfEmbeddedFontFamily {
 
     private static SystemFontFamilyCacheEntry ResolveSystemFontFamily(string requestedFamily, string exposedFamily) {
         foreach (string candidate in OfficeIMO.Drawing.OfficeSystemFontFamilyAliases.Expand(requestedFamily)) {
-            string normalizedCandidate = NormalizeFamilyKey(candidate);
+            // The PostScript name of a family's regular face, such as ArialMT, names the family with its bold and italic faces.
+            string family = SystemFontIndex.Value.GetFamilyOfRegularFace(NormalizeFamilyKey(candidate)) ?? candidate;
+            string normalizedCandidate = NormalizeFamilyKey(family);
             if (normalizedCandidate.Length == 0) continue;
             System.Collections.Generic.IReadOnlyList<string> files = SystemFontIndex.Value.Find(normalizedCandidate);
-            if (TryFromSystemFontFiles(candidate, files, out PdfEmbeddedFontFamily? family, exposedFamily))
-                return new SystemFontFamilyCacheEntry(family);
+            if (TryFromSystemFontFiles(family, files, out PdfEmbeddedFontFamily? embedded, exposedFamily))
+                return new SystemFontFamilyCacheEntry(embedded);
         }
         return new SystemFontFamilyCacheEntry(null);
     }
 
     private static SystemFontMetadataIndex BuildSystemFontMetadataIndex() {
         var filesByFamily = new System.Collections.Generic.Dictionary<string, System.Collections.Generic.List<string>>(System.StringComparer.Ordinal);
+        var familyNames = new System.Collections.Generic.HashSet<string>(System.StringComparer.Ordinal);
+        var regularFaceFamilies = new System.Collections.Generic.Dictionary<string, string>(System.StringComparer.Ordinal);
         var fallbackFiles = new System.Collections.Generic.List<string>();
         int inspectedFiles = 0;
         foreach (string path in EnumerateSystemTrueTypeFontFiles()) {
@@ -104,6 +108,12 @@ public sealed partial class PdfEmbeddedFontFamily {
             System.Collections.Generic.List<TrueTypeNameMetadata>? metadataFaces = probed[fileIndex];
             if (metadataFaces == null) continue;
             foreach (TrueTypeNameMetadata metadata in metadataFaces) {
+                foreach (string alias in metadata.FamilyAliases.Concat(metadata.TypographicFamilyAliases)) familyNames.Add(NormalizeFamilyKey(alias));
+                if (!string.IsNullOrWhiteSpace(metadata.PostScriptName) && !string.IsNullOrWhiteSpace(metadata.FamilyName) &&
+                    string.Equals(metadata.SubfamilyName, "Regular", System.StringComparison.OrdinalIgnoreCase)) {
+                    string postScriptKey = NormalizeFamilyKey(metadata.PostScriptName!);
+                    if (!regularFaceFamilies.ContainsKey(postScriptKey)) regularFaceFamilies.Add(postScriptKey, metadata.FamilyName!);
+                }
                 foreach (string? name in metadata.GetFamilyNames().Concat(metadata.GetFaceNames())) {
                     if (string.IsNullOrWhiteSpace(name)) continue;
                     string key = NormalizeFamilyKey(name!);
@@ -115,7 +125,8 @@ public sealed partial class PdfEmbeddedFontFamily {
                 }
             }
         }
-        return new SystemFontMetadataIndex(filesByFamily, fallbackFiles);
+        foreach (string familyName in familyNames) regularFaceFamilies.Remove(familyName);
+        return new SystemFontMetadataIndex(filesByFamily, regularFaceFamilies, fallbackFiles);
     }
 
     internal static bool TryFromSystemFontFiles(
@@ -780,14 +791,21 @@ public sealed partial class PdfEmbeddedFontFamily {
 
     private sealed class SystemFontMetadataIndex {
         private readonly System.Collections.Generic.IReadOnlyDictionary<string, System.Collections.Generic.List<string>> _filesByFamily;
+        private readonly System.Collections.Generic.IReadOnlyDictionary<string, string> _regularFaceFamilies;
         private readonly System.Collections.Generic.IReadOnlyList<string> _allFiles;
 
         internal SystemFontMetadataIndex(
             System.Collections.Generic.IReadOnlyDictionary<string, System.Collections.Generic.List<string>> filesByFamily,
+            System.Collections.Generic.IReadOnlyDictionary<string, string> regularFaceFamilies,
             System.Collections.Generic.IReadOnlyList<string> allFiles) {
             _filesByFamily = filesByFamily;
+            _regularFaceFamilies = regularFaceFamilies;
             _allFiles = allFiles;
         }
+
+        /// <summary>The family whose regular face has this PostScript name, when no installed family is called that.</summary>
+        internal string? GetFamilyOfRegularFace(string normalizedName) =>
+            _regularFaceFamilies.TryGetValue(normalizedName, out string? family) ? family : null;
 
         internal System.Collections.Generic.IReadOnlyList<string> Find(string normalizedFamily) {
             if (normalizedFamily.Length == 0) return System.Array.Empty<string>();

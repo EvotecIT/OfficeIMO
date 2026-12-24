@@ -119,6 +119,14 @@ public sealed partial class PdfTableStyle {
     internal System.Collections.Generic.Dictionary<(int Row, int Column), double>? AutoFitCellPreferredWidthPoints { get; set; }
     /// <summary>Original imported percentage preferences; null columns share the remaining width.</summary>
     internal System.Collections.Generic.List<double?>? ImportedColumnWidthFractions { get; set; }
+
+    /// <summary>
+    /// The complete column grid that the source application stored with an automatic table, in points.
+    /// It is that application's own fitting result, so it is used as it is while every column still holds its content.
+    /// </summary>
+    internal System.Collections.Generic.List<double>? StoredColumnWidths { get; set; }
+    /// <summary>Whether the stored columns hold even where they pass the container or break a word.</summary>
+    internal bool StoredColumnWidthsAreFinal { get; set; }
     /// <summary>Optional floating placement. A positioned table reserves space for surrounding text without advancing the flow cursor.</summary>
     public PdfTablePosition? Position { get; set; }
     /// <summary>Stroke width, as a physical length, for table borders and cell grid lines.</summary>
@@ -390,6 +398,8 @@ public sealed partial class PdfTableStyle {
     /// first-fragment group. Set by document converters that reproduce those compatibility modes.
     /// </summary>
     internal bool KeepsRepeatedHeaderWithWholeRowsOnly { get; set; }
+    /// <summary>Word gives the part of a row that continues on the next page the row's minimum height again.</summary>
+    internal bool ContinuedRowsKeepMinimumHeight { get; set; }
     /// <summary>
     /// Minimum number of body rows kept with leading header rows when a table starts on a partially occupied page and the group fits on one page.
     /// Repeated header rows always stay with at least the first fragment of the following body row, so a long row
@@ -733,6 +743,7 @@ public sealed partial class PdfTableStyle {
             HeaderRowCount = HeaderRowCount,
             RepeatHeaderRowCount = RepeatHeaderRowCount,
             KeepsRepeatedHeaderWithWholeRowsOnly = KeepsRepeatedHeaderWithWholeRowsOnly,
+            ContinuedRowsKeepMinimumHeight = ContinuedRowsKeepMinimumHeight,
             MinimumBodyRowsOnFirstPage = MinimumBodyRowsOnFirstPage,
             FooterRowCount = FooterRowCount,
             MinimumBodyRowsOnLastPage = MinimumBodyRowsOnLastPage,
@@ -804,6 +815,8 @@ public sealed partial class PdfTableStyle {
         clone.AutoFitPreferencesShareTableWidth = AutoFitPreferencesShareTableWidth;
         if (AutoFitColumnPreferredWidthPoints != null) clone.AutoFitColumnPreferredWidthPoints = new System.Collections.Generic.List<double?>(AutoFitColumnPreferredWidthPoints);
         if (ImportedColumnWidthFractions != null) clone.ImportedColumnWidthFractions = new System.Collections.Generic.List<double?>(ImportedColumnWidthFractions);
+        clone.StoredColumnWidthsAreFinal = StoredColumnWidthsAreFinal;
+        if (StoredColumnWidths != null) clone.StoredColumnWidths = new System.Collections.Generic.List<double>(StoredColumnWidths);
         if (ColumnMaxWidths != null) clone.ColumnMaxWidths = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>(ColumnMaxWidths);
         if (ColumnWidthWeights != null) clone.ColumnWidthWeights = new System.Collections.Generic.List<double>(ColumnWidthWeights);
         clone.RepeatFooterRows = RepeatFooterRows;

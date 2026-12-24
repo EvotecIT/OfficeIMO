@@ -72,7 +72,9 @@ public static partial class WordPdfConverterExtensions {
         document.SourceFormat != WordFileFormat.Doc && (GetNativeCompatibilityMode(document) ?? 12) <= 12;
 
     private static int? GetNativeCompatibilityMode(WordDocument document) {
-        string? modeText = document.SettingsNode().WChild("compat").WElements("compatSetting")
+        // Word also accepts the setting directly under settings, where some generators write it.
+        OfficeXmlNode settings = document.SettingsNode();
+        string? modeText = settings.WElements("compatSetting").Concat(settings.WChild("compat").WElements("compatSetting"))
             .LastOrDefault(setting => setting.WAttr("name") == "compatibilityMode").WAttr("val");
         return int.TryParse(modeText, NumberStyles.Integer, CultureInfo.InvariantCulture, out int mode) ? mode : null;
     }

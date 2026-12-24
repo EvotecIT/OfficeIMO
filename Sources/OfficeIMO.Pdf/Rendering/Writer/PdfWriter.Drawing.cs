@@ -1,7 +1,8 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
-    private static void DrawRowFill(StringBuilder sb, global::OfficeIMO.OfficeColor color, double x, double y, double w, double h, bool artifact = false) {
+    private static void DrawRowFill(StringBuilder sb, global::OfficeIMO.OfficeColor color, double x, double y, double w, double h, bool artifact = false, PaintGrid? grid = null) {
+        grid?.Align(ref x, ref y, ref w, ref h);
         AppendArtifactBegin(sb, artifact);
         new ContentStreamBuilder(sb)
             .SaveState()
@@ -12,7 +13,13 @@ internal static partial class PdfWriter {
         AppendArtifactEnd(sb, artifact);
     }
 
-    private static void DrawRowRect(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, double x, double y, double w, double h, bool artifact = false) {
+    private static void DrawRowRect(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, double x, double y, double w, double h, bool artifact = false, PaintGrid? grid = null) {
+        if (grid != null) {
+            AppendArtifactBegin(sb, artifact);
+            grid.Value.FillFrame(sb, color, widthStroke, x, y, w, h);
+            AppendArtifactEnd(sb, artifact);
+            return;
+        }
         AppendArtifactBegin(sb, artifact);
         new ContentStreamBuilder(sb)
             .SaveState()
@@ -25,11 +32,11 @@ internal static partial class PdfWriter {
     }
 
     private static bool DrawPanelBorder(StringBuilder sb, PdfPanelStyle style, double x, double y, double w, double h, bool artifact = false,
-        bool drawTop = true, bool drawBottom = true) {
+        bool drawTop = true, bool drawBottom = true, PaintGrid? grid = null) {
         double radius = style.CornerRadius.ToPoints();
         if (!style.HasSideBorders && drawTop && drawBottom) {
             if (style.BorderColor.HasValue && style.BorderWidth.ToPoints() > 0) {
-                DrawRoundedRowRect(sb, style.BorderColor.Value, style.BorderWidth.ToPoints(), x, y, w, h, radius, true, true, true, true, artifact);
+                DrawRoundedRowRect(sb, style.BorderColor.Value, style.BorderWidth.ToPoints(), x, y, w, h, radius, true, true, true, true, artifact, grid: grid);
                 return true;
             }
 
@@ -63,10 +70,10 @@ internal static partial class PdfWriter {
         }
 
         bool drawn = false;
-        drawn |= DrawPanelHBorder(sb, top, x, x2, y2, artifact);
-        drawn |= DrawPanelVBorder(sb, right, x2, y2, y, artifact);
-        drawn |= DrawPanelHBorder(sb, bottom, x, x2, y, artifact);
-        drawn |= DrawPanelVBorder(sb, left, x, y2, y, artifact);
+        drawn |= DrawPanelHBorder(sb, top, x, x2, y2, artifact, grid: grid);
+        drawn |= DrawPanelVBorder(sb, right, x2, y2, y, artifact, grid: grid);
+        drawn |= DrawPanelHBorder(sb, bottom, x, x2, y, artifact, grid: grid);
+        drawn |= DrawPanelVBorder(sb, left, x, y2, y, artifact, grid: grid);
         return drawn;
     }
 
@@ -88,21 +95,21 @@ internal static partial class PdfWriter {
         };
     }
 
-    private static bool DrawPanelHBorder(StringBuilder sb, PdfPanelBorder? border, double x1, double x2, double y, bool artifact = false) {
+    private static bool DrawPanelHBorder(StringBuilder sb, PdfPanelBorder? border, double x1, double x2, double y, bool artifact = false, PaintGrid? grid = null) {
         if (border?.Color == null || border.Width.ToPoints() <= 0) {
             return false;
         }
 
-        DrawHLine(sb, border.Color.Value, border.Width.ToPoints(), x1, x2, y, artifact);
+        DrawHLine(sb, border.Color.Value, border.Width.ToPoints(), x1, x2, y, artifact, grid: grid);
         return true;
     }
 
-    private static bool DrawPanelVBorder(StringBuilder sb, PdfPanelBorder? border, double x, double yTop, double yBottom, bool artifact = false) {
+    private static bool DrawPanelVBorder(StringBuilder sb, PdfPanelBorder? border, double x, double yTop, double yBottom, bool artifact = false, PaintGrid? grid = null) {
         if (border?.Color == null || border.Width.ToPoints() <= 0) {
             return false;
         }
 
-        DrawVLine(sb, border.Color.Value, border.Width.ToPoints(), x, yTop, yBottom, artifact);
+        DrawVLine(sb, border.Color.Value, border.Width.ToPoints(), x, yTop, yBottom, artifact, grid: grid);
         return true;
     }
 
@@ -745,7 +752,18 @@ internal static partial class PdfWriter {
     /// stroke, in the order the separate helpers drew them, so the painted result is unchanged.
     /// </summary>
     private static void DrawPlainRowBorders(StringBuilder sb, TableBlock table, global::OfficeIMO.OfficeColor color, double widthStroke,
-        int rowIndex, int columns, IReadOnlyList<double> columnWidths, double columnGap, double x, double y, double width, double height, bool artifact) {
+        int rowIndex, int columns, IReadOnlyList<double> columnWidths, double columnGap, double x, double y, double width, double height, bool artifact, PaintGrid? grid = null) {
+        if (grid != null) {
+            DrawRowRect(sb, color, widthStroke, x, y, width, height, artifact, grid);
+            double inner = x;
+            for (int column = 0; column < columns - 1; column++) {
+                inner += columnWidths[column];
+                if (!IsTableBoundaryInsideSpannedCell(table, rowIndex, column, columns))
+                    DrawVLine(sb, color, widthStroke, inner, y + height, y, artifact, grid);
+                inner += columnGap;
+            }
+            return;
+        }
         AppendArtifactBegin(sb, artifact);
         var content = new ContentStreamBuilder(sb)
             .SaveState()
@@ -764,8 +782,13 @@ internal static partial class PdfWriter {
         AppendArtifactEnd(sb, artifact);
     }
 
-    private static void DrawVLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, double x, double yTop, double yBottom, bool artifact = false) {
+    private static void DrawVLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, double x, double yTop, double yBottom, bool artifact = false, PaintGrid? grid = null) {
         AppendArtifactBegin(sb, artifact);
+        if (grid is { } device) {
+            device.FillLine(sb, color, widthStroke, x, yTop, x, yBottom);
+            AppendArtifactEnd(sb, artifact);
+            return;
+        }
         new ContentStreamBuilder(sb)
             .SaveState()
             .StrokeColor(color)
@@ -777,8 +800,13 @@ internal static partial class PdfWriter {
         AppendArtifactEnd(sb, artifact);
     }
 
-    private static void DrawHLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, double x1, double x2, double y, bool artifact = false) {
+    private static void DrawHLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, double x1, double x2, double y, bool artifact = false, PaintGrid? grid = null) {
         AppendArtifactBegin(sb, artifact);
+        if (grid is { } device) {
+            device.FillLine(sb, color, widthStroke, x1, y, x2, y);
+            AppendArtifactEnd(sb, artifact);
+            return;
+        }
         new ContentStreamBuilder(sb)
             .SaveState()
             .StrokeColor(color)
@@ -790,7 +818,7 @@ internal static partial class PdfWriter {
         AppendArtifactEnd(sb, artifact);
     }
 
-    private static void DrawCellBorder(StringBuilder sb, PdfCellBorder border, double x, double y, double w, double h, bool artifact = false, double[]? rowSegmentHeights = null, double[]? columnSegmentWidths = null, TableCellContentFrame? diagonalFrame = null, CollapsedTableBorders? collapsedBorders = null) {
+    private static void DrawCellBorder(StringBuilder sb, PdfCellBorder border, double x, double y, double w, double h, bool artifact = false, double[]? rowSegmentHeights = null, double[]? columnSegmentWidths = null, TableCellContentFrame? diagonalFrame = null, CollapsedTableBorders? collapsedBorders = null, PaintGrid? grid = null) {
         if (border.PaintInsideFrame) {
             InsetCellBorderToFrame(border, ref x, ref y, ref w, ref h);
         }
@@ -821,7 +849,7 @@ internal static partial class PdfWriter {
             !border.DiagonalUp &&
             !border.DiagonalDown &&
             !border.HasHiddenSegments) {
-            DrawRowRect(sb, border.Color.Value, border.Width.ToPoints(), x, y, w, h, artifact);
+            DrawRowRect(sb, border.Color.Value, border.Width.ToPoints(), x, y, w, h, artifact, grid: grid);
             return;
         }
 
@@ -834,14 +862,14 @@ internal static partial class PdfWriter {
         if (collapsedBorders != null) {
             collapsedBorders.Add(true, border.TopPriority, border.Top, top, x, x2, y2,
                 (output, start, end) => DrawCellHBorder(output, top, start, end, y2, -1D, artifact,
-                    start == x ? left : null, end == x2 ? right : null), border.HiddenTopColumnSegments, columnSegmentWidths);
+                    start == x ? left : null, end == x2 ? right : null, grid: grid), border.HiddenTopColumnSegments, columnSegmentWidths);
             collapsedBorders.Add(false, border.BottomPriority, border.Bottom, bottom, x, x2, y,
                 (output, start, end) => DrawCellHBorder(output, bottom, start, end, y, 1D, artifact,
-                    start == x ? left : null, end == x2 ? right : null), border.HiddenBottomColumnSegments, columnSegmentWidths);
-        } else if (border.Top) DrawCellHBorderSegments(sb, top, x, x2, y2, -1D, border.HiddenTopColumnSegments, columnSegmentWidths, artifact, left, right);
-        if (border.Right) DrawCellVBorderSegments(sb, right, x2, y2, y, -1D, border.HiddenRightRowSegments, rowSegmentHeights, artifact, top, bottom);
-        if (collapsedBorders == null && border.Bottom) DrawCellHBorderSegments(sb, bottom, x, x2, y, 1D, border.HiddenBottomColumnSegments, columnSegmentWidths, artifact, left, right);
-        if (border.Left) DrawCellVBorderSegments(sb, left, x, y2, y, 1D, border.HiddenLeftRowSegments, rowSegmentHeights, artifact, top, bottom);
+                    start == x ? left : null, end == x2 ? right : null, grid: grid), border.HiddenBottomColumnSegments, columnSegmentWidths);
+        } else if (border.Top) DrawCellHBorderSegments(sb, top, x, x2, y2, -1D, border.HiddenTopColumnSegments, columnSegmentWidths, artifact, left, right, grid: grid);
+        if (border.Right) DrawCellVBorderSegments(sb, right, x2, y2, y, -1D, border.HiddenRightRowSegments, rowSegmentHeights, artifact, top, bottom, grid: grid);
+        if (collapsedBorders == null && border.Bottom) DrawCellHBorderSegments(sb, bottom, x, x2, y, 1D, border.HiddenBottomColumnSegments, columnSegmentWidths, artifact, left, right, grid: grid);
+        if (border.Left) DrawCellVBorderSegments(sb, left, x, y2, y, 1D, border.HiddenLeftRowSegments, rowSegmentHeights, artifact, top, bottom, grid: grid);
         DrawTableCellDiagonals(sb, border, x, y, w, h, diagonalFrame, artifact);
     }
 
@@ -870,9 +898,9 @@ internal static partial class PdfWriter {
         return segments;
     }
 
-    private static void DrawCellHBorderSegments(StringBuilder sb, PdfCellBorderSide? side, double x1, double x2, double y, double doubleLineDirection, System.Collections.Generic.ISet<int>? hidden, double[]? widths, bool artifact, PdfCellBorderSide? leftSide, PdfCellBorderSide? rightSide) {
+    private static void DrawCellHBorderSegments(StringBuilder sb, PdfCellBorderSide? side, double x1, double x2, double y, double doubleLineDirection, System.Collections.Generic.ISet<int>? hidden, double[]? widths, bool artifact, PdfCellBorderSide? leftSide, PdfCellBorderSide? rightSide, PaintGrid? grid = null) {
         if (hidden == null || hidden.Count == 0 || widths == null) {
-            DrawCellHBorder(sb, side, x1, x2, y, doubleLineDirection, artifact, leftSide, rightSide);
+            DrawCellHBorder(sb, side, x1, x2, y, doubleLineDirection, artifact, leftSide, rightSide, grid: grid);
             return;
         }
 
@@ -882,15 +910,15 @@ internal static partial class PdfWriter {
             double right = Math.Min(x2, index == widths.Length - 1 ? x2 : left + widths[index]);
             if (!hidden.Contains(index) && right > left) {
                 DrawCellHBorder(sb, side, left, right, y, doubleLineDirection, artifact,
-                    left == x1 ? leftSide : null, right == x2 ? rightSide : null);
+                    left == x1 ? leftSide : null, right == x2 ? rightSide : null, grid: grid);
             }
             left = right;
         }
     }
 
-    private static void DrawCellVBorderSegments(StringBuilder sb, PdfCellBorderSide? side, double x, double yTop, double yBottom, double doubleLineDirection, System.Collections.Generic.ISet<int>? hidden, double[]? heights, bool artifact, PdfCellBorderSide? topSide, PdfCellBorderSide? bottomSide) {
+    private static void DrawCellVBorderSegments(StringBuilder sb, PdfCellBorderSide? side, double x, double yTop, double yBottom, double doubleLineDirection, System.Collections.Generic.ISet<int>? hidden, double[]? heights, bool artifact, PdfCellBorderSide? topSide, PdfCellBorderSide? bottomSide, PaintGrid? grid = null) {
         if (hidden == null || hidden.Count == 0 || heights == null) {
-            DrawCellVBorder(sb, side, x, yTop, yBottom, doubleLineDirection, artifact, topSide, bottomSide);
+            DrawCellVBorder(sb, side, x, yTop, yBottom, doubleLineDirection, artifact, topSide, bottomSide, grid: grid);
             return;
         }
 
@@ -900,7 +928,7 @@ internal static partial class PdfWriter {
             double bottom = Math.Max(yBottom, index == heights.Length - 1 ? yBottom : top - heights[index]);
             if (!hidden.Contains(index) && top > bottom) {
                 DrawCellVBorder(sb, side, x, top, bottom, doubleLineDirection, artifact,
-                    top == yTop ? topSide : null, bottom == yBottom ? bottomSide : null);
+                    top == yTop ? topSide : null, bottom == yBottom ? bottomSide : null, grid: grid);
             }
             top = bottom;
         }
@@ -909,33 +937,33 @@ internal static partial class PdfWriter {
     private static PdfCellBorderSide? ResolveCellBorderSide(PdfCellBorderSide? sideBorder, PdfCellBorder border) =>
         sideBorder ?? border.UniformSide;
 
-    private static void DrawCellHBorder(StringBuilder sb, PdfCellBorderSide? border, double x1, double x2, double y, double doubleLineDirection, bool artifact = false, PdfCellBorderSide? leftSide = null, PdfCellBorderSide? rightSide = null) {
+    private static void DrawCellHBorder(StringBuilder sb, PdfCellBorderSide? border, double x1, double x2, double y, double doubleLineDirection, bool artifact = false, PdfCellBorderSide? leftSide = null, PdfCellBorderSide? rightSide = null, PaintGrid? grid = null) {
         if (border?.Color == null || border.Width.ToPoints() <= 0) {
             return;
         }
 
         DrawStyledHLine(sb, border.Color.Value, border.Width.ToPoints(), border.DashStyle,
             x1 - GetCellBorderPairOutset(leftSide), x2 + GetCellBorderPairOutset(rightSide),
-            y - doubleLineDirection * GetCellBorderPairOutset(border), artifact, border.DashPattern);
+            y - doubleLineDirection * GetCellBorderPairOutset(border), artifact, border.DashPattern, grid: grid);
         if (border.LineStyle == PdfCellBorderLineStyle.TwoLine) {
             DrawStyledHLine(sb, border.Color.Value, border.Width.ToPoints(), border.DashStyle,
                 x1 + GetCellBorderPairInset(leftSide), x2 - GetCellBorderPairInset(rightSide),
-                y + doubleLineDirection * GetCellBorderPairInset(border), artifact, border.DashPattern);
+                y + doubleLineDirection * GetCellBorderPairInset(border), artifact, border.DashPattern, grid: grid);
         }
     }
 
-    private static void DrawCellVBorder(StringBuilder sb, PdfCellBorderSide? border, double x, double yTop, double yBottom, double doubleLineDirection, bool artifact = false, PdfCellBorderSide? topSide = null, PdfCellBorderSide? bottomSide = null) {
+    private static void DrawCellVBorder(StringBuilder sb, PdfCellBorderSide? border, double x, double yTop, double yBottom, double doubleLineDirection, bool artifact = false, PdfCellBorderSide? topSide = null, PdfCellBorderSide? bottomSide = null, PaintGrid? grid = null) {
         if (border?.Color == null || border.Width.ToPoints() <= 0) {
             return;
         }
 
         DrawStyledVLine(sb, border.Color.Value, border.Width.ToPoints(), border.DashStyle,
             x - doubleLineDirection * GetCellBorderPairOutset(border),
-            yTop + GetCellBorderPairOutset(topSide), yBottom - GetCellBorderPairOutset(bottomSide), artifact, border.DashPattern);
+            yTop + GetCellBorderPairOutset(topSide), yBottom - GetCellBorderPairOutset(bottomSide), artifact, border.DashPattern, grid: grid);
         if (border.LineStyle == PdfCellBorderLineStyle.TwoLine) {
             DrawStyledVLine(sb, border.Color.Value, border.Width.ToPoints(), border.DashStyle,
                 x + doubleLineDirection * GetCellBorderPairInset(border),
-                yTop - GetCellBorderPairInset(topSide), yBottom + GetCellBorderPairInset(bottomSide), artifact, border.DashPattern);
+                yTop - GetCellBorderPairInset(topSide), yBottom + GetCellBorderPairInset(bottomSide), artifact, border.DashPattern, grid: grid);
         }
     }
 
@@ -961,8 +989,13 @@ internal static partial class PdfWriter {
         }
     }
 
-    private static void DrawStyledHLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, OfficeIMO.Drawing.OfficeStrokeDashStyle dashStyle, double x1, double x2, double y, bool artifact = false, double[]? dashPattern = null) {
+    private static void DrawStyledHLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, OfficeIMO.Drawing.OfficeStrokeDashStyle dashStyle, double x1, double x2, double y, bool artifact = false, double[]? dashPattern = null, PaintGrid? grid = null) {
         AppendArtifactBegin(sb, artifact);
+        if (grid is { } device && dashPattern == null && dashStyle == OfficeIMO.Drawing.OfficeStrokeDashStyle.Solid) {
+            device.FillLine(sb, color, widthStroke, x1, y, x2, y);
+            AppendArtifactEnd(sb, artifact);
+            return;
+        }
         ContentStreamBuilder content = new ContentStreamBuilder(sb)
             .SaveState()
             .StrokeColor(color)
@@ -994,8 +1027,13 @@ internal static partial class PdfWriter {
 
     private static double GetDoubleBorderGap(double widthStroke) => PdfCellBorderSide.DoubleTrackGap(widthStroke);
 
-    private static void DrawStyledVLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, OfficeIMO.Drawing.OfficeStrokeDashStyle dashStyle, double x, double yTop, double yBottom, bool artifact = false, double[]? dashPattern = null) {
+    private static void DrawStyledVLine(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, OfficeIMO.Drawing.OfficeStrokeDashStyle dashStyle, double x, double yTop, double yBottom, bool artifact = false, double[]? dashPattern = null, PaintGrid? grid = null) {
         AppendArtifactBegin(sb, artifact);
+        if (grid is { } device && dashPattern == null && dashStyle == OfficeIMO.Drawing.OfficeStrokeDashStyle.Solid) {
+            device.FillLine(sb, color, widthStroke, x, yTop, x, yBottom);
+            AppendArtifactEnd(sb, artifact);
+            return;
+        }
         ContentStreamBuilder content = new ContentStreamBuilder(sb)
             .SaveState()
             .StrokeColor(color)
