@@ -92,7 +92,8 @@ internal static partial class PdfRedactionApplier {
             if (!TryGetFormXObject(objects, xObjects, invocation.Name, out PdfReference source, out PdfStream form) || form.DecodingFailed || !activeForms.Add(source.ObjectNumber)) continue;
             try {
                 int uses = invocations.Count(candidate => string.Equals(candidate.Name, invocation.Name, StringComparison.Ordinal));
-                bool copied = uses != 1 || IsSharedReference(CountIndirectReferenceUsage(objects), source);
+                Dictionary<int, int> referenceCounts = CountIndirectReferenceUsage(objects);
+                bool copied = uses != 1 || IsSharedReference(referenceCounts, source) || SharesFormResources(objects, form, referenceCounts);
                 PdfReference target = source;
                 if (copied && PdfObjectLookup.TryGet(objects, source, out PdfIndirectObject? original)) {
                     target = CloneIndirectObject(objects, source, original, ref nextObjectNumber);
@@ -128,6 +129,14 @@ internal static partial class PdfRedactionApplier {
             }
         }
         return ClearAlternateTextAroundInvocations(content, changedInvocations, ReadPropertyAlternateText(objects, resources), limits);
+    }
+
+    /// <summary>Whether another form lists its resources in the same objects, so the forms in them are painted there too.</summary>
+    private static bool SharesFormResources(Dictionary<int, PdfIndirectObject> objects, PdfStream form, Dictionary<int, int> referenceCounts) {
+        if (!form.Dictionary.Items.TryGetValue("Resources", out PdfObject? value)) return false;
+        if (value is PdfReference reference && IsSharedReference(referenceCounts, reference)) return true;
+        return ResolveDictionary(objects, value) is PdfDictionary resources && resources.Items.TryGetValue("XObject", out PdfObject? xObjects) &&
+            xObjects is PdfReference listed && IsSharedReference(referenceCounts, listed);
     }
 
     private static void StartPath(List<ImageContentOperand> args, ref int pathStart) { if (pathStart < 0 && args.Count > 0) pathStart = args[0].Start; }

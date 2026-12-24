@@ -44,7 +44,8 @@ public class PdfRedactionHiddenCopyTests {
             "<< /FT /Tx /T (Account) /V (HIDDENCOPY) /Kids [7 0 R 8 0 R] >>",
             "<< /Type /Annot /Subtype /Widget /Parent 6 0 R /Rect [70 660 200 680] /P 3 0 R >>",
             "<< /Type /Annot /Subtype /Widget /Parent 6 0 R /Rect [70 300 200 320] /P 3 0 R /AP << /N 9 0 R >> >>",
-            Stream("/Type /XObject /Subtype /Form /BBox [0 0 130 20] /Resources << /Font << /F1 4 0 R >> >>", "/Tx BMC BT /F1 12 Tf 2 5 Td (HIDDENCOPY) Tj ET EMC"));
+            Stream("/Type /XObject /Subtype /Form /BBox [0 0 130 20] /Resources << /Font << /F1 4 0 R >> /XObject << /Inner 10 0 R >> >>", "/Tx BMC BT /F1 12 Tf 2 5 Td (HIDDENCOPY) Tj ET EMC /Inner Do"),
+            Stream("/Type /XObject /Subtype /Form /BBox [0 0 130 20] /Resources << /Font << /F1 4 0 R >> >>", "BT /F1 12 Tf 2 5 Td (HIDDENCOPY) Tj ET"));
         PdfDocument document = PdfDocument.Load(source);
 
         PdfRedactionArea[] areas = { new PdfRedactionArea(1, 60, 650, 250, 40) };
@@ -56,6 +57,50 @@ public class PdfRedactionHiddenCopyTests {
         PdfFormField field = Assert.Single(PdfReadDocument.Open(output).FormFields);
         Assert.Equal("Account", field.Name);
         Assert.Single(field.Widgets);
+    }
+
+    [Fact]
+    public void UnnamedFieldSharedWithAnotherWidgetLosesItsValueThereToo() {
+        byte[] source = Build("/AcroForm << /Fields [6 0 R] >>", "/Annots [7 0 R 8 0 R]", "", "BT /F1 12 Tf 72 500 Td (Retained) Tj ET",
+            "<< /FT /Tx /V (HIDDENCOPY) /Kids [7 0 R 8 0 R] >>",
+            "<< /Type /Annot /Subtype /Widget /Parent 6 0 R /Rect [70 660 200 680] /P 3 0 R >>",
+            "<< /Type /Annot /Subtype /Widget /Parent 6 0 R /Rect [70 300 200 320] /P 3 0 R /AP << /N 9 0 R >> >>",
+            Stream("/Type /XObject /Subtype /Form /BBox [0 0 130 20] /Resources << /Font << /F1 4 0 R >> >>", "/Tx BMC BT /F1 12 Tf 2 5 Td (HIDDENCOPY) Tj ET EMC"));
+        PdfDocument document = PdfDocument.Load(source);
+
+        document.Redactions.Apply(new[] { new PdfRedactionArea(1, 60, 650, 250, 40) });
+
+        Assert.DoesNotContain("HIDDENCOPY", AllContent(document.ToBytes()), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void UnusedDrawnFontAndSoftMaskDoNotFailVerification() {
+        byte[] source = Build("", "", "/ExtGState << /G0 << /SMask << /S /Luminosity /G 7 0 R >> >> >> /Font << /F1 4 0 R /T3 6 0 R >>", "BT /F1 12 Tf 72 700 Td (HIDDENCOPY) Tj ET BT /F1 12 Tf 72 500 Td (Retained) Tj ET",
+            "<< /Type /Font /Subtype /Type3 /FontBBox [0 0 10 10] /FontMatrix [0.1 0 0 0.1 0 0] /FirstChar 65 /LastChar 65 /Widths [10] /Encoding << /Differences [65 /a] >> /CharProcs << /a 8 0 R >> /Resources << >> >>",
+            Stream("/Type /XObject /Subtype /Form /BBox [0 0 50 50] /Group << /S /Transparency /CS /DeviceGray >>", "0 0 40 40 re f"),
+            Stream("", "10 0 0 0 10 10 d1 0 0 10 10 re f"));
+        source = PdfEncoding.Latin1GetBytes(PdfEncoding.Latin1GetString(source).Replace("/Resources << /Font << /F1 4 0 R >> /ExtGState", "/Resources << /ExtGState"));
+        PdfDocument document = PdfDocument.Load(source);
+
+        PdfRedactionApplyResult result = document.Redactions.Apply(document.Redactions.Plan(new[] { new PdfRedactionArea(1, 60, 690, 250, 30) }));
+
+        Assert.True(result.IsVerified, result.Evidence.Summary);
+    }
+
+    [Fact]
+    public void FormInSharedResourcesGoesOnlyFromTheCoveredPlacement() {
+        const string form = "/Type /XObject /Subtype /Form /BBox [0 0 50 50]";
+        byte[] source = Build("", "", "/XObject << /A 6 0 R /C 7 0 R >>", "q 1 0 0 1 100 600 cm /A Do Q q 1 0 0 1 100 200 cm /C Do Q",
+            Stream(form + " /Resources 8 0 R", "/Inner Do"), Stream(form + " /Resources 8 0 R", "/Inner Do"),
+            "<< /Font << /F1 4 0 R >> /XObject << /Inner 9 0 R >> >>", Stream(form, "BT /F1 12 Tf 5 5 Td (HIDDENCOPY) Tj ET 0 0 40 40 re f"));
+        PdfDocument document = PdfDocument.Load(source);
+
+        document.Redactions.Apply(new[] { new PdfRedactionArea(1, 90, 590, 100, 70) });
+
+        PdfRedactionMatch[] kept = document.Redactions.Plan(new[] { new PdfRedactionArea(1, 90, 190, 100, 70) }).Matches.ToArray();
+        Assert.Contains(kept, static match => match.Kind == PdfRedactionMatchKind.VectorPath);
+        Assert.Contains(kept, static match => match.Kind == PdfRedactionMatchKind.TextBlock);
+        Assert.DoesNotContain(document.Redactions.Plan(new[] { new PdfRedactionArea(1, 90, 590, 100, 70) }).Matches, static match => match.Kind == PdfRedactionMatchKind.TextBlock);
     }
 
     [Fact]
@@ -155,6 +200,32 @@ public class PdfRedactionHiddenCopyTests {
     }
 
     [Fact]
+    public void SearchRefusesToLeaveUtf16TextInsideAnAttachedArchive() {
+        const string word = "\u79D8\u5BC6";
+        using var package = new MemoryStream();
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Create, leaveOpen: true))
+        using (var writer = new StreamWriter(archive.CreateEntry("note.txt").Open(), Encoding.Unicode)) writer.Write(word);
+        PdfDocument document = PdfDocument.Load(Build("/Names << /EmbeddedFiles << /Names [(a.zip) 6 0 R] >> >>", "", "", "BT /F1 12 Tf 72 700 Td (Retained) Tj ET",
+            "<< /Type /Filespec /F (a.zip) /EF << /F 7 0 R >> >>", Stream("/Type /EmbeddedFile", PdfEncoding.Latin1GetString(package.ToArray()))));
+
+        PdfRedactionPlan plan = document.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral(word));
+
+        Assert.Throws<InvalidOperationException>(() => document.Redactions.Apply(plan));
+    }
+
+    [Fact]
+    public void NestedPdfsInOrdinaryStreamsStopAtTheDepthLimit() {
+        string nested = PdfEncoding.Latin1GetString(Build("", "", "", "BT /F1 12 Tf 72 700 Td (Retained) Tj ET"));
+        for (int depth = 0; depth < 8; depth++) nested = PdfEncoding.Latin1GetString(Build("/Extra 6 0 R", "", "", "BT /F1 12 Tf 72 700 Td (Retained) Tj ET", Stream("", nested)));
+        PdfDocument document = PdfDocument.Load(Build("/Names << /EmbeddedFiles << /Names [(a.pdf) 6 0 R] >> >>", "", "", "BT /F1 12 Tf 72 700 Td (HIDDENCOPY) Tj ET",
+            "<< /Type /Filespec /F (a.pdf) /EF << /F 7 0 R >> >>", Stream("/Type /EmbeddedFile", nested)));
+
+        PdfRedactionPlan plan = document.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("HIDDENCOPY"));
+
+        Assert.Throws<InvalidOperationException>(() => document.Redactions.Apply(plan));
+    }
+
+    [Fact]
     public void SearchRefusesToLeaveTheTextInAnUnusedFormOfAnAttachedPdf() {
         string attached = PdfEncoding.Latin1GetString(Build("", "", "/XObject << /Fm 6 0 R >>", "BT /F1 12 Tf 72 700 Td (Retained) Tj ET",
             Stream("/Type /XObject /Subtype /Form /BBox [0 0 50 50] /Filter /ASCIIHexDecode", string.Concat("BT (HIDDENCOPY) Tj ET".Select(static c => ((int)c).ToString("X2"))) + ">")));
@@ -211,6 +282,15 @@ public class PdfRedactionHiddenCopyTests {
     public void ArtworkAroundAPrivacyMarkIsNotTakenForTheMark() {
         byte[] source = Build("", "", "", "0 600 612 192 re f");
         PdfRedactionPlan plan = PdfDocument.Load(source).Redactions.Plan(new[] { new PdfRedactionArea(1, 70, 695, 95, 16, "name", PdfRedactionAppearanceMode.FullLine) });
+
+        byte[] unchanged = source.Concat(new byte[] { (byte)'\n' }).ToArray();
+        Assert.False(PdfDocument.Load(unchanged).Redactions.VerifyAppliedPlan(plan, new PdfRedactionVerificationOptions()).IsVerified);
+    }
+
+    [Fact]
+    public void TheReviewedSourceItselfIsNeverVerified() {
+        byte[] source = Build("", "", "", "60 690 120 30 re f");
+        PdfRedactionPlan plan = PdfDocument.Load(source).Redactions.Plan(new[] { new PdfRedactionArea(1, 70, 690, 100, 30, "name", PdfRedactionAppearanceMode.QuantizedWidth) });
 
         Assert.False(PdfDocument.Load(source).Redactions.VerifyAppliedPlan(plan, new PdfRedactionVerificationOptions()).IsVerified);
     }

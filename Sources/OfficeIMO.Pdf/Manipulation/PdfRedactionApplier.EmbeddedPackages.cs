@@ -41,19 +41,21 @@ internal static partial class PdfRedactionApplier {
                 using Stream source = entry.Open();
                 byte[] content = OfficeArchiveSafety.ReadEntryBytes(source, entry.Length, allowed, cancellationToken: cancellationToken);
                 budget -= content.Length;
-                if (TextHolds(content) || Holds(content, depth + 1)) return true;
+                if (AttachedTextHolds(content, criteria) || Holds(content, depth + 1)) return true;
             }
             return false;
         }
 
-        bool TextHolds(byte[] content) {
-            string text = Encoding.UTF8.GetString(content);
-            if (SearchTextHolds(text, criteria)) return true;
-            // One word is often split between runs, so read the text without its markup as well.
-            return ContainsOrdinal(text, "<") && SearchTextHolds(System.Net.WebUtility.HtmlDecode(MarkupTags.Replace(text, string.Empty)), criteria);
+        // A package in an ordinary stream counts against the same depth and size as an attached one.
+        bool NestedPackageHolds(byte[] bytes, int depth) {
+            if (!StartsWith(bytes, "PK\u0003\u0004") && !StartsWith(bytes, "%PDF-")) return false;
+            budget -= bytes.Length;
+            if (budget < 0) throw new InvalidDataException("The attached PDF is too large to inspect.");
+            return Holds(bytes, depth + 1);
         }
 
         bool EmbeddedPdfHolds(byte[] bytes, int depth) {
+            bool NestedHolds(byte[] nested) => NestedPackageHolds(nested, depth);
             PdfReadDocument document = PdfReadDocument.Open(bytes, new PdfLoadOptions { Limits = limits }, cancellationToken);
             foreach (PdfReadPage page in document.Pages) {
                 if (SearchTextHolds(page.ExtractText(cancellationToken), criteria)) return true;
@@ -68,17 +70,27 @@ internal static partial class PdfRedactionApplier {
                 if (item.Value is not PdfStream stream || stream.Dictionary.Get<PdfName>("Type")?.Name is not ("EmbeddedFile" or "Metadata")) {
                     // Forms nothing paints and other streams can still hold the text.
                     if (SearchObjectHolds(document.Objects, item.Value, criteria, limits, fontStreams, visited, contentStream: contentStreams.Contains(item.ObjectNumber),
-                        followReferences: false, undecodable: undecodable, cancellationToken: cancellationToken)) return true;
+                        followReferences: false, undecodable: undecodable, cancellationToken: cancellationToken, nestedPackageHolds: NestedHolds)) return true;
                     continue;
                 }
                 if (HoldsString(stream.Dictionary, criteria, 0)) return true;
                 if (!StreamDecoder.TryDecode(stream, limits.MaxDecodedStreamBytes, out byte[] content, document.Objects)) { undecodable?.Invoke(); continue; }
                 budget -= content.Length;
                 if (budget < 0) throw new InvalidDataException("The attached PDF is too large to inspect.");
-                if (TextHolds(content) || Holds(content, depth + 1)) return true;
+                if (AttachedTextHolds(content, criteria) || Holds(content, depth + 1)) return true;
             }
             return false;
         }
+    }
+
+    private static bool AttachedTextHolds(byte[] content, PdfRedactionSearchCriteria[] criteria) {
+        if (Holds(Encoding.UTF8.GetString(content))) return true;
+        bool utf16 = content.Length > 1 && (content[0] == 0xFF && content[1] == 0xFE || content[0] == 0xFE && content[1] == 0xFF) || Array.IndexOf(content, (byte)0) >= 0;
+        return utf16 && (Holds(Encoding.Unicode.GetString(content)) || Holds(Encoding.BigEndianUnicode.GetString(content)));
+
+        // One word is often split between runs, so the text is read without its markup as well.
+        bool Holds(string text) => SearchTextHolds(text, criteria) ||
+            ContainsOrdinal(text, "<") && SearchTextHolds(System.Net.WebUtility.HtmlDecode(MarkupTags.Replace(text, string.Empty)), criteria);
     }
 
     private static bool StartsWith(byte[] data, string signature) {
@@ -104,7 +116,7 @@ internal static partial class PdfRedactionApplier {
             if (HoldsString(item.Value is PdfStream owner ? owner.Dictionary : item.Value, criteria, 0)) return true;
             if (item.Value is not PdfStream stream || stream.Dictionary.Get<PdfName>("Type")?.Name is not ("EmbeddedFile" or "Metadata") ||
                 !StreamDecoder.TryDecode(stream, limits.MaxDecodedStreamBytes, out byte[] content, document.Objects)) continue;
-            if (SearchTextHolds(Encoding.UTF8.GetString(content), criteria) || EmbeddedPackageHolds(content, criteria, limits, undecodable: null, cancellationToken)) return true;
+            if (AttachedTextHolds(content, criteria) || EmbeddedPackageHolds(content, criteria, limits, undecodable: null, cancellationToken)) return true;
         }
         return UnpaintedFormHolds(document, criteria, cancellationToken);
     }

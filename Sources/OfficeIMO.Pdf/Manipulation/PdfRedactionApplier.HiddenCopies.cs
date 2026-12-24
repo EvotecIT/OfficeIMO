@@ -60,12 +60,14 @@ internal static partial class PdfRedactionApplier {
             var chain = new List<PdfDictionary> { widget };
             while (chain.Count <= MaximumFormFieldDepth && ResolveDictionary(objects, chain[chain.Count - 1].Items.TryGetValue("Parent", out PdfObject? parentValue) ? parentValue : null) is PdfDictionary parent &&
                 !chain.Contains(parent)) chain.Add(parent);
-            int fieldIndex = Math.Max(0, chain.FindIndex(static node => node.Items.ContainsKey("T")));
+            int fieldIndex = chain.FindIndex(static node => node.Items.ContainsKey("T"));
+            // Without a name, the field is the outermost node that types or holds the value its widgets share.
+            if (fieldIndex < 0) fieldIndex = Math.Max(0, chain.FindLastIndex(static node => node.Items.ContainsKey("FT") || FieldValueKeys.Any(node.Items.ContainsKey)));
             PdfDictionary field = chain[fieldIndex];
             if (!visited.Add(field)) continue;
             string? fieldType = chain.Select(node => TryReadName(objects, node, "FT")).FirstOrDefault(static type => type is not null);
             var members = new List<PdfDictionary> { field };
-            CollectFieldMembers(objects, field, members, 0);
+            CollectFieldMembers(objects, field, members, 0, includeNamed: field.Items.ContainsKey("T"));
             foreach (PdfDictionary owner in members.Concat(chain.Skip(fieldIndex + 1))) {
                 foreach (string key in FieldValueKeys) owner.Items.Remove(key);
                 owner.Items.Remove("I");
@@ -117,12 +119,12 @@ internal static partial class PdfRedactionApplier {
         return true;
     }
 
-    private static void CollectFieldMembers(Dictionary<int, PdfIndirectObject> objects, PdfDictionary field, List<PdfDictionary> members, int depth) {
+    private static void CollectFieldMembers(Dictionary<int, PdfIndirectObject> objects, PdfDictionary field, List<PdfDictionary> members, int depth, bool includeNamed) {
         if (depth > MaximumFormFieldDepth || PdfObjectLookup.Resolve(objects, field.Items.TryGetValue("Kids", out PdfObject? value) ? value : null) is not PdfArray kids) return;
         foreach (PdfObject item in kids.Items) {
-            if (PdfObjectLookup.Resolve(objects, item) is not PdfDictionary kid || members.Contains(kid)) continue;
+            if (PdfObjectLookup.Resolve(objects, item) is not PdfDictionary kid || members.Contains(kid) || !includeNamed && kid.Items.ContainsKey("T")) continue;
             members.Add(kid);
-            CollectFieldMembers(objects, kid, members, depth + 1);
+            CollectFieldMembers(objects, kid, members, depth + 1, includeNamed);
         }
     }
 
@@ -302,9 +304,7 @@ internal static partial class PdfRedactionApplier {
                     dictionary.Items["SMask"] = new PdfName("None");
                     return dictionary;
                 });
-                Clear(owner, "Font", static (_, value) => value is PdfDictionary font && string.Equals(font.Get<PdfName>("Subtype")?.Name, "Type3", StringComparison.Ordinal), static _ => new PdfDictionary {
-                    Items = { ["Type"] = new PdfName("Font"), ["Subtype"] = new PdfName("Type1"), ["BaseFont"] = new PdfName("Helvetica") }
-                });
+                Clear(owner, "Font", static (_, value) => value is PdfDictionary font && string.Equals(font.Get<PdfName>("Subtype")?.Name, "Type3", StringComparison.Ordinal), static _ => CreateClearedFont());
             }
         }
         return changed;
@@ -324,6 +324,14 @@ internal static partial class PdfRedactionApplier {
             }
         }
     }
+
+    private static PdfDictionary CreateClearedFont() => new() {
+        Items = { ["Type"] = new PdfName("Font"), ["Subtype"] = new PdfName("Type1"), ["BaseFont"] = new PdfName("Helvetica") }
+    };
+
+    /// <summary>Whether a font is exactly what <see cref="ClearUnusedDrawingResources"/> leaves in place of a drawn one.</summary>
+    internal static bool IsClearedFont(PdfDictionary font) => font.Items.Count == 3 && font.Get<PdfName>("Type")?.Name == "Font" &&
+        font.Get<PdfName>("Subtype")?.Name == "Type1" && font.Get<PdfName>("BaseFont")?.Name == "Helvetica";
 
     private static void CollectPaintedResources(string content, PdfReadLimits limits, HashSet<string> used) {
         var saved = new Stack<(string? Fill, string? Stroke, string? Font, string[] States)>();

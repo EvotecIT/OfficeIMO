@@ -83,7 +83,7 @@ internal static partial class PdfRedactionApplier {
                     (contentStreams.Contains(item.ObjectNumber) || selectedStream.Dictionary.Get<PdfName>("Subtype")?.Name == "Form")) inspected = selectedStream.Dictionary;
                 bool undecodable = false;
                 bool holds = SearchObjectHolds(current.Objects, inspected, criteria, current.ReadOptions.Limits, fontStreams, visited, excluded,
-                    contentStreams.Contains(item.ObjectNumber), followReferences: false, () => undecodable = true, cancellationToken);
+                    contentStreams.Contains(item.ObjectNumber), followReferences: false, () => undecodable = true, cancellationToken: cancellationToken);
                 if (undecodable)
                     issues.Add(new PdfRedactionVerificationIssue("SearchResidue", "UndecodableStream", "A retained PDF stream cannot be decoded, so searched text cannot be proven absent."));
                 if (holds) {
@@ -181,7 +181,8 @@ internal static partial class PdfRedactionApplier {
 
     /// <summary>Checks data recursively, resolving references only when explicitly reached, with stream decoding bounded by the reader limits.</summary>
     private static bool SearchObjectHolds(Dictionary<int, PdfIndirectObject> objects, PdfObject? value, PdfRedactionSearchCriteria[] criteria,
-        PdfReadLimits limits, PdfRedactionFontStreams fontStreams, HashSet<PdfObject> visited, HashSet<PdfObject>? excluded = null, bool contentStream = false, bool followReferences = true, Action? undecodable = null, CancellationToken cancellationToken = default) {
+        PdfReadLimits limits, PdfRedactionFontStreams fontStreams, HashSet<PdfObject> visited, HashSet<PdfObject>? excluded = null, bool contentStream = false, bool followReferences = true, Action? undecodable = null,
+        Func<byte[], bool>? nestedPackageHolds = null, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         if (!followReferences && value is PdfReference) return false;
         value = PdfObjectLookup.Resolve(objects, value);
@@ -236,13 +237,13 @@ internal static partial class PdfRedactionApplier {
             found |= SearchTextHolds(text, criteria);
             if (found && !CollectingEvidence()) return true;
             return PdfRedactionVerification.ContainsSearchedPdfString(bytes, criteria, cancellationToken) ||
-                EmbeddedPackageHolds(bytes, criteria, limits, undecodable, cancellationToken) || found;
+                (nestedPackageHolds?.Invoke(bytes) ?? EmbeddedPackageHolds(bytes, criteria, limits, undecodable, cancellationToken)) || found;
         }
 
         bool CollectingEvidence() => criteria.Any(static criterion => criterion.OnEntity != null);
 
         bool ChildHolds(PdfObject? child) => SearchObjectHolds(objects, child, criteria, limits, fontStreams, visited, excluded,
-            cancellationToken: cancellationToken, followReferences: followReferences, undecodable: undecodable);
+            cancellationToken: cancellationToken, followReferences: followReferences, undecodable: undecodable, nestedPackageHolds: nestedPackageHolds);
 
         bool ChildrenHold(IEnumerable<PdfObject> children) {
             // The entire metadata holder is removed. Record every scheme in it during planning.

@@ -27,6 +27,7 @@ internal static partial class PdfRedactionApplier {
     private static readonly string[] CaptionKeys = { "CA", "RC", "AC" };
     private static readonly Regex XmlTag = new Regex("<[^>]*>", RegexOptions.CultureInvariant, RegexTimeout);
     private const int MaximumFormFieldDepth = 128;
+    private const int MaximumAppearanceForms = 256;
 
     /// <summary>
     /// Finds the fields holding searched text on the pages in scope. A value is shared by every widget of its
@@ -298,7 +299,9 @@ internal static partial class PdfRedactionApplier {
         }
     }
 
-    private static PdfReference StripAppearanceText(Dictionary<int, PdfIndirectObject> objects, PdfStream stream, PdfReadLimits limits, ref int number) {
+    private static PdfReference StripAppearanceText(Dictionary<int, PdfIndirectObject> objects, PdfStream stream, PdfReadLimits limits, ref int number, Dictionary<PdfStream, PdfReference>? stripped = null) {
+        stripped ??= new Dictionary<PdfStream, PdfReference>();
+        if (stripped.TryGetValue(stream, out PdfReference? existing)) return existing;
         if (!TryDecodeContent(stream, objects, limits, out string content)) {
             // Unreadable appearance: draw nothing rather than risk showing the old value.
             content = string.Empty;
@@ -311,8 +314,23 @@ internal static partial class PdfRedactionApplier {
         }
         builder.Append(content, cursor, content.Length - cursor);
         int objectNumber = number++;
-        objects[objectNumber] = new PdfIndirectObject(objectNumber, 0, new PdfStream(CleanStreamDictionary(stream.Dictionary), PdfEncoding.Latin1GetBytes(builder.ToString())));
-        return new PdfReference(objectNumber, 0);
+        var reference = new PdfReference(objectNumber, 0);
+        stripped[stream] = reference;
+        PdfDictionary dictionary = CleanStreamDictionary(stream.Dictionary);
+        // An appearance can leave the drawing of its text to a form it paints.
+        if (ResolveDictionary(objects, dictionary.Items.TryGetValue("Resources", out PdfObject? own) ? own : null) is PdfDictionary resources &&
+            ResolveDictionary(objects, resources.Items.TryGetValue("XObject", out PdfObject? value) ? value : null) is PdfDictionary xObjects) {
+            resources = CloneDictionary(resources);
+            xObjects = CloneDictionary(xObjects);
+            foreach (KeyValuePair<string, PdfObject> entry in xObjects.Items.ToArray()) {
+                if (PdfObjectLookup.Resolve(objects, entry.Value) is not PdfStream form || !string.Equals(form.Dictionary.Get<PdfName>("Subtype")?.Name, "Form", StringComparison.Ordinal)) continue;
+                xObjects.Items[entry.Key] = stripped.Count > MaximumAppearanceForms ? PdfNull.Instance : StripAppearanceText(objects, form, limits, ref number, stripped);
+            }
+            resources.Items["XObject"] = xObjects;
+            dictionary.Items["Resources"] = resources;
+        }
+        objects[objectNumber] = new PdfIndirectObject(objectNumber, 0, new PdfStream(dictionary, PdfEncoding.Latin1GetBytes(builder.ToString())));
+        return reference;
     }
 
     /// <summary>The full name of the field a widget belongs to, which survives the renumbering a rewrite does.</summary>

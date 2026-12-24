@@ -160,6 +160,13 @@ internal static partial class PdfRedactionVerification {
                 "The original redaction plan was blocked and cannot provide redaction proof." +
                 (string.IsNullOrWhiteSpace(detail) ? string.Empty : " " + detail)));
         }
+        if (reviewedPlan.Areas.Count > 0 && reviewedPlan.MatchesSource(redactedPdf)) {
+            // The file's own artwork can look like a redaction mark, so residual content alone can't tell.
+            issues.Add(new PdfRedactionVerificationIssue(
+                "RedactionPlanNotApplied",
+                "ReviewedSource",
+                "The verified file is the reviewed source itself. The redaction plan has not been applied to it."));
+        }
         int? reviewedPageCount = reviewedPlan.Preflight.UncheckedDocumentInfo?.PageCount;
         int? rewrittenPageCount = rewrittenPreflight.UncheckedDocumentInfo?.PageCount;
         bool pageIdentityMatches = true;

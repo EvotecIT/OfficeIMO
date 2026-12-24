@@ -72,7 +72,15 @@ public sealed partial class PdfRedactionPlan {
             if (annotation.HasReadableRectangle &&
                 IntersectsReviewedUnderlay(pageAreas, annotation.X1, annotation.Y1, annotation.Width, annotation.Height)) continue;
             if (affectedFields.Count > 0 && annotation.SourceDictionary is PdfDictionary widget &&
-                affectedFields.Contains(PdfRedactionApplier.GetFieldName(document.Objects, widget))) continue;
+                affectedFields.Contains(PdfRedactionApplier.GetFieldName(document.Objects, widget))) {
+                // Its value and appearance may change, but not where it is or how it behaves.
+                identity.Append("|W:").Append(FormatIdentityNumber(annotation.X1))
+                    .Append(',').Append(FormatIdentityNumber(annotation.Y1))
+                    .Append(',').Append(FormatIdentityNumber(annotation.X2))
+                    .Append(',').Append(FormatIdentityNumber(annotation.Y2))
+                    .Append(':').Append(annotation.Flags?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "null");
+                continue;
+            }
             // Carrying the searched text takes it out of the kept set wherever it sits.
             if (PdfRedactionApplier.CarriesSearchedText(document.Objects, page.ObjectNumber, annotation, pageAreas, document.ReadOptions.Limits)) continue;
 
