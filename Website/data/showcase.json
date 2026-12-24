@@ -9486,6 +9486,930 @@
         "csharp",
         "powershell"
       ]
+    },
+    {
+      "id": "template-invoice",
+      "format": "Word",
+      "format_id": "word",
+      "operations": [
+        "create",
+        "convert"
+      ],
+      "operation_tags": "create convert",
+      "tags": "dotnet csharp word template create convert",
+      "badge_tags": [
+        "Create",
+        "Convert"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/template-invoice/preview.png",
+      "image_width": 795,
+      "image_height": 1123,
+      "image_alt": "Filled Word example: Invoice template",
+      "title": "Invoice template",
+      "description": "A plain one-page Word invoice with items, tax, total and payment details. Download the blank DOCX to edit, or fill it with your data in C#.",
+      "input": "Client, invoice lines, tax and payment details",
+      "output": "DOCX + PDF",
+      "proof": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review.",
+      "limit": "Fields are Word merge fields, so a field without a value stays visible as «Name». The template text is in English.",
+      "artifact_url": "/downloads/showcase/workflows/template-invoice/template.docx",
+      "artifact_label": "Download blank DOCX",
+      "evidence_url": "/downloads/showcase/workflows/template-invoice/preview.png",
+      "evidence_label": "Preview invoice template",
+      "source_url": "/downloads/showcase/workflows/template-invoice/InvoiceTemplate.cs.txt",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Templates/InvoiceTemplate.cs",
+      "guide_url": "/docs/word/",
+      "api_url": "/api/word/",
+      "generator_switch": "--showcase-workflows",
+      "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-invoice",
+      "downloads": [
+        {
+          "label": "Blank DOCX template",
+          "url": "/downloads/showcase/workflows/template-invoice/template.docx"
+        },
+        {
+          "label": "DOCX",
+          "url": "/downloads/showcase/workflows/template-invoice/example.docx"
+        },
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/template-invoice/preview.pdf"
+        },
+        {
+          "label": "PNG",
+          "url": "/downloads/showcase/workflows/template-invoice/preview.png"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/template-invoice/preview.png",
+          "label": "Page 1",
+          "width": 795,
+          "height": 1123
+        }
+      ],
+      "walkthrough_url": "/showcase/template-invoice/",
+      "walkthrough": {
+        "use_case": "Send the same clean invoice every time, whether you type it in Word or fill it from your own records.",
+        "steps": [
+          {
+            "title": "Start from the blank template",
+            "body": "Download template.docx and type over the «Name» fields in Word, or run the example to build the same file. It has fields for the client, dates, invoice lines, tax and payment details."
+          },
+          {
+            "title": "Fill the table rows",
+            "body": "WordMailMerge.ExecuteTableRows repeats the row of fields once for each invoice line."
+          },
+          {
+            "title": "Fill the rest and save",
+            "body": "Pass the dictionary to WordMailMerge.Execute, save example.docx and export it to PDF when you need a copy to send."
+          }
+        ],
+        "adapt": "Calculate the subtotal, tax and total before you fill them in; the template prints the values it receives. Add the details your country requires on an invoice. The page layout is shared by the Word templates and lives in WordTemplateLayout.cs in the same folder of the repository.",
+        "related": [
+          "template-quote",
+          "template-expense-claim"
+        ]
+      },
+      "search_text": "Invoice template A plain one-page Word invoice with items, tax, total and payment details. Download the blank DOCX to edit, or fill it with your data in C#. Word walkthrough code sample blank template Client, invoice lines, tax and payment details .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ]
+    },
+    {
+      "id": "template-quote",
+      "format": "Word",
+      "format_id": "word",
+      "operations": [
+        "create",
+        "convert"
+      ],
+      "operation_tags": "create convert",
+      "tags": "dotnet csharp word template create convert",
+      "badge_tags": [
+        "Create",
+        "Convert"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/template-quote/preview.png",
+      "image_width": 795,
+      "image_height": 1123,
+      "image_alt": "Filled Word example: Quote template",
+      "title": "Quote template",
+      "description": "A Word quote with priced items, terms and a place to sign. Download the blank DOCX to edit, or fill it with your data in C#.",
+      "input": "Client, priced items, terms and validity",
+      "output": "DOCX + PDF",
+      "proof": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review.",
+      "limit": "Fields are Word merge fields, so a field without a value stays visible as «Name». The template text is in English.",
+      "artifact_url": "/downloads/showcase/workflows/template-quote/template.docx",
+      "artifact_label": "Download blank DOCX",
+      "evidence_url": "/downloads/showcase/workflows/template-quote/preview.png",
+      "evidence_label": "Preview quote template",
+      "source_url": "/downloads/showcase/workflows/template-quote/QuoteTemplate.cs.txt",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Templates/QuoteTemplate.cs",
+      "guide_url": "/docs/word/",
+      "api_url": "/api/word/",
+      "generator_switch": "--showcase-workflows",
+      "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-quote",
+      "downloads": [
+        {
+          "label": "Blank DOCX template",
+          "url": "/downloads/showcase/workflows/template-quote/template.docx"
+        },
+        {
+          "label": "DOCX",
+          "url": "/downloads/showcase/workflows/template-quote/example.docx"
+        },
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/template-quote/preview.pdf"
+        },
+        {
+          "label": "PNG",
+          "url": "/downloads/showcase/workflows/template-quote/preview.png"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/template-quote/preview.png",
+          "label": "Page 1",
+          "width": 795,
+          "height": 1123
+        }
+      ],
+      "walkthrough_url": "/showcase/template-quote/",
+      "walkthrough": {
+        "use_case": "Answer a request with a price, what it covers and until when it holds, and let the client sign the same page.",
+        "steps": [
+          {
+            "title": "Start from the blank template",
+            "body": "Download template.docx and type over the «Name» fields in Word, or run the example to build the same file. It has fields for the client, the offer, priced items, terms and signatures."
+          },
+          {
+            "title": "Fill the table rows",
+            "body": "WordMailMerge.ExecuteTableRows repeats the row of fields once for each priced item."
+          },
+          {
+            "title": "Fill the rest and save",
+            "body": "Pass the dictionary to WordMailMerge.Execute, save example.docx and export it to PDF when you need a copy to send."
+          }
+        ],
+        "adapt": "Keep the terms short and check them with whoever approves your contracts. The signature lines are for ink; the example does not add a digital signature. The page layout is shared by the Word templates and lives in WordTemplateLayout.cs in the same folder of the repository.",
+        "related": [
+          "template-invoice",
+          "word-renewal-proposal"
+        ]
+      },
+      "search_text": "Quote template A Word quote with priced items, terms and a place to sign. Download the blank DOCX to edit, or fill it with your data in C#. Word walkthrough code sample blank template Client, priced items, terms and validity .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ]
+    },
+    {
+      "id": "template-letter",
+      "format": "Word",
+      "format_id": "word",
+      "operations": [
+        "create",
+        "convert"
+      ],
+      "operation_tags": "create convert",
+      "tags": "dotnet csharp word template create convert",
+      "badge_tags": [
+        "Create",
+        "Convert"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/template-letter/preview.png",
+      "image_width": 795,
+      "image_height": 1123,
+      "image_alt": "Filled Word example: Business letter template",
+      "title": "Business letter template",
+      "description": "A simple one-page Word business letter with your contact details at the top. Download the blank DOCX to edit, or fill it with your data in C#.",
+      "input": "Sender, recipient, subject and message",
+      "output": "DOCX + PDF",
+      "proof": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review.",
+      "limit": "Fields are Word merge fields, so a field without a value stays visible as «Name». The template text is in English.",
+      "artifact_url": "/downloads/showcase/workflows/template-letter/template.docx",
+      "artifact_label": "Download blank DOCX",
+      "evidence_url": "/downloads/showcase/workflows/template-letter/preview.png",
+      "evidence_label": "Preview business letter template",
+      "source_url": "/downloads/showcase/workflows/template-letter/LetterTemplate.cs.txt",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Templates/LetterTemplate.cs",
+      "guide_url": "/docs/word/",
+      "api_url": "/api/word/",
+      "generator_switch": "--showcase-workflows",
+      "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-letter",
+      "downloads": [
+        {
+          "label": "Blank DOCX template",
+          "url": "/downloads/showcase/workflows/template-letter/template.docx"
+        },
+        {
+          "label": "DOCX",
+          "url": "/downloads/showcase/workflows/template-letter/example.docx"
+        },
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/template-letter/preview.pdf"
+        },
+        {
+          "label": "PNG",
+          "url": "/downloads/showcase/workflows/template-letter/preview.png"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/template-letter/preview.png",
+          "label": "Page 1",
+          "width": 795,
+          "height": 1123
+        }
+      ],
+      "walkthrough_url": "/showcase/template-letter/",
+      "walkthrough": {
+        "use_case": "Write one letter by hand, or send the same letter to many people with their own details.",
+        "steps": [
+          {
+            "title": "Start from the blank template",
+            "body": "Download template.docx and type over the «Name» fields in Word, or run the example to build the same file. It has fields for the sender, the recipient, the subject and the message."
+          },
+          {
+            "title": "Collect the values",
+            "body": "Put the text in a dictionary with one entry for each field name."
+          },
+          {
+            "title": "Fill the rest and save",
+            "body": "Pass the dictionary to WordMailMerge.Execute, save example.docx and export it to PDF when you need a copy to send."
+          }
+        ],
+        "adapt": "Loop over your recipients and save one file for each to send the letter to many people. The page layout is shared by the Word templates and lives in WordTemplateLayout.cs in the same folder of the repository.",
+        "related": [
+          "template-invoice",
+          "opendocument-client-letter"
+        ]
+      },
+      "search_text": "Business letter template A simple one-page Word business letter with your contact details at the top. Download the blank DOCX to edit, or fill it with your data in C#. Word walkthrough code sample blank template Sender, recipient, subject and message .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ]
+    },
+    {
+      "id": "template-cv",
+      "format": "Word",
+      "format_id": "word",
+      "operations": [
+        "create",
+        "convert"
+      ],
+      "operation_tags": "create convert",
+      "tags": "dotnet csharp word template create convert",
+      "badge_tags": [
+        "Create",
+        "Convert"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/template-cv/preview.png",
+      "image_width": 795,
+      "image_height": 1123,
+      "image_alt": "Filled Word example: CV template",
+      "title": "CV template",
+      "description": "A one-page Word CV with a profile, experience, education and skills. Download the blank DOCX to edit, or fill it with your data in C#.",
+      "input": "Profile, jobs, education and skills",
+      "output": "DOCX + PDF",
+      "proof": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review.",
+      "limit": "Fields are Word merge fields, so a field without a value stays visible as «Name». The template text is in English.",
+      "artifact_url": "/downloads/showcase/workflows/template-cv/template.docx",
+      "artifact_label": "Download blank DOCX",
+      "evidence_url": "/downloads/showcase/workflows/template-cv/preview.png",
+      "evidence_label": "Preview CV template",
+      "source_url": "/downloads/showcase/workflows/template-cv/CvTemplate.cs.txt",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Templates/CvTemplate.cs",
+      "guide_url": "/docs/word/",
+      "api_url": "/api/word/",
+      "generator_switch": "--showcase-workflows",
+      "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-cv",
+      "downloads": [
+        {
+          "label": "Blank DOCX template",
+          "url": "/downloads/showcase/workflows/template-cv/template.docx"
+        },
+        {
+          "label": "DOCX",
+          "url": "/downloads/showcase/workflows/template-cv/example.docx"
+        },
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/template-cv/preview.pdf"
+        },
+        {
+          "label": "PNG",
+          "url": "/downloads/showcase/workflows/template-cv/preview.png"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/template-cv/preview.png",
+          "label": "Page 1",
+          "width": 795,
+          "height": 1123
+        }
+      ],
+      "walkthrough_url": "/showcase/template-cv/",
+      "walkthrough": {
+        "use_case": "Keep one clear layout and update the facts, or produce CVs in the same style for a whole team.",
+        "steps": [
+          {
+            "title": "Start from the blank template",
+            "body": "Download template.docx and type over the «Name» fields in Word, or run the example to build the same file. It has fields for your profile, jobs, education and skills."
+          },
+          {
+            "title": "Fill the table rows",
+            "body": "WordMailMerge.ExecuteTableRows repeats the entry rows once for each job and each course."
+          },
+          {
+            "title": "Fill the rest and save",
+            "body": "Pass the dictionary to WordMailMerge.Execute, save example.docx and export it to PDF when you need a copy to send."
+          }
+        ],
+        "adapt": "Remove a section you do not need together with its heading. A longer history continues on a second page. The page layout is shared by the Word templates and lives in WordTemplateLayout.cs in the same folder of the repository.",
+        "related": [
+          "template-letter",
+          "word-onboarding-checklist"
+        ]
+      },
+      "search_text": "CV template A one-page Word CV with a profile, experience, education and skills. Download the blank DOCX to edit, or fill it with your data in C#. Word walkthrough code sample blank template Profile, jobs, education and skills .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ]
+    },
+    {
+      "id": "template-meeting-minutes",
+      "format": "Word",
+      "format_id": "word",
+      "operations": [
+        "create",
+        "convert"
+      ],
+      "operation_tags": "create convert",
+      "tags": "dotnet csharp word template create convert",
+      "badge_tags": [
+        "Create",
+        "Convert"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/template-meeting-minutes/preview.png",
+      "image_width": 795,
+      "image_height": 1123,
+      "image_alt": "Filled Word example: Meeting minutes template",
+      "title": "Meeting minutes template",
+      "description": "Word meeting minutes with topics, decisions and who does what by when. Download the blank DOCX to edit, or fill it with your data in C#.",
+      "input": "Topics, decisions, tasks, people and dates",
+      "output": "DOCX + PDF",
+      "proof": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review.",
+      "limit": "Fields are Word merge fields, so a field without a value stays visible as «Name». The template text is in English.",
+      "artifact_url": "/downloads/showcase/workflows/template-meeting-minutes/template.docx",
+      "artifact_label": "Download blank DOCX",
+      "evidence_url": "/downloads/showcase/workflows/template-meeting-minutes/preview.png",
+      "evidence_label": "Preview meeting minutes template",
+      "source_url": "/downloads/showcase/workflows/template-meeting-minutes/MinutesTemplate.cs.txt",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Templates/MinutesTemplate.cs",
+      "guide_url": "/docs/word/",
+      "api_url": "/api/word/",
+      "generator_switch": "--showcase-workflows",
+      "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-meeting-minutes",
+      "downloads": [
+        {
+          "label": "Blank DOCX template",
+          "url": "/downloads/showcase/workflows/template-meeting-minutes/template.docx"
+        },
+        {
+          "label": "DOCX",
+          "url": "/downloads/showcase/workflows/template-meeting-minutes/example.docx"
+        },
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/template-meeting-minutes/preview.pdf"
+        },
+        {
+          "label": "PNG",
+          "url": "/downloads/showcase/workflows/template-meeting-minutes/preview.png"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/template-meeting-minutes/preview.png",
+          "label": "Page 1",
+          "width": 795,
+          "height": 1123
+        }
+      ],
+      "walkthrough_url": "/showcase/template-meeting-minutes/",
+      "walkthrough": {
+        "use_case": "Record what was decided and who follows up, on one page people will read.",
+        "steps": [
+          {
+            "title": "Start from the blank template",
+            "body": "Download template.docx and type over the «Name» fields in Word, or run the example to build the same file. It has fields for the meeting, the topics and decisions, and the tasks."
+          },
+          {
+            "title": "Fill the table rows",
+            "body": "WordMailMerge.ExecuteTableRows repeats the rows for topics and for tasks, each from its own list."
+          },
+          {
+            "title": "Fill the rest and save",
+            "body": "Pass the dictionary to WordMailMerge.Execute, save example.docx and export it to PDF when you need a copy to send."
+          }
+        ],
+        "adapt": "Fill the tasks from your task tracker to keep names and dates the same in both places. The page layout is shared by the Word templates and lives in WordTemplateLayout.cs in the same folder of the repository.",
+        "related": [
+          "word-meeting-minutes",
+          "template-project-report"
+        ]
+      },
+      "search_text": "Meeting minutes template Word meeting minutes with topics, decisions and who does what by when. Download the blank DOCX to edit, or fill it with your data in C#. Word walkthrough code sample blank template Topics, decisions, tasks, people and dates .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ]
+    },
+    {
+      "id": "template-project-report",
+      "format": "Word",
+      "format_id": "word",
+      "operations": [
+        "create",
+        "convert"
+      ],
+      "operation_tags": "create convert",
+      "tags": "dotnet csharp word template create convert",
+      "badge_tags": [
+        "Create",
+        "Convert"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/template-project-report/preview.png",
+      "image_width": 795,
+      "image_height": 1123,
+      "image_alt": "Filled Word example: Project report template",
+      "title": "Project report template",
+      "description": "A one-page Word status report with milestones, risks and decisions needed. Download the blank DOCX to edit, or fill it with your data in C#.",
+      "input": "Status, milestones, risks and decisions",
+      "output": "DOCX + PDF",
+      "proof": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review.",
+      "limit": "Fields are Word merge fields, so a field without a value stays visible as «Name». The template text is in English.",
+      "artifact_url": "/downloads/showcase/workflows/template-project-report/template.docx",
+      "artifact_label": "Download blank DOCX",
+      "evidence_url": "/downloads/showcase/workflows/template-project-report/preview.png",
+      "evidence_label": "Preview project report template",
+      "source_url": "/downloads/showcase/workflows/template-project-report/ProjectReportTemplate.cs.txt",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Templates/ProjectReportTemplate.cs",
+      "guide_url": "/docs/word/",
+      "api_url": "/api/word/",
+      "generator_switch": "--showcase-workflows",
+      "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-project-report",
+      "downloads": [
+        {
+          "label": "Blank DOCX template",
+          "url": "/downloads/showcase/workflows/template-project-report/template.docx"
+        },
+        {
+          "label": "DOCX",
+          "url": "/downloads/showcase/workflows/template-project-report/example.docx"
+        },
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/template-project-report/preview.pdf"
+        },
+        {
+          "label": "PNG",
+          "url": "/downloads/showcase/workflows/template-project-report/preview.png"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/template-project-report/preview.png",
+          "label": "Page 1",
+          "width": 795,
+          "height": 1123
+        }
+      ],
+      "walkthrough_url": "/showcase/template-project-report/",
+      "walkthrough": {
+        "use_case": "Give everyone the same short view of a project each week or month: where it stands and what it needs.",
+        "steps": [
+          {
+            "title": "Start from the blank template",
+            "body": "Download template.docx and type over the «Name» fields in Word, or run the example to build the same file. It has fields for the summary, milestones, risks and the decisions you need."
+          },
+          {
+            "title": "Fill the table rows",
+            "body": "WordMailMerge.ExecuteTableRows repeats the milestone and risk rows from your own lists."
+          },
+          {
+            "title": "Fill the rest and save",
+            "body": "Pass the dictionary to WordMailMerge.Execute, save example.docx and export it to PDF when you need a copy to send."
+          }
+        ],
+        "adapt": "Fill the milestones from your plan and write the summary by hand. A number alone rarely tells the reader what to decide. The page layout is shared by the Word templates and lives in WordTemplateLayout.cs in the same folder of the repository.",
+        "related": [
+          "template-meeting-minutes",
+          "powerpoint-project-roadmap"
+        ]
+      },
+      "search_text": "Project report template A one-page Word status report with milestones, risks and decisions needed. Download the blank DOCX to edit, or fill it with your data in C#. Word walkthrough code sample blank template Status, milestones, risks and decisions .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ]
+    },
+    {
+      "id": "template-timesheet",
+      "format": "Excel",
+      "format_id": "excel",
+      "operations": [
+        "create",
+        "render"
+      ],
+      "operation_tags": "create render",
+      "tags": "dotnet csharp excel template create render",
+      "badge_tags": [
+        "Create",
+        "Render"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/template-timesheet/preview.png",
+      "image_width": 752,
+      "image_height": 370,
+      "image_alt": "Filled Excel example: Timesheet template",
+      "title": "Timesheet template",
+      "description": "An Excel timesheet that adds up hours for each project and compares them with a target. Download the blank XLSX, or fill it with your data in C#.",
+      "input": "Person, dates, projects and hours",
+      "output": "XLSX + PDF",
+      "proof": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export.",
+      "limit": "Markers that have no value stay in the cell as {{Name}}. The template text is in English.",
+      "artifact_url": "/downloads/showcase/workflows/template-timesheet/template.xlsx",
+      "artifact_label": "Download blank XLSX",
+      "evidence_url": "/downloads/showcase/workflows/template-timesheet/preview.png",
+      "evidence_label": "Preview timesheet template",
+      "source_url": "/downloads/showcase/workflows/template-timesheet/TimesheetTemplate.cs.txt",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Templates/TimesheetTemplate.cs",
+      "guide_url": "/docs/excel/",
+      "api_url": "/api/excel/",
+      "generator_switch": "--showcase-workflows",
+      "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-timesheet",
+      "downloads": [
+        {
+          "label": "Blank XLSX template",
+          "url": "/downloads/showcase/workflows/template-timesheet/template.xlsx"
+        },
+        {
+          "label": "XLSX",
+          "url": "/downloads/showcase/workflows/template-timesheet/example.xlsx"
+        },
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/template-timesheet/preview.pdf"
+        },
+        {
+          "label": "PNG",
+          "url": "/downloads/showcase/workflows/template-timesheet/preview.png"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/template-timesheet/preview.png",
+          "label": "Generated worksheet",
+          "width": 752,
+          "height": 370
+        }
+      ],
+      "walkthrough_url": "/showcase/template-timesheet/",
+      "walkthrough": {
+        "use_case": "Collect hours in a workbook that adds itself up, by hand or from a time tracker.",
+        "steps": [
+          {
+            "title": "Start from the blank template",
+            "body": "Download template.xlsx and replace the {{Name}} markers in Excel, or run the example to build the same file. It has one table for the entries, with the totals above it."
+          },
+          {
+            "title": "Fill the table rows",
+            "body": "WorkbookTemplateLayout.Fill calls ApplyTemplateRows, which repeats the row of markers once for each entry, and the Excel table grows with it."
+          },
+          {
+            "title": "Fill the rest and save",
+            "body": "ApplyTemplate replaces the remaining markers. Numbers and dates stay real values, so the totals above the table calculate."
+          }
+        ],
+        "adapt": "Add a column to WorkbookTemplateLayout for a cost centre or a rate. The totals follow the table when rows are added. The page layout is shared by the Excel templates and lives in WorkbookTemplateLayout.cs in the same folder of the repository.",
+        "related": [
+          "template-expense-claim",
+          "excel-workforce-rota"
+        ]
+      },
+      "search_text": "Timesheet template An Excel timesheet that adds up hours for each project and compares them with a target. Download the blank XLSX, or fill it with your data in C#. Excel walkthrough code sample blank template Person, dates, projects and hours .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ]
+    },
+    {
+      "id": "template-budget",
+      "format": "Excel",
+      "format_id": "excel",
+      "operations": [
+        "create",
+        "render"
+      ],
+      "operation_tags": "create render",
+      "tags": "dotnet csharp excel template create render",
+      "badge_tags": [
+        "Create",
+        "Render"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/template-budget/preview.png",
+      "image_width": 912,
+      "image_height": 350,
+      "image_alt": "Filled Excel example: Budget template",
+      "title": "Budget template",
+      "description": "An Excel budget with planned and actual amounts and what is left. Download the blank XLSX, or fill it with your data in C#.",
+      "input": "Categories, planned and actual amounts",
+      "output": "XLSX + PDF",
+      "proof": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export.",
+      "limit": "Markers that have no value stay in the cell as {{Name}}. The template text is in English.",
+      "artifact_url": "/downloads/showcase/workflows/template-budget/template.xlsx",
+      "artifact_label": "Download blank XLSX",
+      "evidence_url": "/downloads/showcase/workflows/template-budget/preview.png",
+      "evidence_label": "Preview budget template",
+      "source_url": "/downloads/showcase/workflows/template-budget/BudgetTemplate.cs.txt",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Templates/BudgetTemplate.cs",
+      "guide_url": "/docs/excel/",
+      "api_url": "/api/excel/",
+      "generator_switch": "--showcase-workflows",
+      "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-budget",
+      "downloads": [
+        {
+          "label": "Blank XLSX template",
+          "url": "/downloads/showcase/workflows/template-budget/template.xlsx"
+        },
+        {
+          "label": "XLSX",
+          "url": "/downloads/showcase/workflows/template-budget/example.xlsx"
+        },
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/template-budget/preview.pdf"
+        },
+        {
+          "label": "PNG",
+          "url": "/downloads/showcase/workflows/template-budget/preview.png"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/template-budget/preview.png",
+          "label": "Generated worksheet",
+          "width": 912,
+          "height": 350
+        }
+      ],
+      "walkthrough_url": "/showcase/template-budget/",
+      "walkthrough": {
+        "use_case": "See what is left in each category and how much of the whole budget is used.",
+        "steps": [
+          {
+            "title": "Start from the blank template",
+            "body": "Download template.xlsx and replace the {{Name}} markers in Excel, or run the example to build the same file. It has one table for the categories, with the totals above it."
+          },
+          {
+            "title": "Fill the table rows",
+            "body": "WorkbookTemplateLayout.Fill calls ApplyTemplateRows, which repeats the row of markers once for each category. The table grows, and the Left column calculates in every row."
+          },
+          {
+            "title": "Fill the rest and save",
+            "body": "ApplyTemplate replaces the remaining markers. Numbers and dates stay real values, so the totals above the table calculate."
+          }
+        ],
+        "adapt": "Change the currency and period markers for each budget. Amounts below zero in the Left column show in red. The page layout is shared by the Excel templates and lives in WorkbookTemplateLayout.cs in the same folder of the repository.",
+        "related": [
+          "excel-budget-scenarios",
+          "template-expense-claim"
+        ]
+      },
+      "search_text": "Budget template An Excel budget with planned and actual amounts and what is left. Download the blank XLSX, or fill it with your data in C#. Excel walkthrough code sample blank template Categories, planned and actual amounts .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ]
+    },
+    {
+      "id": "template-expense-claim",
+      "format": "Excel",
+      "format_id": "excel",
+      "operations": [
+        "create",
+        "render"
+      ],
+      "operation_tags": "create render",
+      "tags": "dotnet csharp excel template create render",
+      "badge_tags": [
+        "Create",
+        "Render"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/template-expense-claim/preview.png",
+      "image_width": 832,
+      "image_height": 330,
+      "image_alt": "Filled Excel example: Expense claim template",
+      "title": "Expense claim template",
+      "description": "An Excel expense claim that adds up receipts and subtracts money paid in advance. Download the blank XLSX, or fill it with your data in C#.",
+      "input": "Receipts, dates, amounts and advance",
+      "output": "XLSX + PDF",
+      "proof": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export.",
+      "limit": "Markers that have no value stay in the cell as {{Name}}. The template text is in English.",
+      "artifact_url": "/downloads/showcase/workflows/template-expense-claim/template.xlsx",
+      "artifact_label": "Download blank XLSX",
+      "evidence_url": "/downloads/showcase/workflows/template-expense-claim/preview.png",
+      "evidence_label": "Preview expense claim template",
+      "source_url": "/downloads/showcase/workflows/template-expense-claim/ExpenseClaimTemplate.cs.txt",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Templates/ExpenseClaimTemplate.cs",
+      "guide_url": "/docs/excel/",
+      "api_url": "/api/excel/",
+      "generator_switch": "--showcase-workflows",
+      "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-expense-claim",
+      "downloads": [
+        {
+          "label": "Blank XLSX template",
+          "url": "/downloads/showcase/workflows/template-expense-claim/template.xlsx"
+        },
+        {
+          "label": "XLSX",
+          "url": "/downloads/showcase/workflows/template-expense-claim/example.xlsx"
+        },
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/template-expense-claim/preview.pdf"
+        },
+        {
+          "label": "PNG",
+          "url": "/downloads/showcase/workflows/template-expense-claim/preview.png"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/template-expense-claim/preview.png",
+          "label": "Generated worksheet",
+          "width": 832,
+          "height": 330
+        }
+      ],
+      "walkthrough_url": "/showcase/template-expense-claim/",
+      "walkthrough": {
+        "use_case": "Claim travel and other costs with one row for each receipt and a clear amount to repay.",
+        "steps": [
+          {
+            "title": "Start from the blank template",
+            "body": "Download template.xlsx and replace the {{Name}} markers in Excel, or run the example to build the same file. It has one table for the receipts, with the total, the advance and the amount to repay above it."
+          },
+          {
+            "title": "Fill the table rows",
+            "body": "WorkbookTemplateLayout.Fill calls ApplyTemplateRows, which repeats the row of markers once for each receipt, and the Excel table grows with it."
+          },
+          {
+            "title": "Fill the rest and save",
+            "body": "ApplyTemplate replaces the remaining markers. Numbers and dates stay real values, so the totals above the table calculate."
+          }
+        ],
+        "adapt": "Convert foreign amounts before you fill them in; the template adds up one currency. The page layout is shared by the Excel templates and lives in WorkbookTemplateLayout.cs in the same folder of the repository.",
+        "related": [
+          "excel-expense-register",
+          "template-timesheet"
+        ]
+      },
+      "search_text": "Expense claim template An Excel expense claim that adds up receipts and subtracts money paid in advance. Download the blank XLSX, or fill it with your data in C#. Excel walkthrough code sample blank template Receipts, dates, amounts and advance .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ]
+    },
+    {
+      "id": "template-slide-deck",
+      "format": "PowerPoint",
+      "format_id": "powerpoint",
+      "operations": [
+        "create",
+        "convert"
+      ],
+      "operation_tags": "create convert",
+      "tags": "dotnet csharp powerpoint template create convert",
+      "badge_tags": [
+        "Create",
+        "Convert"
+      ],
+      "preview_kind": "image",
+      "image": "/downloads/showcase/workflows/template-slide-deck/preview.png",
+      "image_width": 1280,
+      "image_height": 720,
+      "image_alt": "Filled PowerPoint example: Slide deck template",
+      "title": "Slide deck template",
+      "description": "Five PowerPoint slides: title, points, options, numbers and next steps. Download the blank PPTX to edit, or fill it with your data in C#.",
+      "input": "Title, points, options, numbers and steps",
+      "output": "PPTX + PDF",
+      "proof": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output.",
+      "limit": "Markers that have no value stay on the slide as {{Name}}. The template text is in English.",
+      "artifact_url": "/downloads/showcase/workflows/template-slide-deck/template.pptx",
+      "artifact_label": "Download blank PPTX",
+      "evidence_url": "/downloads/showcase/workflows/template-slide-deck/preview.png",
+      "evidence_label": "Preview slide deck template",
+      "source_url": "/downloads/showcase/workflows/template-slide-deck/SlideDeckTemplate.cs.txt",
+      "source_path": "Sources/OfficeIMO.Examples/Showcase/Templates/SlideDeckTemplate.cs",
+      "guide_url": "/docs/powerpoint/",
+      "api_url": "/api/powerpoint/",
+      "generator_switch": "--showcase-workflows",
+      "run_command": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-slide-deck",
+      "downloads": [
+        {
+          "label": "Blank PPTX template",
+          "url": "/downloads/showcase/workflows/template-slide-deck/template.pptx"
+        },
+        {
+          "label": "PPTX",
+          "url": "/downloads/showcase/workflows/template-slide-deck/example.pptx"
+        },
+        {
+          "label": "PDF",
+          "url": "/downloads/showcase/workflows/template-slide-deck/preview.pdf"
+        },
+        {
+          "label": "PNG",
+          "url": "/downloads/showcase/workflows/template-slide-deck/preview.png"
+        }
+      ],
+      "previews": [
+        {
+          "url": "/downloads/showcase/workflows/template-slide-deck/preview.png",
+          "label": "Page 1",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "url": "/downloads/showcase/workflows/template-slide-deck/slide-2.png",
+          "label": "Slide 2",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "url": "/downloads/showcase/workflows/template-slide-deck/slide-3.png",
+          "label": "Slide 3",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "url": "/downloads/showcase/workflows/template-slide-deck/slide-4.png",
+          "label": "Slide 4",
+          "width": 1280,
+          "height": 720
+        },
+        {
+          "url": "/downloads/showcase/workflows/template-slide-deck/slide-5.png",
+          "label": "Slide 5",
+          "width": 1280,
+          "height": 720
+        }
+      ],
+      "walkthrough_url": "/showcase/template-slide-deck/",
+      "walkthrough": {
+        "use_case": "Present a result and ask for a decision with five slides you can fill in a few minutes.",
+        "steps": [
+          {
+            "title": "Start from the blank template",
+            "body": "Download template.pptx and replace the {{Name}} markers in PowerPoint, or run the example to build the same file. Markers show where the title, points, options, numbers and next steps go."
+          },
+          {
+            "title": "Replace the markers",
+            "body": "ReplaceAll puts each value in place of its marker on every slide, including the footer."
+          },
+          {
+            "title": "Save the finished deck",
+            "body": "Save example.pptx and export it to PDF or images. Every slide stays editable."
+          }
+        ],
+        "adapt": "Delete a slide you do not need. Change the colours and fonts once in the theme and every slide follows.",
+        "related": [
+          "powerpoint-board-decision",
+          "powerpoint-results-briefing"
+        ]
+      },
+      "search_text": "Slide deck template Five PowerPoint slides: title, points, options, numbers and next steps. Download the blank PPTX to edit, or fill it with your data in C#. PowerPoint walkthrough code sample blank template Title, points, options, numbers and steps .NET C#",
+      "source_language": "csharp",
+      "languages": [
+        "csharp"
+      ]
     }
   ],
   "artifacts": [
@@ -14198,6 +15122,450 @@
       "destination": "workflows/reporting-monthly-sales/powershell.webp",
       "generator": "Website/scripts/Build-ShowcasePowerShell.ps1 -ExampleId reporting-monthly-sales",
       "evidence": "Picture of the file written by the PowerShell code, rendered with Export-OfficeDocumentImage."
+    },
+    {
+      "id": "template-invoice-template.docx",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-invoice/template.docx",
+      "destination": "workflows/template-invoice/template.docx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-invoice",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-invoice-example.docx",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-invoice/example.docx",
+      "destination": "workflows/template-invoice/example.docx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-invoice",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-invoice-preview.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-invoice/preview.pdf",
+      "destination": "workflows/template-invoice/preview.pdf",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-invoice",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-invoice-preview.png",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-invoice/preview.png",
+      "destination": "workflows/template-invoice/preview.png",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review.",
+      "previewSource": "Workflows/template-invoice/preview.pdf",
+      "previewPage": 1
+    },
+    {
+      "id": "template-invoice-source",
+      "sourceRoot": "repository",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Templates/InvoiceTemplate.cs",
+      "destination": "workflows/template-invoice/InvoiceTemplate.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "C# source of the template. The page layout it shares with the other templates is in the same folder of the repository."
+    },
+    {
+      "id": "template-quote-template.docx",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-quote/template.docx",
+      "destination": "workflows/template-quote/template.docx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-quote",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-quote-example.docx",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-quote/example.docx",
+      "destination": "workflows/template-quote/example.docx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-quote",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-quote-preview.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-quote/preview.pdf",
+      "destination": "workflows/template-quote/preview.pdf",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-quote",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-quote-preview.png",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-quote/preview.png",
+      "destination": "workflows/template-quote/preview.png",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review.",
+      "previewSource": "Workflows/template-quote/preview.pdf",
+      "previewPage": 1
+    },
+    {
+      "id": "template-quote-source",
+      "sourceRoot": "repository",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Templates/QuoteTemplate.cs",
+      "destination": "workflows/template-quote/QuoteTemplate.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "C# source of the template. The page layout it shares with the other templates is in the same folder of the repository."
+    },
+    {
+      "id": "template-letter-template.docx",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-letter/template.docx",
+      "destination": "workflows/template-letter/template.docx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-letter",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-letter-example.docx",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-letter/example.docx",
+      "destination": "workflows/template-letter/example.docx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-letter",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-letter-preview.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-letter/preview.pdf",
+      "destination": "workflows/template-letter/preview.pdf",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-letter",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-letter-preview.png",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-letter/preview.png",
+      "destination": "workflows/template-letter/preview.png",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review.",
+      "previewSource": "Workflows/template-letter/preview.pdf",
+      "previewPage": 1
+    },
+    {
+      "id": "template-letter-source",
+      "sourceRoot": "repository",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Templates/LetterTemplate.cs",
+      "destination": "workflows/template-letter/LetterTemplate.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "C# source of the template. The page layout it shares with the other templates is in the same folder of the repository."
+    },
+    {
+      "id": "template-cv-template.docx",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-cv/template.docx",
+      "destination": "workflows/template-cv/template.docx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-cv",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-cv-example.docx",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-cv/example.docx",
+      "destination": "workflows/template-cv/example.docx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-cv",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-cv-preview.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-cv/preview.pdf",
+      "destination": "workflows/template-cv/preview.pdf",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-cv",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-cv-preview.png",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-cv/preview.png",
+      "destination": "workflows/template-cv/preview.png",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review.",
+      "previewSource": "Workflows/template-cv/preview.pdf",
+      "previewPage": 1
+    },
+    {
+      "id": "template-cv-source",
+      "sourceRoot": "repository",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Templates/CvTemplate.cs",
+      "destination": "workflows/template-cv/CvTemplate.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "C# source of the template. The page layout it shares with the other templates is in the same folder of the repository."
+    },
+    {
+      "id": "template-meeting-minutes-template.docx",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-meeting-minutes/template.docx",
+      "destination": "workflows/template-meeting-minutes/template.docx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-meeting-minutes",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-meeting-minutes-example.docx",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-meeting-minutes/example.docx",
+      "destination": "workflows/template-meeting-minutes/example.docx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-meeting-minutes",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-meeting-minutes-preview.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-meeting-minutes/preview.pdf",
+      "destination": "workflows/template-meeting-minutes/preview.pdf",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-meeting-minutes",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-meeting-minutes-preview.png",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-meeting-minutes/preview.png",
+      "destination": "workflows/template-meeting-minutes/preview.png",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review.",
+      "previewSource": "Workflows/template-meeting-minutes/preview.pdf",
+      "previewPage": 1
+    },
+    {
+      "id": "template-meeting-minutes-source",
+      "sourceRoot": "repository",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Templates/MinutesTemplate.cs",
+      "destination": "workflows/template-meeting-minutes/MinutesTemplate.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "C# source of the template. The page layout it shares with the other templates is in the same folder of the repository."
+    },
+    {
+      "id": "template-project-report-template.docx",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-project-report/template.docx",
+      "destination": "workflows/template-project-report/template.docx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-project-report",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-project-report-example.docx",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-project-report/example.docx",
+      "destination": "workflows/template-project-report/example.docx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-project-report",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-project-report-preview.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-project-report/preview.pdf",
+      "destination": "workflows/template-project-report/preview.pdf",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-project-report",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review."
+    },
+    {
+      "id": "template-project-report-preview.png",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-project-report/preview.png",
+      "destination": "workflows/template-project-report/preview.png",
+      "generator": "Poppler pdftocairo page 1 render of the generated PDF",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the DOCX, exports a PDF, and renders every PDF page for review.",
+      "previewSource": "Workflows/template-project-report/preview.pdf",
+      "previewPage": 1
+    },
+    {
+      "id": "template-project-report-source",
+      "sourceRoot": "repository",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Templates/ProjectReportTemplate.cs",
+      "destination": "workflows/template-project-report/ProjectReportTemplate.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "C# source of the template. The page layout it shares with the other templates is in the same folder of the repository."
+    },
+    {
+      "id": "template-timesheet-template.xlsx",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-timesheet/template.xlsx",
+      "destination": "workflows/template-timesheet/template.xlsx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-timesheet",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-timesheet-example.xlsx",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-timesheet/example.xlsx",
+      "destination": "workflows/template-timesheet/example.xlsx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-timesheet",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-timesheet-preview.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-timesheet/preview.pdf",
+      "destination": "workflows/template-timesheet/preview.pdf",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-timesheet",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-timesheet-preview.png",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-timesheet/preview.png",
+      "destination": "workflows/template-timesheet/preview.png",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-timesheet",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-timesheet-source",
+      "sourceRoot": "repository",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Templates/TimesheetTemplate.cs",
+      "destination": "workflows/template-timesheet/TimesheetTemplate.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "C# source of the template. The page layout it shares with the other templates is in the same folder of the repository."
+    },
+    {
+      "id": "template-budget-template.xlsx",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-budget/template.xlsx",
+      "destination": "workflows/template-budget/template.xlsx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-budget",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-budget-example.xlsx",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-budget/example.xlsx",
+      "destination": "workflows/template-budget/example.xlsx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-budget",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-budget-preview.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-budget/preview.pdf",
+      "destination": "workflows/template-budget/preview.pdf",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-budget",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-budget-preview.png",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-budget/preview.png",
+      "destination": "workflows/template-budget/preview.png",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-budget",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-budget-source",
+      "sourceRoot": "repository",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Templates/BudgetTemplate.cs",
+      "destination": "workflows/template-budget/BudgetTemplate.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "C# source of the template. The page layout it shares with the other templates is in the same folder of the repository."
+    },
+    {
+      "id": "template-expense-claim-template.xlsx",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-expense-claim/template.xlsx",
+      "destination": "workflows/template-expense-claim/template.xlsx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-expense-claim",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-expense-claim-example.xlsx",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-expense-claim/example.xlsx",
+      "destination": "workflows/template-expense-claim/example.xlsx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-expense-claim",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-expense-claim-preview.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-expense-claim/preview.pdf",
+      "destination": "workflows/template-expense-claim/preview.pdf",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-expense-claim",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-expense-claim-preview.png",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-expense-claim/preview.png",
+      "destination": "workflows/template-expense-claim/preview.png",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-expense-claim",
+      "evidence": "The linked C# example generates this file. The runner reopens and validates the XLSX and checks supported formulas, cached results and dependencies. The PNG is a native worksheet-range export."
+    },
+    {
+      "id": "template-expense-claim-source",
+      "sourceRoot": "repository",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Templates/ExpenseClaimTemplate.cs",
+      "destination": "workflows/template-expense-claim/ExpenseClaimTemplate.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "C# source of the template. The page layout it shares with the other templates is in the same folder of the repository."
+    },
+    {
+      "id": "template-slide-deck-template.pptx",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-slide-deck/template.pptx",
+      "destination": "workflows/template-slide-deck/template.pptx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-slide-deck",
+      "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
+    },
+    {
+      "id": "template-slide-deck-example.pptx",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-slide-deck/example.pptx",
+      "destination": "workflows/template-slide-deck/example.pptx",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-slide-deck",
+      "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
+    },
+    {
+      "id": "template-slide-deck-preview.pdf",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-slide-deck/preview.pdf",
+      "destination": "workflows/template-slide-deck/preview.pdf",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-slide-deck",
+      "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
+    },
+    {
+      "id": "template-slide-deck-preview.png",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-slide-deck/preview.png",
+      "destination": "workflows/template-slide-deck/preview.png",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-slide-deck",
+      "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
+    },
+    {
+      "id": "template-slide-deck-slide-2.png",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-slide-deck/slide-2.png",
+      "destination": "workflows/template-slide-deck/slide-2.png",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-slide-deck",
+      "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
+    },
+    {
+      "id": "template-slide-deck-slide-3.png",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-slide-deck/slide-3.png",
+      "destination": "workflows/template-slide-deck/slide-3.png",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-slide-deck",
+      "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
+    },
+    {
+      "id": "template-slide-deck-slide-4.png",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-slide-deck/slide-4.png",
+      "destination": "workflows/template-slide-deck/slide-4.png",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-slide-deck",
+      "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
+    },
+    {
+      "id": "template-slide-deck-slide-5.png",
+      "sourceRoot": "documents",
+      "source": "Workflows/template-slide-deck/slide-5.png",
+      "destination": "workflows/template-slide-deck/slide-5.png",
+      "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-slide-deck",
+      "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
+    },
+    {
+      "id": "template-slide-deck-source",
+      "sourceRoot": "repository",
+      "source": "Sources/OfficeIMO.Examples/Showcase/Templates/SlideDeckTemplate.cs",
+      "destination": "workflows/template-slide-deck/SlideDeckTemplate.cs.txt",
+      "generator": "Copy the generating C# source from the repository",
+      "evidence": "Complete C# source for the walkthrough example."
     }
   ],
   "source_languages": [

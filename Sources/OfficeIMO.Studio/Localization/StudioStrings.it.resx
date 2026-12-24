@@ -7641,4 +7641,79 @@ Opzione 2</value>
   <data name="OcrSetup.ChosenMissing" xml:space="preserve">
     <value>La copia di Tesseract scelta non è stata trovata. Scegline un’altra o usa il rilevamento automatico.</value>
   </data>
+  <data name="Templates.Title" xml:space="preserve">
+    <value>Inizia da un modello</value>
+  </data>
+  <data name="Templates.Description" xml:space="preserve">
+    <value>Salva un nuovo documento Word, Excel o PowerPoint e compilalo. Il testo dei modelli è in inglese.</value>
+  </data>
+  <data name="Templates.Save" xml:space="preserve">
+    <value>Salva il nuovo documento</value>
+  </data>
+  <data name="Templates.Saved" xml:space="preserve">
+    <value>{0} è stato salvato. Sostituisci i campi contrassegnati con il tuo testo.</value>
+  </data>
+  <data name="Templates.InUse" xml:space="preserve">
+    <value>Questo file è aperto in Studio. Scegli un altro nome.</value>
+  </data>
+  <data name="Templates.Invoice.Title" xml:space="preserve">
+    <value>Fattura</value>
+  </data>
+  <data name="Templates.Invoice.Description" xml:space="preserve">
+    <value>Voci, imposta, totale e dati di pagamento</value>
+  </data>
+  <data name="Templates.Quote.Title" xml:space="preserve">
+    <value>Preventivo</value>
+  </data>
+  <data name="Templates.Quote.Description" xml:space="preserve">
+    <value>Voci con prezzo, condizioni e spazio per la firma</value>
+  </data>
+  <data name="Templates.Letter.Title" xml:space="preserve">
+    <value>Lettera</value>
+  </data>
+  <data name="Templates.Letter.Description" xml:space="preserve">
+    <value>Una lettera commerciale con i tuoi recapiti</value>
+  </data>
+  <data name="Templates.Cv.Title" xml:space="preserve">
+    <value>Curriculum</value>
+  </data>
+  <data name="Templates.Cv.Description" xml:space="preserve">
+    <value>Profilo, esperienza, formazione e competenze</value>
+  </data>
+  <data name="Templates.Minutes.Title" xml:space="preserve">
+    <value>Verbale di riunione</value>
+  </data>
+  <data name="Templates.Minutes.Description" xml:space="preserve">
+    <value>Argomenti, decisioni e attività con responsabile e scadenza</value>
+  </data>
+  <data name="Templates.ProjectReport.Title" xml:space="preserve">
+    <value>Relazione di progetto</value>
+  </data>
+  <data name="Templates.ProjectReport.Description" xml:space="preserve">
+    <value>Stato, traguardi, rischi e decisioni necessarie</value>
+  </data>
+  <data name="Templates.Timesheet.Title" xml:space="preserve">
+    <value>Foglio ore</value>
+  </data>
+  <data name="Templates.Timesheet.Description" xml:space="preserve">
+    <value>Ore per progetto, sommate e confrontate con l’obiettivo</value>
+  </data>
+  <data name="Templates.Budget.Title" xml:space="preserve">
+    <value>Budget</value>
+  </data>
+  <data name="Templates.Budget.Description" xml:space="preserve">
+    <value>Importi previsti ed effettivi e quanto resta</value>
+  </data>
+  <data name="Templates.ExpenseClaim.Title" xml:space="preserve">
+    <value>Nota spese</value>
+  </data>
+  <data name="Templates.ExpenseClaim.Description" xml:space="preserve">
+    <value>Ricevute, anticipo e importo da rimborsare</value>
+  </data>
+  <data name="Templates.SlideDeck.Title" xml:space="preserve">
+    <value>Presentazione</value>
+  </data>
+  <data name="Templates.SlideDeck.Description" xml:space="preserve">
+    <value>Cinque diapositive: titolo, punti, opzioni, numeri e prossimi passi</value>
+  </data>
 </root>

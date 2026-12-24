@@ -1,0 +1,9 @@
+{
+  "kind": "added",
+  "pr": 4742,
+  "packages": [
+    "OfficeIMO Studio",
+    "Website"
+  ],
+  "description": "Ten document templates to start from: invoice, quote, letter, CV, meeting minutes, project report, timesheet, budget, expense claim and slide deck. Studio saves a blank one from Home on Windows and Linux and from Document Templates on Mac, iPad and iPhone, and the website showcase offers each one as a download next to the C# code that fills it."
+}

@@ -20,7 +20,7 @@ extension DocumentSession {
         case .password: canChangeSecurity
         case .redact: canRedact
         case .flatten: canFlattenForms || canFlattenMarkup
-        case .convert, .combine, .scan, .images, .blank, .projectSchedules, .sample: false
+        case .convert, .combine, .scan, .images, .blank, .templates, .projectSchedules, .sample: false
         }
     }
 
@@ -50,7 +50,7 @@ extension DocumentSession {
         case .compare: isComparing = true
         case .standard: structureSheet = .standard
         case .health: structureSheet = .health
-        case .convert, .combine, .scan, .images, .blank, .projectSchedules, .sample: break
+        case .convert, .combine, .scan, .images, .blank, .templates, .projectSchedules, .sample: break
         }
     }
 
