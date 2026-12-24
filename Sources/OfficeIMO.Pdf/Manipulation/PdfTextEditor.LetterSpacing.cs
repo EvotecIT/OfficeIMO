@@ -33,7 +33,7 @@ internal static partial class PdfTextEditor {
         PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget) {
         var candidates = new List<PdfRedactionBlockCandidate>();
         Dictionary<int, TextSearchHit[]> logical = ByPage(FindHits(pdf, literal, SpacedTextOptions(search.MatchCase, pages), readOptions, budget, findRanges,
-            cancellationToken: search.CancellationToken));
+            letterSpacedOnly: true, cancellationToken: search.CancellationToken));
         Dictionary<int, TextSearchHit[]> glyphs = ByPage(FindGlyphHits(pdf, literal, findRanges, search.MatchCase, pages, readOptions, budget, search.CancellationToken));
         foreach (int pageNumber in logical.Keys.Union(glyphs.Keys).OrderBy(static page => page)) {
             TextSearchHit[] read = logical.TryGetValue(pageNumber, out TextSearchHit[]? found) ? found : Array.Empty<TextSearchHit>();
@@ -54,21 +54,21 @@ internal static partial class PdfTextEditor {
         return candidates;
 
         static Dictionary<int, TextSearchHit[]> ByPage(IReadOnlyList<TextSearchHit> hits) =>
-            hits.Where(static hit => hit.IsLetterSpaced).GroupBy(static hit => hit.PageNumber)
+            hits.GroupBy(static hit => hit.PageNumber)
                 .ToDictionary(static group => group.Key, static group => group.ToArray());
     }
 
     /// <summary>
-    /// Searches the glyph text, which includes clipped text. A page with text that has no readable mapping is searched
+    /// Finds the letter-spaced matches in the glyph text, which includes clipped text. A page with text that has no readable mapping is searched
     /// in its logical text instead, so letter spacing alone doesn't make it fail.
     /// </summary>
     private static IReadOnlyList<TextSearchHit> FindGlyphHits(byte[] pdf, string text, Func<TextSearchUnit, IEnumerable<TextSearchRange>>? findRanges,
         bool matchCase, int[] pages, PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget, CancellationToken cancellationToken) {
         try {
-            return FindHits(pdf, text, SpacedTextOptions(matchCase, pages), readOptions, budget, findRanges, includeUnsafeSpans: true, cancellationToken: cancellationToken);
+            return FindHits(pdf, text, SpacedTextOptions(matchCase, pages), readOptions, budget, findRanges, includeUnsafeSpans: true, letterSpacedOnly: true, cancellationToken: cancellationToken);
         } catch (PdfUnsupportedTextMappingException) {
             if (pages.Length > 1) return pages.SelectMany(page => FindGlyphHits(pdf, text, findRanges, matchCase, new[] { page }, readOptions, budget, cancellationToken)).ToArray();
-            return FindHits(pdf, text, SpacedTextOptions(matchCase, pages), readOptions, budget, findRanges, cancellationToken: cancellationToken);
+            return FindHits(pdf, text, SpacedTextOptions(matchCase, pages), readOptions, budget, findRanges, letterSpacedOnly: true, cancellationToken: cancellationToken);
         }
     }
 

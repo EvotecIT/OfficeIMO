@@ -154,11 +154,26 @@ public sealed class PdfLetterSpacedSearchTests {
         Assert.Equal(entity, area.Entities.FirstOrDefault()?.Scheme);
         PdfRedactionApplyResult result = document.Redactions.Apply(plan);
         Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
-        // Neither the word nor the number is left, also not in a layer that reading leaves out.
-        string saved = Encoding.ASCII.GetString(result.ToDocument().ToBytes());
-        Assert.DoesNotContain("S E C", saved, StringComparison.Ordinal);
-        Assert.DoesNotContain("4 4 0", saved, StringComparison.Ordinal);
-        Assert.Contains("Public summary", result.ToDocument().Read().Text, StringComparison.Ordinal);
+        // Clipped text and the hidden layer count too, so no letter or digit of the match may be left anywhere.
+        string left = string.Join("|", PdfReadDocument.Open(result.ToDocument().ToBytes()).Pages[0]
+            .GetGlyphTextSpans(includeHiddenOptionalContent: true).Select(static span => span.Text.Trim()).Where(static text => text.Length > 0));
+        // Whole-block selection takes the label on the same line as well.
+        bool keepsLabel = entity != null && selection == PdfRedactionTextSelection.MatchedGlyphs;
+        Assert.Equal(keepsLabel ? "PESEL:|Public summary" : "Public summary", left);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void OrdinaryMatchesDoNotCountTowardsTheLimitOfTheLetterSpacedSearch(bool usePattern) {
+        PdfDocument document = PdfDocument.Load(BuildPdf(WrittenSpaces + "BT /F1 12 Tf 72 600 Td (secret secret secret) Tj ET\n"),
+            new PdfLoadOptions { Limits = new PdfReadLimits { MaxTextSearchMatches = 2 } });
+        var search = new PdfRedactionSearchOptions();
+        if (usePattern) search.AddRegex("(?i)secret"); else search.AddLiteral("secret");
+
+        PdfRedactionPlan plan = document.Redactions.Search(search);
+
+        Assert.Equal(2, plan.Areas.Count);
     }
 
     [Theory]

@@ -7,6 +7,7 @@ internal static partial class PdfTextEditor {
         bool includeUnsafeSpans = false, int maximumHits = int.MaxValue,
         Action<int, int, IReadOnlyList<TextSearchHit>>? pageSearched = null,
         bool hiddenOptionalContentOnly = false,
+        bool letterSpacedOnly = false,
         CancellationToken cancellationToken = default) {
         Guard.NotNull(pdf, nameof(pdf));
         Guard.NotNull(text, nameof(text));
@@ -69,6 +70,7 @@ internal static partial class PdfTextEditor {
                 foreach (TextSearchRange range in findRanges?.Invoke(unit) ?? unit.FindRanges(queries, comparison, snapshot.WholeWords)) {
                     cancellationToken.ThrowIfCancellationRequested();
                     workBudget?.Charge(1L);
+                    if (letterSpacedOnly && !range.IsLetterSpaced) continue;
                     IReadOnlyList<TextSourceSegment> segments = unit.GetSourceSegments(range.Start, range.Length);
                     if (segments.Count == 0) continue;
                     if (!includeUnsafeSpans && segments.Any(segment => !AreSearchBoundsVisible(segment.Span,
