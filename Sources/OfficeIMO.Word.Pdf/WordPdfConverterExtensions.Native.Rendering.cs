@@ -428,8 +428,8 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
 
-            // Only a paragraph block can stay on the page of the paragraph after it.
-            if (style.KeepWithNext) {
+            // Only a paragraph block can stay on the page of the paragraph after it, or hold a comment's balloon.
+            if (style.KeepWithNext || CurrentNativeReviewMarkup?.HangsBalloonFromMark(paragraph.ParagraphNode) == true) {
                 PdfCore.PdfTextRun mark = CreateNativeParagraphMarkStrut(paragraph, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap);
                 pdf.Paragraph(builder => builder.AddRuns(new[] { mark }), ResolveNativeParagraphAlign(paragraph), null, style);
                 return;
@@ -448,8 +448,10 @@ namespace OfficeIMO.Word.Pdf {
                     fitHeight = fontSize * naturalLineHeight;
                 }
                 pdf.ParagraphSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints());
-                pdf.EmptyLine(height, fitHeight, style.SuppressLineNumbers);
-                pdf.ParagraphSpacingAfter((style.SpacingAfter?.ToPoints()) ?? nativeDefaults.ParagraphSpacingAfter);
+                double spacingAfter = (style.SpacingAfter?.ToPoints()) ?? nativeDefaults.ParagraphSpacingAfter;
+                pdf.EmptyLine(height, fitHeight, style.SuppressLineNumbers,
+                    CurrentNativeReviewMarkup?.GetMarkAnchor(paragraph.ParagraphNode) is { } anchor ? (anchor, spacingAfter) : null);
+                pdf.ParagraphSpacingAfter(spacingAfter);
             }
         }
 
@@ -1446,7 +1448,7 @@ namespace OfficeIMO.Word.Pdf {
             AddNativeCasedText(builder, text, style, tabStops, ref tabIndex, run.IsHyperlink ? run.Hyperlink : null, nativeDefaults.BookmarkTargets);
             MarkNativeClearingBreaks(builder.Runs, firstRun, run);
             if (CurrentNativeReviewMarkup != null) builder.ReplaceRunsFrom(firstRun, added =>
-                KeepNativeBalloonAnchorAtEnd(added.Select(item => ApplyNativeReviewMarkup(item, run)).ToList()));
+                KeepNativeBalloonAnchorAtItsWord(added.Select(item => ApplyNativeReviewMarkup(item, run)).ToList()));
 
             ResetNativeTextStyle(builder);
         }
