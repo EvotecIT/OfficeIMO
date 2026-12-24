@@ -312,7 +312,7 @@ namespace OfficeIMO.Word.Pdf {
                     spacingAfter = 0D;
                 }
 
-                NativeParagraphStyleDefaults paragraphStyleDefaults = GetNativeParagraphStyleDefaults(paragraph);
+                NativeParagraphStyleDefaults paragraphStyleDefaults = GetNativeParagraphStyleDefaults(paragraph, tableStyleDefaults.RunStyle);
                 NativeParagraphPaginationDefaults pagination = ResolveNativeCellParagraphPagination(paragraph, paragraphStyleDefaults, nativeDefaults, tableStyleDefaults);
                 double naturalLineHeight = ResolveNativeParagraphSingleLineHeight(paragraph, nativeDefaults, paragraphStyleDefaults, tableStyleDefaults.RunStyle, nativeFontMap);
                 NativeLineSpacing nativeLineSpacing = ResolveNativeParagraphLineSpacing(paragraph, paragraphStyleDefaults, nativeDefaults, tableStyleDefaults);
@@ -456,8 +456,8 @@ namespace OfficeIMO.Word.Pdf {
                 OfficeAlignment.Right => "right",
                 OfficeAlignment.Left => "left",
                 _ => null
-            } ?? ResolveNativeVisualJustification(ToNativeJustificationToken(paragraph.Justification) ?? GetNativeParagraphStyleDefaults(paragraph).Alignment ??
-                tableStyleDefaults.ParagraphAlignment, IsNativeBiDiParagraph(paragraph));
+            } ?? ResolveNativeVisualJustification(ToNativeJustificationToken(paragraph.Justification) ??
+                ResolveNativeTableAlignment(GetNativeParagraphStyleDefaults(paragraph), tableStyleDefaults), IsNativeBiDiParagraph(paragraph));
 
         /// <summary>The <c>w:jc</c> token of a paragraph alignment.</summary>
         private static string? ToNativeJustificationToken(WordParagraphAlignment? alignment) => alignment switch {
@@ -518,7 +518,7 @@ namespace OfficeIMO.Word.Pdf {
             NativeDocumentDefaults nativeDefaults,
             NativeTableStyleDefaults tableStyleDefaults,
             NativeFontMap? nativeFontMap = null) {
-            NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
+            NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph, tableStyleDefaults.RunStyle);
             double fontSize = ResolveNativeTableCellParagraphEffectiveFontSize(paragraph, nativeDefaults, styleDefaults, tableStyleDefaults);
             double lineHeight = ResolveNativeParagraphLineHeight(
                 paragraph,
@@ -564,7 +564,7 @@ namespace OfficeIMO.Word.Pdf {
             NativeDocumentDefaults nativeDefaults,
             NativeTableStyleDefaults tableStyleDefaults,
             NativeFontMap? nativeFontMap = null) {
-            NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
+            NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph, tableStyleDefaults.RunStyle);
             double fontSize = ResolveNativeTableCellParagraphEffectiveFontSize(paragraph, nativeDefaults, styleDefaults, tableStyleDefaults);
             double lineHeight = ResolveNativeParagraphLineHeight(
                 paragraph,

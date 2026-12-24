@@ -85,7 +85,7 @@ namespace OfficeIMO.Word.Pdf {
         private static NativeResolvedTextStyle ResolveNativeTextRunStyle(WordParagraph paragraph, WordParagraph? fallback = null, NativeTableRunStyleDefaults tableRunStyleDefaults = default, NativeDocumentDefaults? nativeDefaults = null, NativeFontMap? nativeFontMap = null) {
             WordParagraph styleSource = fallback ?? paragraph;
             NativeDocumentDefaults resolvedNativeDefaults = nativeDefaults ?? GetNativeDocumentDefaults(styleSource._document);
-            NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(styleSource);
+            NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(styleSource, tableRunStyleDefaults);
             OfficeXmlNode runProperties = GetNativeRunProperties(paragraph);
             NativeCharacterStyleDefaults characterStyleDefaults = GetNativeCharacterStyleDefaults(paragraph._document, runProperties);
             OfficeXmlNode markerProperties = styleSource.Node().WChild("pPr").WChild("rPr");
