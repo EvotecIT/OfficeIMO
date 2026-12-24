@@ -168,7 +168,8 @@ internal static partial class MsgWriter {
         ResolveSubject(document.Subject, metadata, out string? subjectPrefix, out string? normalizedSubject);
         properties.Set(MapiKnownProperties.PidTag.SubjectPrefix, subjectPrefix);
         properties.Set(MapiKnownProperties.PidTag.NormalizedSubject, normalizedSubject);
-        properties.Set(MapiKnownProperties.PidTag.ConversationTopic, metadata.ConversationTopic ?? normalizedSubject);
+        properties.Set(MapiKnownProperties.PidTag.ConversationTopic, metadata.ConversationTopic ??
+            RetainedConversationTopic(document) ?? normalizedSubject);
         properties.Set(MapiKnownProperties.PidTag.ConversationIndex, metadata.ConversationIndex);
         properties.Set(MapiKnownProperties.PidTag.Body, document.Body.Text);
         properties.Set(MapiKnownProperties.PidTag.Html, null);
@@ -256,6 +257,9 @@ internal static partial class MsgWriter {
         document.MapiWritePatch.Apply(properties);
         return properties;
     }
+
+    private static string? RetainedConversationTopic(EmailDocument document) => document.Headers.FirstOrDefault(header =>
+        header.Name.Equals("Thread-Topic", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(header.Value))?.Value;
 
     private static string ResolveAcceptLanguage(EmailDocument document) {
         EmailHeader? header = document.Headers.FirstOrDefault(item =>

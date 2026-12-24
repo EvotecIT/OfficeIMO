@@ -22,7 +22,7 @@ public sealed class OutlookMessageToEmlTests {
     public void A_message_converted_to_msg_converts_back_under_the_default_settings() {
         EmailDocument original = EmailDocument.Load(new MemoryStream(Encoding.ASCII.GetBytes(
             "From: Ada <ada@example.test>\r\nTo: ben@example.test\r\nSubject: Re: Plans\r\n" +
-            "Date: Thu, 24 Dec 2026 10:00:00 +0100\r\nMessage-ID: <1@example.test>\r\nX-Custom: kept\r\n" +
+            "Date: Thu, 24 Dec 2026 10:00:00 +0100\r\nThread-Topic: First plans\r\nMessage-ID: <1@example.test>\r\nX-Custom: kept\r\n" +
             "MIME-Version: 1.0\r\nContent-Type: multipart/mixed; boundary=b\r\n\r\n" +
             "--b\r\nContent-Type: text/plain\r\n\r\nBody\r\n" +
             "--b\r\nContent-Type: text/csv; name=a.csv\r\nContent-Disposition: attachment; filename=a.csv\r\n\r\n1,2\r\n--b--\r\n")));
@@ -33,6 +33,7 @@ public sealed class OutlookMessageToEmlTests {
         Assert.Equal("Re: Plans", written.Subject);
         Assert.Equal(original.Date, written.Date);
         Assert.Equal("kept", Assert.Single(written.Headers, header => header.Name == "X-Custom").Value);
+        Assert.Equal("First plans", Assert.Single(written.Headers, header => header.Name == "Thread-Topic").Value);
         Assert.Equal("a.csv", Assert.Single(written.Attachments).FileName);
     }
 
@@ -53,6 +54,9 @@ public sealed class OutlookMessageToEmlTests {
     [Fact]
     public void Values_changed_after_loading_block_the_default_conversion_when_eml_drops_them() {
         AssertBlocked(Load(document => document.MessageClass = "IPM.Note.Custom"), "PidTagMessageClass");
+        AssertBlocked(Load(document => document.MessageMetadata.FollowUp.Status = OutlookFollowUpStatus.Flagged), "PidTagFlagStatus");
+        AssertBlocked(Load(document => document.MessageMetadata.Reminder.IsSet = true), "PidLidReminderSet");
+        AssertBlocked(Load(document => document.MessageMetadata.Voting.Response = "Yes"), "PidLidVerbResponse");
         AssertBlocked(Load(document => document.AddRecipient(
             new EmailRecipient(EmailRecipientKind.Bcc, new EmailAddress("hidden@example.test")))), "PidTagDisplayBcc");
         AssertBlocked(Load(document => document.AddAttachment(

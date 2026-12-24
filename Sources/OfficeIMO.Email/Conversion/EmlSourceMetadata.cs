@@ -72,13 +72,23 @@ internal static class EmlSourceMetadata {
             if (!options.IncludeBccHeader && document.Recipients.Any(recipient => recipient.Kind == EmailRecipientKind.Bcc)) {
                 lost.Add(MapiKnownProperties.PidTag.DisplayBcc.CanonicalName);
             }
+            if (document.MessageMetadata.OriginalSensitivity is not (null or 0)) {
+                lost.Add(MapiKnownProperties.PidTag.OriginalSensitivity.CanonicalName);
+            }
+            // Follow-up, reminder and voting state, as the properties Outlook would store for the current values.
+            var semantics = new MsgPropertyBuilder(Array.Empty<MapiProperty>());
+            OutlookMessageSemanticsWriter.Apply(semantics, document, 65001, new List<EmailDiagnostic>(), "message");
+            foreach (MapiProperty property in semantics.Properties) {
+                if (!IsMessagePropertyKept(document, property, options)) Add(property);
+            }
         }
         EmailMessageMetadata metadata = document.MessageMetadata;
         // Replied, forwarded and custom icons are state. The others follow from the read and draft flags.
         if (metadata.IconIndex is int icon && icon is not (-1 or 0x100 or 0x101 or 0x102 or 0x103)) {
             lost.Add(MapiKnownProperties.PidTag.IconIndex.CanonicalName);
         }
-        if (metadata.ReactionsSummary != null || metadata.OwnerReactionHistory != null) lost.Add("reactions");
+        if (metadata.ReactionsSummary != null || metadata.OwnerReactionHistory != null ||
+            !string.IsNullOrEmpty(metadata.OwnerReactionType) || metadata.ReactionsCount > 0) lost.Add("reactions");
         if (lost.Count == 0) return null;
 
         string[] names = lost.Distinct(StringComparer.Ordinal).ToArray();
