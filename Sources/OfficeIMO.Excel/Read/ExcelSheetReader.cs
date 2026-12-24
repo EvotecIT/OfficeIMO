@@ -491,6 +491,7 @@ namespace OfficeIMO.Excel {
             value = TryConvertWithoutCustomHook(typeHint, styleIndex, rawText, inlineText, out object? converted)
                 ? converted
                 : ConvertByHints(typeHint, styleIndex ?? cell.Style, rawText, inlineText);
+            if (rawText != null || inlineText != null) value = ApplyTextFormat(typeHint, displayStyle, value);
             return true;
         }
 
@@ -502,6 +503,12 @@ namespace OfficeIMO.Excel {
             bool numeric = type == null || type == ExcelCellValueType.Number;
             return display.TryFormatRaw(numeric, type == ExcelCellValueType.Date, rawText, styleIndex, out text);
         }
+
+        /// <summary>In displayed-text mode, adds the words a text cell's number format shows around its text.</summary>
+        private object? ApplyTextFormat(ExcelCellValueType? type, uint? styleIndex, object? value) =>
+            _opt.DisplayText is { HasTextFormats: true } display && value is string text
+                && type is ExcelCellValueType.SharedString or ExcelCellValueType.InlineString or ExcelCellValueType.String
+                ? display.FormatText(text, styleIndex) : value;
 
         private bool NeedsStyleForConversion(ExcelCellValueType? typeHint, string? rawText, uint? styleIndex) {
             return rawText != null
@@ -591,6 +598,7 @@ namespace OfficeIMO.Excel {
                     raw.TypedValue = TryConvertWithoutCustomHook(raw.TypeHint, raw.StyleIndex, raw.RawText, raw.InlineText, out var cachedValue)
                         ? cachedValue
                         : ConvertByHints(raw.TypeHint, raw.StyleIndex, raw.RawText, raw.InlineText, out raw.CustomValueHandled);
+                    if (!raw.CustomValueHandled) raw.TypedValue = ApplyTextFormat(raw.TypeHint, raw.StyleIndex, raw.TypedValue);
                 } else {
                     raw.TypedValue = raw.FormulaText ?? raw.RawText ?? raw.InlineText;
                 }
@@ -600,6 +608,7 @@ namespace OfficeIMO.Excel {
             raw.TypedValue = TryConvertWithoutCustomHook(raw.TypeHint, raw.StyleIndex, raw.RawText, raw.InlineText, out var value)
                 ? value
                 : ConvertByHints(raw.TypeHint, raw.StyleIndex, raw.RawText, raw.InlineText, out raw.CustomValueHandled);
+            if (!raw.CustomValueHandled) raw.TypedValue = ApplyTextFormat(raw.TypeHint, raw.StyleIndex, raw.TypedValue);
             return raw;
         }
 

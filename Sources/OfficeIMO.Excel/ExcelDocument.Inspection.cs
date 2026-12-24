@@ -170,9 +170,11 @@ namespace OfficeIMO.Excel {
                     ExcelWorksheetGrid sheetData = sourceSheet.GetOrCreateSheetData();
                     if (sheetData != null) {
                         var tablesOnRow = new TableRowSweep(tableSnapshots);
+                        int rowIndex = 0;
                         foreach (var row in sheetData.Rows) {
                             cancellationToken.ThrowIfCancellationRequested();
-                            var rowIndex = checked((int)(row.RowIndex ?? 0U));
+                            // A row or cell saved without its address follows the one before it.
+                            rowIndex = row.RowIndex is uint storedRow ? checked((int)storedRow) : rowIndex + 1;
                             tablesOnRow.MoveTo(rowIndex);
                             bool customFormat = row.CustomFormat == true;
                             uint? styleIndex = row.StyleIndex;
@@ -191,14 +193,18 @@ namespace OfficeIMO.Excel {
                                 });
                             }
 
+                            int columnIndex = 0;
                             foreach (var cell in row.Cells()) {
                                 cancellationToken.ThrowIfCancellationRequested();
+                                string cellReference;
                                 if (string.IsNullOrWhiteSpace(cell.Reference)) {
-                                    continue;
+                                    columnIndex++;
+                                    if (rowIndex <= 0) continue;
+                                    cellReference = ExcelA1.CellReference(rowIndex, columnIndex);
+                                } else {
+                                    cellReference = cell.Reference!;
+                                    columnIndex = ExcelA1.ParseCellRef(cellReference).Col;
                                 }
-
-                                var cellReference = cell.Reference!;
-                                var (_, columnIndex) = ExcelA1.ParseCellRef(cellReference);
                                 if (rowIndex <= 0 || columnIndex <= 0) {
                                     continue;
                                 }

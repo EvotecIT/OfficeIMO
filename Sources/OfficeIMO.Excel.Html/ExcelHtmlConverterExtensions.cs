@@ -47,6 +47,7 @@ public static partial class ExcelHtmlConverterExtensions {
         foreach (ExcelSheet sheet in workbook.Sheets) {
             AppendSheetTable(body, sheet, options, diagnostics);
         }
+        ReportChartSheets(workbook, diagnostics);
 
         body.Append("</main>");
         return Wrap(body.ToString(), options, GetWorkbookTitle(workbook, options, "Excel Workbook"));
@@ -78,8 +79,11 @@ public static partial class ExcelHtmlConverterExtensions {
             AppendSvgResult(body, result, CreateSvgNamespacePrefix(result, ++svgIndex), diagnostics);
             string? resultName = result.Name;
             if (!string.IsNullOrWhiteSpace(resultName) && sheetsByName.TryGetValue(resultName!, out ExcelSheet? sheet)) {
-                if (reportedTableSheets.Add(sheet.Name)) ReportNamedTableLoss(sheet.GetTables(), diagnostics);
-                AppendVisualCommentInventory(body, sheet.GetComments());
+                if (reportedTableSheets.Add(sheet.Name)) {
+                    ReportNamedTableLoss(sheet.GetTables(), diagnostics);
+                    AppendHeaderFooterInventory(body, sheet);
+                }
+                AppendVisualCommentInventory(body, sheet.GetDisplayedComments());
                 if (options.IncludePivotInventory) AppendPivotInventory(body, sheet.GetPivotTables(), diagnostics);
             }
         }
@@ -99,7 +103,8 @@ public static partial class ExcelHtmlConverterExtensions {
         visualOptions.Culture = options.Culture ?? visualOptions.Culture;
         visualOptions.PageSelector = null;
         AppendSvgResult(body, sheet.ToImage(visualOptions), "officeimo-sheet-svg-1-", diagnostics);
-        AppendVisualCommentInventory(body, sheet.GetComments());
+        AppendHeaderFooterInventory(body, sheet);
+        AppendVisualCommentInventory(body, sheet.GetDisplayedComments());
         if (options.IncludePivotInventory) AppendPivotInventory(body, sheet.GetPivotTables(), diagnostics);
         body.Append("</main>");
         return Wrap(body.ToString(), options, GetTitle(options, sheet.Name));
@@ -251,6 +256,13 @@ public static partial class ExcelHtmlConverterExtensions {
                         }
                     }
                 }
+                if (invariantText == null) {
+                    string formattedText = ApplyTextFormat(cellText, snapshot, cellStyle.NumberFormatCode);
+                    if (!ReferenceEquals(formattedText, cellText)) {
+                        invariantText = cellText;
+                        cellText = formattedText;
+                    }
+                }
                 if (options.IncludeCellPresentation) {
                     ReportCssBorderFidelity(cellStyle.Border, cellRow, cellColumn, fidelityDiagnostics);
                     ReportCssFillFidelity(cellStyle, cellRow, cellColumn, fidelityDiagnostics);
@@ -283,6 +295,10 @@ public static partial class ExcelHtmlConverterExtensions {
 
                 body.Append('>');
                 if (richTextRuns.Count > 0) {
+                    // The number format can put words before and after the runs.
+                    string runText = string.Concat(richTextRuns.Select(run => run.Text));
+                    int runStart = runText.Length > 0 && cellText.Length > runText.Length ? cellText.IndexOf(runText, StringComparison.Ordinal) : -1;
+                    if (runStart > 0) body.Append(OfficeHtmlText.Escape(cellText.Substring(0, runStart)));
                     foreach (ExcelRichTextRun run in richTextRuns) {
                         body.Append("<span");
                         bool splitRunDecorations = AppendExcelTextStyleAttributes(body, run, cellStyle, sheet.Document);
@@ -291,6 +307,7 @@ public static partial class ExcelHtmlConverterExtensions {
                         else body.Append(OfficeHtmlText.Escape(run.Text));
                         body.Append("</span>");
                     }
+                    if (runStart >= 0) body.Append(OfficeHtmlText.Escape(cellText.Substring(runStart + runText.Length)));
                 } else {
                     bool scriptedCell = cellStyle.Baseline is OfficeTextBaseline.Superscript
                         or OfficeTextBaseline.Subscript;
@@ -381,10 +398,13 @@ public static partial class ExcelHtmlConverterExtensions {
     private static void AppendSheetFeatureInventory(StringBuilder body, ExcelSheet sheet, ExportedRowWindow? rowWindow,
         ExcelHtmlExportOptions options, IList<HtmlDiagnostic> diagnostics) {
         if (options.IncludeFormulaInventory) AppendFormulaInventory(body, FilterFormulas(sheet.GetFormulaCells(), rowWindow));
-        AppendCommentInventory(body, FilterComments(sheet.GetComments(), rowWindow));
+        AppendCommentInventory(body, FilterComments(sheet.GetDisplayedComments(), rowWindow));
         AppendChartInventory(body, FilterCharts(sheet.ClassicCharts, rowWindow), options, diagnostics);
         AppendImageInventory(body, FilterImages(sheet.Images, rowWindow), options.IncludeObjectMetadata, diagnostics);
         if (options.IncludePivotInventory) AppendPivotInventory(body, sheet.GetPivotTables(), diagnostics);
+        AppendShapeInventory(body, sheet, rowWindow);
+        AppendHeaderFooterInventory(body, sheet);
+        ReportTextNotShown(sheet, diagnostics, rowWindow is { } window ? window.ContainsRow : null);
     }
 
     private static ExportedRowWindow? GetFeatureInventoryWindow(int firstRow, int exportedRows, int totalRows) =>
@@ -560,6 +580,12 @@ public static partial class ExcelHtmlConverterExtensions {
                     .Append("x")
                     .Append(OfficeIMO.Core.Internal.OfficeRoundTripText.FormatPositional(snapshot.Height.ToPixels()))
                     .Append("</div>");
+            }
+
+            if (chart.GetUndrawnWords() is { Count: > 0 } words) {
+                body.Append("<div class=\"officeimo-chart-text\">");
+                foreach (string text in words) AppendLines(body, text);
+                body.Append("</div>");
             }
 
             if (hasSnapshot) {
@@ -819,7 +845,9 @@ public static partial class ExcelHtmlConverterExtensions {
         body.Append("<div class=\"officeimo-visual-page\" data-officeimo-visual-owner=\"OfficeIMO.Core\">");
         body.Append(svg);
         body.Append("</div>");
-        foreach (IGrouping<string, OfficeDiagnostic> group in result.Diagnostics.GroupBy(CreateDiagnosticGroupKey)) {
+        // The words of headers and footers follow the picture.
+        foreach (IGrouping<string, OfficeDiagnostic> group in result.Diagnostics
+            .Where(diagnostic => diagnostic.Code != OfficeDiagnosticCodes.ExcelHeaderFooterUnsupported).GroupBy(CreateDiagnosticGroupKey)) {
             OfficeDiagnostic diagnostic = group.First();
             int count = group.Count();
             diagnostics.Add(ToHtmlDiagnostic(diagnostic, count));

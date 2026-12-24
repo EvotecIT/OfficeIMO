@@ -51,6 +51,14 @@ internal static class ExcelRichMapping {
             });
         }
 
+        int withoutResult = worksheets.Sum(sheet => sheet.Cells.Count(cell => IsCellSelected(cell, selectedRange)
+            && !string.IsNullOrWhiteSpace(cell.Formula) && !cell.HasStoredValue));
+        if (withoutResult > 0) {
+            result.Diagnostics = result.Diagnostics.Append(DocumentReaderEngine.BuildWarningDiagnostic(
+                withoutResult.ToString(CultureInfo.InvariantCulture) + " formula(s) were saved without a result, so their cells hold no value.",
+                new ReaderLocation { Path = result.Source.Path })).ToArray();
+        }
+
         return DocumentReaderEngine.EnrichDocumentResult(
             result,
             new[] { "officeimo.excel.inspection-snapshot", "officeimo.reader.excel.rich-v5" },
@@ -280,6 +288,8 @@ internal static class ExcelRichMapping {
         string fallback,
         ExcelCellDisplayText? display) {
         if (!cells.TryGetValue((row, column), out ExcelCellInfo? cell) || cell.Value == null) return fallback;
+        if (display is { HasTextFormats: true } && cell.Value is string text && cell.StoredValueType is "s" or "str" or "inlineStr")
+            return display.FormatText(text, cell.StyleIndex);
         string? value = display == null ? OfficeIMO.OfficeRoundTripNumberText.FormatObject(cell.Value, CultureInfo.InvariantCulture)
             : display.TryFormatRaw(cell.StoredValueType == "n", cell.StoredValueType == "d", cell.StoredValue, cell.StyleIndex, out string formatted)
                 ? formatted

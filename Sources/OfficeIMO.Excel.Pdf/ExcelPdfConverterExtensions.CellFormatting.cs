@@ -5,6 +5,11 @@ namespace OfficeIMO.Excel.Pdf {
                 return emptyCellText;
             }
             if (value is bool boolean) return boolean ? "TRUE" : "FALSE";
+            if (value is string text) {
+                // An empty string also stands for a value a conditional format hides.
+                return text.Length > 0 && OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.AddsTextLiterals(style?.NumberFormatCode)
+                    ? OfficeIMO.Spreadsheet.SpreadsheetNumberFormatDisplay.FormatTextValue(text, style!.NumberFormatCode) : text;
+            }
 
             string? formatCode = style?.NumberFormatCode;
             if (!string.IsNullOrWhiteSpace(formatCode)) {

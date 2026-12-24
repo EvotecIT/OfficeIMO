@@ -6,7 +6,7 @@ namespace OfficeIMO.Excel.Pdf {
     public static partial class ExcelPdfConverterExtensions {
         private static IReadOnlyList<ExcelWorksheetDrawingObjectInfo> ReadWorksheetDrawingObjects(
             ExcelSheet? sheet, ExcelPdfExportOptions options, string sheetName,
-            ISet<string>? exportedCells, bool filterToExportedCells, ExcelSourceImageBudget budget, WorksheetGeometryData geometry) {
+            Func<string, bool>? exportsAnchor, ExcelSourceImageBudget budget, WorksheetGeometryData geometry) {
             if (sheet == null || !options.Uses(ExcelPdfWorksheetFeatures.Images)) return Array.Empty<ExcelWorksheetDrawingObjectInfo>();
             var result = new List<ExcelWorksheetDrawingObjectInfo>();
             foreach (var drawing in ExcelWorksheetDrawingObjectResolver.FindDrawingObjects(sheet)) {
@@ -19,7 +19,7 @@ namespace OfficeIMO.Excel.Pdf {
                 // A turned shape belongs to the cell its outline is anchored to, even when its frame starts elsewhere.
                 string? anchorCell = drawing.CellOutline is { Row: > 0, Column: > 0 } outline
                     ? ExcelA1.CellReference(outline.Row, outline.Column) : drawing.CellReference;
-                if (filterToExportedCells && (anchorCell == null || exportedCells?.Contains(anchorCell) != true)) continue;
+                if (exportsAnchor != null && (anchorCell == null || !exportsAnchor(anchorCell))) continue;
                 if ((drawing.ToColumn is int toColumn && !ExcelImageExportLimits.IsValidMarkerSpan(drawing.Column - 1, toColumn - 1, 16384))
                     || (drawing.ToRow is int toRow && !ExcelImageExportLimits.IsValidMarkerSpan(drawing.Row - 1, toRow - 1, 1048576))) {
                     AddWarning(options, sheetName, "WorksheetDrawingObject",

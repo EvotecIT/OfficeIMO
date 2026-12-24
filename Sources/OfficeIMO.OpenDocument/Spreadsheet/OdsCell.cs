@@ -162,6 +162,20 @@ public sealed class OdsCell {
         Dirty();
     }
 
+    /// <summary>Shows other text than the stored string, as a text format with words of its own does.</summary>
+    internal void ShowStringAs(string displayText) {
+        EnsureEditable();
+        _element.SetAttributeValue(OdfNamespaces.Office + "string-value", Value.LexicalValue);
+        XElement? link = _element.Elements(OdfNamespaces.Text + "p").FirstOrDefault()?.Element(OdfNamespaces.Text + "a");
+        if (link == null) {
+            ReplaceDisplayText(displayText);
+        } else {
+            link.RemoveNodes();
+            OdfTextCodec.Append(link, displayText);
+        }
+        Dirty();
+    }
+
     /// <summary>Transforms stored string text while retaining the cell style.</summary>
     /// <returns><see langword="true"/> when a string value was transformed; otherwise <see langword="false"/>.</returns>
     public bool TransformTextCase(OfficeIMO.Drawing.OfficeTextCase textCase, CultureInfo? culture = null) {

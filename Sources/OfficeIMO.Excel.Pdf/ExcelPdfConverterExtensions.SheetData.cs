@@ -153,6 +153,7 @@ namespace OfficeIMO.Excel.Pdf {
             ConditionalFillData? conditionalFills = ReadConditionalFillData(
                 workbookSheet,
                 values,
+                ref styles,
                 cellReferences,
                 options.Uses(ExcelPdfWorksheetFeatures.CellStyles));
 

@@ -58,8 +58,8 @@ internal static partial class ExcelReaderAdapter {
         using ExcelDocument document = LoadForProjection(path, readerOptions, cancellationToken, out var sourceWarnings);
         using ExcelDocumentReader reader = CreateProjectionReader(document, options, cancellationToken, out ExcelCellDisplayText? display);
         options = ResolveSheet(options, reader);
-        IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildLegacyWarnings(document));
-        ReaderChunk[] chunks = Extract(reader, path, readerOptions, options, warnings, cancellationToken).ToArray();
+        IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildDocumentWarnings(document, options));
+        ReaderChunk[] chunks = Extract(document, reader, path, readerOptions, options, warnings, cancellationToken).ToArray();
         IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : ExcelImageAssets.Collect(
             document, path, readerOptions, options.SheetName, options.A1Range, cancellationToken);
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
@@ -83,8 +83,8 @@ internal static partial class ExcelReaderAdapter {
         using ExcelDocumentReader reader = CreateProjectionReader(document, options, cancellationToken, out ExcelCellDisplayText? display);
         options = ResolveSheet(options, reader);
         string logicalName = string.IsNullOrWhiteSpace(sourceName) ? "workbook.xlsx" : sourceName!;
-        IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildLegacyWarnings(document));
-        ReaderChunk[] chunks = Extract(reader, logicalName, readerOptions, options, warnings, cancellationToken).ToArray();
+        IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildDocumentWarnings(document, options));
+        ReaderChunk[] chunks = Extract(document, reader, logicalName, readerOptions, options, warnings, cancellationToken).ToArray();
         IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : ExcelImageAssets.Collect(
             document, logicalName, readerOptions, options.SheetName, options.A1Range, cancellationToken);
         OfficeDocumentReadResult result = DocumentReaderEngine.CreateDocumentResult(
@@ -108,8 +108,8 @@ internal static partial class ExcelReaderAdapter {
         string capabilityId = OfficeDocumentReaderBuilderExcelExtensions.LegacyHandlerId) {
         using ExcelDocumentReader reader = CreateProjectionReader(document, options, cancellationToken, out ExcelCellDisplayText? display);
         options = ResolveSheet(options, reader);
-        IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildLegacyWarnings(document));
-        ReaderChunk[] chunks = Extract(reader, sourceName, readerOptions, options,
+        IReadOnlyList<string>? warnings = Combine(sourceWarnings, BuildDocumentWarnings(document, options));
+        ReaderChunk[] chunks = Extract(document, reader, sourceName, readerOptions, options,
             warnings, cancellationToken).ToArray();
         IReadOnlyList<OfficeDocumentAsset> assets = readerOptions.Projection == ReaderProjection.TextAndMetadata ? Array.Empty<OfficeDocumentAsset>() : ExcelImageAssets.Collect(
             document, sourceName, readerOptions, options.SheetName, options.A1Range, cancellationToken);
@@ -223,6 +223,7 @@ internal static partial class ExcelReaderAdapter {
     }
 
     private static IEnumerable<ReaderChunk> ExtractNative(
+        ExcelDocument document,
         ExcelDocumentReader reader,
         string sourceName,
         ReaderOptions readerOptions,
@@ -239,6 +240,7 @@ internal static partial class ExcelReaderAdapter {
             MaxTableRows = readerOptions.MaxTableRows
         };
         foreach (string sheet in sheets) {
+            ExcelSheet? worksheet = document.Sheets.FirstOrDefault(candidate => string.Equals(candidate.Name, sheet, StringComparison.OrdinalIgnoreCase));
             foreach (ExcelExtractChunk source in reader.ExtractChunks(
                          sheet,
                          options.A1Range,
@@ -283,6 +285,13 @@ internal static partial class ExcelReaderAdapter {
                     Tables = tables,
                     Warnings = firstChunk ? Combine(source.Warnings, legacyWarnings) : source.Warnings
                 };
+                firstChunk = false;
+            }
+            if (worksheet == null) continue;
+            IReadOnlyList<string>? sheetWarnings = BuildSheetWarnings(worksheet);
+            foreach (ReaderChunk chunk in ExtractTextOutsideCells(worksheet, sourceName, readerOptions, options.A1Range,
+                firstChunk ? Combine(legacyWarnings, sheetWarnings) : sheetWarnings, cancellationToken)) {
+                yield return chunk;
                 firstChunk = false;
             }
         }
