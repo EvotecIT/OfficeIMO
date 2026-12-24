@@ -49,6 +49,21 @@ public partial class Word {
         Assert.Equal(admitted, Math.Abs(first - hyphen) < 1D);
     }
 
+    [Theory]
+    [InlineData("\u00A0 ", true)]
+    [InlineData(" ", false)]
+    public void SaveAsPdf_SpaceAfterANoBreakSpaceDoesNotEndTheLine(string separator, bool moves) {
+        string Body(string properties) => $"<w:p><w:pPr>{properties}</w:pPr><w:r><w:t>Alpha gamma course.{separator}Sixth place</w:t></w:r></w:p>";
+        double end;
+        using (PdfPigDocument free = RenderTextFlow(Body(string.Empty), string.Format(TextFlowDefaults, string.Empty)))
+            end = free.GetPage(1).Letters.First(letter => letter.Value == "S").StartBaseLine.X;
+        int right = (int)Math.Round((595.3D - 72D - end - 5D) * 20D);
+        using PdfPigDocument pdf = RenderTextFlow(
+            Body($"<w:ind w:right=\"{right.ToString(CultureInfo.InvariantCulture)}\"/>"), string.Format(TextFlowDefaults, string.Empty));
+        double course = pdf.GetPage(1).Letters.First(letter => letter.Value == "c").StartBaseLine.Y;
+        Assert.Equal(moves, TextFlowWord(pdf, "Alpha").Y > course + 5D);
+    }
+
     [Fact]
     public void SaveAsPdf_HeadingWithNegativeIndentsReachesIntoTheMargins() {
         using PdfPigDocument pdf = RenderTextFlow(

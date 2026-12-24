@@ -13,6 +13,20 @@ internal static partial class PdfWriter {
         return (start, end);
     }
 
+    /// <summary>
+    /// Word does not end a line at an ordinary space that follows a no-break space, so the word goes on past it to
+    /// <paramref name="separator"/>'s next one.
+    /// </summary>
+    private static int SkipSpacesAfterNoBreakSpace(string text, int separator) {
+        while (separator > 0 && text[separator] == ' ' && text[separator - 1] == '\u00A0') {
+            int next = separator + 1;
+            while (next < text.Length && text[next] == ' ') next++;
+            if (next == text.Length || text[next] is '\t' or '\n') return separator;
+            separator = text.IndexOfAny(TokenSplitChars, next);
+        }
+        return separator;
+    }
+
     private static bool IsWhiteSpaceFrom(string text, int start) {
         for (int index = start; index < text.Length; index++)
             if (!char.IsWhiteSpace(text[index])) return false;

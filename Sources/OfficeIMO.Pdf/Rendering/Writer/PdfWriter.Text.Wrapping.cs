@@ -995,6 +995,7 @@ internal static partial class PdfWriter {
                 string wordStart = resumedWordStart;
                 resumedWordStart = string.Empty;
                 int nextWs = text.IndexOfAny(TokenSplitChars, idx);
+                if (whitespaceMode == PdfTextWhitespaceMode.Preserve) nextWs = SkipSpacesAfterNoBreakSpace(text, nextWs);
                 bool hadNewline = false;
                 string token;
                 if (nextWs == -1) { token = text.Substring(idx); idx = text.Length; } else {
