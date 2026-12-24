@@ -120,6 +120,34 @@ public partial class Word {
         Assert.Equal(30D + rule, TextFlowWord(pdf, "Upper").Y - TextFlowWord(pdf, "Lower").Y, 1);
     }
 
+    // The room left holds two lines of 20 points, a whole gap of 20 above them and half a gap below. That is enough for a
+    // row with another row after it, while the last row keeps the whole gap below all of its parts.
+    [Theory]
+    [InlineData(false, 2)]
+    [InlineData(true, 0)]
+    public void SaveAsPdf_SpacedTableContinuesBelowHalfItsGapAndItsLastRowBelowAllOfIt(bool last, int kept) {
+        string filler = "<w:p><w:pPr><w:spacing w:after=\"0\" w:line=\"12460\" w:lineRule=\"exact\"/></w:pPr><w:r><w:t>Fill</w:t></w:r></w:p>";
+        string text = "<w:p><w:pPr><w:widowControl/><w:spacing w:after=\"0\" w:line=\"400\" w:lineRule=\"exact\"/></w:pPr><w:r>" +
+            string.Join("<w:br/>", Enumerable.Range(1, 4).Select(line => "<w:t>L" + line + "</w:t>")) + "</w:r></w:p>";
+        string next = last ? "" : "<w:tr>" + GeometryCell(4000, "", GeometryLine("Next")) + "</w:tr>";
+        using PdfPigDocument pdf = RenderTextFlow(filler + GeometryTable("<w:tblCellSpacing w:w=\"200\" w:type=\"dxa\"/>", new[] { 4000 },
+            "<w:tr>" + GeometryCell(4000, "", text) + "</w:tr>" + next), "");
+        Assert.Equal(kept, pdf.GetPage(1).GetWords().Count(word => word.Text.StartsWith("L")));
+        // On the second page the text starts below a whole gap, also in the rest of the first row.
+        double top = pdf.GetPage(1).Height - 72D - pdf.GetPage(2).Letters[0].StartBaseLine.Y;
+        Assert.InRange(top, 34D, 39D);
+    }
+
+    // Before Word 2013 layout, the text of a spaced table starts at the page margin, and its border, gap and cell margin hang outside.
+    [Fact]
+    public void SaveAsPdf_SpacedTableOfAnOlderLayoutHangsWithTheIndentOfTheNormalTable() {
+        using PdfPigDocument pdf = RenderTextFlow(GeometryLine("Margin") + GeometryTable("<w:tblCellSpacing w:w=\"100\" w:type=\"dxa\"/>", new[] { 4000 },
+            "<w:tr>" + GeometryCell(4000, "", GeometryLine("Cell")) + "</w:tr>"),
+            "<w:style w:type=\"table\" w:default=\"1\" w:styleId=\"TableNormal\"><w:name w:val=\"Normal Table\"/><w:tblPr><w:tblInd w:w=\"0\" w:type=\"dxa\"/>" +
+            "<w:tblCellMar><w:left w:w=\"108\" w:type=\"dxa\"/><w:right w:w=\"108\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr></w:style>", compatibilityMode: 14);
+        Assert.Equal(TextFlowWord(pdf, "Margin").X, TextFlowWord(pdf, "Cell").X, 1);
+    }
+
     private static string Words(int count) => string.Join(" ", Enumerable.Repeat("w", count));
 
     private static double FitColumn(PdfPigDocument pdf, string first, string second) {

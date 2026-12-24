@@ -98,9 +98,7 @@ public static partial class WordPdfConverterExtensions {
     private static bool HangsNativeLegacySpacedTable(WordTable table, PdfCore.PdfTableStyle style, NativeTableStyleDefaults defaults) =>
         style.Position == null && style.BorderFrame?.Border != null && style.CellSpacing.ToPoints() > 0D &&
         !UsesModernNativeWordLayout(table.Document) &&
-        MapNativeTableAlignment(ResolveNativeTableAlignment(table, defaults)) == global::OfficeIMO.OfficeAlignment.Left &&
-        (GetNativeTableLeftIndent(table.PropertiesNode().WChild("tblInd")).HasValue || defaults.LeftIndent.HasValue ||
-            HasNativeLegacyDefaultIndent(table, defaults));
+        MapNativeTableAlignment(ResolveNativeTableAlignment(table, defaults)) == global::OfficeIMO.OfficeAlignment.Left;
 
     /// <summary>The table border, the spacing, the cell border and the cell margin between a spaced table's edge and its text.</summary>
     private static double GetNativeLegacySpacedTableHang(TableLayout layout, PdfCore.PdfTableStyle style, bool right) {

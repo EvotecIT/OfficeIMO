@@ -782,7 +782,7 @@ internal static partial class PdfWriter {
                     (canMoveToNextFrame ?? tableFrameHasBodyContent) ||
                         MaximumContinuationHeight() > maxContentHeight + 0.001D, requireDefaultFirstFragment, spanFlow: spanFlow);
                 double finalClosing = rowIndex == tb.Rows.Count - 1 && startLine + take == rowLineCounts[rowIndex]
-                    ? GetClosingTextPadding(style.SpacingAfter.ToPoints()) : 0D;
+                    ? GetClosingTextPadding(style.SpacingAfter.ToPoints()) - GetLastRowFrameClosing(tb, rowIndex) : 0D;
                 // A complete row that cannot also close the table leaves its last line for the next frame.
                 if (finalClosing > 0D &&
                     MeasureTableRowSegmentHeight(rowIndex, startLine, take, suppressCellObjects: false) + finalClosing > available + .001D)
@@ -805,16 +805,18 @@ internal static partial class PdfWriter {
                 return take;
             }
 
+            double GetRowFragmentRoom(int rowIndex) => y - TableBottom() - GetLastRowFrameClosing(tb, rowIndex);
+
             // Only repeated header rows stay whole; a header row styled but not repeated breaks like a body row, as in Word.
             bool CanSplitTableRowIntoRemainingSpace(int rowIndex) =>
                 rowIndex >= repeatHeaderRowCount &&
                 !TableRowHasViewport(tb, rowIndex, cols) &&
                 GetTableRowAllowBreakAcrossPages(style, rowIndex) &&
                 rowLineCounts[rowIndex] > 1 &&
-                (GetTableRowSegmentLineCountThatFits(rowIndex, 0, y - TableBottom(), requireDefaultFirstFragment: true) > 0 ||
+                (GetTableRowSegmentLineCountThatFits(rowIndex, 0, GetRowFragmentRoom(rowIndex), requireDefaultFirstFragment: true) > 0 ||
                 // No line suits all cells, but each cell can still have a break of its own.
-                PreviewOwnCellBreaks(rowIndex, y - TableBottom()) is { } rows &&
-                GetPreparedTableRowSegmentLineCountThatFits(tb, style, rows, cols, colPixel, colGapPx, rowIndex, 0, y - TableBottom(),
+                PreviewOwnCellBreaks(rowIndex, GetRowFragmentRoom(rowIndex)) is { } rows &&
+                GetPreparedTableRowSegmentLineCountThatFits(tb, style, rows, cols, colPixel, colGapPx, rowIndex, 0, GetRowFragmentRoom(rowIndex),
                     MaximumContinuationHeight(), canMoveToNextFrame: true, requireDefaultFirstFragment: true, spanFlow: spanFlow) > 0);
 
             // Rows kept with the row after them move together when the page has no room for them and the start of that row.
@@ -827,7 +829,7 @@ internal static partial class PdfWriter {
                 double room = y - TableBottom() - kept;
                 bool startFits = rowHeights[next] <= room + .001D || room > 0D && GetTableRowAllowBreakAcrossPages(style, next) &&
                     rowLineCounts[next] > 1 && !TableRowHasViewport(tb, next, cols) &&
-                    GetTableRowSegmentLineCountThatFits(next, 0, room, requireDefaultFirstFragment: true, canMoveToNextFrame: true) > 0;
+                    GetTableRowSegmentLineCountThatFits(next, 0, room - GetLastRowFrameClosing(tb, next), requireDefaultFirstFragment: true, canMoveToNextFrame: true) > 0;
                 return !startFits && kept + rowHeights[next] + (hasRepeatableHeader && rowIndex >= headerRowCount ? repeatHeaderHeight : 0D) <= maxContentHeight + .001D;
             }
 
@@ -918,14 +920,14 @@ internal static partial class PdfWriter {
                     MovePastShortTableFrames(() => MeasureTableRowSegmentHeight(rowIndex, startLine, 1, suppressCellObjects: false),
                         preserve => NewTablePage(rowIndex, startLine, preserveEmptyPage: preserve, admitRunningFrame: false));
                     totalLines = rowLineCounts[rowIndex];
-                    double available = y - TableBottom();
+                    double available = GetRowFragmentRoom(rowIndex);
                     double minimumRowSegmentHeight = MeasureTableRowSegmentHeight(rowIndex, startLine, 1, suppressCellObjects: false);
                     if (minimumRowSegmentHeight > maxContentHeight + 0.001D)
                         throw new ArgumentException("Table row content cannot fit within the available page content height.");
                     if (available < minimumRowSegmentHeight - 0.001) {
                         NewTablePage(rowIndex, startLine);
                         totalLines = rowLineCounts[rowIndex];
-                        available = y - TableBottom();
+                        available = GetRowFragmentRoom(rowIndex);
                     }
 
                     if (TryAlignTableRowCellBreaks(tb, style, preparedRows, spanFlow, cols, colPixel, colGapPx, rowIndex, startLine, available,
