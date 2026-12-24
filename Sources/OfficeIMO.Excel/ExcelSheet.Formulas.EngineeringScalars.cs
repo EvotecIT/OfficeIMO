@@ -10,7 +10,10 @@ namespace OfficeIMO.Excel {
             bool interval = function == "ERF" && tokens.Count == 2;
             if (tokens.Count < 1 || tokens.Count > (threshold || interval ? 2 : 1)) return false;
             if (!TryResolveEngineeringScalar(tokens[0], out double first, out FormulaArgumentValue firstError)) return false;
-            if (!threshold && firstError.IsError) { result = firstError; return true; }
+            if (!threshold && firstError.IsError) {
+                result = firstError;
+                return tokens.Count == 1 || TryResolveEngineeringScalar(tokens[1], out _, out _);
+            }
             double second = 0;
             if (tokens.Count == 2) {
                 if (interval && string.IsNullOrWhiteSpace(tokens[1])) {

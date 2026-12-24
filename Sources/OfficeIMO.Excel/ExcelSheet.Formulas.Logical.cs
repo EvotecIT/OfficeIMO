@@ -94,20 +94,17 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
-            for (int index = 0; index < tokens.Count; index += 2) {
-                if (!TryEvaluateCondition(tokens[index], out bool condition, out FormulaArgumentValue error)) {
-                    return false;
-                }
-                if (error.IsError) { result = error; return true; }
+            if (!TrySelectIfsBranch(tokens, out int selected, out result)) return false;
+            return result.IsError || TryResolveFormulaBranchArgument(tokens[selected], out result);
+        }
 
-                if (!condition) {
-                    continue;
-                }
-
-                return TryResolveFormulaBranchArgument(tokens[index + 1], out result);
+        private bool TrySelectIfsBranch(IReadOnlyList<string> tokens, out int selected, out FormulaArgumentValue error) {
+            error = default;
+            for (selected = 1; selected < tokens.Count; selected += 2) {
+                if (!TryEvaluateCondition(tokens[selected - 1], out bool condition, out error)) return false;
+                if (error.IsError || condition) return true;
             }
-
-            result = FormulaArgumentValue.Error("#N/A");
+            error = FormulaArgumentValue.Error("#N/A");
             return true;
         }
 
@@ -118,12 +115,19 @@ namespace OfficeIMO.Excel {
                 return false;
             }
 
+            if (!TrySelectSwitchBranch(tokens, out int selected, out result)) return false;
+            return result.IsError || TryResolveFormulaBranchArgument(tokens[selected], out result);
+        }
+
+        private bool TrySelectSwitchBranch(IReadOnlyList<string> tokens, out int selected, out FormulaArgumentValue error) {
+            selected = 0;
+            error = default;
             if (!TryResolveFormulaValueArgument(tokens[0], out FormulaArgumentValue expression)) {
                 return false;
             }
 
             int pairEnd = tokens.Count;
-            if (expression.IsError) { result = expression; return true; }
+            if (expression.IsError) { error = expression; return true; }
             bool hasDefault = tokens.Count % 2 == 0;
             if (hasDefault) {
                 pairEnd--;
@@ -134,16 +138,17 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
-                if (candidate.IsError) { result = candidate; return true; }
+                if (candidate.IsError) { error = candidate; return true; }
                 if (!FormulaValuesEqual(expression, candidate)) {
                     continue;
                 }
 
-                return TryResolveFormulaBranchArgument(tokens[index + 1], out result);
+                selected = index + 1;
+                return true;
             }
 
-            if (hasDefault) return TryResolveFormulaBranchArgument(tokens[tokens.Count - 1], out result);
-            result = FormulaArgumentValue.Error("#N/A");
+            if (hasDefault) selected = tokens.Count - 1;
+            else error = FormulaArgumentValue.Error("#N/A");
             return true;
         }
 
@@ -259,6 +264,13 @@ namespace OfficeIMO.Excel {
                         && array.First.SourceCellKind != ExcelCellDataKind.Error)
                         _formulaReferenceError = array.First;
                     else result = function == "ROWS" ? array.Rows : array.Columns;
+                    return true;
+                }
+                if (LosesArray(literal, constantsKeepRanges: false)) return false;
+                if (TryResolveFormulaArgument(literal, out FormulaArgumentValue scalar) && scalar.HasValue
+                    && !scalar.IsUnresolvedFormula && !scalar.IsUnevaluatedFormulaCache) {
+                    if (scalar.IsError) _formulaReferenceError = scalar;
+                    else result = 1;
                     return true;
                 }
                 if (!ExcelFormulaExpressionParser.TryParseTextLiteral(literal, out _)
