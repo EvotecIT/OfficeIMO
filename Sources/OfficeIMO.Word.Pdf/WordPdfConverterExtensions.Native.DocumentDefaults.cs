@@ -54,7 +54,6 @@ namespace OfficeIMO.Word.Pdf {
         // A document without docDefaults takes the font of Word's own blank document. Defaults that name no font leave
         // the font at Times New Roman, the value Word gives an unset font.
         private const string NativeMissingDefaultsFont = "Aptos";
-        private const string NativeMissingDefaultsComplexScriptFont = "Arial";
         private const string NativeUnsetDefaultFont = "Times New Roman";
 
         private static NativeDocumentDefaults GetNativeDocumentDefaults(
