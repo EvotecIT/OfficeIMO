@@ -117,6 +117,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("word-spacing:60px;width:200px", "", "A B C D E F")]
     // The letter fills the paragraph, so the first line starts below it at full width.
     [InlineData("width:200px", "padding-right:180px", "<span>A</span> one two three")]
+    [InlineData("width:200px;overflow-wrap:anywhere", "padding-right:200px", "A one two three")]
     // Each half of the first word fits beside the letter, but the whole word does not and starts below it.
     [InlineData("width:150px", "padding-right:60px", "Aabcd<span>efgh</span> ij kl")]
     // The first word breaks after a hyphen beside the letter.

@@ -127,8 +127,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     && TryResolveFirstLineTokenSplit(token, logicalToken, run.Style, tokenStyle, remainingWidth,
                         wordFitting.GetPrecedingCategory(run, sourceStartOffset), out split, out prepared);
                 bool splits = TrySplit();
-                if (!splits && followsFirstLetter && previewAdvance > width + 0.0001D && !AllowsEmergencyTokenBreak(run.Style)) {
-                    // As in float layout, a first word with no break that fits beside the letter starts below it, on a full line.
+                if (!splits && followsFirstLetter && previewAdvance > width + 0.0001D
+                    && (width <= 0.01D || !AllowsEmergencyTokenBreak(run.Style))) {
+                    // As in float layout, the line starts below the letter, at full width, when there is no room beside it
+                    // or the first word has no break that fits there.
                     remainingWidth += widthBelowFirstLetter!.Value - width;
                     width = widthBelowFirstLetter.Value;
                     splits = TrySplit();
