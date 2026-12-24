@@ -142,7 +142,9 @@ internal static partial class PdfWriter {
             adjusted.Add(delta == 0D ? segment : segment.WithJustification(0D, segment.LeadingAdvance + delta, null));
         }
         result = plan.CharacterAdjustment < 0D
-            ? PlanRichCharacterDistribution(adjusted, plan.WidthBeforeCharacters, plan.Width, options, useWordJustificationSpacing: false)
+            ? PlanRichCharacterDistribution(adjusted, plan.WidthBeforeCharacters, plan.Width, options, useWordJustificationSpacing: false,
+                // The text after a final left tab starts at its tab stop, so only that text gives way.
+                firstSegment: Math.Max(0, WordCompressionStart(adjusted) - 1))
             : new RichLineJustification(adjusted, 0D, plan.Width);
         return true;
     }
