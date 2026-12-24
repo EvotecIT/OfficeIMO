@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "pr": 4768,
+  "packages": ["OfficeIMO.Json"],
+  "description": "JSONPath queries, JSON Patch and writing JSON text take less time and memory."
+}

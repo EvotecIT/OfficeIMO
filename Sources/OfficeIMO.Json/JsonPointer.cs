@@ -54,29 +54,26 @@ public static class JsonPointer {
             error = "a JSON Pointer is empty or starts with '/'";
             return null;
         }
-        var tokens = new List<string>();
-        var token = new StringBuilder();
-        for (int i = 1; i <= pointer.Length; i++) {
-            if (i == pointer.Length || pointer[i] == '/') {
-                tokens.Add(token.ToString());
-                token.Clear();
-                continue;
-            }
-            char c = pointer[i];
-            if (c != '~') {
-                token.Append(c);
-                continue;
-            }
-            char next = i + 1 < pointer.Length ? pointer[i + 1] : '\0';
-            if (next == '0') token.Append('~');
-            else if (next == '1') token.Append('/');
-            else {
+        int count = 1;
+        for (int i = 1; i < pointer.Length; i++) {
+            if (pointer[i] == '/') count++;
+        }
+        var tokens = new string[count];
+        int start = 1;
+        for (int i = 0; i < count; i++) {
+            int end = pointer.IndexOf('/', start);
+            if (end < 0) end = pointer.Length;
+            string token = pointer.Substring(start, end - start);
+            for (int mark = token.IndexOf('~'); mark >= 0; mark = token.IndexOf('~', mark + 1)) {
+                if (mark + 1 < token.Length && token[mark + 1] is '0' or '1') continue;
                 error = "'~' is followed by '0' or '1' in a JSON Pointer";
                 return null;
             }
-            i++;
+            // Slashes first, so that ~01 becomes ~1.
+            tokens[i] = token.IndexOf('~') < 0 ? token : token.Replace("~1", "/").Replace("~0", "~");
+            start = end + 1;
         }
-        return tokens.ToArray();
+        return tokens;
     }
 
     /// <summary>

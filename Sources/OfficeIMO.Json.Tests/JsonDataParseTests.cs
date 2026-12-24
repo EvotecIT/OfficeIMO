@@ -107,6 +107,27 @@ public class JsonDataParseTests {
         Assert.Equal("{" + Members(100) + "}", data.ToString());
     }
 
+    [Theory]
+    [InlineData("-120", "-120")]
+    [InlineData("0.05", "0.05")]
+    [InlineData("-12.340", "-12.34")]
+    [InlineData("0.000001", "0.000001")]
+    [InlineData("0.0000001", "1e-7")]
+    [InlineData("999999999999999999", "999999999999999999")]
+    public void NumbersAreWrittenWithoutNeedlessDigits(string json, string expected) => Assert.Equal(expected, JsonData.Parse(json).ToString());
+
+    [Fact]
+    public void LongTextIsWrittenWithItsEscapes() {
+        // Longer than the buffer the text is collected in, with escapes on both sides of its end.
+        string value = string.Concat(Enumerable.Repeat("plain text \"quoted\" \\ \u0001\r\n\t \uD83D\uDE00 ", 400)) + new string('x', 10000);
+
+        string json = JsonData.CreateString(value).ToString();
+
+        using System.Text.Json.JsonDocument reference = System.Text.Json.JsonDocument.Parse(json);
+        Assert.Equal(value, reference.RootElement.GetString());
+        Assert.Equal(value, JsonData.Parse(json).GetString());
+    }
+
     [Fact]
     public void DoublesKeepTheShortestRoundTripText() {
         // .NET Framework's "R" writes 17 digits for this value.
