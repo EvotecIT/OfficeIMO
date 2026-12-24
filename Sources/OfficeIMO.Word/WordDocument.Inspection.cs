@@ -296,25 +296,31 @@ namespace OfficeIMO.Word {
                     continue;
                 }
 
+                if (ReadRun(item) is not { } run) continue;
+                snapshot.AddRun(run);
+                runIndex++;
+            }
+
+            WordRunInfo? ReadRun(OfficeXmlNode item) {
                 WordParagraph run;
                 if (item.Is(W, "r")) {
                     OfficeXmlNode visible = fieldVisibility.GetVisibleRun(item, out IReadOnlyList<OfficeXmlNode>? sourceChildren);
-                    if (visible.IsNone) continue;
+                    if (visible.IsNone) return null;
                     run = WordParagraph.Wrap(this, paragraphNode, item);
                     if (visible != item) run.VisibleRunNode = visible;
                     run.VisibleRunSourceChildren = sourceChildren;
                 } else {
-                    if (!fieldVisibility.IsVisible) continue;
+                    if (!fieldVisibility.IsVisible) return null;
                     run = WordParagraph.WrapContentControl(this, paragraphNode, item);
                 }
 
                 // Read the content control before attaching metadata for the whole enclosing hyperlink.
                 string runText = run.Text;
                 var nonTextBreaks = run.GetNonTextBreakPositions();
-                run.SetInlineHyperlink(containingLink);
+                run.SetInlineHyperlink(item.Ancestor(W, "hyperlink"));
                 var hyperlink = run.Hyperlink;
                 if (expansionContext.TextStructureOnly) {
-                    snapshot.AddRun(new WordRunInfo {
+                    return new WordRunInfo {
                         Text = runText,
                         NonTextBreaks = nonTextBreaks,
                         IsHyperlink = hyperlink != null,
@@ -322,16 +328,14 @@ namespace OfficeIMO.Word {
                         HyperlinkAnchor = hyperlink?.Anchor,
                         Footnote = BuildFootnoteSnapshot(run.Footnote, expansionContext),
                         Endnote = BuildEndnoteSnapshot(run.Endnote, expansionContext),
-                    });
-                    runIndex++;
-                    continue;
+                    };
                 }
 
                 var images = run.GetPositionedImages().Select(positionedImage =>
                     new WordPositionedImageSnapshot(positionedImage.Offset,
                         BuildInlineImageSnapshot(positionedImage.Image, expansionContext.IncludeImageBytes))).ToArray();
                 OfficeColor? authoredColor = run.Color;
-                snapshot.AddRun(new WordRunInfo {
+                return new WordRunInfo {
                     Text = runText,
                     NonTextBreaks = nonTextBreaks,
                     Bold = run.Bold,
@@ -355,8 +359,16 @@ namespace OfficeIMO.Word {
                     Endnote = BuildEndnoteSnapshot(run.Endnote, expansionContext),
                     InlineImage = images.FirstOrDefault()?.Image,
                     PositionedImages = images,
-                });
-                runIndex++;
+                };
+            }
+
+            List<WordRunInfo> ReadFieldResult(OfficeXmlNode field) {
+                var runs = new List<WordRunInfo>();
+                foreach (OfficeXmlNode item in EnumerateInspectionInlineItems(field, expansionContext.ContentControls)) {
+                    if (item.Is(W, "fldSimple")) runs.AddRange(ReadFieldResult(item));
+                    else if (ReadRun(item) is { } run) runs.Add(run);
+                }
+                return runs;
             }
 
             void AddInlineField(OfficeXmlNode field, int index, bool nestedInUnsupportedContainer, OfficeXmlNode containingLink) {
@@ -373,6 +385,7 @@ namespace OfficeIMO.Word {
                     HyperlinkUri = link?.UriText,
                     HyperlinkAnchor = link?.Anchor,
                     IsHiddenInstructionContent = !fieldVisibility.IsVisible,
+                    ResultRuns = fieldVisibility.IsVisible ? ReadFieldResult(field) : Array.Empty<WordRunInfo>(),
                     HasFormattedResult = hasFormat,
                     HasUnsupportedResultContent = hasFormat || field.ModelDescendants("fldSimple").Any() ||
                         field.Elements().Any(child => !child.Is(W, "r")) ||
@@ -429,7 +442,7 @@ namespace OfficeIMO.Word {
                             yield return item;
                         }
                         break;
-                    case "hyperlink": case "customXml": case "smartTag": case "sdtContent":
+                    case "hyperlink": case "customXml": case "smartTag": case "sdtContent": case "ins": case "moveTo":
                         foreach (OfficeXmlNode nested in EnumerateInspectionInlineItems(item, contentControls)) yield return nested;
                         break;
                 }

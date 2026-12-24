@@ -324,4 +324,14 @@ public sealed class OpenDocumentTextFormattingConversionTests {
         using PowerPointDocument powerPoint = odp.ToPowerPoint();
         Assert.Equal("IPhone EBOOK", powerPoint.Slides.Single().TextBoxes.Single().Paragraphs.Single().Text);
     }
+
+    [Fact]
+    public void WordToOdtKeepsTextOfTrackedInsertions() {
+        using WordDocument source = WordDocument.Create();
+        WordParagraph paragraph = source.AddParagraph("Agreed ");
+        source.TrackChanges = true;
+        paragraph.AddText("later");
+
+        Assert.Equal("Agreed later", Assert.Single(source.ToOdt().Paragraphs).Text);
+    }
 }

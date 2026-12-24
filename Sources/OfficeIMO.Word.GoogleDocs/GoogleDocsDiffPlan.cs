@@ -204,7 +204,7 @@ namespace OfficeIMO.Word.GoogleDocs {
         }
 
         private static string ParagraphFingerprint(WordParagraphInfo paragraph) {
-            string runs = string.Join("~", paragraph.Runs.Select(RunFingerprint));
+            string runs = string.Join("~", paragraph.RunsWithFieldResults.Select(RunFingerprint));
             string tabs = string.Join("~", paragraph.TabStops.Select(tab => GoogleWorkspaceCheckpointFormat.Format($"{tab.Alignment}|{tab.Leader}|{tab.Position.ToPoints()}")));
             return GoogleWorkspaceCheckpointFormat.Format($"{paragraph.Text}|{paragraph.StyleId}|{paragraph.StyleName}|{paragraph.Alignment}|{paragraph.IsListItem}|{paragraph.IsOrderedList}|{paragraph.ListLevel}|{paragraph.ListStyleName}|{paragraph.IndentStart?.ToPoints()}|{paragraph.IndentEnd?.ToPoints()}|{paragraph.FirstLineIndent?.ToPoints()}|{paragraph.HangingIndent?.ToPoints()}|{paragraph.SpaceAbove?.ToPoints()}|{paragraph.SpaceBelow?.ToPoints()}|{paragraph.LineSpacingValue}|{paragraph.LineSpacingRule}|{paragraph.ParagraphFillColor?.ToRgbHex()}|{ParagraphBorderFingerprint(paragraph.LeftBorder)}|{ParagraphBorderFingerprint(paragraph.RightBorder)}|{ParagraphBorderFingerprint(paragraph.TopBorder)}|{ParagraphBorderFingerprint(paragraph.BottomBorder)}|{paragraph.IsRightToLeft}|{paragraph.KeepWithNext}|{paragraph.KeepLinesTogether}|{paragraph.AvoidWidowAndOrphan}|{paragraph.PageBreakBefore}|{paragraph.BookmarkName}|{paragraph.BookmarkId}|{tabs}|{runs}");
         }
