@@ -84,6 +84,15 @@ public sealed class PdfTablePosition {
     /// and keeps at least 0.5pt of horizontal text clearance.
     /// </summary>
     internal bool UsesWordOutsideEdges { get; init; }
+    /// <summary>How far the border paint reaches above the table's first row and below its last one, in points.</summary>
+    internal (double Top, double Bottom) BorderOutsets { get; private set; }
+
+    /// <summary>Places the table, and keeps text clear of it, by the outside of its top and bottom borders.</summary>
+    internal PdfTablePosition WithBorderOutsets(double top, double bottom) {
+        var position = (PdfTablePosition)MemberwiseClone();
+        position.BorderOutsets = (top, bottom);
+        return position;
+    }
 
     /// <summary>Horizontal reference rectangle.</summary>
     public PdfTableAnchor HorizontalAnchor { get; }

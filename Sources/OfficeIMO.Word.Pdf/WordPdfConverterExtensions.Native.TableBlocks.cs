@@ -247,7 +247,12 @@ namespace OfficeIMO.Word.Pdf {
                 style.VerticalAlignments = verticalAlignments;
             }
 
-            return new PdfCore.TableBlock(rows, MapNativeTableAlignment(ResolveNativeTableAlignment(table, tableStyleDefaults)), style);
+            var block = new PdfCore.TableBlock(rows, MapNativeTableAlignment(ResolveNativeTableAlignment(table, tableStyleDefaults)), style);
+            if (block.Style is { Position: { } position, BorderFrame.ReserveCellBorderOutsets: true } positioned) {
+                var (tops, bottoms) = PdfCore.PdfWriter.MeasureTableCellBorderFlowOutsets(block);
+                positioned.Position = position.WithBorderOutsets(tops.FirstOrDefault(), bottoms.LastOrDefault());
+            }
+            return block;
         }
 
     }

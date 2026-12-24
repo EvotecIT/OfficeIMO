@@ -42,8 +42,8 @@ internal static partial class PdfWriter {
             var outside = GetFloatingTableOutsideEdges(position, table, style);
             var distance = GetFloatingTableTextDistances(position);
             if (position.WrapsText) AddFloatingTableRegion(position, left - outside.Left - distance.Left,
-                left + tableWidth + outside.Right + distance.Right, y + position.DistanceTop.ToPoints(),
-                bottom - position.DistanceBottom.ToPoints(), flowY);
+                left + tableWidth + outside.Right + distance.Right, y + position.DistanceTop.ToPoints() + position.BorderOutsets.Top,
+                bottom - position.DistanceBottom.ToPoints() - position.BorderOutsets.Bottom, flowY);
             y = ResolveFlowAfterFloat(position, flowY);
             return true;
         }

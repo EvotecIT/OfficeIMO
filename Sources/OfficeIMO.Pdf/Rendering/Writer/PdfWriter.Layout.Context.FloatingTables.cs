@@ -149,6 +149,7 @@ internal static partial class PdfWriter {
             // Word anchors to the section margins, not to the body frame a tall header or footer leaves.
             PdfCreateOptions anchorOptions = PageAnchorOptions;
             OfficeInsets margins = anchorOptions.PageMarginsBeforeRunningContent ?? anchorOptions.Margins;
+            tableHeight += position.BorderOutsets.Top + position.BorderOutsets.Bottom;
             double top = position.VerticalAnchor == PdfTableAnchor.Page ? currentOpts.PageHeight.ToPoints()
                 : position.VerticalAnchor == PdfTableAnchor.Margin ? anchorOptions.PageHeight.ToPoints() - margins.Top.ToPoints() : y;
             double bottom = position.VerticalAnchor == PdfTableAnchor.Page ? 0
@@ -159,7 +160,7 @@ internal static partial class PdfWriter {
             else if (vertical == PdfTableVerticalAlignment.Outside) vertical = evenPage ? PdfTableVerticalAlignment.Top : PdfTableVerticalAlignment.Bottom;
             double alignment = vertical == PdfTableVerticalAlignment.Bottom ? top - bottom - tableHeight
                 : vertical == PdfTableVerticalAlignment.Center ? (top - bottom - tableHeight) / 2 : 0;
-            return top - alignment - position.VerticalOffset.ToPoints();
+            return top - alignment - position.VerticalOffset.ToPoints() - position.BorderOutsets.Top;
         }
 
         /// <summary>
@@ -231,7 +232,7 @@ internal static partial class PdfWriter {
                 foreach (var region in floatingTables) {
                     if ((position.AllowOverlap && region.AllowOverlap) || !ReferenceEquals(region.Page, currentPage) || left + tableWidth <= region.Left || left >= region.Right ||
                         y - height >= region.Top || y <= region.Bottom) continue;
-                    y = region.Bottom - position.DistanceTop.ToPoints();
+                    y = region.Bottom - position.DistanceTop.ToPoints() - position.BorderOutsets.Top;
                     moved = true;
                 }
             } while (moved);
@@ -246,8 +247,8 @@ internal static partial class PdfWriter {
             var outside = GetFloatingTableOutsideEdges(position, table, style);
             var distance = GetFloatingTableTextDistances(position);
             AddFloatingTableRegion(position, left - outside.Left - distance.Left,
-                left + tableWidth + outside.Right + distance.Right, top + position.DistanceTop.ToPoints(),
-                top - height - position.DistanceBottom.ToPoints(), flowTop);
+                left + tableWidth + outside.Right + distance.Right, top + position.DistanceTop.ToPoints() + position.BorderOutsets.Top,
+                top - height - position.DistanceBottom.ToPoints() - position.BorderOutsets.Bottom, flowTop);
         }
 
         private bool HasFloatingTables => floatingTables.Any(region => ReferenceEquals(region.Page, currentPage));

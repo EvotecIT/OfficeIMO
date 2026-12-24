@@ -111,6 +111,30 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.True(Below(page, "NOTE") > Below(page, "LEFT") + 15D);
     }
 
+    // A floating table is placed by the outside of its borders, and the text below it stays clear of them.
+    [Theory]
+    [InlineData("")]
+    [InlineData(" w:tblpYSpec=\"bottom\"")]
+    public void SaveAsPdf_FloatingTableIsPlacedByTheOutsideOfItsBorders(string alignment) {
+        double[] Place(int eighths) {
+            string borders = string.Concat(new[] { "top", "bottom" }.Select(side => $"<w:{side} w:val=\"single\" w:sz=\"{eighths}\" w:space=\"0\" w:color=\"000000\"/>"));
+            using PdfPigDocument pdf = Render(Table(523D, Row(Cell(523D, Exact("CELL", 20D), $"<w:tcBorders>{borders}</w:tcBorders>")),
+                $"<w:tblpPr w:vertAnchor=\"margin\" w:horzAnchor=\"margin\"{(alignment.Length == 0 ? " w:tblpY=\"200\"" : alignment)}/>") +
+                string.Concat(Enumerable.Range(1, 3).Select(line => Exact("T" + line, 20D))));
+            return new[] { Below(pdf.GetPage(1), "CELL"), Below(pdf.GetPage(1), "T3") };
+        }
+        double[] thin = Place(8), thick = Place(48);
+        // Each border is five points thicker. The rows' own padding takes the inner half.
+        double cell = thick[0] - thin[0];
+        if (alignment.Length == 0) {
+            Assert.Equal(5D, cell, 0.6D);
+            Assert.True(thick[1] - thin[1] > 9D, $"The text moved {thick[1] - thin[1]}.");
+        } else {
+            Assert.InRange(cell, -6D, -2D);
+            Assert.Equal(thin[1], thick[1], 0.1D);
+        }
+    }
+
     // A cell whose end mark is left out of the row height gives an empty last paragraph no room.
     [Fact]
     public void SaveAsPdf_CellWithHiddenEndMarkLeavesOutItsEmptyLastParagraph() {
