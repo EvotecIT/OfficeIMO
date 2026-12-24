@@ -87,27 +87,43 @@ namespace OfficeIMO.Word.Pdf {
             /// <summary>Whether a run holds Arabic or Hebrew letters.</summary>
             public bool HasRightToLeftText { get; set; }
 
-            private readonly Dictionary<string, NativeRightToLeftSubstitute> _rightToLeftSubstitutes = new(StringComparer.OrdinalIgnoreCase);
-            private readonly Dictionary<PdfCore.PdfStandardFont, NativeRightToLeftSubstitute> _rightToLeftSlotSubstitutes = new();
+            // Each family has one entry per face, because its faces can cover different characters.
+            private readonly Dictionary<string, NativeRightToLeftSubstitute?[]> _rightToLeftSubstitutes = new(StringComparer.OrdinalIgnoreCase);
+            private readonly Dictionary<PdfCore.PdfStandardFont, NativeRightToLeftSubstitute?[]> _rightToLeftSlotSubstitutes = new();
             private PdfCore.PdfStandardFont _defaultFontSlot;
 
-            public NativeRightToLeftSubstitute? GetRightToLeftSubstitute(string? registeredFamily, PdfCore.PdfStandardFont? slot) {
-                NativeRightToLeftSubstitute? substitute = null;
-                if (registeredFamily != null) _rightToLeftSubstitutes.TryGetValue(registeredFamily, out substitute);
-                else _rightToLeftSlotSubstitutes.TryGetValue(slot.HasValue ? PdfCore.PdfStandardFontMapper.GetFontFamily(slot.Value) : _defaultFontSlot, out substitute);
-                return substitute;
+            public NativeRightToLeftSubstitute? GetRightToLeftSubstitute(string? registeredFamily, PdfCore.PdfStandardFont? slot, bool bold, bool italic) {
+                NativeRightToLeftSubstitute?[]? faces;
+                if (registeredFamily != null) _rightToLeftSubstitutes.TryGetValue(registeredFamily, out faces);
+                else _rightToLeftSlotSubstitutes.TryGetValue(slot.HasValue ? PdfCore.PdfStandardFontMapper.GetFontFamily(slot.Value) : _defaultFontSlot, out faces);
+                return faces?[(bold ? 1 : 0) + (italic ? 2 : 0)];
             }
 
             /// <summary>Finds the fonts that draw Arabic and Hebrew letters for the registered families without them.</summary>
             public void RegisterRightToLeftSubstitutes(PdfCore.PdfCreateOptions options, Action<string> register) {
                 foreach (string family in _namedFontFamilies.Values.Distinct(StringComparer.OrdinalIgnoreCase).ToArray()) {
-                    if (options.NamedFontFamilies.TryGetValue(family, out PdfCore.PdfEmbeddedFontFamily? embedded) &&
-                        Find(embedded.RegularSnapshot) is { } substitute) _rightToLeftSubstitutes[OfficeFontFamilyParser.Quote(family)] = substitute;
+                    string name = OfficeFontFamilyParser.Quote(family);
+                    _rightToLeftSubstitutes[name] = FindFaces((bold, italic) =>
+                        options.TryResolveNamedFontFace(name, bold, italic, out PdfCore.PdfNamedFontFace face) &&
+                        options.TryGetNamedFontData(face, out byte[]? data, out _) ? data : null);
                 }
                 _defaultFontSlot = PdfCore.PdfStandardFontMapper.GetFontFamily(options.DefaultFont);
                 foreach (PdfCore.PdfStandardFont slot in _fontSlots.Values.Concat(new[] { _defaultFontSlot }).Distinct().ToArray()) {
-                    if (options.TryGetEmbeddedStandardFont(slot, out PdfCore.PdfEmbeddedFont? embedded) &&
-                        Find(embedded!.DataSnapshot) is { } substitute) _rightToLeftSlotSubstitutes[slot] = substitute;
+                    _rightToLeftSlotSubstitutes[slot] = FindFaces((bold, italic) =>
+                        options.TryGetEmbeddedStandardFont(PdfCore.PdfStandardFontMapper.GetStyledFont(slot, bold, italic), out PdfCore.PdfEmbeddedFont? embedded) ||
+                        options.TryGetEmbeddedStandardFont(slot, out embedded) ? embedded!.DataSnapshot : null);
+                }
+
+                NativeRightToLeftSubstitute?[] FindFaces(Func<bool, bool, byte[]?> read) {
+                    var fonts = new byte[]?[4];
+                    var faces = new NativeRightToLeftSubstitute?[4];
+                    for (int face = 0; face < faces.Length; face++) {
+                        fonts[face] = read((face & 1) != 0, (face & 2) != 0);
+                        // A face the family lacks is drawn with one of its others.
+                        int known = Array.FindIndex(fonts, 0, face, font => ReferenceEquals(font, fonts[face]));
+                        faces[face] = known >= 0 ? faces[known] : fonts[face] is { } data ? Find(data) : null;
+                    }
+                    return faces;
                 }
 
                 NativeRightToLeftSubstitute? Find(byte[] font) {
