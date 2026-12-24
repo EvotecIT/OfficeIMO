@@ -239,12 +239,13 @@ class SelectionTests(unittest.TestCase):
     def test_workflow_edit_runs_native_aot_only_when_its_jobs_change(self):
         workflow = self.root / selection.NATIVE_AOT_WORKFLOW
         workflow.parent.mkdir(parents=True)
-        original = "env:\n  MODE: Release\n\njobs:\n  word:\n    steps: []\n\n  aot-linux:\n    timeout-minutes: 90\n\n  csv:\n    steps: []\n"
+        original = "env:\n  MODE: Release\n\njobs:\n  word:\n    steps: []\n\n  aot-linux: # Native\n    timeout-minutes: 90\n\n  csv: # Managed\n    steps: []\n"
         workflow.write_text(original)
         self.stage()
         subprocess.run(["git", "-c", "user.name=CI", "-c", "user.email=ci@example.com", "commit", "--quiet", "-m", "Base"],
                        cwd=self.root, check=True)
         for before, after, expected in [("  word:\n    steps: []", "  word:\n    steps: [1]", False),
+                                        ("  csv: # Managed\n    steps: []", "  csv: # Managed\n    steps: [1]", False),
                                         ("timeout-minutes: 90", "timeout-minutes: 60", True),
                                         ("MODE: Release", "MODE: Debug", True)]:
             with self.subTest(after=after):

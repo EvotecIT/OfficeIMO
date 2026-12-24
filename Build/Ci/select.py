@@ -71,7 +71,7 @@ NATIVE_AOT_WORKFLOW = ".github/workflows/dotnet-tests.yml"
 
 def native_aot_jobs(workflow):
     """The NativeAOT jobs and the variables they share with the rest of the workflow."""
-    blocks = re.split(r"^(?=\S|  [\w-]+:$)", workflow, flags=re.M)
+    blocks = re.split(r"^(?=\S|  [\w-]+:\s*(?:#.*)?$)", workflow, flags=re.M)
     return [block.rstrip() for block in blocks if re.match(r"env:|  aot-", block)]
 
 
