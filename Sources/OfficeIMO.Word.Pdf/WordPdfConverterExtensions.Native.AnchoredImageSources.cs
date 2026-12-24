@@ -202,12 +202,15 @@ public static partial class WordPdfConverterExtensions {
         source.Attributes().Where(attribute => attribute.NamespaceUri == string.Empty && attribute.LocalName == name)
             .Select(attribute => attribute.Value).FirstOrDefault();
 
-    /// <summary>Converts one explicit unsigned EMU distance using the source format's units.</summary>
+    /// <summary>
+    /// Converts one explicit unsigned EMU distance using the source format's units. Word stores a distance slightly below
+    /// zero as a wrapped unsigned number, such as 4294967294 for a straight line. It keeps no text away.
+    /// </summary>
     private static bool TryReadNativeImageWrapDistance(OfficeXmlNode source, string name, out double points) {
         points = 0D;
         if (!uint.TryParse(ReadNativeImageWrapAttribute(source, name), NumberStyles.Integer,
                 CultureInfo.InvariantCulture, out uint emus)) return false;
-        points = emus / 12700D;
+        points = emus > int.MaxValue ? 0D : emus / 12700D;
         return true;
     }
 

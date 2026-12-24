@@ -107,6 +107,18 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(below, Baseline(with, "ANCHOR") - first, 0.1D);
     }
 
+    // Word stores a distance slightly below zero as an unsigned number. It moves no text.
+    [Fact]
+    public void SaveAsPdf_LineWithADistanceBelowZeroLeavesTheTextAlone() {
+        string line = AnchoredShape("line", 200D, 0D).Replace("<wp:wrapNone/>", "<wp:wrapTopAndBottom/>")
+            .Replace("<wp:positionV relativeFrom=\"page\"><wp:posOffset>" + Emus(150D), "<wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>" + Emus(5D));
+        using PdfPigDocument with = Render(Paragraph("ANCHOR", 240, line.Replace("distT=\"0\" distB=\"0\"", "distT=\"4294967294\" distB=\"4294967294\"")) + Paragraph("NEXT", 240));
+        using PdfPigDocument without = Render(Paragraph("ANCHOR", 240) + Paragraph("NEXT", 240));
+        Assert.Equal(1, with.NumberOfPages);
+        Assert.Equal(Baseline(without, "ANCHOR"), Baseline(with, "ANCHOR"), 0.1D);
+        Assert.Equal(Baseline(without, "NEXT"), Baseline(with, "NEXT"), 0.1D);
+    }
+
     // A line without a color of its own takes the one that its style gives it; its own color wins.
     [Theory]
     [InlineData("", "accent2")]

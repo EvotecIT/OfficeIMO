@@ -606,9 +606,10 @@ public static partial class WordPdfConverterExtensions {
             _ => PdfCore.PdfImageTextWrapSide.BothSides
         };
         exclusion = new PdfCore.PdfImageTextExclusion(PdfCore.PdfImageTextWrapKind.Square, side,
-            (WordXml.ParseUInt32(anchor.Attr("distL")) ?? 0U) / 12700D, (WordXml.ParseUInt32(anchor.Attr("distT")) ?? 0U) / 12700D,
-            (WordXml.ParseUInt32(anchor.Attr("distR")) ?? 0U) / 12700D, (WordXml.ParseUInt32(anchor.Attr("distB")) ?? 0U) / 12700D);
+            Distance("distL"), Distance("distT"), Distance("distR"), Distance("distB"));
         return true;
+
+        double Distance(string name) => TryReadNativeImageWrapDistance(anchor, name, out double points) ? points : 0D;
     }
 
     /// <summary>
