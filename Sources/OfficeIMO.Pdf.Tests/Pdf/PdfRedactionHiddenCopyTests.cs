@@ -263,10 +263,11 @@ public class PdfRedactionHiddenCopyTests {
         Assert.Equal("Shared", Assert.Single(PdfReadDocument.Open(output).FormFields).Value);
     }
 
-    [Fact]
-    public void PixelsThatLookLikeTheEndOfAnInlineImageStay() {
-        const string pixels = " EI q %pixels\nABCDEF";
-        PdfDocument document = PdfDocument.Load(Build("", "", "", "BT /F1 12 Tf 72 700 Td (HIDDENCOPY) Tj ET q 40 0 0 40 72 400 cm BI /W " + pixels.Length + " /H 1 /BPC 8 /CS /G ID " + pixels + " EI Q % note\n"));
+    [Theory]
+    [InlineData("/G", " EI q %pixels\nABCDEF", 20)]
+    [InlineData("/CustomRGB", "AAAAAAA%pixels\nBBBBBB", 7)]
+    public void PixelsThatLookLikeContentStay(string colorSpace, string pixels, int width) {
+        PdfDocument document = PdfDocument.Load(Build("", "", "/ColorSpace << /CustomRGB /DeviceRGB >>", "BT /F1 12 Tf 72 700 Td (HIDDENCOPY) Tj ET q 40 0 0 40 72 400 cm BI /W " + width + " /H 1 /BPC 8 /CS " + colorSpace + " ID " + pixels + " EI Q % note\n"));
 
         document.Redactions.Apply(new[] { new PdfRedactionArea(1, 60, 690, 250, 30) });
 

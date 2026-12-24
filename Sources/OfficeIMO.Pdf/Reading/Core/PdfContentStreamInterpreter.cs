@@ -63,9 +63,10 @@ internal static class PdfContentStreamInterpreter {
     }
 
     /// <summary>Returns the position after the inline image whose dictionary starts at <paramref name="index"/>, just past its BI operator.</summary>
+    /// <remarks>The resources are not known here, so an image in a colour space they name is followed to its EI operator instead.</remarks>
     internal static int FindInlineImageEnd(string content, int index) =>
         new Reader<PdfStringContentText>(new PdfStringContentText(content), int.MaxValue, int.MaxValue, PdfReadLimits.DefaultMaxContentNestingDepth,
-            PdfReadLimits.DefaultMaxGraphicsStateDepth, null, null, dispatchInvalidOperations: false).FindInlineImageEnd(index);
+            PdfReadLimits.DefaultMaxGraphicsStateDepth, static name => name is "DeviceGray" or "CalGray" ? 1 : 0, null, dispatchInvalidOperations: false).FindInlineImageEnd(index);
 
     private static void Replay(PdfContentOperationReplay.Program program, string? prefix,
         Action<PdfContentOperation> visit, PdfContentOperands args) {
