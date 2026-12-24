@@ -45,12 +45,15 @@ public static partial class OfficeConverter {
         if (target != null) target.Culture ??= culture;
     }
 
-    // CSV options can name their own culture; the shared one fills in only where neither they nor the data options do.
+    // The conversion replaces the culture of its nested CSV options, so the one they name moves to the data options.
+    // A data route has CSV or TSV on one side at most. CsvReader.Culture is invariant unless set; an invariant source
+    // under another shared culture is selected with DataConversionOptions.Culture.
     private static void ApplyDataCulture(DataConversionOptions options, string source, string target, CultureInfo? culture) {
-        if (culture == null || options.Culture != null) return;
-        bool named = IsDelimitedText(target) && options.CsvWriter?.Culture != null ||
-            IsDelimitedText(source) && options.CsvReader is { } reader && !reader.Culture.Equals(CultureInfo.InvariantCulture);
-        if (!named) options.Culture = culture;
+        if (options.Culture != null) return;
+        CultureInfo? named = IsDelimitedText(target) ? options.CsvWriter?.Culture : null;
+        if (named == null && IsDelimitedText(source) && options.CsvReader is { } reader && !reader.Culture.Equals(CultureInfo.InvariantCulture))
+            named = reader.Culture;
+        options.Culture = named ?? culture;
     }
 
     private static bool IsDelimitedText(string format) => format is "csv" or "tsv";

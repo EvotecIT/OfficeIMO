@@ -40,9 +40,14 @@ public sealed class OfficeConverterCultureTests {
         options.SourceName = "in.tsv"; options.TargetName = "out.json";
         Assert.Contains("1234.5", await Data("amount\n1234,5\n", OfficeDocumentFormat.Csv, OfficeDocumentFormat.Json, options));
 
-        options.Data = new() { CsvReader = new() { Culture = CultureInfo.GetCultureInfo("en-US"), Delimiter = ';' } };
+        options.Culture = CultureInfo.GetCultureInfo("en-US");
+        options.Data = new() {
+            CsvReader = new() { Culture = CultureInfo.GetCultureInfo("de-DE"), Delimiter = ';' }, CsvWriter = new() { Culture = CultureInfo.GetCultureInfo("de-DE") }
+        };
         options.SourceName = "in.csv";
-        Assert.Contains("1234.5", await Data("amount\n1234.5\n", OfficeDocumentFormat.Csv, OfficeDocumentFormat.Json, options));
+        Assert.Contains("1234.5", await Data("amount\n1234,5\n", OfficeDocumentFormat.Csv, OfficeDocumentFormat.Json, options));
+        options.SourceName = "in.json"; options.TargetName = "out.csv";
+        Assert.Contains("1234,5", await Data("[{\"amount\":1234.5}]", OfficeDocumentFormat.Json, OfficeDocumentFormat.Csv, options));
     }
 
     [Fact]
@@ -68,9 +73,27 @@ public sealed class OfficeConverterCultureTests {
             Assert.False((await OfficeConverter.ConvertBatchAsync(batch)).Succeeded);
 
             var changed = (CultureInfo)CultureInfo.GetCultureInfo("de-DE").Clone();
-            changed.NumberFormat.NumberDecimalSeparator = "'";
+            changed.NumberFormat.NumberGroupSizes = [3, 3, 3, 2];
             batch.ConversionOptions.Culture = changed;
             Assert.Throws<NotSupportedException>(() => batch.ToJson(root));
+        } finally { Directory.Delete(root, true); }
+    }
+
+    [Fact]
+    public async Task BatchProfileDecidesWhetherAnEmailUsesTheCulture() {
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-culture-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try {
+            string message = Path.Combine(root, "message.eml");
+            File.WriteAllText(message, "From: a@example.com\r\nTo: b@example.com\r\nSubject: Dated\r\nDate: Mon, 05 Oct 2026 08:00:00 +0000\r\n\r\nBody\r\n");
+            var culture = CultureInfo.GetCultureInfo("de-DE");
+            OfficeBatchReport report = await OfficeConverter.ConvertBatchAsync(new OfficeBatchOptions {
+                InputPaths = [message], OutputDirectory = Path.Combine(root, "pdf"), OutputProfile = OfficeConversionProfile.Faithful,
+                ConversionOptions = new() { Culture = culture, OutputProfile = OfficeConversionProfile.TextOnly }
+            });
+            Assert.True(report.Succeeded);
+            using var pdf = PdfDocument.Load(Assert.Single(report.Items).OutputPath!);
+            Assert.Contains(new DateTime(2026, 10, 5, 8, 0, 0).ToString("g", culture), pdf.Read().Text, StringComparison.Ordinal);
         } finally { Directory.Delete(root, true); }
     }
 

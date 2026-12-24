@@ -8,8 +8,6 @@ internal sealed class OfficeConversionExecutor : IOfficeConversionExecutor {
         OfficeConversionOptions options = (request.ConversionOptions ?? new()).Snapshot();
         options.RouteId = request.ConversionRouteId;
         options.OutputProfile = request.OutputProfile;
-        // The batch chooses the profile, and a text-only email formats no values.
-        if (options.RouteId != null && !OfficeConverter.UsesCulture(options.RouteId, options.OutputProfile)) options.Culture = null;
         options.FileConflict = request.FileConflict;
         options.MaxInputBytes = request.Limits.MaxInputBytes;
         options.MaxOutputBytes = request.Limits.MaxOutputBytes;

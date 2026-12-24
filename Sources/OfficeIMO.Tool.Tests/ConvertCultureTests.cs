@@ -77,7 +77,9 @@ public sealed class ConvertCultureTests : IDisposable {
 
     private string CreateWorkbook() {
         using var workbook = ExcelDocument.Create();
-        workbook.AddSheet("Data").Cell(1, 1).Value(1234.5);
+        ExcelSheet sheet = workbook.AddSheet("Data");
+        sheet.Cell(1, 1).Value("Amount");
+        sheet.Cell(2, 1).Value(1234.5);
         workbook.Save(At("budget.xlsx"));
         return At("budget.xlsx");
     }
