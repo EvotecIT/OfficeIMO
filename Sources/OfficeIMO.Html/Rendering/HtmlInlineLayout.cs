@@ -20,21 +20,22 @@ internal sealed class HtmlInlineLayout {
         bool? hasInFlowLineBoxes = null,
         IEnumerable<HtmlRenderAvoidBreakRange>? avoidBreakRanges = null,
         IEnumerable<HtmlRenderBreakRange>? safeBreakRanges = null) {
-        Visuals = new List<HtmlRenderVisual>(visuals);
+        Visuals = visuals is IReadOnlyList<HtmlRenderVisual> list && list.Count == 0 ? Array.Empty<HtmlRenderVisual>() : visuals.ToArray();
         Height = height;
         NormalFlowHeight = normalFlowHeight ?? height;
         HasInFlowLineBoxes = hasInFlowLineBoxes;
         PagedPaintExtent = Math.Max(height, pagedPaintExtent ?? height);
-        BreakOffsets = new List<double>(breakOffsets ?? Array.Empty<double>()).AsReadOnly();
+        BreakOffsets = SnapshotOptionalMetadata(breakOffsets);
         SafeBreakRanges = HtmlRenderBreakRange.Normalize(safeBreakRanges ?? Array.Empty<HtmlRenderBreakRange>(), PagedPaintExtent);
-        LineBreakOffsets = new List<double>(lineBreakOffsets ?? BreakOffsets).AsReadOnly();
+        LineBreakOffsets = lineBreakOffsets == null || SameOffsets(lineBreakOffsets, BreakOffsets)
+            ? BreakOffsets : SnapshotOptionalMetadata(lineBreakOffsets);
         RunningStringAssignments = SnapshotOptionalMetadata(runningStringAssignments);
-        BreakProgress = new List<HtmlInlineBreakProgress>(breakProgress ?? Array.Empty<HtmlInlineBreakProgress>()).AsReadOnly();
-        ForcedBreaks = forcedBreaks == null ? Array.Empty<HtmlRenderForcedBreak>() : new List<HtmlRenderForcedBreak>(forcedBreaks).AsReadOnly();
-        LineBreakGroups = lineBreakGroups == null ? Array.Empty<HtmlRenderLineBreakGroup>() : new List<HtmlRenderLineBreakGroup>(lineBreakGroups).AsReadOnly();
-        AvoidBreakRanges = avoidBreakRanges == null ? Array.Empty<HtmlRenderAvoidBreakRange>() : new List<HtmlRenderAvoidBreakRange>(avoidBreakRanges).AsReadOnly();
-        ContinuationGroups = continuationGroups == null ? Array.Empty<HtmlRenderContinuationGroup>() : new List<HtmlRenderContinuationGroup>(continuationGroups).AsReadOnly();
-        TrailingGroups = trailingGroups == null ? Array.Empty<HtmlRenderTrailingGroup>() : new List<HtmlRenderTrailingGroup>(trailingGroups).AsReadOnly();
+        BreakProgress = SnapshotOptionalMetadata(breakProgress);
+        ForcedBreaks = SnapshotOptionalMetadata(forcedBreaks);
+        LineBreakGroups = SnapshotOptionalMetadata(lineBreakGroups);
+        AvoidBreakRanges = SnapshotOptionalMetadata(avoidBreakRanges);
+        ContinuationGroups = SnapshotOptionalMetadata(continuationGroups);
+        TrailingGroups = SnapshotOptionalMetadata(trailingGroups);
         SupportsContinuationReflow = supportsContinuationReflow;
         InterruptedFlow = interruptedFlow;
         FloatExclusions = SnapshotOptionalMetadata(floatExclusions);
@@ -43,10 +44,14 @@ internal sealed class HtmlInlineLayout {
     // Keep nonempty metadata detached; empty deferred sequences need no list or wrapper.
     private static IReadOnlyList<T> SnapshotOptionalMetadata<T>(IEnumerable<T>? source) {
         if (source == null || source is ICollection<T> { Count: 0 }) return Array.Empty<T>();
-        if (source is ICollection<T>) return new List<T>(source).AsReadOnly();
-        List<T>? snapshot = null;
-        foreach (T item in source) (snapshot ??= new List<T>()).Add(item);
-        return snapshot == null ? Array.Empty<T>() : snapshot.AsReadOnly();
+        return source.ToArray();
+    }
+
+    // Without floats every line end is also a page-break candidate, so both views can share one snapshot.
+    private static bool SameOffsets(IEnumerable<double> offsets, IReadOnlyList<double> other) {
+        if (offsets is not IReadOnlyList<double> list || list.Count != other.Count) return false;
+        for (int index = 0; index < list.Count; index++) if (list[index] != other[index]) return false;
+        return true;
     }
 
     internal IReadOnlyList<HtmlRenderVisual> Visuals { get; }

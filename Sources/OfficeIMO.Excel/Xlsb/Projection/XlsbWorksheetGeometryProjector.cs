@@ -96,7 +96,7 @@ namespace OfficeIMO.Excel.Xlsb.Projection {
                 .ToDictionary(row => checked((int)row.RowIndex!.Value));
             foreach (XlsbRowInfo source in sourceRows) {
                 if (!rows.TryGetValue(source.Row, out ExcelGridRow? row)) {
-                    row = new ExcelGridRow { RowIndex = checked((uint)source.Row) };
+                    row = new ExcelGridRow(source.Row);
                     sheetData.Append(row);
                     rows.Add(source.Row, row);
                 }

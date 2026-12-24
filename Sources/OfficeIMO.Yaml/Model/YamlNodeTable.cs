@@ -146,23 +146,8 @@ internal sealed class YamlNodeTable {
         return YamlScalar.DecodeValue(_source, r.ValueStart, r.ValueEnd, r.Style, r.Flags, r.Chomping, r.Count);
     }
 
-#if !NETCOREAPP3_0_OR_GREATER
-    private static readonly uint HashSeed = (uint)Guid.NewGuid().GetHashCode();
-#endif
-
-    /// <summary>
-    /// Hashes text for the key indexes. On .NET Core the hash is the runtime's randomized string hash, so crafted keys
-    /// cannot make lookups or duplicate checks collide on purpose; older frameworks use FNV-1a with a per-process seed.
-    /// </summary>
-    public static int HashText(ReadOnlySpan<char> text) {
-#if NETCOREAPP3_0_OR_GREATER
-        return string.GetHashCode(text);
-#else
-        uint hash = 2166136261 ^ HashSeed;
-        foreach (char ch in text) hash = (hash ^ ch) * 16777619;
-        return (int)(hash ^ (hash >> 15));
-#endif
-    }
+    /// <summary>Hashes text for the key indexes, so that crafted keys cannot collide on purpose.</summary>
+    public static int HashText(ReadOnlySpan<char> text) => OfficeIMO.Serialization.OfficeTextHash.Compute(text);
 
     /// <summary>The record an alias refers to, or the record itself.</summary>
     public int Resolve(int record) => Records[record].Kind == YamlRecordKind.Alias ? Records[record].Count : record;

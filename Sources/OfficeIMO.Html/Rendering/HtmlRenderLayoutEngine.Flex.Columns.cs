@@ -31,7 +31,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ApplyColumnFlexCrossSize(item, initialCrossSize);
             item.InitialCrossSize = initialCrossSize;
         }
-        MeasureColumnFlexItems(orderedItems, style, depth, initialPageBoundaries);
+        MeasureColumnFlexItems(orderedItems, style, depth, initialPageBoundaries, pageBoundary.HasValue);
 
         bool hasDefiniteHeight = style.ExplicitHeight.HasValue;
         double heightReference = hasDefiniteHeight
@@ -50,7 +50,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (initialPageBoundaries != retainsPageBoundaries) {
             // Line grouping uses source-flow sizes. Once that grouping retains
             // page controls, refresh intrinsic sizes before allocating offsets.
-            MeasureColumnFlexItems(orderedItems, style, depth, retainsPageBoundaries);
+            MeasureColumnFlexItems(orderedItems, style, depth, retainsPageBoundaries, pageBoundary.HasValue);
             foreach (FlexItem item in orderedItems) item.Basis = ResolveColumnFlexBasis(item, heightReference, hasDefiniteHeight);
             initialPageBoundaries = retainsPageBoundaries;
         }
@@ -83,6 +83,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         && Math.Abs(line.CrossSize - item.InitialCrossSize) <= 0.0001D
                         && Math.Abs(item.MainSize - item.Block!.Height) <= 0.0001D
                         && (!hasDefiniteHeight || mainSizeWasDefinite);
+                    if (canReuseInitialLayout && !pageBoundary.HasValue && item.SizeOnlyStyle != null) {
+                        // The first layout stands after all, so its content is needed too.
+                        HtmlRenderBoxStyle allocated = item.Style;
+                        item.Style = item.SizeOnlyStyle;
+                        item.Block = LayoutFlexItem(item, Math.Max(1D, item.InitialCrossSize), style, depth + 1,
+                            retainsPageBoundaries: retainsPageBoundaries);
+                        item.Style = allocated;
+                    }
                     bool unchangedAutoColumns = !mainSizeWasDefinite && HasMultiColumnLayout(item.Style)
                         && Math.Abs(item.MainSize - (item.Block!.UnfragmentedHeight ?? item.Block.Height)) <= 0.0001D;
                     bool unchangedProjectedWrapper = !mainSizeWasDefinite && !HasMultiColumnLayout(item.Style)
@@ -249,7 +257,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     /// <summary>Measures item content with the page-boundary contract of its resolved column group.</summary>
     private void MeasureColumnFlexItems(IReadOnlyList<FlexItem> items, HtmlRenderBoxStyle style,
-        int depth, bool retainsPageBoundaries) {
+        int depth, bool retainsPageBoundaries, bool needsContent) {
         foreach (FlexItem item in items) {
             CheckCancellation();
             double? contentMinimum = null;
@@ -261,22 +269,32 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 try {
                     item.Style = specified.Clone();
                     item.Style.ExplicitHeight = null;
-                    HtmlRenderFlowBlock measured = LayoutFlexItem(item, Math.Max(1D, item.InitialCrossSize), style, depth + 1,
-                        retainsPageBoundaries: retainsPageBoundaries);
+                    HtmlRenderFlowBlock measured = MeasureFlexItem(item, Math.Max(1D, item.InitialCrossSize), style, depth + 1,
+                        retainsPageBoundaries, out _);
                     contentMinimum = measured.UnfragmentedHeight ?? measured.Height;
                 } finally {
                     item.Style = specified;
                 }
             }
-            item.Block = LayoutFlexItem(item, Math.Max(1D, item.InitialCrossSize), style, depth + 1,
-                retainsPageBoundaries: retainsPageBoundaries);
+            bool sizeOnly = false;
+            item.Block = needsContent
+                ? LayoutFlexItem(item, Math.Max(1D, item.InitialCrossSize), style, depth + 1, retainsPageBoundaries: retainsPageBoundaries)
+                : MeasureFlexItem(item, Math.Max(1D, item.InitialCrossSize), style, depth + 1, retainsPageBoundaries, out sizeOnly);
+            item.SizeOnlyStyle = sizeOnly ? item.Style : null;
             double sourceHeight = item.Block.UnfragmentedHeight ?? item.Block.Height;
             item.AutomaticMinimumMainSize = item.Style.OverflowY is "visible" or "clip"
                 ? Math.Min(contentMinimum ?? sourceHeight, sourceHeight) : 0D;
         }
     }
 
-    private double ResolveColumnFlexCrossBasis(FlexItem item, double contentWidth, int intrinsicDepth = 1, IReadOnlyList<IntrinsicTextRun>? resolvedRuns = null) {
+    private double ResolveColumnFlexCrossBasis(FlexItem item, double contentWidth, int intrinsicDepth = 1, IReadOnlyList<IntrinsicTextRun>? resolvedRuns = null) =>
+        resolvedRuns != null
+            ? ResolveColumnFlexCrossBasisCore(item, contentWidth, intrinsicDepth, resolvedRuns)
+            : ResolveNestedWidths(NestedMeasurementKind.ColumnCrossBasis, item.Element, contentWidth, item.Style, intrinsicDepth, 0,
+                (Engine: this, item, contentWidth, intrinsicDepth),
+                static call => (0D, call.Engine.ResolveColumnFlexCrossBasisCore(call.item, call.contentWidth, call.intrinsicDepth, null))).Maximum;
+
+    private double ResolveColumnFlexCrossBasisCore(FlexItem item, double contentWidth, int intrinsicDepth, IReadOnlyList<IntrinsicTextRun>? resolvedRuns) {
         HtmlRenderBoxStyle style = item.Style;
         string tag = item.TagName;
         if (IsReplacedImageElementTag(tag) && item.Element != null) {

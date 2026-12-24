@@ -221,7 +221,7 @@ internal static class CorpusReportWriter {
         text.AppendLine("Each selected package is read by OfficeIMO's own Open XML layer and by the Open XML SDK, which is the reference. " +
                         "`package` compares parts, content types and relationships with System.IO.Packaging; the paragraph lanes compare " +
                         "each paragraph's text with the SDK's `InnerText`; the projection lanes compare the Reader's text projection with its " +
-                        "SDK-backed model projection. The match rate counts files the SDK read: `sdk-error` and `both-reject` are listed but not in its denominator. " +
+                        "document-model projection. The match rate counts files the reference read: `sdk-error` and `both-reject` are listed but not in its denominator. " +
                         "`unavailable` means this checkout does not have that owned path. " +
                         "`save-round-trip` (opt-in) loads each package into its editor, saves it unchanged and compares the saved package with the input: " +
                         "parts, content types and relationships, binary parts by hash, and per part the elements in each namespace, " +

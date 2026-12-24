@@ -15,8 +15,10 @@ internal static class PdfPageContentCompactor {
     private enum LineKind { Other, Save, Restore, State, Path, BeginMarked, EndMarked }
 
     /// <summary>Compacts <paramref name="content"/> in place and returns the length that is still used.</summary>
-    internal static int Compact(byte[] content) {
-        int length = content.Length;
+    internal static int Compact(byte[] content) => Compact(content, content.Length);
+
+    /// <summary>Compacts the first <paramref name="length"/> bytes in place and returns the length that is still used.</summary>
+    internal static int Compact(byte[] content, int length) {
         int written = 0, pending = 0, position = 0;
         // Leading state lines of the innermost open scope, while that scope holds nothing but state and then paths.
         int stateStart = -1, stateLength = 0;
@@ -24,7 +26,7 @@ internal static class PdfPageContentCompactor {
         var layoutArtifacts = new Stack<bool>();
 
         while (position < length) {
-            int next = LineEnd(content, position);
+            int next = LineEnd(content, length, position);
             LineKind kind = Classify(content, position, next);
             int skipTo = -1;
             switch (kind) {
@@ -43,8 +45,8 @@ internal static class PdfPageContentCompactor {
                 case LineKind.Restore:
                     if (stateStart >= 0 && painted) {
                         int candidate = next;
-                        if (layoutArtifacts.Count > 0 && layoutArtifacts.Peek() && StartsWith(content, candidate, ArtifactBoundary)) candidate += ArtifactBoundary.Length;
-                        if (StartsWith(content, candidate, SaveLine) && RepeatsState(content, stateStart, stateLength, candidate + SaveLine.Length)) {
+                        if (layoutArtifacts.Count > 0 && layoutArtifacts.Peek() && StartsWith(content, length, candidate, ArtifactBoundary)) candidate += ArtifactBoundary.Length;
+                        if (StartsWith(content, length, candidate, SaveLine) && RepeatsState(content, length, stateStart, stateLength, candidate + SaveLine.Length)) {
                             skipTo = candidate + SaveLine.Length + stateLength;
                             break;
                         }
@@ -52,12 +54,12 @@ internal static class PdfPageContentCompactor {
                     stateStart = -1;
                     break;
                 case LineKind.BeginMarked:
-                    layoutArtifacts.Push(next - position == ArtifactLine.Length && StartsWith(content, position, ArtifactLine));
+                    layoutArtifacts.Push(next - position == ArtifactLine.Length && StartsWith(content, length, position, ArtifactLine));
                     stateStart = -1;
                     break;
                 case LineKind.EndMarked:
                     if (layoutArtifacts.Count > 0) {
-                        if (layoutArtifacts.Peek() && StartsWith(content, position, ArtifactBoundary)) skipTo = position + ArtifactBoundary.Length;
+                        if (layoutArtifacts.Peek() && StartsWith(content, length, position, ArtifactBoundary)) skipTo = position + ArtifactBoundary.Length;
                         else layoutArtifacts.Pop();
                     }
                     stateStart = -1;
@@ -86,22 +88,22 @@ internal static class PdfPageContentCompactor {
         return written + length - pending;
     }
 
-    private static bool RepeatsState(byte[] content, int stateStart, int stateLength, int position) {
-        if (position + stateLength >= content.Length) return false;
+    private static bool RepeatsState(byte[] content, int length, int stateStart, int stateLength, int position) {
+        if (position + stateLength >= length) return false;
         for (int index = 0; index < stateLength; index++) {
             if (content[stateStart + index] != content[position + index]) return false;
         }
         position += stateLength;
-        return Classify(content, position, LineEnd(content, position)) == LineKind.Path;
+        return Classify(content, position, LineEnd(content, length, position)) == LineKind.Path;
     }
 
-    private static int LineEnd(byte[] content, int position) {
-        int end = Array.IndexOf(content, (byte)'\n', position);
-        return end < 0 ? content.Length : end + 1;
+    private static int LineEnd(byte[] content, int length, int position) {
+        int end = Array.IndexOf(content, (byte)'\n', position, length - position);
+        return end < 0 ? length : end + 1;
     }
 
-    private static bool StartsWith(byte[] content, int position, byte[] expected) {
-        if (position + expected.Length > content.Length) return false;
+    private static bool StartsWith(byte[] content, int length, int position, byte[] expected) {
+        if (position + expected.Length > length) return false;
         for (int index = 0; index < expected.Length; index++) {
             if (content[position + index] != expected[index]) return false;
         }

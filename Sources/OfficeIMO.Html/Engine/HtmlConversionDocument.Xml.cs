@@ -16,7 +16,7 @@ public sealed partial class HtmlConversionDocument {
             DtdProcessing = DtdProcessing.Ignore, XmlResolver = null,
             MaxCharactersInDocument = resolved.Limits.MaxInputCharacters ?? 0
         });
-        XDocument xml = XDocument.Load(reader, LoadOptions.PreserveWhitespace);
+        XDocument xml = HtmlXmlDocumentParser.Load(reader, resolved.Limits, token);
         if (xml.Root?.Name != XName.Get("html", Dom.HtmlElement.HtmlNamespace))
             throw new InvalidDataException("XHTML conversion requires an html root in the XHTML namespace.");
         var document = HtmlXmlDocumentParser.CreateDocument(xml, resolved.Limits, token);

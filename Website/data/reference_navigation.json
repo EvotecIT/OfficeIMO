@@ -1434,8 +1434,8 @@
     },
     {
       "id": "data-formats",
-      "title": "CSV, YAML and TOML",
-      "summary": "Read, validate and write CSV, YAML and TOML data and configuration files.",
+      "title": "CSV, JSON, YAML and TOML",
+      "summary": "Read, validate and write CSV, YAML and TOML data and configuration files, and check, query and patch JSON.",
       "guide": "/docs/data-conversions/",
       "commandFamilies": [
         "csv",
@@ -1444,6 +1444,7 @@
       ],
       "packages": [
         "OfficeIMO.Csv",
+        "OfficeIMO.Json",
         "OfficeIMO.Yaml",
         "OfficeIMO.Toml"
       ],

@@ -793,11 +793,17 @@ namespace OfficeIMO.Word.Pdf {
             NativeResolvedTextStyle style = ResolveNativeTextRunStyle(paragraph, tableRunStyleDefaults: tableStyleDefaults.RunStyle,
                 nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
             MapNativeSymbolFontText(ref text, ref style, paragraph);
+            // The text can join the run before it.
+            int firstRun = Math.Max(0, target.Count - 1);
             foreach (NativeCasedTextSegment segment in GetNativeCasedTextSegments(text, style)) {
                 AddNativeCellTextRuns(target, segment.Text, value => hyperlink == null
                     ? CreateNativeCellTextRun(value, paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap, segment.Style)
                     : CreateNativeCellLinkRun(value, paragraph, hyperlink, tableStyleDefaults, nativeDefaults, nativeFontMap, segment.Style), tabStops, ref tabIndex);
             }
+            if (CurrentNativeReviewMarkup == null) return;
+            List<PdfCore.PdfTextRun> added = KeepNativeBalloonAnchorAtEnd(target.GetRange(firstRun, target.Count - firstRun));
+            target.RemoveRange(firstRun, target.Count - firstRun);
+            target.AddRange(added);
         }
 
         private static void AddNativeCellTextRuns(List<PdfCore.PdfTextRun> target, string text, Func<string, PdfCore.PdfTextRun> createRun, IReadOnlyList<WordTabStop> tabStops, ref int tabIndex) {

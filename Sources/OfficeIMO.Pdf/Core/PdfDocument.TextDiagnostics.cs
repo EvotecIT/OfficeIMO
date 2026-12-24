@@ -316,7 +316,14 @@ public sealed partial class PdfDocument {
     private static void AnalyzeDrawing(DrawingBlock drawing, PdfCreateOptions options, PdfStandardFont defaultFont, List<PdfTextEncodingDiagnostic> diagnostics, string locationPrefix, System.Threading.CancellationToken cancellationToken) =>
         AnalyzeDrawing(drawing, options, defaultFont, diagnostics, new CanvasLocation(null, locationPrefix, null), cancellationToken);
 
-    // Most canvas drawings are borders and fills without text, so their location path is built only for a text element.
+    // Most canvas drawings are borders and fills without text, which have nothing to analyze.
+    private static bool HasText(OfficeDrawing drawing) {
+        for (int index = 0; index < drawing.Elements.Count; index++) {
+            if (drawing.Elements[index] is OfficeDrawingText or OfficeDrawingRichText) return true;
+        }
+        return false;
+    }
+
     private static void AnalyzeDrawing(DrawingBlock drawing, PdfCreateOptions options, PdfStandardFont defaultFont, List<PdfTextEncodingDiagnostic> diagnostics, CanvasLocation locationPrefix, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         for (int elementIndex = 0; elementIndex < drawing.Drawing.Elements.Count; elementIndex++) {
@@ -401,7 +408,7 @@ public sealed partial class PdfDocument {
                     AnalyzeCanvasItems(inFrontOfText.Items, options, defaultFont, diagnostics, new CanvasLocation(locationPrefix, "PdfCanvasInFrontOfText", itemIndex), cancellationToken);
                     break;
                 case PdfCanvasDrawingItem drawing:
-                    AnalyzeDrawing(drawing.Block, options, defaultFont, diagnostics, new CanvasLocation(locationPrefix, "PdfCanvasDrawing", itemIndex), cancellationToken);
+                    if (HasText(drawing.Block.Drawing)) AnalyzeDrawing(drawing.Block, options, defaultFont, diagnostics, new CanvasLocation(locationPrefix, "PdfCanvasDrawing", itemIndex), cancellationToken);
                     break;
             }
         }

@@ -32,10 +32,22 @@ public class ExcelLegacyXlsMalformedInputTests {
     [InlineData("xls-active-sheet-name-not-projected.xls.gz")]
     [InlineData("xls-margin-not-a-number.xls.gz")]
     [InlineData("xls-extension-color-index-overflow.xls.gz")]
+    [InlineData("xls-cell-past-last-column.xls.gz")]
     public void LegacyXls_DamagedRecordsAreSkippedAndTheWorkbookLoads(string fixture) {
         using ExcelDocument document = ExcelDocument.Load(Fixture(fixture));
 
         Assert.NotEmpty(document.Sheets);
+    }
+
+    [Fact]
+    public void LegacyXls_ControlCharactersInNamesBecomeReplacementCharacters() {
+        using ExcelDocument document = ExcelDocument.Load(Fixture("xls-names-control-characters.xls.gz"));
+
+        using var package = new ZipArchive(new MemoryStream(document.ToBytes()), ZipArchiveMode.Read);
+        Assert.Contains(package.Entries.Where(entry => entry.FullName.EndsWith(".xml", StringComparison.Ordinal)), entry => {
+            using var reader = new StreamReader(entry.Open());
+            return reader.ReadToEnd().Contains('\uFFFD');
+        });
     }
 
     [Fact]

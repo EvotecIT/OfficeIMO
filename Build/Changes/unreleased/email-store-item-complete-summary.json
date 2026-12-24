@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4710,
+  "packages": [
+    "OfficeIMO.Reader.Email"
+  ],
+  "description": "`EmailStoreItemReader` returns the complete summary of each PST and OST item, including fields that the folder listing leaves out, such as the sender address. Each item read without a query needs one more small read from the file."
+}

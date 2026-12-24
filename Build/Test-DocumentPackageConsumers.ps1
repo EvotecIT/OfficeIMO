@@ -21,6 +21,7 @@ Write-Host "Document package evidence: $runPath"
 
 $packageIds = @(
     'OfficeIMO.Core',
+    'OfficeIMO.Json',
     'OfficeIMO.Yaml',
     'OfficeIMO.Toml',
     'OfficeIMO.Markdown',

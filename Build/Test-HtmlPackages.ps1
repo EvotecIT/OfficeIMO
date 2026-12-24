@@ -19,6 +19,7 @@ New-Item -ItemType Directory -Path $feedPath -Force | Out-Null
 try {
     $projects = @(
         'Sources/OfficeIMO.Core/OfficeIMO.Core.csproj',
+        'Sources/OfficeIMO.Json/OfficeIMO.Json.csproj',
         'Sources/OfficeIMO.Yaml/OfficeIMO.Yaml.csproj',
         'Sources/OfficeIMO.Toml/OfficeIMO.Toml.csproj',
         'Sources/OfficeIMO.Html.Core/OfficeIMO.Html.Core.csproj',

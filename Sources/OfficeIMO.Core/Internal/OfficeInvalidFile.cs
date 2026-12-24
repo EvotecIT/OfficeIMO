@@ -54,6 +54,8 @@ internal static class OfficeInvalidFile {
     /// </summary>
     internal static bool IsContentFailure(Exception exception) =>
         exception is InvalidDataException or XmlException or EndOfStreamException or CryptographicException
+        // Text that is not valid in the encoding the format declares.
+        || exception is System.Text.DecoderFallbackException
         // Shared package and archive code does not know the format it reads for, so the loader puts its own name on the failure.
         || exception is OfficeInvalidFileException { Owner: OfficeLimitOwners.Office or OfficeLimitOwners.Archives }
         || exception is OfficeLimitExceededException { Owner: OfficeLimitOwners.Office };

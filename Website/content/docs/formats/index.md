@@ -20,7 +20,7 @@ Each format page lists the tasks, .NET packages, main types and every PSWriteOff
 | [Project, Access and EPUB](/docs/formats/project-access/) | 43 | OfficeIMO.Project, OfficeIMO.Access, OfficeIMO.Epub | [Project, Access and EPUB guide](/docs/project/) |
 | [Email and Outlook](/docs/formats/email/) | 15 | OfficeIMO.Email, OfficeIMO.Email.Html, OfficeIMO.Email.Pdf | [Email and Outlook guide](/docs/email/) |
 | [OpenDocument, RTF, OneNote and iWork](/docs/formats/open-formats/) | 30 | OfficeIMO.OpenDocument, OfficeIMO.Rtf, OfficeIMO.OneNote, … | [OpenDocument, RTF, OneNote and iWork guide](/docs/open-document/) |
-| [CSV, YAML and TOML](/docs/formats/data-formats/) | 30 | OfficeIMO.Csv, OfficeIMO.Yaml, OfficeIMO.Toml | [CSV, YAML and TOML guide](/docs/data-conversions/) |
+| [CSV, JSON, YAML and TOML](/docs/formats/data-formats/) | 30 | OfficeIMO.Csv, OfficeIMO.Json, OfficeIMO.Yaml, … | [CSV, JSON, YAML and TOML guide](/docs/data-conversions/) |
 | [Archives](/docs/formats/archives/) | 12 | OfficeIMO.Archives, OfficeIMO.Reader.Archives | [Archives guide](/docs/archives/) |
 | [Extraction and OCR](/docs/formats/reader/) | 7 | OfficeIMO.Reader.All, OfficeIMO.Reader.Core, OfficeIMO.Reader.Ocr, … | [Extraction and OCR guide](/docs/reader/) |
 | [Cross-format operations](/docs/formats/cross-format/) | 51 | OfficeIMO, OfficeIMO.Core, OfficeIMO.Workflows, … | [Cross-format operations guide](/docs/capabilities/conversions/) |

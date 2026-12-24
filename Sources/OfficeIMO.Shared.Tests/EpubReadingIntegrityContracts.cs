@@ -111,6 +111,24 @@ public sealed class EpubReadingIntegrityContractTests {
     }
 
     [Fact]
+    public void Load_LimitsTheTotalSizeOfARepeatedChapter() {
+        string chapter = Xhtml("<p>" + new string('x', 1000) + "</p>");
+        string once = Xhtml("<p>Once</p>");
+        byte[] package = Package(new[] { ("a", "a.xhtml", "application/xhtml+xml", ""), ("b", "b.xhtml", "application/xhtml+xml", "") },
+            string.Concat(Enumerable.Repeat("<itemref idref='a'/>", 100)) + "<itemref idref='b'/><itemref idref='b'/>",
+            new[] { ("a.xhtml", chapter), ("b.xhtml", once) });
+
+        EpubDocument book = Read(package, new EpubLoadOptions { IncludeRawHtml = true,
+            MaxChapterBytes = 3 * Encoding.UTF8.GetByteCount(chapter) });
+
+        // Two positions are always kept, and the rest may add up to the size allowed for one chapter.
+        Assert.Equal(5, book.Chapters.Count(item => item.Path == "EPUB/a.xhtml"));
+        Assert.Equal(2, book.Chapters.Count(item => item.Path == "EPUB/b.xhtml"));
+        Assert.Contains(book.Diagnostics, diagnostic => diagnostic.Code == "epub.chapter.size-limit");
+        Assert.False(book.ReadSummary.IsComplete);
+    }
+
+    [Fact]
     public void Load_RejectsInvalidUtf8WithoutReplacementText() {
         byte[] markup = Encoding.UTF8.GetBytes(Xhtml("<p>Before?After</p>"));
         markup[Array.IndexOf(markup, (byte)'?')] = 0xff;

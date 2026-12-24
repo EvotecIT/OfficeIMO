@@ -98,7 +98,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (!HasReplacedImage) {
                 // Content-derived atomic baselines retain their separate route.
                 // Text-only face metrics are resolved by the layout engine below.
-                if (Segments.Any(segment => segment.Run.AtomicBlock != null && !segment.Run.IsFlowMarker)
+                if (HasAtomicFlowContent
                     && HasMixedTextSizes(Segments[0].Run.Style)) {
                     double textBaseline = 0D;
                     double textDescent = 0D;
@@ -130,11 +130,37 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return Math.Max(0.01D, Math.Max(height, ascent + descent));
         }
 
-        internal bool HasReplacedImage => Segments.Any(segment => segment.Run.IsReplacedImage);
+        internal bool HasReplacedImage {
+            get {
+                foreach (InlineSegment segment in Segments) if (segment.Run.IsReplacedImage) return true;
+                return false;
+            }
+        }
 
-        internal bool HasMixedTextSizes(HtmlRenderBoxStyle paragraphStyle) =>
-            Segments.Any(segment => segment.Run.AtomicBlock == null && ContributesFlowContent(segment.Run)
-                && Math.Abs(segment.Run.Style.Font.Size - paragraphStyle.Font.Size) > 0.000001D);
+        private bool HasAtomicFlowContent {
+            get {
+                foreach (InlineSegment segment in Segments) {
+                    if (segment.Run.AtomicBlock != null && !segment.Run.IsFlowMarker) return true;
+                }
+                return false;
+            }
+        }
+
+        internal bool HasMixedTextSizes(HtmlRenderBoxStyle paragraphStyle) {
+            foreach (InlineSegment segment in Segments) {
+                if (segment.Run.AtomicBlock == null && ContributesFlowContent(segment.Run)
+                    && Math.Abs(segment.Run.Style.Font.Size - paragraphStyle.Font.Size) > 0.000001D) return true;
+            }
+            return false;
+        }
+
+        internal bool HasShiftedText(HtmlRenderBoxStyle paragraphStyle) {
+            foreach (InlineSegment segment in Segments) {
+                if (ContributesFlowContent(segment.Run)
+                    && Math.Abs(segment.Run.Style.BaselineOffset - paragraphStyle.BaselineOffset) > 0.000001D) return true;
+            }
+            return false;
+        }
 
         internal double ResolveBaseline(HtmlRenderBoxStyle paragraphStyle) {
             if (!HasReplacedImage) {

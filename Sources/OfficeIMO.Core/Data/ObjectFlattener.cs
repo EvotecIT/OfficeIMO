@@ -164,10 +164,10 @@ namespace OfficeIMO.Data {
         /// </summary>
         public Dictionary<string, object?> Flatten<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields)] T>(T item, ObjectFlattenerOptions opts) {
             ArgumentNullException.ThrowIfNull(opts);
-            return FlattenPrepared(item, opts.CreateProjectionSnapshot());
+            return FlattenPrepared(item, opts.CreateProjectionSnapshot(), new FlatteningState());
         }
 
-        private Dictionary<string, object?> FlattenPrepared<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields)] T>(T item, ObjectFlattenerOptions opts) {
+        private Dictionary<string, object?> FlattenPrepared<[DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicProperties | DynamicallyAccessedMemberTypes.PublicFields)] T>(T item, ObjectFlattenerOptions opts, FlatteningState state) {
             ValidateLimits(opts);
             if (item == null) {
                 return new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
@@ -176,15 +176,19 @@ namespace OfficeIMO.Data {
             object source = item!;
             Type sourceType = source.GetType();
             int capacity = ObjectDictionaryAdapter.IsDictionaryType(sourceType)
-                ? 0
+                ? state.FoundPathCount
                 : Math.Min(GetInitialFlattenCapacity(sourceType, opts), opts.MaxColumns);
             var result = new Dictionary<string, object?>(capacity, StringComparer.OrdinalIgnoreCase);
-            FlattenInternal(source, result, string.Empty, 0, opts, new HashSet<object>(ObjectReferenceComparer.Instance));
+            FlattenInternal(source, result, string.Empty, 0, opts, state);
             if (result.Count > opts.MaxColumns) {
                 throw CreateRawColumnLimitException("Object flattening", result.Count, opts.MaxColumns);
             }
 
-            List<string> selectedPaths = ResolvePathsPrepared(result.Keys, opts);
+            // Rows of one table nearly always have the same paths, and the paths alone decide which are kept and in what order.
+            if (!state.HasResolved(result.Keys)) state.SetResolved(result.Keys, ResolvePathsPrepared(result.Keys, opts));
+            if (state.KeepsPathsAsFound) return result;
+
+            List<string> selectedPaths = state.ResolvedPaths;
             var selected = new Dictionary<string, object?>(selectedPaths.Count, StringComparer.OrdinalIgnoreCase);
             foreach (string path in selectedPaths) {
                 selected[path] = result[path];
@@ -254,26 +258,26 @@ namespace OfficeIMO.Data {
             return GetObjectFlattenerProperties(type).Length;
         }
 
-        private static void FlattenInternal(object obj, Dictionary<string, object?> dict, string prefix, int depth, ObjectFlattenerOptions opts, HashSet<object> activeObjects) {
+        private static void FlattenInternal(object obj, Dictionary<string, object?> dict, string prefix, int depth, ObjectFlattenerOptions opts, FlatteningState state) {
             if (depth >= opts.MaxDepth) return;
 
             var type = obj.GetType();
             bool trackReference = !type.IsValueType;
-            if (trackReference && !activeObjects.Add(obj)) {
+            if (trackReference && !state.ActiveObjects.Add(obj)) {
                 string path = string.IsNullOrEmpty(prefix) ? "<root>" : prefix;
                 throw new InvalidDataException($"The object graph contains a reference cycle at '{path}'.");
             }
 
             try {
-                FlattenInternalCore(obj, dict, prefix, depth, opts, activeObjects, type);
+                FlattenInternalCore(obj, dict, prefix, depth, opts, state, type);
             } finally {
                 if (trackReference) {
-                    activeObjects.Remove(obj);
+                    state.ActiveObjects.Remove(obj);
                 }
             }
         }
 
-        private static void FlattenInternalCore(object obj, Dictionary<string, object?> dict, string prefix, int depth, ObjectFlattenerOptions opts, HashSet<object> activeObjects, Type type) {
+        private static void FlattenInternalCore(object obj, Dictionary<string, object?> dict, string prefix, int depth, ObjectFlattenerOptions opts, FlatteningState state, Type type) {
 
             bool hasSelectionRules = (opts.Columns != null && opts.Columns.Length > 0)
                 || opts.IncludeProperties.Length > 0
@@ -283,20 +287,22 @@ namespace OfficeIMO.Data {
             Func<object?, bool>? includeDictionaryKey = hasSelectionRules
                 ? key => IsDictionaryEntryRelevant(key, prefix, opts)
                 : null;
+            // The entries stay in use while nested values are flattened, so only the row itself uses the shared list.
+            List<ObjectDictionaryEntry> dictionaryEntries = depth == 0 ? state.RootEntries : new List<ObjectDictionaryEntry>();
             if (ObjectDictionaryAdapter.TryGetEntries(
                     obj,
                     dictionaryItemLimit,
                     includeDictionaryKey,
                     opts.MaxColumns,
-                    deduplicateResolvedKeys: true,
-                    out var dictionaryEntries)) {
-                FlattenDictionary(dictionaryEntries, dict, prefix, depth, opts, activeObjects);
+                    state.GetRetainedKeys(),
+                    dictionaryEntries)) {
+                FlattenDictionary(dictionaryEntries, dict, prefix, depth, opts, state);
                 return;
             }
 
             // Special-case: ValueTuple (struct tuples) expose public fields (Item1..ItemN) not properties.
             if (IsValueTuple(type)) {
-                FlattenValueTuple(obj, dict, prefix, depth, opts, activeObjects);
+                FlattenValueTuple(obj, dict, prefix, depth, opts, state);
                 return;
             }
 
@@ -348,7 +354,7 @@ namespace OfficeIMO.Data {
                 }
 
                 if (traversePath && depth + 1 < opts.MaxDepth) {
-                    FlattenInternal(value, dict, path, depth + 1, opts, activeObjects);
+                    FlattenInternal(value, dict, path, depth + 1, opts, state);
                 }
             }
         }
@@ -361,7 +367,7 @@ namespace OfficeIMO.Data {
             return string.Equals(t.FullName, "System.ValueTuple", StringComparison.Ordinal);
         }
 
-        private static void FlattenValueTuple(object obj, Dictionary<string, object?> dict, string prefix, int depth, ObjectFlattenerOptions opts, HashSet<object> activeObjects) {
+        private static void FlattenValueTuple(object obj, Dictionary<string, object?> dict, string prefix, int depth, ObjectFlattenerOptions opts, FlatteningState state) {
             int tupleItemCount = GetValueTupleItemCount(
                 obj.GetType(),
                 opts.MaxDepth - depth,
@@ -387,7 +393,7 @@ namespace OfficeIMO.Data {
                             SetColumnValue(dict, path, ApplyFormatting(path, val, opts), opts);
                         }
                     } else if (traversePath) {
-                        FlattenInternal(val, dict, path, depth + 1, opts, activeObjects);
+                        FlattenInternal(val, dict, path, depth + 1, opts, state);
                     }
                 }
                 return;
@@ -395,10 +401,10 @@ namespace OfficeIMO.Data {
 #endif
 
             int idx = 1;
-            FlattenValueTupleFields(obj, dict, prefix, depth, opts, activeObjects, ref idx);
+            FlattenValueTupleFields(obj, dict, prefix, depth, opts, state, ref idx);
         }
 
-        private static void FlattenValueTupleFields(object obj, Dictionary<string, object?> dict, string prefix, int depth, ObjectFlattenerOptions opts, HashSet<object> activeObjects, ref int idx) {
+        private static void FlattenValueTupleFields(object obj, Dictionary<string, object?> dict, string prefix, int depth, ObjectFlattenerOptions opts, FlatteningState state, ref int idx) {
             object? current = obj;
             int tupleDepth = 0;
             while (current != null && IsValueTuple(current.GetType())) {
@@ -424,7 +430,7 @@ namespace OfficeIMO.Data {
                             SetColumnValue(dict, path, ApplyFormatting(path, value, opts), opts);
                         }
                     } else if (traversePath) {
-                        FlattenInternal(value, dict, path, depth + tupleDepth + 1, opts, activeObjects);
+                        FlattenInternal(value, dict, path, depth + tupleDepth + 1, opts, state);
                     }
                     idx++;
                 }
@@ -734,6 +740,55 @@ namespace OfficeIMO.Data {
             ObjectFlattenerOptions options) {
             if (columns.Count >= options.MaxColumns && !columns.ContainsKey(path)) {
                 throw CreateRawColumnLimitException("Object flattening", checked(columns.Count + 1), options.MaxColumns);
+            }
+        }
+
+        /// <summary>What flattening the rows of one table can reuse from row to row. One thread uses it at a time.</summary>
+        private sealed class FlatteningState {
+            private readonly Dictionary<string, int> _retainedKeys = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+            private string[] _foundPaths = Array.Empty<string>();
+            private bool _resolved;
+
+            /// <summary>The objects being flattened, from the row down, to find reference cycles.</summary>
+            internal HashSet<object> ActiveObjects { get; } = new HashSet<object>(ObjectReferenceComparer.Instance);
+
+            /// <summary>The entries of the row being flattened when it is a dictionary.</summary>
+            internal List<ObjectDictionaryEntry> RootEntries { get; } = new List<ObjectDictionaryEntry>();
+
+            /// <summary>How many paths the last resolved row had, before any were left out.</summary>
+            internal int FoundPathCount => _foundPaths.Length;
+
+            /// <summary>The paths kept from the last resolved row, in column order.</summary>
+            internal List<string> ResolvedPaths { get; private set; } = new List<string>();
+
+            /// <summary>Whether the last resolved row keeps every path in the order it was found.</summary>
+            internal bool KeepsPathsAsFound { get; private set; }
+
+            /// <summary>An empty map for one pass over a dictionary's keys.</summary>
+            internal Dictionary<string, int> GetRetainedKeys() {
+                _retainedKeys.Clear();
+                return _retainedKeys;
+            }
+
+            internal bool HasResolved(Dictionary<string, object?>.KeyCollection paths) =>
+                _resolved && SamePaths(paths, _foundPaths);
+
+            internal void SetResolved(Dictionary<string, object?>.KeyCollection paths, List<string> resolved) {
+                var found = new string[paths.Count];
+                paths.CopyTo(found, 0);
+                _foundPaths = found;
+                ResolvedPaths = resolved;
+                KeepsPathsAsFound = SamePaths(paths, resolved);
+                _resolved = true;
+            }
+
+            private static bool SamePaths(Dictionary<string, object?>.KeyCollection paths, IReadOnlyList<string> other) {
+                if (paths.Count != other.Count) return false;
+                int index = 0;
+                foreach (string path in paths) {
+                    if (!string.Equals(path, other[index++], StringComparison.Ordinal)) return false;
+                }
+                return true;
             }
         }
 

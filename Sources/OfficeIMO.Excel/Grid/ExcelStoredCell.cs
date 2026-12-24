@@ -88,6 +88,17 @@ namespace OfficeIMO.Excel {
         /// <summary>The same cell with another style.</summary>
         internal readonly ExcelStoredCell WithStyle(uint style, bool hasStyle) =>
             new ExcelStoredCell(Column, style, (byte)((Kind & ~HasStyleFlag) | (hasStyle ? HasStyleFlag : 0)), _text, _number);
+
+        /// <summary>A value cell written with an explicit <c>t</c> attribute, as shared strings, text, numbers, booleans and errors are.</summary>
+        internal static ExcelStoredCell Create(int column, uint? style, ExcelCellValueType type, string? value) => type switch {
+            ExcelCellValueType.SharedString => new ExcelStoredCell(column, style ?? 0U, style.HasValue, ExcelStoredCellType.SharedString, value),
+            ExcelCellValueType.String => new ExcelStoredCell(column, style ?? 0U, style.HasValue, ExcelStoredCellType.String, value),
+            ExcelCellValueType.Number => new ExcelStoredCell(column, style ?? 0U, style.HasValue, ExcelStoredCellType.Number, value),
+            ExcelCellValueType.Boolean => new ExcelStoredCell(column, style ?? 0U, style.HasValue, ExcelStoredCellType.Boolean, value),
+            ExcelCellValueType.Error => new ExcelStoredCell(column, style ?? 0U, style.HasValue, ExcelStoredCellType.Error, value),
+            _ => throw new ArgumentOutOfRangeException(nameof(type), type, "The cell type needs markup.")
+        };
+
         private static readonly string[] TypeNames = { string.Empty, "s", "str", "n", "b", "e" };
 
         internal readonly ExcelCellValueType? ValueType => Type switch {

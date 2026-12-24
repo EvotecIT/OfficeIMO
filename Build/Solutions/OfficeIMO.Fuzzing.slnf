@@ -11,6 +11,7 @@
       "Sources\\OfficeIMO.Html.AngleSharp\\OfficeIMO.Html.AngleSharp.csproj",
       "Sources\\OfficeIMO.Html.Core\\OfficeIMO.Html.Core.csproj",
       "Sources\\OfficeIMO.Html\\OfficeIMO.Html.csproj",
+      "Sources\\OfficeIMO.Json\\OfficeIMO.Json.csproj",
       "Sources\\OfficeIMO.Markdown\\OfficeIMO.Markdown.csproj",
       "Sources\\OfficeIMO.OneNote\\OfficeIMO.OneNote.csproj",
       "Sources\\OfficeIMO.OpenDocument\\OfficeIMO.OpenDocument.csproj",

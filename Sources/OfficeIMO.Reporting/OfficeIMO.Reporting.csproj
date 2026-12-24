@@ -21,6 +21,7 @@
     <NoWarn>$(NoWarn);RS0026;RS0027</NoWarn>
   </PropertyGroup>
   <ItemGroup>
+    <ProjectReference Include="..\OfficeIMO.Json\OfficeIMO.Json.csproj" />
     <ProjectReference Include="../OfficeIMO.Core/OfficeIMO.Core.csproj" />
   </ItemGroup>
   <ItemGroup>

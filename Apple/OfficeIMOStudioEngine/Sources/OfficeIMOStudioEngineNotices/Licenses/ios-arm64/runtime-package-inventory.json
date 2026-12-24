@@ -6,11 +6,9 @@
     "AngleSharp/1.8.3",
     "BouncyCastle.Cryptography/2.7.0",
     "CommunityToolkit.Mvvm/8.4.2",
-    "DocumentFormat.OpenXml.Framework/3.5.1",
-    "DocumentFormat.OpenXml/3.5.1",
-    "Microsoft.NETCore.App.Runtime.NativeAOT.ios-arm64/10.0.13",
-    "System.IO.Packaging/10.0.8",
-    "System.Security.Cryptography.Pkcs/10.0.13",
-    "System.Security.Cryptography.Xml/10.0.13"
+    "DBAClientX.Dbf/1.0.12",
+    "Microsoft.NETCore.App.Runtime.NativeAOT.ios-arm64/10.0.15",
+    "System.Security.Cryptography.Pkcs/10.0.16",
+    "System.Security.Cryptography.Xml/10.0.16"
   ]
 }

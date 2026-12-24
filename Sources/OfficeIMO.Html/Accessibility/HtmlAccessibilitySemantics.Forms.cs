@@ -15,7 +15,15 @@ internal static partial class HtmlAccessibilitySemantics {
     }
 
     internal sealed partial class HtmlAccessibleNameContext {
-        private readonly Dictionary<IDocument, Dictionary<IElement, List<IElement>>> _formLabels = new();
+        private readonly Dictionary<IDocument, Dictionary<IElement, List<IElement>>> _formLabels;
+
+        internal HtmlAccessibleNameContext() => _formLabels = new();
+
+        /// <summary>
+        /// Starts a name with its own work limits that shares the form labels already found by <paramref name="labels"/>.
+        /// The documents must not change while the labels are shared.
+        /// </summary>
+        internal HtmlAccessibleNameContext(HtmlAccessibleNameContext labels) => _formLabels = labels._formLabels;
 
         internal IEnumerable<IElement> GetFormLabels(IElement element) {
             IDocument document = element.Owner!;

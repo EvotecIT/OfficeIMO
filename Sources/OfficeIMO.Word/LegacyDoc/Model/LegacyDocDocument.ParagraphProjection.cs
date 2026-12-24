@@ -10,12 +10,11 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             IReadOnlyList<LegacyDocParagraphFormatRange> paragraphFormattingRanges,
             LegacyDocBookmarkProjectionTracker bookmarkProjection,
             IReadOnlyDictionary<int, LegacyDocPicture> picturesByCharacterPosition,
-            bool orderedFormattingRanges = false,
             LegacyDocFieldMetadataReader? fieldMetadata = null) {
             var projection = new LegacyDocDocument();
             projection.BuildFormattedParagraphs(characters, formattingRanges, paragraphFormattingRanges,
                 Array.Empty<LegacyDocSection>(), bookmarkProjection, picturesByCharacterPosition,
-                reportUnsupportedFeatures: false, orderedFormattingRanges, fieldMetadata);
+                reportUnsupportedFeatures: false, fieldMetadata);
             return projection._bodyBlocks;
         }
 
@@ -27,7 +26,6 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             LegacyDocBookmarkProjectionTracker bookmarkProjection,
             IReadOnlyDictionary<int, LegacyDocPicture> picturesByCharacterPosition,
             bool reportUnsupportedFeatures,
-            bool orderedFormattingRanges = false,
             LegacyDocFieldMetadataReader? fieldMetadata = null) {
             var bodyText = new System.Text.StringBuilder(characters.Count);
             var currentRuns = new List<LegacyDocTextRun>();
@@ -73,7 +71,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 if (LegacyDocPictureReader.TryCreatePictureRun(
                     textCharacter,
                     picturesByCharacterPosition,
-                    GetFormatForFileOffset(formattingRanges, textCharacter.FileOffset, orderedFormattingRanges),
+                    GetFormatForFileOffset(formattingRanges, textCharacter.FileOffset),
                     out LegacyDocTextRun? pictureRun)) {
                     FlushRun();
                     currentRuns.Add(pictureRun!);
@@ -185,8 +183,8 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 }
 
                 if (textCharacter.Character == '\a') {
-                    LegacyDocParagraphFormat paragraphFormat = GetParagraphFormatForFileOffset(paragraphFormattingRanges, textCharacter.FileOffset, orderedFormattingRanges);
-                    LegacyDocCharacterFormat paragraphMarkFormat = GetFormatForFileOffset(formattingRanges, textCharacter.FileOffset, orderedFormattingRanges);
+                    LegacyDocParagraphFormat paragraphFormat = GetParagraphFormatForFileOffset(paragraphFormattingRanges, textCharacter.FileOffset);
+                    LegacyDocCharacterFormat paragraphMarkFormat = GetFormatForFileOffset(formattingRanges, textCharacter.FileOffset);
                     if (paragraphMarkFormat.HasFormatting) {
                         paragraphFormat = paragraphFormat.WithParagraphMarkFormat(paragraphMarkFormat);
                     }
@@ -197,7 +195,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                             // The next paragraph's table depth ends a real table.
                             // Its content, including an empty body paragraph, belongs outside it.
                             bool followingTableParagraph = characterIndex + 1 < characters.Count &&
-                                GetParagraphFormatForFileOffset(paragraphFormattingRanges, characters[characterIndex + 1].FileOffset, orderedFormattingRanges).IsInTable == true;
+                                GetParagraphFormatForFileOffset(paragraphFormattingRanges, characters[characterIndex + 1].FileOffset).IsInTable == true;
                             if (!followingTableParagraph) {
                                 FlushTable(LegacyDocParagraphFormat.Default, textCharacter.CharacterPosition + 1);
                                 currentParagraphStartCharacter = textCharacter.CharacterPosition + 1;
@@ -224,9 +222,9 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                     continue;
                 }
 
-                LegacyDocCharacterFormat format = GetFormatForFileOffset(formattingRanges, textCharacter.FileOffset, orderedFormattingRanges);
+                LegacyDocCharacterFormat format = GetFormatForFileOffset(formattingRanges, textCharacter.FileOffset);
                 if (normalized.Value == '\r') {
-                    LegacyDocParagraphFormat paragraphFormat = GetParagraphFormatForFileOffset(paragraphFormattingRanges, textCharacter.FileOffset, orderedFormattingRanges);
+                    LegacyDocParagraphFormat paragraphFormat = GetParagraphFormatForFileOffset(paragraphFormattingRanges, textCharacter.FileOffset);
                     if (format.HasFormatting) {
                         paragraphFormat = paragraphFormat.WithParagraphMarkFormat(format);
                     }
@@ -234,7 +232,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                     if (paragraphFormat.IsInTable == true && paragraphFormat.IsTableTerminatingParagraph != true) {
                         AddCurrentTextAsTableCellParagraph(paragraphFormat);
                     } else if (inTable) {
-                        FlushTable(GetParagraphFormatForFileOffset(paragraphFormattingRanges, textCharacter.FileOffset, orderedFormattingRanges), textCharacter.CharacterPosition + 1);
+                        FlushTable(GetParagraphFormatForFileOffset(paragraphFormattingRanges, textCharacter.FileOffset), textCharacter.CharacterPosition + 1);
                     } else if (!isSectionMark || currentRuns.Count > 0 || runText.Length > 0 ||
                         !paragraphFormat.Equals(LegacyDocParagraphFormat.Default) &&
                         !paragraphFormat.Equals(new LegacyDocParagraphFormat(null, styleIndex: 0)) ||
@@ -349,7 +347,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                             LegacyDocTextCharacter visibleCharacter = characters[visibleResultIndex];
                             char? normalizedVisibleCharacter = NormalizeBodyCharacter(visibleCharacter.Character);
                             if (normalizedVisibleCharacter == null) continue;
-                            LegacyDocCharacterFormat visibleFormat = GetFormatForFileOffset(formattingRanges, visibleCharacter.FileOffset, orderedFormattingRanges);
+                            LegacyDocCharacterFormat visibleFormat = GetFormatForFileOffset(formattingRanges, visibleCharacter.FileOffset);
                             AppendRunCharacter(normalizedVisibleCharacter.Value, visibleFormat, visibleCharacter.CharacterPosition, hyperlinkTarget);
                             bodyText.Append(normalizedVisibleCharacter.Value);
                         }
@@ -363,7 +361,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                         continue;
                     }
 
-                    LegacyDocCharacterFormat format = GetFormatForFileOffset(formattingRanges, resultCharacter.FileOffset, orderedFormattingRanges);
+                    LegacyDocCharacterFormat format = GetFormatForFileOffset(formattingRanges, resultCharacter.FileOffset);
                     AppendRunCharacter(normalized.Value, format, resultCharacter.CharacterPosition, hyperlinkTarget);
                     bodyText.Append(normalized.Value);
                 }
@@ -381,7 +379,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                         continue;
                     }
 
-                    LegacyDocCharacterFormat format = GetFormatForFileOffset(formattingRanges, resultCharacter.FileOffset, orderedFormattingRanges);
+                    LegacyDocCharacterFormat format = GetFormatForFileOffset(formattingRanges, resultCharacter.FileOffset);
                     AppendRunCharacter(normalized.Value, format, resultCharacter.CharacterPosition);
                     bodyText.Append(normalized.Value);
                 }
@@ -715,38 +713,18 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
         }
 
         internal static LegacyDocCharacterFormat GetFormatForFileOffset(
-            IReadOnlyList<LegacyDocCharacterFormatRange> ranges, int fileOffset, bool orderedFormattingRanges) {
-            if (orderedFormattingRanges) {
-                int index = FindOrderedRange(ranges, fileOffset, static range => range.FileOffsetStart, static range => range.FileOffsetEnd);
-                return index >= 0 ? ranges[index].Format : LegacyDocCharacterFormat.Default;
-            }
-
-            for (int i = 0; i < ranges.Count; i++) {
-                if (ranges[i].Contains(fileOffset)) {
-                    return ranges[i].Format;
-                }
-            }
-
-            return LegacyDocCharacterFormat.Default;
+            IReadOnlyList<LegacyDocCharacterFormatRange> ranges, int fileOffset) {
+            int index = FindOrderedRange(ranges, fileOffset, static range => range.FileOffsetStart, static range => range.FileOffsetEnd);
+            return index >= 0 ? ranges[index].Format : LegacyDocCharacterFormat.Default;
         }
 
         internal static LegacyDocParagraphFormat GetParagraphFormatForFileOffset(
-            IReadOnlyList<LegacyDocParagraphFormatRange> ranges, int fileOffset, bool orderedFormattingRanges) {
-            if (orderedFormattingRanges) {
-                int index = FindOrderedRange(ranges, fileOffset, static range => range.FileOffsetStart, static range => range.FileOffsetEnd);
-                return index >= 0 ? ranges[index].Format : LegacyDocParagraphFormat.Default;
-            }
-
-            for (int i = 0; i < ranges.Count; i++) {
-                if (ranges[i].Contains(fileOffset)) {
-                    return ranges[i].Format;
-                }
-            }
-
-            return LegacyDocParagraphFormat.Default;
+            IReadOnlyList<LegacyDocParagraphFormatRange> ranges, int fileOffset) {
+            int index = FindOrderedRange(ranges, fileOffset, static range => range.FileOffsetStart, static range => range.FileOffsetEnd);
+            return index >= 0 ? ranges[index].Format : LegacyDocParagraphFormat.Default;
         }
 
-        // Callers validate increasing, disjoint file offsets before using this lookup.
+        // The formatting readers return increasing, disjoint ranges.
         internal static int FindOrderedRange<T>(IReadOnlyList<T> ranges, int fileOffset,
             Func<T, int> startOf, Func<T, int> endOf) {
             int first = 0;

@@ -28,9 +28,9 @@ public partial class DrawingTests {
         OfficeTrueTypeFont font = Assert.IsType<OfficeTrueTypeFont>(OfficeTrueTypeFont.LoadOrNull(data));
         using var cancellation = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 
-        InvalidOperationException exception = Assert.Throws<InvalidOperationException>(() =>
+        OfficeLimitExceededException exception = Assert.Throws<OfficeLimitExceededException>(() =>
             font.GetTextContoursBounded("A", 0, 0, 12, 65536, cancellation.Token));
 
-        Assert.Contains("composite visit budget", exception.Message);
+        Assert.Equal(OfficeFontOutlineLimit.Name, exception.LimitName);
     }
 }

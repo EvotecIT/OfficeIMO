@@ -109,6 +109,20 @@ public sealed class EmailStoreAssociatedDataTests {
     }
 
     [Fact]
+    public void Deeply_nested_roaming_xml_is_reported_and_keeps_its_bytes() {
+        byte[] xml = Encoding.UTF8.GetBytes(string.Concat(Enumerable.Repeat("<a>", 300)));
+        var document = EmailDocument.Create().MessageClass("IPM.Configuration.Test");
+        document.Mapi.Set(MapiKnownProperties.PidTag.RoamingDatatypes, 2);
+        document.Mapi.Set(MapiKnownProperties.PidTag.RoamingXmlStream, xml);
+        var diagnostics = new List<EmailStoreDiagnostic>();
+
+        var data = new EmailStoreConfigurationData(document, 1024 * 1024, diagnostics, "test");
+
+        Assert.Equal("EMAIL_STORE_FAI_XML_INVALID", Assert.Single(diagnostics).Code);
+        Assert.Equal(xml, data.XmlBytes);
+    }
+
+    [Fact]
     public void Category_editor_preserves_unknown_xml_and_stable_identity() {
         Guid id = new Guid("11111111-2222-3333-4444-555555555555");
         string xml = "<?xml version=\"1.0\" encoding=\"utf-8\"?>" +

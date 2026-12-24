@@ -26,7 +26,7 @@ public sealed partial class HtmlConversionDocument {
         Dom.HtmlDocument? sourceSnapshot = null;
         IHtmlDocument document;
         if (ReferenceEquals(resolved.ParserProvider, Providers.AngleSharpHtmlParser.Instance)) {
-            document = HtmlDocumentParser.ParseDocument(text, cancellationToken);
+            document = HtmlConversionInputGuard.ParseDocument(text, resolved.Limits, cancellationToken);
         } else {
             try {
                 sourceSnapshot = resolved.ParserProvider.ParseDocument(text, new Dom.HtmlParseOptions {

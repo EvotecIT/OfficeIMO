@@ -1,10 +1,10 @@
 # OfficeIMO Open XML layer design
 
-OfficeIMO's Word engine is built on the Open XML SDK; the Excel and PowerPoint engines have moved onto OfficeIMO's own layer and no longer reference it. This document describes the layer that replaces the SDK one measured part at a time: what it owns, the contract each part keeps, and the thresholds a part must meet before an engine moves onto it. The SDK stays as the test reference throughout: it checks that output is identical, it validates, and it is the benchmark baseline.
+OfficeIMO's Word, Excel and PowerPoint engines are built on OfficeIMO's own Open XML layer and don't reference the Open XML SDK. No package depends on the SDK, no path falls back to it, and there is no SDK interop package. This document describes what the layer owns and the contract each part keeps. Only tests and benchmarks use the SDK: they read and validate saved output with it, independently of OfficeIMO, and measure against it.
 
 ## Thresholds
 
-A part replaces an SDK path only when it meets all of these against the SDK path, on the published benchmark workloads, with baseline and change measured back to back:
+Each part is held to these against the same work done with the SDK, on the published benchmark workloads, with both measured back to back:
 
 | Kind | Time | Allocation |
 | --- | --- | --- |
@@ -13,13 +13,13 @@ A part replaces an SDK path only when it meets all of these against the SDK path
 
 Fidelity is part of the bar:
 
-- **Reads:** return the same text and structure as the SDK path, or the same as the OfficeIMO model where the model defines the semantics.
+- **Reads:** return the same text and structure as the SDK, or the same as the OfficeIMO model where the model defines the semantics.
 - **Saves:**
   - Untouched parts are byte for byte the same.
   - Edited parts are semantically identical XML outside the edit.
   - The SDK validator passes.
   - Microsoft Office opens the file.
-- **No hidden SDK:** a path that claims to be SDK-free doesn't load the SDK assembly at run time, and a NativeAOT app that uses only that path has no SDK code in its image.
+- **No SDK:** tests check that the engine assemblies don't reference it.
 
 ## Ownership
 
@@ -32,7 +32,7 @@ Fidelity is part of the bar:
 | Editable element tree, UTF-8 writer, editable package | `OfficeIMO.Core` (`OfficeXmlTree`, `OfficeXmlUtf8Writer`, `OfficeOpcEditablePackage`) |
 | Typed views over the tree | Generated into the engine that uses them by `Build/Generate-OpenXmlViews.ps1` from the ISO/IEC 29500-4 transitional schemas, which are passed in and not stored in the repository |
 | Package security inspection | `OfficePackageSecurityInspector`, sharing the part-name rules above |
-| Validation | The Open XML SDK, as an opt-in and as the test reference |
+| Validation | `ExcelDocument.ValidateDocument` and `PowerPointDocument.ValidateDocument` check a subset of the schemas; the Open XML SDK is the test reference |
 
 Engines call the layer; they don't parse ZIP or XML themselves. Code that behaves differently on errors keeps its own policy until its owner moves: the Excel raw reader falls back to the workbook model, and `WordZipPackage` and the provenance ZIP parser accept inputs the strict reader rejects.
 
@@ -87,35 +87,22 @@ On `netstandard2.0` and `net472` the layer saves through `ZipArchive`, which rec
 
 ### Public API
 
-About 40 public members expose SDK types.
+No public member takes or returns an SDK type.
 
-- **Escape hatches** (raw access to parts and elements) move to an `OfficeIMO.*.OpenXmlSdk` interop package of extension methods, so the core assemblies don't reference the SDK.
-- **Other members**, which expose SDK types only for convenience, get OfficeIMO types in the major version that removes the SDK, with a migration note.
+- **Raw access to parts** goes through OfficeIMO types: `WordDocument.PackageParts`, `ExcelDocument.Parts` and `PowerPointDocument.PackageParts`.
+- **An application that also uses the SDK** adds its own reference to `DocumentFormat.OpenXml` and exchanges saved bytes: `ToBytes()` on one side, loading the edited bytes as a new document on the other.
 
 ### Validation
 
-Word uses `OpenXmlValidator` in tests and build helpers. Those checks reopen packages saved through the Word writer and validate the resulting markup for the target Office version.
+Tests and build helpers reopen saved packages with the SDK's `OpenXmlValidator` and validate the markup for the target Office version. The validator is not part of any package.
 
-## Open decisions
+### Reader handlers
 
-- **Reader model fallback.** The Reader's Word and PowerPoint handlers stream text without the SDK and fall back to the model when a document uses something the streamed pass doesn't read. The fallback stays built in. Whether it becomes opt-in is undecided. That decision sets the NativeAOT size of apps built on the Reader handlers: the SDK stays in the image while the fallback is reachable.
+The Reader's Word and PowerPoint handlers stream text without building the document model. When a document uses something the streamed pass doesn't read, they load it through OfficeIMO's own `WordDocument` or `PowerPointDocument` model.
 
-## Order of work
+## Engines
 
-The read layer comes first, then a PowerPoint prototype of the model. The prototype has to meet the thresholds on these workloads:
-
-- 200-slide create, edit and save against the SDK;
-- a lossless open-and-save of the PowerPoint corpus;
-- the validator passing;
-- no SDK in the NativeAOT image of an app that uses only the model.
-
-Engines move only after that, one feature per change, PowerPoint first. The SDK leaves the runtime dependencies in a major version.
-
-### Moving an engine
-
-An engine moves one feature at a time onto the owned layer, and keeps a path that opens the full package over the bytes it loaded until nothing needs it.
-
-`PowerPointDocument` has finished the move. It references neither the SDK nor `System.IO.Packaging`, and a test checks the assembly's references:
+`PowerPointDocument` references neither the SDK nor `System.IO.Packaging`, and a test checks the assembly's references:
 
 - **Load.** A presentation is read with `OfficeOpcPackage`. The check covers the main content type, signature markers, the main part's size limit, and slide-list entries that must resolve.
 - **Edits.** Slides, shapes, text, tables, charts, notes, masters and themes read and write the package's XML trees through `OfficeOpcEditablePackage`.
@@ -123,7 +110,7 @@ An engine moves one feature at a time onto the owned layer, and keeps a path tha
 
 An opt-in corpus check (`OFFICEIMO_PPTX_CORPUS`) compares text replacement in the package with replacement through the slide model.
 
-`WordDocument` no longer uses the SDK at all; the engine package doesn't reference it:
+`WordDocument` references neither the SDK nor `System.IO.Packaging`:
 
 - **Load.** Every DOCX, DOCM, DOTX and DOTM loads into `WordPackageModel`. The owned package holds each part as an element tree. Input that isn't a package fails with `OfficePackageSecurityException`.
 - **Create.** `WordDocument.Create` holds the default package for the selected modern Word type on the same owned layer.
@@ -133,7 +120,7 @@ An opt-in corpus check (`OFFICEIMO_PPTX_CORPUS`) compares text replacement in th
 - **Unmodelled content.** Elements and parts the owned layer doesn't model are kept as read and written back untouched.
 - **Tests.** Test projects keep the SDK only to author fixtures as saved bytes and to read or validate saved output independently of OfficeIMO.
 
-`ExcelDocument` has also finished the move: it references neither the SDK nor `System.IO.Packaging`. A workbook still defers opening its full package, with edits as well as saves:
+`ExcelDocument` references neither the SDK nor `System.IO.Packaging`. A workbook still defers opening its full package, with edits as well as saves:
 
 - **Load.** A plain, unsigned Transitional workbook without custom properties is read with `OfficeOpcPackage`: the main content type, the workbook's date system, and sheet entries that must resolve. Anything else opens the full package at load.
 - **Edits.** Strings, numbers, Booleans and dates written to cells, cell styles (fonts, fills, borders, number formats and alignment) and new worksheets are recorded per sheet without opening the package. A value in a table header row, or in a workbook with cell metadata, opens it.

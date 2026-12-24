@@ -1,3 +1,4 @@
+using System.Buffers;
 namespace OfficeIMO.Pdf;
 
 /// <summary>Bounded page-content storage that spills completed page streams to a temporary file.</summary>
@@ -33,8 +34,20 @@ internal sealed class PdfPageContentStore : IDisposable {
         StoreBytes(PdfEncoding.Latin1GetBytes(content ?? string.Empty));
 
     // Overload that encodes the builder directly to bytes, skipping a per-page content string.
-    internal PdfPageContentHandle Store(System.Text.StringBuilder content) =>
-        StoreBytes(PdfEncoding.Latin1GetBytes(content ?? throw new ArgumentNullException(nameof(content))));
+    // The page is encoded and compacted in a pooled buffer, so only its final bytes are allocated.
+    internal PdfPageContentHandle Store(System.Text.StringBuilder content) {
+        Guard.NotNull(content, nameof(content));
+        ThrowIfDisposed();
+        byte[] buffer = ArrayPool<byte>.Shared.Rent(content.Length);
+        try {
+            int length = PdfEncoding.Latin1GetBytes(content, buffer);
+            var bytes = new byte[PdfPageContentCompactor.Compact(buffer, length)];
+            Buffer.BlockCopy(buffer, 0, bytes, 0, bytes.Length);
+            return StoreCompacted(bytes);
+        } finally {
+            ArrayPool<byte>.Shared.Return(buffer);
+        }
+    }
 
     /// <summary>
     /// Stores a finished page and, when it stays in memory and another processor is free, starts compressing it
@@ -122,6 +135,10 @@ internal sealed class PdfPageContentStore : IDisposable {
         ThrowIfDisposed();
         int used = PdfPageContentCompactor.Compact(bytes);
         if (used < bytes.Length) Array.Resize(ref bytes, used);
+        return StoreCompacted(bytes);
+    }
+
+    private PdfPageContentHandle StoreCompacted(byte[] bytes) {
         int index = _entries.Count;
         if (_spillStream == null && _memoryBytes + bytes.LongLength <= _memoryLimitBytes) {
             _entries.Add(Entry.InMemory(bytes));

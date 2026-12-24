@@ -60,6 +60,7 @@ public static partial class HtmlResourcePipeline {
 
     private static Dictionary<string, List<CssCustomPropertyDefinition>> ExtractCustomPropertyDefinitions(string css, IReadOnlyList<SourceRange> inactiveMediaRanges, int sourceOrderBase, bool isInline, IElement? sourceOwner) {
         var definitions = new Dictionary<string, List<CssCustomPropertyDefinition>>(StringComparer.Ordinal);
+        CssValueReferences? references = null;
         foreach (Match match in CssCustomPropertyDeclarationExpression.Matches(css)) {
             string propertyName = DecodeCssEscapes(match.Groups["name"].Value);
             int declarationStart = match.Index;
@@ -75,25 +76,28 @@ public static partial class HtmlResourcePipeline {
             string selector = GetDeclarationSelector(css, declarationStart);
             bool isImportant = IsImportantDeclarationValue(css, valueStart + 1, valueEnd);
             string valueText = GetCustomPropertyValueText(css, valueStart + 1, valueEnd);
-            List<string> aliases = ExtractCustomPropertyAliases(css, valueStart + 1, valueEnd);
+            references ??= new CssValueReferences(css);
+            List<string> aliases = ExtractCustomPropertyAliases(css, references, valueStart + 1, valueEnd);
             bool addedUrl = false;
-            foreach (Match urlMatch in CssUrlExpression.Matches(css)) {
-                if (urlMatch.Index < valueStart || urlMatch.Index >= valueEnd || !IsValidCssUrlMatch(css, urlMatch) ||
+            for (int position = references.FirstUrl(valueStart); position < references.Urls.Count; position++) {
+                Match urlMatch = references.Urls[position];
+                if (urlMatch.Index >= valueEnd) break;
+                if (!IsValidCssUrlMatch(css, urlMatch) ||
                     !IsCssFunctionNameAt(css, urlMatch.Index, "url") || IsInsideCssString(css, urlMatch.Index)) {
                     continue;
                 }
 
-                string? fallbackAlias = TryGetVarFallbackAlias(css, valueStart + 1, valueEnd, urlMatch.Index);
+                string? fallbackAlias = TryGetVarFallbackAlias(css, references, valueStart + 1, valueEnd, urlMatch.Index);
                 AddCustomPropertyDefinition(definitions, propertyName, DecodeCssEscapes(urlMatch.Groups["url"].Value.Trim().Trim('\'', '"')), selector, sourceOrderBase + declarationStart, declarationStart, isImportant, aliases, isInline, sourceOwner, valueText, fallbackAlias);
                 addedUrl = true;
             }
 
-            foreach (CssStringUrlReference reference in ExtractImageSetStringUrls(css)) {
+            foreach (CssStringUrlReference reference in references.ImageSetUrls) {
                 if (reference.Start < valueStart || reference.Start >= valueEnd) {
                     continue;
                 }
 
-                string? fallbackAlias = TryGetVarFallbackAlias(css, valueStart + 1, valueEnd, reference.Start);
+                string? fallbackAlias = TryGetVarFallbackAlias(css, references, valueStart + 1, valueEnd, reference.Start);
                 AddCustomPropertyDefinition(definitions, propertyName, DecodeCssEscapes(reference.Source), selector, sourceOrderBase + declarationStart, declarationStart, isImportant, aliases, isInline, sourceOwner, valueText, fallbackAlias);
                 addedUrl = true;
             }
@@ -106,12 +110,41 @@ public static partial class HtmlResourcePipeline {
         return definitions;
     }
 
-    private static List<string> ExtractCustomPropertyAliases(string css, int valueStart, int valueEnd) {
+    /// <summary>
+    /// The url(), var() and image-set() references of one style text in source order, found once so that a
+    /// stylesheet with many custom properties is not searched again for each of them.
+    /// </summary>
+    private sealed class CssValueReferences {
+        internal CssValueReferences(string css) {
+            Urls = CssUrlExpression.Matches(css).Cast<Match>().ToList();
+            Vars = CssVarExpression.Matches(css).Cast<Match>().ToList();
+            ImageSetUrls = ExtractImageSetStringUrls(css).ToList();
+        }
+
+        internal List<Match> Urls { get; }
+        internal List<Match> Vars { get; }
+        internal List<CssStringUrlReference> ImageSetUrls { get; }
+
+        internal int FirstUrl(int start) => FirstAtOrAfter(Urls, start);
+        internal int FirstVar(int start) => FirstAtOrAfter(Vars, start);
+
+        private static int FirstAtOrAfter(List<Match> matches, int start) {
+            int low = 0, high = matches.Count;
+            while (low < high) {
+                int middle = low + (high - low) / 2;
+                if (matches[middle].Index < start) low = middle + 1;
+                else high = middle;
+            }
+            return low;
+        }
+    }
+
+    private static List<string> ExtractCustomPropertyAliases(string css, CssValueReferences references, int valueStart, int valueEnd) {
         var aliases = new List<string>();
-        foreach (Match varMatch in CssVarExpression.Matches(css)) {
-            if (varMatch.Index < valueStart
-                || varMatch.Index >= valueEnd
-                || !IsCssFunctionNameAt(css, varMatch.Index, "var")
+        for (int position = references.FirstVar(valueStart); position < references.Vars.Count; position++) {
+            Match varMatch = references.Vars[position];
+            if (varMatch.Index >= valueEnd) break;
+            if (!IsCssFunctionNameAt(css, varMatch.Index, "var")
                 || IsInsideCssString(css, varMatch.Index)) {
                 continue;
             }
@@ -135,12 +168,11 @@ public static partial class HtmlResourcePipeline {
         return DecodeCssEscapes(value).Trim();
     }
 
-    private static string? TryGetVarFallbackAlias(string css, int valueStart, int valueEnd, int urlIndex) {
-        foreach (Match varMatch in CssVarExpression.Matches(css)) {
-            if (varMatch.Index < valueStart
-                || varMatch.Index >= valueEnd
-                || urlIndex <= varMatch.Index
-                || !IsCssFunctionNameAt(css, varMatch.Index, "var")
+    private static string? TryGetVarFallbackAlias(string css, CssValueReferences references, int valueStart, int valueEnd, int urlIndex) {
+        for (int position = references.FirstVar(valueStart); position < references.Vars.Count; position++) {
+            Match varMatch = references.Vars[position];
+            if (varMatch.Index >= valueEnd || varMatch.Index >= urlIndex) break;
+            if (!IsCssFunctionNameAt(css, varMatch.Index, "var")
                 || IsInsideCssString(css, varMatch.Index)) {
                 continue;
             }

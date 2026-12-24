@@ -126,6 +126,8 @@ internal static partial class EpubReader {
         var remainingPositions = candidates.GroupBy(candidate => candidate.Path, StringComparer.Ordinal)
             .ToDictionary(group => group.Key, group => group.Count(), StringComparer.Ordinal);
         var parsedEntries = new Dictionary<string, ParsedChapterEntry>(StringComparer.Ordinal);
+        var emittedPositions = new Dictionary<string, int>(StringComparer.Ordinal);
+        long repeatedBytes = 0;
 
         foreach (var candidate in candidates) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -145,6 +147,19 @@ internal static partial class EpubReader {
             }
 
             string normalizedPath = candidate.Path;
+            // A book may return to a chapter, but a spine of a few bytes per entry must not expand one chapter into
+            // thousands of rendered ones. When exports get the markup, positions after the second add up to no more of
+            // it than one chapter may hold. Text-only positions share one string and cost nothing to keep.
+            emittedPositions.TryGetValue(normalizedPath, out int earlierPositions);
+            long addedRepeat = earlierPositions >= 2 && effective.IncludeRawHtml
+                && candidate.Entry.Length <= effective.MaxTotalRawHtmlBytes - totalRawHtmlBytes ? candidate.Entry.Length : 0;
+            if (addedRepeat > effective.MaxChapterBytes - repeatedBytes) {
+                diagnostics.Warning(
+                    "epub.chapter.size-limit",
+                    $"Skipped further repeats of chapter '{normalizedPath}' because repeated chapters exceed MaxChapterBytes ({effective.MaxChapterBytes}) in total.",
+                    normalizedPath);
+                continue;
+            }
             encryptionByPath.TryGetValue(normalizedPath, out EpubEncryptionInfo? chapterEncryption);
             if (chapterEncryption?.RequiresDecryption == true) {
                 diagnostics.Warning(
@@ -188,6 +203,8 @@ internal static partial class EpubReader {
                 }
             }
             emitted++;
+            emittedPositions[normalizedPath] = earlierPositions + 1;
+            repeatedBytes += addedRepeat;
             string? title = ResolveChapterTitle(chapterMarkup, navigation.TitleMap, candidate.PrimaryResourcePath ?? normalizedPath, normalizedPath);
 
             chapters.Add(new EpubChapter {

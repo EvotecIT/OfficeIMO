@@ -22,10 +22,13 @@ public sealed partial class WordPdfWordLayoutTests {
     }
 
     // Word for Windows hangs the balloon from the end of the comment's text only.
-    [Fact]
-    public void SaveAsPdf_BalloonOfACommentOverTwoPagesIsDrawnOnce() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_BalloonOfACommentOverTwoPagesIsDrawnOnce(bool cell) {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph(string.Join(" ", Enumerable.Repeat("reviewed", 900))).AddComment("Check", "Anna Smith", "AS");
+        WordParagraph holder = cell ? document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0] : document.AddParagraph();
+        holder.AddText(string.Join(" ", Enumerable.Repeat("reviewed", 900))).AddComment("Check", "Anna Smith", "AS");
         using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { WordEdition = WordPdfWordEdition.WordForWindows })
             .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
         Assert.True(pdf.NumberOfPages > 1);

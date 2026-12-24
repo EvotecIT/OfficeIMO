@@ -63,8 +63,7 @@ public static partial class HtmlComputedStyleEngine {
             throw budget.TranslateSyntaxLimit(exception);
         }
         parseCss = PreserveManagedDeclarations(parseCss, ownedSheet);
-        CssParser parser = HtmlCssProviderParsers.StylesheetsWithUnknownDeclarations;
-        return new StylesheetSyntax(ownedSheet, parser.ParseStyleSheet(parseCss), rawRuleClosures);
+        return new StylesheetSyntax(ownedSheet, HtmlCssProviderParsers.ParseStyleSheetWithUnknownDeclarations(parseCss), rawRuleClosures);
     }
 
     internal sealed class StylesheetSyntax {

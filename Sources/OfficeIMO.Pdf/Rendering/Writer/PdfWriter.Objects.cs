@@ -484,6 +484,12 @@ internal static partial class PdfWriter {
         public bool IsOnSeveralPages { get; set; }
         public PageStructElement? TreeParent { get; set; }
         public int TreeChildCount { get; set; }
+        /// <summary>Elements that name this one as their parent object, in page and source order.</summary>
+        public System.Collections.Generic.List<PageStructElement>? ReferencedChildren { get; set; }
+        /// <summary>The rows, row groups and cells of a table part, in reading order.</summary>
+        public System.Collections.Generic.List<PageStructElement>? TableChildren { get; set; }
+        /// <summary>The identifiers of the header cells that apply to this table cell.</summary>
+        public string[]? TableHeaderIds { get; set; }
         /// <summary>The parent that writes this merged leaf's marked content; null when the element writes its own object.</summary>
         public PageStructElement? MergedInto { get; set; }
         /// <summary>The merged leaf whose marked content this element writes.</summary>

@@ -106,7 +106,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private double ResolveGridMinContentContribution(FlexItem item, double availableSize, int depth = 1) =>
         ResolveGridContentContributions(item, availableSize, depth).Minimum;
 
-    private (double Minimum, double Maximum) ResolveGridContentContributions(FlexItem item, double availableSize, int depth, bool includeDescendantInsets = false) {
+    private (double Minimum, double Maximum) ResolveGridContentContributions(FlexItem item, double availableSize, int depth, bool includeDescendantInsets = false) =>
+        ResolveNestedWidths(NestedMeasurementKind.GridContributions, item.Element, availableSize, item.Style, depth, includeDescendantInsets ? 1 : 0,
+            (Engine: this, item, availableSize, depth, includeDescendantInsets),
+            static call => call.Engine.ResolveGridContentContributionsCore(call.item, call.availableSize, call.depth, call.includeDescendantInsets));
+
+    private (double Minimum, double Maximum) ResolveGridContentContributionsCore(FlexItem item, double availableSize, int depth, bool includeDescendantInsets) {
         HtmlRenderBoxStyle style = item.Style;
         if (!style.HasIntrinsicWidths && TryResolveDefiniteGridContribution(item, availableSize, out double definite)) return (definite, definite);
         IReadOnlyList<IntrinsicTextRun> textRuns = ResolveInFlowIntrinsicTextRuns(item, availableSize, depth,

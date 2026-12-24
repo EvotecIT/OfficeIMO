@@ -221,14 +221,14 @@ namespace OfficeIMO.Tests {
                 SetPageSheetCell(pageSheet, ns, "LineToLineX", "2", "IN");
                 SetPageSheetCell(pageSheet, ns, "LineToLineY", "2", "CM");
                 SetPageSheetCell(pageSheet, ns, "LineToNodeX", "2", "MM");
-                SetPageSheetCell(pageSheet, ns, "LineToNodeY", "2", "IN");
+                SetPageSheetCell(pageSheet, ns, "LineToNodeY", "NaN", "IN");
             });
 
             VisioPage loadedPage = VisioDocument.Load(filePath).Pages.Single(current => current.Name == "Mixed Routing");
             Assert.Equal(2, loadedPage.LineToLineX.GetValueOrDefault().ToInches(), 6);
             Assert.Equal(2, loadedPage.LineToLineY.GetValueOrDefault().ToInches(), 6);
             Assert.Equal(2, loadedPage.LineToNodeX.GetValueOrDefault().ToInches(), 6);
-            Assert.Equal(2, loadedPage.LineToNodeY.GetValueOrDefault().ToInches(), 6);
+            Assert.Null(loadedPage.LineToNodeY);
         }
 
         [Fact]

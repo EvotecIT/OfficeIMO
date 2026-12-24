@@ -3,12 +3,12 @@ using System.Collections;
 namespace OfficeIMO.Data {
     internal partial class ObjectFlattener {
         private static void FlattenDictionary(
-            IReadOnlyList<ObjectDictionaryEntry> entries,
+            List<ObjectDictionaryEntry> entries,
             Dictionary<string, object?> dict,
             string prefix,
             int depth,
             ObjectFlattenerOptions opts,
-            HashSet<object> activeObjects) {
+            FlatteningState state) {
             foreach (ObjectDictionaryEntry entry in entries) {
                 string? name = entry.Key?.ToString();
                 if (string.IsNullOrWhiteSpace(name)) continue;
@@ -30,7 +30,7 @@ namespace OfficeIMO.Data {
 
                 if (expand && !IsSimple(value.GetType()) && depth + 1 < opts.MaxDepth) {
                     if (opts.IncludeFullObjects && materializePath) SetColumnValue(dict, path, value, opts);
-                    if (traversePath) FlattenInternal(value, dict, path, depth + 1, opts, activeObjects);
+                    if (traversePath) FlattenInternal(value, dict, path, depth + 1, opts, state);
                     continue;
                 }
 

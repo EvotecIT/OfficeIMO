@@ -10,18 +10,22 @@ namespace OfficeIMO.Html {
             ref double lineHeight, out double baseline, out bool ordinaryLineCarrier) {
             baseline = 0D;
             ordinaryLineCarrier = false;
-            if (!line.HasFlowContent || IsVerticalWritingMode(paragraphStyle.WritingMode)
-                || line.Segments.Any(segment => segment.Run.AtomicBlock != null && !segment.Run.IsFlowMarker)) return false;
-            string strutText = line.Segments.FirstOrDefault(segment => segment.Text.Length > 0)?.Text ?? string.Empty;
+            if (!line.HasFlowContent || IsVerticalWritingMode(paragraphStyle.WritingMode)) return false;
+            string? firstText = null;
+            bool hasLeader = false;
+            foreach (InlineSegment segment in line.Segments) {
+                if (segment.Run.AtomicBlock != null && !segment.Run.IsFlowMarker) return false;
+                if (firstText == null && segment.Text.Length > 0) firstText = segment.Text;
+                hasLeader |= segment.Run.LeaderPattern != null;
+            }
+            string strutText = firstText ?? string.Empty;
             bool ordinaryFontBoxes = CanUseOrdinaryInlineFontBoxes(line, paragraphStyle);
             bool selectedUsedFace = paragraphStyle.Font.Size > 0D
-                && !line.Segments.Any(segment => segment.Run.LeaderPattern != null)
+                && !hasLeader
                 && TryResolveNormalInlineTextMetrics(paragraphStyle, ResolveTextFaceMetrics(strutText, paragraphStyle), out _,
                     allowShortLine: ordinaryFontBoxes);
             if (!selectedUsedFace && !line.HasMixedTextSizes(paragraphStyle)
-                    && !line.Segments.Any(segment => InlineLine.ContributesFlowContent(segment.Run)
-                        && Math.Abs(segment.Run.Style.BaselineOffset
-                        - paragraphStyle.BaselineOffset) > 0.000001D)) return false;
+                    && !line.HasShiftedText(paragraphStyle)) return false;
             ordinaryLineCarrier = selectedUsedFace;
             InlineTextLineMetrics strut = ResolveTextLineMetrics(strutText, paragraphStyle, ordinaryFontBoxes);
             double strutAscent = strut.Baseline;

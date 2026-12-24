@@ -457,7 +457,7 @@ public static partial class HtmlComputedStyleEngine {
         budget.ValidateRegistrationFanout(customPropertyRegistrations.Count, document.QuerySelectorAll("*").Length);
         IReadOnlyList<StyleRule> rules = ParseStyleRules(document, environment, budget, syntaxCache);
         var ruleIndex = new StyleRuleIndex(rules, UsesQuirksIdClassMatching(document), customPropertyRegistrations);
-        var computed = new Dictionary<IElement, HtmlComputedStyle>();
+        var computed = new OfficeIMO.Core.Internal.OfficeSegmentedDictionary<IElement, HtmlComputedStyle>();
         var pseudoElements = new Dictionary<IElement, HtmlPseudoElementStylePair>();
         IElement? root = document.DocumentElement ?? document.Body;
         if (root != null) {
@@ -518,7 +518,7 @@ public static partial class HtmlComputedStyleEngine {
         IElement element,
         HtmlComputedStyle? parent,
         StyleRuleIndex rules,
-        IDictionary<IElement, HtmlComputedStyle> computed,
+        OfficeIMO.Core.Internal.OfficeSegmentedDictionary<IElement, HtmlComputedStyle> computed,
         IDictionary<IElement, HtmlPseudoElementStylePair> pseudoElements,
         bool includePseudoElements,
         bool includeCascadeTraces,
@@ -542,7 +542,7 @@ public static partial class HtmlComputedStyleEngine {
         IElement element,
         HtmlComputedStyle? parent,
         StyleRuleIndex rules,
-        IDictionary<IElement, HtmlComputedStyle> computed,
+        OfficeIMO.Core.Internal.OfficeSegmentedDictionary<IElement, HtmlComputedStyle> computed,
         IDictionary<IElement, HtmlPseudoElementStylePair> pseudoElements,
         bool includePseudoElements,
         bool includeCascadeTraces,
@@ -669,7 +669,7 @@ public static partial class HtmlComputedStyleEngine {
         IElement element,
         HtmlComputedStyle style,
         StyleRuleIndex rules,
-        IDictionary<IElement, HtmlComputedStyle> computed,
+        OfficeIMO.Core.Internal.OfficeSegmentedDictionary<IElement, HtmlComputedStyle> computed,
         IDictionary<IElement, HtmlPseudoElementStylePair> pseudoElements,
         bool includePseudoElements,
         bool includeCascadeTraces,

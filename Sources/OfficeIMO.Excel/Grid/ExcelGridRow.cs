@@ -34,14 +34,19 @@ namespace OfficeIMO.Excel {
 
         internal ExcelGridRow(OfficeXmlNode markup) => _markup = markup;
 
-        internal ExcelGridRow() => _markup = CreateDetachedMarkup();
+        internal ExcelGridRow() => _markup = ExcelGridMarkup.CreateDetached("row", 8);
 
-        /// <summary>A row of <paramref name="grid"/> with only a row number, whose markup is made when it is first read.</summary>
-        internal ExcelGridRow(ExcelWorksheetGrid grid, int rowIndex) {
-            Grid = grid;
+        /// <summary>
+        /// A row for a grid to take, with only a row number. It stays without markup until its markup is read, and gets
+        /// it straight in the grid's markup when that happens after a grid has taken it.
+        /// </summary>
+        internal ExcelGridRow(int rowIndex) {
             EffectiveIndex = rowIndex;
             _virtualIndex = rowIndex;
         }
+
+        /// <summary>A row of <paramref name="grid"/> with only a row number, whose markup is made when it is first read.</summary>
+        internal ExcelGridRow(ExcelWorksheetGrid grid, int rowIndex) : this(rowIndex) => Grid = grid;
 
         /// <summary>
         /// The row's markup. A row created without markup gets it here, placed in its grid's markup by row order.
@@ -51,7 +56,7 @@ namespace OfficeIMO.Excel {
                 if (Volatile.Read(ref _virtualIndex) != 0) {
                     if (Grid != null) Grid.MaterializeRow(this);
                     else {
-                        _markup = CreateDetachedMarkup();
+                        _markup = ExcelGridMarkup.CreateDetached("row", 8);
                         _markup.SetUInt32Attribute("r", (uint)_virtualIndex);
                         _virtualIndex = 0;
                     }
@@ -92,11 +97,6 @@ namespace OfficeIMO.Excel {
         private ExcelWorksheetGrid.LazyMarkupScope EnterLazyMarkupChange() =>
             Grid?.EnterLazyMarkupChange() ?? default;
 
-        private static OfficeXmlNode CreateDetachedMarkup() {
-            OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), Spreadsheet, "row", 8);
-            return new OfficeXmlNode(tree, tree.Root);
-        }
-
         internal ExcelWorksheetGrid? Grid { get; set; }
 
         internal int EffectiveIndex { get; set; }
@@ -123,6 +123,7 @@ namespace OfficeIMO.Excel {
             set {
                 if (_virtualIndex != 0 && value is uint index && index is > 0U and <= (uint)int.MaxValue) {
                     _virtualIndex = (int)index;
+                    EffectiveIndex = _virtualIndex;
                 } else {
                     Markup.SetUInt32Attribute("r", value);
                 }
@@ -283,6 +284,13 @@ namespace OfficeIMO.Excel {
             }
             return ~low;
         }
+
+        /// <summary>
+        /// Adds a stored cell after the last one of a row no grid has yet. A grid without compact rows turns the row's cells
+        /// into markup when it takes the row, so cells added later would be missing from its markup.
+        /// </summary>
+        internal void AppendCompactCell(in ExcelStoredCell cell, int initialCapacity) =>
+            InsertCompactCell(CompactCount, cell, initialCapacity);
 
         internal void InsertCompactCell(int index, in ExcelStoredCell cell, int initialCapacity) {
             if (CompactCount == _compact.Length) {

@@ -55,7 +55,7 @@ namespace OfficeIMO.Visio {
                 Check(offset, 0);
                 int bytes = Length - offset;
                 if ((bytes & 1) != 0) throw new InvalidDataException("Binary Visio UTF-16 text has an odd byte count.");
-                return new System.Text.UnicodeEncoding(false, false, true).GetString(Data, Offset + offset, bytes).TrimEnd('\0');
+                return VisioBinaryData.Unicode(Data, Offset + offset, bytes);
             }
             private void Check(int offset, int length) {
                 if (offset < 0 || offset > Length - length) throw new InvalidDataException("Binary Visio field is truncated.");

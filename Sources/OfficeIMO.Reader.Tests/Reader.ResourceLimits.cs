@@ -145,6 +145,15 @@ public sealed class ReaderResourceLimitTests {
     }
 
     [Fact]
+    public void EmailsNestedWithoutEndStopAtTheDefaultDepth() {
+        // Without a limit of its own this read recurses until the process runs out of stack.
+        string message = string.Concat(Enumerable.Repeat("From: a@example.com\nContent-Type: message/rfc822\n\n", 3_000)) + "Subject: x\n\nx";
+        var reader = new OfficeDocumentReaderBuilder().AddEmailHandler().Build();
+        var exception = Assert.Throws<OfficeLimitExceededException>(() => reader.ReadDocument(Encoding.ASCII.GetBytes(message), "deep.eml"));
+        Assert.Equal(nameof(ReaderResourceLimits.MaxNestedDepth), exception.LimitName);
+    }
+
+    [Fact]
     public void ZipRetainsRichChildAndRoundTripsTransport() {
         var reader = RichBuilder().AddArchiveHandler().Build();
         var result = reader.ReadDocument(Zip(("child.rich", new byte[] { 1 })), "bundle.zip", Limited(new ReaderResourceLimits { MaxAssets = 1 }));

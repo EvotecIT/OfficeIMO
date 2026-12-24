@@ -1,7 +1,12 @@
 using System.Globalization;
 using System.Numerics;
 
+#if OFFICEIMO_JSON
+// Its own namespace, so projects that see the internals of both OfficeIMO.Core and OfficeIMO.Json have no duplicate.
+namespace OfficeIMO.Json.Internal;
+#else
 namespace OfficeIMO;
+#endif
 
 /// <summary>
 /// Correctly rounded number parsing on every framework. .NET Core 3.0 and later parse correctly, so there these

@@ -161,7 +161,7 @@ public static partial class PowerPointPdfConverterExtensions {
     private static double? ReadRunFontSize(IEnumerable<OfficeXmlNode> sources) {
         foreach (OfficeXmlNode source in sources) {
             int? size = source.Int32Attribute("sz");
-            if (size.HasValue) return size.Value / 100D;
+            if (size > 0) return size.Value / 100D;
         }
         return null;
     }

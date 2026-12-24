@@ -223,8 +223,6 @@ See **CSV and data conversion** for `ExcelCsvExportOptions`, the CSV imports and
 
 `ExcelSaveOptions.Validate` and the workbook doctor's structure checks (`ExcelWorkbookDoctorOptions.CheckStructure`) validate the workbook's package relationships, worksheet structure, cells, and references to styles and shared strings. The PowerShell options `-ValidateOpenXml` and `-NoOpenXmlValidation` control these checks. Run version-specific schema validation against the exported workbook from a test or build helper.
 
-`ExcelExecutionPolicy.UseOpenXmlValidatorInDebug` now checks worksheet element ordering in debug builds. The grid integrity checks continue to follow `WorksheetValidation`.
-
 ## Excel query connection metadata
 
 Create connections for `AddQueryBackedTable` with a SpreadsheetML `connections` root. Excel rejects an incompatible connection container before keeping an authored query. An extended worksheet query part can supply a connection ID for cell-backed parameter edits in the current session. Structural edits leave the XML of opaque extended query parts intact. Native query-table parts support structural reference updates.
@@ -1012,3 +1010,7 @@ image.Width = OfficeLength.Pixels(120);
 image.Height = OfficeLength.Pixels(80);
 image.Rotation = 90;
 ```
+
+## The debug-only worksheet order option is removed
+
+Removed in 4.0.2. It had no effect in the released packages, only in debug builds of OfficeIMO. Delete the assignment; `WorksheetValidation` controls the worksheet checks.

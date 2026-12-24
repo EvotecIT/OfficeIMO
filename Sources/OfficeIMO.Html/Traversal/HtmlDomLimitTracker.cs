@@ -4,6 +4,7 @@ namespace OfficeIMO.Html;
 /// Tracks shared HTML DOM traversal node and depth limits for converter packages.
 /// </summary>
 internal sealed class HtmlDomLimitTracker {
+    internal const string DepthMessage = "HTML nesting depth exceeded the configured conversion limit.";
     private readonly int? _maxHtmlNodes;
     private readonly int? _maxHtmlDepth;
     private int _nodes;
@@ -45,7 +46,7 @@ internal sealed class HtmlDomLimitTracker {
         if (_maxHtmlDepth.HasValue && depth > _maxHtmlDepth.Value) {
             throw HtmlDomLimit.Exceeded(
                 HtmlConversionDiagnosticCodes.HtmlDepthLimitExceeded,
-                "HTML nesting depth exceeded the configured conversion limit.",
+                DepthMessage,
                 "MaxHtmlDepth",
                 depth,
                 _maxHtmlDepth.Value);

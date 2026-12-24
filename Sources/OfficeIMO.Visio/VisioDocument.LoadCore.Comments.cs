@@ -107,8 +107,7 @@ namespace OfficeIMO.Visio {
             using Stream commentsStream = commentsPart.OpenRead();
             using Stream boundedStream = new BoundedReadStream(commentsStream, MaxCommentsPartBytes, nameof(MaxCommentsPartBytes), "Visio comments part");
             using XmlReader reader = XmlReader.Create(boundedStream, CommentsXmlReaderSettings);
-            using var cancellable = new OfficeXmlLimitingReader(reader, "Visio comments XML",
-                int.MaxValue, int.MaxValue, int.MaxValue, cancellationToken);
+            using var cancellable = OfficeXmlLimitingReader.Create(reader, "Visio comments XML", cancellationToken);
             try {
                 return XDocument.Load(cancellable);
             } catch (XmlException exception) when (OfficeInvalidFile.IsXmlCharacterLimit(exception)) {

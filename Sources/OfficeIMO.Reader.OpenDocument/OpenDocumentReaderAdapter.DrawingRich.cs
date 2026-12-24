@@ -33,8 +33,8 @@ internal static partial class OpenDocumentReaderAdapter {
                 if (shape.IsGroup) { foreach (OdgShape child in shape.Children.Reverse()) pending.Push((child, true)); continue; }
                 OfficeDocumentRegion? region = null;
                 if (!item.InGroup && shape.ElementName is not "line" and not "connector" && string.IsNullOrWhiteSpace(shape.NativeTransform)) {
-                    try { region = OpenDocumentRichResources.Region(shape.Bounds); }
-                    catch (NotSupportedException) { resources.AddDiagnostic("ODF_GEOMETRY_UNRESOLVED", "Native relative geometry was retained without assigning an absolute region.", location); }
+                    if (shape.TryReadBounds(out OfficeRect bounds)) region = OpenDocumentRichResources.Region(bounds);
+                    else { resources.AddDiagnostic("ODF_GEOMETRY_UNRESOLVED", "Native relative geometry was retained without assigning an absolute region.", location); }
                 }
                 if (item.InGroup || !string.IsNullOrWhiteSpace(shape.NativeTransform))
                     resources.AddDiagnostic("ODF_GEOMETRY_TRANSFORM_NOT_APPLIED", "Shape geometry belongs to a group or authored transform; no computed absolute region was assigned.", location);

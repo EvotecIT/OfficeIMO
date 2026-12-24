@@ -1,0 +1,6 @@
+{
+  "kind": "added",
+  "pr": 4719,
+  "packages": ["OfficeIMO.Json"],
+  "description": "`JsonPatch` applies JSON Patch (RFC 6902) and builds a patch from two documents, `JsonMergePatch` does the same for JSON Merge Patch (RFC 7396), `JsonPointer` finds one value (RFC 6901), and `JsonPath` runs JSONPath queries (RFC 9535) that return each value with its path and pointer."
+}

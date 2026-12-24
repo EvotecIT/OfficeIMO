@@ -36,12 +36,17 @@ namespace OfficeIMO.Visio {
         private static readonly double DefaultLineWeight = VisioShape.DefaultLineWeight;
 
         private static double ParseDouble(string? value) {
+            double parsed = ParseAnyDouble(value);
+            return double.IsNaN(parsed) || double.IsInfinity(parsed) ? 0 : parsed;
+        }
+
+        private static double ParseAnyDouble(string? value) {
             string? normalized = NormalizeCellLiteral(value);
             return OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(normalized, NumberStyles.Float, CultureInfo.InvariantCulture, out double result) ? result : 0;
         }
 
         private static double? ParseNonNegativeDouble(string? value) {
-            double parsed = ParseDouble(value);
+            double parsed = ParseAnyDouble(value);
             return double.IsNaN(parsed) || double.IsInfinity(parsed) || parsed < 0 ? null : parsed;
         }
 

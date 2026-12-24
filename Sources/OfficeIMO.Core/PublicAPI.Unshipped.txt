@@ -1,4 +1,8 @@
 #nullable enable
+*REMOVED*OfficeIMO.OfficeOpenXmlCompatibilityLevel
+*REMOVED*OfficeIMO.OfficeOpenXmlCompatibilityLevel.Default = 0 -> OfficeIMO.OfficeOpenXmlCompatibilityLevel
+*REMOVED*OfficeIMO.OfficeOpenXmlCompatibilityLevel.Version220 = 1 -> OfficeIMO.OfficeOpenXmlCompatibilityLevel
+*REMOVED*OfficeIMO.OfficeOpenXmlCompatibilityLevel.Version30 = 2 -> OfficeIMO.OfficeOpenXmlCompatibilityLevel
 *REMOVED*OfficeIMO.Data.ObjectFlattenerOptions.CollectionMapColumns.get -> System.Collections.Generic.Dictionary<string!, OfficeIMO.Data.CollectionColumnMapping!>!
 *REMOVED*OfficeIMO.Data.OfficeTable.IncludeHeader.get -> bool
 *REMOVED*OfficeIMO.Data.OfficeTable.OfficeTable(string! name, System.Data.Common.DbDataReader! rows, bool includeHeader = true) -> void
@@ -1551,8 +1555,6 @@
 *REMOVED*static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoadFontFamily(string? fontFamily) -> OfficeIMO.Drawing.OfficeTrueTypeFont?
 *REMOVED*static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoadFontFamily(string? fontFamily, out string? resolvedPath) -> OfficeIMO.Drawing.OfficeTrueTypeFont?
 *REMOVED*static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoadFontFamilyForText(string? families, OfficeIMO.Drawing.OfficeFontFaceDescriptor descriptor, string? text, out OfficeIMO.Drawing.OfficeFontStyle resolvedStyle) -> OfficeIMO.Drawing.OfficeTrueTypeFont?
-*REMOVED*static OfficeIMO.Json.JsonSchema.Load(OfficeIMO.Json.JsonData! schema, OfficeIMO.Json.JsonSchemaOptions? options = null) -> OfficeIMO.Json.JsonSchema!
-*REMOVED*static OfficeIMO.Json.JsonSchema.Parse(string! json, OfficeIMO.Json.JsonSchemaOptions? options = null) -> OfficeIMO.Json.JsonSchema!
 *REMOVED*static OfficeIMO.OfficeColor.Aqua.get -> OfficeIMO.OfficeColor
 *REMOVED*static OfficeIMO.OfficeColor.DimGrey.get -> OfficeIMO.OfficeColor
 *REMOVED*static OfficeIMO.OfficeSeries.From<T, TValue>(System.Collections.Generic.IEnumerable<T>! data, System.Linq.Expressions.Expression<System.Func<T, TValue>!>! value, string? name = null) -> OfficeIMO.OfficeSeries!
@@ -1824,7 +1826,12 @@ OfficeIMO.Drawing.OfficeRasterImage.AutoOrient(System.Threading.CancellationToke
 OfficeIMO.Drawing.OfficeRasterImage.CopyPixels(System.Span<byte> destination) -> void
 OfficeIMO.Drawing.OfficeRasterImage.Crop(int x, int y, int width, int height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
 OfficeIMO.Drawing.OfficeRasterImage.DecodeInfo.get -> OfficeIMO.Drawing.OfficeRasterDecodeInfo?
+OfficeIMO.Drawing.OfficeRasterImage.DrawImage(OfficeIMO.Drawing.OfficeRasterImage! image, OfficeIMO.Drawing.OfficeTransform transform, double opacity = 1, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Drawing.OfficeRasterImage.DrawImage(OfficeIMO.Drawing.OfficeRasterImage! image, double x, double y, double width, double height, double opacity = 1, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Drawing.OfficeRasterImage.DrawLine(double x1, double y1, double x2, double y2, OfficeIMO.OfficeColor color, double thickness = 1, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Drawing.OfficeRasterImage.DrawPolygon(System.Collections.Generic.IReadOnlyList<OfficeIMO.Drawing.OfficePoint>! points, OfficeIMO.OfficeColor color, double thickness = 1, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 OfficeIMO.Drawing.OfficeRasterImage.DrawText(string? text, double x, double y, double width, double height, OfficeIMO.OfficeColor color, OfficeIMO.Drawing.OfficeRasterTextOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
+OfficeIMO.Drawing.OfficeRasterImage.FillRectangle(double x, double y, double width, double height, OfficeIMO.OfficeColor color, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> void
 OfficeIMO.Drawing.OfficeRasterImage.Flip(bool horizontal, bool vertical, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
 OfficeIMO.Drawing.OfficeRasterImage.GetPixelRow(int y) -> System.Span<byte>
 OfficeIMO.Drawing.OfficeRasterImage.MaskEllipse(double x, double y, double width, double height, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Drawing.OfficeRasterImage!
@@ -2973,8 +2980,6 @@ OfficeIMO.OfficeLossPolicy
 OfficeIMO.OfficeLossPolicy.Fail = 1 -> OfficeIMO.OfficeLossPolicy
 OfficeIMO.OfficeLossPolicy.Report = 0 -> OfficeIMO.OfficeLossPolicy
 OfficeIMO.OfficeOpenXmlPackageOptions
-OfficeIMO.OfficeOpenXmlPackageOptions.CompatibilityLevel.get -> OfficeIMO.OfficeOpenXmlCompatibilityLevel
-OfficeIMO.OfficeOpenXmlPackageOptions.CompatibilityLevel.set -> void
 OfficeIMO.OfficeOpenXmlPackageOptions.MarkupCompatibilityMode.get -> OfficeIMO.OfficeOpenXmlMarkupCompatibilityMode
 OfficeIMO.OfficeOpenXmlPackageOptions.MarkupCompatibilityMode.set -> void
 OfficeIMO.OfficeOpenXmlPackageOptions.MarkupCompatibilityTargetVersion.get -> OfficeIMO.OfficeOpenXmlFileFormatVersion
@@ -3408,8 +3413,6 @@ static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoad(string? path, out OfficeIMO.
 static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoadDefault(out OfficeIMO.Drawing.OfficeTrueTypeFont? font) -> bool
 static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoadFontFamily(string? fontFamily, out OfficeIMO.Drawing.OfficeTrueTypeFont? font) -> bool
 static OfficeIMO.Drawing.OfficeTrueTypeFont.TryLoadFontFamilyForText(string? families, OfficeIMO.Drawing.OfficeFontFaceDescriptor descriptor, string? text, out OfficeIMO.Drawing.OfficeTrueTypeFont? font, out OfficeIMO.Drawing.OfficeFontStyle resolvedStyle) -> bool
-static OfficeIMO.Json.JsonSchema.From(OfficeIMO.Json.JsonData! schema, OfficeIMO.Json.JsonSchemaOptions? options = null) -> OfficeIMO.Json.JsonSchema!
-static OfficeIMO.Json.JsonSchema.Parse(string! text, OfficeIMO.Json.JsonSchemaOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Json.JsonSchema!
 static OfficeIMO.OfficeBorderSide.operator !=(OfficeIMO.OfficeBorderSide left, OfficeIMO.OfficeBorderSide right) -> bool
 static OfficeIMO.OfficeBorderSide.operator ==(OfficeIMO.OfficeBorderSide left, OfficeIMO.OfficeBorderSide right) -> bool
 static OfficeIMO.OfficeChartData.From<T, TCategory>(System.Collections.Generic.IEnumerable<T>! items, System.Func<T, TCategory>! category, params OfficeIMO.OfficeSeries![]! series) -> OfficeIMO.OfficeChartData!
@@ -3692,7 +3695,6 @@ OfficeIMO.Drawing.OfficeTiffEncodeOptionsFluent
 OfficeIMO.Drawing.OfficeWebpEncodeOptionsFluent
 OfficeIMO.Entities.EntityFinderOptionsFluent
 OfficeIMO.Entities.EntityMaskOptionsFluent
-OfficeIMO.Json.JsonSchemaOptionsFluent
 OfficeIMO.Legacy.LegacyImportLimitsFluent
 OfficeIMO.OfficeChartImageExportOptionsFluent
 OfficeIMO.OfficeChartOptionsFluent
@@ -4008,14 +4010,6 @@ static OfficeIMO.Entities.EntityMaskOptionsFluent.PseudonymKey(this OfficeIMO.En
 static OfficeIMO.Entities.EntityMaskOptionsFluent.Sensitivities(this OfficeIMO.Entities.EntityMaskOptions! entityMaskOptions, System.Collections.Generic.IEnumerable<OfficeIMO.Entities.EntitySensitivity>! items) -> OfficeIMO.Entities.EntityMaskOptions!
 static OfficeIMO.Entities.EntityMaskOptionsFluent.Sensitivity(this OfficeIMO.Entities.EntityMaskOptions! entityMaskOptions, OfficeIMO.Entities.EntitySensitivity item) -> OfficeIMO.Entities.EntityMaskOptions!
 static OfficeIMO.Entities.EntityMaskOptionsFluent.Style(this OfficeIMO.Entities.EntityMaskOptions! entityMaskOptions, OfficeIMO.Entities.EntityMaskStyle value) -> OfficeIMO.Entities.EntityMaskOptions!
-static OfficeIMO.Json.JsonSchemaOptionsFluent.BaseUri(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, string? value) -> OfficeIMO.Json.JsonSchemaOptions!
-static OfficeIMO.Json.JsonSchemaOptionsFluent.Configure(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, System.Action<OfficeIMO.Json.JsonSchemaOptions!>! configure) -> OfficeIMO.Json.JsonSchemaOptions!
-static OfficeIMO.Json.JsonSchemaOptionsFluent.Draft(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, OfficeIMO.Json.JsonSchemaDraft? value) -> OfficeIMO.Json.JsonSchemaOptions!
-static OfficeIMO.Json.JsonSchemaOptionsFluent.MaxDepth(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, int value) -> OfficeIMO.Json.JsonSchemaOptions!
-static OfficeIMO.Json.JsonSchemaOptionsFluent.MaxErrors(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, int value) -> OfficeIMO.Json.JsonSchemaOptions!
-static OfficeIMO.Json.JsonSchemaOptionsFluent.MaxEvaluationSteps(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, long value) -> OfficeIMO.Json.JsonSchemaOptions!
-static OfficeIMO.Json.JsonSchemaOptionsFluent.RegexTimeout(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, System.TimeSpan value) -> OfficeIMO.Json.JsonSchemaOptions!
-static OfficeIMO.Json.JsonSchemaOptionsFluent.ValidateFormats(this OfficeIMO.Json.JsonSchemaOptions! jsonSchemaOptions, bool value = true) -> OfficeIMO.Json.JsonSchemaOptions!
 static OfficeIMO.Legacy.LegacyImportLimitsFluent.MaxCompoundStreams(this OfficeIMO.Legacy.LegacyImportLimits! legacyImportLimits, int value) -> OfficeIMO.Legacy.LegacyImportLimits!
 static OfficeIMO.Legacy.LegacyImportLimitsFluent.MaxImagePixels(this OfficeIMO.Legacy.LegacyImportLimits! legacyImportLimits, int value) -> OfficeIMO.Legacy.LegacyImportLimits!
 static OfficeIMO.Legacy.LegacyImportLimitsFluent.MaxItems(this OfficeIMO.Legacy.LegacyImportLimits! legacyImportLimits, int value) -> OfficeIMO.Legacy.LegacyImportLimits!
@@ -4079,7 +4073,6 @@ static OfficeIMO.OfficeImageSourcePolicyFluent.IncludeRemoteImages(this OfficeIM
 static OfficeIMO.OfficeImageSourcePolicyFluent.MaxDataUriBytes(this OfficeIMO.OfficeImageSourcePolicy! officeImageSourcePolicy, long value) -> OfficeIMO.OfficeImageSourcePolicy!
 static OfficeIMO.OfficeImageSourcePolicyFluent.RemoteLoadOptions(this OfficeIMO.OfficeImageSourcePolicy! officeImageSourcePolicy, OfficeIMO.OfficeRemoteLoadOptions! value) -> OfficeIMO.OfficeImageSourcePolicy!
 static OfficeIMO.OfficeImageSourcePolicyFluent.RemoteLoadOptions(this OfficeIMO.OfficeImageSourcePolicy! officeImageSourcePolicy, System.Action<OfficeIMO.OfficeRemoteLoadOptions!>! configure) -> OfficeIMO.OfficeImageSourcePolicy!
-static OfficeIMO.OfficeOpenXmlPackageOptionsFluent.CompatibilityLevel(this OfficeIMO.OfficeOpenXmlPackageOptions! officeOpenXmlPackageOptions, OfficeIMO.OfficeOpenXmlCompatibilityLevel value) -> OfficeIMO.OfficeOpenXmlPackageOptions!
 static OfficeIMO.OfficeOpenXmlPackageOptionsFluent.MarkupCompatibilityMode(this OfficeIMO.OfficeOpenXmlPackageOptions! officeOpenXmlPackageOptions, OfficeIMO.OfficeOpenXmlMarkupCompatibilityMode value) -> OfficeIMO.OfficeOpenXmlPackageOptions!
 static OfficeIMO.OfficeOpenXmlPackageOptionsFluent.MarkupCompatibilityTargetVersion(this OfficeIMO.OfficeOpenXmlPackageOptions! officeOpenXmlPackageOptions, OfficeIMO.OfficeOpenXmlFileFormatVersion value) -> OfficeIMO.OfficeOpenXmlPackageOptions!
 static OfficeIMO.OfficeOpenXmlPackageOptionsFluent.MaxCharactersInPart(this OfficeIMO.OfficeOpenXmlPackageOptions! officeOpenXmlPackageOptions, long value) -> OfficeIMO.OfficeOpenXmlPackageOptions!
@@ -4330,3 +4323,4 @@ OfficeIMO.Drawing.OfficeDiagramKind.ChevronProcess = 9 -> OfficeIMO.Drawing.Offi
 OfficeIMO.Drawing.OfficeDiagramKind.VerticalProcess = 10 -> OfficeIMO.Drawing.OfficeDiagramKind
 OfficeIMO.Drawing.OfficeDiagramKind.HorizontalList = 11 -> OfficeIMO.Drawing.OfficeDiagramKind
 const OfficeIMO.OfficeDiagnosticCodes.BrokenXrefChain = "broken-xref-chain" -> string!
+const OfficeIMO.OfficeDiagnosticCodes.NativeLineEndApproximated = "native-line-end-approximated" -> string!

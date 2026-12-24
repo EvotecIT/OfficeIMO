@@ -45,10 +45,7 @@ internal sealed class ReaderOperationBudget {
     internal long? RemainingNestedBytes { get { lock (_gate) return _limits.MaxNestedInputBytes.HasValue
         ? Math.Max(0, _limits.MaxNestedInputBytes.Value - _nestedBytes) : null; } }
 
-    internal void CheckDepth(int depth) {
-        if (_limits.MaxNestedDepth.HasValue && depth > _limits.MaxNestedDepth.Value)
-            throw ReaderLimit.Exceeded(nameof(ReaderResourceLimits.MaxNestedDepth), _limits.MaxNestedDepth.Value);
-    }
+    internal int? NestedDepthMaximum => _limits.MaxNestedDepth;
 
     internal void AddChunk(ReaderChunk chunk) {
         lock (_gate) {

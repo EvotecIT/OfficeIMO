@@ -586,7 +586,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
                 ushort formatId = BiffRecordReader.ReadUInt16(record.Payload, 0);
                 int stringOffset = 2;
-                string formatCode = ReadUnicodeOrShortByteString(record.Payload, ref stringOffset);
+                string formatCode = OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(ReadUnicodeOrShortByteString(record.Payload, ref stringOffset));
                 numberFormatsById[formatId] = formatCode;
                 workbook.MutableNumberFormats.Add(new LegacyXlsNumberFormat(formatId, formatCode));
             } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException) {
@@ -666,12 +666,16 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 int nameCharCount = payload[3];
                 int offset = 14;
                 string rawName = ReadDefinedNameText(payload, ref offset, nameCharCount, biff5Formulas);
-                name = builtIn ? GetBuiltInName(rawName) : rawName;
+                name = builtIn ? GetBuiltInName(rawName) : ReplaceInvalidNameCharacters(rawName);
                 return !string.IsNullOrWhiteSpace(name);
             } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException) {
                 return false;
             }
         }
+
+        // Excel refuses the replacement character in a defined name, so forbidden characters become underscores.
+        private static string ReplaceInvalidNameCharacters(string name) =>
+            OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(name).Replace(OfficeIMO.Core.Internal.OfficeXmlCharacters.ReplacementCharacter, '_');
 
         private static string ReadDefinedNameText(byte[] payload, ref int offset, int length, Biff5FormulaConverter? biff5Formulas) =>
             biff5Formulas == null
@@ -712,7 +716,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                     throw new InvalidDataException("The Lbl record ended before the parsed formula could be read.");
                 }
 
-                string? name = builtIn ? GetBuiltInName(rawName) : rawName;
+                string? name = builtIn ? GetBuiltInName(rawName) : ReplaceInvalidNameCharacters(rawName);
                 if (string.IsNullOrWhiteSpace(name)) {
                     diagnostics.Add(new XlsImportDiagnostic(
                         OfficeDiagnosticSeverity.Warning,
@@ -1243,7 +1247,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                         ref nameOffset,
                         BiffCodePageEncoding.Resolve(workbookCodePage))
                     : BiffStringReader.ReadShortUnicodeString(record.Payload, ref nameOffset);
-                return new LegacyXlsWorksheet(name, streamOffset, visibility, sheetType);
+                return new LegacyXlsWorksheet(OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(name), streamOffset, visibility, sheetType);
             } catch (Exception ex) when (ex is InvalidDataException || ex is OverflowException) {
                 diagnostics.Add(new XlsImportDiagnostic(
                     OfficeDiagnosticSeverity.Warning,

@@ -21,7 +21,7 @@ public sealed class ReaderResourceLimits {
     public long? MaxNestedInputBytes { get; set; }
     /// <summary>Maximum nested inputs decoded or dispatched across one operation.</summary>
     public long? MaxNestedDocuments { get; set; }
-    /// <summary>Maximum nested input depth, with the root at zero.</summary>
+    /// <summary>Maximum nested input depth, with the root at zero; 64 when it is not set.</summary>
     public int? MaxNestedDepth { get; set; }
 
     internal ReaderResourceLimits Copy() => (ReaderResourceLimits)MemberwiseClone();

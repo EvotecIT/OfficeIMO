@@ -1,0 +1,14 @@
+{
+  "kind": "removed",
+  "pr": 4712,
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Excel",
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Two settings left over from the Open XML SDK are gone: `OfficeOpenXmlPackageOptions.CompatibilityLevel`, which reproduced how the SDK wrote packages, and `ExcelExecutionPolicy.UseOpenXmlValidatorInDebug`, which did nothing in the released packages.",
+  "breaking": [
+    "core/open-xml-compatibility-level",
+    "excel/excel-debug-order-check-option"
+  ]
+}

@@ -368,7 +368,7 @@ Windows, Linux and macOS evidence, as for the YAML engine.
 - INI, `.properties` and plist;
 - BSON, MessagePack and CBOR;
 - JSON Schema validation or inference;
-- jq/JSONPath query languages beyond `Select`'s path grammar;
+- jq queries; JSONPath is `JsonPath` in `OfficeIMO.Json`, and `Select` keeps its own path grammar;
 - schema-driven typed mapping (that is `YamlSerializer`/`System.Text.Json`'s job);
 - XML Schema-aware typing;
 - carrying Excel styles or formulas;

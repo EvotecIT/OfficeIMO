@@ -162,7 +162,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                         noteCharacters, storyStart + start, storyStart + end, characterRanges, paragraphRanges,
                         new LegacyDocBookmarkProjectionTracker(Array.Empty<LegacyDocBookmark>()),
                         new Dictionary<int, LegacyDocPicture>(), fieldMetadata,
-                        orderedFormattingRanges: true, preserveExplicitEmptyParagraphs: true, cancellationToken: cancellationToken);
+                        preserveExplicitEmptyParagraphs: true, cancellationToken: cancellationToken);
                     int contentStart = start + (characters[storyStart + start].Character == LegacyDocFootnoteReader.FootnoteReferenceCharacter ? 1 : 0);
                     for (int position = contentStart; position < end; position++) {
                         cancellationToken.ThrowIfCancellationRequested();

@@ -13,25 +13,39 @@ namespace OfficeIMO.Data {
         private static readonly ConcurrentDictionary<Type, DictionaryEntryAccessor> EntryAccessorCache = new();
 
         internal static bool TryGetEntries(object? value, int maximumItems, out List<ObjectDictionaryEntry> entries) {
-            return TryGetEntries(value, maximumItems, includeKey: null, maximumItems,
-                deduplicateResolvedKeys: false, out entries);
+            entries = new List<ObjectDictionaryEntry>();
+            return TryGetEntries(value, maximumItems, includeKey: null, maximumItems, retainedIndexes: null, entries);
         }
 
+        /// <summary>Replaces the contents of <paramref name="entries"/> with the entries of a dictionary.</summary>
+        /// <param name="value">The value to read, which may not be a dictionary.</param>
+        /// <param name="maximumItems">The most entries the dictionary may have.</param>
+        /// <param name="includeKey">Selects the entries to keep; null keeps all.</param>
+        /// <param name="maximumEntries">The most entries to keep.</param>
+        /// <param name="retainedIndexes">An empty map that finds keys which read as the same text, of which the last value
+        /// is kept; null keeps every entry.</param>
+        /// <param name="entries">The list to fill.</param>
         internal static bool TryGetEntries(
             object? value,
             int maximumItems,
             Func<object?, bool>? includeKey,
             int maximumEntries,
-            bool deduplicateResolvedKeys,
-            out List<ObjectDictionaryEntry> entries) {
-            entries = new List<ObjectDictionaryEntry>();
+            Dictionary<string, int>? retainedIndexes,
+            List<ObjectDictionaryEntry> entries) {
+            entries.Clear();
             if (value == null) return false;
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumItems);
             ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maximumEntries);
             int itemCount = 0;
-            Dictionary<string, int>? retainedIndexes = deduplicateResolvedKeys
-                ? new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase)
-                : null;
+
+            // The usual row type, read without boxing each entry.
+            if (value is Dictionary<string, object?> objectDictionary && value.GetType() == typeof(Dictionary<string, object?>)) {
+                foreach (KeyValuePair<string, object?> entry in objectDictionary) {
+                    AddBounded(entries, new ObjectDictionaryEntry(entry.Key, entry.Value), maximumItems,
+                        includeKey, maximumEntries, retainedIndexes, ref itemCount);
+                }
+                return true;
+            }
 
             if (value is IDictionary dictionary) {
                 foreach (DictionaryEntry entry in dictionary) {

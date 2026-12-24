@@ -76,6 +76,43 @@ public sealed class PdfTaggingStandardsTests {
         }
     }
 
+    [Fact]
+    public void RowHeadersApplyOnlyToTheRowsTheySpan() {
+        const PdfCanvasTableHeaderScope column = PdfCanvasTableHeaderScope.Column, row = PdfCanvasTableHeaderScope.Row, both = PdfCanvasTableHeaderScope.Both;
+        var rows = new (PdfCanvasTableHeaderScope? Scope, int RowSpan)[][] {
+            new (PdfCanvasTableHeaderScope?, int)[] { (column, 1), (column, 1), (column, 1) },
+            new (PdfCanvasTableHeaderScope?, int)[] { (row, 3), (row, 1), (null, 1) },
+            new (PdfCanvasTableHeaderScope?, int)[] { (row, 1), (null, 1) },
+            new (PdfCanvasTableHeaderScope?, int)[] { (both, 1), (null, 1) },
+            new (PdfCanvasTableHeaderScope?, int)[] { (row, 1), (null, 1), (null, 1) }
+        };
+        var document = PdfDocument.Create().TaggedPdfCatalogMarkers();
+        document.Canvas(canvas => canvas.Structure(PdfCanvasStructureRole.Table, table => {
+            for (int rowIndex = 0; rowIndex < rows.Length; rowIndex++) {
+                int top = 20 + rowIndex * 30;
+                table.Structure(PdfCanvasStructureRole.TableRow, line => {
+                    int left = 20;
+                    foreach (var cell in rows[(top - 20) / 30]) {
+                        int x = left;
+                        line.Structure(cell.Scope.HasValue ? PdfCanvasStructureRole.TableHeaderCell : PdfCanvasStructureRole.TableCell,
+                            content => content.Text("Cell", OfficeLength.Points(x), OfficeLength.Points(top), OfficeLength.Points(60), OfficeLength.Points(20)),
+                            new PdfCanvasStructureOptions { HeaderScope = cell.Scope, RowSpan = cell.RowSpan });
+                        left += 80;
+                    }
+                });
+            }
+        }));
+
+        var raw = PdfReadDocument.Open(document.ToBytes()).RawStructure();
+        var ids = Elements(raw).Where(item => item.Value.Entries["S"].Text == "TH")
+            .Select(header => header.Value.Entries["ID"].Text).ToList();
+        var associations = Elements(raw).Where(item => item.Value.Entries["S"].Text == "TD")
+            .Select(cell => string.Join(" ", cell.Value.Entries["A"].Entries["Headers"].Items.Select(item => ids.IndexOf(item.Text)))).ToArray();
+
+        // Headers 0 to 2 name the columns, 3 spans three rows, and 4 to 7 lead one row each.
+        Assert.Equal(new[] { "2 3 4", "2 3 5", "2 3 6", "1 6 7", "2 7" }, associations);
+    }
+
     [Theory]
     [InlineData(130)]
     [InlineData(4100)]

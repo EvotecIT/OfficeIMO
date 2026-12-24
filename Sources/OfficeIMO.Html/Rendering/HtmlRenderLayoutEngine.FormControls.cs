@@ -648,20 +648,28 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return true;
     }
 
+    // The label lookups depend only on the document, so every form field of this layout shares them.
+    private readonly HtmlAccessibilitySemantics.HtmlAccessibleNameContext _formLabelNames = new();
+    private ILookup<string?, IElement>? _labelsByTargetId;
+
+    private string GetFormAccessibleName(IElement element, bool includeTextFallback) =>
+        HtmlAccessibilitySemantics.GetAccessibleName(element, includeTextFallback,
+            new HtmlAccessibilitySemantics.HtmlAccessibleNameContext(_formLabelNames));
+
     private string ResolveFormFieldAccessibleName(IElement element, string fallbackName) {
-        string accessibleName = HtmlAccessibilitySemantics.GetAccessibleName(element);
+        string accessibleName = GetFormAccessibleName(element, includeTextFallback: false);
         if (accessibleName.Length > 0) return accessibleName;
         for (IElement? ancestor = element.ParentElement; ancestor != null; ancestor = ancestor.ParentElement) {
             if (!string.Equals(ancestor.LocalName, "label", StringComparison.OrdinalIgnoreCase)) continue;
-            accessibleName = HtmlAccessibilitySemantics.GetAccessibleName(ancestor, includeTextFallback: true);
+            accessibleName = GetFormAccessibleName(ancestor, includeTextFallback: true);
             if (accessibleName.Length > 0) return accessibleName;
             break;
         }
         string id = element.GetAttribute("id") ?? string.Empty;
         if (id.Length > 0) {
-            foreach (IElement label in _document.QuerySelectorAll("label")) {
-                if (!string.Equals(label.GetAttribute("for"), id, StringComparison.Ordinal)) continue;
-                accessibleName = HtmlAccessibilitySemantics.GetAccessibleName(label, includeTextFallback: true);
+            _labelsByTargetId ??= _document.QuerySelectorAll("label").ToLookup(static label => label.GetAttribute("for"), StringComparer.Ordinal);
+            foreach (IElement label in _labelsByTargetId[id]) {
+                accessibleName = GetFormAccessibleName(label, includeTextFallback: true);
                 if (accessibleName.Length > 0) return accessibleName;
             }
         }

@@ -156,9 +156,9 @@ internal sealed partial class ContentStreamBuilder {
                 continue;
             }
             // Font units scale by size/unitsPerEm (about 0.005 to 0.05); keep that factor exact.
-            _sb.Append("q\n").Append(PdfNumberFormatter.Precise(item.A)).Append(' ').Append(PdfNumberFormatter.Precise(item.B)).Append(' ')
-                .Append(PdfNumberFormatter.Precise(item.C)).Append(' ').Append(PdfNumberFormatter.Precise(item.D)).Append(' ')
-                .Append(PdfNumberFormatter.Precise(item.E)).Append(' ').Append(PdfNumberFormatter.Precise(item.F)).Append(" cm\n");
+            _sb.Append("q\n").AppendPrecise(item.A).Append(' ').AppendPrecise(item.B).Append(' ')
+                .AppendPrecise(item.C).Append(' ').AppendPrecise(item.D).Append(' ')
+                .AppendPrecise(item.E).Append(' ').AppendPrecise(item.F).Append(" cm\n");
             foreach (PdfColorGlyphLayer layer in item.Art.Layers) {
                 // A text-color layer keeps its own paint alpha on top of the text fill's.
                 OfficeColor color = layer.Foreground
@@ -173,7 +173,7 @@ internal sealed partial class ContentStreamBuilder {
                 if (alphaState != null) _sb.Append('/').Append(alphaState).Append(" gs\n");
                 AppendRgb(color).Append(" rg\n");
                 if (stroke) {
-                    AppendRgb(color).Append(" RG\n").Append(PdfNumberFormatter.Precise(item.SyntheticBoldStroke)).Append(" w\n1 j\n[] 0 d\n");
+                    AppendRgb(color).Append(" RG\n").AppendPrecise(item.SyntheticBoldStroke).Append(" w\n1 j\n[] 0 d\n");
                 }
                 _sb.Append(layer.Path).Append(stroke ? "B\n" : "f\n");
                 if (alphaState != null || stroke) _sb.Append("Q\n");

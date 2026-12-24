@@ -857,9 +857,9 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             FormulaExpression right = stack.Pop();
             FormulaExpression left = stack.Pop();
-            string leftText = left.Precedence < precedence ? "(" + left.Text + ")" : left.Text;
-            string rightText = right.Precedence <= precedence ? "(" + right.Text + ")" : right.Text;
-            stack.Push(new FormulaExpression(leftText + op + rightText, precedence));
+            if (left.Precedence < precedence) left = left.Wrap("(", ")");
+            if (right.Precedence <= precedence) right = right.Wrap("(", ")");
+            stack.Push(left.Join(op, right, precedence));
             return true;
         }
 
@@ -870,8 +870,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
 
             FormulaExpression right = stack.Pop();
             FormulaExpression left = stack.Pop();
-            string text = left.Text + op + right.Text;
-            stack.Push(new FormulaExpression(groupResult ? "(" + text + ")" : text, 4));
+            FormulaExpression result = left.Join(op, right, 4);
+            stack.Push(groupResult ? result.Wrap("(", ")") : result);
             return true;
         }
 
@@ -881,8 +881,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             FormulaExpression value = stack.Pop();
-            string text = value.Precedence < 4 ? "(" + value.Text + ")" : value.Text;
-            stack.Push(new FormulaExpression(op + text, 4));
+            if (value.Precedence < 4) value = value.Wrap("(", ")");
+            stack.Push(value.Wrap(op, string.Empty));
             return true;
         }
 
@@ -892,8 +892,8 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             FormulaExpression value = stack.Pop();
-            string text = value.Precedence < 4 ? "(" + value.Text + ")" : value.Text;
-            stack.Push(new FormulaExpression(text + "%", 4));
+            if (value.Precedence < 4) value = value.Wrap("(", ")");
+            stack.Push(value.Wrap(string.Empty, "%"));
             return true;
         }
 
@@ -903,7 +903,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             FormulaExpression value = stack.Pop();
-            stack.Push(new FormulaExpression("(" + value.Text + ")", 4));
+            stack.Push(value.Wrap("(", ")"));
             return true;
         }
 
@@ -913,7 +913,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             }
 
             FormulaExpression value = stack.Pop();
-            stack.Push(new FormulaExpression("SUM(" + value.Text + ")", 4));
+            stack.Push(value.Wrap("SUM(", ")"));
             return true;
         }
 
@@ -922,12 +922,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return false;
             }
 
-            var arguments = new string[parameterCount];
-            for (int i = parameterCount - 1; i >= 0; i--) {
-                arguments[i] = stack.Pop().Text;
-            }
-
-            stack.Push(new FormulaExpression(functionName + "(" + string.Join(",", arguments) + ")", 4));
+            stack.Push(PopArguments(stack, parameterCount).Wrap(functionName + "(", ")"));
             return true;
         }
 
@@ -945,12 +940,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return false;
             }
 
-            var arguments = new string[parameterCount];
-            for (int i = parameterCount - 1; i >= 0; i--) {
-                arguments[i] = stack.Pop().Text;
-            }
-
-            stack.Push(new FormulaExpression(functionName + "(" + string.Join(",", arguments) + ")", 4));
+            stack.Push(PopArguments(stack, parameterCount).Wrap(functionName + "(", ")"));
             return true;
         }
 
@@ -959,18 +949,27 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 return false;
             }
 
-            var arguments = new string[parameterCount];
-            for (int i = parameterCount - 1; i >= 0; i--) {
-                arguments[i] = stack.Pop().Text;
-            }
-
-            string functionName = arguments[0];
-            if (string.IsNullOrWhiteSpace(functionName)) {
+            FormulaExpression arguments = PopArguments(stack, parameterCount - 1);
+            FormulaExpression functionName = stack.Pop();
+            if (functionName.IsBlank) {
                 return false;
             }
 
-            stack.Push(new FormulaExpression(functionName + "(" + string.Join(",", arguments.Skip(1)) + ")", 4));
+            stack.Push(functionName.Join("(", arguments, 4).Wrap(string.Empty, ")"));
             return true;
+        }
+
+        private static FormulaExpression PopArguments(Stack<FormulaExpression> stack, int count) {
+            if (count == 0) {
+                return new FormulaExpression(string.Empty, 4);
+            }
+
+            FormulaExpression arguments = stack.Pop();
+            for (int i = 1; i < count; i++) {
+                arguments = stack.Pop().Join(",", arguments, 4);
+            }
+
+            return arguments;
         }
 
         private static string ReadCellReference(byte[] bytes, int offset) {
@@ -1070,15 +1069,66 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
                 + (zeroBasedRow + 1).ToString(CultureInfo.InvariantCulture);
         }
 
+        /// <summary>
+        /// Holds the text of one operand as linked pieces. Each operand is used once, so enclosing it
+        /// costs the same however long it is, and only the finished formula is copied.
+        /// </summary>
         private readonly struct FormulaExpression {
+            private readonly Piece _first;
+            private readonly Piece _last;
+
             internal FormulaExpression(string text, int precedence) {
-                Text = text;
+                _first = _last = new Piece(text);
                 Precedence = precedence;
             }
 
-            internal string Text { get; }
+            private FormulaExpression(Piece first, Piece last, int precedence) {
+                _first = first;
+                _last = last;
+                Precedence = precedence;
+            }
 
             internal int Precedence { get; }
+
+            internal string Text {
+                get {
+                    if (_first.Next == null) return _first.Text;
+                    var text = new System.Text.StringBuilder();
+                    for (Piece? piece = _first; piece != null; piece = piece.Next) text.Append(piece.Text);
+                    return text.ToString();
+                }
+            }
+
+            internal bool IsBlank {
+                get {
+                    for (Piece? piece = _first; piece != null; piece = piece.Next) {
+                        if (!string.IsNullOrWhiteSpace(piece.Text)) return false;
+                    }
+                    return true;
+                }
+            }
+
+            internal FormulaExpression Wrap(string before, string after) {
+                var first = new Piece(before) { Next = _first };
+                var last = new Piece(after);
+                _last.Next = last;
+                return new FormulaExpression(first, last, 4);
+            }
+
+            internal FormulaExpression Join(string separator, FormulaExpression right, int precedence) {
+                _last.Next = new Piece(separator) { Next = right._first };
+                return new FormulaExpression(_first, right._last, precedence);
+            }
+
+            private sealed class Piece {
+                internal Piece(string text) {
+                    Text = text;
+                }
+
+                internal string Text { get; }
+
+                internal Piece? Next { get; set; }
+            }
         }
     }
 }

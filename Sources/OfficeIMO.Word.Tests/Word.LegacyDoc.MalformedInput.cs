@@ -41,6 +41,20 @@ public class WordLegacyDocMalformedInputTests {
     }
 
     [Fact]
+    public void LegacyDoc_FieldsNestedPastTheLimitAreRefused() {
+        // Thousands of fields open inside each other's results; following them all overflowed the stack.
+        OfficeLimitExceededException error = Assert.Throws<OfficeLimitExceededException>(() => WordDocument.Load(Fixture("doc-nested-fields.doc.gz")));
+        Assert.Equal(OfficeLimitOwners.Word, error.Owner);
+    }
+
+    [Fact]
+    public void LegacyDoc_ControlCharactersInStyleNamesStillLoad() {
+        using WordDocument document = WordDocument.Load(Fixture("doc-style-names-control-characters.doc.gz"));
+
+        Assert.NotEmpty(document.Paragraphs);
+    }
+
+    [Fact]
     public void LegacyDoc_ControlCharactersInFontNamesBecomeReplacementCharacters() {
         using WordDocument document = WordDocument.Load(Fixture("doc-font-name-control-characters.doc.gz"));
 

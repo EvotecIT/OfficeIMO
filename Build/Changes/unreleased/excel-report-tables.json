@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "pr": 4717,
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Excel"
+  ],
+  "description": "Excel reports with tables are written about twice as fast and allocate about a tenth of the memory: a workbook with two 100,000-row tables took 3.7 instead of 6.5 seconds, and its peak memory fell from 2.1 to 1.1 GB. A table added below a title or other content no longer costs several times more than one on an empty sheet."
+}

@@ -108,4 +108,26 @@ public class YamlDocumentLimitTests {
         Assert.Throws<OfficeLimitExceededException>(() => YamlDocument.Load(new MemoryStream(yaml), options));
         await Assert.ThrowsAsync<OfficeLimitExceededException>(() => YamlDocument.LoadAsync(new MemoryStream(yaml), options));
     }
+
+    [Fact]
+    public void RepeatingOneLongTextThroughAliasesCountsItsLength() {
+        // 200 KB of input that stands for 2 GB of text wherever the aliases are written out.
+        string yaml = "a: &a \"" + new string('x', 200_000) + "\"\nl:\n" + string.Concat(Enumerable.Repeat("- *a\n", 10_000));
+        var error = Assert.Throws<OfficeLimitExceededException>(() => YamlDocument.Parse(yaml));
+        Assert.Equal(nameof(YamlLoadOptions.MaxAliasExpansion), error.LimitName);
+    }
+
+    [Fact]
+    public void AnEndlessTagPrefixIsRefused() {
+        string yaml = "%TAG !e! tag:" + new string('x', 5_000) + "\n---\n!e!a b\n";
+        Assert.Equal(YamlErrorCodes.InvalidDirective, Assert.Throws<YamlException>(() => YamlDocument.Parse(yaml)).Code);
+    }
+
+    // With a search from the start for each document this takes minutes.
+    [Fact]
+    public void AFileWithVeryManyDocumentsReformats() {
+        const int count = 300_000;
+        string text = YamlDocument.Parse(string.Concat(Enumerable.Repeat("---\na: 1\n", count))).ToYaml(new YamlSaveOptions { Reformat = true });
+        Assert.Equal(count, YamlDocument.Parse(text).Documents.Count);
+    }
 }

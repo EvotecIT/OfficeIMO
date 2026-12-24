@@ -57,18 +57,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
         };
 
     private static void PrepareInlineEdgeScopes(IReadOnlyList<HtmlInlineRun> runs) {
-        var scopes = new List<HtmlInlineEdgeScope>();
-        foreach (HtmlInlineRun run in runs) {
+        List<HtmlInlineEdgeScope>? scopes = null;
+        for (int position = 0; position < runs.Count; position++) {
+            HtmlInlineRun run = runs[position];
             HtmlInlineEdgeBoundary? boundary = run.InlineEdgeBoundary;
             if (boundary?.Opening == true) {
                 boundary.Scope.FirstContent = null;
                 boundary.Scope.LastContent = null;
                 boundary.Scope.Closed = false;
-                scopes.Add(boundary.Scope);
+                (scopes ??= new List<HtmlInlineEdgeScope>()).Add(boundary.Scope);
             }
-            run.InlineEdgeScopes = scopes.ToArray();
+            run.InlineEdgeScopes = scopes == null || scopes.Count == 0 ? Array.Empty<HtmlInlineEdgeScope>() : scopes.ToArray();
             run.InlineTokenEndsRun = true;
-            if (boundary?.Opening == false && scopes.Count > 0) scopes.RemoveAt(scopes.Count - 1);
+            if (boundary?.Opening == false && scopes?.Count > 0) scopes.RemoveAt(scopes.Count - 1);
         }
         double followingClosingAdvance = 0D;
         for (int index = runs.Count - 1; index >= 0; index--) {
@@ -96,7 +97,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private sealed partial class InlineLine {
-        private readonly Dictionary<HtmlInlineEdgeScope, InlineEdgeFragment> _inlineEdges = new();
+        // Shared while empty: most lines have no inline box edges. Only AddInlineEdge creates a line's own map.
+        private static readonly Dictionary<HtmlInlineEdgeScope, InlineEdgeFragment> NoInlineEdges = new();
+        private Dictionary<HtmlInlineEdgeScope, InlineEdgeFragment> _inlineEdges = NoInlineEdges;
+
+        private void AddInlineEdge(HtmlInlineEdgeScope scope, InlineEdgeFragment fragment) {
+            if (ReferenceEquals(_inlineEdges, NoInlineEdges)) _inlineEdges = new Dictionary<HtmlInlineEdgeScope, InlineEdgeFragment>();
+            _inlineEdges.Add(scope, fragment);
+        }
 
         internal void RecordInlineScopePositions(double start, IDictionary<HtmlInlineEdgeScope, (double Left, double Right)> positions) {
             positions.Clear();
@@ -214,7 +222,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (!scope.Closed) scope.LastContent = segment;
                 if (!_inlineEdges.TryGetValue(scope, out InlineEdgeFragment? fragment)) {
                     fragment = new InlineEdgeFragment(segment);
-                    _inlineEdges.Add(scope, fragment);
+                    AddInlineEdge(scope, fragment);
                     if (scope.Clone || ReferenceEquals(scope.FirstContent, segment)) {
                         segment.LeadingAdvance += scope.Start;
                         Width += scope.Start;
@@ -277,7 +285,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         private void RebuildInlineEdges() {
-            _inlineEdges.Clear();
+            _inlineEdges = NoInlineEdges;
             Width = Segments.Sum(segment => segment.Width);
             foreach (InlineSegment segment in Segments) {
                 segment.LeadingAdvance = 0D;

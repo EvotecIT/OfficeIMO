@@ -116,6 +116,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     /// <summary>Measures a table as one atomic box using source columns, without painting or feeding layout widths back into measurement.</summary>
     private (double Minimum, double Maximum) ResolveIntrinsicTableOuterWidths(IElement table,
+        HtmlRenderBoxStyle style, double availableWidth, int depth) =>
+        ResolveNestedWidths(NestedMeasurementKind.TableOuterWidths, table, availableWidth, style, depth, 0,
+            (Engine: this, table, style, availableWidth, depth),
+            static call => call.Engine.ResolveIntrinsicTableOuterWidthsCore(call.table, call.style, call.availableWidth, call.depth));
+
+    private (double Minimum, double Maximum) ResolveIntrinsicTableOuterWidthsCore(IElement table,
         HtmlRenderBoxStyle style, double availableWidth, int depth) {
         EnsureDepth(depth, table);
         style = _styleResolver.ResolveIntrinsicMeasurementStyle(table, style).Clone();

@@ -70,7 +70,11 @@ public static partial class WordPdfConverterExtensions {
             (startSpacing, style.SpacingBefore) = (style.SpacingBefore.GetValueOrDefault().ToPoints(), global::OfficeIMO.OfficeLength.Points(0D));
         if (anchored.Items.Count > 0) style.AnchoredCanvas = new PdfCore.PdfCanvasBlock(anchored.Items);
         // Shapes beside the boxes, such as the arrows of a flow chart, join the same stacking order.
-        foreach (WordShape shape in shapes) TryAddNativeAnchoredShape(pdf, shape, style, section, options);
+        foreach (WordShape shape in shapes)
+            if (TryAddNativeAnchoredShape(pdf, shape, style, section, options)) ReportNativeLineEnds(shape, options);
+            else if (options != null)
+                AddNativeExportWarning(options, "native-mixed-drawable-unsupported", "body paragraph shape",
+                    "A Word shape beside a text box could not be placed at its anchor and was left out.");
         int groupImages = pictures.Count;
         ProjectNativeParagraphShapeGroups(pdf.PageSize, paragraph, groups, options, style, null, ref groupImages, runningStory: true, anchorSection: section);
         KeepNativeAnchorsAboveStartSpacing(style, startSpacing);
@@ -429,7 +433,7 @@ public static partial class WordPdfConverterExtensions {
                 // So does a body shape without text that leaves the text alone.
                 if (view.Shape is { } sibling && !view.IsImage && view.Chart == null && !view.GetGroupTextBoxes().Any() &&
                     (running || IsNativePlainBodyParagraph(paragraph)) && !HasNativeParagraphShapeGroups(new[] { view }) &&
-                    TryPrepareNativeAnchoredShape(sibling, section, options, pageSize, out _, out _, out _, out _, storedMargins: running)) {
+                    TryPrepareNativeAnchoredShape(sibling, section, options, pageSize, out _, out _, out _, out _, out PdfCore.PdfImageTextExclusion? exclusion, storedMargins: running) && exclusion == null) {
                     shapes?.Add(sibling);
                     continue;
                 }

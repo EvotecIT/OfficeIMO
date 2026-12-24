@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "pr": 4711,
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Yaml",
+    "OfficeIMO.Toml"
+  ],
+  "description": "Numbers with millions of digits in JSON and YAML, YAML files with hundreds of thousands of documents, and TOML keys chosen to collide on .NET Framework no longer take minutes to process. In a loaded YAML document, an alias to a long text counts one more node for every 1,024 characters toward `MaxAliasExpansion`, so a small file cannot stand for gigabytes of output, and a `%TAG` prefix can have up to 4,096 characters."
+}

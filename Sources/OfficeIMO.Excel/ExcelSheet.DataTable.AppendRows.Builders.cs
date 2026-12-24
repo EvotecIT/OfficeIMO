@@ -3,45 +3,39 @@ using System.Globalization;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private ExcelGridRow CreateDataTableHeaderRow(
-            int rowIndex,
-            string[] columnReferencePrefixes,
-            DataTable table,
-            bool useDirectStringCells,
-            ref Dictionary<string, int>? sharedStringIndexes,
-            bool canCancel,
-            CancellationToken ct) {
-            string rowReference = InvariantNumberText.Get(rowIndex);
-            var row = new ExcelGridRow { RowIndex = (uint)rowIndex };
-            for (int offset = 0; offset < table.Columns.Count; offset++) {
-                if (canCancel) {
-                    ct.ThrowIfCancellationRequested();
-                }
-
-                var (cellValue, cellType) = CoerceDataTableAppendValue(table.Columns[offset].ColumnName, useDirectStringCells, ref sharedStringIndexes);
-                AppendTabularCell(row, columnReferencePrefixes[offset] + rowReference, cellValue, cellType);
+        /// <summary>The number formats an appended table gives its cells: one per column, and those of dates and times in object columns.</summary>
+        private readonly struct TabularAppendStyles {
+            internal TabularAppendStyles(uint?[] columns, uint? objectDateTime, uint? objectTimeSpan) {
+                Columns = columns;
+                ObjectDateTime = objectDateTime;
+                ObjectTimeSpan = objectTimeSpan;
             }
 
-            return row;
+            internal uint?[] Columns { get; }
+
+            internal uint? ObjectDateTime { get; }
+
+            internal uint? ObjectTimeSpan { get; }
+
+            internal uint? For(int offset, object? value) =>
+                offset < Columns.Length && Columns[offset] is uint column ? column
+                : TryGetObjectDataTableValueStyleIndex(value, ObjectDateTime, ObjectTimeSpan, out uint styleIndex) ? styleIndex
+                : null;
         }
 
-        private ExcelGridRow CreateTabularRowSourceHeaderRow(
+        private ExcelGridRow CreateTabularHeaderRow(
             int rowIndex,
-            string[] columnReferencePrefixes,
-            IExcelSheetTabularRowSource source,
+            int startColumn,
+            int columnCount,
+            Func<int, string> getName,
             bool useDirectStringCells,
             ref Dictionary<string, int>? sharedStringIndexes,
-            bool canCancel,
             CancellationToken ct) {
-            string rowReference = InvariantNumberText.Get(rowIndex);
-            var row = new ExcelGridRow { RowIndex = (uint)rowIndex };
-            for (int offset = 0; offset < source.ColumnCount; offset++) {
-                if (canCancel) {
-                    ct.ThrowIfCancellationRequested();
-                }
-
-                var (cellValue, cellType) = CoerceDataTableAppendValue(source.GetColumnName(offset), useDirectStringCells, ref sharedStringIndexes);
-                AppendTabularCell(row, columnReferencePrefixes[offset] + rowReference, cellValue, cellType);
+            var row = new ExcelGridRow(rowIndex);
+            for (int offset = 0; offset < columnCount; offset++) {
+                ct.ThrowIfCancellationRequested();
+                var (cellValue, cellType) = CoerceDataTableAppendValue(getName(offset), useDirectStringCells, ref sharedStringIndexes);
+                AppendTabularCell(row, startColumn + offset, cellValue, cellType, style: null, columnCount);
             }
 
             return row;
@@ -49,69 +43,20 @@ namespace OfficeIMO.Excel {
 
         private ExcelGridRow CreateDataTableValueRow(
             int rowIndex,
-            string[] columnReferencePrefixes,
+            int startColumn,
             DataRow dataRow,
             TabularAppendColumnKind[] columnKinds,
-            uint?[] styleIndexes,
-            uint? objectDateTimeStyleIndex,
-            uint? objectTimeSpanStyleIndex,
+            in TabularAppendStyles styles,
             bool useDirectStringCells,
             ref Dictionary<string, int>? sharedStringIndexes,
-            bool canCancel,
             CancellationToken ct) {
-            string rowReference = InvariantNumberText.Get(rowIndex);
-            int columnCount = dataRow.Table.Columns.Count;
-            bool hasObjectValueStyles = objectDateTimeStyleIndex.HasValue || objectTimeSpanStyleIndex.HasValue;
-            var row = new ExcelGridRow { RowIndex = (uint)rowIndex };
+            int columnCount = columnKinds.Length;
+            var row = new ExcelGridRow(rowIndex);
             for (int offset = 0; offset < columnCount; offset++) {
-                if (canCancel) {
-                    ct.ThrowIfCancellationRequested();
-                }
-
+                ct.ThrowIfCancellationRequested();
                 object? value = dataRow[offset];
-                if (value == DBNull.Value) {
-                    value = null;
-                }
-
-                var cell = AppendTabularValueCell(row, columnReferencePrefixes[offset] + rowReference, value, columnKinds[offset], useDirectStringCells, ref sharedStringIndexes);
-
-                if (styleIndexes[offset] is uint styleIndex) {
-                    cell.StyleIndex = styleIndex;
-                } else if (hasObjectValueStyles && TryGetObjectDataTableValueStyleIndex(value, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, out uint objectValueStyleIndex)) {
-                    cell.StyleIndex = objectValueStyleIndex;
-                }
-            }
-
-            return row;
-        }
-
-        private ExcelGridRow CreateDataTableValueRow(
-            int rowIndex,
-            string[] columnReferencePrefixes,
-            DataRow dataRow,
-            TabularAppendColumnKind[] columnKinds,
-            uint?[] styleIndexes,
-            uint? objectDateTimeStyleIndex,
-            uint? objectTimeSpanStyleIndex,
-            bool useDirectStringCells,
-            ref Dictionary<string, int>? sharedStringIndexes) {
-            string rowReference = InvariantNumberText.Get(rowIndex);
-            int columnCount = dataRow.Table.Columns.Count;
-            bool hasObjectValueStyles = objectDateTimeStyleIndex.HasValue || objectTimeSpanStyleIndex.HasValue;
-            var row = new ExcelGridRow { RowIndex = (uint)rowIndex };
-            for (int offset = 0; offset < columnCount; offset++) {
-                object? value = dataRow[offset];
-                if (value == DBNull.Value) {
-                    value = null;
-                }
-
-                var cell = AppendTabularValueCell(row, columnReferencePrefixes[offset] + rowReference, value, columnKinds[offset], useDirectStringCells, ref sharedStringIndexes);
-
-                if (styleIndexes[offset] is uint styleIndex) {
-                    cell.StyleIndex = styleIndex;
-                } else if (hasObjectValueStyles && TryGetObjectDataTableValueStyleIndex(value, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, out uint objectValueStyleIndex)) {
-                    cell.StyleIndex = objectValueStyleIndex;
-                }
+                AppendTabularValueCell(row, startColumn, offset, value == DBNull.Value ? null : value, columnCount, columnKinds[offset],
+                    styles, useDirectStringCells, ref sharedStringIndexes);
             }
 
             return row;
@@ -119,73 +64,22 @@ namespace OfficeIMO.Excel {
 
         private ExcelGridRow CreateTabularRowSourceValueRow(
             int rowIndex,
-            string[] columnReferencePrefixes,
+            int startColumn,
             object?[] values,
             int valueOffset,
-            int columnCount,
             TabularAppendColumnKind[] columnKinds,
-            uint?[] styleIndexes,
-            uint? objectDateTimeStyleIndex,
-            uint? objectTimeSpanStyleIndex,
+            in TabularAppendStyles styles,
             bool useDirectStringCells,
             ref Dictionary<string, int>? sharedStringIndexes,
-            bool preserveMissingValues) {
-            string rowReference = InvariantNumberText.Get(rowIndex);
-            bool hasObjectValueStyles = objectDateTimeStyleIndex.HasValue || objectTimeSpanStyleIndex.HasValue;
-            var row = new ExcelGridRow { RowIndex = (uint)rowIndex };
-            for (int offset = 0; offset < columnCount; offset++) {
-                object? value = values[valueOffset + offset];
-                if (value == DBNull.Value) {
-                    value = null;
-                }
-
-                var cell = AppendTabularValueCell(row, columnReferencePrefixes[offset] + rowReference, value, columnKinds[offset], useDirectStringCells, ref sharedStringIndexes, preserveMissingValues);
-
-                if (styleIndexes[offset] is uint styleIndex) {
-                    cell.StyleIndex = styleIndex;
-                } else if (hasObjectValueStyles && TryGetObjectDataTableValueStyleIndex(value, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, out uint objectValueStyleIndex)) {
-                    cell.StyleIndex = objectValueStyleIndex;
-                }
-            }
-
-            return row;
-        }
-
-        private ExcelGridRow CreateTabularRowSourceValueRow(
-            int rowIndex,
-            string[] columnReferencePrefixes,
-            object?[] values,
-            int valueOffset,
-            int columnCount,
-            TabularAppendColumnKind[] columnKinds,
-            uint?[] styleIndexes,
-            uint? objectDateTimeStyleIndex,
-            uint? objectTimeSpanStyleIndex,
-            bool useDirectStringCells,
-            ref Dictionary<string, int>? sharedStringIndexes,
-            bool canCancel,
             CancellationToken ct,
             bool preserveMissingValues) {
-            string rowReference = InvariantNumberText.Get(rowIndex);
-            bool hasObjectValueStyles = objectDateTimeStyleIndex.HasValue || objectTimeSpanStyleIndex.HasValue;
-            var row = new ExcelGridRow { RowIndex = (uint)rowIndex };
+            int columnCount = columnKinds.Length;
+            var row = new ExcelGridRow(rowIndex);
             for (int offset = 0; offset < columnCount; offset++) {
-                if (canCancel) {
-                    ct.ThrowIfCancellationRequested();
-                }
-
+                ct.ThrowIfCancellationRequested();
                 object? value = values[valueOffset + offset];
-                if (value == DBNull.Value) {
-                    value = null;
-                }
-
-                var cell = AppendTabularValueCell(row, columnReferencePrefixes[offset] + rowReference, value, columnKinds[offset], useDirectStringCells, ref sharedStringIndexes, preserveMissingValues);
-
-                if (styleIndexes[offset] is uint styleIndex) {
-                    cell.StyleIndex = styleIndex;
-                } else if (hasObjectValueStyles && TryGetObjectDataTableValueStyleIndex(value, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, out uint objectValueStyleIndex)) {
-                    cell.StyleIndex = objectValueStyleIndex;
-                }
+                AppendTabularValueCell(row, startColumn, offset, value == DBNull.Value ? null : value, columnCount, columnKinds[offset],
+                    styles, useDirectStringCells, ref sharedStringIndexes, preserveMissingValues);
             }
 
             return row;
@@ -193,85 +87,61 @@ namespace OfficeIMO.Excel {
 
         private ExcelGridRow CreateTabularRowSourceValueRow(
             int rowIndex,
-            string[] columnReferencePrefixes,
+            int startColumn,
             IExcelSheetTabularRowSource source,
             int sourceRowIndex,
             TabularAppendColumnKind[] columnKinds,
-            uint?[] styleIndexes,
-            uint? objectDateTimeStyleIndex,
-            uint? objectTimeSpanStyleIndex,
+            in TabularAppendStyles styles,
             bool useDirectStringCells,
             ref Dictionary<string, int>? sharedStringIndexes,
-            bool canCancel,
             CancellationToken ct,
             bool preserveMissingValues) {
-            string rowReference = InvariantNumberText.Get(rowIndex);
-            int columnCount = source.ColumnCount;
-            bool hasObjectValueStyles = objectDateTimeStyleIndex.HasValue || objectTimeSpanStyleIndex.HasValue;
-            var row = new ExcelGridRow { RowIndex = (uint)rowIndex };
+            int columnCount = columnKinds.Length;
+            var row = new ExcelGridRow(rowIndex);
             for (int offset = 0; offset < columnCount; offset++) {
-                if (canCancel) {
-                    ct.ThrowIfCancellationRequested();
-                }
-
+                ct.ThrowIfCancellationRequested();
                 object? value = source.GetValue(sourceRowIndex, offset);
-                if (value == DBNull.Value) {
-                    value = null;
-                }
-
-                var cell = AppendTabularValueCell(row, columnReferencePrefixes[offset] + rowReference, value, columnKinds[offset], useDirectStringCells, ref sharedStringIndexes, preserveMissingValues);
-
-                if (styleIndexes[offset] is uint styleIndex) {
-                    cell.StyleIndex = styleIndex;
-                } else if (hasObjectValueStyles && TryGetObjectDataTableValueStyleIndex(value, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, out uint objectValueStyleIndex)) {
-                    cell.StyleIndex = objectValueStyleIndex;
-                }
+                AppendTabularValueCell(row, startColumn, offset, value == DBNull.Value ? null : value, columnCount, columnKinds[offset],
+                    styles, useDirectStringCells, ref sharedStringIndexes, preserveMissingValues);
             }
 
             return row;
         }
 
-        private static string[] BuildColumnReferencePrefixes(int startColumn, int columnCount) {
-            var columnReferencePrefixes = new string[columnCount];
-            for (int offset = 0; offset < columnReferencePrefixes.Length; offset++) {
-                columnReferencePrefixes[offset] = GetColumnName(startColumn + offset);
-            }
-
-            return columnReferencePrefixes;
-        }
-
-        private static ExcelGridCell AppendTabularCell(
+        /// <summary>Appends a value cell; a number carries no type attribute.</summary>
+        private static void AppendTabularCell(
             ExcelGridRow row,
-            string cellReference,
+            int column,
             string cellValue,
-            ExcelCellValueType cellType) {
-            ExcelGridCell cell = row.AppendCell(cellReference);
+            ExcelCellValueType cellType,
+            uint? style,
+            int rowCapacity) =>
+            row.AppendCompactCell(cellType == ExcelCellValueType.Number
+                ? new ExcelStoredCell(column, style ?? 0U, style.HasValue, ExcelStoredCellType.Absent, cellValue)
+                : ExcelStoredCell.Create(column, style, cellType, cellValue), rowCapacity);
 
-            if (cellType != ExcelCellValueType.Number) {
-                cell.ValueType = cellType;
-            }
-
-            cell.ValueText = cellValue;
-            return cell;
-        }
-
-        private ExcelGridCell AppendTabularValueCell(
+        private void AppendTabularValueCell(
             ExcelGridRow row,
-            string cellReference,
+            int startColumn,
+            int offset,
             object? value,
+            int columnCount,
             TabularAppendColumnKind columnKind,
+            in TabularAppendStyles styles,
             bool useDirectStringCells,
             ref Dictionary<string, int>? sharedStringIndexes,
             bool preserveMissingValues = true) {
+            int column = startColumn + offset;
+            uint? style = styles.For(offset, value);
             if (preserveMissingValues && (value == null || value == DBNull.Value)) {
                 // Retain intentional missing coordinates without adding a custom style.
-                ExcelGridCell empty = row.AppendCell(cellReference);
-                empty.StyleIndex = GetMissingTabularCellStyleIndex();
-                return empty;
+                uint missingStyle = GetMissingTabularCellStyleIndex();
+                row.AppendCompactCell(new ExcelStoredCell(column, style ?? missingStyle, true, ExcelStoredCellType.Absent, null), columnCount);
+                return;
             }
 
             var (cellValue, cellType) = CoerceTabularAppendValue(value, columnKind, useDirectStringCells, ref sharedStringIndexes);
-            return AppendTabularCell(row, cellReference, cellValue, cellType);
+            AppendTabularCell(row, column, cellValue, cellType, style, columnCount);
         }
 
         private (string cellValue, ExcelCellValueType cellType) CoerceTabularAppendValue(

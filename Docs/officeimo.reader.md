@@ -405,7 +405,7 @@ options.ResourceLimits.MaxNestedDepth = 3;
 options.ThrowOnInvalidTextBytes = true;
 ```
 
-`ResourceLimits` is optional; unset budgets remain unlimited. Limits span the root and its nested reads,
+`ResourceLimits` is optional; unset budgets remain unlimited, except nesting, which stops at 64 levels. Limits span the root and its nested reads,
 all files in one folder operation, and all workers in one batch. Exceeding them throws
 `OfficeLimitExceededException` and ends the operation, including resilient folder and batch routes.
 `MaxChunkCharacters` counts both `Text` and `Markdown`. Nested input budgets count decoded entries,

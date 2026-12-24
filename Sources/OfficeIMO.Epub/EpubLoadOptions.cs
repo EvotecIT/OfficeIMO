@@ -35,7 +35,8 @@ public sealed class EpubLoadOptions {
     public int MaxChapters { get; set; } = 500;
 
     /// <summary>
-    /// Optional maximum chapter size in bytes.
+    /// Optional maximum chapter size in bytes. With <see cref="IncludeRawHtml"/> it also bounds repeated markup: when the
+    /// spine lists a chapter more than twice, the third and later positions of all chapters together stay within it.
     /// </summary>
     public long? MaxChapterBytes { get; set; } = 4L * 1024 * 1024;
 

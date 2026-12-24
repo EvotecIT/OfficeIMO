@@ -10,8 +10,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// </summary>
     private InlineWordFitting CreateInlineWordFitting(IReadOnlyList<HtmlInlineRun> runs,
         HtmlRenderBoxStyle paragraphStyle, Func<HtmlInlineRun, HtmlRenderBoxStyle>? styleSelector = null,
-        Func<int>? consecutiveHyphenatedLines = null) =>
-        new(() => BuildInlineWordFitting(runs, paragraphStyle, styleSelector), consecutiveHyphenatedLines);
+        List<InlineLine>? lines = null) =>
+        new(this, runs, paragraphStyle, styleSelector, lines);
+
+    private void ChargeInlineWordSourceMapping(IReadOnlyList<HtmlInlineRun> runs) {
+        for (int index = 0; index < runs.Count; index++) {
+            CheckCancellation();
+            ChargeLayoutOperations(1L + (runs[index].Text.Length + 31L) / 32L, "inline word source mapping");
+        }
+    }
 
     private InlineWordMap BuildInlineWordFitting(IReadOnlyList<HtmlInlineRun> runs,
         HtmlRenderBoxStyle paragraphStyle, Func<HtmlInlineRun, HtmlRenderBoxStyle>? styleSelector = null) {
@@ -25,7 +32,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool[]? breaks = null;
         foreach (HtmlInlineRun run in runs) {
             CheckCancellation();
-            ChargeLayoutOperations(1L + (run.Text.Length + 31L) / 32L, "inline word source mapping");
             bool wordBreak = run.OwnerElement?.LocalName == "wbr"
                 && !paragraphStyle.PreventTextWrapping && !run.Style.PreventTextWrapping
                 && (wordBreakElements ??= new HashSet<object>()).Add(run.OwnerElement);
@@ -93,20 +99,55 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private sealed class InlineWordFitting {
-        private readonly Lazy<InlineWordMap> _map;
-        private readonly Func<int>? _consecutiveHyphenatedLines;
-        internal InlineWordFitting(Func<InlineWordMap> createMap, Func<int>? consecutiveHyphenatedLines) {
-            _map = new Lazy<InlineWordMap>(createMap);
-            _consecutiveHyphenatedLines = consecutiveHyphenatedLines;
+        private readonly HtmlRenderLayoutEngine _engine;
+        private readonly IReadOnlyList<HtmlInlineRun> _runs;
+        private readonly HtmlRenderBoxStyle _paragraphStyle;
+        private readonly Func<HtmlInlineRun, HtmlRenderBoxStyle>? _styleSelector;
+        private readonly List<InlineLine>? _lines;
+        private bool _charged;
+        private InlineWordMap? _map;
+
+        internal InlineWordFitting(HtmlRenderLayoutEngine engine, IReadOnlyList<HtmlInlineRun> runs, HtmlRenderBoxStyle paragraphStyle,
+            Func<HtmlInlineRun, HtmlRenderBoxStyle>? styleSelector, List<InlineLine>? lines) {
+            _engine = engine;
+            _runs = runs;
+            _paragraphStyle = paragraphStyle;
+            _styleSelector = styleSelector;
+            _lines = lines;
         }
+
+        private InlineWordMap Map {
+            get {
+                if (_map != null) return _map;
+                ChargeSourceMapping();
+                return _map = _engine.BuildInlineWordFitting(_runs, _paragraphStyle, _styleSelector);
+            }
+        }
+
+        private void ChargeSourceMapping() {
+            if (_charged) return;
+            _charged = true;
+            _engine.ChargeInlineWordSourceMapping(_runs);
+        }
+
+        // The start of a sole run is always a boundary and nothing follows its end, so a paragraph or table
+        // cell that holds one word needs no map of its breaks. The work limit still counts its source.
+        private bool IsSoleRun(HtmlInlineRun run) {
+            if (_map != null || _runs.Count != 1 || !ReferenceEquals(run, _runs[0]) || run.Text.Length == 0 || run.EndsFirstLine) return false;
+            ChargeSourceMapping();
+            return true;
+        }
+
         internal UnicodeCategory? GetPrecedingCategory(HtmlInlineRun run, int sourceOffset) =>
-            _map.Value.GetPrecedingCategory(run, sourceOffset);
-        internal bool CanBreakBefore(HtmlInlineRun run, int sourceOffset) => _map.Value.CanBreakBefore(run, sourceOffset);
-        internal bool HasBreakInside(HtmlInlineRun run, int sourceStart, int sourceEnd) => _map.Value.HasBreakInside(run, sourceStart, sourceEnd);
+            Map.GetPrecedingCategory(run, sourceOffset);
+        internal bool CanBreakBefore(HtmlInlineRun run, int sourceOffset) =>
+            sourceOffset == 0 && IsSoleRun(run) || Map.CanBreakBefore(run, sourceOffset);
+        internal bool HasBreakInside(HtmlInlineRun run, int sourceStart, int sourceEnd) => Map.HasBreakInside(run, sourceStart, sourceEnd);
         internal double PreviewWithContinuation(InlineLine line, HtmlInlineRun run, int sourceEnd,
             double contentWidth, bool completesToken = true) =>
-            _map.Value.PreviewWithContinuation(line, run, sourceEnd, contentWidth, completesToken,
-                _consecutiveHyphenatedLines);
+            sourceEnd == run.Text.Length && IsSoleRun(run)
+                ? line.PreviewAdvance(run, contentWidth, completesToken)
+                : Map.PreviewWithContinuation(line, run, sourceEnd, contentWidth, completesToken, _lines);
     }
 
     private sealed class InlineWordMap {
@@ -190,7 +231,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         /// <summary>Previews a source-mapped tail without consuming scopes or altering future runs.</summary>
         internal double PreviewWithContinuation(InlineLine line, HtmlInlineRun run, int sourceEnd,
-            double contentWidth, bool completesToken, Func<int>? consecutiveHyphenatedLines) {
+            double contentWidth, bool completesToken, List<InlineLine>? lines) {
             if (!TryGetSourceRunIndex(run, out int runIndex)) return line.PreviewAdvance(run, contentWidth, completesToken);
             int offset = _runs[runIndex].Start + sourceEnd;
             int end = _nextBreak[offset];
@@ -240,8 +281,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 _continuations.Add(key, pieces);
             }
             if (pieces.Length == 0) return line.PreviewAdvance(run, contentWidth, completesToken);
-            int hyphenatedLines = pieces.Any(piece => piece.HyphenatedWidths.Count > 0)
-                ? consecutiveHyphenatedLines?.Invoke() ?? 0 : 0;
+            int hyphenatedLines = lines != null && pieces.Any(static piece => piece.HyphenatedWidths.Count > 0)
+                ? CountConsecutiveHyphenatedLines(lines) : 0;
             return line.PreviewWordAdvance(run, contentWidth, completesToken, pieces, hyphenatedLines);
         }
 

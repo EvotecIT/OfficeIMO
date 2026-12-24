@@ -75,7 +75,7 @@ internal readonly struct HtmlRenderBorderEdges {
         Top.WithColor(color), Right.WithColor(color), Bottom.WithColor(color), Left.WithColor(color));
 }
 
-internal readonly struct HtmlRenderBorderInsets {
+internal readonly record struct HtmlRenderBorderInsets {
     internal HtmlRenderBorderInsets(double top, double right, double bottom, double left) {
         Top = Math.Max(0D, top);
         Right = Math.Max(0D, right);

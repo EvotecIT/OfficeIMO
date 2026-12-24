@@ -336,7 +336,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
         private static bool TryReadWriteAccess(BiffRecord record, List<XlsImportDiagnostic> diagnostics, out string? userName) {
             try {
                 int offset = 0;
-                string value = ReadUnicodeOrShortByteString(record.Payload, ref offset).TrimEnd('\0', ' ');
+                string value = OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(ReadUnicodeOrShortByteString(record.Payload, ref offset).TrimEnd('\0', ' '));
                 userName = string.IsNullOrWhiteSpace(value) ? null : value;
                 return true;
             } catch (InvalidDataException ex) {
@@ -389,7 +389,7 @@ namespace OfficeIMO.Excel.LegacyXls.Biff {
             passwordHash = rawPasswordHash;
             try {
                 int offset = 4;
-                string value = BiffStringReader.ReadUnicodeString(record.Payload, ref offset).TrimEnd('\0', ' ');
+                string value = OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(BiffStringReader.ReadUnicodeString(record.Payload, ref offset).TrimEnd('\0', ' '));
                 userName = string.IsNullOrWhiteSpace(value) ? null : value;
                 return true;
             } catch (InvalidDataException ex) {

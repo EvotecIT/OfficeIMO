@@ -1,0 +1,8 @@
+{
+  "kind": "added",
+  "pr": 4715,
+  "packages": [
+    "OfficeIMO.Core"
+  ],
+  "description": "`OfficeRasterImage` can draw other images, lines, polygon outlines and filled rectangles onto itself with `DrawImage`, `DrawLine`, `DrawPolygon` and `FillRectangle`. Overlays can be moved, scaled, rotated and made translucent, and anything outside the image is cut off."
+}

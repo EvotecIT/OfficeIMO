@@ -4,6 +4,22 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
         internal const char Separator = '\u0014';
         internal const char End = '\u0015';
 
+        // Word itself stops at 20 nested fields. Each reader below scans forward from a field start,
+        // so open fields have to be bounded once for the whole document.
+        private const int MaxOpenFields = 256;
+
+        internal static void ValidateNesting(IReadOnlyList<LegacyDocTextCharacter> characters) {
+            int open = 0;
+            for (int index = 0; index < characters.Count; index++) {
+                char character = characters[index].Character;
+                if (character == End && open > 0) open--;
+                if (character == Begin && ++open > MaxOpenFields) {
+                    throw new OfficeLimitExceededException(OfficeLimitOwners.Word, nameof(MaxOpenFields), MaxOpenFields, open,
+                        $"The legacy DOC opens more than {MaxOpenFields} fields inside each other.");
+                }
+            }
+        }
+
         internal static bool TryReadHyperlink(
             IReadOnlyList<LegacyDocTextCharacter> characters,
             int startIndex,

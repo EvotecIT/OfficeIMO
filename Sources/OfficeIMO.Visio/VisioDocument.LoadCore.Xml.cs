@@ -7,6 +7,9 @@ namespace OfficeIMO.Visio {
         internal const long MaxPackageXmlPartBytes = 32_000_000;
         internal const long MaxPackageXmlCharacters = 30_000_000;
 
+        // Each nested shape takes two elements; the rest is the page around them and the sections inside.
+        private const int MaxPackageXmlDepth = 2 * MaxShapeNestingDepth + 64;
+
         internal static XDocument LoadPackageXml(VisioPackagePart part, string description, CancellationToken cancellationToken = default,
             long maxCharacters = MaxPackageXmlCharacters, bool preserveWhitespace = false) {
             ArgumentOutOfRangeException.ThrowIfLessThan(maxCharacters, 1);
@@ -20,8 +23,7 @@ namespace OfficeIMO.Visio {
                 MaxCharactersInDocument = characterLimit,
                 MaxCharactersFromEntities = 0
             });
-            using var cancellable = new OfficeXmlLimitingReader(reader, description,
-                int.MaxValue, int.MaxValue, int.MaxValue, cancellationToken);
+            using var cancellable = OfficeXmlLimitingReader.Create(reader, description, cancellationToken, MaxPackageXmlDepth);
             try {
                 return XDocument.Load(cancellable, preserveWhitespace ? LoadOptions.PreserveWhitespace : LoadOptions.None);
             } catch (XmlException exception) when (OfficeInvalidFile.IsXmlCharacterLimit(exception)) {

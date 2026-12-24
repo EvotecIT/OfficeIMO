@@ -204,26 +204,14 @@
       ]
     },
     {
-      "Package": "DocumentFormat.OpenXml/3.5.1",
+      "Package": "DBAClientX.Dbf/1.0.12",
       "License": "MIT",
-      "Authors": "Microsoft",
+      "Authors": "Przemyslaw Klys",
       "Files": [
         {
-          "Path": "Sources/OfficeIMO.Studio/Licenses/ThirdParty/DocumentFormat.OpenXml-3.5.1-LICENSE.txt",
-          "Sha256": "ed03ba352313a4ba7019d5bed4bd3218ac17f3e44442a3bb1aaff54dcca9a2bc",
-          "Source": "https://raw.githubusercontent.com/dotnet/Open-XML-SDK/3139fdfd27414548a41555f7848d5728f6e71a42/LICENSE"
-        }
-      ]
-    },
-    {
-      "Package": "DocumentFormat.OpenXml.Framework/3.5.1",
-      "License": "MIT",
-      "Authors": "Microsoft",
-      "Files": [
-        {
-          "Path": "Sources/OfficeIMO.Studio/Licenses/ThirdParty/DocumentFormat.OpenXml.Framework-3.5.1-LICENSE.txt",
-          "Sha256": "ed03ba352313a4ba7019d5bed4bd3218ac17f3e44442a3bb1aaff54dcca9a2bc",
-          "Source": "https://raw.githubusercontent.com/dotnet/Open-XML-SDK/3139fdfd27414548a41555f7848d5728f6e71a42/LICENSE"
+          "Path": "Sources/OfficeIMO.Studio/Licenses/ThirdParty/DBAClientX.Dbf-1.0.12-LICENSE.txt",
+          "Sha256": "bf9b877ba24704cbf92a929bc6a10f624b1e19d433ea96d96e86fc6178c7540f",
+          "Source": "https://github.com/EvotecIT/DbaClientX/blob/099fa5637b5062c9dd45e852ca7d744c3d60d027/LICENSE"
         }
       ]
     },
@@ -310,23 +298,6 @@
       ]
     },
     {
-      "Package": "System.IO.Packaging/10.0.8",
-      "License": "MIT",
-      "Authors": "Microsoft",
-      "Files": [
-        {
-          "Path": "Sources/OfficeIMO.Studio/Licenses/ThirdParty/System.IO.Packaging-10.0.8-THIRD-PARTY-NOTICES.TXT",
-          "Sha256": "66f1d4e44973185519bb4aa8a9718eb22fc7af2cc532e3ae9cfc4c127ee7fc54",
-          "Source": "System.IO.Packaging/10.0.8/THIRD-PARTY-NOTICES.TXT"
-        },
-        {
-          "Path": "Sources/OfficeIMO.Studio/Licenses/ThirdParty/Microsoft.NETCore.App.Runtime.osx-arm64-10.0.12-LICENSE.TXT",
-          "Sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
-          "Source": "Microsoft.NETCore.App.Runtime.osx-arm64/10.0.12/LICENSE.TXT"
-        }
-      ]
-    },
-    {
       "Package": "System.Security.Cryptography.Pkcs/10.0.10",
       "License": "MIT",
       "Authors": "Microsoft",
@@ -397,104 +368,104 @@
       ]
     },
     {
-      "Package": "System.Security.Cryptography.Pkcs/10.0.13",
+      "Package": "System.Security.Cryptography.Pkcs/10.0.16",
       "License": "MIT",
       "Authors": "Microsoft",
       "Files": [
         {
-          "Path": "Sources/OfficeIMO.Studio/Licenses/ThirdParty/System.Security.Cryptography.Pkcs-10.0.13-THIRD-PARTY-NOTICES.TXT",
-          "Sha256": "6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21",
-          "Source": "System.Security.Cryptography.Pkcs/10.0.13/THIRD-PARTY-NOTICES.TXT"
+          "Path": "Sources/OfficeIMO.Studio/Licenses/ThirdParty/System.Security.Cryptography.Pkcs-10.0.16-THIRD-PARTY-NOTICES.TXT",
+          "Sha256": "30223b42688d7bd349b4dcf0008ee14b4f2364a6a7fc504ee2e4276f873c7e20",
+          "Source": "System.Security.Cryptography.Pkcs/10.0.16/THIRD-PARTY-NOTICES.TXT"
         },
         {
           "Path": "Sources/OfficeIMO.Studio/Licenses/ThirdParty/Microsoft.NETCore.App.Runtime.osx-arm64-10.0.12-LICENSE.TXT",
           "Sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
-          "Source": "Microsoft.NETCore.App.Runtime.osx-arm64/10.0.13/LICENSE.TXT"
+          "Source": "Microsoft.NETCore.App.Runtime.osx-arm64/10.0.16/LICENSE.TXT"
         }
       ]
     },
     {
-      "Package": "System.Security.Cryptography.Xml/10.0.13",
+      "Package": "System.Security.Cryptography.Xml/10.0.16",
       "License": "MIT",
       "Authors": "Microsoft",
       "Files": [
         {
-          "Path": "Sources/OfficeIMO.Studio/Licenses/ThirdParty/System.Security.Cryptography.Xml-10.0.13-THIRD-PARTY-NOTICES.TXT",
-          "Sha256": "6d15e10a101c6bfff2ab4429ed061bf76c456fc4b23ad6b03e0d0f8377148a21",
-          "Source": "System.Security.Cryptography.Xml/10.0.13/THIRD-PARTY-NOTICES.TXT"
+          "Path": "Sources/OfficeIMO.Studio/Licenses/ThirdParty/System.Security.Cryptography.Xml-10.0.16-THIRD-PARTY-NOTICES.TXT",
+          "Sha256": "30223b42688d7bd349b4dcf0008ee14b4f2364a6a7fc504ee2e4276f873c7e20",
+          "Source": "System.Security.Cryptography.Xml/10.0.16/THIRD-PARTY-NOTICES.TXT"
         },
         {
           "Path": "Sources/OfficeIMO.Studio/Licenses/ThirdParty/Microsoft.NETCore.App.Runtime.osx-arm64-10.0.12-LICENSE.TXT",
           "Sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
-          "Source": "Microsoft.NETCore.App.Runtime.osx-arm64/10.0.13/LICENSE.TXT"
+          "Source": "Microsoft.NETCore.App.Runtime.osx-arm64/10.0.16/LICENSE.TXT"
         }
       ]
     },
     {
-      "Package": "Microsoft.NETCore.App.Runtime.osx-arm64/10.0.13",
+      "Package": "Microsoft.NETCore.App.Runtime.osx-arm64/10.0.15",
       "License": "MIT",
       "Authors": "Microsoft",
       "Files": [
         {
           "Path": "Sources/OfficeIMO.Studio/Licenses/ThirdParty/Microsoft.NETCore.App.Runtime.osx-arm64-10.0.12-THIRD-PARTY-NOTICES.TXT",
           "Sha256": "66f1d4e44973185519bb4aa8a9718eb22fc7af2cc532e3ae9cfc4c127ee7fc54",
-          "Source": "Microsoft.NETCore.App.Runtime.osx-arm64/10.0.13/THIRD-PARTY-NOTICES.TXT"
+          "Source": "Microsoft.NETCore.App.Runtime.osx-arm64/10.0.15/THIRD-PARTY-NOTICES.TXT"
         },
         {
           "Path": "Sources/OfficeIMO.Studio/Licenses/ThirdParty/Microsoft.NETCore.App.Runtime.osx-arm64-10.0.12-LICENSE.TXT",
           "Sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
-          "Source": "Microsoft.NETCore.App.Runtime.osx-arm64/10.0.13/LICENSE.TXT"
+          "Source": "Microsoft.NETCore.App.Runtime.osx-arm64/10.0.15/LICENSE.TXT"
         }
       ]
     },
     {
-      "Package": "Microsoft.NETCore.App.Runtime.osx-x64/10.0.13",
+      "Package": "Microsoft.NETCore.App.Runtime.osx-x64/10.0.15",
       "License": "MIT",
       "Authors": "Microsoft",
       "Files": [
         {
           "Path": "Sources/OfficeIMO.Studio/Licenses/ThirdParty/Microsoft.NETCore.App.Runtime.osx-arm64-10.0.12-THIRD-PARTY-NOTICES.TXT",
           "Sha256": "66f1d4e44973185519bb4aa8a9718eb22fc7af2cc532e3ae9cfc4c127ee7fc54",
-          "Source": "Microsoft.NETCore.App.Runtime.osx-x64/10.0.13/THIRD-PARTY-NOTICES.TXT"
+          "Source": "Microsoft.NETCore.App.Runtime.osx-x64/10.0.15/THIRD-PARTY-NOTICES.TXT"
         },
         {
           "Path": "Sources/OfficeIMO.Studio/Licenses/ThirdParty/Microsoft.NETCore.App.Runtime.osx-arm64-10.0.12-LICENSE.TXT",
           "Sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
-          "Source": "Microsoft.NETCore.App.Runtime.osx-x64/10.0.13/LICENSE.TXT"
+          "Source": "Microsoft.NETCore.App.Runtime.osx-x64/10.0.15/LICENSE.TXT"
         }
       ]
     },
     {
-      "Package": "Microsoft.NETCore.App.Runtime.NativeAOT.ios-arm64/10.0.13",
+      "Package": "Microsoft.NETCore.App.Runtime.NativeAOT.ios-arm64/10.0.15",
       "License": "MIT",
       "Authors": "Microsoft",
       "Files": [
         {
           "Path": "Sources/OfficeIMO.Studio/Licenses/ThirdParty/Microsoft.NETCore.App.Runtime.osx-arm64-10.0.12-THIRD-PARTY-NOTICES.TXT",
           "Sha256": "66f1d4e44973185519bb4aa8a9718eb22fc7af2cc532e3ae9cfc4c127ee7fc54",
-          "Source": "Microsoft.NETCore.App.Runtime.NativeAOT.ios-arm64/10.0.13/THIRD-PARTY-NOTICES.TXT"
+          "Source": "Microsoft.NETCore.App.Runtime.NativeAOT.ios-arm64/10.0.15/THIRD-PARTY-NOTICES.TXT"
         },
         {
           "Path": "Sources/OfficeIMO.Studio/Licenses/ThirdParty/Microsoft.NETCore.App.Runtime.osx-arm64-10.0.12-LICENSE.TXT",
           "Sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
-          "Source": "Microsoft.NETCore.App.Runtime.NativeAOT.ios-arm64/10.0.13/LICENSE.TXT"
+          "Source": "Microsoft.NETCore.App.Runtime.NativeAOT.ios-arm64/10.0.15/LICENSE.TXT"
         }
       ]
     },
     {
-      "Package": "Microsoft.NETCore.App.Runtime.NativeAOT.iossimulator-arm64/10.0.13",
+      "Package": "Microsoft.NETCore.App.Runtime.NativeAOT.iossimulator-arm64/10.0.15",
       "License": "MIT",
       "Authors": "Microsoft",
       "Files": [
         {
           "Path": "Sources/OfficeIMO.Studio/Licenses/ThirdParty/Microsoft.NETCore.App.Runtime.osx-arm64-10.0.12-THIRD-PARTY-NOTICES.TXT",
           "Sha256": "66f1d4e44973185519bb4aa8a9718eb22fc7af2cc532e3ae9cfc4c127ee7fc54",
-          "Source": "Microsoft.NETCore.App.Runtime.NativeAOT.iossimulator-arm64/10.0.13/THIRD-PARTY-NOTICES.TXT"
+          "Source": "Microsoft.NETCore.App.Runtime.NativeAOT.iossimulator-arm64/10.0.15/THIRD-PARTY-NOTICES.TXT"
         },
         {
           "Path": "Sources/OfficeIMO.Studio/Licenses/ThirdParty/Microsoft.NETCore.App.Runtime.osx-arm64-10.0.12-LICENSE.TXT",
           "Sha256": "cfc21f5e8bd655ae997eec916138b707b1d290b83272c02a95c9f821b8c87310",
-          "Source": "Microsoft.NETCore.App.Runtime.NativeAOT.iossimulator-arm64/10.0.13/LICENSE.TXT"
+          "Source": "Microsoft.NETCore.App.Runtime.NativeAOT.iossimulator-arm64/10.0.15/LICENSE.TXT"
         }
       ]
     }

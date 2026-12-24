@@ -237,7 +237,7 @@ internal static partial class EpubReader {
 
             using var stringReader = new StringReader(content);
             using var xmlReader = XmlReader.Create(stringReader, settings);
-            document = XDocument.Load(xmlReader, LoadOptions.PreserveWhitespace);
+            document = XDocument.Load(OfficeXmlLimitingReader.Create(xmlReader, "EPUB XML"), LoadOptions.PreserveWhitespace);
             return true;
         } catch {
             return false;
@@ -263,7 +263,7 @@ internal static partial class EpubReader {
 
             using var input = new MemoryStream(content, writable: false);
             using var xmlReader = XmlReader.Create(input, settings);
-            document = XDocument.Load(xmlReader, LoadOptions.PreserveWhitespace);
+            document = XDocument.Load(OfficeXmlLimitingReader.Create(xmlReader, "EPUB XML"), LoadOptions.PreserveWhitespace);
             return true;
         } catch {
             return false;

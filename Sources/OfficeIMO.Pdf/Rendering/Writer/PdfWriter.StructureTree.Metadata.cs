@@ -32,28 +32,26 @@ internal static partial class PdfWriter {
         return documentLanguage;
     }
 
-    private static Dictionary<PageStructElement, IReadOnlyList<string>> BuildTableHeaderAssociations(IReadOnlyList<LayoutResult.Page> pages) {
-        int count = 0;
-        foreach (var page in pages) count += page.StructElements.Count;
-        var all = new List<PageStructElement>(count);
-        foreach (var page in pages) all.AddRange(page.StructElements);
-        // Only header cells produce associations; documents without them need no child index.
-        if (!all.Any(element => element.StructureType == "TH")) return new Dictionary<PageStructElement, IReadOnlyList<string>>();
-        var children = new Dictionary<PageStructElement, List<PageStructElement>>();
+    /// <summary>Records on every table cell the identifiers of the header cells that apply to it.</summary>
+    private static void AssociateTableHeaders(IReadOnlyList<LayoutResult.Page> pages) {
+        // Only header cells produce associations; documents without them need no child lists.
+        if (!pages.Any(page => page.StructElements.Any(element => element.StructureType == "TH"))) return;
+        var tables = new List<PageStructElement>();
         var repeated = new HashSet<PageStructElement>();
-        foreach (var element in all) {
-            if (element.TreeParent == null || element.IsOnSeveralPages && !repeated.Add(element)) continue;
-            if (!children.TryGetValue(element.TreeParent, out var siblings))
-                children[element.TreeParent] = siblings = new(element.TreeParent.TreeChildCount);
-            siblings.Add(element);
+        foreach (var page in pages) {
+            foreach (var element in page.StructElements) {
+                if (element.IsOnSeveralPages && !repeated.Add(element)) continue;
+                if (element.StructureType == "Table") tables.Add(element);
+                if (element.TreeParent is { StructureType: "Table" or "THead" or "TBody" or "TFoot" or "TR" } parent)
+                    (parent.TableChildren ??= new List<PageStructElement>(parent.TreeChildCount)).Add(element);
+            }
         }
-        IEnumerable<PageStructElement> OrderedChildren(PageStructElement parent) {
-            if (!children.TryGetValue(parent, out var list)) return Enumerable.Empty<PageStructElement>();
-            var ordered = new List<PageStructElement>(list);
-            SortStructureChildren(ordered);
-            return ordered;
+        static List<PageStructElement> OrderedChildren(PageStructElement parent) {
+            if (parent.TableChildren == null) return new List<PageStructElement>();
+            SortStructureChildren(parent.TableChildren);
+            return parent.TableChildren;
         }
-        IEnumerable<PageStructElement> Rows(PageStructElement parent) {
+        static IEnumerable<PageStructElement> Rows(PageStructElement parent) {
             foreach (var child in OrderedChildren(parent)) {
                 if (child.StructureType == "TR") yield return child;
                 else if (child.StructureType is "THead" or "TBody" or "TFoot") {
@@ -61,8 +59,7 @@ internal static partial class PdfWriter {
                 }
             }
         }
-        var result = new Dictionary<PageStructElement, IReadOnlyList<string>>();
-        foreach (var table in all.Where(element => element.StructureType == "Table")) {
+        foreach (var table in tables) {
             var cells = new List<(PageStructElement Element, int Row, long Column)>();
             var activeRowSpans = new List<(PageStructElement Element, int Row, long Column)>();
             int rowIndex = 0;
@@ -93,25 +90,50 @@ internal static partial class PdfWriter {
             }
             var headers = cells.Where(cell => cell.Element.StructureType == "TH").ToArray();
             if (headers.Length == 0) continue;
-            // Each data cell usually has one or two headers; collect them in header order without
-            // an iterator chain per cell. Duplicate identifiers keep their first position.
+            // Headers follow row order. A column header applies only below its row and a row header only to
+            // the rows it spans, so a long table with row headers compares each cell with a few of them.
+            var identifiers = new string[headers.Length];
+            var columnHeaders = new List<int>();
+            var rowHeaders = new List<int>();
+            long longestRowHeader = 1;
+            for (int index = 0; index < headers.Length; index++) {
+                PageStructElement header = headers[index].Element;
+                identifiers[index] = StructureId(header)!;
+                if (header.TableHeaderScope is "" or "Column" or "Both") columnHeaders.Add(index);
+                if (header.TableHeaderScope is "Row" or "Both") {
+                    rowHeaders.Add(index);
+                    longestRowHeader = Math.Max(longestRowHeader, header.TableRowSpan);
+                }
+            }
+            int firstRowHeader = 0;
+            var matches = new List<int>();
             var applicable = new List<string>();
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (var cell in cells) {
+                matches.Clear();
+                foreach (int index in columnHeaders) {
+                    var header = headers[index];
+                    if (header.Row >= cell.Row) break;
+                    if (header.Column < cell.Column + cell.Element.TableColumnSpan && header.Column + header.Element.TableColumnSpan > cell.Column)
+                        matches.Add(index);
+                }
+                // Cells follow row order too, so headers that ended before this row are passed for good.
+                while (firstRowHeader < rowHeaders.Count && headers[rowHeaders[firstRowHeader]].Row + longestRowHeader <= cell.Row) firstRowHeader++;
+                for (int position = firstRowHeader; position < rowHeaders.Count; position++) {
+                    var header = headers[rowHeaders[position]];
+                    if (header.Row >= (long)cell.Row + cell.Element.TableRowSpan) break;
+                    if (header.Column < cell.Column && (long)header.Row + header.Element.TableRowSpan > cell.Row) matches.Add(rowHeaders[position]);
+                }
+                if (matches.Count == 0) continue;
+                // Identifiers keep header order, and a repeated one keeps its first position.
+                matches.Sort();
                 applicable.Clear();
                 seen.Clear();
-                foreach (var header in headers) {
-                    if (ReferenceEquals(header.Element, cell.Element) || !(
-                        ((header.Element.TableHeaderScope is "" or "Column" or "Both") && header.Row < cell.Row &&
-                            header.Column < cell.Column + cell.Element.TableColumnSpan && header.Column + header.Element.TableColumnSpan > cell.Column) ||
-                        ((header.Element.TableHeaderScope is "Row" or "Both") && header.Column < cell.Column &&
-                            header.Row < (long)cell.Row + cell.Element.TableRowSpan && (long)header.Row + header.Element.TableRowSpan > cell.Row))) continue;
-                    string id = StructureId(header.Element)!;
-                    if (seen.Add(id)) applicable.Add(id);
+                foreach (int index in matches) {
+                    if (!ReferenceEquals(headers[index].Element, cell.Element) && seen.Add(identifiers[index])) applicable.Add(identifiers[index]);
                 }
-                if (applicable.Count > 0) result[cell.Element] = applicable.ToArray();
+                if (applicable.Count > 0) cell.Element.TableHeaderIds = applicable.ToArray();
             }
         }
-        return result;
     }
 }

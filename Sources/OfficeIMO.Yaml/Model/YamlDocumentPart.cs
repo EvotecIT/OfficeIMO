@@ -16,6 +16,8 @@ public sealed class YamlDocumentPart {
     /// <summary>End of the <c>---</c> marker, or <see cref="_start"/> without one.</summary>
     internal int _markerEnd;
     internal int _end;
+    /// <summary>Where the part was last found in its document; checked before use, since editing moves parts.</summary>
+    internal int _indexHint;
     /// <summary>Whether the part was added by editing and has no source text; saving writes it whole.</summary>
     internal readonly bool _new;
     internal bool _commentBeforeSet;

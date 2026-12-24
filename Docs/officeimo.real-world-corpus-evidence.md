@@ -93,15 +93,15 @@ pwsh -NoProfile -File Build/Test-RealWorldCorpusContract.ps1
 
 ## Open XML differential
 
-OfficeIMO is moving its Word, Excel and PowerPoint reads off the Open XML SDK part by part, and each part must produce what the SDK path produces. The differential lane checks that on third-party test files rather than on our own fixtures. With `--operation openxml-differential`, the runner reads every file that claims an Open XML format (by extension, or by content when the extension says nothing) through both readers and keeps the SDK as the reference:
+OfficeIMO reads Word, Excel and PowerPoint files with its own package and XML layer. The differential lane compares those reads with the Open XML SDK, as an independent reference, on third-party test files rather than on our own fixtures. Only this runner references the SDK; the OfficeIMO packages don't. With `--operation openxml-differential`, the runner reads every file that claims an Open XML format (by extension, or by content when the extension says nothing) through both sides:
 
 | Lane | Files | OfficeIMO side | Reference |
 | --- | --- | --- | --- |
 | `package` | all | the owned package layer: parts with a content type, every relationship | `System.IO.Packaging` |
 | `word-body-paragraphs` | Word | the owned paragraph text read | the SDK's body paragraph `InnerText`, markup compatibility processed as Office 2007 |
-| `word-text-projection` | Word | the Reader's text projection (streamed, falling back to the model) | the Reader's SDK-backed text-and-metadata projection |
+| `word-text-projection` | Word | the Reader's text projection (streamed, or through the Word model) | the Reader's text-and-metadata projection, always through the Word model |
 | `slide-paragraphs` | PowerPoint | the owned slide paragraph read | the SDK's DrawingML paragraph `InnerText`, slide by slide |
-| `powerpoint-text-projection` | PowerPoint | the Reader's text projection | the Reader's SDK-backed text-and-metadata projection |
+| `powerpoint-text-projection` | PowerPoint | the Reader's text projection (streamed, or through the PowerPoint model) | the Reader's text-and-metadata projection, always through the PowerPoint model |
 | `excel-cell-values` | Excel | the forward-only workbook reader (`ExcelDocument.OpenReader` with its defaults, apart from the header row and date conversion), placed at each worksheet's first cell | the SDK's cell values: string text without phonetic runs, numbers, booleans, error text; date formats not applied |
 
 Each lane is a `match`, a `mismatch` with its first difference and its class (for example `relationship-target`, `missing-lines`, `whitespace`), `our-error` when only OfficeIMO throws, `sdk-error` when only the reference throws, or `both-reject`. The match rate counts files the reference read. A checkout without the owned package layer builds the same runner and reports those lanes as `unavailable`. For Word, the report also says how often the streamed text pass read the document itself and why it declined otherwise.

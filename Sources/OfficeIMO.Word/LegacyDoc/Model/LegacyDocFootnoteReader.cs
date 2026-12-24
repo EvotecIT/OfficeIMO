@@ -261,7 +261,6 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             LegacyDocBookmarkProjectionTracker bookmarkProjection,
             IReadOnlyDictionary<int, LegacyDocPicture> picturesByCharacterPosition,
             LegacyDocFieldMetadataReader? fieldMetadata = null,
-            bool orderedFormattingRanges = false,
             bool preserveExplicitEmptyParagraphs = false,
             System.Threading.CancellationToken cancellationToken = default) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -297,7 +296,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                 if (LegacyDocPictureReader.TryCreatePictureRun(
                     character,
                     picturesByCharacterPosition,
-                    GetFormatForFileOffset(formattingRanges, character.FileOffset),
+                    LegacyDocDocument.GetFormatForFileOffset(formattingRanges, character.FileOffset),
                     out LegacyDocTextRun? pictureRun)) {
                     FlushRun();
                     currentRuns.Add(pictureRun!);
@@ -352,7 +351,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                                 }
                                 AppendRunCharacter(
                                     visibleCharacter.Character,
-                                    GetFormatForFileOffset(formattingRanges, visibleCharacter.FileOffset),
+                                    LegacyDocDocument.GetFormatForFileOffset(formattingRanges, visibleCharacter.FileOffset),
                                     visibleCharacter.CharacterPosition,
                                     hyperlinkTarget);
                             }
@@ -367,7 +366,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
                         }
                         AppendRunCharacter(
                             resultCharacter.Character,
-                            GetFormatForFileOffset(formattingRanges, resultCharacter.FileOffset),
+                            LegacyDocDocument.GetFormatForFileOffset(formattingRanges, resultCharacter.FileOffset),
                             resultCharacter.CharacterPosition,
                             hyperlinkTarget);
                     }
@@ -471,8 +470,8 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
                 atParagraphStart = false;
                 if (normalized == '\r') {
-                    LegacyDocParagraphFormat paragraphFormat = GetParagraphFormatForFileOffset(paragraphFormattingRanges, character.FileOffset);
-                    LegacyDocCharacterFormat paragraphMarkFormat = GetFormatForFileOffset(formattingRanges, character.FileOffset);
+                    LegacyDocParagraphFormat paragraphFormat = LegacyDocDocument.GetParagraphFormatForFileOffset(paragraphFormattingRanges, character.FileOffset);
+                    LegacyDocCharacterFormat paragraphMarkFormat = LegacyDocDocument.GetFormatForFileOffset(formattingRanges, character.FileOffset);
                     if (paragraphMarkFormat.HasFormatting) {
                         paragraphFormat = paragraphFormat.WithParagraphMarkFormat(paragraphMarkFormat);
                     }
@@ -493,19 +492,13 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
                 AppendRunCharacter(
                     normalized,
-                    GetFormatForFileOffset(formattingRanges, character.FileOffset),
+                    LegacyDocDocument.GetFormatForFileOffset(formattingRanges, character.FileOffset),
                     character.CharacterPosition,
                     default);
             }
 
             AddCurrentParagraph(LegacyDocParagraphFormat.Default, endCharacter, isFinalParagraph: true);
             return paragraphs;
-
-            LegacyDocCharacterFormat GetFormatForFileOffset(IReadOnlyList<LegacyDocCharacterFormatRange> ranges, int offset) =>
-                LegacyDocDocument.GetFormatForFileOffset(ranges, offset, orderedFormattingRanges);
-
-            LegacyDocParagraphFormat GetParagraphFormatForFileOffset(IReadOnlyList<LegacyDocParagraphFormatRange> ranges, int offset) =>
-                LegacyDocDocument.GetParagraphFormatForFileOffset(ranges, offset, orderedFormattingRanges);
 
             void AppendRunCharacter(char value, LegacyDocCharacterFormat format, int characterPosition, LegacyDocHyperlinkTarget hyperlinkTarget) {
                 if (!hasCurrentRun
@@ -532,7 +525,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
 
                     AppendRunCharacter(
                         normalized,
-                        GetFormatForFileOffset(formattingRanges, resultCharacter.FileOffset),
+                        LegacyDocDocument.GetFormatForFileOffset(formattingRanges, resultCharacter.FileOffset),
                         resultCharacter.CharacterPosition,
                         default);
                 }

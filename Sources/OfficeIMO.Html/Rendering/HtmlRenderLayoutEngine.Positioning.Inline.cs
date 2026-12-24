@@ -190,7 +190,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement? formattingContainer,
         bool isInlineContinuation,
         IReadOnlyList<InlinePaintCapture>? paintChunks = null) {
-        if (formattingContainer == null) return content;
+        if (formattingContainer == null || paintChunks == null && ownedVisuals.Count == 0 && bounds.Count == 0) return content;
         var nodes = new Dictionary<IElement, InlineStackingNode>();
         foreach (IElement element in ownedVisuals.Keys) CreateInlineStackingNode(element, formattingContainer, ownedVisuals, nodes);
 

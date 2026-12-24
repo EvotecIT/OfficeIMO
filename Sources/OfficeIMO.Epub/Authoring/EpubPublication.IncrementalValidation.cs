@@ -19,11 +19,11 @@ public sealed partial class EpubPublication {
             HashSet<string> after = EpubContentIdentifiers.Collect(edit.Document.Root!, edit.Path, false, token);
             anchors[edit.Path] = after;
             if (edit.Path == navPath) { wholeBook = true; continue; }
-            // A payload that no longer parses (for example one relying on an undeclared DTD entity) has
-            // unknown identifiers, so replacing it re-checks the whole book.
+            // A payload that no longer parses (for example one relying on an undeclared DTD entity, or nested
+            // too deeply) has unknown identifiers, so replacing it re-checks the whole book.
             HashSet<string>? before;
             try { before = EpubContentIdentifiers.Collect(ParseXml(_entries[edit.Path], _maximumEntryBytes).Root!, edit.Path, false, token); }
-            catch (XmlException) { before = null; }
+            catch (Exception exception) when (exception is XmlException or OfficeLimitExceededException) { before = null; }
             if (before == null || !before.IsSubsetOf(after)) wholeBook = true;
         }
         if (wholeBook) ValidatePublication(_package, entries, new List<OfficeDiagnostic>(), token, changed: true, updateContentProperties: false);

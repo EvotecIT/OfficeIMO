@@ -21,24 +21,29 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (!inlineEdgesPrepared) PrepareInlineEdgeScopes(runs);
         if (runs.Count == 0 || width <= 0D) return new HtmlInlineLayout(Array.Empty<HtmlRenderVisual>(), 0D,
             hasInFlowLineBoxes: runs.Count == 0 ? false : (bool?)null);
-        if (runs.Any(run => run.IsBlockInterruption)) {
+        bool hasBlockInterruption = false, hasFloat = false, supportsContinuationReflow = true;
+        for (int index = 0; index < runs.Count; index++) {
+            HtmlInlineRun run = runs[index];
+            hasBlockInterruption |= run.IsBlockInterruption;
+            hasFloat |= run.FloatingBlock != null;
+            supportsContinuationReflow &= run.AtomicBlock == null
+                && run.PositionedMarkerElement == null
+                && run.RunningStringElement == null
+                && run.RunningElementAssignment == null
+                && run.Text.IndexOf('\u2028') < 0
+                && run.Text.IndexOf('\n') < 0
+                && run.Text.IndexOf('\r') < 0;
+        }
+        if (hasBlockInterruption) {
             return LayoutInterruptedInlineRuns(runs, width, paragraphStyle, formattingContainer);
         }
-        if (floatContext?.HasFloats == true || runs.Any(run => run.FloatingBlock != null) || inheritedFloats?.Count > 0) {
+        if (floatContext?.HasFloats == true || hasFloat || inheritedFloats?.Count > 0) {
             return LayoutInlineRunsWithFloats(runs, width, paragraphStyle, formattingContainer, pageBoundary, inheritedFloats, paintCapture, floatContext);
         }
         if (renderWidth == null && admittedLines == null
             && CanBalanceInlineLines(runs, paragraphStyle, skipLogicalCharacters, maximumLines, paintCapture)) {
             return LayoutBalancedInlineRuns(runs, width, paragraphStyle, formattingContainer);
         }
-        bool supportsContinuationReflow = runs.All(run =>
-            run.AtomicBlock == null
-            && run.PositionedMarkerElement == null
-            && run.RunningStringElement == null
-            && run.RunningElementAssignment == null
-            && run.Text.IndexOf('\u2028') < 0
-            && run.Text.IndexOf('\n') < 0
-            && run.Text.IndexOf('\r') < 0);
         int canonicalProgress = 0;
         bool canonicalHasContent = false;
         bool canonicalPreviousWasCollapsibleSpace = false;
@@ -55,7 +60,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         int noWrapStrutStart = 0;
         bool noWrapRangeStartedAfterContent = false;
         InlineWordFitting wordFitting = CreateInlineWordFitting(runs, paragraphStyle,
-            consecutiveHyphenatedLines: () => CountConsecutiveHyphenatedLines(lines));
+            lines: lines);
         try {
         for (int runIndex = 0; runIndex < runs.Count; runIndex++) {
             HtmlInlineRun run = runs[runIndex];
@@ -116,7 +121,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             int logicalOffset = 0;
             int sourceOffset = 0;
             bool preserveWhitespace = run.Style.PreserveWhitespace;
-            IReadOnlyList<string> tokens = Tokenize(run.Text, preserveWhitespace, run.Style.BreakSpaces).ToList();
+            IReadOnlyList<string> tokens = Tokenize(run.Text, preserveWhitespace, run.Style.BreakSpaces);
             for (int tokenIndex = 0; tokenIndex < tokens.Count; tokenIndex++) {
                 string token = tokens[tokenIndex];
                 int sourceStartOffset = sourceOffset;
@@ -314,16 +319,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return new HtmlInlineLayout(Array.Empty<HtmlRenderVisual>(), 0D);
         }
         ExpandLeaderSegments(lines, boxWidth);
-        int completeLogicalProgress = lines
-            .SelectMany(candidate => candidate.Segments)
-            .Select(segment => segment.LogicalEndProgress)
-            .DefaultIfEmpty(canonicalProgress)
-            .Max();
         if (paragraphStyle.LineClamp.HasValue && lines.Count > paragraphStyle.LineClamp.Value) {
+            int completeLogicalProgress = CompleteLogicalProgress();
             lines.RemoveRange(paragraphStyle.LineClamp.Value, lines.Count - paragraphStyle.LineClamp.Value);
             ApplyEndEllipsis(lines[lines.Count - 1], boxWidth, completeLogicalProgress);
         } else if (paragraphStyle.TextOverflow == "ellipsis"
             && paragraphStyle.OverflowX != "visible") {
+            int completeLogicalProgress = CompleteLogicalProgress();
             foreach (InlineLine overflowingLine in lines.Where(candidate =>
                          candidate.Width > candidate.ResolveAvailableWidth(boxWidth) + 0.0001D)) {
                 int lineLogicalProgress = overflowingLine.Segments
@@ -341,6 +343,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
             supportsContinuationReflow: supportsContinuationReflow,
             isInlineContinuation: skipLogicalCharacters > 0,
             paintCapture: paintCapture);
+
+        int CompleteLogicalProgress() => lines
+            .SelectMany(static candidate => candidate.Segments)
+            .Select(static segment => segment.LogicalEndProgress)
+            .DefaultIfEmpty(canonicalProgress)
+            .Max();
     }
 
     private void ExpandLeaderSegments(IEnumerable<InlineLine> lines, double width) {

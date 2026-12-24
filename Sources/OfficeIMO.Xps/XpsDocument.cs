@@ -171,7 +171,11 @@ public sealed partial class XpsDocument : IOfficeDocument {
         XElement types = ReadXml("[Content_Types].xml", token);
         if (types.Name != XpsPackage.ContentTypes + "Types") throw new InvalidDataException("Invalid OPC content-types root.");
         var defaults = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-        foreach (var item in types.Elements(XpsPackage.ContentTypes + "Default")) defaults.Add((string?)item.Attribute("Extension") ?? "", (string?)item.Attribute("ContentType") ?? "");
+        foreach (var item in types.Elements(XpsPackage.ContentTypes + "Default")) {
+            string extension = (string?)item.Attribute("Extension") ?? "";
+            if (defaults.ContainsKey(extension)) throw new InvalidDataException("Duplicate default content type.");
+            defaults.Add(extension, (string?)item.Attribute("ContentType") ?? "");
+        }
         foreach (var name in _parts.Keys) if (defaults.TryGetValue(Path.GetExtension(name).TrimStart('.'), out var type)) _types[name] = type;
         var overrides = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var item in types.Elements(XpsPackage.ContentTypes + "Override")) {

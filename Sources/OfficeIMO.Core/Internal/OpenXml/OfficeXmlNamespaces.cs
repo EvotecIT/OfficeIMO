@@ -226,7 +226,7 @@ internal static class OfficeXmlNamespaces {
         private bool _sharesNames;
         private bool _sharesUris;
 
-        internal Table() { }
+        internal Table() => _dynamicUris = new DynamicUris(8);
 
         private Table(Table source) {
             _xmlNames = source._xmlNames;
@@ -242,7 +242,7 @@ internal static class OfficeXmlNamespaces {
 
         // Only trees intern qualified names; streaming readers of small parts never allocate these.
         private QualifiedNames _xmlNames = QualifiedNames.Empty;
-        private DynamicUris _dynamicUris = new(8);
+        private DynamicUris _dynamicUris;
 
         private sealed class QualifiedNames {
             // Never filled: the first name grows it, so tables can share it.

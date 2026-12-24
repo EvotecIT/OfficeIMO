@@ -397,7 +397,7 @@ public sealed partial class OfficeFontFaceCollection {
         }
 
         HashSet<string> explicitlySelectedFaces = selection.ExplicitlySelectedFaces;
-        var runs = new List<OfficeFontFallbackRun>();
+        List<OfficeFontFallbackRun>? runs = null;
         int runStart = 0;
         int position = 0;
         string? currentFamily = null;
@@ -437,7 +437,7 @@ public sealed partial class OfficeFontFaceCollection {
             // the merged text to one less-preferred face covering the whole run.
             if (currentFamily != null && (!string.Equals(currentFamily, family, StringComparison.OrdinalIgnoreCase)
                 || !ReferenceEquals(currentFace, selectedFace))) {
-                runs.Add(new OfficeFontFallbackRun(text.Substring(runStart, position - runStart), currentFamily, selection.ResolvedFamilyNames.Contains(currentFamily)));
+                (runs ??= new List<OfficeFontFallbackRun>()).Add(new OfficeFontFallbackRun(text.Substring(runStart, position - runStart), currentFamily, selection.ResolvedFamilyNames.Contains(currentFamily)));
                 runStart = position;
             }
 
@@ -446,11 +446,16 @@ public sealed partial class OfficeFontFaceCollection {
             position += element.Length;
         }
 
-        if (position > runStart) {
-            runs.Add(new OfficeFontFallbackRun(runStart == 0 ? text : text.Substring(runStart), currentFamily ?? requestedFamilies,
-                currentFamily != null && selection.ResolvedFamilyNames.Contains(currentFamily)));
+        // The text is not empty, so its last element always leaves one run to finish.
+        var last = new OfficeFontFallbackRun(runStart == 0 ? text : text.Substring(runStart), currentFamily ?? requestedFamilies,
+            currentFamily != null && selection.ResolvedFamilyNames.Contains(currentFamily));
+        IReadOnlyList<OfficeFontFallbackRun> plan;
+        if (runs == null) {
+            plan = Array.AsReadOnly(new[] { last });
+        } else {
+            runs.Add(last);
+            plan = runs.AsReadOnly();
         }
-        IReadOnlyList<OfficeFontFallbackRun> plan = runs.AsReadOnly();
         if (cacheable) selection.Plans.TryAdd(text, plan);
         return plan;
     }
@@ -558,10 +563,9 @@ public sealed partial class OfficeFontFaceCollection {
         OfficeFontFace? face = null;
         if (!TryResolveFaceForTextCore(text, familyNames, descriptor, out face)
             && string.IsNullOrEmpty(text) && !string.IsNullOrWhiteSpace(familyNames)) {
-            foreach (OfficeFontFace candidate in ResolveFallbackCandidates(familyNames!, descriptor)) {
-                face = candidate;
-                break;
-            }
+            // Every line asks for the face of its empty strut, so this shares the remembered candidates.
+            IReadOnlyList<OfficeFontFace> candidates = GetFallbackSelection(familyNames!.Trim(), descriptor).Candidates;
+            if (candidates.Count > 0) face = candidates[0];
         }
         if (face == null) return null;
         resolvedStyle = face.Descriptor.ToStyle();

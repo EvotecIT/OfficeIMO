@@ -466,7 +466,13 @@ public sealed partial class YamlReader {
         _state = YamlParserState.DocumentContent;
     }
 
+    // Every tag that uses a handle repeats its prefix once resolved, so a short file could name gigabytes of tags.
+    private const int MaxTagPrefixLength = 4096;
+
     private void AddTagDirective(ReadOnlySpan<char> text, in YamlToken token) {
+        if (token.Extra2 - token.Extra > MaxTagPrefixLength) {
+            throw ParseError(YamlErrorCodes.InvalidDirective, "A %TAG prefix can have up to 4,096 characters.", in token);
+        }
         int b = _c.Base;
         ReadOnlySpan<char> handle = text.Slice(token.ValueStart - b, token.ValueEnd - token.ValueStart);
         for (int i = 0; i < _tagDirectiveCount; i++) {

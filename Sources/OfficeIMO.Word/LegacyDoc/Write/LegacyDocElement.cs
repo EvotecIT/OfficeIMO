@@ -442,7 +442,7 @@ namespace OfficeIMO.Word.LegacyDoc.Write {
         internal string Value { get; }
     }
 
-    /// <summary>Reads WordprocessingML simple values the way the Open XML SDK parsed them for the writer.</summary>
+    /// <summary>Reads WordprocessingML simple values for the writer.</summary>
     internal static class LegacyDocValues {
         /// <summary>An on/off value: true, 1 and on are on; false, 0 and off are off.</summary>
         internal static bool ParseOnOff(string value) => OfficeXmlViewValues.ParseOnOffStrict(value)!.Value;

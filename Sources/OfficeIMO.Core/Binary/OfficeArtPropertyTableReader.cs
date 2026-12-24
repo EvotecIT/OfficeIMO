@@ -170,6 +170,6 @@ internal static class OfficeArtPropertyTableReader {
         if (propertyId is not 0x0380 and not 0x0381 || data.Length < 2) return null;
         int evenLength = data.Length - data.Length % 2;
         string value = Encoding.Unicode.GetString(data, 0, evenLength).TrimEnd('\0');
-        return string.IsNullOrWhiteSpace(value) ? null : value;
+        return string.IsNullOrWhiteSpace(value) ? null : OfficeIMO.Core.Internal.OfficeXmlCharacters.Replace(value);
     }
 }

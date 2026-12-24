@@ -151,7 +151,8 @@ namespace OfficeIMO.Excel {
             });
         }
 
-        internal void AddImportedComments(IReadOnlyList<(int Row, int Column, string Text)> imported, string author, CancellationToken cancellationToken) {
+        /// <summary>Adds notes to cells that have none yet. Unlike <see cref="AddComment(int, int, string, string?, string?)"/>, it looks for no note to replace.</summary>
+        internal void AddImportedComments(IReadOnlyList<(int Row, int Column, string Text, string Author)> imported, CancellationToken cancellationToken) {
             if (imported.Count == 0) return;
             cancellationToken.ThrowIfCancellationRequested();
             WriteLock(() => {
@@ -159,7 +160,7 @@ namespace OfficeIMO.Excel {
                 OfficeXmlNode comments = commentsPart.Root;
                 OfficeXmlNode authors = GetOrCreateCommentAuthors(comments);
                 OfficeXmlNode list = GetOrCreateCommentList(comments);
-                uint authorId = EnsureAuthorId(authors, NormalizeAuthor(author, null));
+                var authorIds = new Dictionary<string, uint>(StringComparer.Ordinal);
                 var vmlPart = GetOrCreateCommentVmlPart();
                 var document = LoadOrCreateVmlDocument(vmlPart);
                 var root = document.Root ?? throw new InvalidDataException("Comment drawing has no root element.");
@@ -167,6 +168,10 @@ namespace OfficeIMO.Excel {
                 foreach (var item in imported) {
                     cancellationToken.ThrowIfCancellationRequested();
                     string reference = ExcelA1.CellReference(item.Row, item.Column);
+                    if (!authorIds.TryGetValue(item.Author, out uint authorId)) {
+                        authorId = EnsureAuthorId(authors, NormalizeAuthor(item.Author, null));
+                        authorIds.Add(item.Author, authorId);
+                    }
                     AppendComment(list, reference, authorId, BuildCommentText(item.Text));
                     AppendCommentVmlShape(root, item.Row, item.Column, false, null, shapeId++);
                 }

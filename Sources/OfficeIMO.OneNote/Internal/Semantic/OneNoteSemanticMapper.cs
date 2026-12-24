@@ -763,7 +763,9 @@ internal static partial class OneNoteSemanticMapper {
     private static double? ReadFloat(OneNoteRevisionStoreObject? item, uint propertyId) {
         OneNotePropertyValue? property = FindProperty(item?.PropertySet, propertyId);
         if (property == null || !property.TryGetDataBytes(out byte[] data, out int offset, out int count)) return null;
-        return count == 4 ? BitConverter.ToSingle(data, offset) : (double?)null;
+        if (count != 4) return null;
+        float value = BitConverter.ToSingle(data, offset);
+        return float.IsNaN(value) || float.IsInfinity(value) ? null : value;
     }
 
     private static IReadOnlyList<uint> ReadUInt32Array(OneNoteRevisionStoreObject? item, uint propertyId) {

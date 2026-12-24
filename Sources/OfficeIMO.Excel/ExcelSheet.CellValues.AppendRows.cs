@@ -65,17 +65,12 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            var columnNames = new string[maxColumn + 1];
-            for (int column = 1; column <= maxColumn; column++) {
-                columnNames[column] = GetColumnName(column);
-            }
-
             Dictionary<string, int>? sharedStringIndexes = null;
             bool useDirectStringCells = source.Count >= 4096 && maxColumn > 1;
             List<ExcelGridRow> pendingRows = new List<ExcelGridRow>();
             ExcelGridRow? row = null;
             int rowIndex = 0;
-            string rowReference = string.Empty;
+            int rowCells = 0;
             bool canCancel = ct.CanBeCanceled;
 
             for (int i = 0; i < source.Count; i++) {
@@ -91,18 +86,12 @@ namespace OfficeIMO.Excel {
                     }
 
                     rowIndex = item.Row;
-                    rowReference = InvariantNumberText.Get(rowIndex);
-                    row = new ExcelGridRow { RowIndex = (uint)rowIndex };
+                    row = new ExcelGridRow(rowIndex);
+                    rowCells = CountRowCells(source, i);
                 }
 
                 var (cellValue, cellType) = CoercePlainAppendValue(item.Value, ref sharedStringIndexes, useDirectStringCells);
-                string? typeToken = cellType == ExcelCellValueType.Number ? null : cellType.ToOpenXmlToken();
-                if (sheetData.UsesCompactRows && ExcelStoredCell.TryGetType(typeToken, out ExcelStoredCellType storedType)) {
-                    row!.InsertCompactCell(row.CompactCount, new ExcelStoredCell(item.Column, 0U, false, storedType, cellValue),
-                        _storedRowWidthHint);
-                } else {
-                    AppendTabularCell(row!, columnNames[item.Column] + rowReference, cellValue, cellType);
-                }
+                AppendTabularCell(row!, item.Column, cellValue, cellType, style: null, rowCells);
             }
 
             if (row != null) {
@@ -132,6 +121,13 @@ namespace OfficeIMO.Excel {
                 _headerMapCache = null;
                 _headerMapSourceA1 = null;
             }
+        }
+
+        /// <summary>How many cells the row that starts at <paramref name="first"/> has in a list ordered by row.</summary>
+        private static int CountRowCells(IReadOnlyList<(int Row, int Column, object Value)> source, int first) {
+            int end = first + 1;
+            while (end < source.Count && source[end].Row == source[first].Row) end++;
+            return end - first;
         }
 
         private bool TryGetPlainAppendLayout(

@@ -98,6 +98,7 @@ namespace OfficeIMO.Word.LegacyDoc.Model {
             var allCharacters = LegacyWord69Encoding.DecodeText(bytes.Slice(textStart, (int)storyLength), textStart,
                 charsets, contextRanges, paragraphs, styleSheet, properties.StyleFonts, properties.StyleLanguages,
                 properties.DefaultFontIndex, U16(bytes, 6), out bool unsupportedText, cancellationToken);
+            LegacyDocField.ValidateNesting(allCharacters);
             var body = new ArraySegment<LegacyDocTextCharacter>(allCharacters, 0, bodyLength);
             int endnoteStart = bodyLength + I32(bytes, 0x38) + I32(bytes, 0x3C) + I32(bytes, 0x40) + I32(bytes, 0x44);
             if (I32(bytes, 0x48) != 0 && textStart < 0x1EA) {

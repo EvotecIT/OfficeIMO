@@ -9,10 +9,7 @@ namespace OfficeIMO.Excel {
 
         internal ExcelGridCell(OfficeXmlNode markup) => Markup = markup;
 
-        internal ExcelGridCell() {
-            OfficeXmlTree tree = OfficeXmlTree.Create(new OfficeXmlNamespaces.Table(), Spreadsheet, "c", 4);
-            Markup = new OfficeXmlNode(tree, tree.Root);
-        }
+        internal ExcelGridCell() => Markup = ExcelGridMarkup.CreateDetached("c", 4);
 
         internal OfficeXmlNode Markup { get; set; }
 

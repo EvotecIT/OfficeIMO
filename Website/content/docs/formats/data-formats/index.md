@@ -1,14 +1,16 @@
 ---
-title: "CSV, YAML and TOML: cmdlets and APIs"
-description: "Read, validate and write CSV, YAML and TOML data and configuration files. Every PSWriteOffice cmdlet and .NET API for it, grouped by task."
-meta.seo_title: "CSV, YAML and TOML in PowerShell and .NET | OfficeIMO"
+title: "CSV, JSON, YAML and TOML: cmdlets and APIs"
+description: "Read, validate and write CSV, YAML and TOML data and configuration files, and check, query and patch JSON. PSWriteOffice cmdlets and .NET APIs by task."
+meta.seo_title: "CSV, JSON, YAML and TOML in PowerShell and .NET | OfficeIMO"
 packages:
   - "OfficeIMO.Csv"
+  - "OfficeIMO.Json"
   - "OfficeIMO.Yaml"
   - "OfficeIMO.Toml"
 search_terms:
-  - "CSV, YAML and TOML"
+  - "CSV, JSON, YAML and TOML"
   - "OfficeIMO.Csv"
+  - "OfficeIMO.Json"
   - "OfficeIMO.Yaml"
   - "OfficeIMO.Toml"
   - "CSV"
@@ -21,6 +23,7 @@ search_terms:
 | Package | API reference | Targets | Formats |
 | --- | --- | --- | --- |
 | `OfficeIMO.Csv` | [OfficeIMO.Csv API](/api/csv/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | CSV |
+| `OfficeIMO.Json` | [OfficeIMO.Json API](/api/json/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
 | `OfficeIMO.Yaml` | [OfficeIMO.Yaml API](/api/yaml/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
 | `OfficeIMO.Toml` | [OfficeIMO.Toml API](/api/toml/) | .NET 10, .NET Standard 2.0, .NET Framework 4.7.2 | — |
 
@@ -75,7 +78,7 @@ search_terms:
 
 ## Related
 
-- [CSV, YAML and TOML guide](/docs/data-conversions/)
+- [CSV, JSON, YAML and TOML guide](/docs/data-conversions/)
 - [CSV in PowerShell](/docs/pswriteoffice/config-data-formats/)
 - [YAML in PowerShell](/docs/pswriteoffice/config-data-formats/)
 - [TOML in PowerShell](/docs/pswriteoffice/config-data-formats/)

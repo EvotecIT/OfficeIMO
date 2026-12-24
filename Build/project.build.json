@@ -172,6 +172,7 @@
     "OfficeIMO.Rtf.Pdf": "4.0.X",
     "OfficeIMO.Toml": "4.0.X",
     "OfficeIMO.Toml.Configuration": "4.0.X",
+    "OfficeIMO.Json": "4.0.X",
     "OfficeIMO.Yaml": "4.0.X",
     "OfficeIMO.Yaml.Configuration": "4.0.X",
     "OfficeIMO.Visio": "4.0.X",

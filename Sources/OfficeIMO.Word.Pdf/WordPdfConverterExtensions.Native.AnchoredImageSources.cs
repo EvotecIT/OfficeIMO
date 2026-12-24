@@ -58,7 +58,7 @@ public static partial class WordPdfConverterExtensions {
         exclusion = null;
         unsupportedReason = null;
         OfficeXmlNode anchor = drawing.Child(WordXml.Wp, "anchor");
-        if (anchor.IsNone ||
+        if (anchor.IsNone || width <= 0D || height <= 0D ||
             !WordConverterNodes.TryReadDrawingLayout(drawing, out layout) ||
             !TryResolveNativeAnchoredImageGeometry(document, drawing, layout, section, pageSize, margins, width, height,
                 out placement)) {

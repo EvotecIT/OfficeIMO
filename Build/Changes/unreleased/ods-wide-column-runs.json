@@ -1,0 +1,9 @@
+{
+  "kind": "performance",
+  "pr": 4720,
+  "packages": [
+    "OfficeIMO.Excel.OpenDocument",
+    "OfficeIMO.Excel"
+  ],
+  "description": "Converting ODS sheets that set widths for thousands of repeated columns is much faster and no longer allocates gigabytes for a file of a few kilobytes."
+}

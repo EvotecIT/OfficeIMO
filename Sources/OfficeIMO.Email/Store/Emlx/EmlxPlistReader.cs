@@ -36,7 +36,7 @@ internal static class EmlxPlistReader {
         XDocument document;
         using (var stream = new MemoryStream(data, offset, data.Length - offset, writable: false))
         using (XmlReader reader = XmlReader.Create(stream, settings)) {
-            document = XDocument.Load(reader, LoadOptions.None);
+            document = XDocument.Load(OfficeXmlLimitingReader.Create(reader, "EMLX property list", cancellationToken), LoadOptions.None);
         }
 
         XElement? root = document.Root;

@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "pr": 4711,
+  "packages": [
+    "OfficeIMO.Html",
+    "OfficeIMO.Html.Pdf",
+    "OfficeIMO.Word.Html"
+  ],
+  "description": "Reading or converting HTML whose CSS nests brackets, rules or conditions thousands of levels deep no longer overflows the stack and ends the process. Style sheets nested more than 512 levels are refused with an `OfficeLimitExceededException`, and `@supports` and `@container` conditions nested more than 256 levels do not apply."
+}

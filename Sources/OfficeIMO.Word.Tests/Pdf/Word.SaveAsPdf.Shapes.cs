@@ -46,7 +46,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void SaveAsPdf_OfficeIMOEngine_Draws_DrawingML_Line_Preset_Across_Its_Frame() {
+        public void SaveAsPdf_OfficeIMOEngine_Draws_DrawingML_Line_Preset_Between_Its_Corners() {
             string docPath = Path.Combine(_directoryWithFiles, "PdfNativeDrawingLinePresetGeometry.docx");
             using WordDocument document = WordDocument.Create(docPath);
             WordShape line = document.AddParagraph().AddShape(OfficePresetShapeType.Line, OfficeIMO.OfficeLength.Points(80), OfficeIMO.OfficeLength.Points(24));
@@ -56,8 +56,10 @@ namespace OfficeIMO.Tests {
 
             Assert.Equal(OfficeShapeKind.Line, shape.Kind);
             Assert.Equal(2, shape.Points.Count);
-            Assert.Equal(80D, shape.Points[1].X - shape.Points[0].X, precision: 3);
-            Assert.Equal(24D, shape.Points[1].Y - shape.Points[0].Y, precision: 3);
+            // The preset runs from the top left corner of its frame to the bottom right one, as Word draws it and as
+            // OfficeShapePresets defines it. Only a frame without height gives a horizontal line.
+            Assert.Equal(new OfficePoint(0D, 0D), shape.Points[0]);
+            Assert.Equal(new OfficePoint(80D, 24D), shape.Points[1]);
         }
 
         [Fact]

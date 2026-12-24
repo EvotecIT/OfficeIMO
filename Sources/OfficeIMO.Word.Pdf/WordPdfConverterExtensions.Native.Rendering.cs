@@ -250,6 +250,7 @@ namespace OfficeIMO.Word.Pdf {
                 runningStory, nativeDefaults.RunningContentSection, inlineObjects);
             renderedFlowObject |= RenderNativeSmartArt(pdf, smartArtDrawings, objectAlign, objectSpacing);
             foreach (WordShape blockShape in blockShapes) {
+                ReportNativeLineEnds(blockShape, options);
                 if (TryAddNativeAnchoredShape(pdf, blockShape, style, paragraph.GetBodySection() ?? nativeDefaults.RunningContentSection, options))
                     continue;
                 bool renderedShape = RenderNativeShape(pdf, blockShape, spacingAfter: objectOnly ? 0D : 6D, paragraphSpacing: objectSpacing);

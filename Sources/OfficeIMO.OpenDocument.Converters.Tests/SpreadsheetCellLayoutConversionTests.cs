@@ -33,6 +33,42 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         Assert.DoesNotContain(result.Report.Mappings, mapping => mapping.Feature == "blank-cell-tail-styles");
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RepeatedColumnRunsKeepTheirWidthAcrossTheWholeSheet(bool hidden) {
+        // A column limit stops the converter from using one default width, so the wide run is written column by column.
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Layout");
+        sheet.Column(0).Width = OfficeLength.Centimeters(1);
+        sheet.Column(1).Width = OfficeLength.Centimeters(4);
+        sheet.Column(1).Hidden = hidden;
+        XElement wide = sheet.Element.Elements(OdfNamespaces.Table + "table-column").Last();
+        wide.SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", 16_382);
+        source.MarkPartDirty("content.xml");
+
+        using ExcelDocument output = source.ConvertToExcelWithEvidence(new OdsExcelExportOptions { MaxColumns = 16_383 }).Value;
+
+        IReadOnlyList<ExcelColumnInfo> columns = output.Sheets.Single().GetColumnDefinitions();
+        ExcelColumnInfo last = Assert.Single(columns, column => column.EndIndex == 16_383);
+        ExcelColumnInfo second = Assert.Single(columns, column => column.StartIndex <= 2 && column.EndIndex >= 2);
+        Assert.Equal(second.Width, last.Width);
+        Assert.Equal(hidden, last.Hidden);
+    }
+
+    [Fact]
+    public void ZeroWidthColumnDoesNotTakeTheDefaultWidth() {
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Layout");
+        sheet.Column(0).Width = OfficeLength.Centimeters(1);
+        sheet.Column(1).Width = OfficeLength.Zero;
+
+        using ExcelDocument output = source.ConvertToExcelWithEvidence().Value;
+
+        ExcelColumnInfo column = Assert.Single(output.Sheets.Single().GetColumnDefinitions(), item => item.StartIndex <= 2 && item.EndIndex >= 2);
+        Assert.Null(column.Width);
+    }
+
     [Fact]
     public void RepeatedHiddenRowsRespectIndividualLayoutBudget() {
         OdsDocument source = OdsDocument.Create();
@@ -274,22 +310,43 @@ public sealed class SpreadsheetCellLayoutConversionTests {
             }));
     }
 
-    [Fact]
-    public void RepeatedRowsRetainInheritedBlankStyleLossCount() {
+    // The long cells use up the text budget for copies after about 2,000 rows.
+    [Theory]
+    [InlineData(5, 128)]
+    [InlineData(32_000, 4_000)]
+    public void RepeatedRowsRetainInheritedBlankStyleLossCount(int characters, int rows) {
         OdsDocument source = OdsDocument.Create();
         OdfStyle style = source.Styles.CreateNamed("BlankLayout", OdfStyleFamily.TableCell);
         style.BackgroundColor = OfficeColor.Parse("#FFCC00");
         OdsSheet sheet = source.AddSheet("Layout");
         sheet.Column(1).DefaultCellStyleName = style.Name;
-        sheet.Cell(0, 0).Text("Value");
+        sheet.Cell(0, 0).Text(new string('x', characters));
         sheet.Cell(0, 1);
         sheet.Element.Elements(OdfNamespaces.Table + "table-row").Single()
-            .SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", "128");
+            .SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", rows);
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
         Assert.Contains(conversion.Report.ForFeature("blank-cell-styles"), mapping =>
-            mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 128);
+            mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == rows);
+    }
+
+    [Fact]
+    public void NoteWithoutTextIsReportedAsNotConverted() {
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Notes");
+        sheet.Cell(0, 0).Text("Value");
+        sheet.Cell(0, 0).AddAnnotation("", creator: "Alice");
+        sheet.Cell(0, 1).Text("Value").AddAnnotation("Kept", creator: "Alice");
+        sheet.Element.Elements(OdfNamespaces.Table + "table-row").Single()
+            .SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", "2");
+
+        OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
+        using ExcelDocument target = conversion.Value;
+
+        Assert.Contains(conversion.Report.ForFeature("comments"), mapping => mapping.Count == 2);
+        Assert.Contains(conversion.Report.ForFeature("source-annotations"), mapping =>
+            mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
     }
 
     [Fact]
@@ -464,5 +521,96 @@ public sealed class SpreadsheetCellLayoutConversionTests {
             new OdsExcelExportOptions {
                 LossPolicy = OfficeLossPolicy.Fail
             }));
+    }
+
+    [Fact]
+    public void RepeatedLongCellsStopAtTheSharedTextBudget() {
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Data");
+        sheet.Cell(0, 0).Text(new string('x', 32_000));
+        source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-row").First()
+            .SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 4000);
+        source.Package.MarkXmlDirty("content.xml");
+
+        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
+        using ExcelDocument output = result.Value;
+
+        // The first row, then 64 million characters of copies.
+        Assert.Equal(2001, Assert.Single(output.Inspect().Worksheets).Cells.Count);
+        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "expansion-limits");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RepeatedRowsKeepTheirShortCellsAndTheRowsAfterThemOnceLongCopiesAreDropped(bool withShortCell) {
+        const int longCells = 100;
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Data");
+        for (int column = 0; column < longCells; column++)
+            sheet.Cell(0, column).Text(new string((char)('a' + column % 26), 32_000));
+        if (withShortCell) sheet.Cell(0, longCells).Text("s");
+        sheet.Cell(1, 0).Text("after");
+        source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-row").First()
+            .SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 1_000);
+        source.Package.MarkXmlDirty("content.xml");
+
+        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
+        using ExcelDocument output = result.Value;
+
+        var cells = Assert.Single(output.Inspect().Worksheets).Cells;
+        Assert.Equal(withShortCell ? 1_000 : 0, cells.Count(cell => cell.Column == longCells + 1));
+        // The first row of long cells, then no more than 64 million characters of copies.
+        Assert.InRange(cells.Count(cell => cell.Column <= longCells), longCells + 1_900, longCells + 2_001);
+        Assert.Contains(cells, cell => cell.Row == 1_001 && cell.Column == 1);
+        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "expansion-limits");
+    }
+
+    [Fact]
+    public void RepeatedCellSplitByColumnDefaultStylesSharesOneFirstCopy() {
+        const int columns = 4_000;
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Data");
+        sheet.Cell(0, 0).Text(new string('x', 32_000));
+        XElement content = source.GetXml("content.xml").Root!;
+        content.Descendants(OdfNamespaces.Table + "table-cell").First()
+            .SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", columns);
+        XElement table = content.Descendants(OdfNamespaces.Table + "table").Single();
+        table.Elements(OdfNamespaces.Table + "table-column").Remove();
+        table.AddFirst(Enumerable.Range(0, columns).Select(column => new XElement(OdfNamespaces.Table + "table-column",
+            new XAttribute(OdfNamespaces.Table + "default-cell-style-name", column % 2 == 0 ? "Even" : "Odd"))));
+        source.Package.MarkXmlDirty("content.xml");
+        Assert.Equal(columns, source.Sheets[0].GetRowRuns()[0].CellRuns.Count);
+
+        using ExcelDocument output = source.ConvertToExcelWithEvidence().Value;
+
+        // The first copy, then 64 million characters of copies.
+        Assert.Equal(2001, Assert.Single(output.Inspect().Worksheets).Cells.Count);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void HiddenStringValuesAndNoteNamesCountTowardsTheRepeatBudget(bool note) {
+        string text = new string('x', 32_000);
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Data");
+        sheet.Cell(0, 0).Text("v");
+        if (note) sheet.Cell(0, 0).AddAnnotation("n", name: text);
+        source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-row").First()
+            .SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", 4_000);
+        if (!note) {
+            XElement cell = source.GetXml("content.xml").Descendants(OdfNamespaces.Table + "table-cell").First();
+            cell.SetAttributeValue(OdfNamespaces.Office + "value-type", "string");
+            cell.SetAttributeValue(OdfNamespaces.Office + "string-value", text);
+            cell.Elements(OdfNamespaces.Text + "p").Remove();
+        }
+        source.Package.MarkXmlDirty("content.xml");
+
+        OdfConversionResult<ExcelDocument> result = source.ConvertToExcelWithEvidence();
+        using ExcelDocument output = result.Value;
+
+        Assert.InRange(Assert.Single(output.Inspect().Worksheets).Cells.Count, 1_900, 2_001);
+        Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "expansion-limits");
     }
 }
