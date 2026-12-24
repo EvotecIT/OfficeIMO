@@ -66,8 +66,28 @@ public class PdfDamagedDocumentTests {
     [InlineData(null, "warning")] // Every page is there, only the count is wrong.
     public void ComparisonsRefuseABranchThatLostItsPagesButNotAWrongCount(string? branch, string expected) {
         byte[] whole = Build(2), changed = Build(2, branch: branch, count: branch is null ? 5 : 2);
-        PdfDocument left = PdfDocument.Load(whole), right = PdfDocument.Load(changed);
 
+        AssertComparison(whole, changed, expected);
+    }
+
+    // The two pages name their parent, so they are found even when no /Kids array leads to them.
+    [Theory]
+    [InlineData("/Count 2 /Kids [8 0 R]", "<< /Type /Pages /Parent 2 0 R /Count 2 >>", "warning")]
+    [InlineData("/Count 2 /Kids [8 0 R]", "<< /Type /Pages /Parent 2 0 R /Count 3 >>", "missing")]
+    [InlineData("/Count 2", "null", "warning")]
+    [InlineData("/Count 3", "null", "missing")]
+    [InlineData("/Count 8 0 R", "2", "warning")]
+    [InlineData("/Count 8 0 R", "3", "missing")]
+    [InlineData("", "null", "warning")]
+    public void ComparisonsCountPagesFoundWithoutKidsBeforeCallingThemLost(string root, string last, string expected) {
+        string parent = root.Contains("Kids", StringComparison.Ordinal) ? "/Parent 8 0 R" : "/Parent 2 0 R";
+        byte[] changed = Build(2, branch: last, root: "<< /Type /Pages " + root + " >>", parent: parent);
+
+        AssertComparison(Build(2), changed, expected);
+    }
+
+    private static void AssertComparison(byte[] whole, byte[] changed, string expected) {
+        PdfDocument left = PdfDocument.Load(whole), right = PdfDocument.Load(changed);
         if (expected == "missing") {
             Assert.Contains("missing from it", Assert.Throws<OfficeInvalidFileException>(() => left.Proof.CompareVisual(right)).Message, StringComparison.Ordinal);
             Assert.Throws<OfficeInvalidFileException>(() => PdfTextRedline.Compare(left, right));
@@ -111,16 +131,16 @@ public class PdfDamagedDocumentTests {
         Assert.Empty(PdfDocument.Load(whole).Proof.CompareVisual(PdfDocument.Load(whole)).InputWarnings);
     }
 
-    private static byte[] Build(int pages, string version = "1.7", string? catalogVersion = null, string page = "", int? startXref = null, string? branch = null, int? count = null) {
+    private static byte[] Build(int pages, string version = "1.7", string? catalogVersion = null, string page = "", int? startXref = null, string? branch = null, int? count = null, string? root = null, string parent = "/Parent 2 0 R") {
         var objects = new List<string> {
             "<< /Type /Catalog /Pages 2 0 R" + (catalogVersion is null ? "" : " /Version /" + catalogVersion) + " >>",
-            "<< /Type /Pages /Kids [" + string.Join(" ", Enumerable.Range(0, pages).Select(index => 4 + index * 2 + " 0 R")) +
+            root ?? "<< /Type /Pages /Kids [" + string.Join(" ", Enumerable.Range(0, pages).Select(index => 4 + index * 2 + " 0 R")) +
                 (branch is null ? "" : " " + (4 + pages * 2) + " 0 R") + "] /Count " + (count ?? pages) + " >>",
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
         };
         for (int index = 0; index < pages; index++) {
             string content = "BT /F1 18 Tf 20 100 Td (Page number " + (index + 1) + " with words) Tj ET";
-            objects.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents " + (5 + index * 2) + " 0 R /Resources << /Font << /F1 3 0 R >> >>" + page + " >>");
+            objects.Add("<< /Type /Page " + parent + " /MediaBox [0 0 300 200] /Contents " + (5 + index * 2) + " 0 R /Resources << /Font << /F1 3 0 R >> >>" + page + " >>");
             objects.Add("<< /Length " + content.Length + " >>\nstream\n" + content + "\nendstream");
         }
         if (branch is not null) objects.Add(branch);

@@ -37,24 +37,54 @@ internal static class PdfSemanticRepairDiagnostics {
     }
 
     private static void RepairPageTree(Dictionary<int, PdfIndirectObject> objects, PdfDictionary root, IReadOnlyList<PdfReadPage> pages, PdfLoadOptions options, List<PdfRepairDiagnostic> diagnostics, System.Threading.CancellationToken cancellationToken) {
-        int declared = (int)(root.Get<PdfNumber>("Count")?.Value ?? -1);
+        double? declared = ReadPageCount(objects, root);
         if (declared != pages.Count) {
-            AddDefect(options, diagnostics, "incorrect-page-tree-count", "The page-tree root declares /Count " + declared + " but traversal found " + pages.Count + " page(s); lenient loading rebuilt /Count from reachable leaves.", FindObjectNumber(objects, root, cancellationToken), recovered: true);
+            AddDefect(options, diagnostics, "incorrect-page-tree-count", "The page-tree root declares " + (declared.HasValue ? "/Count " + declared.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) : "no readable /Count") + " but traversal found " + pages.Count + " page(s); lenient loading rebuilt /Count from reachable leaves.", FindObjectNumber(objects, root, cancellationToken), recovered: true);
             root.Items["Count"] = new PdfNumber(pages.Count);
         }
 
         if (ResolveArray(objects, root.Items.TryGetValue("Kids", out PdfObject? kidsObject) ? kidsObject : null) is not PdfArray kids) {
-            AddDefect(options, diagnostics, "missing-page-tree-kids", "The page-tree root has no readable /Kids array; lenient loading retained pages recovered through parent-chain discovery.", FindObjectNumber(objects, root, cancellationToken), recovered: pages.Count > 0 && declared <= pages.Count);
+            AddDefect(options, diagnostics, "missing-page-tree-kids", "The page-tree root has no readable /Kids array; lenient loading retained pages recovered through parent-chain discovery.", FindObjectNumber(objects, root, cancellationToken), recovered: pages.Count > 0)
+                .SetMissingPages(declared, pages.Count);
             return;
         }
 
         var visited = new HashSet<PdfDictionary>();
-        RepairPageNode(objects, root, kids, options, diagnostics, visited, 1, cancellationToken);
+        var incomplete = new List<(PdfDictionary Node, double? Declared, PdfRepairDiagnostic Diagnostic)>();
+        Dictionary<PdfDictionary, (int Pages, int LastPage)>? found = null;
+        RepairPageNode(objects, root, kids, declared, pages, options, diagnostics, visited, incomplete, ref found, 1, cancellationToken);
+        if (incomplete.Count == 0) return;
+        // The walk restored missing /Parent references, so the pages are counted again.
+        found = CountPagesByBranch(objects, pages, options, cancellationToken);
+        foreach ((PdfDictionary node, double? nodeDeclared, PdfRepairDiagnostic diagnostic) in incomplete)
+            diagnostic.SetMissingPages(nodeDeclared, ReferenceEquals(node, root) ? pages.Count : found.TryGetValue(node, out var count) ? count.Pages : 0);
     }
 
-    private static void RepairPageNode(Dictionary<int, PdfIndirectObject> objects, PdfDictionary parent, PdfArray kids, PdfLoadOptions options, List<PdfRepairDiagnostic> diagnostics, HashSet<PdfDictionary> visited, int depth, System.Threading.CancellationToken cancellationToken) {
+    private static double? ReadPageCount(Dictionary<int, PdfIndirectObject> objects, PdfDictionary node) =>
+        (node.Items.TryGetValue("Count", out PdfObject? count) ? PdfObjectLookup.Resolve(objects, count) as PdfNumber : null)?.Value;
+
+    /// <summary>Counts the pages that were read below each page-tree node, following their /Parent references.</summary>
+    private static Dictionary<PdfDictionary, (int Pages, int LastPage)> CountPagesByBranch(Dictionary<int, PdfIndirectObject> objects, IReadOnlyList<PdfReadPage> pages, PdfLoadOptions options, System.Threading.CancellationToken cancellationToken) {
+        var counts = new Dictionary<PdfDictionary, (int Pages, int LastPage)>();
+        for (int index = 0; index < pages.Count; index++) {
+            cancellationToken.ThrowIfCancellationRequested();
+            PdfDictionary? node = objects.TryGetValue(pages[index].ObjectNumber, out PdfIndirectObject? page) ? page.Value as PdfDictionary : null;
+            for (int depth = 0; node is not null && depth < options.Limits.MaxPageTreeDepth; depth++) {
+                node = ResolveDictionary(objects, node.Items.TryGetValue("Parent", out PdfObject? parent) ? parent : null);
+                if (node is null) break;
+                (int Pages, int LastPage) count = counts.TryGetValue(node, out var known) ? known : (0, -1);
+                if (count.LastPage == index) break; // The /Parent references form a loop.
+                counts[node] = (count.Pages + 1, index);
+            }
+        }
+        return counts;
+    }
+
+    private static void RepairPageNode(Dictionary<int, PdfIndirectObject> objects, PdfDictionary parent, PdfArray kids, double? declared, IReadOnlyList<PdfReadPage> pages, PdfLoadOptions options, List<PdfRepairDiagnostic> diagnostics, HashSet<PdfDictionary> visited,
+        List<(PdfDictionary Node, double? Declared, PdfRepairDiagnostic Diagnostic)> incomplete, ref Dictionary<PdfDictionary, (int Pages, int LastPage)>? found, int depth, System.Threading.CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         if (depth > options.Limits.MaxPageTreeDepth || !visited.Add(parent)) return;
+        PdfRepairDiagnostic? unusable = null;
         for (int index = kids.Items.Count - 1; index >= 0; index--) {
             cancellationToken.ThrowIfCancellationRequested();
             PdfObject kidObject = kids.Items[index];
@@ -63,7 +93,7 @@ internal static class PdfSemanticRepairDiagnostics {
             PdfDictionary? kid = ResolveDictionary(objects, kidObject);
             if (kid is null) {
                 int? objectNumber = kidObject is PdfReference reference ? reference.ObjectNumber : null;
-                AddDefect(options, diagnostics, "invalid-page-tree-kid", "A page-tree /Kids entry does not resolve to a dictionary; lenient loading removed the unusable entry.", objectNumber, recovered: true);
+                unusable = AddDefect(options, diagnostics, "invalid-page-tree-kid", "A page-tree /Kids entry does not resolve to a dictionary; lenient loading removed the unusable entry.", objectNumber, recovered: true);
                 kids.Items.RemoveAt(index);
                 continue;
             }
@@ -77,16 +107,22 @@ internal static class PdfSemanticRepairDiagnostics {
             }
 
             if (ResolveArray(objects, kid.Items.TryGetValue("Kids", out PdfObject? nestedKidsObject) ? nestedKidsObject : null) is PdfArray nestedKids) {
-                RepairPageNode(objects, kid, nestedKids, options, diagnostics, visited, depth + 1, cancellationToken);
+                RepairPageNode(objects, kid, nestedKids, ReadPageCount(objects, kid), pages, options, diagnostics, visited, incomplete, ref found, depth + 1, cancellationToken);
             } else if (kid.Get<PdfName>("Type")?.Name == "Pages") {
-                // An empty branch loses nothing. Without a /Count it stays unknown whether pages are gone.
-                double? promised = (kid.Items.TryGetValue("Count", out PdfObject? count) ? PdfObjectLookup.Resolve(objects, count) as PdfNumber : null)?.Value;
-                if (promised <= 0) continue;
-                if (promised is null) AddDefect(options, diagnostics, "missing-page-tree-kids", "A page-tree branch has no readable /Kids array or /Count; lenient loading removed the branch.", FindObjectNumber(objects, kid, cancellationToken), recovered: true);
-                else AddDefect(options, diagnostics, "invalid-page-tree-kid", "A page-tree branch declares pages but has no readable /Kids array; lenient loading removed the branch.", FindObjectNumber(objects, kid, cancellationToken), recovered: true);
-                kids.Items.RemoveAt(index);
+                double? branchDeclared = ReadPageCount(objects, kid);
+                if (branchDeclared <= 0) continue; // An empty branch loses nothing.
+                // Pages without a way down to them can still have been found through their /Parent references.
+                found ??= CountPagesByBranch(objects, pages, options, cancellationToken);
+                int branchPages = found.TryGetValue(kid, out var count) ? count.Pages : 0;
+                AddDefect(options, diagnostics, "missing-page-tree-kids", branchPages > 0
+                        ? "A page-tree branch has no readable /Kids array; lenient loading retained pages recovered through parent-chain discovery."
+                        : "A page-tree branch has no readable /Kids array and none of its pages were found; lenient loading removed the branch.",
+                    kidObject is PdfReference branchReference ? branchReference.ObjectNumber : FindObjectNumber(objects, kid, cancellationToken), recovered: true)
+                    .SetMissingPages(branchDeclared, branchPages);
+                if (branchPages == 0) kids.Items.RemoveAt(index);
             }
         }
+        if (unusable is not null) incomplete.Add((parent, declared, unusable));
     }
 
     private static void ValidateNameTrees(Dictionary<int, PdfIndirectObject> objects, PdfDictionary catalog, IReadOnlyList<PdfReadPage> pages, PdfLoadOptions options, List<PdfRepairDiagnostic> diagnostics, System.Threading.CancellationToken cancellationToken) {
@@ -268,9 +304,11 @@ internal static class PdfSemanticRepairDiagnostics {
         }
     }
 
-    private static void AddDefect(PdfLoadOptions options, List<PdfRepairDiagnostic> diagnostics, string code, string message, int? objectNumber, bool recovered) {
+    private static PdfRepairDiagnostic AddDefect(PdfLoadOptions options, List<PdfRepairDiagnostic> diagnostics, string code, string message, int? objectNumber, bool recovered) {
         if (options.ParsingMode == PdfParsingMode.Strict) throw PdfInvalidFile.Create(code, message, objectNumber);
-        diagnostics.Add(new PdfRepairDiagnostic(code, message, objectNumber, recovered ? PdfRepairDisposition.Recovered : PdfRepairDisposition.DetectedOnly));
+        var diagnostic = new PdfRepairDiagnostic(code, message, objectNumber, recovered ? PdfRepairDisposition.Recovered : PdfRepairDisposition.DetectedOnly);
+        diagnostics.Add(diagnostic);
+        return diagnostic;
     }
 
     private static bool ResolvesTo(Dictionary<int, PdfIndirectObject> objects, PdfObject value, PdfDictionary expected) => ReferenceEquals(PdfObjectLookup.Resolve(objects, value), expected);
