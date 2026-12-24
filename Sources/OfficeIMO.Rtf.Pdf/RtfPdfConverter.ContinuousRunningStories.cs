@@ -59,8 +59,8 @@ internal static partial class RtfPdfConverter {
         if (GetRunningStoryDistance(previousSetup.HeaderDistanceTwips) != GetRunningStoryDistance(requestedSetup.HeaderDistanceTwips) ||
             GetRunningStoryDistance(previousSetup.FooterDistanceTwips) != GetRunningStoryDistance(requestedSetup.FooterDistanceTwips)) return false;
 
-        IReadOnlyList<RtfHeaderFooter> previousStories = document.GetEffectiveHeaderFooters(previousSection);
-        IReadOnlyList<RtfHeaderFooter> requestedStories = document.GetEffectiveHeaderFooters(section);
+        IReadOnlyList<RtfHeaderFooter> previousStories = options.GetEffectiveHeaderFooters(document, previousSection);
+        IReadOnlyList<RtfHeaderFooter> requestedStories = options.GetEffectiveHeaderFooters(document, section);
         RtfHeaderFooter? previousHeader = GetDefaultHeaderFooter(previousStories, isFooter: false);
         RtfHeaderFooter? requestedHeader = GetDefaultHeaderFooter(requestedStories, isFooter: false);
         RtfHeaderFooter? previousFooter = GetDefaultHeaderFooter(previousStories, isFooter: true);

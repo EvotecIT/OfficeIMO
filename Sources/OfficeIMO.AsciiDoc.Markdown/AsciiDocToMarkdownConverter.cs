@@ -19,14 +19,15 @@ internal static class AsciiDocToMarkdownConverter {
                 .SelectMany(static item => item.AttachedBlocks));
         AddFrontMatter(document, markdown, options, diagnostics);
 
-        foreach (AsciiDocBlockContext context in document.GetBlockContexts(null, true, options.MaxBlockNestingDepth)) {
+        AsciiDocDocumentAttributes initial = AsciiDocDocumentAttributes.Create().WithExpansionBudget();
+        foreach (AsciiDocBlockContext context in document.GetBlockContextsFromSnapshot(initial, true, options.MaxBlockNestingDepth)) {
             cancellationToken.ThrowIfCancellationRequested();
             AsciiDocBlock block = context.Block;
             if (attachedBlocks.Contains(block)) continue;
             AddBlock(markdown, block, context.Attributes, options, diagnostics);
         }
 
-        AddFootnotes(markdown, options, diagnostics);
+        AddFootnotes(markdown, initial.Budget, options, diagnostics);
         cancellationToken.ThrowIfCancellationRequested();
         return new AsciiDocToMarkdownResult(markdown, diagnostics);
     }
@@ -38,20 +39,21 @@ internal static class AsciiDocToMarkdownConverter {
         ArgumentNullException.ThrowIfNull(block);
         ArgumentNullException.ThrowIfNull(attributes);
         options = AsciiDocMarkdownExportOptions.CreateEffective(options);
+        attributes = attributes.WithExpansionBudget();
         options = options.WithReferences(options.References ?? AsciiDocReferenceCatalog.CreateForBlock(block, attributes, options.MaxBlockNestingDepth));
         var markdown = MarkdownDocument.Create();
         var diagnostics = new List<AsciiDocMarkdownConversionDiagnostic>();
         AddBlock(markdown, block, attributes, options, diagnostics);
-        AddFootnotes(markdown, options, diagnostics);
+        AddFootnotes(markdown, attributes.Budget, options, diagnostics);
         return new AsciiDocToMarkdownResult(markdown, diagnostics);
     }
 
-    private static void AddFootnotes(MarkdownDocument markdown, AsciiDocMarkdownExportOptions options, List<AsciiDocMarkdownConversionDiagnostic> diagnostics) {
+    private static void AddFootnotes(MarkdownDocument markdown, AsciiDocExpansionBudget? budget, AsciiDocMarkdownExportOptions options, List<AsciiDocMarkdownConversionDiagnostic> diagnostics) {
         if (options.References == null) return;
         foreach (var definition in options.References.Footnotes) {
             if (!options.UsedFootnotes.Contains(definition.Key)) continue;
             var context = options.References.GetFootnoteContext(definition.Value);
-            InlineSequence content = AsciiDocInlineToMarkdownConverter.Convert(definition.Value.Inlines, context.Attributes, options, diagnostics, context.Owner);
+            InlineSequence content = AsciiDocInlineToMarkdownConverter.Convert(definition.Value.Inlines, context.Attributes.WithBudget(budget), options, diagnostics, context.Owner);
             markdown.Add(new FootnoteDefinitionBlock(definition.Key, new IMarkdownBlock[] { new ParagraphBlock(content) }));
         }
         foreach (AsciiDocReferenceDiagnostic diagnostic in options.References.Diagnostics)
@@ -134,7 +136,7 @@ internal static class AsciiDocToMarkdownConverter {
         }
 
         var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-        AsciiDocDocumentAttributes current = AsciiDocDocumentAttributes.Create();
+        AsciiDocDocumentAttributes current = AsciiDocDocumentAttributes.Create().WithExpansionBudget();
         for (int index = 0; index < attributes.Length; index++) {
             AsciiDocAttributeEntry attribute = attributes[index];
             current = current.Apply(attribute, expandReferences: true);

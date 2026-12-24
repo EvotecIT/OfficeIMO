@@ -7,6 +7,20 @@ public class XmlContracts {
     internal static string Wrap(string content) => "<Project xmlns=\"" + Ns + "\">" + content + "</Project>";
     internal static string TaskXml(string content = "", int uid = 7) => "<Tasks><Task><UID>" + uid + "</UID><ID>42</ID><Name>Original</Name><OutlineLevel>1</OutlineLevel>" + content + "</Task></Tasks>";
 
+    [Fact]
+    public void RepeatedTaskRecordsKeepTheirOrderAndPlaceInTheSavedFile() {
+        ProjectDocument document = ProjectDocument.Parse(Wrap(TaskXml().Replace("<ID>42</ID>", "<ID>1</ID>")));
+        for (int index = 1; index <= 3; index++) {
+            var value = document.Tasks[0].CustomFields.Add();
+            value.FieldId = (188743730 + index).ToString();
+            value.Value = "v" + index;
+        }
+
+        XElement task = XDocument.Parse(document.ToXml()).Root!.Element(XName.Get("Tasks", Ns))!.Elements().Last();
+
+        Assert.Equal(new[] { "v1", "v2", "v3" }, task.Elements(XName.Get("ExtendedAttribute", Ns)).Select(item => item.Element(XName.Get("Value", Ns))!.Value));
+    }
+
     [Theory]
     [InlineData("<Baseline><Number>0</Number></Baseline>")]
     [InlineData("<ExtendedAttribute><FieldID>188743731</FieldID><Value>value</Value></ExtendedAttribute>")]
