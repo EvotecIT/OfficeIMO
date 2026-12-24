@@ -48,7 +48,7 @@ internal static partial class PdfMerger {
                 action += " The flattened text leaves out characters no installed font shows: " +
                     string.Join(", ", undrawnText.Select(static diagnostic => diagnostic.CodePoint).Distinct()) + ".";
             }
-            decisions.Add(new PdfMergeDecision("SourceAnnotations", PdfMergeStructureMode.Combine, action, droppedCount: undrawnText?.Count ?? 0));
+            decisions.Add(new PdfMergeDecision("SourceAnnotations", PdfMergeStructureMode.Combine, action, droppedCount: undrawnText?.Sum(static diagnostic => diagnostic.OccurrenceCount) ?? 0));
         }
         if (options?.ResizePages != null) decisions.Add(new PdfMergeDecision("PageSizeNormalization", PdfMergeStructureMode.Combine, "Normalized every source page through the requested resize mode before import."));
 

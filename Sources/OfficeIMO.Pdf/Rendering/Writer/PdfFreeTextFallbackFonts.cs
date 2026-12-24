@@ -31,9 +31,17 @@ internal sealed class PdfFreeTextFallbackFonts {
             keepDocumentFamily: true).EmbeddedFontFallbacksSnapshot;
         if (configured.Count == 0) return;
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        _fonts = new PdfEmbeddedFontFallbackSet(configured
-            .Concat(_fonts?.Candidates ?? Array.Empty<PdfEmbeddedFontFallbackCandidate>())
-            .Where(candidate => names.Add(candidate.FontName.Trim())));
+        var candidates = new List<PdfEmbeddedFontFallbackCandidate>();
+        foreach (PdfEmbeddedFontFallbackCandidate candidate in configured) {
+            // Configured candidates may share a name and still cover different characters.
+            string name = candidate.FontName.Trim(), unique = name;
+            for (int suffix = 2; !names.Add(unique); suffix++) unique = name + " " + suffix.ToString(CultureInfo.InvariantCulture);
+            candidates.Add(unique == name ? candidate : candidate.WithRegisteredFamilyName(unique));
+        }
+        foreach (PdfEmbeddedFontFallbackCandidate installed in _fonts?.Candidates ?? Array.Empty<PdfEmbeddedFontFallbackCandidate>()) {
+            if (names.Add(installed.FontName.Trim())) candidates.Add(installed);
+        }
+        _fonts = new PdfEmbeddedFontFallbackSet(candidates);
     }
 
     /// <summary>Returns the fonts for <paramref name="runs"/>, or null when the standard faces show all of it.</summary>
@@ -53,11 +61,19 @@ internal sealed class PdfFreeTextFallbackFonts {
     /// <summary>The characters left out of the appearance because no installed font can show them.</summary>
     internal IReadOnlyList<PdfTextEncodingDiagnostic> CreateDiagnostics() {
         var diagnostics = new List<PdfTextEncodingDiagnostic>(_undrawn.Count);
+        if (_undrawn.Count == 0) return diagnostics;
+        // Lines are laid out again when they are reordered, so occurrences are counted in the text itself.
+        var occurrences = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (string element in OfficeTextElements.Enumerate(_sourceText)) {
+            if (_undrawn.Contains(element)) occurrences[element] = occurrences.TryGetValue(element, out int count) ? count + 1 : 1;
+        }
         foreach (string text in _undrawn) {
             int scalar = char.IsHighSurrogate(text[0]) && text.Length > 1 && char.IsLowSurrogate(text[1]) ? char.ConvertToUtf32(text[0], text[1]) : text[0];
             diagnostics.Add(new PdfTextEncodingDiagnostic(_source, Math.Max(0, _sourceText.IndexOf(text, StringComparison.Ordinal)),
                 "U+" + scalar.ToString("X4", CultureInfo.InvariantCulture), text, isControlCharacter: false,
-                "the installed fonts", "It was left out of the appearance. Install a font that covers it."));
+                "the installed fonts", "It was left out of the appearance. Install a font that covers it.") {
+                OccurrenceCount = occurrences.TryGetValue(text, out int occurrenceCount) ? occurrenceCount : 1
+            });
         }
         diagnostics.Sort(static (left, right) => left.Index.CompareTo(right.Index));
         return diagnostics;

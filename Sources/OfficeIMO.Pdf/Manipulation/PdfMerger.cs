@@ -474,7 +474,7 @@ internal static partial class PdfMerger {
         PdfMergeOptions? options,
         PdfLoadOptions? readOptions,
         List<PdfTextEncodingDiagnostic> undrawnText,
-        out PdfLoadOptions preparedReadOptions, CancellationToken cancellationToken) {
+        out PdfLoadOptions preparedReadOptions, CancellationToken cancellationToken, IReadOnlyCollection<int>? reportedPages = null) {
         preparedReadOptions = PdfLoadOptions.Resolve(readOptions);
         if (options is null) {
             return source;
@@ -482,7 +482,7 @@ internal static partial class PdfMerger {
 
         if (options.FlattenVisualAnnotations) {
             byte[] input = source;
-            source = PdfAnnotationFlattener.FlattenVisualAnnotations(input, new PdfAnnotationFlattenOptions { CancellationToken = cancellationToken }, preparedReadOptions, out PdfGeneratedOutputGrowth growth, out _, out _, undrawnText);
+            source = PdfAnnotationFlattener.FlattenVisualAnnotations(input, new PdfAnnotationFlattenOptions { CancellationToken = cancellationToken, ReportedPages = reportedPages }, preparedReadOptions, out PdfGeneratedOutputGrowth growth, out _, out _, undrawnText);
             preparedReadOptions = PdfLoadOptions.ForGeneratedOutput(preparedReadOptions, input, source, growth);
         }
 

@@ -57,21 +57,25 @@ public sealed class PdfFreeTextFallbackFontTests {
 
     [Fact]
     public void FlatteningDuringOtherOperationsReportsWhatNoFontShows() {
-        byte[] source = BuildFreeTextPdf("plain \u0378");
+        byte[] source = BuildFreeTextPdf("plain \u0378 \u0378");
+        byte[] withCleanFirstPage = PdfPageImporter.AppendPages(BuildFreeTextPdf("clean"), source);
 
         PdfDocument flattened = PdfDocument.Load(source);
         flattened.FlattenVisualAnnotations();
         PdfDocument imported = PdfDocument.Load(BuildFreeTextPdf("target"));
         imported.Pages.Append(source, OfficePageSelector.From(1), new PdfPageImportOptions { FlattenVisualAnnotations = true });
+        PdfDocument importedClean = PdfDocument.Load(BuildFreeTextPdf("target"));
+        importedClean.Pages.Append(withCleanFirstPage, OfficePageSelector.From(1), new PdfPageImportOptions { FlattenVisualAnnotations = true });
         PdfMergeReport? merge = null;
         PdfDocument.Load(source).Append(PdfDocument.Load(source),
             new PdfMergeOptions { FlattenVisualAnnotations = true, OnReport = value => merge = value });
 
         Assert.Contains(Undrawable, Assert.Single(flattened.Pipeline.Steps.Last().Diagnostics), StringComparison.Ordinal);
         Assert.Contains(Undrawable, Assert.Single(imported.Pipeline.Steps.Last().Diagnostics), StringComparison.Ordinal);
+        Assert.Empty(importedClean.Pipeline.Steps.Last().Diagnostics);
         PdfMergeDecision decision = Assert.Single(merge!.Decisions, item => item.Structure == "SourceAnnotations");
         Assert.Contains(Undrawable, decision.Action, StringComparison.Ordinal);
-        Assert.Equal(2, decision.DroppedCount);
+        Assert.Equal(4, decision.DroppedCount);
     }
 
     [Fact]

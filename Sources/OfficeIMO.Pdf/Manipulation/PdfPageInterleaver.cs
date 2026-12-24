@@ -162,7 +162,7 @@ internal static partial class PdfMerger {
             if (pageNumbers.Distinct().Count() != pageNumbers.Length) throw new ArgumentException("Interleave page selections cannot contain duplicate pages.", nameof(sources));
             if (input.Reverse) Array.Reverse(pageNumbers);
 
-            byte[] prepared = PrepareMergeSource(original, options.MergeOptions, input.ReadOptions, undrawnText, out PdfLoadOptions preparedReadOptions, cancellationToken);
+            byte[] prepared = PrepareMergeSource(original, options.MergeOptions, input.ReadOptions, undrawnText, out PdfLoadOptions preparedReadOptions, cancellationToken, pageNumbers);
             PdfReadDocument preparedDocument = ReferenceEquals(prepared, original)
                 ? plannedDocument
                 : PdfReadDocument.Open(prepared, preparedReadOptions, cancellationToken);

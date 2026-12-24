@@ -30,7 +30,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             scale, scale * axisX, scale * axisY);
         if (!plans.TryGetValue(key, out EffectTextLayerPlan plan)) {
             plan = CreateEffectTextLayerPlan(effect, canvas, scale, scale * axisX, scale * axisY);
-            plans[key] = plan;
+            if (canvas.TransformedTextBudget.TryRetainEffectTextBounds(plan.ParagraphInk.Count)) plans[key] = plan;
         }
         return plan;
     }
