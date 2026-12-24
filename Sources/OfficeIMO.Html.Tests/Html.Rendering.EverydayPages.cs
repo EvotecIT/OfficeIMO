@@ -52,12 +52,15 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("row-reverse", "flex-end", false)]
     [InlineData("row-reverse", "flex-start", true)]
     [InlineData("row", "flex-end", true)]
+    [InlineData("row-reverse", "left", false)]
+    [InlineData("row", "right", true)]
     public void GeneratedFlexText_FollowsTheDirectionOfItsBox(string direction, string justify, bool right) {
         HtmlRenderDocument rendered = RenderFlex("<style>body{margin:0}p{margin:0}p::before{content:'Label';display:flex;width:200px;flex-direction:"
             + direction + ";justify-content:" + justify + "}</style><p></p>", 300D);
 
-        double x = Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>()).X;
-        Assert.Equal(right, x > 100D);
+        HtmlRenderText text = Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>());
+        if (right) Assert.InRange(text.X + text.Width, 195D, 210D);
+        else Assert.Equal(0D, text.X, 1);
     }
 
     [Theory]
@@ -68,6 +71,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("background:transparent", "border-top")]
     [InlineData("height:2px;background:#ff0000", "")]
     [InlineData("background:#ff0000", "border-top")]
+    [InlineData("min-height:2px;background:#ff0000", "")]
     [InlineData("border-style:none none solid", "border-bottom")]
     public void HorizontalRule_KeepsItsDefaultLineOnlyWhereTheTopBorderIsNotStyled(string style, string expected) {
         HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><hr id='rule' style='" + style + "'>", 400D);

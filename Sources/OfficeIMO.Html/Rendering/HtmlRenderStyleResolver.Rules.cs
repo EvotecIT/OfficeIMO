@@ -10,7 +10,7 @@ internal sealed partial class HtmlRenderStyleResolver {
     /// </summary>
     private static void ApplyRuleDefaults(IElement element, HtmlComputedStyle computed, HtmlRenderBoxStyle style) {
         // A background only takes the place of the line when the rule has a height to show it.
-        bool filled = style.ExplicitHeight > 0D && (style.BackgroundColor is { A: > 0 } || style.HasDeclaredBackgroundImage);
+        bool filled = (style.ExplicitHeight > 0D || style.MinHeight > 0D) && (style.BackgroundColor is { A: > 0 } || style.HasDeclaredBackgroundImage);
         double lineWidth = HtmlLegacyAttributes.TryPixels(element.GetAttribute("size"), out double size)
             ? Math.Max(1D, Math.Min(size, 100D)) : filled ? 0D : 1D;
         OfficeColor lineColor = HasAuthoredValue(computed, "color") ? style.Color

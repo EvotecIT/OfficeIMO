@@ -206,7 +206,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderFlowBlock block = CreateGeneratedInlineBox(element, style, content, link, source,
             Math.Max(1D, containingWidth - (left ?? 0D) - (right ?? 0D)), GetGeneratedSemanticSourceOrder(element, kind));
         // Auto insets on both sides keep the static position, the start of the parent's content box.
-        double x = left ?? (right.HasValue ? containingWidth - right.Value - block.Width : parentStyle.PaddingLeft);
+        double x = left ?? (right.HasValue ? containingWidth - right.Value - block.Width
+            : string.Equals(parentStyle.Direction, "rtl", StringComparison.OrdinalIgnoreCase) ? containingWidth - parentStyle.PaddingRight - block.Width
+            : parentStyle.PaddingLeft);
         double y = top ?? (bottom.HasValue ? containingHeight - bottom.Value - block.Height : parentStyle.PaddingTop);
         x += ResolvePositionedAutoMarginOffset(left, right, containingWidth, block.Width, style.MarginLeftAuto, style.MarginRightAuto);
         y += ResolvePositionedAutoMarginOffset(top, bottom, containingHeight, block.Height, style.MarginTopAuto, style.MarginBottomAuto);
@@ -371,6 +373,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double itemWidth = Math.Min(contentWidth, Math.Max(1D, MeasureGeneratedShrinkToFitWidth(runs, style, contentWidth)));
         bool rightToLeft = string.Equals(style.Direction, "rtl", StringComparison.OrdinalIgnoreCase);
         double share = placement is "center" or "space-around" or "space-evenly" ? 0.5D
+            : placement is "left" or "right" ? placement == "right" ? 1D : 0D
             : IsPlacedAtAxisEnd(placement, !grid && style.FlexDirection == "row-reverse") != rightToLeft ? 1D : 0D;
         itemOffset = (contentWidth - itemWidth) * share;
         return LayoutInlineRuns(runs, itemWidth, style, element);
@@ -388,7 +391,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     // start and end follow the writing direction, while flex-start, flex-end and the default follow the flex axis.
     private static bool IsPlacedAtAxisEnd(string placement, bool reversedAxis) => placement switch {
-        "start" => false,
+        "start" or "left" or "right" => false,
         "end" => true,
         "flex-end" => !reversedAxis,
         _ => reversedAxis
