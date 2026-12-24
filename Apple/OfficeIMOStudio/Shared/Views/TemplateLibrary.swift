@@ -45,8 +45,14 @@ struct TemplateLibrary: View {
                         Button { create(template) } label: { row(template) }
                             .buttonStyle(.plain)
                     }
+                    // A section footer is cut to one line in a Mac list, so the note is a row there.
+                    #if os(macOS)
+                    note.font(.callout).foregroundStyle(.secondary).padding(.vertical, 4).listRowSeparator(.hidden)
+                    #endif
                 } footer: {
-                    Text("Save a new Word, Excel or PowerPoint document and fill it in. The text in the templates is in English.")
+                    #if os(iOS)
+                    note
+                    #endif
                 }
             }
             .disabled(operation != nil)
@@ -83,6 +89,11 @@ struct TemplateLibrary: View {
         #if os(macOS)
         .frame(minWidth: 420, minHeight: 420)
         #endif
+    }
+
+    private var note: some View {
+        Text("Save a new Word, Excel or PowerPoint document and fill it in. The text in the templates is in English.")
+            .fixedSize(horizontal: false, vertical: true)
     }
 
     private func row(_ template: DocumentTemplate) -> some View {
