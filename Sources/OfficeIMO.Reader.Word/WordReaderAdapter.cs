@@ -112,6 +112,10 @@ internal static class WordReaderAdapter {
     }
 
     internal static OfficeDocumentReadResult Project(WordDocument document, string sourceName, ReaderOptions readerOptions, ReaderWordOptions options, CancellationToken cancellationToken, IReadOnlyList<string>? sourceWarnings = null, string capabilityId = OfficeDocumentReaderBuilderWordExtensions.HandlerId) {
+        // Only the document itself knows the format it was imported from, so its warnings come first.
+        IReadOnlyList<string>? legacyWarnings = Combine(sourceWarnings, BuildSourceWarnings(document));
+        using WordDocument? filled = document.CreateSnapshotWithPropertyFields();
+        if (filled != null) document = filled;
         bool lean = readerOptions.Projection == ReaderProjection.TextAndMetadata;
         // Text and metadata need only text, structure, links and notes, not formatting, images or statistics.
         WordDocumentInfo snapshot = NativeReaderAdmission.Load(() => document.InspectForReader(lean, cancellationToken));
@@ -126,7 +130,6 @@ internal static class WordReaderAdapter {
             }
             pageSnapshots = document.CreateVisualSnapshots(layoutOptions, cancellationToken);
         }
-        IReadOnlyList<string>? legacyWarnings = Combine(sourceWarnings, BuildSourceWarnings(document));
         var chunks = new List<ReaderChunk>(snapshot.Sections.Sum(static section => section.Elements.Count));
         IReadOnlyList<OfficeDocumentAsset> assets = lean ? Array.Empty<OfficeDocumentAsset>() : WordImageAssets.Collect(
             document, sourceName, readerOptions, options.IncludeFootnotes, cancellationToken);

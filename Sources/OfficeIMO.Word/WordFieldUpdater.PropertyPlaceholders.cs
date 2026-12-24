@@ -72,13 +72,18 @@ internal static partial class WordFieldUpdater {
         return false;
     }
 
-    /// <summary>The same fields in an exact copy of the document, which lists its fields in the same order.</summary>
+    /// <summary>
+    /// The same fields in a copy of the document, which lists its fields in the same order. A field without a counterpart
+    /// there is skipped, so it keeps the text it shows.
+    /// </summary>
     internal static Dictionary<OfficeXmlNode, string?> MapFieldMarkers(WordDocument document, WordDocument copy, Dictionary<OfficeXmlNode, string?> fields) {
         var mapped = new Dictionary<OfficeXmlNode, string?>();
         if (fields.Count == 0) return mapped;
         List<MutableFieldCandidate> copies = EnumerateFields(copy);
         foreach (MutableFieldCandidate candidate in EnumerateFields(document)) {
-            if (fields.TryGetValue(candidate.Marker, out string? text)) mapped[copies[candidate.Sequence].Marker] = text;
+            if (!fields.TryGetValue(candidate.Marker, out string? text) || candidate.Sequence >= copies.Count) continue;
+            MutableFieldCandidate match = copies[candidate.Sequence];
+            if (match.PartUri == candidate.PartUri && match.InstructionText == candidate.InstructionText) mapped[match.Marker] = text;
         }
         return mapped;
     }

@@ -13,6 +13,8 @@ public static partial class WordRtfConverterExtensions {
 
     private static RtfConversionResult<RtfDocument> ConvertToRtfWithEvidenceCore(WordDocument document) {
         ArgumentNullException.ThrowIfNull(document);
+        using WordDocument? filled = document.CreateSnapshotWithPropertyFields();
+        if (filled != null) document = filled;
         RtfDocument converted = document.ConvertToRtfDocument();
         var report = new RtfConversionReport();
         AddWordToRtfDiagnostics(document, report);

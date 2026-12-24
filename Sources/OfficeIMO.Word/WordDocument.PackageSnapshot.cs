@@ -47,6 +47,8 @@ public partial class WordDocument {
         if (!HasOutdatedPropertyFields) return null;
         WordDocument copy = CreateWritableSnapshot();
         copy.FilePath = FilePath;
+        // Converters treat a document imported from the binary DOC format differently in places.
+        copy.SourceFormat = SourceFormat;
         return copy;
     }
 }

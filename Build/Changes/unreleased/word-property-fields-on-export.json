@@ -2,10 +2,12 @@
   "kind": "fixed",
   "pr": 4769,
   "packages": [
+    "OfficeIMO.Reader.Word",
     "OfficeIMO.Word",
     "OfficeIMO.Word.Html",
     "OfficeIMO.Word.Markdown",
-    "OfficeIMO.Word.Pdf"
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Word.Rtf"
   ],
-  "description": "Exporting a Word document to PDF, images, HTML or Markdown before saving it shows the values of fields added with `AddField` for a document property or variable, as the saved file does. The export used to show a placeholder such as `[Document Title]`, or the old value when the property changed after the last save. The document itself is not changed."
+  "description": "Exporting a Word document to PDF, images, HTML, Markdown or RTF, or reading it with `ReadDocument`, before saving it shows the values of fields added with `AddField` for a document property or variable, as the saved file does. The export used to show a placeholder such as `[Document Title]`, or the old value when the property changed after the last save. The document itself is not changed."
 }
