@@ -9,10 +9,14 @@ public static partial class WordPdfConverterExtensions {
     /// whenever it lays it out, so the stored column grid has no say, apart from the one that a tracked change leaves in a table outside other tables.
     /// </summary>
     private static void ApplyNativeAutomaticColumnFit(WordTable table, TableLayout layout, PdfCore.PdfTableStyle style,
-        double? contentWidth, NativeTableStyleDefaults defaults, double? maximumWidth, bool containedTable) {
+        double? contentWidth, NativeTableStyleDefaults defaults, PdfCore.PdfTableStyle? callerStyle, bool containedTable) {
         if (!style.AutoFitColumns || style.BorderFrame?.Border != null || style.CellSpacing.ToPoints() > 0D ||
             layout.StoredWidthsAreFinal && !containedTable) return;
-        var fit = new PdfCore.PdfAutomaticColumnFit { Cells = GetNativeAutomaticCellWidths(table, layout), MaximumWidth = maximumWidth };
+        // Only the widths that the caller's own style asks for limit the fit; the converted style also carries ones derived from the document.
+        var fit = new PdfCore.PdfAutomaticColumnFit {
+            Cells = GetNativeAutomaticCellWidths(table, layout), MaximumWidth = callerStyle?.MaxWidth?.ToPoints(),
+            MinimumColumnWidths = callerStyle?.ColumnMinWidths, MaximumColumnWidths = callerStyle?.ColumnMaxWidths
+        };
         OfficeXmlNode width = table.PropertiesNode().WChild("tblW");
         string? type = ResolveNativeTablePreferredWidthType(width);
         if (width.IsNone || type is not ("dxa" or "pct" or "auto")) {

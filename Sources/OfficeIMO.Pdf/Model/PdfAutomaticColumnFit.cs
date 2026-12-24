@@ -24,6 +24,10 @@ internal sealed class PdfAutomaticColumnFit {
     /// <summary>The largest width that the caller's own table style allows, in points.</summary>
     internal double? MaximumWidth { get; set; }
 
+    /// <summary>The smallest and largest column widths of the caller's own table style.</summary>
+    internal System.Collections.Generic.IReadOnlyList<OfficeLength?>? MinimumColumnWidths { get; set; }
+    internal System.Collections.Generic.IReadOnlyList<OfficeLength?>? MaximumColumnWidths { get; set; }
+
     /// <summary>The width that the page gives the table, or null to take it from the containing frame.</summary>
     internal double? AvailableWidth { get; set; }
 

@@ -408,7 +408,8 @@ public partial class Word {
 
     private static PdfPigDocument RenderTextFlow(string body, string styles,
         string numberingLevel = "<w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr>", string? footnotes = null, int compatibilityMode = 15,
-        WordPdfMarkupView? markup = null, string multiLevelType = "multilevel", string numberFormat = "decimal", string? settings = null) {
+        WordPdfMarkupView? markup = null, string multiLevelType = "multilevel", string numberFormat = "decimal", string? settings = null,
+        OfficeIMO.Pdf.PdfTableStyle? tableStyle = null) {
         const string ns = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:r=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships\"";
         const string relations = "http://schemas.openxmlformats.org/officeDocument/2006/relationships/";
         const string types = "application/vnd.openxmlformats-officedocument.wordprocessingml.";
@@ -432,6 +433,7 @@ public partial class Word {
         using WordDocument document = WordDocument.Load(stream);
         var options = new WordPdfExportOptions { IncludePageNumbers = false };
         if (markup.HasValue) options.Markup = markup.Value;
+        if (tableStyle != null) options.PdfOptions = new OfficeIMO.Pdf.PdfCreateOptions { DefaultTableStyle = tableStyle };
         return PdfPigDocument.Open(document.ToPdf(options)
             .ToBytes(new OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
     }
