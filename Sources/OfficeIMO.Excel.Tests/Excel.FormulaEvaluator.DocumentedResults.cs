@@ -13,6 +13,7 @@ public sealed class ExcelFormulaDocumentedResultTests {
     [InlineData("POWER(0,-2)", "#DIV/0!")]
     [InlineData("SUM(IFERROR({0,2}^-1,9))", "9.5")]
     [InlineData("MROUND(5,-2)", "#NUM!")]
+    [InlineData("MROUND(-1E-200,1E-200)", "#NUM!")]
     // There are no dates before the first day of the workbook, and decimals in month, day and time counts are dropped.
     [InlineData("EDATE(40,-5)", "#NUM!")]
     [InlineData("EDATE(DATE(2024,1,31),1.9)", "45351")]
@@ -77,11 +78,13 @@ public sealed class ExcelFormulaDocumentedResultTests {
         Assert.Equal(expected, value);
     }
 
-    [Fact]
-    public void Several_delimiters_are_left_to_Excel() {
+    [Theory]
+    [InlineData("TEXTAFTER(\"a-b_c\",{\"-\",\"_\"},2)")]
+    [InlineData("TEXTAFTER(\"\",\"x\")")]
+    public void Text_searches_without_one_documented_result_are_left_to_Excel(string formula) {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Calc");
-        sheet.Cell(1, 1).Formula("TEXTAFTER(\"a-b_c\",{\"-\",\"_\"},2)");
+        sheet.Cell(1, 1).Formula(formula);
         Assert.Equal(0, document.Calculate());
     }
 }

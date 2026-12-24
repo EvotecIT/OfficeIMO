@@ -299,6 +299,8 @@ namespace OfficeIMO.Excel {
                     return true;
                 }
 
+                // An empty text is both too short for the instance (#VALUE!) and without the delimiter (#N/A).
+                if (text.Length == 0) return false;
                 result = FormulaArgumentValue.Error("#N/A");
                 return true;
             }

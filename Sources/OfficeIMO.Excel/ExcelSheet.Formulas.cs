@@ -960,7 +960,7 @@ namespace OfficeIMO.Excel {
 
                     if (function == "MROUND") {
                         if (numbers.Count != 2) return false;
-                        if (numbers[0] * numbers[1] < 0d) return FailFormula("#NUM!");
+                        if (Math.Sign(numbers[0]) * Math.Sign(numbers[1]) < 0) return FailFormula("#NUM!");
                         return TryEvaluateMRound(numbers[0], numbers[1], out result);
                     }
 

@@ -459,6 +459,7 @@ namespace OfficeIMO.Excel {
             if (string.IsNullOrWhiteSpace(token)) return true;
             if (!TryResolveFormulaValueArgument(token, out FormulaArgumentValue value) || value.IsUnevaluatedFormulaCache) return false;
             if (!value.Number.HasValue) {
+                // Excel answers #VALUE! here even for another error, such as NETWORKDAYS.INTL(1,14,NA()).
                 if (value.IsError || !TryParseWeekendTextMask(value.Text ?? string.Empty, weekendMask, allowAllDays))
                     error = FormulaArgumentValue.Error("#VALUE!");
                 return true;
