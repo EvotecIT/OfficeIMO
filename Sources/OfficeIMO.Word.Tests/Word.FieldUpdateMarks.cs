@@ -208,6 +208,32 @@ public partial class Word {
         }
     }
 
+    /// <summary>Word shows a cleared title as blank and an error for a removed custom property, so only the latter asks.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Save_FollowsChangedAndRemovedPropertiesInEveryField(bool advanced) {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph().AddField(WordFieldType.Title, advanced: advanced);
+        document.AddParagraph().AddField(WordFieldType.DocProperty, advanced: advanced, parameters: ["\"Client\""]);
+        document.Sections[0].PageSetup.Footer.AddParagraph().AddField(WordFieldType.Title, advanced: advanced);
+        document.Sections[0].PageSetup.Footer.AddParagraph().AddField(WordFieldType.DocProperty, advanced: advanced, parameters: ["\"Client\""]);
+
+        Save("First", "Contoso", ("First", false), ("Contoso", false));
+        Save("Second", "Fabrikam", ("Second", false), ("Fabrikam", false));
+        Save(null, null, ("", false), ("[Document DocProperty]", true));
+        Save("Third", "Contoso", ("Third", false), ("Contoso", false));
+
+        void Save(string? title, string? client, (string, bool) titleField, (string, bool) clientField) {
+            document.Properties.Title = title;
+            if (client == null) document.CustomProperties.Remove("Client");
+            else document.CustomProperties.Set("Client", new OfficeCustomProperty(client));
+            using WordDocument saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
+            Assert.Equal(new[] { titleField, clientField, titleField, clientField },
+                saved.InspectFields().Select(field => (field.ResultText, field.IsDirty)));
+        }
+    }
+
     /// <summary>Word reads cover page controls from their stored data, without updating fields.</summary>
     [Fact]
     public void CoverPageProperties_DoNotAskWordToUpdateFields() {

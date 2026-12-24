@@ -1274,6 +1274,9 @@ namespace OfficeIMO.Word {
             /// <summary>The value of the field's <c>w:dirty</c> attribute, or null without one.</summary>
             internal string? UpdateMark => _markers[0].Attribute(FieldNamespace, "dirty");
 
+            /// <summary>Marks the field as one that shows a placeholder.</summary>
+            internal void MarkPlaceholder() => _markers[0].SetAttribute(FieldNamespace, "dirty", PlaceholderMark);
+
             internal bool IsMarkedForUpdate => _markers.Any(marker => WordFieldInventory.ReadFlag(marker, "dirty"));
 
             /// <summary>Whether the formula took a number from a table cell with a field that is still marked for update.</summary>
