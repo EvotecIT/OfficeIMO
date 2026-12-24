@@ -113,14 +113,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
         }
 
-        /// <summary>Whether moving the floats placed since a captured state would lift one above an earlier float.</summary>
-        internal bool ShiftBreaksFloatOrder(int first, double offset) {
-            if (offset >= -0.0001D || first >= _placements.Count) return false;
-            double earlier = first > 0 ? _placements[first - 1].Y : double.NegativeInfinity;
-            foreach (HtmlFloatExclusion exclusion in _inheritedFloats) earlier = Math.Max(earlier, exclusion.Y);
-            return _placements[first].Y + offset < earlier - 0.0001D;
-        }
-
         /// <summary>Whether a float placed before the given one reaches below a position in this box.</summary>
         internal bool HasFloatsBelow(double y, int before) {
             _chargeScannedFloats((long)before + _inheritedFloats.Count);

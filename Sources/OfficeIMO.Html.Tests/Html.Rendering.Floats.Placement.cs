@@ -26,6 +26,15 @@ public sealed partial class HtmlRenderingTests {
         + "<div id='next' style='height:10px'></div>", "a:0,0 next:0,110")]
     [InlineData("<style>.row::after{content:'';display:block;clear:both;margin-top:15px;height:10px}</style><div class='row'><div id='a' style='float:left;width:90px;height:40px'></div></div>"
         + "<div id='next' style='height:10px'></div>", "a:0,0 next:0,50")]
+    // Without a float there is nothing to clear, and the negative margin stays.
+    [InlineData("<style>.row::after{content:'';display:block;clear:both;margin-top:-10px;height:20px}</style><div class='row'><div style='height:30px'></div></div>"
+        + "<div id='next' style='height:10px'></div>", "next:0,40")]
+    // The next float stands beside the full painted width.
+    [InlineData("<div style='width:100px'><div id='a' style='float:left;min-width:150px;height:10px'>x</div></div><div id='b' style='float:left;width:90px;height:10px'></div>",
+        "a:0,0 b:150,0")]
+    // A nested float that moves up with its box still waits for the end of the float beside it.
+    [InlineData("<p style='margin:0 0 50px'>text</p><div style='float:left;width:300px;height:40px'></div>"
+        + "<div><div id='b' style='float:left;width:300px;height:10px'></div><p style='margin:50px 0'>text</p></div>", "b:0,100")]
     // A margin that collapses with the one above moves the box up, but not its float above an earlier one.
     [InlineData("<p style='margin:0 0 20px'>text</p><div style='float:left;width:400px;height:40px'></div><div id='a' style='float:left;width:90px;height:10px'></div>"
         + "<div><div id='b' style='float:left;width:90px;height:10px'></div><p style='margin:20px 0'>text</p></div>", "a:0,70 b:90,70")]

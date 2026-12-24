@@ -205,6 +205,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (!ownsFloatContext && Math.Abs(childMarginOverlap - marginOverlap) > 0.0001D) {
             _marginOverlaps[element] = childMarginOverlap;
             surroundingFloats!.ShiftPlacements(firstLocalFloat, marginOverlap - childMarginOverlap);
+            contentFloats = contentFloats.At(contentWidth, 0D, marginOverlap - childMarginOverlap);
         }
         if (emittedFloats != null && childContentFloats != null) {
             foreach (HtmlFloatExclusion exclusion in childContentFloats) {
