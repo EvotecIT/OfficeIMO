@@ -51,7 +51,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private HtmlListMarker? TakeLeadingDisclosureMarker(IElement container, INode firstNode, HtmlRenderBoxStyle style, double width) {
         if (container.LocalName != "summary" || !IsFirstColumnSourceFragment(container)) return null;
         for (INode? previous = firstNode.PreviousSibling; previous != null; previous = previous.PreviousSibling) {
-            if (previous is IElement || previous is IText text && !string.IsNullOrWhiteSpace(text.Data)) return null;
+            if (previous is IElement element && !ShouldSkipElement(element) && _styleResolver.Resolve(element, width, style).Display != "none"
+                || previous is IText text && !string.IsNullOrWhiteSpace(text.Data)) return null;
         }
         HtmlListMarker? marker = ResolveDisclosureMarker(container, style, width);
         if (marker != null) _leadingDisclosureMarkers.Add(container);

@@ -415,7 +415,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         if (contentHeight <= 0D && style.ExplicitHeight == null && style.BackgroundColor == null && !style.HasBorderLayout) {
-            contentHeight = tag == "div" || tag == "section" || tag == "article" || tag == "hr" ? 0D : style.LineHeight;
+            contentHeight = tag == "div" || tag == "section" || tag == "article" || tag == "center" || tag == "hr" ? 0D : style.LineHeight;
         }
 
         bool hasZeroHeightOrdinaryContent = contentHeight == 0D

@@ -327,7 +327,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // first formatted line; flex/grid containers contribute their items above.
         if (startsParagraph) result.Add(IntrinsicTextRun.ParagraphStart(parentStyle, parent, availableSize));
         if (sourceNodes == null && parent.LocalName == "summary" && ResolveDisclosureMarker(parent, parentStyle, availableSize) is { } marker)
-            result.Add(marker.Image == null ? new IntrinsicTextRun(marker.Content, marker.Style) : IntrinsicTextRun.Replaced(marker.Image.Width, marker.Style));
+            result.Add(marker.Image == null ? new IntrinsicTextRun(marker.Content, marker.Style, textTransformPending: false) : IntrinsicTextRun.Replaced(marker.Image.Width, marker.Style));
         if (sourceNodes == null) AppendGeneratedIntrinsicText(parent, HtmlPseudoElementKind.Before, parentStyle, availableSize, result);
         foreach (INode node in sourceNodes ?? parent.ChildNodes) {
             CheckCancellation();

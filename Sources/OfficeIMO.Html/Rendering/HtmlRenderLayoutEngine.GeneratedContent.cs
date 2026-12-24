@@ -371,7 +371,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double itemWidth = Math.Min(contentWidth, Math.Max(1D, MeasureGeneratedShrinkToFitWidth(runs, style, contentWidth)));
         bool rightToLeft = string.Equals(style.Direction, "rtl", StringComparison.OrdinalIgnoreCase);
         double share = placement is "center" or "space-around" or "space-evenly" ? 0.5D
-            : (placement is "end" or "flex-end") != rightToLeft ? 1D : 0D;
+            : IsPlacedAtAxisEnd(placement, !grid && style.FlexDirection == "row-reverse") != rightToLeft ? 1D : 0D;
         itemOffset = (contentWidth - itemWidth) * share;
         return LayoutInlineRuns(runs, itemWidth, style, element);
     }
@@ -386,6 +386,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return Math.Min(MeasureMaxContentRuns(normalized), Math.Max(MeasureMinContentRuns(normalized), availableWidth));
     }
 
+    // start and end follow the writing direction, while flex-start, flex-end and the default follow the flex axis.
+    private static bool IsPlacedAtAxisEnd(string placement, bool reversedAxis) => placement switch {
+        "start" => false,
+        "end" => true,
+        "flex-end" => !reversedAxis,
+        _ => reversedAxis
+    };
+
     private static double ResolveGeneratedFlexCrossOffset(HtmlRenderBoxStyle style, double freeSpace) {
         if (style.Display is not ("flex" or "inline-flex" or "grid" or "inline-grid")) return 0D;
         bool grid = style.Display is "grid" or "inline-grid";
@@ -393,8 +401,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             : style.FlexDirection.StartsWith("column", StringComparison.Ordinal) ? style.JustifyContent : style.AlignItems;
         return block switch {
             "center" or "space-around" or "space-evenly" => freeSpace / 2D,
-            "end" or "flex-end" => freeSpace,
-            _ => 0D
+            _ => IsPlacedAtAxisEnd(block, !grid && style.FlexDirection == "column-reverse") ? freeSpace : 0D
         };
     }
 

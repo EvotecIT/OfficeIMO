@@ -36,12 +36,38 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
+    [InlineData("flex")]
+    [InlineData("flex;flex-direction:column")]
+    [InlineData("grid")]
+    public void GeneratedOverlay_StaysBelowItemsOnAHigherLayer(string display) {
+        HtmlRenderDocument rendered = RenderFlex("<style>#hero{position:relative;z-index:0;height:60px;display:" + display + "}"
+            + "#hero::before{content:'';position:absolute;inset:0;background:#f00;z-index:1}#item{position:relative;z-index:2;background:#ff0}</style>"
+            + "<div id='hero'><div id='item'>Title</div></div>", 300D);
+        List<OfficeColor?> fills = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderShape>().Select(shape => shape.Shape.FillColor).ToList();
+
+        Assert.InRange(fills.IndexOf(OfficeColor.FromRgb(255, 0, 0)), 0, fills.IndexOf(OfficeColor.FromRgb(255, 255, 0)) - 1);
+    }
+
+    [Theory]
+    [InlineData("row-reverse", "flex-end", false)]
+    [InlineData("row-reverse", "flex-start", true)]
+    [InlineData("row", "flex-end", true)]
+    public void GeneratedFlexText_FollowsTheDirectionOfItsBox(string direction, string justify, bool right) {
+        HtmlRenderDocument rendered = RenderFlex("<style>body{margin:0}p{margin:0}p::before{content:'Label';display:flex;width:200px;flex-direction:"
+            + direction + ";justify-content:" + justify + "}</style><p></p>", 300D);
+
+        double x = Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>()).X;
+        Assert.Equal(right, x > 100D);
+    }
+
+    [Theory]
     [InlineData("border-bottom:1px solid #ff0000", "border-bottom,border-top")]
     [InlineData("border-width:0 0 1px", "border-bottom")]
     [InlineData("border:none", "")]
     [InlineData("background:none", "border-top")]
     [InlineData("background:transparent", "border-top")]
     [InlineData("height:2px;background:#ff0000", "")]
+    [InlineData("background:#ff0000", "border-top")]
     [InlineData("border-style:none none solid", "border-bottom")]
     public void HorizontalRule_KeepsItsDefaultLineOnlyWhereTheTopBorderIsNotStyled(string style, string expected) {
         HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><hr id='rule' style='" + style + "'>", 400D);
