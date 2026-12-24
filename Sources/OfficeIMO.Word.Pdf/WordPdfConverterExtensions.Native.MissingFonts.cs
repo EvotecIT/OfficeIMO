@@ -22,6 +22,9 @@ namespace OfficeIMO.Word.Pdf {
             if (font.WChild("charset").WAttr("val") == "4D" && !font.WChild("altName").Exists &&
                 font.WChild("family").WVal() is null or "auto" or "swiss")
                 return new[] { "Calibri" };
+            // An Arabic font without a family of its own becomes Arial.
+            if (font.WChild("charset").WAttr("val") == "B2" && !font.WChild("altName").Exists && font.WChild("family").WVal() is null or "auto")
+                return new[] { "Arial" };
             if (font.WChild("altName").Exists || font.WChild("pitch").WVal() == "fixed" ||
                 !IsNativeAlphabeticCharset(font.WChild("charset").WAttr("val"))) return Array.Empty<string>();
             if (ReadNativeTextPanose(font.WChild("panose1").WVal()) is { } panose) {

@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4704,
+  "packages": ["OfficeIMO.Word.Pdf"],
+  "description": "Word to PDF export keeps text, tabs and floating objects where Word has them: text wraps around floating shapes of every kind and legacy floating pictures stand at their position; default tab stops count from the margin, spaces before a tab belong to the line, dot leaders line up, and list items keep their tab stops; headings reach into the margins with negative indents, and items taken out of a list lose its indents; numbering levels align their paragraphs; justified lines take the part of a hyphenated word that fits; Arabic and Hebrew text follows the direction of its paragraph; table of contents links look like the text around them; and page borders keep their thick and thin lines."
+}

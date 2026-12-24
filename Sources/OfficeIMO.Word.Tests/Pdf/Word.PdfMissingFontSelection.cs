@@ -19,6 +19,7 @@ public sealed class WordPdfMissingFontSelectionTests {
     [InlineData("02020603050405020304", "roman", "Times New Roman", "CC")]
     [InlineData("020B0504020202020204", "swiss", "Calibri", "4D")]
     [InlineData("00000000000000000000", "auto", "Calibri")]
+    [InlineData("00000700000000000000", "auto", "Arial", "B2")]
     [InlineData(null, null, "Cambria")]
     public void MissingFontTakesTheAvailableFaceItsDescriptionMatches(string? panose, string? family, string expected, string charset = "00") {
         using WordDocument document = WordDocument.Create();
