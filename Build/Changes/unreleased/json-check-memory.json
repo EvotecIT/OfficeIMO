@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "pr": 4760,
+  "packages": ["OfficeIMO.Json"],
+  "description": "`JsonSchema.IsValid` allocates no memory for a typical valid document, listing errors needs about half as much, and `JsonData.Parse` about a quarter less. All three also take less time."
+}

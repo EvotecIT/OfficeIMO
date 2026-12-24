@@ -14,6 +14,8 @@ internal sealed class JsonPathQuery {
     /// <summary>Whether the query starts at the item a filter tests (<c>@</c>) instead of the document (<c>$</c>).</summary>
     public bool Relative { get; }
     public List<JsonPathSegment> Segments { get; }
+    /// <summary>Whether a bracket holds blanks beside its selector, which RFC 9535 does not allow in a compared query.</summary>
+    public bool HasBlanksInBrackets { get; set; }
 
     /// <summary>Whether the query can select one value at most: only single names and indexes, and no recursive descent.</summary>
     public bool IsSingular => Segments.All(segment => !segment.Descendant && segment.Selectors.Count == 1
@@ -86,11 +88,14 @@ internal sealed class JsonPathParser {
         bool relative = Current == '@';
         _position++;
         var segments = new List<JsonPathSegment>();
+        bool blanksInBrackets = false;
         while (true) {
             int start = _position;
             SkipBlanks();
             if (Current == '[') {
+                int bracket = _position;
                 segments.Add(new JsonPathSegment(false, ReadBrackets()));
+                blanksInBrackets |= IsBlank(_text[bracket + 1]) || IsBlank(_text[_position - 2]);
             } else if (Current == '.') {
                 _position++;
                 bool descendant = Current == '.';
@@ -100,7 +105,7 @@ internal sealed class JsonPathParser {
             } else {
                 // Blanks belong to the query only when a segment follows them.
                 _position = start;
-                return new JsonPathQuery(relative, segments);
+                return new JsonPathQuery(relative, segments) { HasBlanksInBrackets = blanksInBrackets };
             }
         }
     }
@@ -282,10 +287,12 @@ internal sealed class JsonPathParser {
             SkipBlanks();
             if (!negated && TryReadComparison(out JsonPathComparison comparison)) {
                 RequireComparable(left, start);
+                RefuseBlanksInBrackets(left, start);
                 SkipBlanks();
                 int rightStart = _position;
                 JsonPathExpression right = ReadOperand();
                 RequireComparable(right, rightStart);
+                RefuseBlanksInBrackets(right, rightStart);
                 return new JsonPathExpression { Kind = JsonPathExpressionKind.Compare, Comparison = comparison, Operands = new[] { left, right } };
             }
             _position = end;
@@ -411,11 +418,17 @@ internal sealed class JsonPathParser {
         if (TypeOf(expression) == JsonPathType.Logical) throw Error("match() and search() are true or false on their own and cannot be compared or passed on", start);
     }
 
+    private void RefuseBlanksInBrackets(JsonPathExpression expression, int start) {
+        if (expression.Query is { HasBlanksInBrackets: true }) throw Error("a query in a comparison cannot have blanks inside its brackets", start);
+    }
+
     // ------------------------------------------------------------------ characters
 
     private void SkipBlanks() {
-        while (Current is ' ' or '\t' or '\n' or '\r') _position++;
+        while (IsBlank(Current)) _position++;
     }
+
+    private static bool IsBlank(char c) => c is ' ' or '\t' or '\n' or '\r';
 
     private bool Take(char c) {
         if (AtEnd || _text[_position] != c) return false;

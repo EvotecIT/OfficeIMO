@@ -55,8 +55,13 @@ public sealed class JsonData {
     }
 
     // Documents hold one of these for every value, so the fields are shared between kinds to keep it small.
-    /// <summary>The text of a string, the list of an array or object, or a number in its exact form.</summary>
-    private readonly object? _data;
+    /// <summary>
+    /// The text of a string, the values of an array or object, or a number in its exact form. Text and exact numbers
+    /// with a source node are inside a <see cref="JsonDataSourced"/>, and arrays and objects with one inside their view;
+    /// for the other values, which need no object, this is the source node. An array or object read from text gets its
+    /// view when a caller first asks for it, which replaces the plain array here.
+    /// </summary>
+    private object? _data;
     /// <summary>A number as its form says, or 1 for true.</summary>
     private readonly long _bits;
     /// <summary>The decimal places of a small number, or the nesting height of an array or object.</summary>
@@ -71,21 +76,28 @@ public sealed class JsonData {
         _form = form;
         Line = location.Line;
         Column = location.Column;
-        Source = location.Source;
+        if (location.Source is object source) {
+            _data = data switch {
+                null => source,
+                JsonData[] items => new JsonDataItems(items, source),
+                KeyValuePair<string, JsonData>[] properties => new JsonDataProperties(properties, source),
+                _ => new JsonDataSourced(data, source)
+            };
+        }
     }
 
     /// <summary>Creates an array that takes ownership of <paramref name="items"/>, none of which is null.</summary>
     internal static JsonData FromItems(JsonData[] items, JsonDataLocation location) {
         int height = 0;
         foreach (JsonData item in items) height = Math.Max(height, item.Height);
-        return new JsonData(JsonDataKind.Array, items.Length == 0 ? JsonDataItems.None : new JsonDataItems(items), 0, CheckHeight(height + 1), default, location);
+        return new JsonData(JsonDataKind.Array, items, 0, CheckHeight(height + 1), default, location);
     }
 
     /// <summary>Creates an object that takes ownership of <paramref name="properties"/>, whose names are unique.</summary>
     internal static JsonData FromProperties(KeyValuePair<string, JsonData>[] properties, JsonDataLocation location) {
         int height = 0;
         foreach (KeyValuePair<string, JsonData> property in properties) height = Math.Max(height, property.Value.Height);
-        return new JsonData(JsonDataKind.Object, properties.Length == 0 ? JsonDataProperties.None : new JsonDataProperties(properties), 0, CheckHeight(height + 1), default, location);
+        return new JsonData(JsonDataKind.Object, properties.Length > LinearLookupLimit && location.Source is null ? new JsonDataProperties(properties, null) : properties, 0, CheckHeight(height + 1), default, location);
     }
 
     /// <summary>
@@ -117,8 +129,12 @@ public sealed class JsonData {
     }
 
     internal int Height => Kind is JsonDataKind.Array or JsonDataKind.Object ? _small : 0;
-    private JsonData[] ItemArray => ((JsonDataItems)_data!).Array;
-    private KeyValuePair<string, JsonData>[] PropertyArray => ((JsonDataProperties)_data!).Array;
+    /// <summary>The items of an array, for reading only.</summary>
+    internal JsonData[] ItemArray => _data as JsonData[] ?? ((JsonDataItems)_data!).Array;
+    /// <summary>The properties of an object, for reading only.</summary>
+    internal KeyValuePair<string, JsonData>[] PropertyArray => _data as KeyValuePair<string, JsonData>[] ?? ((JsonDataProperties)_data!).Array;
+    private string Text => _data as string ?? (string)((JsonDataSourced)_data!).Data;
+    private JsonExactNumber ExactData => (JsonExactNumber)(_data is JsonDataSourced sourced ? sourced.Data : _data!);
 
     private static int CheckHeight(int height) => height <= MaxNesting ? height
         : throw new ArgumentException("The value nests deeper than " + MaxNesting.ToString(CultureInfo.InvariantCulture) + " levels.");
@@ -133,7 +149,12 @@ public sealed class JsonData {
     public int Column { get; }
 
     /// <summary>Gets the node the value was converted from, such as a <c>YamlNode</c> or <c>TomlNode</c>, or null.</summary>
-    public object? Source { get; }
+    public object? Source => _data switch {
+        JsonDataSourced sourced => sourced.Source,
+        JsonDataItems items when Kind == JsonDataKind.Array => items.Source,
+        JsonDataProperties properties when Kind == JsonDataKind.Object => properties.Source,
+        _ => Kind is JsonDataKind.Null or JsonDataKind.Boolean || Kind == JsonDataKind.Number && _form != NumberForm.Exact ? _data : null
+    };
 
     /// <summary>Gets where the value came from.</summary>
     public JsonDataLocation Location => new JsonDataLocation(Line, Column, Source);
@@ -141,15 +162,34 @@ public sealed class JsonData {
     /// <summary>Gets whether the value is a number with no fractional part, such as <c>3</c> or <c>3.0</c>.</summary>
     public bool IsInteger => Kind == JsonDataKind.Number && _form switch {
         NumberForm.Small => _small == 0,
-        NumberForm.Exact => ((JsonExactNumber)_data!).IsInteger,
+        NumberForm.Exact => ExactData.IsInteger,
         _ => false
     };
 
     /// <summary>Gets the items of an array, or an empty list for other kinds.</summary>
-    public IReadOnlyList<JsonData> Items => Kind == JsonDataKind.Array ? (JsonDataItems)_data! : JsonDataItems.None;
+    public IReadOnlyList<JsonData> Items => Kind == JsonDataKind.Array ? ItemsView() : JsonDataItems.None;
 
     /// <summary>Gets the properties of an object in source order, or an empty list for other kinds.</summary>
-    public IReadOnlyList<KeyValuePair<string, JsonData>> Properties => Kind == JsonDataKind.Object ? (JsonDataProperties)_data! : JsonDataProperties.None;
+    public IReadOnlyList<KeyValuePair<string, JsonData>> Properties => Kind == JsonDataKind.Object ? PropertiesView() : JsonDataProperties.None;
+
+    // Several threads can ask at once: each reads the field a single time, and views made twice hold the same values.
+    private JsonDataItems ItemsView() {
+        object data = _data!;
+        if (data is JsonDataItems view) return view;
+        var items = (JsonData[])data;
+        view = items.Length == 0 ? JsonDataItems.None : new JsonDataItems(items, null);
+        _data = view;
+        return view;
+    }
+
+    private JsonDataProperties PropertiesView() {
+        object data = _data!;
+        if (data is JsonDataProperties view) return view;
+        var properties = (KeyValuePair<string, JsonData>[])data;
+        view = properties.Length == 0 ? JsonDataProperties.None : new JsonDataProperties(properties, null);
+        _data = view;
+        return view;
+    }
 
     /// <summary>Creates the null value.</summary>
     public static JsonData CreateNull(JsonDataLocation location = default) => new JsonData(JsonDataKind.Null, null, 0, 0, default, location);
@@ -284,7 +324,7 @@ public sealed class JsonData {
 
     /// <summary>Gets a string's value.</summary>
     /// <exception cref="InvalidOperationException">The value is not a string.</exception>
-    public string GetString() => Kind == JsonDataKind.String ? (string)_data! : throw WrongKind(JsonDataKind.String);
+    public string GetString() => Kind == JsonDataKind.String ? Text : throw WrongKind(JsonDataKind.String);
 
     /// <summary>Gets a number as a <see cref="double"/>.</summary>
     /// <exception cref="InvalidOperationException">The value is not a number.</exception>
@@ -294,7 +334,7 @@ public sealed class JsonData {
     public bool TryGetDecimal(out decimal value) {
         value = 0;
         if (Kind != JsonDataKind.Number || _form == NumberForm.Inexact) return false;
-        if (_form == NumberForm.Exact) return ((JsonExactNumber)_data!).TryToDecimal(out value);
+        if (_form == NumberForm.Exact) return ExactData.TryToDecimal(out value);
         value = SmallToDecimal();
         return true;
     }
@@ -331,7 +371,7 @@ public sealed class JsonData {
     /// <summary>The steps a comparison of two scalars counts for: long strings and numbers count by length.</summary>
     internal static long CompareCost(JsonData left, JsonData right) => 1 + Math.Min(left.TextLength, right.TextLength) / 64;
 
-    private int TextLength => Kind == JsonDataKind.String ? ((string)_data!).Length : _form == NumberForm.Exact ? ((JsonExactNumber)_data!).Digits : 0;
+    private int TextLength => Kind == JsonDataKind.String ? Text.Length : _form == NumberForm.Exact ? ExactData.Digits : 0;
 
     // Values can share subtrees, as YAML aliases do; remembering container pairs already found equal keeps the
     // comparison linear in the number of distinct nodes.
@@ -352,7 +392,7 @@ public sealed class JsonData {
         switch (left.Kind) {
             case JsonDataKind.Null: return true;
             case JsonDataKind.Boolean: return left._bits == right._bits;
-            case JsonDataKind.String: return string.Equals((string)left._data!, (string)right._data!, StringComparison.Ordinal);
+            case JsonDataKind.String: return string.Equals(left.Text, right.Text, StringComparison.Ordinal);
             default: return CompareNumbers(left, right) == 0;
         }
     }
@@ -402,12 +442,12 @@ public sealed class JsonData {
             switch (value.Kind) {
                 case JsonDataKind.Null: return 1;
                 case JsonDataKind.Boolean: return value._bits != 0 ? 3 : 2;
-                case JsonDataKind.String: return StringComparer.Ordinal.GetHashCode((string)value._data!);
+                case JsonDataKind.String: return StringComparer.Ordinal.GetHashCode(value.Text);
                 default:
                     // Both exact forms are normalized and a value has only one of them, except that negative zero equals zero.
                     if (value._form == NumberForm.Small) return value._bits.GetHashCode() ^ value._small * 397;
                     if (value._form == NumberForm.Inexact) return value.DoubleValue.GetHashCode();
-                    var exact = (JsonExactNumber)value._data!;
+                    var exact = value.ExactData;
                     return exact.Sign == 0 ? 0L.GetHashCode() : exact.GetHashCode();
             }
         }
@@ -434,7 +474,7 @@ public sealed class JsonData {
     /// <summary>The exact value; a small number builds it on each call.</summary>
     internal JsonExactNumber Exact {
         get {
-            if (_form == NumberForm.Exact) return (JsonExactNumber)_data!;
+            if (_form == NumberForm.Exact) return ExactData;
             if (_small == 0) return JsonExactNumber.FromInt64(_bits);
             JsonExactNumber.TryParse(_bits.ToString(CultureInfo.InvariantCulture) + "e-" + _small.ToString(CultureInfo.InvariantCulture), out JsonExactNumber number);
             return number;
@@ -454,7 +494,16 @@ public sealed class JsonData {
         return new decimal(unchecked((int)digits), unchecked((int)(digits >> 32)), 0, _bits < 0, (byte)_small);
     }
 
-    internal int IndexOf(string name) => Kind == JsonDataKind.Object ? ((JsonDataProperties)_data!).IndexOf(name, LinearLookupLimit) : -1;
+    internal int IndexOf(string name) {
+        if (Kind != JsonDataKind.Object) return -1;
+        KeyValuePair<string, JsonData>[] properties = PropertyArray;
+        // Larger objects always have their view, which keeps an index.
+        if (properties.Length > LinearLookupLimit) return ((JsonDataProperties)_data!).IndexOf(name);
+        for (int i = 0; i < properties.Length; i++) {
+            if (string.Equals(properties[i].Key, name, StringComparison.Ordinal)) return i;
+        }
+        return -1;
+    }
 
     internal static bool TryParseNumber(string text, out double value, out JsonExactNumber exact, out bool hasExact) {
         hasExact = JsonExactNumber.TryParse(text, out exact);
@@ -491,7 +540,7 @@ public sealed class JsonData {
         switch (value.Kind) {
             case JsonDataKind.Null: text.Append("null"); break;
             case JsonDataKind.Boolean: text.Append(value._bits != 0 ? "true" : "false"); break;
-            case JsonDataKind.String: WriteString(text, (string)value._data!, limit); break;
+            case JsonDataKind.String: WriteString(text, value.Text, limit); break;
             case JsonDataKind.Number:
                 if (value.TryGetSmallInteger(out long integer)) text.Append(integer.ToString(CultureInfo.InvariantCulture));
                 else if (value.HasExact) text.Append(value.Exact.ToString());
@@ -545,31 +594,43 @@ public sealed class JsonData {
     }
 }
 
+/// <summary>The text or exact number of a value together with its source node.</summary>
+internal sealed class JsonDataSourced {
+    public readonly object Data, Source;
+
+    public JsonDataSourced(object data, object source) {
+        Data = data;
+        Source = source;
+    }
+}
+
 /// <summary>The items of an array. Callers see a read-only view, so they cannot cast it back to the array and change it.</summary>
 internal sealed class JsonDataItems : ReadOnlyCollection<JsonData> {
-    public static readonly JsonDataItems None = new JsonDataItems(System.Array.Empty<JsonData>());
+    public static readonly JsonDataItems None = new JsonDataItems(System.Array.Empty<JsonData>(), null);
     public readonly JsonData[] Array;
+    public readonly object? Source;
 
-    public JsonDataItems(JsonData[] items) : base(items) => Array = items;
+    public JsonDataItems(JsonData[] items, object? source) : base(items) {
+        Array = items;
+        Source = source;
+    }
 }
 
 /// <summary>The properties of an object as a read-only view, with an index of their names once a lookup needs one.</summary>
 internal sealed class JsonDataProperties : ReadOnlyCollection<KeyValuePair<string, JsonData>> {
-    public static readonly JsonDataProperties None = new JsonDataProperties(System.Array.Empty<KeyValuePair<string, JsonData>>());
+    public static readonly JsonDataProperties None = new JsonDataProperties(System.Array.Empty<KeyValuePair<string, JsonData>>(), null);
     public readonly KeyValuePair<string, JsonData>[] Array;
+    public readonly object? Source;
     private Dictionary<string, int>? _index;
 
-    public JsonDataProperties(KeyValuePair<string, JsonData>[] properties) : base(properties) => Array = properties;
+    public JsonDataProperties(KeyValuePair<string, JsonData>[] properties, object? source) : base(properties) {
+        Array = properties;
+        Source = source;
+    }
 
-    /// <summary>Finds a name, comparing one by one up to <paramref name="linearLimit"/> properties.</summary>
-    public int IndexOf(string name, int linearLimit) {
+    /// <summary>Finds a name in the index.</summary>
+    public int IndexOf(string name) {
         KeyValuePair<string, JsonData>[] properties = Array;
-        if (properties.Length <= linearLimit) {
-            for (int i = 0; i < properties.Length; i++) {
-                if (string.Equals(properties[i].Key, name, StringComparison.Ordinal)) return i;
-            }
-            return -1;
-        }
         Dictionary<string, int>? index = _index;
         if (index is null) {
             index = new Dictionary<string, int>(properties.Length, StringComparer.Ordinal);

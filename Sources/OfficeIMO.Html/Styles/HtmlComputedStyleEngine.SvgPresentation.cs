@@ -13,7 +13,7 @@ public static partial class HtmlComputedStyleEngine {
         "word-spacing", "white-space", "writing-mode", "fill", "fill-opacity", "fill-rule",
         "stroke", "stroke-width", "stroke-opacity", "stroke-dasharray", "stroke-dashoffset",
         "stroke-linecap", "stroke-linejoin", "stroke-miterlimit", "marker-start", "marker-mid",
-        "marker-end", "text-anchor", "dominant-baseline", "baseline-shift"
+        "marker-end", "text-anchor", "dominant-baseline", "alignment-baseline", "baseline-shift"
     };
 
     private static void ApplySvgTextAndPaintPresentationAttributes(

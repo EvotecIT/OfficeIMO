@@ -405,9 +405,9 @@ int main(int argc, char **argv) {
     CHECK("two edits at once", engine_officeimo_document_edit_json(document, "{\"properties\":{\"title\":\"x\"},\"removeAttachment\":\"a\"}",
           0, &error), OFFICEIMO_INVALID_ARGUMENT);
     json = facts(document);
-    int can_read_text = has(json, "canExtractText", "true");
+    int can_read_text = has(json, "canExtractText", "true"), can_export = has(json, "canExtractContent", "true");
     engine_officeimo_free(json);
-    if (can_read_text) {
+    if (can_export) {
         char text_export[4096], escaped_export[6 * sizeof text_export], export_request[sizeof escaped_export + 64];
         path_in(text_export, sizeof text_export, work, "text.md");
         json_escape(escaped_export, sizeof escaped_export, text_export);
@@ -472,7 +472,7 @@ int main(int argc, char **argv) {
     if (locked_document) {
         json = facts(locked_document);
         expect(has(json, "isEncrypted", "true"), "the locked copy is not protected", json);
-        expect(has(json, "canExtractText", "false"), "reader password bypassed restricted text extraction", json);
+        expect(has(json, "canExtractText", "true"), "denying copying also locked out screen readers", json);
         expect(has(json, "canExtractContent", "false"), "reader password bypassed restricted content extraction", json);
         expect(has(json, "canPrint", "true"), "copy restriction also blocked permitted printing", json);
         engine_officeimo_free(json);
