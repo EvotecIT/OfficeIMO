@@ -286,7 +286,8 @@ public sealed partial class PdfPageInteractionMap {
         Func<PdfContentOrderKey?, string?> watermarkIdentity,
         IReadOnlyList<PdfTextSpan>? sourceSpans = null,
         CancellationToken cancellationToken = default) {
-        IReadOnlyList<PdfTextSpan> spans = sourceSpans ?? page.GetInteractionTextSpans();
+        IReadOnlyList<PdfTextSpan> spans = sourceSpans ?? page.GetInteractionTextSpans(int.MaxValue, int.MaxValue, cancellationToken,
+            options.ReadableTextOnly ? static (_, _) => { } : null);
         int textIndex = 0;
         for (int spanIndex = 0; spanIndex < spans.Count; spanIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -327,6 +328,7 @@ public sealed partial class PdfPageInteractionMap {
                     continue;
                 }
                 if (textIndex >= options.MaxTextRegions) {
+                    if (options.ReadableTextOnly) return;
                     throw PdfReadLimit.Exceeded(nameof(options.MaxTextRegions), options.MaxTextRegions, textIndex + 1L);
                 }
                 regions.Add(new PdfPageInteractionRegion(

@@ -46,4 +46,37 @@ public sealed class PdfRestrictedRasterGeometryTests {
             Assert.True((long)rendered.PixelWidth * rendered.PixelHeight <= StudioPdfSecurityPolicy.MaxRasterPixels);
         } finally { File.Delete(path); }
     }
+
+    [Theory]
+    [InlineData("BT /F2 12 Tf 72 700 Td (Readable) Tj ET BT /F1 12 Tf 72 650 Td <FFFF> Tj ET", 0, "Readable")] // A font without a text mapping.
+    [InlineData("", 1001, null)] // More text than one page may hand over.
+    public async Task TextThatCannotBeReadDoesNotHideARestrictedPage(string content, int lines, string? expected) {
+        for (int line = 0; line < lines; line++) content += "BT /F2 1 Tf 72 700 Td (" + new string('a', 100) + ") Tj ET ";
+        byte[] source = Encoding.ASCII.GetBytes($"""
+            %PDF-1.7
+            1 0 obj << /Type /Catalog /Pages 2 0 R >> endobj
+            2 0 obj << /Type /Pages /Count 1 /Kids [3 0 R] >> endobj
+            3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 5 0 R /Resources << /Font << /F1 4 0 R /F2 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> >> endobj
+            4 0 obj << /Type /Font /Subtype /Type0 /BaseFont /TestCid /Encoding /UniJIS-UCS2-H /DescendantFonts [6 0 R] >> endobj
+            5 0 obj << /Length {content.Length} >> stream
+
+            """.ReplaceLineEndings("\n") + content + """
+
+            endstream endobj
+            6 0 obj << /Type /Font /Subtype /CIDFontType0 /BaseFont /TestCid /CIDSystemInfo << /Registry (Adobe) /Ordering (Japan1) /Supplement 0 >> /DW 1000 >> endobj
+            trailer << /Root 1 0 R /Size 7 >>
+            %%EOF
+            """.ReplaceLineEndings("\n"));
+        string path = Path.Combine(Path.GetTempPath(), $"officeimo-restricted-text-{Guid.NewGuid():N}.pdf");
+        await File.WriteAllBytesAsync(path, PdfDocument.Load(new MemoryStream(source)).Security.Encrypt(new PdfStandardEncryptionOptions("reader") {
+            OwnerPassword = "owner", AllowedPermissions = PdfStandardPermissions.Accessibility
+        }).Pdf);
+        try {
+            using var workspace = await PdfWorkspace.OpenAsync(path, default, password: "reader");
+            PdfPageScene scene = await PdfDocumentSession.FromWorkspace(workspace).LoadPageSceneAsync(1, default);
+            Assert.True(scene.RequiresRasterFallback);
+            // The readable text is handed over, up to the limit.
+            Assert.Equal(expected ?? new string('a', 100_000), scene.AccessibleText?.Trim());
+        } finally { File.Delete(path); }
+    }
 }

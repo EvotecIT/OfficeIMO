@@ -105,23 +105,32 @@ public sealed class StudioRestrictedViewingTests {
                 model.DismissSecurityWarningCommand.Execute(null);
                 Assert.False(model.HasSecurityWarning);
                 // Screen readers get the page text only when the document allows them; copying stays blocked and says why.
-                window.UpdateLayout(); await Task.Delay(80); window.UpdateLayout();
-                Features.Reader.PdfPageCanvas ShownPage() => window.GetVisualDescendants().OfType<Features.Reader.PdfPageCanvas>().First(item => item.IsEffectivelyVisible && item.Scene?.PageNumber == model.SelectedPage!.PageNumber);
-                // Focusing a page can scroll the pane, which recycles page controls.
-                ShownPage().Focus();
-                window.UpdateLayout(); await Task.Delay(80); window.UpdateLayout();
-                await TextEditingReviewTests.WaitUntilAsync(() => window.GetVisualDescendants().OfType<Features.Reader.PdfPageCanvas>().Any(item => item.IsEffectivelyVisible && item.Scene?.PageNumber == model.SelectedPage!.PageNumber));
-                var canvas = ShownPage();
+                // Page thumbnails are canvases too, and focusing a page can scroll the pane, which recycles page controls.
+                Features.Reader.PdfPageCanvas canvas = null!;
+                await TextEditingReviewTests.WaitUntilAsync(() => {
+                    window.UpdateLayout();
+                    canvas = window.GetVisualDescendants().OfType<Features.Reader.PdfPageCanvas>().FirstOrDefault(item =>
+                        item.Name == "PageCanvas" && item.IsEffectivelyVisible && item.Scene?.PageNumber == model.SelectedPage!.PageNumber)!;
+                    if (canvas is { IsFocused: true }) return true;
+                    canvas?.Focus();
+                    return false;
+                });
                 bool readable = permissions.HasFlag(PdfStandardPermissions.Accessibility);
                 Assert.Equal(readable, ControlAutomationPeer.CreatePeerForElement(canvas).GetChildren()
                     .Any(peer => peer.GetName().Contains("protected", StringComparison.Ordinal)));
                 string denied = services.Localizer.Get("Capability.CopyingDenied");
-                canvas.Focus();
                 canvas.SelectAllPageText();
                 Assert.False(canvas.HasTextSelection);
                 window.KeyPress(Key.C, RawInputModifiers.Control, PhysicalKey.C, "c");
                 Assert.Equal(denied, model.ErrorMessage);
                 Assert.True(model.HasVisibleError);
+                // A second attempt from another task moves the notice there.
+                StudioDocumentMode reading = model.DocumentMode;
+                model.DocumentMode = StudioDocumentMode.Annotate;
+                Assert.False(model.HasVisibleError);
+                await model.ExportDocumentCommand.ExecuteAsync("Text");
+                Assert.True(model.HasVisibleError);
+                model.DocumentMode = reading;
                 foreach (string kind in new[] { "Text", "Markdown", "Json", "Images" }) {
                     model.ErrorMessage = null;
                     await model.ExportDocumentCommand.ExecuteAsync(kind);

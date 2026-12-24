@@ -68,10 +68,6 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable 
     private bool _isOpening;
 
     [ObservableProperty]
-    [NotifyPropertyChangedFor(nameof(HasError))]
-    private string? _errorMessage;
-
-    [ObservableProperty]
     private string _documentName = "OfficeIMO Studio";
 
     [ObservableProperty]

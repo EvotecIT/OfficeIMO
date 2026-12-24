@@ -42,6 +42,7 @@ internal sealed class PdfDocumentSession {
     // Search finds a scan's OCR layer, so selection and copying reach it too.
     private static readonly PdfPageInteractionOptions SelectionOptions = new() { IncludeTextRenderingMode3 = true };
     private static readonly PdfPageInteractionOptions TextOptions = new() { IncludeTextRenderingMode3 = true, TextOnly = true };
+    private static readonly PdfPageInteractionOptions AccessibleTextOptions = new() { IncludeTextRenderingMode3 = true, TextOnly = true, ReadableTextOnly = true };
 
     internal IReadOnlyList<PdfPageInfo> Pages => DocumentInfo?.Pages ?? ViewInfo.Pages;
 
@@ -122,7 +123,7 @@ internal sealed class PdfDocumentSession {
                 PdfPageInteractionMap annotationInteractions = _document.GetEditingInteractions(pageNumber);
                 return new PdfPageScene(pageNumber, display, annotationInteractions, [], RequiresRasterFallback: true) {
                     DeniesCopying = true,
-                    AccessibleText = CanSearch ? string.Concat(GetTextRegions(pageNumber, cancellationToken).Select(static region => region.Text)) : null
+                    AccessibleText = ReadAccessibleText(pageNumber, cancellationToken)
                 };
             }
             OfficeIMO.Drawing.OfficeDrawing drawing = _document.Render.Drawing(pageNumber);
@@ -143,6 +144,17 @@ internal sealed class PdfDocumentSession {
                 Capabilities = diagnostics
             };
         }, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The picture of the page does not need its text, so text that cannot be read must not hide the page.
+    private string? ReadAccessibleText(int pageNumber, CancellationToken cancellationToken) {
+        if (!CanSearch) return null;
+        try {
+            cancellationToken.ThrowIfCancellationRequested();
+            return string.Concat(_document.Render.Interactions(pageNumber, AccessibleTextOptions).TextRegions.Select(static region => region.Text));
+        } catch (Exception error) when (error is OfficeLimitExceededException or PdfUnsupportedTextMappingException) {
+            return null;
+        }
     }
 
     internal static async Task<PdfDocumentSession> OpenAsync(string path, CancellationToken cancellationToken) {
