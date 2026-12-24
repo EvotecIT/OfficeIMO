@@ -89,14 +89,12 @@ public partial class Word {
     [InlineData(WordCompatibilityMode.Word2010)]
     [InlineData(WordCompatibilityMode.Word2013)]
     public void SaveAsPdf_NestedPercentageAutoFitRetainsConstrainedAuthoredCellPreferences(WordCompatibilityMode mode) {
-        var fixedGrid = MeasureNestedCappedAutoFitGrid(mode, automatic: false);
-        var automaticGrid = MeasureNestedCappedAutoFitGrid(mode, automatic: true);
-        Assert.Equal(fixedGrid.ColumnDistance, automaticGrid.ColumnDistance, precision: 2);
-        Assert.Equal(fixedGrid.Glyphs, automaticGrid.Glyphs);
+        // The cells ask for 150 points in a table of 99. Both columns keep their longest word and share the rest by what
+        // their preferences exceed it.
+        Assert.InRange(MeasureNestedCappedAutoFitGrid(mode), 16.1D, 16.4D);
     }
 
-    private static (double ColumnDistance, (string Text, double X, double Y)[] Glyphs) MeasureNestedCappedAutoFitGrid(
-        WordCompatibilityMode mode, bool automatic) {
+    private static double MeasureNestedCappedAutoFitGrid(WordCompatibilityMode mode) {
         using WordDocument document = WordDocument.Create();
         document.CompatibilitySettings.CompatibilityMode = mode;
         WordTable outer = document.AddTable(1, 1, WordTableStyle.TableGrid);
@@ -107,7 +105,7 @@ public partial class Word {
         WordTable inner = parent.AddTable(2, 2, WordTableStyle.TableGrid);
         ConfigureNestedLayoutTable(inner, 3000, 900, 2100);
         inner.Width = WordTableWidth.Percent((2500) / 50d);
-        inner.LayoutMode = automatic ? WordTableLayoutMode.AutoFit : WordTableLayoutMode.Fixed;
+        inner.LayoutMode = WordTableLayoutMode.AutoFit;
         inner.Edit(t => {
             t.TableProperties!.TableIndentation = new W.TableIndentation { Width = 0, Type = W.TableWidthUnitValues.Dxa };
             t.TableProperties.TableBorders = new W.TableBorders(
@@ -145,8 +143,7 @@ public partial class Word {
             string.Concat(letters.Select(letter => letter.Value)).Replace(" ", ""));
         Assert.DoesNotContain(result.Warnings, warning => warning.Code == "native-nested-table-layout-approximated");
         Assert.Equal(original, SourceXml());
-        return (right.BoundingBox.Left - left.BoundingBox.Left, letters.Select(letter =>
-            (letter.Value, Math.Round(letter.BoundingBox.Left, 2), Math.Round(letter.BoundingBox.Bottom, 2))).ToArray());
+        return right.Letters[0].StartBaseLine.X - left.Letters[0].StartBaseLine.X;
     }
 
     private static (double RelativeChildX, double ColumnDistance) MeasureNestedSeparateDeclaredFrame(bool percentage) {

@@ -1,0 +1,98 @@
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+// Column widths, row positions and page breaks that Word gives to a table. The expected values follow from Word's rules
+// and don't depend on the font. The page has 451.3 points between its margins, and cells have side margins of 5.4 points.
+public partial class Word {
+    private const double FitTextWidth = 9026 / 20D, FitCellMargins = 10.8D;
+
+    // The first column has an authored width of 100 points. The grid stored in the file says something else.
+    [Theory]
+    [InlineData(2000, 6000)]
+    [InlineData(6000, 2000)]
+    public void SaveAsPdf_AutomaticTableTakesItsWidthsFromTheCellsAndNotFromTheStoredGrid(int first, int second) {
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(0, new[] { first, second }, "<w:tr>" + FitCell("One", "<w:tcW w:w=\"2000\" w:type=\"dxa\"/>") + FitCell("Two " + Words(200), "") + "</w:tr>"), "");
+        Assert.Equal(100D, TextFlowWord(pdf, "Two").X - TextFlowWord(pdf, "One").X, 1);
+    }
+
+    // Until a change of the columns is accepted, the grid holds the widths Word shows.
+    [Fact]
+    public void SaveAsPdf_AutomaticTableWithATrackedGridChangeKeepsItsStoredGrid() {
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(0, new[] { 3000, 4000 }, "<w:tr>" + FitCell("One", "<w:tcW w:w=\"2000\" w:type=\"dxa\"/>") + FitCell("Two", "<w:tcW w:w=\"2000\" w:type=\"dxa\"/>") + "</w:tr>",
+            "<w:tblGridChange w:id=\"1\"><w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/></w:tblGrid></w:tblGridChange>"), "");
+        Assert.Equal(150D, TextFlowWord(pdf, "Two").X - TextFlowWord(pdf, "One").X, 1);
+    }
+
+    // Unwrapped, both columns would fit alone but not together. They share the room beyond their longest words in
+    // proportion to how much their text exceeds those words.
+    [Fact]
+    public void SaveAsPdf_AutomaticColumnsShareTheLineByWhatTheirTextExceedsItsLongestWord() {
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(0, new[] { 4000, 4000 }, "<w:tr>" +
+            FitCell("i " + Words(15), "") + FitCell("j " + Words(30), "") + "</w:tr>"), "");
+        var letters = pdf.GetPage(1).Letters;
+        double Width(string value) => letters.First(letter => letter.Value == value).Width;
+        double Excess(string first, int words) => Width(first) + (words - 1) * Width("w") + words * Width(" ");
+        double word = Width("w") + FitCellMargins, left = Excess("i", 15), right = Excess("j", 30);
+        Assert.InRange(FitColumn(pdf, "i", "j") - word - (FitTextWidth - 2D * word) * left / (left + right), -.2D, .2D);
+    }
+
+    // Neither word fits on the page, the second being about twice as long. The words shrink alike; the cell margins stay.
+    [Fact]
+    public void SaveAsPdf_AutomaticColumnsThatCannotHoldTheirWordsShrinkWithoutTheirMargins() {
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(0, new[] { 4000, 4000 }, "<w:tr>" +
+            FitCell("i" + new string('w', 200), "") + FitCell("j" + new string('w', 400), "") + "</w:tr>"), "");
+        var letters = pdf.GetPage(1).Letters;
+        double Width(string letter) => letters.First(candidate => candidate.Value == letter).Width;
+        double first = Width("i") + 200D * Width("w"), second = Width("j") + 400D * Width("w");
+        double expected = FitCellMargins + first * (FitTextWidth - 2D * FitCellMargins) / (first + second);
+        Assert.InRange(FitColumn(pdf, "i", "j") - expected, -.3D, .3D);
+    }
+
+    // The table asks for 25 points, so its first column shrinks to its longest word. The word beside a list number starts
+    // after the number, and a later word at the left indent. Older layouts let every word hang, ignore a positive
+    // first-line indent and make the tab after the number as wide as the left indent.
+    [Theory]
+    [InlineData(15, "<w:ind w:left=\"360\" w:firstLine=\"360\"/>", "i ", 18D)]
+    [InlineData(14, "<w:ind w:left=\"360\" w:firstLine=\"360\"/>", "", 18D)]
+    [InlineData(15, "<w:ind w:left=\"720\" w:hanging=\"360\"/>", "i ", 36D)]
+    [InlineData(15, "<w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr>", "", 36D)]
+    [InlineData(14, "<w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr>", "", 54D)]
+    public void SaveAsPdf_AutomaticColumnHoldsItsLongestWordAtTheIndentWordGivesIt(int layout, string indent, string before, double expected) {
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(500, new[] { 4000, 4000 }, "<w:tr>" + FitCell("k", "") + FitCell("x", "") + "</w:tr><w:tr><w:tc><w:tcPr/><w:p><w:pPr>" + indent + "</w:pPr><w:r><w:t>" + before + "wwwwwwww</w:t></w:r></w:p></w:tc>" +
+            FitCell("y", "") + "</w:tr>"), "", compatibilityMode: layout);
+        double word = pdf.GetPage(1).Letters.First(letter => letter.Value == "w").Width * 8D + FitCellMargins;
+        Assert.InRange(FitColumn(pdf, "k", "x") - word - expected, -.2D, .2D);
+    }
+
+    // The merged cell needs 300 points. The columns below it share them by the sum of their longest word and whole text.
+    [Fact]
+    public void SaveAsPdf_AutomaticMergedCellWidensItsColumnsByTheirContent() {
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(500, new[] { 3000, 3000 }, "<w:tr>" + FitCell("i", "") + FitCell("j w w w w w", "") + "</w:tr><w:tr>" +
+            FitCell("wide", "<w:tcW w:w=\"6000\" w:type=\"dxa\"/><w:gridSpan w:val=\"2\"/><w:noWrap/>") + "</w:tr>"), "");
+        var letters = pdf.GetPage(1).Letters;
+        double i = letters.First(letter => letter.Value == "i").Width + FitCellMargins;
+        double w = letters.First(letter => letter.Value == "w").Width + FitCellMargins;
+        var second = letters.Where(letter => letter.Value is "j" or "w").Take(6).ToArray();
+        double line = second[5].EndBaseLine.X - second[0].StartBaseLine.X + FitCellMargins;
+        Assert.InRange(FitColumn(pdf, "i", "j") - 300D * 2D * i / (2D * i + w + line), -.3D, .3D);
+    }
+
+    private static string Words(int count) => string.Join(" ", Enumerable.Repeat("w", count));
+
+    private static double FitColumn(PdfPigDocument pdf, string first, string second) {
+        var letters = pdf.GetPage(1).Letters;
+        double Start(string text) => letters.First(letter => letter.Value == text).StartBaseLine.X;
+        return Start(second) - Start(first);
+    }
+
+    // A width of 0 is an automatic one.
+    private static string FitTable(int width, int[] grid, string rows, string gridChange = "") =>
+        "<w:tbl><w:tblPr><w:tblW w:w=\"" + width + "\" w:type=\"" + (width == 0 ? "auto" : "dxa") + "\"/><w:tblCellMar><w:left w:w=\"108\" w:type=\"dxa\"/>" +
+        "<w:right w:w=\"108\" w:type=\"dxa\"/></w:tblCellMar></w:tblPr><w:tblGrid>" +
+        string.Concat(grid.Select(column => "<w:gridCol w:w=\"" + column + "\"/>")) + gridChange + "</w:tblGrid>" + rows + "</w:tbl><w:p/>";
+
+    private static string FitCell(string text, string properties) =>
+        "<w:tc><w:tcPr>" + properties + "</w:tcPr>" + GeometryLine(text) + "</w:tc>";
+}

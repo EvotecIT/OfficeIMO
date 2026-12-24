@@ -237,6 +237,8 @@ namespace OfficeIMO.Word.Pdf {
                 tableNestingDepth > 0 ? 0D : GetNativeLegacyFrameMargins(table, layout, style, tableStyleDefaults));
             ApplyNativeColumnWidths(table, layout, style, contentWidth);
             ApplyNativeCellMarginMinimumWidths(layout, style);
+            ApplyNativeAutomaticColumnFit(table, layout, style, contentWidth, tableStyleDefaults,
+                hasExplicitDefaultTableStyle ? options!.PdfOptions!.DefaultTableStyle?.MaxWidth?.ToPoints() : null, containedTable: tableNestingDepth > 0);
             style = CreateNativeNoteTableStyle(table, style, nativeDefaults);
 
             if (horizontalAlignments != null) {

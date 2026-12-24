@@ -96,6 +96,8 @@ public sealed partial class PdfTableStyle {
     /// wrap within the preferred grid, rather than for the unwrapped line width.
     /// </summary>
     internal bool AutoFitWidthUsesContentMinimum { get; set; }
+    /// <summary>The authored widths from which layout fits an imported automatic table. Other width settings then have no effect.</summary>
+    internal PdfAutomaticColumnFit? AutomaticColumnFit { get; set; }
     /// <summary>
     /// Captured absolute source preferences remain the compression basis when
     /// their complete grid exceeds an explicit width limit. Normal AutoFit
@@ -826,6 +828,7 @@ public sealed partial class PdfTableStyle {
         clone.AutoFitPreferencesShareTableWidth = AutoFitPreferencesShareTableWidth;
         if (AutoFitColumnPreferredWidthPoints != null) clone.AutoFitColumnPreferredWidthPoints = new System.Collections.Generic.List<double?>(AutoFitColumnPreferredWidthPoints);
         if (ImportedColumnWidthFractions != null) clone.ImportedColumnWidthFractions = new System.Collections.Generic.List<double?>(ImportedColumnWidthFractions);
+        clone.AutomaticColumnFit = AutomaticColumnFit;
         clone.StoredColumnWidthsAreFinal = StoredColumnWidthsAreFinal;
         if (StoredColumnWidths != null) clone.StoredColumnWidths = new System.Collections.Generic.List<double>(StoredColumnWidths);
         if (ColumnMaxWidths != null) clone.ColumnMaxWidths = new System.Collections.Generic.List<global::OfficeIMO.OfficeLength?>(ColumnMaxWidths);

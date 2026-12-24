@@ -8,8 +8,8 @@ namespace OfficeIMO.Tests;
 
 public partial class Word {
     [Theory]
-    [InlineData(600, false, 75.603D)]
-    [InlineData(603, false, 75.903D)]
+    [InlineData(600, false, 75.6D)]
+    [InlineData(603, false, 75.9D)]
     [InlineData(600, true, 140.4D)]
     [InlineData(603, true, 141D)]
     public void SaveAsPdf_AutomaticPercentageTextCellsUseSourceWidthUnitsBeforeWrappingTolerance(
