@@ -30,7 +30,8 @@ public static class AsciiDocProcessor {
     private sealed class PreprocessorState {
         private readonly AsciiDocProcessorOptions _options;
         private readonly System.Threading.CancellationToken _cancellationToken;
-        private readonly Dictionary<string, string> _attributes;
+        private readonly AsciiDocExpansionBudget _budget;
+        private AsciiDocAttributeMap _attributes;
         private readonly List<AsciiDocProcessingDiagnostic> _diagnostics = new List<AsciiDocProcessingDiagnostic>();
         private readonly HashSet<string> _activeSources;
         private int _includeCount;
@@ -39,11 +40,9 @@ public static class AsciiDocProcessor {
 
         internal PreprocessorState(AsciiDocProcessorOptions options, System.Threading.CancellationToken cancellationToken) {
             _options = options;
+            _budget = new AsciiDocExpansionBudget(options.MaxOutputLength);
             _cancellationToken = cancellationToken;
-            _attributes = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-            if (options.Attributes != null) {
-                foreach (KeyValuePair<string, string> value in options.Attributes) _attributes[value.Key] = value.Value;
-            }
+            _attributes = new AsciiDocAttributeMap(options.Attributes);
             _activeSources = new HashSet<string>(Path.DirectorySeparatorChar == '\\' ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
         }
 
@@ -55,6 +54,7 @@ public static class AsciiDocProcessor {
             bool addedSource = sourceName != null && _activeSources.Add(sourceName);
             _cancellationToken.ThrowIfCancellationRequested();
             var output = new AsciiDocProcessingOutput(Math.Min(source.Length, Math.Min(_options.MaxOutputLength, 4096)));
+            // Each entry already includes the conditions around it.
             var conditions = new Stack<bool>();
             bool active = true;
             IReadOnlyList<AsciiDocSelectedLine> lines = selected ?? AsciiDocLineReader.Read(source, _cancellationToken).Select(line => new AsciiDocSelectedLine(line)).ToArray();
@@ -76,7 +76,7 @@ public static class AsciiDocProcessor {
                             Report("ADOCPROC005", OfficeDiagnosticSeverity.Error, "Unexpected endif directive.", sourceName, lineNumber);
                         } else {
                             conditions.Pop();
-                            active = conditions.Count == 0 || conditions.All(static condition => condition);
+                            active = conditions.Count == 0 || conditions.Peek();
                         }
                         continue;
                     }
@@ -93,8 +93,8 @@ public static class AsciiDocProcessor {
 
                 if (!active) continue;
                 if (AsciiDocLineClassifier.TryParseAttribute(content, out AsciiDocLineClassifier.AttributeParts attribute)) {
-                    if (attribute.IsUnset) _attributes.Remove(attribute.Name);
-                    else _attributes[attribute.Name] = Substitute(attribute.Value, sourceName, lineNumber);
+                    if (attribute.IsUnset) _attributes = _attributes.Remove(attribute.Name);
+                    else _attributes = _attributes.Set(attribute.Name, Substitute(attribute.Value, sourceName, lineNumber));
                 }
                 Append(output, line.Text);
 
@@ -119,14 +119,14 @@ public static class AsciiDocProcessor {
             if (string.Equals(directive.Name, "ifeval", StringComparison.Ordinal)) {
                 result = EvaluateExpression(Substitute(directive.AttributeList, sourceName, lineNumber), sourceName, lineNumber);
                 conditions.Push(currentlyActive && result);
-                return conditions.All(static condition => condition);
+                return conditions.Peek();
             }
 
             result = EvaluateAttributeCondition(directive.Target);
             if (string.Equals(directive.Name, "ifndef", StringComparison.Ordinal)) result = !result;
             if (directive.AttributeList.Length == 0) {
                 conditions.Push(currentlyActive && result);
-                return conditions.All(static condition => condition);
+                return conditions.Peek();
             }
             if (currentlyActive && result) {
                 Append(output, Substitute(directive.AttributeList, sourceName, lineNumber), false);
@@ -251,7 +251,7 @@ public static class AsciiDocProcessor {
                 UndefinedAttributeBehavior = _options.UndefinedAttributeBehavior,
                 MaxOutputLength = _options.MaxOutputLength
             };
-            AsciiDocAttributeSubstitutionResult result = AsciiDocAttributeSubstitutor.Substitute(value, Attributes, substitutionOptions);
+            AsciiDocAttributeSubstitutionResult result = AsciiDocAttributeSubstitutor.Substitute(value, new AsciiDocDocumentAttributes(_attributes, _budget), substitutionOptions);
             for (int index = 0; index < result.Diagnostics.Count; index++) {
                 AsciiDocEvaluationDiagnostic diagnostic = result.Diagnostics[index];
                 Report(diagnostic.Code, diagnostic.Severity, diagnostic.Message, sourceName, lineNumber);

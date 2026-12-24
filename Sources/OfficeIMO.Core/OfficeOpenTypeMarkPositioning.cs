@@ -51,15 +51,16 @@ internal sealed partial class OfficeOpenTypeMarkPositioning {
     /// <remarks>Uncovered marks and unsupported layout remain declined; missing font anchors are never invented.</remarks>
     internal static bool TryGetAttachments(byte[] fontData, IReadOnlyList<OfficeOpenTypeSubstitution.GlyphToken> tokens,
         string? language, OfficeTextFeatureSettings settings, CancellationToken cancellationToken,
-        out OfficeOpenTypeMarkAttachment[] attachments, bool positionIndicInLookupOrder = false) {
+        out OfficeOpenTypeMarkAttachment[] attachments, bool positionIndicInLookupOrder = false,
+        OfficeOpenTypeReader? reader = null, OfficeOpenTypeGlyphFilter? filter = null) {
         ArgumentNullException.ThrowIfNull(fontData);
         ArgumentNullException.ThrowIfNull(tokens);
         ArgumentNullException.ThrowIfNull(settings);
         cancellationToken.ThrowIfCancellationRequested();
         attachments = new OfficeOpenTypeMarkAttachment[tokens.Count];
         try {
-            OfficeOpenTypeReader? reader = OfficeOpenTypeReader.TryCreate(fontData);
-            OfficeOpenTypeGlyphFilter? filter = OfficeOpenTypeGlyphFilter.TryCreate(fontData);
+            reader ??= OfficeOpenTypeReader.TryCreate(fontData);
+            filter ??= OfficeOpenTypeGlyphFilter.TryCreate(fontData);
             if (reader == null || filter == null) return false;
             var owner = new OfficeOpenTypeMarkPositioning(fontData, reader, filter, cancellationToken);
             return owner.Position(tokens, language, settings, attachments, positionIndicInLookupOrder);

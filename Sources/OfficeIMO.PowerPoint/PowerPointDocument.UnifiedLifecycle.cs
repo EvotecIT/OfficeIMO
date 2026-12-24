@@ -61,7 +61,10 @@ public sealed partial class PowerPointDocument {
     }
 
     /// <summary>Encodes the presentation in the format the path's extension selects.</summary>
-    private byte[] CreateUnifiedBytesForPath(string path, PowerPointSaveOptions? options) {
+    private byte[] CreateUnifiedBytesForPath(string path, PowerPointSaveOptions? options) =>
+        OfficeInvalidFile.Save(OfficeLimitOwners.PowerPoint, () => CreateUnifiedBytesForPathCore(path, options));
+
+    private byte[] CreateUnifiedBytesForPathCore(string path, PowerPointSaveOptions? options) {
         EnsureWritableForSave();
         PowerPointFileFormat format = PowerPointDocumentLoadRouting.GetFormat(path);
         if (IsLegacyBinaryFormat(format)) {
@@ -97,7 +100,10 @@ public sealed partial class PowerPointDocument {
         return bytes;
     }
 
-    private byte[] EncodeNativeBytes(PowerPointSaveOptions? options) {
+    private byte[] EncodeNativeBytes(PowerPointSaveOptions? options) =>
+        OfficeInvalidFile.Save(OfficeLimitOwners.PowerPoint, () => EncodeNativeBytesCore(options));
+
+    private byte[] EncodeNativeBytesCore(PowerPointSaveOptions? options) {
         PowerPointFileFormat format = ResolveStreamFormat(options);
         options = ApplySavedLegacyProfile(options, format);
         if (IsLegacyBinaryFormat(format) && _legacyPptPackage?.WasEncryptedSource == true) {

@@ -226,6 +226,7 @@ internal static partial class RtfReaderAdapter {
     }
 
     private static ReaderTable BuildReaderTable(RtfTable table, int index) {
+        RtfTableTraversalGuard.EnsureGridSize(table);
         int columnCount = table.Rows.Count == 0 ? 0 : table.Rows.Max(static row => row.Cells.Count);
         var rows = new List<IReadOnlyList<string>>();
         for (int rowIndex = 0; rowIndex < table.Rows.Count; rowIndex++) {

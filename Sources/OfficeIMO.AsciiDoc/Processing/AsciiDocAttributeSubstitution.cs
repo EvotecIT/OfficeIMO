@@ -59,6 +59,30 @@ internal sealed class AsciiDocAttributeSubstitutionResult {
     public IReadOnlyList<AsciiDocEvaluationDiagnostic> Diagnostics { get; }
 }
 
+/// <summary>Limits the text that attribute references add across one document. A short document can repeat a long value.</summary>
+internal sealed class AsciiDocExpansionBudget {
+    private const int DefaultMaximum = 64 * 1024 * 1024;
+    private readonly int? _maxOutputLength;
+    private long _remaining;
+
+    /// <param name="maxOutputLength">
+    /// The caller's MaxOutputLength, or null where no option sets the limit. Values can be assigned without being written,
+    /// so an option below the default does not lower the limit.
+    /// </param>
+    internal AsciiDocExpansionBudget(int? maxOutputLength = null) {
+        _maxOutputLength = maxOutputLength;
+        _remaining = Math.Max(DefaultMaximum, maxOutputLength ?? 0);
+    }
+
+    internal void Charge(int characters) {
+        _remaining -= characters;
+        if (_remaining >= 0) return;
+        if (_maxOutputLength is int limit) throw AsciiDocDocument.Limit(nameof(AsciiDocProcessorOptions.MaxOutputLength),
+            Math.Max(DefaultMaximum, limit), "Attribute references expand the document beyond MaxOutputLength.");
+        throw new InvalidDataException("Attribute references expand the AsciiDoc document by more than " + DefaultMaximum + " characters.");
+    }
+}
+
 /// <summary>Deterministic, bounded document attribute substitution.</summary>
 internal static class AsciiDocAttributeSubstitutor {
     /// <summary>Substitutes <c>{name}</c> references using explicit attributes.</summary>
@@ -73,7 +97,7 @@ internal static class AsciiDocAttributeSubstitutor {
 
         var diagnostics = new List<AsciiDocEvaluationDiagnostic>();
         var active = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        string output = Expand(value, attributes, options, diagnostics, active, 0, 0);
+        string output = Expand(value, attributes, options, diagnostics, active, null, 0, 0);
         return new AsciiDocAttributeSubstitutionResult(output, diagnostics);
     }
 
@@ -83,6 +107,7 @@ internal static class AsciiDocAttributeSubstitutor {
         AsciiDocAttributeSubstitutionOptions options,
         List<AsciiDocEvaluationDiagnostic> diagnostics,
         HashSet<string> active,
+        HashSet<string>? reported,
         int depth,
         int baseOffset) {
         if (depth > options.MaxDepth) {
@@ -115,18 +140,24 @@ internal static class AsciiDocAttributeSubstitutor {
                 continue;
             }
             if (!attributes.TryGetValue(name, out string replacement)) {
-                HandleUndefined(output, value, index, close, name, options, diagnostics, baseOffset);
+                HandleUndefined(output, value, index, close, name, options, diagnostics, reported, baseOffset);
                 index = close + 1;
                 continue;
             }
             if (!active.Add(name)) {
-                diagnostics.Add(new AsciiDocEvaluationDiagnostic("ADOCEVAL002", OfficeDiagnosticSeverity.Error,
-                    "Cyclic document attribute reference '" + name + "'.", baseOffset + index));
+                if (reported == null || reported.Add(name)) {
+                    diagnostics.Add(new AsciiDocEvaluationDiagnostic("ADOCEVAL002", OfficeDiagnosticSeverity.Error,
+                        "Cyclic document attribute reference '" + name + "'.", baseOffset + index));
+                }
                 output.Append(value, index, close - index + 1);
                 index = close + 1;
                 continue;
             }
-            output.Append(Expand(replacement, attributes, options, diagnostics, active, depth + 1, baseOffset + index));
+            // A stored value can repeat one unresolved name millions of times, so each value reports it once.
+            string expanded = Expand(replacement, attributes, options, diagnostics, active,
+                reported ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase), depth + 1, baseOffset + index);
+            if (depth == 0) attributes.Budget?.Charge(expanded.Length);
+            output.Append(expanded);
             active.Remove(name);
             EnforceLength(output, options);
             index = close + 1;
@@ -143,10 +174,12 @@ internal static class AsciiDocAttributeSubstitutor {
         string name,
         AsciiDocAttributeSubstitutionOptions options,
         List<AsciiDocEvaluationDiagnostic> diagnostics,
+        HashSet<string>? reported,
         int baseOffset) {
         if (options.UndefinedAttributeBehavior != AsciiDocUndefinedAttributeBehavior.Drop) {
             output.Append(input, start, close - start + 1);
         }
+        if (reported != null && !reported.Add(name)) return;
         OfficeDiagnosticSeverity severity = options.UndefinedAttributeBehavior == AsciiDocUndefinedAttributeBehavior.Error
             ? OfficeDiagnosticSeverity.Error
             : OfficeDiagnosticSeverity.Warning;

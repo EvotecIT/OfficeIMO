@@ -847,6 +847,112 @@
           "Description": "PSWriteOffice module"
         },
         {
+          "Title": "PDF tools",
+          "CssClass": "imo-nav__item--jobs",
+          "Url": "/convert/#browser-pdf",
+          "Sections": [
+            {
+              "Title": "Organize pages",
+              "Items": [
+                {
+                  "Title": "Merge PDF",
+                  "Url": "/browser/merge-pdfs/"
+                },
+                {
+                  "Title": "Split PDF",
+                  "Url": "/browser/split-pdf/"
+                },
+                {
+                  "Title": "Extract pages",
+                  "Url": "/browser/extract-pages/"
+                },
+                {
+                  "Title": "Delete pages",
+                  "Url": "/browser/delete-pages/"
+                },
+                {
+                  "Title": "Reorder pages",
+                  "Url": "/browser/reorder-pages/"
+                },
+                {
+                  "Title": "Rotate pages",
+                  "Url": "/browser/rotate-pages/"
+                }
+              ]
+            },
+            {
+              "Title": "Convert",
+              "Items": [
+                {
+                  "Title": "PDF to Word",
+                  "Url": "/browser/pdf-to-word/"
+                },
+                {
+                  "Title": "PDF to Excel",
+                  "Url": "/browser/pdf-to-excel/"
+                },
+                {
+                  "Title": "PDF to PowerPoint",
+                  "Url": "/browser/pdf-to-powerpoint/"
+                },
+                {
+                  "Title": "PDF to images",
+                  "Url": "/browser/pdf-to-images/"
+                },
+                {
+                  "Title": "Word to PDF",
+                  "Url": "/browser/word-to-pdf/"
+                },
+                {
+                  "Title": "Excel to PDF",
+                  "Url": "/browser/excel-to-pdf/"
+                },
+                {
+                  "Title": "PowerPoint to PDF",
+                  "Url": "/browser/powerpoint-to-pdf/"
+                }
+              ]
+            },
+            {
+              "Title": "Shrink and protect",
+              "Items": [
+                {
+                  "Title": "Compress PDF",
+                  "Url": "/browser/compress-pdf/"
+                },
+                {
+                  "Title": "Protect PDF",
+                  "Url": "/browser/protect-pdf/"
+                },
+                {
+                  "Title": "Unlock PDF",
+                  "Url": "/browser/unlock-pdf/"
+                },
+                {
+                  "Title": "Redact PDF",
+                  "Url": "/browser/redact-pdf/"
+                },
+                {
+                  "Title": "Compare PDFs",
+                  "Url": "/browser/compare-pdfs/"
+                },
+                {
+                  "Title": "Inspect PDF",
+                  "Url": "/browser/inspect-pdf/"
+                },
+                {
+                  "Title": "All PDF tools",
+                  "Url": "/convert/#browser-pdf"
+                },
+                {
+                  "Title": "PDF how-to guides",
+                  "Url": "/pdf/"
+                }
+              ]
+            }
+          ]
+        },
+        {
           "Title": "Docs",
           "Url": "/docs/"
         },

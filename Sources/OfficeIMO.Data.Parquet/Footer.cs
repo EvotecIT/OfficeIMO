@@ -88,7 +88,7 @@ internal sealed class ColumnChunk {
         if (column.Has(1) && column.String(1).Length > 0) throw new NotSupportedException("External Parquet column chunks are unsupported.");
         if (column.Has(8) || column.Has(9)) throw new NotSupportedException("Encrypted Parquet column chunks are unsupported.");
         var metadata = column.Structure(3);
-        if (!metadata.List<byte[]>(3).Select(Wire.Utf8.GetString).SequenceEqual(leaf.Path)
+        if (!metadata.List<byte[]>(3).Select(Wire.Text).SequenceEqual(leaf.Path)
             || metadata.Int(1) != leaf.Field.Physical) throw Wire.Invalid("Column chunk does not match the schema.");
         Count = metadata.Integer(5);
         Codec = metadata.Int(4);
