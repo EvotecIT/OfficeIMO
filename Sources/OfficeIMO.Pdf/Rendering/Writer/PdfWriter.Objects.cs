@@ -637,6 +637,8 @@ internal static partial class PdfWriter {
         public string? AlternativeText { get; set; }
         /// <summary>Set for an equation drawing: the text extraction returns in place of its glyphs.</summary>
         public string? EquationText { get; set; }
+        /// <summary>Content that writes the characters the drawing stands for as invisible text.</summary>
+        public string? SearchableTextContent { get; set; }
         public long? LogicalOrder { get; set; }
         public bool SuppressAccessibilityWrapper { get; set; }
         public int? StructureParentElementIndex { get; set; }

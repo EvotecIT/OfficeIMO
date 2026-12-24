@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text;
 using OfficeIMO.Drawing;
+using PdfCore = OfficeIMO.Pdf;
 
 namespace OfficeIMO.Word.Pdf;
 
@@ -118,6 +119,37 @@ public static partial class WordPdfConverterExtensions {
             resolvedRun.Append(CreateNativeTextElement(resolvedRun, text));
             runs.Add(paragraph._document.RunView(paragraphNode, run, hyperlink, resolvedRun));
         }
+    }
+
+    /// <summary>
+    /// Word draws a legacy check box that sizes itself as a square as tall and as wide as a line of its run's font, with the frame a
+    /// little inside it.
+    /// </summary>
+    private static PdfCore.PdfTextRun? CreateNativeLegacyCheckBoxRun(string text, WordParagraph run, NativeTableStyleDefaults tableStyleDefaults,
+        NativeDocumentDefaults nativeDefaults, NativeFontMap? fontMap, NativeResolvedTextStyle style) {
+        if (text is not (NativeCheckedBoxGlyph or NativeUncheckedBoxGlyph) ||
+            !run.RunNode().WElements("fldChar").Any(field => field.WChild("ffData").WChild("checkBox") is { Exists: true } box && box.WChild("size").IsNone)) return null;
+        PdfCore.PdfTextRun metricStyle = CreateNativeCellTextRun(" ", run, tableStyleDefaults, nativeDefaults, fontMap, style);
+        if (fontMap?.MeasureTextBox(metricStyle) is not { } font) return null;
+        const double Inset = .78D, FrameWidth = .72D, CrossWidth = .48D;
+        double line = style.EffectiveFontSize * ResolveNativeRunSingleLineHeight(run, nativeDefaults, GetNativeParagraphStyleDefaults(run),
+            tableStyleDefaults.RunStyle, fontMap);
+        double frame = line - 2D * Inset, side = frame - FrameWidth;
+        if (!(side > FrameWidth)) return null;
+        OfficeColor color = metricStyle.Color ?? OfficeColor.Black;
+        var drawing = new OfficeDrawing(line, frame);
+        void Add(OfficeShape shape, double width) {
+            shape.StrokeColor = color;
+            shape.StrokeWidth = width;
+            drawing.AddShape(shape, Inset + FrameWidth / 2D, FrameWidth / 2D);
+        }
+        Add(OfficeShape.Rectangle(side, side), FrameWidth);
+        if (text == NativeCheckedBoxGlyph) {
+            Add(OfficeShape.Line(0D, 0D, side, side), CrossWidth);
+            Add(OfficeShape.Line(side, 0D, 0D, side), CrossWidth);
+        }
+        return PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(drawing, OfficeLength.Points(line), OfficeLength.Points(frame),
+            text, OfficeLength.Points(Inset - font.Descent)) { SearchableText = text }, metricStyle);
     }
 
     private static OfficeXmlNode CreateNativeTextElement(OfficeXmlNode context, string text) {

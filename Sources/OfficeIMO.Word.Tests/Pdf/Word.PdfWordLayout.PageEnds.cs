@@ -48,4 +48,23 @@ public sealed partial class WordPdfWordLayoutTests {
         double Left(string text) => pdf.GetPage(1).GetWords().Single(word => word.Text == text).Letters[0].StartBaseLine.X;
         Assert.Equal(10D, Left("IN") - Left("OUT"), 0.1D);
     }
+
+    // A legacy check box is a square as large as a line of its font, not a character of another font.
+    [Theory]
+    [InlineData(0, 0)]
+    [InlineData(1, 2)]
+    public void SaveAsPdf_LegacyCheckBoxIsASquareOfTheLineHeight(int ticked, int crossLines) {
+        const string properties = "<w:rPr><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\" w:cs=\"Arial\"/><w:sz w:val=\"40\"/></w:rPr>";
+        string Part(string content) => $"<w:r>{properties}{content}</w:r>";
+        using PdfPigDocument pdf = Render("<w:p>" + Part("<w:t>A</w:t>") +
+            Part($"<w:fldChar w:fldCharType=\"begin\"><w:ffData><w:enabled/><w:checkBox><w:sizeAuto/><w:default w:val=\"{ticked}\"/></w:checkBox></w:ffData></w:fldChar>") +
+            Part("<w:instrText xml:space=\"preserve\"> FORMCHECKBOX </w:instrText>") + Part("<w:fldChar w:fldCharType=\"end\"/>") + Part("<w:t>B</w:t>") + "</w:p>");
+        Page page = pdf.GetPage(1);
+        Letter Find(string text) => Assert.Single(page.Letters, letter => letter.Value == text);
+        // Arial's line is 1.15 times its size.
+        Assert.Equal(23D, Find("B").StartBaseLine.X - Find("A").EndBaseLine.X, 0.3D);
+        var strokes = page.Paths.Where(path => path.IsStroked).Select(path => path.GetBoundingRectangle()!.Value).ToArray();
+        Assert.Equal(1 + crossLines, strokes.Length);
+        Assert.All(strokes, stroke => { Assert.Equal(stroke.Width, stroke.Height, 0.1D); Assert.InRange(stroke.Width, 19D, 23D); });
+    }
 }
