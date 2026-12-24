@@ -6,6 +6,19 @@ namespace OfficeIMO.Tests;
 
 // Expected positions follow Microsoft Word 16 PDF exports of documents with the same markup.
 public partial class Word {
+    [Theory]
+    // Default stops stand half an inch apart from the margin, not from the paragraph's own indent.
+    [InlineData("<w:ind w:left=\"360\"/>", 36D)]
+    [InlineData("<w:ind w:left=\"1000\" w:firstLine=\"100\"/>", 72D)]
+    // Text left of the margin reaches the margin first, unless it is there already.
+    [InlineData("<w:ind w:left=\"-400\"/>", 0D)]
+    [InlineData("<w:ind w:left=\"-3\"/>", 36D)]
+    public void SaveAsPdf_DefaultTabStopsCountFromTheMargin(string indent, double expected) {
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:pPr>{indent}</w:pPr><w:r><w:tab/><w:t>Stop</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(72D + expected, TextFlowWord(pdf, "Stop").X, 1);
+    }
+
     [Fact]
     public void SaveAsPdf_HeadingWithNegativeIndentsReachesIntoTheMargins() {
         using PdfPigDocument pdf = RenderTextFlow(

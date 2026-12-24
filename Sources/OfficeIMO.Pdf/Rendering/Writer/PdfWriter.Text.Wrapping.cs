@@ -12,11 +12,12 @@ internal static partial class PdfWriter {
             return null;
         }
 
-        return tabStops
-            .Where(tabStop => tabStop.Alignment != PdfTabAlignment.Bar)
+        PdfTabStop[] stops = tabStops
+            .Where(tabStop => tabStop.Alignment != PdfTabAlignment.Bar && !tabStop.IsDefaultStopOrigin)
             .Select(tabStop => tabStop.ResolveFramePosition(frameWidth))
             .OrderBy(tabStop => tabStop.Position)
             .ToArray();
+        return stops.Length == 0 ? null : stops;
     }
 
     private static (System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>> Lines, System.Collections.Generic.List<double> LineHeights) WrapRichRunsCore(System.Collections.Generic.IEnumerable<PdfTextRun> runs, double maxWidthPts, double fontSize, PdfStandardFont baseFont, double lineHeight, double? firstLineWidthPts, double tabStopWidth, PdfCreateOptions? options, System.Collections.Generic.IReadOnlyList<PdfTabStop>? tabStops = null, System.Threading.CancellationToken cancellationToken = default) {
@@ -52,6 +53,7 @@ internal static partial class PdfWriter {
         var wordContinuations = MeasureRichWordContinuations(effectiveRuns, baseFont, fontSize, options);
         PdfTabStop[]? explicitTabStops = NormalizeExplicitTabStops(tabStops, maxWidthPts);
         PdfTabStop[]? barTabStops = SnapshotBarTabStops(tabStops, maxWidthPts);
+        double? defaultTabOrigin = tabStops?.FirstOrDefault(stop => stop.IsDefaultStopOrigin)?.Position.ToPoints();
         // A field selected at a left stop can wrap and select an earlier non-left stop.
         bool mayReselectNonLeftTabStop = explicitTabStops?.Any(stop => AlignsCompleteTabField(stop.Alignment)) == true;
         var lines = new System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>> { new RichLine() };
@@ -278,7 +280,8 @@ internal static partial class PdfWriter {
                     alignment, tabStopWidth, followingText, measuredFont, measuredSize, measuredBaseline,
                     options, CurrentMaxWidth(), stop, CurrentLineOriginOffset(), measuredNamedFont,
                     measuredFeatures, measuredScaling, measuredTracking,
-                    decimalAnchorWidthOverride: ResolveRichDecimalTabAnchor(field, alignment, stop, options, followingSpaces));
+                    decimalAnchorWidthOverride: ResolveRichDecimalTabAnchor(field, alignment, stop, options, followingSpaces),
+                    defaultTabCursor: DefaultTabCursor());
                 tab = CreatePreservedTabFragment(tab, advance, stop, alignment, leader);
             }
             void RestoreGeometryHeight() => currentLineHeight = Math.Max(
@@ -481,6 +484,8 @@ internal static partial class PdfWriter {
                     stop.Position.ToPoints() - CurrentLineOriginOffset() - end <= stop.LineEndAllowance + RichTextWidthTolerance)) != true;
         }
 
+        double? DefaultTabCursor() => defaultTabOrigin.HasValue ? CurrentLineOriginOffset() + lineWidth - defaultTabOrigin.Value : null;
+
         PdfTabStop? ResolveNextExplicitTabStop() {
             PdfTabStop? stop = TakeNextParagraphTabStop(explicitTabStops, CurrentLineOriginOffset() + lineWidth, ref nextExplicitTabStopIndex);
             if (stop is { Alignment: PdfTabAlignment.Right, LineEndAllowance: > 0D } && tabPastLineEndLine != lines.Count - 1) {
@@ -509,7 +514,7 @@ internal static partial class PdfWriter {
             pendingTabSourceLine = lines.Count - 1;
             double selectedWidth = field != null && AlignsCompleteTabField(pendingLeadingTabAlignment)
                 ? field.Width : followingTextWidth;
-            pendingLeadingAdvance = CalculateTabAdvance(lineWidth, selectedWidth, spaceW, pendingLeadingTabAlignment, tabStopWidth, followingText, followingFont, followingFontSize, followingBaseline, options, CurrentMaxWidth(), pendingLeadingTabStop, CurrentLineOriginOffset(), currentRunNamedFont, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing, decimalAnchorWidthOverride: ResolveRichDecimalTabAnchor(field, pendingLeadingTabAlignment, pendingLeadingTabStop, options));
+            pendingLeadingAdvance = CalculateTabAdvance(lineWidth, selectedWidth, spaceW, pendingLeadingTabAlignment, tabStopWidth, followingText, followingFont, followingFontSize, followingBaseline, options, CurrentMaxWidth(), pendingLeadingTabStop, CurrentLineOriginOffset(), currentRunNamedFont, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing, decimalAnchorWidthOverride: ResolveRichDecimalTabAnchor(field, pendingLeadingTabAlignment, pendingLeadingTabStop, options), defaultTabCursor: DefaultTabCursor());
         }
 
         void ResetPendingLeading() {
@@ -655,7 +660,7 @@ internal static partial class PdfWriter {
             pendingLeadingTabAlignment = explicitTabStop?.Alignment ?? tabAlignment;
             pendingLeadingTabLeader = explicitTabStop?.Leader ?? tabLeader;
             pendingLeadingTabStop = explicitTabStop;
-            pendingLeadingAdvance = CalculateTabAdvance(lineWidth, 0D, spaceW, pendingLeadingTabAlignment, tabStopWidth, options: options, maxWidth: CurrentMaxWidth(), explicitTabStop: pendingLeadingTabStop, lineOriginOffset: CurrentLineOriginOffset(), followingNamedFont: currentRunNamedFont, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing);
+            pendingLeadingAdvance = CalculateTabAdvance(lineWidth, 0D, spaceW, pendingLeadingTabAlignment, tabStopWidth, options: options, maxWidth: CurrentMaxWidth(), explicitTabStop: pendingLeadingTabStop, lineOriginOffset: CurrentLineOriginOffset(), followingNamedFont: currentRunNamedFont, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, defaultTabCursor: DefaultTabCursor());
             pendingLeadingUnderlineStyle = OfficeIMO.OfficeTextDecorationStyle.None;
             pendingLeadingStrikethroughStyle = OfficeIMO.OfficeTextDecorationStyle.None;
             pendingLeadingDecorationFontSize = currentRunDecorationFontSize;
@@ -687,7 +692,8 @@ internal static partial class PdfWriter {
                 tab.LeadingTabAlignment, tabStopWidth, new string(' ', pendingLeadingSpaceCount) + followingText,
                 font, size, baseline, options, CurrentMaxWidth(), tab.LeadingTabStop, CurrentLineOriginOffset(),
                 currentRunNamedFont, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing,
-                decimalAnchorWidthOverride: ResolveRichDecimalTabAnchor(field, tab.LeadingTabAlignment, tab.LeadingTabStop, options, spaces));
+                decimalAnchorWidthOverride: ResolveRichDecimalTabAnchor(field, tab.LeadingTabAlignment, tab.LeadingTabStop, options, spaces),
+                defaultTabCursor: DefaultTabCursor());
             tab = PrepareRetainedTabFrame(tab.WithLeadingAdvance(advance), selectedWidth, spaceWidth,
                 new string(' ', pendingLeadingSpaceCount) + followingText, font, size, baseline, field, spaces,
                 clipToCurrentFrame: fragment != null, followingContentHeight: followingContentHeight);
@@ -787,7 +793,7 @@ internal static partial class PdfWriter {
                 // A tab after a picture that no stop on the line can take moves to the next line with the paragraph mark.
                 if (pendingLeadingIsTab && lines[lines.Count - 1].Any(segment => segment.InlineElement is PdfInlineImage) &&
                     (pendingLeadingTabStop is { } stop ? stop.Position.ToPoints() - CurrentLineOriginOffset()
-                        : (Math.Floor(lineWidth / tabStopWidth) + 1D) * tabStopWidth) > CurrentMaxWidth() + RichTextWidthTolerance) {
+                        : lineWidth + CalculateDefaultTabAdvance(lineWidth, 0D, tabStopWidth, DefaultTabCursor())) > CurrentMaxWidth() + RichTextWidthTolerance) {
                     StartNewLine();
                     ResetPendingLeading();
                     currentRunContributesDescent = true;
