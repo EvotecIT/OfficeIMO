@@ -15,8 +15,7 @@ namespace OfficeIMO.Word.Pdf {
                 ignoreFallbackTableStyle: hasExplicitDefaultTableStyle);
             bool hasNestedTables = table.Node().ModelDescendants("tbl").Any();
             bool preservesNestedTables = hasNestedTables &&
-                nativeDefaults.RunningContentContext == null &&
-                (tableNestingDepth > 0 || supportsPositionedTables || nativeDefaults.NoteContentSection != null) &&
+                (tableNestingDepth > 0 || supportsPositionedTables || nativeDefaults.RunningContentContext != null || nativeDefaults.NoteContentSection != null) &&
                 CanProjectNativeContainedTable(table, options, nativeDefaults, nativeFontMap, tableNestingDepth);
             if (hasNestedTables && !preservesNestedTables && options != null)
                 AddNativeNestedTableLayoutWarning(options, "table");
@@ -165,7 +164,8 @@ namespace OfficeIMO.Word.Pdf {
                 nativeFontMap);
             OfficeXmlNode tablePosition = table.PropertiesNode().WChild("tblpPr");
             if (IsNativeFloatingTablePosition(tablePosition)) {
-                style.ConsumesVerticalFlow = false;
+                // A cell keeps a positioned table in its flow, at the place of the paragraph it is anchored to.
+                style.ConsumesVerticalFlow = tableNestingDepth > 0;
                 if (!supportsPositionedTables && options != null) {
                     AddNativeExportWarning(options,
                         "native-positioned-table-wrap-approximation",

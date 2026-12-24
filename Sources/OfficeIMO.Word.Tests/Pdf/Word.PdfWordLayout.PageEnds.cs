@@ -40,6 +40,19 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.True(Below(page, "B8") > 317D);
     }
 
+    // Tables inside the cells of a header table keep their columns.
+    [Fact]
+    public void SaveAsPdf_TableInsideAHeaderTableKeepsItsColumns() {
+        string inner = Table(200D, Row(Cell(100D, Exact("LEFT", 20D)) + Cell(100D, Exact("RIGHT", 20D))));
+        using PdfPigDocument pdf = Render(Exact("BODY", 20D),
+            header: Table(400D, Row(Cell(200D, Exact("TITLE", 20D)) + Cell(200D, inner + Exact("NOTE", 20D)))) + Exact("END", 20D));
+        Page page = pdf.GetPage(1);
+        Assert.Equal(Below(page, "TITLE"), Below(page, "LEFT"), 0.1D);
+        Assert.Equal(Below(page, "LEFT"), Below(page, "RIGHT"), 0.1D);
+        Assert.Equal(Below(page, "LEFT") + 20D, Below(page, "NOTE"), 0.1D);
+        Assert.True(Below(page, "BODY") > Below(page, "END"));
+    }
+
     // Rows whose first paragraph is kept with the next one move together with the row after them. Other cells do not keep a row.
     [Fact]
     public void SaveAsPdf_TableRowsKeptWithNextMoveWithTheRowAfterThem() {
@@ -70,6 +83,18 @@ public sealed partial class WordPdfWordLayoutTests {
             styles: "<w:style w:type=\"paragraph\" w:styleId=\"Wide\"><w:name w:val=\"Wide\"/><w:pPr><w:ind w:left=\"-200\"/></w:pPr></w:style>");
         double Left(string text) => pdf.GetPage(1).GetWords().Single(word => word.Text == text).Letters[0].StartBaseLine.X;
         Assert.Equal(10D, Left("IN") - Left("OUT"), 0.1D);
+    }
+
+    // A positioned table inside a cell keeps its columns.
+    [Fact]
+    public void SaveAsPdf_PositionedTableInsideACellKeepsItsColumns() {
+        string inner = Table(200D, Row(Cell(100D, Exact("LEFT", 20D)) + Cell(100D, Exact("RIGHT", 20D))),
+            "<w:tblpPr w:vertAnchor=\"text\" w:horzAnchor=\"margin\" w:tblpY=\"1\"/>");
+        using PdfPigDocument pdf = Render(Table(400D, Row(Cell(400D, Exact("TITLE", 20D) + inner + Exact("NOTE", 20D)))) + Exact("END", 20D));
+        Page page = pdf.GetPage(1);
+        Assert.Equal(Below(page, "LEFT"), Below(page, "RIGHT"), 0.1D);
+        Assert.Equal(Below(page, "TITLE") + 20D, Below(page, "LEFT"), 1D);
+        Assert.True(Below(page, "NOTE") > Below(page, "LEFT") + 15D);
     }
 
     // A cell whose end mark is left out of the row height gives an empty last paragraph no room.
