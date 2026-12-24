@@ -307,25 +307,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (parentStyle.Display is "flex" or "inline-flex"
             && TryCollectFlexItems(parent, availableSize, parentStyle, depth, captureRunningElements: false,
                 out List<FlexItem> items, out _, registerOutOfFlowElements: false)) {
-            bool column = parentStyle.FlexDirection is "column" or "column-reverse";
-            double width = 0D;
-            double minimumWidth = 0D;
-            foreach (FlexItem item in items) {
-                NormalizeFlexIntrinsicConstraints(item);
-                // Resolve the child's content once for both contributions. Recursive
-                // flex containers must not duplicate that traversal at every level.
-                bool definite = TryResolveDefiniteGridContribution(item, availableSize, out double minimumContribution);
-                IReadOnlyList<IntrinsicTextRun>? childRuns = definite ? null : ResolveInFlowIntrinsicTextRuns(item, availableSize, depth + 1);
-                double contribution = column ? ResolveColumnFlexCrossBasis(item, availableSize, depth + 1, childRuns)
-                    : ClampFlexMainSize(item, ResolveFlexBasis(item, availableSize, depth + 1, childRuns), vertical: false);
-                if (!definite) minimumContribution = ResolveGridMeasuredContribution(item.Style, MeasureMinContentRuns(childRuns!));
-                if (!column && item.Style.FlexShrink == 0D) minimumContribution = Math.Max(minimumContribution, contribution);
-                width = column ? Math.Max(width, contribution) : width + contribution;
-                minimumWidth = column || parentStyle.FlexWrap != "nowrap"
-                    ? Math.Max(minimumWidth, minimumContribution) : minimumWidth + minimumContribution;
-            }
-            if (!column) width += parentStyle.ColumnGap * Math.Max(0, items.Count - 1);
-            if (!column && parentStyle.FlexWrap == "nowrap") minimumWidth += parentStyle.ColumnGap * Math.Max(0, items.Count - 1);
+            (double minimumWidth, double width) = ResolveNestedWidths(NestedMeasurementKind.FlexContentWidths, parent, availableSize,
+                parentStyle, depth, 0, (Engine: this, items, parentStyle, availableSize, depth),
+                static call => call.Engine.ResolveFlexContentWidths(call.items, call.parentStyle, call.availableSize, call.depth));
             result.Add(IntrinsicTextRun.Replaced(minimumWidth, width, parentStyle));
             return;
         }
@@ -436,6 +420,30 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (establishesLineBoundary) result.Add(IntrinsicTextRun.ForcedBreak(childStyle));
         }
         if (sourceNodes == null) AppendGeneratedIntrinsicText(parent, HtmlPseudoElementKind.After, parentStyle, availableSize, result);
+    }
+
+    private (double Minimum, double Maximum) ResolveFlexContentWidths(List<FlexItem> items, HtmlRenderBoxStyle parentStyle,
+        double availableSize, int depth) {
+        bool column = parentStyle.FlexDirection is "column" or "column-reverse";
+        double width = 0D;
+        double minimumWidth = 0D;
+        foreach (FlexItem item in items) {
+            NormalizeFlexIntrinsicConstraints(item);
+            // Resolve the child's content once for both contributions. Recursive
+            // flex containers must not duplicate that traversal at every level.
+            bool definite = TryResolveDefiniteGridContribution(item, availableSize, out double minimumContribution);
+            IReadOnlyList<IntrinsicTextRun>? childRuns = definite ? null : ResolveInFlowIntrinsicTextRuns(item, availableSize, depth + 1);
+            double contribution = column ? ResolveColumnFlexCrossBasis(item, availableSize, depth + 1, childRuns)
+                : ClampFlexMainSize(item, ResolveFlexBasis(item, availableSize, depth + 1, childRuns), vertical: false);
+            if (!definite) minimumContribution = ResolveGridMeasuredContribution(item.Style, MeasureMinContentRuns(childRuns!));
+            if (!column && item.Style.FlexShrink == 0D) minimumContribution = Math.Max(minimumContribution, contribution);
+            width = column ? Math.Max(width, contribution) : width + contribution;
+            minimumWidth = column || parentStyle.FlexWrap != "nowrap"
+                ? Math.Max(minimumWidth, minimumContribution) : minimumWidth + minimumContribution;
+        }
+        if (!column) width += parentStyle.ColumnGap * Math.Max(0, items.Count - 1);
+        if (!column && parentStyle.FlexWrap == "nowrap") minimumWidth += parentStyle.ColumnGap * Math.Max(0, items.Count - 1);
+        return (minimumWidth, width);
     }
 
     private void AppendGeneratedIntrinsicText(

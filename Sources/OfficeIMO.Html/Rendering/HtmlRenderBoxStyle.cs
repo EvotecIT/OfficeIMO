@@ -106,6 +106,48 @@ internal sealed class HtmlRenderBoxStyle {
         return (HtmlRenderBoxStyle)MemberwiseClone();
     }
 
+    /// <summary>
+    /// Compares every computed value, so measurements of one box can be reused between equal styles.
+    /// Layer and shadow lists compare by reference, which can only miss a match.
+    /// </summary>
+    internal bool HasSameValues(HtmlRenderBoxStyle? other) {
+        if (ReferenceEquals(this, other)) return true;
+        return other != null
+            && Display == other.Display && DisplayWasSpecified == other.DisplayWasSpecified
+            && PaintVisible == other.PaintVisible && BorderCollapse == other.BorderCollapse
+            && SameValue(BorderSpacingX, other.BorderSpacingX) && SameValue(BorderSpacingY, other.BorderSpacingY)
+            && SameValue(ContainerUnitWidth, other.ContainerUnitWidth)
+            && SameValue(ContainerUnitHeight, other.ContainerUnitHeight) && SameValue(MarginTop, other.MarginTop)
+            && SameValue(MarginRight, other.MarginRight) && SameValue(MarginBottom, other.MarginBottom)
+            && SameValue(MarginLeft, other.MarginLeft) && SameValue(PaddingTop, other.PaddingTop)
+            && SameValue(PaddingRight, other.PaddingRight) && SameValue(PaddingBottom, other.PaddingBottom)
+            && SameValue(PaddingLeft, other.PaddingLeft)
+            && TableCollapsedBorderInsets.Equals(other.TableCollapsedBorderInsets) && Font.Equals(other.Font)
+            && FontDescriptor.Equals(other.FontDescriptor) && DecorationColor.Equals(other.DecorationColor)
+            && Color.Equals(other.Color) && Alignment == other.Alignment && JustifyText == other.JustifyText
+            && TextAlignJustify == other.TextAlignJustify && TextJustifyNone == other.TextJustifyNone
+            && ComputedTextAlignLast == other.ComputedTextAlignLast && LegacyBlockAlign == other.LegacyBlockAlign
+            && TextAlignLast == other.TextAlignLast && TextJustifyMode == other.TextJustifyMode
+            && SameValue(LineHeight, other.LineHeight) && UsesNaturalLineHeight == other.UsesNaturalLineHeight
+            && SameValue(InlineAlignmentLineHeight, other.InlineAlignmentLineHeight)
+            && SameValue(ExplicitWidth, other.ExplicitWidth)
+            && ExplicitWidthUsesPercentage == other.ExplicitWidthUsesPercentage
+            && SameValue(ExplicitHeight, other.ExplicitHeight)
+            && HasForwardedContainingHeight == other.HasForwardedContainingHeight
+            && SameValue(ForwardedContainingHeight, other.ForwardedContainingHeight)
+            && AutoHeightLayoutStretch == other.AutoHeightLayoutStretch && BorderBox == other.BorderBox
+            && PreserveWhitespace == other.PreserveWhitespace && PreserveLineBreaks == other.PreserveLineBreaks
+            && CollapseSegmentBreaks == other.CollapseSegmentBreaks && WhiteSpaceCollapse == other.WhiteSpaceCollapse
+            && TextWrapStyle == other.TextWrapStyle && PreventTextWrapping == other.PreventTextWrapping
+            && Language == other.Language && SemanticRole == other.SemanticRole
+            && SameValue(ImageResolutionDpi, other.ImageResolutionDpi)
+            && TransformAppliesToBox == other.TransformAppliesToBox
+            && SameValue(Borders, other.Borders) && BorderDeclared == other.BorderDeclared && BackgroundColor.Equals(other.BackgroundColor)
+            && _position.Equals(other._position) && _sizing.Equals(other._sizing) && _text.Equals(other._text) && _table.Equals(other._table)
+            && _typography.Equals(other._typography) && _flex.Equals(other._flex) && _grid.Equals(other._grid) && _columns.Equals(other._columns)
+            && _fragmentation.Equals(other._fragmentation) && _outline.Equals(other._outline) && _effects.Equals(other._effects) && _diagnostics.Equals(other._diagnostics);
+    }
+
     private static bool SameValue(double left, double right) => BitConverter.DoubleToInt64Bits(left) == BitConverter.DoubleToInt64Bits(right);
 
     private static bool SameValue(double? left, double? right) => left.HasValue
@@ -421,7 +463,7 @@ internal sealed class HtmlRenderBoxStyle {
     internal string UnsupportedSemanticTag { get => _diagnostics.UnsupportedSemanticTag; set { if (!(string.Equals(_diagnostics.UnsupportedSemanticTag, value, StringComparison.Ordinal))) MutableDiagnostics().UnsupportedSemanticTag = value; } }
     internal string UnsupportedBookmark { get => _diagnostics.UnsupportedBookmark; set { if (!(string.Equals(_diagnostics.UnsupportedBookmark, value, StringComparison.Ordinal))) MutableDiagnostics().UnsupportedBookmark = value; } }
 
-    private sealed class PositionValues {
+    private sealed record PositionValues {
         internal static readonly PositionValues Default = new PositionValues();
         internal string Position = "static";
         internal string FloatSide = "none";
@@ -445,7 +487,7 @@ internal sealed class HtmlRenderBoxStyle {
         internal PositionValues Copy() => (PositionValues)MemberwiseClone();
     }
 
-    private sealed class SizingValues {
+    private sealed record SizingValues {
         internal static readonly SizingValues Default = new SizingValues();
         internal bool IntrinsicWidthsResolved;
         internal HtmlRenderIntrinsicWidth? IntrinsicWidth;
@@ -468,7 +510,7 @@ internal sealed class HtmlRenderBoxStyle {
         internal SizingValues Copy() => (SizingValues)MemberwiseClone();
     }
 
-    private sealed class TextValues {
+    private sealed record TextValues {
         internal static readonly TextValues Default = new TextValues();
         internal HtmlFontSizeContext? FontSizeContext;
         internal OfficeTextDecorationStyle UnderlineStyle;
@@ -498,7 +540,7 @@ internal sealed class HtmlRenderBoxStyle {
         internal TextValues Copy() => (TextValues)MemberwiseClone();
     }
 
-    private sealed class TableValues {
+    private sealed record TableValues {
         internal static readonly TableValues Default = new TableValues();
         internal string TableVerticalAlignment = "baseline";
         internal string CaptionSide = "top";
@@ -516,7 +558,7 @@ internal sealed class HtmlRenderBoxStyle {
         internal BoxPaintValues Copy() => (BoxPaintValues)MemberwiseClone();
     }
 
-    private sealed class TypographyValues {
+    private sealed record TypographyValues {
         internal static readonly TypographyValues Default = new TypographyValues();
         internal bool BreakSpaces;
         internal double TabSize = 8D;
@@ -547,7 +589,7 @@ internal sealed class HtmlRenderBoxStyle {
         internal TypographyValues Copy() => (TypographyValues)MemberwiseClone();
     }
 
-    private sealed class FlexValues {
+    private sealed record FlexValues {
         internal static readonly FlexValues Default = new FlexValues();
         internal string FlexDirection = "row";
         internal string FlexWrap = "nowrap";
@@ -566,7 +608,7 @@ internal sealed class HtmlRenderBoxStyle {
         internal FlexValues Copy() => (FlexValues)MemberwiseClone();
     }
 
-    private sealed class GridValues {
+    private sealed record GridValues {
         internal static readonly GridValues Default = new GridValues();
         internal string GridTemplateColumns = "none";
         internal string GridTemplateRows = "none";
@@ -583,7 +625,7 @@ internal sealed class HtmlRenderBoxStyle {
         internal GridValues Copy() => (GridValues)MemberwiseClone();
     }
 
-    private sealed class ColumnsValues {
+    private sealed record ColumnsValues {
         internal static readonly ColumnsValues Default = new ColumnsValues();
         internal int? ColumnCount;
         internal double? ColumnWidth;
@@ -595,7 +637,7 @@ internal sealed class HtmlRenderBoxStyle {
         internal ColumnsValues Copy() => (ColumnsValues)MemberwiseClone();
     }
 
-    private sealed class FragmentationValues {
+    private sealed record FragmentationValues {
         internal static readonly FragmentationValues Default = new FragmentationValues();
         internal string StringSet = string.Empty;
         internal string BoxDecorationBreak = "slice";
@@ -620,7 +662,7 @@ internal sealed class HtmlRenderBoxStyle {
         internal FragmentationValues Copy() => (FragmentationValues)MemberwiseClone();
     }
 
-    private sealed class OutlineValues {
+    private sealed record OutlineValues {
         internal static readonly OutlineValues Default = new OutlineValues();
         internal double OutlineWidth;
         internal double OutlineOffset;
@@ -630,7 +672,7 @@ internal sealed class HtmlRenderBoxStyle {
         internal OutlineValues Copy() => (OutlineValues)MemberwiseClone();
     }
 
-    private sealed class EffectsValues {
+    private sealed record EffectsValues {
         internal static readonly EffectsValues Default = new EffectsValues();
         internal HtmlRenderBackgroundLayer? BorderImageLayer;
         internal string BorderRadius = "0";
@@ -668,7 +710,7 @@ internal sealed class HtmlRenderBoxStyle {
         internal EffectsValues Copy() => (EffectsValues)MemberwiseClone();
     }
 
-    private sealed class DiagnosticsValues {
+    private sealed record DiagnosticsValues {
         internal static readonly DiagnosticsValues Default = new DiagnosticsValues();
         internal string UnsupportedFloat = string.Empty;
         internal string UnsupportedClear = string.Empty;

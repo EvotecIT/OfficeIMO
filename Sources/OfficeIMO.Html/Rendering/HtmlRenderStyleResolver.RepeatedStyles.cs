@@ -59,7 +59,7 @@ internal sealed partial class HtmlRenderStyleResolver {
                 && first.SoleGenericMonospace == second.SoleGenericMonospace
                 && string.Equals(first.AbsoluteKeyword, second.AbsoluteKeyword, StringComparison.Ordinal);
 
-    private WidthIndependentResolution CaptureResolution() => new WidthIndependentResolution(_viewportWidth, _viewportHeight,
+    internal WidthIndependentResolution CaptureResolution() => new WidthIndependentResolution(_viewportWidth, _viewportHeight,
         _activeContainerWidth, _activeContainerHeight, _activeCharacterAdvance, _activeUprightVerticalText);
 
     /// <summary>The resolved row and cell styles of one table while its formatting structure is built.</summary>

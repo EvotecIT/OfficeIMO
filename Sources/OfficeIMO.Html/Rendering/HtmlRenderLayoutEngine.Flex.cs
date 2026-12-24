@@ -23,6 +23,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double boxWidth = ResolveBoxWidth(availableWidth, style);
         double contentWidth = Math.Max(1D, boxWidth - style.HorizontalInsets);
         if (!TryCollectFlexItems(element, contentWidth, style, depth, captureRunningElements: true, out List<FlexItem> items, out List<HtmlCssRunningStringAssignment> runningElementAssignments)) return false;
+        using var container = EnterFormattingContainer();
         if (column) return TryLayoutColumnFlexContainer(element, containingWidth, style, depth, items, runningElementAssignments, pageBoundary, out block);
 
         return TryLayoutRowFlexContainer(element, containingWidth, style, depth, items, runningElementAssignments, continuationTarget, pageBoundary, out block);
@@ -88,7 +89,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ResolveFlexMainSizes(line.Items, availableForItems, vertical: false);
             foreach (FlexItem item in line.Items) {
                 ApplyRowFlexMainSize(item);
-                item.Block = LayoutFlexItem(item, Math.Max(1D, item.MainSize), style, depth + 1);
+                item.Block = StretchesRowFlexItem(item, style)
+                    ? MeasureFlexItem(item, Math.Max(1D, item.MainSize), style, depth + 1, retainsPageBoundaries: false, out _)
+                    : LayoutFlexItem(item, Math.Max(1D, item.MainSize), style, depth + 1);
             }
 
             line.CrossSize = line.Items.Count == 0 ? 0D : ResolveRowFlexLineCrossSize(line.Items, style);
@@ -449,10 +452,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ? item.Block!.UnfragmentedHeight ?? item.Block.Height : item.Block!.Height);
     }
 
+    private static bool StretchesRowFlexItem(FlexItem item, HtmlRenderBoxStyle containerStyle) =>
+        !item.Style.ExplicitHeight.HasValue && !item.Style.MarginTopAuto && !item.Style.MarginBottomAuto
+        && ResolveFlexAlignment(item.Style.AlignSelf, containerStyle.AlignItems) == "stretch";
+
     private void StretchFlexItems(IReadOnlyList<FlexItem> items, HtmlRenderBoxStyle containerStyle, double crossSize, int depth) {
         foreach (FlexItem item in items) {
-            string alignment = ResolveFlexAlignment(item.Style.AlignSelf, containerStyle.AlignItems);
-            if (alignment != "stretch" || item.Style.ExplicitHeight.HasValue || item.Style.MarginTopAuto || item.Style.MarginBottomAuto) continue;
+            if (!StretchesRowFlexItem(item, containerStyle)) continue;
             double targetBoxHeight = Math.Max(0.01D, crossSize - item.Style.MarginTop - item.Style.MarginBottom);
             var stretchedStyle = item.Style.Clone();
             stretchedStyle.AutoHeightLayoutStretch = true;
@@ -641,5 +647,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal double CrossOffset { get; set; }
         internal bool HasExplicitCrossSize { get; set; }
         internal HtmlRenderFlowBlock? Block { get; set; }
+        /// <summary>The style a repeated measurement stood for, while <see cref="Block"/> carries only its size.</summary>
+        internal HtmlRenderBoxStyle? SizeOnlyStyle { get; set; }
     }
 }

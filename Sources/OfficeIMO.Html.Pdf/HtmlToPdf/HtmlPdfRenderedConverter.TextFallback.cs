@@ -162,7 +162,11 @@ internal static partial class HtmlPdfRenderedConverter {
         double surfaceHeight,
         ClipBounds? activeClip,
         CancellationToken cancellationToken) {
-        if (!ContainsRenderableVisual(visual, surfaceWidth, surfaceHeight, activeClip)) return false;
+        if (visual is HtmlRenderBookmarkAnchor or HtmlRenderNamedDestination) return false;
+        // Transparent groups are renderable when a child is; asking the whole subtree again
+        // at every level would make nested boxes cost far more than their paint.
+        if (!activeClip.HasValue && visual is not (HtmlRenderLayoutRegion or HtmlRenderSemanticGroup or HtmlRenderLogicalTextGroup)
+            && !IntersectsSurface(visual, surfaceWidth, surfaceHeight)) return false;
         if (visual is HtmlRenderText text) {
             OfficeFontStyle style = (text.Font.IsBold ? OfficeFontStyle.Bold : OfficeFontStyle.Regular)
                 | (text.Font.IsItalic ? OfficeFontStyle.Italic : OfficeFontStyle.Regular);
