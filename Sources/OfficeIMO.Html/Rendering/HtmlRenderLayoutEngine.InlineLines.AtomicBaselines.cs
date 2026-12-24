@@ -31,7 +31,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>
     /// Baseline of the last line of an inline-block, or of the first line of an inline table, flexbox or grid.
     /// An inline-block that clips its content sits on its bottom margin edge, as does one without any line.
-    /// Null when no baseline was found, for example around a transformed or purely graphical child.
+    /// Null when no baseline was found, for example around content that is not painted.
     /// </summary>
     private static double? ResolveInlineBoxBaseline(HtmlRenderFlowBlock atomic, HtmlRenderBoxStyle style) {
         if (IsVerticalWritingMode(style.WritingMode)) return null;
@@ -50,14 +50,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         void Collect(HtmlRenderVisual visual) {
             if (visual.IsOutOfFlowPaint) return;
-            if (visual is HtmlRenderText text) {
+            if (visual.InlineBaselineInset is { } inset) {
+                Consider(visual.Y - visual.RelativePaintOffsetY + visual.Height + inset);
+            } else if (visual is HtmlRenderText text) {
                 // Positioned text paints its alphabetic baseline one source em below Y.
                 if (text.Baseline != OfficeTextBaseline.Normal || text.Text.Trim().Length == 0) return;
-                double candidate = text.Y - text.RelativePaintOffsetY + text.Font.Size;
-                if (!baseline.HasValue || (last ? candidate > baseline.Value : candidate < baseline.Value)) baseline = candidate;
-            } else if (visual is HtmlRenderSemanticGroup or HtmlRenderLogicalTextGroup && visual.PaintChildren is { } children) {
+                Consider(text.Y - text.RelativePaintOffsetY + text.Font.Size);
+            } else if (visual is not HtmlRenderFormField && visual.PaintChildren is { } children) {
+                // Opacity, transforms and clips keep their children in layout coordinates.
                 foreach (HtmlRenderVisual child in children) Collect(child);
             }
+        }
+
+        void Consider(double candidate) {
+            if (!baseline.HasValue || (last ? candidate > baseline.Value : candidate < baseline.Value)) baseline = candidate;
         }
     }
 }

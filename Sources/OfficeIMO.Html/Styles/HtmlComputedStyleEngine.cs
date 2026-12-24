@@ -436,7 +436,7 @@ public static partial class HtmlComputedStyleEngine {
                 options.MediaFeatures,
                 HtmlRenderingFontDefaults.ForRendering(options, document.CompatMode == "BackCompat"),
                 options.ContainerInlineSizes,
-                includesLegacyMarkup: !options.EnableEditableLayoutRegions),
+                includesLegacyMarkup: !options.OmitLegacyMarkupHints),
             true,
             false,
             limits,

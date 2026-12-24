@@ -14,6 +14,7 @@ public abstract partial class HtmlRenderVisual {
     private sealed class LayoutContext {
         internal int? SemanticSourceOrder;
         internal HtmlRenderPaintPhase? AtomicSourcePaintPhase;
+        internal double? InlineBaselineInset;
         internal HtmlRenderSourceOrderScope? SourceOrderScope;
         internal HtmlRenderStackingContext? StackingContext;
         internal object? PaintProjectionIdentity;

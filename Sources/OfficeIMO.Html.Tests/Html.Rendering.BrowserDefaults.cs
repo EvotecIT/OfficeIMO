@@ -46,6 +46,24 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal(BoxTop("Field"), BoxTop(content), 3);
     }
 
+    [Fact]
+    public void InlineBox_KeepsItsBaselineWhenItIsTranslucentOrEndsWithAnImage() {
+        const string image = "<img alt='' style='width:12px;height:30px' src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNgYAAAAAMAASsJTYQAAAAASUVORK5CYII='>";
+        HtmlRenderVisual[] Render(string box) => EnumerateRenderVisuals(RenderFlex("<!DOCTYPE html><style>body{margin:0;font:16px/20px Arial}</style><div>Label "
+            + box + "</div>", 400D).Pages[0].Scene).ToArray();
+        double Baseline(HtmlRenderVisual[] visuals, string value) {
+            HtmlRenderText text = Assert.Single(visuals.OfType<HtmlRenderText>(), item => item.Text.Trim() == value);
+            return text.Y + text.Font.Size;
+        }
+
+        HtmlRenderVisual[] translucent = Render("<span style='display:inline-block;padding:9px;opacity:.5'>Field</span>");
+        Assert.Equal(Baseline(translucent, "Label"), Baseline(translucent, "Field"), 3);
+
+        HtmlRenderVisual[] pictured = Render("<span style='display:inline-block;padding:9px'>First<br>" + image + "</span>");
+        HtmlRenderImage picture = Assert.Single(pictured.OfType<HtmlRenderImage>());
+        Assert.Equal(Baseline(pictured, "Label"), picture.Y + picture.Height, 3);
+    }
+
     [Theory]
     [InlineData("{0}")]
     [InlineData("'{0}'")]

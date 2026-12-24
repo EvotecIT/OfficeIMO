@@ -178,8 +178,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     }
                     EnsureInlineStackingOwner(segment.Run.OwnerElement, formattingContainer, ownedVisuals);
                     if (segment.Run.Style.PaintVisible) {
+                        bool marksBaseline = segment.Run.AtomicBaseline == null && segment.Run.Style.TableVerticalAlignment == "baseline";
                         foreach (HtmlRenderVisual visual in atomic.Visuals) {
                             HtmlRenderVisual translated = visual.Translate(x, atomicY, visuals.Count);
+                            if (marksBaseline && !visual.IsOutOfFlowPaint) {
+                                translated.InlineBaselineInset = atomic.Height - visual.Y - visual.Height;
+                                marksBaseline = false;
+                            }
                             if (Math.Abs(segment.Run.PaintOffsetX) > 0.0001D || Math.Abs(segment.Run.PaintOffsetY) > 0.0001D) {
                                 translated = translated.TranslateRelativePaint(segment.Run.PaintOffsetX, segment.Run.PaintOffsetY, visuals.Count);
                             }
