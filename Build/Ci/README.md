@@ -89,6 +89,12 @@ the three dependency-free tools listed in `powershell-tools.json` directly from
 the Gallery CDN and verifies their SHA-256 and module manifests. Both PowerShell
 hosts and website preparation use that bootstrap, avoiding Gallery discovery
 requests and NuGet provider setup. Recheck package dependencies when updating pins.
+
+Checks download their files with `Save-CheckDownload.ps1`. HTTP 5xx, 429 and 408
+responses, connection errors and broken transfers are retried with growing pauses
+for a few minutes. A missing file, a file above its size limit or a wrong hash
+fails at once. After the `check-downloads` action, files with an expected hash are
+kept between runs and used only when their hash still matches.
 Chromium installation belongs to HtmlTinkerX;
 the comparison tool delegates installation to that owner and caches its output.
 
