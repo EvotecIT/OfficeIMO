@@ -601,7 +601,7 @@ public sealed partial class PdfDocument {
             new[] { targetReadOptions, document.ReadOptions },
             new[] { GetOpenedReadDocumentFactory(targetReadOptions, cancellationToken), document.GetOpenedReadDocumentFactory(cancellationToken) },
             cancellationToken);
-        return WithBytes(input, result.OwnedBytes, result.ReadOptions, nameof(MergeWith), result.ReadDocument(cancellationToken), cancellationToken);
+        return WithBytes(input, result.OwnedBytes, result.ReadOptions, nameof(MergeWith), result.ReadDocument(cancellationToken), cancellationToken: cancellationToken);
     }
 
     /// <summary>
@@ -619,7 +619,7 @@ public sealed partial class PdfDocument {
             new[] { targetReadOptions, PdfLoadOptions.Default },
             new Func<PdfReadDocument>?[] { GetOpenedReadDocumentFactory(targetReadOptions, cancellationToken), null },
             cancellationToken);
-        return WithBytes(input, result.OwnedBytes, result.ReadOptions, nameof(MergeWith), result.ReadDocument(cancellationToken), cancellationToken);
+        return WithBytes(input, result.OwnedBytes, result.ReadOptions, nameof(MergeWith), result.ReadDocument(cancellationToken), cancellationToken: cancellationToken);
     }
 
     /// <summary>
@@ -684,7 +684,8 @@ public sealed partial class PdfDocument {
         PdfAnnotationEditResult result = PdfAnnotationEditor.FlattenAnnotations(input,
             new PdfAnnotationFlattenOptions { CancellationToken = cancellationToken }, readOptions, cancellationToken: cancellationToken);
         return WithBytes(input, result.Bytes, result.OutputReadOptions,
-            operationName: nameof(FlattenVisualAnnotations), cancellationToken: cancellationToken);
+            operationName: nameof(FlattenVisualAnnotations),
+            diagnostics: result.TextDiagnostics.Select(static diagnostic => diagnostic.Message).ToArray(), cancellationToken: cancellationToken);
     }
 
     /// <summary>

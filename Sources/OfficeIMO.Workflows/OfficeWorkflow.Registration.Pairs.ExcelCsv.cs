@@ -15,7 +15,7 @@ public static partial class OfficeWorkflow {
                 OfficeConversionReport source = workbook.CreateLoadReport(options.SourceName!, TimeSpan.Zero);
                 if (workbook.Sheets.Count == 0)
                     throw new OfficeInvalidFileException(OfficeLimitOwners.Excel, "The workbook has no worksheets to export as CSV.");
-                var export = new ExcelCsvExportOptions { LossPolicy = options.LossPolicy };
+                var export = new ExcelCsvExportOptions { LossPolicy = options.LossPolicy, Culture = options.Culture };
                 if (workbook.Sheets.Count > 1) source = source.WithAddedDiagnostics(new[] {
                     new OfficeDiagnostic("EXCEL_CSV_SHEETS_OMITTED", OfficeDiagnosticSeverity.Warning,
                         $"CSV holds one table, so only the first of {workbook.Sheets.Count} worksheets was exported.",
@@ -25,8 +25,9 @@ public static partial class OfficeWorkflow {
                     () => workbook.Sheets[0].SaveAsCsvAsync(output, export, token), options.LossPolicy == OfficeLossPolicy.Fail).ConfigureAwait(false);
             }
             bool tabSeparated = string.Equals(Path.GetExtension(options.SourceName), ".tsv", StringComparison.OrdinalIgnoreCase);
-            using CsvDocument csv = await CsvDocument.LoadAsync(input,
-                CsvProfiles.CreateLoadOptions(tabSeparated ? CsvProfile.Tsv : CsvProfile.Spreadsheet), cancellationToken: token).ConfigureAwait(false);
+            CsvLoadOptions reading = CsvProfiles.CreateLoadOptions(tabSeparated ? CsvProfile.Tsv : CsvProfile.Spreadsheet);
+            if (options.Culture != null) reading.Culture = options.Culture;
+            using CsvDocument csv = await CsvDocument.LoadAsync(input, reading, cancellationToken: token).ConfigureAwait(false);
             return await SaveModelAsync(await csv.ToExcelAsync(new CsvExcelExportOptions { LossPolicy = options.LossPolicy }, token).ConfigureAwait(false),
                 model => model.SaveAsync(output, null, token), token).ConfigureAwait(false);
         }

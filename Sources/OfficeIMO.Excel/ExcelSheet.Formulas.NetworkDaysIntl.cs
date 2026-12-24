@@ -13,23 +13,8 @@ namespace OfficeIMO.Excel {
             if (result.IsError) return true;
 
             bool[] weekend = DefaultWeekendMask();
-            if (tokens.Count > 2 && !string.IsNullOrWhiteSpace(tokens[2])) {
-                if (!TryResolveFormulaValueArgument(tokens[2], out FormulaArgumentValue value)
-                    || value.IsUnevaluatedFormulaCache) return false;
-
-                if (!value.Number.HasValue) {
-                    if (value.IsError || !TryParseWeekendTextMask(value.Text ?? string.Empty, weekend, allowAllDays: true)) {
-                        result = FormulaArgumentValue.Error("#VALUE!");
-                        return true;
-                    }
-                } else {
-                    double code = Math.Truncate(value.Number.Value);
-                    if (code < 1 || code > 17 || !TryApplyWeekendCode((int)code, weekend)) {
-                        result = FormulaArgumentValue.Error("#NUM!");
-                        return true;
-                    }
-                }
-            }
+            if (tokens.Count > 2 && !TryResolveWeekendMask(tokens[2], weekend, allowAllDays: true, out result)) return false;
+            if (result.IsError) return true;
 
             int low = Math.Min(start, end);
             int high = Math.Max(start, end);

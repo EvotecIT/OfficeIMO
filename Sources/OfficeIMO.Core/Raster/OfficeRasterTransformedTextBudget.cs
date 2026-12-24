@@ -4,13 +4,28 @@ namespace OfficeIMO.Drawing;
 // sampling buffers admitted by a canvas use the same ceiling as decoded images.
 internal sealed class OfficeRasterTransformedTextBudget {
     private const long MaximumEffectTextPlanningVisits = 100_000L;
+    private const int MaximumRetainedEffectTextBounds = 250_000;
+    private int _retainedEffectTextBounds;
     internal long Pixels;
     internal long IntermediatePixels;
     internal int KnockoutDepth;
+    private Dictionary<(OfficeDrawing Content, OfficeDrawingSoftMask? Mask, OfficeFontFaceCollection? Fonts, IOfficeTextShapingProvider? Provider, string? Language,
+        double Scale, double ScaleX, double ScaleY), OfficeDrawingRasterRenderer.EffectTextLayerPlan>? _effectTextPlans;
     private long _effectTextPlanningVisits;
     private long _maximumRasterPixels = long.MaxValue;
     private long? _remainingPaintPixels;
     private long _remainingPaintCrossings;
+
+    internal Dictionary<(OfficeDrawing Content, OfficeDrawingSoftMask? Mask, OfficeFontFaceCollection? Fonts, IOfficeTextShapingProvider? Provider, string? Language,
+        double Scale, double ScaleX, double ScaleY), OfficeDrawingRasterRenderer.EffectTextLayerPlan> EffectTextPlans =>
+        _effectTextPlans ??= new();
+
+    /// <summary>Every enclosing group repeats the bounds of its content, so deep groups around long text are planned again instead of kept.</summary>
+    internal bool TryRetainEffectTextBounds(int count) {
+        if (count > MaximumRetainedEffectTextBounds - _retainedEffectTextBounds) return false;
+        _retainedEffectTextBounds += count;
+        return true;
+    }
 
     internal void ChargeEffectTextPlanningVisit() {
         if (_effectTextPlanningVisits >= MaximumEffectTextPlanningVisits)

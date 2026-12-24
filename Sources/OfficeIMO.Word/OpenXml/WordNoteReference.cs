@@ -42,7 +42,7 @@ internal sealed class WordNoteReference {
         string notesName = name + "s";
         WordPartView? part = main.FirstPart(relationship);
         OfficeXmlNode story = part?.RootNamed(W, notesName) ?? default;
-        long highest = story.IsNone ? 0 : story.ModelChildren(name).Select(note => WordNoteResolver.ReferenceId(note) ?? 0L).DefaultIfEmpty(1).Max();
+        long highest = story.IsNone ? 0 : WordHighestId.Read(story, name) ?? 1;
         string id = checked(Math.Max(0, highest) + 1).ToString(CultureInfo.InvariantCulture);
         part ??= main.AddNotesPart(notesName, relationship);
         story = part.RootNamed(W, notesName);

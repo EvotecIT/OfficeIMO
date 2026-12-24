@@ -61,6 +61,54 @@ public class PdfLinearizationInheritedAttributesTests {
         }
     }
 
+    [Theory]
+    [InlineData("UseNone", false)]
+    [InlineData("UseOutlines", true)]
+    public void WebProfile_PlacesDocumentAndBookmarkObjectsWhereViewersLookForThem(string pageMode, bool bookmarksWithFirstPage) {
+        const string content = "BT /F1 12 Tf 20 30 Td (Page) Tj ET";
+        byte[] source = Encoding.ASCII.GetBytes(string.Join("\n", new[] {
+            "%PDF-1.7",
+            "1 0 obj", "<< /Type /Catalog /Pages 2 0 R /PageMode /" + pageMode + " /AcroForm 6 0 R /OpenAction 8 0 R /Outlines 9 0 R >>", "endobj",
+            "2 0 obj", "<< /Type /Pages /Count 2 /Kids [3 0 R 4 0 R] /MediaBox [0 0 200 300] /Resources << /Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >> >> >>", "endobj",
+            "3 0 obj", "<< /Type /Page /Parent 2 0 R /Contents 5 0 R >>", "endobj",
+            "4 0 obj", "<< /Type /Page /Parent 2 0 R /Contents 5 0 R /Annots [7 0 R] >>", "endobj",
+            "5 0 obj", "<< /Length 11 0 R >>", "stream", content, "endstream", "endobj",
+            "6 0 obj", "<< /Fields [7 0 R] /DA (/Helv 12 Tf 0 g) >>", "endobj",
+            "7 0 obj", "<< /Type /Annot /Subtype /Widget /FT /Tx /T (Name) /P 4 0 R /Rect [10 10 90 30] >>", "endobj",
+            "8 0 obj", "<< /S /GoTo /D [3 0 R /Fit] >>", "endobj",
+            "9 0 obj", "<< /Type /Outlines /First 10 0 R /Last 10 0 R /Count 1 >>", "endobj",
+            "10 0 obj", "<< /Title (Second) /Parent 9 0 R /Dest [4 0 R /Fit] >>", "endobj",
+            "11 0 obj", content.Length.ToString(System.Globalization.CultureInfo.InvariantCulture), "endobj",
+            "trailer", "<< /Root 1 0 R /Size 12 >>", "%%EOF"
+        }));
+
+        PdfOptimizationActionResult result = PdfOptimizer.Optimize(source, PdfOptimizationProfile.Web);
+
+        Assert.True(result.CandidateLinearized);
+        string output = Encoding.GetEncoding("ISO-8859-1").GetString(result.Bytes);
+        var (objects, _) = PdfSyntax.ParseObjects(result.Bytes);
+        PdfDictionary parameters = objects.Values.Select(item => item.Value).OfType<PdfDictionary>().Single(item => item.Items.ContainsKey("Linearized"));
+        PdfArray hints = Assert.IsType<PdfArray>(parameters.Items["H"]);
+        int hintOffset = Number(hints.Items[0]), hintLength = Number(hints.Items[1]), firstPageEnd = Number(parameters.Items["E"]);
+        PdfDictionary catalog = objects.Values.Select(item => item.Value).OfType<PdfDictionary>().Single(item => item.Get<PdfName>("Type")?.Name == "Catalog");
+        Assert.True(Offset(catalog.Items["AcroForm"]) < hintOffset);
+        Assert.True(Offset(catalog.Items["OpenAction"]) < hintOffset);
+
+        // The outline hint table is the last part of the hint stream: object, offset without the hint stream, count, length.
+        PdfStream hintStream = objects.Values.Select(item => item.Value).OfType<PdfStream>().Single(item => item.Dictionary.Items.ContainsKey("S") && item.Dictionary.Items.ContainsKey("O"));
+        int table = Number(hintStream.Dictionary.Items["O"]);
+        PdfReference outlines = Assert.IsType<PdfReference>(catalog.Items["Outlines"]);
+        Assert.Equal(table + 16, hintStream.Data.Length);
+        Assert.Equal(outlines.ObjectNumber, HintValue(0));
+        Assert.Equal(Offset(outlines), HintValue(1) + hintLength);
+        Assert.Equal(2, HintValue(2));
+        Assert.Equal(bookmarksWithFirstPage, Offset(outlines) < firstPageEnd);
+
+        static int Number(PdfObject value) => (int)Assert.IsType<PdfNumber>(value).Value;
+        int Offset(PdfObject value) => output.IndexOf("\n" + Assert.IsType<PdfReference>(value).ObjectNumber + " 0 obj", StringComparison.Ordinal) + 1;
+        int HintValue(int index) => Enumerable.Range(table + index * 4, 4).Aggregate(0, (value, position) => value << 8 | hintStream.Data[position]);
+    }
+
     private static void AssertBoxEqual(PdfPageBox? expected, PdfPageBox? actual) {
         Assert.NotNull(expected);
         Assert.NotNull(actual);

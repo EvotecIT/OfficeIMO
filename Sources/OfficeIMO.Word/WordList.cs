@@ -44,6 +44,35 @@ public sealed partial class WordList : WordElement {
         }
     }
 
+    private WordElementFeed _itemStyles;
+    private int _itemsInOnePart;
+    private (OfficeXmlTree? Tree, int Version) _styleDefinitions;
+
+    /// <summary>
+    /// <see cref="IsToc"/> for the next item. While no item has a heading style, only styles set since the last call are
+    /// read, so adding items one at a time doesn't check every earlier one again.
+    /// </summary>
+    private bool HasHeadingItem() {
+        if (_listItems.Count == 0 || _listItems[_listItems.Count - 1].ParagraphNode.Tree is not { } tree) return IsToc;
+        // Items in several parts, such as the body and a header, are all checked each time.
+        if (_itemsInOnePart > _listItems.Count) _itemsInOnePart = 0;
+        while (_itemsInOnePart < _listItems.Count && ReferenceEquals(_listItems[_itemsInOnePart].ParagraphNode.Tree, _listItems[0].ParagraphNode.Tree)) _itemsInOnePart++;
+        if (_itemsInOnePart < _listItems.Count) return IsToc;
+        string plain = GetListParagraphStyleId();
+        // A renamed style can turn earlier items into headings.
+        OfficeXmlTree? styles = WordRunFormatting.GetStylesRoot(_document).Tree;
+        (OfficeXmlTree? Tree, int Version) definitions = (styles, styles?.Version ?? 0);
+        if (!definitions.Equals(_styleDefinitions)) _itemStyles = default;
+        _styleDefinitions = definitions;
+        int first = _itemStyles.Advance(tree);
+        bool changed = first == 0;
+        for (int node = first; !changed && node < tree.NodeCount; node++)
+            changed = tree.IsElement(node, WList, "pStyle") && new OfficeXmlNode(tree, node).WVal() != plain;
+        if (!changed || !IsToc) return false;
+        _itemStyles = default;
+        return true;
+    }
+
     /// <summary>
     /// Gets all the list items associated with this WordList.
     /// </summary>

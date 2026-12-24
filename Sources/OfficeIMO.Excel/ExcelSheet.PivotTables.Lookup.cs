@@ -5,7 +5,8 @@ namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
         /// <summary>
         /// Reads a value from a saved pivot view, without refreshing its source or cache.
-        /// Supports saved hierarchies, qualified date, numeric and manual text groups, default subtotals, collapsed groups and multiple measures.
+        /// Supports saved hierarchies, date, numeric and manual groups, filter fields, default subtotals, collapsed groups and multiple measures.
+        /// Fields answer to their source name or the caption shown in the view. Months and quarters accept their number or label.
         /// Unknown fields, items, measures or pivots return a typed #REF! error.
         /// </summary>
         /// <param name="pivotTableName">Saved pivot definition on this worksheet.</param>
@@ -26,7 +27,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
                 var part = ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Pivot).FirstOrDefault(p => string.Equals(p.ReadPivotXml<PivotXml.PivotTableDefinition>()?.Name, pivotTableName, StringComparison.OrdinalIgnoreCase));
-                return part.IsNone ? PivotLookupReferenceError() : ReadSavedPivotData(part, dataField, criteria);
+                return part.IsNone ? PivotLookupReferenceError() : ReadSavedPivotData(part, dataField, criteria, leaveUncertain: false);
             });
         }
 
@@ -38,12 +39,13 @@ namespace OfficeIMO.Excel {
             foreach (ExcelPartRef part in ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Pivot)) {
                 if (!ExcelA1.TryParseRange(part.ReadPivotXml<PivotXml.PivotTableDefinition>()?.Location?.Reference ?? "", out int r1, out int c1, out int r2, out int c2)
                     || top > r2 || bottom < r1 || left > c2 || right < c1) continue;
-                if (selected.Exists) return ExcelPivotDataLookup.NotFound;
+                // Excel reads the most recently created of several pivot tables, which the file does not say.
+                if (selected.Exists) return ExcelPivotDataLookup.Unsupported;
                 selected = part;
             }
             if (selected.IsNone) return ExcelPivotDataLookup.NotFound;
             try {
-                value = ReadSavedPivotData(selected, dataField, criteria);
+                value = ReadSavedPivotData(selected, dataField, criteria, leaveUncertain: true);
             } catch (NotSupportedException) {
                 return ExcelPivotDataLookup.Unsupported;
             }
@@ -52,7 +54,8 @@ namespace OfficeIMO.Excel {
 
         private static ExcelCellData PivotLookupReferenceError() => new(ExcelCellDataKind.Error, "#REF!", cachedText: "#REF!");
 
-        private ExcelCellData ReadSavedPivotData(ExcelPartRef part, string dataField, Dictionary<string, object?> criteria) {
+        // leaveUncertain refuses a lookup whose Excel result the file does not settle, so a formula keeps its stored value.
+        private ExcelCellData ReadSavedPivotData(ExcelPartRef part, string dataField, Dictionary<string, object?> criteria, bool leaveUncertain) {
             var definition = part.ReadPivotXml<PivotXml.PivotTableDefinition>();
             var location = definition?.Location;
             var cache = part.FirstPartOfKind(ExcelPartKind.PivotCacheDefinition).ReadPivotXml<PivotXml.PivotCacheDefinition>();
@@ -100,45 +103,34 @@ namespace OfficeIMO.Excel {
                 || pageFields.Any(f => f.Field == null || f.Field.Value < 0 || f.Field.Value >= fields.Length || f.Field.Value >= pivotFields.Length)
                 || realFields.Concat(pageFields.Select(f => f.Field!.Value)).Distinct().Count() != realFields.Length + pageFields.Length)
                 throw new NotSupportedException("Pivot lookup requires distinct source axis and page fields.");
-            var groupings = new PivotNumericGrouping?[fields.Length];
-            var dateGroupings = new PivotDateGrouping?[fields.Length];
-            var manualGroupings = new PivotManualGrouping?[fields.Length];
-            int sourceFieldCount = cache?.CacheSource?.WorksheetSource is PivotXml.WorksheetSource sourceRange
-                && ExcelA1.TryParseRange(sourceRange.Reference ?? "", out _, out int firstSourceColumn, out _, out int lastSourceColumn)
-                    ? lastSourceColumn - firstSourceColumn + 1 : fields.Length;
-            foreach (int field in rowFields.Concat(columnFields).Where(f => f >= 0)) {
-                if (IsDerivedDateGroup(fields[field])) dateGroupings[field] = ReadPivotDateGrouping(fields, field, sourceFieldCount);
-                else if (IsDerivedManualGroup(fields[field])) manualGroupings[field] = ReadPivotManualGrouping(fields, pivotFields, field, sourceFieldCount);
-                else if (fields[field].FieldGroup?.ParentId != null) continue;
-                else groupings[field] = ReadPivotNumericGrouping(fields[field], field);
+            bool external = cache!.ChildElements.Any(child => child.LocalName == "cacheHierarchies");
+            var lookupFields = new PivotLookupField?[fields.Length];
+            foreach (int field in realFields.Concat(pageFields.Select(f => f.Field!.Value)))
+                lookupFields[field] = ReadPivotLookupField(fields, field);
+            var requested = new Dictionary<int, object?>();
+            foreach (KeyValuePair<string, object?> criterion in criteria) {
+                int field = FindPivotLookupField(criterion.Key, lookupFields, fields, pivotFields, external);
+                if (field < 0) return Missing(external);
+                if (requested.TryGetValue(field, out object? previous) && !PivotLookupValuesEqual(previous, criterion.Value)) return PivotLookupReferenceError();
+                requested[field] = criterion.Value;
             }
             foreach (PivotXml.PageField page in pageFields) {
                 int field = page.Field!.Value;
-                if (fields[field].FieldGroup != null)
-                    throw new NotSupportedException("Grouped page-field lookup is not qualified.");
-                string name = fields[field].Name ?? "";
-                if (!criteria.TryGetValue(name, out object? requested)) continue;
-                if (page.Item == null) return PivotLookupReferenceError();
+                if (!requested.TryGetValue(field, out object? expected)) continue;
+                requested.Remove(field);
+                if (external && expected is string member && string.Equals(page.Text("name"), member, StringComparison.OrdinalIgnoreCase)) continue;
                 PivotXml.Item[] items = pivotFields[field].Items?.Elements<PivotXml.Item>().ToArray() ?? Array.Empty<PivotXml.Item>();
-                if (page.Item.Value >= items.Length) return PivotLookupReferenceError();
+                if (page.Item == null || page.Item.Value >= items.Length) return Missing(external);
                 PivotXml.Item selected = items[page.Item.Value];
-                PivotXml.Element[] shared = fields[field].SharedItems?.ChildElements.ToArray() ?? Array.Empty<PivotXml.Element>();
-                if (selected.Index == null || selected.Index.Value >= shared.Length) return PivotLookupReferenceError();
-                PivotXml.Element key = shared[selected.Index.Value];
-                object? expected = ReadPivotLookupSharedItem(key, _excelDocument.DateSystem);
-                bool equal = key is PivotXml.MissingItem
-                    ? requested == null || requested is string label && string.Equals(label, "(blank)", StringComparison.OrdinalIgnoreCase)
-                    : PivotLookupValuesEqual(expected, key is PivotXml.DateTimeItem && requested is DateTime date
-                        ? ExcelDateSystemConverter.ToSerial(date, _excelDocument.DateSystem) : requested);
-                if (!equal)
-                    return PivotLookupReferenceError();
-                criteria.Remove(name);
+                PivotLookupField lookup = lookupFields[field]!;
+                if (selected.Index == null || selected.Index.Value >= lookup.Items.Length) return Missing(external);
+                expected = lookup.ResolveCriterion(expected, out uint? position);
+                if (!lookup.Matches(selected.Index.Value, PivotLookupAttribute(selected, "n"), expected, position, _excelDocument.DateSystem))
+                    return Missing(external || lookup.IsDateText(expected));
             }
-            var visibleFields = new HashSet<string>(rowFields.Concat(columnFields).Where(f => f >= 0).Select(f => fields[f].Name ?? ""), StringComparer.OrdinalIgnoreCase);
-            if (criteria.Keys.Any(key => !visibleFields.Contains(key))) return PivotLookupReferenceError();
-            int row = FindSavedPivotAxisItem(definition.RowItems, rowFields, fields, pivotFields, groupings, dateGroupings, manualGroupings, measure, criteria, _excelDocument.DateSystem);
-            int column = FindSavedPivotAxisItem(definition.ColumnItems, columnFields, fields, pivotFields, groupings, dateGroupings, manualGroupings, measure, criteria, _excelDocument.DateSystem);
-            if (row < 0 || column < 0) return PivotLookupReferenceError();
+            int row = FindSavedPivotAxisItem(definition.RowItems, rowFields, pivotFields, lookupFields, measure, requested, _excelDocument.DateSystem, leaveUncertain);
+            int column = FindSavedPivotAxisItem(definition.ColumnItems, columnFields, pivotFields, lookupFields, measure, requested, _excelDocument.DateSystem, leaveUncertain);
+            if (row < 0 || column < 0) return Missing(external);
             long outputRow = (long)top + location.FirstDataRow.Value + row;
             long outputColumn = (long)left + location.FirstDataColumn.Value + column;
             if (outputRow > bottom || outputColumn > right || outputRow < top || outputColumn < left) return PivotLookupReferenceError();
@@ -148,11 +140,13 @@ namespace OfficeIMO.Excel {
             if (cell?.ValueType == ExcelCellValueType.Error)
                 return new ExcelCellData(ExcelCellDataKind.Error, value.Value, cachedText: value.CachedText);
             return value;
+
+            ExcelCellData Missing(bool uncertain) => uncertain && leaveUncertain
+                ? throw new NotSupportedException("The pivot does not identify this item.") : PivotLookupReferenceError();
         }
 
-        private static int FindSavedPivotAxisItem(PivotXml.Element? axis, int[] axisFields, PivotXml.CacheField[] fields, PivotXml.PivotField[] pivotFields,
-            PivotNumericGrouping?[] groupings, PivotDateGrouping?[] dateGroupings, PivotManualGrouping?[] manualGroupings,
-            int measure, Dictionary<string, object?> criteria, ExcelDateSystem dateSystem) {
+        private static int FindSavedPivotAxisItem(PivotXml.Element? axis, int[] axisFields, PivotXml.PivotField[] pivotFields,
+            PivotLookupField?[] lookupFields, int measure, Dictionary<int, object?> criteria, ExcelDateSystem dateSystem, bool leaveUncertain) {
             if (axis == null || axis.ChildElements.Count == 0) throw new NotSupportedException("The pivot view has no saved axis items. Refresh or materialize the view first.");
             // One additional item accommodates the grand total for 100,000 real keys.
             if (axis.ChildElements.Count > 100_001) throw new NotSupportedException("The saved pivot axis exceeds lookup limits.");
@@ -168,22 +162,12 @@ namespace OfficeIMO.Excel {
                 int field = axisFields[axisPosition];
                 if (field < 0) continue;
                 depth++;
-                if (!criteria.TryGetValue(fields[field].Name ?? "", out object? expected)) continue;
-                if (dateGroupings[field]?.GroupBy == ExcelPivotGroupBy.Years
-                    && expected is IConvertible && expected is not string && expected is not bool
-                    && expected is not DateTime) {
-                    try {
-                        double year = OfficeIMO.Core.Internal.OfficeRoundTripText.ToDouble(expected, CultureInfo.InvariantCulture);
-                        if (year >= 1 && year <= 9999 && year == Math.Truncate(year))
-                            expected = year.ToString(CultureInfo.InvariantCulture);
-                    } catch (Exception exception) when (exception is FormatException || exception is InvalidCastException || exception is OverflowException) { }
-                }
-                if (groupings[field]?.TryResolveBoundary(expected, out string? groupLabel) == true)
-                    expected = groupLabel;
+                if (!criteria.TryGetValue(field, out object? expected)) continue;
+                PivotLookupField lookup = lookupFields[field]!;
+                expected = lookup.ResolveCriterion(expected, out uint? groupIndex);
                 criterionDepth = depth;
                 var savedItems = pivotFields[field].Items;
-                PivotXml.Element[] sharedItems = dateGroupings[field]?.SavedItems ?? manualGroupings[field]?.SavedItems ?? groupings[field]?.SavedItems
-                    ?? fields[field].SharedItems?.ChildElements.ToArray() ?? Array.Empty<PivotXml.Element>();
+                PivotXml.Element[] sharedItems = lookup.Items;
                 if (savedItems == null || sharedItems.Length == 0) return -1;
                 if (savedItems.ChildElements.Count > 100_001 || sharedItems.Length > 100_000)
                     throw new NotSupportedException("The saved pivot field exceeds lookup limits.");
@@ -198,13 +182,7 @@ namespace OfficeIMO.Excel {
                     if ((itemType.Length == 0 || itemType == "data")
                         && TryPivotLookupUnsigned(item, "x", uint.MaxValue, out uint sharedIndex) && sharedIndex < sharedItems.Length) {
                         var sharedItem = sharedItems[(int)sharedIndex];
-                        string displayName = PivotLookupAttribute(item, "n");
-                        bool keyEqual = sharedItem is PivotXml.MissingItem
-                            ? expected == null || expected is string label && string.Equals(label, "(blank)", StringComparison.OrdinalIgnoreCase)
-                            : PivotLookupValuesEqual(ReadPivotLookupSharedItem(sharedItem, dateSystem),
-                                sharedItem is PivotXml.DateTimeItem && expected is DateTime date ? ExcelDateSystemConverter.ToSerial(date, dateSystem) : expected);
-                        bool equal = keyEqual || displayName.Length > 0 && PivotLookupValuesEqual(displayName, expected);
-                        if (equal) {
+                        if (lookup.Matches(sharedIndex, PivotLookupAttribute(item, "n"), expected, groupIndex, dateSystem)) {
                             accepted.Add(itemIndex);
                             if (sharedItem is PivotXml.DateTimeItem) (acceptedDates ??= new HashSet<uint>()).Add(itemIndex);
                             string showDetails = PivotLookupAttribute(item, "sd");
@@ -219,6 +197,8 @@ namespace OfficeIMO.Excel {
                     accepted = acceptedDates;
                     collapsed?.IntersectWith(acceptedDates);
                 }
+                if (accepted.Count == 0 && leaveUncertain && lookup.IsDateText(expected))
+                    throw new NotSupportedException("Reading a date from text depends on the language of Excel.");
                 matches[axisPosition] = accepted;
                 collapsedMatches[axisPosition] = collapsed;
             }

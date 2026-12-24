@@ -30,10 +30,13 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
+        private static bool HasOmittedArgument(string args) =>
+            args.IndexOf(',') >= 0 && SplitFormulaArguments(args).Contains(string.Empty);
+
         private bool TryEvaluateStatisticalFunction(string function, string args, out double result) {
             result = 0;
             bool acceptsSheetSpans = AcceptsThreeDimensionalFormulaArguments(function);
-            if (string.IsNullOrWhiteSpace(args) || !TryResolveFormulaArguments(args, out var arguments, out _, acceptsSheetSpans)
+            if (string.IsNullOrWhiteSpace(args) || HasOmittedArgument(args) || !TryResolveFormulaArguments(args, out var arguments, out _, acceptsSheetSpans)
                 || arguments.Any(value => value.IsUnresolvedFormula)) {
                 return false;
             }

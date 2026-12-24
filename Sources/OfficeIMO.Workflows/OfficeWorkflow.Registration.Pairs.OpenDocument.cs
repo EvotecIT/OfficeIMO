@@ -75,12 +75,12 @@ public static partial class OfficeWorkflow {
                 }
                 case "ods-pdf": {
                     using OdsDocument document = await OdsDocument.LoadAsync(input, load, token).ConfigureAwait(false);
-                    OdsPdfExportOptions pdf = settings.OdsPdf ?? new(); if (options.LossPolicy == OfficeLossPolicy.Fail) pdf.LossPolicy = OfficeLossPolicy.Fail;
+                    OdsPdfExportOptions pdf = settings.OdsPdf ?? new(); pdf.Culture ??= options.Culture; if (options.LossPolicy == OfficeLossPolicy.Fail) pdf.LossPolicy = OfficeLossPolicy.Fail;
                     return await document.SaveAsPdfAsync(output, pdf, token).ConfigureAwait(false);
                 }
                 default: {
                     using OdpDocument document = await OdpDocument.LoadAsync(input, load, token).ConfigureAwait(false);
-                    OdpPdfExportOptions pdf = settings.OdpPdf ?? new(); if (options.LossPolicy == OfficeLossPolicy.Fail) pdf.LossPolicy = OfficeLossPolicy.Fail;
+                    OdpPdfExportOptions pdf = settings.OdpPdf ?? new(); pdf.Culture ??= options.Culture; if (options.LossPolicy == OfficeLossPolicy.Fail) pdf.LossPolicy = OfficeLossPolicy.Fail;
                     return await document.SaveAsPdfAsync(output, pdf, token).ConfigureAwait(false);
                 }
             }

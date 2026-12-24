@@ -107,8 +107,12 @@ namespace OfficeIMO.Word {
             return links;
         }
 
-        private IEnumerable<WordParagraph> GetContentControlParagraphs() {
-            OfficeXmlNode[] blocks = WordInlineCollections.SectionBlocks(this, _document).ToArray();
+        /// <summary>The inline controls of one type in the section, or only in the given blocks.</summary>
+        internal List<TControl> GetInlineControls<TControl>(Func<WordParagraph, TControl?> read, HashSet<OfficeXmlNode>? within = null) where TControl : class =>
+            GetContentControlParagraphs(within).Select(read).OfType<TControl>().ToList();
+
+        private IEnumerable<WordParagraph> GetContentControlParagraphs(HashSet<OfficeXmlNode>? within) {
+            OfficeXmlNode[] blocks = WordInlineCollections.SectionBlocks(this, _document).Where(block => within?.Contains(block) != false).ToArray();
             foreach (WordParagraph paragraph in WordInlineCollections.Controls(_document, blocks.Where(block => block.Is(WordXml.W, "p"))))
                 yield return paragraph;
             foreach (OfficeXmlNode table in blocks.Where(block => block.Is(WordXml.W, "tbl"))) {
@@ -118,8 +122,9 @@ namespace OfficeIMO.Word {
             }
         }
 
-        private List<WordStructuredDocumentTag> GetStructuredControls() {
-            OfficeXmlNode[] blocks = WordInlineCollections.SectionBlocks(this, _document).ToArray();
+        /// <summary>The structured document tags of the section, or only of the given blocks.</summary>
+        internal List<WordStructuredDocumentTag> GetStructuredControls(HashSet<OfficeXmlNode>? within = null) {
+            OfficeXmlNode[] blocks = WordInlineCollections.SectionBlocks(this, _document).Where(block => within?.Contains(block) != false).ToArray();
             var controls = new List<WordStructuredDocumentTag>();
             AppendControls(blocks.Where(block => block.Is(WordXml.W, "p")), blocks.Where(block => block.Is(WordXml.W, "sdt")));
             foreach (OfficeXmlNode table in blocks.Where(block => block.Is(WordXml.W, "tbl"))) {

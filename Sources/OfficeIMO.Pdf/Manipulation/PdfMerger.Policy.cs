@@ -8,6 +8,7 @@ internal static partial class PdfMerger {
         PdfMergeOptions? options,
         PdfLoadOptions outputReadOptions,
         int[]? outputSourceIndexes = null,
+        List<PdfTextEncodingDiagnostic>? undrawnText = null,
         CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         byte[] assembled = merged;
@@ -41,7 +42,14 @@ internal static partial class PdfMerger {
             }
             decisions.Add(new PdfMergeDecision("Security", PdfMergeStructureMode.Combine, action, encryptedSourceCount));
         }
-        if (options?.FlattenVisualAnnotations == true) decisions.Add(new PdfMergeDecision("SourceAnnotations", PdfMergeStructureMode.Combine, "Flattened supported visual annotations before import; links, forms, and unsupported shapes remained live."));
+        if (options?.FlattenVisualAnnotations == true) {
+            string action = "Flattened supported visual annotations before import; links, forms, and unsupported shapes remained live.";
+            if (undrawnText is { Count: > 0 }) {
+                action += " The flattened text leaves out characters no installed font shows: " +
+                    string.Join(", ", undrawnText.Select(static diagnostic => diagnostic.CodePoint).Distinct()) + ".";
+            }
+            decisions.Add(new PdfMergeDecision("SourceAnnotations", PdfMergeStructureMode.Combine, action, droppedCount: undrawnText?.Sum(static diagnostic => diagnostic.OccurrenceCount) ?? 0));
+        }
         if (options?.ResizePages != null) decisions.Add(new PdfMergeDecision("PageSizeNormalization", PdfMergeStructureMode.Combine, "Normalized every source page through the requested resize mode before import."));
 
         // Form imports rely on the source-to-output object map produced by the initial merge.

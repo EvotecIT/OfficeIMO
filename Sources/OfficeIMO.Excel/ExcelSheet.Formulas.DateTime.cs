@@ -33,7 +33,7 @@ namespace OfficeIMO.Excel {
             }
 
             if (function == "WORKDAY" || function == "WORKDAY.INTL") {
-                return TryEvaluateWorkday(function, tokens, out result);
+                return TryEvaluateWorkday(function, SplitFormulaArguments(args, preserveEmpty: true), out result);
             }
 
             if (function == "DATEVALUE" || function == "TIMEVALUE") {
@@ -53,7 +53,9 @@ namespace OfficeIMO.Excel {
                 result = dateValue.Number.Value;
                 return true;
             }
-            if (!TryResolveFormulaOrNumericArguments(tokens, out var numbers)) {
+            // These came from an add-in, which doesn't read an omitted argument as zero.
+            if (function is "EDATE" or "EOMONTH" or "WEEKNUM" && tokens.Contains(string.Empty)
+                || !TryResolveFormulaOrNumericArguments(tokens, out var numbers)) {
                 return false;
             }
             double lastSerial = DateSerialLimit;
@@ -70,32 +72,22 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
-                double seconds = numbers[0] * 3600d + numbers[1] * 60d + numbers[2];
-                seconds %= 86400d;
-                if (seconds < 0) {
-                    seconds += 86400d;
-                }
-
-                result = seconds / 86400d;
+                double seconds = Math.Truncate(numbers[0]) * 3600d + Math.Truncate(numbers[1]) * 60d + Math.Truncate(numbers[2]);
+                if (seconds < 0) return FailFormula("#NUM!");
+                result = seconds % 86400d / 86400d;
                 return true;
             }
 
             if (function == "EDATE" || function == "EOMONTH") {
-                if (numbers.Count != 2 || !TryGetWholeNumber(numbers[1], out int months)) {
+                if (numbers.Count != 2 || !TryGetDateFromSerial(numbers[0], out DateTime startDate)) {
                     return false;
                 }
 
-                if (!TryGetDateFromSerial(numbers[0], out DateTime startDate)) {
-                    return false;
-                }
-
-                try {
-                    result = GetFormulaMonthShift(numbers[0], startDate, months, function == "EOMONTH");
-                } catch (ArgumentOutOfRangeException) {
-                    return false;
-                }
-
-                return true;
+                double months = Math.Truncate(numbers[1]);
+                double targetMonth = startDate.Year * 12d + startDate.Month - 1 + months;
+                if (targetMonth < 12d || targetMonth >= 120000d) return FailFormula("#NUM!");
+                result = GetFormulaMonthShift(numbers[0], startDate, (int)months, function == "EOMONTH");
+                return result >= 0d || FailFormula("#NUM!");
             }
 
             if (function == "DAYS") {
@@ -134,11 +126,7 @@ namespace OfficeIMO.Excel {
                     return false;
                 }
 
-                int returnType = 1;
-                if (numbers.Count == 2 && !TryGetWholeNumber(numbers[1], out returnType)) {
-                    return false;
-                }
-
+                double returnType = numbers.Count == 2 ? Math.Truncate(numbers[1]) : 1d;
                 int day = (int)GetFormulaWeekday(numbers[0]);
                 if (returnType == 1) {
                     result = day + 1;
@@ -155,7 +143,10 @@ namespace OfficeIMO.Excel {
                     return true;
                 }
 
-                return false;
+                // 11 to 17 number the days from Monday to Sunday as the first day.
+                if (returnType < 11 || returnType > 17) return FailFormula("#NUM!");
+                result = (day + 17 - returnType) % 7 + 1;
+                return true;
             }
 
             if (function == "WEEKNUM" || function == "ISOWEEKNUM") {
@@ -171,11 +162,8 @@ namespace OfficeIMO.Excel {
                     return true;
                 }
 
-                int returnType = 1;
-                if (numbers.Count == 2 && !TryGetWholeNumber(numbers[1], out returnType)) {
-                    return false;
-                }
-
+                double system = numbers.Count == 2 ? Math.Truncate(numbers[1]) : 1d;
+                int returnType = system >= 1d && system <= 21d ? (int)system : 0;
                 if (!TryGetWeekStartDay(returnType, out DayOfWeek weekStart)) return FailFormula("#NUM!");
                 return TryGetFormulaWeekNumber(numbers[0], date, weekStart, returnType == 21, out result);
             }
@@ -390,7 +378,7 @@ namespace OfficeIMO.Excel {
                     result = GetFormulaRemainingDays(startSerial, startDate, endSerial, endDate);
                     return true;
                 default:
-                    return false;
+                    return FailFormula("#NUM!");
             }
         }
 
@@ -401,9 +389,8 @@ namespace OfficeIMO.Excel {
             }
 
             text = text.Trim();
-            if (string.IsNullOrEmpty(text)) {
-                return false;
-            }
+            // Every date and time has a digit. Text that has one may be a date in the language of Excel.
+            if (!text.Any(char.IsDigit)) return FailFormula("#VALUE!");
 
             if (function == "DATEVALUE") {
                 if (!TryParseFormulaDateText(text, out DateTime date)) {
@@ -466,17 +453,21 @@ namespace OfficeIMO.Excel {
             return false;
         }
 
-        private bool TryResolveWeekendMask(string token, bool[] weekendMask) {
-            string trimmed = token.Trim();
-            if (TryResolveTextArgument(trimmed, out string maskText) && TryParseWeekendTextMask(maskText, weekendMask)) {
+        /// <summary>Reads the weekend of a WORKDAY.INTL or NETWORKDAYS.INTL call: a number, or seven digits that start on Monday.</summary>
+        private bool TryResolveWeekendMask(string token, bool[] weekendMask, bool allowAllDays, out FormulaArgumentValue error) {
+            error = default;
+            if (string.IsNullOrWhiteSpace(token)) return true;
+            if (!TryResolveFormulaValueArgument(token, out FormulaArgumentValue value) || value.IsUnevaluatedFormulaCache) return false;
+            if (!value.Number.HasValue) {
+                // Excel answers #VALUE! here even for another error, such as NETWORKDAYS.INTL(1,14,NA()).
+                if (value.IsError || !TryParseWeekendTextMask(value.Text ?? string.Empty, weekendMask, allowAllDays))
+                    error = FormulaArgumentValue.Error("#VALUE!");
                 return true;
             }
 
-            if (!TryGetWholeNumberArgument(trimmed, out int weekendCode)) {
-                return false;
-            }
-
-            return TryApplyWeekendCode(weekendCode, weekendMask);
+            double code = Math.Truncate(value.Number.Value);
+            if (code < 1 || code > 17 || !TryApplyWeekendCode((int)code, weekendMask)) error = FormulaArgumentValue.Error("#NUM!");
+            return true;
         }
 
         private static bool[] DefaultWeekendMask() {
@@ -486,7 +477,7 @@ namespace OfficeIMO.Excel {
             return weekendMask;
         }
 
-        private static bool TryParseWeekendTextMask(string text, bool[] weekendMask, bool allowAllDays = false) {
+        private static bool TryParseWeekendTextMask(string text, bool[] weekendMask, bool allowAllDays) {
             if (text.Length != 7 || text.Any(ch => ch != '0' && ch != '1') || (!allowAllDays && text.All(ch => ch == '1'))) {
                 return false;
             }

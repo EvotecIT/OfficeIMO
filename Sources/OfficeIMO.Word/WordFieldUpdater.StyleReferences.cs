@@ -49,7 +49,7 @@ namespace OfficeIMO.Word {
                 }
             }
 
-            OfficeXmlNode heading = FindNearestPrecedingHeading(document, candidate.AnchorElement, level);
+            OfficeXmlNode heading = state.Positions.FindPrecedingHeading(candidate.AnchorElement, level);
             if (heading.IsNone) {
                 status = WordFieldUpdateStatus.Skipped;
                 message = $"STYLEREF field could not find a preceding Heading {level.ToString(CultureInfo.InvariantCulture)} paragraph in the document body.";
@@ -65,15 +65,14 @@ namespace OfficeIMO.Word {
                 message = "STYLEREF paragraph-number switch needs numbering definitions in the document.";
                 return false;
             }
-            OfficeXmlNode body = WordFieldInventory.BodyNode(document);
             Dictionary<int, ReferenceNumberingDefinition> definitions = state.ReferenceNumberingDefinitions ??= BuildReferenceNumberingDefinitions(numbering);
             IReadOnlyDictionary<string, ReferenceParagraphNumbering> styleNumbering = state.ReferenceStyleNumbering ??= BuildReferenceParagraphStyleNumbering(document, numbering);
-            if (!TryBuildReferenceListSnapshot(body, definitions, styleNumbering, heading, out ReferenceListNumber? number, out _)) {
+            if (!state.Positions.TryFindListNumber(heading, definitions, styleNumbering, out ReferenceListNumber? number, out _)) {
                 message = "STYLEREF paragraph-number switch could not resolve the number of the referenced heading.";
                 return false;
             }
 
-            value = FormatReferenceListNumber(number.GetValueOrDefault(), null, numberSwitch.Value, suppressText);
+            value = FormatReferenceListNumber(number!, null, numberSwitch.Value, suppressText);
             status = WordFieldUpdateStatus.Updated;
             message = "Updated from the paragraph number of the nearest preceding heading.";
             return true;
@@ -104,11 +103,14 @@ namespace OfficeIMO.Word {
         /// numbering state only; their stored results are left as they are.
         /// </summary>
         internal static void UpdateInsertedFields(WordDocument document, IReadOnlyCollection<OfficeXmlNode> beginRuns) {
-            var state = new FieldEvaluationState();
+            var state = new FieldEvaluationState(document);
             List<MutableFieldCandidate> candidates = EnumerateFields(document);
+            // The captions of a document mostly share one instruction.
+            var instructions = new Dictionary<string, WordFieldInventory.ParsedFieldInstruction>(StringComparer.Ordinal);
             foreach (MutableFieldCandidate candidate in SortFieldsForEvaluation(candidates)) {
                 bool inserted = beginRuns.Contains(candidate.AnchorElement);
-                WordFieldInventory.ParsedFieldInstruction parsed = WordFieldInventory.ParseInstruction(candidate.InstructionText);
+                if (!instructions.TryGetValue(candidate.InstructionText, out WordFieldInventory.ParsedFieldInstruction? parsed))
+                    instructions.Add(candidate.InstructionText, parsed = WordFieldInventory.ParseInstruction(candidate.InstructionText));
                 if (parsed.Diagnostics.Count > 0 || !inserted && parsed.FieldType != WordFieldType.Seq) continue;
                 if (TryEvaluate(document, candidate, parsed, state, DateTime.Now, out string? value, out WordFieldUpdateStatus status, out _, out _) &&
                     inserted && status == WordFieldUpdateStatus.Updated) {

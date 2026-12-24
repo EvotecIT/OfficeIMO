@@ -28,6 +28,10 @@ internal static class IWorkConvertCommand {
                     case "--allow-partial": policy.KeepPartialEditableContent = true; break;
                     case "--allow-incomplete-preview": policy.RequireCompleteVisualCoverage = false; break;
                     case "--normalize-worksheet-names": policy.NormalizeWorksheetNames = true; break;
+                    case "--culture":
+                        if (!ConvertCulture.TryParse(Value(), out CultureInfo? culture, out string cultureError)) throw new ConvertUsageException(cultureError);
+                        policy.Culture = culture;
+                        break;
                     case "--keynote-pdf-layout": keynotePdfLayout = Value() switch {
                         "slides" => PowerPointPdfPageLayout.Slides,
                         "notes" => PowerPointPdfPageLayout.NotesPages,
@@ -57,6 +61,7 @@ internal static class IWorkConvertCommand {
             string route = runner.ConversionRoutes.SingleOrDefault(item => item.SourceExtensions.Contains(sourceExtension)
                 && item.TargetExtension == targetExtension)?.Id
                 ?? throw new ConvertUsageException("Choose the matching DOCX, XLSX, PPTX, or PDF destination for this Apple document.");
+            if (policy.Culture != null && route == "numbers-xlsx") throw new ConvertUsageException("--culture does not apply to Numbers-to-XLSX conversion, which keeps typed values.");
             IWorkWorkflowOptions? settings = null;
             if (keynotePdfLayout is { } layout) {
                 if (route != "keynote-pdf") throw new ConvertUsageException("--keynote-pdf-layout requires Keynote-to-PDF conversion.");

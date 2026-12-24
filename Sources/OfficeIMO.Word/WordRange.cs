@@ -350,7 +350,7 @@ namespace OfficeIMO.Word {
             // Edits compare the paragraphs they recorded, so a paragraph an edit removed keeps its identity; the range
             // reads where its paragraphs stand now once every edit is applied.
             List<WordRangeEdit> edits = _document.RangeEdits;
-            for (; _version < edits.Count; _version++) {
+            for (; (_version = _document.NextRangeEdit(_startParagraph, _endParagraph, _version)) < edits.Count; _version++) {
                 WordRangeEdit edit = edits[_version];
                 if (!edit.TryMap(ref _startParagraph, ref _start) || !edit.TryMap(ref _endParagraph, ref _end)) {
                     _version = edits.Count;
@@ -912,7 +912,7 @@ namespace OfficeIMO.Word {
             placeholder.Remove();
 
             int insertedLength = WordTextMap.Build(first).Text.Length - start - suffixLength;
-            _document.RangeEdits.Add(new WordRangeEdit(_document, first, start, last, end, insertedLength, removedParagraphs));
+            _document.AddRangeEdit(new WordRangeEdit(_document, first, start, last, end, insertedLength, removedParagraphs));
             _startParagraph = first;
             _endParagraph = first;
             _end = start + insertedLength;
@@ -950,6 +950,9 @@ namespace OfficeIMO.Word {
             _insertedLength = insertedLength;
             _removedParagraphs = removedParagraphs;
         }
+
+        /// <summary>The paragraphs whose positions the edit moves or removes.</summary>
+        internal IEnumerable<OfficeXmlNode> Paragraphs => new[] { _startParagraph, _endParagraph }.Concat(_removedParagraphs).Distinct();
 
         /// <summary>Moves a position recorded before this edit. Returns <c>false</c> when the edit removed it.</summary>
         internal bool TryMap(ref OfficeXmlNode paragraph, ref int offset) {

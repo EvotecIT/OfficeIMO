@@ -1,7 +1,7 @@
 namespace OfficeIMO.Drawing;
 
 internal static partial class OfficeDrawingRasterRenderer {
-    private readonly struct EffectTextLayerPlan {
+    internal readonly struct EffectTextLayerPlan {
         internal EffectTextLayerPlan(OfficeDrawing drawing, double left, double scaleX, double scaleY,
             bool interpolate, IReadOnlyList<(double Left, double Top, double Right, double Bottom)> paragraphInk) {
             Drawing = drawing; Left = left; ScaleX = scaleX; ScaleY = scaleY;
@@ -17,19 +17,32 @@ internal static partial class OfficeDrawingRasterRenderer {
             new EffectTextLayerPlan(Drawing, Left, ScaleX, ScaleY, interpolate, ParagraphInk);
     }
 
+    // Every enclosing group measures its nested groups again, and a group is painted several times when it blends
+    // with its backdrop, so each content is planned once per density and rendering.
     private static EffectTextLayerPlan PlanEffectTextLayer(OfficeDrawingEffectGroup effect,
         OfficeRasterCanvas canvas, double scale, double parentX, double parentY,
         OfficeTransform? samplingPlacement = null) {
+        var plans = canvas.TransformedTextBudget.EffectTextPlans;
+        OfficeTransform transform = samplingPlacement.HasValue
+            ? effect.Transform.Then(samplingPlacement.Value) : effect.Transform;
+        (double axisX, double axisY) = GetEffectAxisScales(transform, parentX, parentY);
+        var key = (effect.InnerDrawing, effect.SoftMask, canvas.Fonts, canvas.TextShapingProvider, canvas.TextShapingLanguage,
+            scale, scale * axisX, scale * axisY);
+        if (!plans.TryGetValue(key, out EffectTextLayerPlan plan)) {
+            plan = CreateEffectTextLayerPlan(effect, canvas, scale, scale * axisX, scale * axisY);
+            if (canvas.TransformedTextBudget.TryRetainEffectTextBounds(plan.ParagraphInk.Count)) plans[key] = plan;
+        }
+        return plan;
+    }
+
+    private static EffectTextLayerPlan CreateEffectTextLayerPlan(OfficeDrawingEffectGroup effect,
+        OfficeRasterCanvas canvas, double scale, double scaleX, double scaleY) {
         // Isolated nearest content retains its original grid. Transform-only
         // forwarding is handled before rasterization by RenderEffectGroup.
         EffectTextLayerPlan original = CreateEffectTextLayer(effect.InnerDrawing, canvas,
             scale, scale, interpolate: false);
         SamplingInspectionContext inspection = new SamplingInspectionContext(canvas.CancellationToken);
         if (ContainsNearest(original)) return original;
-        OfficeTransform transform = samplingPlacement.HasValue
-            ? effect.Transform.Then(samplingPlacement.Value) : effect.Transform;
-        (double axisX, double axisY) = GetEffectAxisScales(transform, parentX, parentY);
-        double scaleX = scale * axisX, scaleY = scale * axisY;
         if (scaleX == scale && scaleY == scale) return original.WithInterpolation(true);
         // Layout uses one nominal font scale; painting and texel support retain
         // the independent axes so a narrow destination does not allocate a square.
@@ -68,7 +81,7 @@ internal static partial class OfficeDrawingRasterRenderer {
         right = Math.Ceiling(right * scaleX) / scaleX;
         if (left == 0D && right == drawing.Width)
             return new EffectTextLayerPlan(drawing, left, scaleX, scaleY, interpolate, paragraphInk);
-        var layer = new OfficeDrawing(right - left, drawing.Height);
+        var layer = new OfficeDrawing(right - left, drawing.Height) { SharesNestedContent = true };
         layer.AddDrawingForClippedRendering(drawing, -left, 0D, null);
         return new EffectTextLayerPlan(layer, left, scaleX, scaleY, interpolate, paragraphInk);
     }

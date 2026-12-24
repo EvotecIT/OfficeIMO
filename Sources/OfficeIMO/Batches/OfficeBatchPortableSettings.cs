@@ -1,4 +1,5 @@
 using OfficeIMO.Epub;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using OfficeIMO.Excel.Pdf;
@@ -19,6 +20,8 @@ namespace OfficeIMO;
 internal sealed class OfficeBatchPortableSettings {
     public OfficeDocumentFormat? SourceFormat { get; set; }
     public string? SourceExtension { get; set; }
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Culture { get; set; }
     public OfficeIMO.Word.Pdf.WordPdfExportOptions? Word { get; set; }
     public OfficeLossPolicy LossPolicy { get; set; }
     public OfficeLossPolicy WordLossPolicy { get; set; }
@@ -45,7 +48,7 @@ internal sealed class OfficeBatchPortableSettings {
     public PortableJupyterMarkdownSettings? JupyterMarkdown { get; set; }
 
     internal OfficeConversionOptions CreateOptions() => new OfficeConversionOptions {
-        SourceFormat = SourceFormat, SourceExtension = SourceExtension,
+        SourceFormat = SourceFormat, SourceExtension = SourceExtension, Culture = ReadCulture(Culture),
         EpubSave = EpubReaderProfile == EpubReaderProfile.Standard && !EpubGrayscale ? null
             : new EpubSaveOptions { ReaderProfile = EpubReaderProfile, GrayscaleImages = EpubGrayscale },
         LossPolicy = LossPolicy, WordPdf = CaptureWord(Word), WordLoad = WordLossPolicy == OfficeLossPolicy.Fail ? new OfficeIMO.Word.WordLoadOptions { LossPolicy = OfficeLossPolicy.Fail } : null, CompressPdfOutput = CompressPdfOutput,
@@ -67,6 +70,7 @@ internal sealed class OfficeBatchPortableSettings {
         var result = new OfficeBatchPortableSettings {
             EpubReaderProfile = options.EpubProfile, EpubGrayscale = options.EpubSave?.GrayscaleImages == true,
             SourceFormat = options.SourceFormat, SourceExtension = OfficeConverter.NormalizeSourceExtension(options.SourceExtension),
+            Culture = options.Culture?.Name,
             Word = CaptureWord(options.WordPdf),
             LossPolicy = options.LossPolicy, WordLossPolicy = options.WordLoad?.LossPolicy ?? OfficeLossPolicy.Report, CompressPdfOutput = options.CompressPdfOutput, PageRanges = options.PdfLoad?.PageSelector?.ToString(),
             WordMode = options.PdfWord?.Mode, PowerPointMode = options.PdfPowerPoint?.Mode,
@@ -78,6 +82,8 @@ internal sealed class OfficeBatchPortableSettings {
         };
         if (result.TextEncoding?.Length > 128) throw new InvalidDataException("Text encoding names cannot exceed 128 characters.");
         OfficeConversionOptions baseline = result.CreateOptions();
+        if (options.Culture != null && !SameCulture(options.Culture, baseline.Culture!))
+            throw new NotSupportedException("Saved batches keep the name of a culture. A culture with changed number or date settings remains execution-only.");
         if (options.EpubSave != null && OfficeBatchRendererSettings.DescribeEpub(options.EpubSave) !=
             OfficeBatchRendererSettings.DescribeEpub(baseline.EpubSave ?? new EpubSaveOptions()))
             throw new NotSupportedException("Saved batches keep the EPUB reader profile and grayscale setting. Other EPUB settings remain execution-only.");
@@ -100,6 +106,16 @@ internal sealed class OfficeBatchPortableSettings {
             throw new NotSupportedException("Advanced native settings cannot be captured by this saved-batch version.");
         return result;
     }
+
+    private static CultureInfo? ReadCulture(string? name) {
+        if (name == null) return null;
+        try { return CultureInfo.GetCultureInfo(name); }
+        catch (CultureNotFoundException error) { throw new InvalidDataException("The saved batch names an unknown culture: " + name, error); }
+    }
+
+    private static bool SameCulture(CultureInfo left, CultureInfo right) =>
+        JsonSerializer.Serialize(left, OfficeBatchConfigurationJsonContext.Default.CultureInfo) ==
+        JsonSerializer.Serialize(right, OfficeBatchConfigurationJsonContext.Default.CultureInfo);
 
     private static OfficeIMO.Word.Pdf.WordPdfExportOptions? CaptureWord(OfficeIMO.Word.Pdf.WordPdfExportOptions? options) {
         if (options == null) return null;

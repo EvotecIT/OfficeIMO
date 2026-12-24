@@ -313,8 +313,10 @@ internal sealed partial class OfficeImoAgentService {
         long maxOutputBytes = 512L * 1024L * 1024L,
         OfficeConversionProfile outputProfile = OfficeConversionProfile.Faithful,
         PdfEpubLayout? epubLayout = null, bool ocr = false, string? ocrLanguage = null, string? ocrPages = null,
-        EpubReaderProfile? epubProfile = null, bool epubGrayscale = false, string? projectFormat = null, string? projectCurrencyCode = null) {
+        EpubReaderProfile? epubProfile = null, bool epubGrayscale = false, string? projectFormat = null, string? projectCurrencyCode = null, string? culture = null) {
         string requested = ResolveConversionFormat(path, outputPath, format);
+        System.Globalization.CultureInfo? selectedCulture = null;
+        if (culture != null && !ConvertCulture.TryParse(culture, out selectedCulture, out string cultureError)) throw new AgentUsageException(cultureError);
         var generation = projectFormat == null ? null : RouteConvertArguments.ParseProjectFormat(projectFormat);
         if (projectCurrencyCode != null && (requested != "xml" || iworkOptions != null ||
             OfficeConversionCapabilityCatalog.GetSourceExtension(path).ToLowerInvariant() is not (".mpx" or ".mpp" or ".mpt")))
@@ -340,11 +342,11 @@ internal sealed partial class OfficeImoAgentService {
             if (IsIWorkPackage(_pathPolicy.ResolveInput(path)) || iworkOptions is not null) {
                 RequireDefaultOutputProfile(outputProfile);
                 return await ConvertIWorkAsync(path, outputPath, requested, overwrite, iworkOptions, maxInputBytes,
-                    maxOutputBytes, cancellationToken).ConfigureAwait(false);
+                    maxOutputBytes, selectedCulture, cancellationToken).ConfigureAwait(false);
             }
             return await ConvertRouteAsync(path, outputPath, requested, overwrite, maxInputBytes,
                 maxOutputBytes, outputProfile, cancellationToken, epubLayout, useOcr, ocrLanguage, ocrPages,
-                epubProfile, epubGrayscale, generation, projectCurrencyCode).ConfigureAwait(false);
+                epubProfile, epubGrayscale, generation, projectCurrencyCode, selectedCulture).ConfigureAwait(false);
         }
         RequireDefaultOutputProfile(outputProfile);
         string inputPath = _pathPolicy.ResolveInput(path);
@@ -363,11 +365,12 @@ internal sealed partial class OfficeImoAgentService {
         }
         if (source is not null && requested == "markdown" && ConvertRoutes.UsesNotebookMarkdown(inputPath, destination)) {
             AgentConvertResult converted = await ConvertRouteAsync(inputPath, destination, "md", overwrite,
-                maxInputBytes, maxOutputBytes, outputProfile, cancellationToken).ConfigureAwait(false);
+                maxInputBytes, maxOutputBytes, outputProfile, cancellationToken, culture: selectedCulture).ConfigureAwait(false);
             converted.SourceId = source.SourceId;
             converted.Format = "markdown";
             return converted;
         }
+        if (selectedCulture != null) throw new AgentUsageException("A culture does not apply to Reader Markdown or JSON output.");
         ReaderToolOutputFormat outputFormat = requested == "reader-json" ? ReaderToolOutputFormat.Json : ReaderToolOutputFormat.Markdown;
         var captured = await ReadDocumentSourceAsync(inputPath, source, cancellationToken, useIngestionProfile: false).ConfigureAwait(false);
         source = captured.Source;

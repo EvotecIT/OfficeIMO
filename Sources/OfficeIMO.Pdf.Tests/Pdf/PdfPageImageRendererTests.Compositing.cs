@@ -154,7 +154,7 @@ public partial class PdfPageImageRendererTests {
 
     [Fact]
     public void RenderPages_PaintsDeeplyNestedKnockoutGroupsInsteadOfExceedingTheWorkLimit() {
-        const int depth = 20;
+        const int depth = 60;
         const string state = "/ExtGState << /H << /ca .5 /BM /Multiply >> >>";
         string[] forms = Enumerable.Range(5, depth).Select(number => {
             bool last = number == depth + 4;
