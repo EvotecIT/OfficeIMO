@@ -149,6 +149,7 @@ internal static partial class PdfWriter {
             // Word anchors to the section margins, not to the body frame a tall header or footer leaves.
             PdfCreateOptions anchorOptions = PageAnchorOptions;
             OfficeInsets margins = anchorOptions.PageMarginsBeforeRunningContent ?? anchorOptions.Margins;
+            tableHeight += position.BorderOutsets.Top + position.BorderOutsets.Bottom;
             double top = position.VerticalAnchor == PdfTableAnchor.Page ? currentOpts.PageHeight.ToPoints()
                 : position.VerticalAnchor == PdfTableAnchor.Margin ? anchorOptions.PageHeight.ToPoints() - margins.Top.ToPoints() : y;
             double bottom = position.VerticalAnchor == PdfTableAnchor.Page ? 0
@@ -159,7 +160,7 @@ internal static partial class PdfWriter {
             else if (vertical == PdfTableVerticalAlignment.Outside) vertical = evenPage ? PdfTableVerticalAlignment.Top : PdfTableVerticalAlignment.Bottom;
             double alignment = vertical == PdfTableVerticalAlignment.Bottom ? top - bottom - tableHeight
                 : vertical == PdfTableVerticalAlignment.Center ? (top - bottom - tableHeight) / 2 : 0;
-            return top - alignment - position.VerticalOffset.ToPoints();
+            return top - alignment - position.VerticalOffset.ToPoints() - position.BorderOutsets.Top;
         }
 
         /// <summary>
@@ -169,7 +170,7 @@ internal static partial class PdfWriter {
         /// </summary>
         private bool LiftSplitPageTable(PdfTablePosition position, double[] rowHeights, double rowGap, double flowTop, double bodyBottom,
             Func<int, double, double> measureSplitRow) {
-            if (position.VerticalAnchor != PdfTableAnchor.Page || position.VerticalAlignment != PdfTableVerticalAlignment.Top) return false;
+            if (!position.SplitsAtTextBottom || position.VerticalAnchor != PdfTableAnchor.Page || position.VerticalAlignment != PdfTableVerticalAlignment.Top) return false;
             double top = Math.Max(y, flowTop), bottom = y, pageBottom = Math.Max(0D, bodyBottom - (top - y));
             int row = 0;
             for (; row < rowHeights.Length && bottom - rowHeights[row] >= pageBottom - .001D; row++)
@@ -178,6 +179,26 @@ internal static partial class PdfWriter {
             bottom -= measureSplitRow(row, bottom - pageBottom);
             y = Math.Max(y, Math.Min(top, y + bodyBottom - bottom));
             return true;
+        }
+
+        /// <summary>The narrowest room beside a page-anchored table where Word lets the text before it run.</summary>
+        private const double WordMinimumWidthBesideTable = 72D;
+
+        /// <summary>
+        /// Whether a table placed on the page covers paragraphs that already stand there and that would have no room left
+        /// below it. Word then takes the table to the next page together with the text it is anchored to.
+        /// </summary>
+        private bool CoversEarlierParagraphs(PdfTablePosition position, IList<IPdfBlock> blocks, int blockIndex, double left, double tableWidth, double height) {
+            if (isRunningContent || activeColumnFlow != null || !position.WrapsText || KeepsFloatOnPage(position) ||
+                position.VerticalAnchor == PdfTableAnchor.Flow) return false;
+            int previous = blockIndex - 1;
+            while (previous >= 0 && (IsNonVisualFlowMarker(blocks[previous]) || blocks[previous] is TableBlock { Style.Position: not null })) previous--;
+            if (previous < 0 || blocks[previous] is not (RichParagraphBlock or HeadingBlock or SpacerBlock { IsEmptyLine: true })) return false;
+            double frameLeft = currentOpts.MarginLeft.ToPoints(), frameTop = GetCurrentFramePageStartY();
+            if (left - frameLeft >= WordMinimumWidthBesideTable || frameLeft + width - left - tableWidth >= WordMinimumWidthBesideTable) return false;
+            double top = PositionTableY(position, height);
+            double covered = Math.Min(top, frameTop) - y;
+            return covered > .001D && top - height - covered < FootnoteBodyBottom - .001D;
         }
 
         private static bool KeepsFloatOnPage(PdfTablePosition position) =>
@@ -213,7 +234,7 @@ internal static partial class PdfWriter {
                 foreach (var region in floatingTables) {
                     if ((position.AllowOverlap && region.AllowOverlap) || !ReferenceEquals(region.Page, currentPage) || left + tableWidth <= region.Left || left >= region.Right ||
                         y - height >= region.Top || y <= region.Bottom) continue;
-                    y = region.Bottom - position.DistanceTop.ToPoints();
+                    y = region.Bottom - position.DistanceTop.ToPoints() - position.BorderOutsets.Top;
                     moved = true;
                 }
             } while (moved);
@@ -228,8 +249,8 @@ internal static partial class PdfWriter {
             var outside = GetFloatingTableOutsideEdges(position, table, style);
             var distance = GetFloatingTableTextDistances(position);
             AddFloatingTableRegion(position, left - outside.Left - distance.Left,
-                left + tableWidth + outside.Right + distance.Right, top + position.DistanceTop.ToPoints(),
-                top - height - position.DistanceBottom.ToPoints(), flowTop);
+                left + tableWidth + outside.Right + distance.Right, top + position.DistanceTop.ToPoints() + position.BorderOutsets.Top,
+                top - height - position.DistanceBottom.ToPoints() - position.BorderOutsets.Bottom, flowTop);
         }
 
         private bool HasFloatingTables => floatingTables.Any(region => ReferenceEquals(region.Page, currentPage));

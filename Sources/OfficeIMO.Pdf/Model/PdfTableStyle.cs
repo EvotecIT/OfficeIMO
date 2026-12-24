@@ -70,6 +70,10 @@ public sealed partial class PdfTableStyle {
     internal bool PreservePartialFixedRowLines { get; set; }
     internal bool PreservesPartialLinesInRow(int row) => PreservePartialCellLines ||
         PreservePartialFixedRowLines && FixedRowHeights != null && row < FixedRowHeights.Count && FixedRowHeights[row].HasValue;
+    /// <summary>Gives the height a row-spanning cell needs beyond its rows to the last of them, as Word does, instead of sharing it out.</summary>
+    internal bool GrowLastSpannedRow { get; set; }
+    /// <summary>The rows that stay on one page with the row after them.</summary>
+    internal System.Collections.Generic.IReadOnlyList<bool>? RowKeepWithNext { get; set; }
     /// <summary>Document adapters center the complete line boxes, including their line spacing, as the source application does.</summary>
     internal bool CentersCompleteLineBoxes { get; set; }
     /// <summary>
@@ -726,6 +730,8 @@ public sealed partial class PdfTableStyle {
             ClipTextToCellBounds = ClipTextToCellBounds,
             PreservePartialCellLines = PreservePartialCellLines,
             PreservePartialFixedRowLines = PreservePartialFixedRowLines,
+            GrowLastSpannedRow = GrowLastSpannedRow,
+            RowKeepWithNext = RowKeepWithNext,
             DropPaddingInNarrowColumns = DropPaddingInNarrowColumns,
             Position = Position,
             BorderWidth = BorderWidth,

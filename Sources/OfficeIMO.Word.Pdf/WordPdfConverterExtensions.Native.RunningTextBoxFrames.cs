@@ -191,11 +191,11 @@ public static partial class WordPdfConverterExtensions {
     }
 
     /// <summary>
-    /// Text keeps out of a wrapping box by its stored height, which Word saves as it last fitted the box to its text.
-    /// A box whose stored height clearly cannot hold its text was not fitted yet and keeps the bounded flow.
+    /// Text keeps out of a turned wrapping box by its stored height, which Word saves as it last fitted the box to its text.
+    /// A turned box whose stored height clearly cannot hold its text was not fitted yet and keeps the bounded flow.
     /// </summary>
     private static bool CanPlaceNativeGrowingBodyTextBox(WordTextBox box, NativePlacedTextBoxFrame frame) {
-        if (frame.Exclusion == null || !GrowsNativeTextBoxWithText(box)) return true;
+        if (frame.Exclusion == null || frame.Rotation == 0D || !GrowsNativeTextBoxWithText(box)) return true;
         double width = Math.Max(1D, frame.Width - frame.LeftInset - frame.RightInset);
         double needed = frame.TopInset + frame.BottomInset, after = 0D;
         foreach (WordParagraph paragraph in GetNativeTextBoxParagraphs(box)) {
@@ -278,7 +278,10 @@ public static partial class WordPdfConverterExtensions {
                 anchored.AddItems(new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasAnchoredImageItem(box.ContentNode(),
                     new PdfCore.PdfCanvasBlock(items), frame.Width, frame.Height,
                     new PdfCore.PdfAnchoredImagePosition(frame.X, frame.Y, frame.MarginOrigin.HasValue, frame.MarginOrigin ?? 0D,
-                        frame.ParagraphRelative, frame.FirstLineRelative), frame.Exclusion) });
+                        frame.ParagraphRelative, frame.FirstLineRelative), frame.Exclusion) {
+                        FittedContent = GrowsNativeTextBoxWithText(box) && frame.Rotation == 0D ? content.Items.OfType<PdfCore.PdfCanvasFlowItem>().FirstOrDefault() : null,
+                        FittedContentBottomInset = frame.BottomInset + outline
+                    } });
                 continue;
             }
             var placed = new PdfCore.PdfPageCanvas();
@@ -508,6 +511,8 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode anchor = box.AnchorNode();
         OfficeXmlNode relativeWidth = anchor.IsNone ? default : anchor.Child(WordXml.Wp14, "sizeRelH");
         OfficeXmlNode relativeHeight = anchor.IsNone ? default : anchor.Child(WordXml.Wp14, "sizeRelV");
+        // A box that resizes to fit its text ignores a height relative to the page or its margins.
+        if (GrowsNativeTextBoxWithText(box)) relativeHeight = default;
         if (!TryGetNativeRunningRelativeExtent(ChildTextOrNull(relativeWidth, "pctWidth"), relativeWidth.Attr("relativeFrom"),
                 page.Width.ToPoints(), margins.Left.ToPoints(), margins.Right.ToPoints(), ref width) ||
             !TryGetNativeRunningRelativeExtent(ChildTextOrNull(relativeHeight, "pctHeight"), relativeHeight.Attr("relativeFrom"),

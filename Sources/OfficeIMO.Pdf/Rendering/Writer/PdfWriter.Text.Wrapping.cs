@@ -1112,6 +1112,18 @@ internal static partial class PdfWriter {
                 bool continuesOversizedWord = oversizedWordContinuation && !pendingLeadingSeparator && lastLine.Count > 0;
                 oversizedWordContinuation |= !completeWordFits && wordWidth > Math.Min(wordCapacity, maxWidthPts) + RichTextWidthTolerance;
                 double continuationBoundary = continuesOversizedWord ? runKerning.MeasureBoundary(lastLine, tokenProbe) : 0D;
+                // East Asian text without spaces is one long word here. The line ends before a run when it may end there and
+                // the text up to the next break, which can lie in a later run, does not fit.
+                if (continuesOversizedWord && options?.BreaksBetweenIdeographs == true && token.Length > 0 &&
+                    StartsBreakThatOverflows(GetUnfinishedWord(lastLine), token, tokenW, continuation.Parts,
+                        currentMaxWidth + RichTextWidthTolerance - lineWidth - continuationBoundary,
+                        part => MeasureRichText(part, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing))) {
+                    StartNewLine();
+                    lastLine = lines[lines.Count - 1];
+                    currentMaxWidth = CurrentMaxWidth();
+                    continuesOversizedWord = false;
+                    continuationBoundary = 0D;
+                }
                 // An imported word wider than the line, such as a web address, starts on the current line when a part of it
                 // that ends in a hyphen fits there.
                 bool startsHyphenated = (currentRunHyphenation != null || preserveWhitespace) && !completeWordFits && tokenW > wordCapacity + RichTextWidthTolerance &&
@@ -1433,6 +1445,33 @@ internal static partial class PdfWriter {
                 if (chunks != null) StartNewLine();
             }
             return chunks;
+        }
+
+        // True when the line may end before the token and the text from there to the next break does not fit.
+        bool StartsBreakThatOverflows(string unfinished, string token, double tokenWidth, IReadOnlyList<RichSeg>? parts, double available,
+            Func<string, double> measure) {
+            if (unfinished.Length == 0) return false;
+            // A break this far away belongs to a word wider than the line.
+            string following = parts == null ? string.Empty : string.Concat(parts.Take(8).Select(part => part.Text));
+            string word = unfinished + token + following;
+            int start = unfinished.Length, end = word.Length;
+            bool breaks = false;
+            foreach (int position in OfficeTextLineBreaks.GetBreakPositions(word, allowCjkBreaks: true, cancellationToken)) {
+                if (position == start) breaks = true;
+                else if (position > start) { end = position; break; }
+            }
+            if (!breaks) return false;
+            if (end - start < token.Length) return measure(token.Substring(0, end - start)) > available;
+            double width = tokenWidth;
+            int next = start + token.Length;
+            for (int index = 0; index < 8 && next < end; index++) {
+                RichSeg part = parts![index];
+                string text = part.Text.Length > end - next ? part.Text.Substring(0, end - next) : part.Text;
+                width += MeasureRichText(text, part.Font, part.NamedFont, part.FontSize, part.Baseline, options,
+                    part.FeatureSettings, part.HorizontalTextScaling, part.CharacterSpacing, part.TextDirection);
+                next += text.Length;
+            }
+            return width > available;
         }
 
         bool TryAppendSoftLineBreakLongToken(

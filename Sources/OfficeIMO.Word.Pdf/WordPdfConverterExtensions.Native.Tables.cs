@@ -146,6 +146,7 @@ namespace OfficeIMO.Word.Pdf {
                 style.PageContinuationSpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
             }
             ApplyNativeTableRowOptions(table, style);
+            style.RowKeepWithNext = GetNativeTableRowKeeps(table, nativeDefaults, tableStyleDefaults);
             SuppressNativeTableRoleBoundariesCrossedByRowSpans(style, layout);
             ApplyNativeTableCellBackgrounds(table, layout, style);
             return style;

@@ -79,6 +79,8 @@ internal static partial class PdfWriter {
             pageImage.SuppressAccessibilityWrapper = suppressAccessibility;
             page.Images.Add(pageImage);
             pageImage.InlineDrawToken = AllocateInlineImageDrawToken(page);
+            if (inlineImage.SearchableText is { Length: > 0 } searchable)
+                pageImage.SearchableTextContent = CreateSearchableTextContent(searchable, page, options, x, baseline, inlineElement.Width.ToPoints(), inlineElement.Height.ToPoints());
             if (!string.IsNullOrWhiteSpace(inlineElement.AltText)) {
                 pageImage.EquationText = inlineImage.EquationText;
                 if (inlineImage.EquationText != null) RegisterInlineEquationPart(taggingPage, options, inlineImage, pageImage, parentElementIndex);

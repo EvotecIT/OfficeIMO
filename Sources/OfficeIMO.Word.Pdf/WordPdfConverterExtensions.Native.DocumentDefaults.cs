@@ -31,12 +31,16 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         // Indentation from the document's paragraph defaults, which any style, table style or numbering level replaces.
+        /// <summary>A left or right indent in points. A negative one moves the text out past the margin.</summary>
+        private static double? ReadNativeSideIndent(OfficeXmlNode indentation, string name, string logicalName) =>
+            ParseNativeWholeTwips(indentation.WAttr(name) ?? indentation.WAttr(logicalName)) / 20D;
+
         private static (double? Left, double? Right, double? FirstLine) GetNativeDefaultParagraphIndentation(WordDocument document) {
             OfficeXmlNode indentation = WordStyleCatalog.For(document).DocumentDefaultsNode()
                 .WChild("pPrDefault").WChild("pPr").WChild("ind");
             if (indentation.IsNone) return default;
-            return (ConvertNativeTwipsToPoints(indentation.WAttr("left") ?? indentation.WAttr("start")),
-                ConvertNativeTwipsToPoints(indentation.WAttr("right") ?? indentation.WAttr("end")),
+            return (ReadNativeSideIndent(indentation, "left", "start"),
+                ReadNativeSideIndent(indentation, "right", "end"),
                 -ConvertNativeTwipsToPoints(indentation.WAttr("hanging")) ?? ConvertNativeTwipsToPoints(indentation.WAttr("firstLine")));
         }
 

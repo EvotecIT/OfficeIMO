@@ -270,6 +270,10 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
+                // "Ignore the end of the cell in the row height": an empty last paragraph takes no room below the others.
+                if (i > 0 && i == cellElements.Count - 1 && cellElements[i - 1] is WordParagraph && !listMarker.HasValue &&
+                    HasNativeHiddenCellMark(cell) && GetNativeRuns(paragraph).Count == 0) continue;
+
                 if (runs.Count > 0) {
                     runs.Add(PdfCore.PdfTextRun.LineBreak());
                 }
@@ -792,6 +796,10 @@ namespace OfficeIMO.Word.Pdf {
             IReadOnlyList<WordTabStop> tabStops, ref int tabIndex, WordHyperlink? hyperlink = null) {
             NativeResolvedTextStyle style = ResolveNativeTextRunStyle(paragraph, tableRunStyleDefaults: tableStyleDefaults.RunStyle,
                 nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
+            if (CreateNativeLegacyCheckBoxRun(text, paragraph, tableStyleDefaults, nativeDefaults, nativeFontMap, style) is { } checkBox) {
+                target.Add(checkBox);
+                return;
+            }
             MapNativeSymbolFontText(ref text, ref style, paragraph);
             // The text can join the run before it.
             int firstRun = Math.Max(0, target.Count - 1);
