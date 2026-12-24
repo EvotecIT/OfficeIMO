@@ -140,6 +140,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     double boxBaseline = aligned != null ? ResolveAlignedTextBaseline(aligned, segment) : baseline;
                     AddGeneratedInlineBoxPaint(current, segment.Run, lineY + boxBaseline + segment.Run.Style.BaselineOffset, visuals, ownedVisuals, formattingContainer);
                 }
+                if (segment.Run.IsBidiBoundary) continue;
                 if (segment.Run.RunningStringElement != null) {
                     runningStringAssignments.AddRange(ResolveRunningStringAssignments(
                         segment.Run.RunningStringElement,

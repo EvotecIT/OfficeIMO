@@ -85,6 +85,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 line.RecordEmptyInlineStruts(run.InlineStrutStyles);
                 continue;
             }
+            if (run.IsBidiBoundary) {
+                // Marks before a continuation still apply to its text, so they are kept at any progress.
+                canonicalProgress += run.LogicalText.Length;
+                line.Add(new InlineSegment(run.Text, 0D, run, run.LogicalText, logicalEndProgress: canonicalProgress));
+                continue;
+            }
             if (run.RunningStringElement != null) {
                 line.Add(new InlineSegment(string.Empty, 0D, run));
                 continue;
@@ -310,7 +316,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             && line.Segments.All(static segment => segment.Text.Length == 0 && segment.Run.IsEmptyInlineBox
                 && segment.Run.Style.PreserveWhitespace
                 && segment.Run.InlineEdgeScopes.All(static scope => scope.FirstContent != null));
-        if ((line.Segments.Count > 0 || lines.Count == 0) && !phantomLineAfterFinalBreak) lineAdmission.Add(line);
+        if ((line.Segments.Count > 0 || lines.Count == 0) && !phantomLineAfterFinalBreak && !HoldsOnlyClosingMarks(lines, line)) lineAdmission.Add(line);
         } catch (InlineLineLimitException) {
             onLineLimitExceeded?.Invoke();
         }
@@ -350,6 +356,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             .DefaultIfEmpty(canonicalProgress)
             .Max();
     }
+
+    // `<span dir="ltr">text<br></span>` leaves only the closing mark after the break, which is no line of its own.
+    private static bool HoldsOnlyClosingMarks(IReadOnlyCollection<InlineLine> lines, InlineLine line) =>
+        lines.Count > 0 && line.Segments.Count > 0 && line.Segments.All(static segment => segment.Run.IsBidiBoundary);
 
     private void ExpandLeaderSegments(IEnumerable<InlineLine> lines, double width) {
         foreach (InlineLine line in lines) {

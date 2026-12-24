@@ -317,7 +317,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             HtmlRenderStyleResolver.DescribeSource(owner),
             paintOffsetX,
             paintOffsetY,
-            owner));
+            owner) { IsBidiBoundary = true });
     }
 
     private static string GetUnicodeBidiBoundary(string unicodeBidi, string direction, bool opening) {

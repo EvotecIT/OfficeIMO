@@ -40,7 +40,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 styledRuns.Add(run);
                 continue;
             }
-            if (!firstLine || run.AtomicBlock != null || run.Text.Length == 0) {
+            if (!firstLine || run.AtomicBlock != null || run.Text.Length == 0 || run.IsBidiBoundary) {
                 styledRuns.Add(run);
                 if (firstLine && run.AtomicBlock != null) {
                     if (hasContent && previewLine.PreviewAdvance(run, run.AtomicBlock.Width) > width) firstLine = false;
