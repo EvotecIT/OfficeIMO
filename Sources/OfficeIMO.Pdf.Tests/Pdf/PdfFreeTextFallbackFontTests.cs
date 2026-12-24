@@ -79,6 +79,18 @@ public sealed class PdfFreeTextFallbackFontTests {
     }
 
     [Fact]
+    public void OnlyCharactersMissingFromVisibleLinesAreCounted() {
+        // The box holds two lines, so the third one is cut off whatever font it needs.
+        byte[] source = BuildFreeTextPdf("plain \u0378\nplain\nplain \u0378");
+        PdfMergeReport? merge = null;
+
+        PdfDocument.Load(BuildFreeTextPdf("target")).Append(PdfDocument.Load(source),
+            new PdfMergeOptions { FlattenVisualAnnotations = true, OnReport = value => merge = value });
+
+        Assert.Equal(1, Assert.Single(merge!.Decisions, item => item.Structure == "SourceAnnotations").DroppedCount);
+    }
+
+    [Fact]
     public void StyledRightToLeftTextIsOrderedAcrossTheWholeLine() {
         if (!HasFont("\u05D0\u05D1")) return;
         byte[] source = BuildFreeTextPdf("a\u05D0\u05D1", "<body><p>a&#x5D0;<b>&#x5D1;</b></p></body>");
