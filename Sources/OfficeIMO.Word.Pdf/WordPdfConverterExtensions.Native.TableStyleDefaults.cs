@@ -175,8 +175,8 @@ namespace OfficeIMO.Word.Pdf {
                 paragraphPagination = paragraphPagination.Merge(paragraphProperties);
                 OfficeXmlNode indentation = paragraphProperties.WChild("ind");
                 if (indentation.Exists) {
-                    paragraphLeftIndent = ConvertNativeTwipsToPoints(indentation.WAttr("left") ?? indentation.WAttr("start")) ?? paragraphLeftIndent;
-                    paragraphRightIndent = ConvertNativeTwipsToPoints(indentation.WAttr("right") ?? indentation.WAttr("end")) ?? paragraphRightIndent;
+                    paragraphLeftIndent = ReadNativeSideIndent(indentation, "left", "start") ?? paragraphLeftIndent;
+                    paragraphRightIndent = ReadNativeSideIndent(indentation, "right", "end") ?? paragraphRightIndent;
 
                     double? firstLine = ConvertNativeTwipsToPoints(indentation.WAttr("firstLine"));
                     double? hanging = ConvertNativeTwipsToPoints(indentation.WAttr("hanging"));
@@ -344,8 +344,8 @@ namespace OfficeIMO.Word.Pdf {
                 double? paragraphFirstLineIndent = null;
                 OfficeXmlNode indentation = paragraphProperties.WChild("ind");
                 if (indentation.Exists) {
-                    paragraphLeftIndent = ConvertNativeTwipsToPoints(indentation.WAttr("left") ?? indentation.WAttr("start"));
-                    paragraphRightIndent = ConvertNativeTwipsToPoints(indentation.WAttr("right") ?? indentation.WAttr("end"));
+                    paragraphLeftIndent = ReadNativeSideIndent(indentation, "left", "start");
+                    paragraphRightIndent = ReadNativeSideIndent(indentation, "right", "end");
 
                     double? firstLine = ConvertNativeTwipsToPoints(indentation.WAttr("firstLine"));
                     double? hanging = ConvertNativeTwipsToPoints(indentation.WAttr("hanging"));

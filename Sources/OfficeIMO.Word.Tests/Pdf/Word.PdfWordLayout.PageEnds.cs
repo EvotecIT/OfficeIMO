@@ -39,4 +39,13 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.All(Enumerable.Range(1, 8).Select(line => Below(page, "B" + line)), y => Assert.True(y < 150D || y > 317D, $"Text at {y} is on the box."));
         Assert.True(Below(page, "B8") > 317D);
     }
+
+    // A style can move its paragraphs into the margins.
+    [Fact]
+    public void SaveAsPdf_StyleWithNegativeIndentsReachesIntoTheMargins() {
+        using PdfPigDocument pdf = Render(Exact("OUT", 20D, "<w:pStyle w:val=\"Wide\"/>") + Exact("IN", 20D),
+            styles: "<w:style w:type=\"paragraph\" w:styleId=\"Wide\"><w:name w:val=\"Wide\"/><w:pPr><w:ind w:left=\"-200\"/></w:pPr></w:style>");
+        double Left(string text) => pdf.GetPage(1).GetWords().Single(word => word.Text == text).Letters[0].StartBaseLine.X;
+        Assert.Equal(10D, Left("IN") - Left("OUT"), 0.1D);
+    }
 }
