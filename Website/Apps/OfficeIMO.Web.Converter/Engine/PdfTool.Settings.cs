@@ -30,9 +30,7 @@ internal static partial class PdfTool {
             Parse(options.Text("placements", "[]"), EngineJsonContext.Default.PdfPagePlacementArray)),
         PdfToolKind.FillForm => NeedFonts(new PdfFormFillSettings(
             Parse(options.Text("values", "{}"), EngineJsonContext.Default.DictionaryStringStringArray),
-            options.Flag("flatten")), settings => string.Concat(settings.Values.Values.SelectMany(static value => value)
-                // Locking the answers can redraw those already in the form too.
-                .Concat(settings.Flatten ? BrowserPdfToolService.ReadForm(session.Input()).Fields.SelectMany(static field => field.Values) : []))),
+            options.Flag("flatten")), settings => string.Concat(BrowserPdfToolService.WrittenText(session.Input(), settings))),
         _ => null
     };
 

@@ -159,9 +159,33 @@ public sealed class PdfEditToolTests {
         Assert.All(cleared.Forms.GetForInteraction().Fields.Single(static field => field.Name == "tags").Values, Assert.Empty);
     }
 
+    [Fact]
+    public void ChoiceLabelsWholeCharactersAndUndrawnCheckboxesCanBeFilled() {
+        // The dropdown stores PL and shows Łódź, the text field takes two characters, and the checkbox has no drawing.
+        byte[] form = "%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R 5 0 R 6 0 R] /DA (/Helv 12 Tf 0 g) >> >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Annots [4 0 R 5 0 R 6 0 R] >> endobj\n4 0 obj << /Type /Annot /Subtype /Widget /FT /Ch /Ff 131072 /T (city) /Opt [[(PL) <FEFF014100F30064017A>] [(DE) (Berlin)]] /Rect [20 100 280 130] /P 3 0 R /F 4 >> endobj\n5 0 obj << /Type /Annot /Subtype /Widget /FT /Tx /T (code) /MaxLen 2 /Rect [20 60 280 90] /P 3 0 R /F 4 >> endobj\n6 0 obj << /Type /Annot /Subtype /Widget /FT /Btn /T (agree) /Rect [20 20 40 40] /P 3 0 R /F 4 >> endobj\ntrailer << /Root 1 0 R /Size 7 >>\n%%EOF"u8.ToArray();
+        var session = new ToolSession();
+        session.Stage(0, form, "form.pdf");
+        string on = PdfTool.Run(session, "fill-form", "fields", Options()).Form!.Fields.Single(static field => field.Name == "agree").Widgets[0].On!;
+        string values = JsonSerializer.Serialize(new Dictionary<string, string[]> { ["city"] = ["PL"], ["code"] = ["A\U0001F5F8"], ["agree"] = [on] });
+
+        ToolResultDocument result = PdfTool.Run(session, "fill-form", "run", Options(("values", values)));
+
+        Assert.True(result.Ok, result.Verdict.Title);
+        session.Stage(0, session.Artifact(0), "filled.pdf");
+        PdfFormView filled = PdfTool.Run(session, "fill-form", "fields", Options()).Form!;
+        Assert.Equal(["PL"], filled.Fields.Single(static field => field.Name == "city").Values);
+        Assert.Equal([on], filled.Fields.Single(static field => field.Name == "agree").Values);
+        PdfTool.Run(session, "fill-form", "run", Options(("flatten", "true")));
+        Assert.Contains("Łódź", PageTexts(session.Artifact(0))[0]);
+
+        ArgumentException tooLong = Assert.Throws<ArgumentException>(() => PdfTool.Run(session, "fill-form", "run", Options(("values", """{"code":["ABC"]}"""))));
+        Assert.Contains("up to 2 characters", tooLong.Message);
+    }
+
     private static void AssertTextStaysOnThePage(byte[] pdf) {
         using PdfDocument document = PdfDocument.Load(pdf);
-        PdfPageInteractionMap page = document.GetEditingInteractions(1);
+        PdfPageInteractionMap page = document.Render.Interactions(1);
+        Assert.NotEmpty(page.TextRegions);
         Assert.All(page.TextRegions, region => {
             Assert.InRange(region.Quad.Left, 0, page.Width);
             Assert.InRange(region.Quad.Right, 0, page.Width);

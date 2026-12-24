@@ -24,7 +24,9 @@ internal sealed partial class BrowserPdfToolService {
             PdfFormWidgetView[] widgets = field.Widgets
                 .Where(widget => !widget.IsHidden && !widget.IsNoView && widget.ObjectNumber is int number && places.ContainsKey(number))
                 .Select(widget => new PdfFormWidgetView(places[widget.ObjectNumber!.Value],
-                    field.IsCheckBox || field.IsRadioButton ? widget.NormalAppearanceStates.FirstOrDefault(static state => state != "Off") : null))
+                    field.IsCheckBox || field.IsRadioButton ? widget.NormalAppearanceStates.FirstOrDefault(static state => state != "Off")
+                        // A checkbox without a drawing of its own gets one when it is filled in, for the state "Yes".
+                        ?? (field.IsCheckBox && field.Widgets.All(static other => other.NormalAppearanceStates.All(static state => state == "Off")) ? "Yes" : null) : null))
                 .ToArray();
             if (widgets.Length == 0) continue;
             fields.Add(new PdfFormFieldView(
@@ -57,7 +59,7 @@ internal sealed partial class BrowserPdfToolService {
         foreach ((string name, string[] value) in settings.Values) {
             if (!fields.TryGetValue(name, out PdfFormField? field)) throw new ArgumentException($"The form has no field “{name}”.", nameof(settings));
             if (field.IsReadOnly || field.IsSignatureField || field.IsPushButton) throw new ArgumentException($"The field “{name}” can't be filled in.", nameof(settings));
-            if (field.IsTextField && field.MaxLength is int longest && value.Any(text => text.Length > longest)) {
+            if (field.IsTextField && field.MaxLength is int longest && value.Any(text => text.EnumerateRunes().Count() > longest)) {
                 throw new ArgumentException($"“{field.AlternateName ?? name}” takes up to {longest} characters.", nameof(settings));
             }
             // A list with nothing selected is stored as an empty value.
@@ -81,11 +83,8 @@ internal sealed partial class BrowserPdfToolService {
         }
 
         var messages = new List<PdfToolMessage>();
-        // The form's own font writes ordinary text. Characters outside Latin-1 need an embedded one, also in the answers
-        // already in the form when they become part of the page.
-        IEnumerable<string> written = settings.Values.Values.SelectMany(static value => value);
-        if (settings.Flatten) written = written.Concat(info.Fields.SelectMany(static field => field.Values));
-        bool needsFont = written.Any(static value => value.Any(static character => character > 0xFF));
+        // The form's own font writes ordinary text. Characters outside Latin-1 need an embedded one.
+        bool needsFont = WrittenText(info, settings).Any(static text => text.Any(static character => character > 0xFF));
         PdfEmbeddedFontFamily? font = needsFont ? BrowserPortablePdfProfile.DefaultPdfFontFamily : null;
         PdfEmbeddedFontFallbackSet? fallbacks = needsFont ? BrowserPortablePdfProfile.PdfFontFallbacks : null;
         var filler = new PdfFormFillerOptions { Flatten = settings.Flatten, AppearanceFontFamily = font, AppearanceFontFallbacks = fallbacks };
@@ -119,6 +118,26 @@ internal sealed partial class BrowserPdfToolService {
                 ["flattened"] = settings.Flatten.ToString(),
                 ["signaturesKept"] = signed.ToString()
             });
+    }
+
+    /// <summary>Text that saving the form can draw, to choose the fonts for it.</summary>
+    internal static string[] WrittenText(SelectedDocument file, PdfFormFillSettings settings) {
+        using PdfDocument document = Open(file);
+        return WrittenText(document.Forms.GetForInteraction(), settings).ToArray();
+    }
+
+    private static IEnumerable<string> WrittenText(PdfFormInteractionInfo info, PdfFormFillSettings settings) {
+        foreach (PdfFormField field in info.Fields) {
+            string[]? answer = field.Name is { } name && settings.Values.TryGetValue(name, out string[]? given) ? given : null;
+            // Locking the answers can redraw those already in the form too.
+            if (answer is null && !settings.Flatten) continue;
+            string[] values = answer ?? field.Values.ToArray();
+            foreach (string value in values) yield return value;
+            // A list shows all its choices, a dropdown the label of the chosen one.
+            foreach (PdfFormFieldOption option in field.IsChoiceField ? field.Options : []) {
+                if (!field.IsCombo || values.Contains(option.ExportValue, StringComparer.Ordinal)) yield return option.DisplayText ?? string.Empty;
+            }
+        }
     }
 
     private static string KindOf(PdfFormField field) =>
