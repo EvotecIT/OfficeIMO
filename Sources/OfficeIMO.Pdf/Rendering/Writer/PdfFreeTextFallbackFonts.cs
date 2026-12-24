@@ -13,7 +13,7 @@ internal sealed class PdfFreeTextFallbackFonts {
     private readonly PdfEmbeddedFontFallbackSet? _fonts;
     private readonly Dictionary<(int Candidate, bool Bold, bool Italic, bool RegularFace), Face> _faces = new();
     private readonly Dictionary<(string Text, bool Bold, bool Italic), List<Piece>> _pieces = new();
-    private readonly HashSet<string> _undrawn = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, int> _undrawn = new(StringComparer.Ordinal);
 
     private PdfFreeTextFallbackFonts(string sourceText, string source, IReadOnlyList<PdfEmbeddedFontFallbackCandidate> configured) {
         _sourceText = sourceText;
@@ -61,18 +61,13 @@ internal sealed class PdfFreeTextFallbackFonts {
     /// <summary>The characters left out of the appearance because no installed font can show them.</summary>
     internal IReadOnlyList<PdfTextEncodingDiagnostic> CreateDiagnostics() {
         var diagnostics = new List<PdfTextEncodingDiagnostic>(_undrawn.Count);
-        if (_undrawn.Count == 0) return diagnostics;
-        // Lines are laid out again when they are reordered, so occurrences are counted in the text itself.
-        var occurrences = new Dictionary<string, int>(StringComparer.Ordinal);
-        foreach (string element in OfficeTextElements.Enumerate(_sourceText)) {
-            if (_undrawn.Contains(element)) occurrences[element] = occurrences.TryGetValue(element, out int count) ? count + 1 : 1;
-        }
-        foreach (string text in _undrawn) {
+        foreach (KeyValuePair<string, int> undrawn in _undrawn) {
+            string text = undrawn.Key;
             int scalar = char.IsHighSurrogate(text[0]) && text.Length > 1 && char.IsLowSurrogate(text[1]) ? char.ConvertToUtf32(text[0], text[1]) : text[0];
             diagnostics.Add(new PdfTextEncodingDiagnostic(_source, Math.Max(0, _sourceText.IndexOf(text, StringComparison.Ordinal)),
                 "U+" + scalar.ToString("X4", CultureInfo.InvariantCulture), text, isControlCharacter: false,
                 "the installed fonts", "It was left out of the appearance. Install a font that covers it.") {
-                OccurrenceCount = occurrences.TryGetValue(text, out int occurrenceCount) ? occurrenceCount : 1
+                OccurrenceCount = undrawn.Value
             });
         }
         diagnostics.Sort(static (left, right) => left.Index.CompareTo(right.Index));
@@ -83,13 +78,10 @@ internal sealed class PdfFreeTextFallbackFonts {
         GetPieces(text, bold, italic).Sum(piece => piece.Measure(fontSize));
 
     /// <summary>The parts of <paramref name="text"/>, each drawn with one font, in logical order.</summary>
-    internal IReadOnlyList<Piece> Layout(string text, bool bold, bool italic) {
-        List<Piece> pieces = GetPieces(text, bold, italic);
-        foreach (Piece piece in pieces) {
-            if (piece.IsUndrawn) _undrawn.Add(piece.Text);
-        }
-        return pieces;
-    }
+    internal IReadOnlyList<Piece> Layout(string text, bool bold, bool italic) => GetPieces(text, bold, italic);
+
+    /// <summary>Records a character missing from a line that is drawn. Lines below the box are cut off anyway, so they do not count.</summary>
+    internal void ReportUndrawn(Piece piece) => _undrawn[piece.Text] = _undrawn.TryGetValue(piece.Text, out int count) ? count + 1 : 1;
 
     /// <summary>
     /// Adds the embedded fonts to <paramref name="fonts"/>. Their streams and dictionaries become indirect objects
