@@ -120,6 +120,8 @@ namespace OfficeIMO.Word {
                 WordFieldUpdateResult result = UpdateField(
                     document, candidate, state, updateDateTime, dateTimeEvaluationReason);
                 results.Add(result);
+                // Word calculates a field that is still marked, and with it the field whose instruction contains it.
+                if (candidate.IsMarkedForUpdate && candidate.InstructionParentSequence is { } parent) state.EstimatedFields.Add(parent);
                 if (result.Status == WordFieldUpdateStatus.Updated &&
                     candidate.Representation == WordFieldRepresentation.Complex &&
                     candidate.EndRun.Exists) {
@@ -214,6 +216,7 @@ namespace OfficeIMO.Word {
             string previous = GetResultText(candidate);
             if (previous.Length != value!.Length || previous.Length == 0 || !previous.All(IsDigit) || !value.All(IsDigit)) state.ForgetTextCounts();
             SetResultText(document, candidate, value!);
+            document.NotePropertyFieldText(candidate.Marker, value!);
             // Page numbers counted from page breaks alone are estimates.
             bool estimated = !usedLayout && parsed.FieldType is WordFieldType.Page or
                 WordFieldType.NumPages or WordFieldType.PageRef or WordFieldType.SectionPages;
@@ -227,11 +230,11 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>
-        /// Clears the update mark of a calculated field. An estimated result keeps it, and so does the field whose
-        /// instruction contains that result, such as a formula or an IF field.
+        /// Clears the update mark of a calculated field. An estimated result keeps it, and so does a field that reads one
+        /// from its instruction or from a table cell, such as a formula or an IF field.
         /// </summary>
         private static void ClearUpdateMarkUnlessEstimated(MutableFieldCandidate candidate, FieldEvaluationState state, bool estimated) {
-            if (!estimated && !state.EstimatedFields.Contains(candidate.Sequence)) {
+            if (!estimated && !candidate.ReadsMarkedCell && !state.EstimatedFields.Contains(candidate.Sequence)) {
                 candidate.ClearUpdateMark();
             } else if (candidate.InstructionParentSequence is { } parent) {
                 state.EstimatedFields.Add(parent);
@@ -637,42 +640,26 @@ namespace OfficeIMO.Word {
             status = WordFieldUpdateStatus.Skipped;
             message = string.Empty;
 
-            switch (propertyName.Replace(" ", string.Empty).ToUpperInvariant()) {
-                case "AUTHOR":
-                case "CREATOR":
-                    return TryEvaluateCoreProperty(document, WordCoreProperty.Creator, parsed, out value, out status, out message);
-                case "TITLE":
-                    return TryEvaluateCoreProperty(document, WordCoreProperty.Title, parsed, out value, out status, out message);
-                case "SUBJECT":
-                    return TryEvaluateCoreProperty(document, WordCoreProperty.Subject, parsed, out value, out status, out message);
-                case "CATEGORY":
-                    return TryEvaluateCoreProperty(document, WordCoreProperty.Category, parsed, out value, out status, out message);
-                case "KEYWORDS":
-                    return TryEvaluateCoreProperty(document, WordCoreProperty.Keywords, parsed, out value, out status, out message);
-                case "COMMENTS":
-                case "DESCRIPTION":
-                    return TryEvaluateCoreProperty(document, WordCoreProperty.Description, parsed, out value, out status, out message);
-                case "LASTSAVEDBY":
-                case "LASTMODIFIEDBY":
-                    return TryEvaluateCoreProperty(document, WordCoreProperty.LastModifiedBy, parsed, out value, out status, out message);
-                case "LASTPRINTED":
-                case "PRINTDATE":
-                    return TryEvaluateCoreProperty(document, WordCoreProperty.LastPrinted, parsed, out value, out status, out message);
-                case "CREATED":
-                case "CREATEDATE":
-                    return TryEvaluateCoreProperty(document, WordCoreProperty.Created, parsed, out value, out status, out message);
-                case "MODIFIED":
-                case "SAVEDATE":
-                    return TryEvaluateCoreProperty(document, WordCoreProperty.Modified, parsed, out value, out status, out message);
-                case "REVISION":
-                case "REVNUM":
-                    return TryEvaluateCoreProperty(document, WordCoreProperty.Revision, parsed, out value, out status, out message);
-                case "VERSION":
-                    return TryEvaluateCoreProperty(document, WordCoreProperty.Version, parsed, out value, out status, out message);
-                default:
-                    return false;
-            }
+            return FindBuiltInProperty(propertyName) is { } property &&
+                TryEvaluateCoreProperty(document, property, parsed, out value, out status, out message);
         }
+
+        private static WordCoreProperty? FindBuiltInProperty(string name) =>
+            name.Replace(" ", string.Empty).ToUpperInvariant() switch {
+                "AUTHOR" or "CREATOR" => WordCoreProperty.Creator,
+                "TITLE" => WordCoreProperty.Title,
+                "SUBJECT" => WordCoreProperty.Subject,
+                "CATEGORY" => WordCoreProperty.Category,
+                "KEYWORDS" => WordCoreProperty.Keywords,
+                "COMMENTS" or "DESCRIPTION" => WordCoreProperty.Description,
+                "LASTSAVEDBY" or "LASTMODIFIEDBY" => WordCoreProperty.LastModifiedBy,
+                "LASTPRINTED" or "PRINTDATE" => WordCoreProperty.LastPrinted,
+                "CREATED" or "CREATEDATE" => WordCoreProperty.Created,
+                "MODIFIED" or "SAVEDATE" => WordCoreProperty.Modified,
+                "REVISION" or "REVNUM" => WordCoreProperty.Revision,
+                "VERSION" => WordCoreProperty.Version,
+                _ => null
+            };
 
         private static bool TryEvaluateFileName(
             WordDocument document,
@@ -1269,6 +1256,20 @@ namespace OfficeIMO.Word {
             // The w:fldSimple element, or the field's own w:fldChar elements. One run can hold markers of several fields.
             private readonly List<OfficeXmlNode> _markers;
 
+            /// <summary>The element that carries the field's <c>w:dirty</c> attribute. It identifies the field while the document is open.</summary>
+            internal OfficeXmlNode Marker => _markers[0];
+
+            /// <summary>The value of the field's <c>w:dirty</c> attribute, or null without one.</summary>
+            internal string? UpdateMark => Marker.Attribute(FieldNamespace, "dirty");
+
+            /// <summary>Marks the field as one that shows a placeholder.</summary>
+            internal void MarkPlaceholder() => Marker.SetAttribute(FieldNamespace, "dirty", PlaceholderMark);
+
+            internal bool IsMarkedForUpdate => _markers.Any(marker => WordFieldInventory.ReadFlag(marker, "dirty"));
+
+            /// <summary>Whether the formula took a number from a table cell with a field that is still marked for update.</summary>
+            internal bool ReadsMarkedCell { get; set; }
+
             /// <summary>The stored result is current, so nothing has to ask Word to calculate it.</summary>
             internal void ClearUpdateMark() {
                 foreach (OfficeXmlNode marker in _markers) {
@@ -1405,8 +1406,11 @@ namespace OfficeIMO.Word {
         }
 
         private sealed class FieldEvaluationState {
-            /// <summary>Sequences of the fields whose instruction contains an estimated page number.</summary>
+            /// <summary><c>MutableFieldCandidate.Sequence</c> of the fields whose result depends on an estimated page number or on a field Word still has to calculate.</summary>
             internal HashSet<int> EstimatedFields { get; } = new();
+
+            /// <summary>Names of the SEQ sequences last reset to an estimated page number.</summary>
+            internal HashSet<string> EstimatedSequences { get; } = new(StringComparer.OrdinalIgnoreCase);
 
             private readonly WordDocument _document;
             private FieldPositions? _positions;

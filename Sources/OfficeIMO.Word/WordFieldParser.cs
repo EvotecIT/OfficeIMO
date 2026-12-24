@@ -13,6 +13,8 @@ namespace OfficeIMO.Word {
         private static readonly Regex NumericPictureSwitchPattern = new(@"(\\#)(?:\s*(""[^""]*""|[^\s\\]+))?");
         private static readonly Regex SwitchPattern = new(@"(\\[A-Za-z@](?:\s*(?:""[^""]*""|[^\s\\]+))?)");
         private static readonly Regex InstructionPattern = new(@" +([\w.-]+|""[^""]+"")");
+        // A merge field name is one argument: quoted, or everything up to the next space or switch.
+        private static readonly Regex MergeFieldNamePattern = new(@" +([^\s""\\]+|""[^""]+"")");
         private static readonly Regex FieldTypePattern = new("^[^ ]+");
 
         private WordFieldType? _wordFieldType;
@@ -120,7 +122,8 @@ namespace OfficeIMO.Word {
             }
 
             // get instructions
-            matches = InstructionPattern.Matches(fieldCodeDeclaration);
+            bool isMergeField = fieldCodeDeclaration.StartsWith("MERGEFIELD ", StringComparison.OrdinalIgnoreCase);
+            matches = (isMergeField ? MergeFieldNamePattern : InstructionPattern).Matches(fieldCodeDeclaration);
             foreach (Match m in matches) {
                 var instruction = m.ToString().Trim();
                 this._instructions.Add(instruction);
