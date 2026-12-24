@@ -171,7 +171,8 @@ public sealed class FileHeaderTests {
                 new OneNoteFileChunkReference(0, (uint)first.Length),
                 (ulong)stream.Length,
                 new Dictionary<uint, int> { [0x10] = 3 },
-                new OneNoteLoadOptions());
+                new OneNoteLoadOptions(),
+                new OneNoteReferencedBytes((ulong)stream.Length));
 
             Assert.Equal(
                 new[] { OneNoteFileNodeId.ObjectGroupStart, OneNoteFileNodeId.GlobalIdTableStart2, OneNoteFileNodeId.ObjectGroupEnd },

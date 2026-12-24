@@ -17,7 +17,8 @@ internal static partial class OneNoteSemanticMapper {
         OneNoteRevisionStoreObject container,
         OneNoteLoadOptions options,
         int depth,
-        HashSet<OneNoteExtendedGuid> path) {
+        PlacedObjects placed,
+        bool nested = false) {
         var ink = new OneNoteInk { Id = container.Id, Layout = ReadLayout(container) };
         OneNoteExtendedGuid? inkDataId = GetReferences(container, OneNoteSchema.InkData).FirstOrDefault();
         if (inkDataId != null) {
@@ -31,6 +32,7 @@ internal static partial class OneNoteSemanticMapper {
                 ink.PreservedInkScaleX = scaleX;
                 ink.PreservedInkScaleY = scaleY;
                 foreach (OneNoteExtendedGuid strokeId in GetReferences(inkData, OneNoteSchema.InkStrokes)) {
+                    if (!placed.TryPlace(strokeId)) continue;
                     OneNoteRevisionStoreObject? strokeObject = space.GetObject(strokeId);
                     if (strokeObject == null || strokeObject.Jcid.Value != OneNoteSchema.JcidInkStrokeNode) {
                         ink.PreservedStrokeObjectIds.Add(strokeId);
@@ -59,27 +61,20 @@ internal static partial class OneNoteSemanticMapper {
 
         if (depth + 1 >= options.MaxPropertySetDepth) return ink;
         foreach (OneNoteExtendedGuid childId in GetReferences(container, OneNoteSchema.ContentChildNodes)) {
-            if (!path.Add(childId)) continue;
-            try {
-                OneNoteRevisionStoreObject? childObject = space.GetObject(childId);
-                if (childObject == null || childObject.Jcid.Value != OneNoteSchema.JcidInkContainer) continue;
-                ink.PreservedChildContainerIds.Add(childId);
-                OneNoteInk child = BuildInk(space, childObject, options, depth + 1, path);
-                double offsetX = child.Layout?.XHalfInches ?? 0D;
-                double offsetY = child.Layout?.YHalfInches ?? 0D;
-                foreach (OfficeInkStroke childStroke in child.Strokes) {
-                    OfficeInkStroke clone = childStroke.Clone();
-                    OfficeTransform translation = OfficeTransform.Translate(offsetX, offsetY);
-                    clone.Transform = clone.Transform.HasValue ? clone.Transform.Value.Then(translation) : translation;
-                    ink.Ink.Add(clone);
-                    ink.PreservedNestedStrokeSnapshots[clone] = clone.Clone();
-                    if (child.StrokeObjectIds.TryGetValue(childStroke, out OneNoteExtendedGuid? strokeId)) ink.StrokeObjectIds[clone] = strokeId;
-                    if (child.StrokePropertyObjectIds.TryGetValue(childStroke, out OneNoteExtendedGuid? propertyId)) ink.StrokePropertyObjectIds[clone] = propertyId;
-                }
-                foreach (OneNoteExtendedGuid preservedId in child.PreservedStrokeObjectIds) ink.PreservedStrokeObjectIds.Add(preservedId);
-            } finally {
-                path.Remove(childId);
+            OneNoteRevisionStoreObject? childObject = space.GetObject(childId);
+            if (childObject == null || childObject.Jcid.Value != OneNoteSchema.JcidInkContainer || !placed.TryPlace(childId)) continue;
+            ink.PreservedChildContainerIds.Add(childId);
+            // The child container is only a carrier here, so its strokes move up instead of being copied per level.
+            OneNoteInk child = BuildInk(space, childObject, options, depth + 1, placed, nested: true);
+            OfficeTransform translation = OfficeTransform.Translate(child.Layout?.XHalfInches ?? 0D, child.Layout?.YHalfInches ?? 0D);
+            foreach (OfficeInkStroke stroke in child.Strokes) {
+                stroke.Transform = stroke.Transform.HasValue ? stroke.Transform.Value.Then(translation) : translation;
+                ink.Ink.Add(stroke);
+                if (!nested) ink.PreservedNestedStrokeSnapshots[stroke] = stroke.Clone();
+                if (child.StrokeObjectIds.TryGetValue(stroke, out OneNoteExtendedGuid? strokeId)) ink.StrokeObjectIds[stroke] = strokeId;
+                if (child.StrokePropertyObjectIds.TryGetValue(stroke, out OneNoteExtendedGuid? propertyId)) ink.StrokePropertyObjectIds[stroke] = propertyId;
             }
+            foreach (OneNoteExtendedGuid preservedId in child.PreservedStrokeObjectIds) ink.PreservedStrokeObjectIds.Add(preservedId);
         }
         return ink;
     }
@@ -156,31 +151,27 @@ internal static partial class OneNoteSemanticMapper {
         OneNoteMaterializedObjectSpace space,
         OneNoteExtendedGuid id,
         IDictionary<OneNoteExtendedGuid, InkRecognitionValue> map,
-        HashSet<OneNoteExtendedGuid> path,
+        HashSet<OneNoteExtendedGuid> visited,
         int depth) {
-        if (depth > 8 || !path.Add(id)) return;
-        try {
-            OneNoteRevisionStoreObject? item = space.GetObject(id);
-            if (item == null) return;
-            if (item.Jcid.Value == OneNoteSchema.JcidRecognizedTextWord) {
-                IReadOnlyList<string> alternatives = DecodeRecognitionAlternatives(ReadData(item, OneNoteSchema.RecognizedText));
-                var value = new InkRecognitionValue(alternatives, ReadUInt16Value(item, OneNoteSchema.RecognizedTextLanguageId));
-                byte[]? references = ReadData(item, OneNoteSchema.RecognizedTextStrokeReferences);
-                if (references != null) {
-                    for (int offset = 0; offset + 20 <= references.Length; offset += 20) {
-                        uint allocation = OneNoteBinary.ReadUInt32(references, offset + 16);
-                        // The leading GUID identifies the recognizer batch, not the ink object.
-                        // Stroke allocations are resolved in the word node's object namespace.
-                        map[new OneNoteExtendedGuid(id.Identifier, allocation, 17)] = value;
-                    }
+        if (depth > 8 || !visited.Add(id)) return;
+        OneNoteRevisionStoreObject? item = space.GetObject(id);
+        if (item == null) return;
+        if (item.Jcid.Value == OneNoteSchema.JcidRecognizedTextWord) {
+            IReadOnlyList<string> alternatives = DecodeRecognitionAlternatives(ReadData(item, OneNoteSchema.RecognizedText));
+            var value = new InkRecognitionValue(alternatives, ReadUInt16Value(item, OneNoteSchema.RecognizedTextLanguageId));
+            byte[]? references = ReadData(item, OneNoteSchema.RecognizedTextStrokeReferences);
+            if (references != null) {
+                for (int offset = 0; offset + 20 <= references.Length; offset += 20) {
+                    uint allocation = OneNoteBinary.ReadUInt32(references, offset + 16);
+                    // The leading GUID identifies the recognizer batch, not the ink object.
+                    // Stroke allocations are resolved in the word node's object namespace.
+                    map[new OneNoteExtendedGuid(id.Identifier, allocation, 17)] = value;
                 }
-                return;
             }
-            foreach (OneNoteExtendedGuid childId in GetReferences(item, OneNoteSchema.RecognizedTextChildNodes)) {
-                CollectInkRecognition(space, childId, map, path, depth + 1);
-            }
-        } finally {
-            path.Remove(id);
+            return;
+        }
+        foreach (OneNoteExtendedGuid childId in GetReferences(item, OneNoteSchema.RecognizedTextChildNodes)) {
+            CollectInkRecognition(space, childId, map, visited, depth + 1);
         }
     }
 

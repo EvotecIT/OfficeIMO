@@ -47,7 +47,7 @@ internal static class OneNotePackageReader {
             }
             entries.Add(name, entry);
         }
-        string? rootToc = FindToc(entries, string.Empty, out bool ambiguousToc);
+        string? rootToc = FindToc(entries, IndexTocs(entries), string.Empty, out bool ambiguousToc);
         if (ambiguousToc) {
             throw OneNoteInput.Invalid("ONENOTE_ROOT_TOC_AMBIGUOUS",
                 "The .onepkg archive contains multiple possible root tables of contents.");
@@ -123,7 +123,7 @@ internal static class OneNotePackageReader {
             if (group == null) notebook.SectionGroupList.Add(childGroup); else group.SectionGroupList.Add(childGroup);
             bool ambiguousToc = false;
             string? childToc = state.Options.RecurseSectionGroups
-                ? FindToc(state.Entries, childPath, out ambiguousToc)
+                ? FindToc(state.Entries, state.TocsByDirectory, childPath, out ambiguousToc)
                 : null;
             if (childToc == null) {
                 notebook.MarkContentIncomplete(group);
@@ -142,7 +142,10 @@ internal static class OneNotePackageReader {
 
     private static OneNoteSection LoadSection(OneNoteTocEntry entry, string path, OneNoteNotebook notebook, PackageReadState state) {
         OneNoteSection? section = null;
-        if (state.Options.LoadSectionContent && state.Entries.TryGetValue(path, out OneNoteCabinetEntry? source)) {
+        if (state.Options.LoadSectionContent && !state.VisitedSections.Add(path)) {
+            AddDiagnostic(notebook, "ONENOTE_TOC_SECTION_REPEATED", "A packaged section is listed more than once; its content is kept at the first entry only.",
+                state.SourcePath + "::" + path, global::OfficeIMO.OfficeConversionLossKind.Omission);
+        } else if (state.Options.LoadSectionContent && state.Entries.TryGetValue(path, out OneNoteCabinetEntry? source)) {
             try {
                 string onefiles = path.Substring(0, path.Length - Path.GetExtension(path).Length) + "_onefiles/";
                 Func<string, OneNoteBinaryPayload?> externalFiles = OneNoteExternalFiles.Limit(name =>
@@ -197,17 +200,18 @@ internal static class OneNotePackageReader {
         return separator < 0 ? string.Empty : path.Substring(0, separator);
     }
 
-    private static string? FindToc(IReadOnlyDictionary<string, OneNoteCabinetEntry> entries, string directory, out bool ambiguous) {
+    private static ILookup<string, string> IndexTocs(IReadOnlyDictionary<string, OneNoteCabinetEntry> entries) =>
+        entries.Keys.Where(path => path.EndsWith(".onetoc2", StringComparison.OrdinalIgnoreCase))
+            .ToLookup(GetDirectory, StringComparer.OrdinalIgnoreCase);
+
+    private static string? FindToc(IReadOnlyDictionary<string, OneNoteCabinetEntry> entries, ILookup<string, string> tocsByDirectory, string directory, out bool ambiguous) {
         string conventional = string.IsNullOrEmpty(directory) ? OneNoteNotebookReader.ConventionalTocName :
             directory + "/" + OneNoteNotebookReader.ConventionalTocName;
         if (entries.ContainsKey(conventional)) {
             ambiguous = false;
             return conventional;
         }
-        IEnumerable<string> candidates = entries.Keys.Where(path =>
-            string.Equals(GetDirectory(path), directory, StringComparison.OrdinalIgnoreCase) &&
-            path.EndsWith(".onetoc2", StringComparison.OrdinalIgnoreCase));
-        return OneNoteNotebookReader.SelectToc(candidates, conventional, out ambiguous);
+        return OneNoteNotebookReader.SelectToc(tocsByDirectory[directory], conventional, out ambiguous);
     }
 
     private static void AddDiagnostic(OneNoteNotebook notebook, string code, string message, string sourcePath,
@@ -235,11 +239,14 @@ internal static class OneNotePackageReader {
             Entries = entries;
             Options = options;
             SourcePath = sourcePath;
+            TocsByDirectory = IndexTocs(entries);
         }
         internal Dictionary<string, OneNoteCabinetEntry> Entries { get; }
         internal OneNoteLoadOptions Options { get; }
         internal string SourcePath { get; }
         internal HashSet<string> VisitedTocs { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        internal HashSet<string> VisitedSections { get; } = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        internal ILookup<string, string> TocsByDirectory { get; }
         internal int EntryCount { get; set; }
     }
 }
