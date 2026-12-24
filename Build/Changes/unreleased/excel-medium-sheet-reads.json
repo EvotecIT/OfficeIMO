@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "pr": 0,
+  "packages": ["OfficeIMO.Excel", "OfficeIMO.Word"],
+  "description": "`ExcelDocument.OpenReader` reads XLSX worksheets of about 2,000 to 6,000 rows 20 to 45 percent faster on multi-core machines, because worksheets from 256 KB of XML are now decompressed and indexed at the same time. Larger worksheets up to about 25,000 rows are a few percent faster. Adding many tab stops or comments to a Word document allocates 25 to 50 percent less memory."
+}

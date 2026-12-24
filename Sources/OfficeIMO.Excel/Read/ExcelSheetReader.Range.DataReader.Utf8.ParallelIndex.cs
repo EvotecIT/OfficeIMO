@@ -5,7 +5,8 @@ using System.Buffers;
 namespace OfficeIMO.Excel {
     internal sealed partial class ExcelSheetReader {
         private sealed partial class ExcelUtf8RangeRowSource {
-            private const int MinimumParallelIndexBytes = 1024 * 1024;
+            private const int MinimumParallelIndexBytes = 256 * 1024;
+            private const int MinimumParallelChunkBytes = 64 * 1024;
             private const int MaximumParallelIndexHelpers = 3;
             private ParallelRowIndex? _parallelIndex;
             // Helpers share package cursors with the sequential indexer, so they must not load parts.
@@ -44,7 +45,7 @@ namespace OfficeIMO.Excel {
                     && (long)expected / averageRowBytes * _fieldCount > IndexedCellBudget() * 5L / 4) return;
                 helpers = ExcelParallelReadBudget.Reserve(helpers);
                 if (helpers <= 0) return;
-                int chunkBytes = Math.Max(256 * 1024, Math.Min(4 * 1024 * 1024, expected / (helpers * 8)));
+                int chunkBytes = Math.Max(MinimumParallelChunkBytes, Math.Min(4 * 1024 * 1024, expected / (helpers * 8)));
                 try {
                     _parallelIndex = new ParallelRowIndex(this, expected, chunkBytes, firstChunkStart: position,
                         averageRowBytes, firstRow, lastRow, helpers, _options.CancellationToken);
