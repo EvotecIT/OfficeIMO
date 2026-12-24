@@ -160,6 +160,12 @@ namespace OfficeIMO.Excel {
             }
 
             ValidateDataReaderBufferedRows(_opt, Math.Min(rows, chunkRows), cols);
+            if (schemaSampleRows == 0
+                && CanUseRangeStreamXmlReader()
+                && TryCreateUtf8SourceToWorksheetEnd(r1, c1, r2, cols, ct, out ExcelUtf8RangeRowSource? source)) {
+                return new ExcelXmlRangeDataReader(this, r1, c1, r2, c2, cols, headersInFirstRow, _opt, ct,
+                    source, utf8SourceFirstColumn: c1, trackCellPresence: trackCellPresence);
+            }
 
             IEnumerable<RangeChunk> chunks = ReadRangeStreamForDataReader(a1Range, chunkRows, mode, ct, trackCellPresence);
             return new ExcelRangeDataReader(chunks, r1, r2, cols, headersInFirstRow, schemaSampleRows, _opt, _dateSystem, ct);

@@ -38,9 +38,8 @@ namespace OfficeIMO.Excel {
                 decisionReported = true;
             }
 
-            if (ShouldAttemptUtf8Range(r1, r2)
-                && RangeReachesDeclaredWorksheetEnd(r2)
-                && TryCreateRangeStreamUtf8(r1, c1, r2, c2, ct, out var utf8Source)) {
+            if ((decided != OfficeIMO.Excel.ExcelExecutionMode.Parallel || estRows > BufferedRangeStreamRowLimit)
+                && TryCreateUtf8SourceToWorksheetEnd(r1, c1, r2, c2 - c1 + 1, ct, out var utf8Source)) {
                 ReportActual(OfficeIMO.Excel.ExcelExecutionMode.Sequential);
 
                 using (utf8Source) {
