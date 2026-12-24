@@ -26,6 +26,20 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Contains(pdf.GetPage(page).GetWords(), word => word.Text == "ANCHOR");
     }
 
+    // An inside-aligned table stands at the other side of the even page it moves to, where one anchored on that page stands too.
+    [Fact]
+    public void SaveAsPdf_InsideAlignedTableThatMovesToTheNextPageChangesSides() {
+        double Left(string text) {
+            using PdfPigDocument pdf = Render(text + Table(480D, Row(Cell(480D, Exact("CELL", 20D)), 500D),
+                "<w:tblpPr w:vertAnchor=\"page\" w:horzAnchor=\"margin\" w:tblpXSpec=\"inside\" w:tblpY=\"2000\"/>") + Exact("ANCHOR", 20D));
+            return Assert.Single(pdf.GetPage(2).GetWords(), word => word.Text == "CELL").Letters[0].StartBaseLine.X;
+        }
+        string covered = string.Concat(Enumerable.Range(1, 20).Select(line => Exact("T" + line, 20D)));
+        double anchored = Left("<w:p><w:r><w:br w:type=\"page\"/></w:r></w:p>");
+        Assert.InRange(anchored, 75D, 90D);
+        Assert.Equal(anchored, Left(covered), 0.1D);
+    }
+
     // A heading is a paragraph: without "keep lines together" it splits at the page end, two lines on each side at least.
     [Fact]
     public void SaveAsPdf_HeadingWithoutKeepLinesSplitsBetweenPages() {
@@ -52,6 +66,68 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.True(Below(page, "B4") < 150D);
         Assert.All(Enumerable.Range(1, 8).Select(line => Below(page, "B" + line)), y => Assert.True(y < 150D || y > 317D, $"Text at {y} is on the box."));
         Assert.True(Below(page, "B8") > 317D);
+    }
+
+    // Word makes a box that resizes to its text lower than it was stored, in a header as in the text, and the lines go on right below it.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_WrappedBoxShrinksToItsText(bool header) {
+        string box = AnchoredShape(1, 0, 100D, "339382", Exact("BOX", 20D), "t").Replace("<a:noAutofit/>", "<a:spAutoFit/>")
+            .Replace("<wp:wrapNone/>", "<wp:wrapTopAndBottom/>");
+        string story = Exact("B0", 20D, content: $"<w:r>{box}</w:r>") + string.Concat(Enumerable.Range(1, 12).Select(line => Exact("B" + line, 20D)));
+        using PdfPigDocument pdf = header ? Render(Exact("BODY", 20D), story) : Render(story);
+        Page page = pdf.GetPage(1);
+        var fill = Assert.Single(page.Paths, path => path.IsFilled).GetBoundingRectangle()!.Value;
+        // The box starts at 150 points and holds one line of 20 points between its insets of 3.6 points.
+        Assert.Equal(27.2D, fill.Height, 0.1D);
+        double[] lines = Enumerable.Range(0, 13).Select(line => Below(page, "B" + line)).ToArray();
+        Assert.All(lines, y => Assert.True(y < 150D || y > 177D, $"Text at {y} is on the box."));
+        Assert.InRange(lines.First(y => y > 150D), 177D, 198D);
+    }
+
+    // Such a box keeps the side its position aligns, whether it shrinks or grows.
+    [Theory]
+    [InlineData("center", 100D, false)]
+    [InlineData("bottom", 100D, false)]
+    [InlineData("bottom", 100D, true)]
+    [InlineData("bottom", 10D, false)]
+    [InlineData("center", 10D, true)]
+    public void SaveAsPdf_BoxThatResizesToItsTextKeepsItsAlignment(string alignment, double height, bool wraps) {
+        string box = AnchoredShape(1, 0, height, "339382", Exact("BOX", 20D), "t").Replace("<a:noAutofit/>", "<a:spAutoFit/>");
+        int vertical = box.IndexOf("<wp:positionV", StringComparison.Ordinal), end = box.IndexOf("</wp:positionV>", StringComparison.Ordinal);
+        box = box.Substring(0, vertical) + $"<wp:positionV relativeFrom=\"page\"><wp:align>{alignment}</wp:align>" + box.Substring(end);
+        if (wraps) box = box.Replace("<wp:wrapNone/>", "<wp:wrapTopAndBottom/>");
+        using PdfPigDocument pdf = Render(Exact("B0", 20D, content: $"<w:r>{box}</w:r>"));
+        Page page = pdf.GetPage(1);
+        var fill = Assert.Single(page.Paths, path => path.IsFilled).GetBoundingRectangle()!.Value;
+        Assert.Equal(27.2D, fill.Height, 0.1D);
+        Assert.Equal(alignment == "bottom" ? 0D : (page.Height - 27.2D) / 2D, fill.Bottom, 0.1D);
+        Assert.InRange(page.GetWords().Single(word => word.Text == "BOX").Letters[0].StartBaseLine.Y, fill.Bottom, fill.Top);
+    }
+
+    // A box that does not wrap its line is as wide as that line, and the text beside it keeps clear of that width.
+    [Theory]
+    [InlineData("<wp:posOffset>2540000</wp:posOffset>", 200D)]
+    [InlineData("<wp:align>center</wp:align>", null)]
+    public void SaveAsPdf_TextKeepsClearOfTheWidthOfAnUnwrappedLine(string position, double? left) {
+        string line = string.Join("_", Enumerable.Repeat("BOX", 9));
+        string box = AnchoredShape(1, 0, 27.2D, "339382", Exact(line, 20D), "t").Replace("<a:noAutofit/>", "<a:spAutoFit/>")
+            .Replace("<wps:bodyPr ", "<wps:bodyPr wrap=\"none\" ").Replace("<wp:posOffset>2540000</wp:posOffset>", position)
+            .Replace("<wp:wrapNone/>", "<wp:wrapSquare wrapText=\"bothSides\"/>").Replace("2540000\" cy=", "1270000\" cy=");
+        using PdfPigDocument pdf = Render(Exact(string.Join(" ", Enumerable.Repeat("text", 250)), 20D, content: $"<w:r>{box}</w:r>"));
+        Page page = pdf.GetPage(1);
+        var fill = Assert.Single(page.Paths, path => path.IsFilled).GetBoundingRectangle()!.Value;
+        Assert.InRange(fill.Width, 150D, 350D);
+        Assert.Equal(left ?? (595.3D - fill.Width) / 2D, fill.Left, 0.5D);
+        double top = page.Height - fill.Top, bottom = page.Height - fill.Bottom;
+        var beside = page.GetWords().Where(word => word.Text == "text" && page.Height - word.BoundingBox.Bottom is var y && y > top + 1D && y < bottom + 10D).ToList();
+        Assert.Contains(beside, word => word.BoundingBox.Right <= fill.Left);
+        Assert.Contains(beside, word => word.BoundingBox.Left >= fill.Right);
+        Assert.DoesNotContain(beside, word => word.BoundingBox.Right > fill.Left && word.BoundingBox.Left < fill.Right);
+        // The line is not measured as if it wrapped, so whole lines follow right below the box.
+        Assert.Contains(page.GetWords(), word => word.Text == "text" && page.Height - word.BoundingBox.Bottom is var y && y > bottom && y < bottom + 40D &&
+            word.BoundingBox.Left > fill.Left && word.BoundingBox.Right < fill.Right);
     }
 
     // Tables inside the cells of a header table keep their columns.
