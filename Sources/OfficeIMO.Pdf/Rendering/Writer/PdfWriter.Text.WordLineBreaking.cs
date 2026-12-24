@@ -32,18 +32,17 @@ internal static partial class PdfWriter {
     private static bool PreferWordExpansionBreak(IReadOnlyList<RichSeg> preceding,
         double candidateCapacity, double precedingNaturalWidth, double candidateNaturalWidth,
         double availableWidth) {
-        double expansion = availableWidth - precedingNaturalWidth;
-        double compression = candidateNaturalWidth - availableWidth;
-        if (!IsFiniteWordBreakMetric(expansion) || !IsFiniteWordBreakMetric(compression) ||
-            compression <= 0D || !preceding.Any(segment => segment.Text.Length > 0))
-            return false;
-        // A line that is full, or already compressed, takes no further word.
-        if (expansion <= 0D) return true;
-
+        if (!preceding.Any(segment => segment.Text.Length > 0)) return false;
         double preferred = 0D;
         for (int index = WordCompressionStart(preceding); index < preceding.Count; index++)
             preferred += WordPreferredExpansionCapacity(preceding[index]);
-        double capacity = candidateCapacity;
+        return PreferExpansion(availableWidth - precedingNaturalWidth, preferred, candidateNaturalWidth - availableWidth, candidateCapacity);
+    }
+
+    private static bool PreferExpansion(double expansion, double preferred, double compression, double capacity) {
+        if (!IsFiniteWordBreakMetric(expansion) || !IsFiniteWordBreakMetric(compression) || compression <= 0D) return false;
+        // A line that is full, or already compressed, takes no further word.
+        if (expansion <= 0D) return true;
         if (!IsFiniteWordBreakMetric(preferred) || !IsFiniteWordBreakMetric(capacity) ||
             preferred <= 0D || capacity <= 0D) return false;
 

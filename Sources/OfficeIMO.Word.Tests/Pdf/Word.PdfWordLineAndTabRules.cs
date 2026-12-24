@@ -31,6 +31,24 @@ public partial class Word {
         Assert.Equal(72D + 72D, TextFlowWord(pdf, "Next").X, 1);
     }
 
+    [Theory]
+    // The spaces of the line shrink to take the part of a word before its hyphen, as they do for a whole word.
+    [InlineData(1.5D, true)]
+    // Four spaces of 2.78 points give up a quarter of their width each.
+    [InlineData(4D, false)]
+    public void SaveAsPdf_JustifiedLineCompressesItsSpacesForTheStartOfAHyphenatedWord(double overflow, bool admitted) {
+        string Body(string properties) => $"<w:p><w:pPr>{properties}</w:pPr><w:r><w:t>Alpha gamma delta omega sub-division follows the line and wraps</w:t></w:r></w:p>";
+        double end;
+        using (PdfPigDocument free = RenderTextFlow(Body(string.Empty), string.Format(TextFlowDefaults, string.Empty)))
+            end = free.GetPage(1).Letters.First(letter => letter.Value == "-").EndBaseLine.X;
+        int right = (int)Math.Round((595.3D - 72D - (end - overflow)) * 20D);
+        using PdfPigDocument pdf = RenderTextFlow(
+            Body($"<w:ind w:right=\"{right.ToString(CultureInfo.InvariantCulture)}\"/><w:jc w:val=\"both\"/>"), string.Format(TextFlowDefaults, string.Empty));
+        double first = TextFlowWord(pdf, "Alpha").Y;
+        double hyphen = pdf.GetPage(1).Letters.First(letter => letter.Value == "-").StartBaseLine.Y;
+        Assert.Equal(admitted, Math.Abs(first - hyphen) < 1D);
+    }
+
     [Fact]
     public void SaveAsPdf_HeadingWithNegativeIndentsReachesIntoTheMargins() {
         using PdfPigDocument pdf = RenderTextFlow(
