@@ -324,8 +324,14 @@ public sealed class RemoveOfficePdfContentCommand : OfficeCmdlet {
                     var plan = document.Redactions.Search(search);
                     if (!plan.HasMatches) throw new PSInvalidOperationException("No PDF text matched. The output was not written.");
                     document.Redactions.Apply(plan, options).ThrowIfUnverified();
-                } else document.Redactions.Apply(Area ?? Page!.Selection.Resolve(document.Pages.Count)
-                    .Select(page => new PdfRedactionArea(page, X!.Value.ToPoints(), Y!.Value.ToPoints(), Width!.Value.ToPoints(), Height!.Value.ToPoints(), Label)).ToArray(), options);
+                } else {
+                    var areas = Area ?? Page!.Selection.Resolve(document.Pages.Count)
+                    .Select(page => new PdfRedactionArea(page, X!.Value.ToPoints(), Y!.Value.ToPoints(), Width!.Value.ToPoints(), Height!.Value.ToPoints(), Label)).ToArray();
+                    foreach (var finding in document.Redactions.Plan(areas).Findings) {
+                        if (finding.Code == "redaction-plan-text-copies") WriteWarning(finding.Message);
+                    }
+                    document.Redactions.Apply(areas, options);
+                }
                 PdfCommandUtilities.EnsureDirectory(pair.Output);
                 document.Save(pair.Output, new PdfSaveOptions { FileConflict = NoClobber
                     ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace });

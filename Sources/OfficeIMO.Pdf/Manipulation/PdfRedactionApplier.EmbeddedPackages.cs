@@ -1,0 +1,127 @@
+using System.IO.Compression;
+using OfficeIMO.Core.Internal;
+using OfficeIMO.Pdf.Filters;
+
+namespace OfficeIMO.Pdf;
+
+/// <summary>Looks for searched text inside attached archives, Office documents and PDF files, whose own compression hides it.</summary>
+internal static partial class PdfRedactionApplier {
+    private const int MaximumEmbeddedPackageDepth = 4;
+    private const int MaximumEmbeddedPackageEntries = 10_000;
+    private static readonly System.Text.RegularExpressions.Regex MarkupTags = new("<[^<>]*>", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private static bool EmbeddedPackageHolds(byte[] data, PdfRedactionSearchCriteria[] criteria, PdfReadLimits limits, Action? undecodable, System.Threading.CancellationToken cancellationToken) {
+        long budget = limits.MaxTotalDecodedStreamBytes;
+        return Holds(data, 0);
+
+        bool Holds(byte[] bytes, int depth) {
+            cancellationToken.ThrowIfCancellationRequested();
+            bool archive = StartsWith(bytes, "PK\u0003\u0004");
+            bool pdf = !archive && StartsWith(bytes, "%PDF-");
+            if (!archive && !pdf) return false;
+            if (depth >= MaximumEmbeddedPackageDepth) { undecodable?.Invoke(); return false; }
+            try {
+                return archive ? ArchiveHolds(bytes, depth) : EmbeddedPdfHolds(bytes, depth);
+            } catch (Exception error) when (error is InvalidDataException or OfficeLimitExceededException or NotSupportedException or IOException or FormatException or ArgumentException or InvalidOperationException) {
+                // Encrypted, damaged or too large: the text can't be proven absent.
+                undecodable?.Invoke();
+                return false;
+            }
+        }
+
+        bool ArchiveHolds(byte[] bytes, int depth) {
+            using var archive = new ZipArchive(new MemoryStream(bytes, writable: false), ZipArchiveMode.Read);
+            if (archive.Entries.Count > MaximumEmbeddedPackageEntries) throw new InvalidDataException("The attached archive has too many entries to inspect.");
+            foreach (ZipArchiveEntry entry in archive.Entries) {
+                cancellationToken.ThrowIfCancellationRequested();
+                if (SearchTextHolds(entry.FullName, criteria)) return true;
+                if (entry.Length == 0) continue;
+                long allowed = Math.Min(budget, limits.MaxDecodedStreamBytes);
+                if (entry.Length > allowed) throw new InvalidDataException("The attached archive is too large to inspect.");
+                using Stream source = entry.Open();
+                byte[] content = OfficeArchiveSafety.ReadEntryBytes(source, entry.Length, allowed, cancellationToken: cancellationToken);
+                budget -= content.Length;
+                if (TextHolds(content) || Holds(content, depth + 1)) return true;
+            }
+            return false;
+        }
+
+        bool TextHolds(byte[] content) {
+            string text = Encoding.UTF8.GetString(content);
+            if (SearchTextHolds(text, criteria)) return true;
+            // One word is often split between runs, so read the text without its markup as well.
+            return ContainsOrdinal(text, "<") && SearchTextHolds(System.Net.WebUtility.HtmlDecode(MarkupTags.Replace(text, string.Empty)), criteria);
+        }
+
+        bool EmbeddedPdfHolds(byte[] bytes, int depth) {
+            PdfReadDocument document = PdfReadDocument.Open(bytes, new PdfLoadOptions { Limits = limits }, cancellationToken);
+            foreach (PdfReadPage page in document.Pages) {
+                if (SearchTextHolds(page.ExtractText(cancellationToken), criteria)) return true;
+            }
+            foreach (PdfIndirectObject item in document.Objects.Values) {
+                if (item.Value is not PdfStream stream) {
+                    if (HoldsString(item.Value, criteria, 0)) return true;
+                    continue;
+                }
+                if (HoldsString(stream.Dictionary, criteria, 0)) return true;
+                if (stream.Dictionary.Get<PdfName>("Type")?.Name is not ("EmbeddedFile" or "Metadata")) continue;
+                if (!StreamDecoder.TryDecode(stream, limits.MaxDecodedStreamBytes, out byte[] content, document.Objects)) { undecodable?.Invoke(); continue; }
+                budget -= content.Length;
+                if (budget < 0) throw new InvalidDataException("The attached PDF is too large to inspect.");
+                if (TextHolds(content) || Holds(content, depth + 1)) return true;
+            }
+            return false;
+        }
+    }
+
+    private static bool StartsWith(byte[] data, string signature) {
+        if (data.Length < signature.Length) return false;
+        for (int index = 0; index < signature.Length; index++) if (data[index] != signature[index]) return false;
+        return true;
+    }
+
+    private static bool HoldsString(PdfObject value, PdfRedactionSearchCriteria[] criteria, int depth) => depth < 64 && value switch {
+        PdfStringObj text => SearchTextHolds(text.Value, criteria),
+        PdfArray array => array.Items.Any(item => HoldsString(item, criteria, depth + 1)),
+        PdfDictionary dictionary => dictionary.Items.Values.Any(item => HoldsString(item, criteria, depth + 1)),
+        _ => false
+    };
+
+    /// <summary>Checks strings, XMP, attachments and forms nothing paints, but not what pages paint.</summary>
+    internal static bool HoldsTextOutsidePages(PdfReadDocument document, PdfRedactionSearchCriteria criterion, HashSet<int> skippedObjects, System.Threading.CancellationToken cancellationToken) {
+        PdfRedactionSearchCriteria[] criteria = { criterion };
+        PdfReadLimits limits = document.ReadOptions.Limits;
+        foreach (PdfIndirectObject item in document.Objects.Values) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (skippedObjects.Contains(item.ObjectNumber)) continue;
+            if (HoldsString(item.Value is PdfStream owner ? owner.Dictionary : item.Value, criteria, 0)) return true;
+            if (item.Value is not PdfStream stream || stream.Dictionary.Get<PdfName>("Type")?.Name is not ("EmbeddedFile" or "Metadata") ||
+                !StreamDecoder.TryDecode(stream, limits.MaxDecodedStreamBytes, out byte[] content, document.Objects)) continue;
+            if (SearchTextHolds(Encoding.UTF8.GetString(content), criteria) || EmbeddedPackageHolds(content, criteria, limits, undecodable: null, cancellationToken)) return true;
+        }
+        return UnpaintedFormHolds(document, criteria, cancellationToken);
+    }
+
+    private static bool UnpaintedFormHolds(PdfReadDocument document, PdfRedactionSearchCriteria[] criteria, System.Threading.CancellationToken cancellationToken) {
+        PdfReadLimits limits = document.ReadOptions.Limits;
+        var painted = new HashSet<string>(StringComparer.Ordinal);
+        var forms = new List<KeyValuePair<string, PdfObject>>();
+        foreach ((PdfDictionary? resources, IReadOnlyList<PdfStream> streams) in EnumerateResourceOwners(document.Objects)) {
+            cancellationToken.ThrowIfCancellationRequested();
+            if (resources is not null && ResolveDictionary(document.Objects, resources.Items.TryGetValue("XObject", out PdfObject? value) ? value : null) is PdfDictionary xObjects) forms.AddRange(xObjects.Items);
+            foreach (PdfStream stream in streams) {
+                if (stream.DecodingFailed || !StreamDecoder.TryDecode(stream, limits.MaxDecodedStreamBytes, out byte[] decoded, document.Objects)) return false;
+                foreach (TextContentParser.FormInvocation invocation in TextContentParser.ExtractFormInvocations(PdfEncoding.Latin1GetString(decoded), maxOperations: limits.MaxContentOperations,
+                    maxNestingDepth: limits.MaxContentNestingDepth, maxGraphicsStateDepth: limits.MaxGraphicsStateDepth, maxOperands: limits.MaxContentOperands)) painted.Add(invocation.Name);
+            }
+        }
+        PdfRedactionFontStreams? fontStreams = null;
+        foreach (KeyValuePair<string, PdfObject> entry in forms) {
+            if (painted.Contains(entry.Key) || PdfObjectLookup.Resolve(document.Objects, entry.Value) is not PdfStream form ||
+                !string.Equals(form.Dictionary.Get<PdfName>("Subtype")?.Name, "Form", StringComparison.Ordinal)) continue;
+            fontStreams ??= FindFontStreams(document.Objects, cancellationToken);
+            if (SearchObjectHolds(document.Objects, form, criteria, limits, fontStreams, new HashSet<PdfObject>(), contentStream: true, followReferences: false, cancellationToken: cancellationToken)) return true;
+        }
+        return false;
+    }
+}

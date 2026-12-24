@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 4731,
+  "packages": [
+    "OfficeIMO.Pdf",
+    "PSWriteOffice"
+  ],
+  "description": "PDF redaction also removes copies of the content that no page shows: form field values under a redacted area, XFA data, page thumbnails, alternate images and image metadata, comments in page content, and patterns, soft masks and drawn fonts that no longer paint anything. Shapes inside repeated page parts are removed from the covered place. Redacting text on a scan with an OCR layer always removes the scanned words, also with `TextOnly`. A search looks inside attached Office documents, ZIP archives and PDF files and refuses a result that still holds the text. `Redactions.Apply(areas)` now checks its result and throws when content remains, and an area plan and `Remove-OfficePdfContent` warn when the covered text also appears in properties, bookmarks, comments or attachments."
+}

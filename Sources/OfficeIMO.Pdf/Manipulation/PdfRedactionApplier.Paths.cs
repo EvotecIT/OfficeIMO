@@ -1,18 +1,22 @@
+using OfficeIMO.Pdf.Filters;
+
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfRedactionApplier {
     private static bool RemoveIntersectingPathObjects(Dictionary<int, PdfIndirectObject> objects, PdfDictionary page, PdfRedactionArea[] areas, PdfReadLimits limits, HashSet<PdfStream> sourceStreamIdentities, ref int nextObjectNumber) {
         if (areas.Length == 0 || !page.Items.TryGetValue("Contents", out PdfObject? contentsObject)) return false;
-        Dictionary<string, double> graphicsStateLineWidths = GetPathGraphicsStateLineWidths(objects, page);
+        PdfDictionary? resources = GetInheritedDictionary(objects, page, "Resources");
+        Dictionary<string, double> graphicsStateLineWidths = GetPathGraphicsStateLineWidths(objects, resources);
         Dictionary<int, int> referenceCounts = CountIndirectReferenceUsage(objects); PdfObject currentContents = contentsObject;
         PdfReference[] references = EnumerateContentReferences(objects, contentsObject).ToArray();
         string?[] segments = ReadPageContentSegments(objects, references, stream => GetMutationDecodeLimit(stream, limits, sourceStreamIdentities));
-        TextObjectRewrite[] rewrites = FindIntersectingPathRewrites(JoinPageContent(segments), areas, graphicsStateLineWidths, ReadPropertyAlternateText(objects, GetInheritedDictionary(objects, page, "Resources")), limits);
-        return ApplyPageContentRewrites(objects, page, ref currentContents, references, segments, rewrites, referenceCounts, ref nextObjectNumber);
+        TextObjectRewrite[] rewrites = FindIntersectingPathRewrites(JoinPageContent(segments), areas, graphicsStateLineWidths, ReadPropertyAlternateText(objects, resources), limits, Matrix2D.Identity);
+        bool changed = ApplyPageContentRewrites(objects, page, ref currentContents, references, segments, rewrites, referenceCounts, ref nextObjectNumber);
+        return RemoveIntersectingPathsInForms(objects, page, areas, limits, sourceStreamIdentities, ref nextObjectNumber) || changed;
     }
 
-    private static TextObjectRewrite[] FindIntersectingPathRewrites(string content, PdfRedactionArea[] areas, Dictionary<string, double> graphicsStateLineWidths, PropertyAlternateText propertyText, PdfReadLimits limits) {
-        var ranges = new List<RemovalRange>(); var args = new List<ImageContentOperand>(8); var stack = new Stack<(Matrix2D Transform, double LineWidth)>(); Matrix2D ctm = Matrix2D.Identity; double lineWidth = 1D;
+    private static TextObjectRewrite[] FindIntersectingPathRewrites(string content, PdfRedactionArea[] areas, Dictionary<string, double> graphicsStateLineWidths, PropertyAlternateText propertyText, PdfReadLimits limits, Matrix2D transform) {
+        var ranges = new List<RemovalRange>(); var args = new List<ImageContentOperand>(8); var stack = new Stack<(Matrix2D Transform, double LineWidth)>(); Matrix2D ctm = transform; double lineWidth = 1D;
         int pathStart = -1; double minX = double.MaxValue, minY = double.MaxValue, maxX = double.MinValue, maxY = double.MinValue; int index = 0;
         while (index < content.Length) {
             SkipWhiteSpace(content, ref index); if (index >= content.Length) break; char current = content[index];
@@ -52,15 +56,82 @@ internal static partial class PdfRedactionApplier {
         return BuildRemovalRewrites(content, ranges, propertyText, limits);
     }
 
+    private static bool RemoveIntersectingPathsInForms(Dictionary<int, PdfIndirectObject> objects, PdfDictionary page, PdfRedactionArea[] areas, PdfReadLimits limits, HashSet<PdfStream> sourceStreamIdentities, ref int nextObjectNumber) {
+        if (GetInheritedDictionary(objects, page, "Resources") is not PdfDictionary inherited || !inherited.Items.ContainsKey("XObject") || !page.Items.TryGetValue("Contents", out PdfObject? contents)) return false;
+        PdfDictionary xObjects = PdfPageResourceHelper.EnsurePageXObjects(objects, page, "redaction path removal");
+        PdfDictionary resources = GetInheritedDictionary(objects, page, "Resources") ?? inherited;
+        PdfReference[] references = EnumerateContentReferences(objects, contents).ToArray();
+        string?[] segments = ReadPageContentSegments(objects, references, stream => GetMutationDecodeLimit(stream, limits, sourceStreamIdentities));
+        string joined = JoinPageContent(segments);
+        string rewritten = RemovePathsFromInvokedForms(objects, resources, xObjects, joined, Matrix2D.Identity, areas, new HashSet<int>(), limits, sourceStreamIdentities, ref nextObjectNumber, out bool changed);
+        if (string.Equals(joined, rewritten, StringComparison.Ordinal)) return changed;
+        Dictionary<int, int> referenceCounts = CountIndirectReferenceUsage(objects);
+        bool first = true;
+        for (int index = 0; index < references.Length; index++) {
+            if (segments[index] is not string segment) continue;
+            ReplacePageContentStreamIfChanged(objects, page, ref contents, references[index], index, segment, first ? rewritten : string.Empty, referenceCounts, ref nextObjectNumber);
+            first = false;
+        }
+        return true;
+    }
+
+    /// <summary>Removes covered paths from the forms this content paints. A form also painted elsewhere is copied first, so only this placement changes.</summary>
+    private static string RemovePathsFromInvokedForms(Dictionary<int, PdfIndirectObject> objects, PdfDictionary resources, PdfDictionary xObjects, string content, Matrix2D transform, PdfRedactionArea[] areas,
+        HashSet<int> activeForms, PdfReadLimits limits, HashSet<PdfStream> sourceStreamIdentities, ref int nextObjectNumber, out bool changed) {
+        changed = false;
+        ImageResourceInvocation[] invocations = ExtractImageResourceInvocations(content, new ImageContentGraphicsState(Matrix2D.Identity), limits.MaxGraphicsStateDepth);
+        var changedInvocations = new HashSet<string>(StringComparer.Ordinal);
+        var replaced = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (int index = invocations.Length - 1; index >= 0; index--) {
+            ImageResourceInvocation invocation = invocations[index];
+            if (!TryGetFormXObject(objects, xObjects, invocation.Name, out PdfReference source, out PdfStream form) || form.DecodingFailed || !activeForms.Add(source.ObjectNumber)) continue;
+            try {
+                int uses = invocations.Count(candidate => string.Equals(candidate.Name, invocation.Name, StringComparison.Ordinal));
+                bool copied = uses != 1 || IsSharedReference(CountIndirectReferenceUsage(objects), source);
+                PdfReference target = source;
+                if (copied && PdfObjectLookup.TryGet(objects, source, out PdfIndirectObject? original)) {
+                    target = CloneIndirectObject(objects, source, original, ref nextObjectNumber);
+                    form = (PdfStream)objects[target.ObjectNumber].Value;
+                }
+                PdfDictionary formResources = ResolveTextFormResources(objects, resources, form, copied);
+                PdfDictionary formXObjects = copied ? EnsureResourceXObjects(objects, formResources)
+                    : ResolveDictionary(objects, formResources.Items.TryGetValue("XObject", out PdfObject? value) ? value : null) ?? new PdfDictionary();
+                Matrix2D formTransform = ApplyFormMatrix(Matrix2D.Multiply(transform, invocation.Transform), form.Dictionary);
+                string formContent = PdfEncoding.Latin1GetString(StreamDecoder.DecodeRequired(form, objects, GetMutationDecodeLimit(form, limits, sourceStreamIdentities)));
+                string rewritten = RewriteTextObjectSpans(formContent, 0, FindIntersectingPathRewrites(formContent, areas, GetPathGraphicsStateLineWidths(objects, formResources), ReadPropertyAlternateText(objects, formResources), limits, formTransform));
+                rewritten = RemovePathsFromInvokedForms(objects, formResources, formXObjects, rewritten, formTransform, areas, activeForms, limits, sourceStreamIdentities, ref nextObjectNumber, out bool nestedChanged);
+                bool contentChanged = !string.Equals(formContent, rewritten, StringComparison.Ordinal);
+                if (!contentChanged && !nestedChanged) {
+                    if (copied) objects.Remove(target.ObjectNumber);
+                    continue;
+                }
+                if (contentChanged) objects[target.ObjectNumber] = new PdfIndirectObject(target.ObjectNumber, target.Generation, new PdfStream(CleanStreamDictionary(form.Dictionary), PdfEncoding.Latin1GetBytes(rewritten)));
+                string name = invocation.Name;
+                if (uses != 1) {
+                    name = CreateUniqueResourceName(xObjects, name);
+                    content = ReplaceInvocationResourceName(content, invocation, name);
+                    replaced.TryGetValue(invocation.Name, out int count);
+                    replaced[invocation.Name] = count + 1;
+                    if (count + 1 == uses) xObjects.Items.Remove(invocation.Name);
+                }
+                if (copied) xObjects.Items[name] = target;
+                changedInvocations.Add(name);
+                changed = true;
+            } finally {
+                activeForms.Remove(source.ObjectNumber);
+            }
+        }
+        return ClearAlternateTextAroundInvocations(content, changedInvocations, ReadPropertyAlternateText(objects, resources), limits);
+    }
+
     private static void StartPath(List<ImageContentOperand> args, ref int pathStart) { if (pathStart < 0 && args.Count > 0) pathStart = args[0].Start; }
     private static void AddPoint(Matrix2D transform, double x, double y, ref double minX, ref double minY, ref double maxX, ref double maxY) { var point = transform.Transform(x, y); minX = Math.Min(minX, point.X); minY = Math.Min(minY, point.Y); maxX = Math.Max(maxX, point.X); maxY = Math.Max(maxY, point.Y); }
     private static bool IsPathPaintOperator(string value) => value == "S" || value == "s" || value == "f" || value == "F" || value == "f*" || value == "B" || value == "B*" || value == "b" || value == "b*";
 
     private static bool IsPathStrokePaintOperator(string value) => value == "S" || value == "s" || value == "B" || value == "B*" || value == "b" || value == "b*";
 
-    private static Dictionary<string, double> GetPathGraphicsStateLineWidths(Dictionary<int, PdfIndirectObject> objects, PdfDictionary page) {
+    private static Dictionary<string, double> GetPathGraphicsStateLineWidths(Dictionary<int, PdfIndirectObject> objects, PdfDictionary? resources) {
         var lineWidths = new Dictionary<string, double>(StringComparer.Ordinal);
-        PdfDictionary? resources = GetInheritedDictionary(objects, page, "Resources");
         if (resources is null ||
             ResolveDictionary(objects, resources.Items.TryGetValue("ExtGState", out PdfObject? value) ? value : null) is not PdfDictionary graphicsStates) {
             return lineWidths;

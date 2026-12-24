@@ -139,7 +139,8 @@ internal static partial class PdfRedactionVerification {
         PdfRedactionPlan reviewedPlan,
         PdfRedactionVerificationOptions options,
         PdfLoadOptions? readOptions,
-        IReadOnlyList<PdfRedactionMatch> appliedImageMatches) {
+        IReadOnlyList<PdfRedactionMatch> appliedImageMatches,
+        bool allowWiderRemoval = false) {
         Guard.NotNull(reviewedPlan, nameof(reviewedPlan));
         readOptions = PdfLoadOptions.WithArtifactText(readOptions);
         options.CancellationToken.ThrowIfCancellationRequested();
@@ -172,7 +173,7 @@ internal static partial class PdfRedactionVerification {
                 $"The reviewed PDF had {reviewedPageCount.Value} page(s), but the rewritten PDF has {rewrittenPageCount.Value}. Redaction verification requires the reviewed page set to be preserved."));
         }
 
-        if (pageIdentityMatches &&
+        if (pageIdentityMatches && !allowWiderRemoval &&
             reviewedPlan.PageIdentities.Count > 0 &&
             rewrittenPreflight.CanReadLogicalObjects) {
             IReadOnlyList<string> rewrittenPageIdentities = PdfRedactionPlan.CapturePageIdentities(

@@ -235,7 +235,8 @@ internal static partial class PdfRedactionApplier {
             if (found && !CollectingEvidence()) return true;
             found |= SearchTextHolds(text, criteria);
             if (found && !CollectingEvidence()) return true;
-            return PdfRedactionVerification.ContainsSearchedPdfString(bytes, criteria, cancellationToken) || found;
+            return PdfRedactionVerification.ContainsSearchedPdfString(bytes, criteria, cancellationToken) ||
+                EmbeddedPackageHolds(bytes, criteria, limits, undecodable, cancellationToken) || found;
         }
 
         bool CollectingEvidence() => criteria.Any(static criterion => criterion.OnEntity != null);

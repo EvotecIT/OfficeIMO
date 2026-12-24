@@ -75,6 +75,7 @@ internal static partial class PdfRedactionPlanner {
         options = PdfLoadOptions.WithArtifactText(options);
         PdfReadDocument readDocument = PdfReadDocument.Open(pdf, options, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
+        if (!excludeGeneratedRedactionMarks) areaArray = CoverUnderlayBelowInvisibleText(readDocument, areaArray, findings, cancellationToken);
         IReadOnlyList<IReadOnlyList<PdfRedactionTextObjectScope>> reviewedTextObjectScopes = PdfRedactionPlan.CaptureReviewedTextObjectScopes(readDocument, areaArray);
         cancellationToken.ThrowIfCancellationRequested();
         IReadOnlyList<string> pageIdentities = PdfRedactionPlan.CapturePageIdentities(readDocument, areaArray, reviewedTextObjectScopes);
@@ -209,6 +210,7 @@ internal static partial class PdfRedactionPlanner {
             match.ImageDataSha256 = fingerprints;
         }
 
+        if (!excludeGeneratedRedactionMarks) AddTextCopyFinding(readDocument, areaArray, matches, findings, cancellationToken);
         findings.Add(new PdfDiagnosticFinding(
             OfficeDiagnosticSeverity.Information,
             "redaction-plan-only",
@@ -487,7 +489,7 @@ internal static partial class PdfRedactionPlanner {
                 area.ContentScope == PdfRedactionContentScope.TextOnly
                     ? "The redaction area intersects vector content retained by the TextOnly policy."
                     : primitive.ContentOrderKey?.Depth > 1
-                    ? "The redaction area intersects vector content inside a nested Form XObject. The current writer cannot remove that path; applied-plan verification will remain unverified while the nested vector content remains."
+                    ? "The redaction area intersects vector content inside a nested Form XObject. Applying the plan removes it from this placement of the form when path removal is enabled; otherwise applied-plan verification remains unverified while the path survives."
                     : "The redaction area intersects a page-level vector path. Applying the plan removes supported intersecting paths when path removal is enabled; otherwise applied-plan verification remains unverified while the path survives.",
                 pageNumber: area.PageNumber));
         }
@@ -523,6 +525,10 @@ internal static partial class PdfRedactionPlanner {
             // primitive bounds describe the centerline before that padding.
             double strokePadding = area.ExactGeometry?.Kind == PdfRedactionRegionKind.Freehand && primitive.HasStrokePaint
                 ? Math.Max(0D, primitive.StrokeWidth) / 2D : 0D;
+            // Privacy marks are wider than the text they hide, so only the page's own last covering rectangle can be one.
+            if (rectangleMark && area.ExactGeometry is null && area.AppearanceMode != PdfRedactionAppearanceMode.Exact &&
+                primitive.X <= visualArea.Left + 0.0001D && primitive.Y <= visualArea.Top + 0.0001D &&
+                primitive.X + primitive.Width >= visualArea.Right - 0.0001D && primitive.Y + primitive.Height >= visualArea.Bottom - 0.0001D) return i;
             if ((rectangleMark || exactMark) && AreClose(primitive.X - strokePadding, visualArea.Left) &&
                 AreClose(primitive.Y - strokePadding, visualArea.Top) &&
                 AreClose(primitive.Width + strokePadding * 2D, visualArea.Width) &&
