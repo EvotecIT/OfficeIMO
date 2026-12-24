@@ -40,6 +40,24 @@ public sealed class PdfRepeatedFormTests {
         Assert.Equal(3, document.Images.GetPlacements().Count);
     }
 
+    [Fact]
+    public void AFormThatIsOnlyReachedThroughACycleDoesNotStopThePageFromBeingDrawn() {
+        // The first form has no resources, so inside the second form its name X would lead to the large forms. It is
+        // already being drawn there and is not drawn again, which leaves nothing on the page but the two forms.
+        var forms = new List<string> {
+            Form("/X Do"),
+            Form("/A Do", "/Resources << /XObject << /A 5 0 R /X 7 0 R >> >>")
+        };
+        for (int level = 0; level < 9; level++) {
+            forms.Add(Form(string.Concat(Enumerable.Repeat("/F Do ", 10)), "/Resources << /XObject << /F " + (8 + level) + " 0 R >> >>"));
+        }
+        forms.Add(Form("0 0 9 9 re f"));
+        PdfDocument document = PdfDocument.Load(Build(
+            string.Concat(Enumerable.Repeat("/A Do ", 4200)), "/XObject << /A 5 0 R /X 6 0 R >>", forms));
+
+        Assert.Empty(document.Render.Drawing(1).Elements);
+    }
+
     private static string Form(string content, string entries = "") =>
         "<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] " + entries + " /Length " + content.Length + " >>\nstream\n" + content + "\nendstream";
 

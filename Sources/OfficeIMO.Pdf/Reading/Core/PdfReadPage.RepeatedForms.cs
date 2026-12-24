@@ -74,34 +74,42 @@ public sealed partial class PdfReadPage {
     /// form is read once, so the drawing passes do not have to walk and keep all of it before they reach the same limit.
     /// </summary>
     private void EnsureDrawnFormsFitContentLimit(CancellationToken cancellationToken) {
+        const long Saturated = long.MaxValue / 2L;
         var budget = new PageContentBudget(this, cancellationToken);
-        var known = new Dictionary<(PdfStream Form, PdfDictionary? Resources), long>();
+        var known = new Dictionary<PdfStream, (PdfDictionary? Resources, long Bytes)>();
+        var active = new HashSet<PdfStream>();
+        // A form that draws itself, or that takes its resources from different callers, expands to a different size
+        // depending on where it is drawn. The drawing passes measure such a page themselves.
+        bool dependsOnCaller = false;
         long total = Count(GetContentStreamContent(budget), ResolveDictionary(GetInheritedValue("Resources")), 0);
-        if (total > _limits.MaxPageContentBytes) {
+        if (!dependsOnCaller && total > _limits.MaxPageContentBytes) {
             throw PdfReadLimit.Exceeded(nameof(_limits.MaxPageContentBytes), _limits.MaxPageContentBytes, total);
         }
 
         long Count(PdfContentSource content, PdfDictionary? resources, int depth) {
             long bytes = 0L;
-            int layers = 0;
+            int hiddenLayers = 0;
             var markedContent = new Stack<bool>();
+            PdfPageOptionalContentVisibility? visibility = GetOptionalContentVisibility(resources);
             PdfContentStreamInterpreter.Interpret(content, _limits.MaxContentOperations, operation => {
                 cancellationToken.ThrowIfCancellationRequested();
                 switch (operation.Name) {
                     case "BDC":
                     case "BMC":
-                        // Content of a layer may be hidden and is left to the drawing passes.
-                        bool layer = operation.Name == "BDC" && operation.Operands.Count > 1 && operation.Operands[0] is "OC";
-                        markedContent.Push(layer);
-                        if (layer) layers++;
+                        bool hidden = operation.Name == "BDC" && operation.Operands.Count > 1 &&
+                            operation.Operands[operation.Operands.Count - 2] is "OC" && IsHiddenMarkedContent(operation, visibility);
+                        markedContent.Push(hidden);
+                        if (hidden) hiddenLayers++;
                         break;
                     case "EMC":
-                        if (markedContent.Count > 0 && markedContent.Pop()) layers--;
+                        if (markedContent.Count > 0 && markedContent.Pop()) hiddenLayers--;
                         break;
-                    case "Do" when layers == 0 && operation.Operands.Count > 0 &&
+                    case "Do" when !dependsOnCaller && hiddenLayers == 0 && operation.Operands.Count > 0 &&
                         operation.Operands[operation.Operands.Count - 1] is string name &&
-                        TryGetFormStream(resources, name, out PdfStream form) && !form.Dictionary.Items.ContainsKey("OC"):
-                        bytes = Math.Min(long.MaxValue / 2L, bytes + CountForm(form, ResolveFormResources(form, resources), depth + 1));
+                        TryGetFormStream(resources, name, out PdfStream form) &&
+                        !(form.Dictionary.Items.TryGetValue("OC", out PdfObject? layer) && visibility?.IsHidden(layer) == true):
+                        // Both terms are at most half the range, so the sum cannot overflow.
+                        bytes = Math.Min(Saturated, bytes + CountForm(form, ResolveFormResources(form, resources), depth + 1));
                         break;
                 }
             },
@@ -114,12 +122,21 @@ public sealed partial class PdfReadPage {
         }
 
         long CountForm(PdfStream form, PdfDictionary? resources, int depth) {
-            if (known.TryGetValue((form, resources), out long bytes)) return bytes;
+            if (known.TryGetValue(form, out (PdfDictionary? Resources, long Bytes) counted)) {
+                if (ReferenceEquals(counted.Resources, resources)) return counted.Bytes;
+                dependsOnCaller = true;
+                return 0L;
+            }
             if (depth > _limits.MaxContentNestingDepth || !HasSufficientExecutionStack()) return 0L;
-            // A form that draws itself is not drawn again.
-            known[(form, resources)] = 0L;
+            if (!active.Add(form)) {
+                dependsOnCaller = true;
+                return 0L;
+            }
             byte[] content = budget.Decode(form);
-            return known[(form, resources)] = content.LongLength + Count(PdfContentSource.FromBytes(content), resources, depth);
+            long bytes = Math.Min(Saturated, content.LongLength + Count(PdfContentSource.FromBytes(content), resources, depth));
+            active.Remove(form);
+            known[form] = (resources, bytes);
+            return bytes;
         }
     }
 
