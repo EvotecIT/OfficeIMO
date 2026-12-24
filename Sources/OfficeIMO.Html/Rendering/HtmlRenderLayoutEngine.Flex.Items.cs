@@ -76,16 +76,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle parentStyle,
         ref int sourceIndex,
         ICollection<FlexItem> items) {
-        if (!_generatedContent.TryGet(element, kind, out string content)
+        // An empty string still generates a box, such as the lines of a divider. Content without text, such as an image, has no item yet.
+        if (!_generatedContent.TryGetContent(element, kind, out HtmlGeneratedContent generated)
+            || generated.Text.Length == 0 && generated.Fragments.Any(fragment => fragment.Kind != HtmlGeneratedContentFragmentKind.Text)
             || !_styleResolver.TryResolvePseudo(element, kind, containingWidth, parentStyle, out HtmlRenderBoxStyle style)
             || style.Display == "none") {
             return;
         }
+        if (CanPositionGeneratedContentLocally(style, parentStyle)) return;
 
         string source = DescribePseudoSource(element, kind);
-        ReportUnsupportedGeneratedLayout(style, source);
+        ReportUnsupportedGeneratedLayout(style, generated, source);
         items.Add(new FlexItem(
-            content,
+            generated.Text,
             element,
             source,
             ResolveAncestorLink(element),
@@ -128,7 +131,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private HtmlRenderFlowBlock LayoutAnonymousFlexItem(FlexItem item, double containingWidth, HtmlRenderBoxStyle parentStyle) {
-        HtmlRenderBoxStyle style = item.Style;
+        HtmlRenderBoxStyle style = item.PaintAnonymousBox ? AlignGeneratedFlexText(item.Style) : item.Style;
         double availableWidth = Math.Max(1D, containingWidth - style.MarginLeft - style.MarginRight);
         double boxWidth = ResolveBoxWidth(availableWidth, style);
         double contentWidth = Math.Max(1D, boxWidth - style.HorizontalInsets);
@@ -141,7 +144,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var visuals = new List<HtmlRenderVisual>();
         if (item.PaintAnonymousBox) AddGeneratedBoxPaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, item.SourceElement, item.Source);
         double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft;
-        double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop;
+        double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop
+            + (item.PaintAnonymousBox ? ResolveGeneratedFlexCrossOffset(style, boxHeight - style.VerticalInsets - inline.Height) : 0D);
         foreach (HtmlRenderVisual visual in inline.Visuals) visuals.Add(visual.Translate(contentX, contentY, visuals.Count));
         if (item.PaintAnonymousBox) AddGeneratedBoxOutlinePaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, item.SourceElement, item.Source);
         IEnumerable<double> breakOffsets = inline.BreakOffsets.Select(offset => contentY + offset).Concat(new[] { outerHeight });

@@ -660,8 +660,25 @@ public class DrawingSvgReaderTests {
         OfficeDrawingText text = Assert.Single(SvgTestScene.Content(drawing!).Elements.OfType<OfficeDrawingText>());
         Assert.Equal("Label", text.Text);
         Assert.Equal(100D, text.X + (text.Width / 2D), 6);
-        Assert.Equal(25D, text.Y, 6);
+        // The hanging baseline sits 0.72em above the alphabetic one, which paints one em below Y.
+        Assert.Equal(25D, text.Y + 10D - 7.2D, 6);
         Assert.Contains(">Label</text>", OfficeDrawingSvgExporter.ToSvg(drawing), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("dominant-baseline='middle'", 2.6D)]
+    [InlineData("alignment-baseline='middle'", 2.6D)]
+    [InlineData("dominant-baseline='central'", 3.5D)]
+    [InlineData("style='dominant-baseline:hanging'", 7.2D)]
+    [InlineData("dominant-baseline='text-before-edge'", 9.05D)]
+    public void SvgReaderPlacesTheRequestedBaselineOfTheTextOnItsPosition(string attribute, double expectedOffset) {
+        double Baseline(string value) {
+            string svg = "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 60'><text x='5' y='30' font-size='10' " + value + ">Label</text></svg>";
+            Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out _));
+            return Assert.Single(SvgTestScene.Content(drawing!).Elements.OfType<OfficeDrawingText>()).Y;
+        }
+
+        Assert.Equal(expectedOffset, Baseline(attribute) - Baseline(string.Empty), 6);
     }
 
     [Fact]

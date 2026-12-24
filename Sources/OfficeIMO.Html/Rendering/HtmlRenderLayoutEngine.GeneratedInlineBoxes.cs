@@ -10,6 +10,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         string? link,
         string source,
         double containingWidth, int? semanticSourceOrder = null) {
+        style = AlignGeneratedFlexText(style);
         var runs = new List<HtmlInlineRun>();
         AddGeneratedInlineFragments(content, element, style, link, source, containingWidth, 0D, 0D, runs,
             insideGeneratedBox: true, semanticSourceOrder: semanticSourceOrder);
@@ -38,7 +39,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var visuals = new List<HtmlRenderVisual>();
         AddGeneratedBoxPaint(visuals, style, style.MarginLeft, style.MarginTop, boxWidth, boxHeight, element, source);
         double contentX = style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft;
-        double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop;
+        double contentY = style.MarginTop + style.BorderTopWidth + style.PaddingTop
+            + ResolveGeneratedFlexCrossOffset(style, boxHeight - style.VerticalInsets - inline.Height);
         var contentVisuals = new List<HtmlRenderVisual>();
         foreach (HtmlRenderVisual visual in inline.Visuals) {
             contentVisuals.Add(visual.Translate(contentX, contentY, contentVisuals.Count));

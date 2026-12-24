@@ -406,16 +406,17 @@ public static partial class OfficeSvgDrawingReader {
     }
 
     private static double ResolveTextBaseline(double authoredY, double fontSize, SvgDominantBaseline baseline) {
-        switch (baseline) {
-            case SvgDominantBaseline.Hanging:
-                return authoredY + fontSize;
-            case SvgDominantBaseline.Middle:
-                return authoredY + (fontSize / 2D);
-            case SvgDominantBaseline.TextAfterEdge:
-            case SvgDominantBaseline.Alphabetic:
-            default:
-                return authoredY;
-        }
+        // Distances from the alphabetic baseline, in em, for the proportions of common text faces:
+        // ascent 0.905, descent 0.212 and x-height 0.52. Middle is half the x-height, central is halfway
+        // between the ascent and the descent, and hanging is four fifths of the ascent.
+        return authoredY + fontSize * baseline switch {
+            SvgDominantBaseline.Hanging => 0.72D,
+            SvgDominantBaseline.TextBeforeEdge => 0.905D,
+            SvgDominantBaseline.Middle => 0.26D,
+            SvgDominantBaseline.Central => 0.35D,
+            SvgDominantBaseline.TextAfterEdge => -0.212D,
+            _ => 0D
+        };
     }
 
     private static string NormalizeText(string raw, bool preserve, ref SvgTextCursor cursor) {

@@ -83,7 +83,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ApplySpecializedElementSemantics(table, element, style), style, element, containingWidth, tableWidth),
                 style, containingWidth, containingHeight, element), style, element));
         }
-        if (tag == "hr") return StampViewport(AttachElementMargins(ApplyElementPositioning(ApplyOverflowToSpecializedBlock(ApplySpecializedElementSemantics(LayoutHorizontalRule(element, containingWidth, style), element, style), style, element, containingWidth), style, containingWidth, containingHeight, element), style, element));
         if (style.Display == "flex" && TryLayoutFlexContainer(element, containingWidth, style, depth, continuationTarget, pageBoundary, out HtmlRenderFlowBlock flexBlock)) {
             flexBlock = ApplyElementSemantics(flexBlock, element, style);
             return StampViewport(AttachElementMargins(ApplyElementPositioning(ApplyOverflowToSpecializedBlock(flexBlock, style, element, containingWidth), style, containingWidth, containingHeight, element), style, element));
@@ -158,7 +157,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         if (!usesBlockFormatting || !usesVerticalBlockFormatting && children.Count == 0) {
-            HtmlListMarker? marker = tag == "li" && IsFirstColumnSourceFragment(element) ? ResolveListMarker(element, style, contentWidth) : null;
+            HtmlListMarker? marker = tag == "li" && IsFirstColumnSourceFragment(element) ? ResolveListMarker(element, style, contentWidth)
+                : tag == "summary" ? ResolveDisclosureMarker(element, style) : null;
             int skipped = ReferenceEquals(element, continuationTarget) ? continuationLogicalCharacters : 0;
             double extent = IsVerticalWritingMode(style.WritingMode)
                 ? ResolveVerticalInlineExtent(style, parentStyle, contentWidth) : contentWidth;
@@ -411,7 +411,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         if (contentHeight <= 0D && style.ExplicitHeight == null && style.BackgroundColor == null && !style.HasBorderLayout) {
-            contentHeight = tag == "div" || tag == "section" || tag == "article" ? 0D : style.LineHeight;
+            contentHeight = tag == "div" || tag == "section" || tag == "article" || tag == "hr" ? 0D : style.LineHeight;
         }
 
         bool hasZeroHeightOrdinaryContent = contentHeight == 0D

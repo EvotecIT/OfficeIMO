@@ -415,9 +415,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (!style.ExplicitWidth.HasValue) SetPositionedExplicitWidth(style, outerWidth);
         if (!style.ExplicitHeight.HasValue && top.HasValue && bottom.HasValue
             && !IsReplacedImageElement(request.Element)) {
-            double targetOuterHeight = Math.Max(0.01D, containingHeight - top.Value - bottom.Value);
-            double targetBoxHeight = Math.Max(0.01D, targetOuterHeight - style.MarginTop - style.MarginBottom);
-            style.ExplicitHeight = style.BorderBox ? targetBoxHeight : Math.Max(0.01D, targetBoxHeight - style.VerticalInsets);
+            SetPositionedExplicitHeight(style, containingHeight - top.Value - bottom.Value);
         }
         // The absolute root still establishes a formatting context when
         // normal flow lays out its children inside the positioned layer.
@@ -462,6 +460,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             top.HasValue || bottom.HasValue);
         double x = left ?? (right.HasValue ? containingWidth - right.Value - block.Width : staticPosition.X);
         double y = top ?? (bottom.HasValue ? containingHeight - bottom.Value - block.Height : staticPosition.Y);
+        x += ResolvePositionedAutoMarginOffset(left, right, containingWidth, outerWidth, style.MarginLeftAuto, style.MarginRightAuto);
+        y += ResolvePositionedAutoMarginOffset(top, bottom, containingHeight, block.Height, style.MarginTopAuto, style.MarginBottomAuto);
         return new PositionedLayer(block, x + translatedX, y + translatedY,
             supportsBoundaryBreaks: localPagedBox && (request.Style.UsedTransform == "none" || tookTranslation));
     }
@@ -549,6 +549,19 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private static void SetPositionedExplicitWidth(HtmlRenderBoxStyle style, double targetOuterWidth) {
         double targetBoxWidth = Math.Max(0.01D, targetOuterWidth - style.MarginLeft - style.MarginRight);
         style.ExplicitWidth = style.BorderBox ? targetBoxWidth : Math.Max(0.01D, targetBoxWidth - style.HorizontalInsets);
+    }
+
+    private static void SetPositionedExplicitHeight(HtmlRenderBoxStyle style, double targetOuterHeight) {
+        double targetBoxHeight = Math.Max(0.01D, targetOuterHeight - style.MarginTop - style.MarginBottom);
+        style.ExplicitHeight = style.BorderBox ? targetBoxHeight : Math.Max(0.01D, targetBoxHeight - style.VerticalInsets);
+    }
+
+    /// <summary>Automatic margins between two insets share the space that a sized box leaves; overflow keeps its start edge.</summary>
+    private static double ResolvePositionedAutoMarginOffset(
+        double? start, double? end, double containingSize, double outerSize, bool startAuto, bool endAuto) {
+        if (!start.HasValue || !end.HasValue || !startAuto) return 0D;
+        double free = Math.Max(0D, containingSize - start.Value - end.Value - outerSize);
+        return endAuto ? free / 2D : free;
     }
 
     private double? ResolveOutOfFlowInset(string value, double reference, HtmlRenderBoxStyle style, string source, string property) {

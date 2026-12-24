@@ -217,19 +217,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return style.DisplayWasSpecified || !HtmlRenderStyleResolver.IsDefaultBlockElement(element);
     }
 
-    private HtmlRenderFlowBlock LayoutHorizontalRule(IElement element, double containingWidth, HtmlRenderBoxStyle style) {
-        double availableWidth = Math.Max(1D, containingWidth - style.MarginLeft - style.MarginRight);
-        double width = ResolveBoxWidth(availableWidth, style);
-        double lineWidth = style.BorderWidth > 0D ? style.BorderWidth : 1D;
-        var shape = OfficeShape.Rectangle(width, lineWidth);
-        shape.FillColor = style.BorderColor;
-        shape.StrokeWidth = 0D;
-        double height = style.MarginTop + lineWidth + style.MarginBottom;
-        var visual = new HtmlRenderShape(shape, style.MarginLeft, style.MarginTop, 0, source: HtmlRenderStyleResolver.DescribeSource(element));
-        IReadOnlyList<HtmlRenderVisual> visuals = style.PaintVisible ? new[] { visual } : Array.Empty<HtmlRenderVisual>();
-        return new HtmlRenderFlowBlock(containingWidth, Math.Max(height, 0.01D), visuals, style.BreakBefore, style.BreakAfter, style.AvoidBreakInside, HtmlRenderStyleResolver.DescribeSource(element), pageName: style.PageName);
-    }
-
     /// <summary>Applies numeric width constraints with an explicit zero-area profile for generated boxes.</summary>
     private static double ResolveBoxWidth(double availableWidth, HtmlRenderBoxStyle style, bool allowZeroWidth = false) {
         double floor = allowZeroWidth ? 0D : 1D;

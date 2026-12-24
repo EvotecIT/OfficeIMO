@@ -1235,6 +1235,7 @@ public static partial class OfficeSvgDrawingReader {
         ApplyProperty("text-anchor", element.Attribute("text-anchor")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("unicode-bidi", element.Attribute("unicode-bidi")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("direction", element.Attribute("direction")?.Value, paintServers, ref result, ref unsupported);
+        ApplyProperty("alignment-baseline", element.Attribute("alignment-baseline")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("dominant-baseline", element.Attribute("dominant-baseline")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("baseline-shift", element.Attribute("baseline-shift")?.Value, paintServers, ref result, ref unsupported);
         ApplyProperty("display", element.Attribute("display")?.Value, paintServers, ref result, ref unsupported);
@@ -1491,11 +1492,17 @@ public static partial class OfficeSvgDrawingReader {
                     style.PlaintextBidi = style.InheritedPlaintextBidi;
                 } else unsupported++;
                 break;
+            case "alignment-baseline":
+                // Browsers place a text element by its alignment-baseline as they do by its dominant-baseline.
+                if (normalized.ToLowerInvariant() is "auto" or "baseline" or "inherit" or "initial" or "unset") break;
+                goto case "dominant-baseline";
             case "dominant-baseline":
                 string baseline = normalized.ToLowerInvariant();
                 if (baseline is "auto" or "alphabetic") style.DominantBaseline = SvgDominantBaseline.Alphabetic;
-                else if (baseline is "hanging" or "text-before-edge") style.DominantBaseline = SvgDominantBaseline.Hanging;
-                else if (baseline is "middle" or "central") style.DominantBaseline = SvgDominantBaseline.Middle;
+                else if (baseline == "hanging") style.DominantBaseline = SvgDominantBaseline.Hanging;
+                else if (baseline == "text-before-edge") style.DominantBaseline = SvgDominantBaseline.TextBeforeEdge;
+                else if (baseline == "middle") style.DominantBaseline = SvgDominantBaseline.Middle;
+                else if (baseline == "central") style.DominantBaseline = SvgDominantBaseline.Central;
                 else if (baseline is "text-after-edge" or "ideographic") style.DominantBaseline = SvgDominantBaseline.TextAfterEdge;
                 else unsupported++;
                 break;
@@ -1933,7 +1940,9 @@ public static partial class OfficeSvgDrawingReader {
     private enum SvgDominantBaseline {
         Alphabetic,
         Hanging,
+        TextBeforeEdge,
         Middle,
+        Central,
         TextAfterEdge
     }
 
