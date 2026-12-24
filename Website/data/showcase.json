@@ -9775,8 +9775,8 @@
       "image": "/downloads/showcase/workflows/template-cv/preview.png",
       "image_width": 795,
       "image_height": 1123,
-      "image_alt": "Filled Word example: CV template",
-      "title": "CV template",
+      "image_alt": "Filled Word example: CV and resume template",
+      "title": "CV and resume template",
       "description": "A one-page Word CV with a profile, experience, education and skills. Download the blank DOCX to edit, or fill it with your data in C#.",
       "input": "Profile, jobs, education and skills",
       "output": "DOCX + PDF",
@@ -9785,7 +9785,7 @@
       "artifact_url": "/downloads/showcase/workflows/template-cv/template.docx",
       "artifact_label": "Download blank DOCX",
       "evidence_url": "/downloads/showcase/workflows/template-cv/preview.png",
-      "evidence_label": "Preview CV template",
+      "evidence_label": "Preview CV and resume template",
       "source_url": "/downloads/showcase/workflows/template-cv/CvTemplate.cs.txt",
       "source_path": "Sources/OfficeIMO.Examples/Showcase/Templates/CvTemplate.cs",
       "guide_url": "/docs/word/",
@@ -9841,7 +9841,7 @@
           "word-onboarding-checklist"
         ]
       },
-      "search_text": "CV template A one-page Word CV with a profile, experience, education and skills. Download the blank DOCX to edit, or fill it with your data in C#. Word walkthrough code sample blank template Profile, jobs, education and skills .NET C#",
+      "search_text": "CV and resume template A one-page Word CV with a profile, experience, education and skills. Download the blank DOCX to edit, or fill it with your data in C#. Word walkthrough code sample blank template Profile, jobs, education and skills .NET C#",
       "source_language": "csharp",
       "languages": [
         "csharp"
