@@ -3,7 +3,7 @@ using System.Text;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private static bool IsTextFormattingFunction(string function) => function is "FIXED" or "DOLLAR" or "BAHTTEXT"
+        private static bool IsTextFormattingFunction(string function) => function is "FIXED" or "DOLLAR" or "USDOLLAR" or "BAHTTEXT"
             or "VALUETOTEXT" or "ARRAYTOTEXT" or "ASC" or "DBCS" or "JIS"
             or "LENB" or "LEFTB" or "RIGHTB" or "MIDB" or "FINDB" or "SEARCHB" or "REPLACEB";
 
@@ -30,9 +30,9 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            bool dollar = function == "DOLLAR";
+            bool dollar = function is "DOLLAR" or "USDOLLAR";
             if (tokens.Count > (dollar ? 2 : 3)) return false;
-            if (!TryFinancialScalar(tokens[0], out double number, out result, allowBoolean: false, leaveNumberText: true)) return false;
+            if (!TryFinancialScalar(tokens[0], out double number, out result, allowBoolean: dollar, leaveNumberText: true)) return false;
             if (result.IsError) return true;
             double decimals = 2;
             if (tokens.Count > 1 && !string.IsNullOrWhiteSpace(tokens[1])) {

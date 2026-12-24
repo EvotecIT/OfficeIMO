@@ -12,6 +12,13 @@ namespace OfficeIMO.Excel {
                 return true;
             }
             double first = 0;
+            // These came from an add-in, which takes no range.
+            if (tokens.Any(token => MayBeRange(token)
+                && TryResolveFormulaRangeReferenceWithError(token, out _, out int top, out int left, out int bottom, out int right, out _)
+                && (top != bottom || left != right))) {
+                result = FormulaArgumentValue.Error("#VALUE!");
+                return true;
+            }
             if (!string.IsNullOrWhiteSpace(tokens[0])
                 && (!TryFinancialScalar(tokens[0], out first, out result, allowBoolean: false) || result.IsError)) return result.IsError;
             if (Math.Abs(first) < MinimumNormalScalarMathNumber) first = 0;

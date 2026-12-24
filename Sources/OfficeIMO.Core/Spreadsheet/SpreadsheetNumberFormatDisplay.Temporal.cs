@@ -212,11 +212,14 @@ internal static partial class SpreadsheetNumberFormatDisplay {
     // the seconds, minutes, hours and calendar date instead of printing an inconsistent tail.
     private static bool TryRoundTemporalTicks(long ticks, IReadOnlyList<SpreadsheetNumberFormatToken> tokens, out long rounded) {
         rounded = ticks;
-        int precision = 7;
+        // Seconds shown without a fraction round too, while a format that stops at minutes cuts them off.
+        int precision = tokens.Any(token => token.Kind == SpreadsheetNumberFormatTokenKind.DateTimeSymbol && token.Text[0] is 's' or 'S') ? 0 : 7;
+        bool fraction = false;
         for (int index = 0; index < tokens.Count; index++) {
             if (!IsFractionalSecond(tokens, index)) continue;
             if (tokens[index].Text.Length > 7) return false;
-            precision = Math.Min(precision, tokens[index].Text.Length);
+            precision = fraction ? Math.Min(precision, tokens[index].Text.Length) : tokens[index].Text.Length;
+            fraction = true;
         }
         long quantum = 1;
         for (int index = precision; index < 7; index++) quantum *= 10;

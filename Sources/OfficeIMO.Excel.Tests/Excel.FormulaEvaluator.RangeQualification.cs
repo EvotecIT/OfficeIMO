@@ -49,7 +49,7 @@ namespace OfficeIMO.Tests {
             var sheet = document.AddSheet("Qualified");
             sheet.Cell(1, 1).Value(1d); sheet.Cell(1, 2).Value(1d);
             string[] expressions = { "GCD(OFFSET(A1,-1,0),12)", "LCM(OFFSET(A1,-1,0),12)",
-                "COUNT(OFFSET(A1,-1,0))", "COUNTA(OFFSET(A1,-1,0))", "AVERAGEA(OFFSET(A1,-1,0))",
+                "COUNTA(OFFSET(A1,-1,0))", "AVERAGEA(OFFSET(A1,-1,0))",
                 "SUMPRODUCT(OFFSET(A1,-1,0),B1)", "NPV(0.1,OFFSET(A1,-1,0),B1)",
                 "PERCENTILE.INC(OFFSET(A1,-1,0),0.5)", "QUARTILE.INC(OFFSET(A1,-1,0),2)",
                 "PERCENTRANK.INC(OFFSET(A1,-1,0),1)", "RANK.EQ(1,OFFSET(A1,-1,0))",

@@ -51,6 +51,9 @@ namespace OfficeIMO.Excel {
             internal int Columns { get; }
             /// <summary>The rows that can differ: every later one equals the last of them.</summary>
             internal int StoredRows => _storedRows;
+            internal bool IsReference => _sheet != null;
+            /// <summary>The cells of a source that reads them from a sheet.</summary>
+            internal FormulaArea Area => new(_sheet!, _top, _left, _top + Rows - 1, _left + Columns - 1);
             internal FormulaArgumentValue Error => _error is FormulaArgumentValue error ? error : default;
             public int Count => Rows * Columns;
             public FormulaArgumentValue this[int index] => At(index / Columns, index % Columns);

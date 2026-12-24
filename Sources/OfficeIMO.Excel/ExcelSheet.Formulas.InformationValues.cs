@@ -5,6 +5,12 @@ namespace OfficeIMO.Excel {
 
         private bool TryEvaluateInformationValue(string function, string arguments, out FormulaArgumentValue result) {
             result = default;
+            if (function == "ISNONTEXT" && SplitFormulaArguments(arguments) is { Count: 1 } single
+                && t_formulaArrayMode == FormulaArrayMode.Ordinary
+                && TryIntersectRange(single[0], out FormulaArgumentValue intersected, out bool isRange) | isRange) {
+                result = ProjectInformationValue(function, intersected);
+                return !intersected.IsUnresolvedFormula;
+            }
             if (!TryReadInformationOperand(arguments, 0, out string operand, out FormulaArrayValue value)) return false;
             if (function != "TYPE") {
                 result = ProjectInformationValue(function, value.First);

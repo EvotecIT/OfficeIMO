@@ -52,7 +52,8 @@ namespace OfficeIMO.Excel {
             // A plain criterion preserves every tilde, including adjacent ones.
             if (text.IndexOf('~') >= 0 && text.IndexOf('*') < 0 && text.IndexOf('?') < 0)
                 text = text.Replace("~", "~~");
-            if (length == 0 && !number.HasValue && text.Length != 0) text += "*";
+            // Without an operator the text is how a field starts, so an empty text matches any text.
+            if (length == 0 && !number.HasValue) text += "*";
             return new FormulaCriteria(operation, text, number);
         }
 
