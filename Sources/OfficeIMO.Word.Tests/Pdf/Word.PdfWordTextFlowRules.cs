@@ -369,6 +369,14 @@ public partial class Word {
         Assert.True(ends[2] < ends[1] - 1D);
     }
 
+    [Fact]
+    public void SaveAsPdf_CheckBoxComesFromTheSymbolFont() {
+        // Meiryo, which serves East Asian text, has a check box as well and is much taller.
+        if (!OfficeIMO.Pdf.PdfEmbeddedFontFamily.TryFromSystem("Segoe UI Symbol", out _) || !OfficeIMO.Pdf.PdfEmbeddedFontFamily.TryFromSystem("Meiryo", out _)) return;
+        using PdfPigDocument pdf = RenderTextFlow("<w:p><w:r><w:t>\u2610 Yes</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        Assert.Contains("Symbol", pdf.GetPage(1).Letters.First(letter => letter.Value == "\u2610").FontName, StringComparison.OrdinalIgnoreCase);
+    }
+
     private static (double X, double Y) TextFlowWord(PdfPigDocument pdf, string text) {
         var letter = pdf.GetPages().SelectMany(page => page.GetWords()).First(word => word.Text == text).Letters[0];
         return (letter.StartBaseLine.X, letter.StartBaseLine.Y);

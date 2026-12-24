@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "pr": 4703,
+  "packages": [
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Word"
+  ],
+  "description": "Word to PDF export with tracked changes shown marks the numbers and bullets of inserted, deleted and moved paragraphs, keeps the number a tracked change removed, and draws moved text with Word's green double lines. In every view, justified lines end where Word ends them when a word has a hyphen or spans several formats, spaces before the first word of a justified line keep their width, single-level lists number every paragraph at their first level, a list level without a number format shows the text of its label, and the space after a section mark below a table is shared with the next paragraph. A soft hyphen typed as text is drawn as a hyphen, and check boxes and dingbats come from the symbol font instead of a taller East Asian one."
+}
