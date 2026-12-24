@@ -225,7 +225,6 @@
   <Project Path="Sources/OfficeIMO.IWork/OfficeIMO.IWork.csproj" />
   <Project Path="Sources/OfficeIMO.JavaScript.Assets.Tests/OfficeIMO.JavaScript.Assets.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.JavaScript.Assets/OfficeIMO.JavaScript.Assets.csproj" />
-  <Project Path="Sources/OfficeIMO.Json.Benchmarks/OfficeIMO.Json.Benchmarks.csproj" />
   <Project Path="Sources/OfficeIMO.Json.Tests/OfficeIMO.Json.Tests.csproj" />
   <Project Path="Sources/OfficeIMO.Json/OfficeIMO.Json.csproj" />
   <Project Path="Sources/OfficeIMO.Latex.Markdown.Tests/OfficeIMO.Latex.Markdown.Tests.csproj" />

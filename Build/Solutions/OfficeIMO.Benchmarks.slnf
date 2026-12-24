@@ -22,8 +22,6 @@
       "Sources\\OfficeIMO.Html.Pdf\\OfficeIMO.Html.Pdf.csproj",
       "Sources\\OfficeIMO.Html.Rtf\\OfficeIMO.Html.Rtf.csproj",
       "Sources\\OfficeIMO.Html\\OfficeIMO.Html.csproj",
-      "Sources\\OfficeIMO.Json.Benchmarks\\OfficeIMO.Json.Benchmarks.csproj",
-      "Sources\\OfficeIMO.Json\\OfficeIMO.Json.csproj",
       "Sources\\OfficeIMO.Markdown.Html\\OfficeIMO.Markdown.Html.csproj",
       "Sources\\OfficeIMO.Markdown\\OfficeIMO.Markdown.csproj",
       "Sources\\OfficeIMO.Mhtml\\OfficeIMO.Mhtml.csproj",

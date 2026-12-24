@@ -56,7 +56,7 @@ public class JsonSchemaErrorBenchmarks {
     public void Setup() => JsonWorkload.Validate();
 
     [Benchmark(Baseline = true)]
-    public int JsonSchemaNet() => (_reference.Evaluate(_element, JsonWorkload.List).Details ?? []).Count;
+    public int JsonSchemaNet() => JsonWorkload.CountErrors(_reference.Evaluate(_element, JsonWorkload.List));
 
     [Benchmark]
     public int OfficeIMO() => _schema.Validate(_data).Findings.Count;

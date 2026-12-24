@@ -53,15 +53,26 @@ internal static class JsonWorkload {
         return text.Append(']').ToString();
     }
 
+    /// <summary>
+    /// Counts the wrong prices. The list output holds a result for every schema evaluated, successful ones and the
+    /// failed records and list around each error included.
+    /// </summary>
+    internal static int CountErrors(Reference.EvaluationResults results) {
+        int count = 0;
+        foreach (Reference.EvaluationResults detail in results.Details ?? []) {
+            if (detail.Errors is { Count: > 0 } && detail.InstanceLocation.ToString().EndsWith("/price", StringComparison.Ordinal)) count++;
+        }
+        return count;
+    }
+
     /// <summary>Throws unless both libraries give the expected answer for the valid and the invalid list.</summary>
     internal static void Validate() {
         JsonSchema schema = JsonSchema.Parse(Schema);
         Reference.JsonSchema reference = Reference.JsonSchema.FromText(Schema);
         using JsonDocument valid = JsonDocument.Parse(Valid), invalid = JsonDocument.Parse(Invalid);
-        Reference.EvaluationResults errors = reference.Evaluate(invalid.RootElement, List);
         if (!schema.IsValid(JsonData.Parse(Valid)) || !reference.Evaluate(valid.RootElement, Flag).IsValid
-            || schema.Validate(JsonData.Parse(Invalid)).Findings.Count != InvalidRecords || errors.IsValid
-            || (errors.Details ?? []).Count(detail => detail.Errors is { Count: > 0 } && detail.InstanceLocation.ToString().EndsWith("/price", StringComparison.Ordinal)) != InvalidRecords) {
+            || schema.Validate(JsonData.Parse(Invalid)).Findings.Count != InvalidRecords
+            || CountErrors(reference.Evaluate(invalid.RootElement, List)) != InvalidRecords) {
             throw new InvalidOperationException("The libraries do not give the expected result for the benchmark input.");
         }
     }
