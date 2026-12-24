@@ -108,8 +108,10 @@ public static class PdfRepairArtifact {
         }
 
         PdfFileVersion writtenVersion = default;
+        // The repairs made while reading are in the parsed objects, not in the source bytes.
         byte[] output = PdfDocumentObjectGraphRewriter.Rewrite(
             pdf,
+            source,
             lenientOptions,
             outputEncryption: null,
             mutateObjectGraph: null,

@@ -65,7 +65,7 @@ public class PdfDamagedDocumentTests {
     [InlineData("<< /Type /Pages /Parent 2 0 R /Count 0 /Kids [] >>", "sound")]
     [InlineData(null, "warning")] // Every page is there, only the count is wrong.
     public void ComparisonsRefuseABranchThatLostItsPagesButNotAWrongCount(string? branch, string expected) {
-        byte[] whole = Build(2), changed = Build(2, branch: branch, count: branch is null ? 5 : 2);
+        byte[] whole = Build(2), changed = Build(2, branch: branch, count: branch is null ? 5 : branch.Contains("/Count 2", StringComparison.Ordinal) ? 4 : 2);
 
         AssertComparison(whole, changed, expected);
     }
@@ -73,7 +73,8 @@ public class PdfDamagedDocumentTests {
     // The two pages name their parent, so they are found even when no /Kids array leads to them.
     [Theory]
     [InlineData("/Count 2 /Kids [8 0 R]", "<< /Type /Pages /Parent 2 0 R /Count 2 >>", "warning")]
-    [InlineData("/Count 2 /Kids [8 0 R]", "<< /Type /Pages /Parent 2 0 R /Count 3 >>", "missing")]
+    [InlineData("/Count 3 /Kids [8 0 R]", "<< /Type /Pages /Parent 2 0 R /Count 3 >>", "missing")]
+    [InlineData("/Count 3 /Kids [8 0 R]", "<< /Type /Pages /Parent 2 0 R /Kids [4 0 R 6 0 R 99 0 R] >>", "missing")] // The damage is one level down.
     [InlineData("/Count 2", "null", "warning")]
     [InlineData("/Count 3", "null", "missing")]
     [InlineData("/Count 8 0 R", "2", "warning")]
@@ -84,6 +85,15 @@ public class PdfDamagedDocumentTests {
         byte[] changed = Build(2, branch: last, root: "<< /Type /Pages " + root + " >>", parent: parent);
 
         AssertComparison(Build(2), changed, expected);
+    }
+
+    [Fact]
+    public void StrictLoadingRefusesAnEmptyBranchWithoutKidsAndRepairCompletesIt() {
+        byte[] damaged = Build(2, branch: "<< /Type /Pages /Parent 2 0 R /Count 0 >>");
+        var strict = new PdfLoadOptions { ParsingMode = PdfParsingMode.Strict };
+
+        Assert.Throws<OfficeInvalidFileException>(() => PdfReadDocument.Open(damaged, strict));
+        Assert.Equal(2, PdfReadDocument.Open(PdfRepairArtifact.Create(PdfDocument.Load(damaged)).ToBytes(), strict).Pages.Count);
     }
 
     private static void AssertComparison(byte[] whole, byte[] changed, string expected) {

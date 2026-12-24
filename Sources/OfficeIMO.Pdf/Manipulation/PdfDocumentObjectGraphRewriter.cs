@@ -41,6 +41,7 @@ internal static class PdfDocumentObjectGraphRewriter {
         PdfFileVersion? fileVersionOverride = null,
         bool forkSource = false,
         Dictionary<int, PdfIndirectObject>? forks = null,
+        Action<PdfFileVersion>? captureFileVersion = null,
         CancellationToken cancellationToken = default) => RewriteCore(
             sourcePdf,
             sourceDocument,
@@ -48,7 +49,7 @@ internal static class PdfDocumentObjectGraphRewriter {
             outputEncryption,
             mutateObjectGraph,
             maximumOutputBytes,
-            preserveSourceEncryption, captureObjectNumbers, getGeneratedOutputGrowth, fileVersionOverride, forkSource, forks, captureFileVersion: null, cancellationToken);
+            preserveSourceEncryption, captureObjectNumbers, getGeneratedOutputGrowth, fileVersionOverride, forkSource, forks, captureFileVersion, cancellationToken);
 
     private static byte[] RewriteCore(
         byte[] sourcePdf,
