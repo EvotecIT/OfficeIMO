@@ -56,25 +56,24 @@ namespace OfficeIMO.PowerPoint {
                 ?? OfficeColor.White;
 
         internal static OfficeColor ResolveTableCellFillColorForExport(
-            PowerPointTable table, int row, int column) =>
-            ResolveTableCellFillColorForExport(table, row, column, ResolveTableStyleElement(table));
+            PowerPointTable table, PowerPointTableCell cell, int row, int column) =>
+            ResolveTableCellFillColorForExport(table, cell, row, column, ResolveTableStyleElement(table));
 
         internal static OfficeColor ResolveTableCellFillColorForExport(
-            PowerPointTable table, int row, int column, OfficeXmlNode tableStyle) {
+            PowerPointTable table, PowerPointTableCell cell, int row, int column, OfficeXmlNode tableStyle) {
             OfficeXmlNode colorScheme = ResolveTableColorScheme(table);
             return ResolveTableCellFillColor(table,
-                table.GetCell(row, column), row, column,
+                cell, row, column,
                 tableStyle, colorScheme);
         }
 
         internal static OfficeBorderBox ResolveTableCellBordersForExport(
-            PowerPointTable table, int row, int column) =>
-            ResolveTableCellBordersForExport(table, row, column, ResolveTableStyleElement(table));
+            PowerPointTable table, PowerPointTableCell cell, int row, int column) =>
+            ResolveTableCellBordersForExport(table, cell, row, column, ResolveTableStyleElement(table));
 
         internal static OfficeBorderBox ResolveTableCellBordersForExport(
-            PowerPointTable table, int row, int column, OfficeXmlNode tableStyle) {
+            PowerPointTable table, PowerPointTableCell cell, int row, int column, OfficeXmlNode tableStyle) {
             OfficeXmlNode colorScheme = ResolveTableColorScheme(table);
-            PowerPointTableCell cell = table.GetCell(row, column);
             (int rowSpan, int columnSpan) = cell.Merge;
             return ResolveTableCellBorders(table,
                 cell, row, column, Math.Max(1, rowSpan), Math.Max(1, columnSpan),
@@ -83,11 +82,11 @@ namespace OfficeIMO.PowerPoint {
 
         internal static OfficeColor ResolveTableCellFillColorForBinary(
             PowerPointTable table, int row, int column) =>
-            ResolveTableCellFillColorForExport(table, row, column);
+            ResolveTableCellFillColorForExport(table, table.GetCell(row, column), row, column);
 
         internal static OfficeBorderBox ResolveTableCellBordersForBinary(
             PowerPointTable table, int row, int column) =>
-            ResolveTableCellBordersForExport(table, row, column);
+            ResolveTableCellBordersForExport(table, table.GetCell(row, column), row, column);
 
         private static OfficeBorderBox ResolveTableCellBorders(PowerPointTable table, PowerPointTableCell cell, int row, int column, int rowSpan, int columnSpan, OfficeXmlNode tableStyle, OfficeXmlNode colorScheme) {
             OfficeXmlNode properties = cell.Element.Child(D, "tcPr");

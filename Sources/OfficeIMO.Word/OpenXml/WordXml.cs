@@ -384,7 +384,7 @@ internal static class WordXml {
 
     /// <summary>
     /// Whether an on/off element is on: present without <c>w:val</c>, or with a true value. A missing element is off;
-    /// a value that isn't a valid on/off token throws <see cref="FormatException"/>.
+    /// a value that isn't a valid on/off token is ignored.
     /// </summary>
     internal static bool IsOn(this OfficeXmlNode element) => WordXmlEdits.ReadOnOff(element);
 
@@ -401,10 +401,9 @@ internal static class WordXml {
     internal static bool? OnOff(this OfficeXmlNode element) => element.IsNone ? null : WordXmlEdits.ReadOnOff(element);
 
     /// <summary>
-    /// An on/off attribute value: true, false, or null when missing. A value that isn't a valid on/off token throws
-    /// <see cref="FormatException"/>.
+    /// An on/off attribute value: true, false, or null when missing or not a valid on/off token.
     /// </summary>
-    internal static bool? ParseOnOff(string? value) => OfficeXmlViewValues.ParseOnOffStrict(value);
+    internal static bool? ParseOnOff(string? value) => OfficeXmlViewValues.ParseOnOff(value);
 
     /// <summary>An on/off attribute, or null when it or the element is missing.</summary>
     internal static bool? OnOffAttr(this OfficeXmlNode element, int namespaceId, string localName) =>

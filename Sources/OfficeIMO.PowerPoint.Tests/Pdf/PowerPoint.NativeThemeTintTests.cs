@@ -68,8 +68,8 @@ public sealed class PowerPointNativeThemeTintTests {
         OfficeColor expected = OfficeColor.FromRgb(204, 210, 216);
 
         // Medium Style 2 - Accent 1 uses accent 156082 and tint=40000 for band1H.
-        Assert.Equal(OfficeColor.FromRgb(21, 96, 130), PowerPointSlideImageRenderer.ResolveTableCellFillColorForExport(table, 0, 0));
-        Assert.Equal(expected, PowerPointSlideImageRenderer.ResolveTableCellFillColorForExport(table, 1, 0));
+        Assert.Equal(OfficeColor.FromRgb(21, 96, 130), PowerPointSlideImageRenderer.ResolveTableCellFillColorForExport(table, table.GetCell(0, 0), 0, 0));
+        Assert.Equal(expected, PowerPointSlideImageRenderer.ResolveTableCellFillColorForExport(table, table.GetCell(1, 0), 1, 0));
 
         byte[] reference = File.ReadAllBytes(Path.Combine(folder, "microsoft-powerpoint-16.113.4-tables-charts.pdf"));
         OfficeRasterImage native = OfficeDrawingRasterRenderer.Render(PdfReadDocument.Open(reference).Pages[1].ToDrawing(),

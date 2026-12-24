@@ -33,7 +33,7 @@ internal sealed class EpubChapterResources {
         if (string.IsNullOrWhiteSpace(chapter.Html))
             return HtmlConversionDocument.Parse(CreatePlainTextChapter(chapter, includeChapterTitle), documentOptions, cancellationToken);
         return string.Equals(chapter.MediaType, "application/xhtml+xml", StringComparison.OrdinalIgnoreCase)
-            ? HtmlConversionDocument.ParseXhtml(chapter.Html!, documentOptions, cancellationToken)
+            ? EpubXhtmlNamedEntities.ParseChapter(chapter.Html!, documentOptions, cancellationToken)
             : HtmlConversionDocument.Parse(chapter.Html!, documentOptions, cancellationToken);
     }
 

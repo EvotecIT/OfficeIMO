@@ -55,7 +55,7 @@ public static partial class PowerPointOdpConverterExtensions {
         if (source.LineSpacing is OfficeLineSpacing spacing) {
             if (spacing.Rule == OfficeLineSpacingRule.Multiple && spacing.MultipleValue > 0D) {
                 target.LineSpacing = spacing;
-            } else if (spacing.Rule == OfficeLineSpacingRule.Exact && spacing.Height.HasValue) {
+            } else if (spacing.Rule == OfficeLineSpacingRule.Exact && spacing.Height is { } height && height.ToPoints() <= int.MaxValue / 100D) {
                 target.LineSpacing = spacing;
             } else {
                 unsupportedMeasurements++;

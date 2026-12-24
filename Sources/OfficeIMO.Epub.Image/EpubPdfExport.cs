@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Diagnostics;
 using System.Globalization;
 using OfficeIMO.Html;
@@ -23,7 +24,10 @@ internal static class EpubPdfExport {
     }
 
     private static OfficeConversionReport WriteCore(EpubDocument book, Stream destination, HtmlPdfExportOptions rendering,
-        bool failOnLoss, CancellationToken cancellationToken, bool importedPublication) {
+        bool failOnLoss, CancellationToken cancellationToken, bool importedPublication) =>
+        OfficeInvalidFile.Convert(OfficeLimitOwners.Epub, () => WriteBook(book, destination, rendering, failOnLoss, cancellationToken, importedPublication));
+
+    private static OfficeConversionReport WriteBook(EpubDocument book, Stream destination, HtmlPdfExportOptions rendering, bool failOnLoss, CancellationToken cancellationToken, bool importedPublication) {
         cancellationToken.ThrowIfCancellationRequested();
         if (book.Chapters.Count == 0) throw new InvalidDataException("The EPUB does not contain any chapters to render.");
         var timer = Stopwatch.StartNew();

@@ -41,8 +41,14 @@ namespace OfficeIMO.Word {
         /// Retrieves the image data as a stream without loading the entire image into memory.
         /// </summary>
         /// <returns>A <see cref="Stream"/> for reading the image bytes.</returns>
-        public Stream OpenRead() => ResolveImagePart()?.OpenRead()
-            ?? throw new InvalidOperationException("Image is linked externally and cannot be extracted.");
+        public Stream OpenRead() => ResolveImagePart()?.OpenRead() ?? throw NoContent();
+
+        /// <summary>True when the document holds the picture's data. False for a linked picture, and for one whose part is missing.</summary>
+        internal bool HasContent => ResolveImagePart() != null;
+
+        private InvalidOperationException NoContent() => new(IsExternal
+            ? "Image is linked externally and cannot be extracted."
+            : "The document refers to an image that it does not contain.");
 
         private WordPartView? ResolveImagePart() {
             if (IsExternal) return null;
@@ -74,8 +80,7 @@ namespace OfficeIMO.Word {
         /// Retrieves the image data as a byte array.
         /// </summary>
         /// <returns>Bytes representing the image.</returns>
-        public byte[] ToBytes() => ResolveImagePart()?.ReadBytes()
-            ?? throw new InvalidOperationException("Image is linked externally and cannot be extracted.");
+        public byte[] ToBytes() => ResolveImagePart()?.ReadBytes() ?? throw NoContent();
 
         /// <summary>Gets the size of the embedded image in bytes.</summary>
         /// <exception cref="InvalidOperationException">The image is linked externally.</exception>

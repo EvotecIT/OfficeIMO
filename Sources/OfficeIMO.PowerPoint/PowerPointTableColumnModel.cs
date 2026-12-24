@@ -86,7 +86,7 @@ namespace OfficeIMO.PowerPoint {
             foreach (OfficeXmlNode cell in row.Children(D, "tc")) {
                 if (index-- == 0) return cell;
             }
-            throw new ArgumentOutOfRangeException(nameof(index));
+            throw new InvalidDataException("A table row has fewer cells than the table has columns.");
         }
 
         /// <summary>

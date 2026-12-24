@@ -89,7 +89,7 @@ namespace OfficeIMO.PowerPoint {
             if (value == null) return null;
             bool literal = value.EndsWith("%", StringComparison.Ordinal);
             return double.TryParse(literal ? value.Substring(0, value.Length - 1) : value, System.Globalization.NumberStyles.Float,
-                System.Globalization.CultureInfo.InvariantCulture, out double number) ? number / (literal ? 100D : 100000D) : null;
+                System.Globalization.CultureInfo.InvariantCulture, out double number) && !double.IsInfinity(number) ? number / (literal ? 100D : 100000D) : null;
         }
     }
 }

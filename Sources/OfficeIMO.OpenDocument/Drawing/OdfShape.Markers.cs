@@ -36,6 +36,11 @@ public abstract partial class OdfShape {
     }
     private bool? ReadMarkerCenter(string end) {
         string? value = ReadGraphicProperty(OdfNamespaces.Draw + "marker-" + end + "-center");
+        return OdfBoolean.TryParseXml(value?.Trim(), out bool center) ? center : null;
+    }
+    /// <summary>The setting for a caller that reports an unreadable value instead of ignoring it.</summary>
+    internal bool? ReadDeclaredMarkerCenter(string end) {
+        string? value = ReadGraphicProperty(OdfNamespaces.Draw + "marker-" + end + "-center");
         return value == null ? null : XmlConvert.ToBoolean(value);
     }
     private void WriteMarkerCenter(string end, bool? value) => EnsureGraphicStyle().SetProperty(OdfNamespaces.Style + "graphic-properties",

@@ -66,19 +66,23 @@ namespace OfficeIMO.Excel {
         private void OpenDeferredPackageLocked(ExcelDeferredWorkbook deferred, string? reason) {
             byte[] bytes = _deferredPackageBytes!;
             Stream stream = OfficePackageLoadSource.CreatePackageStream(bytes, OfficeDocumentAccessMode.ReadWrite);
-            ExcelPackage package;
+            ExcelPackage? package = null;
+            ExcelPartRef workbookPart;
             try {
                 package = ExcelPackage.Open(stream, _deferredReadOnly, _loadSettings, ownsSource: true);
+                workbookPart = GetWorkbookPartOrThrow(package);
+                ExcelChartAxisIdGenerator.ReadChartRelationships(workbookPart);
             } catch {
+                // The loaded bytes stay in place, so every later read reports the same damage.
+                package?.Dispose();
                 stream.Dispose();
                 throw;
             }
 
             _deferredPackageBytes = null;
             _packageValue = package;
-            _workBookPartValue = GetWorkbookPartOrThrow(package);
+            _workBookPartValue = workbookPart;
             _packageCopyOnWriteStream = stream as OfficeCopyOnWriteStream;
-            ExcelChartAxisIdGenerator.ReadChartRelationships(_workBookPartValue);
             // Binding hides each sheet's workbook entry, so the changes recorded there move to the sheets that replay them.
             lock (_deferredEditsGate) {
                 // Recording checks this under the same gate, so no change lands in an entry after it moves.

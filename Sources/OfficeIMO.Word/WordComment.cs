@@ -81,6 +81,7 @@ namespace OfficeIMO.Word {
             }
             set {
                 List<WordParagraph> paragraphs = ReadParagraphs();
+                if (paragraphs.Count == 0) throw new InvalidOperationException("The comment has no paragraph to hold the text.");
                 paragraphs[paragraphs.Count > 1 ? 1 : 0].Text = value ?? string.Empty;
             }
         }

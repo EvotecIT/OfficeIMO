@@ -1,4 +1,5 @@
 using AngleSharp.Dom;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Html;
 using System.Globalization;
 using System.Net;
@@ -24,7 +25,7 @@ internal sealed partial class EpubSemanticHtml {
     private long _remainingAssetCharacters = MaxCharacters;
 
     internal static OfficeConversionResult<string> Convert(EpubDocument book, HtmlLoadOptions parseOptions, CancellationToken token) =>
-        new EpubSemanticHtml().Project(book, parseOptions, token);
+        OfficeInvalidFile.Convert(OfficeLimitOwners.Epub, () => new EpubSemanticHtml().Project(book, parseOptions, token));
 
     private OfficeConversionResult<string> Project(EpubDocument book, HtmlLoadOptions parseOptions, CancellationToken token) {
         if (book.Chapters.Count == 0) throw new InvalidDataException("The EPUB has no readable chapters.");
@@ -106,7 +107,7 @@ internal sealed partial class EpubSemanticHtml {
             html = "<p>" + WebUtility.HtmlEncode(source.Text) + "</p>";
         }
         var document = source.MediaType == "application/xhtml+xml" && source.Html == html
-            ? HtmlConversionDocument.ParseXhtml(html!, parseOptions, token)
+            ? EpubXhtmlNamedEntities.ParseChapter(html!, parseOptions, token)
             : HtmlConversionDocument.Parse(html!, parseOptions, token);
         var dom = document.CreateSourceDocumentForConversion(token);
         if (dom.QuerySelector("link[rel~=stylesheet], style, [style]") != null)

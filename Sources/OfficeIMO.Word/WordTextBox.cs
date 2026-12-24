@@ -202,14 +202,14 @@ public sealed partial class WordTextBox : WordElement {
     private int? ReadRelativeSize(bool horizontal) {
         OfficeXmlNode size = RelativeSize(horizontal);
         OfficeXmlNode percentage = size.Elements(WordXml.Wp14, horizontal ? "pctWidth" : "pctHeight").FirstOrDefault();
-        return percentage.IsNone ? null : int.Parse(percentage.InnerText, CultureInfo.CurrentCulture) / 1000;
+        return percentage.IsNone ? null : WordXml.ParseInt32(percentage.InnerText) / 1000;
     }
 
     private void WriteRelativeSize(int? value, bool horizontal) {
         if (!value.HasValue || AnchorNode.IsNone) return;
         OfficeXmlNode size = EditRelativeSize(horizontal);
         OfficeXmlNode percentage = EditPercentage(size, horizontal);
-        percentage.SetInnerText((value.Value * 1000).ToString(CultureInfo.CurrentCulture));
+        percentage.SetInnerText((value.Value * 1000).ToString(CultureInfo.InvariantCulture));
         MarkChanged();
     }
 

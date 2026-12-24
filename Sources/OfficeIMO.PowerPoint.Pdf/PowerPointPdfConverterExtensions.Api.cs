@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using System.Globalization;
 using OfficeIMO.Drawing;
 using PdfCore = OfficeIMO.Pdf;
@@ -80,7 +81,10 @@ public static partial class PowerPointPdfConverterExtensions {
 
     /// <summary>Converts with options already copied and validated by <see cref="PowerPointPdfExportOptions.CreateEffective"/>.</summary>
     private static PdfCore.PdfDocumentConversionResult ConvertEffective(PptCore.PowerPointDocument presentation,
-        PowerPointPdfExportOptions operation, CancellationToken cancellationToken) {
+        PowerPointPdfExportOptions operation, CancellationToken cancellationToken) =>
+        OfficeInvalidFile.Convert(OfficeLimitOwners.PowerPoint, () => ConvertEffectiveCore(presentation, operation, cancellationToken));
+
+    private static PdfCore.PdfDocumentConversionResult ConvertEffectiveCore(PptCore.PowerPointDocument presentation, PowerPointPdfExportOptions operation, CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         ArgumentNullException.ThrowIfNull(presentation);
         operation.CancellationToken = cancellationToken;

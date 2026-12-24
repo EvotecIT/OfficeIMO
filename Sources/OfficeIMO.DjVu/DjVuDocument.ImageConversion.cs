@@ -46,6 +46,6 @@ public static class DjVuDocumentImageConversionExtensions {
         ArgumentNullException.ThrowIfNull(document);
         // Pages only read the loaded document while they render, so the adapter may render them concurrently.
         return OfficeImageExportAdapter.CreateOperation(document.Pages, options ?? new DjVuImageExportOptions(), (page, number, effective, token) =>
-            page.ToImageCore(effective, token).WithIdentity("Page " + number, "DjVu"));
+            OfficeInvalidFile.Convert(OfficeLimitOwners.DjVu, () => page.ToImageCore(effective, token)).WithIdentity("Page " + number, "DjVu"));
     }
 }

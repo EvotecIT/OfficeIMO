@@ -143,7 +143,7 @@ internal static partial class OfficeArchiveSafety {
     private static long ValidateEntryPayloadAt(Stream source, ZipCentralDirectoryRecord record, bool encrypted, out byte[] localExtra,
         out long localEnd, bool requireZeroLocalCrc, long? nextRecordOffset, bool allowZstandard, bool allowBZip2, bool allowDeflate64,
         bool allowLzma, bool allowXz, bool allowLegacy = false, bool allowPpmd = false) {
-        if (!encrypted && !HasSupportedZipFlags(record.Flags, record.CompressionMethod, allowZstandard, allowBZip2, allowDeflate64, allowLzma, allowXz, allowLegacy, allowPpmd))
+        if (!encrypted && !HasSupportedZipFlags(record.SupportFlags, record.CompressionMethod, allowZstandard, allowBZip2, allowDeflate64, allowLzma, allowXz, allowLegacy, allowPpmd))
             throw new InvalidDataException("ZIP entry uses unsupported compression flags.");
         long offset = record.LocalHeaderOffset;
         long bound = Math.Min(nextRecordOffset ?? record.PayloadUpperBound, record.PayloadUpperBound);

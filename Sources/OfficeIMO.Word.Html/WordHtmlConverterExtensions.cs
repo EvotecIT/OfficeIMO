@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Html;
 
 namespace OfficeIMO.Word.Html {
@@ -13,7 +14,10 @@ namespace OfficeIMO.Word.Html {
 
         /// <summary>Converts the document to HTML with the shared structured result contract.</summary>
         internal static HtmlTextConversionResult ConvertToHtmlWithEvidence(this WordDocument document, WordHtmlExportOptions? options = null,
-            System.Threading.CancellationToken cancellationToken = default) {
+            System.Threading.CancellationToken cancellationToken = default) =>
+            OfficeInvalidFile.Convert(OfficeLimitOwners.Word, () => ConvertToHtmlWithEvidenceCore(document, options, cancellationToken));
+
+        private static HtmlTextConversionResult ConvertToHtmlWithEvidenceCore(WordDocument document, WordHtmlExportOptions? options, System.Threading.CancellationToken cancellationToken) {
             System.ArgumentNullException.ThrowIfNull(document);
             WordHtmlExportOptions resolved = WordHtmlExportOptions.CreateEffective(options);
             var converter = new WordToHtmlConverter();

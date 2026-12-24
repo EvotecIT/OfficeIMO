@@ -68,7 +68,9 @@ internal static class OfficeXmlViewValues {
         }
         // Spellings XML Schema does not use, such as "Infinity", are not doubles there.
         if (text.IndexOf('I') >= 0 || text.IndexOf('N') >= 0 || text.IndexOf('n') >= 0) return null;
-        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed) ? parsed : null;
+        return double.TryParse(text, NumberStyles.Float, CultureInfo.InvariantCulture, out double parsed)
+            // A number too large for a double parses as infinity on .NET Core and fails on .NET Framework.
+            && !double.IsInfinity(parsed) ? parsed : null;
     }
 
     internal static string? Format(bool? value) => value.HasValue ? value.Value ? "1" : "0" : null;

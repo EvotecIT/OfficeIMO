@@ -353,7 +353,7 @@ namespace OfficeIMO.PowerPoint {
 
         // Line spacing stored as a multiple of the line height (a:spcPct).
         internal double? LineSpacingMultiple {
-            get => FromSpacingPercent(SpacingValue("lnSpc", "spcPct"));
+            get => FromSpacingPercent(SpacingValue("lnSpc", "spcPct")) is >= 0D and var multiple ? multiple : null;
             set => SetSpacing("lnSpc", "spcPct", value == null ? null : ToSpacingPercent(value.Value));
         }
 

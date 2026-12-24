@@ -38,7 +38,7 @@ public sealed class OdtListItem {
 
     /// <summary>Number this item shows in an ordered list, restarting the count; null continues the list's count.</summary>
     public long? StartValue {
-        get => _element.Attribute(OdfNamespaces.Text + "start-value") is XAttribute attribute ? long.Parse(attribute.Value, CultureInfo.InvariantCulture) : null;
+        get => long.TryParse((string?)_element.Attribute(OdfNamespaces.Text + "start-value"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long start) && start >= 0 ? start : null;
         set {
             if (value < 0) throw new ArgumentOutOfRangeException(nameof(value));
             _element.SetAttributeValue(OdfNamespaces.Text + "start-value", value?.ToString(CultureInfo.InvariantCulture));

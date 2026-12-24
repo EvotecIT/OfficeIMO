@@ -310,7 +310,7 @@ namespace OfficeIMO.Excel.OpenXml {
         /// <summary>The internal target of a required relationship.</summary>
         internal ExcelPartRef GetRequiredPartById(string id) {
             ExcelPartRef part = GetPartById(id);
-            return part.Exists ? part : throw new ArgumentOutOfRangeException(nameof(id), id, "The part has no related part with this relationship id.");
+            return part.Exists ? part : throw new InvalidDataException("The workbook refers to a part that it does not contain (relationship '" + id + "').");
         }
 
         /// <summary>The relationship id under which this part relates to <paramref name="child"/>, or null.</summary>
@@ -660,7 +660,7 @@ namespace OfficeIMO.Excel.OpenXml {
         /// <summary>The chart part a relationship id targets. Throws when the id is unknown or targets another kind of part.</summary>
         internal ExcelPartRef GetChartPartById(string id) {
             ExcelPartRef part = GetRequiredPartById(id);
-            return part.Kind == ExcelPartKind.Chart ? part : throw new InvalidCastException("The relationship '" + id + "' does not target a chart part.");
+            return part.Kind == ExcelPartKind.Chart ? part : throw new InvalidDataException("The relationship '" + id + "' does not target a chart part.");
         }
 
         /// <summary>The styles part of the workbook, or none.</summary>

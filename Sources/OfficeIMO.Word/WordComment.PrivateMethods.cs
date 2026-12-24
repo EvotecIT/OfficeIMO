@@ -29,7 +29,6 @@ namespace OfficeIMO.Word {
                 if (runs.Count > 0) paragraphs.AddRange(runs);
                 else paragraphs.Add(paragraph);
             }
-            if (paragraphs.Count == 0) throw new InvalidOperationException("A comment must contain at least one paragraph.");
             return paragraphs;
         }
 

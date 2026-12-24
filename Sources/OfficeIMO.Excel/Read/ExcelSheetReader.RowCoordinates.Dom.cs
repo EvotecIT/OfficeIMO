@@ -26,7 +26,6 @@ namespace OfficeIMO.Excel {
         private static uint? ReadDomUnsignedAttribute(OfficeXmlNode node, string name) {
             string? value = node.Attribute(name);
             if (value == null) return null;
-            if (value.Length == 0) throw new InvalidOperationException("Nullable object must have a value.");
             return uint.Parse(value, NumberStyles.Integer, CultureInfo.InvariantCulture);
         }
 
