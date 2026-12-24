@@ -7,6 +7,8 @@ namespace OfficeIMO.Tests.Pdf;
 
 public sealed class PdfLetterSpacedSearchTests {
     private const string WrittenSpaces = "BT /F1 12 Tf 72 700 Td (S E C R E T) Tj ET\n";
+    // The clip ends inside the last letter.
+    private const string Clipped = "q 60 680 74 40 re W n " + WrittenSpaces + "Q\n";
     private const string PlacedByAdjustment = "BT /F1 12 Tf 72 700 Td [(S) -450 (E) -450 (C) -450 (R) -450 (E) -450 (T)] TJ ET\n";
     private const string PublicLine = "BT /F1 12 Tf 72 600 Td (Public summary) Tj ET\n";
 
@@ -94,6 +96,8 @@ public sealed class PdfLetterSpacedSearchTests {
     [InlineData(PlacedByAdjustment, PdfRedactionTextSelection.MatchedGlyphs)]
     [InlineData(null, PdfRedactionTextSelection.LogicalBlocks)]
     [InlineData(null, PdfRedactionTextSelection.MatchedGlyphs)]
+    [InlineData(Clipped, PdfRedactionTextSelection.LogicalBlocks)]
+    [InlineData(Clipped, PdfRedactionTextSelection.MatchedGlyphs)]
     public void RedactionSearchRemovesLetterSpacedWords(string? content, PdfRedactionTextSelection selection) {
         PdfDocument document = PdfDocument.Load(BuildPdf((content ?? PlaceLetters("SECRET", 72, 700, 6)) + PublicLine));
 
@@ -128,10 +132,14 @@ public sealed class PdfLetterSpacedSearchTests {
     }
 
     [Theory]
-    [InlineData(PdfRedactionTextSelection.LogicalBlocks)]
-    [InlineData(PdfRedactionTextSelection.MatchedGlyphs)]
-    public void RedactionReportsLetterSpacedWordsThatARegularExpressionMisses(PdfRedactionTextSelection selection) {
-        PdfDocument document = PdfDocument.Load(BuildPdf(WrittenSpaces + PublicLine));
+    [InlineData(WrittenSpaces, PdfRedactionTextSelection.LogicalBlocks)]
+    [InlineData(WrittenSpaces, PdfRedactionTextSelection.MatchedGlyphs)]
+    [InlineData(Clipped, PdfRedactionTextSelection.LogicalBlocks)]
+    [InlineData(Clipped, PdfRedactionTextSelection.MatchedGlyphs)]
+    [InlineData("/OC /Hidden BDC " + WrittenSpaces + "EMC\n", PdfRedactionTextSelection.LogicalBlocks)]
+    [InlineData("/OC /Hidden BDC " + WrittenSpaces + "EMC\n", PdfRedactionTextSelection.MatchedGlyphs)]
+    public void RedactionReportsLetterSpacedWordsThatARegularExpressionMisses(string content, PdfRedactionTextSelection selection) {
+        PdfDocument document = PdfDocument.Load(BuildPdf(content + PublicLine));
         PdfRedactionPlan Search(string pattern) =>
             document.Redactions.Search(new PdfRedactionSearchOptions { TextSelection = selection }.AddRegex(pattern));
 
@@ -163,10 +171,11 @@ public sealed class PdfLetterSpacedSearchTests {
 
     private static byte[] BuildPdf(string content) => Encoding.ASCII.GetBytes(string.Join("\n",
         "%PDF-1.4",
-        "1 0 obj", "<< /Type /Catalog /Pages 2 0 R >>", "endobj",
+        "1 0 obj", "<< /Type /Catalog /Pages 2 0 R /OCProperties << /OCGs [6 0 R] /D << /OFF [6 0 R] >> >> >>", "endobj",
         "2 0 obj", "<< /Type /Pages /Kids [3 0 R] /Count 1 >>", "endobj",
-        "3 0 obj", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>", "endobj",
+        "3 0 obj", "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 5 0 R >> /Properties << /Hidden 6 0 R >> >> /Contents 4 0 R >>", "endobj",
         "4 0 obj", "<< /Length " + content.Length.ToString(CultureInfo.InvariantCulture) + " >>", "stream", content + "endstream", "endobj",
         "5 0 obj", "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>", "endobj",
-        "trailer", "<< /Root 1 0 R /Size 6 >>", "%%EOF"));
+        "6 0 obj", "<< /Type /OCG /Name (Hidden) >>", "endobj",
+        "trailer", "<< /Root 1 0 R /Size 7 >>", "%%EOF"));
 }

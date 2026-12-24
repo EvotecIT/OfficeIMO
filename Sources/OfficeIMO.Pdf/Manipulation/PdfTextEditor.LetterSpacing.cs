@@ -12,17 +12,15 @@ internal static partial class PdfTextEditor {
     /// Block candidates for letter-spaced matches. The glyph text keeps repeated spaces, so its letters have measured
     /// positions. A match without them is marked with everything its source text covers rather than an estimated part.
     /// </summary>
-    internal static IReadOnlyList<PdfRedactionBlockCandidate> FindLetterSpacedBlockCandidates(byte[] pdf, string literal, PdfTextSearchOptions options,
+    internal static IReadOnlyList<PdfRedactionBlockCandidate> FindLetterSpacedBlockCandidates(byte[] pdf, string literal, bool matchCase, int[] pages,
         PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget, CancellationToken cancellationToken) {
         var candidates = new List<PdfRedactionBlockCandidate>();
-        Dictionary<int, TextSearchHit[]> logical = Find(includeUnsafeSpans: false, options);
-        if (logical.Count == 0) return candidates;
-        Dictionary<int, TextSearchHit[]> glyphs = Find(includeUnsafeSpans: true, new PdfTextSearchOptions {
-            MatchCase = options.MatchCase, IncludeTextRenderingMode3 = true, PageSelector = OfficePageSelector.From(logical.Keys.ToArray())
-        });
-        foreach (KeyValuePair<int, TextSearchHit[]> page in logical) {
-            TextSearchHit[] measured = glyphs.TryGetValue(page.Key, out TextSearchHit[]? found) ? found : Array.Empty<TextSearchHit>();
-            foreach (TextSearchHit hit in measured.Length >= page.Value.Length ? measured : measured.Concat(page.Value)) {
+        Dictionary<int, TextSearchHit[]> logical = ByPage(FindHits(pdf, literal, SpacedTextOptions(matchCase, pages), readOptions, budget, cancellationToken: cancellationToken));
+        Dictionary<int, TextSearchHit[]> glyphs = ByPage(FindGlyphHits(pdf, literal, null, matchCase, pages, readOptions, budget, cancellationToken));
+        foreach (int pageNumber in logical.Keys.Union(glyphs.Keys).OrderBy(static page => page)) {
+            TextSearchHit[] read = logical.TryGetValue(pageNumber, out TextSearchHit[]? found) ? found : Array.Empty<TextSearchHit>();
+            TextSearchHit[] measured = glyphs.TryGetValue(pageNumber, out found) ? found : Array.Empty<TextSearchHit>();
+            foreach (TextSearchHit hit in measured.Length >= read.Length ? measured : measured.Concat(read)) {
                 foreach (PdfTextSpan[] line in hit.Lines) {
                     TextSourceSegment[] segments = hit.Segments.Where(segment => line.Contains(segment.Span)).ToArray();
                     PdfTextSpanBounds[] bounds = segments.Select(static segment => {
@@ -30,18 +28,34 @@ internal static partial class PdfTextEditor {
                         SpanBounds slice = SliceBounds(segment.Span, segment.Start, segment.Length);
                         return new PdfTextSpanBounds(slice.X, slice.Y, slice.X + slice.Width, slice.Y + slice.Height);
                     }).ToArray();
-                    candidates.Add(new PdfRedactionBlockCandidate(page.Key, new PdfTextSpanBounds(bounds.Min(static value => value.Left), bounds.Min(static value => value.Bottom),
+                    candidates.Add(new PdfRedactionBlockCandidate(pageNumber, new PdfTextSpanBounds(bounds.Min(static value => value.Left), bounds.Min(static value => value.Bottom),
                         bounds.Max(static value => value.Right), bounds.Max(static value => value.Top)), "literal:" + literal, line));
                 }
             }
         }
         return candidates;
 
-        Dictionary<int, TextSearchHit[]> Find(bool includeUnsafeSpans, PdfTextSearchOptions searchOptions) =>
-            FindHits(pdf, literal, searchOptions, readOptions, budget, includeUnsafeSpans: includeUnsafeSpans, cancellationToken: cancellationToken)
-                .Where(static hit => hit.IsLetterSpaced).GroupBy(static hit => hit.PageNumber)
+        static Dictionary<int, TextSearchHit[]> ByPage(IReadOnlyList<TextSearchHit> hits) =>
+            hits.Where(static hit => hit.IsLetterSpaced).GroupBy(static hit => hit.PageNumber)
                 .ToDictionary(static group => group.Key, static group => group.ToArray());
     }
+
+    /// <summary>
+    /// Searches the glyph text, which includes clipped text. A page with text that has no readable mapping is searched
+    /// in its logical text instead, so letter spacing alone doesn't make it fail.
+    /// </summary>
+    private static IReadOnlyList<TextSearchHit> FindGlyphHits(byte[] pdf, string text, Func<TextSearchUnit, IEnumerable<TextSearchRange>>? findRanges,
+        bool matchCase, int[] pages, PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget, CancellationToken cancellationToken) {
+        try {
+            return FindHits(pdf, text, SpacedTextOptions(matchCase, pages), readOptions, budget, findRanges, includeUnsafeSpans: true, cancellationToken: cancellationToken);
+        } catch (PdfUnsupportedTextMappingException) {
+            if (pages.Length > 1) return pages.SelectMany(page => FindGlyphHits(pdf, text, findRanges, matchCase, new[] { page }, readOptions, budget, cancellationToken)).ToArray();
+            return FindHits(pdf, text, SpacedTextOptions(matchCase, pages), readOptions, budget, findRanges, cancellationToken: cancellationToken);
+        }
+    }
+
+    private static PdfTextSearchOptions SpacedTextOptions(bool matchCase, int[] pages) =>
+        new() { MatchCase = matchCase, IncludeTextRenderingMode3 = true, PageSelector = OfficePageSelector.From(pages) };
 
     /// <summary>
     /// Regular expressions and entity searches read a letter-spaced word as separate letters. This names the pages where
@@ -51,16 +65,21 @@ internal static partial class PdfTextEditor {
         System.Text.RegularExpressions.Regex[] expressions, PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget) {
         if (expressions.Length == 0 && search.EntitySearch is null) return Array.Empty<PdfDiagnosticFinding>();
         int[] pages = Enumerable.Range(1, document.Pages.Count)
-            .Where(page => search.SearchedPages.Count == 0 || search.SearchedPages.Contains(page))
-            .Where(page => HasLetterSpacedWords(document.Pages[page - 1].GetTextSpans(search.CancellationToken))).ToArray();
-        if (pages.Length == 0) return Array.Empty<PdfDiagnosticFinding>();
-        var options = new PdfTextSearchOptions { IncludeTextRenderingMode3 = true, PageSelector = OfficePageSelector.From(pages) };
-        return FindHits(pdf, string.Empty, options, readOptions, budget, unit => unit.FindMissedLetterSpacing(Match).Take(1),
-                cancellationToken: search.CancellationToken)
-            .Select(static hit => hit.PageNumber).Distinct()
+            .Where(page => search.SearchedPages.Count == 0 || search.SearchedPages.Contains(page)).ToArray();
+        int[] spacedPages = pages.Where(page => HasLetterSpacedWords(document.Pages[page - 1].GetTextSpans(search.CancellationToken))).ToArray();
+        var hits = new List<TextSearchHit>();
+        if (spacedPages.Length > 0) hits.AddRange(FindGlyphHits(pdf, string.Empty, FindMissed, matchCase: false, spacedPages, readOptions, budget, search.CancellationToken));
+        // Hidden layers are searched on their own, so their text cannot interleave with the visible lines.
+        if (HasOptionalContent(pdf, readOptions, search.CancellationToken)) {
+            hits.AddRange(FindHits(pdf, string.Empty, SpacedTextOptions(matchCase: false, pages), readOptions, budget, FindMissed, includeUnsafeSpans: true,
+                hiddenOptionalContentOnly: true, cancellationToken: search.CancellationToken));
+        }
+        return hits.Select(static hit => hit.PageNumber).Distinct().OrderBy(static page => page)
             .Select(static page => new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Warning, "redaction-search-letter-spaced-text",
                 "This page has a letter-spaced word that a regular expression or entity search would match if its letters were joined. " +
                 "It isn't included. Search for the word as literal text, or draw the area by hand.", pageNumber: page)).ToArray();
+
+        IEnumerable<TextSearchRange> FindMissed(TextSearchUnit unit) => unit.FindMissedLetterSpacing(Match).Take(1);
 
         IEnumerable<(int Start, int Length)> Match(string text) {
             foreach (System.Text.RegularExpressions.Regex expression in expressions) {

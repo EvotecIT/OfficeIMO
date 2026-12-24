@@ -115,9 +115,8 @@ internal static partial class PdfRedactionPlanner {
             }
         }
         if (letterSpacedPages.Count > 0) {
-            var spacedOptions = new PdfTextSearchOptions { MatchCase = search.MatchCase, IncludeTextRenderingMode3 = true, PageSelector = OfficePageSelector.From(letterSpacedPages.ToArray()) };
             foreach (string literal in search.LiteralText) {
-                foreach (PdfRedactionBlockCandidate spaced in PdfTextEditor.FindLetterSpacedBlockCandidates(pdf, literal, spacedOptions, readOptions, workBudget, search.CancellationToken)) AddBlock(spaced);
+                foreach (PdfRedactionBlockCandidate spaced in PdfTextEditor.FindLetterSpacedBlockCandidates(pdf, literal, search.MatchCase, letterSpacedPages.ToArray(), readOptions, workBudget, search.CancellationToken)) AddBlock(spaced);
             }
         }
         foreach (PdfRedactionBlockCandidate hidden in PdfTextEditor.FindHiddenLayerBlockCandidates(pdf, search, expressions, readOptions, workBudget)) AddBlock(hidden);
