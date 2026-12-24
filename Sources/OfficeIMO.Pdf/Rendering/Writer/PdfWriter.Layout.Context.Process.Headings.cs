@@ -81,7 +81,7 @@ internal static partial class PdfWriter {
             }
 
             double fitNeeded = spacingBefore + MeasureRichLinesFrameFitHeight(lines, lineHeights, leading, lineGaps) + spacingAfter;
-            if (y < frameStart - 0.001 && y - fitNeeded < FootnoteBodyBottom) {
+            if (headingStyle?.LinePagination == null && y < frameStart - 0.001 && y - fitNeeded < FootnoteBodyBottom) {
                 NewHeadingFrame();
                 spacingBefore = headingStyle?.ApplySpacingBeforeAtTop == true ? headingStyle.SpacingBefore.GetValueOrDefault().ToPoints() : 0D;
                 needed = spacingBefore + textHeight + spacingAfter;
@@ -127,6 +127,10 @@ internal static partial class PdfWriter {
                             preserve => NewHeadingFrame(preserve))) continue;
                         throw new ArgumentException("Heading line height exceeds the available page content height.");
                     }
+                    NewHeadingFrame();
+                    continue;
+                }
+                if (TryApplyWidowControl(headingStyle?.LinePagination, lines.Count, lineIndex, ref take, ref heightSum, lineHeights, y < frameStart - 0.001)) {
                     NewHeadingFrame();
                     continue;
                 }

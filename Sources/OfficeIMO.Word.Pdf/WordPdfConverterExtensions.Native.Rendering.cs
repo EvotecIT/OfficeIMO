@@ -1386,6 +1386,7 @@ namespace OfficeIMO.Word.Pdf {
             if (hanging > 0.001D && !IgnoresNativeNumberingIndentStop(paragraph))
                 style.AddTabStop(new PdfCore.PdfTabStop(global::OfficeIMO.OfficeLength.Points(hanging)));
             style.KeepWithNext = paragraphStyle.KeepWithNext;
+            if (!paragraphStyle.KeepTogether) style.LinePagination = paragraphStyle;
             foreach (string family in ResolveNativeParagraphStyleFontFamilies(paragraph._document, paragraph.StyleId)) {
                 if (nativeFontMap.TryGetNamedFontFamily(family, out string? registeredHeadingFamily)) {
                     style.FontFamily = registeredHeadingFamily;
