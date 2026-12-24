@@ -9,7 +9,8 @@ extension DocumentSession {
         case .signWithCertificate: canSignWithCertificate
         case .verifySignatures, .compress, .standard, .health: canCheck
         case .compare: canCompare
-        case .exportPDF: canExportDocument
+        // A document that denies copying says so when the export is asked for.
+        case .exportPDF: isReady
         case .makeSearchable: canMakeSearchable
         // The page list itself says which changes a document allows.
         case .organize: isReady
@@ -34,7 +35,8 @@ extension DocumentSession {
             if let signature = SignatureStore.shared.signatures.last { beginSigning(with: signature) } else { isCreatingSignature = true }
         case .signWithCertificate: securitySheet = .sign
         case .verifySignatures: structureSheet = .signatures
-        case .exportPDF: structureSheet = .export
+        case .exportPDF:
+            if canCopyContent { structureSheet = .export } else { explainDeniedCopying(String(localized: tool.title)) }
         case .makeSearchable: makeSearchable()
         case .compress: structureSheet = .compress
         case .organize: task = .pages
