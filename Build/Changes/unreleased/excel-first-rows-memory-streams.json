@@ -1,6 +1,6 @@
 {
   "kind": "performance",
-  "pr": 0,
+  "pr": 4745,
   "packages": ["OfficeIMO.Excel"],
   "description": "`ExcelDocument.OpenReader` returns the first row of an XLSX worksheet of 1 MB or more in about half the time, which makes worksheets of 10,000 to 50,000 rows 10 to 20 percent faster to read. Saving a workbook to a new `MemoryStream` allocates about a quarter less memory from a few thousand rows, because the stream receives the finished file at its final size."
 }
