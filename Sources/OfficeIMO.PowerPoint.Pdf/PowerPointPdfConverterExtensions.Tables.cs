@@ -269,7 +269,7 @@ public static partial class PowerPointPdfConverterExtensions {
         var fills = new Dictionary<(int Row, int Column), global::OfficeIMO.OfficeColor>();
         ForEachTableAnchorCell(table, (row, column, cell) => {
             if (includePresentationTableStyle) {
-                OfficeColor fill = PptCore.PowerPointSlideImageRenderer.ResolveTableCellFillColorForExport(table, row, column);
+                OfficeColor fill = PptCore.PowerPointSlideImageRenderer.ResolveTableCellFillColorForExport(table, cell, row, column);
                 if (fill.A > 0) {
                     fills[(row, column)] = fill;
                 }
@@ -278,7 +278,7 @@ public static partial class PowerPointPdfConverterExtensions {
             }
 
             if (cell.Element.Child(DrawingNamespace, "tcPr").Child(DrawingNamespace, "solidFill").Exists) {
-                OfficeColor fill = PptCore.PowerPointSlideImageRenderer.ResolveTableCellFillColorForExport(table, row, column);
+                OfficeColor fill = PptCore.PowerPointSlideImageRenderer.ResolveTableCellFillColorForExport(table, cell, row, column);
                 if (fill.A > 0) fills[(row, column)] = fill;
             }
         });
@@ -333,13 +333,13 @@ public static partial class PowerPointPdfConverterExtensions {
         var borders = new Dictionary<(int Row, int Column), PdfCore.PdfCellBorder>();
         ForEachTableAnchorCell(table, (row, column, cell) => {
             if (includePresentationTableStyle) {
-                OfficeBorderBox border = PptCore.PowerPointSlideImageRenderer.ResolveTableCellBordersForExport(table, row, column);
+                OfficeBorderBox border = PptCore.PowerPointSlideImageRenderer.ResolveTableCellBordersForExport(table, cell, row, column);
                 borders[(row, column)] = CreatePdfTableCellBorder(border);
                 return;
             }
 
             OfficeColor? directBorder = cell.Element.Child(DrawingNamespace, "tcPr").Child(DrawingNamespace, "lnL").Child(DrawingNamespace, "solidFill").Exists
-                ? PptCore.PowerPointSlideImageRenderer.ResolveTableCellBordersForExport(table, row, column).Left?.Color
+                ? PptCore.PowerPointSlideImageRenderer.ResolveTableCellBordersForExport(table, cell, row, column).Left?.Color
                 : null;
             if (directBorder.HasValue && directBorder.Value.A > 0) {
                 borders[(row, column)] = new PdfCore.PdfCellBorder {

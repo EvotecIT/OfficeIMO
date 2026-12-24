@@ -3,7 +3,6 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Epub;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Csv;
-using OfficeIMO.Excel.OpenDocument;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
@@ -98,12 +97,31 @@ public sealed class OfficeConverterDamagedInputTests {
     }
 
     [Fact]
+    public async Task ShortTableRowKeepsTextAfterASpanWithoutPlaceholders() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointTable table = deck.AddSlide().AddTable(1, 3);
+        table.GetCell(0, 0).Text = "Wide";
+        table.GetCell(0, 1).Text = "Next";
+        byte[] input = Edit(deck.ToBytes(), "ppt/slides/slide1.xml", xml => {
+            int start = xml.LastIndexOf("<a:tc>", StringComparison.Ordinal);
+            xml = xml.Remove(start, xml.LastIndexOf("</a:tc>", StringComparison.Ordinal) + "</a:tc>".Length - start);
+            return xml.Insert(xml.IndexOf("<a:tc>", StringComparison.Ordinal) + "<a:tc".Length, " gridSpan=\"2\"");
+        });
+
+        using PdfDocument pdf = PdfDocument.Load(await ConvertToPdfAsync(input, ".pptx"));
+        Assert.Contains("Next", pdf.ExtractText(), StringComparison.Ordinal);
+        using PowerPointDocument damaged = PowerPointDocument.Load(new MemoryStream(input));
+        using OdpDocument odp = damaged.ToOdp();
+        Assert.Equal("Next", odp.Slides[0].Shapes.OfType<OdpTable>().Single().Cell(0, 2).Text);
+    }
+
+    [Fact]
     public void WorkbookSheetWithoutANameIsAnInvalidFile() {
         byte[] input = Edit(Author(".xlsx"), "xl/workbook.xml", xml => xml.Replace("name=\"Data\"", "name=\"\"", StringComparison.Ordinal));
 
         Assert.Throws<OfficeInvalidFileException>(() => {
             using ExcelDocument workbook = ExcelDocument.Load(new MemoryStream(input));
-            using OdsDocument ods = workbook.ToOds();
+            _ = workbook.Sheets.Count;
         });
     }
 
@@ -120,15 +138,17 @@ public sealed class OfficeConverterDamagedInputTests {
         Assert.Contains("Kept text", pdf.ExtractText(), StringComparison.Ordinal);
     }
 
-    [Fact]
-    public void UnreadableGridWidthKeepsItsColumn() {
+    [Theory]
+    [InlineData("w:w=\"bad\"")]
+    [InlineData("")]
+    public void UnreadableGridWidthKeepsItsColumn(string width) {
         using WordDocument source = WordDocument.Create();
         source.AddTable(1, 3).GridColumnWidths = new[] { OfficeLength.Points(50), OfficeLength.Points(60), OfficeLength.Points(150) };
-        byte[] input = Edit(source.ToBytes(), "word/document.xml", xml => xml.Replace("w:w=\"1200\"", "w:w=\"bad\"", StringComparison.Ordinal));
+        byte[] input = Edit(source.ToBytes(), "word/document.xml", xml => xml.Replace("w:w=\"1200\"", width, StringComparison.Ordinal));
 
         using WordDocument damaged = WordDocument.Load(new MemoryStream(input));
 
-        Assert.Equal(new[] { 50D, 0D, 150D }, damaged.Tables[0].GridColumnWidths.Select(width => width.ToPoints()));
+        Assert.Equal(new[] { 50D, 0D, 150D }, damaged.Tables[0].GridColumnWidths.Select(length => length.ToPoints()));
     }
 
     [Fact]

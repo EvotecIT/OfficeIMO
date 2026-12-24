@@ -242,7 +242,7 @@ namespace OfficeIMO.Excel {
                         continue;
                     }
                     if (reader.Depth != 3 || !inSheets || !reader.IsElement(OfficeXmlNamespaces.SpreadsheetML, "sheet")) continue;
-                    if (!reader.TryGetAttribute(OfficeXmlNamespaces.None, "name", out string name)
+                    if (!reader.TryGetAttribute(OfficeXmlNamespaces.None, "name", out string name) || name.Length == 0
                         || !reader.TryGetAttribute(OfficeXmlNamespaces.None, "sheetId", out string sheetIdText)
                         || !uint.TryParse(sheetIdText, System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out uint sheetId)
                         || !reader.TryGetAttribute(OfficeXmlNamespaces.Relationships, "id", out string id)) {

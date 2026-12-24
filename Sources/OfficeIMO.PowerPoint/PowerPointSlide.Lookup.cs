@@ -75,10 +75,8 @@ namespace OfficeIMO.PowerPoint {
 
             if (options is not PowerPointTextSearchOptions { IncludeTables: false }) {
                 foreach (PowerPointTable table in Tables) {
-                    for (int r = 0; r < table.RowCount; r++) {
-                        for (int c = 0; c < table.ColumnCount; c++) {
-                            count += table.GetCell(r, c).ReplaceAll(text, replacement, options);
-                        }
+                    foreach ((_, _, PowerPointTableCell cell) in table.EnumerateStoredCells()) {
+                        count += cell.ReplaceAll(text, replacement, options);
                     }
                 }
             }

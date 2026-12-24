@@ -26,15 +26,9 @@ internal static partial class PowerPointSlideImageRenderer {
         double[] columnLefts = CreateOffsets(columnWidths);
         double[] rowTops = CreateOffsets(rowHeights);
         OfficeXmlNode tableStyle = ResolveTableStyleElement(table);
-        bool[,] coveredCells = new bool[table.RowCount, table.ColumnCount];
 
-        foreach ((int row, int column, PowerPointTableCell cell) in table.EnumerateStoredCells()) {
-            if (coveredCells[row, column] || cell.IsMergedCell) {
-                continue;
-            }
-
+        foreach ((int row, int column, PowerPointTableCell cell) in table.EnumerateAnchorCells()) {
             (int rowSpan, int columnSpan) = cell.Merge;
-            MarkCoveredTableCells(coveredCells, row, column, rowSpan, columnSpan);
             double cellLeft = left + columnLefts[column];
             double cellTop = top + rowTops[row];
             double cellWidth = SumSpan(columnWidths, column, columnSpan);
@@ -59,20 +53,6 @@ internal static partial class PowerPointSlideImageRenderer {
         }
         reason = null;
         return true;
-    }
-
-    private static void MarkCoveredTableCells(bool[,] coveredCells, int row, int column, int rowSpan, int columnSpan) {
-        int rowEnd = Math.Min(coveredCells.GetLength(0), row + Math.Max(1, rowSpan));
-        int columnEnd = Math.Min(coveredCells.GetLength(1), column + Math.Max(1, columnSpan));
-        for (int coveredRow = row; coveredRow < rowEnd; coveredRow++) {
-            for (int coveredColumn = column; coveredColumn < columnEnd; coveredColumn++) {
-                if (coveredRow == row && coveredColumn == column) {
-                    continue;
-                }
-
-                coveredCells[coveredRow, coveredColumn] = true;
-            }
-        }
     }
 
     private static void AddTableCellShape(
