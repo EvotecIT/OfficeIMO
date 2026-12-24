@@ -216,15 +216,21 @@ public sealed partial class PdfCreateOptions {
             requiredText = PdfCharacterFallback.AddCharactersBehindSelectors(requiredText!);
             int coveredLength = 0;
             int selectableLength = CountRequiredFallbackTextLength(requiredText!);
-            foreach (string familyNames in new[] {
-                         document ? DefaultDocumentFontFamilyFallback : string.Empty,
-                         multilingual ? InstalledMultilingualFontFamilyFallback : string.Empty,
-                         symbols ? DefaultDocumentSymbolAndEmojiFontFamilyFallback : string.Empty
+            // Several East Asian fonts have check boxes and dingbats too. Those come from a symbol font, as they do in Word.
+            bool pictographs = symbols && multilingual && requiredText!.Any(character => character is >= '\u2600' and <= '\u27BF');
+            foreach ((string familyNames, OfficeFontUnicodeRangeSet? ranges) in new[] {
+                         (document ? DefaultDocumentFontFamilyFallback : string.Empty, null),
+                         (pictographs ? DefaultDocumentSymbolAndEmojiFontFamilyFallback : string.Empty, PictographRanges),
+                         (multilingual ? InstalledMultilingualFontFamilyFallback : string.Empty, null),
+                         (symbols ? DefaultDocumentSymbolAndEmojiFontFamilyFallback : string.Empty, (OfficeFontUnicodeRangeSet?)null)
                      }) {
                 if (coveredLength == selectableLength || candidates.Count == 6) break;
                 if (familyNames.Length == 0) continue;
                 coveredLength = AddCoverageDrivenCandidates(
-                    EnumerateInstalledCandidates(familyNames, registeredFamilies),
+                    EnumerateInstalledCandidates(familyNames, ranges == null ? registeredFamilies : new HashSet<string>(StringComparer.OrdinalIgnoreCase), ranges)
+                        // A family that serves the check boxes and dingbats can serve other symbols as well, under a name of its own.
+                        .Select(candidate => candidates.Any(chosen => string.Equals(chosen.FontName, candidate.FontName, StringComparison.OrdinalIgnoreCase))
+                            ? candidate.WithRegisteredFamilyName(candidate.FontName + " 2") : candidate),
                     requiredText!, 6, candidates, coveredLength, selectableLength);
             }
             if (candidates.Count == 0) return false;
@@ -284,13 +290,17 @@ public sealed partial class PdfCreateOptions {
         }
     }
 
+    // Miscellaneous Symbols and Dingbats.
+    private static readonly OfficeFontUnicodeRangeSet PictographRanges = new(new[] { new OfficeFontUnicodeRange(0x2600, 0x27BF) });
+
     private static IEnumerable<PdfEmbeddedFontFallbackCandidate> EnumerateInstalledCandidates(
         string familyNames,
-        HashSet<string> registeredFamilies) {
+        HashSet<string> registeredFamilies,
+        OfficeFontUnicodeRangeSet? ranges) {
         foreach (string familyName in EnumerateOfficeFontFamilyCandidates(familyNames)) {
             if (!registeredFamilies.Add(familyName)) continue;
             if (!PdfEmbeddedFontFamily.TryFromSystem(familyName, out PdfEmbeddedFontFamily? family) || family == null) continue;
-            yield return new PdfEmbeddedFontFallbackCandidate(family);
+            yield return new PdfEmbeddedFontFallbackCandidate(family, ranges);
         }
     }
 

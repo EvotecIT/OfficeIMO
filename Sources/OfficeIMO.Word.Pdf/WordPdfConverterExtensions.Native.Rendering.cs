@@ -327,7 +327,7 @@ namespace OfficeIMO.Word.Pdf {
                 style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
             }
             global::OfficeIMO.OfficeColor? headingColor = GetNativeHeadingColor(headingLevel, defaultColor);
-            PdfCore.PdfHorizontalRuleStyle? topBorderRuleStyle = marker == null ? CreateNativeTopBorderRuleStyle(paragraph, style) : null;
+            PdfCore.PdfHorizontalRuleStyle? topBorderRuleStyle = marker == null || HasNativeRemovedNumber(paragraph) ? CreateNativeTopBorderRuleStyle(paragraph, style) : null;
             PdfCore.PdfParagraphStyle paragraphStyle = topBorderRuleStyle == null ? style : style.Clone();
             if (topBorderRuleStyle != null) {
                 paragraphStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0);
@@ -335,7 +335,7 @@ namespace OfficeIMO.Word.Pdf {
                     topBorderRuleStyle.SpacingBefore = OfficeLength.Points(topCollapse.ResolveSpacingBefore(topBorderRuleStyle.SpacingBefore.ToPoints()));
                 RenderNativeBorderRule(pdf, topBorderRuleStyle, GetNativeEffectiveParagraphBorders(paragraph).Top);
             }
-            PdfCore.PdfHorizontalRuleStyle? bottomBorderRuleStyle = marker == null ? CreateNativeBottomBorderRuleStyle(paragraph, paragraphStyle) : null;
+            PdfCore.PdfHorizontalRuleStyle? bottomBorderRuleStyle = marker == null || HasNativeRemovedNumber(paragraph) ? CreateNativeBottomBorderRuleStyle(paragraph, paragraphStyle) : null;
             if (bottomBorderRuleStyle != null) {
                 if (ReferenceEquals(paragraphStyle, style)) paragraphStyle = style.Clone();
                 paragraphStyle.SpacingAfter = OfficeLength.Zero;
@@ -844,6 +844,7 @@ namespace OfficeIMO.Word.Pdf {
                 WordDocumentTraversal.ListInfo? markerInfo = WordDocumentTraversal.GetListInfo(paragraph);
                 double leadingMarkerOffset = 0D;
                 double trailingMarkerOffset = 0D;
+                PdfCore.PdfTextRun? markerRun = null;
                 bool useAlignedMarkerColumn = false;
                 if (markerInfo.HasValue) {
                     NativeResolvedTextStyle textStyle = ResolveNativeListMarkerTextStyle(paragraph, default, nativeDefaults, nativeFontMap);
@@ -873,6 +874,7 @@ namespace OfficeIMO.Word.Pdf {
                         useAlignedMarkerColumn = true;
                         AddNativeInlineListMarkerSpacer(builder, leadingMarkerOffset);
                     }
+                    markerRun = measuredMarker;
                     builder.AddRuns(new[] { measuredMarker });
                     if (CreateNativeListMarkerFontStrut(marker.Value.Marker, paragraph, measuredMarker, nativeFontMap) is { } markerStrut)
                         builder.AddRuns(new[] { markerStrut });
@@ -883,7 +885,10 @@ namespace OfficeIMO.Word.Pdf {
                         // well as using its measured Arial advance for layout.
                         builder.AddRuns(new[] { CreateNativeListSpaceSuffixTextRun(paragraph, nativeDefaults,
                             nativeFontMap, out _, out _) });
-                    } else AddNativeInlineListMarkerSpacer(builder, trailingMarkerOffset);
+                    } else if (trailingMarkerOffset > 0.01D) {
+                        builder.AddRuns(new[] { CreateNativeListMarkerGap(new PdfCore.PdfInlineBox(global::OfficeIMO.OfficeLength.Points(trailingMarkerOffset),
+                            global::OfficeIMO.OfficeLength.Points(0.01D), borderWidth: global::OfficeIMO.OfficeLength.Points(0D)), paragraph, markerRun!) });
+                    }
                 } else {
                     builder.AddText(ResolveNativeInlineListMarkerSuffix(markerInfo?.LevelSuffix));
                 }

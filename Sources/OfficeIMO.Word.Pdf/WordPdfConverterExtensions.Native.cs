@@ -410,7 +410,7 @@ namespace OfficeIMO.Word.Pdf {
                         RenderNativeImplicitTerminalBodyBarParagraph(flow, section, options, nativeDefaults, nativeFontMap);
                         // Notes rendered at the end of the section are not body text, so the
                         // boundary is read before them.
-                        previousSectionSpacingAfter = GetNativeSectionOutgoingSpacingAfter(elements, collapseFlow, nativeDefaults, nativeFontMap);
+                        previousSectionSpacingAfter = GetNativeSectionOutgoingSpacingAfter(section, elements, collapseFlow, nativeDefaults, nativeFontMap);
                         RenderNativeSectionEndNotes(collapseFlow, footnotes, section, footnoteNumbersById, options, nativeDefaults, nativeFontMap);
                     }
                 });
@@ -527,12 +527,16 @@ namespace OfficeIMO.Word.Pdf {
         /// The space after that ends a section, which the next new-page section's first paragraph
         /// collapses against. An empty section-mark paragraph is not drawn, but its space after counts.
         /// </summary>
-        private static double? GetNativeSectionOutgoingSpacingAfter(IReadOnlyList<WordElement> elements,
-            NativeSpacingCollapseFlow flow, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) =>
-            elements.Count > 0 && elements[elements.Count - 1] is WordParagraph sectionMark &&
-            sectionMark.Node().Exists && IsSectionMarkOnly(sectionMark.Node())
+        private static double? GetNativeSectionOutgoingSpacingAfter(WordSection section, IReadOnlyList<WordElement> elements,
+            NativeSpacingCollapseFlow flow, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
+            WordParagraph? sectionMark = elements.Count > 0 ? elements[elements.Count - 1] as WordParagraph : null;
+            // The section's elements leave out a mark that follows a table.
+            if (elements.Count > 0 && elements[elements.Count - 1] is WordTable && section.Node().Parent.Parent is var mark && mark.IsW("p"))
+                sectionMark = section._document.ParagraphView(mark);
+            return sectionMark != null && sectionMark.Node().Exists && IsSectionMarkOnly(sectionMark.Node())
                 ? CreateNativeParagraphStyle(sectionMark, nativeDefaults, nativeFontMap).SpacingAfter?.ToPoints()
                 : flow.PendingSpacingAfter;
+        }
 
         private static PdfCore.PdfPageParity? GetNativeSectionStartParity(WordSection section) {
             int? restart = WordXml.ParseInt32(section.Node().WChild("pgNumType").WAttr("start")) is int start && start > 0 ? start : null;
