@@ -140,6 +140,19 @@ public partial class Word {
         Assert.Equal(Second(100), Second(400), 1);
     }
 
+    // A row is as high as asked for plus its top margin and half of the line below it.
+    [Fact]
+    public void SaveAsPdf_RowHeightAddsTheTopMarginToTheLineBelow() {
+        double After(int margin) {
+            using PdfPigDocument pdf = RenderTextFlow(GeometryTable(
+                "<w:tblBorders><w:bottom w:val=\"single\" w:sz=\"24\"/></w:tblBorders>", new[] { 6000 },
+                "<w:tr><w:trPr><w:trHeight w:val=\"800\"/></w:trPr>" + GeometryCell(6000,
+                    "<w:tcMar><w:top w:w=\"" + margin + "\" w:type=\"dxa\"/></w:tcMar>", GeometryLine("Cell")) + "</w:tr>") + GeometryLine("After"), "");
+            return TextFlowWord(pdf, "After").Y;
+        }
+        Assert.Equal(5D, After(0) - After(100), 1);
+    }
+
     private static string GeometryTable(string properties, int[] columns, string rows) =>
         "<w:tbl><w:tblPr>" + properties + "<w:tblW w:w=\"" + columns.Sum() + "\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid>" +
         string.Concat(columns.Select(width => "<w:gridCol w:w=\"" + width + "\"/>")) + "</w:tblGrid>" + rows + "</w:tbl><w:p/>";
