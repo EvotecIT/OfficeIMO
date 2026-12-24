@@ -1,5 +1,6 @@
 {
   "kind": "changed",
+  "pr": 4763,
   "packages": ["OfficeIMO Studio"],
   "description": "Studio for Mac, iPad and iPhone now blocks Copy, text export and the Shortcuts text action on every PDF that denies copying, including PDFs made by other apps, unless it is opened with its owner password. Before, they still worked when the PDF allowed screen readers. VoiceOver now reads PDFs that deny copying but allow screen readers, and copies that Studio protects against copying keep that access."
 }
