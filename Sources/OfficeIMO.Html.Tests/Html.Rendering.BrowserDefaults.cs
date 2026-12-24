@@ -202,15 +202,17 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
-    [InlineData("border-style:initial", null)]
-    [InlineData("border:0", null)]
-    [InlineData("border-color:red", "#FF0000")]
-    public void FieldsetFrame_KeepsWhatTheStylesheetChanges(string css, string? expected) {
+    [InlineData("border-style:initial", null, 0D)]
+    [InlineData("border:0", null, 0D)]
+    [InlineData("border-color:red", "#FF0000", 1D)]
+    [InlineData("border-style:solid", "#C0C0C0", 1D)]
+    [InlineData("border-width:initial", "#C0C0C0", 3D)]
+    public void FieldsetFrame_KeepsWhatTheStylesheetDoesNotChange(string css, string? color, double width) {
         HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><fieldset style='" + css + "'>Text</fieldset>", 400D);
 
-        OfficeColor[] strokes = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderShape>()
+        (OfficeColor, double)[] strokes = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderShape>()
             .Where(shape => shape.Shape.StrokeColor.HasValue && shape.Shape.StrokeWidth > 0D)
-            .Select(shape => shape.Shape.StrokeColor!.Value).Distinct().ToArray();
-        Assert.Equal(expected == null ? Array.Empty<OfficeColor>() : new[] { OfficeColor.Parse(expected) }, strokes);
+            .Select(shape => (shape.Shape.StrokeColor!.Value, shape.Shape.StrokeWidth)).Distinct().ToArray();
+        Assert.Equal(color == null ? Array.Empty<(OfficeColor, double)>() : new[] { (OfficeColor.Parse(color), width) }, strokes);
     }
 }

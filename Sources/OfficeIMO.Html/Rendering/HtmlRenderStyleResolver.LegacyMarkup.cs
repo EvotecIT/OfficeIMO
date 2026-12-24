@@ -95,15 +95,18 @@ internal sealed partial class HtmlRenderStyleResolver {
     }
 
     /// <summary>
-    /// Draws one side of a border that the browser adds by itself. An authored line style, or a reset of it,
-    /// replaces the default of its side; an authored width or color alone changes the default line.
+    /// Draws one side of a border that the browser adds by itself. An authored shorthand replaces the side;
+    /// an authored width, line style or color changes only that part of the default line.
     /// </summary>
     private static HtmlRenderBorderSide ResolveDefaultBorderSide(HtmlComputedStyle computed, string side,
         HtmlRenderBorderSide authored, double defaultWidth, OfficeColor defaultColor) {
-        if (HasAuthoredValue(computed, "border") || HasAuthoredValue(computed, side) || IsAuthored("-style")) return authored;
-        double width = IsAuthored("-width") ? authored.Width : defaultWidth;
+        if (HasAuthoredValue(computed, "border") || HasAuthoredValue(computed, side)) return authored;
+        string line = IsAuthored("-style") ? authored.Style : "solid";
+        bool resetsWidth = computed.IsResetValue(side + "-width")
+            || computed.IsResetValue("border-width") && !computed.IsSpecifiedValue(side + "-width");
+        double width = resetsWidth ? 3D : IsAuthored("-width") ? authored.Width : defaultWidth;
         OfficeColor color = IsAuthored("-color") ? authored.Color : defaultColor;
-        return width > 0D ? new HtmlRenderBorderSide(width, "solid", color) : new HtmlRenderBorderSide(0D, "none", color);
+        return width > 0D && line is not ("none" or "hidden") ? new HtmlRenderBorderSide(width, line, color) : new HtmlRenderBorderSide(0D, "none", color);
 
         bool IsAuthored(string component) =>
             HasAuthoredValue(computed, side + component) || HasAuthoredValue(computed, "border" + component);
