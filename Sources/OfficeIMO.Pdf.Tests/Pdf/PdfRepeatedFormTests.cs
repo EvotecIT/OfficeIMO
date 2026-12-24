@@ -243,6 +243,22 @@ public sealed class PdfRepeatedFormTests {
         Assert.Equal(Draw(copies: true), Draw(copies: false));
     }
 
+    [Fact]
+    public void EveryDrawOfAFormCountsAsSixteenContentOperations() {
+        // Ten operations are left over for the transform the reader puts around a page.
+        static PdfDocument Page(int draws) => PdfDocument.Load(
+            Build(string.Concat(Enumerable.Repeat("/F Do ", draws)), "/XObject << /F 5 0 R >>", new[] { Form("0 0 9 9 re f") }),
+            new PdfLoadOptions { Limits = new PdfReadLimits { MaxContentOperations = 1610 } });
+
+        Assert.Equal(100, Page(100).Render.Drawing(1).Elements.Count);
+        foreach (Action<PdfDocument> read in new Action<PdfDocument>[] {
+            static document => document.Render.Drawing(1), static document => document.ExtractText(), static document => document.Images.GetPlacements()
+        }) {
+            OfficeLimitExceededException exceeded = Assert.Throws<OfficeLimitExceededException>(() => read(Page(101)));
+            Assert.Equal(nameof(PdfReadLimits.MaxContentOperations), exceeded.LimitName);
+        }
+    }
+
     private static byte[] PrintLayerPdf(string content, string resources, string[] objects) {
         string layer = "[" + (objects.Length + 4) + " 0 R]";
         return PdfProductionPreflightTests.RawPrintLayerPdf(content, resources,

@@ -916,6 +916,7 @@ public sealed partial class PdfReadPage {
                      textClippingBudget: textClippingBudget,
                      initialStrokeDashPattern: initialStrokeDashPattern,
                      operationCheck: pageContentBudget.CancellationToken.ThrowIfCancellationRequested,
+                     isForm: name => TryGetFormStream(resources, name, out _),
                      maxGraphicsStateDepth: _limits.MaxGraphicsStateDepth,
                      clipFontResolver: name => FindFontResource(resources, name))) {
             if (!TryGetFormStream(resources, invocation.Name, out PdfStream formStream) || !activeForms.Add(formStream)) continue;

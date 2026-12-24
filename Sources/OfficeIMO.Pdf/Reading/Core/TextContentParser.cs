@@ -487,6 +487,7 @@ internal static partial class TextContentParser {
         bool retainEditingEvidence = true,
         FormInvocationCollector? formInvocations = null,
         int maxGraphicsStateDepth = PdfReadLimits.DefaultMaxGraphicsStateDepth,
+        Func<string, bool>? isForm = null,
         Action<string>? operatorVisitor = null,
         List<PdfTextSpan>? output = null) {
         ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxActualTextCharacters);
@@ -811,7 +812,7 @@ internal static partial class TextContentParser {
                     break;
                 default: InterpretStateOperator(op, operation, paintOrder); break;
             }
-        }, inlineImageComponentCount: inlineImageComponentCount, maxNestingDepth: maxNestingDepth, maxOperands: maxOperands, inlineImageArrayComponentCount: inlineImageArrayComponentCount, operandBuffer: args, maxGraphicsStateDepth: maxGraphicsStateDepth);
+        }, inlineImageComponentCount: inlineImageComponentCount, maxNestingDepth: maxNestingDepth, maxOperands: maxOperands, inlineImageArrayComponentCount: inlineImageArrayComponentCount, operandBuffer: args, maxGraphicsStateDepth: maxGraphicsStateDepth, isForm: isForm);
         ApplyPendingTextClippingPath();
         CloseTextClips(-1, contentOrderPrefix?.Append(int.MaxValue));
         ReturnGlyphMemos(glyphMemos);

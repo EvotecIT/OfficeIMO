@@ -5,6 +5,7 @@ public sealed partial class PdfReadLimits {
     internal const int DefaultMaxDecodedStreamBytes = 256 * 1024 * 1024;
     internal const long DefaultMaxTotalDecodedStreamBytes = 512L * 1024L * 1024L;
     internal const int DefaultMaxContentOperations = 16_000_000;
+    internal const int OperationsPerFormDraw = 16;
     internal const int DefaultMaxContentOperands = 16_000_000;
     internal const int DefaultMaxObjectCharacters = 16_000_000;
     internal const int DefaultMaxTokensPerObject = 1_000_000;
@@ -138,7 +139,10 @@ public sealed partial class PdfReadLimits {
     /// <summary>Maximum named color-space resources inspected on one page. Default: 4,096.</summary>
     public int MaxColorSpaceResourcesPerPage { get; set; } = 4_096;
 
-    /// <summary>Maximum operators parsed from one page or form content stream. Default: 16,000,000.</summary>
+    /// <summary>
+    /// Maximum operators parsed from one page or form content stream. Default: 16,000,000. Each draw of a form counts as
+    /// 16 operators, so the default allows about a million of them; raise it for a map or plan that repeats more symbols.
+    /// </summary>
     public int MaxContentOperations { get; set; } = DefaultMaxContentOperations;
 
     /// <summary>Maximum aggregate pixels sampled from function shadings during one page projection. Default: 16,000,000.</summary>
