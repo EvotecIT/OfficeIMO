@@ -24,8 +24,8 @@ public static partial class MarkdownInputNormalizer {
         @"[\u200B\u2060\uFEFF]",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
-    private static readonly Regex ZeroWidthLineStartRegex = new Regex(
-        @"(?m)^(?:[\u200B\u2060\uFEFF])+",
+    private static readonly Regex ZeroWidthBeforeFenceRegex = new Regex(
+        @"(?m)^(?:[\u200B\u2060\uFEFF])+(?= {0,3}(?:`{3}|~{3}))",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex EmojiWordJoinRegex = new Regex(
@@ -281,13 +281,14 @@ public static partial class MarkdownInputNormalizer {
 
         if (options.NormalizeZeroWidthSpacingArtifacts) {
             // An invisible character in front of a fence, such as a byte order mark, hides the fence.
-            value = MarkdownFence.ApplyTransformOutsideFencedCodeBlocks(value, static prose => ZeroWidthLineStartRegex.Replace(prose, string.Empty));
+            value = MarkdownFence.ApplyTransformOutsideFencedCodeBlocks(value, static prose => ZeroWidthBeforeFenceRegex.Replace(prose, string.Empty));
         }
 
         var code = new MarkdownInlineCodeProtector(value, protectUnclosed: isPartial);
+        var insideList = false;
         value = MarkdownFence.ApplyTransformOutsideFencedCodeBlocks(code.Text, prose => {
             prose = isPartial ? NormalizePartialProse(prose, options) : NormalizeProse(prose, options);
-            return options.SeparateOrderedListItems ? MarkdownOrderedLists.SeparateAdjacentOrderedListItems(prose) : prose;
+            return options.SeparateOrderedListItems ? MarkdownOrderedLists.SeparateAdjacentOrderedListItems(prose, ref insideList) : prose;
         });
 
         return code.Restore(value, joinLines: options.NormalizeInlineCodeSpanLineBreaks && !isPartial);

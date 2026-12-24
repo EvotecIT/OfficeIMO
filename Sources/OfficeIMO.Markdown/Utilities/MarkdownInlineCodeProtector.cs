@@ -119,7 +119,11 @@ internal sealed class MarkdownInlineCodeProtector {
     }
 
     private static bool IsHeading(string text, int lineStart) {
-        var position = SkipSpaces(text, lineStart);
+        var position = lineStart;
+        while (position < text.Length && text[position] == ' ') {
+            position++;
+        }
+
         var isIndentedAsText = position - lineStart <= 3;
         var markers = 0;
         while (position < text.Length && text[position] == '#') {

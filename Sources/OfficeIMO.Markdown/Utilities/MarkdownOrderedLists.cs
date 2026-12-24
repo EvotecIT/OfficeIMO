@@ -7,11 +7,12 @@ using System.Text;
 /// </summary>
 internal static class MarkdownOrderedLists {
     /// <summary>Puts a blank line between ordered list items on neighbouring lines. The text must not contain fenced blocks.</summary>
-    public static string SeparateAdjacentOrderedListItems(string markdown) {
+    /// <param name="markdown">Text between fenced blocks.</param>
+    /// <param name="insideList">Whether a list is open at the start, and on return at the end, so a list continues after a fenced block.</param>
+    public static string SeparateAdjacentOrderedListItems(string markdown, ref bool insideList) {
         StringBuilder? output = null;
         var copied = 0;
         var previousIsItem = false;
-        var insideList = false;
         var previousEnding = string.Empty;
         var position = 0;
         while (position < markdown.Length) {
@@ -24,7 +25,7 @@ internal static class MarkdownOrderedLists {
             var line = markdown.Substring(lineStart, lineEnd - lineStart);
             var isIndented = line.StartsWith("    ", StringComparison.Ordinal) || line.StartsWith("\t", StringComparison.Ordinal);
             if (!isIndented && !string.IsNullOrWhiteSpace(line)) {
-                insideList = IsOrderedListLine(line) || line.TrimStart()[0] is '-' or '*' or '+' || (insideList && line[0] == ' ');
+                insideList = IsOrderedListLine(line) || IsBulletListLine(line) || (insideList && line[0] == ' ');
             }
 
             // Four spaces outside a list make code, not a nested item.
@@ -48,6 +49,25 @@ internal static class MarkdownOrderedLists {
     }
 
     private static readonly char[] LineEndings = { '\r', '\n' };
+
+    private static bool IsBulletListLine(string line) {
+        var text = line.Trim();
+        if (text[0] is not ('-' or '*' or '+') || (text.Length > 1 && !char.IsWhiteSpace(text[1]))) {
+            return false;
+        }
+
+        // Three or more markers and nothing else, such as "* * *", draw a line.
+        var markers = 0;
+        foreach (var c in text) {
+            if (c == text[0]) {
+                markers++;
+            } else if (!char.IsWhiteSpace(c)) {
+                return true;
+            }
+        }
+
+        return markers < 3;
+    }
 
     private static bool IsOrderedListLine(string? line) {
         if (string.IsNullOrWhiteSpace(line)) {

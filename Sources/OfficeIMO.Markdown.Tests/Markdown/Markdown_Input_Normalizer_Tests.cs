@@ -949,4 +949,22 @@ Top-IDs(AD1/AD2)
         var normalized = MarkdownInputNormalizer.Normalize(markdown, options);
         Assert.Equal(markdown, normalized);
     }
+
+    [Theory]
+    [InlineData("- parent\n  ```\n  code\n  ```\n    1. first\n    2. second", "- parent\n  ```\n  code\n  ```\n    1. first\n\n    2. second")]
+    [InlineData("---\n\n    1. a\n    2. b", "---\n\n    1. a\n    2. b")]
+    [InlineData("* * *\n\n    1. a\n    2. b", "* * *\n\n    1. a\n    2. b")]
+    public void SeparateOrderedListItems_KnowsWhetherAListIsOpen(string source, string expected) {
+        Assert.Equal(expected, MarkdownInputNormalizer.Normalize(source, new MarkdownInputNormalizationOptions { SeparateOrderedListItems = true }));
+    }
+
+    [Theory]
+    [InlineData("Run `a\n\t# x ->**label**\nb`")]
+    [InlineData("Run `a\n\u200Bb`")]
+    public void Normalize_LeavesInlineCodeOverSeveralLines(string source) {
+        Assert.Equal(source, MarkdownInputNormalizer.Normalize(source, new MarkdownInputNormalizationOptions {
+            NormalizeTightArrowStrongBoundaries = true,
+            NormalizeZeroWidthSpacingArtifacts = true
+        }));
+    }
 }
