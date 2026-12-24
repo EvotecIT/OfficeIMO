@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-Runs browser conversion contracts and records timing and memory measurements.
+Runs every browser tool on its sample, checks browser conversion contracts and records timing and memory measurements.
 .PARAMETER EnforcePerformanceBudgets
 Checks host-dependent timing and memory budgets during an opt-in evidence run.
 Ordinary website CI records these measurements without enforcing their limits.
@@ -55,10 +55,12 @@ try {
         $pythonNames = if ($IsWindows) { @('python', 'python3') } else { @('python3', 'python') }
         $python = $pythonNames | ForEach-Object { Get-Command $_ -CommandType Application -ErrorAction SilentlyContinue } | Select-Object -First 1
         if ($null -eq $python) { throw 'Python 3 is required to serve the site locally; install it as python3 or python.' }
+        $serverCode = "import runpy, socketserver; socketserver.TCPServer.request_queue_size = 128; runpy.run_module('http.server', run_name='__main__')"
         $serverArguments = @{
             FilePath = $python.Source
-            # Start-Process joins ArgumentList with spaces on Windows, so a site root with spaces needs explicit quotes there.
-            ArgumentList = @('-m', 'http.server', $port, '--bind', '127.0.0.1', '--directory', $(if ($IsWindows) { '"' + $resolvedSiteRoot + '"' } else { $resolvedSiteRoot }))
+            # http.server queues five connections and refuses the rest, fewer than an engine's parallel downloads need on a busy machine.
+            # Start-Process joins ArgumentList with spaces, so arguments that contain spaces need explicit quotes.
+            ArgumentList = @('-c', ('"' + $serverCode + '"'), $port, '--bind', '127.0.0.1', '--directory', ('"' + $resolvedSiteRoot + '"'))
             PassThru = $true
             RedirectStandardOutput = $serverStandardOutputPath
             RedirectStandardError = $serverStandardErrorPath
@@ -101,6 +103,7 @@ try {
         schemaVersion = 1
         measuredAtUtc = [DateTimeOffset]::UtcNow.ToString('O')
         publishedBytes = [long] $publishedBytes
+        toolsRun = [int] $result.toolsRun
         interactiveMilliseconds = [double] $result.interactiveMilliseconds
         startupMilliseconds = [double] $result.startupMilliseconds
         maximumBrowserHeapBytes = [long] $result.maximumBrowserHeapBytes
