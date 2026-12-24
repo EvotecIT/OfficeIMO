@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using OfficeIMO.Ocr;
 using OfficeIMO.Pdf;
@@ -172,6 +173,48 @@ public sealed class PdfAutomationCommandTests {
         var result = await tools.SearchablePdfAsync(source, destination, "refusing");
         Assert.True(result.IsError); Assert.False(File.Exists(destination));
         Assert.DoesNotContain("private-provider-message", string.Join(" ", result.Content.OfType<TextContentBlock>().Select(item => item.Text)));
+    }
+
+    [Fact]
+    public async Task OptimizeEstimatesAndMeetsATargetSizeThroughTheCommandLineAndMcp() {
+        using var scope = new DirectoryScope();
+        string source = scope.File("scan.pdf"), destination = scope.File("small.pdf"), tiny = scope.File("tiny.pdf"), fromMcp = scope.File("mcp.pdf");
+        await File.WriteAllBytesAsync(source, PdfWithPhoto());
+        var tools = new OfficeImoMcpTools(new OfficeImoAgentService(new AgentPathPolicy([scope.Root])));
+
+        var estimate = await Run(["optimize", source, "--estimate", "--image-quality", "low"]);
+        var fitted = await Run(["optimize", source, "--output", destination, "--target-size", "20KB"]);
+        var impossible = await Run(["optimize", source, "--output", tiny, "--target-size", "100"]);
+        var mcp = await tools.OptimizePdfAsync(source, fromMcp, imageQuality: "low");
+
+        Assert.Equal((0, 0, 0), (estimate.Exit, fitted.Exit, impossible.Exit));
+        Assert.InRange(new FileInfo(destination).Length, 1, 20_000);
+        Assert.True(Report(fitted.Output).GetProperty("targetSizeReached").GetBoolean());
+        Assert.False(Report(impossible.Output).GetProperty("targetSizeReached").GetBoolean());
+        Assert.Contains("target size cannot be reached", impossible.Error, StringComparison.Ordinal);
+        Assert.True(Report(estimate.Output).GetProperty("estimated").GetBoolean());
+        Assert.Equal(new FileInfo(fromMcp).Length, Report(estimate.Output).GetProperty("optimizedBytes").GetInt64());
+        Assert.False(mcp.IsError ?? false);
+        Assert.True((await tools.OptimizePdfAsync(source, imageQuality: "low")).IsError);
+        Assert.Equal((int)OfficeImoToolExitCode.Usage, (await Run(["optimize", source, "--output", scope.File("bad.pdf"), "--target-size", "1GB"])).Exit);
+
+        static JsonElement Report(string output) {
+            using var json = JsonDocument.Parse(output);
+            return json.RootElement.GetProperty("optimization").Clone();
+        }
+    }
+
+    private static byte[] PdfWithPhoto() {
+        const int size = 500;
+        var random = new Random(7);
+        var pixels = new char[size * size * 3];
+        for (int index = 0; index < pixels.Length; index++)
+            pixels[index] = (char)(110 + Math.Sin(index % (size * 3) / 90D) * 70 + random.Next(-6, 7));
+        return Encoding.Latin1.GetBytes("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n" +
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << /XObject << /Im 5 0 R >> >> >>\nendobj\n" +
+            "4 0 obj\n<< /Length 31 >>\nstream\nq 120 0 0 120 40 40 cm /Im Do Q\nendstream\nendobj\n" +
+            "5 0 obj\n<< /Type /XObject /Subtype /Image /Width 500 /Height 500 /ColorSpace /DeviceRGB /BitsPerComponent 8 /Length " + pixels.Length + " >>\nstream\n" +
+            new string(pixels) + "\nendstream\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n");
     }
 
     [Fact]

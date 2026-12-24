@@ -40,6 +40,18 @@ These commands print one JSON result on standard output with the status, artifac
 
 Defaults allow 100 selected pages or split parts, 256 MiB of input, 512 MiB of output and 25 million pixels per rasterized page. Change them with `--max-pages`, `--max-input-bytes`, `--max-output-bytes` and `--max-pixels-per-page` within the ranges printed by `officeimo pdf --help`.
 
+### Compress photos and scans
+
+`optimize` is lossless by default. Choose an image quality, or a size to fit, to compress photos and scans as well:
+
+```shell
+officeimo pdf optimize scan.pdf --output small.pdf --image-quality medium
+officeimo pdf optimize scan.pdf --output upload.pdf --target-size 1MB
+officeimo pdf optimize scan.pdf --estimate --image-quality low
+```
+
+`high` keeps up to 220 DPI, `medium` 150 DPI and `low` 110 DPI. A target size keeps the best quality that fits. If none fits, the smallest copy is written, standard error says so and `optimization.targetSizeReached` is `false`. Sizes use decimal units: `1MB` is 1,000,000 bytes. `--estimate` prints the expected size and its range without writing a file; both ends of the range are equal when the estimate is exact.
+
 ## Protected PDFs
 
 Passwords are read from environment variables, never from command-line values:

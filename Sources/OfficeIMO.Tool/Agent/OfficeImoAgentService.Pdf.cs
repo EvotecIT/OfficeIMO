@@ -7,7 +7,8 @@ namespace OfficeIMO.Tool.Agent;
 
 internal sealed partial class OfficeImoAgentService {
     internal async Task<AgentPdfWorkflowResult> PdfAsync(string path, string outputPath, string operation,
-        PdfWorkflowSettings settings, int maxOutputCharacters = 4000, CancellationToken cancellationToken = default) {
+        PdfWorkflowSettings settings, int maxOutputCharacters = 4000, PdfOptimizationOptions? optimization = null,
+        CancellationToken cancellationToken = default) {
         settings.Validate();
         maxOutputCharacters = ValidateOutputBudget(maxOutputCharacters);
         operation = operation.ToLowerInvariant();
@@ -37,12 +38,44 @@ internal sealed partial class OfficeImoAgentService {
             ScanCleanup = kind == OfficeWorkflowOperation.ScanCleanup ? new OfficeScanCleanupOptions {
                 AcknowledgeRasterOutput = true, PageSelector = settings.Selector(), Preparation = OcrOptions(settings)
             } : null,
+            PdfOptimization = optimization,
             FileConflict = settings.FileConflict, Limits = settings.Limits(), PublicationGuard = new PdfRootPublicationGuard(_pathPolicy, [input])
         };
         OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(request, cancellationToken: cancellationToken).ConfigureAwait(false);
         return PdfResult(operation, result.Status, result.FailureKind, result.OutputPath, result.OutputBytes,
             result.OutputPath is null ? [] : [new AgentPdfArtifact { Path = result.OutputPath, SizeBytes = result.OutputBytes }],
-            result.Diagnostics, maxOutputCharacters);
+            result.Diagnostics, maxOutputCharacters, optimization: kind == OfficeWorkflowOperation.Optimize ? OptimizationReport(result) : null);
+    }
+
+    /// <summary>Reports the size an optimized copy would have without writing one.</summary>
+    internal AgentPdfWorkflowResult EstimatePdfOptimization(string path, PdfOptimizationOptions optimization, PdfWorkflowSettings settings,
+        int maxOutputCharacters = 4000, CancellationToken cancellationToken = default) {
+        settings.Validate();
+        maxOutputCharacters = ValidateOutputBudget(maxOutputCharacters);
+        string input = ResolvePdfInput(path);
+        optimization.MaxOutputBytes = settings.MaxOutputBytes;
+        PdfDocument document = PdfDocument.Load(input, new PdfLoadOptions {
+            Password = PdfPassword(settings), MaxInputBytes = settings.MaxInputBytes
+        }, cancellationToken);
+        PdfOptimizationEstimate estimate = document.Optimization.Estimate(optimization, cancellationToken);
+        return PdfResult("optimize", OfficeWorkflowStatus.Completed, OfficeWorkflowFailureKind.None, null, 0, [], [], maxOutputCharacters,
+            optimization: new AgentPdfOptimizationReport {
+                OriginalBytes = estimate.OriginalLengthBytes, OptimizedBytes = estimate.EstimatedLengthBytes,
+                MinimumBytes = estimate.MinimumLengthBytes, MaximumBytes = estimate.MaximumLengthBytes, Estimated = true,
+                ImageDpi = estimate.ImageDpi, ImageJpegQuality = estimate.ImageJpegQuality, TargetSizeReached = estimate.TargetSizeReached
+            });
+    }
+
+    private static AgentPdfOptimizationReport? OptimizationReport(OfficeWorkflowResult result) {
+        if (result.HealthReport?.Metrics is not { } metrics) return null;
+        return new AgentPdfOptimizationReport {
+            OriginalBytes = Number("originalBytes") ?? 0, OptimizedBytes = Number("returnedBytes") ?? 0,
+            ImageDpi = (int?)Number("imageDpi"), ImageJpegQuality = (int?)Number("imageJpegQuality"),
+            TargetSizeReached = metrics.TryGetValue("targetSizeReached", out string? reached) ? bool.Parse(reached) : null
+        };
+
+        long? Number(string name) => metrics.TryGetValue(name, out string? value)
+            ? long.Parse(value, System.Globalization.CultureInfo.InvariantCulture) : null;
     }
 
     internal async Task<AgentPdfWorkflowResult> ConvertToPdfAAsync(string path, string outputPath, PdfAWorkflowSettings pdfA,
@@ -185,6 +218,9 @@ internal sealed partial class OfficeImoAgentService {
         var minimal = new AgentPdfWorkflowResult { Operation = operation, Status = "Completed", FailureKind = "OperationFailed", Succeeded = true, OutputPath = destination, Truncated = true };
         // A PDF/A result always carries its report, which keeps the profile and counts when every entry is trimmed.
         if (operation == "convert-to-pdfa") minimal.PdfA = new AgentPdfAReport { Profile = new string('x', 16), ChangeCount = int.MaxValue, ViolationCount = int.MaxValue };
+        if (operation == "optimize") minimal.Optimization = new AgentPdfOptimizationReport {
+            OriginalBytes = long.MaxValue, OptimizedBytes = long.MaxValue, ImageDpi = 999, ImageJpegQuality = 100, TargetSizeReached = false
+        };
         if (AgentJson.Measure(minimal) + 64 > maxCharacters)
             throw new AgentUsageException("Increase maxOutputCharacters to include the required output path.");
         return destination;
@@ -193,7 +229,7 @@ internal sealed partial class OfficeImoAgentService {
     private static AgentPdfWorkflowResult PdfResult(string operation, OfficeWorkflowStatus status,
         OfficeWorkflowFailureKind failureKind, string? outputPath, long bytes, IReadOnlyList<AgentPdfArtifact> artifacts,
         IReadOnlyList<OfficeDiagnostic> diagnostics, int maxCharacters, int words = 0, string? summary = null,
-        AgentPdfAReport? pdfA = null) {
+        AgentPdfAReport? pdfA = null, AgentPdfOptimizationReport? optimization = null) {
         var sampledArtifacts = artifacts.Take(25).ToList();
         var sampledDiagnostics = diagnostics.Take(10).Select(item => new AgentPdfDiagnostic {
             Code = AgentJson.Limit(item.Code, 80), Severity = item.Severity.ToString()
@@ -204,7 +240,7 @@ internal sealed partial class OfficeImoAgentService {
             FailureKind = status == OfficeWorkflowStatus.Failed && failureKind == OfficeWorkflowFailureKind.None ? "OperationFailed" : failureKind.ToString(),
             OutputPath = outputPath, OutputBytes = bytes, ArtifactCount = artifacts.Count, AddedWordCount = words,
             DiagnosticCount = diagnostics.Count, Artifacts = sampledArtifacts, Diagnostics = sampledDiagnostics,
-            Truncated = sampledArtifacts.Count < artifacts.Count || sampledDiagnostics.Count < diagnostics.Count, PdfA = pdfA
+            Truncated = sampledArtifacts.Count < artifacts.Count || sampledDiagnostics.Count < diagnostics.Count, PdfA = pdfA, Optimization = optimization
         };
         var pdfAChanges = pdfA?.Changes as List<AgentPdfAEntry>;
         var pdfAViolations = pdfA?.Violations as List<AgentPdfAEntry>;

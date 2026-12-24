@@ -234,9 +234,13 @@ public sealed partial class PdfDocument {
         return PdfDiagnostics.BuildOptimizationReport(Diagnostics(options));
     }
 
-    /// <summary>Applies dependency-free lossless optimization and returns the candidate with action and preservation reports.</summary>
+    /// <summary>Applies dependency-free optimization and returns the candidate with action and preservation reports.</summary>
     internal PdfOptimizationActionResult Optimize(PdfOptimizationOptions? options = null) =>
         PdfOptimizer.Optimize(GetBytesForOperation(options?.CancellationToken ?? default), options, ReadOptions);
+
+    /// <summary>Estimates the optimized size without changing the document.</summary>
+    internal PdfOptimizationEstimate EstimateOptimization(PdfOptimizationOptions options) =>
+        PdfOptimizer.Estimate(GetBytesForOperation(options.CancellationToken), options, ReadOptions);
 
     /// <summary>Applies a named deterministic lossless optimization profile.</summary>
     internal PdfOptimizationActionResult Optimize(PdfOptimizationProfile profile) =>

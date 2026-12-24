@@ -5218,14 +5218,46 @@
           ]
         },
         {
-          "name": "optimize|sanitize",
+          "name": "optimize",
           "names": [
-            "optimize",
+            "optimize"
+          ],
+          "summary": "Write a smaller copy, optionally with an image quality or a target size, or estimate its size.",
+          "usage": [
+            "officeimo pdf optimize <input.pdf> --output <copy.pdf> [--image-quality original|high|medium|low] [--target-size <bytes|100KB|1MB>] [--force]",
+            "officeimo pdf optimize <input.pdf> --estimate [--image-quality original|high|medium|low] [--target-size <bytes|100KB|1MB>]"
+          ],
+          "options": [
+            {
+              "name": "--output",
+              "value": "<copy.pdf>"
+            },
+            {
+              "name": "--image-quality",
+              "value": "original|high|medium|low"
+            },
+            {
+              "name": "--target-size",
+              "value": "<bytes|100KB|1MB>"
+            },
+            {
+              "name": "--force",
+              "value": null
+            },
+            {
+              "name": "--estimate",
+              "value": null
+            }
+          ]
+        },
+        {
+          "name": "sanitize",
+          "names": [
             "sanitize"
           ],
-          "summary": "Write a smaller copy, or a copy without active content.",
+          "summary": "Write a copy without active content.",
           "usage": [
-            "officeimo pdf optimize|sanitize <input.pdf> --output <copy.pdf> [--force]"
+            "officeimo pdf sanitize <input.pdf> --output <copy.pdf> [--force]"
           ],
           "options": [
             {
