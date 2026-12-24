@@ -87,6 +87,35 @@ public sealed class PdfRepeatedFormTests {
         Assert.Equal(4200, document.Render.Drawing(1).Elements.Count);
     }
 
+    [Theory]
+    [InlineData("/A Do", false)]
+    [InlineData("/A Do /B Do", true)]
+    public void HiddenPrintContentCountsOnlyWhereItCanBeReached(string content, bool reached) {
+        string[] forms = {
+            Form("/X Do"),
+            Form("/A Do", "/Resources << /XObject << /A 5 0 R /X 7 0 R >> >>"),
+            Form("/OC /Hidden BDC 0 0 9 9 re f EMC", "/Resources << /Properties << /Hidden 8 0 R >> >>"),
+            "<< /Type /OCG /Name (Hidden) /Usage << /Print << /PrintState /OFF >> >> >>"
+        };
+        byte[] pdf = PdfProductionPreflightTests.RawPrintLayerPdf(content, "/XObject << /A 5 0 R /B 6 0 R /X 6 0 R >>",
+            string.Join("\n", forms.Select(static (form, index) => (index + 5) + " 0 obj\n" + form + "\nendobj")), "[8 0 R]", "[8 0 R]", size: 9);
+
+        PdfProductionPreflightReport report = PdfDocument.Load(pdf).Proof.PreflightProduction();
+
+        Assert.Equal(reached, report.Findings.Any(static finding => finding.Kind == PdfProductionFindingKind.UninspectableFont));
+    }
+
+    [Fact]
+    public void ANestedFormStartsWithItsOwnSavedStatesWhenThePageSizeIsCounted() {
+        string saves = string.Concat(Enumerable.Repeat("q ", 600)), restores = string.Concat(Enumerable.Repeat("Q ", 600));
+        PdfDocument document = PdfDocument.Load(Build(
+            "/Outer Do " + string.Concat(Enumerable.Repeat("/Shape Do ", 4200)),
+            "/XObject << /Outer 5 0 R /Inner 6 0 R /Shape 7 0 R >>",
+            new[] { Form(saves + "/Inner Do " + restores), Form(saves + "0 0 9 9 re f " + restores), Form("0 0 9 9 re f") }));
+
+        Assert.Equal(4201, document.Render.Drawing(1).Elements.Count);
+    }
+
     private static string Form(string content, string entries = "") =>
         "<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] " + entries + " /Length " + content.Length + " >>\nstream\n" + content + "\nendstream";
 

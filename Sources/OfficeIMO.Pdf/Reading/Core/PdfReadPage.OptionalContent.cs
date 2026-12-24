@@ -131,7 +131,7 @@ public sealed partial class PdfReadPage {
         PageContentBudget budget,
         Type3GlyphBudget type3GlyphBudget, bool hiddenOnly, bool unsupportedOnly) {
         if (HasRelevantOptionalContentEntry(appearanceStream.Dictionary, hiddenOnly, unsupportedOnly)) return true;
-        if (!activeStreams.Add(appearanceStream)) return false;
+        if (!TryEnterStream(appearanceStream, activeStreams, budget)) return false;
         try {
             PdfDictionary? appearanceResources = ResolveDictionary(
                 appearanceStream.Dictionary.Items.TryGetValue("Resources", out PdfObject? resourcesObject)
@@ -161,6 +161,7 @@ public sealed partial class PdfReadPage {
         PdfPageOptionalContentVisibility? visibility = hiddenOnly || unsupportedOnly ? GetOptionalContentVisibility(resources) : null;
         string? fontName = null;
         var fontStack = new Stack<string?>();
+        var drawnNames = new HashSet<string>(StringComparer.Ordinal);
         PdfFontResourceSet? fontResources = null;
         Dictionary<PdfDictionary, string> declaredFontNames = GetDeclaredFontNames(resources);
         PdfContentStreamInterpreter.Interpret(content, _limits.MaxContentOperations, operation => {
@@ -215,6 +216,7 @@ public sealed partial class PdfReadPage {
             string? name = operation.Operands[operation.Operands.Count - 1] as string;
             if (name == null) return;
             if (operation.Name == "Do") {
+                if (!drawnNames.Add(name)) return;
                 PdfDictionary? xObjects = ResolveDictionary(
                     resources.Items.TryGetValue("XObject", out PdfObject? xObjectsObject) ? xObjectsObject : null);
                 if (xObjects?.Items.TryGetValue(name, out PdfObject? xObject) == true &&
@@ -283,7 +285,7 @@ public sealed partial class PdfReadPage {
         Type3GlyphBudget type3GlyphBudget,
         int depth, bool hiddenOnly, bool unsupportedOnly) {
         if (HasRelevantOptionalContentEntry(glyph.Dictionary, hiddenOnly, unsupportedOnly)) return true;
-        if (!activeStreams.Add(glyph)) return false;
+        if (!TryEnterStream(glyph, activeStreams, budget)) return false;
         try {
             return ContentUsesOptionalContent(
                 PdfEncoding.Latin1GetString(budget.Decode(glyph)),
@@ -313,16 +315,32 @@ public sealed partial class PdfReadPage {
                 ? patternTypeObject
                 : null);
         if (subtype != "Form" && patternType != 1) return false;
-        // The search stops at the first match, so a stream already read with these resources has none.
+        if (!TryEnterStream(stream, activeStreams, budget)) return false;
         PdfDictionary? resources = ResolveFormResources(stream, inheritedResources);
-        if (!budget.VisitedForms.Add((stream, resources))) return false;
-        return ContentUsesOptionalContent(
-            PdfEncoding.Latin1GetString(budget.Decode(stream)),
-            resources,
-            activeStreams,
-            budget,
-            type3GlyphBudget,
-            depth, hiddenOnly, unsupportedOnly);
+        int skippedBefore = budget.StreamsSkippedInsideThemselves;
+        bool isNew = false;
+        try {
+            // The search stops at the first match, so a stream already read with these resources has none.
+            isNew = budget.VisitedForms.Add((stream, resources));
+            return isNew && ContentUsesOptionalContent(
+                PdfEncoding.Latin1GetString(budget.Decode(stream)),
+                resources,
+                activeStreams,
+                budget,
+                type3GlyphBudget,
+                depth, hiddenOnly, unsupportedOnly);
+        } finally {
+            activeStreams.Remove(stream);
+            // What was skipped here can still be drawn where the outer stream is not active, so read this one again there.
+            if (isNew && budget.StreamsSkippedInsideThemselves != skippedBefore) budget.VisitedForms.Remove((stream, resources));
+        }
+    }
+
+    /// <summary>A stream is not drawn again inside itself, whichever resources its names would be looked up in.</summary>
+    private static bool TryEnterStream(PdfStream stream, HashSet<PdfStream> activeStreams, PageContentBudget budget) {
+        if (activeStreams.Add(stream)) return true;
+        budget.StreamsSkippedInsideThemselves++;
+        return false;
     }
 
     private bool HasEffectiveOptionalContentEntry(PdfDictionary dictionary) =>

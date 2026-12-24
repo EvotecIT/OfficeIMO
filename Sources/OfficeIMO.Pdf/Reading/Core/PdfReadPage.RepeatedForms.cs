@@ -90,6 +90,7 @@ public sealed partial class PdfReadPage {
             long bytes = 0L;
             int hiddenLayers = 0;
             var markedContent = new Stack<bool>();
+            var drawn = new List<PdfStream>();
             PdfPageOptionalContentVisibility? visibility = GetOptionalContentVisibility(resources);
             PdfContentStreamInterpreter.Interpret(content, _limits.MaxContentOperations, operation => {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -108,8 +109,7 @@ public sealed partial class PdfReadPage {
                         operation.Operands[operation.Operands.Count - 1] is string name &&
                         TryGetFormStream(resources, name, out PdfStream form) &&
                         !(form.Dictionary.Items.TryGetValue("OC", out PdfObject? layer) && visibility?.IsHidden(layer) == true):
-                        // Both terms are at most half the range, so the sum cannot overflow.
-                        bytes = Math.Min(Saturated, bytes + CountForm(form, ResolveFormResources(form, resources), depth + 1));
+                        drawn.Add(form);
                         break;
                 }
             },
@@ -118,6 +118,12 @@ public sealed partial class PdfReadPage {
             maxOperands: _limits.MaxContentOperands,
             inlineImageArrayComponentCount: array => GetDeclaredColorSpaceComponentCount(array),
             maxGraphicsStateDepth: _limits.MaxGraphicsStateDepth);
+            // Counted afterwards, because a form read inside the visitor would start with the saved states of this content.
+            foreach (PdfStream form in drawn) {
+                if (dependsOnCaller) break;
+                // Both terms are at most half the range, so the sum cannot overflow.
+                bytes = Math.Min(Saturated, bytes + CountForm(form, ResolveFormResources(form, resources), depth + 1));
+            }
             return bytes;
         }
 
@@ -146,6 +152,9 @@ public sealed partial class PdfReadPage {
     internal sealed partial class PageContentBudget {
         private HashSet<(PdfStream Form, PdfDictionary? Resources)>? _visitedForms;
         private Dictionary<(PdfStream Form, PdfDictionary? Resources), FormContents>? _knownFormContents;
+
+        /// <summary>How often a pass left a stream out because it was already reading it.</summary>
+        internal int StreamsSkippedInsideThemselves { get; set; }
 
         internal HashSet<(PdfStream Form, PdfDictionary? Resources)> VisitedForms => _visitedForms ??= new();
         internal Dictionary<(PdfStream Form, PdfDictionary? Resources), FormContents> KnownFormContents => _knownFormContents ??= new();
