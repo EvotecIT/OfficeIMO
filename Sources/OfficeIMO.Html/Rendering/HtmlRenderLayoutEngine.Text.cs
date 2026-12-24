@@ -90,7 +90,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         markerRuns = ApplyScopedFontFallbacks(markerRuns);
         double gap = Math.Max(2D, parentStyle.Font.Size * 0.25D);
         double markerAdvance = marker.Image?.Width ?? MeasureInlineText(marker.Content, outsideMarkerStyle);
-        double gutter = Math.Min(Math.Max(1D, width * 0.5D), markerAdvance + gap);
+        // The marker hangs outside the item, so a narrow item must not wrap it.
+        double gutter = Math.Max(1D, markerAdvance + gap);
         HtmlInlineLayout markerLayout = LayoutInlineRuns(markerRuns, gutter, outsideMarkerStyle, formattingContainer);
         HtmlInlineLayout bodyLayout = LayoutInlineRuns(runs, layoutWidth, parentStyle, formattingContainer, skipLogicalCharacters, pageBoundary, inheritedFloats,
             floatContext: floatContext, renderWidth: renderWidth);

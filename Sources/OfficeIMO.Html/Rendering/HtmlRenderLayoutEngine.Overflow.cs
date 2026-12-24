@@ -14,30 +14,53 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double boxWidth = usedBorderBoxWidth ?? ResolveBoxWidth(availableWidth, style);
         double boxHeight = Math.Max(0.01D, block.Height - style.MarginTop - style.MarginBottom);
         string source = HtmlRenderStyleResolver.DescribeSource(element);
-        var outside = new List<HtmlRenderVisual>();
-        var content = new List<HtmlRenderVisual>();
-        foreach (HtmlRenderVisual visual in block.Visuals) {
-            if ((visual is HtmlRenderShape || visual is HtmlRenderLayoutBox)
+        return block.WithVisuals(Clip(block.Visuals), style.OverflowY == "visible" ? null : block.Height);
+
+        List<HtmlRenderVisual> Clip(IReadOnlyList<HtmlRenderVisual> visuals) {
+            var outside = new List<HtmlRenderVisual>();
+            var content = new List<HtmlRenderVisual>();
+            var outlines = new List<HtmlRenderVisual>();
+            foreach (HtmlRenderVisual visual in visuals) {
+                if (IsOwnBoxPaint(visual)) {
+                    List<HtmlRenderVisual> target = visual.PaintPhase == HtmlRenderPaintPhase.Outline ? outlines : outside;
+                    target.Add(visual.Translate(0D, 0D, target.Count));
+                } else if (HoldsOwnBoxPaint(visual)) {
+                    // The element's semantic group encloses its box paint and its content, so only the content inside is clipped.
+                    outside.Add(visual.CopyStackingContextTo(visual is HtmlRenderSemanticGroup group
+                        ? group.ProjectPaint(Clip(group.Visuals), 0D, 0D, outside.Count)
+                        : ((HtmlRenderLayoutRegion)visual).ProjectPaint(Clip(((HtmlRenderLayoutRegion)visual).Visuals), 0D, 0D, outside.Count)));
+                } else {
+                    content.Add(visual.Translate(0D, 0D, content.Count));
+                }
+            }
+            AppendOverflowContent(
+                outside,
+                content,
+                style,
+                element,
+                style.MarginLeft + style.BorderLeftWidth,
+                style.MarginTop + style.BorderTopWidth,
+                Math.Max(0.01D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),
+                Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth));
+            foreach (HtmlRenderVisual outline in outlines) outside.Add(outline.Translate(0D, 0D, outside.Count));
+            return outside;
+        }
+
+        bool IsOwnBoxPaint(HtmlRenderVisual visual) =>
+            ReferenceEquals(visual.BoxPaintOwner, element)
+            // Rules draw their line without a box of their own.
+            || element.LocalName == "hr" && (visual is HtmlRenderShape || visual is HtmlRenderLayoutBox)
                 && string.Equals(visual.Source, source, StringComparison.Ordinal)
                 && Math.Abs(visual.X - style.MarginLeft) <= 0.0001D
                 && Math.Abs(visual.Y - style.MarginTop) <= 0.0001D
                 && Math.Abs(visual.Width - boxWidth) <= 0.0001D
-                && Math.Abs(visual.Height - boxHeight) <= 0.0001D) {
-                outside.Add(visual.Translate(0D, 0D, outside.Count));
-            } else {
-                content.Add(visual.Translate(0D, 0D, content.Count));
-            }
+                && Math.Abs(visual.Height - boxHeight) <= 0.0001D;
+
+        bool HoldsOwnBoxPaint(HtmlRenderVisual visual) {
+            IReadOnlyList<HtmlRenderVisual>? children = (visual as HtmlRenderSemanticGroup)?.Visuals ?? (visual as HtmlRenderLayoutRegion)?.Visuals;
+            return children != null && string.Equals(visual.Source, source, StringComparison.Ordinal)
+                && children.Any(child => ReferenceEquals(child.BoxPaintOwner, element) || HoldsOwnBoxPaint(child));
         }
-        AppendOverflowContent(
-            outside,
-            content,
-            style,
-            element,
-            style.MarginLeft + style.BorderLeftWidth,
-            style.MarginTop + style.BorderTopWidth,
-            Math.Max(0.01D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),
-            Math.Max(0.01D, boxHeight - style.BorderTopWidth - style.BorderBottomWidth));
-        return block.WithVisuals(outside, style.OverflowY == "visible" ? null : block.Height);
     }
 
     private void ReportUnsupportedOverflowValues(IElement element, HtmlRenderBoxStyle style) {

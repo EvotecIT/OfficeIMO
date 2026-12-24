@@ -181,7 +181,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         shape.FillColor = null;
         shape.StrokeColor = color;
         shape.StrokeWidth = strokeWidth;
-        shape.StrokeDashStyle = MapStrokeDashStyle(style);
+        ApplyStrokeDashStyle(shape, style);
         shape.StrokeLineJoin = OfficeStrokeLineJoin.Miter;
         shape.ClipPath = CreateBoxClipPath(width, height, radii);
         visuals.Add(new HtmlRenderShape(shape, x, y, visuals.Count, source: source));
@@ -206,7 +206,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         shape.FillColor = null;
         shape.StrokeColor = color;
         shape.StrokeWidth = strokeWidth;
-        shape.StrokeDashStyle = MapStrokeDashStyle(style);
+        ApplyStrokeDashStyle(shape, style);
         shape.StrokeLineJoin = OfficeStrokeLineJoin.Miter;
         visuals.Add(new HtmlRenderShape(shape, x - expansion, y - expansion, visuals.Count, source: source));
     }
@@ -341,7 +341,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         shape.FillColor = null;
         shape.StrokeColor = color;
         shape.StrokeWidth = strokeWidth;
-        shape.StrokeDashStyle = MapStrokeDashStyle(style);
+        ApplyStrokeDashStyle(shape, style);
         visuals.Add(new HtmlRenderShape(shape, x, y, visuals.Count, source: source));
     }
 
@@ -413,6 +413,21 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private static OfficePoint Midpoint(OfficePoint left, OfficePoint right) =>
         new OfficePoint((left.X + right.X) / 2D, (left.Y + right.Y) / 2D);
+
+    private static void ApplyStrokeDashStyle(OfficeShape shape, string style) {
+        shape.StrokeDashStyle = MapStrokeDashStyle(style);
+        if (style != "dotted" || shape.StrokeWidth <= 0D) return;
+        // CSS dots are as long as the border is wide, with equal gaps. Browsers draw thin ones square and wider ones round.
+        double width = shape.StrokeWidth;
+        if (width < 3D) {
+            shape.SetStrokeDashArray(new[] { width, width });
+            shape.StrokeLineCap = OfficeStrokeLineCap.Butt;
+        } else {
+            // Round caps turn a short dash into a dot. A dash much shorter than a pixel would not survive rasterizing.
+            shape.SetStrokeDashArray(new[] { width * 0.1D, width * 1.9D });
+            shape.StrokeLineCap = OfficeStrokeLineCap.Round;
+        }
+    }
 
     private static OfficeStrokeDashStyle MapStrokeDashStyle(string style) => style switch {
         "dashed" => OfficeStrokeDashStyle.Dash,

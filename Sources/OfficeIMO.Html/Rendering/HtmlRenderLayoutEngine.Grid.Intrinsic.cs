@@ -12,15 +12,22 @@ internal sealed partial class HtmlRenderLayoutEngine {
         int depth = 1,
         bool minimumContribution = false,
         bool autoTracksUseMaxContent = false,
-        Dictionary<FlexItem, (double Minimum, double Maximum)>? measurements = null) {
+        Dictionary<FlexItem, (double Minimum, double Maximum)>? measurements = null,
+        IReadOnlyList<double>? startingSizes = null,
+        bool fractionsTakeSpanningItems = false) {
         measurements ??= new Dictionary<FlexItem, (double Minimum, double Maximum)>();
-        var sizes = tracks.Select(track => track.IsCollapsed ? 0D : Math.Max(0D, track.Kind == GridTrackKind.Fixed ? Math.Max(track.Value, track.Minimum) : track.Minimum)).ToList();
+        List<double> sizes = startingSizes?.ToList() ?? tracks.Select(track => track.IsCollapsed ? 0D : Math.Max(0D, track.Kind == GridTrackKind.Fixed ? Math.Max(track.Value, track.Minimum) : track.Minimum)).ToList();
         foreach (GridIntrinsicContribution contribution in contributions.OrderBy(value => value.Item.ColumnSpan)) {
             GridItem item = contribution.Item;
             IReadOnlyList<GridTrack> spannedTracks = tracks.Skip(item.Column).Take(item.ColumnSpan).ToList();
+            // An item that also spans a fractional column asks that column for room, not the automatic ones beside it.
+            bool growsOnlyFractions = fractionsTakeSpanningItems && spannedTracks.Any(track => track.Kind == GridTrackKind.Fraction);
+            // Without a size of its own, an item that spans several columns may be narrower than its longest word there.
+            if (growsOnlyFractions && item.ColumnSpan > 1 && !item.Item.Style.ExplicitWidth.HasValue && !item.Item.Style.MinWidth.HasValue
+                && !spannedTracks.Any(track => track.Kind == GridTrackKind.Fraction && track.MinimumSizing != GridIntrinsicSizing.None)) continue;
             bool usesMaxContentContribution = minimumContribution
                 ? spannedTracks.Any(track => track.MinimumSizing == GridIntrinsicSizing.MaxContent)
-                : autoTracksUseMaxContent && spannedTracks.Any(track => track.Kind == GridTrackKind.Auto)
+                : autoTracksUseMaxContent && !growsOnlyFractions && spannedTracks.Any(track => track.Kind == GridTrackKind.Auto)
                     || includeFractionTracks && spannedTracks.Any(track => track.Kind == GridTrackKind.Fraction)
                     || GridTracksUseMaxContentContribution(spannedTracks);
             if (!measurements.TryGetValue(item.Item, out var measured)) {
@@ -32,15 +39,22 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double deficit = Math.Max(0D, required - current);
             if (deficit <= 0D) continue;
             List<int> intrinsicTracks = Enumerable.Range(item.Column, item.ColumnSpan)
-                .Where(index => tracks[index].Kind == GridTrackKind.Auto
-                    || tracks[index].Kind == GridTrackKind.Intrinsic
-                    || includeFractionTracks && tracks[index].Kind == GridTrackKind.Fraction)
+                .Where(index => includeFractionTracks && tracks[index].Kind == GridTrackKind.Fraction && (!growsOnlyFractions || !tracks[index].HasExplicitMinimum)
+                    || !growsOnlyFractions && tracks[index].Kind is GridTrackKind.Auto or GridTrackKind.Intrinsic)
                 .ToList();
             if (intrinsicTracks.Count == 0) {
                 intrinsicTracks.AddRange(Enumerable.Range(item.Column, item.ColumnSpan)
-                    .Where(index => tracks[index].MinimumSizing != GridIntrinsicSizing.None));
+                    .Where(index => tracks[index].MinimumSizing != GridIntrinsicSizing.None
+                        && (!growsOnlyFractions || tracks[index].Kind == GridTrackKind.Fraction)));
             }
             if (intrinsicTracks.Count == 0) continue;
+            double factors = growsOnlyFractions ? intrinsicTracks.Sum(index => tracks[index].Value) : 0D;
+            if (factors > 0D) {
+                // Fractional columns share the item's width by their factors, which keeps the authored ratio.
+                double shared = required - current + intrinsicTracks.Sum(index => sizes[index]);
+                foreach (int index in intrinsicTracks) sizes[index] = Math.Max(sizes[index], shared * tracks[index].Value / factors);
+                continue;
+            }
             double remainingDeficit = deficit;
             var growableTracks = new List<int>(intrinsicTracks);
             while (remainingDeficit > 0.0001D && growableTracks.Count > 0) {
