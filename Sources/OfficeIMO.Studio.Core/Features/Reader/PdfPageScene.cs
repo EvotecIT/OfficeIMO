@@ -17,6 +17,20 @@ public sealed record PdfPageScene(
     /// <summary>The typed renderer capability diagnostics behind <see cref="Diagnostics"/>, for classifying their effect.</summary>
     public IReadOnlyList<PdfRenderCapabilityDiagnostic> Capabilities { get; init; } = [];
 
+    private readonly string? _accessibleText;
+
+    /// <summary>
+    /// The page text for screen readers, with the spaces and line breaks a copied selection has. A document that denies
+    /// copying supplies it here, because its scene has no text to select.
+    /// </summary>
+    internal string? AccessibleText {
+        get => _accessibleText ?? Interactions?.GetText();
+        init => _accessibleText = value;
+    }
+
+    /// <summary>True when the document denies copying, so its text cannot be selected.</summary>
+    internal bool DeniesCopying { get; init; }
+
     /// <summary>True for a scanned page: it paints an image but has no extractable text to search or select.</summary>
     internal bool IsImageOnly { get; } = Interactions is { TextRegions.Count: 0 } && ContainsImage(Drawing);
 

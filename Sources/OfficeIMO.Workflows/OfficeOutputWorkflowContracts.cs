@@ -125,6 +125,8 @@ public sealed class PdfPageImageExportResult {
         OutputRecoveries = outputRecoveries?.ToArray() ?? Array.Empty<OfficeWorkflowOutputRecovery>();
     }
 
+    /// <summary>What stopped a failed workflow.</summary>
+    internal Exception? Failure { get; init; }
     /// <summary>Caller-provided request identifier.</summary>
     public string RequestId { get; }
     /// <summary>Terminal state.</summary>
@@ -281,6 +283,8 @@ public sealed class PdfAssemblyResult {
         Recovery = recovery;
     }
 
+    /// <summary>What stopped a failed workflow.</summary>
+    internal Exception? Failure { get; init; }
     /// <summary>Caller-provided request identifier.</summary>
     public string RequestId { get; }
     /// <summary>Terminal state.</summary>

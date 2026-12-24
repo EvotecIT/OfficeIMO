@@ -42,6 +42,7 @@ internal sealed class PdfDocumentSession {
     // Search finds a scan's OCR layer, so selection and copying reach it too.
     private static readonly PdfPageInteractionOptions SelectionOptions = new() { IncludeTextRenderingMode3 = true };
     private static readonly PdfPageInteractionOptions TextOptions = new() { IncludeTextRenderingMode3 = true, TextOnly = true };
+    private static readonly PdfPageInteractionOptions AccessibleTextOptions = new() { IncludeTextRenderingMode3 = true, TextOnly = true, ReadableTextOnly = true };
 
     internal IReadOnlyList<PdfPageInfo> Pages => DocumentInfo?.Pages ?? ViewInfo.Pages;
 
@@ -56,7 +57,7 @@ internal sealed class PdfDocumentSession {
         if (pageNumber <= 0 || pageNumber > Pages.Count) throw new ArgumentOutOfRangeException(nameof(pageNumber));
         if (!CanSearch) throw new NotSupportedException("Copying text is restricted by this document's permissions.");
         cancellationToken.ThrowIfCancellationRequested();
-        return _document.Render.Interactions(pageNumber, TextOptions).TextRegions;
+        return _document.Reader.Interactions(pageNumber, TextOptions, cancellationToken).TextRegions;
     }
 
     /// <summary>
@@ -120,11 +121,14 @@ internal sealed class PdfDocumentSession {
                 (double width, double height) = GetDisplaySize(pageNumber);
                 var display = new OfficeIMO.Drawing.OfficeDrawing(width, height);
                 PdfPageInteractionMap annotationInteractions = _document.GetEditingInteractions(pageNumber);
-                return new PdfPageScene(pageNumber, display, annotationInteractions, [], RequiresRasterFallback: true);
+                return new PdfPageScene(pageNumber, display, annotationInteractions, [], RequiresRasterFallback: true) {
+                    DeniesCopying = true,
+                    AccessibleText = ReadAccessibleText(pageNumber, cancellationToken)
+                };
             }
             OfficeIMO.Drawing.OfficeDrawing drawing = _document.Render.Drawing(pageNumber);
             cancellationToken.ThrowIfCancellationRequested();
-            PdfPageInteractionMap interactions = _document.Render.Interactions(pageNumber, SelectionOptions);
+            PdfPageInteractionMap interactions = _document.Reader.Interactions(pageNumber, SelectionOptions, cancellationToken);
             IReadOnlyList<PdfRenderCapabilityDiagnostic> diagnostics =
                 _document.Render.CapabilityDiagnostics(pageNumber);
             IReadOnlyList<string> adapterDiagnostics =
@@ -140,6 +144,16 @@ internal sealed class PdfDocumentSession {
                 Capabilities = diagnostics
             };
         }, cancellationToken).ConfigureAwait(false);
+    }
+
+    // The picture of the page does not need its text, so text that cannot be read must not hide the page.
+    private string? ReadAccessibleText(int pageNumber, CancellationToken cancellationToken) {
+        if (!CanSearch) return null;
+        try {
+            return _document.Reader.Interactions(pageNumber, AccessibleTextOptions, cancellationToken).GetText();
+        } catch (Exception error) when (error is OfficeLimitExceededException or PdfUnsupportedTextMappingException) {
+            return null;
+        }
     }
 
     internal static async Task<PdfDocumentSession> OpenAsync(string path, CancellationToken cancellationToken) {

@@ -33,9 +33,11 @@ public sealed partial class OfficeWorkflowRunner {
         // A crop could be appended behind a signature, but readers report the changed page as a broken signature.
         bool signed = plan.Preflight.Probe.HasSignatures;
         if (signed || !plan.CanExecute) {
+            bool denied = plan.Preflight.Probe.Security is { HasEncryption: true, HasOwnerAuthorization: false };
             throw new NotSupportedException(signed
                 ? "This PDF has a digital signature, and changing its pages would break it. Nothing was changed."
-                : "This PDF doesn't allow its pages to be changed. " + plan.Summary);
+                : denied ? "This PDF doesn't allow its pages to be changed. To continue, decrypt a copy with its owner password."
+                : "The pages of this PDF can't be changed safely. Nothing was changed.", new PdfMutationBlockedException(plan));
         }
         string summary;
         switch (request.Operation) {

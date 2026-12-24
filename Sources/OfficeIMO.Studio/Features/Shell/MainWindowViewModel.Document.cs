@@ -392,11 +392,21 @@ public sealed partial class MainWindowViewModel {
     // Export and form data ------------------------------------------------------------------------
 
     private bool CanExportDocument(string? kind) => _workspace is not null && !IsWorkspaceBusy &&
-        (kind == nameof(PdfExportKind.FormData) ? FormFields.Count > 0 : _workspace.ViewInfo.CanExtractContent);
+        (kind != nameof(PdfExportKind.FormData) || FormFields.Count > 0);
+
+    private void ExplainDeniedCopying() {
+        // Shown where Copy was pressed, also while another task is running.
+        using var notifications = BeginNotificationScope();
+        ErrorMessage = UiText("Capability.CopyingDenied");
+    }
 
     [RelayCommand(CanExecute = nameof(CanExportDocument))]
     private async Task ExportDocumentAsync(string? kind, CancellationToken cancellationToken) {
         if (_workspace is not { } workspace || !Enum.TryParse(kind, out PdfExportKind exportKind)) return;
+        if (!workspace.ViewInfo.CanExtractContent) {
+            ExplainDeniedCopying();
+            return;
+        }
         string baseName = Path.GetFileNameWithoutExtension(workspace.FileName);
         string label = UiText("Export." + exportKind);
         string? destination = exportKind == PdfExportKind.Images
