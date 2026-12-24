@@ -2541,6 +2541,9 @@
   <data name="Capability.RestrictedViewingSearch" xml:space="preserve">
     <value>Dieses Kennwort erlaubt das Ansehen und die Textsuche, aber die Extraktion logischer Inhalte ist eingeschränkt. Objektauswahl und Objektprüfung sind nicht verfügbar. Öffnen Sie die Datei erneut mit dem Eigentümerkennwort für vollständigen Zugriff.</value>
   </data>
+  <data name="Capability.CopyingDenied" xml:space="preserve">
+    <value>Dieses Dokument erlaubt das Kopieren seines Inhalts nicht.</value>
+  </data>
   <data name="Capability.SearchRestricted" xml:space="preserve">
     <value>Die Berechtigungen dieses Dokuments schränken die Textsuche ein.</value>
   </data>

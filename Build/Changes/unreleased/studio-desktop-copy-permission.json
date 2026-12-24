@@ -1,0 +1,5 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO Studio"],
+  "description": "Studio for Windows and Linux now gives screen readers the page text of a PDF that denies copying but allows screen readers. Copy and Export stay blocked on these PDFs and now say why, instead of doing nothing or being greyed out."
+}

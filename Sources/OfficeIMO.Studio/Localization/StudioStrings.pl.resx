@@ -2541,6 +2541,9 @@
   <data name="Capability.RestrictedViewingSearch" xml:space="preserve">
     <value>To hasło pozwala na wyświetlanie i wyszukiwanie tekstu, ale wyodrębnianie logicznej treści jest ograniczone. Wybieranie i sprawdzanie obiektów są niedostępne. Otwórz ponownie przy użyciu hasła właściciela, aby uzyskać pełny dostęp.</value>
   </data>
+  <data name="Capability.CopyingDenied" xml:space="preserve">
+    <value>Ten dokument nie zezwala na kopiowanie jego zawartości.</value>
+  </data>
   <data name="Capability.SearchRestricted" xml:space="preserve">
     <value>Uprawnienia tego dokumentu ograniczają wyszukiwanie tekstu.</value>
   </data>

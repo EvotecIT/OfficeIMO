@@ -773,6 +773,7 @@ public sealed partial class MainWindowViewModel : ObservableObject, IDisposable 
 
         foreach (PdfPageViewModel page in pages) {
             page.LinkActivated += OnPageLinkActivated;
+            page.CopyDenied += ExplainDeniedCopying;
             page.EditorGestureCompleted += OnPageEditorGestureCompleted;
             page.MarkupRequested += OnPageMarkupRequested;
             page.InlineFormNavigationRequested += OnInlineFormNavigationRequested;

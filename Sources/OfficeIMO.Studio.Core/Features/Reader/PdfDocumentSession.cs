@@ -120,7 +120,10 @@ internal sealed class PdfDocumentSession {
                 (double width, double height) = GetDisplaySize(pageNumber);
                 var display = new OfficeIMO.Drawing.OfficeDrawing(width, height);
                 PdfPageInteractionMap annotationInteractions = _document.GetEditingInteractions(pageNumber);
-                return new PdfPageScene(pageNumber, display, annotationInteractions, [], RequiresRasterFallback: true);
+                return new PdfPageScene(pageNumber, display, annotationInteractions, [], RequiresRasterFallback: true) {
+                    DeniesCopying = true,
+                    AccessibleText = CanSearch ? string.Concat(GetTextRegions(pageNumber, cancellationToken).Select(static region => region.Text)) : null
+                };
             }
             OfficeIMO.Drawing.OfficeDrawing drawing = _document.Render.Drawing(pageNumber);
             cancellationToken.ThrowIfCancellationRequested();

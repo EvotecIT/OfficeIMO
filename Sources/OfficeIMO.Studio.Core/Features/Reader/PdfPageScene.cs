@@ -17,6 +17,12 @@ public sealed record PdfPageScene(
     /// <summary>The typed renderer capability diagnostics behind <see cref="Diagnostics"/>, for classifying their effect.</summary>
     public IReadOnlyList<PdfRenderCapabilityDiagnostic> Capabilities { get; init; } = [];
 
+    /// <summary>The page text for screen readers when the document denies copying; nothing in it can be selected.</summary>
+    internal string? AccessibleText { get; init; }
+
+    /// <summary>True when the document denies copying, so its text cannot be selected.</summary>
+    internal bool DeniesCopying { get; init; }
+
     /// <summary>True for a scanned page: it paints an image but has no extractable text to search or select.</summary>
     internal bool IsImageOnly { get; } = Interactions is { TextRegions.Count: 0 } && ContainsImage(Drawing);
 

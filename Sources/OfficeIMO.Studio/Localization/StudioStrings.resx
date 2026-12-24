@@ -1645,6 +1645,7 @@
   <data name="Protection.VerifiedPrepared" xml:space="preserve"><value>The prepared PDF passed its checks before publication: {0} source pages, {1} prepared pages, {2:N0} bytes. This does not confirm the destination contents.</value></data>
   <data name="Capability.RestrictedViewing" xml:space="preserve"><value>This password permits viewing, but text and content extraction are restricted. Text selection and object inspection are unavailable. Reopen with the owner password for full access.</value></data>
   <data name="Capability.RestrictedViewingSearch" xml:space="preserve"><value>This password permits viewing and text search, but logical content extraction is restricted. Object selection and inspection are unavailable. Reopen with the owner password for full access.</value></data>
+  <data name="Capability.CopyingDenied" xml:space="preserve"><value>This document does not allow copying its content.</value></data>
   <data name="Capability.SearchRestricted" xml:space="preserve"><value>Text search is restricted by this document’s permissions.</value></data>
   <data name="Signing.NoCertificates" xml:space="preserve"><value>No certificates with a private key were found in your certificate store.</value></data>
   <data name="Signing.OneCertificate" xml:space="preserve"><value>1 signing certificate available.</value></data>

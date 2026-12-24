@@ -1,6 +1,8 @@
 using Avalonia;
+using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Headless;
+using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.VisualTree;
 using OfficeIMO.Pdf;
@@ -102,6 +104,30 @@ public sealed class StudioRestrictedViewingTests {
                 Assert.False(model.CanReturnToReading);
                 model.DismissSecurityWarningCommand.Execute(null);
                 Assert.False(model.HasSecurityWarning);
+                // Screen readers get the page text only when the document allows them; copying stays blocked and says why.
+                window.UpdateLayout(); await Task.Delay(80); window.UpdateLayout();
+                Features.Reader.PdfPageCanvas ShownPage() => window.GetVisualDescendants().OfType<Features.Reader.PdfPageCanvas>().First(item => item.IsEffectivelyVisible && item.Scene?.PageNumber == model.SelectedPage!.PageNumber);
+                // Focusing a page can scroll the pane, which recycles page controls.
+                ShownPage().Focus();
+                window.UpdateLayout(); await Task.Delay(80); window.UpdateLayout();
+                await TextEditingReviewTests.WaitUntilAsync(() => window.GetVisualDescendants().OfType<Features.Reader.PdfPageCanvas>().Any(item => item.IsEffectivelyVisible && item.Scene?.PageNumber == model.SelectedPage!.PageNumber));
+                var canvas = ShownPage();
+                bool readable = permissions.HasFlag(PdfStandardPermissions.Accessibility);
+                Assert.Equal(readable, ControlAutomationPeer.CreatePeerForElement(canvas).GetChildren()
+                    .Any(peer => peer.GetName().Contains("protected", StringComparison.Ordinal)));
+                string denied = services.Localizer.Get("Capability.CopyingDenied");
+                canvas.Focus();
+                canvas.SelectAllPageText();
+                Assert.False(canvas.HasTextSelection);
+                window.KeyPress(Key.C, RawInputModifiers.Control, PhysicalKey.C, "c");
+                Assert.Equal(denied, model.ErrorMessage);
+                Assert.True(model.HasVisibleError);
+                foreach (string kind in new[] { "Text", "Markdown", "Json", "Images" }) {
+                    model.ErrorMessage = null;
+                    await model.ExportDocumentCommand.ExecuteAsync(kind);
+                    Assert.Equal(denied, model.ErrorMessage);
+                }
+                model.ErrorMessage = null;
                 window.FindControl<DocumentWorkspaceView>("DocumentWorkspace")!.FocusSearch();
                 model.SearchQuery = "Visible";
                 if (model.CanSearchDocument) {
@@ -155,6 +181,13 @@ public sealed class StudioRestrictedViewingTests {
                 Assert.Empty(scene.Interactions.Regions);
                 Assert.True(scene.RequiresRasterFallback);
                 Assert.Empty(scene.Drawing.Elements);
+            }
+            string text = Path.Combine(services.Paths.Root, "export.txt");
+            if (contentAllowed) Assert.Equal(1, await workspace.ExportDocumentAsync(PdfExportKind.Text, text, default));
+            else {
+                var denial = await Assert.ThrowsAsync<PdfPermissionDeniedException>(() => workspace.ExportDocumentAsync(PdfExportKind.Text, text, default));
+                Assert.Equal(services.Localizer.Get("Capability.CopyingDenied"), Infrastructure.StudioMessages.Describe(denial));
+                Assert.False(File.Exists(text));
             }
             var rendered = await reader.RenderPageAsync(1, 1, default);
             Assert.NotNull(rendered);

@@ -2541,6 +2541,9 @@
   <data name="Capability.RestrictedViewingSearch" xml:space="preserve">
     <value>Ce mot de passe autorise l'affichage et la recherche de texte, mais l'extraction du contenu logique est restreinte. La sélection et l'inspection des objets sont indisponibles. Rouvrez avec le mot de passe du propriétaire pour un accès complet.</value>
   </data>
+  <data name="Capability.CopyingDenied" xml:space="preserve">
+    <value>Ce document n’autorise pas la copie de son contenu.</value>
+  </data>
   <data name="Capability.SearchRestricted" xml:space="preserve">
     <value>Les autorisations de ce document restreignent la recherche de texte.</value>
   </data>
