@@ -108,6 +108,17 @@ public sealed partial class HtmlRenderingTests {
         }
     }
 
+    [Theory]
+    [InlineData("", 10D)]
+    [InlineData("border-spacing:4px", 4D)]
+    public void Cellspacing_GivesWayOnlyToSpacingAuthoredOnItsOwnTable(string css, double expected) {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><table style='border-spacing:0'><tr><td style='padding:0'><table cellspacing='10' style='" + css
+            + "'><tr><td id='a' style='width:50px;background:red'>A</td><td id='b' style='background:blue'>B</td></tr></table></td></tr></table>", 400D);
+
+        HtmlRenderShape left = FindFlexShape(rendered, "td#a");
+        Assert.Equal(expected, FindFlexShape(rendered, "td#b").X - left.X - left.Width, 3);
+    }
+
     [Fact]
     public void PageWithoutADoctype_DoesNotPassTextFormattingIntoTables() {
         const string html = "<div style='font-size:30px;font-weight:bold;text-align:right'><table width='300'><tr><td>Cell</td></tr></table></div>";
@@ -184,6 +195,7 @@ public sealed partial class HtmlRenderingTests {
     [Theory]
     [InlineData("Field<span style='float:right;padding-top:40px'>Float</span>")]
     [InlineData("First<br>Field")]
+    [InlineData("Field<span style='display:inline-block;vertical-align:top;padding-top:40px'>Lower</span>")]
     public void InlineBlock_TakesItsBaselineFromItsLastLineOfText(string content) {
         HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><div>Label <span style='display:inline-block'>" + content + "</span></div>", 400D);
 

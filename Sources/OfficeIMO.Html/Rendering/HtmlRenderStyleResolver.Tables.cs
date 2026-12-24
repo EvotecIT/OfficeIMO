@@ -55,10 +55,6 @@ internal sealed partial class HtmlRenderStyleResolver {
             else if (IsTableCellElement(element) && ResolveInheritedLegacyVerticalAlignment(element) is string rowAlignment)
                 style.TableVerticalAlignment = rowAlignment;
         }
-        if (tag == "table" && !HasAuthoredValue(computed, "border-spacing")
-            && HtmlLegacyAttributes.TryPixels(element.GetAttribute("cellspacing"), out double spacing)) {
-            style.BorderSpacingX = style.BorderSpacingY = spacing;
-        }
         if (!IsTableCellElement(element)) return;
 
         // Apply defaults before the authored box values. Zero, initial, inherit,

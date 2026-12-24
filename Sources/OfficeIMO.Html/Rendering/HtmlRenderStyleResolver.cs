@@ -505,6 +505,12 @@ internal sealed partial class HtmlRenderStyleResolver {
             style.BorderSpacingY = parent.BorderSpacingY;
             style.UnsupportedBorderSpacing = parent.UnsupportedBorderSpacing;
         }
+        if (!pseudoElement && tag == "table" && !HasAuthoredValue(computed, "border-spacing")
+            && HtmlLegacyAttributes.TryPixels(element.GetAttribute("cellspacing"), out double cellSpacing)) {
+            // The attribute gives way to author CSS for this table, but not to spacing inherited from around it.
+            style.BorderSpacingX = style.BorderSpacingY = cellSpacing;
+            style.UnsupportedBorderSpacing = string.Empty;
+        }
         ApplyBreaks(computed, style);
         ApplyPdfSemanticTag(computed.GetValue("-officeimo-pdf-tag-type"), style);
         ApplyBookmark(computed, style);

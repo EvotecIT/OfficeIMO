@@ -178,12 +178,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     }
                     EnsureInlineStackingOwner(segment.Run.OwnerElement, formattingContainer, ownedVisuals);
                     if (segment.Run.Style.PaintVisible) {
-                        // An enclosing inline-block takes the baseline of this box as a whole, not of the text inside it.
-                        bool marksBaseline = segment.Run.Style.TableVerticalAlignment == "baseline";
+                        // An enclosing inline-block takes the baseline of this line, not of the text inside a box on it.
+                        double enclosingBaseline = segment.Run.Style.TableVerticalAlignment == "baseline" ? atomicBaseline : lineY + baseline - atomicY;
                         foreach (HtmlRenderVisual visual in atomic.Visuals) {
                             HtmlRenderVisual translated = visual.Translate(x, atomicY, visuals.Count);
-                            if (marksBaseline && !visual.IsOutOfFlowPaint) {
-                                translated.InlineBaselineInset = atomicBaseline - (visual.Y - visual.RelativePaintOffsetY) - visual.Height;
+                            if (!visual.IsOutOfFlowPaint) {
+                                translated.InlineBaselineInset = enclosingBaseline - (visual.Y - visual.RelativePaintOffsetY) - visual.Height;
                             }
                             if (Math.Abs(segment.Run.PaintOffsetX) > 0.0001D || Math.Abs(segment.Run.PaintOffsetY) > 0.0001D) {
                                 translated = translated.TranslateRelativePaint(segment.Run.PaintOffsetX, segment.Run.PaintOffsetY, visuals.Count);
