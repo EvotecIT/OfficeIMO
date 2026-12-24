@@ -115,7 +115,7 @@ public sealed class AsciiDocReferenceCatalog {
                     "adoc-named-" + BitConverter.ToString(Encoding.UTF8.GetBytes(footnote.Target)).Replace("-", string.Empty).ToLowerInvariant();
                 if (_footnotes.ContainsKey(footnote)) continue;
                 _footnotes.Add(footnote, label);
-                _contexts.Add(footnote, (owner, attributes));
+                _contexts.Add(footnote, (owner, attributes.WithBudget(null)));
                 if (footnote.AttributeList.Length == 0) continue;
                 if (_definitions.TryGetValue(label, out AsciiDocFootnoteInline? previous)) {
                     if (previous.AttributeList != footnote.AttributeList) Report("ADOCREF002", "Conflicting footnote definition '" + footnote.Target + "'.", footnote.Span);

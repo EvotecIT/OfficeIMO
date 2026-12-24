@@ -19,6 +19,10 @@ public sealed class AsciiDocDocumentAttributes {
     internal AsciiDocDocumentAttributes WithExpansionBudget() => _budget != null ? this
         : new AsciiDocDocumentAttributes(_values, new AsciiDocExpansionBudget());
 
+    /// <summary>The same values charged to a budget, or to none. A budget belongs to one operation, so snapshots that outlive it carry none.</summary>
+    internal AsciiDocDocumentAttributes WithBudget(AsciiDocExpansionBudget? budget) => ReferenceEquals(budget, _budget) ? this
+        : new AsciiDocDocumentAttributes(_values, budget);
+
     /// <summary>Creates an attribute snapshot from caller-supplied values.</summary>
     public static AsciiDocDocumentAttributes Create(IReadOnlyDictionary<string, string>? values = null) =>
         new AsciiDocDocumentAttributes(new AsciiDocAttributeMap(values));

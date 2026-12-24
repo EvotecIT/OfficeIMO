@@ -163,15 +163,19 @@ public sealed partial class RtfDocument {
     private RtfStyle? FindStyle(int id, RtfStyleKind kind) {
         if (_styles.Count == 0) return null;
         Dictionary<(int Id, RtfStyleKind Kind), RtfStyle>? index = _styleIndex;
-        if (index != null && index.TryGetValue((id, kind), out RtfStyle? indexed) && indexed.Id == id && indexed.Kind == kind) return indexed;
-        // The last definition wins. A style can be added or change its kind at any time, so a miss looks at the list itself.
-        RtfStyle? found = _styles.FindLast(style => style.Id == id && style.Kind == kind);
-        if (found == null) return null;
+        if (index != null && index.TryGetValue((id, kind), out RtfStyle? indexed)) return indexed;
+        if (index != null) return null;
+        // The last definition wins. Adding a style or changing its kind starts a new index.
         index = new Dictionary<(int Id, RtfStyleKind Kind), RtfStyle>();
-        foreach (RtfStyle style in _styles) index[(style.Id, style.Kind)] = style;
+        foreach (RtfStyle style in _styles) {
+            style.IndexOwner = this;
+            index[(style.Id, style.Kind)] = style;
+        }
         _styleIndex = index;
-        return found;
+        return index.TryGetValue((id, kind), out RtfStyle? found) ? found : null;
     }
+
+    internal void ResetStyleIndex() => _styleIndex = null;
 
     private IReadOnlyList<RtfStyle> GetFormattingStyleChain(int? id, RtfStyleKind kind) {
         var chain = new Stack<RtfStyle>();

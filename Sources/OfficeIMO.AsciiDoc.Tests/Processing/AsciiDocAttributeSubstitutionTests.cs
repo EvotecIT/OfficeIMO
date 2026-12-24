@@ -2,6 +2,25 @@ namespace OfficeIMO.AsciiDoc.Tests;
 
 public sealed class AsciiDocAttributeSubstitutionTests {
     [Fact]
+    public void AResultCanBeUsedAgainWithoutReachingTheExpansionLimit() {
+        AsciiDocDocument document = AsciiDocDocument.Parse(":a: " + new string('x', 100_000) + "\n" + string.Concat(Enumerable.Repeat(":b: {a}\n", 400)));
+        IEnumerable<AsciiDocBlockContext> contexts = document.GetBlockContexts();
+
+        Assert.Equal(contexts.Count(), contexts.Count());
+
+        AsciiDocDocumentAttributes attributes = contexts.Last().Attributes;
+        for (int pass = 0; pass < 700; pass++) Assert.Equal(100_000, AsciiDocAttributeSubstitutor.Substitute("{a}", attributes).Value.Length);
+    }
+
+    [Fact]
+    public void AnEscapedSpaceDoesNotTurnTextIntoAnAttributeReference() {
+        var inlines = AsciiDocDocument.Parse("Text {a\\ *bold*}\n").BlocksOfType<AsciiDocParagraph>().Single().Inlines.Items;
+
+        Assert.Contains(inlines, inline => inline is AsciiDocFormattedInline);
+        Assert.DoesNotContain(inlines, inline => inline is AsciiDocAttributeReferenceInline);
+    }
+
+    [Fact]
     public void ACyclicAttributeInAHeadingKeepsItsReferenceInsteadOfExpandingAgain() {
         AsciiDocDocument document = AsciiDocDocument.Parse(":a: {a}{a}\n\n== Title {a}\n");
 
@@ -15,6 +34,7 @@ public sealed class AsciiDocAttributeSubstitutionTests {
         string source = ":a: " + new string('x', 100_000) + "\n" + string.Concat(Enumerable.Repeat(":b: {a}\n", 1_000));
 
         Assert.Equal("MaxOutputLength", Assert.Throws<OfficeLimitExceededException>(() => AsciiDocProcessor.Process(source)).LimitName);
+        Assert.Empty(AsciiDocProcessor.Process(source, new AsciiDocProcessorOptions { MaxOutputLength = 128 * 1024 * 1024 }).Diagnostics);
     }
 
     [Fact]

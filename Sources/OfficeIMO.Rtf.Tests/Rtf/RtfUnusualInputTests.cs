@@ -64,10 +64,40 @@ public class RtfUnusualInputTests {
     public void ATableThatIsMostlyMissingCellsIsRejectedBeforeItIsFilled() {
         var document = RtfDocument.Create();
         RtfTable table = document.AddTable(1, 2_000);
-        for (int row = 0; row < 1_000; row++) table.AddRow().AddCell();
+        for (int row = 0; row < 2_000; row++) table.AddRow().AddCell();
 
         Assert.Contains("cells", Assert.Throws<InvalidDataException>(() => document.ToMarkdown()).Message);
         Assert.Contains("cells", Assert.Throws<InvalidDataException>(() => document.ToPdf()).Message);
+    }
+
+    [Fact]
+    public void AStyleThatChangesKindReplacesAnEarlierStyleWithTheSameId() {
+        var document = RtfDocument.Create();
+        document.AddStyle(1, "First").Alignment = OfficeAlignment.Center;
+        RtfStyle second = document.AddStyle(1, "Second", RtfStyleKind.Character);
+        second.Alignment = OfficeAlignment.Right;
+        RtfParagraph paragraph = document.AddParagraph("Text");
+        paragraph.StyleId = 1;
+        Assert.Equal(OfficeAlignment.Center, document.ResolveParagraphFormatting(paragraph).Alignment);
+
+        second.Kind = RtfStyleKind.Paragraph;
+
+        Assert.Equal(OfficeAlignment.Right, document.ResolveParagraphFormatting(paragraph).Alignment);
+    }
+
+    [Fact]
+    public void AStyleEditedOnACloneChangesOnlyTheClone() {
+        var document = RtfDocument.Create();
+        document.AddStyle(1, "First").Alignment = OfficeAlignment.Center;
+        RtfParagraph paragraph = document.AddParagraph("Text");
+        paragraph.StyleId = 1;
+        Assert.Equal(OfficeAlignment.Center, document.ResolveParagraphFormatting(paragraph).Alignment);
+
+        RtfDocument clone = document.Clone();
+        clone.Styles[0].Alignment = OfficeAlignment.Right;
+
+        Assert.Equal(OfficeAlignment.Right, clone.ResolveParagraphFormatting(clone.Paragraphs[0]).Alignment);
+        Assert.Equal(OfficeAlignment.Center, document.ResolveParagraphFormatting(paragraph).Alignment);
     }
 
     [Fact]

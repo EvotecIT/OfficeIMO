@@ -816,6 +816,12 @@
       }
     },
     {
+      "id": "invalid-file-exception-on-save",
+      "title": "Saving a Word or PowerPoint file with a damaged part",
+      "action": "behavior",
+      "replacement": "Parts that a load leaves alone are read when the document saves. When such a part is not valid XML, saving a Word or PowerPoint document now throws `OfficeInvalidFileException`, and `OfficeLimitExceededException` when the part is over `MaxCharactersInPart`. Both were `XmlException`, which is still the `InnerException` of the first. If you catch `XmlException` around `Save`, `SaveCopy` or `ToBytes`, catch these types instead; both derive from `IOException`."
+    },
+    {
       "id": "loss-policy-everywhere",
       "title": "`FailOnLoss` is `LossPolicy` everywhere",
       "action": "rename",

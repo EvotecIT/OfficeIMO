@@ -381,6 +381,7 @@ public sealed partial class RtfDocument {
 
         var style = new RtfStyle(id, name, kind);
         _styles.Add(style);
+        ResetStyleIndex();
         return style;
     }
 
@@ -514,7 +515,7 @@ public sealed partial class RtfDocument {
 
     internal void ReplaceStyles(IEnumerable<RtfStyle> styles) {
         _styles.Clear();
-        _styleIndex = null;
+        ResetStyleIndex();
         _styles.AddRange(styles ?? Array.Empty<RtfStyle>());
     }
 

@@ -167,9 +167,10 @@ internal static class YamlEdit {
         mapping._entries![index] = new YamlMappingEntry(key, value);
         mapping._count++;
         mapping.Renumber(index);
-        mapping.IndexInserted(index);
         Adopt(key, mapping);
         Adopt(value, mapping);
+        // Only a key that belongs to the document knows whether it is a merge key.
+        mapping.IndexInserted(index);
         MoveValueComments(key, value);
         MarkChanged(mapping, YamlNodeState.Restructured);
         NoteShared(mapping);

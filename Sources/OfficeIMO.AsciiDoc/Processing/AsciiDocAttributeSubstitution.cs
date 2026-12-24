@@ -61,13 +61,25 @@ internal sealed class AsciiDocAttributeSubstitutionResult {
 
 /// <summary>Limits the text that attribute references add across one document. A short document can repeat a long value.</summary>
 internal sealed class AsciiDocExpansionBudget {
-    private const int MaximumCharacters = 64 * 1024 * 1024;
-    private long _remaining = MaximumCharacters;
+    private const int DefaultMaximum = 64 * 1024 * 1024;
+    private readonly int? _maxOutputLength;
+    private long _remaining;
+
+    /// <param name="maxOutputLength">
+    /// The caller's MaxOutputLength, or null where no option sets the limit. Values can be assigned without being written,
+    /// so an option below the default does not lower the limit.
+    /// </param>
+    internal AsciiDocExpansionBudget(int? maxOutputLength = null) {
+        _maxOutputLength = maxOutputLength;
+        _remaining = Math.Max(DefaultMaximum, maxOutputLength ?? 0);
+    }
 
     internal void Charge(int characters) {
         _remaining -= characters;
-        if (_remaining < 0) throw AsciiDocDocument.Limit(nameof(AsciiDocAttributeSubstitutionOptions.MaxOutputLength),
-            MaximumCharacters, "Attribute references expand the document beyond MaxOutputLength.");
+        if (_remaining >= 0) return;
+        if (_maxOutputLength is int limit) throw AsciiDocDocument.Limit(nameof(AsciiDocProcessorOptions.MaxOutputLength),
+            Math.Max(DefaultMaximum, limit), "Attribute references expand the document beyond MaxOutputLength.");
+        throw new InvalidDataException("Attribute references expand the AsciiDoc document by more than " + DefaultMaximum + " characters.");
     }
 }
 

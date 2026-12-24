@@ -20,7 +20,7 @@ internal static class AsciiDocReaderChunkBuilder {
         OfficeConversionReport markdownReport = null!;
         AsciiDocMarkdownExportOptions markdownOptions = options.MarkdownOptions.Clone();
         markdownOptions.OnReport = report => markdownReport = report;
-        foreach (AsciiDocBlockContext context in result.GetBlockContexts(null, true, options.MarkdownOptions.MaxBlockNestingDepth, cancellationToken)) {
+        foreach (AsciiDocBlockContext context in result.GetBlockContextsFromSnapshot(AsciiDocDocumentAttributes.Create().WithExpansionBudget(), true, options.MarkdownOptions.MaxBlockNestingDepth, cancellationToken)) {
             sourceIndex++;
             cancellationToken.ThrowIfCancellationRequested();
             AsciiDocBlock block = context.Block;
@@ -77,7 +77,7 @@ internal static class AsciiDocReaderChunkBuilder {
             result.BlocksOfType<AsciiDocListBlock>()
                 .SelectMany(static list => list.Items)
                 .SelectMany(static item => item.AttachedBlocks));
-        string text = string.Join("\n\n", result.GetBlockContexts(null, true, options.MarkdownOptions.MaxBlockNestingDepth, cancellationToken)
+        string text = string.Join("\n\n", result.GetBlockContextsFromSnapshot(AsciiDocDocumentAttributes.Create().WithExpansionBudget(), true, options.MarkdownOptions.MaxBlockNestingDepth, cancellationToken)
             .Where(context => !attachedBlocks.Contains(context.Block) && ShouldEmit(context.Block, options))
             .Select(context => GetPlainText(context.Block, context.Attributes, options, cancellationToken))
             .Where(value => value.Length > 0));

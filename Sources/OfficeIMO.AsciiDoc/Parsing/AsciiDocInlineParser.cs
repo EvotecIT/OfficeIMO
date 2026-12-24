@@ -88,8 +88,13 @@ internal sealed class AsciiDocInlineParser {
         int closing = start + 1;
         while (closing < end && source[closing] != '}' && AsciiDocText.IsAttributeNameCharacter(source[closing])) {
             if ((closing & 1023) == 0) _cancellationToken.ThrowIfCancellationRequested();
-            closing += source[closing] == '\\' ? 2 : 1;
+            if (source[closing] == '\\') {
+                closing++;
+                if (closing >= end || !AsciiDocText.IsAttributeNameCharacter(source[closing])) break;
+            }
+            closing++;
         }
+        // An escaped brace is part of the name, so stopping on a brace means that the reference closes there.
         if (closing >= end || source[closing] != '}') {
             _range.FailedNameEnd = Math.Min(closing, end);
             return null;

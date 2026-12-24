@@ -30,7 +30,7 @@ public static class AsciiDocProcessor {
     private sealed class PreprocessorState {
         private readonly AsciiDocProcessorOptions _options;
         private readonly System.Threading.CancellationToken _cancellationToken;
-        private readonly AsciiDocExpansionBudget _budget = new AsciiDocExpansionBudget();
+        private readonly AsciiDocExpansionBudget _budget;
         private AsciiDocAttributeMap _attributes;
         private readonly List<AsciiDocProcessingDiagnostic> _diagnostics = new List<AsciiDocProcessingDiagnostic>();
         private readonly HashSet<string> _activeSources;
@@ -40,12 +40,13 @@ public static class AsciiDocProcessor {
 
         internal PreprocessorState(AsciiDocProcessorOptions options, System.Threading.CancellationToken cancellationToken) {
             _options = options;
+            _budget = new AsciiDocExpansionBudget(options.MaxOutputLength);
             _cancellationToken = cancellationToken;
             _attributes = new AsciiDocAttributeMap(options.Attributes);
             _activeSources = new HashSet<string>(Path.DirectorySeparatorChar == '\\' ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
         }
 
-        internal AsciiDocDocumentAttributes Attributes => new AsciiDocDocumentAttributes(_attributes, _budget);
+        internal AsciiDocDocumentAttributes Attributes => new AsciiDocDocumentAttributes(_attributes);
 
         internal IReadOnlyList<AsciiDocProcessingDiagnostic> Diagnostics => _diagnostics;
 
@@ -250,7 +251,7 @@ public static class AsciiDocProcessor {
                 UndefinedAttributeBehavior = _options.UndefinedAttributeBehavior,
                 MaxOutputLength = _options.MaxOutputLength
             };
-            AsciiDocAttributeSubstitutionResult result = AsciiDocAttributeSubstitutor.Substitute(value, Attributes, substitutionOptions);
+            AsciiDocAttributeSubstitutionResult result = AsciiDocAttributeSubstitutor.Substitute(value, new AsciiDocDocumentAttributes(_attributes, _budget), substitutionOptions);
             for (int index = 0; index < result.Diagnostics.Count; index++) {
                 AsciiDocEvaluationDiagnostic diagnostic = result.Diagnostics[index];
                 Report(diagnostic.Code, diagnostic.Severity, diagnostic.Message, sourceName, lineNumber);

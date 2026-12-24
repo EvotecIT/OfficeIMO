@@ -5,7 +5,7 @@ namespace OfficeIMO.Rtf;
 /// </summary>
 internal static class RtfTableTraversalGuard {
     internal const int MaxDepth = 64;
-    private const long MaxMissingCells = 1_000_000;
+    private const long MaxMissingCells = 2_000_000;
 
     internal static void ValidateDocument(RtfDocument document) {
         ArgumentNullException.ThrowIfNull(document);

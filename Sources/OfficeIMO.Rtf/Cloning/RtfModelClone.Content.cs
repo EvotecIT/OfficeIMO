@@ -25,6 +25,7 @@ public sealed partial class RtfDocument : IRtfCloneable {
         clone._fonts = context.CloneList(_fonts);
         clone._colors = context.CloneList(_colors);
         clone._styles = context.CloneList(_styles);
+        clone.ResetStyleIndex();
         clone._listDefinitions = context.CloneList(_listDefinitions);
         clone._listOverrides = context.CloneList(_listOverrides);
         clone._headerFooters = context.CloneList(_headerFooters);
