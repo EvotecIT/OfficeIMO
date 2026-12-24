@@ -468,7 +468,8 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
         /// </summary>
         public bool TryAppend(YamlMapping mapping) {
             int added = mapping._count - 1;
-            if (_buckets is null || mapping._count > _buckets.Length || mapping.IsMergeKeyAt(added) || mapping.IsCollectionKeyAt(added)
+            // The scalar behind an alias can change later without this mapping hearing of it.
+            if (_buckets is null || mapping._count > _buckets.Length || mapping.EntryAt(added).Key is YamlAlias || mapping.IsMergeKeyAt(added) || mapping.IsCollectionKeyAt(added)
                 || !mapping.TryGetKeyText(added, out ReadOnlySpan<char> text)) return false;
             if (added >= _next!.Length) {
                 Array.Resize(ref _next, _buckets.Length);

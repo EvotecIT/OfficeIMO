@@ -15,7 +15,7 @@ internal sealed class Compact {
     internal bool Boolean(int id, bool? fallback = null) => Value<bool>(id, fallback);
     internal Compact Structure(int id) => Required<Compact>(id);
     internal byte[] Binary(int id) => Required<byte[]>(id);
-    internal string String(int id) => Wire.Utf8.GetString(Binary(id));
+    internal string String(int id) => Wire.Text(Binary(id));
     internal T[] List<T>(int id) {
         var list = Required<object[]>(id);
         var values = new T[list.Length];

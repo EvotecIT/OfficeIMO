@@ -17,6 +17,19 @@ public class YamlDocumentEditingTests {
     }
 
     [Fact]
+    public void AnAliasedKeyAddedToALargeMappingFollowsItsAnchor() {
+        using var document = YamlDocument.Parse("name: &name old\nmap:\n" + string.Concat(Enumerable.Range(0, 12).Select(index => "  key" + index + ": 1\n")));
+        var root = document.Root!.AsMapping();
+        var map = root["map"].AsMapping();
+        Assert.False(map.ContainsKey("old"));
+        map.Add(new YamlAlias(root["name"]), new YamlScalar("1"));
+
+        root["name"] = "new";
+
+        Assert.True(map.ContainsKey("new"));
+    }
+
+    [Fact]
     public void EveryKeyIsFoundWhileALargeMappingGrows() {
         using var document = YamlDocument.Parse("start: 0\nremoved: x\n");
         var map = document.Root!.AsMapping();

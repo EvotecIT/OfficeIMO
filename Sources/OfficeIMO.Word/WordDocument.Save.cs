@@ -321,7 +321,10 @@ namespace OfficeIMO.Word {
             OfficeFileCommit.ForSave(options.FileConflict, nameof(WordSaveOptions.FileConflict), path);
 
         /// <summary>Writes the document as binary DOC, after applying the signature policy to a signed package.</summary>
-        private byte[] CreateLegacyDocBytes(WordSaveOptions? options, bool isTemplate, string operation) {
+        private byte[] CreateLegacyDocBytes(WordSaveOptions? options, bool isTemplate, string operation) =>
+            OfficeInvalidFile.Save(OfficeLimitOwners.Word, () => CreateLegacyDocBytesCore(options, isTemplate, operation));
+
+        private byte[] CreateLegacyDocBytesCore(WordSaveOptions? options, bool isTemplate, string operation) {
             SettleFormattingRevisions();
             if (Model.HasSignatureMarkup) ApplySignatureMutationPolicy(options?.SignatureMutationPolicy, operation);
             if (RefusesLegacyDocImportLoss(options)) {

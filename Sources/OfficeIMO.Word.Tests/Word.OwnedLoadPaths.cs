@@ -210,6 +210,7 @@ public sealed partial class WordOwnedLoadPaths {
         using WordDocument document = LoadOwned(damaged, new WordLoadOptions());
 
         Assert.IsType<XmlException>(Assert.Throws<OfficeInvalidFileException>(() => document.ToBytes()).InnerException);
+        Assert.IsType<XmlException>(Assert.Throws<OfficeInvalidFileException>(() => document.ToBytes(WordFileFormat.Doc)).InnerException);
     }
 
     [Fact]

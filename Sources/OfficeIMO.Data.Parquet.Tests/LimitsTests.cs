@@ -16,6 +16,18 @@ public sealed class LimitsTests {
     }
 
     [Fact]
+    public void ReportsTextThatIsNotUtf8AsInvalidData() {
+        using var file = new MemoryStream();
+        ParquetFile.Write(file, new[] { "damaged" }, new[] { ParquetField.Primitive("name", ParquetType.String, false) }, row => new object?[] { row },
+            new ParquetWriterOptions { Compression = ParquetCompression.Uncompressed, DictionaryEncoding = false, DeltaEncoding = false });
+        byte[] bytes = file.ToArray();
+        bytes[bytes.AsSpan().IndexOf("damaged"u8)] = 0xff;
+        using var reader = ParquetFile.Open(new MemoryStream(bytes));
+
+        Assert.Throws<InvalidDataException>(() => reader.Read());
+    }
+
+    [Fact]
     public void AppliesCompatibleMetadataLimitsOnReadAndWrite() {
         var schema = new[] { ParquetField.Primitive("id", ParquetType.Int32, false) };
         using var file = new MemoryStream();
