@@ -1,5 +1,5 @@
 {
-  "kind": "improved",
+  "kind": "changed",
   "packages": ["OfficeIMO Studio"],
   "description": "Redaction in Studio says when the removed text is also in the document's properties, bookmarks, comments, form fields or attachments, so you can clean those before sharing the file. The rectangle tool on Windows and Linux explains that it covers text without removing it.",
   "pr": 4748
