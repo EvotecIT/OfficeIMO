@@ -64,6 +64,19 @@ public partial class Word {
         Assert.Equal(moves, TextFlowWord(pdf, "Alpha").Y > course + 5D);
     }
 
+    // Without East Asian line breaking (no East Asian language in the document), ideographs are the letters of one word: it starts
+    // on a line of its own when it is wider than the line, and breaks wherever the line is full.
+    [Fact]
+    public void SaveAsPdf_IdeographsWithoutAnEastAsianLanguageWrapAsOneWord() {
+        string part = string.Concat(Enumerable.Repeat("\u5DE5\u7A0B\u9020\u4EF7\uFF0C", 6)), word = part + part;
+        using PdfPigDocument pdf = RenderTextFlow($"<w:p><w:r><w:t xml:space=\"preserve\">Alpha {part}</w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>{part}</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        var lines = pdf.GetPage(1).Letters.Where(letter => !string.IsNullOrWhiteSpace(letter.Value))
+            .GroupBy(letter => Math.Round(letter.StartBaseLine.Y)).OrderByDescending(line => line.Key).Select(line => string.Concat(line.OrderBy(letter => letter.StartBaseLine.X).Select(letter => letter.Value))).ToList();
+        Assert.Equal("Alpha", lines[0]);
+        Assert.Equal(word, string.Concat(lines.Skip(1)));
+        Assert.Equal(3, lines.Count);
+    }
+
     [Fact]
     public void SaveAsPdf_HeadingWithNegativeIndentsReachesIntoTheMargins() {
         using PdfPigDocument pdf = RenderTextFlow(
@@ -84,5 +97,27 @@ public partial class Word {
         Assert.All(dots, dot => Assert.Equal(0D, Math.IEEERemainder(dot.StartBaseLine.X, advance), 1));
         double lastEnd = dots.Max(dot => dot.EndBaseLine.X);
         Assert.InRange(pdf.GetPage(1).Letters.First(letter => letter.Value == "1").StartBaseLine.X - lastEnd, 0D, advance);
+    }
+
+    [Fact]
+    public void SaveAsPdf_EastAsianLineEndsBeforeALatinWordOfTheNextRun() {
+        const string ideograph = "\u5DE5";
+        string text = string.Concat(Enumerable.Repeat(ideograph, 44));
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:r><w:t>{text}</w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>MR</w:t></w:r><w:r><w:t>{text}</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty).Replace("<w:sz w:val=\"20\"/>", "<w:sz w:val=\"20\"/><w:lang w:val=\"en-US\" w:eastAsia=\"zh-CN\"/>"));
+        var letters = pdf.GetPage(1).Letters;
+        var first = letters.First(letter => letter.Value == "M").StartBaseLine;
+        Assert.Equal(first.Y, letters.First(letter => letter.Value == "R").StartBaseLine.Y, 1);
+        Assert.Equal(72D, first.X, 1);
+    }
+
+    // An en space ends a line like any other space, also in text whose formatting changes before the next ordinary space.
+    [Fact]
+    public void SaveAsPdf_LineEndsAtAnEnSpaceOfALongUnspacedText() {
+        string text = string.Concat(Enumerable.Repeat("trial\u2002phase\u2002", 5));
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:r><w:t xml:space=\"preserve\">Alpha {text}</w:t></w:r><w:r><w:rPr><w:b/></w:rPr><w:t>{text}</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(TextFlowWord(pdf, "Alpha").Y, pdf.GetPage(1).Letters.First(letter => letter.Value == "t").StartBaseLine.Y, 1);
     }
 }

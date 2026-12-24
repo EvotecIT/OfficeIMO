@@ -222,6 +222,22 @@ internal static partial class PdfWriter {
         return (found, foundWidth);
     }
 
+    // Whether a line can end after a space of the token that does not separate words here, such as an en space.
+    private static bool BreaksAfterInnerSpace(string token, System.Threading.CancellationToken cancellationToken) =>
+        OfficeTextLineBreaks.GetBreakPositions(token, allowCjkBreaks: false, cancellationToken)
+            .Any(position => position > 0 && position < token.Length && (char.IsWhiteSpace(token[position - 1]) || token[position - 1] == '\u200B'));
+
+    // Whether a word that earlier runs began can end a line right before the token.
+    private static bool StartsAtLineEndBreak(string precedingText, string token, PdfCreateOptions? options, System.Threading.CancellationToken cancellationToken) {
+        if (precedingText.Length == 0 || token.Length == 0) return false;
+        bool ideographicBreaks = options?.BreaksBetweenIdeographs == true;
+        char last = precedingText[precedingText.Length - 1];
+        // Only the text around the boundary decides, so a long run is not scanned again.
+        if (!IsLineEndDash(last) && !(ideographicBreaks && (IsEastAsianText(last) || IsEastAsianText(token[0])))) return false;
+        string following = token.Length > 64 ? token.Substring(0, 64) : token;
+        return GetLineEndBreakPositions(precedingText + following, "", dashBreaksOnly: true, ideographicBreaks, cancellationToken).ContainsKey(precedingText.Length);
+    }
+
     // The end of the line's last word that belongs to earlier runs, when the next token continues it.
     private static string GetUnfinishedWord(List<RichSeg> line) {
         string word = string.Empty;

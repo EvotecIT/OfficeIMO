@@ -53,6 +53,8 @@ internal static partial class PdfWriter {
         var wordContinuations = MeasureRichWordContinuations(effectiveRuns, baseFont, fontSize, options);
         PdfTabStop[]? explicitTabStops = NormalizeExplicitTabStops(tabStops, maxWidthPts);
         PdfTabStop[]? barTabStops = SnapshotBarTabStops(tabStops, maxWidthPts);
+        // Without East Asian line breaking an imported line treats ideographs as the letters of a word.
+        bool breaksIdeographsAsLetters = options is { UseFontUnitTextLayout: true, BreaksBetweenIdeographs: false };
         double? defaultTabOrigin = tabStops?.FirstOrDefault(stop => stop.IsDefaultStopOrigin)?.Position.ToPoints();
         // A field selected at a left stop can wrap and select an earlier non-left stop.
         bool mayReselectNonLeftTabStop = explicitTabStops?.Any(stop => AlignsCompleteTabField(stop.Alignment)) == true;
@@ -1007,6 +1009,12 @@ internal static partial class PdfWriter {
                 double tokenW = MeasureRichText(token, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
                 var continuation = nextWs < 0 && runIndex + 1 < effectiveRuns.Count ? wordContinuations[runIndex + 1] : default;
                 // Only kerning and word-space compression read the probe; boundaries need kern on both sides.
+                // Text of a later run after a place where a word wider than the line can break, such as a hyphen or an
+                // ideograph, is weighed as a word of its own.
+                bool startsWordPart = preserveWhitespace && oversizedWordContinuation && !pendingLeadingSeparator && token.Length > 0 &&
+                    StartsAtLineEndBreak(GetUnfinishedWord(lines[lines.Count - 1]), token, options, cancellationToken);
+                if (startsWordPart) oversizedWordContinuation = false;
+                startsWordPart |= pendingLeadingSeparator;
                 RichSeg? tokenProbe = compressWordSpaces || continuation.HasKerning ||
                     run.FeatureSettings.TryGetValue("kern", out int tokenKern) && tokenKern > 0
                         ? CreateRunKerningProbe(token, run, baseFont, fontSize, options) : null;
@@ -1120,7 +1128,7 @@ internal static partial class PdfWriter {
                 // hyphen/CJK chunk can use the narrower continuation frame.
                 // Imported text without East Asian line breaks moves the word to the next line instead.
                 if (!completeWordFits && lastLine.Count > 0 && pendingLeadingAdvance == 0D &&
-                    !(options?.UseFontUnitTextLayout == true && !options.BreaksBetweenIdeographs && token.Any(IsEastAsianText)) && lineWidth + tokenW > currentMaxWidth &&
+                    !(breaksIdeographsAsLetters && token.Any(IsEastAsianText)) && lineWidth + tokenW > currentMaxWidth &&
                     lastLine[lastLine.Count - 1].InlineElement is PdfInlineBox { IsTextSpacer: true } &&
                     TryAppendMultilingualLongToken(token, bold, italic, underline, strike, underlineStyle, strikethroughStyle,
                         color, backgroundColor, uri, destinationName, contents, fontForRun, runFontSize, baseline,
@@ -1208,7 +1216,7 @@ internal static partial class PdfWriter {
                         continue;
                     }
 
-                    if (TryAppendMultilingualLongToken(token, bold, italic, underline, strike, underlineStyle, strikethroughStyle, color, backgroundColor, uri, destinationName, contents, fontForRun, runFontSize, baseline)) {
+                    if (!(breaksIdeographsAsLetters && token.Any(IsEastAsianText)) && TryAppendMultilingualLongToken(token, bold, italic, underline, strike, underlineStyle, strikethroughStyle, color, backgroundColor, uri, destinationName, contents, fontForRun, runFontSize, baseline)) {
                         if (hadNewline) {
                         oversizedWordContinuation = false;
                             MarkCurrentLineHardBreak(CreateRichLineBreakSegment(run, fontForRun, runFontSize, currentRunNamedFont));
@@ -1312,7 +1320,11 @@ internal static partial class PdfWriter {
                 }
                 // Formatting boundaries do not introduce a word-break opportunity.
                 // Reserve the rest of a word spanning runs when it fits a fresh line.
-                double wrappingWidth = completeWordFits || !oversizedWordContinuation && wordWidth <= Math.Min(currentMaxWidth, maxWidthPts) + RichTextWidthTolerance ? wordWidth : tokenW;
+                // A word wider than the line starts on a line of its own as well, unless a part of it that can end a line fits.
+                bool startsOversizedWord = preserveWhitespace && continuation.Width > 0D && lastLine.Count > 0 && !pendingLeadingIsTab &&
+                    startsWordPart && !BreaksAfterInnerSpace(token, cancellationToken);
+                double wrappingWidth = completeWordFits || startsOversizedWord ||
+                    !oversizedWordContinuation && wordWidth <= Math.Min(currentMaxWidth, maxWidthPts) + RichTextWidthTolerance ? wordWidth : tokenW;
                 double boundaryAdvance = !pendingLeadingSeparator && lastLine.Count > 0
                     ? runKerning.MeasureBoundary(lastLine, tokenProbe) : 0D;
                 // The line can also end at a hyphen or dash in a later run of the word: the text up to it stays on this line.
