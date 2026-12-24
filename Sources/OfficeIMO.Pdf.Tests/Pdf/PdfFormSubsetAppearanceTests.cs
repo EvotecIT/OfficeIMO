@@ -70,7 +70,7 @@ public sealed class PdfFormSubsetAppearanceTests {
     [Fact]
     public void AnswerKeepsItsPunctuationWhenTheFormFontRemapsThoseCodes() {
         // Acrobat form fonts put a guillemet at the WinAnsi code of the en dash.
-        byte[] form = System.Text.Encoding.Latin1.GetBytes(string.Join("\n", "%PDF-1.4",
+        byte[] form = System.Text.Encoding.ASCII.GetBytes(string.Join("\n", "%PDF-1.4",
             "1 0 obj << /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R] /DA (/Helv 12 Tf 0 g) /DR << /Font << /Helv 5 0 R >> >> >> >> endobj",
             "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
             "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Annots [4 0 R] >> endobj",

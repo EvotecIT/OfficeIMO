@@ -60,7 +60,8 @@ internal sealed partial class BrowserPdfToolService {
             if (field.IsTextField && field.MaxLength is int longest && value.Any(text => text.Length > longest)) {
                 throw new ArgumentException($"“{field.AlternateName ?? name}” takes up to {longest} characters.", nameof(settings));
             }
-            values[name] = PdfFormFieldValue.FromValues(value);
+            // A list with nothing selected is stored as an empty value.
+            values[name] = PdfFormFieldValue.FromValues(value.Length == 0 ? [string.Empty] : value);
         }
 
         PdfMutationPlan plan = document.PlanMutation(
@@ -80,10 +81,14 @@ internal sealed partial class BrowserPdfToolService {
         }
 
         var messages = new List<PdfToolMessage>();
-        // The form's own font writes ordinary text. Characters outside Latin-1 need an embedded one.
-        bool needsFont = settings.Values.Values.SelectMany(static value => value).Any(static value => value.Any(static character => character > 0xFF));
+        // The form's own font writes ordinary text. Characters outside Latin-1 need an embedded one, also in the answers
+        // already in the form when they become part of the page.
+        IEnumerable<string> written = settings.Values.Values.SelectMany(static value => value);
+        if (settings.Flatten) written = written.Concat(info.Fields.SelectMany(static field => field.Values));
+        bool needsFont = written.Any(static value => value.Any(static character => character > 0xFF));
         PdfEmbeddedFontFamily? font = needsFont ? BrowserPortablePdfProfile.DefaultPdfFontFamily : null;
         PdfEmbeddedFontFallbackSet? fallbacks = needsFont ? BrowserPortablePdfProfile.PdfFontFallbacks : null;
+        var filler = new PdfFormFillerOptions { Flatten = settings.Flatten, AppearanceFontFamily = font, AppearanceFontFallbacks = fallbacks };
         // An added revision keeps a signature valid. It is also how the old Adobe copy of the answers is dropped.
         if (!settings.Flatten && (plan.ExecutionMode == PdfMutationExecutionMode.AppendOnly || info.HasXfa && plan.AppendOnlyAvailable)) {
             document.Forms.AppendRevision(values, new PdfIncrementalFormFieldUpdateOptions {
@@ -95,13 +100,9 @@ internal sealed partial class BrowserPdfToolService {
             });
             if (info.HasXfa && signed) messages.Add(new("Adobe form data kept", "This form also carries Adobe XFA data, which still holds the old answers. Adobe Reader may show those.", "ocx-dot--warn"));
         } else if (values.Count == 0) {
-            document.Forms.Flatten();
+            document.Forms.Flatten(filler);
         } else {
-            document.Forms.Fill(values, new PdfFormFillerOptions {
-                Flatten = settings.Flatten,
-                AppearanceFontFamily = font,
-                AppearanceFontFallbacks = fallbacks
-            });
+            document.Forms.Fill(values, filler);
         }
         byte[] bytes = document.ToBytes();
         int pages = document.Inspect().PageCount;

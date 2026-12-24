@@ -57,6 +57,39 @@ public sealed class PdfEditToolTests {
     }
 
     [Fact]
+    public void LongWordsAreFittedOrRefusedInsteadOfCutOff() {
+        ToolSession session = Session("page-tools-sample.pdf");
+        int pages = PageTexts(session.Input().Bytes).Length;
+        ToolResultDocument numbered = PdfTool.Run(session, "page-numbers", "run", Options(
+            ("wording", "Acme Holdings, contract 12/2026, page {n} of {total}"), ("size", "36")));
+        Assert.Contains($"contract 12/2026, page {pages} of {pages}", PageTexts(session.Artifact(0))[^1]);
+        Assert.Contains("smaller", numbered.Verdict.Detail);
+        var error = Assert.Throws<ArgumentException>(() => PdfTool.Run(session, "page-numbers", "run", Options(
+            ("wording", string.Concat(Enumerable.Repeat("Acme Holdings ", 20)) + "{n}"))));
+        Assert.Contains("shorter", error.Message);
+
+        string words = string.Concat(Enumerable.Repeat("Confidential draft ", 6)) + "END";
+        Assert.Throws<ArgumentException>(() => PdfTool.Run(session, "watermark", "run", Options(("text", words), ("size", "small"), ("direction", "straight"))));
+        PdfTool.Run(session, "watermark", "run", Options(("text", words), ("size", "large"), ("direction", "straight")));
+        Assert.Contains("draft END", PageTexts(session.Artifact(0))[0]);
+    }
+
+    [Fact]
+    public void DiagonalWatermarkStaysOnTheSmallestPage() {
+        PdfDocument wide = PdfDocument.Create(new PdfCreateOptions { PageSize = new OfficePageSize(OfficeLength.Points(960), OfficeLength.Points(540)) });
+        wide.Paragraph(paragraph => paragraph.AddText("Slide"));
+        var session = new ToolSession();
+        session.Stage(0, wide.ToBytes(), "slides.pdf");
+        session.Stage(1, Pixel, "logo.png");
+        PdfTool.Run(session, "watermark", "run", Options(("kind", "picture"), ("size", "large")));
+
+        using PdfDocument marked = PdfDocument.Load(session.Artifact(0));
+        PdfImagePlacement image = Assert.Single(marked.Images.GetPlacements(OfficePageSelector.Parse("1")));
+        Assert.InRange(image.Y, 0, 540);
+        Assert.InRange(image.Y + image.Height, 0, 540);
+    }
+
+    [Fact]
     public void SignatureLandsInItsBoxAndSaysWhatItIsNot() {
         ToolSession session = Session("page-tools-sample.pdf");
         session.Stage(1, Pixel, "signature.png");
@@ -108,6 +141,20 @@ public sealed class PdfEditToolTests {
             Assert.True(locked.Ok, locked.Verdict.Title);
             Assert.Contains("Łódź", string.Concat(PageTexts(session.Artifact(0))));
         }
+    }
+
+    [Fact]
+    public void ExistingPolishAnswersCanBeLockedAndAListCleared() {
+        // The viewer is asked to draw the answers, so locking them has to.
+        byte[] form = "%PDF-1.4\n1 0 obj << /Type /Catalog /Pages 2 0 R /AcroForm << /NeedAppearances true /Fields [4 0 R 5 0 R] /DA (/Helv 12 Tf 0 g) >> >> endobj\n2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj\n3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Annots [4 0 R 5 0 R] >> endobj\n4 0 obj << /Type /Annot /Subtype /Widget /FT /Tx /T (city) /V <FEFF014100F30064017A> /Rect [20 100 280 130] /P 3 0 R /F 4 >> endobj\n5 0 obj << /Type /Annot /Subtype /Widget /FT /Ch /Ff 2097152 /T (tags) /Opt [(red) (blue)] /V [(red) (blue)] /Rect [20 20 280 90] /P 3 0 R /F 4 >> endobj\ntrailer << /Root 1 0 R /Size 6 >>\n%%EOF"u8.ToArray();
+        var session = new ToolSession();
+        session.Stage(0, form, "form.pdf");
+        PdfTool.Run(session, "fill-form", "run", Options(("flatten", "true")));
+        Assert.Contains("Łódź", PageTexts(session.Artifact(0))[0]);
+
+        PdfTool.Run(session, "fill-form", "run", Options(("values", """{"tags":[]}""")));
+        using PdfDocument cleared = PdfDocument.Load(session.Artifact(0));
+        Assert.All(cleared.Forms.GetForInteraction().Fields.Single(static field => field.Name == "tags").Values, Assert.Empty);
     }
 
     private static string[] PageTexts(byte[] pdf) {
