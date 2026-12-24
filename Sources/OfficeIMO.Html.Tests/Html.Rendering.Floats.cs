@@ -110,8 +110,10 @@ public sealed partial class HtmlRenderingTests {
         };
 
         HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, options);
-        HtmlRenderShape rule = FindPositionedShape(rendered, "hr#rule");
-        HtmlRenderShape ruleAfter = FindPositionedShape(rendered, "hr#rule-after");
+        HtmlRenderShape BorderOf(string source) => Assert.Single(rendered.Pages.SelectMany(page => page.Visuals).OfType<HtmlRenderShape>(),
+            shape => shape.Source == source + ":border-top");
+        HtmlRenderShape rule = BorderOf("hr#rule");
+        HtmlRenderShape ruleAfter = BorderOf("hr#rule-after");
 
         Assert.Equal(80D, rule.Y, 1);
         Assert.Equal(200D, rule.Width, 1);

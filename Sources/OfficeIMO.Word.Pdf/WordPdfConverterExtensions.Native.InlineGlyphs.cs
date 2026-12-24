@@ -6,11 +6,12 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf;
 
 public static partial class WordPdfConverterExtensions {
-    private static readonly char[] NativeLiteralWhitespace = { '\t', '\r', '\n' };
+    private static readonly char[] NativeLiteralControls = { '\t', '\r', '\n', '\u00AD' };
 
     // Normalize once on the writable snapshot. Header fields can rebuild their
     // runs on each page. Keep xml:space and structural tabs and breaks intact.
-    private static void NormalizeNativeLiteralWhitespace(WordDocument snapshot, CancellationToken cancellationToken) {
+    // Only w:softHyphen is an optional hyphen: Word draws one typed as text wherever it stands.
+    private static void NormalizeNativeLiteralText(WordDocument snapshot, CancellationToken cancellationToken) {
         NormalizeStory(snapshot.BodyNode());
         foreach (OfficeXmlNode story in snapshot.HeaderFooterRootNodes()) NormalizeStory(story);
         NormalizeStory(snapshot.FootnotesNode());
@@ -23,8 +24,8 @@ public static partial class WordPdfConverterExtensions {
                 cancellationToken.ThrowIfCancellationRequested();
                 if (text.Elements().Any()) continue;
                 string value = text.InnerText;
-                if (value.IndexOfAny(NativeLiteralWhitespace) >= 0)
-                    text.SetInnerText(NormalizeNativeDirectText(value));
+                if (value.IndexOfAny(NativeLiteralControls) >= 0)
+                    text.SetInnerText(NormalizeNativeDirectText(value).Replace('\u00AD', '\u2011'));
             }
         }
     }

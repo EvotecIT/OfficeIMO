@@ -3,7 +3,7 @@ using System.Text;
 
 namespace OfficeIMO.Excel {
     public partial class ExcelSheet {
-        private static bool IsTextFormattingFunction(string function) => function is "FIXED" or "DOLLAR" or "BAHTTEXT"
+        private static bool IsTextFormattingFunction(string function) => function is "FIXED" or "DOLLAR" or "USDOLLAR" or "BAHTTEXT"
             or "VALUETOTEXT" or "ARRAYTOTEXT" or "ASC" or "DBCS" or "JIS"
             or "LENB" or "LEFTB" or "RIGHTB" or "MIDB" or "FINDB" or "SEARCHB" or "REPLACEB";
 
@@ -30,9 +30,9 @@ namespace OfficeIMO.Excel {
                 return true;
             }
 
-            bool dollar = function == "DOLLAR";
+            bool dollar = function is "DOLLAR" or "USDOLLAR";
             if (tokens.Count > (dollar ? 2 : 3)) return false;
-            if (!TryFinancialScalar(tokens[0], out double number, out result, allowBoolean: false, leaveNumberText: true)) return false;
+            if (!TryFinancialScalar(tokens[0], out double number, out result, allowBoolean: dollar, leaveNumberText: true)) return false;
             if (result.IsError) return true;
             double decimals = 2;
             if (tokens.Count > 1 && !string.IsNullOrWhiteSpace(tokens[1])) {
@@ -48,7 +48,11 @@ namespace OfficeIMO.Excel {
             }
             decimals = Math.Truncate(decimals);
             if (decimals > 127) { result = FormulaArgumentValue.Error("#VALUE!"); return true; }
-            string text = FormatFixedNumber(Math.Abs(number), (int)Math.Max(decimals, -308), !noCommas, out bool isZero);
+            double amount = Math.Abs(number);
+            if (decimals <= 28) amount = decimals < -308 ? 0 : RoundAtDigits(amount, (int)decimals, MidpointRounding.AwayFromZero);
+            // Rounding up can pass the largest number.
+            if (!IsFinite(amount)) return false;
+            string text = FormatFixedNumber(amount, (int)Math.Max(decimals, 0), !noCommas, out bool isZero);
             bool negative = number < 0 && !isZero;
             if (dollar) text = negative ? "($" + text + ")" : "$" + text;
             else if (negative) text = "-" + text;
@@ -56,9 +60,8 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        /// <summary>Formats a non-negative number rounded to <paramref name="decimals"/> places with invariant separators.</summary>
+        /// <summary>Formats a non-negative number, already rounded, with <paramref name="decimals"/> places with invariant separators.</summary>
         private static string FormatFixedNumber(double value, int decimals, bool group, out bool isZero) {
-            if (decimals <= 28) value = decimals < -308 ? 0 : RoundAtDigits(value, Math.Max(decimals, -300), MidpointRounding.AwayFromZero);
             isZero = value == 0;
             // Fifteen significant digits, then zeros: the worksheet's number precision.
             string scientific = value.ToString("E14", CultureInfo.InvariantCulture);

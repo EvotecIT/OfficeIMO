@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4744,
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf", "OfficeIMO.Pdf", "OfficeIMO.Core"],
+  "description": "HTML to PDF and image rendering follows browsers for borders and shadows of boxes with `overflow: hidden`, padded or framed `::before` and `::after` text, `auto` grid columns, dotted borders, table row opacity and list markers. Backgrounds with up to 512 gradient stops are drawn by default, and fixed-pitch fonts keep `fi` and `fl` as separate letters in PDFs."
+}

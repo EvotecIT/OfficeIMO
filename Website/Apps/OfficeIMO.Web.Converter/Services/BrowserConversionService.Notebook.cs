@@ -13,13 +13,16 @@ namespace OfficeIMO.Web.Converter.Services;
 internal sealed record BrowserNotebookSettings(bool HideCode, bool HideOutputs, string Title, string Author);
 
 public sealed partial class BrowserConversionService {
-    private static readonly Lazy<OfficeRenderingProfile> NotebookFonts = new(() =>
-        new OfficeRenderingProfile("browser-notebook",
-            new OfficeFontFaceCollection().Add("math", NotebookFontAssets.MathBytes)));
-    private static readonly ManifestFontAsset[] NotebookFontManifest = [
-        new("STIX Two Math", NotebookFontAssets.MathSha256),
-        new("Liberation Mono", NotebookFontAssets.MonospaceSha256)
-    ];
+    // Not a field of BrowserConversionService: a lambda in its static initializer makes the runtime load the types of
+    // every other lambda in the class, and the Markdown and HTML tools run without the PDF engine those types are in.
+    private static class NotebookFonts {
+        internal static readonly OfficeRenderingProfile Profile = new("browser-notebook",
+            new OfficeFontFaceCollection().Add("math", NotebookFontAssets.MathBytes));
+        internal static readonly ManifestFontAsset[] Manifest = [
+            new("STIX Two Math", NotebookFontAssets.MathSha256),
+            new("Liberation Mono", NotebookFontAssets.MonospaceSha256)
+        ];
+    }
 
     private static PdfConversionPayload ConvertNotebookToPdfBytes(SelectedDocument file, BrowserPdfProfile profile,
         BrowserNotebookSettings? settings) {
@@ -28,7 +31,7 @@ public sealed partial class BrowserConversionService {
         load.MaxInputBytes = MaxPackageBytes;
         using JupyterDocument notebook = JupyterDocument.Load(file.Bytes, load);
         PdfCreateOptions pdf = BrowserPortablePdfProfile.CreateOptions(profile);
-        pdf.RenderingProfile(NotebookFonts.Value, OfficeRenderingProfileApplyMode.Overlay);
+        pdf.RenderingProfile(NotebookFonts.Profile, OfficeRenderingProfileApplyMode.Overlay);
         pdf.EmbedStandardFontSnapshot(PdfStandardFont.Courier, NotebookFontAssets.MonospaceBytes, "LiberationMono");
         pdf.ResourcePolicy = PdfResourcePolicy.CreatePortableDeterministic();
         pdf.Properties.Title = string.IsNullOrWhiteSpace(settings.Title) ? null : settings.Title;
@@ -55,6 +58,6 @@ public sealed partial class BrowserConversionService {
         byte[] configuration = JsonSerializer.SerializeToUtf8Bytes(settings, BrowserReportJsonContext.Default.BrowserNotebookSettings);
         string optionsFingerprint = Convert.ToHexStringLower(SHA256.HashData(configuration));
         return new PdfConversionPayload(bytes, findings, serialization,
-            "OfficeIMO.Jupyter.Pdf", "portable-deterministic", limits, optionsFingerprint, NotebookFontManifest);
+            "OfficeIMO.Jupyter.Pdf", "portable-deterministic", limits, optionsFingerprint, NotebookFonts.Manifest);
     }
 }

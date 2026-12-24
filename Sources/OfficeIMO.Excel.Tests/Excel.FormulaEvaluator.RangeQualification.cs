@@ -19,6 +19,9 @@ namespace OfficeIMO.Tests {
         [InlineData("PERCENTILE.INC(OFFSET(A1,-1,0),UNKNOWN())")]
         [InlineData("CORREL(OFFSET(A1,-1,0),UNKNOWN())")]
         [InlineData("COUNTIFS(OFFSET(A1,-1,0),UNKNOWN())")]
+        [InlineData("QUOTIENT(UNKNOWN(),A1:A3)")]
+        [InlineData("QUOTIENT(A1:A3,UNKNOWN())")]
+        [InlineData("ERF(A1:A3,UNKNOWN())")]
         [InlineData("COUNTIF(OFFSET(A1,-1,0),UNKNOWN()+1)")]
         [InlineData("SUMIF(OFFSET(A1,-1,0),UNKNOWN()+1)")]
         [InlineData("AVERAGEIF(OFFSET(A1,-1,0),UNKNOWN()+1)")]
@@ -49,7 +52,7 @@ namespace OfficeIMO.Tests {
             var sheet = document.AddSheet("Qualified");
             sheet.Cell(1, 1).Value(1d); sheet.Cell(1, 2).Value(1d);
             string[] expressions = { "GCD(OFFSET(A1,-1,0),12)", "LCM(OFFSET(A1,-1,0),12)",
-                "COUNT(OFFSET(A1,-1,0))", "COUNTA(OFFSET(A1,-1,0))", "AVERAGEA(OFFSET(A1,-1,0))",
+                "COUNTA(OFFSET(A1,-1,0))", "AVERAGEA(OFFSET(A1,-1,0))",
                 "SUMPRODUCT(OFFSET(A1,-1,0),B1)", "NPV(0.1,OFFSET(A1,-1,0),B1)",
                 "PERCENTILE.INC(OFFSET(A1,-1,0),0.5)", "QUARTILE.INC(OFFSET(A1,-1,0),2)",
                 "PERCENTRANK.INC(OFFSET(A1,-1,0),1)", "RANK.EQ(1,OFFSET(A1,-1,0))",

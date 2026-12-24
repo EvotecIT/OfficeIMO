@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4758,
+  "packages": ["OfficeIMO.Excel", "PSWriteOffice"],
+  "description": "More Excel formulas calculate the value Excel gives where a range, array or text stands for one value, such as `={1;2;3}`, `INDEX(Block*2,1)`, `OFFSET(A1,\"1\",0)` and `INDIRECT` of a range. References can start at a name (`SUM(First:B9)`) or come from `IFS`, `SWITCH` and `XLOOKUP`, and blocks without a common cell give `#NULL!`. `DGET` skips matching records with an empty field, `COUNT` leaves out broken references, `COUPDAYS` calculates actual/actual periods and `USDOLLAR` is evaluated. Times shown with seconds but no fraction are rounded to the nearest second, in `TEXT` and in displayed cells, instead of cut off."
+}

@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4762,
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "PDF redaction searches with a regular expression or an entity type also remove words drawn with gaps between their letters, such as `S E C R E T`. Before, only a search for literal text found them."
+}

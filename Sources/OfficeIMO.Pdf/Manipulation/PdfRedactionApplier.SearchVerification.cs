@@ -78,6 +78,10 @@ internal static partial class PdfRedactionApplier {
                         if (PdfTextEditor.HasRegexRedactionMatch(output, regex, pageNumber, outputOptions, workBudget, cancellationToken))
                             ThrowSurvivingText(pageNumber);
                     }
+                    foreach (PdfRedactionEntitySearch entities in page.Value.Select(static area => area.SearchCriteria?.Entities).OfType<PdfRedactionEntitySearch>().Distinct()) {
+                        if (PdfTextEditor.HasEntityRedactionMatch(output, entities, pageNumber, outputOptions, workBudget, cancellationToken))
+                            ThrowSurvivingText(pageNumber);
+                    }
                 }
                 foreach (string literal in literals) {
                     cancellationToken.ThrowIfCancellationRequested();

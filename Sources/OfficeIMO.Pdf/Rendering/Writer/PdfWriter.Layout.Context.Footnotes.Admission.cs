@@ -12,7 +12,10 @@ internal static partial class PdfWriter {
             double spacingAfter, bool closesContainer = true) {
             double closing = closesContainer ? GetClosingTextPadding(spacingAfter) : 0D;
             if (paintingFootnotes || spacingAfter <= 0D || closing >= spacingAfter) return closing;
-            return HasPageFootnotes || HasUnscheduledFootnote(lines.Skip(start).SelectMany(line => line))
+            // Where the space below a line may run into the notes, the paragraph's own space does too, except under a
+            // reference whose note is still to be placed.
+            return currentOpts.LineSpaceMayRunIntoFootnotes ? (HasUnscheduledFootnote(lines[lines.Count - 1]) ? spacingAfter : closing)
+                : HasPageFootnotes || HasUnscheduledFootnote(lines.Skip(start).SelectMany(line => line))
                 ? spacingAfter : closing;
         }
 

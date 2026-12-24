@@ -19,7 +19,7 @@ struct PageCanvas: NSViewRepresentable {
         let dragTool = session.pageDragTool
         view.setMarkupActive(session.task == .markup && session.canEditAnnotations)
         view.setSelectionActive(session.task == .read && dragTool == nil
-                                && (session.canCopyText || session.canFillForms || session.pendingSignature != nil))
+                                && (session.canReadText || session.canFillForms || session.pendingSignature != nil))
         view.forms.setEnabled(session.task == .read && dragTool == nil && (session.canFillForms || session.pendingSignature != nil))
         view.setDragTool(dragTool)
         view.tiles.markFields(session.fillableFieldBoxes)

@@ -2183,6 +2183,7 @@ namespace OfficeIMO.Word.Html {
             string? GetListStyle(WordDocumentTraversal.ListInfo info, string marker) {
                 if (!info.MarkerVisible) return "none";
                 var format = info.NumberFormat;
+                if (format == WordNumberFormat.None) return QuoteCssListMarker(marker);
                 if (format == WordNumberFormat.Bullet) {
                     return marker switch {
                         "o" or "◦" => "circle",

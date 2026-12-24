@@ -489,6 +489,9 @@ namespace OfficeIMO.Excel {
                 ReturnRowArray(ref _formulaStarts);
                 ReturnRowArray(ref _formulaLengths);
                 ReturnImplicitCellTagCache();
+#if NET8_0_OR_GREATER
+                ReturnExplicitCellTagCache();
+#endif
                 ReturnDecodedValues();
                 ReturnStoredTextCache();
                 if (_stringCache != null) {

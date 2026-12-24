@@ -9,9 +9,10 @@ public sealed partial class PdfCreateOptions {
     /// </summary>
     public const string DefaultDocumentMultilingualFontFamilyFallback = "Arial Unicode MS, Microsoft YaHei, Yu Gothic, PingFang SC, Noto Sans CJK SC, Noto Sans CJK JP, Nirmala UI, Noto Sans Thaana, MV Boli, DejaVu Sans, Droid Sans Fallback, WenQuanYi Zen Hei, IPAGothic, IPA Gothic, Noto Sans Arabic, Noto Naskh Arabic, Arabic Typesetting, Traditional Arabic, Microsoft Uighur, Meiryo, Hiragino Sans GB, Microsoft JhengHei, Noto Sans CJK TC, Malgun Gothic, Apple SD Gothic Neo, Noto Sans CJK KR, MS Gothic, SimSun, Noto Sans JP, Noto Sans SC, Noto Sans TC, Noto Sans KR";
 
-    // Windows draws Arabic text of a missing font with Times New Roman, ahead of the faces other systems install.
+    // Windows draws Arabic text of a missing font with Times New Roman, ahead of the faces other systems install, and Thai
+    // and Lao text with Leelawadee UI.
     private static readonly string InstalledMultilingualFontFamilyFallback =
-        DefaultDocumentMultilingualFontFamilyFallback.Replace(", DejaVu Sans,", ", Times New Roman, DejaVu Sans,");
+        DefaultDocumentMultilingualFontFamilyFallback.Replace(", DejaVu Sans,", ", Leelawadee UI, Times New Roman, DejaVu Sans,");
 
     /// <summary>
     /// Default installed symbol and emoji family candidates used by document converters for generated PDF text fallback runs.
@@ -216,15 +217,21 @@ public sealed partial class PdfCreateOptions {
             requiredText = PdfCharacterFallback.AddCharactersBehindSelectors(requiredText!);
             int coveredLength = 0;
             int selectableLength = CountRequiredFallbackTextLength(requiredText!);
-            foreach (string familyNames in new[] {
-                         document ? DefaultDocumentFontFamilyFallback : string.Empty,
-                         multilingual ? InstalledMultilingualFontFamilyFallback : string.Empty,
-                         symbols ? DefaultDocumentSymbolAndEmojiFontFamilyFallback : string.Empty
+            // Several East Asian fonts have check boxes and dingbats too. Those come from a symbol font, as they do in Word.
+            bool pictographs = symbols && multilingual && requiredText!.Any(character => character is >= '\u2600' and <= '\u27BF');
+            foreach ((string familyNames, OfficeFontUnicodeRangeSet? ranges) in new[] {
+                         (document ? DefaultDocumentFontFamilyFallback : string.Empty, null),
+                         (pictographs ? DefaultDocumentSymbolAndEmojiFontFamilyFallback : string.Empty, PictographRanges),
+                         (multilingual ? InstalledMultilingualFontFamilyFallback : string.Empty, null),
+                         (symbols ? DefaultDocumentSymbolAndEmojiFontFamilyFallback : string.Empty, (OfficeFontUnicodeRangeSet?)null)
                      }) {
                 if (coveredLength == selectableLength || candidates.Count == 6) break;
                 if (familyNames.Length == 0) continue;
                 coveredLength = AddCoverageDrivenCandidates(
-                    EnumerateInstalledCandidates(familyNames, registeredFamilies),
+                    EnumerateInstalledCandidates(familyNames, ranges == null ? registeredFamilies : new HashSet<string>(StringComparer.OrdinalIgnoreCase), ranges)
+                        // A family that serves the check boxes and dingbats can serve other symbols as well, under a name of its own.
+                        .Select(candidate => candidates.Any(chosen => string.Equals(chosen.FontName, candidate.FontName, StringComparison.OrdinalIgnoreCase))
+                            ? candidate.WithRegisteredFamilyName(candidate.FontName + " 2") : candidate),
                     requiredText!, 6, candidates, coveredLength, selectableLength);
             }
             if (candidates.Count == 0) return false;
@@ -284,13 +291,17 @@ public sealed partial class PdfCreateOptions {
         }
     }
 
+    // Miscellaneous Symbols and Dingbats.
+    private static readonly OfficeFontUnicodeRangeSet PictographRanges = new(new[] { new OfficeFontUnicodeRange(0x2600, 0x27BF) });
+
     private static IEnumerable<PdfEmbeddedFontFallbackCandidate> EnumerateInstalledCandidates(
         string familyNames,
-        HashSet<string> registeredFamilies) {
+        HashSet<string> registeredFamilies,
+        OfficeFontUnicodeRangeSet? ranges) {
         foreach (string familyName in EnumerateOfficeFontFamilyCandidates(familyNames)) {
             if (!registeredFamilies.Add(familyName)) continue;
             if (!PdfEmbeddedFontFamily.TryFromSystem(familyName, out PdfEmbeddedFontFamily? family) || family == null) continue;
-            yield return new PdfEmbeddedFontFallbackCandidate(family);
+            yield return new PdfEmbeddedFontFallbackCandidate(family, ranges);
         }
     }
 

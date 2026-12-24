@@ -4,7 +4,9 @@ namespace OfficeIMO.Excel {
 
         private bool TryEvaluateIndexValue(string args, out FormulaArgumentValue result) {
             result = default;
-            if (!TrySelectIndexSource(args, out FormulaLookupSource selected) || selected.Count != 1) return false;
+            if (!TrySelectIndexSource(args, out FormulaLookupSource selected)) return false;
+            // One value of a calculated array is its first, while cells give the one beside the formula.
+            if (selected.Count != 1 && (selected.IsReference || t_formulaArrayMode != FormulaArrayMode.Ordinary)) return false;
             result = selected[0];
             return !result.IsUnresolvedFormula;
         }

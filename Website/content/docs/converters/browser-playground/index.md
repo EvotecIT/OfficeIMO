@@ -36,16 +36,20 @@ These conversions run in the browser:
 
 PDF-to-Office routes reconstruct logical content and return conversion diagnostics. They do not claim that an arbitrary fixed-layout PDF can reproduce its original editable source.
 
-## Organize, secure, and compare PDFs
+## Create, edit, organize, secure, and compare PDFs
 
-Twelve task-oriented PDF tools are backed by `OfficeIMO.Pdf`. The page tools (extract, delete, reorder, rotate) show page thumbnails: click pages to select them or drag them into a new order. You can still type ranges such as `1-3,5,last`. Redaction searches first and lists every match by page before anything is removed.
+Seventeen task-oriented PDF tools are backed by `OfficeIMO.Pdf`. The page tools (extract, delete, reorder, rotate) show page thumbnails: click pages to select them or drag them into a new order. You can still type ranges such as `1-3,5,last`. Redaction searches first and lists every match by page before anything is removed.
 
 | Group | Tools |
 |---|---|
 | Understand | Inspect; visual compare with a self-contained difference gallery |
 | Organize | Merge, split, extract, delete, reorder, and rotate pages |
+| Create | One PDF from up to 30 images, one picture per page |
+| Edit | Page numbers, text or picture watermarks, a drawn, typed or uploaded signature, and form filling |
 | Publish | Deterministic lossless optimization, including Fast Web View |
 | Secure | AES-256 password protection, unlock, and verified literal-text redaction |
+
+Page numbers and watermarks update on the page as you change them. The signature is placed on the page by hand and is a picture: it is not a certificate signature. The form tool fills standard form fields and does not run form scripts or calculations.
 
 Successful PDF operations return the result and a JSON report containing browser-local execution evidence, input and output SHA-256 fingerprints, and operation details. The built-in sample is the same [showcase PDF](/downloads/showcase/pdf/showcase-dashboard.pdf) published with the product examples.
 

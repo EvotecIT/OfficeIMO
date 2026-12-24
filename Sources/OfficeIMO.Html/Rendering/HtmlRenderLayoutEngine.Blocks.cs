@@ -83,7 +83,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ApplySpecializedElementSemantics(table, element, style), style, element, containingWidth, tableWidth),
                 style, containingWidth, containingHeight, element), style, element));
         }
-        if (tag == "hr") return StampViewport(AttachElementMargins(ApplyElementPositioning(ApplyOverflowToSpecializedBlock(ApplySpecializedElementSemantics(LayoutHorizontalRule(element, containingWidth, style), element, style), style, element, containingWidth), style, containingWidth, containingHeight, element), style, element));
         if (style.Display == "flex" && TryLayoutFlexContainer(element, containingWidth, style, depth, continuationTarget, pageBoundary, out HtmlRenderFlowBlock flexBlock)) {
             flexBlock = ApplyElementSemantics(flexBlock, element, style);
             return StampViewport(AttachElementMargins(ApplyElementPositioning(ApplyOverflowToSpecializedBlock(flexBlock, style, element, containingWidth), style, containingWidth, containingHeight, element), style, element));
@@ -150,6 +149,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 inheritedFloats,
                 EstablishesFloatContainingBlock(style) ? null : childContentFloats, contentFloats).ToList()
             : new List<HtmlRenderFlowBlock>();
+        if (tag == "summary" && !_leadingDisclosureMarkers.Remove(element) && children.Count > 0
+            && descendantContinuationTarget == null && IsFirstColumnSourceFragment(element)
+            && CreateDisclosureMarkerLine(element, style, childContainingWidth) is { } markerLine)
+            children.Insert(0, markerLine);
         if (usesBlockFormatting && _inlineFloatOverhangs.ContainsKey(element)
             && (children.Count != 1 || children[0].OwnerElement != null)) {
             // An earlier inline run does not establish a float overhang for the
@@ -158,7 +161,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         if (!usesBlockFormatting || !usesVerticalBlockFormatting && children.Count == 0) {
-            HtmlListMarker? marker = tag == "li" && IsFirstColumnSourceFragment(element) ? ResolveListMarker(element, style, contentWidth) : null;
+            HtmlListMarker? marker = tag == "li" && IsFirstColumnSourceFragment(element) ? ResolveListMarker(element, style, contentWidth)
+                : tag == "summary" && IsFirstColumnSourceFragment(element) ? ResolveDisclosureMarker(element, style, contentWidth) : null;
             int skipped = ReferenceEquals(element, continuationTarget) ? continuationLogicalCharacters : 0;
             double extent = IsVerticalWritingMode(style.WritingMode)
                 ? ResolveVerticalInlineExtent(style, parentStyle, contentWidth) : contentWidth;
@@ -411,7 +415,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         if (contentHeight <= 0D && style.ExplicitHeight == null && style.BackgroundColor == null && !style.HasBorderLayout) {
-            contentHeight = tag == "div" || tag == "section" || tag == "article" ? 0D : style.LineHeight;
+            contentHeight = tag == "div" || tag == "section" || tag == "article" || tag == "center" || tag == "hr" ? 0D : style.LineHeight;
         }
 
         bool hasZeroHeightOrdinaryContent = contentHeight == 0D
@@ -486,7 +490,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         foreach (HtmlRenderVisual visual in contentVisuals) {
             overflowContent.Add(visual.Translate(contentX, contentY, overflowContent.Count));
         }
-        if (style.Position != "static" || _localPositionedElements.ContainsKey(element)) {
+        if (style.Position != "static" || hasLocallyPositionedPseudo || _localPositionedElements.ContainsKey(element)) {
             AppendBlockPositionedVisuals(
                 element,
                 Math.Max(1D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),

@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4703,
+  "packages": [
+    "OfficeIMO.Word.Pdf"
+  ],
+  "description": "Word to PDF tightens every character of a line that WordPerfect-style justification squeezes, as Word does, instead of only its spaces."
+}

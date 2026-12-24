@@ -53,10 +53,37 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return;
         }
 
+        if (TryAddMiteredBorderPaint(visuals, style.Borders, x, y, width, height, radii, sourceDescription)) return;
         AddBorderSidePaint(visuals, HtmlBorderEdge.Top, style.Borders.Top, x, y, width, height, radii, sourceDescription, style.BorderInsets);
         AddBorderSidePaint(visuals, HtmlBorderEdge.Right, style.Borders.Right, x, y, width, height, radii, sourceDescription, style.BorderInsets);
         AddBorderSidePaint(visuals, HtmlBorderEdge.Bottom, style.Borders.Bottom, x, y, width, height, radii, sourceDescription, style.BorderInsets);
         AddBorderSidePaint(visuals, HtmlBorderEdge.Left, style.Borders.Left, x, y, width, height, radii, sourceDescription, style.BorderInsets);
+    }
+
+    /// <summary>
+    /// Cuts solid sides diagonally where they meet a transparent side. The shape is visible then,
+    /// and pages draw arrows and carets with it.
+    /// </summary>
+    private static bool TryAddMiteredBorderPaint(ICollection<HtmlRenderVisual> visuals, HtmlRenderBorderEdges borders,
+        double x, double y, double width, double height, HtmlResolvedBorderRadii radii, string sourceDescription) {
+        HtmlRenderBorderSide[] sides = { borders.Top, borders.Right, borders.Bottom, borders.Left };
+        if (!radii.IsZero || !sides.Any(side => side.ParticipatesInLayout && !side.IsPainted)
+            || sides.Any(side => side.IsPainted && side.Style != "solid")) return false;
+        double top = borders.Top.LayoutWidth, right = borders.Right.LayoutWidth;
+        double bottom = borders.Bottom.LayoutWidth, left = borders.Left.LayoutWidth;
+        OfficePoint[] outer = { new(0D, 0D), new(width, 0D), new(width, height), new(0D, height) };
+        OfficePoint[] inner = { new(left, top), new(width - right, top), new(width - right, height - bottom), new(left, height - bottom) };
+        for (int index = 0; index < sides.Length; index++) {
+            if (!sides[index].IsPainted) continue;
+            int next = (index + 1) % sides.Length;
+            OfficePoint[] points = { outer[index], outer[next], inner[next], inner[index] };
+            double originX = points.Min(point => point.X), originY = points.Min(point => point.Y);
+            var shape = OfficeShape.Polygon(points.Select(point => new OfficePoint(point.X - originX, point.Y - originY)));
+            shape.FillColor = sides[index].Color;
+            shape.StrokeWidth = 0D;
+            visuals.Add(new HtmlRenderShape(shape, x + originX, y + originY, visuals.Count, source: sourceDescription));
+        }
+        return true;
     }
 
     private void AddOutlinePaint(
@@ -181,7 +208,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         shape.FillColor = null;
         shape.StrokeColor = color;
         shape.StrokeWidth = strokeWidth;
-        shape.StrokeDashStyle = MapStrokeDashStyle(style);
+        ApplyStrokeDashStyle(shape, style);
         shape.StrokeLineJoin = OfficeStrokeLineJoin.Miter;
         shape.ClipPath = CreateBoxClipPath(width, height, radii);
         visuals.Add(new HtmlRenderShape(shape, x, y, visuals.Count, source: source));
@@ -206,7 +233,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         shape.FillColor = null;
         shape.StrokeColor = color;
         shape.StrokeWidth = strokeWidth;
-        shape.StrokeDashStyle = MapStrokeDashStyle(style);
+        ApplyStrokeDashStyle(shape, style);
         shape.StrokeLineJoin = OfficeStrokeLineJoin.Miter;
         visuals.Add(new HtmlRenderShape(shape, x - expansion, y - expansion, visuals.Count, source: source));
     }
@@ -341,7 +368,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         shape.FillColor = null;
         shape.StrokeColor = color;
         shape.StrokeWidth = strokeWidth;
-        shape.StrokeDashStyle = MapStrokeDashStyle(style);
+        ApplyStrokeDashStyle(shape, style);
         visuals.Add(new HtmlRenderShape(shape, x, y, visuals.Count, source: source));
     }
 
@@ -413,6 +440,21 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private static OfficePoint Midpoint(OfficePoint left, OfficePoint right) =>
         new OfficePoint((left.X + right.X) / 2D, (left.Y + right.Y) / 2D);
+
+    private static void ApplyStrokeDashStyle(OfficeShape shape, string style) {
+        shape.StrokeDashStyle = MapStrokeDashStyle(style);
+        if (style != "dotted" || shape.StrokeWidth <= 0D) return;
+        // CSS dots are as long as the border is wide, with equal gaps. Browsers draw thin ones square and wider ones round.
+        double width = shape.StrokeWidth;
+        if (width < 3D) {
+            shape.SetStrokeDashArray(new[] { width, width });
+            shape.StrokeLineCap = OfficeStrokeLineCap.Butt;
+        } else {
+            // Round caps turn a short dash into a dot. A dash much shorter than a pixel would not survive rasterizing.
+            shape.SetStrokeDashArray(new[] { width * 0.1D, width * 1.9D });
+            shape.StrokeLineCap = OfficeStrokeLineCap.Round;
+        }
+    }
 
     private static OfficeStrokeDashStyle MapStrokeDashStyle(string style) => style switch {
         "dashed" => OfficeStrokeDashStyle.Dash,

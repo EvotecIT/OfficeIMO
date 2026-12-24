@@ -158,7 +158,7 @@ public sealed partial class PdfReadPage {
         var textOutputBudget = CreateTextOutputBudget();
         var pageContentBudget = new PageContentBudget(this, configureDrawing, cancellationToken) {
             FunctionShadingScale = functionShadingScale, MaximumFunctionPixels = maximumFunctionPixels ?? OfficeImageExportOptions.DefaultMaxRasterPixels,
-            FunctionPixelLimitName = maximumFunctionPixels.HasValue ? nameof(OfficeImageExportOptions.MaxRasterPixels) : PageContentBudget.FixedFunctionPixelLimitName, SkipsFormsBeyondStack = true
+            FunctionPixelLimitName = maximumFunctionPixels.HasValue ? nameof(OfficeImageExportOptions.MaxRasterPixels) : PageContentBudget.FixedFunctionPixelLimitName, SkipsFormsBeyondStack = true, DrawsEveryForm = true
         };
         var type3GlyphBudget = new Type3GlyphBudget(_limits.MaxType3GlyphInvocationsPerPage);
         var invocationTextClippingBudget = new PdfTextClippingBudget(_limits) { ClipsToGlyphOutlines = true };
@@ -1536,7 +1536,7 @@ public sealed partial class PdfReadPage {
                         continue;
                     }
                 }
-                string decodedFormContent = PdfEncoding.Latin1GetString(pageContentBudget.Decode(formStream));
+                string decodedFormContent = PdfEncoding.Latin1GetString(pageContentBudget.DecodeForm(formStream, contentNestingDepth));
                 PdfContentSource formContent = WrapFormForReading(decodedFormContent, formDictionary);
                 PdfFontResourceSet formFonts = CreateInheritedFormFontResources(fontResources, formResources,
                     invocation.TextState, out PdfTextStateSnapshot formTextState, pageContentBudget.CancellationToken);

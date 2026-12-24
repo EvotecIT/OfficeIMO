@@ -162,6 +162,9 @@ internal static partial class OfficeWebpCodec {
             return best;
         }
 
+        /// <summary>How many pixels repeat those <paramref name="offset"/> earlier, without the limit on one copy.</summary>
+        internal int MatchLengthAt(int position, int offset) => MatchLength(position - offset, position, _pixels.Length - position);
+
         private void Try(int position, int offset, int maximum, ref int best, ref int distance) {
             int length = MatchLength(position - offset, position, maximum);
             if (length > best) {

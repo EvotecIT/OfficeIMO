@@ -41,6 +41,7 @@ internal sealed class PdfDocumentSession {
 
     // Search finds a scan's OCR layer, so selection and copying reach it too.
     private static readonly PdfPageInteractionOptions SelectionOptions = new() { IncludeTextRenderingMode3 = true };
+    private static readonly PdfPageInteractionOptions TextOptions = new() { IncludeTextRenderingMode3 = true, TextOnly = true };
 
     internal IReadOnlyList<PdfPageInfo> Pages => DocumentInfo?.Pages ?? ViewInfo.Pages;
 
@@ -55,7 +56,7 @@ internal sealed class PdfDocumentSession {
         if (pageNumber <= 0 || pageNumber > Pages.Count) throw new ArgumentOutOfRangeException(nameof(pageNumber));
         if (!CanSearch) throw new NotSupportedException("Copying text is restricted by this document's permissions.");
         cancellationToken.ThrowIfCancellationRequested();
-        return _document.Render.Interactions(pageNumber, SelectionOptions).TextRegions;
+        return _document.Render.Interactions(pageNumber, TextOptions).TextRegions;
     }
 
     /// <summary>

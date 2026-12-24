@@ -15,8 +15,8 @@ internal static partial class PdfWriter {
         internal double BaselineOffset { get; set; }
         /// <summary>The text's own depth below the baseline, for lines whose box comes from the font's line metrics.</summary>
         internal double? FontDescent { get; set; }
-        /// <summary>The space multiple line spacing adds below the text's own line box.</summary>
-        internal double FontLeading { get; set; }
+        /// <summary>The space multiple line spacing adds below the text's own line box; null on a document grid, which adds its own.</summary>
+        internal double? FontLeading { get; set; }
         internal double? FrameFitHeight { get; set; }
         internal double MinimumContentHeight { get; set; }
         internal PdfTabStop[]? BarTabStops { get; set; }
@@ -87,7 +87,8 @@ internal static partial class PdfWriter {
         line.BaselineOffset = ResolveRichLineBaselineOffset(line, baseFont, fontSize, options, spacing, out double fontDescent,
             out double extraAscent, out double extraDescent);
         line.FontDescent = spacing?.FontLineBoxMultiplier != null && !spacing.IsExact ? fontDescent + extraDescent : null;
-        line.FontLeading = spacing is { FontLineBoxMultiplier: { } natural, LineGridPitch: null, Rule: OfficeLineSpacingRule.Multiple }
+        line.FontLeading = spacing?.LineGridPitch != null ? null
+            : spacing is { FontLineBoxMultiplier: { } natural, Rule: OfficeLineSpacingRule.Multiple }
             ? (line.BaselineOffset - extraAscent + fontDescent) * Math.Max(0D, spacing.MultipleValue!.Value / natural - 1D) : 0D;
         line.MinimumContentHeight = 0D;
         line.FrameFitHeight = null;

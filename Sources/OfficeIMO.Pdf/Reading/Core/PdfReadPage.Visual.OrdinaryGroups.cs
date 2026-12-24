@@ -206,6 +206,12 @@ public sealed partial class PdfReadPage {
         /// <summary>Whether the content being read consists of the members of a knockout group.</summary>
         internal bool InsideKnockoutGroup { get; private set; }
 
+        /// <summary>
+        /// Whether the content being read is a soft mask, an annotation appearance or a pattern cell. The page can use each
+        /// of them many times.
+        /// </summary>
+        private bool ReadsContentApartFromPage { get; set; }
+
         internal IDisposable BeginTransparencyGroupProjectionScope() => new TransparencyGroupProjectionScope(this);
 
         internal IDisposable BeginGroupMemberScope(bool knockout) => new GroupMemberScope(this, knockout);
@@ -224,14 +230,18 @@ public sealed partial class PdfReadPage {
             private readonly PageContentBudget _owner;
             private readonly HashSet<PdfContentOrderKey> _previous;
             private readonly bool _previousKnockout;
+            private readonly bool _previousApart;
             internal TransparencyGroupProjectionScope(PageContentBudget owner) {
                 _owner = owner; _previous = owner._projectedTransparencyGroups; _previousKnockout = owner.InsideKnockoutGroup;
+                _previousApart = owner.ReadsContentApartFromPage;
                 owner.InsideKnockoutGroup = false;
+                owner.ReadsContentApartFromPage = true;
                 owner._projectedTransparencyGroups = new HashSet<PdfContentOrderKey>();
             }
             public void Dispose() {
                 _owner._projectedTransparencyGroups = _previous;
                 _owner.InsideKnockoutGroup = _previousKnockout;
+                _owner.ReadsContentApartFromPage = _previousApart;
             }
         }
     }

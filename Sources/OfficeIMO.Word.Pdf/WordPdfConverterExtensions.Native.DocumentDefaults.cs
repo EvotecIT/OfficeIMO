@@ -8,6 +8,8 @@ namespace OfficeIMO.Word.Pdf {
             public NativeBookmarkTargets? BookmarkTargets { get; init; }
             public WordSection? NoteContentSection { get; init; }
             public string? NoteBodyLabel { get; init; }
+            /// <summary>Whether the text is the separator above the notes, which Word keeps off the document grid.</summary>
+            public bool IsNoteSeparator { get; init; }
             /// <summary>The width a display equation may fill, or null where the layout does not know it.</summary>
             public double? EquationWidth { get; init; }
             public NativeRunFontFamilies FontFamilies { get; init; }
@@ -15,6 +17,7 @@ namespace OfficeIMO.Word.Pdf {
             public NativeTextSpacing TextSpacing { get; init; }
             /// <summary>Automatic hyphenation settings, or null when the document does not hyphenate.</summary>
             public NativeHyphenation? Hyphenation { get; init; }
+            public NativeLineBreaks? LineBreaks { get; init; }
             public NativeCharacterStyleDefaults RunStyle { get; init; }
             public bool OpenTypeFeaturesEnabled { get; init; }
             public NativeLineSpacing LineSpacing { get; init; }
@@ -51,7 +54,6 @@ namespace OfficeIMO.Word.Pdf {
         // A document without docDefaults takes the font of Word's own blank document. Defaults that name no font leave
         // the font at Times New Roman, the value Word gives an unset font.
         private const string NativeMissingDefaultsFont = "Aptos";
-        private const string NativeMissingDefaultsComplexScriptFont = "Arial";
         private const string NativeUnsetDefaultFont = "Times New Roman";
 
         private static NativeDocumentDefaults GetNativeDocumentDefaults(
@@ -78,7 +80,8 @@ namespace OfficeIMO.Word.Pdf {
                     FontFamilies = new NativeRunFontFamilies(missingFont, missingFont),
                     LineSpacing = wordDefaults ? new NativeLineSpacing(NativeMissingParagraphDefaultLine, "auto") : default,
                     OpenTypeFeaturesEnabled = AreNativeOpenTypeFeaturesEnabled(document),
-                    Hyphenation = NativeHyphenation.Create(document, GetNativeDocumentLanguage(document, default))
+                    Hyphenation = NativeHyphenation.Create(document, GetNativeDocumentLanguage(document, default)),
+                    LineBreaks = NativeLineBreaks.Create(document)
                 };
             }
 
@@ -121,6 +124,7 @@ namespace OfficeIMO.Word.Pdf {
                     SmallCaps = ReadNativeOnOff(defaultRuns.WChild("smallCaps"))
                 },
                 Hyphenation = NativeHyphenation.Create(document, language),
+                LineBreaks = NativeLineBreaks.Create(document),
                 OpenTypeFeaturesEnabled = AreNativeOpenTypeFeaturesEnabled(document),
                 LineSpacing = missingParagraphDefaults
                     ? new NativeLineSpacing(NativeMissingParagraphDefaultLine, "auto")

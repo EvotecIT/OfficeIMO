@@ -5,5 +5,5 @@
     "OfficeIMO.Word.Pdf"
   ],
   "breaking": ["word/word-pdf-text-and-line-positions"],
-  "description": "Word to PDF places text, underlines, borders and shading on the same device grid as Word's own PDF export, so pages match Word's far more closely. `WordPdfExportOptions.WordEdition` chooses between Word for Windows and Word for Mac; the default follows Word for Mac on macOS and Word for Windows elsewhere. Painted font sizes are whole grid steps, so 11 point text is written as 11.04, and links without the Hyperlink character style are no longer underlined."
+  "description": "Word to PDF places text, underlines, borders and shading on the same device grid as Word's own PDF export, so pages match Word's far more closely. `WordPdfExportOptions.WordEdition` chooses between Word for Windows and Word for Mac; the default follows Word for Mac on macOS and Word for Windows elsewhere. Calibri, Candara, Consolas and Palatino Linotype text sits as high in its line as Word for Mac puts it. Highlighted and shaded text is filled from its first letter to its last over the whole height of the line, without padding. Painted font sizes are whole grid steps, so 11 point text is written as 11.04, and links without the Hyperlink character style are no longer underlined."
 }

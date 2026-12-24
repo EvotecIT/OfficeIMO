@@ -30,6 +30,12 @@ public sealed partial class PdfTextRun {
         set { if (_rare != null || value != null) EditRare().Hyphenation = value; }
     }
 
+    /// <summary>Where the words of imported text may end a line, or null for <see cref="PdfTextLineBreakRules.Default"/>.</summary>
+    internal PdfTextLineBreakRules? LineBreakRules {
+        get => _rare?.LineBreakRules;
+        set { if (_rare != null || value != null) EditRare().LineBreakRules = value; }
+    }
+
     /// <summary>The line box of imported superscript or subscript text that is set at its reduced size.</summary>
     internal PdfScriptLineBox ScriptLineBox { get; set; }
 

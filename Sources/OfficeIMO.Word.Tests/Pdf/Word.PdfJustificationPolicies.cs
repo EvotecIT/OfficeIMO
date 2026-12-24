@@ -193,21 +193,7 @@ public sealed class WordPdfJustificationPolicyTests {
     [InlineData(true, "aaaaaaaa aaaaaaaa aaaaaa aaaaaa bbb cccc dddd eeee ffff", "bbb", false, "100")]
     public void SaveAsPdf_WordPerfectJustificationSqueezesAnOverflowingWordOntoTheLine(bool wordPerfect, string text, string word,
         bool onFirstLine, string rightIndent = "0") {
-        using WordDocument document = WordDocument.Create();
-        if (wordPerfect)
-            WordPartXml.EditSettings(document, settings => settings.GetFirstChild<W.Compatibility>()!.PrependChild(new W.WordPerfectJustification()));
-        var paragraph = new W.Paragraph(
-            new W.ParagraphProperties(new W.Indentation { Right = rightIndent }, new W.Justification { Val = W.JustificationValues.Both }),
-            new W.Run(new W.RunProperties(new W.RunFonts { Ascii = "Courier", HighAnsi = "Courier" }, new W.FontSize { Val = "24" }),
-                new W.Text(text)));
-        document.AddParagraph();
-        WordPartXml.EditBody(document, body => {
-            W.Paragraph target = body.Elements<W.Paragraph>().Last();
-            target.InsertAfterSelf(paragraph);
-            target.Remove();
-        });
-
-        using var pdf = PdfPigDocument.Open(ConvertJustificationPolicyDocument(document));
+        using var pdf = RenderWordPerfectJustification(wordPerfect, "Courier", text, rightIndent);
         var words = pdf.GetPage(1).GetWords().ToList();
         var first = words.First(item => item.Text.StartsWith("aaaa", StringComparison.Ordinal));
         var probe = Assert.Single(words, item => item.Text == word);
@@ -216,5 +202,44 @@ public sealed class WordPdfJustificationPolicyTests {
         var line = words.Where(item => Math.Abs(item.BoundingBox.Bottom - first.BoundingBox.Bottom) < 1D).OrderBy(item => item.BoundingBox.Left).ToList();
         Assert.True(line[line.Count - 1].BoundingBox.Right <= 270.5D);
         for (int index = 1; index < line.Count; index++) Assert.True(line[index].BoundingBox.Left >= line[index - 1].BoundingBox.Right);
+    }
+
+    // Spaces of a proportional font first give up a quarter of their width; every character of the line shares the rest.
+    // A fixed-pitch font keeps one pitch, so its characters share all of it.
+    [Theory]
+    [InlineData("Courier", "aaaaaaaa aaaaaaaa aaaaaa aaaaaa bbb aaaa aaaa", 0D)]
+    [InlineData("Arial", "aaaaaaaa aaaaaaaa aaaaaaaa aaaaaaaa bbb aaaa aaaa", 0.25D)]
+    public void SaveAsPdf_WordPerfectJustificationSqueezesEveryCharacter(string font, string text, double spaceShare) {
+        using var pdf = RenderWordPerfectJustification(true, font, text, "0");
+        var words = pdf.GetPage(1).GetWords().Where(word => word.Text[0] is 'a' or 'b').ToList();
+        (double Letter, double Space) Advances(UglyToad.PdfPig.Content.Word left, UglyToad.PdfPig.Content.Word right) {
+            var last = left.Letters[left.Letters.Count - 1].StartBaseLine.X;
+            double letter = (last - left.Letters[0].StartBaseLine.X) / (left.Letters.Count - 1);
+            return (letter, right.Letters[0].StartBaseLine.X - last - letter);
+        }
+
+        Assert.Equal(words[0].Letters[0].StartBaseLine.Y, words[4].Letters[0].StartBaseLine.Y, 3);
+        var squeezed = Advances(words[0], words[1]);
+        var natural = Advances(words[5], words[6]);
+        Assert.InRange(natural.Letter - squeezed.Letter, 0.05D, 1D);
+        Assert.Equal(natural.Space * spaceShare, natural.Space - squeezed.Space - (natural.Letter - squeezed.Letter), 1);
+    }
+
+    private static PdfPigDocument RenderWordPerfectJustification(bool wordPerfect, string font, string text, string rightIndent) {
+        using WordDocument document = WordDocument.Create();
+        if (wordPerfect)
+            WordPartXml.EditSettings(document, settings => settings.GetFirstChild<W.Compatibility>()!.PrependChild(new W.WordPerfectJustification()));
+        var paragraph = new W.Paragraph(
+            new W.ParagraphProperties(new W.Indentation { Right = rightIndent }, new W.Justification { Val = W.JustificationValues.Both }),
+            new W.Run(new W.RunProperties(new W.RunFonts { Ascii = font, HighAnsi = font }, new W.FontSize { Val = "24" }),
+                new W.Text(text)));
+        document.AddParagraph();
+        WordPartXml.EditBody(document, body => {
+            W.Paragraph target = body.Elements<W.Paragraph>().Last();
+            target.InsertAfterSelf(paragraph);
+            target.Remove();
+        });
+
+        return PdfPigDocument.Open(ConvertJustificationPolicyDocument(document));
     }
 }

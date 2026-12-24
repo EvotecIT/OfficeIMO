@@ -31,7 +31,12 @@ namespace OfficeIMO.Excel {
             FormulaArgumentValue modeValue = FormulaArgumentValue.Boolean(tokens.Count != 4 || tokens[3].Length > 0);
             if (tokens.Count == 4 && tokens[3].Length > 0
                 && !TryResolveFormulaValueArgument(tokens[3], out modeValue)) return false;
-            if (!modeValue.IsError && !modeValue.Number.HasValue) return false;
+            if (!modeValue.IsError && !modeValue.Number.HasValue) {
+                // Text is no logical value, not even a cell with the text TRUE. A literal "TRUE" stays uncalculated.
+                if (modeValue.Text is not string mode || mode.Any(char.IsDigit)
+                    || modeValue.SourceCellKind != ExcelCellDataKind.Text && bool.TryParse(mode, out _)) return false;
+                modeValue = FormulaArgumentValue.Error("#VALUE!");
+            }
             int budget = MaxResolvedFormulaRangeCells;
             if (!TryResolveLookupSource(tokens[1], ref budget, out FormulaLookupSource source)) return false;
             if (_formulaReferenceError.IsError) return true;
@@ -154,8 +159,12 @@ namespace OfficeIMO.Excel {
             bool requireInteger = false, bool truncateNegativeFractions = false) {
             number = 0;
             error = default;
-            return TryResolveFormulaArgument(token, out FormulaArgumentValue value)
-                && TryGetLookupPosition(value, out number, out error, requireInteger, truncateNegativeFractions);
+            FormulaArgumentValue value;
+            // An ordinary formula reads one position, the first of a constant.
+            if (t_formulaArrayMode == FormulaArrayMode.Ordinary && token.Length > 0 && token[0] == '{') {
+                if (!TryReadFirstConstantElement(token, out value)) return false;
+            } else if (!TryResolveFormulaArgument(token, out value)) return false;
+            return TryGetLookupPosition(value, out number, out error, requireInteger, truncateNegativeFractions);
         }
 
         private static bool TryGetLookupPosition(FormulaArgumentValue value, out int number, out FormulaArgumentValue error,

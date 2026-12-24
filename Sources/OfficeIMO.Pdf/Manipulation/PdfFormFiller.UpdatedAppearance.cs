@@ -5,9 +5,10 @@ internal static partial class PdfFormFiller {
     internal static PdfStream CreateUpdatedTextWidgetAppearance(Dictionary<int, PdfIndirectObject> objects,
         PdfDictionary resources, PdfDictionary? widgetAppearanceResources, PdfDictionary? widgetPageResources, string defaultAppearance, string value, double width, double height,
         PdfFormFieldStyle style, double fontSize, ChoiceAppearanceData? choiceAppearance,
+        PdfFormFillerOptions? appearanceOptions,
         ref int nextObjectNumber, int maximumDecodedBytes, int maximumMeasurementCharacters, CancellationToken cancellationToken) =>
         CreateTextAppearanceStream(objects, resources, widgetAppearanceResources, widgetPageResources, value, width, height, style, defaultAppearance,
-            fontSize, null, null, ref nextObjectNumber, choiceAppearance: choiceAppearance,
+            fontSize, appearanceOptions, null, ref nextObjectNumber, choiceAppearance: choiceAppearance,
             maximumDecodedBytes: maximumDecodedBytes, maximumMeasurementCharacters: maximumMeasurementCharacters,
             cancellationToken: cancellationToken, addsObjects: false);
 }

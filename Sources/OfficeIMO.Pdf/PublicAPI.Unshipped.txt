@@ -3085,6 +3085,16 @@ OfficeIMO.Pdf.PdfDocumentReadResult.Properties.get -> OfficeIMO.Pdf.PdfDocumentP
 OfficeIMO.Pdf.PdfDocumentInfo.Properties.get -> OfficeIMO.Pdf.PdfDocumentProperties!
 OfficeIMO.Pdf.PdfAnnotationEditResult.TextDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextEncodingDiagnostic!>!
 OfficeIMO.Pdf.PdfInteractiveContentFlattenResult.TextDiagnostics.get -> System.Collections.Generic.IReadOnlyList<OfficeIMO.Pdf.PdfTextEncodingDiagnostic!>!
+OfficeIMO.Pdf.PdfWatermarkOptions.RenderingOptions.get -> OfficeIMO.Pdf.PdfCreateOptions?
+OfficeIMO.Pdf.PdfWatermarkOptions.RenderingOptions.set -> void
+static OfficeIMO.Pdf.PdfWatermarkOptionsFluent.RenderingOptions(this OfficeIMO.Pdf.PdfWatermarkOptions! pdfWatermarkOptions, OfficeIMO.Pdf.PdfCreateOptions? value) -> OfficeIMO.Pdf.PdfWatermarkOptions!
+static OfficeIMO.Pdf.PdfWatermarkOptionsFluent.RenderingOptions(this OfficeIMO.Pdf.PdfWatermarkOptions! pdfWatermarkOptions, System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.Pdf.PdfWatermarkOptions!
+OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions.AppearanceFontFamily.get -> OfficeIMO.Pdf.PdfEmbeddedFontFamily?
+OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions.AppearanceFontFamily.set -> void
+OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions.AppearanceFontFallbacks.get -> OfficeIMO.Pdf.PdfEmbeddedFontFallbackSet?
+OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions.AppearanceFontFallbacks.set -> void
+static OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptionsFluent.AppearanceFontFamily(this OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions! pdfIncrementalFormFieldUpdateOptions, OfficeIMO.Pdf.PdfEmbeddedFontFamily? value) -> OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions!
+static OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptionsFluent.AppearanceFontFallbacks(this OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions! pdfIncrementalFormFieldUpdateOptions, OfficeIMO.Pdf.PdfEmbeddedFontFallbackSet? value) -> OfficeIMO.Pdf.PdfIncrementalFormFieldUpdateOptions!
 OfficeIMO.Pdf.PdfDocumentOptimization.Estimate(OfficeIMO.Pdf.PdfOptimizationOptions? options = null, System.Threading.CancellationToken cancellationToken = default(System.Threading.CancellationToken)) -> OfficeIMO.Pdf.PdfOptimizationEstimate!
 OfficeIMO.Pdf.PdfImageQuality
 OfficeIMO.Pdf.PdfImageQuality.High = 1 -> OfficeIMO.Pdf.PdfImageQuality

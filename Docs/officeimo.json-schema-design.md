@@ -90,6 +90,13 @@ YAML alias can do, resolves its references against whichever resource it is reac
 is a finding at the `$ref`, not an exception; inside `not`, `anyOf` and other branch checks it stops validation,
 because a broken reference cannot count as a mismatch that turns into a pass.
 
+## Findings of alternatives
+
+A value that matches no schema in `anyOf` or `oneOf` is one finding, for the group. With `ReportAlternatives` the
+findings of every alternative follow it, also in nested groups. Their `SchemaPath` starts with the group's path and the
+number of the alternative, such as `/oneOf/1/type`. They count toward `MaxErrors`, and evaluating the alternatives again
+counts toward `MaxEvaluationSteps`.
+
 ## Formats
 
 `ValidateFormats` (on by default) asserts `date-time`, `date`, `time`, `duration`, `email`, `idn-email`, `hostname`,
@@ -97,6 +104,8 @@ because a broken reference cannot count as a mismatch that turns into a pass.
 `json-pointer` and `relative-json-pointer`. Other format values are annotations, listed in `UncheckedFormats`.
 `JsonSchemaOptions.FormatChecker` adds formats or replaces built-in ones: it receives the format name and the text, and
 returns null for a format it leaves to the validator.
+`uri` and `iri` follow the grammar of RFC 3986, not the rules of single schemes, so an empty host (`https:///x`) and a
+port beyond 65535 are valid. Use `FormatChecker` to require more.
 Host names check A-labels by decoding Punycode; IDNA2008 code point validity, contextual rules, the Bidi rule and the
 UTS 46 mapping are approximated from Unicode categories and script ranges rather than the full IDNA tables.
 
@@ -150,3 +159,8 @@ with it off. Known failures are listed with a reason, and a listed case that sta
 | Draft 4 | 923 / 923 | 106 / 107 |
 
 `JsonDataParseTests` runs `JsonData.Parse` against JSONTestSuite's accept and reject cases.
+
+`JsonPathTestSuiteTests` runs `JsonPath` against all 753 cases of the
+[JSONPath compliance test suite](https://github.com/jsonpath-standard/jsonpath-compliance-test-suite) (BSD-2-Clause), and
+`JsonPatch` against all 108 enabled cases of [json-patch-tests](https://github.com/json-patch/json-patch-tests)
+(Apache-2.0), both vendored at pinned commits by `Update-JsonPathAndPatchTestSuites.ps1`. There are no listed exceptions.

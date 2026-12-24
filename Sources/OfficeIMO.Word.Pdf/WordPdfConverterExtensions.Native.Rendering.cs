@@ -327,7 +327,7 @@ namespace OfficeIMO.Word.Pdf {
                 style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0D);
             }
             global::OfficeIMO.OfficeColor? headingColor = GetNativeHeadingColor(headingLevel, defaultColor);
-            PdfCore.PdfHorizontalRuleStyle? topBorderRuleStyle = marker == null ? CreateNativeTopBorderRuleStyle(paragraph, style) : null;
+            PdfCore.PdfHorizontalRuleStyle? topBorderRuleStyle = marker == null || HasNativeRemovedNumber(paragraph) ? CreateNativeTopBorderRuleStyle(paragraph, style) : null;
             PdfCore.PdfParagraphStyle paragraphStyle = topBorderRuleStyle == null ? style : style.Clone();
             if (topBorderRuleStyle != null) {
                 paragraphStyle.SpacingBefore = global::OfficeIMO.OfficeLength.Points(0);
@@ -335,7 +335,7 @@ namespace OfficeIMO.Word.Pdf {
                     topBorderRuleStyle.SpacingBefore = OfficeLength.Points(topCollapse.ResolveSpacingBefore(topBorderRuleStyle.SpacingBefore.ToPoints()));
                 RenderNativeBorderRule(pdf, topBorderRuleStyle, GetNativeEffectiveParagraphBorders(paragraph).Top);
             }
-            PdfCore.PdfHorizontalRuleStyle? bottomBorderRuleStyle = marker == null ? CreateNativeBottomBorderRuleStyle(paragraph, paragraphStyle) : null;
+            PdfCore.PdfHorizontalRuleStyle? bottomBorderRuleStyle = marker == null || HasNativeRemovedNumber(paragraph) ? CreateNativeBottomBorderRuleStyle(paragraph, paragraphStyle) : null;
             if (bottomBorderRuleStyle != null) {
                 if (ReferenceEquals(paragraphStyle, style)) paragraphStyle = style.Clone();
                 paragraphStyle.SpacingAfter = OfficeLength.Zero;
@@ -430,8 +430,8 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
 
-            // Only a paragraph block can stay on the page of the paragraph after it.
-            if (style.KeepWithNext) {
+            // Only a paragraph block can stay on the page of the paragraph after it, or hold a comment's balloon.
+            if (style.KeepWithNext || CurrentNativeReviewMarkup?.HangsBalloonFromMark(paragraph.ParagraphNode) == true) {
                 PdfCore.PdfTextRun mark = CreateNativeParagraphMarkStrut(paragraph, NativeTableStyleDefaults.Empty, nativeDefaults, nativeFontMap);
                 pdf.Paragraph(builder => builder.AddRuns(new[] { mark }), ResolveNativeParagraphAlign(paragraph), null, style);
                 return;
@@ -450,8 +450,10 @@ namespace OfficeIMO.Word.Pdf {
                     fitHeight = fontSize * naturalLineHeight;
                 }
                 pdf.ParagraphSpacingBefore(style.SpacingBefore.GetValueOrDefault().ToPoints());
-                pdf.EmptyLine(height, fitHeight, style.SuppressLineNumbers);
-                pdf.ParagraphSpacingAfter((style.SpacingAfter?.ToPoints()) ?? nativeDefaults.ParagraphSpacingAfter);
+                double spacingAfter = (style.SpacingAfter?.ToPoints()) ?? nativeDefaults.ParagraphSpacingAfter;
+                pdf.EmptyLine(height, fitHeight, style.SuppressLineNumbers,
+                    CurrentNativeReviewMarkup?.GetMarkAnchor(paragraph.ParagraphNode) is { } anchor ? (anchor, spacingAfter) : null);
+                pdf.ParagraphSpacingAfter(spacingAfter);
             }
         }
 
@@ -844,6 +846,7 @@ namespace OfficeIMO.Word.Pdf {
                 WordDocumentTraversal.ListInfo? markerInfo = WordDocumentTraversal.GetListInfo(paragraph);
                 double leadingMarkerOffset = 0D;
                 double trailingMarkerOffset = 0D;
+                PdfCore.PdfTextRun? markerRun = null;
                 bool useAlignedMarkerColumn = false;
                 if (markerInfo.HasValue) {
                     NativeResolvedTextStyle textStyle = ResolveNativeListMarkerTextStyle(paragraph, default, nativeDefaults, nativeFontMap);
@@ -873,6 +876,7 @@ namespace OfficeIMO.Word.Pdf {
                         useAlignedMarkerColumn = true;
                         AddNativeInlineListMarkerSpacer(builder, leadingMarkerOffset);
                     }
+                    markerRun = measuredMarker;
                     builder.AddRuns(new[] { measuredMarker });
                     if (CreateNativeListMarkerFontStrut(marker.Value.Marker, paragraph, measuredMarker, nativeFontMap) is { } markerStrut)
                         builder.AddRuns(new[] { markerStrut });
@@ -883,7 +887,10 @@ namespace OfficeIMO.Word.Pdf {
                         // well as using its measured Arial advance for layout.
                         builder.AddRuns(new[] { CreateNativeListSpaceSuffixTextRun(paragraph, nativeDefaults,
                             nativeFontMap, out _, out _) });
-                    } else AddNativeInlineListMarkerSpacer(builder, trailingMarkerOffset);
+                    } else if (trailingMarkerOffset > 0.01D) {
+                        builder.AddRuns(new[] { CreateNativeListMarkerGap(new PdfCore.PdfInlineBox(global::OfficeIMO.OfficeLength.Points(trailingMarkerOffset),
+                            global::OfficeIMO.OfficeLength.Points(0.01D), borderWidth: global::OfficeIMO.OfficeLength.Points(0D)), paragraph, markerRun!) });
+                    }
                 } else {
                     builder.AddText(ResolveNativeInlineListMarkerSuffix(markerInfo?.LevelSuffix));
                 }
@@ -1455,7 +1462,7 @@ namespace OfficeIMO.Word.Pdf {
             else AddNativeCasedText(builder, text, style, tabStops, ref tabIndex, run.IsHyperlink ? run.Hyperlink : null, nativeDefaults.BookmarkTargets);
             MarkNativeClearingBreaks(builder.Runs, firstRun, run);
             if (CurrentNativeReviewMarkup != null) builder.ReplaceRunsFrom(firstRun, added =>
-                KeepNativeBalloonAnchorAtEnd(added.Select(item => ApplyNativeReviewMarkup(item, run)).ToList()));
+                KeepNativeBalloonAnchorAtItsWord(added.Select(item => ApplyNativeReviewMarkup(item, run)).ToList()));
 
             ResetNativeTextStyle(builder);
         }
@@ -1568,11 +1575,9 @@ namespace OfficeIMO.Word.Pdf {
                 ? paragraph.Hyperlink?.RunPropertiesNode() ?? default
                 : paragraph.RunPropertiesNode();
 
-        private static global::OfficeIMO.OfficeColor? ResolveNativeParagraphDefaultColor(WordParagraph paragraph) {
-            string? paragraphMarkColor = paragraph.Node().WChild("pPr").WChild("rPr").WChild("color").WVal();
-            return ParseNativeColor(paragraphMarkColor) ??
-                   ParseNativeColor(GetNativeParagraphStyleDefaults(paragraph).ColorHex);
-        }
+        // The colour of the paragraph mark is the mark's own: runs without a colour take the style's.
+        private static global::OfficeIMO.OfficeColor? ResolveNativeParagraphDefaultColor(WordParagraph paragraph) =>
+            ParseNativeColor(GetNativeParagraphStyleDefaults(paragraph).ColorHex);
 
         private static PdfCore.PdfStandardFont? ResolveNativeTextRunFont(WordParagraph paragraph, NativeCharacterStyleDefaults characterStyleDefaults, NativeParagraphStyleDefaults styleDefaults, NativeTableRunStyleDefaults tableRunStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {
             foreach (string family in EnumerateNativeParagraphOwnFontFamilies(paragraph)

@@ -78,7 +78,7 @@ public class ExcelTemporalNumberFormatTests {
 
     [Theory]
     [InlineData("d.mm.yyyy hh:mm", "5.01.2026 13:04")]
-    [InlineData("dd.mm.yyyy hh:mm:ss", "05.01.2026 13:04:09")]
+    [InlineData("dd.mm.yyyy hh:mm:ss", "05.01.2026 13:04:10")]
     [InlineData("yyyy/mm/dd", "2026/01/05")]
     [InlineData("mm:dd", "01:05")]
     [InlineData("h\"h\" m\"m\"", "13h 4m")]
@@ -123,8 +123,10 @@ public class ExcelTemporalNumberFormatTests {
     [InlineData(46800d, "[h]:mm:ss", "13:00:00")]
     [InlineData(-46800d, "[h]:mm:ss;([h]:mm:ss)", "(13:00:00)")]
     [InlineData(93600d, "[h]\"h\" m\"m\"", "26h 0m")]
-    [InlineData(3661.75d, "[h]:mm:ss", "1:01:01")]
-    public void Saved_elapsed_serials_preserve_integral_unit_boundaries_without_rounding_fractional_seconds(
+    [InlineData(3661.75d, "[h]:mm:ss", "1:01:02")]
+    [InlineData(11.75d, "[s]", "12")]
+    [InlineData(46027d * 86400d + 1.4996d, "hh:mm:ss", "00:00:01")]
+    public void Saved_elapsed_serials_preserve_integral_unit_boundaries(
         double seconds, string format, string expected) {
         AssertSavedDisplay(seconds / 86400d, format, expected);
     }

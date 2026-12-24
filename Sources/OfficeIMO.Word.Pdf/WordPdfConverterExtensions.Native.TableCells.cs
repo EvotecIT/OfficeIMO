@@ -809,7 +809,7 @@ namespace OfficeIMO.Word.Pdf {
                     : CreateNativeCellLinkRun(value, paragraph, hyperlink, tableStyleDefaults, nativeDefaults, nativeFontMap, segment.Style), tabStops, ref tabIndex);
             }
             if (CurrentNativeReviewMarkup == null) return;
-            List<PdfCore.PdfTextRun> added = KeepNativeBalloonAnchorAtEnd(target.GetRange(firstRun, target.Count - firstRun));
+            List<PdfCore.PdfTextRun> added = KeepNativeBalloonAnchorAtItsWord(target.GetRange(firstRun, target.Count - firstRun));
             target.RemoveRange(firstRun, target.Count - firstRun);
             target.AddRange(added);
         }
@@ -878,6 +878,7 @@ namespace OfficeIMO.Word.Pdf {
             left.Baseline == right.Baseline &&
             left.BaselineShift == right.BaselineShift &&
             left.Hyphenation == right.Hyphenation &&
+            left.LineBreakRules == right.LineBreakRules &&
             left.HorizontalTextScaling == right.HorizontalTextScaling &&
             (left.CharacterSpacing.ToPoints()) == (right.CharacterSpacing.ToPoints()) &&
             left.FeatureSettings.Equals(right.FeatureSettings) &&

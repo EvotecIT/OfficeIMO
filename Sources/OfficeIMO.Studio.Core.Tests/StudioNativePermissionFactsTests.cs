@@ -48,7 +48,7 @@ public sealed class StudioNativePermissionFactsTests : IDisposable {
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task AccessibilityTextAndDisplayDoNotGrantContentExportOrPrinting(bool owner) {
+    public async Task ScreenReaderAccessAndDisplayDoNotGrantExportOrPrinting(bool owner) {
         byte[] png = Convert.FromBase64String("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC");
         string path = Path.Combine(_root, "accessible-image.pdf");
         File.WriteAllBytes(path, PdfDocument.Create(document => document.Content(content => {
@@ -67,17 +67,18 @@ public sealed class StudioNativePermissionFactsTests : IDisposable {
         var display = await document.RenderPageAsync(1, 2, default);
         Assert.Equal(new byte[] { 137, 80, 78, 71, 13, 10, 26, 10 }, display.Bytes[..8]);
         string text = Path.Combine(_root, "accessible.txt");
-        await document.WriteAsync(new(Export: new("text", text)), default);
-        Assert.Contains("Accessible text", File.ReadAllText(text));
+        Assert.Contains("Accessible text", string.Concat((await document.GetPageTextAsync(1, default)).Texts));
         string images = Path.Combine(_root, "images");
         string html = Path.Combine(_root, "converted.html");
         if (owner) {
+            await document.WriteAsync(new(Export: new("text", text)), default);
+            Assert.Contains("Accessible text", File.ReadAllText(text));
             var result = await document.WriteAsync(new(Export: new("images", images)), default);
             Assert.True(new FileInfo(Assert.Single(result.Files)).Length > 0);
             await document.WriteAsync(new(Export: new("html", html)), default);
             Assert.Contains("Accessible text", File.ReadAllText(html));
         } else {
-            foreach (string format in new[] { "images", "html", "word", "excel", "powerpoint", "markdown", "json" }) {
+            foreach (string format in new[] { "text", "images", "html", "word", "excel", "powerpoint", "markdown", "json" }) {
                 string blocked = Path.Combine(_root, "blocked-" + format);
                 await Assert.ThrowsAsync<NotSupportedException>(() => document.WriteAsync(new(Export: new(format, blocked)), default));
                 Assert.False(File.Exists(blocked));

@@ -95,6 +95,7 @@
   outline: 3px solid var(--imo-accent-glow); outline-offset: 2px;
 }
 .bt-link { background: none; border: 0; padding: 4px 2px; color: var(--imo-primary); font: inherit; font-size: var(--imo-font-size-sm); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.bt-retry { justify-self: start; }
 .bt-chip {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 7px 12px; border-radius: 999px;
@@ -252,6 +253,9 @@ label.bt-item__body { cursor: pointer; }
 
 .bt-preview { margin: 0; display: grid; gap: 10px; }
 .bt-preview img { max-width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--imo-border); background: #fff; }
+/* Tools that redraw as you choose keep the whole page in view next to the choices. */
+[data-live="true"][data-input="file"] .bt-preview img { max-height: min(76vh, 900px); width: auto; justify-self: center; margin-inline: auto; }
+.bt-hint a { color: var(--imo-link, var(--imo-primary)); text-decoration: underline; }
 .bt-preview--pair { grid-template-columns: 1fr 1fr; }
 .bt-preview--pair > figcaption { grid-column: 1 / -1; font-size: var(--imo-font-size-sm); color: var(--imo-text-muted); text-align: center; }
 .bt-preview__image { margin: 0; display: grid; gap: 6px; }
@@ -297,11 +301,53 @@ label.bt-item__body { cursor: pointer; }
 .bt-more__code > div { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; align-content: start; }
 .bt-code { margin: 0; padding: 10px 12px; border-radius: 8px; background: var(--imo-code-bg, var(--imo-bg-alt)); border: 1px solid var(--imo-code-border, var(--imo-border)); color: var(--imo-code-text, var(--imo-text)); font: 12.5px var(--imo-font-mono); overflow-x: auto; }
 
+/* ---- page stage: signatures, form fields and pictures ---- */
+.bt-grid--stage { grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.9fr); }
+.bt-choice--tiles { grid-template-columns: repeat(var(--bt-columns, 2), minmax(0, 1fr)); }
+.bt-choice--tiles legend { grid-column: 1 / -1; }
+.bt-range { display: grid; grid-template-columns: minmax(0, 1fr) 4ch; gap: 12px; align-items: center; }
+.bt-range input { padding: 0; border: 0; background: none; accent-color: var(--imo-primary); }
+.bt-range output { font-size: var(--imo-font-size-sm); color: var(--imo-text-secondary); font-variant-numeric: tabular-nums; text-align: right; }
+.bt-file__thumb { width: 44px; height: 44px; object-fit: cover; border-radius: 6px; border: 1px solid var(--imo-border); background: #fff; }
+.bt-picture { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+.bt-picture .bt-btn { position: relative; }
+.bt-picture .bt-btn:focus-within { outline: 3px solid var(--imo-accent-glow); outline-offset: 2px; }
+.bt-picture__preview { max-width: 180px; max-height: 90px; justify-self: start; border-radius: 6px; border: 1px solid var(--imo-border); background: #fff; }
+.bt-stage { display: grid; gap: 12px; min-width: 0; }
+.bt-stage__title { margin: 0; font-family: var(--imo-font-display); font-size: var(--imo-font-size-lg); color: var(--imo-text); }
+.bt-stage__title:not(:first-child) { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--imo-border); }
+.bt-stage__tabs, .bt-stage__row { display: flex; flex-wrap: wrap; gap: 8px; }
+.bt-stage__panel { display: grid; gap: 10px; }
+.bt-stage .bt-chip { min-height: 40px; }
+.bt-stage .bt-chip[aria-pressed="true"] { border-color: var(--imo-primary); background: var(--bt-info-wash); color: var(--imo-text); box-shadow: inset 0 0 0 1px var(--imo-primary); }
+.bt-stage .bt-chip[disabled] { opacity: .45; cursor: not-allowed; }
+.bt-ink::before { content: ""; width: 12px; height: 12px; border-radius: 50%; background: var(--bt-ink); border: 1px solid var(--imo-border-strong); }
+/* Paper stays white in the dark theme, because the signature lands on a white page. */
+.bt-sign-pad { width: 100%; height: 190px; border-radius: var(--imo-radius); border: 1.5px dashed var(--imo-border-strong); background: linear-gradient(#cbd5e1, #cbd5e1) 50% 76% / 86% 1px no-repeat #fff; touch-action: none; cursor: crosshair; }
+.bt-stage__view { display: grid; gap: 10px; justify-items: center; min-width: 0; }
+.bt-stage__scroll { width: 100%; overflow-x: auto; border-radius: 8px; border: 1px solid var(--imo-border); background: var(--imo-bg-alt); }
+.bt-stage__sheet { position: relative; min-height: 200px; display: grid; place-items: center; }
+.bt-stage__sheet.is-loaded { min-height: 0; }
+.bt-stage__sheet > img { display: block; width: 100%; height: auto; background: #fff; }
+.bt-stage__layer { position: absolute; inset: 0; }
+.bt-sign-box { position: absolute; touch-action: none; cursor: move; outline: 2px solid var(--imo-primary); outline-offset: 3px; border-radius: 2px; }
+.bt-sign-box:focus-visible { outline-width: 4px; }
+.bt-sign-box img { width: 100%; height: 100%; display: block; pointer-events: none; }
+.bt-sign-box__grip { position: absolute; right: -14px; bottom: -14px; width: 28px; height: 28px; cursor: nwse-resize; display: grid; place-items: center; }
+.bt-sign-box__grip::before { content: ""; width: 14px; height: 14px; border-radius: 50%; background: var(--imo-primary); border: 2px solid #fff; }
+.bt-sign-box__remove { position: absolute; right: -26px; top: -28px; width: 28px; height: 28px; border-radius: 50%; border: 2px solid #fff; background: var(--bt-bad); color: #fff; font: 700 15px/1 var(--imo-font-body); cursor: pointer; }
+.bt-pdf-field { position: absolute; margin: 0; padding: 0 .35em; box-sizing: border-box; border: 1px solid #6f97ea; border-radius: 2px; background: #edf3ff; color: #111827; font-family: Helvetica, Arial, sans-serif; line-height: 1.25; resize: none; }
+textarea.bt-pdf-field { padding-block: .2em; }
+.bt-pdf-field[aria-required="true"] { border-color: #dc2626; }
+.bt-pdf-field:focus { outline: 2px solid #145df5; outline-offset: 1px; z-index: 1; }
+.bt-pdf-field--checkbox, .bt-pdf-field--radio { padding: 0; accent-color: #145df5; cursor: pointer; }
+[data-live="true"] .is-stale .bt-downloads, [data-live="true"] .is-updating .bt-downloads { pointer-events: none; }
+
 @keyframes bt-spin { to { transform: rotate(360deg); } }
 @keyframes bt-pulse { 50% { opacity: .35; } }
 
 @media (max-width: 920px) {
-  .bt-grid, .bt-about { grid-template-columns: 1fr; }
+  .bt-grid, .bt-grid--stage, .bt-about { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 560px) {
   .bt-main { padding-block: 16px 48px; }
@@ -315,6 +361,8 @@ label.bt-item__body { cursor: pointer; }
   .bt-local { white-space: normal; }
   .bt-panel { padding: 16px; }
   .bt-preview--pair { grid-template-columns: 1fr; }
+  /* Form fields need room to type in, so the page is wider than the screen and scrolls sideways. */
+  .bt-stage--form .bt-stage__sheet { width: 620px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .bt-spinner, .bt-local[data-state="loading"] svg { animation: none; }

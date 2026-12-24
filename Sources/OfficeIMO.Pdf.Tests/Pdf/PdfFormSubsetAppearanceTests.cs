@@ -47,4 +47,41 @@ public sealed class PdfFormSubsetAppearanceTests {
         Assert.Contains("ZX91", string.Concat(text.Where(character => !char.IsWhiteSpace(character))), StringComparison.Ordinal);
         Assert.Equal(original, source.ToBytes());
     }
+
+    [Fact]
+    public void AppendedAnswerEmbedsTheSuppliedFontAndKeepsTheOriginalBytes() {
+        using PdfDocument source = PdfDocument.Create().TextField("inspector", width: OfficeLength.Points(280));
+        byte[] original = source.ToBytes();
+        using PdfDocument document = PdfDocument.Load(original);
+        document.Forms.AppendRevision(new Dictionary<string, string> { ["inspector"] = "Gęślą" }, new PdfIncrementalFormFieldUpdateOptions {
+            GenerateAppearanceStreams = true,
+            AppearanceFontFamily = new PdfEmbeddedFontFamily("Answers", File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Typography", "Carlito-Regular.ttf")))
+        });
+
+        byte[] filled = document.ToBytes();
+        Assert.Equal(original, filled.Take(original.Length));
+        using PdfDocument flattened = PdfDocument.Load(filled);
+        flattened.Forms.Flatten();
+        // The painted answer proves that the appended font was written, not only the field value.
+        using var independent = UglyToad.PdfPig.PdfDocument.Open(flattened.ToBytes());
+        Assert.Contains("Gęślą", independent.GetPage(1).Text, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void AnswerKeepsItsPunctuationWhenTheFormFontRemapsThoseCodes() {
+        // Acrobat form fonts put a guillemet at the WinAnsi code of the en dash.
+        byte[] form = System.Text.Encoding.ASCII.GetBytes(string.Join("\n", "%PDF-1.4",
+            "1 0 obj << /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R] /DA (/Helv 12 Tf 0 g) /DR << /Font << /Helv 5 0 R >> >> >> >> endobj",
+            "2 0 obj << /Type /Pages /Kids [3 0 R] /Count 1 >> endobj",
+            "3 0 obj << /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Annots [4 0 R] >> endobj",
+            "4 0 obj << /Type /Annot /Subtype /Widget /FT /Tx /T (years) /Rect [20 100 280 130] /P 3 0 R /F 4 >> endobj",
+            "5 0 obj << /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding << /Type /Encoding /Differences [150 /guilsinglright] >> >> endobj",
+            "trailer << /Root 1 0 R /Size 6 >>", "%%EOF"));
+        using PdfDocument document = PdfDocument.Load(form);
+        document.Forms.Fill(new Dictionary<string, string> { ["years"] = "2020\u20132026" });
+        document.Forms.Flatten();
+
+        using var independent = UglyToad.PdfPig.PdfDocument.Open(document.ToBytes());
+        Assert.Contains("2020\u20132026", independent.GetPage(1).Text, StringComparison.Ordinal);
+    }
 }
