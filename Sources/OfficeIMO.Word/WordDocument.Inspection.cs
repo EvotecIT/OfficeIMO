@@ -177,7 +177,6 @@ namespace OfficeIMO.Word {
             var snapshot = new WordHeaderFooterInfo {
                 Kind = kind,
                 Variant = variant,
-                TableCount = headerFooter.Tables.Count,
             };
 
             int order = 0;
@@ -191,6 +190,7 @@ namespace OfficeIMO.Word {
                     var table = BuildTableSnapshot(new WordTable(this, child), expansionContext);
                     table.Order = order++;
                     snapshot.AddElement(table);
+                    snapshot.TableCount++;
                 }
             }
 

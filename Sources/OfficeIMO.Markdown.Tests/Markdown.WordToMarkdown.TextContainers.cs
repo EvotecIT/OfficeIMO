@@ -5,7 +5,7 @@ using Xunit;
 
 namespace OfficeIMO.Tests;
 
-public sealed class WordToMarkdownTextContainerTests {
+public partial class Markdown {
     [Fact]
     public void ToMarkdown_KeepsTheTextOfEveryContainer() {
         using var stream = new MemoryStream(WordTextContainers.Create());
@@ -38,18 +38,39 @@ public sealed class WordToMarkdownTextContainerTests {
         Assert.Contains(report!.Diagnostics, item => item.LossKind == OfficeConversionLossKind.Omission);
     }
 
-    [Fact]
-    public void ToMarkdown_WritesTheTextOfABoxOnceAndKeepsItInChunks() {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ToMarkdown_WritesTheTextOfABoxOnceAndKeepsItInChunks(bool runBefore) {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("Beside the box").AddTextBox("Boxed text");
+        if (runBefore) document.AddParagraph("Before ").AddText("Beside\nthe box").AddTextBox("Boxed text");
+        else document.AddParagraph("Beside\nthe box").AddTextBox("Boxed text");
 
         string markdown = document.ToMarkdown().ToMarkdown();
         string chunks = string.Join("\n", document.ExtractMarkdownChunks().Select(chunk => chunk.Markdown));
 
         foreach (string output in new[] { markdown, chunks }) {
-            Assert.Contains("Beside the box", output);
+            Assert.Matches(@"Beside(\\|  |<br\s*/?>)\r?\n?the box", output);
             Assert.Equal(2, output.Split(new[] { "Boxed text" }, StringSplitOptions.None).Length);
         }
+    }
+
+    /// <summary>A heading with an equation or a text box still names the chunks under it.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ExtractMarkdownChunks_KeepsTheHeadingPathOfAHeadingWithOtherContent(bool textBox) {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph("Earlier").Style = WordParagraphStyle.Heading1;
+        WordParagraph heading = document.AddParagraph("Energy ");
+        heading.Style = WordParagraphStyle.Heading1;
+        if (textBox) heading.AddTextBox("Boxed text");
+        else heading.AddEquation(OfficeIMO.Drawing.OfficeMath.Identifier("E"));
+        document.AddParagraph(new string('x', 280));
+
+        WordMarkdownChunk last = document.ExtractMarkdownChunks(chunking: new WordMarkdownChunkingOptions { MaxChars = 300 }).Last();
+
+        Assert.Equal("Energy", last.Location.HeadingPath);
     }
 
     [Fact]

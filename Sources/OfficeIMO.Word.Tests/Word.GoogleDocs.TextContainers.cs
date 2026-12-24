@@ -28,5 +28,27 @@ public sealed class GoogleDocsTextContainerTests {
         Assert.Equal(new[] { 0, 2 }, merged.Rows[0].Cells.Select(cell => cell.ColumnIndex));
         Assert.Contains(batch.Report.Notices, notice => notice.Code == "DOCS.ENDNOTE.FLATTENED");
         Assert.Contains(batch.Report.Notices, notice => notice.Code == "DOCS.NESTED_TABLE.FLATTENED");
+        Assert.Equal(1, Assert.Single(batch.Segments).TableCount);
+    }
+
+    /// <summary>Cells are written from the last to the first, and each new note is matched to its text by position.</summary>
+    [Fact]
+    public void TableContentBatch_ListsTheNotesInTheOrderTheyAreCreated() {
+        using WordDocument document = WordDocument.Create();
+        WordTable table = document.AddTable(1, 2);
+        table.Rows[0].Cells[0].Paragraphs[0].AddText("Left").AddFootnote("Left note");
+        table.Rows[0].Cells[1].Paragraphs[0].AddText("Right").AddFootnote("Right note");
+        var state = System.Text.Json.JsonSerializer.Deserialize<GoogleDocsApiDocumentResponse>("""
+            {"body":{"content":[{"startIndex":1,"endIndex":30,"table":{"tableRows":[{"tableCells":[
+              {"content":[{"startIndex":11,"endIndex":12,"paragraph":{}}]},
+              {"content":[{"startIndex":13,"endIndex":14,"paragraph":{}}]}]}]}}]}}
+            """)!;
+
+        var prepared = GoogleDocsApiPayloadBuilder.BuildPreparedTableContentBatchUpdate(document.BuildGoogleDocsBatch(), state);
+
+        int[] created = prepared.Payload.Requests.Where(request => request.CreateFootnote != null).Select(request => request.CreateFootnote!.Location.Index).ToArray();
+        Assert.True(created[0] > created[1]);
+        Assert.Equal(new[] { "Right note", "Left note" }, prepared.Footnotes.Select(note =>
+            string.Concat(note.Paragraphs.SelectMany(paragraph => paragraph.Runs).Select(run => run.Text)).Trim()));
     }
 }

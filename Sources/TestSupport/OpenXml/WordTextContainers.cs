@@ -22,7 +22,7 @@ internal static class WordTextContainers {
     internal static readonly string[] HeaderWords = { "InHeader", HeaderTable, "InHeaderControl" };
 
     private static readonly string[] BodyWords = {
-        "InDirectionOverride", "InDirectionEmbedding", "InSmartTag", "InInlineCustomXml", "InFieldStart", "InFieldEnd",
+        "InDirectionOverride", "InDirectionEmbedding", "InSmartTag", "InInlineCustomXml", "InFieldStart", "InFieldEnd", "InLinkedField",
         "InBlockCustomXml", "InBlockControl", "InCell", NestedTable, "InCellControl", "InMergedCell", "AfterMergedCell", "InListOfFigures", "InIndex", Equation,
         "InFootnote", "InFootnoteTable", "InFootnoteControl", "InCellFootnote", "InEndnote"
     };
@@ -39,6 +39,9 @@ internal static class WordTextContainers {
             + Paragraph("<w:customXml w:uri=\"urn:test\" w:element=\"item\">" + Run("InInlineCustomXml") + "</w:customXml>")
             + Paragraph(FieldCharacter("begin") + "<w:r><w:instrText>QUOTE</w:instrText></w:r>" + FieldCharacter("separate") + Run("InFieldStart"))
             + Paragraph(Run("InFieldEnd") + FieldCharacter("end"))
+            + Paragraph("<w:hyperlink w:anchor=\"Target\">" + FieldCharacter("begin") + "<w:r><w:instrText>QUOTE</w:instrText></w:r>"
+                + FieldCharacter("separate") + Run("InLinkedField") + "</w:hyperlink>")
+            + Paragraph(FieldCharacter("end"))
             + "<w:customXml w:uri=\"urn:test\" w:element=\"block\">" + Paragraph(Run("InBlockCustomXml")) + "</w:customXml>"
             + Control("InBlockControl")
             + Table(Paragraph(Run("InCell")) + Table(Paragraph(Run(NestedTable))) + Control("InCellControl"))
@@ -67,7 +70,7 @@ internal static class WordTextContainers {
                 + Relationship("rIdFootnotes", "footnotes", "footnotes.xml") + Relationship("rIdEndnotes", "endnotes", "endnotes.xml")));
             Add(archive, "word/document.xml", "<w:document" + Namespaces + "><w:body>" + body + "</w:body></w:document>");
             Add(archive, "word/header1.xml", "<w:hdr" + Namespaces + ">" + Paragraph(Run("InHeader"))
-                + Table(Paragraph(Run(HeaderTable))) + Control("InHeaderControl") + "</w:hdr>");
+                + "<w:customXml w:uri=\"urn:test\" w:element=\"block\">" + Table(Paragraph(Run(HeaderTable))) + "</w:customXml>" + Control("InHeaderControl") + "</w:hdr>");
             Add(archive, "word/footnotes.xml", "<w:footnotes" + Namespaces + "><w:footnote w:id=\"1\">"
                 + Paragraph("<w:r><w:footnoteRef/></w:r>" + Run("InFootnote")) + Table(Paragraph(Run("InFootnoteTable")))
                 + Control("InFootnoteControl") + "</w:footnote><w:footnote w:id=\"2\">"

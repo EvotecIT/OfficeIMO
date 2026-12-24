@@ -346,9 +346,12 @@ namespace OfficeIMO.Word.Markdown {
             }
         }
 
-        // The text a run holds beside its text box, as AddTextBox leaves it.
+        // The text a run holds beside its text box, as AddTextBox leaves it, with a line feed for each line break.
         private static string TextBesideBox(OfficeXmlNode run) =>
-            string.Concat(run.Elements().Select(child => child.IsW("t") ? child.InnerText : child.IsW("tab") ? "\t" : string.Empty));
+            string.Concat(run.Elements().Select(child => child.IsW("t") ? child.InnerText
+                : child.IsW("tab") ? "\t"
+                : child.IsW("cr") || (child.IsW("br") && child.WAttr("type") is null or "textWrapping") ? "\n"
+                : string.Empty));
 
         internal static IReadOnlyList<WordElement> ExpandBlockControls(IReadOnlyList<WordElement> elements, WordMarkdownExportOptions options, CancellationToken cancellationToken) {
             var projected = WordDocumentTraversal.ExpandBlockContentControls(elements, cancellationToken);
@@ -394,7 +397,7 @@ namespace OfficeIMO.Word.Markdown {
                     if (paragraph.IsTextBox && paragraph.TextBox != null) {
                         listStack.Clear();
                         markerlessAncestorLevels.Clear();
-                        if (TextBesideBox(paragraph.RunNode()).Length > 0 && convertedParagraphs.Add(paragraph.Node())) {
+                        if (!string.IsNullOrWhiteSpace(TextBesideBox(paragraph.RunNode())) && convertedParagraphs.Add(paragraph.Node())) {
                             foreach (IMarkdownBlock block in BuildParagraphBlocks(paragraph, options, false, false, allowQuoteHeuristic, trimBoundaryWhitespace))
                                 addRootBlock(block);
                         }
@@ -1106,7 +1109,11 @@ namespace OfficeIMO.Word.Markdown {
             }
 
             if (_separateTextBoxRuns.Contains(run.RunNode())) {
-                AppendRunText(TextBesideBox(run.RunNode()));
+                string[] lines = TextBesideBox(run.RunNode()).Split('\n');
+                for (int line = 0; line < lines.Length; line++) {
+                    if (line > 0) sequence.HardBreak();
+                    AppendFormattedTextRun(sequence, run, lines[line], options, preferredCodeFont, implicitCodeFont);
+                }
                 return;
             }
 

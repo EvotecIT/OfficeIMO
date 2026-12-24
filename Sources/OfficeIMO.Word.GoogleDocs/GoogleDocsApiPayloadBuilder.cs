@@ -96,7 +96,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                     $"Expected {tableRequests.Count} Google Docs tables after insertion, but the live document returned {documentTables.Count}. Table cell replay may be incomplete.");
             }
 
-            var cellWrites = new List<(int Index, List<GoogleDocsApiRequestPayload> Requests)>();
+            var cellWrites = new List<(int Index, List<GoogleDocsApiRequestPayload> Requests, List<GoogleDocsFootnote> Footnotes)>();
             for (int tableIndex = 0; tableIndex < Math.Min(tableRequests.Count, documentTables.Count); tableIndex++) {
                 var sourceTable = tableRequests[tableIndex].Table;
                 var liveTable = documentTables[tableIndex];
@@ -118,6 +118,7 @@ namespace OfficeIMO.Word.GoogleDocs {
                             continue;
                         }
 
+                        var footnotes = new List<GoogleDocsFootnote>();
                         var requests = BuildCellContentRequests(
                             sourceCell,
                             batch.Report,
@@ -125,19 +126,21 @@ namespace OfficeIMO.Word.GoogleDocs {
                             null,
                             imageUris,
                             allowFootnotes: true,
-                            prepared.Footnotes,
+                            footnotes,
                             allowNamedRanges: true);
                         if (!HasMeaningfulCellContentRequests(requests)) {
                             continue;
                         }
 
-                        cellWrites.Add((insertionIndex, requests));
+                        cellWrites.Add((insertionIndex, requests, footnotes));
                     }
                 }
             }
 
             foreach (var write in cellWrites.OrderByDescending(item => item.Index)) {
                 payload.Requests.AddRange(write.Requests);
+                // Replies come in the order of the requests, and each one is paired with its note by position.
+                prepared.Footnotes.AddRange(write.Footnotes);
             }
 
             return prepared;

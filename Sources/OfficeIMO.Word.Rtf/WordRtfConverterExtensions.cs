@@ -220,19 +220,26 @@ public static partial class WordRtfConverterExtensions {
             }
         }
 
-        // A field that ends in a later paragraph, as a table of contents does, has no end to complete it here.
-        // RTF keeps a field inside one paragraph, so the part of the result in this paragraph becomes ordinary content.
-        foreach (ComplexFieldCapture open in complexFields.Reverse()) {
-            if (!open.CapturingResult) break;
-            CopyInlines(open.Result, paragraph);
-            hasRuns |= open.Result.Inlines.Count > 0;
-        }
+        hasRuns |= AppendOpenFieldResults(complexFields, paragraph);
 
         if (!hasRuns && !string.IsNullOrEmpty(wordParagraph.Text)) {
             paragraph.AddText(wordParagraph.Text);
         }
 
         AppendWordComments(wordParagraph, paragraph, rtfDocument, revisionAuthorIndexes);
+    }
+
+    // A field that ends in a later paragraph, as a table of contents does, has no end to complete it here.
+    // RTF keeps a field inside one paragraph, so the part of the result in this paragraph becomes ordinary content.
+    private static bool AppendOpenFieldResults(Stack<ComplexFieldCapture> fields, RtfParagraph destination) {
+        bool hasContent = false;
+        foreach (ComplexFieldCapture open in fields.Reverse()) {
+            if (!open.CapturingResult) break;
+            CopyInlines(open.Result, destination);
+            hasContent |= open.Result.Inlines.Count > 0;
+        }
+
+        return hasContent;
     }
 
     private static bool AppendHyperlinkContent(
@@ -254,6 +261,7 @@ public static partial class WordRtfConverterExtensions {
         RtfParagraph destination = activeCapture?.Result ?? paragraph;
         RtfField hyperlinkField = destination.AddField(CreateHyperlinkFieldInstruction(wordParagraph, hyperlink));
         RtfRun? hyperlinkPreviousRun = null;
+        var hyperlinkFields = new Stack<ComplexFieldCapture>();
         bool hasContent = AppendInlineContainerContent(
             wordParagraph,
             container,
@@ -261,9 +269,10 @@ public static partial class WordRtfConverterExtensions {
             ref hyperlinkPreviousRun,
             rtfDocument,
             revisionAuthorIndexes,
-            new Stack<ComplexFieldCapture>(),
+            hyperlinkFields,
             revisionKind,
             revisionAuthorIndex);
+        hasContent |= AppendOpenFieldResults(hyperlinkFields, hyperlinkField.Result);
         if (activeCapture != null) {
             activeCapture.PreviousRun = null;
         }
@@ -670,6 +679,7 @@ public static partial class WordRtfConverterExtensions {
 
         string instruction = simpleField.WAttr("instr") ?? string.Empty;
         RtfParagraph destination = activeCapture?.Result ?? paragraph;
+        var fieldsInResult = new Stack<ComplexFieldCapture>();
         if (revisionKind != RtfRevisionKind.None && !IsEquationFieldInstruction(instruction)) {
             RtfRun? flattenedPreviousRun = null;
             AppendInlineContainerContent(
@@ -679,9 +689,10 @@ public static partial class WordRtfConverterExtensions {
                 ref flattenedPreviousRun,
                 rtfDocument,
                 revisionAuthorIndexes,
-                new Stack<ComplexFieldCapture>(),
+                fieldsInResult,
                 revisionKind,
                 revisionAuthorIndex);
+            if (AppendOpenFieldResults(fieldsInResult, destination)) flattenedPreviousRun = null;
             if (activeCapture != null) {
                 activeCapture.PreviousRun = flattenedPreviousRun;
             }
@@ -697,9 +708,10 @@ public static partial class WordRtfConverterExtensions {
             ref previousRun,
             rtfDocument,
             revisionAuthorIndexes,
-            new Stack<ComplexFieldCapture>(),
+            fieldsInResult,
             revisionKind,
             revisionAuthorIndex);
+        AppendOpenFieldResults(fieldsInResult, field.Result);
         if (activeCapture != null) {
             activeCapture.PreviousRun = null;
         }

@@ -151,6 +151,12 @@ public static class WordMarkdownExtractionExtensions {
         HashSet<OfficeXmlNode> convertedParagraphs,
         CancellationToken cancellationToken) {
         var el = elements[i];
+        // Track heading path for better chunk metadata (best-effort), whichever way the heading is rendered below.
+        if (el is WordParagraph heading && heading.Style.HasValue && !convertedParagraphs.Contains(heading.Node())
+            && WordHeadingStyleMapper.GetLevelForHeadingStyle(heading.Style.Value) is > 0 and int level) {
+            UpdateHeadingStack(headingStack, level, SafePlainTextFromParagraph(heading, markdownOptions, converter));
+        }
+
         // Text boxes, equations, tables and the other elements with content of their own go through the document converter.
         if (el is not WordParagraph p || p.IsTextBox || p._document.EquationOccurrences(p.Node()).Count > 0) {
             return converter.RenderElement(el, convertedParagraphs, markdownOptions, cancellationToken);
@@ -174,15 +180,6 @@ public static class WordMarkdownExtractionExtensions {
             j++;
         }
         if (hasRuns && !convertedParagraphs.Add(p.Node())) return null;
-
-        // Track heading path for better chunk metadata (best-effort).
-        int? headingLevel = p.Style.HasValue
-            ? WordHeadingStyleMapper.GetLevelForHeadingStyle(p.Style.Value)
-            : (int?)null;
-        if (headingLevel.HasValue && headingLevel.Value > 0) {
-            var headingText = SafePlainTextFromParagraph(p, markdownOptions, converter);
-            UpdateHeadingStack(headingStack, headingLevel.Value, headingText);
-        }
 
         return converter.ConvertParagraph(p, markdownOptions, paraHasCheckbox, paraCheckboxChecked);
     }
