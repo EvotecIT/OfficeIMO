@@ -9,7 +9,7 @@ public partial class PowerPointTable {
     internal IEnumerable<(int Row, int Column, PowerPointTableCell Cell)> EnumerateAnchorCells() =>
         PlaceCells().Where(placed => !placed.Covered && !placed.Cell.IsMergedCell).Select(placed => (placed.Row, placed.Column, placed.Cell));
 
-    /// <summary>Enumerates the stored cells with their place in the grid, including the ones a span covers.</summary>
+    /// <summary>Enumerates the stored cells that have a place in the grid, including the ones a span covers.</summary>
     internal IEnumerable<(int Row, int Column, PowerPointTableCell Cell)> EnumerateStoredCells() =>
         PlaceCells().Select(placed => (placed.Row, placed.Column, placed.Cell));
 

@@ -97,6 +97,8 @@ public partial class WordTable {
             preferences ??= fallback ?? Enumerable.Repeat<WordTableWidth?>(null, count).ToList();
             int target = Math.Max(0, EstimateTableWidthInDxa());
             var previous = GridColumnWidths;
+            // A column without a readable width reads as zero, but unlike a declared zero it takes an equal share here.
+            List<bool> declared = TableNode.WChild("tblGrid").WElements("gridCol").Select(column => ParseInt32(column.WAttr("w")) != null).ToList();
             bool allPercent = preferences.All(width => width?.Kind == WordTableWidthKind.Percent);
             bool allLength = preferences.All(width => width?.Kind == WordTableWidthKind.Length);
             bool explicitTable = (WordTableWidthNative.ResolveType(this.PropertiesNode().WChild("tblW")) == "dxa" && TableWidthNativeValue > 0)
@@ -104,7 +106,7 @@ public partial class WordTable {
             double[] resolved = preferences.Select((width, index) => width?.Kind == WordTableWidthKind.Length
                 ? (double)width.Value.LengthValue!.Value.ToTwips()
                 : width?.Kind == WordTableWidthKind.Percent ? target * width.Value.PercentValue!.Value / 100d
-                : index < previous.Count ? previous[index].ToTwips() : target / (double)count).ToArray();
+                : index < previous.Count && declared[index] ? previous[index].ToTwips() : target / (double)count).ToArray();
             // Homogeneous preferences retain existing normalization. Mixed preferences are resolved separately.
             bool normalize = allPercent || (allLength && explicitTable);
             double total = resolved.Sum();

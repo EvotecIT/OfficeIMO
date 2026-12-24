@@ -111,6 +111,7 @@ public sealed class OfficeConverterDamagedInputTests {
         using PdfDocument pdf = PdfDocument.Load(await ConvertToPdfAsync(input, ".pptx"));
         Assert.Contains("Next", pdf.ExtractText(), StringComparison.Ordinal);
         using PowerPointDocument damaged = PowerPointDocument.Load(new MemoryStream(input));
+        Assert.Equal(1, damaged.Slides[0].ReplaceAll("Wide", "Wide"));
         using OdpDocument odp = damaged.ToOdp();
         Assert.Equal("Next", odp.Slides[0].Shapes.OfType<OdpTable>().Single().Cell(0, 2).Text);
     }
@@ -149,6 +150,8 @@ public sealed class OfficeConverterDamagedInputTests {
         using WordDocument damaged = WordDocument.Load(new MemoryStream(input));
 
         Assert.Equal(new[] { 50D, 0D, 150D }, damaged.Tables[0].GridColumnWidths.Select(length => length.ToPoints()));
+        damaged.Tables[0].Width = WordTableWidth.Length(OfficeLength.Points(300));
+        Assert.True(damaged.Tables[0].GridColumnWidths[1].ToPoints() > 1D);
     }
 
     [Fact]
