@@ -70,7 +70,7 @@ internal static partial class PdfPageEditor {
             if (!string.IsNullOrWhiteSpace(verified.Pages[pageNumber - 1].ExtractText(cancellationToken))) throw new InvalidOperationException("Destructive crop validation found extractable text on a replaced page.");
             if (verified.Pages[pageNumber - 1].GetAnnotations().Count != 0) throw new InvalidOperationException("Destructive crop validation found a live annotation on a replaced page.");
         }
-        var preservationOptions = new PdfRewritePreservationOptions { PreservePageGeometry = false, PreserveAnnotations = false, PreserveLinkAnnotations = false, PreserveRevisionStructure = false };
+        var preservationOptions = new PdfRewritePreservationOptions { WriterFileVersion = PdfFileVersion.Pdf14, PreservePageGeometry = false, PreserveAnnotations = false, PreserveLinkAnnotations = false, PreserveRevisionStructure = false };
         PdfRewritePreservationReport preservation = PdfRewritePreservation.AssertPreserved(pdf, output, preservationOptions, readOptions, outputReadOptions, cancellationToken);
         return new PdfDestructiveCropResult(output, pageTreePlan, contentPlan, preservation, renders);
     }

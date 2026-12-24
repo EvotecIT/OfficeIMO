@@ -204,6 +204,7 @@ internal static partial class PdfOptimizer {
             OriginalReadOptions = readOptions,
             RewrittenReadOptions = rewrittenReadOptions ?? readOptions,
             PreserveRevisionStructure = false,
+            WriterFileVersion = PdfFileVersion.Pdf14,
             PreserveDocumentVersionState = !options.UseObjectStreams && options.XrefFormat == PdfOptimizationXrefFormat.ClassicTable
         };
 

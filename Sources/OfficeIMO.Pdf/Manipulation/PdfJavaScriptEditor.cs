@@ -49,6 +49,7 @@ internal static class PdfJavaScriptEditor {
                 savedDocument.ReadOptions.Limits));
         ValidateOtherCatalogActions(source.CatalogActions, savedDocument.CatalogActions);
         var preservationOptions = new PdfRewritePreservationOptions {
+            WriterFileVersion = PdfFileVersion.Pdf14,
             OriginalReadOptions = source.ReadOptions,
             RewrittenReadOptions = rewrittenReadOptions,
             PreserveCatalogActions = false,

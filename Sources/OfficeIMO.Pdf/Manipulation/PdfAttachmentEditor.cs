@@ -62,6 +62,7 @@ internal static class PdfAttachmentEditor {
         ValidateAttachmentGraph(output, target.Length, outputReadOptions, cancellationToken);
         if (validations.Any(static validation => !validation.IsValid)) throw new InvalidOperationException("PDF attachment post-save validation failed; the artifact was not returned.");
         var preservationOptions = new PdfRewritePreservationOptions {
+            WriterFileVersion = PdfFileVersion.Pdf14,
             OriginalReadOptions = readOptions,
             RewrittenReadOptions = outputReadOptions,
             PreserveAnnotations = !removedFileAttachmentAnnotations,

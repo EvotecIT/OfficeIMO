@@ -65,6 +65,7 @@ internal static partial class PdfAcroFormEditor {
         ValidateReadback(saved, calculationOrder, session.Commands);
         bool requiresDocumentVersionUpgrade = RequiresDocumentVersionUpgrade(pdf, savedDocument);
         var preservationOptions = new PdfRewritePreservationOptions {
+            WriterFileVersion = PdfFileVersion.Pdf14,
             OriginalReadOptions = source.ReadOptions,
             RewrittenReadOptions = savedReadOptions,
             PreserveForms = false,

@@ -99,6 +99,7 @@ internal static partial class PdfSanitizer {
 
         PdfDocumentInfo originalInfo = PdfInspector.Inspect(pdf, sourceDocument, cancellationToken);
         var preservationOptions = new PdfRewritePreservationOptions {
+            WriterFileVersion = PdfFileVersion.Pdf14,
             OriginalReadOptions = readOptions,
             RewrittenReadOptions = rewrittenReadOptions,
             PreserveMetadata = !policy.ShouldRemoveUserMetadata,

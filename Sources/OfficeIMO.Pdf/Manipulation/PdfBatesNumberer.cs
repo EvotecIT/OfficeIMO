@@ -232,7 +232,7 @@ public static class PdfBatesNumberer {
             PdfRewritePreservationReport preservation = PdfRewritePreservation.Assess(
                 source,
                 output,
-                options: null,
+                new PdfRewritePreservationOptions { WriterFileVersion = PdfFileVersion.Pdf14 },
                 originalReadOptions: input.ReadOptions,
                 rewrittenReadOptions: outputReadOptions, cancellationToken: cancellationToken);
             preservation.ThrowIfFailed();

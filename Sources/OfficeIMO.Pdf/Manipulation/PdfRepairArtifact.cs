@@ -107,12 +107,14 @@ public static class PdfRepairArtifact {
             throw new NotSupportedException("Repair artifacts cannot preserve signatures, certification permissions, or usage rights through a full rewrite.");
         }
 
+        PdfFileVersion writtenVersion = default;
         byte[] output = PdfDocumentObjectGraphRewriter.Rewrite(
             pdf,
             lenientOptions,
             outputEncryption: null,
             mutateObjectGraph: null,
             maximumOutputBytes: effective.MaxOutputBytes,
+            captureFileVersion: version => writtenVersion = version,
             cancellationToken: cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();
         PdfLoadOptions strictOptions = CreateReadOptions(
@@ -125,7 +127,7 @@ public static class PdfRepairArtifact {
         PdfRewritePreservationReport preservation = PdfRewritePreservation.Assess(
             pdf,
             output,
-            options: null,
+            new PdfRewritePreservationOptions { WriterFileVersion = writtenVersion },
             originalReadOptions: lenientOptions,
             rewrittenReadOptions: strictOptions,
             cancellationToken: cancellationToken);
