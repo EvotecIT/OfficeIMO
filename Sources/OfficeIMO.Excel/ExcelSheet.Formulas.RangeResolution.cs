@@ -155,7 +155,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static IReadOnlyList<FormulaArgumentValue> GetArrayRangeArguments(FormulaArrayValue array, bool coerceResultScalars) {
+        private IReadOnlyList<FormulaArgumentValue> GetArrayRangeArguments(FormulaArrayValue array, bool coerceResultScalars) {
             if (array.IsScalarArgument) return coerceResultScalars
                 ? new[] { CoerceScalarAggregateArgument(array.First) } : array.StoredValues;
             // Array elements keep their type, but numeric aggregates leave out logicals and text as they do in references.

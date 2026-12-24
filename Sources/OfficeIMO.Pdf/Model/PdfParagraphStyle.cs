@@ -137,14 +137,21 @@ public sealed class PdfParagraphStyle {
     internal bool UseWordJustificationSpacing { get; set; }
 
     /// <summary>
-    /// Lets Word-justified lines admit a word by compressing their spaces. Word 2013 and later layout does this;
-    /// earlier layout modes only ever stretch spaces.
+    /// Lets lines with Word's word spacing admit a word by compressing their spaces. Word 2013 and later layout does
+    /// this for justified lines; earlier layout modes only ever stretch their spaces.
     /// </summary>
     internal bool CompressJustifiedWordSpaces { get; set; } = true;
 
     /// <summary>The justification mode line breaking compresses spaces with, or null when it keeps natural spaces.</summary>
     internal PdfJustificationMode? WordCompressionMode(OfficeAlignment alignment) =>
-        UseWordJustificationSpacing && CompressJustifiedWordSpaces && alignment == OfficeAlignment.Justify ? JustificationMode : null;
+        WordCompressionMode(UseWordJustificationSpacing && CompressJustifiedWordSpaces, JustificationMode, alignment);
+
+    /// <summary>
+    /// A justified line weighs compressing its spaces against stretching them. A line of another alignment never
+    /// stretches, so it takes every word that fits, as character justification does.
+    /// </summary>
+    internal static PdfJustificationMode? WordCompressionMode(bool compress, PdfJustificationMode mode, OfficeAlignment alignment) =>
+        !compress ? null : alignment == OfficeAlignment.Justify ? mode : PdfJustificationMode.Characters;
 
     /// <summary>When true, the paragraph starts on a new page instead of splitting across pages.</summary>
     public bool KeepTogether { get; set; }

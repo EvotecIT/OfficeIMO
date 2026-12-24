@@ -393,13 +393,12 @@ namespace OfficeIMO.Excel {
                 return;
             }
 
-            // Automatically apply date format for DateTime values
             // Using Excel's built-in date format code 14 (invariant short date)
-            if (wroteNumber && (value is DateTime || value is DateTimeOffset)) {
+            if (IsAutomaticDate(value, wroteNumber)) {
                 ApplyBuiltInNumberFormat(cell, 14);
             }
 
-            if (value is TimeSpan) {
+            if (IsAutomaticDuration(value)) {
                 // Built-in format 46 renders durations using the invariant [h]:mm:ss pattern
                 ApplyBuiltInNumberFormat(cell, 46);
             }
@@ -411,10 +410,24 @@ namespace OfficeIMO.Excel {
         }
 
         private static bool RequiresAutomaticCellFormatting(object? value, bool wroteNumber) {
-            return (wroteNumber && (value is DateTime || value is DateTimeOffset))
-                || value is TimeSpan
+            return IsAutomaticDate(value, wroteNumber)
+                || IsAutomaticDuration(value)
                 || value is string s && (s.Contains("\n") || s.Contains("\r"));
         }
+
+        private static bool IsAutomaticDate(object? value, bool wroteNumber) =>
+#if NET6_0_OR_GREATER
+            wroteNumber && value is DateTime or DateTimeOffset or DateOnly;
+#else
+            wroteNumber && value is DateTime or DateTimeOffset;
+#endif
+
+        private static bool IsAutomaticDuration(object? value) =>
+#if NET6_0_OR_GREATER
+            value is TimeSpan or TimeOnly;
+#else
+            value is TimeSpan;
+#endif
 
         /// <summary>The style an appended cell takes for its value, or null when the value needs none.</summary>
         private uint? GetAppendedCellStyleIndex(
@@ -424,11 +437,11 @@ namespace OfficeIMO.Excel {
             ref Dictionary<uint, uint>? dateStyleIndexes,
             ref Dictionary<uint, uint>? durationStyleIndexes,
             ref Dictionary<uint, uint>? wrapStyleIndexes) {
-            if (wroteNumber && (value is DateTime || value is DateTimeOffset)) {
+            if (IsAutomaticDate(value, wroteNumber)) {
                 return GetOrAddBuiltInNumberFormatStyleIndex(ref dateStyleIndexes, baseStyleIndex, 14);
             }
 
-            if (value is TimeSpan) {
+            if (IsAutomaticDuration(value)) {
                 return GetOrAddBuiltInNumberFormatStyleIndex(ref durationStyleIndexes, baseStyleIndex, 46);
             }
 

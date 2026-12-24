@@ -80,12 +80,14 @@ public sealed class OneNotePropertyValue {
         internal set {
             _data = value;
             _dataBuffer = null;
+            _unicodeText = null;
         }
     }
 
     // Points the value at a range of the reader's object data. The payload wrapper is only created if Data is read.
     internal void SetDataRange(byte[] buffer, int offset, int length) {
         _data = null;
+        _unicodeText = null;
         _dataBuffer = buffer;
         _dataOffset = offset;
         _dataLength = length;
@@ -109,6 +111,15 @@ public sealed class OneNotePropertyValue {
         offset = 0;
         count = 0;
         return false;
+    }
+
+    private string? _unicodeText;
+
+    // Fonts, authors, and link targets are read once per text run, so the decoded text is kept with the value.
+    internal string? ReadUnicodeText() {
+        if (_unicodeText != null) return _unicodeText;
+        if (!TryGetDataBytes(out byte[] data, out int offset, out int count) || count == 0) return null;
+        return _unicodeText = System.Text.Encoding.Unicode.GetString(data, offset, count - count % 2).TrimEnd('\0');
     }
 
     /// <summary>Resolved object, object-space, or context identifiers.</summary>
@@ -141,6 +152,28 @@ public sealed class OneNotePropertySet {
             if (property.RawPropertyId == rawPropertyId) return property;
         }
         return null;
+    }
+
+    private const int IndexedPropertyCount = 64;
+    private Dictionary<uint, OneNotePropertyValue>? _byNormalizedId;
+
+    // Finds the last property with the identifier, ignoring the inline Boolean bit. Large sets are indexed because
+    // a style set is searched many times for every text run that uses it.
+    internal OneNotePropertyValue? FindNormalized(uint normalizedPropertyId) {
+        if (Properties.Count < IndexedPropertyCount) {
+            for (int index = Properties.Count - 1; index >= 0; index--) {
+                OneNotePropertyValue property = Properties[index];
+                if ((property.RawPropertyId & 0x7FFFFFFFU) == normalizedPropertyId) return property;
+            }
+            return null;
+        }
+        Dictionary<uint, OneNotePropertyValue>? byId = _byNormalizedId;
+        if (byId == null) {
+            byId = new Dictionary<uint, OneNotePropertyValue>(Properties.Count);
+            foreach (OneNotePropertyValue property in Properties) byId[property.RawPropertyId & 0x7FFFFFFFU] = property;
+            _byNormalizedId = byId;
+        }
+        return byId.TryGetValue(normalizedPropertyId, out OneNotePropertyValue? found) ? found : null;
     }
 }
 
@@ -242,6 +275,8 @@ public sealed class OneNoteRevisionStoreObject {
 
     private OneNoteBinaryPayload? _rawPropertyData;
     private byte[]? _rawPropertyBytes;
+
+    internal byte[]? RawPropertyBuffer => _rawPropertyBytes;
 
     // Keeps the reader-owned object data without a payload wrapper until RawPropertyData is read.
     internal byte[]? CopyRawPropertyBytes() {

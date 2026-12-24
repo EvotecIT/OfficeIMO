@@ -85,7 +85,10 @@ internal static partial class PdfWriter {
         measuredContentWidth += Math.Max(0, columnCount - 1) * columnGap;
         double desiredWidth = Math.Max(preferredWidth, measuredContentWidth);
         if (style.AllowWidthBeyondFrame) {
-            return style.MaxWidth.HasValue ? Math.Min(style.MaxWidth.Value.ToPoints(), desiredWidth) : desiredWidth;
+            if (style.MaxWidth.HasValue) return Math.Min(style.MaxWidth.Value.ToPoints(), desiredWidth);
+            // Content alone never widens an imported table past its container;
+            // only an authored width does.
+            return Math.Min(desiredWidth, Math.Max(preferredWidth, availableWidth));
         }
         return Math.Min(availableWidth, desiredWidth);
     }
@@ -222,6 +225,11 @@ internal static partial class PdfWriter {
         double[]? autoFitWeights = autoFit?.PreferredWidths;
         double[]? autoFitMinimumWidths = autoFit?.MinimumWidths;
         double columnGap = GetTableCellSpacing(style);
+        if (autoFitMinimumWidths != null && StoredColumnsFit(style, autoFitMinimumWidths, columns, frameWidth)) {
+            double[] storedWidths = style.StoredColumnWidths!.ToArray();
+            ValidateTableCellTextWidths(table, style, columns, storedWidths, columnGap);
+            return new TableColumnLayout { Widths = storedWidths, Width = storedWidths.Sum() + (columns - 1) * columnGap };
+        }
         double tableWidth = ResolveTableLayoutWidth(style, frameWidth, autoFitWeights, autoFitMinimumWidths, columns, columnGap);
         double tableInnerWidth = tableWidth - (columns - 1) * columnGap;
         if (tableInnerWidth <= 0.001 || double.IsNaN(tableInnerWidth) || double.IsInfinity(tableInnerWidth)) {
@@ -343,11 +351,29 @@ internal static partial class PdfWriter {
         };
     }
 
+    /// <summary>
+    /// Whether the source's stored column grid still has the table's width and holds the longest word and object of
+    /// every column.
+    /// </summary>
+    private static bool StoredColumnsFit(PdfTableStyle style, double[] minimumWidths, int columns, double frameWidth) {
+        const double measurementTolerance = 1D;
+        if (style.StoredColumnWidths is not { } stored || stored.Count != columns) return false;
+        if (style.StoredColumnWidthsAreFinal) return true;
+        double storedWidth = stored.Sum();
+        double authoredWidth = style.PreferredWidth?.ToPoints() ?? 0D;
+        if (storedWidth < authoredWidth - measurementTolerance ||
+            storedWidth > Math.Max(authoredWidth, frameWidth) + measurementTolerance) return false;
+        if (style.MaxWidth.HasValue && storedWidth > style.MaxWidth.Value.ToPoints() + measurementTolerance) return false;
+        for (int column = 0; column < columns; column++)
+            if (stored[column] < minimumWidths[column] - measurementTolerance) return false;
+        return true;
+    }
+
     private static double ResolveTableX(OfficeAlignment alignment, PdfTableStyle style, double containerLeft, double containerWidth, double tableWidth) {
         double frameLeft = containerLeft + style.IndentStart.ToPoints() + style.HorizontalOffset.ToPoints();
         double frameWidth = ResolveTableFrameWidth(style, containerWidth);
         double alignmentSpace = frameWidth - tableWidth;
-        if (!style.AllowWidthBeyondFrame) alignmentSpace = Math.Max(0D, alignmentSpace);
+        if (!style.AllowWidthBeyondFrame && style.StoredColumnWidths == null) alignmentSpace = Math.Max(0D, alignmentSpace);
         if (alignment == OfficeAlignment.Center) {
             return frameLeft + alignmentSpace / 2D;
         }

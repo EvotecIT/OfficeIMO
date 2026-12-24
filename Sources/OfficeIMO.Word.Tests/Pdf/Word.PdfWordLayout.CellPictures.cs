@@ -162,15 +162,36 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(30D, Left(picture) - Left(box), 1);
     }
 
-    // A content control before the paragraph holds the cell's first paragraph.
+    // Word places a picture anchored in a later paragraph of a cell from the cell's edge too.
     [Fact]
-    public void SaveAsPdf_PictureAnchoredAfterAContentControlOfACellStaysInTheCellFlow() {
+    public void SaveAsPdf_PictureAnchoredAfterAContentControlOfACellKeepsItsPosition() {
         string picture = Paragraph("CELL", 240, AnchoredPicture(60D, 20D, 30D, 6D, "<wp:wrapNone/>", 0, "column"));
         double Left(string content) {
             using PdfPigDocument pdf = Render(Table(200D, Row(Cell(200D, content), 60D)));
             return Assert.Single(pdf.GetPage(1).GetImages()).BoundingBox.Left;
         }
 
-        Assert.Equal(30D, Left(picture) - Left("<w:sdt><w:sdtContent>" + Paragraph("FIRST", 240) + "</w:sdtContent></w:sdt>" + picture), 1);
+        Assert.Equal(Left(picture), Left("<w:sdt><w:sdtContent>" + Paragraph("FIRST", 240) + "</w:sdtContent></w:sdt>" + picture), 1);
+    }
+
+    // A picture that rises above its own paragraph takes room from the lines of the paragraph before it as well.
+    // Going around it can move the picture in turn, which depends on how full the last line is.
+    [Theory]
+    [InlineData(36)]
+    [InlineData(38)]
+    [InlineData(40)]
+    [InlineData(42)]
+    [InlineData(44)]
+    [InlineData(46)]
+    public void SaveAsPdf_CellTextGoesAroundAPictureThatRisesFromALaterParagraph(int count) {
+        string picture = AnchoredPicture(60D, 30D, 0D, -30D, "<wp:wrapSquare wrapText=\"bothSides\"/>", 0, "column");
+        string words = string.Join(" ", Enumerable.Range(10, count).Select(number => "word" + number));
+        using PdfPigDocument pdf = Render(Table(200D, Row(Cell(200D, Paragraph(words, 240) + Paragraph("ANCHOR", 240, picture)))) + Paragraph("END", 240));
+
+        var image = Assert.Single(pdf.GetPage(1).GetImages()).BoundingBox;
+        var text = pdf.GetPage(1).GetWords().Where(word => word.Text.StartsWith("word", StringComparison.Ordinal)).ToArray();
+        Assert.Equal(count, text.Length);
+        Assert.DoesNotContain(text, word => word.BoundingBox.Left < image.Right - 0.5D && word.BoundingBox.Top > image.Bottom + 0.5D && word.BoundingBox.Bottom < image.Top - 0.5D);
+        Assert.Contains(text, word => word.BoundingBox.Left > image.Right && word.BoundingBox.Bottom < image.Top && word.BoundingBox.Top > image.Bottom);
     }
 }

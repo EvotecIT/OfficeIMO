@@ -563,7 +563,7 @@ internal static partial class PdfWriter {
                 var paragraphs = ProjectTableCellInlineImageParagraphs(cell.Paragraphs, cell.TextRotation);
                 rowLayouts.Add(new TableCellLayout(column, columnSpan, rowSpan, cell.Text, runs, paragraphs, cell.LinkUri, cell.LinkDestinationName, cell.LinkContents, cell.NamedDestinationName, cell.CheckBoxes, cell.FormFields, cell.Images, cell.NoWrap, cell.Viewport, cell.TextRotation) {
                     OrientedRowTextHeight = cell.OrientedRowTextHeight, ShrinkTextToFit = cell.ShrinkTextToFit,
-                    Blocks = cell.Blocks, SuppressEmptyLine = cell.SuppressEmptyLine
+                    Blocks = cell.Blocks, SuppressEmptyLine = cell.SuppressEmptyLine, IsGridFiller = cell.IsGridFiller
                 });
                 for (int c = column; c < column + columnSpan; c++) {
                     activeRowSpans[c] = System.Math.Max(activeRowSpans[c], rowSpan);

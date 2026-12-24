@@ -489,4 +489,26 @@ public sealed class EmailLenientReadingTests {
         report = delivered!;
         return document;
     }
+
+    [Fact]
+    public void MessagesNestedInsideManyMultipartsAreKeptWithoutParsingEveryLevel() {
+        var source = new StringBuilder();
+        for (int message = 0; message < 8; message++) {
+            source.Append("Subject: Level ").Append(message).Append("\n");
+            for (int part = 0; part < 40; part++)
+                source.AppendFormat("Content-Type: multipart/mixed; boundary=b{0}x{1}\n\n--b{0}x{1}\n", message, part);
+            source.Append("Content-Type: message/rfc822\n\n");
+        }
+        source.Append("Subject: Innermost\n\nbody");
+
+        using EmailDocument document = Load(source.ToString(), out EmailLoadReport report);
+
+        Assert.Equal("Level 0", document.Subject);
+        Assert.Contains(report.NativeDiagnostics, item => item.Code == "EMAIL_MIME_NESTED_MESSAGE_LIMIT");
+        int levels = 0;
+        EmailAttachment attachment = Assert.Single(document.Attachments);
+        for (; attachment.EmbeddedDocument is { } embedded; levels++) attachment = Assert.Single(embedded.Attachments);
+        Assert.InRange(levels, 1, 7);
+        Assert.Contains("Innermost", Encoding.ASCII.GetString(attachment.Content!), StringComparison.Ordinal);
+    }
 }

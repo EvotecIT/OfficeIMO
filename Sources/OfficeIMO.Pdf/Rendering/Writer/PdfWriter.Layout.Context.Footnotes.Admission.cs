@@ -23,10 +23,10 @@ internal static partial class PdfWriter {
             if (HasPageFootnotes && !paintingFootnotes) {
                 int selectedLines = take;
                 // Imported line fitting may use only the final font box. The
-                // accepted note boundary still needs the actual body advance
-                // that commit will consume, without previewing later new notes.
+                // accepted note boundary needs the actual body advance unless
+                // the source layout lets that space run into the notes.
                 while (take > 0 && !TryReserveFootnotes(Array.Empty<RichSeg>(),
-                    y - before - heightSum - (start + take == lines.Count ? closingPadding : 0D), commit: false)) {
+                    y - before - heightSum + GetFootnoteTrailingLineSpace(lines, heights, start + take - 1) - (start + take == lines.Count ? closingPadding : 0D), commit: false)) {
                     take--;
                     heightSum -= heights[start + take];
                 }
@@ -60,7 +60,12 @@ internal static partial class PdfWriter {
             return true;
         }
 
-        private void RequireFootnoteSlice(IReadOnlyList<List<RichSeg>> lines, int start, int count, double bodyBottom) {
+        /// <summary>The space below a line's text that may run into notes accepted before the line.</summary>
+        private double GetFootnoteTrailingLineSpace(IReadOnlyList<List<RichSeg>> lines, IReadOnlyList<double> heights, int index) =>
+            !currentOpts.LineSpaceMayRunIntoFootnotes ? 0D : heights[index] - GetTextLineFitHeight(lines[index], heights[index], index == lines.Count - 1);
+
+        private void RequireFootnoteSlice(IReadOnlyList<List<RichSeg>> lines, IReadOnlyList<double> heights, int start, int count, double bodyBottom) {
+            if (!lines.Skip(start).Take(count).Any(HasUnscheduledFootnote)) bodyBottom += GetFootnoteTrailingLineSpace(lines, heights, start + count - 1);
             if (!TryReserveFootnotes(lines, start, count, bodyBottom, commit: true))
                 throw new ArgumentException("The reference and first footnote fragment exceed the available page body height.");
         }

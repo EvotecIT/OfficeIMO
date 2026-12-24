@@ -9,7 +9,7 @@ namespace OfficeIMO.Word.Pdf {
         private static void RenderNativeTable(INativePdfFlow pdf, WordTable table, Func<WordParagraph, (int Level, string Marker)?> getMarker, NativeNoteNumbering footnoteNumbersById, WordPdfExportOptions? options, double? contentWidth, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
             RecordNativeBodyTableDiagnostics(table, options, "body table");
             PdfCore.TableBlock? block = BuildNativeTableBlock(table, getMarker, footnoteNumbersById, options,
-                contentWidth, nativeDefaults, nativeFontMap, pdf.SupportsPositionedTables);
+                contentWidth, nativeDefaults, nativeFontMap, pdf.SupportsPositionedTables, flow: pdf);
             if (block == null) return;
             // Headers, footers and notes have no pages to break.
             if (nativeDefaults.RunningContentContext == null && nativeDefaults.NoteContentSection == null) {
@@ -97,6 +97,7 @@ namespace OfficeIMO.Word.Pdf {
                 style.LineHeight ??= tableParagraphLineHeight ?? nativeDefaults.ParagraphLineHeight;
             }
 
+            style.ContinuedRowsKeepMinimumHeight = true;
             int repeatedHeaderRowCount = GetNativeTableRepeatedHeaderRowCount(table, rowCount);
             style.HeaderRowCount = GetNativeTableVisualHeaderRowCount(table, rowCount, repeatedHeaderRowCount);
             style.RepeatHeaderRowCount = repeatedHeaderRowCount;
@@ -378,6 +379,7 @@ namespace OfficeIMO.Word.Pdf {
                 conditionalStyle.TextSpacing == default &&
                 !conditionalStyle.SuppressAutoHyphens.HasValue &&
                 string.IsNullOrWhiteSpace(conditionalStyle.FontFamily) &&
+                conditionalStyle.FontFamilies == default &&
                 !conditionalStyle.Bold.HasValue &&
                 !conditionalStyle.Italic.HasValue &&
                 !conditionalStyle.UnderlineStyle.HasValue &&
@@ -655,7 +657,10 @@ namespace OfficeIMO.Word.Pdf {
 
         private static void AddNativeTableGridBeforePlaceholders(List<PdfCore.PdfTableCell> cells, int count) {
             for (int i = 0; i < count; i++) {
-                cells.Add(PdfCore.PdfTableCell.TextCell(string.Empty));
+                cells.Add(new PdfCore.PdfTableCell(Array.Empty<PdfCore.PdfTextRun>(), paragraphs: null) {
+                    SuppressEmptyLine = true,
+                    IsGridFiller = true
+                });
             }
         }
 

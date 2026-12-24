@@ -6,6 +6,18 @@ internal sealed partial class PublisherPublicationState {
     internal PublisherTableState Table(uint id) => Tables.TryGetValue(id, out PublisherTableState? table) ? table
         : throw new ArgumentOutOfRangeException(nameof(id), "The publication has no such table.");
 
+    // Every table asks who else uses its story, so the answer is collected once for this immutable state.
+    private readonly HashSet<uint> _frameStories = new(), _conflictingTableStories = new();
+    private bool _storyReferencesRead;
+
+    private void ReadStoryReferences() {
+        foreach (PublisherFrameState frame in Text.Frames.Values) _frameStories.Add(frame.StoryId);
+        foreach (KeyValuePair<uint, uint?> reference in TableStoryReferences)
+            if (reference.Value is uint storyId && (!Tables.TryGetValue(reference.Key, out PublisherTableState? other)
+                || other.StoryId != storyId || !other.HasTextMapping(Text))) _conflictingTableStories.Add(storyId);
+        _storyReferencesRead = true;
+    }
+
     internal string? CellTextEditLimitation(PublisherTableState table) {
         if (!table.HasTextMapping(Text)) return "The table has no complete resolved cell-to-story mapping.";
         uint storyId = table.StoryId!.Value;
@@ -13,10 +25,10 @@ internal sealed partial class PublisherPublicationState {
             return "The table's complete story ownership is unresolved.";
         if (!Text.TableStories[storyId].Matches(Text.Stories[storyId]))
             return "The native cell boundaries cannot be safely represented by the complete styled story.";
-        if (Text.Frames.Values.Any(frame => frame.StoryId == storyId))
+        if (!_storyReferencesRead) ReadStoryReferences();
+        if (_frameStories.Contains(storyId))
             return "The table story is also referenced by an ordinary text frame.";
-        if (TableStoryReferences.Any(reference => reference.Value == storyId
-            && (!Tables.TryGetValue(reference.Key, out PublisherTableState? other) || other.StoryId != storyId || !other.HasTextMapping(Text))))
+        if (_conflictingTableStories.Contains(storyId))
             return "Another table references this story with a conflicting or unresolved cell grid or page ownership.";
         return null;
     }

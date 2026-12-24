@@ -196,7 +196,7 @@ internal static partial class PdfMerger {
         PdfLoadOptions outputReadOptions = PdfLoadOptions.ForComposedOutput(primaryDocument.ReadOptions,
             new[] { primaryDocument.ReadOptions, insertedDocument.ReadOptions }, output, outputObjectCount, outputForm);
         return ApplyMergePolicy(output, importedSources, 0, PageImportMergeOptions(), outputReadOptions,
-            outputOrder.Select(page => page.SourceIndex).ToArray(), cancellationToken).OwnedBytes;
+            outputOrder.Select(page => page.SourceIndex).ToArray(), cancellationToken: cancellationToken).OwnedBytes;
     }
 
     // Page insertion and interleaving share the policy helpers. Keep their exception contracts
@@ -238,6 +238,7 @@ internal static partial class PdfMerger {
             throw new ArgumentException("Read-document factories must contain one entry for every PDF input.", nameof(readDocumentFactories));
         }
         var importedSources = new List<ImportedSource>(sources.Length);
+        var undrawnText = new List<PdfTextEncodingDiagnostic>();
         PdfMutationPlan? primaryPlan = null;
         int mergedPageOffset = 0;
         for (int i = 0; i < sources.Length; i++) {
@@ -270,7 +271,7 @@ internal static partial class PdfMerger {
                     primarySourceIndex,
                     options?.Policy?.Forms ?? PdfMergeStructureMode.KeepPrimary);
                 byte[] plannedSource = source;
-                source = PrepareMergeSource(source, options, sourceReadOptions, out sourceReadOptions, cancellationToken);
+                source = PrepareMergeSource(source, options, sourceReadOptions, undrawnText, out sourceReadOptions, cancellationToken);
                 importedSources.Add(ImportSource(
                     source,
                     i,
@@ -302,7 +303,7 @@ internal static partial class PdfMerger {
                 mergedObjectCount,
                 mergedForm);
             blocker = "MergePolicy.Catalog";
-            return ApplyMergePolicy(merged, importedSources, primarySourceIndex, options, outputReadOptions, cancellationToken: cancellationToken);
+            return ApplyMergePolicy(merged, importedSources, primarySourceIndex, options, outputReadOptions, undrawnText: undrawnText, cancellationToken: cancellationToken);
         } catch (Exception error) when (error.Data[RefusalKey] is string code) {
             throw PdfMutationBlockedException.PolicyConflict(primaryPlan!, code, error);
         } catch (Exception error) when (error.GetType() == typeof(InvalidOperationException) || error.GetType() == typeof(NotSupportedException)) {
@@ -472,7 +473,8 @@ internal static partial class PdfMerger {
         byte[] source,
         PdfMergeOptions? options,
         PdfLoadOptions? readOptions,
-        out PdfLoadOptions preparedReadOptions, CancellationToken cancellationToken) {
+        List<PdfTextEncodingDiagnostic> undrawnText,
+        out PdfLoadOptions preparedReadOptions, CancellationToken cancellationToken, IReadOnlyCollection<int>? reportedPages = null) {
         preparedReadOptions = PdfLoadOptions.Resolve(readOptions);
         if (options is null) {
             return source;
@@ -480,7 +482,7 @@ internal static partial class PdfMerger {
 
         if (options.FlattenVisualAnnotations) {
             byte[] input = source;
-            source = PdfAnnotationFlattener.FlattenVisualAnnotations(input, new PdfAnnotationFlattenOptions { CancellationToken = cancellationToken }, preparedReadOptions, out PdfGeneratedOutputGrowth growth);
+            source = PdfAnnotationFlattener.FlattenVisualAnnotations(input, new PdfAnnotationFlattenOptions { CancellationToken = cancellationToken, ReportedPages = reportedPages }, preparedReadOptions, out PdfGeneratedOutputGrowth growth, out _, out _, undrawnText);
             preparedReadOptions = PdfLoadOptions.ForGeneratedOutput(preparedReadOptions, input, source, growth);
         }
 

@@ -57,6 +57,8 @@ internal sealed partial class PdfFontResource {
     private byte[]? OwnEmbeddedTrueTypeFont => _embeddedTrueTypeFont ?? _embeddedTrueTypeFontSource?.LoadingProgram;
     /// <summary>The embedded program known so far, without building a drawing program that resolves on read.</summary>
     internal byte[]? RawEmbeddedTrueTypeFont => OwnEmbeddedTrueTypeFont ?? RetainedDrawingResource?.OwnEmbeddedTrueTypeFont;
+    /// <summary>Copies an embedded program that is still encoded out of its document, so this font can outlive it.</summary>
+    internal void DetachEmbeddedProgram() => _embeddedTrueTypeFontSource?.Detach();
     /// <summary>The encoded copy of an embedded program that is not decoded yet, for retention accounting.</summary>
     internal long PendingEmbeddedProgramBytes => _embeddedTrueTypeFontSource?.PendingEncodedBytes ?? 0;
     /// <summary>

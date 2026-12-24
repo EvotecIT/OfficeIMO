@@ -12,8 +12,6 @@ public static partial class WordPdfConverterExtensions {
     }
 
     private static bool HasNativeParagraphFrame(WordParagraph paragraph) =>
-        paragraph.Node().WChild("pPr").WChild("framePr").Exists ||
-            GetNativeParagraphStyleChain(paragraph._document, paragraph.StyleId)
-                .Any(style => style.WChild("pPr").WChild("framePr").Exists) ||
+        ResolveNativeParagraphFrame(paragraph).Exists ||
             paragraph._document.DocumentDefaultsNode().WChild("pPrDefault").WChild("pPr").WChild("framePr").Exists;
 }

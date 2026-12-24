@@ -7,6 +7,9 @@ internal static partial class MimeParser {
     internal const string RelatedRootTypeMismatchDiagnosticCode = "EMAIL_MIME_RELATED_ROOT_TYPE_MISMATCH";
     internal const string EmptyBoundaryDiagnosticCode = "EMAIL_MIME_BOUNDARY_EMPTY";
     internal const string BoundaryNotClosedDiagnosticCode = "EMAIL_MIME_BOUNDARY_NOT_CLOSED";
+    // MaxMimeDepth starts again inside every embedded message, so both limits together would allow more than a thousand
+    // levels of recursion, which overflows a 1 MB stack.
+    private const int MaxLevelsAroundMessage = 128;
     internal static EmailDocument Parse(byte[] data, EmailLoadOptions options, IList<EmailDiagnostic> diagnostics,
         CancellationToken cancellationToken, EmailProcessingBudget? budget = null) {
         MimeParserState state = new MimeParserState(options, diagnostics, cancellationToken, budget);
@@ -352,13 +355,17 @@ internal static partial class MimeParser {
             bool undecoded = state.HasDiagnosticSince(payloadDiagnosticStart, IsUndecodedPayloadDiagnostic);
             if (!state.Options.IncludeEmbeddedMessages) {
                 // The caller requested only the parent representation.
-            } else if (nestedMessageDepth >= state.Options.MaxNestedMessageDepth) {
+            } else if (nestedMessageDepth >= state.Options.MaxNestedMessageDepth ||
+                state.EnclosingLevels + mimeDepth >= MaxLevelsAroundMessage) {
                 state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MIME_NESTED_MESSAGE_LIMIT",
                     "The embedded message was retained but not parsed because the nested-message limit was reached.",
                     OfficeDiagnosticSeverity.Warning, location));
             } else {
+                int enclosingLevels = state.EnclosingLevels;
+                state.EnclosingLevels = enclosingLevels + mimeDepth + 1;
                 embedded.EmbeddedDocument = ParseMessage(decoded, 0, decoded.Length, state,
                     nestedMessageDepth + 1, string.Concat(location, "/message"));
+                state.EnclosingLevels = enclosingLevels;
             }
             if (undecoded) embedded.MarkContentUndecoded();
             document.AttachmentList.Add(embedded);
@@ -578,8 +585,21 @@ internal static partial class MimeParser {
                 mimeDepth,
                 state.Options.MaxMimeDepth);
         }
-        state.CountLookaheadEntity(offset, count);
+        if (state.TryGetLookahead(data, offset, count, out PreferredBodyKind known)) return known;
+        PreferredBodyKind kind = FindPreferredBodyKind(headers, data, offset, count, state, mimeDepth, location, defaultContentType);
+        state.SetLookahead(data, offset, count, kind);
+        return kind;
+    }
 
+    private static PreferredBodyKind FindPreferredBodyKind(
+        IReadOnlyList<EmailHeader> headers,
+        byte[] data,
+        int offset,
+        int count,
+        MimeParserState state,
+        int mimeDepth,
+        string location,
+        string defaultContentType) {
         MimeValue contentType = MimeValueParser.Parse(
             MimeHeaderParser.GetValue(headers, "Content-Type"),
             defaultContentType,
@@ -761,7 +781,7 @@ internal static partial class MimeParser {
         return headers;
     }
 
-    private enum PreferredBodyKind {
+    internal enum PreferredBodyKind {
         None,
         Html,
         HtmlThroughMixed,

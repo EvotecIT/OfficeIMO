@@ -9,7 +9,9 @@ public static partial class WordPdfConverterExtensions {
 
     private static bool ShouldRenderNativeEmptyParagraphLineBox(WordParagraph paragraph) {
         // A paragraph mark inherits run defaults independently of the visible text.
-        bool hiddenMark = paragraph.Node().WChild("pPr").WChild("rPr").WChild("vanish").OnOff() ??
+        OfficeXmlNode markProperties = paragraph.Node().WChild("pPr").WChild("rPr");
+        bool hiddenMark = markProperties.WChild("vanish").OnOff() ??
+            GetNativeCharacterStyleDefaults(paragraph._document, markProperties).Hidden ??
             GetNativeParagraphHiddenDefault(paragraph);
         return !hiddenMark;
     }

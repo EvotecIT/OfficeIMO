@@ -104,8 +104,14 @@ namespace OfficeIMO.Word.Pdf {
             // Space and nothing suffixes follow each item's actual marker advance.
             // The paragraph path retains that per-item position instead of a shared column.
             if (info.Value.LevelSuffix is WordListLevelSuffix.Space or WordListLevelSuffix.Nothing) return false;
+            // A level with empty text numbers nothing, where a list block would fall back to its own marker.
+            if (string.IsNullOrEmpty(marker.Marker)) return false;
             // List blocks have no paragraph fill; shaded items use the panel-backed paragraph path.
             if (ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)).HasValue) return false;
+
+            // A list block spans its frame; an item that stops short of the right margin is laid out as a paragraph.
+            if (Math.Abs(paragraph.IndentEnd?.ToPoints() ?? GetNativeParagraphStyleDefaults(paragraph).RightIndent ??
+                GetNativeDefaultParagraphIndentation(paragraph._document).Right ?? 0D) > 0.01D) return false;
 
             // Numbering tabs may place the first line before or after the
             // continuation indent. Paragraphs preserve both positions;
@@ -123,14 +129,16 @@ namespace OfficeIMO.Word.Pdf {
 
             // A differently sized or styled label changes only the first line's
             // metrics. Paragraph runs retain that boundary across wrapped lines.
-            if (!DoubleEquals(info.Value.MarkerFontSize ?? paragraphTextStyle.EffectiveFontSize,
+            NativeResolvedTextStyle markerTextStyle = ResolveNativeListMarkerTextStyle(paragraph, default, nativeDefaults, nativeFontMap);
+            if (!DoubleEquals(info.Value.MarkerFontSize ?? markerTextStyle.EffectiveFontSize,
                     paragraphTextStyle.EffectiveFontSize) ||
-                ResolveNativeListMarkerFont(info.Value, marker.Marker, paragraphTextStyle, nativeFontMap) != paragraphTextStyle.Font ||
-                !string.Equals(ResolveNativeListMarkerFontFamily(info.Value, marker.Marker, paragraphTextStyle, nativeFontMap),
+                ResolveNativeListMarkerFont(info.Value, marker.Marker, markerTextStyle, nativeFontMap) != paragraphTextStyle.Font ||
+                !string.Equals(ResolveNativeListMarkerFontFamily(info.Value, marker.Marker, markerTextStyle, nativeFontMap),
                     paragraphTextStyle.FontFamily, StringComparison.OrdinalIgnoreCase) ||
-                (info.Value.MarkerBold ?? paragraphTextStyle.Bold) != paragraphTextStyle.Bold ||
-                (info.Value.MarkerItalic ?? paragraphTextStyle.Italic) != paragraphTextStyle.Italic ||
-                ResolveNativeListMarkerFontStrut(info.Value, marker.Marker, paragraphTextStyle.FontFamily, paragraphTextStyle.Font,
+                (info.Value.MarkerBold ?? markerTextStyle.Bold) != paragraphTextStyle.Bold ||
+                (info.Value.MarkerItalic ?? markerTextStyle.Italic) != paragraphTextStyle.Italic ||
+                markerTextStyle.Strike != paragraphTextStyle.Strike ||
+                ResolveNativeListMarkerFontStrut(info.Value, marker.Marker, markerTextStyle.FontFamily, markerTextStyle.Font,
                     nativeFontMap) != null) return false;
 
             if (HasNativePageBreakBefore(paragraph) ||
@@ -171,11 +179,10 @@ namespace OfficeIMO.Word.Pdf {
                 BookmarkAliases = bookmarks.Skip(1).ToArray()
             };
             align = ResolveNativeParagraphAlign(paragraph);
-            NativeResolvedTextStyle textStyle = ResolveNativeTextRunStyle(paragraph, nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
-            color = textStyle.MarkerColor;
-            style = CreateNativeListStyle(paragraph, info.Value, displayMarker, nativeDefaults, textStyle, nativeFontMap);
+            color = paragraphTextStyle.MarkerColor;
+            style = CreateNativeListStyle(paragraph, info.Value, displayMarker, nativeDefaults, markerTextStyle, nativeFontMap);
             PdfCore.PdfTextRun measuredMarker = CreateNativeListMarkerTextRun(displayMarker, paragraph,
-                textStyle, nativeFontMap, includeSuffix: false);
+                markerTextStyle, nativeFontMap, includeSuffix: false);
             double markerWidth = nativeFontMap.MeasureText(measuredMarker)
                 ?? EstimateNativeListMarkerWidth(displayMarker, (measuredMarker.FontSize?.ToPoints()) ?? nativeDefaults.FontSize);
             // An overrun advances only the first line to the next Word tab stop.
@@ -200,29 +207,14 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static PdfCore.PdfListStyle CreateNativeListStyle(WordParagraph paragraph, WordDocumentTraversal.ListInfo info, string marker, NativeDocumentDefaults nativeDefaults, NativeResolvedTextStyle markerTextStyle, NativeFontMap nativeFontMap) {
-            const double defaultLevelTextIndent = 36D;
-            const double defaultHangingIndent = 18D;
             NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
-
-            double numberingTextIndent = ConvertNativeTwipsToPoints(info.LeftIndentTwips ?? ((info.Level + 1) * 720)) ??
-                ((info.Level + 1) * defaultLevelTextIndent);
-            double numberingHangingIndent = ConvertNativeTwipsToPoints(info.HangingIndentTwips ?? 360) ??
-                defaultHangingIndent;
-            bool useParagraphStyleIndent = ShouldApplyNativeListParagraphStyleIndent(paragraph);
-            double textIndent = paragraph.IndentStart?.ToPoints() ??
-                (useParagraphStyleIndent ? styleDefaults.LeftIndent : null) ??
-                numberingTextIndent;
-            double hangingIndent = paragraph.HangingIndent?.ToPoints() ??
-                (useParagraphStyleIndent ? GetNativeStyleHangingIndent(styleDefaults) : null) ??
-                numberingHangingIndent;
-            double markerIndent = Math.Max(0D, textIndent - hangingIndent);
+            (double textIndent, double firstLineIndent) = ResolveNativeListIndentation(paragraph, styleDefaults, info);
+            double markerIndent = Math.Max(0D, textIndent + Math.Min(0D, firstLineIndent));
             double fontSize = ResolveNativeParagraphEffectiveFontSize(paragraph, nativeDefaults, styleDefaults);
             double naturalLineHeight = ResolveNativeParagraphSingleLineHeight(paragraph, nativeDefaults, styleDefaults, nativeFontMap: nativeFontMap);
             NativeLineSpacing lineSpacing = ResolveNativeParagraphLineSpacing(paragraph, styleDefaults, nativeDefaults);
             double lineHeight = lineSpacing.Resolve(fontSize, naturalLineHeight) ?? nativeDefaults.ParagraphLineHeight;
-            OfficeXmlNode directSpacing = paragraph.Node().WChild("pPr").WChild("spacing");
             double markerFontSize = info.MarkerFontSize ?? fontSize;
-            bool itemSpacingDeclared = false;
 
             var style = new PdfCore.PdfListStyle {
                 IndentStart = global::OfficeIMO.OfficeLength.Points(markerIndent),
@@ -245,43 +237,13 @@ namespace OfficeIMO.Word.Pdf {
             style.LayoutLineSpacing = lineSpacing.ToPdfLineSpacing(naturalLineHeight);
             style.FontSize = global::OfficeIMO.OfficeLength.Points(ResolveNativeParagraphLayoutFontSize(paragraph, nativeDefaults, styleDefaults));
 
-            var spacingInLines = ResolveNativeParagraphSpacingInLines(paragraph, styleDefaults, nativeDefaults);
-            if (spacingInLines.Before.HasValue) {
-                style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(spacingInLines.Before.Value);
-            } else if (paragraph.SpacingBefore.HasValue) {
-                style.SpacingBefore = paragraph.SpacingBefore.Value;
-            } else if (GetNativeSpacingBeforePoints(directSpacing, fontSize, lineHeight) is { } directSpacingBefore) {
-                style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(directSpacingBefore);
-            } else if (styleDefaults.SpacingBefore.HasValue) {
-                style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(styleDefaults.SpacingBefore.Value);
-            } else if (nativeDefaults.ParagraphSpacingBeforeDeclared) {
-                style.SpacingBefore = global::OfficeIMO.OfficeLength.Points(nativeDefaults.ParagraphSpacingBefore);
-            }
+            PdfCore.PdfParagraphStyle paragraphStyle = CreateNativeParagraphStyle(paragraph, nativeDefaults, nativeFontMap);
+            style.SpacingBefore = paragraphStyle.SpacingBefore;
+            style.SpacingAfter = paragraphStyle.SpacingAfter;
 
-            if (spacingInLines.After.HasValue) {
-                style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(spacingInLines.After.Value);
-                itemSpacingDeclared = true;
-            } else if (paragraph.SpacingAfter.HasValue) {
-                style.SpacingAfter = paragraph.SpacingAfter.Value;
-                itemSpacingDeclared = true;
-            } else if (GetNativeSpacingAfterPoints(directSpacing, fontSize, lineHeight) is { } directSpacingAfter) {
-                style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(directSpacingAfter);
-                itemSpacingDeclared = true;
-            } else if (styleDefaults.SpacingAfter.HasValue) {
-                style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(styleDefaults.SpacingAfter.Value);
-                itemSpacingDeclared = true;
-            } else if (nativeDefaults.ParagraphSpacingAfterDeclared) {
-                style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(nativeDefaults.ParagraphSpacingAfter);
-                itemSpacingDeclared = true;
-            } else {
-                style.SpacingAfter = global::OfficeIMO.OfficeLength.Points(nativeDefaults.ParagraphSpacingAfter);
-            }
-
-            if (itemSpacingDeclared || style.SpacingBefore.GetValueOrDefault().ToPoints() > 0D) {
-                // Each item is a Word paragraph. Its before/after spacing collapses
-                // to the larger gap even when several paragraphs share a PDF list.
-                style.ItemSpacing = global::OfficeIMO.OfficeLength.Points(Math.Max(style.SpacingBefore.GetValueOrDefault().ToPoints(), (style.SpacingAfter?.ToPoints()) ?? 0D));
-            }
+            // Each item is a Word paragraph. Its before/after spacing collapses
+            // to the larger gap even when several paragraphs share a PDF list.
+            style.ItemSpacing = global::OfficeIMO.OfficeLength.Points(Math.Max(style.SpacingBefore.GetValueOrDefault().ToPoints(), style.SpacingAfter?.ToPoints() ?? 0D));
 
             style.KeepTogether = paragraph.Node().WChild("pPr").WChild("keepLines").OnOff() ?? styleDefaults.KeepTogether ?? false;
             style.KeepTogetherOverflow = UsesModernNativeWordLayout(paragraph._document)
@@ -327,12 +289,32 @@ namespace OfficeIMO.Word.Pdf {
                 string.Equals(GetNativeParagraphStyleIdentity(first), GetNativeParagraphStyleIdentity(next), StringComparison.Ordinal));
         }
 
-        private static double? GetNativeStyleHangingIndent(NativeParagraphStyleDefaults styleDefaults) =>
-            styleDefaults.FirstLineIndent is < 0D ? -styleDefaults.FirstLineIndent.Value : null;
+        /// <summary>
+        /// Numbering replaces the indents of everything below the place that attaches it: numbering on the paragraph replaces
+        /// the style's indents, and numbering on a style replaces only the indents that style inherits. An indent the
+        /// numbering level leaves out still comes from the style.
+        /// </summary>
+        private static (double? Left, double? FirstLine) ResolveNativeListStyleIndent(
+            WordParagraph paragraph, NativeParagraphStyleDefaults styleDefaults, WordDocumentTraversal.ListInfo info) {
+            bool direct = paragraph.Node().WChild("pPr").WChild("numPr").Exists;
+            return (
+                (direct ? null : styleDefaults.ListLeftIndent) ?? (info.LeftIndentTwips.HasValue ? null : styleDefaults.LeftIndent),
+                (direct ? null : styleDefaults.ListFirstLineIndent) ?? (info.HangingIndentTwips.HasValue || info.FirstLineIndentTwips.HasValue ? null : styleDefaults.FirstLineIndent));
+        }
 
-        private static bool ShouldApplyNativeListParagraphStyleIndent(WordParagraph paragraph) =>
-            !string.IsNullOrWhiteSpace(paragraph.StyleId) &&
-            !string.Equals(paragraph.BuiltInStyleId, "ListParagraph", StringComparison.Ordinal);
+        /// <summary>
+        /// Resolves the text indent and the first line's offset of a list item. A numbering level that declares no indent adds none.
+        /// </summary>
+        private static (double Left, double FirstLine) ResolveNativeListIndentation(
+            WordParagraph paragraph, NativeParagraphStyleDefaults styleDefaults, WordDocumentTraversal.ListInfo info) {
+            (double? Left, double? FirstLine) styleIndent = ResolveNativeListStyleIndent(paragraph, styleDefaults, info);
+            (double? Left, double? _, double? FirstLine) defaults = GetNativeDefaultParagraphIndentation(paragraph._document);
+            double left = paragraph.IndentStart?.ToPoints() ?? styleIndent.Left ??
+                info.LeftIndentTwips / 20D ?? defaults.Left ?? 0D;
+            double firstLine = -paragraph.HangingIndent?.ToPoints() ?? paragraph.FirstLineIndent?.ToPoints() ?? styleIndent.FirstLine ??
+                -info.HangingIndentTwips / 20D ?? info.FirstLineIndentTwips / 20D ?? defaults.FirstLine ?? 0D;
+            return (left, firstLine);
+        }
 
         private static void ApplyNativeMarkerlessListIndent(WordParagraph paragraph, PdfCore.PdfParagraphStyle style) {
             WordDocumentTraversal.ListInfo? info = WordDocumentTraversal.GetListInfo(paragraph);
@@ -344,18 +326,9 @@ namespace OfficeIMO.Word.Pdf {
             WordDocumentTraversal.ListInfo? info = WordDocumentTraversal.GetListInfo(paragraph);
             if (info == null) return;
 
-            NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
-            bool useParagraphStyleIndent = ShouldApplyNativeListParagraphStyleIndent(paragraph);
-            style.IndentStart = global::OfficeIMO.OfficeLength.Points(paragraph.IndentStart?.ToPoints() ??
-                (useParagraphStyleIndent ? styleDefaults.LeftIndent : null) ??
-                ConvertNativeTwipsToPoints(info.Value.LeftIndentTwips ?? ((info.Value.Level + 1) * 720)) ?? 0D);
-            double hangingIndent = paragraph.HangingIndent?.ToPoints() ??
-                (useParagraphStyleIndent ? GetNativeStyleHangingIndent(styleDefaults) : null) ??
-                ConvertNativeTwipsToPoints(info.Value.HangingIndentTwips ?? 360) ?? 0D;
-            style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(paragraph.HangingIndent.HasValue
-                ? -hangingIndent
-                : paragraph.FirstLineIndent?.ToPoints() ??
-                    (useParagraphStyleIndent ? styleDefaults.FirstLineIndent : null) ?? -hangingIndent);
+            (double left, double firstLine) = ResolveNativeListIndentation(paragraph, GetNativeParagraphStyleDefaults(paragraph), info.Value);
+            style.IndentStart = global::OfficeIMO.OfficeLength.Points(left);
+            style.FirstLineIndent = global::OfficeIMO.OfficeLength.Points(firstLine);
             // Rebase against the resolved continuation frame, after numbering
             // indentation has replaced the paragraph style's provisional value.
             RefreshNativeParagraphTabStops(paragraph, style);
@@ -375,8 +348,7 @@ namespace OfficeIMO.Word.Pdf {
             PdfCore.PdfParagraphStyle style, NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
             WordDocumentTraversal.ListInfo? info = WordDocumentTraversal.GetListInfo(paragraph);
             if (info == null || marker.Length == 0) return;
-            NativeResolvedTextStyle textStyle = ResolveNativeTextRunStyle(paragraph,
-                nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
+            NativeResolvedTextStyle textStyle = ResolveNativeListMarkerTextStyle(paragraph, default, nativeDefaults, nativeFontMap);
             PdfCore.PdfTextRun markerRun = CreateNativeListMarkerTextRun(marker, paragraph, textStyle,
                 nativeFontMap, includeSuffix: false);
             if (nativeFontMap.MeasureText(markerRun) is { } width) {
@@ -385,6 +357,11 @@ namespace OfficeIMO.Word.Pdf {
                 style.FirstLineIndent -= global::OfficeIMO.OfficeLength.Points(GetNativeMarkerAnchorShift(info.Value, width));
             }
         }
+
+        // Word formats a number as the paragraph mark, over which the numbering level lays its own properties.
+        private static NativeResolvedTextStyle ResolveNativeListMarkerTextStyle(WordParagraph paragraph,
+            NativeTableRunStyleDefaults tableRunStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) =>
+            ResolveNativeTextRunStyle(paragraph.ParagraphMarkRunView(), paragraph, tableRunStyleDefaults, nativeDefaults, nativeFontMap);
 
         private static PdfCore.PdfTextRun CreateNativeListMarkerTextRun(
             string marker,
@@ -405,7 +382,7 @@ namespace OfficeIMO.Word.Pdf {
                 color: ParseNativeColor(info.Value.MarkerColorHex) ?? textStyle.MarkerColor,
                 italic: info.Value.MarkerItalic ?? textStyle.Italic,
                 strikethrough: textStyle.Strike,
-                fontSize: ((double?)(info.Value.MarkerFontSize ?? textStyle.FontSize) is double physicalLength2 ? global::OfficeIMO.OfficeLength.Points(physicalLength2) : (global::OfficeIMO.OfficeLength?)null),
+                fontSize: ((double?)(info.Value.MarkerFontSize ?? textStyle.EffectiveFontSize) is double physicalLength2 ? global::OfficeIMO.OfficeLength.Points(physicalLength2) : (global::OfficeIMO.OfficeLength?)null),
                 standardFont: ResolveNativeListMarkerFont(info.Value, marker, textStyle, nativeFontMap),
                 fontFamily: nativeFontMap != null
                     ? ResolveNativeListMarkerFontFamily(info.Value, marker, textStyle, nativeFontMap)
@@ -619,6 +596,12 @@ namespace OfficeIMO.Word.Pdf {
                         AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, element, frame.Hyperlink,
                             visibleRun == element ? default : visibleRun, visibleSourceChildren));
                     if (visibleBeforeRun) AddNativeLegacyFormFieldRun(runs, paragraph, element, frame.Hyperlink);
+                } else if (element.IsW("br")) {
+                    // Some producers write a break beside the runs instead of inside one. Word still breaks there.
+                    if (!fieldVisibility.IsVisible) continue;
+                    OfficeXmlNode breakRun = paragraphNode.CreateElement(WordXml.W, "r");
+                    breakRun.Append(element.Clone());
+                    AppendNativeVisibleRunContent(runs, paragraph._document.RunView(paragraphNode, breakRun, frame.Hyperlink));
                 } else if (element.IsW("hyperlink")) {
                     nested = element;
                     nestedHyperlink = element;

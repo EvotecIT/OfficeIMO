@@ -19,7 +19,8 @@ public static partial class WordPdfConverterExtensions {
             source.HasDescendant(WordXml.W, "footnoteReference") || source.HasDescendant(WordXml.W, "endnoteReference"))
             return false;
         if (source.Elements().Any(child => !child.IsW("tblPr") && !child.IsW("tblGrid") && !child.IsW("tr")) ||
-            source.Elements(WordXml.W, "tr").Any(row => row.Elements().Any(child => !child.IsW("trPr") && !child.IsW("tc"))) ||
+            source.Elements(WordXml.W, "tr").Any(row => row.Elements().Any(child =>
+                !child.IsW("trPr") && !child.IsW("tc") && !child.IsW("tblPrEx"))) ||
             source.Elements(WordXml.W, "tr").SelectMany(row => row.Elements(WordXml.W, "tc")).Any(cell =>
                 cell.Elements().Any(child => !child.IsW("tcPr") && !child.IsW("p") && !child.IsW("tbl"))))
             return false;
@@ -29,14 +30,19 @@ public static partial class WordPdfConverterExtensions {
             ignoreFallbackTableStyle: options?.PdfOptions?.HasExplicitDefaultTableStyle == true);
         PdfCore.PdfTableStyle style = CreateNativeTableStyle(table, layout.Rows.Count, options, null,
             defaults, tableDefaults, layout, fonts);
-        if (style.Position != null || !style.ConsumesVerticalFlow || style.Caption != null || style.ShrinkTextToFit ||
-            style.FixedRowHeights?.Select(static length => length?.ToPoints()).ToList()?.Any(height => height.HasValue) == true)
+        if (style.Position != null || !style.ConsumesVerticalFlow || style.Caption != null || style.ShrinkTextToFit)
             return false;
-        foreach (IReadOnlyList<WordTableCell> row in layout.Rows) {
+        for (int rowIndex = 0; rowIndex < layout.Rows.Count; rowIndex++) {
+            IReadOnlyList<WordTableCell> row = layout.Rows[rowIndex];
+            foreach (WordTableCell cell in row)
+                if (!CanProjectNativeContainedRowSpan(layout, style, cell, rowIndex)) return false;
+            // Rows without a nested table keep the ordinary row layout and everything it supports.
+            if (!IsNativeContainedFlowRow(row)) continue;
+            if (style.FixedRowHeights != null && rowIndex < style.FixedRowHeights.Count && style.FixedRowHeights[rowIndex].HasValue)
+                return false;
             foreach (WordTableCell cell in row) {
                 options?.CancellationToken.ThrowIfCancellationRequested();
-                if (GetNativeCellRowSpan(cell) > 1 ||
-                    style.AutoFitColumns && WordTableWidthNative.CanDisableCellWrapping(cell) && !cell.WrapText)
+                if (style.AutoFitColumns && WordTableWidthNative.CanDisableCellWrapping(cell) && !cell.WrapText)
                     return false;
                 NativeTableCellEmbeddedContent content = CreateNativeTableCellEmbeddedContent(cell, options,
                     interactiveControls: defaults.RunningContentContext == null);
@@ -49,6 +55,20 @@ public static partial class WordPdfConverterExtensions {
         return true;
     }
 
+    private static bool IsNativeContainedFlowRow(IReadOnlyList<WordTableCell> row) =>
+        row.Any(cell => cell.Node().Elements(WordXml.W, "tbl").Any());
+
+    /// <summary>Whether a vertically merged cell stays inside the body rows and clear of rows laid out as ordered flow.</summary>
+    private static bool CanProjectNativeContainedRowSpan(TableLayout layout, PdfCore.PdfTableStyle style, WordTableCell cell, int row) {
+        int span = GetNativeCellRowSpan(cell);
+        if (span <= 1) return true;
+        int end = Math.Min(layout.Rows.Count, row + span);
+        if (row < style.HeaderRowCount || end > layout.Rows.Count - style.FooterRowCount) return false;
+        for (int covered = row; covered < end; covered++)
+            if (IsNativeContainedFlowRow(layout.Rows[covered]) || HasNativeNoteTableRowConstraint(style, covered)) return false;
+        return !EnumerateNativeTableCellParagraphs(cell).Any(paragraph => EnumerateNativeParagraphImages(paragraph, default).Any());
+    }
+
     /// <summary>
     /// Contained table continuation currently needs one stable physical frame. An
     /// anchored object elsewhere in the same story can leave an active exclusion
@@ -58,7 +78,8 @@ public static partial class WordPdfConverterExtensions {
         OfficeXmlNode story = table.Ancestors().FirstOrDefault(element =>
             element.IsW("body") || element.IsW("hdr") || element.IsW("ftr") || element.IsW("footnote") || element.IsW("endnote"));
         if (story.IsNone) story = table;
-        return story.HasDescendant(WordXml.W, "tblpPr") || story.HasDescendant(WordXml.Wp, "anchor");
+        return story.HasDescendant(WordXml.W, "tblpPr") || 
+            story.DescendantElements(WordXml.Wp, "anchor").Any(anchor => !anchor.Child(WordXml.Wp, "wrapNone").Exists);
     }
 
     /// <summary>

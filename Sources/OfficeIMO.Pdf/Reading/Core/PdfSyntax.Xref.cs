@@ -257,6 +257,12 @@ internal static partial class PdfSyntax {
             hasEmptySubsection |= count == 0;
             for (int i = 0; i < count; i++) {
                 cancellationToken.ThrowIfCancellationRequested();
+                if (TryReadStandardXrefEntry(text, position, sectionEnd, out int standardOffset, out int standardGeneration, out bool inUse)) {
+                    entryBuilder.Add((firstObjectNumber + i, standardOffset, standardGeneration, inUse));
+                    position += StandardXrefEntryLength;
+                    continue;
+                }
+
                 if (!TryReadXrefLine(text, ref position, sectionEnd, out lineStart, out lineEnd, cancellationToken)) {
                     entries = entryBuilder.ToArray();
                     return !requireComplete && entries.Length > 0;
@@ -327,6 +333,38 @@ internal static partial class PdfSyntax {
         }
 
         return !requireComplete || completeTrailer;
+    }
+
+    private const int StandardXrefEntryLength = 20;
+
+    /// <summary>
+    /// Reads an entry written exactly as ISO 32000-2 7.5.4 lays it out: ten digits, five digits, the status and a
+    /// two-byte line ending. Any other spelling, or a value outside the usual range, goes to the tolerant reader.
+    /// </summary>
+    private static bool TryReadStandardXrefEntry(PdfByteContentText text, int position, int end, out int offset, out int generation, out bool inUse) {
+        offset = 0;
+        generation = 0;
+        inUse = false;
+        if (position > end - StandardXrefEntryLength || !text.TryGetWholeArray(out byte[]? array)) return false;
+        ReadOnlySpan<byte> entry = array.AsSpan(position, StandardXrefEntryLength);
+        inUse = entry[17] == (byte)'n';
+        if (!inUse && entry[17] != (byte)'f' || entry[10] != (byte)' ' || entry[16] != (byte)' ' ||
+            entry[19] != (byte)'\n' || entry[18] != (byte)' ' && entry[18] != (byte)'\r') return false;
+        long value = ReadDigits(entry.Slice(0, 10));
+        generation = (int)ReadDigits(entry.Slice(11, 5));
+        if (value < 0 || value > int.MaxValue || generation < 0 || generation > 65535) return false;
+        offset = (int)value;
+        return true;
+
+        static long ReadDigits(ReadOnlySpan<byte> digits) {
+            long number = 0;
+            foreach (byte character in digits) {
+                int digit = character - '0';
+                if ((uint)digit > 9U) return -1;
+                number = number * 10 + digit;
+            }
+            return number;
+        }
     }
 
     private static bool TryReadXrefLine(PdfByteContentText text, ref int position, int end, out int start, out int lineEnd,

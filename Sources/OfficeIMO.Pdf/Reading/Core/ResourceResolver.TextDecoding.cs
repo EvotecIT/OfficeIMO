@@ -99,6 +99,17 @@ internal static partial class ResourceResolver {
         };
     }
 
+    /// <summary>
+    /// Bytes per code when a run of this font always decodes to the text of its codes read one at a time, or 0 when
+    /// a run can combine codes or mix their lengths.
+    /// </summary>
+    internal static int GetIndependentCodeLength(PdfFontResource font) {
+        if (!string.Equals(font.FontSubtype, "Type0", StringComparison.Ordinal)) {
+            return font.CMap is null || font.CMap.MaxCodeBytes == 1 ? 1 : 0;
+        }
+        return IsIdentityComposite(font) && font.PredefinedCMap is null && (font.CMap is null || font.CMap.HasOnlyTwoByteCodes) ? 2 : 0;
+    }
+
     /// <summary>Decodes one simple-font code through its encoding and Differences, ignoring ToUnicode.</summary>
     internal static System.Func<byte, string> CreateSimpleEncodingDecoder(PdfFontResource font) {
         System.Func<byte[], int, string> baseDecoder = BuildBudgetedFontBaseDecoder(font);

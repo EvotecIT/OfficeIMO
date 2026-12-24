@@ -343,6 +343,12 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
     // deterministic, so ordinary runs need no ActualText for extraction.
     internal IPdfGlyphTextPinner TextPinner => _textPins;
 
+    /// <summary>Sets the grid this document's glyphs snap to when painted.</summary>
+    internal PdfOpenTypeCffFontProgram WithTextPlacement(PdfTextPlacement? placement) {
+        _textPins.TextPlacement = placement;
+        return this;
+    }
+
     internal PdfTextShowCommand ToTextShowCommand(PdfGlyphRun run) => run.ToTextShowCommand().WithPinner(_textPins);
 
     internal void MergeTextPinsFrom(PdfOpenTypeCffFontProgram source) {

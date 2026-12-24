@@ -61,6 +61,7 @@ internal static class TnefMapiCodec {
                     valueCount, state.Options.MaxMapiPropertyCount);
             }
             MapiPropertyType itemType = multiple ? MsgValueWriter.GetMultipleItemType(type) : type;
+            RequireStoredValues(itemType);
             for (uint valueIndex = 0; valueIndex < valueCount; valueIndex++) {
                 long itemLength = IsVariableValue(itemType) ? cursor.ReadUInt32() : GetFixedSize(itemType);
                 if (IsAttachmentPayload(propertyId)) {
@@ -176,9 +177,10 @@ internal static class TnefMapiCodec {
                         throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxMapiPropertyCount),
                             valueCount, state.Options.MaxMapiPropertyCount);
                     }
+                    MapiPropertyType itemType = multiple ? MsgValueWriter.GetMultipleItemType(type) : type;
+                    RequireStoredValues(itemType);
                     var decoded = new object[valueCount];
                     using (MemoryStream rawValues = new MemoryStream()) {
-                        MapiPropertyType itemType = multiple ? MsgValueWriter.GetMultipleItemType(type) : type;
                         for (int valueIndex = 0; valueIndex < valueCount; valueIndex++) {
                             state.ThrowIfCancellationRequested();
                             byte[] itemBytes;
@@ -356,6 +358,12 @@ internal static class TnefMapiCodec {
             return (byte[])bytes.Clone();
         }
         return MsgValueWriter.EncodeScalar(property);
+    }
+
+    // Values that take no bytes would let a few bytes declare any number of them. MAPI has no such multiple-value types.
+    private static void RequireStoredValues(MapiPropertyType itemType) {
+        if (!IsVariableValue(itemType) && GetFixedSize(itemType) == 0)
+            throw new InvalidDataException("A TNEF MAPI property holds multiple values of a type without a value.");
     }
 
     private static int GetFixedSize(MapiPropertyType type) {

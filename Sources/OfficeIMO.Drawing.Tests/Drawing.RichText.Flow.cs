@@ -73,6 +73,17 @@ public sealed class DrawingRichTextFlowTests {
     }
 
     [Fact]
+    public void RunsWithoutTextCountAsMeasuringWorkInEveryRegion() {
+        var paragraph = new OfficeRichTextParagraph(Enumerable.Range(0, 100)
+            .Select(_ => new OfficeRichTextRun(string.Empty, OfficeLength.Points(10), OfficeColor.Black)).ToArray());
+        int measured = 0;
+        var flow = new OfficeRichTextFlow(new[] { paragraph }, work => measured += work);
+        for (int region = 0; region < 3; region++) flow.Take(50, 1, Measure, default);
+        Assert.True(flow.HasRemaining);
+        Assert.Equal(300, measured);
+    }
+
+    [Fact]
     public void ContinuationDoesNotRepeatParagraphIndentLabelOrSpaceBefore() {
         var paragraph = new OfficeRichTextParagraph(new[] { new OfficeRichTextRun("one two three four", OfficeLength.Points(10), OfficeColor.Black) },
             OfficeTextParagraphLabel.InBox(new OfficeRichTextRun("•", OfficeLength.Points(10), OfficeColor.Black), 0, 5, minimumDistance: 3),

@@ -3,7 +3,7 @@ namespace OfficeIMO.IWork.Internal;
 internal static partial class IWorkTableReader {
     private static bool? ReadTableStyleSettings(IWorkObjectIndex index, IWorkArchiveRecord model,
         IWorkWireMessage message, IWorkProjectionBudget budget,
-        IWorkSourceReferenceIssueCollector references, List<IWorkDiagnostic> diagnostics,
+        IWorkSourceReferenceIssueCollector references, IWorkDiagnosticList diagnostics,
         ref bool supportsEditableReconstruction, out bool fillDefaultsSupported, out IWorkCellFill? bandedBodyFill) {
         fillDefaultsSupported = true;
         bandedBodyFill = null;

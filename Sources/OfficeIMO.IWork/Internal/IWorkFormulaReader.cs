@@ -318,6 +318,8 @@ internal static partial class IWorkFormulaReader {
         return new IWorkFormulaResult(text.Length == 0 ? string.Empty : "=" + text, complete && text.Length > 0, requiresTableBinding, boundedBodyRanges);
     }
 
+    private const int StoredBytesPerOperation = 16, OrdinaryStoredBytes = 1024;
+
     internal static long MeasureRenderingOperations(IWorkWireMessage formula, int maximumNodes) {
         if (formula.FieldCount(1) != 1
             || formula.HasUnexpectedWireKind(1, IWorkWireKind.Bytes)
@@ -332,7 +334,8 @@ internal static partial class IWorkFormulaReader {
             throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxFormulaNodes", maximumNodes, message: $"An iWork formula exceeds the configured syntax-node limit of {maximumNodes}.");
         }
         long nodeCount = Math.Max(1, totalFieldCount);
-        return checked(nodeCount * nodeCount);
+        // Every cell decodes the stored formula again, including literals the result cannot hold.
+        return checked(nodeCount * nodeCount + Math.Max(0, nodeArrayBytes.Length - OrdinaryStoredBytes) / StoredBytesPerOperation);
     }
 
     private readonly struct FunctionDefinition {

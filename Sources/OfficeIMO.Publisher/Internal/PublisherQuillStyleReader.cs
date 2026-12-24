@@ -91,6 +91,7 @@ internal sealed partial class PublisherQuillStyleReader {
             HasAutomaticPairKerningSetting = styleDefinition
         };
         IReadOnlyList<PublisherBlock> fields = _blocks.Chunk(offset, end);
+        bool kerningRead = false;
         foreach (PublisherBlock field in fields) {
             switch (field.Id) {
                 case 0x02: result.Bold = field.Type != 0x02; break;
@@ -101,6 +102,9 @@ internal sealed partial class PublisherQuillStyleReader {
                     else _context.Add("PUB_TEXT_LANGUAGE_UNASSESSED", "The native character language token is outside the qualified 16-bit scalar profile and remains opaque.", OfficeConversionLossKind.Unassessed, "Quill/language");
                     break;
                 case 0x18:
+                    // The setting covers every kerning field of the style, so one resolution serves repeats.
+                    if (kerningRead) break;
+                    kerningRead = true;
                     result.HasAutomaticPairKerningSetting = true;
                     if (PublisherQuillKerning.TryRead(fields, out double? threshold)) result.AutomaticPairKerningThreshold = threshold;
                     else _context.Add("PUB_TEXT_KERNING_UNASSESSED", "The native pair-kerning threshold is outside the qualified scalar profile and remains opaque.", OfficeConversionLossKind.Unassessed, "Quill/kerning");

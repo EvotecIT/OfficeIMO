@@ -66,7 +66,8 @@ public sealed partial class PdfDocument : IOfficeDocument {
 
     private PdfDocument(PdfDocumentSource source, CancellationToken cancellationToken = default) {
         _source = source;
-        if (!source.IsSeekable) _pipeline = PdfPipelineReport.Opened(source, cancellationToken);
+        if (source.DefersArtifact) _ = source.PrimeRead(cancellationToken);
+        else _pipeline = PdfPipelineReport.Opened(source, cancellationToken);
     }
 
     private PdfDocument(PdfDocumentSource source, PdfPipelineReport pipeline) {
@@ -235,11 +236,18 @@ public sealed partial class PdfDocument : IOfficeDocument {
     }, LoadDiagnostics);
 
     private static PdfDocument Open(PdfDocumentSource source, string? filePath, CancellationToken cancellationToken, Stream? stream = null) {
-        var document = new PdfDocument(source, cancellationToken) {
-            _filePath = filePath,
-            // A document that still reads from the stream cannot replace its contents.
-            _destinationStream = source.IsSeekable ? null : OfficeDocumentLifecycle.ResolveAssociatedDestination(stream, OfficeDocumentAccessMode.ReadWrite)
-        };
+        PdfDocument document;
+        try {
+            document = new PdfDocument(source, cancellationToken) {
+                _filePath = filePath,
+                // A document that still reads from the stream cannot replace its contents.
+                _destinationStream = source.IsSeekable ? null : OfficeDocumentLifecycle.ResolveAssociatedDestination(stream, OfficeDocumentAccessMode.ReadWrite)
+            };
+        } catch {
+            // A cancelled first read leaves no document to close the file the source opened.
+            source.Dispose();
+            throw;
+        }
         // The constructor has parsed the file and kept the result, so this costs no second read.
         try {
             source.ThrowIfUnreadable();
@@ -339,6 +347,10 @@ public sealed partial class PdfDocument : IOfficeDocument {
     /// Immutable create/open and mutation history accumulated by this document.
     /// Save and byte-generation results append their own exact output stage.
     /// </summary>
+    /// <remarks>
+    /// For a document loaded from memory, the first use of this history reads that memory once to record its digest,
+    /// so the memory must still be unchanged at that point.
+    /// </remarks>
     public PdfPipelineReport Pipeline => GetPipelineReport(CancellationToken.None);
 
     private PdfPipelineReport GetPipelineReport(CancellationToken cancellationToken) {
@@ -348,7 +360,7 @@ public sealed partial class PdfDocument : IOfficeDocument {
         return Interlocked.CompareExchange(ref _pipeline, opened, null) ?? opened;
     }
 
-    private int? OpenedPageCount => Volatile.Read(ref _pipeline)?.Output?.PageCount ?? _source?.SeekablePageCount;
+    private int? OpenedPageCount => Volatile.Read(ref _pipeline)?.Output?.PageCount ?? _source?.ParsedPageCount;
 
     /// <summary>
     /// Text and image stamping operations for this PDF.
@@ -548,11 +560,12 @@ public sealed partial class PdfDocument : IOfficeDocument {
         PdfLoadOptions? readOptions = null,
         [System.Runtime.CompilerServices.CallerMemberName] string operationName = "",
         PdfReadDocument? validatedReadDocument = null,
+        IReadOnlyList<string>? diagnostics = null,
         CancellationToken cancellationToken = default) {
         Guard.NotNull(inputBytes, nameof(inputBytes));
         cancellationToken.ThrowIfCancellationRequested();
         PdfArtifactInfo input = GetPipelineReport(cancellationToken).Output ?? PdfArtifactInfo.CaptureOwned(inputBytes, ReadOptions, out _, cancellationToken);
-        return WithBytes(inputBytes, input, pdf, readOptions, operationName, validatedReadDocument, cancellationToken);
+        return WithBytes(inputBytes, input, pdf, readOptions, operationName, validatedReadDocument, diagnostics, cancellationToken);
     }
 
     /// <summary>Adopts an optional readback already validated against the output bytes and read settings.</summary>
@@ -563,6 +576,7 @@ public sealed partial class PdfDocument : IOfficeDocument {
         PdfLoadOptions? readOptions = null,
         [System.Runtime.CompilerServices.CallerMemberName] string operationName = "",
         PdfReadDocument? validatedReadDocument = null,
+        IReadOnlyList<string>? diagnostics = null,
         CancellationToken cancellationToken = default) {
         Guard.NotNull(inputBytes, nameof(inputBytes));
         Guard.NotNull(input, nameof(input));
@@ -577,7 +591,7 @@ public sealed partial class PdfDocument : IOfficeDocument {
         PdfDocumentSource source = readDocument is null
             ? PdfDocumentSource.FromOwnedBytes(pdf, effectiveReadOptions)
             : PdfDocumentSource.FromOwnedBytes(pdf, effectiveReadOptions, readDocument);
-        return WithBytes(inputBytes, input, pdf, output, source, operationName);
+        return WithBytes(inputBytes, input, pdf, output, source, operationName, diagnostics);
     }
 
     /// <summary>

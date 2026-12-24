@@ -73,9 +73,10 @@ internal static class BundleVerifier {
                             node.Attribute("aria-label") != null && !node.Descendants().Any(child =>
                                 child.Name.LocalName == "text" || child.Attribute("aria-label") != null))
                             .Select(node => node.Attribute("aria-label")?.Value ?? node.Value).ToArray();
-                        string adjacent = string.Concat(fragments), words = string.Join(" ", fragments.Select(fragment => fragment.Trim()));
+                        // Positioned text is labelled per painted run, and a run can start or end at a space.
+                        string labels = WithoutSpaces(string.Concat(fragments));
                         foreach (string label in expected.Text)
-                            if (!adjacent.Contains(label, StringComparison.Ordinal) && !words.Contains(label, StringComparison.Ordinal))
+                            if (!labels.Contains(WithoutSpaces(label), StringComparison.Ordinal))
                                 pageErrors.Add("SVG is missing labelled text: " + label);
                         double cssWidth = expected.Width * 96D / bundle.Dpi;
                         double cssHeight = expected.Height * 96D / bundle.Dpi;
@@ -126,6 +127,8 @@ internal static class BundleVerifier {
             SvgFontHinting = SvgFontHinting
         };
     }
+
+    private static string WithoutSpaces(string text) => string.Concat(text.Where(character => !char.IsWhiteSpace(character)));
 
     private static string CheckedArtifact(string output, string relative, string hash) {
         string path = ArtifactPaths.Resolve(output, relative);

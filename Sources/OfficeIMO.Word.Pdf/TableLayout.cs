@@ -11,6 +11,12 @@ namespace OfficeIMO.Word.Pdf {
 
         internal float[] ColumnWidths { get; }
 
+        /// <summary>The source grid, when it gives every column that the rows use a positive width.</summary>
+        internal float[]? StoredGridWidths { get; set; }
+
+        /// <summary>Whether the stored widths hold even where they pass the text area or break a word.</summary>
+        internal bool StoredWidthsAreFinal { get; set; }
+
         internal int[] RowStartColumns { get; }
 
         internal int[] RowTrailingColumns { get; }

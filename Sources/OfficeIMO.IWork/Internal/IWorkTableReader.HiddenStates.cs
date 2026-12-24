@@ -9,7 +9,7 @@ internal static partial class IWorkTableReader {
     private static void AssessHiddenStates(IWorkDocument source, IWorkArchiveRecord model,
         IWorkWireMessage message, int rows, int columns, HashSet<int> hiddenRows, HashSet<int> hiddenColumns,
         IWorkProjectionBudget budget, IWorkSourceReferenceIssueCollector references,
-        List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
+        IWorkDiagnosticList diagnostics, ref bool supportsEditableReconstruction) {
         bool complete = true;
         AssessVisibilityFilter(source, model, message, 38, "38", budget, references, ref complete);
         if (message.HasField(70)) {

@@ -32,6 +32,33 @@ public sealed class PdfAnchoredCanvasFlowTests {
         }
     }
 
+    // The rest of a cell is wrapped again for a narrower column, where a paragraph that had not begun still has its drawing.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void CellRewrappedForTheNextColumnEmitsItsAnchoredImageOnce(bool anchoredLater) {
+        byte[] image = OfficeRasterImageEncoder.Encode(new OfficeRasterImage(12, 12, OfficeColor.Black), OfficeImageExportFormat.Png);
+        var canvas = new PdfCanvasBlock(new PdfPageCanvas().ForegroundImage(image, 5, 5, 12, 12).Items);
+        PdfTextRun[] first = { new(string.Join(" ", Enumerable.Repeat("Cell continuation text", 40))) }, last = { new("LAST") };
+        PdfTableCell cell = new(first.Concat(last).ToArray(), new[] {
+            new PdfTableCellParagraph(first) { AnchoredCanvas = anchoredLater ? null : canvas },
+            new PdfTableCellParagraph(last) { AnchoredCanvas = anchoredLater ? canvas : null }
+        });
+        var document = PdfDocument.Create(new PdfCreateOptions {
+            PageSetup = {
+                Size = new OfficePageSize(global::OfficeIMO.OfficeLength.Points(460), global::OfficeIMO.OfficeLength.Points(140)),
+                Margins = { Left = global::OfficeIMO.OfficeLength.Points(20), Right = global::OfficeIMO.OfficeLength.Points(20), Top = global::OfficeIMO.OfficeLength.Points(20), Bottom = global::OfficeIMO.OfficeLength.Points(20) }
+            }, DefaultFontSize = global::OfficeIMO.OfficeLength.Points(12)
+        }).Columns(content => content.Table(new[] { new[] { cell } }, new PdfTableOptions { Style = new PdfTableStyle { HeaderRowCount = 0 } }), new PdfMultiColumnOptions {
+            ColumnDefinitions = new[] { new PdfFlowColumn(PdfColumnWidth.Fixed(global::OfficeIMO.OfficeLength.Points(300)), global::OfficeIMO.OfficeLength.Points(20)), new PdfFlowColumn(PdfColumnWidth.Fixed(global::OfficeIMO.OfficeLength.Points(100))) },
+            BalanceLastPage = false
+        });
+        var reopened = PdfDocument.Load(document.ToBytes());
+        int lastPage = Assert.Single(reopened.Reader.Pages(), page => reopened.Reader.Text(OfficePageSelector.From(page.PageNumber)).Contains("LAST")).PageNumber;
+        Assert.True(lastPage > 1);
+        Assert.Equal(anchoredLater ? lastPage : 1, Assert.Single(reopened.Images.GetPlacements()).PageNumber);
+    }
+
     [Theory]
     [InlineData(1U, 2L, true)]
     [InlineData(3U, 2L, false)]

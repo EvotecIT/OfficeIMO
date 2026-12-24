@@ -73,15 +73,16 @@ public static partial class WordPdfConverterExtensions {
                 (neighbor.IndentEnd?.ToPoints() ?? neighborDefaults.RightIndent ?? 0D);
     }
 
-    // An empty paragraph with the same borders, drawn as a bottom rule, belongs to the paragraph's border group.
-    private static bool HasNativeMatchingEmptyRuleAfter(WordParagraph paragraph, NativeParagraphBorders borders) {
+    // An empty paragraph drawn as a bottom rule belongs to the border group of a matching paragraph beside it,
+    // and only the last paragraph of the group draws the rule.
+    private static bool HasNativeMatchingRuleAfter(WordParagraph paragraph, NativeParagraphBorders borders) {
         OfficeXmlNode source = paragraph.Node();
-        if (source.IsNone || !CanJoinNativeParagraphBorderGroup(paragraph) || HasNativeBorder(borders.Top.Style) ||
-            !HasNativeBorder(borders.Bottom.Style) || source.WChild("pPr").WChild("sectPr").Exists ||
+        bool empty = !HasNativeBorderGroupText(source);
+        if (source.IsNone || !empty && !CanJoinNativeParagraphBorderGroup(paragraph) || !HasNativeOnlyBottomParagraphBorder(borders) || source.WChild("pPr").WChild("sectPr").Exists ||
             HasNativeParagraphBorderFlowBreak(paragraph)) return false;
         OfficeXmlNode neighborSource = source.NextSibling;
         // A section mark is never drawn, so it cannot carry the group's closing rule.
-        if (!neighborSource.IsW("p") || IsSectionMarkOnly(neighborSource) || HasNativeBorderGroupText(neighborSource) ||
+        if (!neighborSource.IsW("p") || IsSectionMarkOnly(neighborSource) || !empty && HasNativeBorderGroupText(neighborSource) ||
             neighborSource.HasDescendant(WordXml.W, "drawing") || neighborSource.HasDescendant(WordXml.W, "pict")) return false;
         WordParagraph neighbor = paragraph._document.ParagraphView(neighborSource);
         // A neighbour with a page or column break is consumed as a flow break, so it would not draw the rule either.
@@ -90,7 +91,7 @@ public static partial class WordPdfConverterExtensions {
         NativeParagraphBorders other = GetNativeEffectiveParagraphBorders(neighbor);
         if (!NativeParagraphBordersMatch(borders.Top, other.Top) || !NativeParagraphBordersMatch(borders.Right, other.Right) ||
             !NativeParagraphBordersMatch(borders.Bottom, other.Bottom) || !NativeParagraphBordersMatch(borders.Left, other.Left) ||
-            HasNativeBorder(other.Left.Style) || HasNativeBorder(other.Right.Style)) return false;
+            !HasNativeOnlyBottomParagraphBorder(other)) return false;
         // Paragraphs with different indents have different border extents, so each keeps its own rule.
         NativeParagraphStyleDefaults currentDefaults = GetNativeParagraphStyleDefaults(paragraph);
         NativeParagraphStyleDefaults neighborDefaults = GetNativeParagraphStyleDefaults(neighbor);
@@ -106,8 +107,12 @@ public static partial class WordPdfConverterExtensions {
     private static bool HasNativeBorderGroupText(OfficeXmlNode paragraph) =>
         paragraph.DescendantElements(WordXml.W, "t").Any(text => !string.IsNullOrEmpty(text.InnerText));
 
+    // A picture standing in the text is content of its paragraph like a word is.
+    private static bool HasNativeBorderGroupPicture(OfficeXmlNode paragraph) =>
+        paragraph.DescendantElements(WordXml.W, "drawing").Any(drawing => drawing.Child(WordXml.Wp, "inline").Exists);
+
     private static bool CanJoinNativeParagraphBorderGroup(WordParagraph paragraph) =>
-        paragraph.Node() is { Exists: true } source && (HasNativeBorderGroupText(source) || DrawsNativeEmptyParagraphPanel(paragraph)) &&
+        paragraph.Node() is { Exists: true } source && (HasNativeBorderGroupText(source) || HasNativeBorderGroupPicture(source) || DrawsNativeEmptyParagraphPanel(paragraph)) &&
         GetHeadingLevel(paragraph) == 0 &&
         // Mixed text boxes emit separate flow segments. Numbering can use a list
         // block or change the frame indents after paragraph style resolution.
@@ -120,7 +125,8 @@ public static partial class WordPdfConverterExtensions {
     private static bool DrawsNativeEmptyParagraphPanel(WordParagraph paragraph) {
         if (IsSectionMarkOnly(paragraph.Node()) || !ShouldRenderNativeEmptyParagraphLineBox(paragraph)) return false;
         NativeParagraphBorders borders = GetNativeEffectiveParagraphBorders(paragraph);
-        if (HasNativeBorder(borders.Left.Style) || HasNativeBorder(borders.Right.Style)) return true;
+        if (HasNativeBorder(borders.Left.Style) || HasNativeBorder(borders.Right.Style) ||
+            HasNativeBorder(borders.Top.Style) && HasNativeBorder(borders.Bottom.Style)) return true;
         return !HasNativeParagraphBorder(borders) && ParseNativeColor(GetNativeEffectiveParagraphShadingFill(paragraph)).HasValue;
     }
 

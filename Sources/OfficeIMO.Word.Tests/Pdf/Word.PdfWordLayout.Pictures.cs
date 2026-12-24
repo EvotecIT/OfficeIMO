@@ -1,4 +1,9 @@
 using System.Globalization;
+using OfficeIMO.Pdf;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
+using Xunit;
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 
 namespace OfficeIMO.Tests;
 
@@ -24,4 +29,36 @@ public sealed partial class WordPdfWordLayoutTests {
                 $"<wp:positionH relativeFrom=\"{horizontal}\"><wp:posOffset>{Emus(x)}</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>{Emus(y)}</wp:posOffset></wp:positionV>")
             .Replace("</wp:inline>", "</wp:anchor>").Replace("<wp:docPr", wrap + "<wp:docPr")
             .Replace($"cx=\"{Emus(100D)}\" cy=\"{Emus(BoxHeight)}\"", $"cx=\"{Emus(width)}\" cy=\"{Emus(height)}\"");
+
+    // Word underlines an inserted picture, so its line keeps the paragraph font's room below the picture.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_InsertedPictureKeepsTheDescentOfItsLine(bool header) {
+        string Story(bool inserted) => "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr>" +
+            (inserted ? "<w:ins w:id=\"1\" w:author=\"A\">" : null) + "<w:r>" + InlinePicture(0D) + "</w:r>" + (inserted ? "</w:ins>" : null) + "</w:p>";
+        double Next(bool inserted, WordPdfMarkupView view) {
+            string next = Paragraph("NEXT", 240);
+            using WordDocument document = header ? Load(Paragraph("BODY", 240), Story(inserted) + next) : Load(Story(inserted) + next);
+            using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false, Markup = view })
+                .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+            return Baseline(pdf, "NEXT");
+        }
+        double plain = Next(false, WordPdfMarkupView.Inline);
+        Assert.InRange(plain - Next(true, WordPdfMarkupView.Inline), 2D, 4D);
+        Assert.Equal(plain, Next(true, WordPdfMarkupView.Final), 2);
+    }
+
+    // The picture takes 500 of the line's 523.3 points; the default stops are 36 points apart, so the next is at 504.
+    [Theory]
+    [InlineData(500D, 1)]
+    [InlineData(510D, 2)]
+    public void SaveAsPdf_TabWithoutRoomAfterAPictureTakesTheNextLine(double width, int lines) {
+        string Body(string? tab) => Paragraph("TOP", 240) + Paragraph(null, 240, InlinePicture(0D).Replace($"cx=\"{Emus(100D)}\"", $"cx=\"{Emus(width)}\"") + tab) + Paragraph("NEXT", 240);
+        using PdfPigDocument with = Render(Body("<w:tab/>"));
+        using PdfPigDocument without = Render(Body(null));
+        double added = Baseline(without, "NEXT") - Baseline(with, "NEXT");
+        if (lines == 1) Assert.Equal(0D, added, 2);
+        else Assert.InRange(added, 11D, 16D);
+    }
 }

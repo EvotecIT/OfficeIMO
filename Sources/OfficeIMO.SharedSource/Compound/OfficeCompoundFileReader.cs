@@ -12,6 +12,9 @@ namespace OfficeIMO.Core.Internal {
         private const int HeaderSize = 512;
         private const int MiniSectorSize = 64;
         private const int DirectoryEntrySize = 128;
+        // Every entry repeats the names of the storages around it, so deep storages holding many entries would need far more
+        // memory for their paths than the file takes. Messages attached 16 levels deep need about 800 characters per entry.
+        private const long MaxPathCharacters = 64L * 1024 * 1024;
         private const uint FreeSect = 0xffffffff;
         private const uint EndOfChain = 0xfffffffe;
         private static readonly byte[] Signature = { 0xd0, 0xcf, 0x11, 0xe0, 0xa1, 0xb1, 0x1a, 0xe1 };
@@ -141,6 +144,8 @@ namespace OfficeIMO.Core.Internal {
                     }
                 }
 
+                ValidateSeparateStreams(totalStreamBytes, bytes.Length);
+
                 ArraySegment<byte> miniStream = root == null || root.StartSector == EndOfChain
                     ? new ArraySegment<byte>(Array.Empty<byte>())
                     : ReadRegularSegment(bytes, sectorSize, fat, fatChain, root.StartSector, root.Size, cancellationToken: cancellationToken);
@@ -236,6 +241,14 @@ namespace OfficeIMO.Core.Internal {
                 string message = $"Compound stream '{path}' exceeds physical bounds.";
                 throw sizeOffset < 0 ? new InvalidDataException(message) : Corrupt(sizeOffset, message);
             }
+        }
+
+        /// <summary>
+        /// Rejects directories whose streams together hold more than the file. Streams never share sectors, and reading shared
+        /// ones would copy the same bytes for every directory entry that names them.
+        /// </summary>
+        private static void ValidateSeparateStreams(long totalStreamBytes, long fileBytes) {
+            if (totalStreamBytes > fileBytes) throw new InvalidDataException("Compound streams share sectors: together they declare more bytes than the file holds.");
         }
 
         private static bool HasSignature(byte[] bytes) {
@@ -513,8 +526,9 @@ namespace OfficeIMO.Core.Internal {
                 // The allocation root cannot also be a sibling or descendant.
                 visited[root.Index] = true;
                 if (root.LeftSiblingId != FreeSect || root.RightSiblingId != FreeSect) invalidTreeEntry = root.Index;
+                long pathCharacters = 0;
                 TraverseDirectoryTree(entries, root.ChildId, root.Index, string.Empty,
-                    result, visited, ref invalidTreeEntry, 0, knownPaths, cancellationToken);
+                    result, visited, ref invalidTreeEntry, 0, knownPaths, ref pathCharacters, cancellationToken);
             }
             // Reachability is a raw entry identity, independent of the compatibility
             // aliases below, which may coalesce equal unqualified lookup names.
@@ -565,8 +579,9 @@ namespace OfficeIMO.Core.Internal {
             DirectoryEntry? root = entries.FirstOrDefault(entry => entry.ObjectType == 5);
             if (root != null) {
                 var visited = new bool[entries.Count];
+                long pathCharacters = 0;
                 TraverseDirectoryTree(entries, root.ChildId, string.Empty,
-                    result, storagePaths, visited, 0, cancellationToken);
+                    result, storagePaths, visited, 0, ref pathCharacters, cancellationToken);
                 if (visited[root.Index]) storagePaths = null;
             }
 
@@ -586,6 +601,7 @@ namespace OfficeIMO.Core.Internal {
             ref int invalidTreeEntry,
             int depth,
             string[]? knownPaths,
+            ref long pathCharacters,
             CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             if (depth > 256) throw new InvalidDataException("Compound directory tree exceeds the supported depth.");
@@ -608,22 +624,22 @@ namespace OfficeIMO.Core.Internal {
             }
 
             TraverseDirectoryTree(entries, entry.LeftSiblingId, entry.Index, parentPath,
-                result, visited, ref invalidTreeEntry, depth + 1, knownPaths, cancellationToken);
+                result, visited, ref invalidTreeEntry, depth + 1, knownPaths, ref pathCharacters, cancellationToken);
             if (entry.ObjectType != 0 && !string.IsNullOrEmpty(entry.Name)) {
-                string path = GetEntryPath(parentPath, entry, knownPaths);
+                string path = GetEntryPath(parentPath, entry, knownPaths, ref pathCharacters);
                 result.Add(CreateCompoundEntry(entry, path, directoryOrder: result.Count));
                 if (entry.ObjectType == 1 || entry.ObjectType == 5) {
                     TraverseDirectoryTree(entries, entry.ChildId, entry.Index, path,
-                        result, visited, ref invalidTreeEntry, depth + 1, knownPaths, cancellationToken);
+                        result, visited, ref invalidTreeEntry, depth + 1, knownPaths, ref pathCharacters, cancellationToken);
                 }
             }
 
             TraverseDirectoryTree(entries, entry.RightSiblingId, entry.Index, parentPath,
-                result, visited, ref invalidTreeEntry, depth + 1, knownPaths, cancellationToken);
+                result, visited, ref invalidTreeEntry, depth + 1, knownPaths, ref pathCharacters, cancellationToken);
         }
 
         /// <summary>Joins an entry to its storage, reusing the path found by an earlier traversal when it is the same one.</summary>
-        private static string GetEntryPath(string parentPath, DirectoryEntry entry, string[]? knownPaths) {
+        private static string GetEntryPath(string parentPath, DirectoryEntry entry, string[]? knownPaths, ref long pathCharacters) {
             if (string.IsNullOrEmpty(parentPath)) return entry.Name;
             if (knownPaths?[entry.Index] is { } known
                 && known.Length == parentPath.Length + 1 + entry.Name.Length && known[parentPath.Length] == '/'
@@ -631,7 +647,13 @@ namespace OfficeIMO.Core.Internal {
                 && known.EndsWith(entry.Name, StringComparison.Ordinal)) {
                 return known;
             }
-            return parentPath + "/" + entry.Name;
+            return JoinPath(parentPath, entry.Name, ref pathCharacters);
+        }
+
+        private static string JoinPath(string parentPath, string name, ref long pathCharacters) {
+            pathCharacters += parentPath.Length + 1 + name.Length;
+            if (pathCharacters > MaxPathCharacters) throw new InvalidDataException("Compound directory paths exceed the supported total length.");
+            return parentPath + "/" + name;
         }
 
         private static void MarkInvalidTreeEntry(ref int invalidTreeEntry, int index) {
@@ -646,6 +668,7 @@ namespace OfficeIMO.Core.Internal {
             List<string> storagePaths,
             bool[] visited,
             int depth,
+            ref long pathCharacters,
             CancellationToken cancellationToken) {
             cancellationToken.ThrowIfCancellationRequested();
             if (depth > 256) throw new InvalidDataException("Compound directory tree exceeds the supported depth.");
@@ -660,19 +683,19 @@ namespace OfficeIMO.Core.Internal {
             visited[entry.Index] = true;
 
             TraverseDirectoryTree(entries, entry.LeftSiblingId, parentPath,
-                result, storagePaths, visited, depth + 1, cancellationToken);
+                result, storagePaths, visited, depth + 1, ref pathCharacters, cancellationToken);
             if (entry.ObjectType != 0 && !string.IsNullOrEmpty(entry.Name)) {
-                string path = string.IsNullOrEmpty(parentPath) ? entry.Name : parentPath + "/" + entry.Name;
+                string path = string.IsNullOrEmpty(parentPath) ? entry.Name : JoinPath(parentPath, entry.Name, ref pathCharacters);
                 result[entry.Index] = path;
                 if (entry.ObjectType == 1 || entry.ObjectType == 5) {
                     storagePaths.Add(path);
                     TraverseDirectoryTree(entries, entry.ChildId, path,
-                        result, storagePaths, visited, depth + 1, cancellationToken);
+                        result, storagePaths, visited, depth + 1, ref pathCharacters, cancellationToken);
                 }
             }
 
             TraverseDirectoryTree(entries, entry.RightSiblingId, parentPath,
-                result, storagePaths, visited, depth + 1, cancellationToken);
+                result, storagePaths, visited, depth + 1, ref pathCharacters, cancellationToken);
         }
 
         private static uint[] BytesToUInt32Array(byte[] bytes, CancellationToken cancellationToken = default) =>

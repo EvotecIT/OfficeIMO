@@ -1,0 +1,10 @@
+{
+  "kind": "fixed",
+  "pr": 4703,
+  "packages": [
+    "OfficeIMO.Word.Pdf",
+    "OfficeIMO.Pdf",
+    "OfficeIMO.Word"
+  ],
+  "description": "Word to PDF breaks lines and pages where Word does in many more documents. Floating text boxes, shapes and frames stand where Word places them, also in headers and footers, and text wraps around them. Footnotes stay on the page of their reference beside floating content. Tables follow the grid Word stored, tracked width changes and the placement rules of older Word layouts. List numbers, automatic and contextual spacing, tabs, hidden paragraphs and page breaks follow Word's rules. Text in a missing font uses the closest installed one, East Asian text uses its own fonts, line breaks and line heights, and documents that name no default font use the one Word does."
+}

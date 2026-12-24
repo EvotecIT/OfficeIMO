@@ -1,0 +1,62 @@
+using System.Globalization;
+
+namespace OfficeIMO.Word.Pdf {
+
+    public static partial class WordPdfConverterExtensions {
+        // PANOSE classifications, from the fonts themselves, of the text faces Windows and Office install.
+        private static readonly (string Family, byte[] Panose)[] NativePanoseCandidates = {
+            ("Segoe UI", new byte[] { 2, 11, 5, 2, 4, 2, 4, 2, 2, 3 }), ("Arial", new byte[] { 2, 11, 6, 4, 2, 2, 2, 2, 2, 4 }),
+            ("Calibri", new byte[] { 2, 15, 5, 2, 2, 2, 4, 3, 2, 4 }),
+            ("Times New Roman", new byte[] { 2, 2, 6, 3, 5, 4, 5, 2, 3, 4 }), ("Cambria", new byte[] { 2, 4, 5, 3, 5, 4, 6, 3, 2, 4 })
+        };
+
+        // Word draws a font its font table does not describe with Cambria.
+        private static readonly string[] NativeUndescribedFontSubstitutes = { "Cambria" };
+
+        /// <summary>
+        /// The fonts Word draws a missing Latin font with when its font-table entry names no alternate: the faces
+        /// closest to its PANOSE classification, or Calibri when it has neither a usable classification nor a family.
+        /// </summary>
+        private static IReadOnlyList<string> GetNativeLatinSubstitutes(OfficeXmlNode font) {
+            // Word leaves the classification of a font recorded with the Macintosh character set aside.
+            if (font.WChild("charset").WAttr("val") == "4D" && !font.WChild("altName").Exists &&
+                font.WChild("family").WVal() is null or "auto" or "swiss")
+                return new[] { "Calibri" };
+            if (font.WChild("altName").Exists || font.WChild("pitch").WVal() == "fixed" ||
+                !IsNativeAlphabeticCharset(font.WChild("charset").WAttr("val"))) return Array.Empty<string>();
+            if (ReadNativeTextPanose(font.WChild("panose1").WVal()) is { } panose) {
+                return NativePanoseCandidates.Where(candidate => candidate.Panose[1] >= 11 == panose[1] >= 11)
+                    .OrderBy(candidate => GetNativePanoseDistance(candidate.Panose, panose))
+                    .Select(candidate => candidate.Family).ToArray();
+            }
+            return font.WChild("family").WVal() is null or "auto" ? new[] { "Calibri" } : Array.Empty<string>();
+        }
+
+        // ANSI and default, then the Greek, Turkish, Vietnamese, Baltic, Cyrillic and Central European
+        // sets, which name such fonts as Times New Roman CYR: text faces that the classification describes.
+        private static bool IsNativeAlphabeticCharset(string? value) =>
+            value is null or "00" or "01" or "A1" or "A2" or "A3" or "BA" or "CC" or "EE";
+
+        // Family kind 2 is Latin text, and serif styles 2 to 15 say whether it has serifs (up to 10) or not.
+        private static byte[]? ReadNativeTextPanose(string? value) {
+            if (value == null || value.Length != 20) return null;
+            var digits = new byte[10];
+            for (int index = 0; index < digits.Length; index++) {
+                if (!byte.TryParse(value.Substring(index * 2, 2), NumberStyles.HexNumber, CultureInfo.InvariantCulture,
+                    out digits[index])) return null;
+            }
+            return digits[0] == 2 && digits[1] >= 2 && digits[1] <= 15 ? digits : null;
+        }
+
+        private static int GetNativePanoseDistance(byte[] candidate, byte[] wanted) {
+            int distance = 0;
+            for (int index = 1; index < wanted.Length; index++) {
+                // Zero means "any" and one "no fit", so neither says how the face looks.
+                if (wanted[index] < 2) continue;
+                int difference = candidate[index] - wanted[index];
+                distance += difference * difference;
+            }
+            return distance;
+        }
+    }
+}

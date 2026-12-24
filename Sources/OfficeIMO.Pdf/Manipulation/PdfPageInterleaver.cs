@@ -138,6 +138,7 @@ internal static partial class PdfMerger {
         var sourceNames = new string[sources.Count];
         var sourceSecurity = new PdfDocumentSecurityInfo[sources.Count];
         var sourcePermissionPolicy = new PdfPermissionPolicy[sources.Count];
+        var undrawnText = new List<PdfTextEncodingDiagnostic>();
 
         for (int sourceIndex = 0; sourceIndex < sources.Count; sourceIndex++) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -161,7 +162,7 @@ internal static partial class PdfMerger {
             if (pageNumbers.Distinct().Count() != pageNumbers.Length) throw new ArgumentException("Interleave page selections cannot contain duplicate pages.", nameof(sources));
             if (input.Reverse) Array.Reverse(pageNumbers);
 
-            byte[] prepared = PrepareMergeSource(original, options.MergeOptions, input.ReadOptions, out PdfLoadOptions preparedReadOptions, cancellationToken);
+            byte[] prepared = PrepareMergeSource(original, options.MergeOptions, input.ReadOptions, undrawnText, out PdfLoadOptions preparedReadOptions, cancellationToken, pageNumbers);
             PdfReadDocument preparedDocument = ReferenceEquals(prepared, original)
                 ? plannedDocument
                 : PdfReadDocument.Open(prepared, preparedReadOptions, cancellationToken);
@@ -235,7 +236,7 @@ internal static partial class PdfMerger {
             options.PrimarySourceIndex,
             options.MergeOptions,
             outputReadOptions,
-            order.Select(static page => page.SourceIndex).ToArray(), cancellationToken);
+            order.Select(static page => page.SourceIndex).ToArray(), undrawnText, cancellationToken);
         byte[] output = mergeResult.ToBytes();
         PdfReadDocument reopened = PdfReadDocument.Open(output, PdfLoadOptions.WithMinimumInputBytes(mergeResult.ReadOptions, output.LongLength), cancellationToken);
         if (reopened.Pages.Count != mappings.Count) throw new InvalidOperationException("Interleaved PDF page count does not match its provenance report.");

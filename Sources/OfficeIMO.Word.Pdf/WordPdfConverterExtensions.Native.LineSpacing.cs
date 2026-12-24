@@ -77,7 +77,8 @@ namespace OfficeIMO.Word.Pdf {
                 paragraph.Node().WChild("pPr").WChild("textAlignment"))
                 .Inherit(styleDefaults.LineSpacing.Inherit(table.LineSpacing.Inherit(documentDefaults.LineSpacing)));
             return spacing with {
-                GridPitch = ResolveNativeLineGridPitch(paragraph, styleDefaults, documentDefaults, table),
+                // A minimum height of zero asks for the text's own height, so it leaves the line grid out.
+                GridPitch = spacing.Value == 0D && spacing.Rule == "atLeast" ? null : ResolveNativeLineGridPitch(paragraph, styleDefaults, documentDefaults, table),
                 FixedFontLineBox = UsesNativeWordPerfectLineHeight(paragraph._document)
             };
         }
@@ -111,12 +112,17 @@ namespace OfficeIMO.Word.Pdf {
                 if (size > 0D) minimum = minimum.HasValue ? Math.Min(minimum.Value, size) : size;
             }
             if (minimum.HasValue) return minimum.Value;
-            string? markSize = paragraph.Node().WChild("pPr").WChild("rPr").WChild("sz").WVal();
+            OfficeXmlNode markProperties = paragraph.Node().WChild("pPr").WChild("rPr");
+            NativeCharacterStyleDefaults markStyle = GetNativeCharacterStyleDefaults(paragraph._document, markProperties);
+            // The mark of a right-to-left paragraph is complex-script text, so an empty line takes that size.
+            if (ResolveNativeComplexScriptFontSize(null, markProperties, markStyle, styleDefaults, tableRunStyleDefaults,
+                nativeDefaults, IsNativeBiDiParagraph(paragraph)) is { } complexScriptSize) return complexScriptSize;
+            string? markSize = markProperties.WChild("sz").WVal();
             if (int.TryParse(markSize, NumberStyles.Integer, CultureInfo.InvariantCulture, out int halfPoints) && halfPoints > 0)
                 return halfPoints / 2D;
+            if (markStyle.FontSize is { } characterStyleSize) return characterStyleSize;
             // With no visible text, hidden run sizes cannot enlarge the mark's line.
-            return Math.Max(styleDefaults.FontSize ?? nativeDefaults.FontSize,
-                tableRunStyleDefaults.FontSize ?? 0D);
+            return styleDefaults.FontSize ?? tableRunStyleDefaults.FontSize ?? nativeDefaults.FontSize;
         }
     }
 }

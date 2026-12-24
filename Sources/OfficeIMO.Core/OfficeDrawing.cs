@@ -671,6 +671,10 @@ public sealed partial class OfficeDrawing {
                 if (frameTransform.HasValue && frameTransform.Value.HasTransform) {
                     translatedTransform = translatedTransform.Then(frameTransform.Value.CreateDestinationTransform());
                 }
+                if (SharesNestedContent) {
+                    _elements.Add(effectGroup.ShareAt(translatedTransform));
+                    continue;
+                }
                 AddEffectDrawing(effectGroup.InnerDrawing, translatedTransform, effectGroup.BlendMode, effectGroup.SoftMask, effectGroup.Opacity);
                 ((OfficeDrawingEffectGroup)_elements[_elements.Count - 1]).UnfilteredGeometryBounds = effectGroup.UnfilteredGeometryBounds;
                 ((OfficeDrawingEffectGroup)_elements[_elements.Count - 1]).IsSvgMarkerPaint = effectGroup.IsSvgMarkerPaint;
@@ -878,7 +882,9 @@ public sealed partial class OfficeDrawing {
                 original.CenterX + offsetX, original.CenterY + offsetY, original.FlipHorizontal, original.FlipVertical);
         }
 
-        if (groupTransform.HasValue) {
+        if (SharesNestedContent) {
+            _elements.Add(group.ShareAt(offsetX, offsetY, groupTransform));
+        } else if (groupTransform.HasValue) {
             AddNestedGroupElement(group.InnerDrawing, offsetX + group.X, offsetY + group.Y, group.ClipPath, group.ContentOffsetX, group.ContentOffsetY, groupTransform.Value, allowOverflow, group.ActualText, offsetX + group.ActualTextAnchorX, offsetY + group.ActualTextAnchorY, group.UnfilteredGeometryBounds);
         } else {
             AddNestedGroupElement(group.InnerDrawing, offsetX + group.X, offsetY + group.Y, group.ClipPath, group.ContentOffsetX, group.ContentOffsetY, null, allowOverflow, group.ActualText, offsetX + group.ActualTextAnchorX, offsetY + group.ActualTextAnchorY, group.UnfilteredGeometryBounds);

@@ -69,7 +69,7 @@ namespace OfficeIMO.Excel {
             int maxTokens = function == "WORKDAY.INTL" ? 4 : 3;
             if (tokens.Count < 2 || tokens.Count > maxTokens
                 || !TryEvaluateFormulaOrNumeric(tokens[0], out double startSerial)
-                || !TryGetWholeNumberArgument(tokens[1], out int days)
+                || !TryEvaluateFormulaOrNumeric(tokens[1], out double requested)
                 || !TryGetDateFromSerial(startSerial, out DateTime current)) {
                 return false;
             }
@@ -78,17 +78,19 @@ namespace OfficeIMO.Excel {
             int holidayIndex = 2;
             if (function == "WORKDAY.INTL") {
                 holidayIndex = 3;
-                if (tokens.Count >= 3 && !TryResolveWeekendMask(tokens[2], weekendMask)) {
-                    return false;
+                if (tokens.Count >= 3) {
+                    if (!TryResolveWeekendMask(tokens[2], weekendMask, allowAllDays: false, out FormulaArgumentValue weekendError)) return false;
+                    if (weekendError.IsError) return FailFormula(weekendError.ErrorCode!);
                 }
             }
 
             var holidays = new HashSet<double>();
-            if (tokens.Count > holidayIndex && !TryResolveHolidayDates(tokens[holidayIndex], holidays)) {
+            if (tokens.Count > holidayIndex && !string.IsNullOrWhiteSpace(tokens[holidayIndex]) && !TryResolveHolidayDates(tokens[holidayIndex], holidays)) {
                 return false;
             }
             if (_formulaReferenceError.IsError) return true;
 
+            double days = Math.Truncate(requested);
             double currentSerial = Math.Floor(startSerial);
             if (days == 0) {
                 result = currentSerial;
@@ -96,10 +98,10 @@ namespace OfficeIMO.Excel {
             }
 
             int direction = days > 0 ? 1 : -1;
-            int remaining = Math.Abs(days);
+            double remaining = Math.Abs(days);
             while (remaining > 0) {
                 currentSerial += direction;
-                if (!TryGetDateFromSerial(currentSerial, out _)) return false;
+                if (currentSerial < 0d || currentSerial >= DateSerialLimit) return FailFormula("#NUM!");
                 if (!IsMaskedWeekend(GetFormulaWeekday(currentSerial), weekendMask) && !holidays.Contains(currentSerial)) {
                     remaining--;
                 }

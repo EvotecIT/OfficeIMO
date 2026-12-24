@@ -2,7 +2,7 @@ namespace OfficeIMO.Pdf;
 
 /// <summary>An immutable, document-owned footnote composed with the ordinary PDF flow API.</summary>
 /// <remarks>Reference the definition from a styled <see cref="PdfTextRun"/>. Pagination and continuation state belong to each serialization.
-/// A continued note requires the same usable page width; finish the note before changing page width or horizontal margins.</remarks>
+/// A continued note keeps the line breaks of the page it starts on; finish the note before reducing the usable page width.</remarks>
 public sealed class PdfFootnoteDefinition {
     // Set once any definition exists in the process; until then no block can hold a footnote reference.
     internal static volatile bool AnyCreated;

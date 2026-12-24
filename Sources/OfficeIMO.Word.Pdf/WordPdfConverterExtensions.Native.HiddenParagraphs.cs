@@ -16,6 +16,11 @@ public static partial class WordPdfConverterExtensions {
             elements[index] is not WordParagraph candidate ||
             ShouldRenderNativeEmptyParagraphLineBox(candidate) ||
             index + 1 >= elements.Count || elements[index + 1] is not WordParagraph) return false;
+        if (IsNativeParagraphWithoutVisibleContent(candidate)) {
+            // Nothing of this paragraph shows, so its numbering, borders, shading and spacing do not either.
+            if (nativeDefaults.RunningContentContext == null) RenderNativeParagraphBookmarks(pdf, candidate);
+            return true;
+        }
         if (!CanJoinNativeTextParagraph(candidate, getMarker, nativeDefaults, nativeFontMap)) {
             ReportUnsupportedJoin();
             return false;
@@ -89,6 +94,15 @@ public static partial class WordPdfConverterExtensions {
             collapseFlow.RetainSuppressedSpacingAfter((finalStyle.SpacingAfter?.ToPoints()));
         index = lastIndex;
         return true;
+    }
+
+    private static bool IsNativeParagraphWithoutVisibleContent(WordParagraph paragraph) {
+        OfficeXmlNode source = paragraph.Node();
+        return !IsSectionMarkOnly(source) && source.WChild("pPr").WChild("sectPr").IsNone &&
+            !source.HasDescendant(WordXml.M, "oMath") &&
+            // A field without a stored result still shows the value it computes.
+            source.ModelDescendants("fldSimple").All(field => field.ModelDescendants("r").Any()) &&
+            source.ModelDescendants("r").All(run => run.WChild("rPr") == run.Elements().LastOrDefault() || IsNativeHiddenRunContent(paragraph._document, run));
     }
 
     private static bool TryGetNativeParagraphJoinChain(IReadOnlyList<WordElement> elements, int index,

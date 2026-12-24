@@ -4,19 +4,20 @@ using OfficeIMO.Drawing;
 namespace OfficeIMO.Pdf;
 
 /// <summary>
-/// Installed fonts, embedded in the appearance itself, for the free text characters the standard Helvetica
-/// faces cannot show. Characters no installed font covers are left out and reported.
+/// Fonts, embedded in the appearance itself, for the free text and rich form field characters the standard Helvetica
+/// faces cannot show: the configured ones first, then installed ones. Characters none of them covers are left out and reported.
 /// </summary>
 internal sealed class PdfFreeTextFallbackFonts {
-    private const string Source = "free text annotation appearance";
+    private readonly string _source;
     private readonly string _sourceText;
     private readonly PdfEmbeddedFontFallbackSet? _fonts;
     private readonly Dictionary<(int Candidate, bool Bold, bool Italic, bool RegularFace), Face> _faces = new();
     private readonly Dictionary<(string Text, bool Bold, bool Italic), List<Piece>> _pieces = new();
     private readonly HashSet<string> _undrawn = new(StringComparer.Ordinal);
 
-    private PdfFreeTextFallbackFonts(string sourceText) {
+    private PdfFreeTextFallbackFonts(string sourceText, string source, IReadOnlyList<PdfEmbeddedFontFallbackCandidate> configured) {
         _sourceText = sourceText;
+        _source = source;
         var needed = new StringBuilder();
         // Complex scripts need their neighbours to choose a font that can shape them, so whole words are kept.
         foreach (string word in sourceText.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)) {
@@ -28,12 +29,26 @@ internal sealed class PdfFreeTextFallbackFonts {
             allowSystemFontEmbedding: true,
             requiredText: needed.ToString().TrimEnd(),
             keepDocumentFamily: true).EmbeddedFontFallbacksSnapshot;
+        if (configured.Count == 0) return;
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var candidates = new List<PdfEmbeddedFontFallbackCandidate>();
+        foreach (PdfEmbeddedFontFallbackCandidate candidate in configured) {
+            // Configured candidates may share a name and still cover different characters.
+            string name = candidate.FontName.Trim(), unique = name;
+            for (int suffix = 2; !names.Add(unique); suffix++) unique = name + " " + suffix.ToString(CultureInfo.InvariantCulture);
+            candidates.Add(unique == name ? candidate : candidate.WithRegisteredFamilyName(unique));
+        }
+        foreach (PdfEmbeddedFontFallbackCandidate installed in _fonts?.Candidates ?? Array.Empty<PdfEmbeddedFontFallbackCandidate>()) {
+            if (names.Add(installed.FontName.Trim())) candidates.Add(installed);
+        }
+        _fonts = new PdfEmbeddedFontFallbackSet(candidates);
     }
 
     /// <summary>Returns the fonts for <paramref name="runs"/>, or null when the standard faces show all of it.</summary>
-    internal static PdfFreeTextFallbackFonts? CreateIfNeeded(IReadOnlyList<PdfFreeTextRichTextRun> runs) =>
+    internal static PdfFreeTextFallbackFonts? CreateIfNeeded(IReadOnlyList<PdfFreeTextRichTextRun> runs,
+        string source = "free text annotation appearance", IReadOnlyList<PdfEmbeddedFontFallbackCandidate>? configured = null) =>
         runs.Any(static run => IsNeededFor(run.Text))
-            ? new PdfFreeTextFallbackFonts(string.Concat(runs.Select(static run => run.IsLineBreak ? "\n" : run.Text)))
+            ? new PdfFreeTextFallbackFonts(string.Concat(runs.Select(static run => run.IsLineBreak ? "\n" : run.Text)), source, configured ?? Array.Empty<PdfEmbeddedFontFallbackCandidate>())
             : null;
 
     internal static bool IsNeededFor(string text) {
@@ -46,11 +61,19 @@ internal sealed class PdfFreeTextFallbackFonts {
     /// <summary>The characters left out of the appearance because no installed font can show them.</summary>
     internal IReadOnlyList<PdfTextEncodingDiagnostic> CreateDiagnostics() {
         var diagnostics = new List<PdfTextEncodingDiagnostic>(_undrawn.Count);
+        if (_undrawn.Count == 0) return diagnostics;
+        // Lines are laid out again when they are reordered, so occurrences are counted in the text itself.
+        var occurrences = new Dictionary<string, int>(StringComparer.Ordinal);
+        foreach (string element in OfficeTextElements.Enumerate(_sourceText)) {
+            if (_undrawn.Contains(element)) occurrences[element] = occurrences.TryGetValue(element, out int count) ? count + 1 : 1;
+        }
         foreach (string text in _undrawn) {
             int scalar = char.IsHighSurrogate(text[0]) && text.Length > 1 && char.IsLowSurrogate(text[1]) ? char.ConvertToUtf32(text[0], text[1]) : text[0];
-            diagnostics.Add(new PdfTextEncodingDiagnostic(Source, Math.Max(0, _sourceText.IndexOf(text, StringComparison.Ordinal)),
+            diagnostics.Add(new PdfTextEncodingDiagnostic(_source, Math.Max(0, _sourceText.IndexOf(text, StringComparison.Ordinal)),
                 "U+" + scalar.ToString("X4", CultureInfo.InvariantCulture), text, isControlCharacter: false,
-                "the installed fonts", "It was left out of the appearance. Install a font that covers it."));
+                "the installed fonts", "It was left out of the appearance. Install a font that covers it.") {
+                OccurrenceCount = occurrences.TryGetValue(text, out int occurrenceCount) ? occurrenceCount : 1
+            });
         }
         diagnostics.Sort(static (left, right) => left.Index.CompareTo(right.Index));
         return diagnostics;
@@ -137,7 +160,7 @@ internal sealed class PdfFreeTextFallbackFonts {
             return false;
         }
 
-        PdfTextFallbackPlan plan = _fonts.PlanText(text, Source, PdfTextShapingMode.OpenTypeLigatures);
+        PdfTextFallbackPlan plan = _fonts.PlanText(text, _source, PdfTextShapingMode.OpenTypeLigatures);
         if (wholeOnly && (!plan.IsFullyCovered || plan.Segments.Count != 1)) return false;
         int cursor = 0;
         foreach (PdfTextFallbackSegment segment in plan.Segments) {

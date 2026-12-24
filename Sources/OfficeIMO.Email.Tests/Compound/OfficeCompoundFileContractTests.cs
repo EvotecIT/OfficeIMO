@@ -346,6 +346,35 @@ public sealed class OfficeCompoundFileContractTests {
         Assert.Contains("sector chain", error);
     }
 
+    [Fact]
+    public void ReaderRejectsStreamsThatNameTheSameSectors() {
+        byte[] compound = OfficeCompoundFileWriter.Write(Enumerable.Range(0, 20)
+            .Select(index => new OfficeCompoundStream("Stream" + index, new byte[5000])).ToArray());
+        Assert.True(OfficeCompoundFileReader.TryRead(compound, out OfficeCompoundFile? _, out string? valid), valid);
+        int directory = checked((int)(ReadUInt32(compound, 48) + 1) * 512);
+        int[] streams = Enumerable.Range(0, 21).Select(index => directory + index * 128)
+            .Where(entry => compound[entry + 66] == 2).ToArray();
+        Assert.Equal(20, streams.Length);
+        // Every stream now claims one long chain, without a byte being added to the file.
+        for (int index = 0; index < streams.Length; index++)
+            WriteUInt64(compound, streams[index] + 116, ReadUInt32(compound, streams[0] + 116) | (80_000UL << 32));
+
+        Assert.False(OfficeCompoundFileReader.TryRead(compound, out OfficeCompoundFile? file, out string? error));
+        Assert.Null(file);
+        Assert.Contains("share sectors", error);
+    }
+
+    [Fact]
+    public void ReaderBoundsTheTotalLengthOfDeepStoragePaths() {
+        string storage = string.Join("/", Enumerable.Range(0, 200).Select(index => "abcdefghijklmnopqrstuvwxy" + index));
+        byte[] compound = OfficeCompoundFileWriter.Write(Enumerable.Range(0, 14_000)
+            .Select(index => new OfficeCompoundStream(storage + "/s" + index, Array.Empty<byte>())).ToArray());
+
+        Assert.False(OfficeCompoundFileReader.TryRead(compound, out OfficeCompoundFile? file, out string? error));
+        Assert.Null(file);
+        Assert.Contains("directory paths", error);
+    }
+
     private static uint ReadUInt32(byte[] bytes, int offset) {
         return (uint)(bytes[offset] | (bytes[offset + 1] << 8) | (bytes[offset + 2] << 16) | (bytes[offset + 3] << 24));
     }

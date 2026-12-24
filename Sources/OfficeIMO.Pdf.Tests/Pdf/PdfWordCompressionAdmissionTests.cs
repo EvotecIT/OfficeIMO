@@ -173,6 +173,23 @@ public sealed class PdfWordCompressionAdmissionTests {
         return (narrow, wide, control);
     }
 
+    // The last word may lie in any number of runs, some of them empty, without changing where the line breaks.
+    [Theory]
+    [InlineData("gam|ma")]
+    [InlineData("ga|mm|a")]
+    [InlineData("ga||mma")]
+    public void FinalWordOfAnUnjustifiedParagraphIsAdmittedAcrossItsRuns(string word) {
+        List<List<Letter>> LastWord(string text, double width) {
+            PdfCreateOptions options = Options(width);
+            options.CompressLastJustifiedLine = true;
+            return Lines(PdfDocument.Create(options).Paragraph(p => p.AddRuns(("Alpha beta " + text).Split('|').Select(part => new PdfTextRun(part)).ToArray())).ToBytes(), "final-word");
+        }
+        double frame = Span(Assert.Single(LastWord("gamma", 300D))) - 1D;
+        Assert.Single(LastWord("gamma", frame));
+        Assert.Single(LastWord(word, frame));
+        Assert.Equal(2, LastWord("ga|mm a", frame - 4D).Count);
+    }
+
     private static byte[] Render(PdfTextRun[] runs, double width, bool native, PdfTextWhitespaceMode whitespace = PdfTextWhitespaceMode.Preserve,
         PdfJustificationMode mode = PdfJustificationMode.Words) =>
         PdfDocument.Create(Options(width)).Paragraph(p => p.AddRuns(runs), OfficeAlignment.Justify,

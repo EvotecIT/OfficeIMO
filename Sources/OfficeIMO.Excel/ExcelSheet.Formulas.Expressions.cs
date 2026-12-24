@@ -145,6 +145,7 @@ namespace OfficeIMO.Excel {
                 if (value.Number.HasValue || !value.HasValue) return true;
                 if (OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(value.Text, NumberStyles.Float, CultureInfo.InvariantCulture, out number)) return true;
                 string text = (value.Text ?? string.Empty).Trim();
+                if (TryParseValueFormattedNumber(text, out number)) return true;
                 return sheet != null && (sheet.TryParseValueCalendarText(text, out number) || TryParseValueTimeText(text, out number));
             }
 
@@ -198,7 +199,7 @@ namespace OfficeIMO.Excel {
                     case "-": value = Numeric(a - b); lastOperationWasAddition = true; break;
                     case "*": value = Numeric(a * b); break;
                     case "/": value = b == 0 ? FormulaArgumentValue.Error("#DIV/0!") : Numeric(a / b); break;
-                    case "^": value = Numeric(Math.Pow(a, b)); break;
+                    case "^": value = RaiseFormulaNumber(a, b); break;
                     default: return false;
                 }
                 lastLeft = a;

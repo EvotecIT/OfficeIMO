@@ -7,7 +7,11 @@ namespace OfficeIMO.Word.Pdf;
 public static partial class WordPdfConverterExtensions {
     private readonly record struct NativeCasedTextSegment(string Text, NativeResolvedTextStyle Style);
 
-    private static IEnumerable<NativeCasedTextSegment> GetNativeCasedTextSegments(string text, NativeResolvedTextStyle style) {
+    /// <summary>Splits text where its case or its characters' scripts change the font.</summary>
+    private static IEnumerable<NativeCasedTextSegment> GetNativeCasedTextSegments(string text, NativeResolvedTextStyle style) =>
+        GetNativeCaseSegments(text, style).SelectMany(SplitNativeScriptSegments);
+
+    private static IEnumerable<NativeCasedTextSegment> GetNativeCaseSegments(string text, NativeResolvedTextStyle style) {
         if (!style.SmallCaps || style.AllCaps || string.IsNullOrEmpty(text)) {
             yield return new NativeCasedTextSegment(style.AllCaps ? text.ToUpperInvariant() : text, style);
             yield break;
@@ -45,6 +49,11 @@ public static partial class WordPdfConverterExtensions {
         if (style.SmallCaps && !style.AllCaps)
             style = style with { FontSize = style.FontSize ?? style.EffectiveFontSize };
         foreach (NativeCasedTextSegment segment in GetNativeCasedTextSegments(text, style)) {
+            // A segment in another font does not pass that font on to the next one.
+            if (segment.Style.ScriptFonts != null) {
+                builder.RunDefaults.StandardFont = null;
+                builder.RunDefaults.FontFamily = null;
+            }
             ApplyNativeTextStyle(builder, segment.Style);
             if (hyperlink != null)
                 AddNativeHyperlinkRun(builder, segment.Text, hyperlink, tabStops, ref tabIndex, segment.Style, bookmarks);
