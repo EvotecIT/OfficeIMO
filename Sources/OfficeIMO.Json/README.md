@@ -39,6 +39,8 @@ var options = new JsonSchemaOptions {
 };
 ```
 
+A value that matches no schema in `anyOf` or `oneOf` is one finding. Set `JsonSchemaOptions.ReportAlternatives` to also list why each alternative failed; `SchemaPath` tells them apart, such as `/properties/port/anyOf/0/type`.
+
 References outside the schema resolve only through `JsonSchemaOptions.ReferenceResolver`; nothing is downloaded. [JSON Schema validation](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.json-schema-design.md) lists the keywords, formats and limits.
 
 ## Querying with JSONPath
