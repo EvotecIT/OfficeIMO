@@ -126,6 +126,9 @@ public class JsonDataParseTests {
         using System.Text.Json.JsonDocument reference = System.Text.Json.JsonDocument.Parse(json);
         Assert.Equal(value, reference.RootElement.GetString());
         Assert.Equal(value, JsonData.Parse(json).GetString());
+        // A preview is the start of the same text, with and without escapes.
+        Assert.Equal(json.Substring(0, 77) + "...", JsonData.CreateString(value).ToString(80));
+        Assert.Equal("\"" + new string('x', 76) + "...", JsonData.CreateString(new string('x', 10000)).ToString(80));
     }
 
     [Fact]

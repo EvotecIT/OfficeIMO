@@ -114,8 +114,9 @@ internal sealed class JsonTextBuilder : IDisposable {
 
     private bool AppendEscaped(string value) {
         Append('"');
-        int start = 0;
-        for (int i = 0; i < value.Length; i++) {
+        // A preview looks no further into a long text than it can show.
+        int start = 0, end = Math.Min(value.Length, Math.Max(0, _limit - Length) + 1);
+        for (int i = 0; i < end; i++) {
             char c = value[i];
             if (c >= ' ' && c != '"' && c != '\\') continue;
             if (!Append(value, start, i - start)) return false;
@@ -131,7 +132,7 @@ internal sealed class JsonTextBuilder : IDisposable {
                 default: Append("\\u" + ((int)c).ToString("x4", CultureInfo.InvariantCulture)); break;
             }
         }
-        return Append(value, start, value.Length - start) && Append('"');
+        return Append(value, start, end - start) && end == value.Length && Append('"');
     }
 
     /// <summary>Appends <paramref name="digits"/> × 10^-<paramref name="scale"/> without an exponent. Numbers have up to 18 digits.</summary>

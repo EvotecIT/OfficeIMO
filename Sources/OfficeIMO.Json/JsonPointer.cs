@@ -55,23 +55,27 @@ public static class JsonPointer {
             return null;
         }
         int count = 1;
+        bool escaped = false;
         for (int i = 1; i < pointer.Length; i++) {
-            if (pointer[i] == '/') count++;
+            char c = pointer[i];
+            if (c == '/') count++;
+            else if (c == '~') escaped = true;
         }
         var tokens = new string[count];
         int start = 1;
         for (int i = 0; i < count; i++) {
             int end = pointer.IndexOf('/', start);
             if (end < 0) end = pointer.Length;
-            string token = pointer.Substring(start, end - start);
+            string token = tokens[i] = pointer.Substring(start, end - start);
+            start = end + 1;
+            if (!escaped) continue;
             for (int mark = token.IndexOf('~'); mark >= 0; mark = token.IndexOf('~', mark + 1)) {
                 if (mark + 1 < token.Length && token[mark + 1] is '0' or '1') continue;
                 error = "'~' is followed by '0' or '1' in a JSON Pointer";
                 return null;
             }
             // Slashes first, so that ~01 becomes ~1.
-            tokens[i] = token.IndexOf('~') < 0 ? token : token.Replace("~1", "/").Replace("~0", "~");
-            start = end + 1;
+            tokens[i] = token.Replace("~1", "/").Replace("~0", "~");
         }
         return tokens;
     }

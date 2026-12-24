@@ -117,7 +117,9 @@ internal sealed class JsonDataParser {
 
     private JsonData FinishObject(int start, JsonDataLocation at) {
         int count = _propertyCount - start;
-        if (count <= JsonData.LinearLookupLimit) {
+        if (_rejectDuplicateNames) {
+            // Nothing to merge.
+        } else if (count <= JsonData.LinearLookupLimit) {
             count = JsonData.MergeRepeatedNames(_properties, start, count, ref _seen);
         } else {
             // Clearing a dictionary takes time in proportion to its size, so one that grew for a far larger object is not reused.
@@ -240,8 +242,9 @@ internal sealed class JsonDataParser {
     /// <summary>Gets the text at a position, reusing the string of an equal text read before when it is short.</summary>
     private string ReadShared(string?[]? shared, int maxLength, int start, int length) {
         if (shared is null || length > maxLength) return _text.Substring(start, length);
+        // A few characters tell most names apart; a clash only means that a text is not shared.
         int hash = length;
-        for (int i = start; i < start + length; i++) hash = unchecked(hash * 31 + _text[i]);
+        if (length > 0) hash = unchecked((((hash * 31 + _text[start]) * 31 + _text[start + length / 2]) * 31 + _text[start + (length - 1) * 3 / 4]) * 31 + _text[start + length - 1]);
         ref string? slot = ref shared[(hash ^ hash >> 15) & SharedSlots - 1];
         if (slot is null || slot.Length != length || !IsAt(slot, start)) slot = _text.Substring(start, length);
         return slot;
