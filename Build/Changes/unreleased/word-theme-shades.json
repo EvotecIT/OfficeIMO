@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 4703,
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.Word.Pdf"
+  ],
+  "description": "Darker and lighter variants of Word theme colors keep their hue and saturation, so headings in a darker accent color have the same color as in Word. This applies to text, borders and shading in every conversion and to colors refreshed by `ApplyTheme`."
+}
