@@ -79,6 +79,47 @@ public partial class Word {
         Assert.InRange(FitColumn(pdf, "i", "j") - 300D * 2D * i / (2D * i + w + line), -.3D, .3D);
     }
 
+    // Each row is 30 points high, whichever of its edges has a rule. The table adds the last rule once at its end.
+    [Theory]
+    [InlineData("", 0D)]
+    [InlineData("<w:top w:val=\"single\" w:sz=\"24\"/>", 0D)]
+    [InlineData("<w:bottom w:val=\"single\" w:sz=\"24\"/>", 3D)]
+    public void SaveAsPdf_ExactRowsKeepTheirHeightBesideThickRules(string borders, double added) {
+        string row = "<w:tr><w:trPr><w:trHeight w:val=\"600\" w:hRule=\"exact\"/></w:trPr>" +
+            GeometryCell(3000, "<w:tcBorders>" + borders + "</w:tcBorders>", GeometryLine("Row")) + "</w:tr>";
+        using PdfPigDocument pdf = RenderTextFlow(GeometryLine("Before") +
+            GeometryTable("", new[] { 3000 }, row + row + row).Replace("<w:p/>", GeometryLine("After")), "");
+        Assert.Equal(20D + 90D + added, TextFlowWord(pdf, "Before").Y - TextFlowWord(pdf, "After").Y, 1);
+    }
+
+    // Only the second cell has rules, and the text of the whole row starts below them.
+    [Fact]
+    public void SaveAsPdf_TextOfARowStartsBelowTheThickestRuleOfAnyOfItsCells() {
+        double Start(string borders) {
+            using PdfPigDocument pdf = RenderTextFlow(GeometryLine("Before") + GeometryTable("", new[] { 3000, 3000 }, "<w:tr>" +
+                GeometryCell(3000, "", GeometryLine("Plain")) + GeometryCell(3000, borders, GeometryLine("Ruled")) + "</w:tr>"), "");
+            Assert.Equal(TextFlowWord(pdf, "Plain").Y, TextFlowWord(pdf, "Ruled").Y, 1);
+            return TextFlowWord(pdf, "Before").Y - TextFlowWord(pdf, "Plain").Y;
+        }
+        Assert.Equal(6D, Start("<w:tcBorders><w:top w:val=\"single\" w:sz=\"48\"/></w:tcBorders>") - Start(""), 1);
+    }
+
+    // The second row has the table's rule of 3 points, although the cell above it asks for a thinner one or for none.
+    // A rule of its own replaces that one, in whole twips: 32 for 13 eighths of a point.
+    [Theory]
+    [InlineData("<w:bottom w:val=\"single\" w:sz=\"4\"/>", "", 3D)]
+    [InlineData("<w:bottom w:val=\"nil\"/>", "", 3D)]
+    [InlineData("", "<w:top w:val=\"single\" w:sz=\"4\"/>", .5D)]
+    [InlineData("", "<w:top w:val=\"nil\"/>", 0D)]
+    [InlineData("", "<w:top w:val=\"single\" w:sz=\"13\"/>", 1.6D)]
+    public void SaveAsPdf_RowKeepsRoomForItsOwnRuleWhateverTheCellAboveAsksFor(string above, string own, double rule) {
+        static string Borders(string borders) => (borders.Length == 0 ? "" : "<w:tcBorders>" + borders + "</w:tcBorders>") +
+            "<w:tcMar><w:top w:w=\"100\" w:type=\"dxa\"/><w:bottom w:w=\"100\" w:type=\"dxa\"/></w:tcMar>";
+        using PdfPigDocument pdf = RenderTextFlow(GeometryTable("<w:tblBorders><w:insideH w:val=\"single\" w:sz=\"24\"/></w:tblBorders>", new[] { 3000 },
+            "<w:tr>" + GeometryCell(3000, Borders(above), GeometryLine("Upper")) + "</w:tr><w:tr>" + GeometryCell(3000, Borders(own), GeometryLine("Lower")) + "</w:tr>"), "");
+        Assert.Equal(30D + rule, TextFlowWord(pdf, "Upper").Y - TextFlowWord(pdf, "Lower").Y, 1);
+    }
+
     private static string Words(int count) => string.Join(" ", Enumerable.Repeat("w", count));
 
     private static double FitColumn(PdfPigDocument pdf, string first, string second) {
