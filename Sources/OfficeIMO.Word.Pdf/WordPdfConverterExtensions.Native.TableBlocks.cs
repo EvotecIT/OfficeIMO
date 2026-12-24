@@ -174,7 +174,7 @@ namespace OfficeIMO.Word.Pdf {
                 }
                 if (supportsPositionedTables) {
                     style.Position = CreateNativeTablePosition(tablePosition,
-                        table.PropertiesNode().ChildVal("tblOverlap") != "never");
+                        table.PropertiesNode().ChildVal("tblOverlap") != "never", UsesModernNativeWordLayout(table.Document));
                     // tblpX is a placement coordinate, not a width reservation.
                     style.IndentStart = global::OfficeIMO.OfficeLength.Points(0);
                 }

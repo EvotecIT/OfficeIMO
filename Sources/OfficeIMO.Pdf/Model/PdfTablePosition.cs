@@ -69,6 +69,11 @@ public sealed class PdfTablePosition {
     /// </summary>
     internal bool StaysOnPage { get; init; }
     /// <summary>
+    /// Whether a page-anchored table too tall for its page moves up to end at the text area's bottom. Before Word 2013
+    /// layout, it keeps its place and runs to the page edge.
+    /// </summary>
+    internal bool SplitsAtTextBottom { get; init; } = true;
+    /// <summary>
     /// Page-relative left or right alignment places the table in the page margin against the
     /// text area, as Word does for frames, moving it inward only when it would leave the page.
     /// </summary>

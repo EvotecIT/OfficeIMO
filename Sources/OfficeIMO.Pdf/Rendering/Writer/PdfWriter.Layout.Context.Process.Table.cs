@@ -202,6 +202,12 @@ internal static partial class PdfWriter {
                 tableContentHeight = (captionLines == null ? 0D : captionHeight + style.CaptionSpacingAfter.ToPoints()) + GetTableRowsHeight(rowHeights, 0, rowHeights.Length, rowGapPx);
             }
             if (logicalTopBoundary && style.Position is { } verticalPosition) {
+                if (CoversEarlierParagraphs(verticalPosition, blockList, blockIndex, xOrigin, tableWidth, tableContentHeight)) {
+                    NewBlockFrame(forcePhysicalPage: true);
+                    flowYBeforeTable = y;
+                    pageBeforeTable = currentPage;
+                    tableFrameHasBodyContent = false;
+                }
                 y = PositionTableY(verticalPosition, Math.Min(maxContentHeight, tableContentHeight));
                 // Word keeps such a frame on the page, moving it up rather than past the edge.
                 if (unboundedFloat) y = Math.Max(y, Math.Min(tableContentHeight, currentOpts.PageHeight.ToPoints()));
@@ -707,8 +713,8 @@ internal static partial class PdfWriter {
                         if (startLine > 0)
                             continuationHeight += MeasureTableRowSegmentHeight(rowIndex, startLine, rowLineCounts[rowIndex] - startLine, suppressCellObjects: false) - rowHeights[rowIndex];
                         if (hasRepeatableHeader && rowIndex >= headerRowCount) continuationHeight += repeatHeaderHeight;
-                        // A page-anchored table that split at the text area goes on from the top of the next one.
-                        if (pageBounded || continuationPosition.VerticalAnchor != PdfTableAnchor.Page)
+                        // A page-anchored table that split goes on from the top of the next text area.
+                        if (pageBounded && continuationPosition.SplitsAtTextBottom || continuationPosition.VerticalAnchor != PdfTableAnchor.Page)
                             y = PositionTableY(continuationPosition, Math.Min(maxContentHeight, continuationHeight));
                     }
                     ClearPictures(rowIndex, startLine);

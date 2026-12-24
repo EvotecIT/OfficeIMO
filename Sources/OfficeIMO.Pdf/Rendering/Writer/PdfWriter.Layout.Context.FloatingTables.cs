@@ -168,7 +168,7 @@ internal static partial class PdfWriter {
         /// the text before it: rows that find no room below that text go to the next page. Returns false for a table that keeps its place.
         /// </summary>
         private bool LiftSplitPageTable(PdfTablePosition position, double[] rowHeights, double rowGap, double flowTop, double bodyBottom) {
-            if (position.VerticalAnchor != PdfTableAnchor.Page || position.VerticalAlignment != PdfTableVerticalAlignment.Top) return false;
+            if (!position.SplitsAtTextBottom || position.VerticalAnchor != PdfTableAnchor.Page || position.VerticalAlignment != PdfTableVerticalAlignment.Top) return false;
             double top = Math.Max(y, flowTop), bottom = y;
             int row = 0;
             for (; row < rowHeights.Length && bottom - rowHeights[row] >= Math.Max(0D, bodyBottom - (top - y)) - .001D; row++)
@@ -176,6 +176,26 @@ internal static partial class PdfWriter {
             if (row == 0 || row == rowHeights.Length) return false;
             y = Math.Max(y, Math.Min(top, y + bodyBottom - bottom));
             return true;
+        }
+
+        /// <summary>The narrowest room beside a page-anchored table where Word lets the text before it run.</summary>
+        private const double WordMinimumWidthBesideTable = 72D;
+
+        /// <summary>
+        /// Whether a table placed on the page covers paragraphs that already stand there and that would have no room left
+        /// below it. Word then takes the table to the next page together with the text it is anchored to.
+        /// </summary>
+        private bool CoversEarlierParagraphs(PdfTablePosition position, IList<IPdfBlock> blocks, int blockIndex, double left, double tableWidth, double height) {
+            if (isRunningContent || activeColumnFlow != null || !position.WrapsText || KeepsFloatOnPage(position) ||
+                position.VerticalAnchor == PdfTableAnchor.Flow) return false;
+            int previous = blockIndex - 1;
+            while (previous >= 0 && (IsNonVisualFlowMarker(blocks[previous]) || blocks[previous] is TableBlock { Style.Position: not null })) previous--;
+            if (previous < 0 || blocks[previous] is not (RichParagraphBlock or HeadingBlock or SpacerBlock { IsEmptyLine: true })) return false;
+            double frameLeft = currentOpts.MarginLeft.ToPoints(), frameTop = GetCurrentFramePageStartY();
+            if (left - frameLeft >= WordMinimumWidthBesideTable || frameLeft + width - left - tableWidth >= WordMinimumWidthBesideTable) return false;
+            double top = PositionTableY(position, height);
+            double covered = Math.Min(top, frameTop) - y;
+            return covered > .001D && top - height - covered < FootnoteBodyBottom - .001D;
         }
 
         private static bool KeepsFloatOnPage(PdfTablePosition position) =>

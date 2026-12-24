@@ -12,6 +12,20 @@ public sealed partial class WordPdfWordLayoutTests {
     private static double Below(Page page, string text) =>
         page.Height - Assert.Single(page.GetWords(), word => word.Text == text).Letters[0].StartBaseLine.Y;
 
+    // A floating table placed on the page covers the 400 points of text before it. Word pushes that text below the table when
+    // it fits there, and otherwise takes the table to the same place on the next page.
+    [Theory]
+    [InlineData(200D, 1)]
+    [InlineData(500D, 2)]
+    public void SaveAsPdf_PageAnchoredTableWithoutRoomForTheTextItCoversMovesToTheNextPage(double height, int page) {
+        string text = string.Concat(Enumerable.Range(1, 20).Select(line => Exact("T" + line, 20D)));
+        using PdfPigDocument pdf = Render(text + Table(523D, Row(Cell(523D, Exact("CELL", 20D)), height),
+            "<w:tblpPr w:vertAnchor=\"page\" w:horzAnchor=\"margin\" w:tblpY=\"2000\"/>") + Exact("ANCHOR", 20D));
+        Assert.Contains(pdf.GetPage(1).GetWords(), word => word.Text == "T20");
+        Assert.InRange(Below(pdf.GetPage(page), "CELL"), 105D, 125D);
+        Assert.Contains(pdf.GetPage(page).GetWords(), word => word.Text == "ANCHOR");
+    }
+
     // A heading is a paragraph: without "keep lines together" it splits at the page end, two lines on each side at least.
     [Fact]
     public void SaveAsPdf_HeadingWithoutKeepLinesSplitsBetweenPages() {
