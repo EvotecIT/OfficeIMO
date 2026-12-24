@@ -3,10 +3,11 @@ using System.Text.RegularExpressions;
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfRedactionPlanner {
-    private static PdfRedactionPlan SearchMatchedGlyphs(byte[] pdf, PdfReadDocument readDocument,
+    private static PdfRedactionPlan SearchMatchedGlyphs(byte[] pdf, PdfRedactionSearchReading reading,
         PdfRedactionSearchOptions search, Regex[] expressions, PdfTextLayoutOptions? layoutOptions, PdfLoadOptions? readOptions) {
+        PdfReadDocument readDocument = reading.Document;
         var budget = new PdfRedactionSearchWorkBudget("matched-glyph search planning");
-        IReadOnlyList<PdfRedactionArea> textAreas = PdfTextEditor.FindRedactionAreas(pdf, search, expressions, readOptions, budget,
+        IReadOnlyList<PdfRedactionArea> textAreas = PdfTextEditor.FindRedactionAreas(pdf, reading, search, expressions, readOptions, budget,
             out IReadOnlyList<PdfDiagnosticFinding> selectionFindings);
         var areas = new List<PdfRedactionArea>();
         var keys = new HashSet<string>(StringComparer.Ordinal);
@@ -17,6 +18,7 @@ internal static partial class PdfRedactionPlanner {
         if (search.FormFieldNames.Count > 0) {
             var fields = new HashSet<string>(search.FormFieldNames, StringComparer.Ordinal);
             PdfDocumentReadResult logical = PdfDocumentReadResult.From(readDocument, layoutOptions, search.CancellationToken);
+            reading.Logical = logical;
             foreach (PdfLogicalFormWidget widget in logical.FormWidgets) {
                 search.CancellationToken.ThrowIfCancellationRequested();
                 if (search.SearchedPages.Count > 0 && !search.SearchedPages.Contains(widget.PageNumber)) continue;
@@ -31,7 +33,7 @@ internal static partial class PdfRedactionPlanner {
                 Array.Empty<PdfRedactionMatch>(), findings, DescribeCriteria(search), PdfRedactionPlan.ComputeSourceSha256(pdf),
                 PdfRedactionPlan.CapturePageIdentities(readDocument, areas), searchMatchCase: search.MatchCase, searchRegexOptions: search.RegexOptions, searchRegexTimeout: search.RegexTimeout, searchPageNumbers: search.SearchedPages.ToArray(), entitySearch: search.EntitySearch);
         }
-        PdfRedactionPlan planned = Plan(pdf, areas, layoutOptions, readOptions, search.CancellationToken);
+        PdfRedactionPlan planned = PlanSearched(pdf, areas, layoutOptions, readOptions, reading, search.CancellationToken);
         search.CancellationToken.ThrowIfCancellationRequested();
         return new PdfRedactionPlan(planned.Preflight, planned.Areas, planned.Matches,
             planned.Findings.Concat(selectionFindings).ToArray(), DescribeCriteria(search), planned.SourceSha256,
