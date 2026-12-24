@@ -196,13 +196,14 @@ internal static partial class PdfWriter {
 
     // The last position in a word made of several runs where Word may end the line after a hyphen or dash that still
     // fits: a position in the token, or beyond its length when the break is in one of the following runs. 0 without one.
-    private static int FindDashBreakAcrossRuns(string token, double tokenWidth, IReadOnlyList<RichSeg>? parts, double available,
+    private static (int Consumed, double Width) FindDashBreakAcrossRuns(string token, double tokenWidth, IReadOnlyList<RichSeg>? parts, double available,
         string precedingText, Func<string, double> measureToken, PdfCreateOptions? options, System.Threading.CancellationToken cancellationToken) {
-        if (parts == null || available <= 0D) return 0;
+        if (parts == null || available <= 0D) return (0, 0D);
         string word = token + string.Concat(parts.Select(part => part.Text));
         // A word this long has no line of its own; its pieces are placed one by one.
-        if (word.Length > 4096) return 0;
+        if (word.Length > 4096) return (0, 0D);
         int found = 0;
+        double foundWidth = 0D;
         foreach (int position in GetLineEndBreakPositions(word, precedingText, dashBreaksOnly: true, options?.BreaksBetweenIdeographs == true, cancellationToken).Keys) {
             if (position <= 0 || position >= word.Length) continue;
             double width = position < token.Length ? measureToken(word.Substring(0, position)) : tokenWidth;
@@ -216,8 +217,25 @@ internal static partial class PdfWriter {
             }
             if (width > available) break;
             found = position;
+            foundWidth = width;
         }
-        return found;
+        return (found, foundWidth);
+    }
+
+    // Whether a line can end after a space of the token that does not separate words here, such as an en space.
+    private static bool BreaksAfterInnerSpace(string token, System.Threading.CancellationToken cancellationToken) =>
+        OfficeTextLineBreaks.GetBreakPositions(token, allowCjkBreaks: false, cancellationToken)
+            .Any(position => position > 0 && position < token.Length && (char.IsWhiteSpace(token[position - 1]) || token[position - 1] == '\u200B'));
+
+    // Whether a word that earlier runs began can end a line right before the token.
+    private static bool StartsAtLineEndBreak(string precedingText, string token, PdfCreateOptions? options, System.Threading.CancellationToken cancellationToken) {
+        if (precedingText.Length == 0 || token.Length == 0) return false;
+        bool ideographicBreaks = options?.BreaksBetweenIdeographs == true;
+        char last = precedingText[precedingText.Length - 1];
+        // Only the text around the boundary decides, so a long run is not scanned again.
+        if (!IsLineEndDash(last) && !(ideographicBreaks && (IsEastAsianText(last) || IsEastAsianText(token[0])))) return false;
+        string following = token.Length > 64 ? token.Substring(0, 64) : token;
+        return GetLineEndBreakPositions(precedingText + following, "", dashBreaksOnly: true, ideographicBreaks, cancellationToken).ContainsKey(precedingText.Length);
     }
 
     // The end of the line's last word that belongs to earlier runs, when the next token continues it.

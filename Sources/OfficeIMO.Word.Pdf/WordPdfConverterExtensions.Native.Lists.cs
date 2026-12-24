@@ -165,6 +165,9 @@ namespace OfficeIMO.Word.Pdf {
                 return false;
             }
 
+            // List blocks have no tab stops of their own; text with tabs is laid out as a paragraph.
+            if (content.IndexOf('\t') >= 0) return false;
+
             bool itemOrdered = info.Value.Ordered;
             string displayMarker = itemOrdered
                 ? marker.Marker

@@ -13,6 +13,20 @@ internal static partial class PdfWriter {
         return (start, end);
     }
 
+    /// <summary>
+    /// Word does not end a line at an ordinary space that follows a no-break space, so the word goes on past it to
+    /// <paramref name="separator"/>'s next one.
+    /// </summary>
+    private static int SkipSpacesAfterNoBreakSpace(string text, int separator) {
+        while (separator > 0 && text[separator] == ' ' && text[separator - 1] == '\u00A0') {
+            int next = separator + 1;
+            while (next < text.Length && text[next] == ' ') next++;
+            if (next == text.Length || text[next] is '\t' or '\n') return separator;
+            separator = text.IndexOfAny(TokenSplitChars, next);
+        }
+        return separator;
+    }
+
     private static bool IsWhiteSpaceFrom(string text, int start) {
         for (int index = start; index < text.Length; index++)
             if (!char.IsWhiteSpace(text[index])) return false;
@@ -32,18 +46,17 @@ internal static partial class PdfWriter {
     private static bool PreferWordExpansionBreak(IReadOnlyList<RichSeg> preceding,
         double candidateCapacity, double precedingNaturalWidth, double candidateNaturalWidth,
         double availableWidth) {
-        double expansion = availableWidth - precedingNaturalWidth;
-        double compression = candidateNaturalWidth - availableWidth;
-        if (!IsFiniteWordBreakMetric(expansion) || !IsFiniteWordBreakMetric(compression) ||
-            compression <= 0D || !preceding.Any(segment => segment.Text.Length > 0))
-            return false;
-        // A line that is full, or already compressed, takes no further word.
-        if (expansion <= 0D) return true;
-
+        if (!preceding.Any(segment => segment.Text.Length > 0)) return false;
         double preferred = 0D;
         for (int index = WordCompressionStart(preceding); index < preceding.Count; index++)
             preferred += WordPreferredExpansionCapacity(preceding[index]);
-        double capacity = candidateCapacity;
+        return PreferExpansion(availableWidth - precedingNaturalWidth, preferred, candidateNaturalWidth - availableWidth, candidateCapacity);
+    }
+
+    private static bool PreferExpansion(double expansion, double preferred, double compression, double capacity) {
+        if (!IsFiniteWordBreakMetric(expansion) || !IsFiniteWordBreakMetric(compression) || compression <= 0D) return false;
+        // A line that is full, or already compressed, takes no further word.
+        if (expansion <= 0D) return true;
         if (!IsFiniteWordBreakMetric(preferred) || !IsFiniteWordBreakMetric(capacity) ||
             preferred <= 0D || capacity <= 0D) return false;
 

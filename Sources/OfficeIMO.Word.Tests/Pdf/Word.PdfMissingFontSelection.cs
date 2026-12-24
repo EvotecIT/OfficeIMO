@@ -19,6 +19,7 @@ public sealed class WordPdfMissingFontSelectionTests {
     [InlineData("02020603050405020304", "roman", "Times New Roman", "CC")]
     [InlineData("020B0504020202020204", "swiss", "Calibri", "4D")]
     [InlineData("00000000000000000000", "auto", "Calibri")]
+    [InlineData("00000700000000000000", "auto", "Arial", "B2")]
     [InlineData(null, null, "Cambria")]
     // Some programs repeat the name as its own alternate, which names no other font.
     [InlineData("020B0503030403020204", "swiss", "Segoe UI", "00", Missing)]

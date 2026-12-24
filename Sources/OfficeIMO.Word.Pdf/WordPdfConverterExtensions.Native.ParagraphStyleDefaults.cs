@@ -300,6 +300,11 @@ namespace OfficeIMO.Word.Pdf {
         private static NativeCharacterStyleDefaults GetNativeCharacterStyleDefaults(WordDocument? document, OfficeXmlNode runProperties) {
             string? styleId = runProperties.WChild("rStyle").WVal();
             NativeStyleLookupCache? cache = GetNativeStyleLookupCache(document);
+            if (cache != null && !string.IsNullOrWhiteSpace(styleId) && styleId == cache.HyperlinkStyleId &&
+                IsNativeTableOfContentsLinkRun(document!, cache, runProperties)) {
+                return NativeCharacterStyleDefaults.Empty;
+            }
+
             if (cache != null && !string.IsNullOrWhiteSpace(styleId) && cache.CharacterDefaults.TryGetValue(styleId!, out NativeCharacterStyleDefaults cachedDefaults)) {
                 return cachedDefaults;
             }

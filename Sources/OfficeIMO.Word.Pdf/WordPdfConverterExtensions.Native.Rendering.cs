@@ -270,7 +270,7 @@ namespace OfficeIMO.Word.Pdf {
             renderedFlowObject |= RenderNativeParagraphImages(pdf, paragraph, runs, objectAlign, options, style, groupedImageCount, objectSpacing, inlineImages,
                 nativeDefaults.RunningContentSection, runningStory);
             needsAnchorLine = style.AnchoredCanvas != null && inlineImages.Count == 0 &&
-                !runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && (!string.IsNullOrWhiteSpace(run.Text) || run.Text.Contains('\n'))) &&
+                !runs.Any(run => IsNativeRenderableTextRun(run, paragraph) && (!string.IsNullOrWhiteSpace(run.Text) || run.Text.IndexOfAny(new[] { '\n', '\t' }) >= 0)) &&
                 string.IsNullOrWhiteSpace(renderContent) && marker == null && paragraphFootnoteNumbers.Count == 0;
             RenderNativeRunCharts(pdf, runChartDrawings, objectAlign,
                 objectOnly ? 0D : 2D, 0D, objectSpacing);
@@ -830,6 +830,10 @@ namespace OfficeIMO.Word.Pdf {
             double? inlineMarkerColumnWidth = null,
             bool projectedContentOnly = false,
             IReadOnlyDictionary<OfficeXmlNode, PdfCore.PdfTextRun>? inlineImages = null) {
+            // The paragraph's own setting gives its direction, never its text. Left-to-right text alone needs none.
+            bool rightToLeft = IsNativeBiDiParagraph(paragraph);
+            if (rightToLeft || OfficeUnicodeBidi.ContainsRightToLeft(content) || runs.Any(run => OfficeUnicodeBidi.ContainsRightToLeft(run.Text)))
+                builder.BaseDirection = rightToLeft ? OfficeTextDirection.RightToLeft : OfficeTextDirection.LeftToRight;
             if (needsAnchorLine) {
                 // An image-only paragraph still participates in pagination and decoration. Its line is the mark's, as
                 // for an empty paragraph: a run that holds only a floating object does not size it.
@@ -1378,8 +1382,8 @@ namespace OfficeIMO.Word.Pdf {
                 ApplySpacingBeforeAtTop = false
             };
             // A heading's paragraph indent narrows its text frame, so it lines up with indented body text.
-            style.LeftIndent = Math.Max(0D, paragraphStyle.IndentStart.ToPoints() + Math.Min(paragraphStyle.FirstLineIndent.ToPoints(), 0D));
-            style.RightIndent = Math.Max(0D, paragraphStyle.IndentEnd.ToPoints());
+            style.LeftIndent = paragraphStyle.IndentStart.ToPoints() + Math.Min(paragraphStyle.FirstLineIndent.ToPoints(), 0D);
+            style.RightIndent = paragraphStyle.IndentEnd.ToPoints();
             style.DefaultTabStopWidth = paragraphStyle.DefaultTabStopWidth?.ToPoints();
             foreach (PdfCore.PdfTabStop stop in ResolveNativeParagraphTabStops(paragraph, style.LeftIndent, 0D, style.RightIndent))
                 style.AddTabStop(stop);

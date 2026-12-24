@@ -18,6 +18,8 @@ namespace OfficeIMO.Word.Pdf {
             internal Dictionary<string, NativeCharacterStyleDefaults> CharacterDefaults { get; } = new(StringComparer.Ordinal);
             internal string? DefaultParagraphStyleId { get; }
             internal string? DefaultTableStyleId { get; }
+            internal string? HyperlinkStyleId { get; }
+            internal HashSet<OfficeXmlNode>? TableOfContentsLinks { get; set; }
             internal bool DefinesNormalTable => DefaultTableStyleId != null || TableStyles.ContainsKey("TableNormal");
             private int _indexedStyleCount;
             private int _cachedStyleReferenceCount;
@@ -46,6 +48,8 @@ namespace OfficeIMO.Word.Pdf {
                     } else if (IsNativeStyleType(style, "character") && !CharacterStyles.ContainsKey(styleId!)) {
                         RecordIndexedStyle();
                         CharacterStyles.Add(styleId!, style);
+                        if (HyperlinkStyleId == null && string.Equals(style.Name, "Hyperlink", StringComparison.OrdinalIgnoreCase))
+                            HyperlinkStyleId = styleId;
                     } else if (string.Equals(style.Type, "table", StringComparison.Ordinal) && !TableStyles.ContainsKey(styleId!)) {
                         RecordIndexedStyle();
                         TableStyles.Add(styleId!, style);

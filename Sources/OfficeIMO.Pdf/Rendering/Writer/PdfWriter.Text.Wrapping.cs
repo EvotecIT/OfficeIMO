@@ -12,11 +12,12 @@ internal static partial class PdfWriter {
             return null;
         }
 
-        return tabStops
-            .Where(tabStop => tabStop.Alignment != PdfTabAlignment.Bar)
+        PdfTabStop[] stops = tabStops
+            .Where(tabStop => tabStop.Alignment != PdfTabAlignment.Bar && !tabStop.IsDefaultStopOrigin)
             .Select(tabStop => tabStop.ResolveFramePosition(frameWidth))
             .OrderBy(tabStop => tabStop.Position)
             .ToArray();
+        return stops.Length == 0 ? null : stops;
     }
 
     private static (System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>> Lines, System.Collections.Generic.List<double> LineHeights) WrapRichRunsCore(System.Collections.Generic.IEnumerable<PdfTextRun> runs, double maxWidthPts, double fontSize, PdfStandardFont baseFont, double lineHeight, double? firstLineWidthPts, double tabStopWidth, PdfCreateOptions? options, System.Collections.Generic.IReadOnlyList<PdfTabStop>? tabStops = null, System.Threading.CancellationToken cancellationToken = default) {
@@ -52,6 +53,9 @@ internal static partial class PdfWriter {
         var wordContinuations = MeasureRichWordContinuations(effectiveRuns, baseFont, fontSize, options);
         PdfTabStop[]? explicitTabStops = NormalizeExplicitTabStops(tabStops, maxWidthPts);
         PdfTabStop[]? barTabStops = SnapshotBarTabStops(tabStops, maxWidthPts);
+        // Without East Asian line breaking an imported line treats ideographs as the letters of a word.
+        bool breaksIdeographsAsLetters = options is { UseFontUnitTextLayout: true, BreaksBetweenIdeographs: false };
+        double? defaultTabOrigin = tabStops?.FirstOrDefault(stop => stop.IsDefaultStopOrigin)?.Position.ToPoints();
         // A field selected at a left stop can wrap and select an earlier non-left stop.
         bool mayReselectNonLeftTabStop = explicitTabStops?.Any(stop => AlignsCompleteTabField(stop.Alignment)) == true;
         var lines = new System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>> { new RichLine() };
@@ -278,7 +282,8 @@ internal static partial class PdfWriter {
                     alignment, tabStopWidth, followingText, measuredFont, measuredSize, measuredBaseline,
                     options, CurrentMaxWidth(), stop, CurrentLineOriginOffset(), measuredNamedFont,
                     measuredFeatures, measuredScaling, measuredTracking,
-                    decimalAnchorWidthOverride: ResolveRichDecimalTabAnchor(field, alignment, stop, options, followingSpaces));
+                    decimalAnchorWidthOverride: ResolveRichDecimalTabAnchor(field, alignment, stop, options, followingSpaces),
+                    defaultTabCursor: DefaultTabCursor());
                 tab = CreatePreservedTabFragment(tab, advance, stop, alignment, leader);
             }
             void RestoreGeometryHeight() => currentLineHeight = Math.Max(
@@ -341,6 +346,34 @@ internal static partial class PdfWriter {
         // The spaces of a justified line shrink for part of a word as they do for a whole one.
         double HyphenationCompression(RichSeg? probe) => currentRunHyphenation == null || !compressWordSpaces ? 0D
             : LineCompression(probe == null ? MeasureWordCompressionCapacity(lines[lines.Count - 1]) : CompressionCandidateCapacity(probe, null));
+
+        // The part of a word up to its own hyphen or dash is weighed like a whole word: the spaces of a justified line shrink
+        // to take it unless ending the line one break earlier stretches them less.
+        double DashBreakCompression(RichSeg? probe, double available, Func<double, (int Consumed, double Width)> findBreak) {
+            if (currentRunHyphenation != null) return HyphenationCompression(probe);
+            if (!compressWordSpaces || !preserveWhitespace || probe == null || available <= 0D || wordJustificationMode != PdfJustificationMode.Words) return 0D;
+            double capacity = CompressionCandidateCapacity(probe, null), compression = LineCompression(capacity);
+            if (compression <= 0D) return 0D;
+            (int naturalBreak, double naturalWidth) = findBreak(available);
+            (int compressedBreak, double compressedWidth) = findBreak(available + compression);
+            if (compressedBreak <= naturalBreak) return 0D;
+            if (lineLayout != null || fixedCompression > 0D) return compression;
+            List<RichSeg> line = lines[lines.Count - 1];
+            double space = 0D;
+            double preferred = line.Skip(WordCompressionStart(line)).Sum(WordPreferredExpansionCapacity);
+            if (naturalBreak > 0) {
+                if (pendingLeadingSeparator && pendingLeadingIsOrdinarySpace && !pendingLeadingIsTab) preferred += pendingLeadingAdvance / 2D;
+            } else {
+                // Ending the line at the space before the word leaves that space out of it.
+                if (pendingLeadingSeparator) space = pendingLeadingAdvance;
+                for (int index = line.Count - 1; index >= 0 && line[index] is { Text.Length: 0, InlineElement: null, LeadingSpace: true, LeadingIsTab: false } trailing; index--) {
+                    space += trailing.LeadingAdvance;
+                    preferred -= WordPreferredExpansionCapacity(trailing);
+                }
+            }
+            return line.Any(segment => segment.Text.Length > 0) && PreferExpansion(available - naturalWidth + space, preferred,
+                compressedWidth - available, capacity) ? 0D : compression;
+        }
 
         void RetainRunHyphenation() {
             if (currentRunHyphenation == null) return;
@@ -481,6 +514,8 @@ internal static partial class PdfWriter {
                     stop.Position.ToPoints() - CurrentLineOriginOffset() - end <= stop.LineEndAllowance + RichTextWidthTolerance)) != true;
         }
 
+        double? DefaultTabCursor() => defaultTabOrigin.HasValue ? CurrentLineOriginOffset() + lineWidth - defaultTabOrigin.Value : null;
+
         PdfTabStop? ResolveNextExplicitTabStop() {
             PdfTabStop? stop = TakeNextParagraphTabStop(explicitTabStops, CurrentLineOriginOffset() + lineWidth, ref nextExplicitTabStopIndex);
             if (stop is { Alignment: PdfTabAlignment.Right, LineEndAllowance: > 0D } && tabPastLineEndLine != lines.Count - 1) {
@@ -509,7 +544,7 @@ internal static partial class PdfWriter {
             pendingTabSourceLine = lines.Count - 1;
             double selectedWidth = field != null && AlignsCompleteTabField(pendingLeadingTabAlignment)
                 ? field.Width : followingTextWidth;
-            pendingLeadingAdvance = CalculateTabAdvance(lineWidth, selectedWidth, spaceW, pendingLeadingTabAlignment, tabStopWidth, followingText, followingFont, followingFontSize, followingBaseline, options, CurrentMaxWidth(), pendingLeadingTabStop, CurrentLineOriginOffset(), currentRunNamedFont, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing, decimalAnchorWidthOverride: ResolveRichDecimalTabAnchor(field, pendingLeadingTabAlignment, pendingLeadingTabStop, options));
+            pendingLeadingAdvance = CalculateTabAdvance(lineWidth, selectedWidth, spaceW, pendingLeadingTabAlignment, tabStopWidth, followingText, followingFont, followingFontSize, followingBaseline, options, CurrentMaxWidth(), pendingLeadingTabStop, CurrentLineOriginOffset(), currentRunNamedFont, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing, decimalAnchorWidthOverride: ResolveRichDecimalTabAnchor(field, pendingLeadingTabAlignment, pendingLeadingTabStop, options), defaultTabCursor: DefaultTabCursor());
         }
 
         void ResetPendingLeading() {
@@ -609,8 +644,15 @@ internal static partial class PdfWriter {
                 : null;
 
         void SetPendingSeparator(bool hadTab, double spaceW, PdfTabAlignment tabAlignment, PdfTabLeaderStyle tabLeader) {
-            if (hadTab && (pendingLeadingIsTab || pendingTabSourceStyle?.LeadingIsTab == true)) CommitPendingTab();
-            if (hadTab && StartsPastLineEnd()) StartNewLine();
+            if (hadTab) {
+                // Spaces before a tab are part of the line, also when they run past its end.
+                if (preserveWhitespace && pendingSpaceFragments.Count > 0 && pendingLeadingAdvance > 0D &&
+                    (options is { UseFontUnitTextLayout: true } || !pendingSpaceFragments[0].Style.LeadingIsTab)) {
+                    AppendRetainedSpaceFragments(ref pendingLeadingAdvance);
+                    ResetPendingLeading();
+                } else if (pendingLeadingIsTab || pendingTabSourceStyle?.LeadingIsTab == true) CommitPendingTab();
+                if (StartsPastLineEnd()) StartNewLine();
+            }
             oversizedWordContinuation = false;
             pendingLeadingSeparator = true;
             pendingLeadingIsOrdinarySpace = !hadTab;
@@ -655,7 +697,7 @@ internal static partial class PdfWriter {
             pendingLeadingTabAlignment = explicitTabStop?.Alignment ?? tabAlignment;
             pendingLeadingTabLeader = explicitTabStop?.Leader ?? tabLeader;
             pendingLeadingTabStop = explicitTabStop;
-            pendingLeadingAdvance = CalculateTabAdvance(lineWidth, 0D, spaceW, pendingLeadingTabAlignment, tabStopWidth, options: options, maxWidth: CurrentMaxWidth(), explicitTabStop: pendingLeadingTabStop, lineOriginOffset: CurrentLineOriginOffset(), followingNamedFont: currentRunNamedFont, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing);
+            pendingLeadingAdvance = CalculateTabAdvance(lineWidth, 0D, spaceW, pendingLeadingTabAlignment, tabStopWidth, options: options, maxWidth: CurrentMaxWidth(), explicitTabStop: pendingLeadingTabStop, lineOriginOffset: CurrentLineOriginOffset(), followingNamedFont: currentRunNamedFont, featureSettings: currentRunFeatureSettings, horizontalTextScaling: currentRunHorizontalTextScaling, characterSpacing: currentRunCharacterSpacing, defaultTabCursor: DefaultTabCursor());
             pendingLeadingUnderlineStyle = OfficeIMO.OfficeTextDecorationStyle.None;
             pendingLeadingStrikethroughStyle = OfficeIMO.OfficeTextDecorationStyle.None;
             pendingLeadingDecorationFontSize = currentRunDecorationFontSize;
@@ -687,7 +729,8 @@ internal static partial class PdfWriter {
                 tab.LeadingTabAlignment, tabStopWidth, new string(' ', pendingLeadingSpaceCount) + followingText,
                 font, size, baseline, options, CurrentMaxWidth(), tab.LeadingTabStop, CurrentLineOriginOffset(),
                 currentRunNamedFont, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing,
-                decimalAnchorWidthOverride: ResolveRichDecimalTabAnchor(field, tab.LeadingTabAlignment, tab.LeadingTabStop, options, spaces));
+                decimalAnchorWidthOverride: ResolveRichDecimalTabAnchor(field, tab.LeadingTabAlignment, tab.LeadingTabStop, options, spaces),
+                defaultTabCursor: DefaultTabCursor());
             tab = PrepareRetainedTabFrame(tab.WithLeadingAdvance(advance), selectedWidth, spaceWidth,
                 new string(' ', pendingLeadingSpaceCount) + followingText, font, size, baseline, field, spaces,
                 clipToCurrentFrame: fragment != null, followingContentHeight: followingContentHeight);
@@ -787,7 +830,7 @@ internal static partial class PdfWriter {
                 // A tab after a picture that no stop on the line can take moves to the next line with the paragraph mark.
                 if (pendingLeadingIsTab && lines[lines.Count - 1].Any(segment => segment.InlineElement is PdfInlineImage) &&
                     (pendingLeadingTabStop is { } stop ? stop.Position.ToPoints() - CurrentLineOriginOffset()
-                        : (Math.Floor(lineWidth / tabStopWidth) + 1D) * tabStopWidth) > CurrentMaxWidth() + RichTextWidthTolerance) {
+                        : lineWidth + CalculateDefaultTabAdvance(lineWidth, 0D, tabStopWidth, DefaultTabCursor())) > CurrentMaxWidth() + RichTextWidthTolerance) {
                     StartNewLine();
                     ResetPendingLeading();
                     currentRunContributesDescent = true;
@@ -954,6 +997,7 @@ internal static partial class PdfWriter {
                 string wordStart = resumedWordStart;
                 resumedWordStart = string.Empty;
                 int nextWs = text.IndexOfAny(TokenSplitChars, idx);
+                if (whitespaceMode == PdfTextWhitespaceMode.Preserve) nextWs = SkipSpacesAfterNoBreakSpace(text, nextWs);
                 bool hadNewline = false;
                 string token;
                 if (nextWs == -1) { token = text.Substring(idx); idx = text.Length; } else {
@@ -965,6 +1009,12 @@ internal static partial class PdfWriter {
                 double tokenW = MeasureRichText(token, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
                 var continuation = nextWs < 0 && runIndex + 1 < effectiveRuns.Count ? wordContinuations[runIndex + 1] : default;
                 // Only kerning and word-space compression read the probe; boundaries need kern on both sides.
+                // Text of a later run after a place where a word wider than the line can break, such as a hyphen or an
+                // ideograph, is weighed as a word of its own.
+                bool startsWordPart = preserveWhitespace && oversizedWordContinuation && !pendingLeadingSeparator && token.Length > 0 &&
+                    StartsAtLineEndBreak(GetUnfinishedWord(lines[lines.Count - 1]), token, options, cancellationToken);
+                if (startsWordPart) oversizedWordContinuation = false;
+                startsWordPart |= pendingLeadingSeparator;
                 RichSeg? tokenProbe = compressWordSpaces || continuation.HasKerning ||
                     run.FeatureSettings.TryGetValue("kern", out int tokenKern) && tokenKern > 0
                         ? CreateRunKerningProbe(token, run, baseFont, fontSize, options) : null;
@@ -1065,6 +1115,8 @@ internal static partial class PdfWriter {
                         AppendRetainedSpaceFragments(ref advance, clipped: true);
                         RegisterLineHeight(runLineBoxSize);
                         pendingLeadingAdvance -= sourceAdvance;
+                        // Spaces that run past the end of the line leave no room for the next word, however far the kept ones could give way.
+                        if (compressWordSpaces && !preformattedWhitespace && pendingLeadingAdvance > 0.001D) preferEarlierWordBreak = true;
                         if (!preformattedWhitespace) break;
                     }
                     ResetPendingLeading();
@@ -1078,7 +1130,7 @@ internal static partial class PdfWriter {
                 // hyphen/CJK chunk can use the narrower continuation frame.
                 // Imported text without East Asian line breaks moves the word to the next line instead.
                 if (!completeWordFits && lastLine.Count > 0 && pendingLeadingAdvance == 0D &&
-                    !(options?.UseFontUnitTextLayout == true && !options.BreaksBetweenIdeographs && token.Any(IsEastAsianText)) && lineWidth + tokenW > currentMaxWidth &&
+                    !(breaksIdeographsAsLetters && token.Any(IsEastAsianText)) && lineWidth + tokenW > currentMaxWidth &&
                     lastLine[lastLine.Count - 1].InlineElement is PdfInlineBox { IsTextSpacer: true } &&
                     TryAppendMultilingualLongToken(token, bold, italic, underline, strike, underlineStyle, strikethroughStyle,
                         color, backgroundColor, uri, destinationName, contents, fontForRun, runFontSize, baseline,
@@ -1178,7 +1230,7 @@ internal static partial class PdfWriter {
                         continue;
                     }
 
-                    if (TryAppendMultilingualLongToken(token, bold, italic, underline, strike, underlineStyle, strikethroughStyle, color, backgroundColor, uri, destinationName, contents, fontForRun, runFontSize, baseline)) {
+                    if (!(breaksIdeographsAsLetters && token.Any(IsEastAsianText)) && TryAppendMultilingualLongToken(token, bold, italic, underline, strike, underlineStyle, strikethroughStyle, color, backgroundColor, uri, destinationName, contents, fontForRun, runFontSize, baseline)) {
                         if (hadNewline) {
                         oversizedWordContinuation = false;
                             MarkCurrentLineHardBreak(CreateRichLineBreakSegment(run, fontForRun, runFontSize, currentRunNamedFont));
@@ -1282,33 +1334,40 @@ internal static partial class PdfWriter {
                 }
                 // Formatting boundaries do not introduce a word-break opportunity.
                 // Reserve the rest of a word spanning runs when it fits a fresh line.
-                double wrappingWidth = completeWordFits || !oversizedWordContinuation && wordWidth <= Math.Min(currentMaxWidth, maxWidthPts) + RichTextWidthTolerance ? wordWidth : tokenW;
+                // A word wider than the line starts on a line of its own as well, unless a part of it that can end a line fits.
+                bool startsOversizedWord = preserveWhitespace && continuation.Width > 0D && lastLine.Count > 0 && !pendingLeadingIsTab &&
+                    startsWordPart && !BreaksAfterInnerSpace(token, cancellationToken);
+                double wrappingWidth = completeWordFits || startsOversizedWord ||
+                    !oversizedWordContinuation && wordWidth <= Math.Min(currentMaxWidth, maxWidthPts) + RichTextWidthTolerance ? wordWidth : tokenW;
                 double boundaryAdvance = !pendingLeadingSeparator && lastLine.Count > 0
                     ? runKerning.MeasureBoundary(lastLine, tokenProbe) : 0D;
                 // The line can also end at a hyphen or dash in a later run of the word: the text up to it stays on this line.
                 string unfinishedWord = preserveWhitespace && !pendingLeadingSeparator ? GetUnfinishedWord(lastLine) : string.Empty;
+                double partAvailable = currentMaxWidth + RichTextWidthTolerance - lineWidth - boundaryAdvance -
+                    (pendingLeadingSeparator ? pendingLeadingAdvance : 0D);
+                double MeasurePart(string part) => MeasureRichText(part, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing);
+                (int Consumed, double Width) FindRunsBreak(double available) => FindDashBreakAcrossRuns(token, tokenW, continuation.Parts, available,
+                    unfinishedWord, MeasurePart, options, cancellationToken);
                 int acrossRunsBreak = preserveWhitespace && continuation.Width > 0D && token.Length > 0 &&
                     lastLine.Count > 0 && !pendingLeadingIsTab && !preferEarlierWordBreak && options?.SplitWordsAtLineEnd != false &&
                     MinimumCandidateWidth(tokenProbe, continuation.Parts, lineWidth + pendingLeadingAdvance + wordWidth + boundaryAdvance) > currentMaxWidth + RichTextWidthTolerance
-                        ? FindDashBreakAcrossRuns(token, tokenW, continuation.Parts, currentMaxWidth + RichTextWidthTolerance - lineWidth - boundaryAdvance -
-                                (pendingLeadingSeparator ? pendingLeadingAdvance : 0D), unfinishedWord,
-                            part => MeasureRichText(part, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing),
-                            options, cancellationToken)
+                        ? FindRunsBreak(partAvailable + DashBreakCompression(tokenProbe, partAvailable, FindRunsBreak)).Consumed
                         : 0;
                 if (acrossRunsBreak >= token.Length) wrappingWidth = tokenW;
                 needed = lastLine.Count == 0
                     ? (pendingLeadingIsTab || preserveWhitespace ? pendingLeadingAdvance + wrappingWidth : wrappingWidth)
                     : pendingLeadingAdvance + wrappingWidth;
+                (int Consumed, double Width) FindTokenBreak(double available) => TrySplitTokenAtLineEnd(token, available, options,
+                    whitespaceMode == PdfTextWhitespaceMode.Preserve, MeasurePart, out _, out double width, out int consumed, out _,
+                    null, wordStart, unfinishedWord, cancellationToken) ? (consumed, width) : (0, 0D);
                 // A word that overflows the line end wraps at its last fitting Unicode line-break
                 // opportunity (hyphen, solidus, CJK boundary) or opt-in hyphenation point, unless the
                 // options keep a word that fits a fresh line whole.
                 if (MinimumCandidateWidth(tokenProbe, continuation.Parts, lineWidth + needed + boundaryAdvance) > currentMaxWidth + RichTextWidthTolerance && lastLine.Count > 0
                     && token.Length > 1 && acrossRunsBreak < token.Length && (continuation.Width <= 0D || acrossRunsBreak > 0) && !pendingLeadingIsTab
                     && (options?.SplitWordsAtLineEnd != false || wrappingWidth > maxWidthPts + RichTextWidthTolerance)
-                    && TrySplitTokenAtLineEnd(token, currentMaxWidth + RichTextWidthTolerance + HyphenationCompression(tokenProbe) - lineWidth - boundaryAdvance -
-                            (pendingLeadingSeparator ? pendingLeadingAdvance : 0D), options,
-                        whitespaceMode == PdfTextWhitespaceMode.Preserve,
-                        part => MeasureRichText(part, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing),
+                    && TrySplitTokenAtLineEnd(token, partAvailable + DashBreakCompression(tokenProbe, partAvailable, FindTokenBreak), options,
+                        whitespaceMode == PdfTextWhitespaceMode.Preserve, MeasurePart,
                         out string splitHead, out double splitHeadWidth, out int splitConsumed, out bool splitAddsHyphen, LineEndHyphenation(), wordStart, unfinishedWord, cancellationToken)) {
                     bool splitLeadingSpace = pendingLeadingSeparator && lineWidth != 0D;
                     double splitLeadingAdvance = splitLeadingSpace ? pendingLeadingAdvance : 0D;

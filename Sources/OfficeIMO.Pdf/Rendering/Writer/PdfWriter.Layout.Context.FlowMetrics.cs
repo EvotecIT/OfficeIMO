@@ -348,8 +348,8 @@ internal static partial class PdfWriter {
             double spacingAfter = GetHeadingSpacingAfter(headingStyle, headingLeading);
             global::OfficeIMO.OfficeColor? headingColor = heading.Color ?? headingStyle?.Color;
             System.Collections.Generic.IReadOnlyList<PdfTextRun> headingRuns = CreateHeadingTextRuns(heading, headingStyle, headingColor);
-            double indentLeft = Math.Max(0D, headingStyle?.LeftIndent ?? 0D);
-            double indentRight = Math.Max(0D, headingStyle?.RightIndent ?? 0D);
+            double indentLeft = headingStyle?.LeftIndent ?? 0D;
+            double indentRight = headingStyle?.RightIndent ?? 0D;
             if (indentLeft + indentRight > frameWidth - 36D) {
                 indentLeft = 0D;
                 indentRight = 0D;

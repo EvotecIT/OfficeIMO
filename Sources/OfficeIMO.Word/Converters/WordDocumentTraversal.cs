@@ -179,6 +179,9 @@ namespace OfficeIMO.Word {
 
             internal OfficeXmlNode LevelTabStopsNode() => LevelTabStops;
 
+            /// <summary>Justification that the numbering level gives its paragraphs, when defined.</summary>
+            internal string? ParagraphJustification { get; init; }
+
             /// <summary>Zero-based nesting level.</summary>
             public int Level { get; }
             /// <summary>Indicates whether numbering is used.</summary>
@@ -300,6 +303,7 @@ namespace OfficeIMO.Word {
             bool legalNumbering = false;
             int? firstLineIndentTwips = null;
             (int Space, int Indent)? legacySpacing = null;
+            string? paragraphJustification = null;
 
             ListNumberingDefinition? definition = null;
             definitions.TryGetValue(numbering.NumberId, out definition);
@@ -331,6 +335,7 @@ namespace OfficeIMO.Word {
                 levelTabStops = levelDefinition.LevelTabStops;
                 firstLineIndentTwips = levelDefinition.FirstLineIndentTwips;
                 legacySpacing = levelDefinition.LegacySpacing;
+                paragraphJustification = levelDefinition.ParagraphJustification;
             }
 
             bool markerVisible = pictureBulletId.HasValue || numberFormat != WordNumberFormat.None;
@@ -341,7 +346,9 @@ namespace OfficeIMO.Word {
                     WordListStyle.BulletedChars => false,
                     _ => true,
                 };
-            return new ListInfo(level, ordered, markerVisible, start, numberFormat, levelText, leftIndentTwips, hangingIndentTwips, markerFontFamily, markerBold, markerItalic, markerColorHex, markerFontSize, levelJustification, levelSuffix, pictureBulletId, markerCharacterScale, markerCharacterSpacingTwips, levelTabStops, legalNumbering, firstLineIndentTwips, legacySpacing);
+            return new ListInfo(level, ordered, markerVisible, start, numberFormat, levelText, leftIndentTwips, hangingIndentTwips, markerFontFamily, markerBold, markerItalic, markerColorHex, markerFontSize, levelJustification, levelSuffix, pictureBulletId, markerCharacterScale, markerCharacterSpacingTwips, levelTabStops, legalNumbering, firstLineIndentTwips, legacySpacing) {
+                ParagraphJustification = paragraphJustification
+            };
         }
 
         /// <summary>
@@ -481,7 +488,9 @@ namespace OfficeIMO.Word {
                 legalNumbering: effectiveLevel.Child(W, "isLgl").OnOff() == true,
                 firstLineIndentTwips: indentation.WInt32("firstLine"),
                 legacySpacing: OfficeXmlViewValues.ParseOnOff(legacy.WAttr("legacy")) == true
-                    ? (legacy.WInt32("legacySpace") ?? 0, legacy.WInt32("legacyIndent") ?? 0) : null);
+                    ? (legacy.WInt32("legacySpace") ?? 0, legacy.WInt32("legacyIndent") ?? 0) : null) {
+                ParagraphJustification = paragraphProperties.Child(W, "jc").WVal()
+            };
         }
 
         private static IEnumerable<IEnumerable<OfficeXmlNode>> EnumerateListStories(WordDocument document) {
@@ -601,6 +610,7 @@ namespace OfficeIMO.Word {
             internal OfficeXmlNode LevelTabStops { get; }
             internal int? FirstLineIndentTwips { get; }
             internal (int Space, int Indent)? LegacySpacing { get; }
+            internal string? ParagraphJustification { get; init; }
         }
 
         private static double? ResolveListMarkerFontSize(string? value) {

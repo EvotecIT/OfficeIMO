@@ -291,7 +291,8 @@ internal static partial class PdfWriter {
                 itemSegment.Add(index);
                 itemIsGap.Add(true);
             }
-            int level = textEnd[index] > textStart[index] ? int.MaxValue : line.Level;
+            // Spaces kept as a segment of their own have no text. They stay with what comes before them instead of parting the words around them.
+            int level = textEnd[index] > textStart[index] ? int.MaxValue : itemLevels.Count > 0 ? itemLevels[itemLevels.Count - 1] : line.Level;
             for (int position = textStart[index]; position < textEnd[index]; position++) level = Math.Min(level, levels[position]);
             itemLevels.Add(level);
             itemSegment.Add(index);

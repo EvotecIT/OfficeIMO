@@ -47,8 +47,7 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>
         /// Draws a floating DrawingML shape at its anchor position, behind or in front of the text, as Word does, instead of
-        /// placing it in the flow where it would push the following content down. The shape leaves the text alone, or it is a
-        /// line that text wraps around.
+        /// placing it in the flow where it would push the following content down.
         /// </summary>
         private static bool TryAddNativeAnchoredShape(INativePdfFlow pdf, WordShape shape, PdfCore.PdfParagraphStyle style,
             WordSection? section, WordPdfExportOptions? options) {
@@ -61,12 +60,12 @@ namespace OfficeIMO.Word.Pdf {
             (double Width, double Height) size = GetNativeShapeDimensions(shape) ?? (nativeShape!.Width, nativeShape.Height);
             var canvas = new PdfCore.PdfPageCanvas();
             if (exclusion != null) {
-                // The shared picture route places the line once and keeps the text out of its room.
+                // The shared picture route places the shape once and keeps the text out of its room.
                 canvas.Effect(OfficeTransform.Identity, 1D, content => content.Shape(nativeShape!, OfficeLength.Zero, OfficeLength.Zero));
                 var item = new PdfCore.PdfCanvasAnchoredImageItem(drawing,
                     new PdfCore.PdfCanvasBlock(new PdfCore.PdfCanvasItem[] { IsNativeBehindText(layout)
                         ? new PdfCore.PdfCanvasBehindTextItem(canvas.Items, layout.RelativeHeight) : new PdfCore.PdfCanvasInFrontOfTextItem(canvas.Items, layout.RelativeHeight) }),
-                    // The text keeps its distance from the line itself, which has no extent across it; an item needs one above zero.
+                    // The text keeps its distance from a line itself, which has no extent across it; an item needs one above zero.
                     Math.Max(size.Width, 0.001D), Math.Max(size.Height, 0.001D),
                     new PdfCore.PdfAnchoredImagePosition(placement.X, placement.Y, placement.MarginX, placement.MarginX ? margins.Left.ToPoints() : 0D, placement.ParagraphY, placement.FirstLineY),
                     exclusion);
@@ -109,18 +108,17 @@ namespace OfficeIMO.Word.Pdf {
         /// <summary>
         /// Reads the room that an anchored shape keeps free of text, which is null when it leaves the text alone. Besides a
         /// shape without wrapping, that is a straight line whose frame has no area with its text distances and effect extents.
-        /// Only lines are placed with the text wrapped around them.
         /// </summary>
         private static bool TryReadNativeShapeExclusion(OfficeXmlNode drawing, WordDrawingLayoutInfo layout, out PdfCore.PdfImageTextExclusion? exclusion) {
             exclusion = null;
             if (layout.WrapKind == WordDrawingWrapKind.None) return true;
             OfficeXmlNode anchor = drawing.Child(Wp, "anchor"), properties = GetNativeWpsShapeProperties(drawing.FirstDescendantElement(Wps, "wsp"));
-            if (layout.WrapKind is not (WordDrawingWrapKind.Square or WordDrawingWrapKind.TopAndBottom) || !IsNativeLinePreset(properties.Child(A, "prstGeom").Attr("prst")) ||
-                !TryReadNativeAnchoredImageExclusion(anchor, out exclusion, out _) || exclusion == null) return false;
-            exclusion = AddNativeEffectExtentToExclusion(anchor, exclusion);
+            if (!TryReadNativeAnchoredImageExclusion(anchor, out exclusion, out _) || exclusion == null) return false;
+            // A wrap polygon already encloses the shape's effects.
+            if (exclusion.Polygon == null) exclusion = AddNativeEffectExtentToExclusion(anchor, exclusion);
             if (!(layout.WidthPoints + exclusion.DistanceLeft + exclusion.DistanceRight > 0D) ||
                 !(layout.HeightPoints + exclusion.DistanceTop + exclusion.DistanceBottom > 0D)) exclusion = null;
-            // Text wraps around the bounds of a turned line, which its frame does not give.
+            // Text wraps around the bounds of a turned shape, which its frame does not give.
             return exclusion == null || GetNativeDrawingRotation(properties) == 0D;
         }
 
