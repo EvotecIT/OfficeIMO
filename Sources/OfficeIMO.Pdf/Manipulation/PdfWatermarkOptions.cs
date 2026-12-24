@@ -63,6 +63,7 @@ public sealed class PdfWatermarkOptions : IPdfOperationCancellation {
     /// <summary>
     /// Optional rendering defaults used to draw the watermark on an existing page, for example embedded fonts for text the
     /// standard fonts can't write. Page size and margins come from the page. A watermark for new pages uses the document's own options.
+    /// These settings aren't stored in the PDF: set them again when you revise a watermark read from it.
     /// </summary>
     public PdfCreateOptions? RenderingOptions {
         get => _renderingOptions?.Clone();

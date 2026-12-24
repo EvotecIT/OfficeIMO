@@ -210,6 +210,11 @@ internal static partial class PdfFormFiller {
 
             if (!hasEmbeddedAppearanceFont) {
                 hasDefaultAppearanceSimpleFont = TryCreateDefaultAppearanceSimpleFontResources(objects, defaultAppearance, inheritedDefaultResources, widgetAppearanceResources, widgetPageResources, out defaultAppearanceFontResourceName, out defaultAppearanceFontResources);
+                if (hasDefaultAppearanceSimpleFont && !WritesWinAnsiText(objects, defaultAppearanceFontResources!, defaultAppearanceFontResourceName!, displayValue)) {
+                    hasDefaultAppearanceSimpleFont = false;
+                    defaultAppearanceFontResourceName = null;
+                    defaultAppearanceFontResources = null;
+                }
             }
         }
 
@@ -675,6 +680,33 @@ internal static partial class PdfFormFiller {
         }
 
         return false;
+    }
+
+    // Appearance text is written in WinAnsi. A form font can give those bytes other characters through /Differences;
+    // fonts Acrobat saves do so for dashes, quotes and the bullet.
+    private static bool WritesWinAnsiText(Dictionary<int, PdfIndirectObject> objects, PdfDictionary resources, string fontName, string text) {
+        if (ResolveDictionary(objects, ((PdfDictionary)resources.Items["Font"]).Items[fontName]) is not PdfDictionary font ||
+            !font.Items.TryGetValue("Encoding", out PdfObject? encodingObject) || ResolveObject(objects, encodingObject) is not PdfDictionary encoding ||
+            !encoding.Items.TryGetValue("Differences", out PdfObject? differencesObject) || ResolveObject(objects, differencesObject) is not PdfArray differences) {
+            return true;
+        }
+
+        var characters = new HashSet<char>(text);
+        int code = 0;
+        foreach (PdfObject item in differences.Items) {
+            PdfObject? entry = ResolveObject(objects, item);
+            if (entry is PdfNumber start) {
+                code = (int)start.Value;
+            } else if (entry is PdfName glyph) {
+                if (code is >= 0 and <= 255) {
+                    char expected = PdfWinAnsiEncoding.Decode((byte)code);
+                    if (characters.Contains(expected) &&
+                        (!ResourceResolver.TryDecodeStandardGlyphName(glyph.Name, out string? actual) || actual != expected.ToString())) return false;
+                }
+                code++;
+            }
+        }
+        return true;
     }
 
     // Saved appearances reference the font as an indirect object: viewers and validators expect font

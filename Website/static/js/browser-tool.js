@@ -692,6 +692,13 @@
     Array.prototype.forEach.call(ui.form.querySelectorAll('[data-bt-reveal]'), function (button) { button.textContent = 'Show'; });
   }
 
+  // The dimmed result of a live tool no longer matches the settings, so the keyboard can't download it either.
+  if (cfg.live) ui.output.addEventListener('click', function (event) {
+    if (!/\bis-(stale|updating)\b/.test(ui.output.className) || !event.target.closest('.bt-downloads')) return;
+    event.preventDefault();
+    event.stopPropagation();
+  }, true);
+
   function discardRun() {
     // A live tool keeps the last result in view, dimmed, until the next one replaces it.
     if (cfg.live && cfg.input !== 'text' && state.result && state.result.ok) {

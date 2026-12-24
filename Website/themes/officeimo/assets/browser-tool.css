@@ -314,6 +314,7 @@ label.bt-item__body { cursor: pointer; }
 .bt-stage__view { display: grid; gap: 10px; justify-items: center; min-width: 0; }
 .bt-stage__scroll { width: 100%; overflow-x: auto; border-radius: 8px; border: 1px solid var(--imo-border); background: var(--imo-bg-alt); }
 .bt-stage__sheet { position: relative; min-height: 200px; display: grid; place-items: center; }
+.bt-stage__sheet.is-loaded { min-height: 0; }
 .bt-stage__sheet > img { display: block; width: 100%; height: auto; background: #fff; }
 .bt-stage__layer { position: absolute; inset: 0; }
 .bt-sign-box { position: absolute; touch-action: none; cursor: move; outline: 2px solid var(--imo-primary); outline-offset: 3px; border-radius: 2px; }

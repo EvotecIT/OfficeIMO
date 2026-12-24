@@ -19,7 +19,7 @@ public sealed class PdfIncrementalFormFieldUpdateOptions : IPdfOperationCancella
     /// <summary>Append simple widget normal appearance streams for updated text, choice, checkbox, and radio fields.</summary>
     public bool GenerateAppearanceStreams { get; set; }
 
-    /// <summary>Optional TrueType font family embedded for updated text the form's own fonts can't write. Used only when appearances are generated.</summary>
+    /// <summary>Optional TrueType font family embedded for updated text the form's own fonts can't write. Used only when <see cref="GenerateAppearanceStreams"/> is true or <see cref="KeepNeedAppearances"/> is false.</summary>
     public PdfEmbeddedFontFamily? AppearanceFontFamily {
         get => _appearanceFontFamily?.Clone();
         set => _appearanceFontFamily = value?.Clone();

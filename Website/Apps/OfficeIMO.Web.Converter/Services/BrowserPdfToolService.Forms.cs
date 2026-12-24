@@ -63,7 +63,10 @@ internal sealed partial class BrowserPdfToolService {
             values[name] = PdfFormFieldValue.FromValues(value);
         }
 
-        PdfMutationPlan plan = document.PlanMutation(settings.Flatten ? PdfMutationOperation.FillAndFlattenFormFields : PdfMutationOperation.FillFormFields, values.Keys);
+        PdfMutationPlan plan = document.PlanMutation(
+            values.Count == 0 ? PdfMutationOperation.FlattenFormFields
+            : settings.Flatten ? PdfMutationOperation.FillAndFlattenFormFields
+            : PdfMutationOperation.FillFormFields, values.Keys);
         bool signed = plan.Preflight.Probe.HasSignatures;
         if (signed && settings.Flatten) {
             throw new NotSupportedException("This PDF has a digital signature. Turn off “Lock the answers”, because that would rewrite its pages and break the signature.");
@@ -91,6 +94,8 @@ internal sealed partial class BrowserPdfToolService {
                 XfaHandling = signed ? PdfFormXfaHandling.Preserve : PdfFormXfaHandling.Remove
             });
             if (info.HasXfa && signed) messages.Add(new("Adobe form data kept", "This form also carries Adobe XFA data, which still holds the old answers. Adobe Reader may show those.", "ocx-dot--warn"));
+        } else if (values.Count == 0) {
+            document.Forms.Flatten();
         } else {
             document.Forms.Fill(values, new PdfFormFillerOptions {
                 Flatten = settings.Flatten,
@@ -100,12 +105,12 @@ internal sealed partial class BrowserPdfToolService {
         }
         byte[] bytes = document.ToBytes();
         int pages = document.Inspect().PageCount;
-        string count = values.Count == 1 ? "1 field" : $"{values.Count} fields";
+        string count = values.Count == 1 ? "1 field changed. " : values.Count == 0 ? "" : $"{values.Count} fields changed. ";
         return new PdfToolExecution(
             PdfArtifact(bytes, OutputName(file, "filled")),
             settings.Flatten
-                ? $"{count} changed. The answers are now part of the page and can't be edited."
-                : $"{count} changed. The form can still be edited in a PDF app.",
+                ? $"{count}The answers are now part of the page and can't be edited."
+                : $"{count}The form can still be edited in a PDF app.",
             pages,
             messages,
             new Dictionary<string, string>(StringComparer.Ordinal) {

@@ -102,6 +102,11 @@ public sealed class PdfEditToolTests {
         } else {
             Assert.Equal(["Łódź"], filled.Fields.Single(field => field.Name == text.Name).Values);
             Assert.Equal([box.Widgets[0].On!], filled.Fields.Single(field => field.Name == box.Name).Values);
+
+            // An already filled form can be locked without changing an answer.
+            ToolResultDocument locked = PdfTool.Run(session, "fill-form", "run", Options(("values", "{}"), ("flatten", "true")));
+            Assert.True(locked.Ok, locked.Verdict.Title);
+            Assert.Contains("Łódź", string.Concat(PageTexts(session.Artifact(0))));
         }
     }
 

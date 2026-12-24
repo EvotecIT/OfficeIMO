@@ -98,13 +98,20 @@
     note.setAttribute('role', 'status');
     row.appendChild(link);
     row.appendChild(note);
+    var selection = 0;
     input.addEventListener('change', function () {
       var file = input.files && input.files[0];
       input.value = '';
       if (!file) return;
+      var mine = ++selection;   // a slower, earlier picture must not replace this one
       note.textContent = 'Opening ' + file.name + '…';
       note.setAttribute('data-tone', '');
-      decode(file).then(function (canvas) { note.textContent = file.name; onFile(canvas); }).catch(function (error) {
+      decode(file).then(function (canvas) {
+        if (mine !== selection) return;
+        note.textContent = file.name;
+        onFile(canvas);
+      }).catch(function (error) {
+        if (mine !== selection) return;
         note.textContent = error.message;
         note.setAttribute('data-tone', 'bad');
       });
@@ -155,6 +162,7 @@
     function put(node, requested) {
       if (disposed || requested !== page) return;
       sheet.innerHTML = '';
+      sheet.classList.add('is-loaded');
       image = node;
       sheet.appendChild(node);
       sheet.appendChild(layer);
@@ -169,6 +177,7 @@
       layer.innerHTML = '';
       if (cache[page]) { put(cache[page], page); return; }
       sheet.innerHTML = '';
+      sheet.classList.remove('is-loaded');
       image = null;
       sheet.appendChild(el('span', 'bt-spinner'));
       var requested = page;
@@ -398,7 +407,7 @@
       view.layer.innerHTML = '';
       var page = view.page();
       // The page's shape is known once its picture has loaded, and this runs again then.
-      if (current && unplaced && view.ratio()) { addPlace(page); unplaced = false; }
+      if (current && unplaced && view.ratio()) { addPlace(page); unplaced = false; options.changed(); }
       var place = places[page];
       again.hidden = !current || !!place || !view.ratio();
       guide.textContent = !current ? 'Make a signature first, then it appears on the page.'
@@ -492,7 +501,7 @@
     note.setAttribute('role', 'status');
     wrap.appendChild(note);
     options.host.appendChild(wrap);
-    var fields = [], values = {}, disposed = false, loaded = false, failure = '', view = null, sizers = [];
+    var fields = [], values = Object.create(null), disposed = false, loaded = false, failure = '', view = null, sizers = [];
 
     function same(a, b) { return JSON.stringify(a) === JSON.stringify(b); }
     function original(field) {
