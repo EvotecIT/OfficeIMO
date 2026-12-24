@@ -62,6 +62,10 @@ internal static class EmlSourceMetadata {
             }
             // Hiding is implied for inline content. Any other hidden attachment becomes an ordinary visible one.
             if (attachment.IsHidden && !attachment.IsInline) lost.Add(MapiKnownProperties.PidTag.AttachmentHidden.CanonicalName);
+            // The place of an attachment inside a rich-text body has no counterpart in a MIME part.
+            if (attachment.RenderingPosition >= 0 && document.Body.Rtf != null && document.Body.Html == null) {
+                lost.Add(MapiKnownProperties.PidTag.RenderingPosition.CanonicalName);
+            }
             if (attachment.TnefAttributes.Count > 0) lost.Add("TNEF attachment attributes");
             if (attachment.StructuredStorageStreams.Count > 0) lost.Add("structured attachment storage");
         }
@@ -77,7 +81,9 @@ internal static class EmlSourceMetadata {
             }
             // Follow-up, reminder and voting state, as the properties Outlook would store for the current values.
             var semantics = new MsgPropertyBuilder(Array.Empty<MapiProperty>());
-            OutlookMessageSemanticsWriter.Apply(semantics, document, 65001, new List<EmailDiagnostic>(), "message");
+            var unwritable = new List<EmailDiagnostic>();
+            OutlookMessageSemanticsWriter.Apply(semantics, document, 65001, unwritable, "message");
+            if (unwritable.Count > 0) lost.Add(MapiKnownProperties.PidLid.VerbStream.CanonicalName);
             foreach (MapiProperty property in semantics.Properties) {
                 if (!IsMessagePropertyKept(document, property, options)) Add(property);
             }
@@ -100,7 +106,7 @@ internal static class EmlSourceMetadata {
     }
 
     private static bool IsMessagePropertyKept(EmailDocument document, MapiProperty property, EmailSaveOptions options) {
-        if (IsEmpty(property.Value)) return true;
+        if (IsEmpty(property)) return true;
         if (property.Name is MapiNamedProperty name) return IsNamedPropertyKept(document, name, property.Value);
         ushort id = property.PropertyId;
         if (id == MapiKnownProperties.PidTag.MessageClass.GetStandardPropertyId()) {
@@ -111,7 +117,7 @@ internal static class EmlSourceMetadata {
             return options.IncludeBccHeader && (document.Recipients.Any(recipient => recipient.Kind == EmailRecipientKind.Bcc) ||
                 document.Headers.Any(header => header.Name.Equals("Bcc", StringComparison.OrdinalIgnoreCase)));
         }
-        return MessageContent.Contains(id) || StoredCopy.Contains(id) || LostWhenSet.Contains(id) && IsUnset(property.Value);
+        return MessageContent.Contains(id) && property.Value != null || StoredCopy.Contains(id) || LostWhenSet.Contains(id) && IsUnset(property.Value);
     }
 
     // Calendar, contact and task classes are described by the part that replaces them.
@@ -120,7 +126,7 @@ internal static class EmlSourceMetadata {
         string.Equals(messageClass, "IPM.Note", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsAttachmentPropertyKept(MapiProperty property) {
-        if (IsEmpty(property.Value)) return true;
+        if (IsEmpty(property)) return true;
         if (property.Name is MapiNamedProperty name) {
             return name.PropertySet == AttachmentSet && name.Name == "AttachmentWasSavedToCloud" && IsUnset(property.Value);
         }
@@ -145,8 +151,9 @@ internal static class EmlSourceMetadata {
         return name.PropertySet == MapiPropertySets.Task && TaskLostWhenSet.Contains(id) && IsUnset(value);
     }
 
-    private static bool IsEmpty(object? value) => value switch {
-        null => true,
+    // A value that could not be decoded is retained as raw bytes.
+    private static bool IsEmpty(MapiProperty property) => property.Value switch {
+        null => property.RawData is not { Length: > 0 },
         string text => text.Length == 0,
         Array array => array.Length == 0,
         _ => false

@@ -170,7 +170,8 @@ internal static partial class MsgWriter {
         properties.Set(MapiKnownProperties.PidTag.NormalizedSubject, normalizedSubject);
         properties.Set(MapiKnownProperties.PidTag.ConversationTopic, metadata.ConversationTopic ??
             RetainedConversationTopic(document) ?? normalizedSubject);
-        properties.Set(MapiKnownProperties.PidTag.ConversationIndex, metadata.ConversationIndex);
+        properties.Set(MapiKnownProperties.PidTag.ConversationIndex,
+            metadata.ConversationIndex ?? RetainedConversationIndex(document));
         properties.Set(MapiKnownProperties.PidTag.Body, document.Body.Text);
         properties.Set(MapiKnownProperties.PidTag.Html, null);
         properties.Set(MapiKnownProperties.PidTag.NativeBodyInfo, null);
@@ -260,6 +261,19 @@ internal static partial class MsgWriter {
 
     private static string? RetainedConversationTopic(EmailDocument document) => document.Headers.FirstOrDefault(header =>
         header.Name.Equals("Thread-Topic", StringComparison.OrdinalIgnoreCase) && !string.IsNullOrWhiteSpace(header.Value))?.Value;
+
+    private static byte[]? RetainedConversationIndex(EmailDocument document) {
+        string? encoded = document.Headers.FirstOrDefault(header =>
+            header.Name.Equals("Thread-Index", StringComparison.OrdinalIgnoreCase))?.Value;
+        if (string.IsNullOrWhiteSpace(encoded)) return null;
+        try {
+            byte[] index = Convert.FromBase64String(encoded!);
+            // A 22-byte header block, then 5 bytes for each reply.
+            return index.Length >= 22 && (index.Length - 22) % 5 == 0 ? index : null;
+        } catch (FormatException) {
+            return null;
+        }
+    }
 
     private static string ResolveAcceptLanguage(EmailDocument document) {
         EmailHeader? header = document.Headers.FirstOrDefault(item =>

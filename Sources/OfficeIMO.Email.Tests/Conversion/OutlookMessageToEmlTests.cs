@@ -16,6 +16,9 @@ public sealed class OutlookMessageToEmlTests {
         Assert.Equal(source.Attachments.Count, written.Attachments.Count);
         string index = Assert.Single(written.Headers, header => header.Name == "Thread-Index").Value;
         Assert.Equal(source.MessageMetadata.ConversationIndex, Convert.FromBase64String(index));
+        byte[] msg = new EmailDocumentWriter().ToBytes(written, EmailFileFormat.OutlookMsg);
+        Assert.Equal(source.MessageMetadata.ConversationIndex,
+            EmailDocument.Load(new MemoryStream(msg)).MessageMetadata.ConversationIndex);
     }
 
     [Fact]
@@ -57,6 +60,15 @@ public sealed class OutlookMessageToEmlTests {
         AssertBlocked(Load(document => document.MessageMetadata.FollowUp.Status = OutlookFollowUpStatus.Flagged), "PidTagFlagStatus");
         AssertBlocked(Load(document => document.MessageMetadata.Reminder.IsSet = true), "PidLidReminderSet");
         AssertBlocked(Load(document => document.MessageMetadata.Voting.Response = "Yes"), "PidLidVerbResponse");
+        AssertBlocked(Load(document => document.MessageMetadata.Voting.Options.Add(
+            new OutlookVoteOption(new string('\u00E9', 128)))), "PidLidVerbStream");
+        AssertBlocked(Load(document => {
+            document.Body.Html = null;
+            document.Body.Rtf = @"{\rtf1 Body}";
+            document.AddAttachment(new EmailAttachment { FileName = "a.bin", Content = [1], RenderingPosition = 3 });
+        }), "PidTagRenderingPosition");
+        AssertBlocked(Load(document => document.AddMapiProperty(
+            new MapiProperty(0x66AB, MapiPropertyType.Time, null) { RawData = [1, 2, 3, 4, 5, 6, 7, 0x7F] })), "0x66AB");
         AssertBlocked(Load(document => document.AddRecipient(
             new EmailRecipient(EmailRecipientKind.Bcc, new EmailAddress("hidden@example.test")))), "PidTagDisplayBcc");
         AssertBlocked(Load(document => document.AddAttachment(
