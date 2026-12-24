@@ -137,7 +137,9 @@ internal sealed partial class BrowserPdfToolService {
         } else {
             // One line as wide as the chosen share of the page, but never so tall that a short word fills it.
             if (diagonal) width = Math.Min(width, longestDiagonal);
-            double size = Math.Min(width * 0.96D / LineWidthPerPoint(settings.Text, options.Font, fonts), height * 0.25D);
+            double perPoint = LineWidthPerPoint(settings.Text, options.Font, fonts);
+            double size = Math.Min(width * 0.96D / perPoint, height * 0.25D);
+            if (diagonal) size = Math.Min(size, longestDiagonal / (perPoint + 1D));
             if (size < SmallestText) throw new ArgumentException("The words are too long for a watermark of this size. Choose a larger size or fewer words.", nameof(settings));
             options.Text = settings.Text;
             options.FontSize = OfficeLength.Points(size);

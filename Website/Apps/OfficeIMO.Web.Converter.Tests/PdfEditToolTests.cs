@@ -64,6 +64,7 @@ public sealed class PdfEditToolTests {
             ("wording", "Acme Holdings, contract 12/2026, page {n} of {total}"), ("size", "36")));
         Assert.Contains($"contract 12/2026, page {pages} of {pages}", PageTexts(session.Artifact(0))[^1]);
         Assert.Contains("smaller", numbered.Verdict.Detail);
+        AssertTextStaysOnThePage(session.Artifact(0));
         var error = Assert.Throws<ArgumentException>(() => PdfTool.Run(session, "page-numbers", "run", Options(
             ("wording", string.Concat(Enumerable.Repeat("Acme Holdings ", 20)) + "{n}"))));
         Assert.Contains("shorter", error.Message);
@@ -72,6 +73,7 @@ public sealed class PdfEditToolTests {
         Assert.Throws<ArgumentException>(() => PdfTool.Run(session, "watermark", "run", Options(("text", words), ("size", "small"), ("direction", "straight"))));
         PdfTool.Run(session, "watermark", "run", Options(("text", words), ("size", "large"), ("direction", "straight")));
         Assert.Contains("draft END", PageTexts(session.Artifact(0))[0]);
+        AssertTextStaysOnThePage(session.Artifact(0));
     }
 
     [Fact]
@@ -155,6 +157,15 @@ public sealed class PdfEditToolTests {
         PdfTool.Run(session, "fill-form", "run", Options(("values", """{"tags":[]}""")));
         using PdfDocument cleared = PdfDocument.Load(session.Artifact(0));
         Assert.All(cleared.Forms.GetForInteraction().Fields.Single(static field => field.Name == "tags").Values, Assert.Empty);
+    }
+
+    private static void AssertTextStaysOnThePage(byte[] pdf) {
+        using PdfDocument document = PdfDocument.Load(pdf);
+        PdfPageInteractionMap page = document.GetEditingInteractions(1);
+        Assert.All(page.TextRegions, region => {
+            Assert.InRange(region.Quad.Left, 0, page.Width);
+            Assert.InRange(region.Quad.Right, 0, page.Width);
+        });
     }
 
     private static string[] PageTexts(byte[] pdf) {
