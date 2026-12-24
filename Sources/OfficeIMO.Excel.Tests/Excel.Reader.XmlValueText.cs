@@ -94,6 +94,28 @@ public partial class Excel {
         }
     }
 
+    [Theory]
+    [InlineData("<dimension ref=\"A1:C2\"/>")]
+    [InlineData("")]
+    public void Small_ranges_ignore_a_damaged_cell_outside_the_requested_columns(string dimension) {
+        string path = CreateCompactFastPathWorkbook();
+        try {
+            string xml = "<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">" + dimension + "<sheetData>"
+                + "<row r=\"1\"><c r=\"A1\"><v>1</v></c><c r=\"B1\"><v>42</v></c><c r=\"C1\" t=\"s\"><v>9999</v></c></row>"
+                + "<row r=\"2\"><c r=\"A2\"><v>2</v></c><c r=\"B2\"><v>43</v></c></row></sheetData></worksheet>";
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml));
+            using var owner = ExcelDocumentReader.Open(path);
+            ExcelSheetReader sheet = owner.GetSheet("Data");
+            Assert.Equal(43d, sheet.ReadRange("A1:B2")[1, 1]);
+            Assert.Equal(43d, Assert.Single(sheet.ReadRangeStream("A1:B2")).Rows[1][1]);
+            using System.Data.IDataReader rows = sheet.ReadRangeAsDataReader("A1:B2", headersInFirstRow: false, schemaSampleRows: 0);
+            Assert.True(rows.Read() && rows.Read());
+            Assert.Equal(43d, rows.GetValue(1));
+        } finally {
+            File.Delete(path);
+        }
+    }
+
     private sealed class XmlValueTextRecord {
         public double Number { get; set; }
         public string? Text { get; set; }

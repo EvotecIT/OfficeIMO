@@ -3,23 +3,6 @@ namespace OfficeIMO.Excel {
     /// UTF-8 streaming range helpers for <see cref="ExcelSheetReader"/>.
     /// </summary>
     internal sealed partial class ExcelSheetReader {
-        private bool TryCreateRangeStreamUtf8(
-            int firstRow,
-            int firstColumn,
-            int lastRow,
-            int lastColumn,
-            CancellationToken ct,
-            out ExcelUtf8RangeRowSource? source) {
-            source = null;
-            int width = lastColumn - firstColumn + 1;
-            int rowCount = lastRow - firstRow + 1;
-            if (width <= 0 || rowCount <= 0) {
-                return false;
-            }
-
-            return ExcelUtf8RangeRowSource.TryCreate(this, firstRow, lastRow, firstColumn, width, ct, out source);
-        }
-
         private static IEnumerable<RangeChunk> ReadRangeStreamUtf8(
             ExcelUtf8RangeRowSource source,
             int firstRow,
