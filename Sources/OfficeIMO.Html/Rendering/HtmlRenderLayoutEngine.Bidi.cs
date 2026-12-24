@@ -213,6 +213,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 segment.Run.IsEmptyInlineBox ||
                 segment.Run.LeaderPattern != null ||
                 segment.Run.RunningStringElement != null ||
+                segment.Run.RunningElementAssignment != null ||
                 segment.Run.PositionedMarkerElement != null)) {
             return null;
         }
@@ -242,9 +243,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
         for (int start = 0, end; start < lines.Count; start = end) {
             // Text after a line break starts afresh, unless a direction control opened before the break is still open.
             end = start + 1;
-            int openControls = hasControls ? CountOpenBidiControls(lines[start], 0) : 0;
-            while (end < lines.Count && (openControls > 0 || !endsInForcedBreak(end - 1))) {
-                if (hasControls) openControls = CountOpenBidiControls(lines[end], openControls);
+            var openControls = new Stack<bool>();
+            if (hasControls) TrackBidiControls(lines[start], openControls);
+            while (end < lines.Count && (openControls.Count > 0 || !endsInForcedBreak(end - 1))) {
+                if (hasControls) TrackBidiControls(lines[end], openControls);
                 end++;
             }
             bool whole = start == 0 && end == lines.Count;
@@ -264,14 +266,28 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return result.AsReadOnly();
     }
 
-    private static int CountOpenBidiControls(IReadOnlyList<InlineSegment> line, int open) {
+    /// <summary>Follows the direction controls a line opens and closes; an entry is true for an isolate.</summary>
+    private static void TrackBidiControls(IReadOnlyList<InlineSegment> line, Stack<bool> open) {
         foreach (InlineSegment segment in line) {
             foreach (char character in segment.Text) {
-                if (character is >= '\u202A' and <= '\u202E' and not '\u202C' or >= '\u2066' and <= '\u2068') open++;
-                else if (character is '\u202C' or '\u2069' && open > 0) open--;
+                switch (character) {
+                    case '\u202A' or '\u202B' or '\u202D' or '\u202E':
+                        open.Push(false);
+                        break;
+                    case '\u2066' or '\u2067' or '\u2068':
+                        open.Push(true);
+                        break;
+                    // It closes an embedding, but never the isolate around it.
+                    case '\u202C' when open.Count > 0 && !open.Peek():
+                        open.Pop();
+                        break;
+                    // It closes the isolate with every embedding still open inside.
+                    case '\u2069' when open.Contains(true):
+                        while (!open.Pop()) { }
+                        break;
+                }
             }
         }
-        return open;
     }
 
     private List<InlineBidiElement> BuildInlineBidiElements(IReadOnlyList<InlineSegment> segments) {

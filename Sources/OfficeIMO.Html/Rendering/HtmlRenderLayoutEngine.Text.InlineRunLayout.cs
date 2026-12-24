@@ -313,7 +313,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // line would otherwise paint as an empty line with a padding stub.
         bool phantomLineAfterFinalBreak = lines.Count > 0 && lines[lines.Count - 1].HasForcedBreak
             && line.Segments.Count > 0
-            && line.Segments.All(static segment => segment.Text.Length == 0 && segment.Run.IsEmptyInlineBox
+            && line.Segments.All(static segment => segment.Run.IsBidiBoundary
+                || segment.Text.Length == 0 && segment.Run.IsEmptyInlineBox
                 && segment.Run.Style.PreserveWhitespace
                 && segment.Run.InlineEdgeScopes.All(static scope => scope.FirstContent != null));
         if ((line.Segments.Count > 0 || lines.Count == 0) && !phantomLineAfterFinalBreak && !HoldsOnlyClosingMarks(lines, line)) lineAdmission.Add(line);

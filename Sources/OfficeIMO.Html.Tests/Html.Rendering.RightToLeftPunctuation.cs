@@ -17,6 +17,8 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<p dir='rtl'><span dir='ltr' style='display:contents'>Latin text.</span></p>", "Latin text.")]
     [InlineData("<style>@layer x{span{unicode-bidi:normal}}</style><p dir='rtl'><span dir='ltr'>Latin text.</span></p>", ".Latin text")]
     [InlineData("<p dir='auto'>Latin text.</p>", "Latin text.")]
+    [InlineData("<p dir='rtl'><span dir='ltr'>A&#x202c;<br>B.</span></p>", "AB.")]
+    [InlineData("<p dir='rtl'><span dir='ltr'>&#x202a;A.</span><br>B.</p>", "A..B")]
     public void HtmlText_PunctuationFollowsARightToLeftParagraph(string html, string expected) {
         HtmlRenderDocument document = HtmlRenderTestDriver.Render("<style>p{margin:0;font:16px Arial}</style>" + html, new HtmlRenderOptions {
             Mode = HtmlRenderMode.Continuous,
@@ -45,6 +47,14 @@ public sealed partial class HtmlRenderingTests {
             && visual.Width > 200D);
     }
 
+    [Fact]
+    public void HtmlText_RightToLeftParagraphKeepsTheRunningHeaderInsideIt() {
+        HtmlRenderDocument rendered = RenderMarginSizing(300D, "@top-center{content:element(chapter);width:80px}",
+            body: "<p dir='rtl'>Before <span style='position:running(chapter)'>HEADER</span> after.</p>");
+
+        Assert.Contains(EnumerateRenderVisuals(Assert.Single(rendered.Pages).Scene).OfType<HtmlRenderText>(), static text => text.Text == "HEADER");
+    }
+
     // Marking the direction of left-to-right text inside a left-to-right paragraph must not show.
     [Theory]
     [InlineData("A <span> B</span> C")]
@@ -62,6 +72,9 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<b style='display:inline-block;width:20px;height:9px'></b> <span> alpha </span> beta")]
     [InlineData("<style>p{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}</style>alpha beta <span>gamma delta</span>")]
     [InlineData("<style>p::first-line{color:red}p::first-letter{color:blue}</style><span>alpha beta</span> <span> gamma delta</span>")]
+    [InlineData("a<span style='font-size:60px;line-height:80px'></span><b style='display:inline-block;width:9px;height:9px'></b>")]
+    [InlineData("<style>p{white-space:pre}</style><span style='padding:0 10px'>alpha\n</span>")]
+    [InlineData("<style>p{line-clamp:1;overflow:hidden}</style><span><i style='float:left;width:20px;height:10px'></i>alpha</span>")]
     [InlineData("<style>p{text-align:justify}</style>alpha <span> beta </span> gamma delta <span>epsilon </span> zeta")]
     public void HtmlText_DirectionMarksDoNotChangeSpacesOrLineBreaks(string content) {
         IReadOnlyList<string> plain = PaintedText(content);

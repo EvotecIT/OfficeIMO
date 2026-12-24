@@ -153,7 +153,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     && Math.Abs(floatBand.Left - line.X) <= 0.0001D
                     && Math.Abs(floatBand.Width - line.AvailableWidth) <= 0.0001D
                     && line.Width + Math.Max(0.01D, floatingBlock.Width) <= floatBand.Width + 0.0001D;
-                if (!sharesCurrentLine && line.Segments.Count > 0) {
+                // Direction marks alone don't make a line; they move on to the one beside the float.
+                IReadOnlyList<InlineSegment> leadingMarks = !sharesCurrentLine && line.Segments.All(static segment => segment.Run.IsBidiBoundary)
+                    ? line.Segments.ToArray() : Array.Empty<InlineSegment>();
+                if (!sharesCurrentLine && line.Segments.Count > leadingMarks.Count) {
                     CommitFloatLine(lines, ref line, ref y, context, defaultLineHeight);
                 }
                 InlineFloatPlacement placement = context.Place(run, y);
@@ -165,6 +168,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     IReadOnlyList<HtmlRenderBoxStyle> emptyStruts = line.EmptyInlineStrutStyles;
                     line = CreateFloatLine(context, ref y, defaultLineHeight, paragraphStyle);
                     line.RecordEmptyInlineStruts(emptyStruts);
+                    foreach (InlineSegment mark in leadingMarks) line.Add(mark);
                 }
                 if (!sharesCurrentLine) previousWasCollapsibleSpace = false;
                 continue;
