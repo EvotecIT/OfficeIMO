@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4710,
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "`EmailStoreSession.ReadSummary` and store searches keep the folder listing details, such as subject and sender name, of a PST or OST item whose own properties are damaged, instead of returning an empty summary."
+}

@@ -113,6 +113,7 @@ public static class EmailStoreItemReader {
                 yield return ProjectReference(
                     session,
                     reference,
+                    candidate.Summary,
                     itemIndex++,
                     path,
                     readerOptions,
@@ -164,6 +165,7 @@ public static class EmailStoreItemReader {
             yield return ProjectReference(
                 session,
                 reference,
+                completeSummary: null,
                 itemIndex: 0,
                 path,
                 readerOptions,
@@ -179,6 +181,7 @@ public static class EmailStoreItemReader {
     private static ReaderEmailStoreItemResult ProjectReference(
         EmailStoreSession session,
         EmailStoreItemReference reference,
+        EmailStoreItemSummary? completeSummary,
         int itemIndex,
         string path,
         ReaderOptions readerOptions,
@@ -189,9 +192,10 @@ public static class EmailStoreItemReader {
         ref int diagnosticCursor,
         CancellationToken cancellationToken) {
         string logicalPath = BuildLogicalPath(path, reference, folderPaths);
-        EmailStoreItemSummary? summary = reference.Summary;
+        // A PST or OST folder row can omit fields such as the sender address, so it only describes an unreadable item.
+        EmailStoreItemSummary? summary = completeSummary ?? reference.Summary;
         try {
-            summary = summary ?? session.ReadSummary(reference, cancellationToken);
+            summary = completeSummary ?? session.ReadSummary(reference, cancellationToken);
             EmailStoreItem item = session.ReadItem(reference,
                 EmailStoreReaderProjection.GetItemReadOptions(adapterOptions), cancellationToken);
             var itemDiagnostics = new List<EmailDiagnostic>();
