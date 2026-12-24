@@ -58,6 +58,19 @@ internal static partial class PdfWriter {
         BuildTabLeaderText(segment.LeadingAdvance, segment, options ?? new PdfCreateOptions()).Length > 0;
     private const int MaxTabLeaderGlyphCount = 4_096;
 
+    // Imported leader glyphs stand at whole multiples of their advance from the page edge, so those of successive lines align.
+    private static string BuildTabLeaderText(double gap, RichSeg segment, PdfCreateOptions options, double pageX, out double offset) {
+        offset = 0D;
+        string leader = BuildTabLeaderText(gap, segment, options);
+        if (leader.Length == 0 || !options.UseFontUnitTextLayout) return leader;
+        double advance = MeasureRichText(leader.Substring(0, 1), segment.Font, segment.NamedFont, segment.FontSize, segment.Baseline,
+            options, segment.FeatureSettings, segment.HorizontalTextScaling, segment.CharacterSpacing,
+            segment.TextDirection, segment.FontMetricScale);
+        offset = Math.Max(0D, Math.Ceiling(pageX / advance - 0.001D) * advance - pageX);
+        int count = Math.Min(leader.Length, (int)Math.Floor((gap - offset) / advance + 0.001D));
+        return leader.Substring(0, Math.Max(0, count));
+    }
+
     private static string BuildTabLeaderText(double gap, RichSeg segment, PdfCreateOptions options) {
         string leaderGlyph = segment.LeadingTabLeader switch {
             PdfTabLeaderStyle.Dots => ".",

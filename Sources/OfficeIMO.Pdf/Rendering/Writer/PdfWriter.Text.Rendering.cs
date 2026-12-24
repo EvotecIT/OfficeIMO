@@ -465,7 +465,7 @@ internal static partial class PdfWriter {
                         xCursor += gap;
                         content.BreakTextRun().TextMatrix(lineXOrigin + xCursor, lineY);
                     } else if (s.LeadingTabLeader != PdfTabLeaderStyle.None) {
-                        string leader = inlineLeader ?? BuildTabLeaderText(gap, s, opts);
+                        string leader = BuildTabLeaderText(gap, s, opts, lineXOrigin + xCursor, out double leaderOffset);
                         // Tab stops stay explicit text positions so readers keep the columns.
                         content.BreakTextRun();
                         if (leader.Length > 0) {
@@ -483,7 +483,7 @@ internal static partial class PdfWriter {
 
                             ApplyRichTextSpacing(content, s.HorizontalTextScaling, s.CharacterSpacing, pdfWordSpacing);
                             content
-                                .TextMatrix(lineXOrigin + xCursor, lineY)
+                                .TextMatrix(lineXOrigin + xCursor + leaderOffset, lineY)
                             .ShowText(EncodeTextShowCommand(leader, s.Font, s.NamedFont, opts, s.FeatureSettings, s.TextDirection, s.FontMetricScale), runFontSize, textRise, suppressRunActualText);
                             ResetRichTextSpacing(content, s.HorizontalTextScaling, s.CharacterSpacing, pdfWordSpacing);
                             if (artifactLeader) {

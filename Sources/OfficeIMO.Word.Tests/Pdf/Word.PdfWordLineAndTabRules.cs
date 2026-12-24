@@ -40,4 +40,16 @@ public partial class Word {
         Assert.Equal(72D - 20D, TextFlowWord(pdf, "Opening").X, 1);
         Assert.Equal(595.3D - 72D + 30D, pdf.GetPage(1).Letters.Last(letter => letter.Value == "g").EndBaseLine.X, 0);
     }
+
+    [Fact]
+    public void SaveAsPdf_TabLeadersAlignFromLineToLine() {
+        string Entry(string text) => $"<w:p><w:pPr><w:tabs><w:tab w:val=\"right\" w:leader=\"dot\" w:pos=\"9000\"/></w:tabs></w:pPr><w:r><w:t>{text}</w:t><w:tab/><w:t>1</w:t></w:r></w:p>";
+        using PdfPigDocument pdf = RenderTextFlow(Entry("Mill") + Entry("Remarks"), string.Format(TextFlowDefaults, string.Empty));
+        var dots = pdf.GetPage(1).Letters.Where(letter => letter.Value == ".").ToList();
+        double advance = dots[1].StartBaseLine.X - dots[0].StartBaseLine.X;
+        // Every dot stands a whole number of dots from the left edge of the page.
+        Assert.All(dots, dot => Assert.Equal(0D, Math.IEEERemainder(dot.StartBaseLine.X, advance), 1));
+        double lastEnd = dots.Max(dot => dot.EndBaseLine.X);
+        Assert.InRange(pdf.GetPage(1).Letters.First(letter => letter.Value == "1").StartBaseLine.X - lastEnd, 0D, advance);
+    }
 }
