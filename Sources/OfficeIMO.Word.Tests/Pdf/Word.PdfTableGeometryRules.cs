@@ -79,6 +79,22 @@ public partial class Word {
             pdf.GetPage(1).GetWords().Select(word => word.Text).Where(text => text.Length == 2).OrderBy(text => text, StringComparer.Ordinal));
     }
 
+    // The second column ends on the first page and asks for no line on the next one, where one small line is left.
+    [Fact]
+    public void SaveAsPdf_CellThatEndedTakesNoLineOnTheNextPage() {
+        double After(string second) {
+            using PdfPigDocument pdf = RenderTextFlow(string.Concat(Enumerable.Repeat(GeometryLine("Filler"), 34)) +
+                GeometryTable("", new[] { 3000, 3000 }, "<w:tr>" +
+                    GeometryCell(3000, "", string.Concat(Enumerable.Range(1, 5).Select(line =>
+                        "<w:p><w:pPr><w:widowControl w:val=\"0\"/><w:spacing w:after=\"0\" w:line=\"100\" w:lineRule=\"exact\"/></w:pPr><w:r><w:rPr><w:sz w:val=\"8\"/></w:rPr><w:t>S" + line + "</w:t></w:r></w:p>"))) +
+                    second + "</w:tr>") + GeometryLine("After"), "");
+            Assert.Equal(2, pdf.NumberOfPages);
+            return TextFlowWord(pdf, "After").Y;
+        }
+        string small = "<w:p><w:pPr><w:spacing w:after=\"0\" w:line=\"100\" w:lineRule=\"exact\"/></w:pPr></w:p>";
+        Assert.Equal(After(GeometryCell(3000, "", string.Concat(Enumerable.Repeat(small, 5)))), After(GeometryCell(3000, "", small)), 1);
+    }
+
     private static string GeometryTable(string properties, int[] columns, string rows) =>
         "<w:tbl><w:tblPr>" + properties + "<w:tblW w:w=\"" + columns.Sum() + "\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid>" +
         string.Concat(columns.Select(width => "<w:gridCol w:w=\"" + width + "\"/>")) + "</w:tblGrid>" + rows + "</w:tbl><w:p/>";
