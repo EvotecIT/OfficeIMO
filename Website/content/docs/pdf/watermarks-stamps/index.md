@@ -77,6 +77,8 @@ confidential.Save("report-confidential.pdf");
 
 `Stamp.Image` places images, `Stamp.Watermark` takes text or `ImageBytes` with the same options used for new pages, and `Stamp.OverlayPage` puts a page from another PDF (such as letterhead) over every page.
 
+The standard PDF fonts cover Western European text. For other text on an existing PDF, set `PdfWatermarkOptions.RenderingOptions` to `PdfCreateOptions` that carry an embedded font family.
+
 ### PowerShell
 
 ```powershell

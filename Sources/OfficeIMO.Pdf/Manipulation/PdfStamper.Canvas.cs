@@ -46,6 +46,8 @@ internal static partial class PdfStamper {
             var canvas = new PdfPageCanvas();
             build(canvas, context);
             cancellationToken.ThrowIfCancellationRequested();
+            // A callback can leave a page as it is, such as a cover without a page number.
+            if (canvas.Items.Count == 0) continue;
             RejectNonVisualCanvasItems(canvas.Items);
 
             PdfCreateOptions overlayOptions = canvasRenderingOptions?.Clone() ?? new PdfCreateOptions();
@@ -96,7 +98,7 @@ internal static partial class PdfStamper {
             additionalPrintProductionContexts: selectedPages.Count,
             additionalPrintProductionOperations: totalGeneratedBytes >= int.MaxValue / 2L
                 ? int.MaxValue : (int)(totalGeneratedBytes * 2L));
-        return StampPageSetCore(pdf, requests, readOptions, cancellationToken: cancellationToken);
+        return requests.Count == 0 ? pdf : StampPageSetCore(pdf, requests, readOptions, cancellationToken: cancellationToken);
     }
 
     private static void CopyCanvasItems(PdfPageCanvas source, PdfPageCanvas target) {

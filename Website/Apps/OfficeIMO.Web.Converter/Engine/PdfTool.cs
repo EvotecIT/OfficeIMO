@@ -6,7 +6,7 @@ using OfficeIMO.Web.Converter.Services;
 namespace OfficeIMO.Web.Converter.Engine;
 
 /// <summary>Runs the PDF workbench operations and the read-only checks the shell needs before them.</summary>
-internal static class PdfTool {
+internal static partial class PdfTool {
     private sealed record RedactionReview(SelectedDocument File, string Text);
     internal static ToolResultDocument Run(ToolSession session, string toolId, string action, ToolOptions options) {
         PdfToolDefinition tool = PdfToolCatalog.All.FirstOrDefault(candidate => string.Equals(candidate.Id, toolId, StringComparison.Ordinal))
@@ -14,6 +14,7 @@ internal static class PdfTool {
         return action switch {
             "run" => Execute(session, tool, options),
             "find" => FindText(session, options),
+            "fields" => ReadForm(session),
             _ => throw new NotSupportedException($"The PDF tool has no '{action}' action.")
         };
     }
@@ -41,9 +42,11 @@ internal static class PdfTool {
             }
             redactionText = review.Text;
         }
+        PdfToolSettings? settings = ReadSettings(session, tool.Kind, options);
         PdfToolResult result = session.PdfTools.Execute(new PdfToolRequest(
             tool,
-            session.Inputs,
+            // A picture for a watermark or signature is staged next to the PDF and travels in the settings.
+            settings is PdfWatermarkSettings or PdfSignatureSettings ? [session.Input()] : session.Inputs,
             options.Text("pages", "all"),
             options.Number("perFile", 1),
             options.Number("rotation", 90),
@@ -52,7 +55,8 @@ internal static class PdfTool {
             options.Text("ownerPassword"),
             redactionText,
             options.Flag("confirm"),
-            options.Flag("preserveImageFormat")));
+            options.Flag("preserveImageFormat"),
+            settings));
 
         // An inspection's answer is the fact sheet itself; its JSON is an extra download, not the result.
         ToolArtifact[] artifacts = session.ReplaceArtifacts((result.Artifact, tool.Kind == PdfToolKind.Inspect ? "report" : "primary"), (result.Report, "report"));
@@ -69,6 +73,11 @@ internal static class PdfTool {
                 "Anyone who opens this PDF now needs the password. Keep it somewhere safe: it can't be recovered."),
             PdfToolKind.Unlock => new(ToolTone.Good, "Password removed", "The copy opens without a password. Your original still has one."),
             PdfToolKind.Redact => new(ToolTone.Good, "Text removed and checked", result.Summary),
+            PdfToolKind.ImagesToPdf => new(ToolTone.Good, "PDF ready" + PagesSuffix(result.PageCount), result.Summary),
+            PdfToolKind.PageNumbers => new(ToolTone.Good, "Page numbers added", result.Summary),
+            PdfToolKind.Watermark => new(ToolTone.Good, "Watermark added", result.Summary),
+            PdfToolKind.Sign => new(ToolTone.Good, "Signature placed", result.Summary),
+            PdfToolKind.FillForm => new(ToolTone.Good, "Form filled in", result.Summary),
             _ => new(ToolTone.Good, "New PDF ready" + PagesSuffix(result.PageCount), result.Summary)
         };
         if (tool.Kind is not (PdfToolKind.Inspect or PdfToolKind.Optimize or PdfToolKind.Compare)) {
