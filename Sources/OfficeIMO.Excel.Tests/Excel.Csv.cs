@@ -32,6 +32,27 @@ public class ExcelCsvExtensionsTests {
         }
     }
 
+    [Theory]
+    [InlineData(null)]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void ColumnFormatPlansFindNumberAndDateHeadersByTheirCultureNames(int? headerRow) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Values");
+        int row = headerRow ?? 1;
+        if (row > 1) sheet.Cell(1, 1).Value("Title");
+        sheet.Cell(row, 1).Value(1234.5);
+        sheet.Cell(row, 2).Value(new DateTime(2026, 3, 5));
+        sheet.Cell(row, 3).Value("Amount");
+        for (int column = 1; column <= 3; column++) sheet.Cell(row + 1, column).Value(2.5);
+
+        ExcelColumnFormatPlan plan = new ExcelColumnFormatPlan().AddFormat("1234,5", "0.00").AddFormat("05.03.2026 00:00:00", "0.00").AddFormat("Amount", "0.00");
+        IReadOnlyList<ExcelColumnFormatResult> results = sheet.ApplyColumnFormatPlan(plan, headerRow: headerRow,
+            options: new ExcelReaderOptions { Culture = CultureInfo.GetCultureInfo("de-DE") });
+
+        Assert.Equal(new int?[] { 1, 2, 3 }, results.Select(result => result.ColumnIndex));
+    }
+
     [Fact]
     public void TsvFilesConvertToWorkbooksWithQuotesAsData() {
         string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
