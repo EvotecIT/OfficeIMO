@@ -30,6 +30,12 @@ public sealed partial class PdfTextRun {
         set { if (_rare != null || value != null) EditRare().Hyphenation = value; }
     }
 
+    /// <summary>Where the words of imported text may end a line, or null for <see cref="PdfTextLineBreakRules.Default"/>.</summary>
+    internal PdfTextLineBreakRules? LineBreakRules {
+        get => _rare?.LineBreakRules;
+        set { if (_rare != null || value != null) EditRare().LineBreakRules = value; }
+    }
+
     /// <summary>Stated size of imported superscript or subscript text set at its reduced size, or 0.</summary>
     /// <remarks>Word-processor line boxes measure script text at its stated size, so a line set only in it keeps its baseline.
     /// <see cref="double.Epsilon"/> marks a glyph that adds no height, such as a fallback glyph of a numbering label.</remarks>

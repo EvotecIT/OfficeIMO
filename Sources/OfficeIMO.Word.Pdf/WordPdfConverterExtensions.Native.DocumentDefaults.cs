@@ -15,6 +15,7 @@ namespace OfficeIMO.Word.Pdf {
             public NativeTextSpacing TextSpacing { get; init; }
             /// <summary>Automatic hyphenation settings, or null when the document does not hyphenate.</summary>
             public NativeHyphenation? Hyphenation { get; init; }
+            public NativeLineBreaks? LineBreaks { get; init; }
             public NativeCharacterStyleDefaults RunStyle { get; init; }
             public bool OpenTypeFeaturesEnabled { get; init; }
             public NativeLineSpacing LineSpacing { get; init; }
@@ -78,7 +79,8 @@ namespace OfficeIMO.Word.Pdf {
                     FontFamilies = new NativeRunFontFamilies(missingFont, missingFont),
                     LineSpacing = wordDefaults ? new NativeLineSpacing(NativeMissingParagraphDefaultLine, "auto") : default,
                     OpenTypeFeaturesEnabled = AreNativeOpenTypeFeaturesEnabled(document),
-                    Hyphenation = NativeHyphenation.Create(document, GetNativeDocumentLanguage(document, default))
+                    Hyphenation = NativeHyphenation.Create(document, GetNativeDocumentLanguage(document, default)),
+                    LineBreaks = NativeLineBreaks.Create(document)
                 };
             }
 
@@ -121,6 +123,7 @@ namespace OfficeIMO.Word.Pdf {
                     SmallCaps = ReadNativeOnOff(defaultRuns.WChild("smallCaps"))
                 },
                 Hyphenation = NativeHyphenation.Create(document, language),
+                LineBreaks = NativeLineBreaks.Create(document),
                 OpenTypeFeaturesEnabled = AreNativeOpenTypeFeaturesEnabled(document),
                 LineSpacing = missingParagraphDefaults
                     ? new NativeLineSpacing(NativeMissingParagraphDefaultLine, "auto")

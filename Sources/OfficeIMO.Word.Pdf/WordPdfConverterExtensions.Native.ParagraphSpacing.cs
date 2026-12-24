@@ -15,6 +15,8 @@ public static partial class WordPdfConverterExtensions {
         public bool? SnapToGrid { get; init; }
         public bool? AutoSpaceLetters { get; init; }
         public bool? AutoSpaceDigits { get; init; }
+        /// <summary>Whether lines keep the first and last characters the East Asian language asks for.</summary>
+        public bool? Kinsoku { get; init; }
 
         public NativeParagraphSpacing Inherit(NativeParagraphSpacing inherited) => new() {
             BeforeLines = BeforeLines ?? inherited.BeforeLines,
@@ -23,7 +25,8 @@ public static partial class WordPdfConverterExtensions {
             AfterAuto = AfterAuto ?? inherited.AfterAuto,
             SnapToGrid = SnapToGrid ?? inherited.SnapToGrid,
             AutoSpaceLetters = AutoSpaceLetters ?? inherited.AutoSpaceLetters,
-            AutoSpaceDigits = AutoSpaceDigits ?? inherited.AutoSpaceDigits
+            AutoSpaceDigits = AutoSpaceDigits ?? inherited.AutoSpaceDigits,
+            Kinsoku = Kinsoku ?? inherited.Kinsoku
         };
 
         public NativeParagraphSpacing Merge(OfficeXmlNode properties) {
@@ -35,7 +38,8 @@ public static partial class WordPdfConverterExtensions {
                 AfterAuto = WordXml.ParseOnOff(spacing.WAttr("afterAutospacing")),
                 SnapToGrid = ReadNativeOnOff(properties.WChild("snapToGrid")),
                 AutoSpaceLetters = ReadNativeOnOff(properties.WChild("autoSpaceDE")),
-                AutoSpaceDigits = ReadNativeOnOff(properties.WChild("autoSpaceDN"))
+                AutoSpaceDigits = ReadNativeOnOff(properties.WChild("autoSpaceDN")),
+                Kinsoku = ReadNativeOnOff(properties.WChild("kinsoku"))
             }.Inherit(this);
         }
 
