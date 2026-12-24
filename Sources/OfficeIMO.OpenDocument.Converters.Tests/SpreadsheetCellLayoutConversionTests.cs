@@ -337,11 +337,14 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         OdsSheet sheet = source.AddSheet("Notes");
         sheet.Cell(0, 0).Text("Value");
         sheet.Cell(0, 0).AddAnnotation("", creator: "Alice");
+        sheet.Cell(0, 1).Text("Value").AddAnnotation("Kept", creator: "Alice");
+        sheet.Element.Elements(OdfNamespaces.Table + "table-row").Single()
+            .SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", "2");
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
 
-        Assert.Empty(conversion.Report.ForFeature("comments"));
+        Assert.Contains(conversion.Report.ForFeature("comments"), mapping => mapping.Count == 2);
         Assert.Contains(conversion.Report.ForFeature("source-annotations"), mapping =>
             mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
     }

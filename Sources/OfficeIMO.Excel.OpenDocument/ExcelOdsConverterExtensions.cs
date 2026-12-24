@@ -410,7 +410,7 @@ public static partial class ExcelOdsConverterExtensions {
         CultureInfo textCaseCulture = OdfTextCultureResolver.Resolve(source.Properties.Language);
 
         long expandedCells = 0;
-        int cells = 0, formulas = 0, formulaTranslationFailures = 0, styles = 0, hyperlinks = 0, externalHyperlinks = 0, comments = 0, combinedComments = 0, metadataTranscriptComments = 0, merges = 0, rowLayouts = 0, columnLayouts = 0;
+        int cells = 0, formulas = 0, formulaTranslationFailures = 0, styles = 0, hyperlinks = 0, externalHyperlinks = 0, comments = 0, sourceComments = 0, combinedComments = 0, metadataTranscriptComments = 0, merges = 0, rowLayouts = 0, columnLayouts = 0;
         int invalidValues = 0, normalizedDateTimeOffsets = 0, validations = 0, convertedValidations = 0, unsupportedValidationAssignments = 0, sortedValidationLists = 0, unsupportedHyperlinks = 0, unsupportedMeasurements = 0, unsupportedDataStyleFormats = 0, skippedStyles = 0, renamedSheets = 0, worksheetCount = 0;
         int approximatedFontFamilyLists = 0, unsupportedFontFamilies = 0;
         int approximatedTextDecorations = 0, unsupportedCapitalization = 0, unsupportedCellLayout = 0;
@@ -641,7 +641,8 @@ public static partial class ExcelOdsConverterExtensions {
                         bool continuesSourceCell = cellIndex > 0 && cellRun.SharesSourceCell(cellRuns[cellIndex - 1]);
                         for (long column = cellRun.StartColumn; column < lastColumnExclusive; column++) {
                             if (expandedCells >= effective.MaxCells) { truncated = true; break; }
-                            if (row > rowRun.StartRow || column > cellRun.StartColumn || continuesSourceCell) {
+                            bool isCopy = row > rowRun.StartRow || column > cellRun.StartColumn || continuesSourceCell;
+                            if (isCopy) {
                                 long length = cellLengths[cellIndex] ??= (continuesSourceCell ? cellLengths[cellIndex - 1] : null)
                                     ?? GetRepeatedLength(cellRun);
                                 if (length > maxRepeatedCharacters - repeatedCharacters) {
@@ -736,6 +737,7 @@ public static partial class ExcelOdsConverterExtensions {
                                     sheetComments.Add((excelRow, excelColumn, commentText,
                                         string.IsNullOrWhiteSpace(first.Creator) ? "OfficeIMO" : first.Creator!));
                                     comments += cellRun.Annotations.Count;
+                                    if (!isCopy) sourceComments += cellRun.Annotations.Count;
                                 }
                                 if (cellRun.Annotations.Count > 1) combinedComments += cellRun.Annotations.Count;
                                 else if (preserveSingleMetadata) metadataTranscriptComments++;
@@ -904,7 +906,7 @@ public static partial class ExcelOdsConverterExtensions {
         if (truncated) report.Add("expansion-limits", OdfConversionMappingStatus.Skipped, 1,
             "Content outside the configured row, column, or expanded-cell limits was not materialized.");
         AddUnmappedOdfFindings(source.InspectFeatures(), report, formulas, convertedValidations,
-            externalHyperlinks, comments, namedRanges, convertedConditionalMapCount, convertedCharts,
+            externalHyperlinks, sourceComments, namedRanges, convertedConditionalMapCount, convertedCharts,
             source.DataPilotTables.Count);
         target = Normalize(target);
         return new OdfConversionResult<ExcelDocument>(target, report).ApplyPolicy(effective.LossPolicy);
