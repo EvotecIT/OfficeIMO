@@ -13,11 +13,16 @@ namespace OfficeIMO.Word {
         /// <param name="customFormat">Custom format string for date or time fields.</param>
         /// <param name="advanced">Whether to use advanced field representation.</param>
         /// <param name="parameters">Additional switch parameters.</param>
-        /// <returns>The created field.</returns>
+        /// <returns>
+        /// The created field. <see cref="UpdateField"/> is set only when Word would otherwise keep showing the placeholder
+        /// result, because Word asks a question each time it opens a file with a field marked for update.
+        /// </returns>
         public static WordField AddField(WordParagraph paragraph, WordFieldType wordFieldType, WordFieldFormat? wordFieldFormat = null, string? customFormat = null, bool advanced = false, List<string>? parameters = null) {
             OfficeXmlNode parent = paragraph.EditParagraphForField();
             string instruction = GenerateField(wordFieldType, wordFieldFormat, customFormat, parameters);
-            string text = "[Document " + wordFieldType + "]";
+            string? mergeName = wordFieldType == WordFieldType.MergeField ? MergeFieldName.Match(instruction).Groups[1].Value.Trim('"') : null;
+            // An unmerged MERGEFIELD shows its name in guillemets, as in Word.
+            string text = string.IsNullOrEmpty(mergeName) ? "[Document " + wordFieldType + "]" : "«" + mergeName + "»";
             WordField field;
             if (advanced) {
                 var runs = new List<OfficeXmlNode>(5) {
@@ -39,8 +44,37 @@ namespace OfficeIMO.Word {
                 model.NoteBodyFieldAdded();
             paragraph.RememberAuthoredField(field);
             field._authoringParagraph = paragraph;
-            field.UpdateField = true;
+            if (string.IsNullOrEmpty(mergeName) && !IsRefreshedOnOpen(wordFieldType, parent)) field.UpdateField = true;
             return field;
+        }
+
+        // The whole first argument, quoted or up to the next space or switch.
+        private static readonly System.Text.RegularExpressions.Regex MergeFieldName = new(@"^\s*MERGEFIELD\s+(""[^""]+""|[^\s""\\]+)");
+
+        /// <summary>Whether Word calculates the field each time it opens the document, without being asked to.</summary>
+        private static bool IsRefreshedOnOpen(WordFieldType type, OfficeXmlNode parent) {
+            switch (type) {
+                case WordFieldType.Date:
+                case WordFieldType.Time:
+                case WordFieldType.AutoNum:
+                case WordFieldType.AutoNumLgl:
+                case WordFieldType.AutoNumOut:
+                case WordFieldType.ListNum:
+                case WordFieldType.Symbol:
+                    return true;
+                // Word lays out headers and footers for each page. In the body it keeps the stored result of these.
+                case WordFieldType.Page:
+                case WordFieldType.NumPages:
+                case WordFieldType.PageRef:
+                case WordFieldType.Section:
+                case WordFieldType.SectionPages:
+                case WordFieldType.StyleRef:
+                    OfficeXmlNode root = parent;
+                    while (root.Parent.Exists) root = root.Parent;
+                    return root.Is(W, "hdr") || root.Is(W, "ftr");
+                default:
+                    return false;
+            }
         }
 
         /// <summary>

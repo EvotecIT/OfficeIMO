@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "pr": 4754,
+  "packages": ["OfficeIMO.Excel"],
+  "description": "`ExcelDocument.OpenReader` reads XLSX worksheets of about 1,000 rows 20 percent faster, and worksheets of 8,000 to 25,000 rows 10 to 15 percent faster. Opening a small workbook file takes about half the time, and cells with dates and times or full-precision numbers convert faster."
+}

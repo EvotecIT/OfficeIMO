@@ -506,13 +506,14 @@ int32_t officeimo_document_compare_json(officeimo_document document, officeimo_d
  *   "find": { "text", "regex", "matchCase", "pages" } -> { "marks": [ { "page", "bounds", "preview" } ] }: the found text's
  *     own glyphs, in points of the page as displayed; the document is unchanged.
  *   "apply": { "revision", "areas": [ { "page", "bounds" } ], "find", "include", "removedText", "sanitize" } -> { "verification":
- *     { "verified", "removed", "residual", "inconclusive", "pages" } }: removes the text, images and drawings under each
+ *     { "verified", "removed", "residual", "inconclusive", "pages", "textCopies" } }: removes the text, images and drawings under each
  *     drawn area and each match of find (all of them, or the marks listed by index in include), paints them black and
  *     checks that the content is gone, as one undoable change. find is searched again on the same revision, so it keeps
  *     the exact glyphs. revision is required: use the find result's revision, or the document facts revision on which
  *     drawn areas were reviewed. A missing or stale revision is rejected before mutation, including after undo/redo.
  *     removedText, when given, must be absent afterwards; sanitize also removes metadata,
  *     attachments, actions and markup.
+ *     textCopies says the removed text was also in document data no area reaches, such as properties or bookmarks.
  * Returns { "abiVersion", "revision" } with marks or verification.
  */
 int32_t officeimo_document_redact_json(officeimo_document document, const char *request, officeimo_cancellation cancellation,

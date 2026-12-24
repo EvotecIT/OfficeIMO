@@ -26106,6 +26106,46 @@
         }
       }
     },
+    "The same text may still be elsewhere in this PDF, such as in its properties, bookmarks, comments, form fields or attachments. Check those before you share it." : {
+      "localizations" : {
+        "de" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Derselbe Text kann noch an anderen Stellen dieser PDF stehen, etwa in Eigenschaften, Lesezeichen, Kommentaren, Formularfeldern oder Anhängen. Prüfe diese, bevor du sie teilst."
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "El mismo texto puede seguir en otras partes de este PDF, como sus propiedades, marcadores, comentarios, campos de formulario o adjuntos. Compruébalas antes de compartirlo."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Le même texte peut encore figurer ailleurs dans ce PDF, par exemple dans ses propriétés, signets, commentaires, champs de formulaire ou pièces jointes. Vérifiez-les avant de le partager."
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lo stesso testo può essere ancora presente altrove in questo PDF, ad esempio in proprietà, segnalibri, commenti, campi modulo o allegati. Controllali prima di condividerlo."
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ten sam tekst może nadal występować w innych miejscach tego pliku PDF, na przykład we właściwościach, zakładkach, komentarzach, polach formularza lub załącznikach. Sprawdź je przed udostępnieniem pliku."
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "O mesmo texto ainda pode estar em outras partes deste PDF, como propriedades, marcadores, comentários, campos de formulário ou anexos. Verifique-as antes de compartilhar."
+          }
+        }
+      }
+    },
     "The same text sits differently on the page." : {
       "localizations" : {
         "de" : {

@@ -48,6 +48,9 @@ extension DocumentSession {
             session.notice = verification.verified
                 ? String(localized: "The content was removed from \(verification.pages.count) page(s) and checked. Your document saves automatically; Undo brings the content back until you close it.")
                 : String(localized: "Some of the marked content is still in the document or couldn’t be checked. Undo the redaction and mark a larger area.")
+            if verification.textCopies {
+                session.notice = [session.notice, String(localized: "The same text may still be elsewhere in this PDF, such as in its properties, bookmarks, comments, form fields or attachments. Check those before you share it.")].compactMap(\.self).joined(separator: "\n\n")
+            }
         })
     }
 

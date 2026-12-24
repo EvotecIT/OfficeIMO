@@ -5,6 +5,10 @@ internal static partial class OfficeWebpCodec {
     private const int Vp8lReuseMatchLength = 32;
     // A copy is tried at every length up to this, and at its full length.
     private const int Vp8lParseShortLengths = 16;
+    // A step holds a copy length of up to 4096 pixels and, above it, where the copy comes from.
+    private const ushort Vp8lStepLength = 0x1FFF;
+    private const ushort Vp8lStepFromLeft = 0x2000;
+    private const ushort Vp8lStepFromRow = 0x4000;
 
     /// <summary>
     /// Cost-based parse. Each pixel's longest match is found once; a shortest-path pass then chooses
@@ -111,7 +115,8 @@ internal static partial class OfficeWebpCodec {
         int cacheBits, Vp8lCostModel model, Vp8lWorkspace workspace, CancellationToken cancellationToken) {
         int count = pixels.Length;
         // costs[i] is the cheapest way to code everything up to and including pixel i, and steps[i] the token
-        // that ends there: zero for a literal, otherwise the copy length.
+        // that ends there: zero for a literal, otherwise the copy length, flagged when it copies the previous
+        // pixel or the row above instead of the longest match.
         double[] costs = workspace.Costs(count);
         ushort[] steps = workspace.Steps(count);
         for (int index = 0; index < count; index++) costs[index] = double.MaxValue;
@@ -121,6 +126,10 @@ internal static partial class OfficeWebpCodec {
         int previousLength = 0, previousDistance = 0;
         uint previousColor = 0;
         double distanceCost = 0, cost = 0, literal = 0;
+        // The longest match is often far away and its distance takes many bits, so shorter copies from the two
+        // cheapest distances compete with it. Each is measured once and holds up to its end.
+        double leftCost = model.DistanceCost(matcher.DistanceCode(1)), rowCost = model.DistanceCost(matcher.DistanceCode(width));
+        int leftEnd = 0, rowEnd = 0;
         for (int position = 0; position < count; position++) {
             if ((position & 4095) == 0) cancellationToken.ThrowIfCancellationRequested();
             uint color = pixels[position];
@@ -180,11 +189,24 @@ internal static partial class OfficeWebpCodec {
                 }
             }
             previousLength = length;
+            // A longest match at a cheap distance leaves nothing for a shorter one to gain.
+            if (position > 0 && (length == 0 || distances[position] != 1 && distances[position] != width)) {
+                bool carriedLeft = leftEnd > position;
+                if (carriedLeft || color == pixels[position - 1]) {
+                    if (!carriedLeft) leftEnd = position + matcher.MatchLengthAt(position, 1);
+                    TryNear(costs, steps, lengthCosts, position, leftEnd - position, carriedLeft, cost + leftCost, Vp8lStepFromLeft, ref next);
+                }
+                bool carriedRow = rowEnd > position;
+                if (carriedRow || position >= width && color == pixels[position - width]) {
+                    if (!carriedRow) rowEnd = position + matcher.MatchLengthAt(position, width);
+                    TryNear(costs, steps, lengthCosts, position, rowEnd - position, carriedRow, cost + rowCost, Vp8lStepFromRow, ref next);
+                }
+            }
             costs[position] = cost = next;
         }
 
         int tokenCount = 0;
-        for (int end = count; end > 0; tokenCount++) end -= Math.Max((int)steps[end - 1], 1);
+        for (int end = count; end > 0; tokenCount++) end -= Math.Max(steps[end - 1] & Vp8lStepLength, 1);
         // The path is walked from the end, so tokens are written back to front.
         ulong[] items = workspace.TakeTokens(tokenCount);
         int written = tokenCount;
@@ -194,12 +216,38 @@ internal static partial class OfficeWebpCodec {
                 items[--written] = Vp8lTokens.Literal(pixels[end - 1]);
                 end--;
             } else {
-                int start = end - step;
-                items[--written] = Vp8lTokens.Copy(step, matcher.DistanceCode(distances[start]));
+                int length = step & Vp8lStepLength, start = end - length;
+                int distance = (step & Vp8lStepFromLeft) != 0 ? 1 : (step & Vp8lStepFromRow) != 0 ? width : distances[start];
+                items[--written] = Vp8lTokens.Copy(length, matcher.DistanceCode(distance));
                 end = start;
             }
         }
         return new Vp8lTokens(items, width, tokenCount);
+    }
+
+    /// <summary>Offers copies of one cheap distance to the shortest path; shorter ones were offered where a carried match began.</summary>
+    private static void TryNear(double[] costs, ushort[] steps, float[] lengthCosts, int position, int length, bool carried,
+        double copy, ushort source, ref double next) {
+        length = Math.Min(length, Vp8lMaximumCopyLength);
+        double single = copy + lengthCosts[1];
+        if (single < next) {
+            next = single;
+            steps[position] = (ushort)(1 | source);
+        }
+        if (!carried) {
+            int shortest = Math.Min(length - 1, Vp8lParseShortLengths);
+            for (int candidate = 2; candidate <= shortest; candidate++) Offer(candidate);
+        }
+        if (length > 1) Offer(length);
+
+        void Offer(int candidate) {
+            double total = copy + lengthCosts[candidate];
+            int end = position + candidate - 1;
+            if (total < costs[end]) {
+                costs[end] = total;
+                steps[end] = (ushort)(candidate | source);
+            }
+        }
     }
 
     /// <summary>Bits per symbol under one histogram; unseen symbols cost more than any seen one.</summary>

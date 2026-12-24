@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "pr": 4755,
+  "packages": ["OfficeIMO.Core"],
+  "description": "WebP files are smaller with the same pixels: lossy pictures with transparency shrink by about a tenth, and lossless screenshots and graphics by 2 to 3 percent. Encoding the transparency of a lossy picture takes longer."
+}
