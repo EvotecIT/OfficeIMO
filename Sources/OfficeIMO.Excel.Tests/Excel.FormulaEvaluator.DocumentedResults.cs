@@ -13,6 +13,8 @@ public sealed class ExcelFormulaDocumentedResultTests {
     [InlineData("POWER(0,-2)", "#DIV/0!")]
     [InlineData("SUM(IFERROR({0,2}^-1,9))", "9.5")]
     [InlineData("MROUND(5,-2)", "#NUM!")]
+    // More variables than observations: constant ones add nothing, so the mean remains as the intercept.
+    [InlineData("INDEX(LINEST({1;2},{1;1}^SEQUENCE(1,16384)),1,16385)", "1.5")]
     [InlineData("MROUND(-1E-200,1E-200)", "#NUM!")]
     // There are no dates before the first day of the workbook, and decimals in month, day and time counts are dropped.
     [InlineData("EDATE(40,-5)", "#NUM!")]

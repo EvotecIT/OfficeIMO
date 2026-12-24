@@ -180,7 +180,9 @@ namespace OfficeIMO.Excel {
             // Gram-Schmidt with pivoting on the largest remaining column.
             var order = new List<int>(k);
             var q = new List<double[]>(k);
-            var r = new double[k, k];
+            // The rank never exceeds the observations, however many variables a computed input adds.
+            int maximumRank = Math.Min(k, n - (hasConstant ? 1 : 0));
+            var r = new double[maximumRank, maximumRank];
             var remaining = new List<int>();
             for (int variable = 0; variable < k; variable++) remaining.Add(variable);
             while (remaining.Count > 0) {
@@ -190,7 +192,7 @@ namespace OfficeIMO.Excel {
                     double norm = VectorNorm(columns[variable]);
                     if (norm > bestNorm) { bestNorm = norm; best = variable; }
                 }
-                if (best < 0 || bestNorm <= 1e-12 * Math.Max(norms[best], 1e-300) || order.Count >= n - (hasConstant ? 1 : 0)) break;
+                if (best < 0 || bestNorm <= 1e-12 * Math.Max(norms[best], 1e-300) || order.Count >= maximumRank) break;
                 remaining.Remove(best);
                 double[] basis = new double[n];
                 for (int row = 0; row < n; row++) basis[row] = columns[best][row] / bestNorm;
