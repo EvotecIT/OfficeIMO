@@ -25,7 +25,7 @@ The [redact-detected-text recipe](https://github.com/EvotecIT/OfficeIMO/blob/mas
 
 `Optimize-OfficePdf -Sanitize -PassThru` writes a sanitized file and returns its report. `Optimize-OfficePdf -PassThru` reports optimization actions and the size outcome. Neither should overwrite the only source copy in an auditable workflow.
 
-Optimization is lossless unless `-ImageQuality` or `-TargetSize` allows photos and scans to lose detail: `Optimize-OfficePdf -Path .\Scan.pdf -OutputPath .\Scan-Small.pdf -TargetSize 1MB` keeps the best quality that fits and warns when none does.
+Optimization is lossless unless `-ImageQuality` or `-TargetSize` allows photos and scans to lose detail: `Optimize-OfficePdf -Path .\Scan.pdf -OutputPath .\Scan-Small.pdf -TargetSize 1MB` keeps the best quality that fits and warns when none does. `1MB` is 1,048,576 bytes in PowerShell; use `1000000` for a limit in decimal megabytes.
 
 The [sanitize-and-optimize recipe](https://github.com/EvotecIT/OfficeIMO/blob/master/PowerShell/PSWriteOffice/Examples/Pdf/Recipe-Pdf-SanitizeAndOptimize.ps1) keeps the source, sanitized copy, and optimized delivery file separate.
 
