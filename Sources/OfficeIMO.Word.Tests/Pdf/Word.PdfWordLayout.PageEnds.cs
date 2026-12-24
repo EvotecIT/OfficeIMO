@@ -23,4 +23,20 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { "FILLER", "H1", "H2" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
         Assert.Equal(new[] { "H3", "H4" }, pdf.GetPage(2).GetWords().Select(word => word.Text));
     }
+
+    // Text keeps clear of the height a resizing box needs for its text, not of the height stored before its text grew.
+    [Fact]
+    public void SaveAsPdf_TextStartsBelowAWrappedBoxFittedToItsText() {
+        string content = string.Concat(Enumerable.Range(1, 8).Select(line => Exact("L" + line, 20D)));
+        string box = AnchoredShape(1, 0, 40D, "339382", content, "t").Replace("<a:noAutofit/>", "<a:spAutoFit/>")
+            .Replace("<wp:wrapNone/>", "<wp:wrapTopAndBottom/>");
+        using PdfPigDocument pdf = Render(Exact("FIRST", 20D, content: $"<w:r>{box}</w:r>") +
+            string.Concat(Enumerable.Range(1, 8).Select(line => Exact("B" + line, 20D))));
+        Page page = pdf.GetPage(1);
+        // The box starts at 150 points and holds 160 points of text between its insets of 3.6 points.
+        Assert.InRange(Below(page, "L8"), 290D, 315D);
+        Assert.True(Below(page, "B4") < 150D);
+        Assert.All(Enumerable.Range(1, 8).Select(line => Below(page, "B" + line)), y => Assert.True(y < 150D || y > 317D, $"Text at {y} is on the box."));
+        Assert.True(Below(page, "B8") > 317D);
+    }
 }

@@ -69,7 +69,20 @@ internal static partial class PdfWriter {
             if (!isRunningContent && position.ParagraphY && item.Exclusion != null && paragraphCanvasLeft == null)
                 top = Math.Min(top, currentOpts.PageHeight.ToPoints());
             return new PictureAnchorPlacement(GetPictureAnchorKey(item), PicturePage,
-                pictureStoryOrigin ?? yStart, position.ParagraphY, x, top, item.Width, item.Height, item.Exclusion);
+                pictureStoryOrigin ?? yStart, position.ParagraphY, x, top, item.Width, GetAnchoredItemHeight(item), item.Exclusion);
+        }
+
+        private readonly Dictionary<PdfCanvasFlowItem, double> fittedContentHeights = new();
+
+        /// <summary>A wrapped box that resizes to its text is as tall as that text; anything else keeps its stored height.</summary>
+        private double GetAnchoredItemHeight(PdfCanvasAnchoredImageItem item) {
+            if (item.Exclusion == null || item.FittedContent is not { } content) return item.Height;
+            if (!fittedContentHeights.TryGetValue(content, out double height)) {
+                height = MeasureCanvasFlow(content, currentOpts.DefaultFontSize.ToPoints()) is { } measured
+                    ? content.Y - content.ClipY + measured + item.FittedContentBottomInset : item.Height;
+                fittedContentHeights.Add(content, height);
+            }
+            return height;
         }
 
         private static bool HasParagraphPictures(PdfParagraphStyle? style) =>

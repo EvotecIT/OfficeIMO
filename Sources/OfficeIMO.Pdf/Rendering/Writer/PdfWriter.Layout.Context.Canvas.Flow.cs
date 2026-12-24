@@ -11,6 +11,20 @@ internal static partial class PdfWriter {
                 ? width + style.IndentStart.ToPoints() + style.IndentEnd.ToPoints() + Math.Max(0D, style.FirstLineIndent.ToPoints()) : width;
         }
 
+        private static string GetFrameStory(PdfCanvasFlowItem item) =>
+            "Frame:" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(item).ToString(CultureInfo.InvariantCulture);
+
+        /// <summary>The height of a positioned frame's blocks, or null when they can only be laid out.</summary>
+        private double? MeasureCanvasFlow(PdfCanvasFlowItem item, double fontSize) {
+            (string savedStory, int? savedPage, double? savedOrigin) = (pictureStory, picturePhysicalPage, pictureStoryOrigin);
+            try {
+                SetPictureStory(GetFrameStory(item), PicturePage, y);
+                return MeasureBlockSequence(item.Blocks, item.X, item.Width, fontSize);
+            } finally {
+                (pictureStory, picturePhysicalPage, pictureStoryOrigin) = (savedStory, savedPage, savedOrigin);
+            }
+        }
+
         /// <summary>
         /// Lays out a positioned frame's blocks with the ordinary flow engine on a virtual page as wide
         /// as the real one and tall enough for the content, then moves that paint into the frame
@@ -30,16 +44,9 @@ internal static partial class PdfWriter {
             frame.FooterOffsetY = OfficeLength.Zero;
             // The frame is its own story: body pictures on this page must not wrap its text, and its own
             // pictures must not wrap the body. Measuring and painting both use it.
-            string frameStory = "Frame:" + System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(item).ToString(CultureInfo.InvariantCulture);
+            string frameStory = GetFrameStory(item);
             int framePage = PicturePage;
-            double? contentHeight;
-            (string savedStory, int? savedPage, double? savedOrigin) = (pictureStory, picturePhysicalPage, pictureStoryOrigin);
-            try {
-                SetPictureStory(frameStory, framePage, y);
-                contentHeight = MeasureBlockSequence(item.Blocks, item.X, item.Width, frame.DefaultFontSize.ToPoints());
-            } finally {
-                (pictureStory, picturePhysicalPage, pictureStoryOrigin) = (savedStory, savedPage, savedOrigin);
-            }
+            double? contentHeight = MeasureCanvasFlow(item, frame.DefaultFontSize.ToPoints());
             double measured = contentHeight ?? pageHeight;
             double virtualHeight = Math.Ceiling(Math.Max(item.Height, measured)) + 1D;
             double clipHeight = item.ClipHeight, clipX = item.ClipX, clipY = item.ClipY, moveX = 0D, moveY = 0D;
