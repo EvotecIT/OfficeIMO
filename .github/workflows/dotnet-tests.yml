@@ -2093,7 +2093,7 @@ jobs:
   aot-managed-analyzers:
     needs: changes
     name: 'Managed AOT/Trim analyzers'
-    if: needs.changes.outputs.full == 'true'
+    if: fromJSON(needs.changes.outputs.suites)['native-aot']
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
@@ -2131,7 +2131,7 @@ jobs:
   aot-linux-scenarios:
     needs: changes
     name: 'NativeAOT Linux / ${{ matrix.label }}'
-    if: needs.changes.outputs.full == 'true'
+    if: fromJSON(needs.changes.outputs.suites)['native-aot']
     runs-on: ubuntu-latest
     timeout-minutes: 120
     strategy:
@@ -2253,7 +2253,7 @@ jobs:
     name: 'AOT/Trim analyzers'
     runs-on: ubuntu-latest
     needs: [changes, aot-managed-analyzers, aot-linux-scenarios]
-    if: always() && needs.changes.result == 'success' && needs.changes.outputs.full == 'true'
+    if: always() && needs.changes.result == 'success' && fromJSON(needs.changes.outputs.suites)['native-aot']
     steps:
       - name: Require managed analysis and every Linux native group
         run: |
@@ -2265,7 +2265,7 @@ jobs:
   aot-windows-scenarios:
     needs: changes
     name: 'NativeAOT Windows / ${{ matrix.label }}'
-    if: needs.changes.outputs.full == 'true'
+    if: fromJSON(needs.changes.outputs.suites)['native-aot']
     runs-on: windows-latest
     timeout-minutes: 90
     strategy:
@@ -2317,7 +2317,7 @@ jobs:
     name: 'NativeAOT Windows'
     runs-on: ubuntu-latest
     needs: [changes, aot-windows-scenarios]
-    if: always() && needs.changes.result == 'success' && needs.changes.outputs.full == 'true'
+    if: always() && needs.changes.result == 'success' && fromJSON(needs.changes.outputs.suites)['native-aot']
     steps:
       - name: Require every Windows native group
         run: |

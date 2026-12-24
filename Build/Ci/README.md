@@ -65,6 +65,11 @@ the full managed matrices and managed/native AOT qualification. Adding or
 removing that label reevaluates PR jobs. Full runs retain all native scenario
 groups. The conversion comparison also runs on master and nightly.
 
+A PR without the label also runs the NativeAOT jobs when it changes one of the
+`native_aot_inputs` in `pr-suites.json`, or the definition of those jobs in
+`dotnet-tests.yml`. Other edits to that workflow, and library changes, do not
+select them.
+
 Run the selector and its focused contracts locally:
 
 ```sh
