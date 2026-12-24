@@ -346,9 +346,10 @@ public sealed partial class PdfDocument {
         if (widgetMatches.Length == 0) return Array.Empty<PdfRedactionMatch>();
 
         IReadOnlyList<PdfFormField> sourceFields = PdfReadDocument.Open(source, sourceReadOptions, cancellationToken).FormFields;
+        // A field another widget still shows stays without its value, so only one that kept a value is in doubt.
         var outputFieldNames = new HashSet<string>(
             PdfReadDocument.Open(output, outputReadOptions, cancellationToken).FormFields
-                .Where(static field => !string.IsNullOrEmpty(field.Name))
+                .Where(static field => !string.IsNullOrEmpty(field.Name) && (field.HasValues || field.HasDefaultValues || field.HasRichValue))
                 .Select(static field => field.Name!),
             StringComparer.Ordinal);
         var inconclusive = new List<PdfRedactionMatch>();

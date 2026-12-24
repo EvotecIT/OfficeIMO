@@ -118,9 +118,11 @@ internal static partial class PdfRedactionApplier {
                 applyOptions, layoutOptions, readOptions, cancellationToken: cancellationToken);
         }
 
+        cancellationToken = applyOptions?.CancellationToken ?? default;
+        PdfRedactionPlan plan = PdfRedactionPlanner.Plan(pdf, areaArray, layoutOptions, readOptions, cancellationToken);
         byte[] output = ApplyCore(
             pdf,
-            areaArray,
+            plan.IsReviewable ? plan.Areas : areaArray,
             applyOptions,
             layoutOptions,
             readOptions,
@@ -128,12 +130,18 @@ internal static partial class PdfRedactionApplier {
             paintMarks: true,
             PdfMutationOperation.Redact,
             imageTargets: null,
-            out PdfGeneratedOutputGrowth generatedGrowth);
+            generatedGrowth: out PdfGeneratedOutputGrowth generatedGrowth,
+            appliedImageMatches: out IReadOnlyList<PdfRedactionMatch> appliedImageMatches);
         if (output.SequenceEqual(pdf)) return output;
-        // The same proof as the plan route: nothing reviewed may survive somewhere the pages don't paint.
-        cancellationToken = applyOptions?.CancellationToken ?? default;
-        PdfRedactionPlan plan = PdfRedactionPlanner.Plan(pdf, areaArray, layoutOptions, readOptions, cancellationToken);
-        ThrowIfContentOutsidePages(output, plan, PdfLoadOptions.ForGeneratedOutput(readOptions, pdf, output, generatedGrowth), cancellationToken);
+        // This call returns no evidence, so it checks the result itself. Content the options asked to keep is not a failure,
+        // and neither is a whole text object removed because its glyphs couldn't be told apart.
+        bool keepsImages = applyOptions?.AllowImagePlacementOverlays == true || applyOptions?.UnsupportedImagePolicy == PdfRedactionUnsupportedImagePolicy.VisualOverlay;
+        bool keepsPaths = applyOptions?.RemoveIntersectingPaths == false;
+        PdfRedactionVerificationIssue[] issues = PdfRedactionVerification.VerifyAppliedPlan(output, plan, new PdfRedactionVerificationOptions { CancellationToken = cancellationToken },
+            PdfLoadOptions.ForGeneratedOutput(readOptions, pdf, output, generatedGrowth), appliedImageMatches, allowWiderRemoval: true).Issues
+            .Where(issue => !(issue.Feature == "RedactionPlanResidual" && (keepsImages && issue.Marker.StartsWith("ImagePlacement@", StringComparison.Ordinal) || keepsPaths && issue.Marker.StartsWith("VectorPath@", StringComparison.Ordinal))))
+            .ToArray();
+        if (issues.Length > 0) throw new InvalidOperationException("The redaction could not be verified, so no result was returned. " + string.Join(" ", issues.Select(static issue => issue.Message)));
         return output;
     }
 
@@ -318,7 +326,8 @@ internal static partial class PdfRedactionApplier {
         ValidateRedactionAreas(areaArray, document.Pages.Count);
         PdfReadLimits limits = readOptions?.Limits ?? new PdfReadLimits();
         PdfSourceEncryptionContext? sourceEncryption = PdfSourceEncryptionContext.Create(document, effectiveOptions.CancellationToken);
-        RedactionMutation mutation = ApplyToObjects(objects, document, plan, areaArray, effectiveOptions, limits, sourceStreamIdentities, mutationScope, paintMarks, imageTargets);
+        var removedWidgets = new HashSet<PdfDictionary>();
+        RedactionMutation mutation = ApplyToObjects(objects, document, plan, areaArray, effectiveOptions, limits, sourceStreamIdentities, mutationScope, paintMarks, imageTargets, removedWidgets);
         effectiveOptions.CancellationToken.ThrowIfCancellationRequested();
         PdfRedactionSearchCriteria[] textSearch = mutationScope == RedactionMutationScope.All ? GetSearchCriteria(areaArray) : Array.Empty<PdfRedactionSearchCriteria>();
         var searchedMetadata = SearchMetadataHolders(objects, (PdfDictionary)objects[catalogObjectNumber].Value, trailerRaw,
@@ -336,6 +345,9 @@ internal static partial class PdfRedactionApplier {
             cleanupChanged = RemoveUnpaintedRedactedResources(objects, plan.Matches
                 .Where(static match => match.Kind == PdfRedactionMatchKind.ImagePlacement && match.RequiresRemoval)
                 .Select(static match => match.ObjectNumber).OfType<int>(), areaArray, limits, sourceStreamIdentities) || cleanupChanged;
+        }
+        if (mutationOperation == PdfMutationOperation.Redact && mutation.HasChanges) {
+            cleanupChanged = RemoveHiddenCopies(objects, (PdfDictionary)objects[catalogObjectNumber].Value, document, areaArray, removedWidgets, limits, sourceStreamIdentities, effectiveOptions.CancellationToken) || cleanupChanged;
         }
         if (mutation.HasChanges || cleanupChanged) {
             cleanupChanged = RemoveAlternateTextOfRemovedSections(objects, plan, document.Pages.Select(static page => page.ObjectNumber).ToArray(), limits, sourceStreamIdentities, effectiveOptions.CancellationToken) || cleanupChanged;
@@ -441,7 +453,8 @@ internal static partial class PdfRedactionApplier {
         HashSet<PdfStream> sourceStreamIdentities,
         RedactionMutationScope mutationScope,
         bool paintMarks,
-        IReadOnlyList<PdfImagePlacement>? imageTargets) {
+        IReadOnlyList<PdfImagePlacement>? imageTargets,
+        HashSet<PdfDictionary> removedWidgets) {
         var matchesByPage = plan.Matches
             .GroupBy(match => match.PageNumber)
             .ToDictionary(group => group.Key, group => group.ToArray());
@@ -504,7 +517,7 @@ internal static partial class PdfRedactionApplier {
                     ref nextObjectNumber) || pageChanged;
             }
             if ((mutationScope & RedactionMutationScope.Paths) != 0 && options.RemoveIntersectingPaths && underlayAreas.Length > 0) pageChanged = RemoveIntersectingPathObjects(objects, pageDictionary, underlayAreas, limits, sourceStreamIdentities, ref nextObjectNumber) || pageChanged;
-            if ((mutationScope & RedactionMutationScope.Annotations) != 0) pageChanged = RemoveMatchedAnnotations(objects, pageDictionary, currentMatches, formFieldObjectNumbers, options.CancellationToken) || pageChanged;
+            if ((mutationScope & RedactionMutationScope.Annotations) != 0) pageChanged = RemoveMatchedAnnotations(objects, pageDictionary, currentMatches, formFieldObjectNumbers, removedWidgets, options.CancellationToken) || pageChanged;
 
             PdfRedactionArea[] paintAreas = paintMarks
                 ? BuildPrivacyAppearanceAreas(SelectPaintAreas(currentAreas, currentMatches, options), readPage.GetGeometry(), options)
