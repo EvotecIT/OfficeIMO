@@ -10,6 +10,11 @@ internal static partial class PdfRedactionApplier {
     private const int MaximumEmbeddedPackageEntries = 10_000;
     private static readonly System.Text.RegularExpressions.Regex MarkupTags = new("<[^<>]*>", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
+    // Compound files, gzip, 7z, RAR, xz, bzip2 and Zstandard.
+    private static readonly string[] UnreadablePackageSignatures = {
+        "\u00D0\u00CF\u0011\u00E0\u00A1\u00B1\u001A\u00E1", "\u001F\u008B\u0008", "7z\u00BC\u00AF\u0027\u001C", "Rar!\u001A\u0007", "\u00FD7zXZ\u0000", "BZh", "\u0028\u00B5\u002F\u00FD"
+    };
+
     private static bool EmbeddedPackageHolds(byte[] data, PdfRedactionSearchCriteria[] criteria, PdfReadLimits limits, Action? undecodable, System.Threading.CancellationToken cancellationToken) {
         long budget = limits.MaxTotalDecodedStreamBytes;
         return Holds(data, 0);
@@ -17,8 +22,12 @@ internal static partial class PdfRedactionApplier {
         bool Holds(byte[] bytes, int depth) {
             cancellationToken.ThrowIfCancellationRequested();
             bool archive = StartsWith(bytes, "PK\u0003\u0004");
-            bool pdf = !archive && StartsWith(bytes, "%PDF-");
-            if (!archive && !pdf) return false;
+            bool pdf = !archive && PdfSyntax.FindHeaderOffset(bytes) >= 0;
+            if (!archive && !pdf) {
+                // Old Office files, encrypted ones and other archives can hold the text in a form this search can't read.
+                if (UnreadablePackageSignatures.Any(signature => StartsWith(bytes, signature))) undecodable?.Invoke();
+                return false;
+            }
             if (depth >= MaximumEmbeddedPackageDepth) { undecodable?.Invoke(); return false; }
             try {
                 return archive ? ArchiveHolds(bytes, depth) : EmbeddedPdfHolds(bytes, depth);
@@ -48,7 +57,7 @@ internal static partial class PdfRedactionApplier {
 
         // A package in an ordinary stream counts against the same depth and size as an attached one.
         bool NestedPackageHolds(byte[] bytes, int depth) {
-            if (!StartsWith(bytes, "PK\u0003\u0004") && !StartsWith(bytes, "%PDF-")) return false;
+            if (!StartsWith(bytes, "PK\u0003\u0004") && PdfSyntax.FindHeaderOffset(bytes) < 0) return Holds(bytes, depth);
             budget -= bytes.Length;
             if (budget < 0) throw new InvalidDataException("The attached PDF is too large to inspect.");
             return Holds(bytes, depth + 1);
@@ -57,6 +66,8 @@ internal static partial class PdfRedactionApplier {
         bool EmbeddedPdfHolds(byte[] bytes, int depth) {
             bool NestedHolds(byte[] nested) => NestedPackageHolds(nested, depth);
             PdfReadDocument document = PdfReadDocument.Open(bytes, new PdfLoadOptions { Limits = limits }, cancellationToken);
+            // An object the reader had to leave out could hold the text.
+            if (document.RepairReport.HasIncompleteObjectCoverage) undecodable?.Invoke();
             foreach (PdfReadPage page in document.Pages) {
                 if (SearchTextHolds(page.ExtractText(cancellationToken), criteria)) return true;
                 IReadOnlyList<PdfTextSpan> painted = page.GetTextSpansIncludingHiddenOptionalContent(ignoreActualText: true);
@@ -89,7 +100,9 @@ internal static partial class PdfRedactionApplier {
         return utf16 && (Holds(Encoding.Unicode.GetString(content)) || Holds(Encoding.BigEndianUnicode.GetString(content)));
 
         // One word is often split between runs, so the text is read without its markup as well.
+        // Escaped attribute values only show up while the markup is still there.
         bool Holds(string text) => SearchTextHolds(text, criteria) ||
+            ContainsOrdinal(text, "&") && SearchTextHolds(System.Net.WebUtility.HtmlDecode(text), criteria) ||
             ContainsOrdinal(text, "<") && SearchTextHolds(System.Net.WebUtility.HtmlDecode(MarkupTags.Replace(text, string.Empty)), criteria);
     }
 

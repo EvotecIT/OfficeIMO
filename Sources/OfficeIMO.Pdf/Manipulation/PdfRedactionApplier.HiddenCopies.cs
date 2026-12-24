@@ -33,6 +33,8 @@ internal static partial class PdfRedactionApplier {
             int pageNumber = objects.First(item => ReferenceEquals(item.Value.Value, page)).Key;
             changed = RemoveReplacedForms(objects, document.Objects, page, pageNumber, limits, sourceStreamIdentities) || changed;
         }
+        // A replaced form still in the file would count as using its fonts and patterns.
+        PdfObjectGraphPruner.PruneUnreachableObjects(objects, objects.First(item => ReferenceEquals(item.Value.Value, catalog)).Key, cancellationToken);
         return ClearUnusedDrawingResources(objects, pages, limits, sourceStreamIdentities) || changed;
     }
 
@@ -354,7 +356,7 @@ internal static partial class PdfRedactionApplier {
                     if (font is not null) used.Add(font);
                     Paint(true, true);
                     break;
-                case "sh": case "EI": Paint(true, false); break;
+                case "sh": case "BI": Paint(true, false); break;
                 case "f": case "F": case "f*": Paint(true, false); break;
                 case "S": case "s": Paint(false, true); break;
                 case "B": case "B*": case "b": case "b*": Paint(true, true); break;

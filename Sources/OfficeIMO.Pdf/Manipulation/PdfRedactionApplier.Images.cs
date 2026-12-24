@@ -748,7 +748,7 @@ internal static partial class PdfRedactionApplier {
 
     private static string ReadOperator(string content, ref int index) {
         int start = index;
-        while (index < content.Length && !char.IsWhiteSpace(content[index]) && content[index] != '/' && content[index] != '[' && content[index] != ']' && content[index] != '(' && content[index] != ')' && content[index] != '<' && content[index] != '>') {
+        while (index < content.Length && !char.IsWhiteSpace(content[index]) && (content[index] != '%' || index == start) && content[index] != '/' && content[index] != '[' && content[index] != ']' && content[index] != '(' && content[index] != ')' && content[index] != '<' && content[index] != '>') {
             index++;
         }
 

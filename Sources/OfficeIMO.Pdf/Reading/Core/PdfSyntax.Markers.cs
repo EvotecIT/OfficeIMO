@@ -425,7 +425,7 @@ internal static partial class PdfSyntax {
     /// Finds the %PDF- header, which readers accept anywhere in the first 1024 bytes
     /// (ISO 32000-2, Annex H implementation note), so leading data does not hide it.
     /// </summary>
-    private static int FindHeaderOffset(ReadOnlySpan<byte> pdf) {
+    internal static int FindHeaderOffset(ReadOnlySpan<byte> pdf) {
         int lastStart = Math.Min(pdf.Length - 8, HeaderSearchBytes - 5);
         for (int index = 0; index <= lastStart; index++) {
             if (pdf[index] == (byte)'%' &&

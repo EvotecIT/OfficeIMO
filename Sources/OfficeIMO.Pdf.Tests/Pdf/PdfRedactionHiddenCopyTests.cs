@@ -18,7 +18,7 @@ public class PdfRedactionHiddenCopyTests {
             "/AcroForm << /Fields [6 0 R] /XFA 8 0 R >>",
             "/Annots [6 0 R] /Thumb 9 0 R /PieceInfo << /App << /Private (HIDDENCOPY) >> >>",
             "/Pattern << /P0 10 0 R >>",
-            "% HIDDENCOPY\nBT /F1 12 Tf 72 500 Td (Retained) Tj ET /Pattern cs /P0 scn BT /F1 12 Tf 72 700 Td (HIDDENCOPY) Tj ET",
+            "% HIDDENCOPY\nBT /F1 12 Tf% HIDDENCOPY\n72 500 Td (Retained) Tj ET% HIDDENCOPY\n/Pattern cs /P0 scn BT /F1 12 Tf 72 700 Td (HIDDENCOPY) Tj ET",
             "<< /Type /Annot /Subtype /Widget /FT /Tx /T (Account) /V (HIDDENCOPY) /DV (HIDDENCOPY) /Rect [70 660 200 680] /P 3 0 R /AP << /N 7 0 R >> >>",
             Stream("/Type /XObject /Subtype /Form /BBox [0 0 130 20] /Resources << /Font << /F1 4 0 R >> >>", "/Tx BMC BT /F1 12 Tf 2 5 Td (HIDDENCOPY) Tj ET EMC"),
             Stream("", "<xdp><Account>HIDDENCOPY</Account></xdp>"),
@@ -200,6 +200,43 @@ public class PdfRedactionHiddenCopyTests {
     }
 
     [Fact]
+    public void SearchRefusesToLeaveAnEscapedAttributeInsideAnAttachedDocument() {
+        using var package = new MemoryStream();
+        using (var archive = new ZipArchive(package, ZipArchiveMode.Create, leaveOpen: true))
+        using (var writer = new StreamWriter(archive.CreateEntry("word/document.xml").Open())) writer.Write("<w:hyperlink w:tooltip=\"Client &amp; Partner\"/>");
+        PdfDocument document = PdfDocument.Load(Build("/Names << /EmbeddedFiles << /Names [(a.docx) 6 0 R] >> >>", "", "", "BT /F1 12 Tf 72 700 Td (Retained) Tj ET",
+            "<< /Type /Filespec /F (a.docx) /EF << /F 7 0 R >> >>", Stream("/Type /EmbeddedFile", PdfEncoding.Latin1GetString(package.ToArray()))));
+
+        PdfRedactionPlan plan = document.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("Client & Partner"));
+
+        Assert.Throws<InvalidOperationException>(() => document.Redactions.Apply(plan));
+    }
+
+    [Theory]
+    [InlineData("\u00D0\u00CF\u0011\u00E0\u00A1\u00B1\u001A\u00E1 EncryptedPackage")]
+    [InlineData("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n2 0 obj\n<< /Type /Pages /Count 1 /Kids [3 0 R] >>\nendobj\n3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 9 9] >>\nendobj\n4 0 obj\n<< /Broken (\ntrailer\n<< /Root 1 0 R /Size 5 >>\n%%EOF")]
+    public void SearchRefusesAnAttachmentItCannotReadCompletely(string attached) {
+        PdfDocument document = PdfDocument.Load(Build("/Names << /EmbeddedFiles << /Names [(a.bin) 6 0 R] >> >>", "", "", "BT /F1 12 Tf 72 700 Td (HIDDENCOPY) Tj ET",
+            "<< /Type /Filespec /F (a.bin) /EF << /F 7 0 R >> >>", Stream("/Type /EmbeddedFile /Filter /ASCIIHexDecode", string.Concat(attached.Select(static c => ((int)c).ToString("X2"))) + ">")));
+
+        PdfRedactionPlan plan = document.Redactions.Search(new PdfRedactionSearchOptions().AddLiteral("HIDDENCOPY"));
+
+        Assert.Throws<InvalidOperationException>(() => document.Redactions.Apply(plan));
+    }
+
+    [Fact]
+    public void SoftMaskOfAnInlineImageStays() {
+        byte[] source = Build("", "", "/ExtGState << /G0 << /SMask << /S /Luminosity /G 6 0 R >> >> >>",
+            "BT /F1 12 Tf 72 700 Td (HIDDENCOPY) Tj ET q /G0 gs 40 0 0 40 72 400 cm BI /W 1 /H 1 /BPC 8 /CS /G ID A EI Q",
+            Stream("/Type /XObject /Subtype /Form /BBox [0 0 50 50] /Group << /S /Transparency /CS /DeviceGray >>", "0 0 40 40 re f"));
+        PdfDocument document = PdfDocument.Load(source);
+
+        document.Redactions.Apply(new[] { new PdfRedactionArea(1, 60, 690, 250, 30) });
+
+        Assert.Contains("/Luminosity", AllContent(document.ToBytes()), StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void SearchRefusesToLeaveUtf16TextInsideAnAttachedArchive() {
         const string word = "\u79D8\u5BC6";
         using var package = new MemoryStream();
@@ -227,7 +264,7 @@ public class PdfRedactionHiddenCopyTests {
 
     [Fact]
     public void SearchRefusesToLeaveTheTextInAnUnusedFormOfAnAttachedPdf() {
-        string attached = PdfEncoding.Latin1GetString(Build("", "", "/XObject << /Fm 6 0 R >>", "BT /F1 12 Tf 72 700 Td (Retained) Tj ET",
+        string attached = "\r\n" + PdfEncoding.Latin1GetString(Build("", "", "/XObject << /Fm 6 0 R >>", "BT /F1 12 Tf 72 700 Td (Retained) Tj ET",
             Stream("/Type /XObject /Subtype /Form /BBox [0 0 50 50] /Filter /ASCIIHexDecode", string.Concat("BT (HIDDENCOPY) Tj ET".Select(static c => ((int)c).ToString("X2"))) + ">")));
         PdfDocument document = PdfDocument.Load(Build("/Names << /EmbeddedFiles << /Names [(a.pdf) 6 0 R] >> >>", "", "", "BT /F1 12 Tf 72 700 Td (HIDDENCOPY) Tj ET",
             "<< /Type /Filespec /F (a.pdf) /EF << /F 7 0 R >> >>", Stream("/Type /EmbeddedFile", attached)));

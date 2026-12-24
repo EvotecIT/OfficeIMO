@@ -27,7 +27,7 @@ internal static partial class PdfRedactionApplier {
     private static readonly string[] CaptionKeys = { "CA", "RC", "AC" };
     private static readonly Regex XmlTag = new Regex("<[^>]*>", RegexOptions.CultureInvariant, RegexTimeout);
     private const int MaximumFormFieldDepth = 128;
-    private const int MaximumAppearanceForms = 256;
+    private const int MaximumAppearanceForms = 4096;
 
     /// <summary>
     /// Finds the fields holding searched text on the pages in scope. A value is shared by every widget of its
@@ -324,7 +324,8 @@ internal static partial class PdfRedactionApplier {
             xObjects = CloneDictionary(xObjects);
             foreach (KeyValuePair<string, PdfObject> entry in xObjects.Items.ToArray()) {
                 if (PdfObjectLookup.Resolve(objects, entry.Value) is not PdfStream form || !string.Equals(form.Dictionary.Get<PdfName>("Subtype")?.Name, "Form", StringComparison.Ordinal)) continue;
-                xObjects.Items[entry.Key] = stripped.Count > MaximumAppearanceForms ? PdfNull.Instance : StripAppearanceText(objects, form, limits, ref number, stripped);
+                if (stripped.Count >= MaximumAppearanceForms && !stripped.ContainsKey(form)) throw new InvalidOperationException("The appearance of a redacted form field paints too many forms to change safely.");
+                xObjects.Items[entry.Key] = StripAppearanceText(objects, form, limits, ref number, stripped);
             }
             resources.Items["XObject"] = xObjects;
             dictionary.Items["Resources"] = resources;
