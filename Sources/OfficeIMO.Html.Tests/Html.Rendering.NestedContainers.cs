@@ -52,7 +52,7 @@ public sealed partial class HtmlRenderingTests {
 
         static object Different(Type type, object? value) {
             Type? underlying = Nullable.GetUnderlyingType(type);
-            if (underlying != null && value == null) return RuntimeHelpers.GetUninitializedObject(underlying);
+            if (underlying != null && value == null) return Uninitialized(underlying);
             type = underlying ?? type;
             if (type == typeof(string)) return value + "changed";
             if (type == typeof(bool)) return !(bool)value!;
@@ -64,7 +64,14 @@ public sealed partial class HtmlRenderingTests {
             if (type == typeof(OfficeFontInfo)) return new OfficeFontInfo("Changed", 7D);
             if (type == typeof(OfficeFontFaceDescriptor)) return OfficeFontFaceDescriptor.FromStyle(OfficeFontStyle.Bold);
             if (type.IsGenericType) return Array.CreateInstance(type.GetGenericArguments()[0], 1);
-            return RuntimeHelpers.GetUninitializedObject(type);
+            return Uninitialized(type);
         }
+
+        static object Uninitialized(Type type) =>
+#if NETFRAMEWORK
+            System.Runtime.Serialization.FormatterServices.GetUninitializedObject(type);
+#else
+            RuntimeHelpers.GetUninitializedObject(type);
+#endif
     }
 }
