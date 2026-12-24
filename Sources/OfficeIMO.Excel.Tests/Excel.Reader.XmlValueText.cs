@@ -116,6 +116,26 @@ public partial class Excel {
         }
     }
 
+    [Theory]
+    [InlineData(2, "<dimension ref=\"A1:B2\"/>", "<row r=\"3\"/></sheetData></damaged>")]
+    [InlineData(2, "", "<row r=\"3\"><c r=\"C3\" t=\"s\"><v>9999</v></c></row></sheetData></worksheet>")]
+    [InlineData(5000, "", "<row r=\"5001\"><c r=\"A5001\" t=\"s\"><v>9999</v></c></row></sheetData></worksheet>")]
+    public void Ranges_ignore_damage_below_their_last_row(int rows, string dimension, string ending) {
+        string path = CreateCompactFastPathWorkbook();
+        try {
+            var xml = new StringBuilder("<worksheet xmlns=\"http://schemas.openxmlformats.org/spreadsheetml/2006/main\">")
+                .Append(dimension).Append("<sheetData><row r=\"1\"><c r=\"A1\" t=\"inlineStr\"><is><t>Number</t></is></c></row>");
+            for (int row = 2; row <= rows; row++) xml.Append("<row r=\"").Append(row).Append("\"><c r=\"A").Append(row).Append("\"><v>42</v></c></row>");
+            PackageEntries.Replace(path, "xl/worksheets/sheet1.xml", Encoding.UTF8.GetBytes(xml.Append(ending).ToString()));
+            using var owner = ExcelDocumentReader.Open(path);
+            ExcelSheetReader sheet = owner.GetSheet("Data");
+            Assert.Equal(42d, sheet.ReadRange("A1:B" + rows)[rows - 1, 0]);
+            if (dimension.Length == 0) Assert.Equal(42d, sheet.ReadObjects<XmlValueTextRecord>("A1:B" + rows).Last().Number);
+        } finally {
+            File.Delete(path);
+        }
+    }
+
     private sealed class XmlValueTextRecord {
         public double Number { get; set; }
         public string? Text { get; set; }

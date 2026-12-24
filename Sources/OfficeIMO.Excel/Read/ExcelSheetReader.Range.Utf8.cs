@@ -25,8 +25,8 @@ namespace OfficeIMO.Excel {
             try {
                 return ExcelUtf8RangeRowSource.TryCreate(this, firstRow, lastRow, firstColumn, width, ct, out source);
             } catch (Exception exception) when (exception is NotSupportedException
-                || (exception is InvalidDataException && !reportDamagedCells && !ExcelReadLimitFailure.Is(exception))) {
-                // Indexing checks every cell, also outside the requested columns. The ordinary reader
+                || (exception is InvalidDataException or System.Xml.XmlException && !reportDamagedCells && !ExcelReadLimitFailure.Is(exception))) {
+                // Indexing checks the whole worksheet, also outside the requested cells. The ordinary reader
                 // takes the cells that a short range can still use.
                 return false;
             }
@@ -50,7 +50,7 @@ namespace OfficeIMO.Excel {
                 return lastRow >= dimensionLastRow;
             }
 
-            return bytesPerCell <= WholeWorksheetBytesPerCell;
+            return !requireDeclaredEnd && bytesPerCell <= WholeWorksheetBytesPerCell;
         }
 
         private bool TryFillRangeUtf8Fast(
