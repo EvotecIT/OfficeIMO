@@ -25,7 +25,7 @@ Usage:
              [--attachments remove|refuse] [--font <family>[:bold|italic|bold-italic]=<font.ttf>]...
              [--font-substitution installed-fonts|none]
              [--output-intent <profile.icc> --output-condition-identifier <id>] [--password-env <name>] [--force]
-  officeimo pdf page-numbers <input.pdf> --output <copy.pdf> [--text "Page {n} of {total}"] [--start <number>]
+  officeimo pdf page-numbers <input.pdf> --output <copy.pdf> [--text <pattern>] [--start <number>]
              [--position top-left|top-center|top-right|bottom-left|bottom-center|bottom-right] [--font-size 6..36]
              [--pages <selection>] [--force]
   officeimo pdf watermark <input.pdf> --output <copy.pdf> --text <words> [--size 10..100] [--opacity 1..100]
