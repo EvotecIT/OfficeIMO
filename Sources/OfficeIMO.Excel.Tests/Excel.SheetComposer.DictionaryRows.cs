@@ -163,6 +163,33 @@ namespace OfficeIMO.Tests
         }
 
         [Fact]
+        public void SheetComposer_PlacesValuesUnderTheirHeadersWhenRowsHaveDifferentKeys()
+        {
+            var rows = new[]
+            {
+                new Dictionary<string, object?> { ["Name"] = "Alpha", ["Score"] = 1 },
+                new Dictionary<string, object?> { ["Name"] = "Beta", ["Score"] = 2 },
+                new Dictionary<string, object?> { ["Score"] = 3, ["Extra"] = "x", ["Name"] = "Gamma" },
+                new Dictionary<string, object?> { ["name"] = "Delta", ["Score"] = 4 },
+                new Dictionary<string, object?> { ["Name"] = "Old", ["NAME"] = "Epsilon", ["Score"] = 5 }
+            };
+            using var stream = new MemoryStream();
+            using ExcelDocument document = ExcelDocument.Create(stream);
+            ExcelSheet sheet = document.AddSheet("Report");
+            sheet.Report().AddTable(rows, title: "Scores");
+
+            string[] Row(int row) => Enumerable.Range(1, 3)
+                .Select(column => sheet.TryGetCellText(row, column, out string? text) ? text ?? string.Empty : string.Empty)
+                .ToArray();
+            Assert.Equal(new[] { "Extra", "Name", "Score" }, Row(2));
+            Assert.Equal(new[] { "", "Alpha", "1" }, Row(3));
+            Assert.Equal(new[] { "", "Beta", "2" }, Row(4));
+            Assert.Equal(new[] { "x", "Gamma", "3" }, Row(5));
+            Assert.Equal(new[] { "", "Delta", "4" }, Row(6));
+            Assert.Equal(new[] { "", "Epsilon", "5" }, Row(7));
+        }
+
+        [Fact]
         public void SheetBuilder_RendersGenericOnlyDictionaryRowsAsRealColumns()
         {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".xlsx");

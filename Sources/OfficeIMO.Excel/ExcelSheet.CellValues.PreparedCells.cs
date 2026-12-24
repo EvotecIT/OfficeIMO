@@ -44,6 +44,7 @@ namespace OfficeIMO.Excel {
             int currentRow = 0;
             int currentColumn = 0;
             int maxColumn = 0;
+            int rowCells = 0;
 
             for (int i = 0; i < prepared.Length; i++) {
                 var p = prepared[i];
@@ -85,47 +86,36 @@ namespace OfficeIMO.Excel {
                 }
             }
 
-            var columnNames = new string[maxColumn + 1];
-            for (int column = 1; column <= maxColumn; column++) {
-                columnNames[column] = GetColumnName(column);
-            }
-
             var baseStyleIndexes = needsAutomaticFormatting
                 ? GetAppendBaseStyleIndexes(sheetData, firstRow, maxColumn)
                 : null;
             ExcelGridRow? row = null;
             int rowIndex = 0;
-            string rowReference = string.Empty;
             Dictionary<uint, uint>? appendedDateStyleIndexes = null;
             Dictionary<uint, uint>? appendedDurationStyleIndexes = null;
             Dictionary<uint, uint>? appendedWrapStyleIndexes = null;
             for (int i = 0; i < prepared.Length; i++) {
                 var p = prepared[i];
                 if (p.Row != rowIndex) {
+                    // A grid that keeps source markup writes a row's cells out when it takes the row, so rows are filled first.
+                    if (row != null) sheetData.Append(row);
                     rowIndex = p.Row;
-                    rowReference = InvariantNumberText.Get(rowIndex);
-                    row = new ExcelGridRow { RowIndex = (uint)rowIndex };
-                    sheetData.Append(row);
+                    row = new ExcelGridRow(rowIndex);
+                    rowCells = CountRowCells(source, i);
                 }
 
-                var cell = new ExcelGridCell {
-                    Reference = columnNames[p.Col] + rowReference,
-                    ValueText = p.Val,
-                    ValueType = p.Type
-                };
-
-                row!.Append(cell);
-                if (needsAutomaticFormatting) {
-                    ApplyAutomaticCellFormattingForAppendedCell(
-                        cell,
+                uint? style = needsAutomaticFormatting
+                    ? GetAppendedCellStyleIndex(
                         source[i].Value,
                         p.Type == ExcelCellValueType.Number,
                         baseStyleIndexes![p.Col] ?? 0U,
                         ref appendedDateStyleIndexes,
                         ref appendedDurationStyleIndexes,
-                        ref appendedWrapStyleIndexes);
-                }
+                        ref appendedWrapStyleIndexes)
+                    : null;
+                row!.AppendCompactCell(ExcelStoredCell.Create(p.Col, style, p.Type, p.Val), rowCells);
             }
+            if (row != null) sheetData.Append(row);
 
             _excelDocument.MarkFormulaInputMutation();
             ClearHeaderCache();
@@ -203,7 +193,7 @@ namespace OfficeIMO.Excel {
 
             private ExcelGridRow GetOrCreateRow(int rowIndex) {
                 if (_lastRow != null && rowIndex > _lastRowIndex) {
-                    var appended = new ExcelGridRow { RowIndex = (uint)rowIndex };
+                    var appended = new ExcelGridRow(rowIndex);
                     _sheetData.Append(appended);
                     _lastRow = appended;
                     _lastRowIndex = rowIndex;

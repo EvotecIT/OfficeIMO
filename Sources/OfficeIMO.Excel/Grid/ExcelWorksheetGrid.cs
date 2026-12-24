@@ -167,9 +167,24 @@ namespace OfficeIMO.Excel {
         internal void InsertBefore(ExcelGridRow row, ExcelGridRow? before) {
             row.Remove();
             int index = before == null ? _rows.Count : _rows.IndexOf(before);
-            row.Attach(this, before?.Markup ?? ExcelGridMarkup.TerminalExtension(Root));
+            // A row that follows every other one leaves their positions as they are.
+            bool keepsPositions = !_positionsDirty && _ordered && index == _rows.Count && row.IsVirtual
+                && (index == 0 || _rows[index - 1].EffectiveIndex < row.EffectiveIndex);
+            if (row.IsVirtual && UsesCompactRows && !_rowsNeedMarkup) {
+                row.Grid = this;
+                _virtualRows++;
+            } else {
+                OfficeXmlNode reference = before?.Markup ?? ExcelGridMarkup.TerminalExtension(Root);
+                if (row.IsVirtual) {
+                    row.MaterializeMarkup(_root, reference);
+                    row.Grid = this;
+                } else {
+                    row.Attach(this, reference);
+                }
+                if (!UsesCompactRows && row.CompactCount != 0) row.Cells();
+            }
             _rows.Insert(index, row);
-            _positionsDirty = true;
+            if (!keepsPositions) _positionsDirty = true;
         }
 
         internal void InsertAfter(ExcelGridRow row, ExcelGridRow after) {

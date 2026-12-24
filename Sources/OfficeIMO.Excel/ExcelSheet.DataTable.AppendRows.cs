@@ -32,8 +32,6 @@ namespace OfficeIMO.Excel {
                 out int minExistingRow, out int minExistingColumn, out int maxExistingRow, out int maxExistingColumn)) return false;
 
             int columnCount = table.Columns.Count;
-            string[] columnReferencePrefixes = BuildColumnReferencePrefixes(startColumn, columnCount);
-
             string?[] numberFormats = BuildDataTableNumberFormats(table);
             var stylePlanner = new StylePlanner();
             bool hasObjectColumn = false;
@@ -73,6 +71,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
+            var styles = new TabularAppendStyles(styleIndexes, objectDateTimeStyleIndex, objectTimeSpanStyleIndex);
             var columnKinds = BuildDataTableAppendColumnKinds(table);
             int cellCount = (table.Rows.Count + (includeHeaderRow ? 1 : 0)) * columnCount;
             bool useDirectStringCells = false;
@@ -82,7 +81,7 @@ namespace OfficeIMO.Excel {
             List<ExcelGridRow>? pendingRows = canCancel ? new List<ExcelGridRow>(table.Rows.Count + (includeHeaderRow ? 1 : 0)) : null;
 
             if (includeHeaderRow) {
-                ExcelGridRow headerRow = CreateDataTableHeaderRow(rowIndex++, columnReferencePrefixes, table, useDirectStringCells, ref sharedStringIndexes, canCancel, ct);
+                ExcelGridRow headerRow = CreateTabularHeaderRow(rowIndex++, startColumn, columnCount, offset => table.Columns[offset].ColumnName, useDirectStringCells, ref sharedStringIndexes, ct);
                 if (pendingRows != null) {
                     pendingRows.Add(headerRow);
                 } else {
@@ -95,9 +94,7 @@ namespace OfficeIMO.Excel {
                     ct.ThrowIfCancellationRequested();
                 }
 
-                ExcelGridRow valueRow = canCancel
-                    ? CreateDataTableValueRow(rowIndex++, columnReferencePrefixes, dataRow, columnKinds, styleIndexes, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, useDirectStringCells, ref sharedStringIndexes, canCancel, ct)
-                    : CreateDataTableValueRow(rowIndex++, columnReferencePrefixes, dataRow, columnKinds, styleIndexes, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, useDirectStringCells, ref sharedStringIndexes);
+                ExcelGridRow valueRow = CreateDataTableValueRow(rowIndex++, startColumn, dataRow, columnKinds, styles, useDirectStringCells, ref sharedStringIndexes, ct);
                 if (pendingRows != null) {
                     pendingRows.Add(valueRow);
                 } else {
@@ -154,8 +151,6 @@ namespace OfficeIMO.Excel {
                 out int minExistingRow, out int minExistingColumn, out int maxExistingRow, out int maxExistingColumn)) return false;
 
             int columnCount = source.ColumnCount;
-            string[] columnReferencePrefixes = BuildColumnReferencePrefixes(startColumn, columnCount);
-
             string?[] numberFormats = BuildTabularRowSourceNumberFormats(source);
             var stylePlanner = new StylePlanner();
             bool hasObjectColumn = false;
@@ -195,6 +190,7 @@ namespace OfficeIMO.Excel {
                 }
             }
 
+            var styles = new TabularAppendStyles(styleIndexes, objectDateTimeStyleIndex, objectTimeSpanStyleIndex);
             var columnKinds = BuildTabularAppendColumnKinds(source);
             int rowCount = source.RowCount;
             int cellCount = (rowCount + (includeHeaderRow ? 1 : 0)) * columnCount;
@@ -212,7 +208,7 @@ namespace OfficeIMO.Excel {
             ExcelGridRow? firstAppendedRow = null;
             try {
                 if (includeHeaderRow) {
-                    ExcelGridRow headerRow = CreateTabularRowSourceHeaderRow(rowIndex++, columnReferencePrefixes, source, useDirectStringCells, ref sharedStringIndexes, canCancel, ct);
+                    ExcelGridRow headerRow = CreateTabularHeaderRow(rowIndex++, startColumn, columnCount, source.GetColumnName, useDirectStringCells, ref sharedStringIndexes, ct);
                     if (pendingRows != null) {
                         pendingRows.Add(headerRow);
                     } else {
@@ -227,16 +223,12 @@ namespace OfficeIMO.Excel {
                     }
 
                     ExcelGridRow valueRow;
-                    if (flatValues != null && !canCancel) {
-                        valueRow = CreateTabularRowSourceValueRow(rowIndex++, columnReferencePrefixes, flatValues, sourceRowIndex * columnCount, columnCount, columnKinds, styleIndexes, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, useDirectStringCells, ref sharedStringIndexes, preserveMissingValues);
-                    } else if (flatValues != null) {
-                        valueRow = CreateTabularRowSourceValueRow(rowIndex++, columnReferencePrefixes, flatValues, sourceRowIndex * columnCount, columnCount, columnKinds, styleIndexes, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, useDirectStringCells, ref sharedStringIndexes, canCancel, ct, preserveMissingValues);
-                    } else if (source.TryGetBufferedRow(sourceRowIndex, out var rowValues) && rowValues != null && !canCancel) {
-                        valueRow = CreateTabularRowSourceValueRow(rowIndex++, columnReferencePrefixes, rowValues, 0, columnCount, columnKinds, styleIndexes, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, useDirectStringCells, ref sharedStringIndexes, preserveMissingValues);
-                    } else if (rowValues != null) {
-                        valueRow = CreateTabularRowSourceValueRow(rowIndex++, columnReferencePrefixes, rowValues, 0, columnCount, columnKinds, styleIndexes, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, useDirectStringCells, ref sharedStringIndexes, canCancel, ct, preserveMissingValues);
+                    if (flatValues != null) {
+                        valueRow = CreateTabularRowSourceValueRow(rowIndex++, startColumn, flatValues, sourceRowIndex * columnCount, columnKinds, styles, useDirectStringCells, ref sharedStringIndexes, ct, preserveMissingValues);
+                    } else if (source.TryGetBufferedRow(sourceRowIndex, out var rowValues) && rowValues != null) {
+                        valueRow = CreateTabularRowSourceValueRow(rowIndex++, startColumn, rowValues, 0, columnKinds, styles, useDirectStringCells, ref sharedStringIndexes, ct, preserveMissingValues);
                     } else {
-                        valueRow = CreateTabularRowSourceValueRow(rowIndex++, columnReferencePrefixes, source, sourceRowIndex, columnKinds, styleIndexes, objectDateTimeStyleIndex, objectTimeSpanStyleIndex, useDirectStringCells, ref sharedStringIndexes, canCancel, ct, preserveMissingValues);
+                        valueRow = CreateTabularRowSourceValueRow(rowIndex++, startColumn, source, sourceRowIndex, columnKinds, styles, useDirectStringCells, ref sharedStringIndexes, ct, preserveMissingValues);
                     }
 
                     if (pendingRows != null) {
