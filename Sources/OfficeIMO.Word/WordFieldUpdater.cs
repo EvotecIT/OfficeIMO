@@ -1123,6 +1123,7 @@ namespace OfficeIMO.Word {
                     string? fieldCharType = child.Attribute(W, "fldCharType");
                     if (fieldCharType == "begin") {
                         stack.Push(new ComplexFieldBuilder(candidates.Count, stack.Count, stack.Count == 0 ? null : stack.Peek().Sequence, run) {
+                            Markers = { child },
                             IsLocked = WordFieldInventory.ReadFlag(child, "fldLock")
                         });
                         candidates.Add(null!);
@@ -1131,10 +1132,12 @@ namespace OfficeIMO.Word {
 
                     if (stack.Count == 0) continue;
                     if (fieldCharType == "separate") {
-                        stack.Peek().SeparatorRun = run;
+                        stack.Peek().HasSeparator = true;
+                        stack.Peek().Markers.Add(child);
                     } else if (fieldCharType == "end") {
                         ComplexFieldBuilder completed = stack.Pop();
                         completed.EndRun = run;
+                        completed.Markers.Add(child);
                         if (stack.Count > 0 && !stack.Peek().HasSeparator) {
                             ComplexFieldBuilder parent = stack.Peek();
                             completed.InstructionParentSequence = parent.Sequence;
@@ -1171,7 +1174,8 @@ namespace OfficeIMO.Word {
                 OfficeXmlNode simpleField,
                 List<OfficeXmlNode> resultRuns,
                 OfficeXmlNode endRun,
-                OfficeXmlNode separatorRun,
+                bool hasSeparator,
+                List<OfficeXmlNode> markers,
                 bool isLocked) {
                 Sequence = sequence;
                 Representation = representation;
@@ -1185,7 +1189,8 @@ namespace OfficeIMO.Word {
                 SimpleField = simpleField;
                 ResultRuns = resultRuns;
                 EndRun = endRun;
-                _separatorRun = separatorRun;
+                HasSeparator = hasSeparator;
+                _markers = markers;
                 IsLocked = isLocked;
             }
 
@@ -1245,19 +1250,15 @@ namespace OfficeIMO.Word {
 
             internal OfficeXmlNode EndRun { get; }
 
-            private readonly OfficeXmlNode _separatorRun;
+            internal bool HasSeparator { get; }
 
-            internal bool HasSeparator => _separatorRun.Exists;
+            // The w:fldSimple element, or the field's own w:fldChar elements. One run can hold markers of several fields.
+            private readonly List<OfficeXmlNode> _markers;
 
             /// <summary>The stored result is current, so nothing has to ask Word to calculate it.</summary>
             internal void ClearUpdateMark() {
-                Clear(SimpleField);
-                foreach (OfficeXmlNode run in new[] { AnchorElement, _separatorRun, EndRun }) {
-                    if (run.Exists) Clear(run.Is(FieldNamespace, "fldChar") ? run : run.Child(FieldNamespace, "fldChar"));
-                }
-
-                static void Clear(OfficeXmlNode marker) {
-                    if (marker.Exists && WordFieldInventory.ReadFlag(marker, "dirty")) marker.SetAttribute(FieldNamespace, "dirty", "false");
+                foreach (OfficeXmlNode marker in _markers) {
+                    if (WordFieldInventory.ReadFlag(marker, "dirty")) marker.SetAttribute(FieldNamespace, "dirty", "false");
                 }
             }
 
@@ -1277,7 +1278,8 @@ namespace OfficeIMO.Word {
                     simpleField,
                     simpleField.Children(FieldNamespace, "r").ToList(),
                     default,
-                    default,
+                    true,
+                    new List<OfficeXmlNode> { simpleField },
                     WordFieldInventory.ReadFlag(simpleField, "fldLock"));
             }
 
@@ -1315,7 +1317,8 @@ namespace OfficeIMO.Word {
                     default,
                     builder.ResultRuns,
                     builder.EndRun,
-                    builder.SeparatorRun,
+                    builder.HasSeparator,
+                    builder.Markers,
                     builder.IsLocked);
             }
         }
@@ -1342,9 +1345,9 @@ namespace OfficeIMO.Word {
 
             internal int? InstructionParentSequence { get; set; }
 
-            internal OfficeXmlNode SeparatorRun { get; set; }
+            internal bool HasSeparator { get; set; }
 
-            internal bool HasSeparator => SeparatorRun.Exists;
+            internal List<OfficeXmlNode> Markers { get; } = new();
 
             internal bool IsLocked { get; set; }
 

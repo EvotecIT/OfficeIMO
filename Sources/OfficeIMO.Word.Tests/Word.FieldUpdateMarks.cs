@@ -47,6 +47,48 @@ public partial class Word {
         Assert.Equal(new[] { false, true, true }, saved.InspectFields().Select(field => field.IsDirty));
     }
 
+    /// <summary>One run can hold markers of several fields. Only the calculated field loses its mark.</summary>
+    [Fact]
+    public void UpdateFields_KeepsTheMarkOfAnotherFieldInTheSameRun() {
+        using WordDocument source = WordDocument.Create();
+        source.AddParagraph("FIELDS");
+        const string fields =
+            "<w:r><w:fldChar w:fldCharType=\"begin\" w:dirty=\"true\"/><w:instrText xml:space=\"preserve\"> USERNAME </w:instrText>" +
+            "<w:fldChar w:fldCharType=\"separate\"/><w:fldChar w:fldCharType=\"begin\" w:dirty=\"true\"/>" +
+            "<w:instrText xml:space=\"preserve\"> QUOTE \"new\" </w:instrText><w:fldChar w:fldCharType=\"separate\"/></w:r>" +
+            "<w:r><w:t>old</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/><w:fldChar w:fldCharType=\"end\"/></w:r>";
+        using var package = new MemoryStream();
+        package.Write(source.ToBytes());
+        using (var zip = new System.IO.Compression.ZipArchive(package, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            var entry = zip.GetEntry("word/document.xml")!;
+            string xml;
+            using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+            entry.Delete();
+            using var writer = new StreamWriter(zip.CreateEntry("word/document.xml").Open());
+            writer.Write(System.Text.RegularExpressions.Regex.Replace(xml, "<w:r>(?:(?!<w:r>).)*FIELDS</w:t></w:r>", fields));
+        }
+
+        package.Position = 0;
+        using WordDocument document = WordDocument.Load(package);
+        document.UpdateFields();
+
+        Assert.Equal(new[] { (WordFieldType.UserName, true), (WordFieldType.Quote, false) },
+            document.InspectFields().Select(field => (field.FieldType!.Value, field.IsDirty)));
+    }
+
+    /// <summary>A name with letters outside ASCII is read whole, both for the shown name and when merging.</summary>
+    [Fact]
+    public void MergeField_ReadsAnUnquotedNameWithAccents() {
+        using WordDocument document = WordDocument.Create();
+        WordField field = document.AddParagraph().AddField(WordFieldType.MergeField, parameters: ["Prénom"]);
+        Assert.Equal("«Prénom»", field.Text);
+        Assert.False(field.UpdateField);
+        Assert.True(document.AddParagraph().AddField(WordFieldType.MergeField, parameters: ["A/B"]).UpdateField);
+
+        WordMailMerge.Execute(document, new Dictionary<string, string> { ["Prénom"] = "Zoé" });
+        Assert.Equal("Zoé", document.Paragraphs[0].Text);
+    }
+
     /// <summary>Word reads cover page controls from their stored data, without updating fields.</summary>
     [Fact]
     public void CoverPageProperties_DoNotAskWordToUpdateFields() {

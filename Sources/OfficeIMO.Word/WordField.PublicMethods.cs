@@ -20,7 +20,9 @@ namespace OfficeIMO.Word {
         public static WordField AddField(WordParagraph paragraph, WordFieldType wordFieldType, WordFieldFormat? wordFieldFormat = null, string? customFormat = null, bool advanced = false, List<string>? parameters = null) {
             OfficeXmlNode parent = paragraph.EditParagraphForField();
             string instruction = GenerateField(wordFieldType, wordFieldFormat, customFormat, parameters);
-            string? mergeName = wordFieldType == WordFieldType.MergeField ? new WordFieldParser(instruction).Instructions.FirstOrDefault()?.Trim('"') : null;
+            // A name the parser cannot read in full keeps the placeholder and its mark.
+            string? mergeName = wordFieldType == WordFieldType.MergeField && new WordFieldParser(instruction) is { Diagnostics.Count: 0 } parsed
+                ? parsed.Instructions.FirstOrDefault()?.Trim('"') : null;
             // An unmerged MERGEFIELD shows its name in guillemets, as in Word.
             string text = string.IsNullOrEmpty(mergeName) ? "[Document " + wordFieldType + "]" : "«" + mergeName + "»";
             WordField field;
