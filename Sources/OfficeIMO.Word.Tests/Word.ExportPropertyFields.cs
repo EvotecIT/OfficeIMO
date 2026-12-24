@@ -39,6 +39,36 @@ public partial class Word {
         Assert.Contains("Quarterly", Describe(document));
     }
 
+    /// <summary>A title that differs only in memory is a change like any other, so the output tracks it.</summary>
+    [Fact]
+    public void Compare_TracksADifferentTitleInUnsavedDocuments() {
+        using WordDocument source = TitledDocument("Quarterly");
+        using WordDocument target = TitledDocument("Annual");
+        string output = Path.Combine(_directoryWithFiles, "CompareUnsavedTitles.docx");
+
+        WordComparisonResult result = WordDocumentComparer.Compare(source, target, output);
+
+        Assert.Contains(result.Findings, finding => finding.Scope == WordComparisonScope.Paragraph);
+        using (WordDocument redline = WordDocument.Load(output)) {
+            Assert.NotEmpty(redline.InspectReview().Revisions);
+            redline.RejectRevisions();
+            Assert.Contains("Quarterly", redline.ToMarkdown().ToMarkdown());
+        }
+        using (WordDocument redline = WordDocument.Load(output)) {
+            redline.AcceptRevisions();
+            Assert.Contains("Annual", redline.ToMarkdown().ToMarkdown());
+        }
+        Assert.Equal("[Document Title]", Assert.Single(target.Fields).Text);
+        File.Delete(output);
+    }
+
+    private static WordDocument TitledDocument(string title) {
+        WordDocument document = WordDocument.Create();
+        document.Properties.Title = title;
+        document.AddParagraph("Title: ").AddField(WordFieldType.Title);
+        return document;
+    }
+
     private static string Describe(WordDocument document) =>
         string.Join("|", document.InspectFields().Select(field => field.ResultText + field.IsDirty));
 

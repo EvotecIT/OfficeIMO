@@ -1,3 +1,4 @@
+using OfficeIMO.Reader;
 using OfficeIMO.Reader.Word;
 using OfficeIMO.Word;
 using Xunit;
@@ -17,6 +18,29 @@ public sealed class ReaderWordPropertyFieldTests {
         Assert.NotEmpty(warnings);
         Assert.Equal(warnings, Warnings(document));
         Assert.Equal("[Document Title]", document.Fields.Last().Text);
+    }
+
+    /// <summary>The security report describes the file that was loaded, not the copy that is read.</summary>
+    [Fact]
+    public void ReadDocument_KeepsTheSecurityReportOfTheLoadedFile() {
+        byte[] bytes;
+        using (WordDocument created = WordDocument.Create()) {
+            created.AddParagraph("Body");
+            bytes = created.ToBytes();
+        }
+        using WordDocument document = WordDocument.Load(new MemoryStream(bytes), new WordLoadOptions { CaptureSourcePackageSecurity = true });
+        document.Properties.Title = "Quarterly";
+        document.AddParagraph("Title: ").AddField(WordFieldType.Title);
+
+        OfficeDocumentReadResult result = document.ReadDocument(options: new ReaderOptions {
+            Inspection = new ReaderInspectionOptions { IncludePackageContent = true }
+        });
+
+        Assert.Contains(result.Blocks, block => block.Text == "Title: Quarterly");
+        OfficeDocumentMetadataEntry package = Assert.Single(result.Metadata, item =>
+            item.Category == OfficeDocumentInspectionCategories.PackageSecurity && item.Name == "Package structure");
+        Assert.Equal(bytes.Length.ToString(System.Globalization.CultureInfo.InvariantCulture), package.Attributes["packageBytes"]);
+        Assert.Equal("source-container", package.Attributes["scope"]);
     }
 
     private static string[] Warnings(WordDocument document) =>
