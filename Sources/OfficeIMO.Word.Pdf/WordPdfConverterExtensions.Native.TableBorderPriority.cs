@@ -20,14 +20,14 @@ namespace OfficeIMO.Word.Pdf {
             Dictionary<(int Row, int Column), WordTableCellBorder> direct) {
             foreach (var entry in spans) {
                 if (!borders.TryGetValue(entry.Key, out PdfCore.PdfCellBorder? border)) continue;
-                border.TopPriority = GetPriority(entry.Key, entry.Value.Columns, NativeBorderEdge.Top);
+                border.TopPriority = GetPriority(entry.Key, entry.Value, NativeBorderEdge.Top);
                 Reconcile(NativeBorderEdge.Right, border.Right, border.RightBorder);
-                border.BottomPriority = GetPriority(entry.Key, entry.Value.Columns, NativeBorderEdge.Bottom);
+                border.BottomPriority = GetPriority(entry.Key, entry.Value, NativeBorderEdge.Bottom);
                 Reconcile(NativeBorderEdge.Left, border.Left, border.LeftBorder);
 
                 void Reconcile(NativeBorderEdge edge, bool enabled, PdfCore.PdfCellBorderSide? side) {
                     if (!enabled || side?.Color == null || side.Width <= OfficeLength.Zero ||
-                        !HasCellOverride(entry.Key, entry.Value.Columns, edge)) return;
+                        !HasCellOverride(entry.Key, entry.Value, edge)) return;
                     bool horizontal = edge == NativeBorderEdge.Top || edge == NativeBorderEdge.Bottom;
                     int segments = horizontal ? entry.Value.Columns : entry.Value.Rows;
                     NativeBorderEdge opposing = edge switch {
@@ -44,18 +44,18 @@ namespace OfficeIMO.Word.Pdf {
                             _ => (entry.Key.Row + segment, entry.Key.Column - 1)
                         };
                         if (!occupied.TryGetValue(position, out var neighbor) || neighbor == entry.Key ||
-                            !spans.TryGetValue(neighbor, out var neighborSpan) || HasCellOverride(neighbor, neighborSpan.Columns, opposing)) continue;
+                            !spans.TryGetValue(neighbor, out var neighborSpan) || HasCellOverride(neighbor, neighborSpan, opposing)) continue;
                         HideNativeNeighborBorder(occupied, spans, borders, entry.Key, position, opposing);
                     }
                 }
             }
 
-            PdfCore.PdfCellBorderPriority GetPriority((int Row, int Column) key, int span, NativeBorderEdge edge) =>
+            PdfCore.PdfCellBorderPriority GetPriority((int Row, int Column) key, (int Rows, int Columns) span, NativeBorderEdge edge) =>
                 HasCellOverride(key, span, edge) ? PdfCore.PdfCellBorderPriority.Cell : PdfCore.PdfCellBorderPriority.Table;
 
-            bool HasCellOverride((int Row, int Column) key, int span, NativeBorderEdge edge) {
+            bool HasCellOverride((int Row, int Column) key, (int Rows, int Columns) span, NativeBorderEdge edge) {
                 if (direct.TryGetValue(key, out WordTableCellBorder? source) && HasNativeDirectCellBorder(source, edge)) return true;
-                return GetNativeConditionalCellBorderValue(table, layout, defaults, headerRows, columns, key, span, edge) != null;
+                return HasNativeConditionalCellBorder(table, layout, defaults, headerRows, columns, key, span, edge);
             }
         }
     }

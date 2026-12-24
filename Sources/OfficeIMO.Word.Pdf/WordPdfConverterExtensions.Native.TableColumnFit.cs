@@ -1,0 +1,61 @@
+using System.Linq;
+using PdfCore = OfficeIMO.Pdf;
+
+namespace OfficeIMO.Word.Pdf;
+
+public static partial class WordPdfConverterExtensions {
+    /// <summary>
+    /// Hands the authored widths of an automatic table to layout. Word fits such a table again from its cells
+    /// whenever it lays it out, so the stored column grid has no say.
+    /// </summary>
+    private static void ApplyNativeAutomaticColumnFit(WordTable table, TableLayout layout, PdfCore.PdfTableStyle style,
+        double? contentWidth, NativeTableStyleDefaults defaults, double? maximumWidth, bool containedTable) {
+        if (!style.AutoFitColumns || style.BorderFrame?.Border != null || style.CellSpacing.ToPoints() > 0D || layout.StoredWidthsAreFinal) return;
+        var fit = new PdfCore.PdfAutomaticColumnFit { Cells = GetNativeAutomaticCellWidths(layout), MaximumWidth = maximumWidth };
+        OfficeXmlNode width = table.PropertiesNode().WChild("tblW");
+        string? type = ResolveNativeTablePreferredWidthType(width);
+        if (width.IsNone || type is not ("dxa" or "pct" or "auto")) {
+            width = defaults.PreferredWidth;
+            type = ResolveNativeTablePreferredWidthType(width);
+        }
+        if (type == "pct") fit.TableWidthFraction = GetNativeTablePreferredWidthPercent(width);
+        else if (type == "dxa") fit.TableWidth = GetNativeTablePreferredWidth(width, null);
+
+        bool modern = UsesModernNativeWordLayout(table.Document);
+        fit.AvailableWidth = containedTable ? null : contentWidth;
+        if (!containedTable && UsesNativeLegacyTableFrame(table, layout, style, defaults)) {
+            fit.AvailableWidthAdjustment = GetNativeLegacyFrameMargins(table, layout, style, defaults);
+        } else {
+            var (left, right) = GetNativeTableOuterBorderInsets(layout, style);
+            fit.AvailableWidthAdjustment = -left - right;
+        }
+        // Word 2013 layout leaves the indent of a centered or right-aligned table out; earlier layouts still make room for it.
+        fit.AutomaticIndent = style.Position != null ? 0D : modern ||
+            MapNativeTableAlignment(ResolveNativeTableAlignment(table, defaults)) == global::OfficeIMO.OfficeAlignment.Left
+                ? style.IndentStart.ToPoints()
+                : GetNativeTableLeftIndent(table.PropertiesNode().WChild("tblInd")) ?? defaults.LeftIndent ?? 0D;
+        fit.UsesEarlierLayoutIndents = !modern;
+        style.AutomaticColumnFit = fit;
+        style.StoredColumnWidths = null;
+        style.AutoFitWidthUsesContentMinimum = true;
+        style.AllowWidthBeyondFrame = true;
+    }
+
+    private static List<PdfCore.PdfAutomaticColumnFit.CellWidth> GetNativeAutomaticCellWidths(TableLayout layout) {
+        var cells = new List<PdfCore.PdfAutomaticColumnFit.CellWidth>();
+        for (int row = 0; row < layout.Rows.Count; row++) {
+            int column = GetNativeTableRowStartColumn(layout, row);
+            foreach (WordTableCell cell in layout.Rows[row]) {
+                if (IsNativeHorizontalMergeContinuation(cell)) continue;
+                int span = GetNativeCellColumnSpan(cell);
+                double? points = WordTableWidthNative.AbsoluteCellPoints(cell);
+                if (!points.HasValue && WordTableWidthNative.PreservesCellGrid(cell))
+                    points = layout.ColumnWidths.Skip(column).Take(span).Sum(value => (double)value);
+                cells.Add(new PdfCore.PdfAutomaticColumnFit.CellWidth(row, column, span, points,
+                    points.HasValue ? null : GetNativeTableCellPreferredWidthPercent(cell), !cell.WrapText));
+                column += span;
+            }
+        }
+        return cells;
+    }
+}

@@ -109,7 +109,7 @@ internal static partial class PdfWriter {
                 font, runFontSize, baseline, tokenWidth, !first, leadingAdvance, true, PdfTabLeaderStyle.None,
                 namedFont: namedFont, underlineStyle: underlineStyle, strikethroughStyle: strikethroughStyle, decorationColor: run.DecorationColor,
                 featureSettings: featureSettings, horizontalTextScaling: horizontalTextScaling, characterSpacing: characterSpacing,
-                contributesLineBoxDescent: contributesDescent, formField: run.FormField, layoutAnchor: run.LayoutAnchor, sourceText: run.SourceText, baselineShift: run.BaselineShift, scriptLineBoxSize: run.ScriptLineBoxSize,
+                contributesLineBoxDescent: contributesDescent, formField: run.FormField, layoutAnchor: run.LayoutAnchor, sourceText: run.SourceText, baselineShift: run.BaselineShift, scriptLineBox: run.ScriptLineBox,
                 footnoteReference: null, leadingTabStop: null,
                 leadingUnderlineStyle: first ? OfficeIMO.OfficeTextDecorationStyle.None : runUnderlineStyle,
                 leadingDecorationColor: first ? null : runUnderlineColor,

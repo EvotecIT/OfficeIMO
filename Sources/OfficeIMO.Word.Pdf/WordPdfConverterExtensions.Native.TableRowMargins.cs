@@ -30,25 +30,24 @@ namespace OfficeIMO.Word.Pdf {
             while (minimums.Count < sourceRows.Count) minimums.Add(null);
             while (fixedHeights.Count < sourceRows.Count) fixedHeights.Add(null);
             bool hasMinimum = false, hasFixed = false;
+            var rules = new NativeTableRowRules(layout, style);
             for (int row = 0; row < sourceRows.Count; row++) {
                 double top = GetNativeTableRowMargin(layout, style, row, top: true);
                 double bottom = GetNativeTableRowMargin(layout, style, row, top: false);
-                ApplyNativeRowVerticalMargins(layout, style, row, top, bottom);
+                // A row's own top rule adds to its top margin. A rule that only the row above declares lies within that margin.
+                double textTop = Math.Max(rules.DeclaredTop(row) + top, InWholeTwips(rules.Thickness(row)));
+                ApplyNativeRowTextInsets(layout, style, rules, row, textTop, bottom);
                 OfficeXmlNode height = sourceRows[row].Node().WChild("trPr").WChild("trHeight");
                 uint? heightValue = height.WUInt32("val");
                 string? heightRule = height.WAttr("hRule");
                 if (heightValue is not > 0 || heightRule == "auto") continue;
-                double points = heightValue.Value / 20D;
+                // Word's rows run from the top of one rule to the top of the next; the PDF rows meet inside the rules.
+                double points = heightValue.Value / 20D + bottom + rules.Above(row + 1) - rules.Above(row);
                 if (heightRule == "exact") {
-                    fixedHeights[row] = points + bottom;
+                    fixedHeights[row] = Math.Max(.001D, points);
                     hasFixed = true;
                 } else {
-                    // Rows meet at the middle of the rule between them, so each edge holds half of its rule.
-                    double topRule = GetNativeTableRowEdgeInset(layout, style, row, top: true);
-                    double bottomRule = GetNativeTableRowEdgeInset(layout, style, row, top: false);
-                    // A row's own top rule adds to its top margin; a rule left to the row above lies within that margin.
-                    bool declaresTop = GetNativeTableRowBorderInset(layout, style, row, top: true) > 0D;
-                    minimums[row] = points + bottom + bottomRule + (declaresTop ? top + topRule : Math.Max(top - topRule, topRule));
+                    minimums[row] = points + textTop;
                     hasMinimum = true;
                 }
             }
@@ -56,28 +55,103 @@ namespace OfficeIMO.Word.Pdf {
             if (hasMinimum) style.RowMinHeights = (minimums) is { } lengths2386 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths2386, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
         }
 
-        /// <summary>Rows share the rule between them, whichever of the two rows declares it.</summary>
-        private static double GetNativeTableRowEdgeInset(TableLayout layout, PdfCore.PdfTableStyle style, int row, bool top) {
-            double own = GetNativeTableRowBorderInset(layout, style, row, top);
-            int neighbour = top ? row - 1 : row + 1;
-            return neighbour < 0 || neighbour >= layout.Rows.Count ? own
-                : Math.Max(own, GetNativeTableRowBorderInset(layout, style, neighbour, !top));
-        }
-
-        private static double GetNativeTableRowBorderInset(TableLayout layout, PdfCore.PdfTableStyle style, int row, bool top) {
-            double maximum = 0D;
+        /// <summary>Gives every cell of a row the row's text position, whichever cells or neighbours carry the rules.</summary>
+        private static void ApplyNativeRowTextInsets(TableLayout layout, PdfCore.PdfTableStyle style, NativeTableRowRules rules,
+            int row, double textTop, double bottom) {
             int column = GetNativeTableRowStartColumn(layout, row);
             foreach (WordTableCell cell in layout.Rows[row]) {
                 if (IsNativeHorizontalMergeContinuation(cell)) continue;
+                int span = GetNativeCellColumnSpan(cell);
                 if (!IsNativeVerticalMergeContinuation(cell)) {
-                    double thickness = style.BorderColor.HasValue ? style.BorderWidth.ToPoints() : 0D;
-                    if (style.CellBorders?.TryGetValue((row, column), out PdfCore.PdfCellBorder? border) == true)
-                        thickness = GetNativeFrameSide(border, top)?.PaintThickness ?? 0D;
-                    maximum = Math.Max(maximum, thickness / 2D);
+                    PdfCore.PdfCellPadding? padding = null;
+                    style.CellPaddings?.TryGetValue((row, column), out padding);
+                    int end = GetNativeMergedCellEndRow(layout, row, column) + 1;
+                    // Layout already insets each cell by the part of its own rules that lies inside the cell.
+                    double topPadding = Math.Max(0D, textTop - rules.Above(row) - rules.CellInset(row, column, span));
+                    double bottomPadding = Math.Max(0D, bottom + rules.Above(end) - rules.CellInset(end, column, span));
+                    if (Math.Abs((padding?.Top?.ToPoints() ?? style.EffectiveCellPaddingTop) - topPadding) > .0001D ||
+                        Math.Abs((padding?.Bottom?.ToPoints() ?? style.EffectiveCellPaddingBottom) - bottomPadding) > .0001D)
+                        // Replace the effective PDF value without modifying source cells or caller-owned padding objects.
+                        style.SetCellPadding(row, column, new PdfCore.PdfCellPadding {
+                            Left = padding?.Left, Right = padding?.Right,
+                            Top = OfficeLength.Points(topPadding), Bottom = OfficeLength.Points(bottomPadding)
+                        });
                 }
-                column += GetNativeCellColumnSpan(cell);
+                column += span;
             }
-            return maximum;
+        }
+
+        private static int GetNativeMergedCellEndRow(TableLayout layout, int row, int column) {
+            while (row + 1 < layout.Rows.Count) {
+                int candidate = GetNativeTableRowStartColumn(layout, row + 1);
+                WordTableCell? below = null;
+                foreach (WordTableCell cell in layout.Rows[row + 1]) {
+                    if (IsNativeHorizontalMergeContinuation(cell)) continue;
+                    if (candidate == column) below = cell;
+                    candidate += GetNativeCellColumnSpan(cell);
+                }
+                if (below == null || !IsNativeVerticalMergeContinuation(below)) break;
+                row++;
+            }
+            return row;
+        }
+
+        /// <summary>Word leaves room for whole twips of a rule: 17 for a size of 7 eighths of a point.</summary>
+        private static double InWholeTwips(double points) => Math.Floor(points * 20D + .001D) / 20D;
+
+        /// <summary>The horizontal rules between table rows. Rule 0 is the top of the table and the last one its bottom.</summary>
+        private sealed class NativeTableRowRules {
+            private readonly PdfCore.PdfCellBorderSide?[,] _tops, _bottoms;
+            private readonly int _rows, _columns;
+
+            internal NativeTableRowRules(TableLayout layout, PdfCore.PdfTableStyle style) {
+                _rows = layout.Rows.Count;
+                _columns = Math.Max(1, layout.ColumnWidths.Length);
+                _tops = new PdfCore.PdfCellBorderSide?[_rows + 1, _columns];
+                _bottoms = new PdfCore.PdfCellBorderSide?[_rows + 1, _columns];
+                var ordinary = new PdfCore.PdfCellBorderSide { Color = style.BorderColor, Width = style.BorderWidth };
+                foreach (var cell in EnumerateNativeTableCellPositions(layout)) {
+                    PdfCore.PdfCellBorder? border = null;
+                    style.CellBorders?.TryGetValue((cell.Row, cell.Column), out border);
+                    int end = GetNativeMergedCellEndRow(layout, cell.Row, cell.Column) + 1;
+                    for (int segment = 0; segment < cell.ColumnSpan && cell.Column + segment < _columns; segment++) {
+                        if (border == null) {
+                            _tops[cell.Row, cell.Column + segment] = _bottoms[end, cell.Column + segment] = ordinary;
+                            continue;
+                        }
+                        if (border.HiddenTopColumnSegments?.Contains(segment) != true)
+                            _tops[cell.Row, cell.Column + segment] = GetNativeFrameSide(border, top: true);
+                        if (border.HiddenBottomColumnSegments?.Contains(segment) != true)
+                            _bottoms[end, cell.Column + segment] = GetNativeFrameSide(border, top: false);
+                    }
+                }
+            }
+
+            /// <summary>The thickest rule that the row below this position declares itself.</summary>
+            internal double DeclaredTop(int rule) =>
+                InWholeTwips(Enumerable.Range(0, _columns).Max(column => _tops[rule, column]?.PaintThickness ?? 0D));
+
+            internal double Thickness(int rule) => Enumerable.Range(0, _columns).Max(column => ThicknessAt(rule, column));
+
+            /// <summary>The part of the rule above the line where the PDF rows meet: half of it, or the outer stroke's half at the table's edge.</summary>
+            internal double Above(int rule) => rule == 0 ? Enumerable.Range(0, _columns).Max(column => OuterHalf(rule, column))
+                : rule < _rows ? Thickness(rule) / 2D
+                : Thickness(rule) - Enumerable.Range(0, _columns).Max(column => OuterHalf(rule, column));
+
+            /// <summary>The inset that layout itself gives a cell for the rules along one of its edges.</summary>
+            internal double CellInset(int rule, int column, int span) {
+                double inset = 0D;
+                for (int index = column; index < Math.Min(column + span, _columns); index++)
+                    inset = Math.Max(inset, rule == 0 || rule == _rows
+                        ? ThicknessAt(rule, index) - OuterHalf(rule, index) : ThicknessAt(rule, index) / 2D);
+                return inset;
+            }
+
+            private double ThicknessAt(int rule, int column) =>
+                Math.Max(_tops[rule, column]?.PaintThickness ?? 0D, _bottoms[rule, column]?.PaintThickness ?? 0D);
+
+            private double OuterHalf(int rule, int column) =>
+                ThicknessAt(rule, column) <= 0D ? 0D : ((rule == 0 ? _tops : _bottoms)[rule, column]?.Width.ToPoints() ?? 0D) / 2D;
         }
 
         /// <summary>Word neighbors use the row's largest effective vertical margins for their text alignment frame.</summary>

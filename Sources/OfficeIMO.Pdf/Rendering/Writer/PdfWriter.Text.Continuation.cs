@@ -94,7 +94,7 @@ internal static partial class PdfWriter {
             run.IsLineBoxStrut = segment.IsLineBoxStrut;
             // Imported script text already carries its own size, so its offset and stated size travel with it.
             run.BaselineShift = segment.BaselineShift;
-            run.ScriptLineBoxSize = segment.ScriptLineBoxSize;
+            run.ScriptLineBox = segment.ScriptLineBox;
             run.Hyphenation = segment.Hyphenation;
             run.LineBreakRules = segment.LineBreakRules;
             if (!preserveTab && segment.FormField != null) run = run.WithFormField(segment.FormField);

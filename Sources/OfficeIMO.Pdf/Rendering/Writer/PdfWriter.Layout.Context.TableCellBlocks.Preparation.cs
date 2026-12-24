@@ -17,6 +17,11 @@ internal static partial class PdfWriter {
         private static bool HasContainedCellBlocks(TableBlock table) => table.Cells.Any(row => row.Any(cell => cell.Blocks.Count > 0));
 
         private static PdfTableStyle ResolveContainedTableWidth(PdfTableStyle style, double frameWidth) {
+            if (style.AutomaticColumnFit is { AvailableWidth: null } fit) {
+                // The table's frame and the grid inside it both fit the columns, so both start from the same width.
+                style = style.Clone();
+                style.AutomaticColumnFit = fit.WithAvailableWidth(frameWidth);
+            }
             if (!style.PreferredWidthFraction.HasValue && !style.MaxWidthFraction.HasValue) return style;
             if ((double.IsNaN(style.FrameWidthAdjustment) || double.IsInfinity(style.FrameWidthAdjustment))) throw new ArgumentException("A table's frame adjustment must be finite.");
             if (double.IsNaN(style.ResolvedWidthAdjustment) || double.IsInfinity(style.ResolvedWidthAdjustment))
