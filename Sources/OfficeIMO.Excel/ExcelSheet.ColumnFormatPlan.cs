@@ -101,7 +101,7 @@ namespace OfficeIMO.Excel {
             var columns = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
             var (_, firstColumn, _, lastColumn) = ExcelA1.ParseRange(GetUsedRangeA1());
             int columnCount = lastColumn - firstColumn + 1;
-            if (columnCount <= 0) return columns;
+            if (columnCount <= 0 || headerRow > ExcelA1.MaxRows) return columns;
 
             using var reader = _excelDocument.CreateReader(options);
             object?[,] values = reader.GetSheet(Name).ReadRange(
@@ -110,13 +110,20 @@ namespace OfficeIMO.Excel {
 
             var names = new string?[columnCount];
             for (int offset = 0; offset < columnCount; offset++) names[offset] = ExcelCellValueText.FormatHeader(values[0, offset], options.Culture);
-            string[] headers = ExcelHeaderNameHelper.BuildUniqueHeaders(columnCount, offset => names[offset], options.NormalizeHeaders);
-            for (int offset = 0; offset < columnCount; offset++) {
+            AddHeaderNames(columns, names, firstColumn, options.NormalizeHeaders);
+
+            // The stored text also names a column, such as 1 for a TRUE header, unless it is the name of another column.
+            for (int offset = 0; offset < columnCount; offset++) names[offset] = TryGetCellText(headerRow, firstColumn + offset, out string text) ? text : null;
+            AddHeaderNames(columns, names, firstColumn, options.NormalizeHeaders);
+            return columns;
+        }
+
+        private static void AddHeaderNames(Dictionary<string, int> columns, string?[] names, int firstColumn, bool normalizeHeaders) {
+            string[] headers = ExcelHeaderNameHelper.BuildUniqueHeaders(names.Length, offset => names[offset], normalizeHeaders);
+            for (int offset = 0; offset < names.Length; offset++) {
                 // An empty cell has only a generated name, which no rule can mean.
                 if (!string.IsNullOrWhiteSpace(names[offset]) && !columns.ContainsKey(headers[offset])) columns.Add(headers[offset], firstColumn + offset);
             }
-
-            return columns;
         }
 
         private void ApplyColumnNumberFormat(int columnIndex, int? headerRow, bool includeHeaderRow, string numberFormat) {

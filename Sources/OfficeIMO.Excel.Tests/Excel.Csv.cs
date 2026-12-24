@@ -54,6 +54,21 @@ public class ExcelCsvExtensionsTests {
     }
 
     [Fact]
+    public void ColumnFormatPlansAlsoFindHeadersByTheirStoredTextAndReportRowsOutsideTheSheet() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Values");
+        sheet.Cell(1, 1).Value("Title");
+        sheet.Cell(3, 1).Value(true);
+        sheet.Cell(3, 2).Value(false);
+        sheet.Cell(3, 3).Value(new DateTime(2026, 3, 5));
+        sheet.Cell(4, 1).Value(2.5);
+
+        ExcelColumnFormatPlan plan = new ExcelColumnFormatPlan().AddFormat("1", "0.00").AddFormat("True", "0.00").AddFormat("0", "0.00").AddFormat("46086", "0.00");
+        Assert.Equal(new int?[] { 1, 1, 2, 3 }, sheet.ApplyColumnFormatPlan(plan, headerRow: 3).Select(result => result.ColumnIndex));
+        Assert.All(sheet.ApplyColumnFormatPlan(plan, headerRow: 1_048_577), result => Assert.False(result.Applied));
+    }
+
+    [Fact]
     public void TsvFilesConvertToWorkbooksWithQuotesAsData() {
         string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
