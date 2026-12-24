@@ -81,8 +81,9 @@ JSON results contain bounded artifact metadata and diagnostic codes, never docum
             // Standard error lists the complete report; the JSON report is bounded with exact counts.
             if (completeReport is { } report) await WritePdfAReportAsync(report, error).ConfigureAwait(false);
             if (result.Optimization?.TargetSizeReached == false)
-                await error.WriteLineAsync("The target size cannot be reached; the smallest readable copy has " +
-                    (result.Optimization.Estimated ? "about " : string.Empty) + result.Optimization.OptimizedBytes.ToString(CultureInfo.InvariantCulture) + " bytes.").ConfigureAwait(false);
+                await error.WriteLineAsync((result.Optimization.Estimated
+                    ? "The target size is unlikely to be reached; the smallest readable copy is estimated at "
+                    : "The target size cannot be reached; the smallest readable copy has ") + result.Optimization.OptimizedBytes.ToString(CultureInfo.InvariantCulture) + " bytes.").ConfigureAwait(false);
             if (result.Succeeded) return 0;
             await error.WriteLineAsync("PDF " + parsed.Operation + " " + result.Status.ToLowerInvariant() + "; " + string.Join(", ", result.Diagnostics.Select(item => item.Code))).ConfigureAwait(false);
             return WorkflowCommand.MapStatus(Enum.Parse<OfficeWorkflowStatus>(result.Status), Enum.Parse<OfficeWorkflowFailureKind>(result.FailureKind));

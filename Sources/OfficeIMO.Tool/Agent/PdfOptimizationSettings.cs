@@ -27,7 +27,7 @@ internal static class PdfOptimizationSettings {
         else if (number.EndsWith("MB", StringComparison.OrdinalIgnoreCase)) unit = 1_000_000;
         if (unit > 1) number = number[..^2].TrimEnd();
         if (!decimal.TryParse(number, unit > 1 ? NumberStyles.AllowDecimalPoint : NumberStyles.None, CultureInfo.InvariantCulture, out decimal size) ||
-            size <= 0 || size * unit < 1 || size > 1_000_000_000)
+            size <= 0 || size > 1_000_000_000 || size * unit < 1)
             throw new AgentUsageException(option + " requires a size such as 500000, 100KB or 1.5MB.");
         return (long)(size * unit);
     }

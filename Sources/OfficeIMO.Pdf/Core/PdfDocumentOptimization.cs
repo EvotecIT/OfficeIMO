@@ -15,8 +15,7 @@ public sealed class PdfDocumentOptimization {
     /// compressed, and the result carries the expected range.
     /// </summary>
     public PdfOptimizationEstimate Estimate(PdfOptimizationOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
-        options = PdfOperationCancellation.Bind(options, createWhenNull: true, cancellationToken);
-        return _document.EstimateOptimization(options!);
+        return _document.EstimateOptimization(PdfOperationCancellation.Bind(options ?? new PdfOptimizationOptions(), cancellationToken)!);
     }
 
     /// <summary>

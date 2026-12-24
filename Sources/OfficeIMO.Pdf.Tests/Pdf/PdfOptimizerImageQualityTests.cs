@@ -93,6 +93,30 @@ public sealed class PdfOptimizerImageQualityTests {
         Assert.Contains(impossible.Actions, action => action.Kind == "RecompressImage");
     }
 
+    [Fact]
+    public void AnOutputLimitBelowTheTargetIsSearchedForToo() {
+        byte[] source = Build(new[] { "q 144 0 0 144 0 0 cm /Im1 Do Q" }, Photo(600));
+        PdfDocument document = PdfDocument.Load(source);
+        long high = PdfDocument.Load(source).Optimization.Apply(new PdfOptimizationOptions { ImageQuality = PdfImageQuality.High }).OptimizedLengthBytes;
+        var options = new PdfOptimizationOptions { TargetSizeBytes = source.Length, MaxOutputBytes = high - 1 };
+
+        PdfOptimizationEstimate estimate = document.Optimization.Estimate(options);
+        PdfOptimizationActionResult result = document.Optimization.Apply(options);
+
+        Assert.True(result.TargetSizeReached);
+        Assert.InRange(result.OptimizedLengthBytes, 1, high - 1);
+        Assert.Equal(result.OptimizedLengthBytes, estimate.EstimatedLengthBytes);
+        Assert.Throws<InvalidOperationException>(() => PdfDocument.Load(source).Optimization.Apply(new PdfOptimizationOptions { TargetSizeBytes = 500, MaxOutputBytes = 500 }));
+    }
+
+    [Fact]
+    public void AnEstimateMatchesApplyWhenTheOriginalIsKept() {
+        byte[] source = PdfDocument.Load(Build(new[] { "0 0 10 10 re f" })).Optimization.Apply().Bytes;
+
+        Assert.Equal(source.Length, PdfDocument.Load(source).Optimization.Estimate().EstimatedLengthBytes);
+        Assert.Equal(source.Length, PdfDocument.Load(source).Optimization.Estimate(new PdfOptimizationOptions { MaxOutputBytes = source.Length }).EstimatedLengthBytes);
+    }
+
     [Theory]
     [InlineData(2, true)]
     [InlineData(9, false)]

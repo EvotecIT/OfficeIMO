@@ -1758,16 +1758,16 @@ Console.WriteLine($"{result.OptimizedLengthBytes} bytes, {result.ImageDpi} DPI, 
 
 `Optimization.Estimate(...)` takes the same options and reports the size without changing the document. Up to six images of each kind are compressed for it. When that covers the whole document, `IsExact` is true and the size is the one `Apply` returns; otherwise the result carries an expected size and a range drawn from the sampled images, which images unlike the sample can still exceed. `PdfOptimizationOptions.Progress` reports each compressed image, and the cancellation token stops between images.
 
-Resolution is measured where an image is printed largest, so an image shared by several pages stays sharp on all of them. An image is replaced only when it gets smaller. Text and vector graphics never change, and these images keep their detail:
+Resolution is measured where an image is printed largest, so an image shared by several pages stays sharp on all of them. An image is replaced only when it gets smaller. Text and vector graphics never change, and these images are treated with more care:
 
 - One-bit scans and stencils are stored losslessly with Group 4 when that is smaller. Existing CCITT and JBIG2 images stay as they are.
 - Palette images, and losslessly stored drawings and screenshots with few colours, stay as they are.
 - Soft masks only lose resolution, never quality.
 - CMYK images keep their ink values. They only lose resolution, because there is no CMYK JPEG encoder, so they shrink less than RGB images.
 - Images in Lab, DeviceN and other special colour spaces, with a colour-key mask, or blended with their mask in advance stay as they are.
-- Images in annotations, patterns, Type 3 fonts and mask groups keep their resolution, because their printed size is not measured. Images written inside page content are not changed.
+- Images in annotations, patterns, Type 3 fonts and mask groups keep their resolution, because their printed size is not measured. They can still be stored as JPEG. Images written inside page content are not changed.
 
-ICC profiles, tags, alternate text and PDF/A metadata are preserved. `result.Actions` and `result.SkippedActions` list every image with the reason it changed or stayed. Signed files are refused, as for lossless optimization.
+ICC profiles, tags, alternate text and PDF/A metadata are preserved. `result.Actions` and `result.SkippedActions` give the reason each examined image changed or stayed; when the lossless result already fits the target, images are not examined. Signed files are refused, as for lossless optimization.
 
 ### Verified repair artifacts
 

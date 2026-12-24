@@ -8,7 +8,13 @@ internal static partial class PdfOptimizer {
         PdfImageCompressionStep? step = null;
         PdfImageRecompressor? recompressor = CreateRecompressor(prepared);
         if (recompressor is null || recompressor.IsFullyMeasured) {
-            long exact = LimitToOriginal(BuildCandidate(prepared, recompressor, out step).LongLength);
+            long exact;
+            try {
+                exact = LimitToOriginal(BuildCandidate(prepared, recompressor, out step).LongLength);
+            } catch (OfficeLimitExceededException exception) when (OfficeIMO.Core.Internal.OfficeOutputLimit.Is(exception)) {
+                if (!CanReturnOriginalAfterCandidateOutputLimit(pdf, options)) throw new InvalidOperationException(exception.Message, exception);
+                (exact, step) = (pdf.LongLength, null);
+            }
             return new PdfOptimizationEstimate(pdf.LongLength, exact, exact, exact, isExact: true, FitsTarget(exact, options), step);
         }
 
@@ -33,32 +39,41 @@ internal static partial class PdfOptimizer {
         PdfOptimizationOptions options = prepared.Options;
         images = PdfImageCompressionStep.ForQuality(options.ImageQuality);
         if (recompressor is null) return prepared.Rewrite(prepared.Objects, options);
-        if (options.TargetSizeBytes is null) return Write(images!, out images);
+        if (options.TargetSizeBytes is null) return Write(images!, options, out images);
 
         byte[] lossless = RewriteWithoutImages(prepared);
         if (images is null && FitsLossless(prepared, lossless.LongLength)) return prepared.Rewrite(prepared.Objects, options);
 
+        long sizeLimit = GetSizeLimit(options);
         int first = images?.Index ?? 0;
         int index = FindFirstFittingStep(prepared, recompressor, lossless.LongLength).Index;
         // The search uses predicted sizes, so a better step is still tried before settling for this one.
         while (index > first && Fits(index) && Fits(index - 1)) index--;
         while (index < PdfImageCompressionStep.All.Count - 1 && !Fits(index)) index++;
+        PdfOptimizationOptions unlimited = WithoutOutputLimit(options);
         while (true) {
             // Only the written file proves that the target is met.
             int actionCount = prepared.Actions.Count, skippedCount = prepared.SkippedActions.Count;
-            byte[] candidate = Write(PdfImageCompressionStep.All[index], out images);
-            if (candidate.LongLength <= options.TargetSizeBytes || index == PdfImageCompressionStep.All.Count - 1) return candidate;
+            byte[] candidate = Write(PdfImageCompressionStep.All[index], unlimited, out images);
+            if (candidate.LongLength <= sizeLimit) return candidate;
+            if (index == PdfImageCompressionStep.All.Count - 1) {
+                // The target is a wish that may be missed, but the output limit is not.
+                if (candidate.LongLength > options.MaxOutputBytes) {
+                    throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create("The smallest compressed PDF exceeds the configured output limit.", options.MaxOutputBytes, candidate.LongLength);
+                }
+                return candidate;
+            }
             prepared.Actions.RemoveRange(actionCount, prepared.Actions.Count - actionCount);
             prepared.SkippedActions.RemoveRange(skippedCount, prepared.SkippedActions.Count - skippedCount);
             index++;
         }
 
         // Image dictionaries change by a few bytes that are not measured, so a step this close is written to find out.
-        bool Fits(int step) => lossless.LongLength + recompressor.Measure(PdfImageCompressionStep.All[step]) - recompressor.ImageCount * 64L <= options.TargetSizeBytes;
-        byte[] Write(PdfImageCompressionStep step, out PdfImageCompressionStep? applied) {
+        bool Fits(int step) => lossless.LongLength + recompressor.Measure(PdfImageCompressionStep.All[step]) - recompressor.ImageCount * 64L <= sizeLimit;
+        byte[] Write(PdfImageCompressionStep step, PdfOptimizationOptions writeOptions, out PdfImageCompressionStep? applied) {
             Dictionary<int, PdfIndirectObject> objects = recompressor.Apply(step, prepared.Actions, prepared.SkippedActions);
             applied = recompressor.ReducesDetail(step) ? step : null;
-            return prepared.Rewrite(objects, options);
+            return prepared.Rewrite(objects, writeOptions);
         }
     }
 
@@ -68,7 +83,7 @@ internal static partial class PdfOptimizer {
         int low = PdfImageCompressionStep.ForQuality(prepared.Options.ImageQuality)?.Index ?? 0, high = steps.Count - 1;
         while (low < high) {
             int middle = (low + high) / 2;
-            if (losslessLength + recompressor.Predict(steps[middle]).Expected <= prepared.Options.TargetSizeBytes) high = middle;
+            if (losslessLength + recompressor.Predict(steps[middle]).Expected <= GetSizeLimit(prepared.Options)) high = middle;
             else low = middle + 1;
         }
         return steps[low];
@@ -80,15 +95,20 @@ internal static partial class PdfOptimizer {
             : new PdfImageRecompressor(prepared.Source, prepared.Objects, prepared.ReplacedImages, prepared.Options);
 
     // The limit applies to the document that is returned, and images can still bring that one under it.
-    private static byte[] RewriteWithoutImages(PreparedRewrite prepared) {
-        PdfOptimizationOptions options = prepared.Options.Clone();
-        options.MaxOutputBytes = null;
-        return prepared.Rewrite(prepared.Objects, options);
+    private static byte[] RewriteWithoutImages(PreparedRewrite prepared) => prepared.Rewrite(prepared.Objects, WithoutOutputLimit(prepared.Options));
+
+    private static PdfOptimizationOptions WithoutOutputLimit(PdfOptimizationOptions options) {
+        PdfOptimizationOptions copy = options.Clone();
+        copy.MaxOutputBytes = null;
+        return copy;
     }
 
+    /// <summary>The size the search aims for: the target, or the output limit when that is lower.</summary>
+    private static long GetSizeLimit(PdfOptimizationOptions options) => Math.Min(options.TargetSizeBytes ?? long.MaxValue, options.MaxOutputBytes ?? long.MaxValue);
+
     private static bool FitsLossless(PreparedRewrite prepared, long losslessLength) =>
-        losslessLength <= prepared.Options.TargetSizeBytes ||
-        KeepsSmallerOriginal(prepared.Options) && losslessLength >= prepared.Pdf.LongLength && prepared.Pdf.LongLength <= prepared.Options.TargetSizeBytes;
+        losslessLength <= GetSizeLimit(prepared.Options) ||
+        KeepsSmallerOriginal(prepared.Options) && losslessLength >= prepared.Pdf.LongLength && prepared.Pdf.LongLength <= GetSizeLimit(prepared.Options);
 
     private static bool KeepsSmallerOriginal(PdfOptimizationOptions options) => options.KeepOriginalWhenNotSmaller && !options.Linearize;
 

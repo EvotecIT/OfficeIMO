@@ -56,7 +56,7 @@ internal sealed partial class OfficeImoAgentService {
         optimization.MaxOutputBytes = settings.MaxOutputBytes;
         PdfDocument document = PdfDocument.Load(input, new PdfLoadOptions {
             Password = PdfPassword(settings), MaxInputBytes = settings.MaxInputBytes
-        });
+        }, cancellationToken);
         PdfOptimizationEstimate estimate = document.Optimization.Estimate(optimization, cancellationToken);
         return PdfResult("optimize", OfficeWorkflowStatus.Completed, OfficeWorkflowFailureKind.None, null, 0, [], [], maxOutputCharacters,
             optimization: new AgentPdfOptimizationReport {
