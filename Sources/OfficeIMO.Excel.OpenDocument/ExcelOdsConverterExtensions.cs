@@ -627,19 +627,21 @@ public static partial class ExcelOdsConverterExtensions {
                             if (retainedEnd < lastColumnExclusive && unmaterializedBlankTailRows < int.MaxValue)
                                 unmaterializedBlankTailRows++;
                             lastColumnExclusive = retainedEnd;
-                            if (cellRun.StartColumn >= lastColumnExclusive) continue;
                         }
+                        if (cellRun.StartColumn >= lastColumnExclusive) continue;
                         if (!IsSignificant(cellRun)) {
-                            if (unsupportedInheritedBlankStyles < int.MaxValue && cellRun.StartColumn < effective.MaxColumns &&
+                            if (unsupportedInheritedBlankStyles < int.MaxValue &&
                                 (inheritedBlankStyles?[cellIndex] ?? HasInheritedStyleOnBlankRun(rowRun, cellRun,
                                     visibleBlankColumnStyles, hasDefaultCellStyle, AffectsBlankCell)))
                                 unsupportedInheritedBlankStyles++;
                             continue;
                         }
+                        bool continuesSourceCell = cellIndex > 0 && cellRun.SharesSourceCell(cellRuns[cellIndex - 1]);
                         for (long column = cellRun.StartColumn; column < lastColumnExclusive; column++) {
                             if (expandedCells >= effective.MaxCells) { truncated = true; break; }
-                            if (row > rowRun.StartRow || column > cellRun.StartColumn) {
-                                long length = cellLengths[cellIndex] ??= GetRepeatedLength(cellRun);
+                            if (row > rowRun.StartRow || column > cellRun.StartColumn || continuesSourceCell) {
+                                long length = cellLengths[cellIndex] ??= (continuesSourceCell ? cellLengths[cellIndex - 1] : null)
+                                    ?? GetRepeatedLength(cellRun);
                                 if (length > maxRepeatedCharacters - repeatedCharacters) {
                                     truncated = true;
                                     rejectedRuns.Add(cellIndex);

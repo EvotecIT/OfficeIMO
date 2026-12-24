@@ -545,6 +545,28 @@ public sealed class SpreadsheetCellLayoutConversionTests {
         Assert.Contains(result.Report.Mappings, mapping => mapping.Feature == "expansion-limits");
     }
 
+    [Fact]
+    public void RepeatedCellSplitByColumnDefaultStylesSharesOneFirstCopy() {
+        const int columns = 4_000;
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Data");
+        sheet.Cell(0, 0).Text(new string('x', 32_000));
+        XElement content = source.GetXml("content.xml").Root!;
+        content.Descendants(OdfNamespaces.Table + "table-cell").First()
+            .SetAttributeValue(OdfNamespaces.Table + "number-columns-repeated", columns);
+        XElement table = content.Descendants(OdfNamespaces.Table + "table").Single();
+        table.Elements(OdfNamespaces.Table + "table-column").Remove();
+        table.AddFirst(Enumerable.Range(0, columns).Select(column => new XElement(OdfNamespaces.Table + "table-column",
+            new XAttribute(OdfNamespaces.Table + "default-cell-style-name", column % 2 == 0 ? "Even" : "Odd"))));
+        source.Package.MarkXmlDirty("content.xml");
+        Assert.Equal(columns, source.Sheets[0].GetRowRuns()[0].CellRuns.Count);
+
+        using ExcelDocument output = source.ConvertToExcelWithEvidence().Value;
+
+        // The first copy, then 64 million characters of copies.
+        Assert.Equal(2001, Assert.Single(output.Inspect().Worksheets).Cells.Count);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
