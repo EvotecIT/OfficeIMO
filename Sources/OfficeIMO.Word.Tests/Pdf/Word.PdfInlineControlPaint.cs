@@ -89,8 +89,8 @@ public sealed partial class WordPdfInlineContentControlTests {
         AddText(paragraph, " TAIL", 10);
         AddText(referenceParagraph, " TAIL", 10);
 
-        // Including the separator in the highlighted run makes its padded paint
-        // overlap LEAD. The ordinary paragraph paints that background below all glyphs.
+        // The separator belongs to the highlighted run, so the paint starts before the word and
+        // meets LEAD. The ordinary paragraph paints that background below all glyphs.
         string controlBefore = WordNodeXml.Read<W.SdtRun>(date.Node).OuterXml;
         var converted = ConvertSavedInlinePaintWithReport(source);
         Assert.Equal(controlBefore, WordNodeXml.Read<W.SdtRun>(date.Node).OuterXml);
@@ -104,7 +104,7 @@ public sealed partial class WordPdfInlineContentControlTests {
         using (PdfPigDocument expected = PdfPigDocument.Open(referenceBytes)) {
             var word = Assert.Single(expected.GetPage(1).GetWords(), word => word.Text == cached);
             Assert.True(expectedPaint.Left < Math.Floor(word.BoundingBox.Left * 2D));
-            Assert.True(expectedPaint.Right > Math.Ceiling(word.BoundingBox.Right * 2D));
+            Assert.True(expectedPaint.Right >= Math.Floor(word.BoundingBox.Right * 2D));
         }
         Assert.Equal(expectedPaint, actualPaint);
         AssertInlineControlPaintMatchesOrdinary(sourceBytes, referenceBytes);

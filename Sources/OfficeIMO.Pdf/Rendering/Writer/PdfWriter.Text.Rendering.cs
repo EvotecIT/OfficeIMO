@@ -287,29 +287,20 @@ internal static partial class PdfWriter {
                 if (backgroundBidi != null) {
                     // Word and gap occupy separate visual positions; highlight each.
                     if (s.BackgroundColor.HasValue && (!captureInlineForms || s.FormField == null) && leadingAdvance > 0D) {
-                        double gapFontSize = EffectiveRichFontSize(s.FontSize, s.Baseline);
-                        double gapBaseline = lineY + TextRiseForBaseline(s.FontSize, s.Baseline) + s.LineAlignmentRise;
-                        double gapAscent = GetAscenderForOptions(s.Font, s.NamedFont, gapFontSize, opts);
-                        double gapDescent = GetDescenderForOptions(s.Font, s.NamedFont, gapFontSize, opts);
-                        double gapPad = GetRichTextBackgroundPadding(gapFontSize).Vertical;
-                        AddBackground(ref backgrounds, lineXOrigin + dx + backgroundBidi.GapX[si], gapBaseline - gapDescent - gapPad,
-                            leadingAdvance, gapAscent + gapDescent + gapPad * 2D, s.BackgroundColor.Value);
+                        var (_, gapAbove, gapBelow) = GetRichTextBackgroundBox(lines[li], s, opts);
+                        AddBackground(ref backgrounds, lineXOrigin + dx + backgroundBidi.GapX[si], lineY - gapBelow,
+                            leadingAdvance, gapAbove + gapBelow, s.BackgroundColor.Value);
                     }
                     xCursor = dx + backgroundBidi.VisualX[si];
                     leadingAdvance = 0D;
                 }
                 if (s.BackgroundColor.HasValue && (!captureInlineForms || s.FormField == null) && (wSeg > 0 || leadingAdvance > 0)) {
-                    double runFontSize = EffectiveRichFontSize(s.FontSize, s.Baseline);
-                    double textRise = TextRiseForBaseline(s.FontSize, s.Baseline) + s.LineAlignmentRise;
-                    double asc = GetAscenderForOptions(s.Font, s.NamedFont, runFontSize, opts);
-                    double desc = GetDescenderForOptions(s.Font, s.NamedFont, runFontSize, opts);
-                    var (padX, padY) = GetRichTextBackgroundPadding(runFontSize);
-                    double baselineY = lineY + textRise;
+                    var (padX, above, below) = GetRichTextBackgroundBox(lines[li], s, opts);
                     AddBackground(ref backgrounds,
                         lineXOrigin + xCursor - leadingAdvance - padX,
-                        baselineY - desc - padY,
+                        lineY - below,
                         wSeg + leadingAdvance + (padX * 2D),
-                        asc + desc + (padY * 2D),
+                        above + below,
                         s.BackgroundColor.Value);
                 }
 
@@ -321,11 +312,14 @@ internal static partial class PdfWriter {
 
         if (backgrounds != null) {
             AppendArtifactBegin(sb, markedContentId.HasValue);
+            PaintGrid? grid = PaintGrid.For(opts);
             foreach (var bg in backgrounds) {
+                var (x, y, width, height, color) = bg;
+                grid?.Align(ref x, ref y, ref width, ref height);
                 new ContentStreamBuilder(sb)
                     .SaveState()
-                    .FillColor(bg.Color)
-                    .Rectangle(bg.X, bg.Y, bg.Width, bg.Height)
+                    .FillColor(color)
+                    .Rectangle(x, y, width, height)
                     .FillPath()
                     .RestoreState();
             }
