@@ -19,7 +19,7 @@ namespace OfficeIMO.Word {
 
             bool layOut = !options.DateTimeFieldsOnly && options.UseLayoutPagination;
             bool refreshToc = !options.DateTimeFieldsOnly && (options.UpdateTablesOfContents || options.TablesOfContentsOnly);
-            var state = new FieldEvaluationState();
+            var state = new FieldEvaluationState(document);
             List<MutableFieldCandidate> candidates = EnumerateFields(document);
             // Computed and paginated fields can need metadata beyond their top-level instruction. Ordinary property
             // and variable fields also read any dictionary the caller has already loaded and may have edited.
@@ -35,7 +35,7 @@ namespace OfficeIMO.Word {
                 ? WordFieldEvaluationReason.CallerProvidedDateTime
                 : WordFieldEvaluationReason.RuntimeClock;
             var results = new List<WordFieldUpdateResult>();
-            var replacedContainingFields = new List<MutableFieldCandidate>();
+            var replacedFields = new HashSet<int>();
 
             for (int index = 0; index < candidates.Count; index++) {
                 candidates[index].Index = index;
@@ -82,7 +82,8 @@ namespace OfficeIMO.Word {
                     }
                 }
 
-                if (IsNestedInsideReplacedField(candidate, replacedContainingFields)) {
+                if (ContainingFields(candidate, candidates).Any(field => replacedFields.Contains(field.Sequence) &&
+                    candidate.AnchorElement != field.AnchorElement && candidate.AnchorElement != field.EndRun)) {
                     results.Add(candidate.ToResult(
                         WordFieldInventory.ParseInstruction(candidate.InstructionText).FieldType,
                         WordFieldUpdateStatus.Skipped,
@@ -92,13 +93,13 @@ namespace OfficeIMO.Word {
                     return;
                 }
 
-                if (IsInsideTocField(candidate, state.LockedTocFields)) {
+                if (IsInsideTocField(candidate, state.LockedTocFields, candidates)) {
                     WordFieldType? lockedType = WordFieldInventory.ParseInstruction(candidate.InstructionText).FieldType;
                     results.Add(candidate.ToResult(lockedType, WordFieldUpdateStatus.Skipped, null, "Field is inside a locked table of contents and was left unchanged."));
                     return;
                 }
 
-                if (keptTocFields.Count != 0 && !keptTocFields.Contains(candidate) && IsInsideTocField(candidate, keptTocFields)) {
+                if (keptTocFields.Count != 0 && !keptTocFields.Contains(candidate) && IsInsideTocField(candidate, keptTocFields, candidates)) {
                     results.Add(candidate.ToResult(
                         WordFieldInventory.ParseInstruction(candidate.InstructionText).FieldType,
                         WordFieldUpdateStatus.Skipped,
@@ -122,7 +123,7 @@ namespace OfficeIMO.Word {
                 if (result.Status == WordFieldUpdateStatus.Updated &&
                     candidate.Representation == WordFieldRepresentation.Complex &&
                     candidate.EndRun.Exists) {
-                    replacedContainingFields.Add(candidate);
+                    replacedFields.Add(candidate.Sequence);
                 }
             }
         }
@@ -303,7 +304,7 @@ namespace OfficeIMO.Word {
                 case WordFieldType.Ref:
                     return TryEvaluateRef(document, candidate, parsed, state, out value, out status, out message);
                 case WordFieldType.PageRef:
-                    return TryEvaluatePageRef(document, parsed, state.Layout, out value, out status, out message, out usedLayout);
+                    return TryEvaluatePageRef(parsed, state, out value, out status, out message, out usedLayout);
                 case WordFieldType.Formula:
                     return TryEvaluateFormula(candidate, parsed, out value, out status, out message);
                 case WordFieldType.StyleRef:
@@ -317,20 +318,20 @@ namespace OfficeIMO.Word {
                         usedLayout = true;
                         return TryEvaluateLayoutPage(parsed, state.Layout, pageBookmark, out value, out status, out message);
                     }
-                    return TryEvaluatePage(document, candidate, parsed, out value, out status, out message);
+                    return TryEvaluatePage(candidate, parsed, state, out value, out status, out message);
                 case WordFieldType.NumChars:
-                    return TryFormatIntegerField(ReadFieldStatistic(document, "Characters"), parsed, "Updated from OfficeIMO document statistics Characters.", out value, out status, out message);
+                    return TryFormatIntegerField((state.Characters ??= ReadFieldStatistic(document, "Characters")), parsed, "Updated from OfficeIMO document statistics Characters.", out value, out status, out message);
                 case WordFieldType.NumWords:
-                    return TryFormatIntegerField(ReadFieldStatistic(document, "Words"), parsed, "Updated from OfficeIMO document statistics Words.", out value, out status, out message);
+                    return TryFormatIntegerField((state.Words ??= ReadFieldStatistic(document, "Words")), parsed, "Updated from OfficeIMO document statistics Words.", out value, out status, out message);
                 case WordFieldType.NumPages:
                     usedLayout = state.Layout != null;
-                    return TryFormatIntegerField(state.Layout?.PageCount ?? (state.EstimatedTotalPages ??= EstimateTotalPages(document)), parsed, state.Layout != null ? "Updated from OfficeIMO page layout." : "Updated from OfficeIMO page-break count.", out value, out status, out message);
+                    return TryFormatIntegerField(state.Layout?.PageCount ?? state.Positions.PageCount, parsed, state.Layout != null ? "Updated from OfficeIMO page layout." : "Updated from OfficeIMO page-break count.", out value, out status, out message);
                 case WordFieldType.RevNum:
                     return TryEvaluateCoreProperty(document, WordCoreProperty.Revision, parsed, out value, out status, out message);
                 case WordFieldType.Section:
-                    return TryEvaluateSectionNumber(document, candidate, parsed, out value, out status, out message);
+                    return TryEvaluateSectionNumber(candidate, parsed, state, out value, out status, out message);
                 case WordFieldType.SectionPages:
-                    return TryEvaluateSectionPages(document, candidate, parsed, out value, out status, out message);
+                    return TryEvaluateSectionPages(candidate, parsed, state, out value, out status, out message);
                 case WordFieldType.TOC:
                     status = WordFieldUpdateStatus.Skipped;
                     message = "Table of contents refresh requires Word or another layout-aware application and was left unchanged; enable Settings.UpdateFieldsOnOpen explicitly to delegate document-wide refresh.";
@@ -788,9 +789,9 @@ namespace OfficeIMO.Word {
         }
 
         private static bool TryEvaluatePage(
-            WordDocument document,
             MutableFieldCandidate candidate,
             WordFieldInventory.ParsedFieldInstruction parsed,
+            FieldEvaluationState state,
             out string? value,
             out WordFieldUpdateStatus status,
             out string message) {
@@ -802,7 +803,7 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
-            int? page = EstimatePageForBodyField(document, candidate.AnchorElement);
+            int? page = state.Positions.FindPage(candidate.AnchorElement);
             if (page == null) {
                 message = "PAGE field position could not be matched to a body paragraph.";
                 return false;
@@ -1080,7 +1081,8 @@ namespace OfficeIMO.Word {
                         for (OfficeXmlNode parent = element.Parent; parent.Exists; parent = parent.Parent) {
                             if (parent.Is(W, "fldSimple")) nestingLevel++;
                         }
-                        candidates.Add(MutableFieldCandidate.ForSimple(story, candidates.Count, nestingLevel, element));
+                        candidates.Add(MutableFieldCandidate.ForSimple(story, candidates.Count, nestingLevel,
+                            stack.Count == 0 ? null : stack.Peek().Sequence, element));
                     } else if (element.Is(W, "r")) {
                         ProcessRun(story, element, stack, candidates);
                     }
@@ -1094,28 +1096,10 @@ namespace OfficeIMO.Word {
             return candidates;
         }
 
-        private static bool IsNestedInsideReplacedField(MutableFieldCandidate candidate, IEnumerable<MutableFieldCandidate> replacedContainingFields) {
-            if (candidate.NestingLevel == 0) return false;
-            foreach (MutableFieldCandidate containingField in replacedContainingFields) {
-                if (containingField.EndRun.IsNone || candidate.Sequence <= containingField.Sequence ||
-                    candidate.NestingLevel <= containingField.NestingLevel || candidate.PartUri != containingField.PartUri) continue;
-                if (IsBefore(containingField.AnchorElement, candidate.AnchorElement) &&
-                    IsBefore(candidate.AnchorElement, containingField.EndRun)) return true;
-            }
-            return false;
-        }
-
-        private static bool IsBefore(OfficeXmlNode first, OfficeXmlNode second) {
-            if (first.IsNone || second.IsNone || first == second) return false;
-            var ancestors = new HashSet<OfficeXmlNode>();
-            for (OfficeXmlNode node = second; node.Exists; node = node.Parent) ancestors.Add(node);
-            if (ancestors.Contains(first)) return true;
-            for (OfficeXmlNode node = first; node.Exists && !ancestors.Contains(node); node = node.Parent) {
-                for (OfficeXmlNode sibling = node.NextSibling; sibling.Exists; sibling = sibling.NextSibling) {
-                    if (ancestors.Contains(sibling)) return true;
-                }
-            }
-            return false;
+        /// <summary>The fields whose instruction or result holds this one, innermost first.</summary>
+        private static IEnumerable<MutableFieldCandidate> ContainingFields(MutableFieldCandidate candidate, IReadOnlyList<MutableFieldCandidate> candidates) {
+            for (int? sequence = candidate.ContainingSequence; sequence != null; sequence = candidates[sequence.Value].ContainingSequence)
+                yield return candidates[sequence.Value];
         }
 
         private static void ProcessRun(WordFieldInventory.NodeFieldRoot story, OfficeXmlNode run,
@@ -1126,7 +1110,7 @@ namespace OfficeIMO.Word {
                 if (child.Is(W, "fldChar")) {
                     string? fieldCharType = child.Attribute(W, "fldCharType");
                     if (fieldCharType == "begin") {
-                        stack.Push(new ComplexFieldBuilder(candidates.Count, stack.Count, run) {
+                        stack.Push(new ComplexFieldBuilder(candidates.Count, stack.Count, stack.Count == 0 ? null : stack.Peek().Sequence, run) {
                             IsLocked = WordFieldInventory.ReadFlag(child, "fldLock")
                         });
                         candidates.Add(null!);
@@ -1169,6 +1153,7 @@ namespace OfficeIMO.Word {
                 string partUri,
                 IReadOnlyList<InstructionPart> instructionParts,
                 int nestingLevel,
+                int? containingSequence,
                 int? instructionParentSequence,
                 OfficeXmlNode anchorElement,
                 OfficeXmlNode simpleField,
@@ -1182,6 +1167,7 @@ namespace OfficeIMO.Word {
                 PartUri = partUri;
                 _instructionParts = instructionParts;
                 NestingLevel = nestingLevel;
+                ContainingSequence = containingSequence;
                 InstructionParentSequence = instructionParentSequence;
                 AnchorElement = anchorElement;
                 SimpleField = simpleField;
@@ -1233,6 +1219,9 @@ namespace OfficeIMO.Word {
 
             internal int NestingLevel { get; }
 
+            /// <summary>The innermost complex field open where this one starts.</summary>
+            internal int? ContainingSequence { get; }
+
             internal int? InstructionParentSequence { get; }
 
             internal OfficeXmlNode AnchorElement { get; }
@@ -1248,7 +1237,7 @@ namespace OfficeIMO.Word {
 
             internal bool IsLocked { get; }
 
-            internal static MutableFieldCandidate ForSimple(WordFieldInventory.NodeFieldRoot root, int sequence, int nestingLevel, OfficeXmlNode simpleField) {
+            internal static MutableFieldCandidate ForSimple(WordFieldInventory.NodeFieldRoot root, int sequence, int nestingLevel, int? containingSequence, OfficeXmlNode simpleField) {
                 return new MutableFieldCandidate(
                     sequence,
                     WordFieldRepresentation.Simple,
@@ -1256,6 +1245,7 @@ namespace OfficeIMO.Word {
                     root.PartUri,
                     new[] { InstructionPart.ForLiteral(simpleField.Attribute(FieldNamespace, "instr") ?? string.Empty) },
                     nestingLevel,
+                    containingSequence,
                     null,
                     simpleField,
                     simpleField,
@@ -1293,6 +1283,7 @@ namespace OfficeIMO.Word {
                     root.PartUri,
                     builder.InstructionParts.ToArray(),
                     builder.NestingLevel,
+                    builder.ContainingSequence,
                     builder.InstructionParentSequence,
                     builder.AnchorElement,
                     default,
@@ -1304,15 +1295,18 @@ namespace OfficeIMO.Word {
         }
 
         private sealed class ComplexFieldBuilder {
-            internal ComplexFieldBuilder(int sequence, int nestingLevel, OfficeXmlNode anchorElement) {
+            internal ComplexFieldBuilder(int sequence, int nestingLevel, int? containingSequence, OfficeXmlNode anchorElement) {
                 Sequence = sequence;
                 NestingLevel = nestingLevel;
+                ContainingSequence = containingSequence;
                 AnchorElement = anchorElement;
             }
 
             internal int Sequence { get; }
 
             internal int NestingLevel { get; }
+
+            internal int? ContainingSequence { get; }
 
             internal OfficeXmlNode AnchorElement { get; }
 
@@ -1366,6 +1360,19 @@ namespace OfficeIMO.Word {
         }
 
         private sealed class FieldEvaluationState {
+            private readonly WordDocument _document;
+            private FieldPositions? _positions;
+
+            internal FieldEvaluationState(WordDocument document) {
+                _document = document;
+            }
+
+            internal FieldPositions Positions => _positions ??= new FieldPositions(_document);
+
+            internal int? Words { get; set; }
+
+            internal int? Characters { get; set; }
+
             internal Dictionary<string, int> Sequences { get; } = new(StringComparer.OrdinalIgnoreCase);
 
             internal Dictionary<string, OfficeXmlNode> SequenceHeadingResetKeys { get; } = new(StringComparer.OrdinalIgnoreCase);
@@ -1377,7 +1384,6 @@ namespace OfficeIMO.Word {
             internal IReadOnlyDictionary<string, ReferenceParagraphNumbering>? ReferenceStyleNumbering { get; set; }
 
             internal WordLayoutPagination? Layout { get; set; }
-            internal int? EstimatedTotalPages { get; set; }
             internal bool IncludePendingDocumentProperties { get; set; }
 
             internal Dictionary<OfficeXmlNode, string> PageFieldBookmarks { get; } = new();

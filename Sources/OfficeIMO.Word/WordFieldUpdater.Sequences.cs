@@ -27,7 +27,7 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
-            if (switches.HeadingResetLevel.HasValue && !TryApplyHeadingReset(document, candidate, state, sequenceName, switches.HeadingResetLevel.Value)) {
+            if (switches.HeadingResetLevel.HasValue && !TryApplyHeadingReset(candidate, state, sequenceName, switches.HeadingResetLevel.Value)) {
                 status = WordFieldUpdateStatus.Skipped;
                 message = $"SEQ field sequence {sequenceName} could not find a preceding Heading {switches.HeadingResetLevel.Value} paragraph for the \\s reset switch.";
                 return false;
@@ -144,12 +144,11 @@ namespace OfficeIMO.Word {
         }
 
         private static bool TryApplyHeadingReset(
-            WordDocument document,
             MutableFieldCandidate candidate,
             FieldEvaluationState state,
             string sequenceName,
             int headingLevel) {
-            OfficeXmlNode heading = FindNearestPrecedingHeading(document, candidate.AnchorElement, headingLevel);
+            OfficeXmlNode heading = state.Positions.FindPrecedingHeading(candidate.AnchorElement, headingLevel);
             if (heading.IsNone) return false;
 
             string resetKey = sequenceName + "|" + headingLevel.ToString(CultureInfo.InvariantCulture);
@@ -158,26 +157,6 @@ namespace OfficeIMO.Word {
                 state.Sequences[sequenceName] = 0;
             }
             return true;
-        }
-
-        private static OfficeXmlNode FindNearestPrecedingHeading(WordDocument document, OfficeXmlNode anchor, int headingLevel) {
-            const int W = FieldNamespace;
-            OfficeXmlNode body = WordFieldInventory.BodyNode(document);
-            OfficeXmlNode target = anchor.AncestorOrSelf(W, "p");
-            if (target.IsNone || !target.IsInside(body)) return default;
-
-            OfficeXmlNode preceding = default;
-            foreach (OfficeXmlNode paragraph in WordFieldInventory.EnumerateFieldContent(body)) {
-                if (!paragraph.Is(W, "p")) continue;
-                if (paragraph == target) return preceding;
-
-                string? style = paragraph.Child(W, "pPr").Child(W, "pStyle").Attribute(W, "val");
-                int level = document._ownedModel is { } model
-                    ? WordBuiltInStyleNames.GetHeadingLevel(model.Styles.GetBuiltInStyleId(style))
-                    : document.GetHeadingLevel(style);
-                if (level == headingLevel) preceding = paragraph;
-            }
-            return default;
         }
 
         private static string FormatSequenceValue(int value, IReadOnlyList<WordFieldFormat> formatSwitches) {
