@@ -1,6 +1,6 @@
 {
   "kind": "performance",
-  "pr": 0,
+  "pr": 4739,
   "packages": ["OfficeIMO.Excel"],
   "description": "Reading a range of up to 4,096 rows, set with `A1Range` in `ExcelReaderOptions`, is about two to four times faster in `OpenReader`, `CreateDataReader` and `RowsAs` and uses far less memory. These reads now use the same reader as longer ranges, and a small range at the top of a large worksheet still stops at its last row. Comparing worksheets benefits too."
 }
