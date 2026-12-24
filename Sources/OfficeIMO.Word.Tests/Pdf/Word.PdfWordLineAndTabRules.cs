@@ -158,6 +158,14 @@ public partial class Word {
     }
 
     [Fact]
+    public void SaveAsPdf_ListItemTextStopsAtItsTabStops() {
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr><w:tabs><w:tab w:val=\"left\" w:pos=\"5000\"/></w:tabs></w:pPr><w:r><w:t>Item</w:t><w:tab/><w:t>Stop</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty));
+        Assert.Equal(72D + 250D, TextFlowWord(pdf, "Stop").X, 1);
+    }
+
+    [Fact]
     public void SaveAsPdf_EastAsianLineEndsBeforeALatinWordOfTheNextRun() {
         const string ideograph = "\u5DE5";
         string text = string.Concat(Enumerable.Repeat(ideograph, 44));
