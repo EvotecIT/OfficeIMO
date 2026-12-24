@@ -2976,6 +2976,9 @@
   <data name="Redaction.SanitizeScope" xml:space="preserve">
     <value>Supprimer aussi les métadonnées utilisateur, fichiers intégrés, actions dangereuses, commentaires et annotations. Revérifiez le PDF final avant de l'accepter.</value>
   </data>
+  <data name="Redaction.TextCopies" xml:space="preserve">
+    <value>Le texte couvert figure aussi ailleurs dans ce document, par exemple dans ses propriétés, signets, commentaires, champs de formulaire ou pièces jointes. « Assainir après le caviardage » supprime les propriétés, les commentaires et les pièces jointes ; vérifiez le reste avant de partager le fichier.</value>
+  </data>
   <data name="Redaction.SaveCopy" xml:space="preserve">
     <value>Enregistrer une copie PDF vérifiée</value>
   </data>
@@ -6937,7 +6940,7 @@ Option 2</value>
     <value>Rectangle</value>
   </data>
   <data name="Editor.Tool.Rectangle.Hint" xml:space="preserve">
-    <value>Dessinez une annotation rectangulaire</value>
+    <value>Dessinez une annotation rectangulaire. Elle couvre le texte sans le supprimer ; pour le supprimer, utilisez le caviardage.</value>
   </data>
   <data name="Editor.Tool.Ellipse.Label" xml:space="preserve">
     <value>Ellipse</value>

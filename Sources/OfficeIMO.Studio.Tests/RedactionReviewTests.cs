@@ -44,6 +44,24 @@ public sealed class RedactionReviewTests {
     }
 
     [Fact]
+    public async Task DrawnAreaReviewSaysWhenItsTextIsAlsoOutsideThePages() {
+        using var files = new TestFiles();
+        PdfDocument source = PdfDocument.Load(new System.IO.MemoryStream(CreateSource()));
+        source.UpdateProperties(new PdfDocumentProperties { Title = "First private account 123" });
+        source.Save(files.Input);
+        using var model = new MainWindowViewModel(_ => Task.FromResult<string?>(null));
+        await model.OpenDocumentAsync(files.Input);
+        model.ShowProtectModeCommand.Execute(null);
+        model.BeginRedactionCommand.Execute(null);
+        model.Pages[0].CompleteEditorGesture(new PdfEditorGesture(1, 10, 10, 590, 200, []));
+        await WaitUntilAsync(() => model.RedactionMarks.Count == 1);
+        await model.ReviewRedactionsCommand.ExecuteAsync(null);
+
+        Assert.True(model.CanApplyReviewedRedactions, model.PendingRedactionSummary);
+        Assert.Contains("Sanitize after redaction", model.PendingRedactionSummary, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public async Task CompatibleOverlapsAndSeparatePoliciesRemainReviewableUntilAConflictingSearch() {
         using var files = new TestFiles();
         await File.WriteAllBytesAsync(files.Input, CreateSource());

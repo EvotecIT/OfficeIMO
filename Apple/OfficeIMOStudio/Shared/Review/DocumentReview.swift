@@ -116,6 +116,8 @@ struct RedactionResult: Decodable, Sendable {
         let residual: Int
         let inconclusive: Int
         let pages: [Int]
+        /// The removed text was also in the document's properties, bookmarks or other data that no area reaches.
+        let textCopies: Bool
     }
     let revision: Int64
     let marks: [RedactionMark]?

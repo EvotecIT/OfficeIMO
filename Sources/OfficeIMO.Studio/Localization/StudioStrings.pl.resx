@@ -2976,6 +2976,9 @@
   <data name="Redaction.SanitizeScope" xml:space="preserve">
     <value>Usuń także metadane użytkownika, osadzone pliki, niebezpieczne akcje, komentarze i znaczniki. Przed zaakceptowaniem ponownie sprawdź końcowy PDF.</value>
   </data>
+  <data name="Redaction.TextCopies" xml:space="preserve">
+    <value>Zakryty tekst występuje też w innych miejscach dokumentu, na przykład we właściwościach, zakładkach, komentarzach, polach formularza lub załącznikach. Opcja „Oczyść po usunięciu treści” usuwa właściwości, komentarze i załączniki; resztę sprawdź przed udostępnieniem pliku.</value>
+  </data>
   <data name="Redaction.SaveCopy" xml:space="preserve">
     <value>Zapisz zweryfikowaną kopię PDF</value>
   </data>
@@ -6937,7 +6940,7 @@ Opcja 2</value>
     <value>Prostokąt</value>
   </data>
   <data name="Editor.Tool.Rectangle.Hint" xml:space="preserve">
-    <value>Narysuj adnotację prostokątną</value>
+    <value>Narysuj adnotację prostokątną. Zakrywa ona tekst, ale go nie usuwa; aby go usunąć, użyj trwałego usuwania treści.</value>
   </data>
   <data name="Editor.Tool.Ellipse.Label" xml:space="preserve">
     <value>Elipsa</value>

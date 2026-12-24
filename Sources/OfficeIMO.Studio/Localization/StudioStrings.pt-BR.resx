@@ -2976,6 +2976,9 @@
   <data name="Redaction.SanitizeScope" xml:space="preserve">
     <value>Remova também metadados do usuário, arquivos incorporados, ações inseguras, comentários e marcações. Verifique novamente o PDF final antes de aceitá-lo.</value>
   </data>
+  <data name="Redaction.TextCopies" xml:space="preserve">
+    <value>O texto coberto também aparece em outras partes deste documento, como propriedades, marcadores, comentários, campos de formulário ou anexos. "Sanitizar após ocultação" remove as propriedades, os comentários e os anexos; verifique o restante antes de compartilhar o arquivo.</value>
+  </data>
   <data name="Redaction.SaveCopy" xml:space="preserve">
     <value>Salvar cópia PDF verificada</value>
   </data>
@@ -6937,7 +6940,7 @@ Opção 2</value>
     <value>Retângulo</value>
   </data>
   <data name="Editor.Tool.Rectangle.Hint" xml:space="preserve">
-    <value>Desenhar uma anotação retangular</value>
+    <value>Desenhar uma anotação retangular. Ela cobre o texto sem removê-lo; para removê-lo, use a ocultação.</value>
   </data>
   <data name="Editor.Tool.Ellipse.Label" xml:space="preserve">
     <value>Elipse</value>
