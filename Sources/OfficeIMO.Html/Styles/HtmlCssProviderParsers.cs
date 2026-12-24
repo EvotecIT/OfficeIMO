@@ -23,20 +23,26 @@ internal static class HtmlCssProviderParsers {
     /// <summary>Parses declarations with the default options, which drop unknown declarations.</summary>
     internal static ICssStyleDeclaration? ParseDeclaration(string css) {
         ThrowIfNestedTooDeeply(css);
-        return (_declarations ??= new CssParser()).ParseDeclaration(css);
+        return (_declarations ??= new CssParser()).ParseDeclaration(ReplaceNulls(css));
     }
 
     /// <summary>Parses a stylesheet with the default options, which drop unknown declarations.</summary>
     internal static ICssStyleSheet ParseStyleSheet(string css) {
         ThrowIfNestedTooDeeply(css);
-        return (_declarations ??= new CssParser()).ParseStyleSheet(css);
+        return (_declarations ??= new CssParser()).ParseStyleSheet(ReplaceNulls(css));
     }
 
     /// <summary>Parses author stylesheet rules, keeping unknown declarations.</summary>
     internal static ICssStyleSheet ParseStyleSheetWithUnknownDeclarations(string css) {
         ThrowIfNestedTooDeeply(css);
-        return (_stylesheets ??= new CssParser(new CssParserOptions { IsIncludingUnknownDeclarations = true })).ParseStyleSheet(css);
+        return (_stylesheets ??= new CssParser(new CssParserOptions { IsIncludingUnknownDeclarations = true })).ParseStyleSheet(ReplaceNulls(css));
     }
+
+    /// <summary>
+    /// Replaces NUL characters as CSS input preprocessing requires. The provider accepts them, then fails when it
+    /// writes a string that holds one. The text keeps its length.
+    /// </summary>
+    internal static string ReplaceNulls(string css) => css.Replace('\0', '\uFFFD');
 
     private static void ThrowIfNestedTooDeeply(string css) {
         if (!HtmlCssRuleBlockScanner.IsNestedDeeperThan(css, MaxNestingDepth)) return;

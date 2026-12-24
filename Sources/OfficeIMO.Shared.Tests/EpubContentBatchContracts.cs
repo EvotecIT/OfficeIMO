@@ -37,6 +37,36 @@ public sealed class EpubContentBatchContracts {
     }
 
     [Fact]
+    public void ChapterNestedTooDeeplyToReadCanBeReplaced() {
+        using var package = new MemoryStream();
+        byte[] bytes = Book().Write().Bytes;
+        package.Write(bytes, 0, bytes.Length);
+        using (var archive = new System.IO.Compression.ZipArchive(package, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            var entry = archive.Entries.Single(item => item.FullName.EndsWith("/target.xhtml", StringComparison.Ordinal));
+            XDocument chapter;
+            using (Stream input = entry.Open()) chapter = XDocument.Load(input);
+            XElement parent = chapter.Descendants(Html + "body").Single();
+            for (int depth = 0; depth < 300; depth++) {
+                var child = new XElement(Html + "div");
+                parent.Add(child);
+                parent = child;
+            }
+            string path = entry.FullName;
+            entry.Delete();
+            using Stream output = archive.CreateEntry(path).Open();
+            chapter.Save(output);
+        }
+        package.Position = 0;
+        var book = EpubPublication.Load(package);
+        XDocument replacement = Book().GetContentXml("target");
+        replacement.Descendants(Html + "p").Single().Value = "Replaced";
+
+        book.SetContentXml(new Dictionary<string, XDocument> { ["target"] = replacement });
+
+        Assert.Equal("Replaced", book.GetContentXml("target").Descendants(Html + "p").Single().Value);
+    }
+
+    [Fact]
     public void CancellationLeavesRetainedPublicationUnchanged() {
         var book = Book(); byte[] before = book.Write().Bytes;
         using var cancellation = new CancellationTokenSource(); cancellation.Cancel();

@@ -94,7 +94,7 @@ internal static class SpreadsheetImporter {
                 ExcelSheet target = model.PreserveSheetNames
                     ? document.AddImportedSheet(sourceSheet.Name, ExcelSheetNameValidationMode.Strict)
                     : document.AddSheet(sourceSheet.Name, ExcelSheetNameValidationMode.Sanitize);
-                var comments = new List<(int Row, int Column, string Text)>();
+                var comments = new List<(int Row, int Column, string Text, string Author)>();
                 if (!defaultFontImported && sourceSheet.StyleWorkbook?.Fonts.Count > 0) {
                     target.SetImportedDefaultFont(sourceSheet.StyleWorkbook);
                     defaultFontImported = true;
@@ -115,7 +115,7 @@ internal static class SpreadsheetImporter {
                         }
                         if (cell.Alignment.HasValue) currentSheet.CellAlign(cell.Row, cell.Column, cell.Alignment.Value);
                         if (!string.IsNullOrWhiteSpace(cell.NumberFormat)) currentSheet.Cell(cell.Row, cell.Column).SetNumberFormat(cell.NumberFormat!);
-                        if (!string.IsNullOrWhiteSpace(cell.Comment)) comments.Add((cell.Row, cell.Column, cell.Comment!));
+                        if (!string.IsNullOrWhiteSpace(cell.Comment)) comments.Add((cell.Row, cell.Column, cell.Comment!, "Legacy source"));
                     }
                     foreach (var array in sourceSheet.ArrayFormulas) {
                         cancellationToken.ThrowIfCancellationRequested();
@@ -144,7 +144,7 @@ internal static class SpreadsheetImporter {
                     }
                 });
                 cancellationToken.ThrowIfCancellationRequested();
-                target.AddImportedComments(comments, "Legacy source", cancellationToken);
+                target.AddImportedComments(comments, cancellationToken);
             }
             foreach (LegacySpreadsheetName name in model.Names) {
                 cancellationToken.ThrowIfCancellationRequested();

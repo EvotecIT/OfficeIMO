@@ -2,6 +2,7 @@ using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.Drawing;
 using OfficeIMO.PowerPoint;
+using OfficeIMO.PowerPoint.Pdf;
 using Xunit;
 
 namespace OfficeIMO.Tests;
@@ -44,5 +45,45 @@ public sealed class PowerPointCustomGeometryLengthTests {
         PowerPointAutoShape restored = Assert.IsType<PowerPointAutoShape>(Assert.Single(saved.Slides[0].Shapes));
         Assert.False(restored.ContainsCustomGeometry);
         Assert.True(restored.ShapePropertiesElement(create: false).Child(drawing, "extLst").Child(drawing, "ext").Child(drawing, "custGeom").Exists);
+    }
+
+    [Fact]
+    public void CustomGeometryOutsideItsFrameExportsToPdf() {
+        using var document = PowerPointDocument.Create();
+        document.AddSlide().AddCustomGeometry(OfficeShape.Path(100, 100, OfficePathCommand.MoveTo(-20, 0),
+                OfficePathCommand.LineTo(130, 0), OfficePathCommand.LineTo(50, 140), OfficePathCommand.Close()),
+            OfficeLength.Points(100), OfficeLength.Points(100), OfficeLength.Points(100), OfficeLength.Points(100));
+
+        using var pdf = new MemoryStream();
+        OfficeConversionReport report = document.SaveAsPdf(pdf);
+
+        Assert.DoesNotContain(report.Diagnostics, diagnostic => diagnostic.Code == "unsupported-custom-geometry");
+    }
+
+    [Theory]
+    [InlineData(PowerPointPdfPageLayout.Slides)]
+    [InlineData(PowerPointPdfPageLayout.NotesPages)]
+    [InlineData(PowerPointPdfPageLayout.Handouts)]
+    public void ZeroSlideWidthIsRefusedInEveryPageLayout(PowerPointPdfPageLayout layout) {
+        using var document = PowerPointDocument.Create();
+        document.AddSlide().AddRectangle(OfficeLength.Points(10), OfficeLength.Points(10),
+            OfficeLength.Points(20), OfficeLength.Points(20));
+        using var package = new MemoryStream();
+        byte[] bytes = document.ToBytes();
+        package.Write(bytes, 0, bytes.Length);
+        using (var archive = new System.IO.Compression.ZipArchive(package, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            System.IO.Compression.ZipArchiveEntry entry = archive.GetEntry("ppt/presentation.xml")!;
+            System.Xml.Linq.XDocument xml;
+            using (Stream input = entry.Open()) xml = System.Xml.Linq.XDocument.Load(input);
+            xml.Descendants().Single(element => element.Name.LocalName == "sldSz").SetAttributeValue("cx", 0);
+            entry.Delete();
+            using Stream output = archive.CreateEntry("ppt/presentation.xml").Open();
+            xml.Save(output);
+        }
+        package.Position = 0;
+        using var damaged = PowerPointDocument.Load(package);
+
+        Assert.Throws<InvalidDataException>(() =>
+            damaged.SaveAsPdf(new MemoryStream(), new PowerPointPdfExportOptions { PageLayout = layout }));
     }
 }

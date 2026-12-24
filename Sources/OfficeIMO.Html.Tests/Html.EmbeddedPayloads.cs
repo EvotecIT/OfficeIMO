@@ -90,4 +90,11 @@ public partial class Html {
 
         for (int index = 0; index < together.Length; index++) Assert.Equal(alone[index % 2], together[index]);
     }
+
+    [Fact]
+    public void FontFaceWithANulInItsFamilyIsRead() {
+        HtmlCssFontFaceDefinition face = Assert.Single(HtmlResourcePipeline.ExtractFontFaces(
+            "@font-face{font-family:\"a\0b\";src:url(x.ttf)}", new HtmlResourcePipelineOptions()));
+        Assert.Equal("a\uFFFDb", face.FamilyName);
+    }
 }

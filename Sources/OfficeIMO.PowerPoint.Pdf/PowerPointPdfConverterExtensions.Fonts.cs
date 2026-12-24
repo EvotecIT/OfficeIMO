@@ -11,14 +11,16 @@ public static partial class PowerPointPdfConverterExtensions {
         pdfOptions.UseContentStreamCompressionByDefault();
         pdfOptions.ReportDiagnosticsTo(options.Report, "OfficeIMO.PowerPoint.Pdf");
 
+        // Every layout scales by the slide's aspect ratio.
+        if (presentation.SlideSize.Width.ToEmus() <= 0 || presentation.SlideSize.Height.ToEmus() <= 0) {
+            throw new InvalidDataException("The presentation has no usable slide size.");
+        }
         // Notes and handout pages lay out within the page, so an explicit PdfOptions page size applies to them; validation
         // has already refused a page size for slide pages and any margins.
         if (!options.PdfOptions.HasExplicitPageSize) {
             pdfOptions.PageSetup.Size = options.PageLayout switch {
                 PowerPointPdfPageLayout.NotesPages => new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(612D), OfficeIMO.OfficeLength.Points(792D)),
                 PowerPointPdfPageLayout.Handouts => new global::OfficeIMO.OfficePageSize(OfficeIMO.OfficeLength.Points(792D), OfficeIMO.OfficeLength.Points(612D)),
-                _ when presentation.SlideSize.Width.ToEmus() <= 0 || presentation.SlideSize.Height.ToEmus() <= 0 =>
-                    throw new InvalidDataException("The presentation has no usable slide size."),
                 _ => new global::OfficeIMO.OfficePageSize(presentation.SlideSize.Width, presentation.SlideSize.Height)
             };
         }

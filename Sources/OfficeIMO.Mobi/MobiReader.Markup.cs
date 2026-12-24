@@ -4,6 +4,7 @@ using System.Xml.Linq;
 using AngleSharp.Dom;
 using AngleSharp.Html.Parser;
 using OfficeIMO.Epub;
+using OfficeIMO.Html;
 
 namespace OfficeIMO.Mobi;
 
@@ -25,7 +26,7 @@ internal static partial class MobiReader {
             bool hasMarkup = false;
             int remainingXhtmlTokens = 300_000;
             int generatedEndTags = 0;
-            var parser = new HtmlParser(new HtmlParserOptions {
+            var parserOptions = new HtmlParserOptions {
                 IsKeepingSourceReferences = true,
                 SkipComments = true,
                 OnToken = (markupToken, range) => {
@@ -37,7 +38,9 @@ internal static partial class MobiReader {
                         pageBreaks.Add(range.Start.Index);
                 },
                 OnCreated = (_, _) => Charge(ref elements, 150_000)
-            });
+            };
+            HtmlParseDepthGuard.Configure(ref parserOptions, MaximumParsedDepth, static _ => NestingLimit());
+            var parser = new HtmlParser(parserOptions);
 
             void Charge(ref int count, int maximum) {
                 token.ThrowIfCancellationRequested();
@@ -339,7 +342,7 @@ internal static partial class MobiReader {
                 token.ThrowIfCancellationRequested();
                 var (element, depth) = pending.Pop();
                 if (depth > MaximumBodyDepth || _elements.Count >= 150_000)
-                    throw new InvalidDataException("Mobipocket HTML exceeds its nesting or node count limit.");
+                    throw NestingLimit();
                 _elements.Add(element);
                 for (IElement? child = element.LastElementChild; child != null; child = child.PreviousElementSibling)
                     pending.Push((child, depth + 1));

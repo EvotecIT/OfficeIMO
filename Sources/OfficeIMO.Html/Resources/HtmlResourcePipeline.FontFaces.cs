@@ -91,6 +91,8 @@ public static partial class HtmlResourcePipeline {
         internal IReadOnlyList<string> EmbeddedUrls { get; }
 
         internal static FontFaceSheet Parse(string css, HtmlConversionLimits? limits) {
+            // Raw descriptors are matched with the provider's rules by family name, so both read the same text.
+            css = HtmlCssProviderParsers.ReplaceNulls(css);
             // The validation scan also yields the rule blocks that raw descriptor recovery needs.
             IReadOnlyDictionary<int, int> closures = HtmlCssRuleBlockScanner.Scan(
                 css, new HtmlCssProcessingBudget(limits), out int maximumDepth);

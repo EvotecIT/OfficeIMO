@@ -373,7 +373,8 @@ public static partial class PowerPointPdfConverterExtensions {
                     .TryCreateCustomGeometryDrawing(autoShape, width, height,
                         out OfficeDrawing? drawing, out string? reason)
                 && drawing != null) {
-                canvas.Drawing(drawing, global::OfficeIMO.OfficeLength.Points(x), global::OfficeIMO.OfficeLength.Points(y), global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height),
+                // Freeform points may lie outside the shape's frame. PowerPoint draws them there.
+                canvas.DrawingForClippedRendering(drawing, x, y, width, height,
                     style: new PdfCore.PdfDrawingStyle {
                         AltText = string.IsNullOrWhiteSpace(autoShape.Name)
                             ? "PowerPoint custom geometry"

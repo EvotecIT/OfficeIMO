@@ -16,7 +16,7 @@ public sealed class AngleSharpHtmlParser : IHtmlParserProvider {
         resolved.Validate();
         cancellationToken.ThrowIfCancellationRequested();
         if (resolved.MaxInputCharacters.HasValue && source.Length > resolved.MaxInputCharacters.Value) throw HtmlParseLimit.Exceeded(nameof(options.MaxInputCharacters), source.Length, resolved.MaxInputCharacters.Value);
-        var native = HtmlDocumentParser.ParseDocument(source, cancellationToken);
+        var native = HtmlDocumentParser.ParseDocument(source, cancellationToken, resolved.MaxDepth);
         return NativeDomBridge.Import(native, resolved, cancellationToken).Freeze();
     }
 

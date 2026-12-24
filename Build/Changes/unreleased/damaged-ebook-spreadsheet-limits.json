@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "packages": ["OfficeIMO.Epub", "OfficeIMO.Mobi", "OfficeIMO.Html", "OfficeIMO.Html.AngleSharp", "OfficeIMO.Excel.OpenDocument"],
+  "description": "Small damaged or crafted EPUB, MOBI and ODS files no longer keep a conversion busy for minutes: when an EPUB is read with its markup, the third and later positions of repeated chapters share one `MaxChapterBytes` budget, markup nested too deeply is refused while it is read, and copies of repeated spreadsheet cells share a text budget based on `MaxCells`. A damaged font name in a stylesheet no longer stops the import.",
+  "pr": 4722
+}

@@ -1,11 +1,28 @@
+using System.Xml;
 using System.Xml.Linq;
 using AngleSharp.Html.Dom;
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Html.Providers;
 
 namespace OfficeIMO.Html;
 
 /// <summary>Materializes XML content structurally; HTML tokenization would change empty elements and raw text.</summary>
 internal static class HtmlXmlDocumentParser {
+    /// <summary>
+    /// Loads XML with its whitespace, stopping at the depth limit. Each added XML node walks its ancestors, so a deeply
+    /// nested source would cost quadratic time before the finished tree could be checked.
+    /// </summary>
+    internal static XDocument Load(XmlReader reader, HtmlConversionLimits limits, CancellationToken token) {
+        if (limits.MaxHtmlDepth is not int maximumDepth) return XDocument.Load(reader, LoadOptions.PreserveWhitespace);
+        // The reader counts the root as level zero.
+        using var bounded = new OfficeXmlLimitingReader(reader, "XHTML", maximumDepth - 1, int.MaxValue, int.MaxValue, token);
+        try {
+            return XDocument.Load(bounded, LoadOptions.PreserveWhitespace);
+        } catch (OfficeLimitExceededException exception) when (exception.LimitName == "MaxDepth") {
+            throw HtmlConversionInputGuard.DepthExceeded(maximumDepth + 1L, limits, exception);
+        }
+    }
+
     internal static IHtmlDocument CreateDocument(XDocument xml, HtmlConversionLimits limits, CancellationToken token, bool skipProcessingInstructions = false) {
         limits.Validate();
         token.ThrowIfCancellationRequested();

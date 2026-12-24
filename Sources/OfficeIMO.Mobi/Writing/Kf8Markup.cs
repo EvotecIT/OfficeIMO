@@ -47,7 +47,7 @@ internal sealed class Kf8Markup(Kf8Resources resources, Kf8Styles styles, Action
                 MaxInputCharacters = MobiHeader.MaximumExpandedText,
                 MaxHtmlNodes = Math.Max(1, 150_000 - _elements), MaxHtmlDepth = 68
             };
-            XDocument tree = ParseXhtml(chapter.Html!);
+            XDocument tree = ParseXhtml(chapter.Html!, limits);
             if (tree.Root?.Name != XName.Get("html", XhtmlNamespace))
                 throw new InvalidDataException("An EPUB XHTML chapter must have a namespaced html root.");
             _elements += tree.DescendantNodes().Count();
@@ -58,7 +58,7 @@ internal sealed class Kf8Markup(Kf8Resources resources, Kf8Styles styles, Action
             tree.Root.SetAttributeValue("xmlns", XhtmlNamespace);
             return HtmlXmlDocumentParser.CreateDocument(tree, limits, token, skipProcessingInstructions: true);
         }
-        var parser = new HtmlParser(new HtmlParserOptions {
+        var parserOptions = new HtmlParserOptions {
             SkipComments = true,
             OnCreated = (_, _) => {
                 if (++_elements > 150_000) throw new InvalidDataException("AZW3 chapter markup exceeds its aggregate element limit.");
@@ -67,11 +67,15 @@ internal sealed class Kf8Markup(Kf8Resources resources, Kf8Styles styles, Action
                 token.ThrowIfCancellationRequested();
                 if (++_tokens > 300_000) throw new InvalidDataException("AZW3 chapter markup exceeds its aggregate token limit.");
             }
-        });
+        };
+        HtmlParseDepthGuard.Configure(ref parserOptions, MobiReader.MaximumParsedDepth, static _ => NestingLimit());
+        var parser = new HtmlParser(parserOptions);
         return parser.ParseDocument(chapter.Html!);
     }
 
-    private XDocument ParseXhtml(string source) {
+    private static InvalidDataException NestingLimit() => new("AZW3 chapter markup exceeds the supported body nesting limit.");
+
+    private XDocument ParseXhtml(string source, HtmlConversionLimits limits) {
         try {
             return Load(source);
         } catch (XmlException original) {
@@ -85,13 +89,13 @@ internal sealed class Kf8Markup(Kf8Resources resources, Kf8Styles styles, Action
             }
         }
 
-        static XDocument Load(string markup) {
+        XDocument Load(string markup) {
             using var xml = XmlReader.Create(new StringReader(markup), new XmlReaderSettings {
                 DtdProcessing = DtdProcessing.Ignore,
                 XmlResolver = null,
                 MaxCharactersInDocument = MobiHeader.MaximumExpandedText
             });
-            return XDocument.Load(xml, LoadOptions.PreserveWhitespace);
+            return HtmlXmlDocumentParser.Load(xml, limits, token);
         }
     }
 
@@ -156,7 +160,7 @@ internal sealed class Kf8Markup(Kf8Resources resources, Kf8Styles styles, Action
             token.ThrowIfCancellationRequested();
             var (element, depth) = pending.Pop();
             if (depth > MobiReader.MaximumBodyDepth)
-                throw new InvalidDataException("AZW3 chapter markup exceeds the supported body nesting limit.");
+                throw NestingLimit();
             string name = element.LocalName;
             bool svgWrapper = name == "svg";
             if (svgWrapper) {

@@ -410,7 +410,7 @@ public static partial class ExcelOdsConverterExtensions {
         CultureInfo textCaseCulture = OdfTextCultureResolver.Resolve(source.Properties.Language);
 
         long expandedCells = 0;
-        int cells = 0, formulas = 0, formulaTranslationFailures = 0, styles = 0, hyperlinks = 0, externalHyperlinks = 0, comments = 0, combinedComments = 0, metadataTranscriptComments = 0, merges = 0, rowLayouts = 0, columnLayouts = 0;
+        int cells = 0, formulas = 0, formulaTranslationFailures = 0, styles = 0, hyperlinks = 0, externalHyperlinks = 0, comments = 0, sourceComments = 0, combinedComments = 0, metadataTranscriptComments = 0, merges = 0, rowLayouts = 0, columnLayouts = 0;
         int invalidValues = 0, normalizedDateTimeOffsets = 0, validations = 0, convertedValidations = 0, unsupportedValidationAssignments = 0, sortedValidationLists = 0, unsupportedHyperlinks = 0, unsupportedMeasurements = 0, unsupportedDataStyleFormats = 0, skippedStyles = 0, renamedSheets = 0, worksheetCount = 0;
         int approximatedFontFamilyLists = 0, unsupportedFontFamilies = 0;
         int approximatedTextDecorations = 0, unsupportedCapitalization = 0, unsupportedCellLayout = 0;
@@ -430,6 +430,9 @@ public static partial class ExcelOdsConverterExtensions {
             }
         }
         bool truncated = false;
+        long repeatedCharacters = 0;
+        long maxRepeatedCharacters = MaxRepeatedCharactersPerCell *
+            Math.Min(Math.Max(effective.MaxCells, 1_000_000L), long.MaxValue / MaxRepeatedCharactersPerCell);
         ExcelSheet? activeTarget = null;
         ExcelSheet? firstTarget = null;
         var conditionalPlans = new Dictionary<string, IReadOnlyList<OdsConditionalStylePlan>?>(StringComparer.Ordinal);
@@ -445,6 +448,7 @@ public static partial class ExcelOdsConverterExtensions {
                 pivotConvertedCells.Add(odsSheet.Name, pivotCells);
             }
             var validationTargets = new Dictionary<string, List<string>>(StringComparer.Ordinal);
+            var sheetComments = new List<(int Row, int Column, string Text, string Author)>();
             var conditionalTargets = new Dictionary<string, List<string>>(StringComparer.Ordinal);
             var layoutStyleIndexes = new Dictionary<(uint BaseStyle, ExcelHorizontalAlignment? Horizontal,
                 ExcelVerticalAlignment? Vertical, bool? Wrap), uint>();
@@ -589,6 +593,11 @@ public static partial class ExcelOdsConverterExtensions {
                                 visibleBlankColumnStyles, hasDefaultCellStyle, AffectsBlankCell);
                     }
                 }
+                var cellLengths = new long?[cellRuns.Count];
+                // The text budget only shrinks, so a run whose copy didn't fit once is never visited again.
+                List<int> activeRuns = Enumerable.Range(0, cellRuns.Count).ToList();
+                var rejectedRuns = new HashSet<int>();
+                bool layoutOnly = false;
                 for (long row = rowRun.StartRow; row < lastRowExclusive; row++) {
                     int excelRow = checked((int)row + 1);
                     bool needsIndividualLayout = hiddenRowRun || rowHeight.HasValue && !uniformDefaultRowHeight.HasValue;
@@ -604,8 +613,12 @@ public static partial class ExcelOdsConverterExtensions {
                     } else if (rowHeight.HasValue && uniformDefaultRowHeight.HasValue) {
                         rowLayouts++;
                     }
+                    if (layoutOnly) continue;
 
-                    for (int cellIndex = 0; cellIndex < cellRuns.Count; cellIndex++) {
+                    long expandedBeforeRow = expandedCells;
+                    int blankStylesBeforeRow = unsupportedInheritedBlankStyles;
+                    int blankTailsBeforeRow = unmaterializedBlankTailRows;
+                    foreach (int cellIndex in activeRuns) {
                         OdsCellRun cellRun = cellRuns[cellIndex];
                         long cellColumnEnd = SaturatingAdd(cellRun.StartColumn, cellRun.RepeatCount);
                         long lastColumnExclusive = Math.Min(cellColumnEnd, effective.MaxColumns);
@@ -616,17 +629,29 @@ public static partial class ExcelOdsConverterExtensions {
                             if (retainedEnd < lastColumnExclusive && unmaterializedBlankTailRows < int.MaxValue)
                                 unmaterializedBlankTailRows++;
                             lastColumnExclusive = retainedEnd;
-                            if (cellRun.StartColumn >= lastColumnExclusive) continue;
                         }
+                        if (cellRun.StartColumn >= lastColumnExclusive) continue;
                         if (!IsSignificant(cellRun)) {
-                            if (unsupportedInheritedBlankStyles < int.MaxValue && cellRun.StartColumn < effective.MaxColumns &&
+                            if (unsupportedInheritedBlankStyles < int.MaxValue &&
                                 (inheritedBlankStyles?[cellIndex] ?? HasInheritedStyleOnBlankRun(rowRun, cellRun,
                                     visibleBlankColumnStyles, hasDefaultCellStyle, AffectsBlankCell)))
                                 unsupportedInheritedBlankStyles++;
                             continue;
                         }
+                        bool continuesSourceCell = cellIndex > 0 && cellRun.SharesSourceCell(cellRuns[cellIndex - 1]);
                         for (long column = cellRun.StartColumn; column < lastColumnExclusive; column++) {
                             if (expandedCells >= effective.MaxCells) { truncated = true; break; }
+                            bool isCopy = row > rowRun.StartRow || column > cellRun.StartColumn || continuesSourceCell;
+                            if (isCopy) {
+                                long length = cellLengths[cellIndex] ??= (continuesSourceCell ? cellLengths[cellIndex - 1] : null)
+                                    ?? GetRepeatedLength(cellRun);
+                                if (length > maxRepeatedCharacters - repeatedCharacters) {
+                                    truncated = true;
+                                    rejectedRuns.Add(cellIndex);
+                                    break;
+                                }
+                                repeatedCharacters += length;
+                            }
                             expandedCells++;
                             OdsCellRun styledCellRun = cellRun.StyleName == null
                                 ? cellRun.WithInheritedStyle(OdsSheet.GetDefaultCellStyleName(rowRun, column, columnRuns))
@@ -707,9 +732,13 @@ public static partial class ExcelOdsConverterExtensions {
                                 string commentText = cellRun.Annotations.Count == 1 && !preserveSingleMetadata
                                     ? first.Text
                                     : OdfTextCodec.JoinBounded(cellRun.Annotations.Select(FormatAnnotationForExcel), "\n\n");
-                                sheet.AddComment(excelRow, excelColumn, commentText,
-                                    string.IsNullOrWhiteSpace(first.Creator) ? "OfficeIMO" : first.Creator!);
-                                comments += cellRun.Annotations.Count;
+                                // Excel has no note without text, so an empty one stays with the unconverted source features.
+                                if (commentText.Length > 0) {
+                                    sheetComments.Add((excelRow, excelColumn, commentText,
+                                        string.IsNullOrWhiteSpace(first.Creator) ? "OfficeIMO" : first.Creator!));
+                                    comments += cellRun.Annotations.Count;
+                                    if (!isCopy) sourceComments += cellRun.Annotations.Count;
+                                }
                                 if (cellRun.Annotations.Count > 1) combinedComments += cellRun.Annotations.Count;
                                 else if (preserveSingleMetadata) metadataTranscriptComments++;
                             }
@@ -733,10 +762,31 @@ public static partial class ExcelOdsConverterExtensions {
                     if (unsupportedInheritedBlankStyles < int.MaxValue && inheritedUnserializedTail)
                         unsupportedInheritedBlankStyles++;
                     if (expandedCells >= effective.MaxCells) break;
+                    if (rejectedRuns.Count > 0) {
+                        activeRuns.RemoveAll(rejectedRuns.Contains);
+                        rejectedRuns.Clear();
+                    }
+                    if (expandedCells == expandedBeforeRow) {
+                        // A row that adds no cell is followed only by rows that add none. They repeat its findings
+                        // and carry nothing but their height and visibility.
+                        long remainingRows = lastRowExclusive - row - 1;
+                        unsupportedInheritedBlankStyles = (int)Math.Min(int.MaxValue, unsupportedInheritedBlankStyles +
+                            remainingRows * (unsupportedInheritedBlankStyles - blankStylesBeforeRow));
+                        unmaterializedBlankTailRows = (int)Math.Min(int.MaxValue, unmaterializedBlankTailRows +
+                            remainingRows * (unmaterializedBlankTailRows - blankTailsBeforeRow));
+                        if (!needsIndividualLayout) {
+                            if (rowHeight.HasValue) rowLayouts = (int)Math.Min(int.MaxValue, rowLayouts + remainingRows);
+                            break;
+                        }
+                        layoutOnly = true;
+                        long layoutEnd = SaturatingAdd(row + 1, effective.MaxRowLayoutRows - materializedRowLayouts);
+                        if (layoutEnd < lastRowExclusive) { lastRowExclusive = layoutEnd; truncated = true; }
+                    }
                 }
                 if (expandedCells >= effective.MaxCells) break;
             }
 
+            sheet.AddImportedComments(sheetComments, default);
             ApplyOdsPrintRanges(odsSheet, sheet, effective, ref printRanges, ref unsupportedPrintRanges);
 
             foreach (KeyValuePair<string, List<string>> entry in validationTargets) {
@@ -856,10 +906,22 @@ public static partial class ExcelOdsConverterExtensions {
         if (truncated) report.Add("expansion-limits", OdfConversionMappingStatus.Skipped, 1,
             "Content outside the configured row, column, or expanded-cell limits was not materialized.");
         AddUnmappedOdfFindings(source.InspectFeatures(), report, formulas, convertedValidations,
-            externalHyperlinks, comments, namedRanges, convertedConditionalMapCount, convertedCharts,
+            externalHyperlinks, sourceComments, namedRanges, convertedConditionalMapCount, convertedCharts,
             source.DataPilotTables.Count);
         target = Normalize(target);
         return new OdfConversionResult<ExcelDocument>(target, report).ApplyPolicy(effective.LossPolicy);
+    }
+
+    private const int MaxRepeatedCharactersPerCell = 64;
+    private const int CommentShapeCharacters = 1024;
+
+    /// <summary>The characters one more copy of a repeated cell adds. A note counts its worksheet drawing shape as well.</summary>
+    private static long GetRepeatedLength(OdsCellRun cell) {
+        long length = Math.Max(cell.Text.Length, cell.Value.LexicalValue.Length) +
+            (long)(cell.Formula?.Length ?? 0) + (cell.HyperlinkHref?.Length ?? 0);
+        foreach (OdsAnnotation annotation in cell.Annotations)
+            length += CommentShapeCharacters + FormatAnnotationForExcel(annotation).Length + (annotation.Creator?.Length ?? 0);
+        return length;
     }
 
     private static bool IsSignificant(OdsCellRun cell) => cell.Value.Kind != OdsCellValueKind.Empty ||
