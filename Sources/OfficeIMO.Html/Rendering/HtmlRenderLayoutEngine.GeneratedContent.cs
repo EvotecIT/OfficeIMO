@@ -205,9 +205,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
             : null;
         HtmlRenderFlowBlock block = CreateGeneratedInlineBox(element, style, content, link, source,
             Math.Max(1D, containingWidth - (left ?? 0D) - (right ?? 0D)), GetGeneratedSemanticSourceOrder(element, kind));
-        // Auto insets on both sides keep the static position, the start of the parent's content box.
+        // Auto insets on both sides keep the static position, the start of the parent's content box or of its flex row.
+        bool startsAtRight = string.Equals(parentStyle.Direction, "rtl", StringComparison.OrdinalIgnoreCase)
+            && !(parentStyle.Display is "flex" or "inline-flex" && parentStyle.FlexDirection.StartsWith("row", StringComparison.Ordinal)
+                && IsPlacedAtAxisEnd(parentStyle.JustifyContent, parentStyle.FlexDirection == "row-reverse"));
         double x = left ?? (right.HasValue ? containingWidth - right.Value - block.Width
-            : string.Equals(parentStyle.Direction, "rtl", StringComparison.OrdinalIgnoreCase) ? containingWidth - parentStyle.PaddingRight - block.Width
+            : startsAtRight ? containingWidth - parentStyle.PaddingRight - block.Width
             : parentStyle.PaddingLeft);
         double y = top ?? (bottom.HasValue ? containingHeight - bottom.Value - block.Height : parentStyle.PaddingTop);
         x += ResolvePositionedAutoMarginOffset(left, right, containingWidth, block.Width, style.MarginLeftAuto, style.MarginRightAuto);

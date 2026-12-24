@@ -72,6 +72,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("height:2px;background:#ff0000", "")]
     [InlineData("background:#ff0000", "border-top")]
     [InlineData("min-height:2px;background:#ff0000", "")]
+    [InlineData("min-height:2px;background:#ff0000;border-top-color:#0000ff", "border-top")]
     [InlineData("border-style:none none solid", "border-bottom")]
     public void HorizontalRule_KeepsItsDefaultLineOnlyWhereTheTopBorderIsNotStyled(string style, string expected) {
         HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><hr id='rule' style='" + style + "'>", 400D);
@@ -181,6 +182,18 @@ public sealed partial class HtmlRenderingTests {
 
         HtmlRenderText badge = Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>(), text => text.Text == "Badge");
         Assert.Equal(17D, badge.X, 2);
+    }
+
+    [Theory]
+    [InlineData("block", "row", 180D)]
+    [InlineData("flex", "row", 180D)]
+    [InlineData("flex", "row-reverse", 0D)]
+    public void PositionedGeneratedBox_StartsWhereARightToLeftHostStarts(string display, string direction, double expected) {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><style>body{margin:0}#host{position:relative;direction:rtl;width:200px;height:30px;display:" + display
+            + ";flex-direction:" + direction + "}#host::before{content:'';position:absolute;width:20px;height:10px;background:#ff0000}</style><div id='host'></div>", 400D);
+
+        Assert.Equal(expected, Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderShape>(),
+            shape => shape.Shape.FillColor == OfficeColor.FromRgb(255, 0, 0)).X, 1);
     }
 
     [Fact]

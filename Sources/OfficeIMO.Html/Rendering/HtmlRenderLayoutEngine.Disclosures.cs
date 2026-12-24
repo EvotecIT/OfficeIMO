@@ -27,10 +27,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
             || style.ListStyleType == "none" && (_styleResolver.IsPropertyAuthored(summary, "list-style") || _styleResolver.IsPropertyAuthored(summary, "list-style-type"))
             || _generatedContent.Suppresses(summary, HtmlPseudoElementKind.Marker)) return null;
         if (_styleResolver.TryResolvePseudo(summary, HtmlPseudoElementKind.Marker, containingWidth, style, out HtmlRenderBoxStyle markerStyle)) style = markerStyle;
-        if (_generatedContent.TryGetContent(summary, HtmlPseudoElementKind.Marker, out HtmlGeneratedContent authored))
+        if (_generatedContent.TryGetContent(summary, HtmlPseudoElementKind.Marker, out HtmlGeneratedContent authored)) {
+            // The line that holds the marker aligns it, so its own content starts at the left edge of its box.
+            style = style.Clone();
+            style.Alignment = OfficeAlignment.Left;
             return authored.Fragments.Any(fragment => fragment.Kind != HtmlGeneratedContentFragmentKind.Text)
                 && TryCreateGeneratedListMarker(summary, style, containingWidth, authored, out HtmlRenderFlowBlock generated)
                 ? new HtmlListMarker(string.Empty, style, "inside", generated) : authored.Text.Length == 0 ? null : new HtmlListMarker(ApplyTextTransform(authored.Text, style), style, "inside");
+        }
         double size = style.Font.Size;
         if (size <= 0D) return null;
         double side = size * 0.66D, depth = size * 0.54D;
