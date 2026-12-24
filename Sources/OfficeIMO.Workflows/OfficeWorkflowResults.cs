@@ -127,6 +127,13 @@ public sealed class OfficeWorkflowResult : IOfficeResult {
         ConversionEvidence = conversionEvidence;
     }
 
+    /// <summary>The same failure with its reason replaced, for a host that must not pass on every message.</summary>
+    internal OfficeWorkflowResult WithFailureMessage(string message) => new(RequestId, Operation, Status, FailureKind, OutputPath,
+        InputBytes, OutputBytes, Duration, "Workflow failed: " + message,
+        Diagnostics.Select(finding => finding.Code == "WorkflowFailed"
+            ? new OfficeDiagnostic(finding.Code, finding.Severity, message, finding.Location, finding.Format, finding.LossKind, finding.Details) : finding).ToArray(),
+        HealthReport, Recovery, SignatureReport, ConversionEvidence, OutputSha256, Failure);
+
     /// <summary>What stopped a failed workflow, so a conversion that reports failure by throwing keeps the cause.</summary>
     internal Exception? Failure { get; }
     /// <summary>Caller-provided request identifier.</summary>

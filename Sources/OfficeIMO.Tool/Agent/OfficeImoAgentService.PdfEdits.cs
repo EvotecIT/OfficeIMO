@@ -61,11 +61,11 @@ internal sealed partial class OfficeImoAgentService {
         OfficeDiagnostic? failure = result.Diagnostics.LastOrDefault(item => item.Code == "WorkflowFailed");
         string? type = null;
         failure?.Details.TryGetValue("exceptionType", out type);
-        if (result.Operation == OfficeWorkflowOperation.Repair && type == nameof(InvalidOperationException))
-            return "This PDF has no damage that can be repaired safely. The repair plan says which it is. Nothing was written.";
         if (result.Operation == OfficeWorkflowOperation.ProtectPdf && type == nameof(PdfMutationBlockedException) &&
             failure!.Message.Contains("OwnerAuthorizationRequired", StringComparison.Ordinal))
             return "Changing the protection of this PDF needs its owner password. Nothing was written.";
-        return type is nameof(NotSupportedException) or nameof(ArgumentException) or nameof(OfficePasswordException) ? failure!.Message : null;
+        return type is nameof(NotSupportedException) or nameof(ArgumentException) ? failure!.Message : Reason(result.Failure)
+            ?? (result.Operation == OfficeWorkflowOperation.Repair && type == nameof(InvalidOperationException)
+                ? "This PDF has damage that can't be repaired safely. Nothing was written." : null);
     }
 }

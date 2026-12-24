@@ -42,6 +42,8 @@ public sealed class PdfSplitWorkflowResult {
         Files = Array.AsReadOnly(files.ToArray()); Diagnostics = Array.AsReadOnly(diagnostics.ToArray());
         OutputRecoveries = Array.AsReadOnly(recoveries?.ToArray() ?? []);
     }
+    /// <summary>What stopped a failed workflow.</summary>
+    internal Exception? Failure { get; init; }
     /// <summary>Request identifier.</summary>
     public string Id { get; }
     /// <summary>Terminal publication status.</summary>

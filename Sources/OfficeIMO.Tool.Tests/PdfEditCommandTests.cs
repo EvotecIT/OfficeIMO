@@ -95,12 +95,37 @@ public sealed class PdfEditCommandTests : IDisposable {
         Assert.Equal((int)OfficeImoToolExitCode.Usage, unguarded.Exit);
     }
 
+    [Fact]
+    public async Task RefusalsNameTheRealProblem() {
+        string source = Source(1), damaged = Path("damaged.pdf"), locked = Path("locked.pdf"), open = Variable("reader-secret");
+        // The named destination points at a page that does not exist, which repair can find but not mend.
+        string[] objects = [
+            "<< /Type /Catalog /Pages 2 0 R /Names << /Dests << /Names [(lost) [9 0 R /Fit]] >> >> >>",
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] >>"
+        ];
+        string text = "%PDF-1.7\n", table = "xref\n0 4\n0000000000 65535 f \n";
+        for (int i = 0; i < objects.Length; i++) {
+            table += $"{text.Length:D10} 00000 n \n";
+            text += $"{i + 1} 0 obj\n{objects[i]}\nendobj\n";
+        }
+        File.WriteAllText(damaged, $"{text}{table}trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n{text.Length}\n%%EOF\n", System.Text.Encoding.Latin1);
+        await Succeeds("protect", source, "--output", locked, "--open-password-env", open);
+
+        var repair = await Run("repair", damaged, "--output", Path("repaired.pdf"));
+        var protect = await Run("protect", locked, "--output", Path("again.pdf"), "--open-password-env", open);
+
+        Assert.Contains("can't be repaired safely", repair.Error);
+        Assert.Contains("Supply its password", protect.Error); // None was given, so none is wrong.
+        Assert.False(File.Exists(Path("repaired.pdf")) || File.Exists(Path("again.pdf")));
+    }
+
     [Theory]
     [InlineData("page-numbers", 0, null)]
     [InlineData("watermark", 0, null)]
     [InlineData("crop", 0, null)]
     [InlineData("protect", 4, "needs its owner password")]
-    [InlineData("repair", 5, "no damage that can be repaired")]
+    [InlineData("repair", 5, "no damage to repair")]
     public async Task ACopyThatDeniesCopyingStillTakesTheChangesItAllows(string command, int exit, string? refusal) {
         string locked = Path("locked.pdf"), output = Path("edited.pdf"), open = Variable("reader-secret"), owner = Variable("owner-secret");
         await Succeeds("protect", Source(2), "--output", locked, "--open-password-env", open, "--permissions-password-env", owner, "--deny", "copying");

@@ -57,7 +57,7 @@ password of an encrypted document; passwords are never accepted on the command l
             await standardError.WriteLineAsync("Accessibility inspection cancelled.").ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.Cancelled;
         } catch (Exception exception) when (exception is not OutOfMemoryException and not StackOverflowException) {
-            await standardError.WriteLineAsync("Accessibility inspection failed: " + exception.GetType().Name + ": " + exception.Message).ConfigureAwait(false);
+            await standardError.WriteLineAsync("Accessibility inspection failed: " + (OfficeIMO.Workflows.WorkflowFailureText.Permission(exception) ?? exception.GetType().Name + ": " + exception.Message)).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.OperationFailed;
         }
 
