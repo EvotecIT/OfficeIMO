@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Buffers.Text;
 
 namespace OfficeIMO.Excel {
@@ -11,8 +12,9 @@ namespace OfficeIMO.Excel {
         /// </summary>
         internal static bool TryParseDouble(ReadOnlySpan<byte> value, out double result) {
 #if NET8_0_OR_GREATER
-            return TryParseShortFixedPoint(value, out result)
-                || TryParseCommonFixedPoint(value, out result)
+            // The two short forms take at most fifteen digits, so longer text goes straight to the long form.
+            return (value.Length < 17 && (TryParseShortFixedPoint(value, out result) || TryParseCommonFixedPoint(value, out result)))
+                || TryParseLongFixedPoint(value, out result)
                 || (Utf8Parser.TryParse(value, out result, out int consumed) && consumed == value.Length);
 #else
             // The short form leans on Utf8Parser, which is slow here; the common form covers it. System.Memory's
@@ -157,6 +159,75 @@ namespace OfficeIMO.Excel {
             result = negative ? -parsed : parsed;
             return true;
         }
+
+#if NET8_0_OR_GREATER
+        /// <summary>
+        /// Parses fixed-point literals of up to nineteen digits, the form most date-time serials and full-precision
+        /// doubles have. The quotient and its remainder are computed exactly enough to know the nearest double; a
+        /// literal too close to a rounding boundary is left to the general parser.
+        /// </summary>
+        private static bool TryParseLongFixedPoint(ReadOnlySpan<byte> value, out double result) {
+            result = 0;
+            bool negative = value.Length > 0 && value[0] == (byte)'-';
+            int index = negative ? 1 : 0;
+            if (value.Length - index is < 2 or > 24) return false;
+
+            ulong mantissa = 0;
+            int significantDigits = 0;
+            int point = -1;
+            for (; index < value.Length; index++) {
+                uint digit = (uint)(value[index] - (byte)'0');
+                if (digit > 9) {
+                    if (value[index] != (byte)'.' || point >= 0) return false;
+                    point = index;
+                    // Serials have eight or more places, and one step replaces eight multiplications in a row.
+                    if (mantissa is > 0 and < 100_000_000 && value.Length - index > 8
+                        && TryParseEightDigits(value.Slice(index + 1), out uint digits)) {
+                        mantissa = mantissa * 100_000_000 + digits;
+                        significantDigits += 8;
+                        index += 8;
+                    }
+                    continue;
+                }
+                if ((mantissa | digit) != 0 && ++significantDigits > 19) return false;
+                mantissa = mantissa * 10 + digit;
+            }
+            int scale = point < 0 ? 0 : value.Length - point - 1;
+            if (mantissa == 0 || scale > 22) return false;
+
+            // mantissa = high + low and high = quotient * divisor + remainder hold exactly.
+            double high = mantissa;
+            double parsed = high;
+            if (scale != 0) {
+                double low = (long)(mantissa - (ulong)high);
+                double divisor = PowerOfTen(scale);
+                double quotient = high / divisor;
+                double remainder = Math.FusedMultiplyAdd(-quotient, divisor, high);
+                double correction = (remainder + low) / divisor;
+                parsed = quotient + correction;
+                // The rounded-off part is exact. The correction's own error is below 2^-49 units in the last
+                // place, so the sum is the nearest double unless that part comes this close to half a unit.
+                double roundedOff = correction - (parsed - quotient);
+                long bits = BitConverter.DoubleToInt64Bits(parsed);
+                double unit = BitConverter.Int64BitsToDouble(bits + 1) - parsed;
+                if ((bits & 0xF_FFFF_FFFF_FFFF) == 0 || Math.Abs(roundedOff) > unit * 0.499999) return false;
+            }
+            result = negative ? -parsed : parsed;
+            return true;
+        }
+
+        /// <summary>Combines eight ASCII digits pairwise: digits to pairs, pairs to fours, fours to the value.</summary>
+        private static bool TryParseEightDigits(ReadOnlySpan<byte> text, out uint value) {
+            ulong digits = BinaryPrimitives.ReadUInt64LittleEndian(text) - 0x3030303030303030UL;
+            value = 0;
+            // A byte outside 0 to 9 sets a high bit in itself or after adding 0x76.
+            if (((digits | (digits + 0x7676767676767676UL)) & 0x8080808080808080UL) != 0) return false;
+            digits = digits * 10 + (digits >> 8) & 0x00FF00FF00FF00FFUL;
+            digits = digits * 100 + (digits >> 16) & 0x0000FFFF0000FFFFUL;
+            value = (uint)(digits * 10_000 + (digits >> 32));
+            return true;
+        }
+#endif
 
         /// <summary>
         /// Rounds bounded fixed-point literals with tails far from a fifteen-digit midpoint,
