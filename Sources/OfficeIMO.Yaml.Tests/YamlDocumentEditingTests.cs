@@ -48,6 +48,22 @@ public class YamlDocumentEditingTests {
         map[1].Key.AsScalar().SetValue("other");
         map.Add("extra", 12);
         Assert.True(map.ContainsKey("other"));
+
+        Assert.Throws<ArgumentException>(() => map[1].Key.AsScalar().SetValue("key5"));
+        Assert.True(map.ContainsKey("other"));
+    }
+
+    [Fact]
+    public void AnAliasedKeyOutsideADocumentFollowsItsAnchor() {
+        var anchored = new YamlScalar("old").Anchor("name");
+        var map = new YamlMapping();
+        map.Add(new YamlAlias(anchored), 1);
+        for (int index = 0; index < 12; index++) map.Add("key" + index, index);
+        Assert.True(map.ContainsKey("old"));
+
+        anchored.AsScalar().SetValue("new");
+        Assert.True(map.ContainsKey("new"));
+        Assert.False(map.ContainsKey("old"));
     }
 
     [Fact]

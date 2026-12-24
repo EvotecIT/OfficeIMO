@@ -27,6 +27,7 @@ internal static class YamlEdit {
     /// </summary>
     public static void AssignScalar(YamlScalar scalar, string text, YamlScalarKind kind, YamlStyle requested) {
         if (scalar._part is null) {
+            if (kind == YamlScalarKind.String && IsKey(scalar, out YamlMapping? detached)) RequireFreeKey(detached!, scalar, text);
             // Not in a document yet: the style is decided when it joins one.
             scalar._value = text;
             scalar._style = kind == YamlScalarKind.String ? requested : YamlStyle.Plain;
@@ -36,10 +37,7 @@ internal static class YamlEdit {
         bool restyle = kind == YamlScalarKind.String && requested != YamlStyle.None && requested != scalar._style;
         if (!restyle && Equal(scalar, text, kind)) return;
         bool key = IsKey(scalar, out YamlMapping? keyOf);
-        if (key && kind == YamlScalarKind.String) {
-            int existing = keyOf!.IndexOf(text);
-            if (existing >= 0 && !ReferenceEquals(keyOf.EntryAt(existing).Key, scalar)) throw new ArgumentException("The mapping already has the key '" + text + "'.", nameof(text));
-        }
+        if (key && kind == YamlScalarKind.String) RequireFreeKey(keyOf!, scalar, text);
         bool flow = InFlow(scalar);
         YamlStyle style;
         if (kind != YamlScalarKind.String) {
@@ -67,6 +65,12 @@ internal static class YamlEdit {
         MarkChanged(scalar, YamlNodeState.New | YamlNodeState.Dirty);
         NoteKeyChanged(scalar);
         NoteShared(scalar);
+    }
+
+    /// <summary>Refuses a key text that another entry of the mapping already has.</summary>
+    private static void RequireFreeKey(YamlMapping mapping, YamlScalar key, string text) {
+        int existing = mapping.IndexOf(text);
+        if (existing >= 0 && !ReferenceEquals(mapping.EntryAt(existing).Key, key)) throw new ArgumentException("The mapping already has the key '" + text + "'.", nameof(text));
     }
 
     /// <summary>Whether a style can hold the text at the scalar's position without changing what readers see.</summary>
@@ -492,7 +496,7 @@ internal static class YamlEdit {
         }
         foreach (YamlNode node in root.Descendants()) {
             if (!node.HasSourceSpan) continue;
-            node._state = (node._state & YamlNodeState.Aliased) | YamlNodeState.New;
+            node._state = (node._state & (YamlNodeState.Aliased | YamlNodeState.AliasCreated)) | YamlNodeState.New;
             node._start = node._end = -1;
             // The first pass reached every child. Drop the lazy slot indexes as well as the
             // original ordering before the subtree can move to another document's node table.
@@ -597,11 +601,11 @@ internal static class YamlEdit {
 
     /// <summary>
     /// Drops the lookup indexes a node's new value, style or tag may have outdated: its mapping's when it is a key, and
-    /// those with an alias to it as a key. An aliased scalar always has properties, which hold its anchor.
+    /// those with an alias to it as a key.
     /// </summary>
     private static void NoteKeyChanged(YamlNode node) {
         if (IsKey(node, out YamlMapping? mapping)) mapping!.ResetIndex();
-        if (node is YamlScalar && node._properties is not null) YamlMapping.NoteAnchoredEdit();
+        if (node is YamlScalar && (node._state & (YamlNodeState.Aliased | YamlNodeState.AliasCreated)) != 0) YamlMapping.NoteAnchoredEdit();
     }
 
     private static void MarkProperties(YamlNode node) {
