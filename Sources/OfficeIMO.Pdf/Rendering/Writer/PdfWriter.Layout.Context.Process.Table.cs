@@ -789,6 +789,20 @@ internal static partial class PdfWriter {
                 rowLineCounts[rowIndex] > 1 &&
                 GetTableRowSegmentLineCountThatFits(rowIndex, 0, y - TableBottom(), requireDefaultFirstFragment: true) > 0;
 
+            // Rows kept with the row after them move together when the page has no room for them and the start of that row.
+            bool MovesKeptRows(int rowIndex) {
+                if (!IsTableRowKeptWithNext(style, rowIndex) || IsTableRowKeptWithNext(style, rowIndex - 1)) return false;
+                double kept = 0D;
+                int next = rowIndex;
+                for (; next < tb.Rows.Count - 1 && IsTableRowKeptWithNext(style, next); next++)
+                    kept += rowHeights[next] + GetTableRowGapAfter(next, tb.Rows.Count, rowGapPx);
+                double room = y - TableBottom() - kept;
+                bool startFits = rowHeights[next] <= room + .001D || room > 0D && GetTableRowAllowBreakAcrossPages(style, next) &&
+                    rowLineCounts[next] > 1 && !TableRowHasViewport(tb, next, cols) &&
+                    GetTableRowSegmentLineCountThatFits(next, 0, room, requireDefaultFirstFragment: true, canMoveToNextFrame: true) > 0;
+                return !startFits && kept + rowHeights[next] + (hasRepeatableHeader && rowIndex >= headerRowCount ? repeatHeaderHeight : 0D) <= maxContentHeight + .001D;
+            }
+
             bool ShouldBreakBeforeFinalBodyRows(int rowIndex) {
                 if (viewportRowGroups[rowIndex] >= rowIndex && !StartsTableViewportRowGroup(viewportRowGroups, rowIndex)) return false;
                 int minimumBodyRows = Math.Min(style.MinimumBodyRowsOnLastPage, Math.Max(0, footerStartRowIndex - headerRowCount));
@@ -969,6 +983,8 @@ internal static partial class PdfWriter {
                     (tableFrameHasBodyContent || activeColumnFlow is { ColumnIndex: > 0 }) &&
                     GetTableRowPageBreakBefore(style, rowIndex))
                     NewTablePage(rowIndex, requireWholeRow: true, physical: true);
+                if (!isRunningContent && tableFrameHasBodyContent && MovesKeptRows(rowIndex))
+                    NewTablePage(rowIndex, requireWholeRow: true);
                 if (viewportRowGroups[rowIndex] >= rowIndex)
                     MovePastShortTableFrames(() => GetTableViewportPlacementHeight(viewportRowGroups, rowHeights, rowIndex, rowGapPx),
                         preserve => NewTablePage(rowIndex, requireWholeRow: true, preserveEmptyPage: preserve, admitRunningFrame: false));

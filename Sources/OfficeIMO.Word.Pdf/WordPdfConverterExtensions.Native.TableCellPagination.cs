@@ -30,5 +30,14 @@ namespace OfficeIMO.Word.Pdf {
                 direct.WChild("keepNext").OnOff() ?? resolved.KeepWithNext,
                 direct.WChild("widowControl").OnOff() ?? resolved.WidowControl);
         }
+
+        /// <summary>The rows Word keeps with the row after them: those whose first paragraph is kept with the next one.</summary>
+        private static bool[]? GetNativeTableRowKeeps(WordTable table, NativeDocumentDefaults documentDefaults, NativeTableStyleDefaults tableDefaults) {
+            if (!UsesModernNativeWordLayout(table.Document)) return null;
+            bool[] keeps = GetNativeVisibleTableRows(table).Select(row =>
+                row.Cells.FirstOrDefault()?.Paragraphs.FirstOrDefault() is { } paragraph &&
+                ResolveNativeCellParagraphPagination(paragraph, GetNativeParagraphStyleDefaults(paragraph), documentDefaults, tableDefaults).KeepWithNext == true).ToArray();
+            return keeps.Contains(true) ? keeps : null;
+        }
     }
 }

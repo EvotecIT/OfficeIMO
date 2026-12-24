@@ -40,6 +40,17 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.True(Below(page, "B8") > 317D);
     }
 
+    // Rows whose first paragraph is kept with the next one move together with the row after them. Other cells do not keep a row.
+    [Fact]
+    public void SaveAsPdf_TableRowsKeptWithNextMoveWithTheRowAfterThem() {
+        string Kept(string text) => Exact(text, 20D, "<w:keepNext/>");
+        string rows = Row(Cell(200D, Exact("R1", 20D)) + Cell(200D, Kept("X1"))) + Row(Cell(200D, Kept("R2")) + Cell(200D, Exact("X2", 20D))) +
+            Row(Cell(200D, Kept("R3")) + Cell(200D, Exact("X3", 20D))) + Row(Cell(200D, Exact("R4", 20D)) + Cell(200D, Exact("X4", 20D)));
+        using PdfPigDocument pdf = Render(Exact("FILLER", 700D) + Table(400D, rows) + Exact("END", 20D));
+        Assert.Equal(new[] { "FILLER", "R1", "X1" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+        Assert.Equal(new[] { "R2", "X2", "R3", "X3", "R4", "X4", "END" }, pdf.GetPage(2).GetWords().Select(word => word.Text));
+    }
+
     // The rows a merged cell spans keep their own height, and the last of them takes what the cell needs beyond them.
     [Fact]
     public void SaveAsPdf_MergedCellGrowsTheLastRowItSpans() {

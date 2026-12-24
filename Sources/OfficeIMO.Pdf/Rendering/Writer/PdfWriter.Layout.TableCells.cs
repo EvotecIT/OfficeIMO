@@ -195,6 +195,9 @@ internal static partial class PdfWriter {
         return style.AllowRowBreakAcrossPages;
     }
 
+    private static bool IsTableRowKeptWithNext(PdfTableStyle style, int rowIndex) =>
+        style.RowKeepWithNext is { } keeps && rowIndex >= 0 && rowIndex < keeps.Count && keeps[rowIndex];
+
     /// <summary>Whether the row starts on a new page.</summary>
     internal static bool GetTableRowPageBreakBefore(PdfTableStyle style, int rowIndex) =>
         style.RowPageBreakBefore is { } breaks && rowIndex >= 0 && rowIndex < breaks.Count && breaks[rowIndex];
