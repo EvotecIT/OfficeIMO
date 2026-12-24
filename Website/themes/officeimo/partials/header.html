@@ -31,7 +31,7 @@
                   <div class="imo-dropdown__group">
                     <span class="imo-dropdown__title">{{ section.title }}</span>
                     {{ for sub in section.items }}
-                    <a href="{{ sub.url }}" class="imo-dropdown__link"{{ if sub.external }} target="_blank" rel="noopener"{{ end }}>
+                    <a href="{{ sub.url }}" class="imo-dropdown__link"{{ if sub.url | string.starts_with "/browser/" }} aria-label="{{ sub.title }}, browser tool"{{ end }}{{ if sub.external }} target="_blank" rel="noopener"{{ end }}>
                       <span class="imo-dropdown__text">{{ sub.title }}</span>
                       {{ if sub.description }}<span class="imo-dropdown__desc">{{ sub.description }}</span>{{ end }}
                     </a>
@@ -62,7 +62,7 @@
                 <div class="imo-dropdown__group{{ if link.css_class }} imo-dropdown__group--own-menu{{ end }}">
                   <span class="imo-dropdown__title">{{ section.title }}</span>
                   {{ for sub in section.items }}
-                  <a href="{{ sub.url }}" class="imo-dropdown__link"{{ if sub.external }} target="_blank" rel="noopener"{{ end }}><span class="imo-dropdown__text">{{ sub.title }}</span></a>
+                  <a href="{{ sub.url }}" class="imo-dropdown__link"{{ if sub.url | string.starts_with "/browser/" }} aria-label="{{ sub.title }}, browser tool"{{ end }}{{ if sub.external }} target="_blank" rel="noopener"{{ end }}><span class="imo-dropdown__text">{{ sub.title }}</span></a>
                   {{ end }}
                 </div>
                 {{ end }}{{ end }}{{ end }}
