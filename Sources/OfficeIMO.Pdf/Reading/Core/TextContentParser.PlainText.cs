@@ -227,6 +227,7 @@ internal static partial class TextContentParser {
             buffers.RunText.Clear();
             buffers.Operands.Clear();
             buffers.GraphicsStates.Clear();
+            buffers.Colors.Clear();
             t_pooled = buffers;
         }
     }

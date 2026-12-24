@@ -64,7 +64,8 @@ public sealed class PdfMutationPlan {
     public IReadOnlyList<PdfMutationStructure> AffectedStructures { get; }
 
     /// <summary>Input-specific shared capability records that contributed to this decision.</summary>
-    public IReadOnlyList<PdfMutationCapabilityRecord> CapabilityRecords => _capabilityRecords ??= _createCapabilityRecords();
+    public IReadOnlyList<PdfMutationCapabilityRecord> CapabilityRecords =>
+        LazyInitializer.EnsureInitialized(ref _capabilityRecords, _createCapabilityRecords)!;
 
     /// <summary>Permission and authorization rules that must be evaluated for this operation.</summary>
     public IReadOnlyList<PdfMutationPermissionCheck> PermissionChecks { get; }

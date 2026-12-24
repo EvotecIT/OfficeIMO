@@ -451,7 +451,7 @@ public sealed partial class PdfReadPage {
         System.Threading.CancellationToken cancellationToken) {
         var pageResources = ResolveDictionary(GetInheritedValue("Resources"));
         PdfFontResourceSet pageFontResources = _fontResourceCache.GetOrCreate(pageResources, _objects,
-            cancellationToken: System.Threading.CancellationToken.None, staysInDocument: !retainEditingEvidence);
+            cancellationToken: System.Threading.CancellationToken.None, staysInDocument: spans is PdfTextSpan.PlainBuffer);
         Dictionary<string, Func<byte[], int, string>> pageDecoders = pageFontResources.Decoders;
         Dictionary<string, Func<byte[], double>> pageWidthProviders = pageFontResources.WidthProviders;
         Dictionary<string, PdfFontResource> pageFonts = pageFontResources.Fonts;
@@ -1440,7 +1440,7 @@ public sealed partial class PdfReadPage {
                 }
                 var formResources = ResolveDictionary(formDict.Items.TryGetValue("Resources", out var resObj) ? resObj : null) ?? resources;
                 PdfFontResourceSet formFontResources = _fontResourceCache.GetOrCreate(formResources, _objects,
-                    staysInDocument: !retainEditingEvidence);
+                    staysInDocument: spans is PdfTextSpan.PlainBuffer);
                 var formDecoders = MergeDecoders(decoders, formFontResources.Decoders);
                 var formWidths = MergeWidthProviders(widthProviders, formFontResources.WidthProviders);
                 var formFonts = MergeFonts(fonts, formFontResources.Fonts);

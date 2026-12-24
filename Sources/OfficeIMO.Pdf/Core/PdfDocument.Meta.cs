@@ -236,11 +236,18 @@ public sealed partial class PdfDocument : IOfficeDocument {
     }, LoadDiagnostics);
 
     private static PdfDocument Open(PdfDocumentSource source, string? filePath, CancellationToken cancellationToken, Stream? stream = null) {
-        var document = new PdfDocument(source, cancellationToken) {
-            _filePath = filePath,
-            // A document that still reads from the stream cannot replace its contents.
-            _destinationStream = source.IsSeekable ? null : OfficeDocumentLifecycle.ResolveAssociatedDestination(stream, OfficeDocumentAccessMode.ReadWrite)
-        };
+        PdfDocument document;
+        try {
+            document = new PdfDocument(source, cancellationToken) {
+                _filePath = filePath,
+                // A document that still reads from the stream cannot replace its contents.
+                _destinationStream = source.IsSeekable ? null : OfficeDocumentLifecycle.ResolveAssociatedDestination(stream, OfficeDocumentAccessMode.ReadWrite)
+            };
+        } catch {
+            // A cancelled first read leaves no document to close the file the source opened.
+            source.Dispose();
+            throw;
+        }
         // The constructor has parsed the file and kept the result, so this costs no second read.
         try {
             source.ThrowIfUnreadable();
