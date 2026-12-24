@@ -318,6 +318,79 @@
       "csharp": "using OfficeIMO;\nusing OfficeIMO.Pdf;\n\nusing var pdf = PdfDocument.Load(\"scan.pdf\");\npdf.Pages.Rotate(90, OfficePageSelector.Parse(\"2,4\"));\npdf.Save(\"scan-rotated.pdf\");",
       "powershell": "Set-OfficePdfPage -Path ./scan.pdf -Page '2,4' -Rotation 90 -OutputPath ./scan-rotated.pdf"
     },
+    "images-to-pdf": {
+      "limits": [
+        "Up to 30 pictures, 25 MB each and 75 MB together.",
+        "JPEG, PNG, WebP, GIF, BMP and TIFF.",
+        "Every file becomes one page, also a TIFF with several pages or an animated GIF.",
+        "The page size and margin are the same for all pictures."
+      ],
+      "studio": {
+        "feature": "combine",
+        "text": "Combine pictures with PDFs and Office files into one PDF."
+      },
+      "csharp": "using OfficeIMO;\nusing OfficeIMO.Pdf;\n\nstring[] pictures = [\"receipt-1.png\", \"receipt-2.png\"];\npictures.SaveAsPdf(\"receipts.pdf\", new ImagePdfExportOptions {\n    FixedPageSize = OfficePageSizes.A4,\n    Margin = OfficeLength.Points(18)\n});",
+      "powershell": "New-OfficePdf -Path ./receipts.pdf {\n    PdfImage ./receipt-1.png -Width 16cm\n    PdfPageBreak\n    PdfImage ./receipt-2.png -Width 16cm\n}"
+    },
+    "add-page-numbers": {
+      "limits": [
+        "One PDF at a time, up to 25 MB and 500 pages.",
+        "It numbers every page, or every page but the first.",
+        "Your own wording can have up to 80 characters. If a line is too long for the page, its text gets smaller."
+      ],
+      "needsUnlock": true,
+      "studio": {
+        "feature": "page-stamps",
+        "text": "Add page numbers, headers and Bates numbers."
+      },
+      "csharp": "using OfficeIMO;\nusing OfficeIMO.Pdf;\n\nusing var pdf = PdfDocument.Load(\"report.pdf\");\npdf.Stamp.Content((canvas, page) => canvas.Text(\n    $\"Page {page.PageNumber} of {page.PageCount}\",\n    x: OfficeLength.Points(28), y: page.Height - OfficeLength.Points(40),\n    width: page.Width - OfficeLength.Points(56), height: OfficeLength.Points(16),\n    fontSize: OfficeLength.Points(10), alignment: OfficeAlignment.Center));\npdf.Save(\"report-numbered.pdf\");",
+      "powershell": "Add-OfficePdfStamp -Path ./report.pdf -OutputPath ./report-numbered.pdf -Content {\n    param($canvas, $page)\n    PdfCanvasText \"Page $($page.PageNumber) of $($page.PageCount)\" -Left 1cm -Top 1cm -Size 10pt\n}"
+    },
+    "add-watermark": {
+      "limits": [
+        "One PDF at a time, up to 25 MB and 500 pages.",
+        "Up to 120 characters on one line, or one picture up to 25 MB.",
+        "One watermark per copy. To add another, open the copy again.",
+        "A PDF with a digital signature isn't changed, because writing on its pages would break the signature."
+      ],
+      "needsUnlock": true,
+      "studio": {
+        "feature": "page-stamps",
+        "text": "Add, change and remove watermarks."
+      },
+      "csharp": "using OfficeIMO.Pdf;\n\nusing var pdf = PdfDocument.Load(\"offer.pdf\");\npdf.Stamp.Watermark(new PdfWatermarkOptions {\n    Text = \"DRAFT\",\n    Opacity = 0.25\n});\npdf.Save(\"offer-draft.pdf\");",
+      "powershell": "Add-OfficePdfStamp -Path ./offer.pdf -OutputPath ./offer-draft.pdf -Text 'DRAFT' -Size 72pt -Rotation -45 -Opacity 0.25 -X 5cm -Y 12cm"
+    },
+    "sign-pdf": {
+      "limits": [
+        "One PDF at a time, up to 25 MB and 500 pages.",
+        "One signature per copy. You can put it on several pages.",
+        "A typed name can have up to 60 characters, and a picture can be up to 25 MB.",
+        "A PDF with a digital signature isn't changed, because writing on its pages would break the signature."
+      ],
+      "needsUnlock": true,
+      "studio": {
+        "feature": "handwritten-signature",
+        "text": "Draw your signature once and place it on any PDF."
+      },
+      "csharp": "using OfficeIMO;\nusing OfficeIMO.Pdf;\n\nbyte[] signature = File.ReadAllBytes(\"signature.png\");\nusing var pdf = PdfDocument.Load(\"contract.pdf\");\npdf.Stamp.Content((canvas, page) => canvas.Image(signature,\n        x: page.Width * 0.6, y: page.Height * 0.8,\n        width: OfficeLength.Points(160), height: OfficeLength.Points(48), altText: \"Signature\"),\n    new PdfCanvasStampOptions { TargetPages = OfficePageSelector.Parse(\"last\") });\npdf.Save(\"contract-signed.pdf\");",
+      "powershell": "Add-OfficePdfStamp -Path ./contract.pdf -OutputPath ./contract-signed.pdf -ImagePath ./signature.png -Page last -X 12cm -Y 4cm -Width 5cm -Height 1.5cm"
+    },
+    "fill-pdf-form": {
+      "limits": [
+        "One PDF at a time, up to 25 MB and 500 pages.",
+        "Forms that hold only Adobe XFA data have no fields to fill in here.",
+        "A form with a digital signature can be filled in when the signature allows it, but its answers can't be locked.",
+        "Signature fields and buttons are left as they are."
+      ],
+      "needsUnlock": true,
+      "studio": {
+        "feature": "fill-forms",
+        "text": "Fill in forms, and import or export the answers."
+      },
+      "csharp": "using OfficeIMO.Pdf;\n\nusing var pdf = PdfDocument.Load(\"inspection.pdf\");\npdf.Forms.Fill(new Dictionary<string, string> {\n    [\"inspector\"] = \"Anna Nowak\",\n    [\"inspection-date\"] = \"2026-12-24\"\n});\npdf.Save(\"inspection-filled.pdf\");",
+      "powershell": "Set-OfficePdfFormField -Path ./inspection.pdf -OutputPath ./inspection-filled.pdf -Value @{\n    'inspector' = 'Anna Nowak'\n    'inspection-date' = '2026-12-24'\n}"
+    },
     "compress-pdf": {
       "limits": [
         "One PDF at a time, up to 25 MB and 500 pages.",
