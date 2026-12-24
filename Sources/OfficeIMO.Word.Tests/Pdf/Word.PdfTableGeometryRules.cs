@@ -153,6 +153,18 @@ public partial class Word {
         Assert.Equal(5D, After(0) - After(100), 1);
     }
 
+    // The space before a paragraph lies above its top line, where it still shares the space after the last paragraph.
+    [Fact]
+    public void SaveAsPdf_SpaceAboveATopBorderSharesTheSpaceBeforeIt() {
+        double Gap(string border) {
+            using PdfPigDocument pdf = RenderTextFlow(
+                "<w:p><w:pPr><w:spacing w:after=\"400\"/></w:pPr><w:r><w:t>First</w:t></w:r></w:p>" +
+                "<w:p><w:pPr>" + border + "<w:spacing w:before=\"200\"/></w:pPr><w:r><w:t>Second</w:t></w:r></w:p>", "");
+            return TextFlowWord(pdf, "First").Y - TextFlowWord(pdf, "Second").Y;
+        }
+        Assert.Equal(2D, Gap("<w:pBdr><w:top w:val=\"single\" w:sz=\"8\" w:space=\"1\"/></w:pBdr>") - Gap(string.Empty), 0);
+    }
+
     private static string GeometryTable(string properties, int[] columns, string rows) =>
         "<w:tbl><w:tblPr>" + properties + "<w:tblW w:w=\"" + columns.Sum() + "\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid>" +
         string.Concat(columns.Select(width => "<w:gridCol w:w=\"" + width + "\"/>")) + "</w:tblGrid>" + rows + "</w:tbl><w:p/>";
