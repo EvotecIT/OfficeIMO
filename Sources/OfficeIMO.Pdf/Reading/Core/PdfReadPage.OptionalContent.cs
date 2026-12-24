@@ -43,7 +43,7 @@ public sealed partial class PdfReadPage {
         if (HasRelevantOptionalContentEntry(PageDictionary, hiddenOnly, unsupportedOnly)) return true;
 
         PdfDictionary? resources = ResolveDictionary(GetInheritedValue("Resources"));
-        var activeStreams = new HashSet<PdfStream>();
+        var scan = new StreamScan();
         var budget = new PageContentBudget(this, cancellationToken);
         var type3GlyphBudget = new Type3GlyphBudget(_limits.MaxType3GlyphInvocationsPerPage);
         PdfContentSource content = GetContentStreamSequence(budget).Source;
@@ -51,7 +51,7 @@ public sealed partial class PdfReadPage {
             ContentUsesOptionalContent(
                 content,
                 resources,
-                activeStreams,
+                scan,
                 budget,
                 type3GlyphBudget,
                 depth: 0, hiddenOnly, unsupportedOnly)) return true;
@@ -70,7 +70,7 @@ public sealed partial class PdfReadPage {
                 AnnotationAppearanceUsesOptionalContent(
                     appearanceStream,
                     resources,
-                    activeStreams,
+                    scan,
                     budget,
                     type3GlyphBudget, hiddenOnly, unsupportedOnly)) return true;
         }
@@ -127,32 +127,29 @@ public sealed partial class PdfReadPage {
     private bool AnnotationAppearanceUsesOptionalContent(
         PdfStream appearanceStream,
         PdfDictionary? pageResources,
-        HashSet<PdfStream> activeStreams,
+        StreamScan scan,
         PageContentBudget budget,
         Type3GlyphBudget type3GlyphBudget, bool hiddenOnly, bool unsupportedOnly) {
         if (HasRelevantOptionalContentEntry(appearanceStream.Dictionary, hiddenOnly, unsupportedOnly)) return true;
-        if (!activeStreams.Add(appearanceStream)) return false;
+        PdfDictionary? appearanceResources = ResolveFormResources(appearanceStream, pageResources);
+        if (!scan.TryEnter(appearanceStream, appearanceResources)) return scan.IsIncomplete;
         try {
-            PdfDictionary? appearanceResources = ResolveDictionary(
-                appearanceStream.Dictionary.Items.TryGetValue("Resources", out PdfObject? resourcesObject)
-                    ? resourcesObject
-                    : null) ?? pageResources;
             return ContentUsesOptionalContent(
                 PdfEncoding.Latin1GetString(budget.Decode(appearanceStream)),
                 appearanceResources,
-                activeStreams,
+                scan,
                 budget,
                 type3GlyphBudget,
                 depth: 1, hiddenOnly, unsupportedOnly);
         } finally {
-            activeStreams.Remove(appearanceStream);
+            scan.Leave();
         }
     }
 
     private bool ContentUsesOptionalContent(
         PdfContentSource content,
         PdfDictionary? resources,
-        HashSet<PdfStream> activeStreams,
+        StreamScan scan,
         PageContentBudget budget,
         Type3GlyphBudget type3GlyphBudget,
         int depth, bool hiddenOnly, bool unsupportedOnly) {
@@ -161,6 +158,7 @@ public sealed partial class PdfReadPage {
         PdfPageOptionalContentVisibility? visibility = hiddenOnly || unsupportedOnly ? GetOptionalContentVisibility(resources) : null;
         string? fontName = null;
         var fontStack = new Stack<string?>();
+        var drawnNames = new HashSet<string>(StringComparer.Ordinal);
         PdfFontResourceSet? fontResources = null;
         Dictionary<PdfDictionary, string> declaredFontNames = GetDeclaredFontNames(resources);
         PdfContentStreamInterpreter.Interpret(content, _limits.MaxContentOperations, operation => {
@@ -199,7 +197,7 @@ public sealed partial class PdfReadPage {
                                     found = Type3GlyphUsesOptionalContent(
                                         glyph,
                                         type3.Resources,
-                                        activeStreams,
+                                        scan,
                                         budget,
                                         type3GlyphBudget,
                                         depth + 1, hiddenOnly, unsupportedOnly);
@@ -215,11 +213,12 @@ public sealed partial class PdfReadPage {
             string? name = operation.Operands[operation.Operands.Count - 1] as string;
             if (name == null) return;
             if (operation.Name == "Do") {
+                if (!drawnNames.Add(name)) return;
                 PdfDictionary? xObjects = ResolveDictionary(
                     resources.Items.TryGetValue("XObject", out PdfObject? xObjectsObject) ? xObjectsObject : null);
                 if (xObjects?.Items.TryGetValue(name, out PdfObject? xObject) == true &&
                     PdfObjectLookup.ResolveChain(_objects, xObject) is PdfStream stream) {
-                    found = StreamUsesOptionalContent(stream, resources, activeStreams, budget,
+                    found = StreamUsesOptionalContent(stream, resources, scan, budget,
                         type3GlyphBudget, depth + 1, hiddenOnly, unsupportedOnly);
                 }
                 return;
@@ -251,7 +250,7 @@ public sealed partial class PdfReadPage {
                         softMask?.Items.TryGetValue("G", out PdfObject? groupObject) == true
                             ? groupObject
                             : null) is PdfStream group) {
-                    found = StreamUsesOptionalContent(group, resources, activeStreams, budget,
+                    found = StreamUsesOptionalContent(group, resources, scan, budget,
                         type3GlyphBudget, depth + 1, hiddenOnly, unsupportedOnly);
                 }
                 return;
@@ -262,7 +261,7 @@ public sealed partial class PdfReadPage {
                     resources.Items.TryGetValue("Pattern", out PdfObject? patternsObject) ? patternsObject : null);
                 if (patterns?.Items.TryGetValue(name, out PdfObject? patternObject) == true &&
                     PdfObjectLookup.ResolveChain(_objects, patternObject) is PdfStream pattern) {
-                    found = StreamUsesOptionalContent(pattern, resources, activeStreams, budget,
+                    found = StreamUsesOptionalContent(pattern, resources, scan, budget,
                         type3GlyphBudget, depth + 1, hiddenOnly, unsupportedOnly);
                 }
             }
@@ -278,29 +277,29 @@ public sealed partial class PdfReadPage {
     private bool Type3GlyphUsesOptionalContent(
         PdfStream glyph,
         PdfDictionary? resources,
-        HashSet<PdfStream> activeStreams,
+        StreamScan scan,
         PageContentBudget budget,
         Type3GlyphBudget type3GlyphBudget,
         int depth, bool hiddenOnly, bool unsupportedOnly) {
         if (HasRelevantOptionalContentEntry(glyph.Dictionary, hiddenOnly, unsupportedOnly)) return true;
-        if (!activeStreams.Add(glyph)) return false;
+        if (!scan.TryEnter(glyph, resources)) return scan.IsIncomplete;
         try {
             return ContentUsesOptionalContent(
                 PdfEncoding.Latin1GetString(budget.Decode(glyph)),
                 resources,
-                activeStreams,
+                scan,
                 budget,
                 type3GlyphBudget,
                 depth, hiddenOnly, unsupportedOnly);
         } finally {
-            activeStreams.Remove(glyph);
+            scan.Leave();
         }
     }
 
     private bool StreamUsesOptionalContent(
         PdfStream stream,
         PdfDictionary? inheritedResources,
-        HashSet<PdfStream> activeStreams,
+        StreamScan scan,
         PageContentBudget budget,
         Type3GlyphBudget type3GlyphBudget,
         int depth, bool hiddenOnly, bool unsupportedOnly) {
@@ -313,20 +312,18 @@ public sealed partial class PdfReadPage {
                 ? patternTypeObject
                 : null);
         if (subtype != "Form" && patternType != 1) return false;
-        if (!activeStreams.Add(stream)) return false;
+        PdfDictionary? resources = ResolveFormResources(stream, inheritedResources);
+        if (!scan.TryEnter(stream, resources)) return scan.IsIncomplete;
         try {
-            PdfDictionary? resources = ResolveDictionary(
-                stream.Dictionary.Items.TryGetValue("Resources", out PdfObject? resourcesObject) ? resourcesObject : null) ??
-                inheritedResources;
             return ContentUsesOptionalContent(
                 PdfEncoding.Latin1GetString(budget.Decode(stream)),
                 resources,
-                activeStreams,
+                scan,
                 budget,
                 type3GlyphBudget,
                 depth, hiddenOnly, unsupportedOnly);
         } finally {
-            activeStreams.Remove(stream);
+            scan.Leave();
         }
     }
 
