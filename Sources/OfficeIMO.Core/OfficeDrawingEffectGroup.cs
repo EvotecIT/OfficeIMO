@@ -33,6 +33,22 @@ public sealed class OfficeDrawingEffectGroup : OfficeDrawingElement {
         SoftMask = softMask?.Clone();
     }
 
+    // For a renderer's working drawing, which only reads the content and mask it shares with the source.
+    private OfficeDrawingEffectGroup(OfficeDrawingEffectGroup source, OfficeTransform transform) {
+        _drawing = source._drawing;
+        Transform = transform;
+        Opacity = source.Opacity;
+        BlendMode = source.BlendMode;
+        SoftMask = source.SoftMask;
+        UnfilteredGeometryBounds = source.UnfilteredGeometryBounds;
+        IsSvgMarkerPaint = source.IsSvgMarkerPaint;
+        HasCompleteLocalPaintBounds = source.HasCompleteLocalPaintBounds;
+        SourceElementIds = source.SourceElementIds;
+    }
+
+    /// <summary>The same group at another placement, for a drawing with <see cref="OfficeDrawing.SharesNestedContent"/>.</summary>
+    internal OfficeDrawingEffectGroup ShareAt(OfficeTransform transform) => new OfficeDrawingEffectGroup(this, transform);
+
     /// <summary>Detached nested drawing content.</summary>
     public OfficeDrawing Drawing => _drawing.Clone();
 

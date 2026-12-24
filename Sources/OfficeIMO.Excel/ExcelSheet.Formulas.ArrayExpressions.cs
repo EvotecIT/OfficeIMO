@@ -17,7 +17,7 @@ namespace OfficeIMO.Excel {
                 case "LEFT": case "RIGHT": case "MID": case "LEN": case "TRIM": case "CLEAN": case "UPPER": case "LOWER": case "PROPER":
                 case "SUBSTITUTE": case "REPLACE": case "FIND": case "SEARCH": case "EXACT": case "REPT": case "TEXT": case "VALUE":
                 case "CHAR": case "CODE": case "UNICHAR": case "UNICODE": case "CONCATENATE": case "NUMBERVALUE":
-                case "TEXTBEFORE": case "TEXTAFTER": case "FIXED": case "DOLLAR":
+                case "FIXED": case "DOLLAR":
                 case "DATE": case "TIME": case "YEAR": case "MONTH": case "DAY": case "HOUR": case "MINUTE": case "SECOND":
                 case "WEEKDAY": case "ISOWEEKNUM": case "DAYS": case "DAYS360": case "DATEDIF": case "DATEVALUE": case "TIMEVALUE":
                 case "IFERROR": case "IFNA": case "NOT": case "ISBLANK": case "ISNUMBER": case "ISTEXT": case "ISLOGICAL":
@@ -27,6 +27,9 @@ namespace OfficeIMO.Excel {
                     return index == 0;
                 case "VLOOKUP": case "HLOOKUP":
                     return index is 0 or 2;
+                case "TEXTBEFORE": case "TEXTAFTER":
+                    // Several delimiters are alternatives for one search.
+                    return index != 1;
                 case "COUNTIF": case "SUMIF": case "AVERAGEIF": case "LARGE": case "SMALL":
                 case "PERCENTILE": case "PERCENTILE.INC": case "PERCENTILE.EXC": case "QUARTILE": case "QUARTILE.INC": case "QUARTILE.EXC":
                     return index == 1;

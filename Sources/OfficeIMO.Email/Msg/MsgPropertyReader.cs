@@ -9,6 +9,9 @@ internal enum MsgPropertyStreamKind {
 }
 
 internal static class MsgPropertyReader {
+    // Smaller values cost no more to decode again than to remember.
+    private const int RepeatedValueBytes = 4096;
+
     internal static List<MapiProperty> Read(OfficeCompoundFile compound, string prefix, MsgPropertyStreamKind kind,
         MsgNamedPropertyMap names, MsgParserState state, MapiStringEncodingContext? inheritedEncoding,
         out MapiStringEncodingContext encoding) {
@@ -41,6 +44,8 @@ internal static class MsgPropertyReader {
 
         encoding = MapiStringEncodingContext.Resolve(propertyStream, headerLength, inheritedEncoding);
         int count = remainder / 16;
+        // A tag names one stream, so a stream that repeats a tag would decode the same bytes again for each 16-byte entry.
+        Dictionary<uint, (object? Value, byte[]? Raw)>? decoded = null;
         result.Capacity = Math.Min(count, state.Options.MaxMapiPropertyCount);
         for (int index = 0; index < count; index++) {
             state.ThrowIfCancellationRequested();
@@ -59,11 +64,17 @@ internal static class MsgPropertyReader {
                 if (hasStream) {
                     if (type == MapiPropertyType.Object) {
                         raw = null;
+                    } else if (decoded != null && decoded.TryGetValue(tag, out (object? Value, byte[]? Raw) known)) {
+                        (value, raw) = known;
                     } else if (compound.Streams.TryGetValue(valuePath, out byte[]? streamBytes)) {
                         raw = IsMultiple(type) ? streamBytes : TrimStringTerminator(type, streamBytes);
                         value = IsMultiple(type)
                             ? DecodeMultiple(type, streamBytes, compound, valuePath, encoding, state)
                             : DecodeScalar(type, streamBytes, encoding, state, valuePath);
+                        if (streamBytes.Length >= RepeatedValueBytes || IsMultiple(type)) {
+                            decoded ??= new Dictionary<uint, (object? Value, byte[]? Raw)>();
+                            decoded.Add(tag, (value, raw));
+                        }
                     } else {
                         state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_PROPERTY_STREAM_MISSING",
                             string.Concat("Property stream ", GetValuePath(string.Empty, tag), " is missing."),
@@ -153,6 +164,8 @@ internal static class MsgPropertyReader {
             int entrySize = type == MapiPropertyType.MultipleBinary ? 8 : 4;
             int count = lengthOrValueStream.Length / entrySize;
             var values = new object[count];
+            int missing = 0;
+            string firstMissing = string.Empty;
             MapiPropertyType scalarType = type == MapiPropertyType.MultipleBinary ? MapiPropertyType.Binary :
                 type == MapiPropertyType.MultipleUnicode ? MapiPropertyType.Unicode : MapiPropertyType.String8;
             for (int index = 0; index < count; index++) {
@@ -160,9 +173,7 @@ internal static class MsgPropertyReader {
                 uint declaredLength = MsgBinary.ReadUInt32(lengthOrValueStream, index * entrySize);
                 string itemPath = string.Concat(location, "-", index.ToString("X8", CultureInfo.InvariantCulture));
                 if (!compound.Streams.TryGetValue(itemPath, out byte[]? itemBytes)) {
-                    state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_MULTIVALUE_STREAM_MISSING",
-                        string.Concat("Multiple-value stream ", itemPath.Substring(itemPath.LastIndexOf('/') + 1), " is missing."),
-                        OfficeDiagnosticSeverity.Warning, itemPath, OfficeConversionLossKind.Omission));
+                    if (missing++ == 0) firstMissing = itemPath;
                     values[index] = Array.Empty<byte>();
                     continue;
                 }
@@ -174,6 +185,15 @@ internal static class MsgPropertyReader {
                 }
                 state.CountDecodedBytes(itemBytes.Length);
                 values[index] = DecodeScalar(scalarType, itemBytes, encoding, state, itemPath) ?? Array.Empty<byte>();
+            }
+            if (missing != 0) {
+                string name = firstMissing.Substring(firstMissing.LastIndexOf('/') + 1);
+                state.Diagnostics.Add(new EmailDiagnostic("EMAIL_MSG_MULTIVALUE_STREAM_MISSING",
+                    missing == 1
+                        ? string.Concat("Multiple-value stream ", name, " is missing.")
+                        : string.Concat("Multiple-value stream ", name, " and ",
+                            (missing - 1).ToString(CultureInfo.InvariantCulture), " more of the same property are missing."),
+                    OfficeDiagnosticSeverity.Warning, firstMissing, OfficeConversionLossKind.Omission));
             }
             return values;
         }

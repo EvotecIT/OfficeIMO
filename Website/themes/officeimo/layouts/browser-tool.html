@@ -203,17 +203,29 @@
           {{~ if tool.studio ~}}<p>For bigger files or more pages, use <a href="/studio/#feature-{{ tool.studio }}">OfficeIMO Studio</a> on your computer.</p>{{~ end ~}}
           <a href="{{ tool.guide }}">Read the guide</a>
         </div>
+{{~ tool_guide = data.browser_tool_guides.tools[tool.id] ~}}
+{{~ if tool_guide ~}}
+        <div>
+          <h2>Limits</h2>
+          <ul class="bt-limits">
+            {{~ for limit in tool_guide.limits ~}}<li>{{ limit | html.escape }}</li>{{~ end ~}}
+            {{~ if tool_guide.needsUnlock ~}}<li>For a PDF with an open password, use <a href="/browser/unlock-pdf/">Unlock PDF</a> first.</li>{{~ end ~}}
+          </ul>
+        </div>
+{{~ else ~}}
         <div>
           <h2>Use it in your own code</h2>
           <p>The same engine ships for .NET as <a href="https://www.nuget.org/packages/{{ tool.package }}"><code>{{ tool.package }}</code> on NuGet</a>. Run it on a server, in a script, or in your app, without Microsoft Office.</p>
           <pre class="bt-code"><code>dotnet add package {{ tool.package }}</code></pre>
         </div>
+{{~ end ~}}
         <div>
           <h2>What happens to your file</h2>
           <p>OfficeIMO runs inside this browser tab as WebAssembly. Your file is read here, never uploaded, stored or logged. Close the tab and it's gone.</p>
           <a href="/convert/">See all browser tools</a>
         </div>
       </section>
+{{ include "browser-tool-guide" }}
 {{ content }}
     </div>
     <noscript><div class="bt-shell"><p>This tool needs JavaScript to run in your browser. You can still read the <a href="{{ tool.guide }}">guide</a>.</p></div></noscript>

@@ -45,12 +45,14 @@ internal static class OneNoteRevisionStoreReader {
                 stream,
                 header,
                 effectiveOptions);
+            var fragmentBytes = new OneNoteReferencedBytes(header.ExpectedFileLength.Value);
             OneNoteFileNodeList root = OneNoteFileNodeListReader.Read(
                 stream,
                 header.RootFileNodeList.Value,
                 header.ExpectedFileLength.Value,
                 committedNodeCounts,
-                effectiveOptions);
+                effectiveOptions,
+                fragmentBytes);
             ValidateRootList(root, header.FileKind);
             IReadOnlyList<OneNoteFileNodeList> lists = ReadReachableLists(
                 stream,
@@ -58,7 +60,8 @@ internal static class OneNoteRevisionStoreReader {
                 header.RootFileNodeList.Value.Offset,
                 header.ExpectedFileLength.Value,
                 committedNodeCounts,
-                effectiveOptions);
+                effectiveOptions,
+                fragmentBytes);
             OneNoteRevisionStoreObjectReadResult objects = OneNoteRevisionStoreObjectReader.Read(
                 stream,
                 root,
@@ -84,7 +87,8 @@ internal static class OneNoteRevisionStoreReader {
         ulong rootOffset,
         ulong declaredFileLength,
         IReadOnlyDictionary<uint, int> committedNodeCounts,
-        OneNoteLoadOptions options) {
+        OneNoteLoadOptions options,
+        OneNoteReferencedBytes fragmentBytes) {
         var lists = new List<OneNoteFileNodeList> { root };
         var byOffset = new Dictionary<ulong, OneNoteFileNodeList> { [rootOffset] = root };
         var queue = new Queue<OneNoteFileNodeList>();
@@ -108,7 +112,7 @@ internal static class OneNoteRevisionStoreReader {
                     throw OneNoteInput.Invalid("ONENOTE_FILE_NODE_LIST_SIZE", "A referenced file-node list fragment exceeds the desktop format's 32-bit length range.", node.FileOffset);
                 }
                 var firstFragment = new OneNoteFileChunkReference(childOffset, (uint)node.ChunkLength);
-                OneNoteFileNodeList child = OneNoteFileNodeListReader.Read(stream, firstFragment, declaredFileLength, committedNodeCounts, options);
+                OneNoteFileNodeList child = OneNoteFileNodeListReader.Read(stream, firstFragment, declaredFileLength, committedNodeCounts, options, fragmentBytes);
                 int childNodes = RetainedNodes(child);
                 if (totalNodes > options.MaxFileNodes - childNodes) {
                     throw OneNoteInput.Limit("ONENOTE_FILE_NODE_LIMIT", nameof(OneNoteLoadOptions.MaxFileNodes), options.MaxFileNodes, "The file-node limit was exceeded while traversing referenced lists.");

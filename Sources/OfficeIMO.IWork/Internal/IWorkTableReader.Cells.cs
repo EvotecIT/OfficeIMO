@@ -336,9 +336,9 @@ internal static partial class IWorkTableReader {
         new(row, column, IWorkCellKind.Error, null, error: message, hasDecodeError: true);
 
     private static void MarkCellStorageUnsupported(IWorkArchiveRecord tile,
-        ICollection<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
+        IWorkDiagnosticList diagnostics, ref bool supportsEditableReconstruction) {
         supportsEditableReconstruction = false;
-        if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_TABLE_CELL_STORAGE_UNSUPPORTED")) {
+        if (!diagnostics.HasCode("IWORK_TABLE_CELL_STORAGE_UNSUPPORTED")) {
             diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                 "IWORK_TABLE_CELL_STORAGE_UNSUPPORTED",
                 "An iWork table row declares malformed or incomplete modern cell storage; editable reconstruction is incomplete.",

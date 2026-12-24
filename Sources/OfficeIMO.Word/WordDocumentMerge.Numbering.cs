@@ -16,8 +16,7 @@ namespace OfficeIMO.Word {
                 destination.WElements("abstractNum").Select(node => node.WChild("nsid").WVal()).OfType<string>(),
                 StringComparer.OrdinalIgnoreCase);
 
-            int nextAbstractId = checked(destination.WElements("abstractNum")
-                .Select(node => node.WInt32("abstractNumId") ?? -1).DefaultIfEmpty(-1).Max() + 1);
+            int nextAbstractId = checked((int)(WordHighestId.Read(destination, "abstractNum", "abstractNumId") ?? -1) + 1);
             OfficeXmlNode cleanup = destination.WChild("numIdMacAtCleanup");
             OfficeXmlNode abstractAnchor = destination.WChild("num");
             if (abstractAnchor.IsNone) abstractAnchor = cleanup;
@@ -39,8 +38,7 @@ namespace OfficeIMO.Word {
                 destination.InsertBefore(clone, abstractAnchor);
             }
 
-            int nextNumberId = checked(destination.WElements("num")
-                .Select(node => node.WInt32("numId") ?? 0).DefaultIfEmpty(0).Max() + 1);
+            int nextNumberId = checked((int)(WordHighestId.Read(destination, "num", "numId") ?? 0) + 1);
             OfficeXmlNode numberAnchor = cleanup.Exists ? cleanup : WordTableXml.TerminalExtension(destination);
             foreach (OfficeXmlNode instance in source.Children(W, "num")) {
                 if (instance.WInt32("numId") is not int sourceId) continue;

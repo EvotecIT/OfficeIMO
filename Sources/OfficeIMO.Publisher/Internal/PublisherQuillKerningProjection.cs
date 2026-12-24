@@ -10,6 +10,8 @@ internal sealed class PublisherQuillKerningProjection {
     private readonly Dictionary<uint, IReadOnlyList<OfficeRichTextParagraph>> _stories = new();
     private PublisherQuillSourceLayout? _layout;
     private bool _layoutRead;
+    private readonly Dictionary<PublisherTableStory, int[]> _cellStarts = new();
+    private Dictionary<uint, PublisherQuillStoryStyles>? _bindings;
 
     internal PublisherQuillKerningProjection(PublisherPublicationState publication, PublisherImportedResidue? imported,
         PublisherParseContext context) { _publication = publication; _imported = imported; _context = context; }
@@ -36,8 +38,15 @@ internal sealed class PublisherQuillKerningProjection {
         var story = _publication.Text.Stories[storyId];
         IReadOnlyList<OfficeRichTextParagraph> effective = Story(story);
         if (ReferenceEquals(effective, story.Paragraphs)) return table.Segments[index].Paragraphs;
-        int start = table.Segments.Take(index).Sum(segment => segment.Paragraphs.Count);
-        return effective.Skip(start).Take(table.Segments[index].Paragraphs.Count).ToArray();
+        if (!_cellStarts.TryGetValue(table, out int[]? starts)) {
+            starts = new int[table.Segments.Count];
+            for (int i = 1; i < starts.Length; i++) starts[i] = starts[i - 1] + table.Segments[i - 1].Paragraphs.Count;
+            _cellStarts.Add(table, starts);
+        }
+        // A projection with fewer paragraphs than its cells leaves the remaining cells empty.
+        var cell = new OfficeRichTextParagraph[Math.Max(0, Math.Min(table.Segments[index].Paragraphs.Count, effective.Count - starts[index]))];
+        for (int i = 0; i < cell.Length; i++) cell[i] = effective[starts[index] + i];
+        return cell;
     }
 
     private bool TryProject(PublisherTextStory before, PublisherTextStory after,
@@ -48,13 +57,17 @@ internal sealed class PublisherQuillKerningProjection {
             _layout = PublisherQuillSourceLayout.TryRead(_imported!.NativeSource!.QuillBytes, _context);
         }
         if (_layout == null) return false;
-        PublisherQuillStoryStyles? binding = _imported!.Styles.Stories.FirstOrDefault(value => value.StoryId == before.Id);
-        if (binding == null || binding.NullCharacters != 0 || binding.NativeLength != before.Text.Length) return false;
+        if (_bindings == null) {
+            _bindings = new Dictionary<uint, PublisherQuillStoryStyles>();
+            foreach (PublisherQuillStoryStyles value in _imported!.Styles.Stories)
+                if (!_bindings.ContainsKey(value.StoryId)) _bindings.Add(value.StoryId, value);
+        }
+        if (!_bindings.TryGetValue(before.Id, out PublisherQuillStoryStyles? binding) || binding.NullCharacters != 0 || binding.NativeLength != before.Text.Length) return false;
         var pc = new List<PublisherQuillFormattingRange>();
         var pp = new List<PublisherQuillFormattingRange>();
         var data = _layout.Data;
         bool unchanged = PublisherTextComparison.StoryEqual(before, after);
-        _imported.Baseline!.Text.TableStories.TryGetValue(before.Id, out PublisherTableStory? priorTable);
+        _imported!.Baseline!.Text.TableStories.TryGetValue(before.Id, out PublisherTableStory? priorTable);
         _publication.Text.TableStories.TryGetValue(before.Id, out PublisherTableStory? currentTable);
         if ((priorTable == null) != (currentTable == null)) return false;
         if (priorTable != null && (priorTable.Segments.Count != currentTable!.Segments.Count
@@ -64,8 +77,10 @@ internal sealed class PublisherQuillKerningProjection {
         if (unchanged) {
             foreach (PublisherQuillStyleUse use in binding.Uses) {
                 _context.Token.ThrowIfCancellationRequested();
-                var range = new PublisherQuillFormattingRange(checked((use.NativeStart + use.NativeLength - binding.NativeStart) * 2),
-                    data.Bytes.Skip(use.DirectDefinition.Offset).Take(use.DirectDefinition.Length).ToArray());
+                var style = new byte[use.DirectDefinition.Length];
+                Buffer.BlockCopy(data.Bytes, use.DirectDefinition.Offset, style, 0, style.Length);
+                var range = new PublisherQuillFormattingRange(
+                    checked((use.NativeStart + use.NativeLength - binding.NativeStart) * 2), style);
                 if (use.Tag == "FDPC") pc.Add(range);
                 else if (use.Tag == "FDPP") pp.Add(range);
             }

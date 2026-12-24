@@ -518,4 +518,43 @@ public sealed class ExcelOrdinaryFormulaTests {
 
         Assert.Equal(0, document.Calculate());
     }
+
+    // An array constant beside a range makes Excel calculate every element, the documented way to fit a polynomial.
+    [Theory]
+    [InlineData("SUM(TREND(A1:A4,B1:B4^{1,2},C1:C2^{1,2}))", 74)]
+    [InlineData("SUM(TREND(A1:A4,B1:B4^{1,2}))", 44)]
+    [InlineData("TREND(A1:A4,B1:B4^{1,2},7^{1,2})", 57)]
+    [InlineData("SUM(LINEST(A1:A4,B1:B4^{1,2}))", 3)]
+    [InlineData("LN(PRODUCT(LOGEST(D1:D4,B1:B4^{1,2})))", 3)]
+    [InlineData("LN(GROWTH(D1:D4,B1:B4^{1,2},5^{1,2}))", 31)]
+    public void Regression_fits_the_powers_an_array_constant_gives(string formula, double expected) {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        for (int row = 1; row <= 4; row++) {
+            // x squared plus x plus one.
+            sheet.CellValue(row, 1, row * row + row + 1);
+            sheet.CellValue(row, 2, row);
+            sheet.CellValue(row, 4, Math.Exp(row * row + row + 1));
+        }
+        sheet.CellValue(1, 3, 5);
+        sheet.CellValue(2, 3, 6);
+        sheet.Cell(6, 6).Formula(formula);
+
+        document.Calculate();
+
+        Assert.True(sheet.TryGetCachedFormulaValue(6, 6, out string? value));
+        Assert.Equal(expected, double.Parse(value!, CultureInfo.InvariantCulture), 6);
+    }
+
+    [Theory]
+    [InlineData("LARGE(A1:A3*{1,2},1)")]
+    [InlineData("PERCENTILE(ABS(A1:A3)*{1,2},1)")]
+    public void Order_statistics_of_a_range_beside_an_array_constant_are_left_to_Excel(string formula) {
+        using var document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Data");
+        for (int row = 1; row <= 3; row++) sheet.CellValue(row, 1, row);
+        sheet.Cell(1, 5).Formula(formula);
+
+        Assert.Equal(0, document.Calculate());
+    }
 }

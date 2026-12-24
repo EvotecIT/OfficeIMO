@@ -120,7 +120,8 @@ public partial class DrawingTests {
         var drawing = new OfficeDrawing(8D, 8D);
         OfficeShape shape = OfficeShape.Rectangle(8D, 8D);
         shape.FillColor = OfficeColor.Blue;
-        drawing.AddShape(shape, 0D, 0D);
+        // Every level has its own density, so the innermost elements are measured again for each of them.
+        for (int index = 0; index < 4000; index++) drawing.AddShape(shape, 0D, 0D);
         for (int depth = 0; depth < 20; depth++) {
             var outer = new OfficeDrawing(8D, 8D);
             outer.AddEffectDrawing(drawing, OfficeTransform.Scale(.99D, .99D));

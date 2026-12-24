@@ -402,7 +402,7 @@
       "title": "Reorder pages",
       "summary": "Drag pages into a new order and save the result.",
       "seoTitle": "Reorder PDF pages online | OfficeIMO",
-      "seoDescription": "Reorder PDF pages in your browser by entering the page sequence you want. Review the new order and download a copy while keeping the original file.",
+      "seoDescription": "Reorder PDF pages in your browser by dragging them into the order you want. Review the new order and download a copy while keeping the original file.",
       "input": { "kind": "file", "accept": ".pdf", "label": "PDF", "sample": "samples/page-tools-sample.pdf", "sampleName": "OfficeIMO-Six-Pages.pdf" },
       "options": [ { "id": "pages", "type": "pages", "mode": "order", "label": "Page order" } ],
       "engine": { "kind": "pdf", "target": "reorder", "action": "run", "assemblies": ["OfficeIMO.Pdf.wasm", "OfficeIMO.Web.Fonts.wasm"] },

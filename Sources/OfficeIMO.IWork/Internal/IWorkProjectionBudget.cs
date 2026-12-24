@@ -14,6 +14,12 @@ internal sealed class IWorkProjectionBudget {
     private long _decodedImageByteCount;
     private long _projectedImageByteCount;
     private long _formulaRenderingOperations;
+    private readonly HashSet<ulong> _tableModels = new();
+    private long _repeatedTableBytes;
+
+    // Each table owns its model in published files. A model that many tables share is read again for each of them.
+    private const long MaximumRepeatedTableBytes = 16L * 1024 * 1024;
+    private const int MinimumTableModelBytes = 16 * 1024;
 
     internal IWorkProjectionBudget(IWorkLoadOptions options) {
         _options = options;
@@ -48,6 +54,20 @@ internal sealed class IWorkProjectionBudget {
                 message: $"iWork table count exceeds the configured projection limit of {_options.MaxProjectedTables}.");
         }
         _tableCount++;
+    }
+
+    /// <summary>Records one read of a table model and returns whether an earlier table already used it.</summary>
+    internal bool AddTableModelUse(IWorkArchiveRecord model) {
+        if (_tableModels.Add(model.Identifier)) return false;
+        AddRepeatedTableBytes(Math.Max(MinimumTableModelBytes, model.Payload.Length));
+        return true;
+    }
+
+    /// <summary>Bounds the stored bytes that repeated reads of shared table models decode again.</summary>
+    internal void AddRepeatedTableBytes(int count) {
+        _repeatedTableBytes += count;
+        if (_repeatedTableBytes > MaximumRepeatedTableBytes)
+            throw new InvalidDataException("Too many iWork tables share the same table model.");
     }
 
     internal void AddTableBorderEntries(int count) {

@@ -198,11 +198,18 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
     /// <summary>The first free part name <paramref name="stem"/> + number + <paramref name="extension"/>, counting
     /// from <paramref name="firstNumber"/>.</summary>
     internal string NumberedPartName(string stem, string extension, int firstNumber = 1) {
-        for (int number = firstNumber; ; number++) {
+        // Every number below a remembered one is taken until a part is deleted, so adding many parts doesn't try them all again.
+        (string, string, int) series = (stem, extension, firstNumber);
+        if (!_freePartNumbers.TryGetValue(series, out int number)) number = firstNumber;
+        for (; ; number++) {
             string name = stem + number.ToString(System.Globalization.CultureInfo.InvariantCulture) + extension;
-            if (!PartExists(name)) return name;
+            if (PartExists(name)) continue;
+            _freePartNumbers[series] = number;
+            return name;
         }
     }
+
+    private readonly Dictionary<(string Stem, string Extension, int FirstNumber), int> _freePartNumbers = new();
 
     /// <summary>Checks whether the effective contents differ from the package opened for editing.</summary>
     internal bool HasContentChanges() {
@@ -615,6 +622,7 @@ internal sealed partial class OfficeOpcEditablePackage : IDisposable {
         CaptureForEdit(part, partName);
         part.DeletedContentType = GetContentType(part.Name);
         part.Deleted = true;
+        _freePartNumbers.Clear();
         PartsVersion++;
         // Parsed XML may still have handles. A deleted binary part no longer needs its stored content.
         if (part.Tree == null) {

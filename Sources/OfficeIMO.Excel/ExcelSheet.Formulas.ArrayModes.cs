@@ -78,19 +78,49 @@ namespace OfficeIMO.Excel {
                     return false;
             }
             IReadOnlyList<string> tokens = SplitFormulaArguments(arguments, preserveEmpty: true);
+            bool regression = function is "LINEST" or "LOGEST" or "TREND" or "GROWTH";
             for (int index = first; index <= last && index < tokens.Count; index++)
-                if (LosesArray(tokens[index])) return true;
+                if (LosesArray(tokens[index], constantsKeepRanges: regression)) return true;
             return false;
         }
 
-        /// <summary>Whether an expression gives an array in an array formula but one value in an ordinary one.</summary>
-        private bool LosesArray(string expression) {
+        /// <summary>
+        /// Whether an expression gives an array in an array formula but one value in an ordinary one, or an array built
+        /// from one cell of a range, as A1:A3*{1,2}, unless the function calculates every element beside a constant.
+        /// </summary>
+        private bool LosesArray(string expression, bool constantsKeepRanges) {
             // A cell or range reads the same in every mode.
             if (_formulaLexicalScope == null && IsPlainReferenceText(expression) && GetFormulaReferenceTextSyntax(expression) is { Split: true } reference
                 && (reference.IsRange || reference.IsShape || reference.CellRow > 0)) return false;
-            if (YieldsArray(expression)) return false;
+            if (YieldsArray(expression)) return !constantsKeepRanges && IntersectsRange(expression, 0, isOperand: false);
             using var arrayFormula = new FormulaArrayModeScope(FormulaArrayMode.ArrayFormula);
             return YieldsArray(expression);
+        }
+
+        /// <summary>Whether an ordinary formula reads one cell of a range that is an operand in the expression.</summary>
+        private bool IntersectsRange(string expression, int depth, bool isOperand) =>
+            depth < 32 && expression.Length != 0 && GetArrayPlan(expression) is ScalarExpressionNode plan && IntersectsRange(plan, depth, isOperand);
+
+        private bool IntersectsRange(ScalarExpressionNode node, int depth, bool isOperand) {
+            if (node.Kind == ScalarExpressionNodeKind.Atom) {
+                string text = node.Text!;
+                if (isOperand && IsRangeOperand(text)) {
+                    using var arrayFormula = new FormulaArrayModeScope(FormulaArrayMode.ArrayFormula);
+                    return AtomYieldsArray(text, depth + 1, isOperand: true);
+                }
+                if (!ExcelFormulaExpressionParser.TryParseFunctionCall(text, out ExcelFormulaFunctionCallSyntax? call)) return false;
+                string name = GetArrayFunctionName(call!.Name);
+                IReadOnlyList<string> tokens = SplitFormulaArguments(call.Arguments, preserveEmpty: true);
+                for (int index = 0; index < tokens.Count; index++)
+                    if (IsElementwiseArgument(name, index) && IntersectsRange(tokens[index], depth + 1, isOperand: true)) return true;
+                return false;
+            }
+            isOperand |= node.Kind != ScalarExpressionNodeKind.Parentheses;
+            if (node.Left != null && IntersectsRange(node.Left, depth, isOperand)) return true;
+            if (node.Steps == null) return false;
+            foreach (ScalarExpressionStep step in node.Steps)
+                if (step.Right != null && IntersectsRange(step.Right, depth, isOperand)) return true;
+            return false;
         }
 
         // The reference syntax takes everything before the last "!" as a sheet name, so Data!A1:A3+Data!B1:B3 reads as a

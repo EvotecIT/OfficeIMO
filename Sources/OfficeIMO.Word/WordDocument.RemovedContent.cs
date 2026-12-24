@@ -18,7 +18,7 @@ namespace OfficeIMO.Word {
             if (part == null) return;
 
             // Opaque and inactive markup can still reference a part.
-            ids.ExceptWith(RelationshipIds(part.Root));
+            if (part.Root.Tree is { } tree) ids.RemoveWhere(id => WordElementIndex.ReferencesRelationship(tree, id));
             part.RemoveOwnedInlineAssetRelationships(ids);
         }
 

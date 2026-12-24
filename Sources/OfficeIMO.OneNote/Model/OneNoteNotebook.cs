@@ -155,7 +155,7 @@ public sealed class OneNoteSectionGroup {
 public sealed partial class OneNoteSection : IDisposable {
     internal OneNoteSectionPreservationState? PreservationState { get; set; }
 
-    /// <summary>Whether this section contains loaded pages or was created in memory. An unread TOC placeholder is incomplete.</summary>
+    /// <summary>Whether this section contains loaded pages or was created in memory. An unread TOC placeholder is incomplete, and so is a section whose pages lost unreadable or repeated content.</summary>
     public bool IsContentComplete { get; internal set; } = true;
 
     /// <summary>

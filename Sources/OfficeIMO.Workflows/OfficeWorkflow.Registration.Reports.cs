@@ -51,7 +51,7 @@ public static partial class OfficeWorkflow {
         private static T Shared<T>(T target, OfficeReportExportOptions report, OfficeConversionOptions conversion) where T : OfficeOutputOptions {
             target.LossPolicy = conversion.LossPolicy;
             target.MaxOutputBytes = conversion.MaxOutputBytes;
-            target.Culture = report.Culture;
+            target.Culture = report.Culture ?? conversion.Culture;
             return target;
         }
 

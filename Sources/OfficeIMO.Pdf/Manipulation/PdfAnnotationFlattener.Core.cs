@@ -23,6 +23,8 @@ internal static partial class PdfAnnotationFlattener {
             }
             if (options?.PageNumber != null && (!pageNumbers.TryGetValue(entry.Key, out int pageNumber) || pageNumber != options.PageNumber.Value)) continue;
 
+            bool reported = options?.ReportedPages is not { Count: > 0 } reportedPages ||
+                pageNumbers.TryGetValue(entry.Key, out int reportedPage) && reportedPages.Contains(reportedPage);
             var pageAnnotations = new List<FlattenVisualAnnotationState>();
             var remainingAnnots = new PdfArray();
             var flattenedAnnotationObjectNumbers = new HashSet<int>();
@@ -48,7 +50,7 @@ internal static partial class PdfAnnotationFlattener {
                 }
 
                 if (!TryGetNormalAppearanceReference(objects, annotation, out PdfReference? appearanceReference)) {
-                    appearanceReference = CreateSyntheticAppearanceReference(objects, annotation, subtype, x, y, width, height, ref nextObjectNumber, undrawnText);
+                    appearanceReference = CreateSyntheticAppearanceReference(objects, annotation, subtype, x, y, width, height, ref nextObjectNumber, reported ? undrawnText : null);
                 }
 
                 // An appearance that encloses no area is flattened without drawing anything.

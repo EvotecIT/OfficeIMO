@@ -120,4 +120,64 @@ public sealed class MsgMalformedInputTests {
         Assert.Equal("smime.p7m", result.Protection.PayloadAttachment!.FileName);
         Assert.Null(result.Protection.PayloadAttachment.Content);
     }
+
+    [Fact]
+    public void PropertyEntriesThatRepeatATagShareOneDecodedValue() {
+        byte[] file = Message(PropertyEntries(0x3001001F, 50),
+            new OfficeCompoundStream("__substg1.0_3001001F", Encoding.Unicode.GetBytes(new string('a', 20_000))));
+
+        using EmailReadResult read = new EmailDocumentReader().ReadDocument(file);
+
+        MapiProperty[] repeated = read.Document.MapiProperties.Where(property => property.PropertyId == 0x3001).ToArray();
+        Assert.NotEmpty(repeated);
+        Assert.Equal(20_000, Assert.IsType<string>(repeated[0].Value).Length);
+        Assert.All(repeated, property => Assert.Same(repeated[0].Value, property.Value));
+    }
+
+    [Fact]
+    public void MissingMultipleValueStreamsOfOnePropertyAreReportedOnce() {
+        byte[] file = Message(PropertyEntries(0x3001101F, 1),
+            new OfficeCompoundStream("__substg1.0_3001101F", new byte[4 * 1000]));
+
+        using EmailReadResult read = new EmailDocumentReader().ReadDocument(file);
+
+        EmailDiagnostic diagnostic = Assert.Single(read.Diagnostics, item => item.Code == "EMAIL_MSG_MULTIVALUE_STREAM_MISSING");
+        Assert.Contains("999 more", diagnostic.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void NamedPropertiesMayShareANameButNotOverlapOtherNames() {
+        // The first two entries name the whole string at offset 0. The third starts inside it.
+        byte[] names = new byte[104];
+        MsgBinary.WriteUInt32(names, 0, 100);
+        for (int index = 4; index < names.Length; index += 2) names[index] = (byte)'a';
+        MsgBinary.WriteUInt32(names, 40, 20);
+        byte[] entries = new byte[24];
+        for (int index = 0; index < 3; index++) {
+            MsgBinary.WriteUInt32(entries, index * 8, index == 2 ? 40u : 0u);
+            entries[index * 8 + 4] = 3; // PS_MAPI, named by a string
+            entries[index * 8 + 6] = (byte)index;
+        }
+
+        using EmailReadResult read = new EmailDocumentReader().ReadDocument(Message(new byte[32],
+            new OfficeCompoundStream("__nameid_version1.0/__substg1.0_00020102", new byte[16]),
+            new OfficeCompoundStream("__nameid_version1.0/__substg1.0_00030102", entries),
+            new OfficeCompoundStream("__nameid_version1.0/__substg1.0_00040102", names)));
+
+        Assert.Single(read.Diagnostics, item => item.Code == "EMAIL_MSG_NAMEID_STRING_INVALID");
+    }
+
+    private static byte[] Message(byte[] properties, params OfficeCompoundStream[] streams) =>
+        OfficeCompoundFileWriter.Write(streams.Concat(new[] {
+            new OfficeCompoundStream("__properties_version1.0", properties)
+        }).ToArray());
+
+    private static byte[] PropertyEntries(uint tag, int count) {
+        byte[] bytes = new byte[32 + count * 16];
+        for (int index = 0; index < count; index++) {
+            MsgBinary.WriteUInt32(bytes, 32 + index * 16, tag);
+            bytes[32 + index * 16 + 4] = 6;
+        }
+        return bytes;
+    }
 }

@@ -26,9 +26,17 @@ internal sealed class PublisherParagraphStyle {
     internal OfficeTextPadding Margins => new(Math.Max(0, (Left ?? 0) + Math.Min(0, FirstLine ?? 0)),
         Before ?? 0, Math.Max(0, Right ?? 0), After ?? 0);
     internal OfficeTextParagraphIndent Indent => new(Math.Max(0, FirstLine ?? 0), Math.Max(0, -(FirstLine ?? 0)));
-    internal OfficeTextTabStops CreateTabStops(double defaultInterval) {
+    /// <summary>Creates the paragraph tab settings, or returns the equal settings already in <paramref name="shared"/>.</summary>
+    /// <param name="defaultInterval">Distance between default stops.</param>
+    /// <param name="shared">Settings already created for this publication, so paragraphs with the same stops share one copy.</param>
+    internal OfficeTextTabStops CreateTabStops(double defaultInterval, Dictionary<PublisherTabStopsKey, OfficeTextTabStops> shared) {
+        bool align = Alignment is OfficeAlignment.Center or OfficeAlignment.Right;
+        var key = new PublisherTabStopsKey(Tabs, defaultInterval, Margins.Left, align);
+        if (shared.TryGetValue(key, out OfficeTextTabStops? existing)) return existing;
         var tabs = new OfficeTextTabStops(Tabs ?? Array.Empty<OfficeTextTabStop>(), defaultInterval, origin: -Margins.Left);
-        return Alignment is OfficeAlignment.Center or OfficeAlignment.Right ? tabs.WithParagraphAlignment() : tabs;
+        if (align) tabs = tabs.WithParagraphAlignment();
+        shared.Add(key, tabs);
+        return tabs;
     }
 
     internal PublisherParagraphStyle Inherit(PublisherParagraphStyle fallback) => new() {
@@ -45,5 +53,8 @@ internal sealed class PublisherParagraphStyle {
         LabelFont = LabelFont ?? fallback.LabelFont, LabelTextPosition = LabelTextPosition ?? fallback.LabelTextPosition
     };
 }
+
+/// <summary>Everything that decides a paragraph's tab settings. The stop list compares by reference: each native style reads it once.</summary>
+internal readonly record struct PublisherTabStopsKey(IReadOnlyList<OfficeTextTabStop>? Stops, double DefaultInterval, double Left, bool Align);
 
 internal sealed record PublisherListStyle(uint NumberingType, uint Bullet);
