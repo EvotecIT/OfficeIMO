@@ -182,7 +182,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         foreach (HtmlRenderVisual visual in atomic.Visuals) {
                             HtmlRenderVisual translated = visual.Translate(x, atomicY, visuals.Count);
                             if (marksBaseline && !visual.IsOutOfFlowPaint) {
-                                translated.InlineBaselineInset = atomic.Height - visual.Y - visual.Height;
+                                translated.InlineBaselineInset = atomic.Height - (visual.Y - visual.RelativePaintOffsetY) - visual.Height;
                                 marksBaseline = false;
                             }
                             if (Math.Abs(segment.Run.PaintOffsetX) > 0.0001D || Math.Abs(segment.Run.PaintOffsetY) > 0.0001D) {

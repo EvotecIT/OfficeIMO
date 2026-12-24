@@ -54,7 +54,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 Consider(visual.Y - visual.RelativePaintOffsetY + visual.Height + inset);
             } else if (visual is HtmlRenderText text) {
                 // Positioned text paints its alphabetic baseline one source em below Y.
-                if (text.Baseline != OfficeTextBaseline.Normal || text.Text.Trim().Length == 0) return;
+                if (text.IsPaintOnly || text.Baseline != OfficeTextBaseline.Normal || text.Text.Trim().Length == 0) return;
                 Consider(text.Y - text.RelativePaintOffsetY + text.Font.Size);
             } else if (visual is not HtmlRenderFormField && visual.PaintChildren is { } children) {
                 // Opacity, transforms and clips keep their children in layout coordinates.

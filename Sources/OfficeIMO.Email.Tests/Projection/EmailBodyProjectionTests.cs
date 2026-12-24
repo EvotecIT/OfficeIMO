@@ -122,6 +122,19 @@ public sealed class EmailBodyProjectionTests {
         Assert.Equal(new byte[] { 1, 2, 3 }, cid.ReadAllBytes());
     }
 
+    [Theory]
+    [InlineData("<!DOCTYPE html>", "<!DOCTYPE html><p>")]
+    [InlineData("", "<p>")]
+    public void Projection_keeps_the_browser_mode_of_the_message(string doctype, string expected) {
+        var document = EmailDocument.Create();
+        document.Body.Html = doctype + "<html><body><p>Hello</p></body></html>";
+
+        EmailBodyProjectionResult result = EmailBodyProjection.Create(document);
+
+        // A browser renders a message without a doctype in quirks mode.
+        Assert.StartsWith(expected, result.Html, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void Offline_projection_rewrites_relative_content_location_before_blocking_network_urls() {
         var document = EmailDocument.Create();

@@ -7,6 +7,7 @@ internal sealed partial class HtmlRenderStyleResolver {
     private static readonly OfficeColor MarkHighlightColor = OfficeColor.FromRgb(255, 255, 0);
     private static readonly OfficeColor FieldsetBorderColor = OfficeColor.FromRgb(192, 192, 192);
 
+    private readonly Dictionary<IElement, (INode? First, INode? Last)> _substantialChildEdges = new();
     private bool? _quirksMode;
 
     private bool IsQuirksMode(IElement element) => _quirksMode ??= HtmlComputedStyleEngine.UsesQuirksRendering(element.Owner);
@@ -26,8 +27,9 @@ internal sealed partial class HtmlRenderStyleResolver {
         if (parent == null) return;
         bool cell = IsTableCellElement(parent);
         if (!cell && !parent.LocalName.Equals("body", StringComparison.OrdinalIgnoreCase) || !IsQuirksMode(element)) return;
-        bool first = !HasSubstantialSibling(element, previous: true);
-        bool last = cell && !HasSubstantialSibling(element, previous: false);
+        (INode? firstChild, INode? lastChild) = GetSubstantialChildEdges(parent);
+        bool first = ReferenceEquals(firstChild, element);
+        bool last = cell && ReferenceEquals(lastChild, element);
         if (!first && !last) return;
         bool blank = !element.HasChildNodes || !element.ChildNodes.Any(IsSubstantial);
         if (first || last && blank) style.MarginTop = 0D;
@@ -55,12 +57,16 @@ internal sealed partial class HtmlRenderStyleResolver {
         return false;
     }
 
-    private static bool HasSubstantialSibling(IElement element, bool previous) {
-        for (INode? sibling = previous ? element.PreviousSibling : element.NextSibling; sibling != null;
-            sibling = previous ? sibling.PreviousSibling : sibling.NextSibling) {
-            if (IsSubstantial(sibling)) return true;
+    // Sibling navigation searches the parent's child list on every step, so each parent is walked once.
+    private (INode? First, INode? Last) GetSubstantialChildEdges(IElement parent) {
+        if (_substantialChildEdges.TryGetValue(parent, out (INode? First, INode? Last) edges)) return edges;
+        foreach (INode child in parent.ChildNodes) {
+            if (!IsSubstantial(child)) continue;
+            edges.First ??= child;
+            edges.Last = child;
         }
-        return false;
+        _substantialChildEdges[parent] = edges;
+        return edges;
     }
 
     private static bool IsSubstantial(INode node) =>

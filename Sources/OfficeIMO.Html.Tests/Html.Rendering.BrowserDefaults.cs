@@ -39,6 +39,8 @@ public sealed partial class HtmlRenderingTests {
     [Theory]
     [InlineData("<span style='position:relative;top:-10px'>Field</span>")]
     [InlineData("Field<span style='position:absolute;top:40px'>below</span>")]
+    [InlineData("<span style='text-shadow:0 12px red'>Field</span>")]
+    [InlineData("Field<span style='display:inline-block;position:relative;top:-5px;width:4px;height:4px;background:red'></span>")]
     public void PositionedText_DoesNotMoveTheInlineBoxAroundIt(string content) {
         double BoxTop(string text) => FindFlexShape(RenderFlex("<!DOCTYPE html><style>body{margin:0;font:16px/20px Arial}</style><div>Label "
             + "<span id='box' style='display:inline-block;position:relative;padding:9px;background:#eee'>" + text + "</span></div>", 400D), "span#box").Y;
@@ -156,5 +158,24 @@ public sealed partial class HtmlRenderingTests {
         Assert.Contains("“said”", string.Concat(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>().Select(text => text.Text)),
             StringComparison.Ordinal);
         Assert.Equal(OfficeColor.FromRgb(255, 255, 0), FindFlexShape(rendered, "mark").Shape.FillColor);
+    }
+
+    [Theory]
+    [InlineData("", "#000000")]
+    [InlineData("mark{color:inherit}", "#FFFFFF")]
+    [InlineData("mark{color:red}", "#FF0000")]
+    public void DefaultHighlight_KeepsItsTextReadableOnADarkPage(string css, string expected) {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><style>body{background:#000;color:#fff}" + css + "</style><mark><b>Word</b></mark>", 400D);
+
+        Assert.Equal(OfficeColor.Parse(expected), Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>()).Color);
+    }
+
+    [Fact]
+    public void DefaultHighlight_FillsOnlyTheTextWhenItsBackgroundIsClippedToText() {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><mark style='background-clip:text;color:transparent'>Word</mark>", 400D);
+
+        HtmlRenderVisual[] visuals = EnumerateRenderVisuals(rendered.Pages[0].Scene).ToArray();
+        Assert.Equal(OfficeColor.FromRgb(255, 255, 0), Assert.Single(visuals.OfType<HtmlRenderText>()).Color);
+        Assert.DoesNotContain(visuals.OfType<HtmlRenderShape>(), shape => shape.Shape.FillColor == OfficeColor.FromRgb(255, 255, 0));
     }
 }

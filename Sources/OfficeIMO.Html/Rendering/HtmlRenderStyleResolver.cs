@@ -306,6 +306,8 @@ internal sealed partial class HtmlRenderStyleResolver {
             : string.Empty;
         OfficeColor color = defaultLink && !HasAuthoredValue(computed, "color")
             ? OfficeColor.FromRgb(0, 0, 238)
+            : tag == "mark" && !pseudoElement && !HasAuthoredValue(computed, "color")
+            ? OfficeColor.Black
             : computed.IsImplicitlyInheritedValue("color") && parent != null
             ? parent.Color
             : ResolveColor(element, computed.GetValue("color"), parent?.Color ?? OfficeColor.Black, pseudoElement, "color");
@@ -459,9 +461,9 @@ internal sealed partial class HtmlRenderStyleResolver {
         }
         ApplyDimensions(element, physicalComputed, containingWidth, fontSize, parent, style, !pseudoElement);
         ApplyReplacedElementValues(computed, fontSize, style);
+        if (!pseudoElement) ApplyDefaultBackground(element, tag, computed, style);
         if (declarationFacts.HasPaintState || _options.MaxTextShadowLayers <= 0)
             ApplyPaint(element, computed, style, pseudoElement);
-        if (!pseudoElement) ApplyDefaultBackground(element, tag, computed, style);
         ApplyInheritedTextShadows(computed, style, parent);
         if (style.OutlineColorInvert) {
             OfficeColor backdrop = style.BackgroundColor ?? parent?.BackgroundColor ?? OfficeColor.White;
@@ -1312,7 +1314,7 @@ internal sealed partial class HtmlRenderStyleResolver {
     private void ApplyPaint(IElement element, HtmlComputedStyle computed, HtmlRenderBoxStyle style, bool pseudoElement) {
         string backgroundShorthand = computed.GetValue("background");
         if (TryResolveBackgroundColor(computed, style.Color, out OfficeColor? backgroundColor)) {
-            style.BackgroundColor = backgroundColor;
+            style.BackgroundColor = backgroundColor ?? style.BackgroundColor;
         } else if (computed.GetValue("background-color").Length > 0) {
             ReportUnsupportedColor(element, pseudoElement, "background-color", computed.GetValue("background-color"));
         }
