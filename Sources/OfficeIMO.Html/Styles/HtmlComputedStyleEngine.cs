@@ -624,7 +624,7 @@ public static partial class HtmlComputedStyleEngine {
             || string.Equals(directionAttribute, "rtl", StringComparison.OrdinalIgnoreCase);
         if (hasExplicitDirection) {
             properties["direction"] = new CascadedProperty(directionAttribute!.ToLowerInvariant(), false,
-                Specificity.PresentationalHint, -1, source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
+                Specificity.PresentationalHint, -1, layerOrder: PresentationalHintLayerOrder, source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
         } else if (string.Equals(directionAttribute, "auto", StringComparison.OrdinalIgnoreCase)
             || string.Equals(element.TagName, "bdi", StringComparison.OrdinalIgnoreCase) && string.IsNullOrEmpty(directionAttribute)) {
             OfficeIMO.Drawing.OfficeTextDirection resolvedDirection =
@@ -634,16 +634,16 @@ public static partial class HtmlComputedStyleEngine {
                 false,
                 Specificity.PresentationalHint,
                 -1,
-                source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
+                layerOrder: PresentationalHintLayerOrder, source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
         }
         if (string.Equals(element.TagName, "bdi", StringComparison.OrdinalIgnoreCase)
             || (hasExplicitDirection || string.Equals(directionAttribute, "auto", StringComparison.OrdinalIgnoreCase))
                 && !string.Equals(element.TagName, "bdo", StringComparison.OrdinalIgnoreCase)) {
             properties["unicode-bidi"] = new CascadedProperty("isolate", false, Specificity.PresentationalHint, -1,
-                source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
+                layerOrder: PresentationalHintLayerOrder, source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
         } else if (string.Equals(element.TagName, "bdo", StringComparison.OrdinalIgnoreCase)) {
             properties["unicode-bidi"] = new CascadedProperty("bidi-override", false, Specificity.PresentationalHint, -1,
-                source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
+                layerOrder: PresentationalHintLayerOrder, source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
         }
 
         ApplySvgTextAndPaintPresentationAttributes(element, parent?.Properties, properties, budget);

@@ -13,6 +13,9 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<p dir='rtl'>שלום Latin.</p>", ".Latin םולש")]
     [InlineData("<p dir='rtl'>First.<br>Second.</p>", ".First.Second")]
     [InlineData("<p dir='rtl'><span dir='ltr'>Latin text.</span></p>", "Latin text.")]
+    [InlineData("<p dir='rtl'>First.<br><span dir='ltr'>A.</span> Second.</p>", ".First.Second A.")]
+    [InlineData("<p dir='rtl'><span dir='ltr' style='display:contents'>Latin text.</span></p>", "Latin text.")]
+    [InlineData("<style>@layer x{span{unicode-bidi:normal}}</style><p dir='rtl'><span dir='ltr'>Latin text.</span></p>", ".Latin text")]
     [InlineData("<p dir='auto'>Latin text.</p>", "Latin text.")]
     public void HtmlText_PunctuationFollowsARightToLeftParagraph(string html, string expected) {
         HtmlRenderDocument document = HtmlRenderTestDriver.Render("<style>p{margin:0;font:16px Arial}</style>" + html, new HtmlRenderOptions {
@@ -26,6 +29,20 @@ public sealed partial class HtmlRenderingTests {
             .OrderBy(static text => text.Y).ThenBy(static text => text.X).Select(static text => text.Text));
 
         Assert.Equal(expected, painted.Trim());
+    }
+
+    [Fact]
+    public void HtmlText_RightToLeftParagraphKeepsHiddenTextOutAndLeadersIn() {
+        var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 400D, Margins = HtmlRenderMargins.All(0D) };
+        HtmlRenderDocument hidden = HtmlRenderTestDriver.Render(
+            "<p dir='rtl'>Visible.<span style='visibility:hidden'>Hidden</span></p>", options);
+        HtmlRenderDocument leader = HtmlRenderTestDriver.Render(
+            "<style>a::after{content:leader('.') '7'}</style><p dir='rtl'><a>Chapter 1.</a></p>", options);
+
+        Assert.DoesNotContain("Hidden", hidden.Text);
+        Assert.Contains("Visible.", hidden.Text);
+        Assert.Contains(EnumerateRenderVisuals(leader.Pages[0].Visuals), static visual => visual.Source.Contains("::after")
+            && visual.Width > 200D);
     }
 
     // Marking the direction of left-to-right text inside a left-to-right paragraph must not show.

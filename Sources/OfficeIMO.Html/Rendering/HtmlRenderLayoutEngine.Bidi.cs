@@ -211,6 +211,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (lines.SelectMany(static line => line).Any(static segment =>
                 segment.Run.AtomicBlock != null ||
                 segment.Run.IsEmptyInlineBox ||
+                segment.Run.LeaderPattern != null ||
                 segment.Run.RunningStringElement != null ||
                 segment.Run.PositionedMarkerElement != null)) {
             return null;
@@ -239,10 +240,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
             : OfficeTextDirection.LeftToRight;
         var orderedLines = new List<IReadOnlyList<InlineBidiElement>>(lines.Count);
         for (int start = 0, end; start < lines.Count; start = end) {
-            // Text after a line break starts afresh. Lines sharing direction controls stay together,
-            // because a control can open before the break and close after it.
+            // Text after a line break starts afresh, unless a direction control opened before the break is still open.
             end = start + 1;
-            while (end < lines.Count && (hasControls || !endsInForcedBreak(end - 1))) end++;
+            int openControls = hasControls ? CountOpenBidiControls(lines[start], 0) : 0;
+            while (end < lines.Count && (openControls > 0 || !endsInForcedBreak(end - 1))) {
+                if (hasControls) openControls = CountOpenBidiControls(lines[end], openControls);
+                end++;
+            }
             bool whole = start == 0 && end == lines.Count;
             orderedLines.AddRange(OfficeBidiTextResolver.ToVisualLineOrder(
                 whole ? directionalText : DirectionalText(lines.Skip(start).Take(end - start)),
@@ -258,6 +262,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
             result.Add(BuildResolvedInlineSegments(lines[lineIndex], orderedLines[lineIndex]));
         }
         return result.AsReadOnly();
+    }
+
+    private static int CountOpenBidiControls(IReadOnlyList<InlineSegment> line, int open) {
+        foreach (InlineSegment segment in line) {
+            foreach (char character in segment.Text) {
+                if (character is >= '\u202A' and <= '\u202E' and not '\u202C' or >= '\u2066' and <= '\u2068') open++;
+                else if (character is '\u202C' or '\u2069' && open > 0) open--;
+            }
+        }
+        return open;
     }
 
     private List<InlineBidiElement> BuildInlineBidiElements(IReadOnlyList<InlineSegment> segments) {
@@ -443,7 +457,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         AngleSharp.Dom.IElement? formattingContainer) {
         var text = new StringBuilder();
         foreach (InlineSegment segment in segments) {
-            if (FindNearestInlineStackingElement(segment.Run.OwnerElement, formattingContainer) != null) continue;
+            if (!segment.Run.Style.PaintVisible
+                || FindNearestInlineStackingElement(segment.Run.OwnerElement, formattingContainer) != null) continue;
             foreach (string element in OfficeTextElements.Enumerate(segment.LogicalText)) {
                 if (!OfficeTextElements.ContainsBidiControl(element)) text.Append(element);
             }
