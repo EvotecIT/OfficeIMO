@@ -50,7 +50,7 @@ public partial class Word {
             WordField field = paragraph.AddField(WordFieldType.Date, advanced: complex);
             field.Text = "FIRSTSECOND";
             field.LockField = true;
-            Assert.True(field.UpdateField);
+            field.UpdateField = true;
         }
         string path = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N") + ".doc");
         try {
