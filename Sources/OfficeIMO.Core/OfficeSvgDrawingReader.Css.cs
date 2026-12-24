@@ -352,7 +352,7 @@ public static partial class OfficeSvgDrawingReader {
     }
 
     private static bool IsSvgPresentationPropertyName(string propertyName) => propertyName.ToLowerInvariant() switch {
-        "baseline-shift" or "clip-path" or "clip-rule" or "color" or "color-interpolation" or "display" or "dominant-baseline" or "fill" or "fill-opacity" or "fill-rule" or
+        "alignment-baseline" or "baseline-shift" or "clip-path" or "clip-rule" or "color" or "color-interpolation" or "display" or "dominant-baseline" or "fill" or "fill-opacity" or "fill-rule" or
         "filter" or "flood-color" or "flood-opacity" or "font-family" or "font-size" or "font-style" or "font-stretch" or "font-weight" or
         "font-variation-settings" or "font-feature-settings" or "font-language-override" or "font-palette" or "line-height" or "marker-end" or
         "marker-mid" or "marker-start" or "mask" or "mask-type" or "mix-blend-mode" or "opacity" or "image-rendering" or "shape-rendering" or "stop-color" or "stop-opacity" or
@@ -548,6 +548,7 @@ public static partial class OfficeSvgDrawingReader {
 
     private static bool TryGetInitialSvgCssValue(string propertyName, out string? value) {
         value = propertyName.ToLowerInvariant() switch {
+            "alignment-baseline" => "auto",
             "baseline-shift" => "0",
             "clip-path" => "none",
             "clip-rule" => "nonzero",

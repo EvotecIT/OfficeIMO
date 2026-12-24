@@ -48,11 +48,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         && (!growsOnlyFractions || tracks[index].Kind == GridTrackKind.Fraction)));
             }
             if (intrinsicTracks.Count == 0) continue;
-            double factors = growsOnlyFractions ? intrinsicTracks.Sum(index => tracks[index].Value) : 0D;
+            // Scaling by the largest factor keeps the sum and the products below finite for very large factors.
+            double largest = growsOnlyFractions ? intrinsicTracks.Max(index => tracks[index].Value) : 0D;
+            double factors = largest > 0D ? intrinsicTracks.Sum(index => tracks[index].Value / largest) : 0D;
             if (factors > 0D) {
                 // Fractional columns share the item's width by their factors, which keeps the authored ratio.
                 double shared = required - current + intrinsicTracks.Sum(index => sizes[index]);
-                foreach (int index in intrinsicTracks) sizes[index] = Math.Max(sizes[index], shared * tracks[index].Value / factors);
+                foreach (int index in intrinsicTracks) sizes[index] = Math.Max(sizes[index], shared * (tracks[index].Value / largest) / factors);
                 continue;
             }
             double remainingDeficit = deficit;

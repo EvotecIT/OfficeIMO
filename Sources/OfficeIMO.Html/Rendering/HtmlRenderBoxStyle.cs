@@ -179,6 +179,8 @@ internal sealed class HtmlRenderBoxStyle {
         _shared &= ~256;
         return _position = _position.Copy();
     }
+    /// <summary>Set while an absolute or fixed box lays out its own contents, where its position is cleared but it still contains positioned boxes.</summary>
+    internal bool IsPositionedLayer { get => _position.IsPositionedLayer; set { if (_position.IsPositionedLayer != value) MutablePosition().IsPositionedLayer = value; } }
     internal string Position { get => _position.Position; set { if (!(string.Equals(_position.Position, value, StringComparison.Ordinal))) MutablePosition().Position = value; } }
     internal string FloatSide { get => _position.FloatSide; set { if (!(string.Equals(_position.FloatSide, value, StringComparison.Ordinal))) MutablePosition().FloatSide = value; } }
     internal string ClearSide { get => _position.ClearSide; set { if (!(string.Equals(_position.ClearSide, value, StringComparison.Ordinal))) MutablePosition().ClearSide = value; } }
@@ -465,6 +467,7 @@ internal sealed class HtmlRenderBoxStyle {
 
     private sealed record PositionValues {
         internal static readonly PositionValues Default = new PositionValues();
+        internal bool IsPositionedLayer;
         internal string Position = "static";
         internal string FloatSide = "none";
         internal string ClearSide = "none";

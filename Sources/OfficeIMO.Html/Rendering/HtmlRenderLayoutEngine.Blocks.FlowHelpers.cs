@@ -116,7 +116,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double entryGap = TakeConstrainedScheduledEntryGap(sourceEntry);
         double physicalFlowOffset = flowOffset + entryGap;
         InlineFloatContext? physicalFloats = entryGap > 0.0001D ? floatContext?.At(width, 0D, entryGap) : floatContext;
-        HtmlInlineLayout inline = LayoutInlineNodes(nodes, width, style, depth + 1, null, null,
+        HtmlListMarker? marker = blocks.Count == 0 ? TakeLeadingDisclosureMarker(sourceElement, sourceEntry, style, width) : null;
+        HtmlInlineLayout inline = LayoutInlineNodes(nodes, width, style, depth + 1, marker, null,
             pageBoundary: pageBoundary?.Shift(entryGap),
             inheritedFloats: activeFloats?.Count > 0 ? activeFloats.Select(item => item.Shift(0D, -physicalFlowOffset)).ToArray() : null,
             applyTextIndent: blocks.Count == 0, floatContext: physicalFloats);
@@ -215,19 +216,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (style.Display == "inline-flex" || style.Display == "inline-grid" || style.Display == "inline-block") return true;
         if (style.Display != "inline") return false;
         return style.DisplayWasSpecified || !HtmlRenderStyleResolver.IsDefaultBlockElement(element);
-    }
-
-    private HtmlRenderFlowBlock LayoutHorizontalRule(IElement element, double containingWidth, HtmlRenderBoxStyle style) {
-        double availableWidth = Math.Max(1D, containingWidth - style.MarginLeft - style.MarginRight);
-        double width = ResolveBoxWidth(availableWidth, style);
-        double lineWidth = style.BorderWidth > 0D ? style.BorderWidth : 1D;
-        var shape = OfficeShape.Rectangle(width, lineWidth);
-        shape.FillColor = style.BorderColor;
-        shape.StrokeWidth = 0D;
-        double height = style.MarginTop + lineWidth + style.MarginBottom;
-        var visual = new HtmlRenderShape(shape, style.MarginLeft, style.MarginTop, 0, source: HtmlRenderStyleResolver.DescribeSource(element));
-        IReadOnlyList<HtmlRenderVisual> visuals = style.PaintVisible ? new[] { visual } : Array.Empty<HtmlRenderVisual>();
-        return new HtmlRenderFlowBlock(containingWidth, Math.Max(height, 0.01D), visuals, style.BreakBefore, style.BreakAfter, style.AvoidBreakInside, HtmlRenderStyleResolver.DescribeSource(element), pageName: style.PageName);
     }
 
     /// <summary>Applies numeric width constraints with an explicit zero-area profile for generated boxes.</summary>
