@@ -26,8 +26,10 @@ namespace OfficeIMO.Word {
         }
 
         internal void Append(OfficeXmlNode sourceBody, OfficeXmlNode destinationBody) {
-            // Identifiers already in use are captured before anything is imported.
-            var identifiers = new DestinationIdentifiers(WordPackageView.For(_destination).Main!);
+            // Identifiers already in use are read before anything is imported, and kept for the next document appended.
+            DestinationIdentifiers identifiers;
+            if (_destination.MergeIdentifiers is { } known) (identifiers = known).Refresh(WordPackageView.For(_destination).Main!);
+            else _destination.MergeIdentifiers = identifiers = new DestinationIdentifiers(WordPackageView.For(_destination).Main!);
 
             OfficeXmlNode staging = StageOwnedBody(sourceBody, destinationBody, out OfficeXmlNode sourceSection);
 
@@ -70,11 +72,12 @@ namespace OfficeIMO.Word {
             if (sourceSection.Exists && HasBodyContent(destinationBody)) {
                 OfficeXmlNode first = WordFieldInventory.EnumerateFieldContent(staging).FirstOrDefault(node => node.Is(W, "sectPr"));
                 if (first.IsNone) first = sourceSection;
-                OwnedPreventDestinationHeaderFooterInheritance(destinationBody, first);
+                OwnedPreventDestinationHeaderFooterInheritance(identifiers, first);
             }
             PlaceContent(destinationBody, staging, sourceSection);
             _destination.MarkTableNormalizationRequired();
-            _destination.InvalidateIdentifierState();
+            _destination.InvalidateIdentifierState(afterMerge: true);
+            identifiers.Refresh(WordPackageView.For(_destination).Main!);
         }
 
         /// <summary>

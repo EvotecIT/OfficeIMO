@@ -3,7 +3,7 @@ using System.Text;
 
 namespace OfficeIMO.Markdown;
 
-internal static partial class MarkdownInputNormalizer {
+public static partial class MarkdownInputNormalizer {
     private static string ExpandCollapsedMetricLines(string text) {
         if (string.IsNullOrEmpty(text)) {
             return text ?? string.Empty;

@@ -16,7 +16,7 @@ public static partial class OfficeWorkflow {
     public static OfficeWorkflowBuilder Compare(string inputPath, string comparisonPath) =>
         Create(OfficeWorkflowOperation.Compare, inputPath).Against(comparisonPath);
 
-    /// <summary>Creates a lossless PDF optimization workflow.</summary>
+    /// <summary>Creates a PDF optimization workflow. It is lossless unless <c>PdfOptimization</c> allows images to lose detail.</summary>
     public static OfficeWorkflowBuilder Optimize(string inputPath) =>
         Create(OfficeWorkflowOperation.Optimize, inputPath);
 
@@ -177,6 +177,7 @@ public sealed class OfficeWorkflowBuilder {
             MaxExtractedPages = _request.MaxExtractedPages,
             OutputEncryption = _request.OutputEncryption?.Clone(),
             PdfAConversion = OfficeWorkflowRunner.SnapshotPdfAConversion(_request.PdfAConversion),
+            PdfOptimization = _request.PdfOptimization?.Clone(),
             PdfOwnerPassword = _request.PdfOwnerPassword,
             OutputSigner = _request.OutputSigner,
             OutputSignatureOptions = OfficeWorkflowRunner.SnapshotSignatureOptions(_request.OutputSignatureOptions),

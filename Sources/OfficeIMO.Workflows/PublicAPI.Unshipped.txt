@@ -648,3 +648,7 @@ static OfficeIMO.Workflows.PdfTextWatermarkOptionsFluent.PageShare(this OfficeIM
 static OfficeIMO.Workflows.PdfTextWatermarkOptionsFluent.RenderingOptions(this OfficeIMO.Workflows.PdfTextWatermarkOptions! pdfTextWatermarkOptions, OfficeIMO.Pdf.PdfCreateOptions? value) -> OfficeIMO.Workflows.PdfTextWatermarkOptions!
 static OfficeIMO.Workflows.PdfTextWatermarkOptionsFluent.RenderingOptions(this OfficeIMO.Workflows.PdfTextWatermarkOptions! pdfTextWatermarkOptions, System.Action<OfficeIMO.Pdf.PdfCreateOptions!>! configure) -> OfficeIMO.Workflows.PdfTextWatermarkOptions!
 static OfficeIMO.Workflows.PdfTextWatermarkOptionsFluent.Text(this OfficeIMO.Workflows.PdfTextWatermarkOptions! pdfTextWatermarkOptions, string! value) -> OfficeIMO.Workflows.PdfTextWatermarkOptions!
+OfficeIMO.Workflows.OfficeWorkflowRequest.PdfOptimization.get -> OfficeIMO.Pdf.PdfOptimizationOptions?
+OfficeIMO.Workflows.OfficeWorkflowRequest.PdfOptimization.set -> void
+static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.PdfOptimization(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, OfficeIMO.Pdf.PdfOptimizationOptions? value) -> OfficeIMO.Workflows.OfficeWorkflowRequest!
+static OfficeIMO.Workflows.OfficeWorkflowRequestFluent.PdfOptimization(this OfficeIMO.Workflows.OfficeWorkflowRequest! officeWorkflowRequest, System.Action<OfficeIMO.Pdf.PdfOptimizationOptions!>! configure) -> OfficeIMO.Workflows.OfficeWorkflowRequest!

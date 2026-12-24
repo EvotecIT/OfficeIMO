@@ -1,5 +1,13 @@
 namespace OfficeIMO.IWork.Internal;
 
+/// <summary>Identifies one cell position in hashed collections.</summary>
+internal static class IWorkCellKey {
+    // Hashing a long combines its halves with XOR, which gives every position on a diagonal the same value.
+    // Multiplying by an odd number keeps each position distinct and spreads both coordinates over all bits.
+    internal static long Create(int row, int column) =>
+        unchecked((((long)row << 32) | (uint)column) * (long)0x9E3779B97F4A7C15UL);
+}
+
 internal static class IWorkMergeRangeValidator {
     internal static bool HasOverlapsOrCoveredCells(IReadOnlyList<IWorkTableMergeRange> ranges,
         IReadOnlyList<IWorkTableCell> orderedCells, int columnCount) {
@@ -38,7 +46,7 @@ internal static class IWorkMergeRangeValidator {
         return false;
     }
 
-    private static long Key(int row, int column) => ((long)row << 32) | (uint)column;
+    private static long Key(int row, int column) => IWorkCellKey.Create(row, column);
 
     private sealed class ActiveMerge {
         internal ActiveMerge(int lastRow, int identifier, int firstColumn, int lastColumn) {

@@ -10,8 +10,9 @@ internal static class PublisherDefaultTabInterval {
         var sections = chunks.Where(chunk => chunk.Tag == "SGP ").ToArray();
         if (sections.Length == 1) {
             IReadOnlyList<PublisherBlock> fields;
-            try { fields = new PublisherBlockReader(data, context).Chunk(sections[0].Offset, sections[0].End); }
-            catch (NotSupportedException) {
+            var blocks = new PublisherBlockReader(data, context);
+            try { fields = blocks.Chunk(sections[0].Offset, sections[0].End); }
+            catch (InvalidDataException) when (blocks.HasUnknownEncoding) {
                 Unassessed(context, "Quill/SGP");
                 return documentInterval ?? 36D;
             }

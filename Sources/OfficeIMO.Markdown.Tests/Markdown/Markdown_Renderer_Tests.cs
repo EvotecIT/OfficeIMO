@@ -1758,6 +1758,21 @@ second
     }
 
     [Fact]
+    public void MarkdownRenderer_Applies_TextRepairs_Set_On_RendererOptions() {
+        var options = new MarkdownRendererOptions {
+            NormalizeZeroWidthSpacingArtifacts = true,
+            NormalizeEmojiWordJoins = true,
+            NormalizeCompactNumberedChoiceBoundaries = true,
+            NormalizeSentenceCollapsedBullets = true
+        };
+
+        var html = OfficeIMO.MarkdownRenderer.MarkdownRenderer.RenderBodyHtml("✅Do\u200Bne, pick 1)one or2)two.- **Next**", options);
+
+        Assert.Contains("✅ Done, pick 1)one or 2)two.", html, StringComparison.Ordinal);
+        Assert.Contains("<li><strong>Next</strong></li>", html, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void MarkdownRenderer_Preserves_PreParse_Normalization_From_ReaderInputNormalization() {
         var opts = new MarkdownRendererOptions {
             ReaderOptions = new MarkdownLoadOptions {

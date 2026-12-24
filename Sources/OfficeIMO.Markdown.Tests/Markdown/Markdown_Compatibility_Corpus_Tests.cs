@@ -173,8 +173,8 @@ public class Markdown_Compatibility_Corpus_Tests {
     public void Compatibility_Fixture_Ix_PortableExportLegacyJsonVisuals_Separates_Compatibility_And_Portable_Export_Lanes() {
         string markdown = LoadCompatibilityFixture("ix-portable-export-legacy-json-visuals.md");
 
-        string ixCompatibilityExport = MarkdownTranscriptPreparation.PrepareIntelligenceXTranscriptForExport(markdown);
-        string portableExport = MarkdownTranscriptPreparation.PrepareIntelligenceXTranscriptForExport(
+        string ixCompatibilityExport = OfficeIMO.Tests.MarkdownTranscriptExport.ToMarkdown(markdown);
+        string portableExport = OfficeIMO.Tests.MarkdownTranscriptExport.ToMarkdown(
             markdown,
             MarkdownVisualFenceLanguageMode.GenericSemanticFence);
 

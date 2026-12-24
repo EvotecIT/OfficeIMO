@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Ocr;
 using OfficeIMO.Tool.Agent;
 using OfficeIMO.Tool.Commands.Workflow;
@@ -20,7 +21,10 @@ Usage:
   officeimo pdf ocr <input.pdf> --output <copy.pdf> --ocr-provider <id>
              --ocr-provider-assembly <provider.dll> [--ocr-language <language>]
              [--ocr-option <key=value>] [--ocr-min-confidence 0..1] [--pages <selection>] [--dpi 36..600] [--force]
-  officeimo pdf optimize|sanitize <input.pdf> --output <copy.pdf> [--force]
+  officeimo pdf optimize <input.pdf> --output <copy.pdf> [--image-quality original|high|medium|low]
+             [--target-size <bytes|100KB|1MB>] [--force]
+  officeimo pdf optimize <input.pdf> --estimate [--image-quality original|high|medium|low] [--target-size <bytes|100KB|1MB>]
+  officeimo pdf sanitize <input.pdf> --output <copy.pdf> [--force]
   officeimo pdf convert-to-pdfa <input.pdf> --output <copy.pdf> [--profile 2b|2u|3b|3u|4|4f]
              [--attachments remove|refuse] [--font <family>[:bold|italic|bold-italic]=<font.ttf>]...
              [--font-substitution installed-fonts|none]
@@ -52,6 +56,8 @@ Page numbers, watermark, crop, protect and repair refuse a signed PDF, because t
 Restrictions (--deny) need --permissions-password-env. Without --open-password-env, anybody can open the copy.
 repair --plan reports whether a repair is needed and possible, without writing a file.
 OCR adds searchable text to the source pages; recognition confidence is provider evidence, not a correctness guarantee.
+Optimization is lossless unless --image-quality or --target-size allows photos and scans to lose detail. A target size keeps
+the best quality that fits; when none fits, the smallest copy is written and standard error says so. --estimate writes nothing.
 PDF/A conversion writes a PDF/A copy, or refuses (exit 4) and writes nothing. Standard error lists every change or
 violation; the JSON pdfA report keeps exact counts and is trimmed to the output budget (truncated=true).
 --attachments defaults to remove; pass --attachments refuse to keep a source with embedded files unconverted.
@@ -91,11 +97,16 @@ JSON results contain bounded artifact metadata and diagnostic codes, never docum
                 "protect" => await service.ProtectPdfAsync(parsed.Input!, parsed.Output!, parsed.Protection, parsed.Settings, cancellationToken: cancellationToken).ConfigureAwait(false),
                 "repair" when parsed.PlanOnly => await service.PlanPdfRepairAsync(parsed.Input!, parsed.Settings, cancellationToken: cancellationToken).ConfigureAwait(false),
                 "repair" => await service.RepairPdfAsync(parsed.Input!, parsed.Output!, parsed.Settings, cancellationToken: cancellationToken).ConfigureAwait(false),
-                _ => await service.PdfAsync(parsed.Input!, parsed.Output!, parsed.Operation, parsed.Settings, cancellationToken: cancellationToken).ConfigureAwait(false)
+                "optimize" when parsed.Estimate => service.EstimatePdfOptimization(parsed.Input!, parsed.Optimization!, parsed.Settings, cancellationToken: cancellationToken),
+                _ => await service.PdfAsync(parsed.Input!, parsed.Output!, parsed.Operation, parsed.Settings, optimization: parsed.Optimization, cancellationToken: cancellationToken).ConfigureAwait(false)
             };
             await output.WriteLineAsync(AgentJson.Serialize(result)).ConfigureAwait(false);
             // Standard error lists the complete report; the JSON report is bounded with exact counts.
             if (completeReport is { } report) await WritePdfAReportAsync(report, error).ConfigureAwait(false);
+            if (result.Optimization?.TargetSizeReached == false)
+                await error.WriteLineAsync((result.Optimization.Estimated
+                    ? "The target size is unlikely to be reached; the smallest readable copy is estimated at "
+                    : "The target size cannot be reached; the smallest readable copy has ") + result.Optimization.OptimizedBytes.ToString(CultureInfo.InvariantCulture) + " bytes.").ConfigureAwait(false);
             if (result.Succeeded) return 0;
             if (result.Summary is { } reason) await error.WriteLineAsync(reason).ConfigureAwait(false);
             await error.WriteLineAsync("PDF " + parsed.Operation + " " + result.Status.ToLowerInvariant() + "; " + string.Join(", ", result.Diagnostics.Select(item => item.Code))).ConfigureAwait(false);

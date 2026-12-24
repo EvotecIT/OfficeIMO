@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using ModelContextProtocol.Protocol;
 using ModelContextProtocol.Server;
+using OfficeIMO.Pdf;
 using OfficeIMO.Tool.Agent;
 
 namespace OfficeIMO.Tool.Mcp;
@@ -52,7 +53,7 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("Maximum output bytes, 1-536870912.")] long maxOutputBytes = 536870912,
         [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
         CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.PdfAsync(path, outputPath, "extract",
-            Settings(pages, passwordEnvironmentVariable, overwrite, maxPages, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken));
+            Settings(pages, passwordEnvironmentVariable, overwrite, maxPages, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken: cancellationToken));
 
     [McpServerTool(Name = "officeimo_decrypt_pdf", Title = "Create an unencrypted PDF copy", ReadOnly = false,
         Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
@@ -66,7 +67,7 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("Maximum output bytes, 1-536870912.")] long maxOutputBytes = 536870912,
         [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
         CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.PdfAsync(path, outputPath, "decrypt",
-            Settings(null, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken));
+            Settings(null, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken: cancellationToken));
 
     [McpServerTool(Name = "officeimo_flatten_pdf", Title = "Create a raster PDF copy", ReadOnly = false,
         Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
@@ -85,21 +86,29 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
         CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.PdfAsync(path, outputPath, "flatten",
             Settings(pages, passwordEnvironmentVariable, overwrite, maxPages, dpi, maxInputBytes, maxOutputBytes, acknowledgeRasterOutput),
-            maxOutputCharacters, cancellationToken));
+            maxOutputCharacters, cancellationToken: cancellationToken));
 
     [McpServerTool(Name = "officeimo_optimize_pdf", Title = "Create a smaller PDF copy", ReadOnly = false,
         Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
-    [Description("Write a smaller copy of a PDF to a separate destination. The source is never changed.")]
+    [Description("Write a smaller copy of a PDF to a separate destination, without loss by default. An image quality or a target size also compresses photos and scans, which loses detail. The source is never changed.")]
     public Task<CallToolResult> OptimizePdfAsync(
         [Description("Local source PDF within allowed roots.")] string path,
-        [Description("Separate destination .pdf within allowed roots.")] string outputPath,
+        [Description("Separate destination .pdf within allowed roots. Required unless estimateOnly is true.")] string? outputPath = null,
         [Description("Host-admitted environment-variable name containing the source password.")] string? passwordEnvironmentVariable = null,
         [Description("Explicit permission to replace an existing output copy.")] bool overwrite = false,
         [Description("Maximum input bytes, 1-268435456.")] long maxInputBytes = 268435456,
         [Description("Maximum output bytes, 1-536870912.")] long maxOutputBytes = 536870912,
         [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
-        CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.PdfAsync(path, outputPath, "optimize",
-            Settings(null, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken));
+        [Description("Best image quality kept: original (lossless), high, medium or low.")] string imageQuality = "original",
+        [Description("Largest acceptable copy in bytes. Images lose only as much quality as needed; optimization.targetSizeReached tells whether it fits.")] long? targetSizeBytes = null,
+        [Description("Report the expected size without writing a copy.")] bool estimateOnly = false,
+        CancellationToken cancellationToken = default) => ExecutePdfAsync(() => {
+            PdfOptimizationOptions optimization = PdfOptimizationSettings.Create(imageQuality, targetSizeBytes);
+            PdfWorkflowSettings settings = Settings(null, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes);
+            if (estimateOnly) return Task.FromResult(_service.EstimatePdfOptimization(path, optimization, settings, maxOutputCharacters, cancellationToken: cancellationToken));
+            if (string.IsNullOrWhiteSpace(outputPath)) throw new AgentUsageException("outputPath is required unless estimateOnly is true.");
+            return _service.PdfAsync(path, outputPath, "optimize", settings, maxOutputCharacters, optimization, cancellationToken);
+        });
 
     [McpServerTool(Name = "officeimo_sanitize_pdf", Title = "Create a PDF copy without active content", ReadOnly = false,
         Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
@@ -113,7 +122,7 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("Maximum output bytes, 1-536870912.")] long maxOutputBytes = 536870912,
         [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
         CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.PdfAsync(path, outputPath, "sanitize",
-            Settings(null, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken));
+            Settings(null, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken: cancellationToken));
 
     [McpServerTool(Name = "officeimo_add_pdf_page_numbers", Title = "Add page numbers to a PDF copy", ReadOnly = false,
         Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
@@ -262,7 +271,7 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("Maximum aggregate output bytes, 1-536870912.")] long maxOutputBytes = 536870912,
         [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
         CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.SplitPdfAsync(path, outputDirectory, pagesPerDocument,
-            Settings(null, passwordEnvironmentVariable, overwrite, maxParts, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken));
+            Settings(null, passwordEnvironmentVariable, overwrite, maxParts, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken: cancellationToken));
 
     [McpServerTool(Name = "officeimo_ocr_pdf", Title = "Create a searchable PDF copy", ReadOnly = false,
         Destructive = true, Idempotent = false, OpenWorld = true, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
@@ -283,7 +292,7 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
         CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.SearchablePdfAsync(path, outputPath, providerId,
             Settings(pages, passwordEnvironmentVariable, overwrite, maxPages, dpi, maxInputBytes, maxOutputBytes),
-            language, minimumConfidence, maxOutputCharacters, cancellationToken));
+            language, minimumConfidence, maxOutputCharacters, cancellationToken: cancellationToken));
 
     [McpServerTool(Name = "officeimo_extract_pdf_assets", Title = "Extract PDF assets", ReadOnly = false,
         Destructive = false, Idempotent = false, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
@@ -315,7 +324,7 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("Sampling DPI, 36-600.")] double dpi = 150,
         [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
         CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.ExportPdfPagesAsync(path, outputDirectory, format,
-            Settings(pages, passwordEnvironmentVariable, overwrite, maxPages, dpi, 268435456, 536870912), maxOutputCharacters, cancellationToken));
+            Settings(pages, passwordEnvironmentVariable, overwrite, maxPages, dpi, 268435456, 536870912), maxOutputCharacters, cancellationToken: cancellationToken));
 
     [McpServerTool(Name = "officeimo_assemble_pdf", Title = "Assemble PDF and image files", ReadOnly = false,
         Destructive = true, Idempotent = true, OpenWorld = false, UseStructuredContent = true, OutputSchemaType = typeof(AgentPdfWorkflowResult))]
@@ -329,7 +338,7 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("Maximum output bytes, 1-536870912.")] long maxOutputBytes = 536870912,
         [Description("Maximum serialized result characters, 512-64000.")] int maxOutputCharacters = 4000,
         CancellationToken cancellationToken = default) => ExecutePdfAsync(() => _service.AssemblePdfAsync(paths, outputPath,
-            Settings(null, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken));
+            Settings(null, passwordEnvironmentVariable, overwrite, 100, 150, maxInputBytes, maxOutputBytes), maxOutputCharacters, cancellationToken: cancellationToken));
 
     private static PdfWorkflowSettings Settings(string? pages, string? password, bool overwrite, int maxPages, double dpi,
         long inputBytes, long outputBytes, bool acknowledge = false) => new() {

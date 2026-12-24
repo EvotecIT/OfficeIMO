@@ -372,5 +372,5 @@ public sealed partial class IWorkTable {
         return new System.Collections.ObjectModel.ReadOnlyDictionary<int, double>(copy);
     }
 
-    private static long Key(int row, int column) => ((long)row << 32) | (uint)column;
+    private static long Key(int row, int column) => Internal.IWorkCellKey.Create(row, column);
 }

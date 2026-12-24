@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4729,
+  "packages": ["OfficeIMO.Excel", "PSWriteOffice"],
+  "description": "Excel formulas with an omitted argument no longer read the next argument in its place: `PMT(0.01,12,,1000)`, `FV`, `PV`, `NPER`, `SUBSTITUTE`, `AVERAGE(1,,2)` and similar calls now give the value Excel gives. `TREND`, `GROWTH`, `LINEST` and `LOGEST` fit a polynomial from a range raised to an array constant, as in `SUM(TREND(A1:A8,B1:B8^{1,2}))`. `GETPIVOTDATA` finds renamed items, grouped months, quarters and years by number, grouped page fields and data model fields. Text written as an argument of `SUM`, `MAX` and other aggregates is read as a number or gives `#VALUE!`, and date, text, financial and rounding functions return the errors Microsoft documents. `SetValues` gives `DateOnly` and `TimeOnly` values the same date or time format as setting one cell."
+}

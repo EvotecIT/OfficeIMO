@@ -190,6 +190,12 @@ public sealed class OfficeWorkflowRequest {
     /// <summary>Margins and pages for CropPages, from <see cref="OfficeIMO.Pdf.PdfPageAttributeEdit.CropMargins"/>.</summary>
     public OfficeIMO.Pdf.PdfPageAttributeEdit? PageCrop { get; set; }
 
+    /// <summary>
+    /// PDF optimization settings for Optimize, such as an image quality or a target size. When omitted, the PDF is optimized without
+    /// loss as <see cref="OutputProfile"/> selects. Copied before execution.
+    /// </summary>
+    public OfficeIMO.Pdf.PdfOptimizationOptions? PdfOptimization { get; set; }
+
     /// <summary>Current owner password for replacing or removing protection. Falls back to PdfPassword when omitted.</summary>
     public string? PdfOwnerPassword { get; set; }
 

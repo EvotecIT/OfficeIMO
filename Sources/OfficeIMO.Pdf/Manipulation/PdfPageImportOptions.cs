@@ -10,6 +10,9 @@ public sealed class PdfPageImportOptions : IPdfOperationCancellation {
 
     internal System.Threading.CancellationToken CancellationToken { get; set; }
 
+    /// <summary>Receives the characters flattening left out because no font shows them.</summary>
+    internal List<PdfTextEncodingDiagnostic>? UndrawnText { get; set; }
+
     object IPdfOperationCancellation.CloneForOperation() => MemberwiseClone();
 
     /// <summary>

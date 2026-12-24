@@ -34,8 +34,8 @@ public static class IntelligenceXMarkdownRenderer {
     public static MarkdownRendererPlugin TranscriptPlugin { get; } = new MarkdownRendererPlugin(
         "IntelligenceX Transcript",
         new[] { VisualsPlugin },
-        apply: options => MarkdownTranscriptPreparation.ApplyIntelligenceXTranscriptReaderContract(
-            options.ReaderOptions,
+        applyReader: options => MarkdownTranscriptPreparation.ApplyIntelligenceXTranscriptReaderContract(
+            options,
             preservesGroupedDefinitionLikeParagraphs: false,
             visualFenceLanguageMode: MarkdownVisualFenceLanguageMode.IntelligenceXAliasFence));
 

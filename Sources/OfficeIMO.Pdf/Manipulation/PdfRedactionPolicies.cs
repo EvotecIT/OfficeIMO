@@ -10,7 +10,7 @@ public enum PdfRedactionTextSelection {
 
 /// <summary>Controls which intersecting page content is removed for one redaction area.</summary>
 public enum PdfRedactionContentScope {
-    /// <summary>Remove intersecting text and matched annotations while preserving images and vector artwork beneath the mark.</summary>
+    /// <summary>Remove intersecting text and matched annotations while preserving images and vector artwork beneath the mark. Below invisible text, such as OCR over a scan, the artwork shows the same words and is removed as well.</summary>
     TextOnly,
     /// <summary>Remove intersecting text, matched annotations, images, and vector artwork.</summary>
     TextAndUnderlay

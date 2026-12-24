@@ -4,7 +4,7 @@ namespace OfficeIMO.IWork;
 
 internal static partial class IWorkKeynoteReader {
     private static IWorkArchiveRecord? ResolveTemplate(IWorkDocument source, IWorkArchiveRecord slide, IWorkWireMessage message,
-        IWorkSourceReferenceIssueCollector references, List<IWorkDiagnostic> diagnostics, ref bool complete) {
+        IWorkSourceReferenceIssueCollector references, IWorkDiagnosticList diagnostics, ref bool complete) {
         if (!message.HasField(17)) return null;
         IWorkArchiveRecord? template = references.ReadOne(slide, message, 17, allowedType: static type => type == 5);
         if (message.FieldCount(17) == 1 && !message.HasUnexpectedWireKind(17, IWorkWireKind.Bytes)

@@ -137,7 +137,7 @@ public sealed class PdfRedactionEvidenceTests {
     }
 
     [Fact]
-    public void ApplyDoesNotVerifyWidgetWhileItsParentFieldValueRemains() {
+    public void RemovingAWidgetRemovesTheValueOfItsParentField() {
         byte[] source = BuildParentOwnedWidgetValuePdf();
         PdfDocument document = PdfDocument.Load(source);
         PdfRedactionPlan plan = document.Redactions.Plan([
@@ -149,16 +149,13 @@ public sealed class PdfRedactionEvidenceTests {
         PdfRedactionEvidenceItem item = Assert.Single(
             result.Evidence.Items,
             evidence => evidence.ReviewedMatch.Kind == PdfRedactionMatchKind.Annotation);
-        Assert.False(result.IsVerified);
+        Assert.True(result.IsVerified, result.Evidence.Summary);
         Assert.Equal("Widget", item.ReviewedMatch.Subtype);
-        Assert.Equal(PdfRedactionEvidenceStatus.Inconclusive, item.Status);
-        Assert.Contains(
-            PdfReadDocument.Open(result.Pdf).FormFields,
-            field => field.Name == "SensitiveField" && field.Values.Contains("PARENT-FIELD-SECRET"));
+        Assert.DoesNotContain("PARENT-FIELD-SECRET", PdfEncoding.Latin1GetString(result.Pdf), StringComparison.Ordinal);
     }
 
     [Fact]
-    public void ApplyDoesNotDeleteTerminalFieldWidgetOrVerifyItsRetainedValue() {
+    public void RemovingAWidgetRemovesTheValueOfItsOwnField() {
         byte[] source = BuildTerminalFieldWidgetValuePdf();
         PdfDocument document = PdfDocument.Load(source);
         PdfRedactionPlan plan = document.Redactions.Plan([
@@ -170,11 +167,8 @@ public sealed class PdfRedactionEvidenceTests {
         PdfRedactionEvidenceItem item = Assert.Single(
             result.Evidence.Items,
             evidence => evidence.ReviewedMatch.Kind == PdfRedactionMatchKind.Annotation);
-        Assert.False(result.IsVerified);
-        Assert.Equal(PdfRedactionEvidenceStatus.Inconclusive, item.Status);
-        Assert.Contains(
-            PdfReadDocument.Open(result.Pdf).FormFields,
-            field => field.Name == "TerminalSensitiveField" && field.Values.Contains("TERMINAL-FIELD-SECRET"));
+        Assert.True(result.IsVerified, result.Evidence.Summary);
+        Assert.DoesNotContain("TERMINAL-FIELD-SECRET", PdfEncoding.Latin1GetString(result.Pdf), StringComparison.Ordinal);
     }
 
     [Fact]

@@ -131,6 +131,10 @@ public sealed partial class OfficeWorkflowRunner {
             throw new ArgumentException("Adapter conversion settings require a registered conversion route.", nameof(request));
         IOfficeConversionRouteOptions? registeredSettings = registration?.SnapshotSettings(request.RouteOptions);
         OfficeConversionOptions? unifiedOptions = request.ConversionOptions?.Clone();
+        if (unifiedOptions?.Culture is { } culture) {
+            OfficeConverter.ValidateCultureRoute(culture, route!.Id, request.OutputProfile);
+            if (registration?.WithCulture is { } withCulture) registeredSettings = withCulture(registeredSettings, culture);
+        }
         OfficeWorkflowRenderingOptions? conversionOptions = unifiedOptions == null ? null
             : OfficeWorkflowRenderingOptions.Capture(unifiedOptions).ForRoute(route!).Snapshot(route!);
         bool wordImages = request.Operation is OfficeWorkflowOperation.AnalyzeWordImages or OfficeWorkflowOperation.OptimizeWordImages;
@@ -174,6 +178,12 @@ public sealed partial class OfficeWorkflowRunner {
                 throw new ArgumentException("PDF/A conversion supports only the Faithful output profile.", nameof(request));
             if (pdfAConversion is not null && (!IsPdfAProfile(pdfAConversion.Profile) || !Enum.IsDefined(typeof(OfficeIMO.Pdf.PdfAAttachmentPolicy), pdfAConversion.Attachments)))
                 throw new ArgumentException("Choose a PDF/A-2b, 2u, 3b, 3u, 4 or 4f profile and a defined attachment policy.", nameof(request));
+        }
+        if (request.PdfOptimization is not null) {
+            if (request.Operation != OfficeWorkflowOperation.Optimize)
+                throw new ArgumentException("PDF optimization settings are valid only for Optimize.", nameof(request));
+            if (request.OutputProfile != OfficeConversionProfile.Faithful)
+                throw new ArgumentException("Choose either PDF optimization settings or an output profile.", nameof(request));
         }
         bool securityOutput = request.Operation is OfficeWorkflowOperation.ProtectPdf or OfficeWorkflowOperation.RemovePdfProtection;
         if (request.Operation == OfficeWorkflowOperation.ProtectPdf) {
@@ -231,7 +241,8 @@ public sealed partial class OfficeWorkflowRunner {
             inputStream, request.ComparisonStream, request.OutputStream, encryption, request.PdfOwnerPassword ?? request.PdfPassword,
             request.OutputSigner, signatureOptions, request.OutputSignatureValidator, conversionOptions, scanCleanup, registration, registeredSettings, wordImageOptimization, providerPackage,
             request.PageSelector, request.MaxExtractedPages, request.ComparisonExpectedPages, request.ComparisonActualPages, unifiedOptions,
-            pdfAConversion, request.PageNumbers?.Snapshot(), request.TextWatermark?.Snapshot(), request.PageCrop);
+            pdfAConversion, request.PageNumbers?.Snapshot(), request.TextWatermark?.Snapshot(), request.PageCrop,
+            request.PdfOptimization?.Clone());
     }
 
     private static bool IsPdfAProfile(OfficeIMO.Pdf.PdfComplianceProfile profile) => profile is OfficeIMO.Pdf.PdfComplianceProfile.PdfA2B or

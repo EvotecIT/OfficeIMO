@@ -50,7 +50,7 @@ public sealed class PdfMergeDecision {
     public string Action { get; }
     /// <summary>Number of non-primary items imported.</summary>
     public int ImportedCount { get; }
-    /// <summary>Number of incoming items deliberately dropped.</summary>
+    /// <summary>Number of incoming items deliberately dropped, or of characters a flattened annotation leaves out because no font shows them.</summary>
     public int DroppedCount { get; }
     /// <summary>Deterministic old-to-new name mappings in <c>old -&gt; new</c> form.</summary>
     public IReadOnlyList<string> RenamedItems { get; }

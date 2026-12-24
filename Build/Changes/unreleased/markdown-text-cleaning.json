@@ -1,0 +1,10 @@
+{
+  "kind": "added",
+  "pr": 4726,
+  "packages": [
+    "OfficeIMO.Markdown",
+    "OfficeIMO.MarkdownRenderer",
+    "OfficeIMO.MarkdownRenderer.IntelligenceX"
+  ],
+  "description": "`MarkdownInputNormalizer.Normalize` cleans Markdown text and returns it without reformatting the rest, also while the text is still arriving. The repairs no longer change text inside inline code or fenced blocks, where `SUM(A2:B2)` could become `SUM(A2:B 2)`, and the renderer now applies its zero-width, emoji, numbered choice and collapsed bullet repairs."
+}

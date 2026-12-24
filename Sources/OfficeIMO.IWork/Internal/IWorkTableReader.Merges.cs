@@ -6,7 +6,7 @@ internal static partial class IWorkTableReader {
     private static IReadOnlyList<IWorkTableMergeRange> ReadMergedRanges(IWorkDocument source,
         IWorkWireMessage table, int rowCount, int columnCount, int maximumRanges, int maximumFormulaNodes,
         IWorkArchiveRecord model, IWorkSourceReferenceIssueCollector references,
-        List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
+        IWorkDiagnosticList diagnostics, ref bool supportsEditableReconstruction) {
         IWorkWireMessage? mergeOwner = IWorkObjectIndex.TryGetMessage(table, 47, out bool malformedOwner);
         if (malformedOwner) {
             RecordMergeMessageFailure(model, table, 47, "47", references);
@@ -107,7 +107,7 @@ internal static partial class IWorkTableReader {
                     ? IWorkSourceDeclarationIssueKind.RejectedMessageSet : IWorkSourceDeclarationIssueKind.MalformedMessage);
 
     private static void MarkMergeStorageUnsupported(IWorkArchiveRecord model,
-        List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
+        IWorkDiagnosticList diagnostics, ref bool supportsEditableReconstruction) {
         supportsEditableReconstruction = false;
         if (diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_TABLE_MERGE_UNSUPPORTED"
                 && diagnostic.RecordIdentifier == model.Identifier)) return;

@@ -46,7 +46,7 @@ internal static partial class PdfPageImporter {
         ValidateInsertBeforePageNumber(insertBeforePageNumber, targetPageCount);
 
         PdfLoadOptions? sourceReadOptions = options.SourceReadOptions;
-        byte[] preparedSource = PrepareImportSource(sourcePdf, options, sourceReadOptions);
+        byte[] preparedSource = PrepareImportSource(sourcePdf, options, sourceReadOptions, sourcePageNumbers);
         PdfLoadOptions preparedSourceReadOptions = PdfLoadOptions.WithMinimumInputBytes(sourceReadOptions, preparedSource.LongLength);
         if (TryImportPreservingCatalog(targetPdf, preparedSource, insertBeforePageNumber, sourcePageNumbers, targetReadOptions, preparedSourceReadOptions, out var taggedOutput, cancellationToken))
             return taggedOutput;
@@ -71,7 +71,7 @@ internal static partial class PdfPageImporter {
         Guard.NotNull(sourcePageNumbers, nameof(sourcePageNumbers));
 
         PdfLoadOptions? sourceReadOptions = options.SourceReadOptions;
-        byte[] preparedSource = PrepareImportSource(sourcePdf, options, sourceReadOptions);
+        byte[] preparedSource = PrepareImportSource(sourcePdf, options, sourceReadOptions, sourcePageNumbers);
         PdfLoadOptions preparedSourceReadOptions = PdfLoadOptions.WithMinimumInputBytes(sourceReadOptions, preparedSource.LongLength);
         var target = PdfReadDocument.Open(targetPdf, targetReadOptions, cancellationToken);
         if (TryImportPreservingCatalog(targetPdf, preparedSource, append ? target.Pages.Count + 1 : 1, sourcePageNumbers!, targetReadOptions, preparedSourceReadOptions, out var taggedOutput, cancellationToken))
@@ -146,11 +146,11 @@ internal static partial class PdfPageImporter {
         return PdfMerger.MergeWithPrimarySource(append ? 0 : 1, sources, readOptions, readers, cancellationToken);
     }
 
-    private static byte[] PrepareImportSource(byte[] sourcePdf, PdfPageImportOptions options, PdfLoadOptions? sourceReadOptions) {
+    private static byte[] PrepareImportSource(byte[] sourcePdf, PdfPageImportOptions options, PdfLoadOptions? sourceReadOptions, int[]? sourcePageNumbers) {
         options.CancellationToken.ThrowIfCancellationRequested();
         _ = PdfDocumentSource.FromOwnedBytes(sourcePdf, sourceReadOptions);
         return options.FlattenVisualAnnotations
-            ? PdfAnnotationFlattener.FlattenVisualAnnotations(sourcePdf, new PdfAnnotationFlattenOptions { CancellationToken = options.CancellationToken }, readOptions: sourceReadOptions)
+            ? PdfAnnotationFlattener.FlattenVisualAnnotations(sourcePdf, new PdfAnnotationFlattenOptions { CancellationToken = options.CancellationToken, ReportedPages = sourcePageNumbers }, readOptions: sourceReadOptions, out _, out _, out _, options.UndrawnText)
             : sourcePdf;
     }
 }

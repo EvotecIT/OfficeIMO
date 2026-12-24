@@ -27,6 +27,35 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Saving_to_a_new_memory_stream_sizes_it_to_the_finished_workbook() {
+            // Incompressible text, so the package spans several staging chunks.
+            var random = new Random(7);
+            string[] texts = Enumerable.Range(0, 20_000).Select(_ => {
+                var bytes = new byte[48];
+                random.NextBytes(bytes);
+                return Convert.ToBase64String(bytes);
+            }).ToArray();
+            var table = new DataTable();
+            table.Columns.Add("Text", typeof(string));
+            foreach (string text in texts) table.Rows.Add(text);
+
+            using var output = new MemoryStream();
+            using (var document = ExcelDocument.Create()) {
+                document.AddSheet("Data").InsertDataTable(table);
+                document.Save(output);
+            }
+
+            Assert.Equal(0, output.Position);
+            Assert.True(output.Length > 1024 * 1024);
+            Assert.Equal(output.Length, output.Capacity);
+            output.Position = 0;
+            using var reader = ExcelDocument.OpenReader(output);
+            int row = 0;
+            while (reader.Read()) Assert.Equal(texts[row++], reader.GetString(0));
+            Assert.Equal(texts.Length, row);
+        }
+
+        [Fact]
         public void Create_ToPath_ExplicitPersistenceDoesNotCreateFileUntilSave() {
             string filePath = Path.Combine(_directoryWithFiles, "CreateExplicit.xlsx");
             File.Delete(filePath);

@@ -9,6 +9,7 @@ namespace OfficeIMO.Word {
         // drop the counters, and the next allocation scans again.
         private int? _lastBookmarkId;
         internal WordCommentIdentityState? CommentIdentities { get; set; }
+        internal WordDocumentMerge.DestinationIdentifiers? MergeIdentifiers { get; set; }
 
         /// <summary>Reserves an unused bookmark identifier across the document stories.</summary>
         internal int GetNextBookmarkId() {
@@ -46,9 +47,13 @@ namespace OfficeIMO.Word {
         }
 
         /// <summary>Forgets cached bookmark, comment and drawing identifiers; the next allocation rescans the package.</summary>
-        internal void InvalidateIdentifierState() {
+        /// <param name="afterMerge">Whether a merge brought the content in: its drawings took their identifiers from
+        /// <see cref="WordDrawingIdAllocator"/>, and <see cref="MergeIdentifiers"/> follows the stories by itself.</param>
+        internal void InvalidateIdentifierState(bool afterMerge = false) {
             _lastBookmarkId = null;
             CommentIdentities = null;
+            if (afterMerge) return;
+            MergeIdentifiers = null;
             if (_ownedModel is { } model) WordDrawingIdAllocator.Invalidate(model);
         }
     }

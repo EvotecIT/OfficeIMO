@@ -32,8 +32,7 @@ using OfficeIMO.Pdf;
 PdfDocument source = PdfDocument.Load("statement.pdf");
 
 PdfRedactionPlan plan = source.Redactions.Search(new PdfRedactionSearchOptions {
-    TextSelection = PdfRedactionTextSelection.MatchedGlyphs,
-    ContentScope = PdfRedactionContentScope.TextOnly
+    TextSelection = PdfRedactionTextSelection.MatchedGlyphs
 }.AddLiteral("Contoso Ltd").AddRegex(@"\b\d{3}-\d{2}-\d{4}\b"));
 
 Console.WriteLine($"{plan.Matches.Count} matches, reviewable: {plan.IsReviewable}");
@@ -42,7 +41,9 @@ PdfRedactionApplyResult result = source.Redactions.Apply(plan).ThrowIfUnverified
 source.Save("statement-redacted.pdf");
 ```
 
-`ThrowIfUnverified` throws when the evidence reports residual or inconclusive matches, so an unverified file is never saved by accident. `MatchedGlyphs` removes only the matched characters; the default removes the whole text block that contains a match.
+`ThrowIfUnverified` throws when the evidence reports residual or inconclusive matches, so an unverified file is never saved by accident. `MatchedGlyphs` removes only the matched characters; the default removes the whole text block that contains a match. Images and vector artwork under the match are removed as well; set `ContentScope = PdfRedactionContentScope.TextOnly` to keep artwork that does not show the text, such as a letterhead or watermark.
+
+A search also covers form values, bookmarks, document properties, tags and hidden layers, and it looks inside attached Office documents, ZIP archives and PDF files. A file that still holds the text in an attachment is refused; pass `new PdfRedactionApplyOptions { CleanupScope = PdfRedactionCleanupScope.Attachments }` to remove the attachments.
 
 ### PowerShell
 
@@ -62,6 +63,25 @@ officeimo pdf redact verify contract.pdf --recipe redaction.recipe.json --decisi
 ```
 
 The recipe and decision file formats are described in [PDF workflows in the CLI](/docs/cli/pdf/).
+
+## Redact an area
+
+```csharp
+using OfficeIMO.Pdf;
+
+PdfDocument scan = PdfDocument.Load("signed.pdf");
+var areas = new[] { new PdfRedactionArea(3, 72, 90, 220, 60, "signature") };
+
+PdfRedactionPlan areaPlan = scan.Redactions.Plan(areas);
+foreach (var finding in areaPlan.Findings) Console.WriteLine(finding.Message);
+
+scan.Redactions.Apply(areaPlan).ThrowIfUnverified();
+scan.Save("signed-redacted.pdf");
+```
+
+An area removes everything it covers, including form fields with their values and scanned pixels. The plan warns when the covered text also appears elsewhere, for example in the title or a bookmark. Search for the text to remove those copies.
+
+The gap in a line keeps the width of the removed text. When the possible values are few and known, such as a short list of names, that width can narrow them down.
 
 ## Limit the search
 

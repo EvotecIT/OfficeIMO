@@ -6,7 +6,7 @@ internal static partial class IWorkKeynoteReader {
     private static IWorkKeynoteSlide? ReadSlide(IWorkDocument source, IWorkObjectIndex index, IWorkArchiveRecord slide,
         int position, bool skipped, IWorkProjectionBudget projectionBudget,
         ref int materializedCellCount,
-        List<IWorkDiagnostic> diagnostics,
+        IWorkDiagnosticList diagnostics,
         ref bool supportsEditableReconstruction, IWorkOmittedSourceUnits omittedUnits,
         HashSet<ulong> incompleteTextStorages, HashSet<ulong> incompleteLayoutOwners,
         IWorkSourceReferenceIssueCollector references) {
@@ -166,7 +166,7 @@ internal static partial class IWorkKeynoteReader {
             if (drawable.MessageType is not PlaceholderArchive and not TextShapeArchive) {
                 omittedUnits.Add(new IWorkObjectIdentity(drawable));
                 supportsEditableReconstruction = false;
-                if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED")) {
+                if (!diagnostics.HasCode("IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED")) {
                     diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                         "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED",
                         "A Keynote slide contains an unsupported drawable type; editable reconstruction is incomplete.",
@@ -177,7 +177,7 @@ internal static partial class IWorkKeynoteReader {
             IWorkArchiveRecord? storage = DrawableStorage(index, drawable, references, out bool storageComplete);
             if (!storageComplete || storage == null) {
                 supportsEditableReconstruction = false;
-                if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED")) {
+                if (!diagnostics.HasCode("IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED")) {
                     diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                         "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED",
                         "A Keynote drawable contains malformed or unresolved text storage; editable reconstruction is incomplete.",
@@ -211,7 +211,7 @@ internal static partial class IWorkKeynoteReader {
                 out bool drawableComplete);
             if (!drawableComplete) {
                 supportsEditableReconstruction = false;
-                if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED")) {
+                if (!diagnostics.HasCode("IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED")) {
                     diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                         "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED",
                         "A Keynote drawable contains malformed geometry; editable reconstruction is incomplete.",

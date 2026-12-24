@@ -453,13 +453,11 @@ namespace OfficeIMO.Tests {
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(13, before.TotalFormulas);
-                Assert.Equal(11, before.SupportedFormulas);
+                Assert.Equal(13, before.SupportedFormulas);
                 Assert.Contains("TEXTBEFORE", before.Capabilities.SupportedFunctions);
                 Assert.Contains("TEXTAFTER", before.Capabilities.SupportedFunctions);
-                Assert.Contains(before.Formulas, formula => formula.CellReference == "C12" && !formula.IsSupportedByOfficeIMO);
-                Assert.Contains(before.Formulas, formula => formula.CellReference == "C13" && !formula.IsSupportedByOfficeIMO);
 
-                Assert.Equal(11, document.Calculate());
+                Assert.Equal(13, document.Calculate());
                 ExcelFormulaInspection after = document.InspectFormulas();
                 Assert.Contains(after.Formulas, formula => formula.CellReference == "C1" && formula.CachedValue == "North");
                 Assert.Contains(after.Formulas, formula => formula.CellReference == "C2" && formula.CachedValue == "Q1 - Draft");
@@ -472,6 +470,8 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(after.Formulas, formula => formula.CellReference == "C9" && formula.CachedValue == "Missing");
                 Assert.Contains(after.Formulas, formula => formula.CellReference == "C10" && formula.CachedValue == "Region=West|Status=Open");
                 Assert.Contains(after.Formulas, formula => formula.CellReference == "C11" && formula.CachedValue == "Missing");
+                Assert.Contains(after.Formulas, formula => formula.CellReference == "C12" && formula.CachedValue == "");
+                Assert.Contains(after.Formulas, formula => formula.CellReference == "C13" && formula.CachedValue == "#VALUE!");
                 document.Save();
             }
 
@@ -577,7 +577,7 @@ namespace OfficeIMO.Tests {
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(27, before.TotalFormulas);
-                Assert.Equal(26, before.SupportedFormulas);
+                Assert.Equal(27, before.SupportedFormulas);
                 Assert.Contains("EDATE", before.Capabilities.SupportedFunctions);
                 Assert.Contains("EOMONTH", before.Capabilities.SupportedFunctions);
                 Assert.Contains("NETWORKDAYS", before.Capabilities.SupportedFunctions);
@@ -586,9 +586,8 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("WEEKNUM", before.Capabilities.SupportedFunctions);
                 Assert.Contains("ISOWEEKNUM", before.Capabilities.SupportedFunctions);
                 Assert.Contains("DAYS360", before.Capabilities.SupportedFunctions);
-                Assert.Contains(before.Formulas, formula => formula.CellReference == "D19" && !formula.IsSupportedByOfficeIMO);
 
-                Assert.Equal(26, document.Calculate());
+                Assert.Equal(27, document.Calculate());
                 ExcelFormulaInspection after = document.InspectFormulas();
                 Assert.Contains(after.Formulas, formula => formula.CellReference == "D1" && formula.CachedValue == "2026");
                 Assert.Contains(after.Formulas, formula => formula.CellReference == "D2" && formula.CachedValue == "5");
@@ -608,7 +607,7 @@ namespace OfficeIMO.Tests {
                 Assert.Contains(after.Formulas, formula => formula.CellReference == "D16" && formula.CachedValue == "09:05");
                 Assert.Contains(after.Formulas, formula => formula.CellReference == "D17" && formula.CachedValue == "7");
                 Assert.Contains(after.Formulas, formula => formula.CellReference == "D18" && formula.CachedValue == "2026-05-28");
-                Assert.Contains(after.Formulas, formula => formula.CellReference == "D19" && string.IsNullOrEmpty(formula.CachedValue));
+                Assert.Contains(after.Formulas, formula => formula.CellReference == "D19" && formula.CachedValue == "#VALUE!");
                 AssertCachedNumber(after, "D20", new DateTime(2026, 5, 28).ToOADate());
                 AssertCachedNumber(after, "D21", new TimeSpan(9, 5, 7).TotalDays);
                 Assert.Contains(after.Formulas, formula => formula.CellReference == "D22" && formula.CachedValue == "22");
@@ -734,17 +733,17 @@ namespace OfficeIMO.Tests {
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(11, before.TotalFormulas);
-                Assert.Equal(10, before.SupportedFormulas);
+                Assert.Equal(11, before.SupportedFormulas);
                 Assert.Contains("PMT", before.Capabilities.SupportedFunctions);
                 Assert.Contains("PV", before.Capabilities.SupportedFunctions);
                 Assert.Contains("FV", before.Capabilities.SupportedFunctions);
                 Assert.Contains("NPER", before.Capabilities.SupportedFunctions);
                 Assert.Contains("NPV", before.Capabilities.SupportedFunctions);
                 Assert.Contains(before.Formulas, formula => formula.CellReference == "D10" && formula.IsSupportedByOfficeIMO);
-                Assert.Contains(before.Formulas, formula => formula.CellReference == "D11" && !formula.IsSupportedByOfficeIMO);
 
-                Assert.Equal(10, document.Calculate());
+                Assert.Equal(11, document.Calculate());
                 ExcelFormulaInspection after = document.InspectFormulas();
+                Assert.Contains(after.Formulas, formula => formula.CellReference == "D11" && formula.CachedValue == "#NUM!");
                 AssertCachedNumber(after, "D1", -1342.05405753035d, precision: 8);
                 AssertCachedNumber(after, "D2", 250000d, precision: 8);
                 AssertCachedNumber(after, "D3", 13601.2165681686d, precision: 8);
@@ -941,7 +940,7 @@ namespace OfficeIMO.Tests {
                 AssertCachedNumber(after, "D41", 0d);
                 AssertCachedNumber(after, "D42", 21d);
                 AssertCachedNumber(after, "D43", 6d);
-                AssertCachedNumber(after, "D44", 1.5d);
+                Assert.Contains(after.Formulas, formula => formula.CellReference == "D44" && formula.CachedValue == "#VALUE!");
                 AssertCachedNumber(after, "D45", 3.6d);
                 AssertCachedNumber(after, "D46", 80d);
                 AssertCachedNumber(after, "D47", 754d);
@@ -994,7 +993,7 @@ namespace OfficeIMO.Tests {
 
                 ExcelFormulaInspection before = sheet.InspectFormulas();
                 Assert.Equal(21, before.TotalFormulas);
-                Assert.Equal(19, before.SupportedFormulas);
+                Assert.Equal(20, before.SupportedFormulas);
                 Assert.Contains("ROUND", before.Capabilities.SupportedFunctions);
                 Assert.Contains("ROUNDUP", before.Capabilities.SupportedFunctions);
                 Assert.Contains("ROUNDDOWN", before.Capabilities.SupportedFunctions);
@@ -1005,11 +1004,11 @@ namespace OfficeIMO.Tests {
                 Assert.Contains("MROUND", before.Capabilities.SupportedFunctions);
                 Assert.Contains("CEILING.MATH", before.Capabilities.SupportedFunctions);
                 Assert.Contains("FLOOR.MATH", before.Capabilities.SupportedFunctions);
-                Assert.Contains(before.Formulas, formula => formula.CellReference == "A9" && !formula.IsSupportedByOfficeIMO);
                 Assert.Contains(before.Formulas, formula => formula.CellReference == "A21" && !formula.IsSupportedByOfficeIMO);
 
-                Assert.Equal(19, document.Calculate());
+                Assert.Equal(20, document.Calculate());
                 ExcelFormulaInspection after = document.InspectFormulas();
+                Assert.Contains(after.Formulas, formula => formula.CellReference == "A9" && formula.CachedValue == "#NUM!");
                 Assert.Contains(after.Formulas, formula => formula.CellReference == "A1" && formula.CachedValue == "25");
                 Assert.Contains(after.Formulas, formula => formula.CellReference == "A2" && formula.CachedValue == "-25");
                 Assert.Contains(after.Formulas, formula => formula.CellReference == "A3" && formula.CachedValue == "25");

@@ -3,7 +3,7 @@ using System.Text;
 
 namespace OfficeIMO.Markdown;
 
-internal static partial class MarkdownInputNormalizer {
+public static partial class MarkdownInputNormalizer {
     internal static string NormalizeCollapsedTableHeadingBoundaries(string? markdown) {
         return SplitCollapsedTableHeadingBoundaries(markdown ?? string.Empty);
     }

@@ -156,9 +156,7 @@ namespace OfficeIMO.Word {
             if (relationshipId != null && RemoveRelationship(relationshipId)) _externalRelationshipId = null;
 
             bool RemoveRelationship(string id) {
-                string relationshipNamespace = OfficeIMO.Core.Internal.OpenXml.OfficeXmlNamespaces.KnownUri(WordXml.R)!;
-                if (owner.Root.DescendantElements().Any(node => node.Attributes().Any(
-                    attribute => attribute.NamespaceUri == relationshipNamespace && attribute.Value == id))) return false;
+                if (owner.Root.Tree is { } tree && WordElementIndex.ReferencesRelationship(tree, id)) return false;
                 return owner.RemoveImageRelationship(id);
             }
         }

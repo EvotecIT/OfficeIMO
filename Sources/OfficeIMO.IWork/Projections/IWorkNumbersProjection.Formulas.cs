@@ -4,7 +4,7 @@ namespace OfficeIMO.IWork;
 
 internal static partial class IWorkNumbersReader {
     private static void BindTableFormulas(IWorkDocument source, List<IWorkNumbersSheet> sheets,
-        IWorkProjectionBudget budget, List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
+        IWorkProjectionBudget budget, IWorkDiagnosticList diagnostics, ref bool supportsEditableReconstruction) {
         var labels = new Dictionary<IWorkTable, string?>();
         foreach (IWorkNumbersSheet sheet in sheets) foreach (IWorkTable table in sheet.Tables) {
             source.CancellationToken.ThrowIfCancellationRequested();

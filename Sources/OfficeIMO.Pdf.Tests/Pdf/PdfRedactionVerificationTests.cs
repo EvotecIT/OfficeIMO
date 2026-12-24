@@ -192,7 +192,7 @@ public class PdfRedactionVerificationTests {
     }
 
     [Fact]
-    public void ApplyRejectsResidualVectorPathInsideFormXObject() {
+    public void ApplyRemovesVectorPathInsideFormXObject() {
         byte[] source = BuildNestedFormVectorPathPdf();
         PdfDocument document = PdfDocument.Load(source);
         PdfRedactionPlan plan = document.Redactions.Plan([
@@ -208,13 +208,9 @@ public class PdfRedactionVerificationTests {
                 RequireCompleteStreamInspection = true
             });
 
-        Assert.False(result.IsVerified);
-        Assert.Contains(result.Evidence.ResidualMatches, match =>
-            match.Kind == PdfRedactionMatchKind.VectorPath &&
-            match.Area == plannedPath.Area);
-        Assert.Contains(result.Evidence.Verification.Issues, static issue =>
-            issue.Feature == "RedactionPlanResidual" &&
-            issue.Marker.StartsWith("VectorPath@page:1", StringComparison.Ordinal));
+        Assert.True(result.IsVerified, result.Evidence.Summary);
+        Assert.DoesNotContain(result.Evidence.ResidualMatches, match => match.Area == plannedPath.Area);
+        Assert.DoesNotContain("0 0 40 40 re", PdfEncoding.Latin1GetString(result.Pdf), StringComparison.Ordinal);
     }
 
     [Fact]

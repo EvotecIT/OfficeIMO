@@ -1,7 +1,9 @@
 namespace OfficeIMO.Email;
 
 internal sealed class MimeParserState {
-    private readonly HashSet<(int Offset, int Count)> _lookaheadEntities = new();
+    // Every related container looks ahead into its root, so nested containers would otherwise classify the innermost entity
+    // once per level. The source array tells the entities of separately decoded messages apart.
+    private readonly Dictionary<(byte[] Data, int Offset, int Count), MimeParser.PreferredBodyKind> _lookaheadEntities = new();
     internal MimeParserState(EmailLoadOptions options, IList<EmailDiagnostic> diagnostics,
         CancellationToken cancellationToken, EmailProcessingBudget? budget = null) {
         Options = options;
@@ -17,6 +19,9 @@ internal sealed class MimeParserState {
     internal CancellationToken CancellationToken { get; }
 
     internal EmailProcessingBudget Budget { get; }
+
+    /// <summary>The MIME and message levels around the message being parsed.</summary>
+    internal int EnclosingLevels { get; set; }
 
     internal int PartCount { get; private set; }
 
@@ -35,14 +40,21 @@ internal sealed class MimeParserState {
         Budget.EnsurePendingParts(pendingPartCount);
     }
 
-    internal void CountLookaheadEntity(int bodyOffset, int bodyCount) {
+    /// <summary>Counts an entity that is looked at ahead of its turn, or returns true with the kind found the first time.</summary>
+    internal bool TryGetLookahead(byte[] data, int bodyOffset, int bodyCount, out MimeParser.PreferredBodyKind kind) {
         ThrowIfCancellationRequested();
-        if (!_lookaheadEntities.Add((bodyOffset, bodyCount))) return;
-        if (_lookaheadEntities.Count > Options.MaxPartCount) {
+        if (_lookaheadEntities.TryGetValue((data, bodyOffset, bodyCount), out kind)) return true;
+        if (_lookaheadEntities.Count >= Options.MaxPartCount) {
             throw EmailLimit.Exceeded(nameof(EmailLoadOptions.MaxPartCount),
-                _lookaheadEntities.Count, Options.MaxPartCount);
+                _lookaheadEntities.Count + 1, Options.MaxPartCount);
         }
+        // Reserved now, so the entities inside it count on top of it.
+        _lookaheadEntities.Add((data, bodyOffset, bodyCount), MimeParser.PreferredBodyKind.None);
+        return false;
     }
+
+    internal void SetLookahead(byte[] data, int bodyOffset, int bodyCount, MimeParser.PreferredBodyKind kind) =>
+        _lookaheadEntities[(data, bodyOffset, bodyCount)] = kind;
 
     internal void CountAttachment() {
         ThrowIfCancellationRequested();

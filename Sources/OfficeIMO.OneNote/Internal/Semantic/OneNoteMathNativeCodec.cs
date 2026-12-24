@@ -289,7 +289,10 @@ internal static class OneNoteMathNativeCodec {
                 case 15: return Matrix(OfficeMathKind.EquationArray, descriptor, children);
                 case 16: return OfficeMath.Fraction(Child(0), Child(1));
                 case 26: return OfficeMath.SlashedFraction(Child(0), Child(1));
-                case 17: return OfficeMath.Function(Child(0).ToPlainText(), Child(1));
+                case 17: {
+                    string functionName = Child(0).ToPlainText();
+                    return string.IsNullOrWhiteSpace(functionName) ? Child(1) : OfficeMath.Function(functionName, Child(1));
+                }
                 case 18: return OfficeMath.LeftSubSuperscript(Child(0), Child(1), Child(2));
                 case 30: return OfficeMath.SubSuperscript(Child(0), Child(1), Child(2));
                 case 19: return OfficeMath.LowerLimit(Child(0), Child(1));

@@ -2,7 +2,7 @@ namespace OfficeIMO.IWork.Internal;
 
 internal static partial class IWorkTableReader {
     internal static void AssessFormulas(IReadOnlyList<IWorkTableCell> cells, string name, IWorkArchiveRecord model,
-        List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction,
+        IWorkDiagnosticList diagnostics, ref bool supportsEditableReconstruction,
         bool requireEditableExpressions = false) {
         int incompleteCachedFormulaCount = cells.Count(cell => cell.Kind == IWorkCellKind.Formula
             && !cell.FormulaIsComplete && cell.Value != null);

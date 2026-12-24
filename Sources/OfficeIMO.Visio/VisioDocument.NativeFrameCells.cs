@@ -72,9 +72,9 @@ public partial class VisioDocument {
     private static void UpdateConnectionCell(XElement row, string name, double value, bool edited) {
         XName cellName = row.Name.Namespace + "Cell";
         XElement? cell = row.Elements(cellName).LastOrDefault(_ => (string?)_.Attribute("N") == name);
-        // The loader reads a missing cell as zero. It stays missing, so the master's value applies, unless the caller set it.
-        double loaded = cell == null ? 0 : ParseDouble((string?)cell.Attribute("V"));
-        if (IsSameCellValue(loaded, value) && !(edited && cell == null)) {
+        // A missing cell stays missing, so the master's value applies, unless the caller set it. The master's formula
+        // also follows a resized shape.
+        if (cell == null ? !edited : IsSameCellValue(ParseDouble((string?)cell.Attribute("V")), value)) {
             return;
         }
 
