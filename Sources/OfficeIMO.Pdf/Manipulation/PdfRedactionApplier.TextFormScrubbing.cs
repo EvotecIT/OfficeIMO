@@ -62,7 +62,7 @@ internal static partial class PdfRedactionApplier {
                     resources,
                     reference,
                     formStream,
-                    !SameReference(reference, sourceReference),
+                    !SameReference(reference, sourceReference) || SharesFormResources(objects, formStream, CountIndirectReferenceUsage(objects)),
                     invocation.Transform,
                     textTargets,
                     effectiveFontDecoders,

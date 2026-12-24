@@ -5,19 +5,6 @@ namespace OfficeIMO.Tests;
 
 public sealed class MarkdownTranscriptPreparationTests {
     [Fact]
-    public void PrepareIntelligenceXTranscriptBody_ComposesNormalizationAndOrderedListRepair() {
-        const string markdown = """
-            1) First check
-            2) Second check
-            """;
-
-        var prepared = MarkdownTranscriptPreparation.PrepareIntelligenceXTranscriptBody(markdown)
-            .Replace("\r\n", "\n");
-
-        Assert.Contains("1. First check\n\n2. Second check", prepared, StringComparison.Ordinal);
-    }
-
-    [Fact]
     public void CreateIntelligenceXTranscriptReaderOptions_Composes_Transcript_Normalization_And_Optional_Document_Transforms() {
         var preserved = MarkdownTranscriptPreparation.CreateIntelligenceXTranscriptReaderOptions(
             preservesGroupedDefinitionLikeParagraphs: true);
@@ -100,27 +87,7 @@ public sealed class MarkdownTranscriptPreparationTests {
     }
 
     [Fact]
-    public void PrepareIntelligenceXTranscriptForExport_CollapsesDuplicateBlankLines() {
-        const string markdown = """
-            # Transcript
-
-
-            Status: healthy
-
-
-
-            ### Result
-            """;
-
-        var prepared = MarkdownTranscriptPreparation.PrepareIntelligenceXTranscriptForExport(markdown)
-            .Replace("\r\n", "\n");
-
-        Assert.DoesNotContain("\n\n\n", prepared, StringComparison.Ordinal);
-        Assert.Contains("# Transcript\n\nStatus: healthy\n\n### Result", prepared, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void PrepareIntelligenceXTranscriptForExport_PromotesLegacyToolHeadings_And_UpgradesLegacyVisualPayloads() {
+    public void TranscriptExport_PromotesLegacyToolHeadings_And_UpgradesLegacyVisualPayloads() {
         const string markdown = """
             ix:cached-tool-evidence:v1
 
@@ -135,7 +102,7 @@ public sealed class MarkdownTranscriptPreparationTests {
             ```
             """;
 
-        var prepared = MarkdownTranscriptPreparation.PrepareIntelligenceXTranscriptForExport(markdown)
+        var prepared = MarkdownTranscriptExport.ToMarkdown(markdown)
             .Replace("\r\n", "\n");
 
         Assert.DoesNotContain("cached-tool-evidence", prepared, StringComparison.OrdinalIgnoreCase);
@@ -147,7 +114,7 @@ public sealed class MarkdownTranscriptPreparationTests {
     }
 
     [Fact]
-    public void PrepareIntelligenceXTranscriptForExport_Can_Emit_Generic_Semantic_Visual_Fence_Languages() {
+    public void TranscriptExport_Can_Emit_Generic_Semantic_Visual_Fence_Languages() {
         const string markdown = """
             ix:cached-tool-evidence:v1
 
@@ -164,7 +131,7 @@ public sealed class MarkdownTranscriptPreparationTests {
             ```
             """;
 
-        var prepared = MarkdownTranscriptPreparation.PrepareIntelligenceXTranscriptForExport(
+        var prepared = MarkdownTranscriptExport.ToMarkdown(
                 markdown,
                 MarkdownVisualFenceLanguageMode.GenericSemanticFence)
             .Replace("\r\n", "\n");
@@ -179,13 +146,13 @@ public sealed class MarkdownTranscriptPreparationTests {
     }
 
     [Fact]
-    public void PrepareIntelligenceXTranscriptDocument_Can_Parse_Transcript_Artifacts_Via_Shared_Reader_Contract() {
+    public void TranscriptDocument_Can_Parse_Transcript_Artifacts_Via_Shared_Reader_Contract() {
         const string markdown = """
             1) First check
             2) Second check
             """;
 
-        var document = MarkdownTranscriptPreparation.PrepareIntelligenceXTranscriptDocument(markdown);
+        var document = ParseTranscript(markdown);
         var list = Assert.IsType<OrderedListBlock>(Assert.Single(document.Blocks));
 
         Assert.Equal(2, list.Items.Count);
@@ -194,14 +161,14 @@ public sealed class MarkdownTranscriptPreparationTests {
     }
 
     [Fact]
-    public void PrepareIntelligenceXTranscriptDocument_Can_Upgrade_Legacy_Visual_Json_Via_Shared_Reader_Contract() {
+    public void TranscriptDocument_Can_Upgrade_Legacy_Visual_Json_Via_Shared_Reader_Contract() {
         const string markdown = """
             ```json
             {"type":"bar","data":{"labels":["A"],"datasets":[{"label":"Count","data":[1]}]}}
             ```
             """;
 
-        var document = MarkdownTranscriptPreparation.PrepareIntelligenceXTranscriptDocument(
+        var document = ParseTranscript(
             markdown,
             visualFenceLanguageMode: MarkdownVisualFenceLanguageMode.IntelligenceXAliasFence);
         var block = Assert.IsType<SemanticFencedBlock>(Assert.Single(document.Blocks));
@@ -211,32 +178,16 @@ public sealed class MarkdownTranscriptPreparationTests {
     }
 
     [Fact]
-    public void PrepareIntelligenceXTranscriptForDocx_OptionallySeparatesGroupedDefinitionLikeParagraphs() {
+    public void TranscriptDocument_Optionally_Flattens_Grouped_Definitions_Via_Ast() {
         const string markdown = """
             Status: healthy
             Impact: none
             """;
 
-        var preserved = MarkdownTranscriptPreparation.PrepareIntelligenceXTranscriptForDocx(markdown, preservesGroupedDefinitionLikeParagraphs: true)
-            .Replace("\r\n", "\n");
-        var repaired = MarkdownTranscriptPreparation.PrepareIntelligenceXTranscriptForDocx(markdown, preservesGroupedDefinitionLikeParagraphs: false)
-            .Replace("\r\n", "\n");
-
-        Assert.Contains("Status: healthy\nImpact: none", preserved, StringComparison.Ordinal);
-        Assert.Contains("Status: healthy\n\nImpact: none", repaired, StringComparison.Ordinal);
-    }
-
-    [Fact]
-    public void PrepareIntelligenceXTranscriptDocumentForDocx_Optionally_Flattens_Grouped_Definitions_Via_Ast() {
-        const string markdown = """
-            Status: healthy
-            Impact: none
-            """;
-
-        var preserved = MarkdownTranscriptPreparation.PrepareIntelligenceXTranscriptDocumentForDocx(
+        var preserved = ParseTranscript(
             markdown,
             preservesGroupedDefinitionLikeParagraphs: true);
-        var repaired = MarkdownTranscriptPreparation.PrepareIntelligenceXTranscriptDocumentForDocx(
+        var repaired = ParseTranscript(
             markdown,
             preservesGroupedDefinitionLikeParagraphs: false);
 
@@ -247,7 +198,7 @@ public sealed class MarkdownTranscriptPreparationTests {
     }
 
     [Fact]
-    public void PrepareIntelligenceXTranscriptDocumentForDocx_Can_Compose_Definition_Compatibility_And_Visual_Upgrade() {
+    public void TranscriptDocument_Can_Compose_Definition_Compatibility_And_Visual_Upgrade() {
         const string markdown = """
             Status: healthy
             Impact: none
@@ -257,7 +208,7 @@ public sealed class MarkdownTranscriptPreparationTests {
             ```
             """;
 
-        var document = MarkdownTranscriptPreparation.PrepareIntelligenceXTranscriptDocumentForDocx(
+        var document = ParseTranscript(
             markdown,
             preservesGroupedDefinitionLikeParagraphs: false,
             visualFenceLanguageMode: MarkdownVisualFenceLanguageMode.IntelligenceXAliasFence);
@@ -271,6 +222,14 @@ public sealed class MarkdownTranscriptPreparationTests {
                 Assert.Equal("ix-chart", visual.Language);
             });
     }
+
+    private static MarkdownDocument ParseTranscript(
+        string markdown,
+        bool preservesGroupedDefinitionLikeParagraphs = true,
+        MarkdownVisualFenceLanguageMode? visualFenceLanguageMode = null) =>
+        MarkdownDocument.Parse(markdown, MarkdownTranscriptPreparation.CreateIntelligenceXTranscriptReaderOptions(
+            preservesGroupedDefinitionLikeParagraphs: preservesGroupedDefinitionLikeParagraphs,
+            visualFenceLanguageMode: visualFenceLanguageMode));
 
     private static void AssertInputNormalizationMatches(
         MarkdownInputNormalizationOptions expected,

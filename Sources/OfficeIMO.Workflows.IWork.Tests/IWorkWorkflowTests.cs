@@ -8,6 +8,24 @@ namespace OfficeIMO.Workflows.IWork.Tests;
 
 public sealed partial class IWorkWorkflowTests {
     [Theory]
+    [InlineData(null, "20,75")]
+    [InlineData("", "20.75")]
+    public async Task Pages_tables_use_the_shared_culture_unless_the_route_settings_name_one(string? routeCulture, string expected) {
+        using var files = new Files("pages", "docx");
+        File.Copy(Path.Combine(AppContext.BaseDirectory, "Corpus", "pages-created-tables-edited-v15.4.pages"), files.Input, overwrite: true);
+        OfficeWorkflowRequest request = files.Request("pages-docx");
+        request.ConversionOptions = new OfficeConversionOptions { Culture = System.Globalization.CultureInfo.GetCultureInfo("de-DE") };
+        if (routeCulture != null) request.RouteOptions = new IWorkWorkflowOptions {
+            ConversionOptions = new IWorkConversionOptions { Culture = System.Globalization.CultureInfo.GetCultureInfo(routeCulture) }
+        };
+        OfficeWorkflowResult result = await IWorkWorkflow.CreateRunner().RunAsync(request);
+        Assert.True(result.Succeeded, result.Summary);
+        using var document = OfficeIMO.Word.WordDocument.Load(files.Output);
+        Assert.Contains(document.Tables.SelectMany(table => table.Rows).SelectMany(row => row.Cells)
+            .SelectMany(cell => cell.Paragraphs), paragraph => paragraph.Text == expected);
+    }
+
+    [Theory]
     [InlineData("pages", "docx")]
     [InlineData("numbers", "xlsx")]
     [InlineData("key", "pptx")]

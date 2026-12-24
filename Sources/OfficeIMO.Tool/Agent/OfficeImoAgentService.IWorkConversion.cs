@@ -8,7 +8,7 @@ namespace OfficeIMO.Tool.Agent;
 internal sealed partial class OfficeImoAgentService {
     private async Task<AgentConvertResult> ConvertIWorkAsync(string path, string outputPath, string format,
         bool overwrite, AgentIWorkOptions? options, long maxInputBytes, long maxOutputBytes,
-        CancellationToken token) {
+        System.Globalization.CultureInfo? culture, CancellationToken token) {
         string input = _pathPolicy.ResolveInput(path);
         bool directoryPackage = Directory.Exists(input);
         DateTime sourceWriteTime = directoryPackage ? Directory.GetLastWriteTimeUtc(input) : File.GetLastWriteTimeUtc(input);
@@ -24,6 +24,8 @@ internal sealed partial class OfficeImoAgentService {
             && item.TargetExtension == target && item.Engine.Contains("IWork", StringComparison.Ordinal))?.Id
             ?? throw new AgentUsageException("Choose a Pages-to-DOCX, Numbers-to-XLSX, Keynote-to-PPTX, or iWork-to-PDF conversion.");
         var settings = new IWorkWorkflowOptions { ConversionOptions = (options ?? new AgentIWorkOptions()).ToConversionOptions() };
+        if (culture != null && route == "numbers-xlsx") throw new AgentUsageException("A culture does not apply to Numbers-to-XLSX conversion, which keeps typed values.");
+        settings.ConversionOptions.Culture = culture;
         long maxPackageBytes = Math.Min(maxInputBytes, settings.ReadOptions.MaxInputBytes);
         var request = new OfficeWorkflowRequest {
             InputPath = input, OutputPath = destination, Operation = OfficeWorkflowOperation.Convert,

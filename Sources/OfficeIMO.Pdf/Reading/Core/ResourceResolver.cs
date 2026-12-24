@@ -582,8 +582,8 @@ internal static partial class ResourceResolver {
 
     /// <summary>
     /// The embedded TrueType or OpenType program, decoded when first read, or null when the font has none to decode.
-    /// Text spans keep their font after the document is released, so the source keeps its own copy of the encoded
-    /// program and decodes it without the document's objects. A program whose filters are named through indirect
+    /// Text spans keep their font after the document is released, so the source decodes without the document's objects
+    /// and is detached from its bytes before a font is handed out. A program whose filters are named through indirect
     /// objects is decoded now instead, while the document is certainly in use.
     /// </summary>
     private static PdfEmbeddedTrueTypeProgramSource? CreateEmbeddedTrueTypeProgramSource(PdfDictionary font,
@@ -596,10 +596,7 @@ internal static partial class ResourceResolver {
             PdfEmbeddedTrueTypeProgramSource.DecodedProgram decoded = DecodeEmbeddedTrueTypeProgram(program, objects, subtype, programFontSubtype);
             return new PdfEmbeddedTrueTypeProgramSource(decoded);
         }
-        var encoded = new byte[program.DataLength];
-        program.CopyDataTo(encoded, 0);
-        var detached = new PdfStream(program.Dictionary, encoded, program.DecodingFailed, program.DecodingError);
-        return new PdfEmbeddedTrueTypeProgramSource(() => DecodeEmbeddedTrueTypeProgram(detached, null, subtype, programFontSubtype), encoded.Length);
+        return new PdfEmbeddedTrueTypeProgramSource(program, encoded => DecodeEmbeddedTrueTypeProgram(encoded, null, subtype, programFontSubtype));
     }
 
     private static bool NamesIndirectObject(PdfObject? value) => value switch {

@@ -1,6 +1,20 @@
 namespace OfficeIMO.OneNote;
 
 internal static partial class OneNoteSemanticMapper {
+    // Content objects form a tree, so each one belongs in one place on the page. Following every repeated
+    // reference would copy shared branches at each level and grow exponentially with the nesting depth.
+    private sealed class PlacedObjects {
+        private readonly HashSet<OneNoteExtendedGuid> _ids = new HashSet<OneNoteExtendedGuid>();
+
+        internal bool HasRepeats { get; private set; }
+
+        internal bool TryPlace(OneNoteExtendedGuid id) {
+            if (_ids.Add(id)) return true;
+            HasRepeats = true;
+            return false;
+        }
+    }
+
     private sealed class PageMappingState {
         private readonly OneNoteLoadOptions _options;
         private readonly HashSet<(string SpaceKey, bool IsHistoryContainer)> _visited = new();
@@ -40,6 +54,10 @@ internal static partial class OneNoteSemanticMapper {
         }
 
         internal void Exit(string key) => _active.Remove(key);
+
+        internal bool HasRepeatedContent { get; private set; }
+
+        internal void MarkRepeatedContent() => HasRepeatedContent = true;
 
         internal void MarkUnavailable() => HasUnavailableContent = true;
     }

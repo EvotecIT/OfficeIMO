@@ -3,7 +3,7 @@
   "tool": {
     "command": "officeimo",
     "package": "OfficeIMO.Tool",
-    "version": "4.0.0"
+    "version": "4.0.1"
   },
   "groups": [
     {
@@ -154,9 +154,9 @@
       "aliases": [],
       "shortcutFor": null,
       "usage": [
-        "officeimo convert <input> [output] [--output <file>] [--force] [--max-input-bytes <bytes>] [--max-output-bytes <bytes>] [--max-characters-in-part <characters>] [--text-encoding <name>] [--tab-size 1..32] [--allow-legacy-loss] [--diagram-layers screen|print] [--diagram-max-pages <count>] [--require-no-loss] [--text-only] [--project-format mpp14|mpp12|mpp9|mpp8] [--project-currency CODE] [--epub-layout auto|reflowable|fixed-layout] [--ocr] [--ocr-language <language>] [--ocr-pages <ranges>] [--ocr-provider-assembly <file>] [--epub-profile standard|kobo|send-to-kindle|eink-compact|eink-large] [--epub-grayscale]",
-        "officeimo convert <data-input> <data-output> [--select <path>] [--columns <path,...>] [--root-name <name>] [--sheet <name>] [--range <A1:B2>] [--require-no-loss] [--force]",
-        "officeimo convert <input.pages|input.numbers|input.key> [output.docx|output.xlsx|output.pptx|output.pdf] [--iwork-mode auto|editable|visual] [--allow-partial] [--allow-incomplete-preview] [--normalize-worksheet-names] [--keynote-pdf-layout notes|slides] [--max-input-bytes <bytes>] [--max-output-bytes <bytes>] [--force]",
+        "officeimo convert <input> [output] [--output <file>] [--force] [--max-input-bytes <bytes>] [--max-output-bytes <bytes>] [--max-characters-in-part <characters>] [--text-encoding <name>] [--tab-size 1..32] [--allow-legacy-loss] [--diagram-layers screen|print] [--diagram-max-pages <count>] [--require-no-loss] [--text-only] [--project-format mpp14|mpp12|mpp9|mpp8] [--project-currency CODE] [--culture <name>] [--epub-layout auto|reflowable|fixed-layout] [--ocr] [--ocr-language <language>] [--ocr-pages <ranges>] [--ocr-provider-assembly <file>] [--epub-profile standard|kobo|send-to-kindle|eink-compact|eink-large] [--epub-grayscale]",
+        "officeimo convert <data-input> <data-output> [--select <path>] [--columns <path,...>] [--root-name <name>] [--sheet <name>] [--range <A1:B2>] [--culture <name>] [--require-no-loss] [--force]",
+        "officeimo convert <input.pages|input.numbers|input.key> [output.docx|output.xlsx|output.pptx|output.pdf] [--iwork-mode auto|editable|visual] [--allow-partial] [--allow-incomplete-preview] [--normalize-worksheet-names] [--keynote-pdf-layout notes|slides] [--culture <name>] [--max-input-bytes <bytes>] [--max-output-bytes <bytes>] [--force]",
         "officeimo convert <input> <output.md|output.markdown|output.json> [--assets <directory>] [--max-input-bytes <bytes>] [--force]"
       ],
       "subcommands": [],
@@ -337,6 +337,7 @@
         "mp1",
         "mp2",
         "mp3",
+        "mpkg",
         "mpp",
         "mpt",
         "mpx",
@@ -363,6 +364,7 @@
         "pdb",
         "pdf",
         "php",
+        "pkg",
         "pl",
         "pm",
         "png",
@@ -394,6 +396,7 @@
         "rar",
         "rb",
         "rmd",
+        "rpm",
         "rs",
         "rtf",
         "sam",
@@ -448,6 +451,7 @@
         "wb3",
         "webarticles",
         "webp",
+        "wim",
         "wk1",
         "wk2",
         "wk3",
@@ -468,7 +472,9 @@
         "ws5",
         "ws6",
         "ws7",
+        "xar",
         "xhtml",
+        "xip",
         "xla",
         "xlam",
         "xlm",
@@ -2137,6 +2143,7 @@
         "mp1",
         "mp2",
         "mp3",
+        "mpkg",
         "mpp",
         "mpt",
         "mpx",
@@ -2161,6 +2168,7 @@
         "pdb",
         "pdf",
         "php",
+        "pkg",
         "pl",
         "pm",
         "png",
@@ -2190,6 +2198,7 @@
         "r",
         "rar",
         "rb",
+        "rpm",
         "rs",
         "rtf",
         "sam",
@@ -2242,6 +2251,7 @@
         "wb2",
         "wb3",
         "webp",
+        "wim",
         "wk1",
         "wk2",
         "wk3",
@@ -2262,7 +2272,9 @@
         "ws5",
         "ws6",
         "ws7",
+        "xar",
         "xhtml",
+        "xip",
         "xla",
         "xlam",
         "xlm",
@@ -2435,6 +2447,7 @@
         "mp1",
         "mp2",
         "mp3",
+        "mpkg",
         "mpp",
         "mpt",
         "mpx",
@@ -2459,6 +2472,7 @@
         "pdb",
         "pdf",
         "php",
+        "pkg",
         "pl",
         "pm",
         "png",
@@ -2488,6 +2502,7 @@
         "r",
         "rar",
         "rb",
+        "rpm",
         "rs",
         "rtf",
         "sam",
@@ -2540,6 +2555,7 @@
         "wb2",
         "wb3",
         "webp",
+        "wim",
         "wk1",
         "wk2",
         "wk3",
@@ -2560,7 +2576,9 @@
         "ws5",
         "ws6",
         "ws7",
+        "xar",
         "xhtml",
+        "xip",
         "xla",
         "xlam",
         "xlm",
@@ -3153,6 +3171,7 @@
         "mp1",
         "mp2",
         "mp3",
+        "mpkg",
         "mpp",
         "mpt",
         "mpx",
@@ -3177,6 +3196,7 @@
         "pdb",
         "pdf",
         "php",
+        "pkg",
         "pl",
         "pm",
         "png",
@@ -3206,6 +3226,7 @@
         "r",
         "rar",
         "rb",
+        "rpm",
         "rs",
         "rtf",
         "sam",
@@ -3258,6 +3279,7 @@
         "wb2",
         "wb3",
         "webp",
+        "wim",
         "wk1",
         "wk2",
         "wk3",
@@ -3278,7 +3300,9 @@
         "ws5",
         "ws6",
         "ws7",
+        "xar",
         "xhtml",
+        "xip",
         "xla",
         "xlam",
         "xlm",
@@ -4344,7 +4368,7 @@
           ],
           "summary": "Convert many files with per-file results, retries and optional checkpoints.",
           "usage": [
-            "officeimo workflow batch [<source>...] --output-directory <folder> [--input-directory <folder>] [--target pdf|docx|xlsx|pptx|html|json|jsonl|yaml|toml|xml|csv|tsv] [--checkpoint <folder>] [--route <id>] [--source-extension <extension>] [--no-recursive] [--concurrency 1..32] [--conflict fail|rename|replace] [--retry-failed] [--text-encoding <name>] [--tab-size 1..32] [--allow-legacy-loss] [--pages <selection>] [--profile faithful|lightweight|printready|textonly] [--max-files <count>] [--max-input-bytes <bytes>] [--max-output-bytes <bytes>] [--max-xml-characters-in-part <characters>] [--diagram-layers screen|print] [--diagram-max-pages <count>] [--require-no-loss] [--source-password-env <name>] [--pdf-password-env <name>] [--allow-empty] [--verbose] [--format json|ndjson] [--save-job <new-job.json>]"
+            "officeimo workflow batch [<source>...] --output-directory <folder> [--input-directory <folder>] [--target pdf|docx|xlsx|pptx|html|json|jsonl|yaml|toml|xml|csv|tsv] [--checkpoint <folder>] [--route <id>] [--source-extension <extension>] [--no-recursive] [--concurrency 1..32] [--conflict fail|rename|replace] [--retry-failed] [--text-encoding <name>] [--tab-size 1..32] [--allow-legacy-loss] [--pages <selection>] [--culture <name>] [--profile faithful|lightweight|printready|textonly] [--max-files <count>] [--max-input-bytes <bytes>] [--max-output-bytes <bytes>] [--max-xml-characters-in-part <characters>] [--diagram-layers screen|print] [--diagram-max-pages <count>] [--require-no-loss] [--source-password-env <name>] [--pdf-password-env <name>] [--allow-empty] [--verbose] [--format json|ndjson] [--save-job <new-job.json>]"
           ],
           "options": [
             {
@@ -4402,6 +4426,10 @@
             {
               "name": "--pages",
               "value": "<selection>"
+            },
+            {
+              "name": "--culture",
+              "value": "<name>"
             },
             {
               "name": "--profile",
@@ -5190,14 +5218,46 @@
           ]
         },
         {
-          "name": "optimize|sanitize",
+          "name": "optimize",
           "names": [
-            "optimize",
+            "optimize"
+          ],
+          "summary": "Write a smaller copy, optionally with an image quality or a target size, or estimate its size.",
+          "usage": [
+            "officeimo pdf optimize <input.pdf> --output <copy.pdf> [--image-quality original|high|medium|low] [--target-size <bytes|100KB|1MB>] [--force]",
+            "officeimo pdf optimize <input.pdf> --estimate [--image-quality original|high|medium|low] [--target-size <bytes|100KB|1MB>]"
+          ],
+          "options": [
+            {
+              "name": "--output",
+              "value": "<copy.pdf>"
+            },
+            {
+              "name": "--image-quality",
+              "value": "original|high|medium|low"
+            },
+            {
+              "name": "--target-size",
+              "value": "<bytes|100KB|1MB>"
+            },
+            {
+              "name": "--force",
+              "value": null
+            },
+            {
+              "name": "--estimate",
+              "value": null
+            }
+          ]
+        },
+        {
+          "name": "sanitize",
+          "names": [
             "sanitize"
           ],
-          "summary": "Write a smaller copy, or a copy without active content.",
+          "summary": "Write a copy without active content.",
           "usage": [
-            "officeimo pdf optimize|sanitize <input.pdf> --output <copy.pdf> [--force]"
+            "officeimo pdf sanitize <input.pdf> --output <copy.pdf> [--force]"
           ],
           "options": [
             {
@@ -6794,6 +6854,7 @@
         "mp1",
         "mp2",
         "mp3",
+        "mpkg",
         "mpp",
         "mpt",
         "mpx",
@@ -6818,6 +6879,7 @@
         "pdb",
         "pdf",
         "php",
+        "pkg",
         "pl",
         "pm",
         "png",
@@ -6847,6 +6909,7 @@
         "r",
         "rar",
         "rb",
+        "rpm",
         "rs",
         "rtf",
         "sam",
@@ -6899,6 +6962,7 @@
         "wb2",
         "wb3",
         "webp",
+        "wim",
         "wk1",
         "wk2",
         "wk3",
@@ -6919,7 +6983,9 @@
         "ws5",
         "ws6",
         "ws7",
+        "xar",
         "xhtml",
+        "xip",
         "xla",
         "xlam",
         "xlm",

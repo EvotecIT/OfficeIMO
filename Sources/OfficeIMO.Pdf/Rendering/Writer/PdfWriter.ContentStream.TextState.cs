@@ -24,6 +24,10 @@ internal sealed partial class ContentStreamBuilder {
         internal int _showStart = -1, _showEnd = -1, _showElements, _lastNumberStart;
         internal bool _showArray, _showEndsWithNumber;
         internal double _showFontSize, _lastNumber;
+        // Text painted on a placement grid (see PdfWriter.ContentStream.TextPlacement.cs): how far the pen is from
+        // the tracked layout position, the last glyph's grid position and the font size in force.
+        internal double _penOffset, _gridPosition, _paintedFontSize;
+        internal bool _onGrid;
         internal bool _lastNumberPrecise;
         // Made on first use: most builders write an operator or two and never encode glyph codes.
         internal int[] _codeBuffer = Array.Empty<int>();
@@ -47,6 +51,7 @@ internal sealed partial class ContentStreamBuilder {
             _showStart = -1; _showEnd = -1; _showElements = 0; _lastNumberStart = 0;
             _showArray = false; _showEndsWithNumber = false;
             _showFontSize = 0; _lastNumber = 0;
+            _penOffset = 0; _gridPosition = 0; _paintedFontSize = 0; _onGrid = false;
             _lastNumberPrecise = false;
             _syntheticBold = false; _syntheticWeightScope = false;
             _textObjectStart = 0;

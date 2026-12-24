@@ -241,6 +241,11 @@ public static partial class MarkdownRenderer {
     private static MarkdownInputNormalizationOptions CreateEffectiveInputNormalization(MarkdownRendererOptions options) {
         var source = options.ReaderOptions?.InputNormalization;
         return new MarkdownInputNormalizationOptions {
+            SeparateOrderedListItems = source?.SeparateOrderedListItems == true,
+            NormalizeZeroWidthSpacingArtifacts = (source?.NormalizeZeroWidthSpacingArtifacts == true) || options.NormalizeZeroWidthSpacingArtifacts,
+            NormalizeEmojiWordJoins = (source?.NormalizeEmojiWordJoins == true) || options.NormalizeEmojiWordJoins,
+            NormalizeCompactNumberedChoiceBoundaries = (source?.NormalizeCompactNumberedChoiceBoundaries == true) || options.NormalizeCompactNumberedChoiceBoundaries,
+            NormalizeSentenceCollapsedBullets = (source?.NormalizeSentenceCollapsedBullets == true) || options.NormalizeSentenceCollapsedBullets,
             NormalizeSoftWrappedStrongSpans = (source?.NormalizeSoftWrappedStrongSpans == true) || options.NormalizeSoftWrappedStrongSpans,
             NormalizeInlineCodeSpanLineBreaks = (source?.NormalizeInlineCodeSpanLineBreaks == true) || options.NormalizeInlineCodeSpanLineBreaks,
             NormalizeEscapedInlineCodeSpans = (source?.NormalizeEscapedInlineCodeSpans == true) || options.NormalizeEscapedInlineCodeSpans,
@@ -393,8 +398,10 @@ public static partial class MarkdownRenderer {
         bool normalizeNestedStrongDelimiters = source?.NormalizeNestedStrongDelimiters ?? false;
         bool normalizeDanglingTrailingStrongListClosers = source?.NormalizeDanglingTrailingStrongListClosers ?? false;
         bool normalizeMetricValueStrongRuns = source?.NormalizeMetricValueStrongRuns ?? false;
+        bool separateOrderedListItems = source?.SeparateOrderedListItems ?? false;
 
-        if (!normalizeZeroWidthSpacingArtifacts
+        if (!separateOrderedListItems
+            && !normalizeZeroWidthSpacingArtifacts
             && !normalizeEmojiWordJoins
             && !normalizeCompactNumberedChoiceBoundaries
             && !normalizeSentenceCollapsedBullets
@@ -428,6 +435,7 @@ public static partial class MarkdownRenderer {
         }
 
         return new MarkdownInputNormalizationOptions {
+            SeparateOrderedListItems = separateOrderedListItems,
             NormalizeZeroWidthSpacingArtifacts = normalizeZeroWidthSpacingArtifacts,
             NormalizeEmojiWordJoins = normalizeEmojiWordJoins,
             NormalizeCompactNumberedChoiceBoundaries = normalizeCompactNumberedChoiceBoundaries,

@@ -5,7 +5,7 @@ using OfficeIMO.Pdf.Filters;
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfOptimizer {
-    private static void DeduplicateImages(Dictionary<int, PdfIndirectObject> objects, PdfOptimizationOptions options, List<PdfOptimizationAction> actions, List<PdfOptimizationSkippedAction> skippedActions) {
+    private static void DeduplicateImages(Dictionary<int, PdfIndirectObject> objects, PdfOptimizationOptions options, List<PdfOptimizationAction> actions, List<PdfOptimizationSkippedAction> skippedActions, Dictionary<int, int> replacedImages) {
         var groups = new Dictionary<string, List<int>>(StringComparer.Ordinal);
         long totalDecodedBytes = 0;
         foreach (KeyValuePair<int, PdfIndirectObject> entry in objects.OrderBy(static item => item.Key)) {
@@ -43,7 +43,7 @@ internal static partial class PdfOptimizer {
                 "DecodeParms") + "|sha256:" + Convert.ToBase64String(digest);
             AddGroup(groups, fingerprint, entry.Key);
         }
-        ApplyDuplicateGroups(objects, groups, "DeduplicateImage", "Reused a losslessly equivalent decoded image XObject.", actions, options.CancellationToken);
+        ApplyDuplicateGroups(objects, groups, "DeduplicateImage", "Reused a losslessly equivalent decoded image XObject.", actions, replacedImages, options.CancellationToken);
     }
 
     private static byte[] ComputeSha256(byte[] value) {
@@ -62,7 +62,7 @@ internal static partial class PdfOptimizer {
             cancellationToken.ThrowIfCancellationRequested();
             if (entry.Value.Value is PdfDictionary dictionary && string.Equals(ReadName(dictionary, "Type"), typeName, StringComparison.Ordinal)) AddGroup(groups, BuildCanonicalObject(dictionary, cancellationToken), entry.Key);
         }
-        ApplyDuplicateGroups(objects, groups, actionKind, "Reused an identical " + typeName.ToLowerInvariant() + " dictionary.", actions, cancellationToken);
+        ApplyDuplicateGroups(objects, groups, actionKind, "Reused an identical " + typeName.ToLowerInvariant() + " dictionary.", actions, cancellationToken: cancellationToken);
     }
 
     private static void DeduplicateResourceDictionaries(Dictionary<int, PdfIndirectObject> objects, List<PdfOptimizationAction> actions, System.Threading.CancellationToken cancellationToken) {
@@ -76,7 +76,7 @@ internal static partial class PdfOptimizer {
             cancellationToken.ThrowIfCancellationRequested();
             if (objects.TryGetValue(objectNumber, out PdfIndirectObject? indirect) && indirect.Value is PdfDictionary dictionary) AddGroup(groups, BuildCanonicalObject(dictionary, cancellationToken), objectNumber);
         }
-        ApplyDuplicateGroups(objects, groups, "DeduplicateResource", "Reused an identical indirect resource dictionary.", actions, cancellationToken);
+        ApplyDuplicateGroups(objects, groups, "DeduplicateResource", "Reused an identical indirect resource dictionary.", actions, cancellationToken: cancellationToken);
     }
 
     private static void CollectResourceReferences(PdfObject value, HashSet<int> result, System.Threading.CancellationToken cancellationToken) {
@@ -95,7 +95,7 @@ internal static partial class PdfOptimizer {
         group.Add(objectNumber);
     }
 
-    private static void ApplyDuplicateGroups(Dictionary<int, PdfIndirectObject> objects, Dictionary<string, List<int>> groups, string actionKind, string description, List<PdfOptimizationAction> actions, System.Threading.CancellationToken cancellationToken = default) {
+    private static void ApplyDuplicateGroups(Dictionary<int, PdfIndirectObject> objects, Dictionary<string, List<int>> groups, string actionKind, string description, List<PdfOptimizationAction> actions, Dictionary<int, int>? replacedObjects = null, System.Threading.CancellationToken cancellationToken = default) {
         var replacements = new Dictionary<int, PdfReference>();
         foreach (List<int> group in groups.Values) {
             cancellationToken.ThrowIfCancellationRequested();
@@ -114,6 +114,7 @@ internal static partial class PdfOptimizer {
             cancellationToken.ThrowIfCancellationRequested();
             if (!objects.TryGetValue(replacement.Key, out PdfIndirectObject? duplicate)) continue;
             long originalLength = EstimateObjectLength(duplicate); objects.Remove(replacement.Key);
+            if (replacedObjects is not null) replacedObjects[replacement.Key] = replacement.Value.ObjectNumber;
             actions.Add(new PdfOptimizationAction(actionKind, replacement.Key, originalLength, 0, description + " Keeper object: " + replacement.Value.ObjectNumber.ToString(CultureInfo.InvariantCulture) + "."));
         }
     }

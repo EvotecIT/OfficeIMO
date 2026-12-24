@@ -220,6 +220,7 @@ internal static partial class PdfWriter {
             var cells = GetTableCellLayouts(table, rowIndex, cols);
             for (int cellIndex = 0; cellIndex < cells.Count; cellIndex++) {
                 TableCellLayout cell = cells[cellIndex];
+                if (cell.IsGridFiller) continue;
                 // The imported measurements below read one wide layout of this cell; build it once.
                 TableCellTextLayout? noWrapLayout = null;
                 // Imported percentage preferences measure text in source
@@ -449,7 +450,8 @@ internal static partial class PdfWriter {
             }
 
             if (minimumWidths[columnIndex] <= 0D) {
-                minimumWidths[columnIndex] = 1D;
+                // A column no cell occupies alone can be narrower than a point.
+                minimumWidths[columnIndex] = Math.Min(1D, authoredPreference ?? 1D);
             }
         }
 

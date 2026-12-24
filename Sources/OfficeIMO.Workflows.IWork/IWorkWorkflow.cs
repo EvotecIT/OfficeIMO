@@ -50,6 +50,14 @@ public static partial class IWorkWorkflow {
             }, (path, limits, settings) => DirectoryInput(path, Bound(settings?.ReadOptions ?? reading, limits), limits))
         };
         AddPdfRegistrations(registrations, reading, conversion);
+        foreach (OfficeWorkflowConversionRegistration registration in registrations) {
+            registration.WithCulture = (settings, culture) => {
+                IWorkWorkflowOptions configured = (IWorkWorkflowOptions?)settings
+                    ?? new IWorkWorkflowOptions { ReadOptions = reading.Clone(), ConversionOptions = conversion.Clone() };
+                configured.ConversionOptions.Culture ??= culture;
+                return configured;
+            };
+        }
         return Array.AsReadOnly(registrations.ToArray());
     }
 

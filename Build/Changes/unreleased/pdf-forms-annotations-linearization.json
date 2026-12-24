@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4732,
+  "packages": ["OfficeIMO.Pdf", "OfficeIMO.Core"],
+  "description": "Filling or flattening a rich-text form field keeps lines with characters outside WinAnsi, such as Greek, Cyrillic or Chinese, using the configured fonts first and then installed ones. `FlattenVisualAnnotations()` and page import now list characters that no font shows in the pipeline step's `Diagnostics`, and merging lists them in the `SourceAnnotations` decision of its report. Pages with deeply nested knockout groups and a blend mode such as Multiply render instead of failing, and web-optimized PDFs with forms, open actions or bookmarks have correct hint tables."
+}

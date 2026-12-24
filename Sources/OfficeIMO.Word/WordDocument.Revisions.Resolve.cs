@@ -190,7 +190,9 @@ namespace OfficeIMO.Word {
 
         private static readonly HashSet<string> ParagraphNeighborMarkers = new(StringComparer.Ordinal) {
             "bookmarkStart", "bookmarkEnd", "commentRangeStart", "commentRangeEnd", "permStart", "permEnd", "proofErr",
-            "moveFromRangeStart", "moveFromRangeEnd", "moveToRangeStart", "moveToRangeEnd"
+            "moveFromRangeStart", "moveFromRangeEnd", "moveToRangeStart", "moveToRangeEnd",
+            "customXmlInsRangeStart", "customXmlInsRangeEnd", "customXmlDelRangeStart", "customXmlDelRangeEnd",
+            "customXmlMoveFromRangeStart", "customXmlMoveFromRangeEnd", "customXmlMoveToRangeStart", "customXmlMoveToRangeEnd"
         };
 
         /// <summary>True for a bookmark, comment range or similar marker that can sit between two paragraphs without content of its own.</summary>

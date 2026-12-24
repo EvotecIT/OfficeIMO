@@ -109,7 +109,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         _cancellationToken.ThrowIfCancellationRequested();
-        IHtmlDocument document = HtmlDocumentParser.ParseDocument(srcdoc!, _cancellationToken);
+        // A srcdoc page never renders in quirks mode, and a doctype of its own after this one is ignored.
+        IHtmlDocument document = HtmlDocumentParser.ParseDocument("<!DOCTYPE html>" + srcdoc, _cancellationToken);
         HtmlRenderInputGuard.ValidateDocument(document, _options, _cancellationToken);
         var options = _options.Clone();
         options.Mode = HtmlRenderMode.Continuous;

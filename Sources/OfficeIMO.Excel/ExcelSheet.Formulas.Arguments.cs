@@ -9,6 +9,7 @@ namespace OfficeIMO.Excel {
             errorCode = null;
             int remainingCellBudget = MaxResolvedFormulaRangeCells;
             foreach (string token in tokens) {
+                if (token.Length == 0) { values.Add(string.Empty); continue; }
                 if (TryResolveFormulaRange(token, out var rangeValues, ref remainingCellBudget, out bool isReference)) {
                     foreach (var rangeValue in GetStoredValues(rangeValues)) {
                         if (rangeValue.IsUnresolvedFormula) { values.Clear(); return false; }
@@ -41,6 +42,7 @@ namespace OfficeIMO.Excel {
 
         private bool TryResolveTextArgument(string token, out string text) {
             text = string.Empty;
+            if (token.Length == 0) return true;
             if (!TryResolveFormulaArgument(token, out FormulaArgumentValue value)) {
                 return false;
             }
@@ -188,6 +190,11 @@ namespace OfficeIMO.Excel {
             long rangePositions = 0;
             for (int tokenIndex = 0; tokenIndex < tokens.Count; tokenIndex++) {
                 string trimmed = tokens[tokenIndex];
+                if (trimmed.Length == 0) {
+                    // An aggregate counts an omitted argument as zero.
+                    if (coerceScalarValues) values.Add(FormulaArgumentValue.FromNumber(0d));
+                    continue;
+                }
                 bool directSheetSpan = allowThreeDimensionalRanges && MayBeDirectFormulaSheetSpan(trimmed);
                 if (directSheetSpan) {
                     if (TryResolveThreeDimensionalArgument(trimmed, values, ref remainingCellBudget, out bool isSheetSpan)) {
@@ -251,28 +258,36 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        private static FormulaArgumentValue CoerceScalarAggregateArgument(FormulaArgumentValue value) {
+        /// <summary>
+        /// Reads text written as an argument of an aggregate as the number, date or time it spells. Other text is an error,
+        /// while text in a referenced cell or an array is left out.
+        /// </summary>
+        private FormulaArgumentValue CoerceScalarAggregateArgument(FormulaArgumentValue value) {
             if (value.SourceCellKind != null) return value;
             value = NormalizeLookupResult(value);
-            return !value.Number.HasValue && !value.IsError
-                && TryParseValueFunctionNumber(value.Text ?? string.Empty, out double number)
+            if (value.Number.HasValue || value.IsError || value.IsUnresolvedFormula || value.Text is not string text) return value;
+            text = text.Trim();
+            return TryParseValueFormattedNumber(text, out double number) || TryParseValueCalendarText(text, out number)
+                || TryParseValueTimeText(text, out number)
                 ? new FormulaArgumentValue(number, value.Text, isUnevaluatedFormulaCache: value.IsUnevaluatedFormulaCache)
-                : value;
+                : FormulaArgumentValue.Error("#VALUE!");
         }
 
+        /// <summary>
+        /// Splits an argument list. An omitted argument keeps its position as empty text, and a call without any
+        /// arguments has none, or one empty argument with <paramref name="preserveEmpty"/>.
+        /// </summary>
         private static IReadOnlyList<string> SplitFormulaArguments(string args, bool preserveEmpty = false) {
+            if (!preserveEmpty && string.IsNullOrWhiteSpace(args)) return Array.Empty<string>();
             ExcelFormulaSyntaxCache? cache = ExcelFormulaSyntaxCache.Current;
-            if (cache == null) return SplitFormulaArgumentsCore(args, preserveEmpty);
+            if (cache == null) return SplitFormulaArgumentsCore(args);
             ExcelFormulaSyntaxCache.Entry entry = cache.Get(args);
-            if ((preserveEmpty ? entry.ArgumentsWithEmpty : entry.Arguments) is { } known) return known;
-            IReadOnlyList<string> split = SplitFormulaArgumentsCore(args, preserveEmpty);
-            string[] arguments = split as string[] ?? ((List<string>)split).ToArray();
-            if (preserveEmpty) entry.ArgumentsWithEmpty = arguments;
-            else entry.Arguments = arguments;
-            return arguments;
+            if (entry.Arguments is { } known) return known;
+            IReadOnlyList<string> split = SplitFormulaArgumentsCore(args);
+            return entry.Arguments = split as string[] ?? ((List<string>)split).ToArray();
         }
 
-        private static IReadOnlyList<string> SplitFormulaArgumentsCore(string args, bool preserveEmpty) {
+        private static IReadOnlyList<string> SplitFormulaArgumentsCore(string args) {
             var tokens = new List<string>();
             int tokenStart = 0;
             int depth = 0;
@@ -340,7 +355,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (!inString && ch == ',' && depth == 0 && bracketDepth == 0 && arrayDepth == 0) {
-                    AddToken(tokens, args, tokenStart, index, preserveEmpty);
+                    AddToken(tokens, args, tokenStart, index);
                     tokenStart = index + 1;
                     continue;
                 }
@@ -351,17 +366,15 @@ namespace OfficeIMO.Excel {
                 return Array.Empty<string>();
             }
 
-            AddToken(tokens, args, tokenStart, args.Length, preserveEmpty);
+            AddToken(tokens, args, tokenStart, args.Length);
             return tokens;
         }
 
         /// <summary>Adds the trimmed argument between two top-level separators; every argument character is kept as written.</summary>
-        private static void AddToken(List<string> tokens, string args, int start, int end, bool preserveEmpty = false) {
+        private static void AddToken(List<string> tokens, string args, int start, int end) {
             while (start < end && char.IsWhiteSpace(args[start])) start++;
             while (end > start && char.IsWhiteSpace(args[end - 1])) end--;
-            if (end > start || preserveEmpty) {
-                tokens.Add(start == 0 && end == args.Length ? args : args.Substring(start, end - start));
-            }
+            tokens.Add(start == 0 && end == args.Length ? args : args.Substring(start, end - start));
         }
 
     }

@@ -41,6 +41,19 @@ public class PdfParallelTextExtractionTests {
         }
     }
 
+    [Fact]
+    public void AReadStoppedByALimitLeavesNothingForTheNextReadOnTheThread() {
+        // The first page stops inside a text object, after it has shown text and saved graphics states.
+        byte[] stopped = BuildPdf(1, static _ => "q 1 0 0 rg BT /F1 30 Tf 100 Tz 90 90 Td (Left over) Tj " +
+            string.Concat(Enumerable.Repeat("0 0 Td ", 100)) + "ET Q ");
+        byte[] pdf = BuildPdf(2, static _ => string.Empty);
+        string expected = Extract(pdf, maxDegreeOfParallelism: 1);
+
+        Assert.Throws<OfficeLimitExceededException>(() => Extract(stopped, 1, new PdfReadLimits { MaxContentOperations = 50 }));
+
+        Assert.Equal(expected, Extract(pdf, maxDegreeOfParallelism: 1));
+    }
+
     private static string Extract(byte[] pdf, int maxDegreeOfParallelism, PdfReadLimits? limits = null) {
         using PdfDocument document = PdfDocument.Load(pdf, new PdfLoadOptions {
             MaxDegreeOfParallelism = maxDegreeOfParallelism,

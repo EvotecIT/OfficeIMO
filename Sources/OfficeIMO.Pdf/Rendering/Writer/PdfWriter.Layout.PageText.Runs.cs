@@ -161,7 +161,7 @@ internal static partial class PdfWriter {
         double? lineBoxWidth = null,
         OfficeAlignment alignment = OfficeAlignment.Left) {
         var lines = BuildPageTextLineRuns(runs);
-        double[] baselines = BuildPageTextLineBaselines(lines, y, fontSize);
+        double[] baselines = BuildPageTextLineBaselines(lines, y, fontSize, opts);
         AppendPageTextRunDecorations(sb, lines, baselines, baseFont, fontSize, color, x, opts, lineBoxWidth, alignment);
 
         var content = new ContentStreamBuilder(sb)

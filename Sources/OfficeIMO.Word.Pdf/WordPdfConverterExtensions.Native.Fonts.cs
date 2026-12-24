@@ -30,6 +30,11 @@ namespace OfficeIMO.Word.Pdf {
                 if (document.FontTableNode() is { Exists: true } fonts) {
                     foreach (OfficeXmlNode font in fonts.WElements("font")) {
                         string? primary = font.WAttr("name");
+                        if (!string.IsNullOrWhiteSpace(primary)) {
+                            _eastAsianSubstitutes[NormalizeNativeFontFamily(primary!)] =
+                                GetNativeEastAsianSubstitutes(primary!, font.WChild("charset").WAttr("val"), font.WChild("family").WVal());
+                            _latinSubstitutes[NormalizeNativeFontFamily(primary!)] = GetNativeLatinSubstitutes(font);
+                        }
                         string? alternateNames = font.WChild("altName").WVal();
                         if (string.IsNullOrWhiteSpace(primary) || string.IsNullOrWhiteSpace(alternateNames)) continue;
                         string key = NormalizeNativeFontFamily(primary!);
@@ -52,6 +57,72 @@ namespace OfficeIMO.Word.Pdf {
                         if (alternates.Count > 0) _declaredFontAlternates[key] = alternates;
                     }
                 }
+            }
+
+            private readonly Dictionary<string, IReadOnlyList<string>> _eastAsianSubstitutes = new(StringComparer.OrdinalIgnoreCase);
+            private readonly Dictionary<string, IReadOnlyList<string>> _latinSubstitutes = new(StringComparer.OrdinalIgnoreCase);
+
+            /// <summary>
+            /// The fonts Word draws an unknown Latin font with; empty for a family the PDF fonts stand in for.
+            /// A caller that chose its own fonts gets only the ones it registered.
+            /// </summary>
+            public IEnumerable<string> GetLatinSubstitutes(string familyName, PdfCore.PdfCreateOptions options) {
+                if (PdfCore.PdfStandardFontMapper.TryMapFontFamily(OfficeFontFamilyParser.Quote(familyName), out _)) return Array.Empty<string>();
+                IReadOnlyList<string> candidates = _latinSubstitutes.TryGetValue(NormalizeNativeFontFamily(familyName), out IReadOnlyList<string>? substitutes)
+                    ? substitutes : NativeUndescribedFontSubstitutes;
+                return UsesInstalledFonts ? candidates
+                    : candidates.Where(candidate => options.TryResolveNamedOfficeFontFamily(OfficeFontFamilyParser.Quote(candidate), out _));
+            }
+
+            /// <summary>The installed fonts Word draws a missing font with, from the character set its font-table entry declares.</summary>
+            public IReadOnlyList<string> GetFontTableSubstitutes(string familyName) =>
+                _eastAsianSubstitutes.TryGetValue(NormalizeNativeFontFamily(familyName), out IReadOnlyList<string>? substitutes)
+                    ? substitutes : Array.Empty<string>();
+
+            /// <summary>Whether missing fonts and East Asian characters take the installed fonts Word would use; otherwise only registered ones.</summary>
+            public bool UsesInstalledFonts { get; set; }
+
+            private readonly Dictionary<string, List<NativeEastAsianFont>> _eastAsianFonts = new(StringComparer.OrdinalIgnoreCase);
+            // Characters no candidate of a declared font covers, and the candidates already read, so later runs don't try them again.
+            private readonly Dictionary<string, HashSet<int>> _uncoveredEastAsian = new(StringComparer.OrdinalIgnoreCase);
+            private readonly Dictionary<string, NativeEastAsianFont?> _eastAsianCandidates = new(StringComparer.OrdinalIgnoreCase);
+
+            public IReadOnlyList<NativeEastAsianFont> GetEastAsianFonts(string? declaredFamily) =>
+                _eastAsianFonts.TryGetValue(NormalizeNativeFontFamily(declaredFamily ?? string.Empty), out List<NativeEastAsianFont>? fonts)
+                    ? fonts : Array.Empty<NativeEastAsianFont>();
+
+            /// <summary>
+            /// Registers installed fonts for the given East Asian characters: the declared font, its alternate names,
+            /// the font for its character set, then the faces Word links for characters still missing.
+            /// </summary>
+            public void RegisterEastAsianFonts(PdfCore.PdfCreateOptions options, string? declaredFamily, HashSet<int> codePoints, bool useInstalled) {
+                string key = NormalizeNativeFontFamily(declaredFamily ?? string.Empty);
+                if (!_eastAsianFonts.TryGetValue(key, out List<NativeEastAsianFont>? fonts)) _eastAsianFonts[key] = fonts = new List<NativeEastAsianFont>();
+                if (!_uncoveredEastAsian.TryGetValue(key, out HashSet<int>? uncovered)) _uncoveredEastAsian[key] = uncovered = new HashSet<int>();
+                codePoints.RemoveWhere(codePoint => uncovered.Contains(codePoint) || fonts.Any(font => font.Covers(codePoint)));
+                if (codePoints.Count == 0) return;
+                IEnumerable<string> names = string.IsNullOrWhiteSpace(declaredFamily) ? Array.Empty<string>()
+                    : new[] { declaredFamily!.Trim() }.Concat(GetDeclaredFontAlternates(declaredFamily)).Concat(GetFontTableSubstitutes(declaredFamily!));
+                foreach (string name in useInstalled ? names.Concat(NativeEastAsianFontLinks) : names) {
+                    PdfCore.PdfEmbeddedFontFamily? family = null;
+                    string quoted = OfficeFontFamilyParser.Quote(name);
+                    bool registered = options.TryResolveNamedOfficeFontFamily(quoted, out string? registeredName) && registeredName != null &&
+                        options.NamedFontFamilies.TryGetValue(registeredName, out family);
+                    if (!registered && (!useInstalled || !PdfCore.PdfEmbeddedFontFamily.TryFromSystem(name, out family) || family == null)) continue;
+                    if (!_eastAsianCandidates.TryGetValue(family!.FamilyName, out NativeEastAsianFont? font)) {
+                        font = OfficeOpenTypeReader.TryCreate(family.RegularSnapshot) is { } reader
+                            ? new NativeEastAsianFont(OfficeFontFamilyParser.Quote(family.FamilyName), reader) : null;
+                        _eastAsianCandidates.Add(family.FamilyName, font);
+                    }
+                    if (font == null) continue;
+                    if (fonts.Any(known => string.Equals(known.Family, font.Family, StringComparison.OrdinalIgnoreCase)) ||
+                        !codePoints.Any(font.Covers)) continue;
+                    if (!registered && !options.TryRegisterNamedFontFamily(family!)) break;
+                    fonts.Add(font);
+                    codePoints.RemoveWhere(font.Covers);
+                    if (codePoints.Count == 0) return;
+                }
+                uncovered.UnionWith(codePoints);
             }
 
             public IReadOnlyList<string> GetDeclaredFontAlternates(string? familyName) =>
@@ -151,14 +222,14 @@ namespace OfficeIMO.Word.Pdf {
                 return true;
             }
 
-            public bool TryResolveLineSpacingRatio(string? familyName, out double ratio) {
+            public bool TryResolveLineSpacingRatio(string? familyName, bool bold, bool italic, out double ratio) {
                 ratio = 0D;
                 if (_resolvedOptions == null || string.IsNullOrWhiteSpace(familyName)) {
                     return false;
                 }
 
                 if (_namedFontFamilies.TryGetValue(NormalizeNativeFontFamily(familyName!), out string? registeredFamilyName) &&
-                    TryResolveNamedLineSpacingRatio(_resolvedOptions, registeredFamilyName, out ratio)) {
+                    TryResolveNamedLineSpacingRatio(_resolvedOptions, registeredFamilyName, bold, italic, out ratio)) {
                     return true;
                 }
 
@@ -179,6 +250,8 @@ namespace OfficeIMO.Word.Pdf {
             private static bool TryResolveNamedLineSpacingRatio(
                 PdfCore.PdfCreateOptions options,
                 string? registeredFamilyName,
+                bool bold,
+                bool italic,
                 out double ratio) {
                 ratio = 0D;
                 if (string.IsNullOrWhiteSpace(registeredFamilyName)) {
@@ -188,9 +261,9 @@ namespace OfficeIMO.Word.Pdf {
                 if (options.NamedFontFamilies.TryGetValue(
                         registeredFamilyName!,
                         out PdfCore.PdfEmbeddedFontFamily? family)) {
-                    return TryResolveEmbeddedLineSpacingRatio(
-                        family.RegularSnapshot,
-                        out ratio);
+                    // The faces of a family can differ in height: Book Antiqua Bold has a shorter line than the regular face.
+                    byte[]? face = bold && italic ? family.BoldItalicSnapshot : bold ? family.BoldSnapshot : italic ? family.ItalicSnapshot : null;
+                    return TryResolveEmbeddedLineSpacingRatio(face ?? family.RegularSnapshot, options, out ratio);
                 }
 
                 if (!options.TryGetRenderingProfileFamilyFallbacks(
@@ -206,6 +279,7 @@ namespace OfficeIMO.Word.Pdf {
                          planner.Candidates) {
                     if (TryResolveEmbeddedLineSpacingRatio(
                             candidate.DataSnapshot,
+                            options,
                             out double candidateRatio)) {
                         maximumRatio = Math.Max(maximumRatio, candidateRatio);
                         resolved = true;
@@ -222,7 +296,7 @@ namespace OfficeIMO.Word.Pdf {
                 out double ratio) {
                 PdfCore.PdfStandardFont normalized = PdfCore.PdfStandardFontMapper.GetFontFamily(slot);
                 if (options.TryGetEmbeddedStandardFont(normalized, out PdfCore.PdfEmbeddedFont? embedded) && embedded != null &&
-                    TryResolveEmbeddedLineSpacingRatio(embedded.DataSnapshot, out ratio)) {
+                    TryResolveEmbeddedLineSpacingRatio(embedded.DataSnapshot, options, out ratio)) {
                     return true;
                 }
 
@@ -232,11 +306,13 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             // Embedded font data is an immutable snapshot, so its metrics are read once per array rather than per paragraph.
-            private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<byte[], StrongBox<double>> EmbeddedLineSpacingRatios = new();
+            private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<byte[], StrongBox<OfficeOpenTypeLineMetrics?>> EmbeddedLineMetrics = new();
 
-            private static bool TryResolveEmbeddedLineSpacingRatio(byte[] fontData, out double ratio) {
-                ratio = EmbeddedLineSpacingRatios.GetValue(fontData,
-                    static data => new StrongBox<double>(OfficeOpenTypeLineMetrics.TryRead(data)?.HorizontalAdvanceRatio ?? 0D)).Value;
+            private static bool TryResolveEmbeddedLineSpacingRatio(byte[] fontData, PdfCore.PdfCreateOptions options, out double ratio) {
+                OfficeOpenTypeLineMetrics? metrics = EmbeddedLineMetrics.GetValue(fontData,
+                    static data => new StrongBox<OfficeOpenTypeLineMetrics?>(OfficeOpenTypeLineMetrics.TryRead(data))).Value;
+                if (options.UseHorizontalHeaderLineMetrics) metrics = metrics?.WithHorizontalHeaderLine();
+                ratio = metrics?.HorizontalAdvanceRatio ?? 0D;
                 return ratio >= 0.8D && ratio <= 2D;
             }
 
@@ -322,7 +398,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private static IEnumerable<string> ResolveNativeParagraphStyleFontFamilies(WordDocument? document, string? styleId) {
             IReadOnlyList<OfficeXmlNode> styleChain = GetNativeParagraphStyleChain(document, styleId);
-            NativeLatinFontFamilies families = default;
+            NativeRunFontFamilies families = default;
             foreach (OfficeXmlNode style in styleChain) {
                 OfficeXmlNode runFonts = style.WChild("rPr").WChild("rFonts");
                 families = GetNativeRunFontFamilies(document, runFonts).Inherit(families);
@@ -332,9 +408,9 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static string? ResolveNativeRunFontsFamily(WordDocument? document, OfficeXmlNode runFonts) =>
-            EnumerateNativeLatinFontFamilies(document, runFonts).FirstOrDefault();
+            EnumerateNativeRunFontFamilies(document, runFonts).FirstOrDefault();
 
-        private static IEnumerable<string> EnumerateNativeLatinFontFamilies(WordDocument? document, OfficeXmlNode runFonts) =>
+        private static IEnumerable<string> EnumerateNativeRunFontFamilies(WordDocument? document, OfficeXmlNode runFonts) =>
             GetNativeRunFontFamilies(document, runFonts).Enumerate();
 
         private static string? ResolveNativeThemeFontFamily(WordDocument? document, params string?[] themeValues) {
@@ -349,6 +425,9 @@ namespace OfficeIMO.Word.Pdf {
                 }
 
                 string normalized = NormalizeNativeFontFamily(themeValue!);
+                // Latin text can name the theme's complex-script face, as headings in right-to-left documents do.
+                if (normalized.EndsWith("bidi", StringComparison.OrdinalIgnoreCase) &&
+                    ResolveNativeThemeScriptFontFamily(document, themeValue, "cs") is { Length: > 0 } complexScript) return complexScript;
                 if (normalized.StartsWith("major", StringComparison.OrdinalIgnoreCase)) {
                     return fontScheme.Child(WordXml.A, "majorFont").Child(WordXml.A, "latin").Attr("typeface");
                 }

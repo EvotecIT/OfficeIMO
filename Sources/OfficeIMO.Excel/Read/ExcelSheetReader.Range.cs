@@ -505,7 +505,7 @@ namespace OfficeIMO.Excel {
             var decided = mode ?? policy.Mode;
             int workload = checked((int)cellCount);
             bool automaticDecision = decided == OfficeIMO.Excel.ExcelExecutionMode.Auto;
-            if ((ShouldAttemptUtf8Range(r1, r2) && RangeReachesDeclaredWorksheetEnd(r2) && TryFillRangeUtf8Fast(result, r1, c1, r2, c2, ct))
+            if (TryFillRangeUtf8Fast(result, r1, c1, r2, c2, ct)
                 || TryFillRangeXmlFast(result, r1, c1, r2, c2, stopAfterRange, ct)) {
                 policy.ReportDecision("ReadRange", workload, OfficeIMO.Excel.ExcelExecutionMode.Sequential);
 

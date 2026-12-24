@@ -62,6 +62,12 @@ internal static class PdfContentStreamInterpreter {
                 .InterpretUntil(visit);
     }
 
+    /// <summary>Returns the position after the inline image whose dictionary starts at <paramref name="index"/>, just past its BI operator.</summary>
+    /// <remarks>The resources are not known here, so an image in a colour space they name is followed to its EI operator instead.</remarks>
+    internal static int FindInlineImageEnd(string content, int index) =>
+        new Reader<PdfStringContentText>(new PdfStringContentText(content), int.MaxValue, int.MaxValue, PdfReadLimits.DefaultMaxContentNestingDepth,
+            PdfReadLimits.DefaultMaxGraphicsStateDepth, static name => name is "DeviceGray" or "CalGray" ? 1 : 0, null, dispatchInvalidOperations: false).FindInlineImageEnd(index);
+
     private static void Replay(PdfContentOperationReplay.Program program, string? prefix,
         Action<PdfContentOperation> visit, PdfContentOperands args) {
         int prefixLength = prefix?.Length ?? 0;
@@ -99,20 +105,66 @@ internal static class PdfContentStreamInterpreter {
     private static int t_activeGraphicsStateDepth;
 
     // Operators are short Latin-1 tokens; reusing one instance per operator avoids a string per operation.
-    private static readonly Dictionary<int, string> KnownOperators = CreateKnownOperators();
+    private static readonly KnownOperator[] KnownOperators = CreateKnownOperators();
 
-    private static Dictionary<int, string> CreateKnownOperators() {
+    /// <summary>What the interpreter itself does for an operator, beyond passing it to the visitor.</summary>
+    private enum OperatorEffect : byte { None, InlineImage, BeginMarkedContent, EndMarkedContent, SaveState, RestoreState }
+
+    private struct KnownOperator {
+        internal string? Name;
+        internal int Key;
+        internal OperatorEffect Effect;
+    }
+
+    // An open-addressed table that is less than a third full, so a lookup rarely looks at a second slot.
+    private const int KnownOperatorSlots = 256;
+
+    private static int GetOperatorSlot(int key) => (int)(unchecked((uint)key * 2654435761U) >> 24);
+
+    private static bool TryGetKnownOperator(int key, out KnownOperator known) {
+        KnownOperator[] operators = KnownOperators;
+        for (int slot = GetOperatorSlot(key); ; slot = (slot + 1) & (KnownOperatorSlots - 1)) {
+            known = operators[slot];
+            if (known.Name is null) return false;
+            if (known.Key == key) return true;
+        }
+    }
+
+    private static KnownOperator[] CreateKnownOperators() {
         string[] operators = {
             "b", "B", "b*", "B*", "BDC", "BI", "BMC", "BT", "BX", "c", "cm", "CS", "cs", "d", "d0", "d1", "Do", "DP",
             "EI", "EMC", "ET", "EX", "f", "F", "f*", "G", "g", "gs", "h", "i", "ID", "j", "J", "K", "k", "l", "m", "M",
             "MP", "n", "q", "Q", "re", "RG", "rg", "ri", "s", "S", "SC", "sc", "SCN", "scn", "sh", "T*", "Tc", "Td",
             "TD", "Tf", "Tj", "TJ", "TL", "Tm", "Tr", "Ts", "Tw", "Tz", "v", "w", "W", "W*", "y"
         };
-        var known = new Dictionary<int, string>(operators.Length);
+        var known = new KnownOperator[KnownOperatorSlots];
         foreach (string op in operators) {
-            if (TryGetOperatorKey(op, 0, op.Length, out int key)) known.Add(key, op);
+            if (!TryGetOperatorKey(op, 0, op.Length, out int key)) continue;
+            int slot = GetOperatorSlot(key);
+            while (known[slot].Name is not null) slot = (slot + 1) & (KnownOperatorSlots - 1);
+            known[slot] = new KnownOperator {
+                Name = op,
+                Key = key,
+                Effect = op switch {
+                    "BI" => OperatorEffect.InlineImage,
+                    "BDC" or "BMC" => OperatorEffect.BeginMarkedContent,
+                    "EMC" => OperatorEffect.EndMarkedContent,
+                    "q" => OperatorEffect.SaveState,
+                    "Q" => OperatorEffect.RestoreState,
+                    _ => OperatorEffect.None
+                }
+            };
         }
         return known;
+    }
+
+    private static readonly bool[] Delimiters = CreateDelimiters();
+
+    private static bool[] CreateDelimiters() {
+        var delimiters = new bool[256];
+        for (int value = 0; value < delimiters.Length; value++) delimiters[value] = char.IsWhiteSpace((char)value);
+        foreach (char value in "/[]()<>%") delimiters[value] = true;
+        return delimiters;
     }
 
     // Packs up to three Latin-1 characters with the length. Longer tokens are not interned.
@@ -190,6 +242,12 @@ internal static class PdfContentStreamInterpreter {
             _operands.Clear();
         }
 
+        internal int FindInlineImageEnd(int index) {
+            _index = index;
+            _ = ReadInlineImage();
+            return _index;
+        }
+
         internal bool InterpretUntil(Func<PdfContentOperation, bool> visit) {
             int inheritedGraphicsStateDepth = t_activeGraphicsStateDepth;
             try {
@@ -237,7 +295,7 @@ internal static class PdfContentStreamInterpreter {
                 }
 
                 int operatorOffset = _index;
-                string name = ReadOperator();
+                string name = ReadOperator(out OperatorEffect effect);
                 if (name.Length == 0) {
                     _index++;
                     continue;
@@ -253,7 +311,7 @@ internal static class PdfContentStreamInterpreter {
                 bool hasInvalidOperand = _hasInvalidOperand;
                 _hasInvalidOperand = false;
                 PdfContentInlineImage? inlineImage = null;
-                if (name == "BI") {
+                if (effect == OperatorEffect.InlineImage) {
                     // Inline image framing can depend on the visitor's resource resolver.
                     capture?.Reject();
                     inlineImage = ReadInlineImage();
@@ -269,8 +327,8 @@ internal static class PdfContentStreamInterpreter {
                 }
                 // An unmatched restore must never pop a synthetic transform or form clip. The
                 // generated suffix owns those saves. Count the operator even when it is ignored.
-                if (name == "Q" && _graphicsStateDepth == 0) capture?.Reject();
-                if (_wrapperDepth > 0 && name == "Q" && _graphicsStateDepth <= _wrapperDepth &&
+                if (effect == OperatorEffect.RestoreState && _graphicsStateDepth == 0) capture?.Reject();
+                if (_wrapperDepth > 0 && effect == OperatorEffect.RestoreState && _graphicsStateDepth <= _wrapperDepth &&
                     operatorOffset < _content.Length - 2 * _wrapperDepth) {
                     capture?.Reject();
                     ClearOperands();
@@ -288,17 +346,19 @@ internal static class PdfContentStreamInterpreter {
                     continue;
                 }
 
-                if (name is "BDC" or "BMC") {
+                if (effect == OperatorEffect.None) {
+                    // Most operators change nothing the interpreter counts.
+                } else if (effect == OperatorEffect.BeginMarkedContent) {
                     if (++_markedContentDepth > _maxNestingDepth)
                         throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxContentNestingDepth), _maxNestingDepth, _markedContentDepth);
-                } else if (name == "EMC" && _markedContentDepth > 0) {
+                } else if (effect == OperatorEffect.EndMarkedContent && _markedContentDepth > 0) {
                     _markedContentDepth--;
-                } else if (name == "q") {
+                } else if (effect == OperatorEffect.SaveState) {
                     long activeDepth = (long)inheritedGraphicsStateDepth + ++_graphicsStateDepth;
                     if (activeDepth > _maxGraphicsStateDepth)
                         throw PdfReadLimit.Exceeded(nameof(PdfReadLimits.MaxGraphicsStateDepth), _maxGraphicsStateDepth, activeDepth);
                     t_activeGraphicsStateDepth = (int)activeDepth;
-                } else if (name == "Q" && _graphicsStateDepth > 0) {
+                } else if (effect == OperatorEffect.RestoreState && _graphicsStateDepth > 0) {
                     // A stream restores only states it saved; extra Q cannot reach the invoking content's states.
                     t_activeGraphicsStateDepth = inheritedGraphicsStateDepth + --_graphicsStateDepth;
                 }
@@ -448,16 +508,20 @@ internal static class PdfContentStreamInterpreter {
         }
 
         private string ReadName() {
-            _index++;
-            int start = _index;
+            TText content = _content;
+            int end = content.Length;
+            int start = _index + 1;
+            int index = start;
             uint hash = 2166136261;
-            while (_index < _content.Length && !IsDelimiter(_content[_index])) {
-                hash = unchecked((hash ^ _content[_index]) * 16777619);
-                _index++;
+            for (; index < end; index++) {
+                char current = content[index];
+                if (IsDelimiter(current)) break;
+                hash = unchecked((hash ^ current) * 16777619);
             }
+            _index = index;
 
             // Resource and tag names repeat throughout a stream; decode each distinct spelling once.
-            int length = _index - start;
+            int length = index - start;
             int slot = (int)(hash % CacheSlots);
             _rawNames ??= new string?[CacheSlots];
             _decodedNames ??= new string?[CacheSlots];
@@ -479,8 +543,9 @@ internal static class PdfContentStreamInterpreter {
         // ten are exact doubles, so one IEEE division yields the correctly rounded value that double.TryParse
         // returns on this runtime. Any other token text is parsed by the general number parser.
         private double? ReadNumber() {
+            TText content = _content;
             int start = _index;
-            int end = _content.Length;
+            int end = content.Length;
             int index = start;
             bool negative = false;
             bool simple = true;
@@ -490,7 +555,7 @@ internal static class PdfContentStreamInterpreter {
             int digits = 0;
             int fractionDigits = 0;
             for (; index < end; index++) {
-                char current = _content[index];
+                char current = content[index];
                 uint digit = (uint)(current - '0');
                 if (digit <= 9) {
                     seenDigit = true;
@@ -556,11 +621,14 @@ internal static class PdfContentStreamInterpreter {
         }
 
         private int ScanLiteralString(out int length) {
-            int start = ++_index;
+            TText content = _content;
+            int contentEnd = content.Length;
+            int index = _index + 1;
+            int start = index;
             int depth = 1;
             bool escaped = false;
-            while (_index < _content.Length && depth > 0) {
-                char current = _content[_index++];
+            while (index < contentEnd && depth > 0) {
+                char current = content[index++];
                 if (escaped) {
                     escaped = false;
                 } else if (current == '\\') {
@@ -572,6 +640,7 @@ internal static class PdfContentStreamInterpreter {
                 }
             }
 
+            _index = index;
             if (depth != 0 || escaped) _hasInvalidOperand = true;
 
             int end = _index - (depth == 0 || escaped ? 1 : 0);
@@ -761,7 +830,7 @@ internal static class PdfContentStreamInterpreter {
                 }
 
                 if (!TryReadOperand(nestingDepth, values)) {
-                    string token = ReadOperator();
+                    string token = ReadOperator(out _);
                     if (string.Equals(token, "true", StringComparison.Ordinal)) {
                         values.AddObject(true);
                         CountOperand();
@@ -841,7 +910,7 @@ internal static class PdfContentStreamInterpreter {
                         dictionary.Set(key, value);
                     }
                 } else {
-                    string token = ReadOperator();
+                    string token = ReadOperator(out _);
                     if (string.Equals(token, "true", StringComparison.Ordinal)) {
                         dictionary.Set(key, true);
                         CountOperand();
@@ -862,13 +931,14 @@ internal static class PdfContentStreamInterpreter {
                 return;
             }
 
-            string token = ReadOperator();
+            string token = ReadOperator(out _);
             if (token.Length == 0 && _index < _content.Length) {
                 _index++;
             }
         }
 
-        private string ReadOperator() {
+        private string ReadOperator(out OperatorEffect effect) {
+            effect = OperatorEffect.None;
             if (_index >= _content.Length) {
                 return string.Empty;
             }
@@ -879,14 +949,17 @@ internal static class PdfContentStreamInterpreter {
                 return first == '\'' ? "'" : "\"";
             }
 
-            while (_index < _content.Length && !IsDelimiter(_content[_index])) {
-                _index++;
-            }
+            TText content = _content;
+            int end = content.Length;
+            int index = _index;
+            while (index < end && !IsDelimiter(content[index])) index++;
+            _index = index;
 
-            int length = _index - start;
-            return TryGetOperatorKey(_content, start, length, out int key) && KnownOperators.TryGetValue(key, out string? known)
-                ? known
-                : _content.Substring(start, length);
+            int length = index - start;
+            if (!TryGetOperatorKey(content, start, length, out int key) || !TryGetKnownOperator(key, out KnownOperator known))
+                return content.Substring(start, length);
+            effect = known.Effect;
+            return known.Name!;
         }
 
         private PdfContentInlineImage? ReadInlineImage() {
@@ -997,7 +1070,7 @@ internal static class PdfContentStreamInterpreter {
                 return true;
             }
 
-            string token = ReadOperator();
+            string token = ReadOperator(out _);
             if (string.Equals(token, "true", StringComparison.Ordinal)) {
                 value = new PdfBoolean(true);
                 CountOperand();
@@ -1198,23 +1271,21 @@ internal static class PdfContentStreamInterpreter {
         }
 
         private void SkipWhitespaceAndComments() {
-            while (_index < _content.Length) {
-                if (char.IsWhiteSpace(_content[_index])) {
-                    _index++;
+            TText content = _content;
+            int length = content.Length;
+            int index = _index;
+            while (index < length) {
+                char current = content[index];
+                if (char.IsWhiteSpace(current)) {
+                    index++;
                     continue;
                 }
 
-                if (_content[_index] != '%') {
-                    return;
-                }
-
-                while (_index < _content.Length &&
-                       _content[_index] != '\r' &&
-                       _content[_index] != '\n') {
-                    _index++;
-                }
-                if (_index == _content.Length) _hasOpenTrailingComment = true;
+                if (current != '%') break;
+                while (index < length && content[index] is not ('\r' or '\n')) index++;
+                if (index == length) _hasOpenTrailingComment = true;
             }
+            _index = index;
         }
 
         private bool IsOperatorAt(string value) =>
@@ -1277,15 +1348,7 @@ internal static class PdfContentStreamInterpreter {
         }
 
         private static bool IsDelimiter(char value) =>
-            char.IsWhiteSpace(value) ||
-            value == '/' ||
-            value == '[' ||
-            value == ']' ||
-            value == '(' ||
-            value == ')' ||
-            value == '<' ||
-            value == '>' ||
-            value == '%';
+            value < 256 ? Delimiters[value] : char.IsWhiteSpace(value);
 
         private static string NormalizeInlineImageKey(string key) {
             switch (key) {

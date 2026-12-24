@@ -46,9 +46,9 @@ namespace OfficeIMO.Word.Pdf {
                 return;
             }
 
-            if (element.IsW("hyperlink")) {
-                foreach (OfficeXmlNode childRun in element.WElements("r")) {
-                    AppendNativeHeaderFooterRunText(childRun, builder, state, ref pageNumberStyle, ref hasConflictingStyles, ref hasFieldToken);
+            if (element.IsW("hyperlink") || GetNativeVisibleRevisionContainer(element).Exists) {
+                foreach (OfficeXmlNode child in element.Elements()) {
+                    AppendNativeHeaderFooterElementText(child, builder, state, ref pageNumberStyle, ref hasConflictingStyles, ref hasFieldToken);
                 }
 
                 return;
@@ -97,9 +97,10 @@ namespace OfficeIMO.Word.Pdf {
                         state.CollectingFieldCode = true;
                         state.SkippingFieldResult = false;
                         state.FieldCode.Clear();
+                        state.FieldCodeRun = default;
                     } else if (fieldCharType == "separate") {
                         if (TryGetNativeHeaderFooterFieldToken(state.FieldCode.ToString(), out string? token, out PdfCore.PdfPageNumberStyle? style)) {
-                            bool visibleResult = TryGetVisibleNativeHeaderFooterFieldResult(child, state.Paragraph,
+                            bool visibleResult = TryGetVisibleNativeHeaderFooterFieldResult(child, state.FieldCodeRun, state.Paragraph,
                                 ref state.FieldScanWork, out OfficeXmlNode resultRun);
                             if (visibleResult) {
                                 builder.Append(token);
@@ -116,7 +117,8 @@ namespace OfficeIMO.Word.Pdf {
                         if (state.CollectingFieldCode && TryGetNativeHeaderFooterFieldToken(state.FieldCode.ToString(),
                             out string? token, out PdfCore.PdfPageNumberStyle? style)) {
                             hasFieldToken = true;
-                            if (!hidden) AppendNativeHeaderFooterVisibleFieldToken(builder, run, token!, style, state,
+                            if (!hidden) AppendNativeHeaderFooterVisibleFieldToken(builder,
+                                GetNativeUncachedFieldResultRun(state.FieldCodeRun, run, state.Paragraph), token!, style, state,
                                 ref pageNumberStyle, ref hasConflictingStyles);
                         }
                         state.CollectingFieldCode = false;
@@ -127,9 +129,10 @@ namespace OfficeIMO.Word.Pdf {
                     continue;
                 }
 
-                if (child.IsW("instrText")) {
+                if (child.IsW("instrText") || child.IsW("delInstrText")) {
                     if (state.CollectingFieldCode) {
                         state.FieldCode.Append(child.InnerText);
+                        if (state.FieldCodeRun.IsNone && !string.IsNullOrWhiteSpace(child.InnerText)) state.FieldCodeRun = run;
                     }
 
                     continue;
@@ -155,6 +158,11 @@ namespace OfficeIMO.Word.Pdf {
                     // Keep source case until styled replacement segmentation has
                     // distinguished original capitals from synthetic small caps.
                     state.SerializedRuns?.Add((run, sourceText, false, child, null));
+                } else if (child.IsW("delText")) {
+                    // Only reached inside a deletion that the markup view shows.
+                    builder.Append(ApplyNativeTextTransform(child.InnerText, sourceRun, state.Paragraph));
+                    state.SerializedRuns?.Add((run, child.InnerText, false,
+                        WordConverterNodes.CreateDetachedPreservedText(child.InnerText, run), null));
                 } else if (child.IsW("tab") || child.IsW("ptab")) {
                     builder.Append('\t');
                     state.SerializedRuns?.Add((run, "\t", false, child, null));
@@ -313,6 +321,8 @@ namespace OfficeIMO.Word.Pdf {
             public int FieldScanWork;
             public List<(OfficeXmlNode Run, string Text, bool IsField, OfficeXmlNode SourceChild, PdfCore.PdfPageNumberStyle? FieldStyle)>? SerializedRuns { get; set; }
             public StringBuilder FieldCode { get; } = new StringBuilder();
+            /// <summary>The run holding the current field's code; a result Word has not stored yet takes its formatting.</summary>
+            public OfficeXmlNode FieldCodeRun { get; set; }
         }
 
     }

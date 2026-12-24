@@ -257,6 +257,11 @@ public static partial class HtmlComputedStyleEngine {
                 && string.Equals(name, "display", StringComparison.OrdinalIgnoreCase)) {
                 return CssKeywordResolution.ForValue("inline");
             }
+            if (string.Equals(trimmed, "initial", StringComparison.OrdinalIgnoreCase)
+                && string.Equals(name, "list-style-type", StringComparison.OrdinalIgnoreCase)) {
+                // The default bullet follows the nesting depth, but the property's initial value is always a disc.
+                return CssKeywordResolution.ForValue("disc");
+            }
             return string.Equals(name, "visibility", StringComparison.OrdinalIgnoreCase)
                 ? CssKeywordResolution.ForValue("visible")
                 : CssKeywordResolution.Clear;

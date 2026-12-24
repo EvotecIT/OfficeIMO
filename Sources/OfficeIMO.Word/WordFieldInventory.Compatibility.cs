@@ -11,21 +11,26 @@ internal static partial class WordFieldInventory {
     internal static FieldContentSequence EnumerateFieldContent(OfficeXmlNode root, bool reserveInactiveCompatibilityIds = false) =>
         new(root, reserveInactiveCompatibilityIds);
 
+    /// <summary>Continues the walk of the whole part after <paramref name="node"/>, starting with the elements inside it.</summary>
+    internal static FieldContentSequence EnumerateFieldContentAfter(OfficeXmlNode node) => new(node, false, resume: true);
+
     /// <summary>The elements <see cref="EnumerateFieldContent"/> reads. A <c>foreach</c> over the sequence allocates nothing.</summary>
-    internal readonly struct FieldContentSequence(OfficeXmlNode root, bool reserveInactiveCompatibilityIds) : IEnumerable<OfficeXmlNode> {
+    internal readonly struct FieldContentSequence(OfficeXmlNode root, bool reserveInactiveCompatibilityIds, bool resume = false) : IEnumerable<OfficeXmlNode> {
         private readonly OfficeXmlNode _root = root;
         private readonly bool _reserveInactiveCompatibilityIds = reserveInactiveCompatibilityIds;
+        private readonly bool _resume = resume;
 
-        public Enumerator GetEnumerator() => new(_root, _reserveInactiveCompatibilityIds);
+        public Enumerator GetEnumerator() => new(_root, _reserveInactiveCompatibilityIds, _resume);
         IEnumerator<OfficeXmlNode> IEnumerable<OfficeXmlNode>.GetEnumerator() => GetEnumerator();
         System.Collections.IEnumerator System.Collections.IEnumerable.GetEnumerator() => GetEnumerator();
 
-        internal struct Enumerator(OfficeXmlNode root, bool reserveInactiveCompatibilityIds) : IEnumerator<OfficeXmlNode> {
+        internal struct Enumerator(OfficeXmlNode root, bool reserveInactiveCompatibilityIds, bool resume) : IEnumerator<OfficeXmlNode> {
             private const int Mc = OfficeXmlNamespaces.MarkupCompatibility;
-            private OfficeXmlNode _root = root;
-            private bool _started;
+            // A resumed walk has no root to stop at, so it ends with the part.
+            private OfficeXmlNode _root = resume ? default : root;
+            private bool _started = resume;
 
-            public OfficeXmlNode Current { get; private set; }
+            public OfficeXmlNode Current { get; private set; } = resume ? root : default;
             readonly object System.Collections.IEnumerator.Current => Current;
 
             public bool MoveNext() {

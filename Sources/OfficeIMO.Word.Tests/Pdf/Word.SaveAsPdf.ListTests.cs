@@ -154,7 +154,7 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
-        public void SaveAsPdf_OfficeIMOEngine_Honors_Paragraph_Style_List_Indentation() {
+        public void SaveAsPdf_OfficeIMOEngine_Keeps_List_Level_Indentation_Over_The_Paragraph_Style() {
             string docPath = Path.Combine(_directoryWithFiles, "PdfNativeListStyleIndent.docx");
             string pdfPath = Path.Combine(_directoryWithFiles, "PdfNativeListStyleIndent.pdf");
 
@@ -193,7 +193,8 @@ namespace OfficeIMO.Tests {
             double regularX = Assert.Single(words, word => word.Text == "RegularStyleFallbackMarker").BoundingBox.Left;
             double styledX = Assert.Single(words, word => word.Text == "StyledIndentMarker").BoundingBox.Left;
 
-            Assert.True(styledX > regularX + 30D, $"Expected paragraph style indentation to move native Word list text right. Regular x: {regularX:0.##}; styled x: {styledX:0.##}.");
+            // Numbering applied to the paragraph itself replaces the indentation of its style.
+            Assert.Equal(regularX, styledX, 2);
         }
 
         [Fact]

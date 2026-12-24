@@ -362,6 +362,18 @@ claim a complete Chromium stylesheet or cross-platform system-font identity.
 Set `DefaultFontFamily` after calling the helper when the application supplies
 or requires a particular font family.
 
+Both style modes render a page without a standards doctype in quirks mode, as
+browsers do. The first default paragraph, heading or list margin at the top of
+the body or a table cell is dropped, and so is a paragraph's bottom margin at
+the end of a cell. A form keeps a bottom margin, text fields include padding
+and borders in their authored size, and a table starts from the default font
+size, weight, style, line height and alignment instead of inheriting them.
+Authored CSS still wins. Start the markup with `<!DOCTYPE html>` for standards
+rendering, for example when a font size set on `body` should reach table text.
+XHTML with an `xmlns` attribute and `iframe srcdoc` documents always use
+standards rendering. Unitless lengths, hashless colors and percentage heights
+keep standards rules in every page.
+
 Browser mode gives `pre`, `code`, `kbd` and `samp` a generic monospace family
 before their children inherit styles. Its fixed medium size is 13 CSS pixels;
 `DefaultFontSize` sets the separate standard medium size. Authored absolute

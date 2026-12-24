@@ -343,7 +343,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             avoidBreakRanges: lineKeepRanges.Concat(itemKeepRanges).Concat(imageKeeps),
             forcedBreaks: ResolveFlexLineColumnBreaks(lines, contentY, IsSafeRowBreak),
             pagedPaintExtent: pagedPaintExtent,
-            safeBreakRanges: safeBreakRanges);
+            safeBreakRanges: safeBreakRanges) {
+            FirstItemBaseline = ResolveFirstItemBaseline(lines.OrderBy(line => line.CrossOffset).Take(1).SelectMany(line => line.Items.OrderBy(item => item.MainOffset).Select(item =>
+                (item, item.Block!, contentY + line.CrossOffset + item.CrossOffset))), style)
+        };
         if (_options.Mode == HtmlRenderMode.Paged) {
             _pagedRowFlexBlocks[element] = block;
             if (parallelTables) _parallelTableRegions[element] = block;

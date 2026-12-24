@@ -137,6 +137,8 @@ namespace OfficeIMO.Word.Pdf {
 
         internal NativeFieldResultDiagnosticIndex? FieldResultDiagnostics { get; set; }
         internal HashSet<OfficeXmlNode> DiagnosedFrameParagraphs { get; } = new();
+        /// <summary>Bookmarks at the end of a section that point to the first page of the next one.</summary>
+        internal List<string> CarriedBookmarks { get; } = new();
         internal HashSet<OfficeXmlNode> DiagnosedCellTextBoxParagraphs { get; } = new();
         internal HashSet<OfficeXmlNode> DiagnosedBarTabElements { get; } = new();
         internal HashSet<OfficeXmlNode> DiagnosedImageWrapElements { get; } = new();
@@ -167,6 +169,16 @@ namespace OfficeIMO.Word.Pdf {
         /// keeps pages full size without comments, and <see cref="WordPdfMarkupView.Final"/> shows the accepted document.
         /// </summary>
         public WordPdfMarkupView Markup { get; set; } = WordPdfMarkupView.AllMarkup;
+
+        /// <summary>
+        /// Selects whether pages follow Word for Windows or Word for Mac where their PDF output differs: the grid text is
+        /// set on, the font metrics that give a line its height and the markup pane of <see cref="WordPdfMarkupView.AllMarkup"/>. Defaults to <see cref="WordPdfWordEdition.Automatic"/>, which follows the system the export runs
+        /// on; choose one Word to get the same pages on every system.
+        /// </summary>
+        public WordPdfWordEdition WordEdition { get; set; }
+
+        /// <summary>Overrides the runtime switch that turns off Word's rounding of painted positions.</summary>
+        internal bool? UseExactPlacement { get; set; }
 
         /// <summary>
         /// Applies shared deterministic typography resources to the first-party PDF engine.
@@ -281,7 +293,9 @@ namespace OfficeIMO.Word.Pdf {
                 IncludePageNumbers = IncludePageNumbers,
                 PageNumberFormat = PageNumberFormat,
                 DefaultTableBorders = DefaultTableBorders,
-                Markup = Markup
+                Markup = Markup,
+                WordEdition = WordEdition,
+                UseExactPlacement = UseExactPlacement
             };
             CopyOutputOptionsTo(clone);
             // The setter would forget what the rendering profile owns of the PDF settings, so the fields move directly.
@@ -313,6 +327,7 @@ namespace OfficeIMO.Word.Pdf {
                 throw new ArgumentException("CurrentDateTime applies only when DateTimeFields is Refresh.", nameof(CurrentDateTime));
             }
             if (!Enum.IsDefined(typeof(WordPdfMarkupView), Markup)) throw new ArgumentOutOfRangeException(nameof(Markup));
+            if (!Enum.IsDefined(typeof(WordPdfWordEdition), WordEdition)) throw new ArgumentOutOfRangeException(nameof(WordEdition));
             if (_pdfOptions.MaxGeneratedOutputBytes.HasValue) {
                 throw new ArgumentException("Set MaxOutputBytes on WordPdfExportOptions instead of PdfOptions.MaxGeneratedOutputBytes.", nameof(PdfOptions));
             }

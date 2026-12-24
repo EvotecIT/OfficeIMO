@@ -5,6 +5,7 @@ namespace OfficeIMO.Publisher.Internal;
 internal sealed class PublisherQuillTextReader {
     private readonly PublisherBinaryData _data;
     private readonly PublisherParseContext _context;
+    private readonly Dictionary<PublisherTabStopsKey, OfficeTextTabStops> _tabStops = new();
     private readonly double? _documentTabInterval;
     private readonly IReadOnlyDictionary<uint, bool?>? _hyphenation;
     internal PublisherQuillTextReader(PublisherBinaryData data, PublisherParseContext context, double? documentTabInterval = null,
@@ -129,7 +130,7 @@ internal sealed class PublisherQuillTextReader {
                     paragraph.Margins, paragraph.Indent);
             if (label != null && ++runCount > 4096) throw new InvalidDataException("Publisher story exceeds the shared rich text run limit, including list labels.");
             projected.SuppressAutomaticHyphenation = paragraph.HyphenationSuppressionUnassessed ? null : paragraph.SuppressAutomaticHyphenation ?? false;
-            paragraphs.Add(projected.WithTabStops(paragraph.CreateTabStops(tabInterval)));
+            paragraphs.Add(projected.WithTabStops(paragraph.CreateTabStops(tabInterval, _tabStops)));
             if (runCount + paragraphs.Count - 1 > 4096) throw new InvalidDataException("Publisher story exceeds the shared rich text run limit, including paragraph separators.");
             if (paragraphs.Count > 4096) throw new InvalidDataException("Publisher paragraph limit exceeded.");
             start = newline < 0 ? text.Length : end + 1;

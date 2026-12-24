@@ -78,13 +78,15 @@ public static partial class WordPdfConverterExtensions {
                 bool placedGroups = CanPlaceNativeRunningShapeGroups(GetNativePageSize(section, options), paragraph, section, options);
                 ordinaryStoriesSupported &= source.Descendants(WordXml.W, "drawing")
                     .All(drawing => IsNativePlacedRunningTextBoxDrawing(drawing) || IsNativeRunningPictureDrawing(drawing, section, options, margins) ||
+                        IsNativeRunningInlineShapeDrawing(drawing) ||
                         IsNativeRunningFloatingShapeDrawing(drawing) && CanPlaceNativeRunningFloatingShape(drawing, paragraph, section, options) ||
                         placedGroups && IsNativeShapeGroupDrawing(drawing)) &&
                     source.Descendants(WordXml.W, "pict").All(picture => IsNativePlacedRunningTextBoxFallback(picture) ||
-                        IsNativeRunningVmlPicture(picture) || IsNativeRunningFloatingShapeFallback(picture) ||
+                        IsNativeRunningVmlPicture(picture) || IsNativeHeaderWatermarkPicture(picture) || IsNativeRunningFloatingShapeFallback(picture) || IsNativeRunningInlineShapeFallback(picture) ||
                         placedGroups && IsNativeShapeGroupFallback(picture)) &&
-                    !source.HasDescendant(WordXml.W, "object") &&
+                    source.Descendants(WordXml.W, "object").All(IsNativeRunningVmlPicture) &&
                     source.Descendants(WordXml.Mc, "AlternateContent").All(alternate => IsNativePlacedRunningTextBoxAlternate(alternate) ||
+                        IsNativeRunningInlineShapeAlternate(alternate) ||
                         IsNativeRunningFloatingShapeAlternate(alternate) && alternate.Elements(WordXml.Mc, "Choice")
                             .SelectMany(choice => choice.Descendants(WordXml.W, "drawing"))
                             .All(drawing => CanPlaceNativeRunningFloatingShape(drawing, paragraph, section, options)) ||
@@ -106,11 +108,9 @@ public static partial class WordPdfConverterExtensions {
                 // Keep the established bounded simple-story export for indents
                 // that cannot leave both paragraph-flow text frames positive.
                 // Admission switches every paragraph in every active variant.
-                double textWidth = width - style.IndentStart.ToPoints() - style.IndentEnd.ToPoints();
-                double firstLineWidth = textWidth - style.FirstLineIndent.ToPoints();
-                if (textWidth <= 0D || firstLineWidth <= 0D ||
-                    double.IsNaN(textWidth) || double.IsInfinity(textWidth) ||
-                    double.IsNaN(firstLineWidth) || double.IsInfinity(firstLineWidth)) return false;
+                // A paragraph without text only holds its line and anchors, which need no text frame.
+                if (!LeavesNativeTextFrame(style, width) &&
+                    (info?.MarkerVisible == true || GetNativeRuns(paragraph).Any(run => IsNativeRenderableTextRun(run, paragraph)))) return false;
             }
             // Retain the bounded simple-story export for obviously oversized
             // ordinary stories. Its expansion clamp preserves a usable body;
@@ -119,6 +119,18 @@ public static partial class WordPdfConverterExtensions {
             ordinaryStoriesSupported &= minimumHeight + distance < GetNativePageSize(section, options).Height.ToPoints();
         }
         return hasNumberedParagraph || (hasParagraph && ordinaryStoriesSupported);
+    }
+
+    private static bool LeavesNativeTextFrame(PdfCore.PdfParagraphStyle style, double width) {
+        double textWidth = width - style.IndentStart.ToPoints() - style.IndentEnd.ToPoints();
+        double firstLineWidth = textWidth - style.FirstLineIndent.ToPoints();
+        return textWidth > 0D && firstLineWidth > 0D && !double.IsInfinity(textWidth) && !double.IsInfinity(firstLineWidth);
+    }
+
+    /// <summary>Drops the indents of an empty header or footer paragraph when they would leave its line no width.</summary>
+    private static void ClearNativeUnusableRunningIndents(PdfCore.PdfParagraphStyle style, WordSection? section, WordPdfExportOptions? options) {
+        if (section == null || LeavesNativeTextFrame(style, GetNativeFootnoteSectionWidth(section, options))) return;
+        style.IndentStart = style.IndentEnd = style.FirstLineIndent = OfficeLength.Zero;
     }
 
     /// <summary>Every text box of the story is anchored with a frame the placed route reproduces.</summary>
@@ -201,10 +213,12 @@ public static partial class WordPdfConverterExtensions {
         if (section == null) return false;
         List<OfficeXmlNode> contents = paragraph.Node().Descendants(WordXml.W, "txbxContent").ToList();
         return contents.Count > 0 &&
-            contents.All(content => IsNativeShapeGroupMember(content) &&
-                !content.HasDescendant(WordXml.W, "fldSimple") && !content.HasDescendant(WordXml.W, "instrText")) &&
+            contents.All(content => IsNativeShapeGroupMember(content) && !HasNativeGroupTextField(content)) &&
             CanPlaceNativeRunningShapeGroups(pageSize, paragraph, section, options);
     }
+
+    private static bool HasNativeGroupTextField(OfficeXmlNode content) =>
+        content.HasDescendant(WordXml.W, "fldSimple") || content.HasDescendant(WordXml.W, "instrText");
 
     private static bool IsNativeShapeGroupMember(OfficeXmlNode node) =>
         node.Ancestors().Any(ancestor => ancestor.NamespaceUri == NativeWordGroupNamespace && ancestor.LocalName == "wgp" || ancestor.Is(WordXml.V, "group"));
@@ -232,6 +246,21 @@ public static partial class WordPdfConverterExtensions {
         drawing.DescendantsSkippingExtLst(WordXml.A, "graphicData").Any(data => data.Elements()
             .Any(child => child.NamespaceUri == NativeWordShapeNamespace && child.LocalName == "wsp"));
 
+    /// <summary>A shape without text that stands in the header or footer's text like a character.</summary>
+    private static bool IsNativeRunningInlineShapeDrawing(OfficeXmlNode drawing) =>
+        drawing.Child(WordXml.Wp, "inline").Exists && !drawing.HasDescendant(WordXml.W, "txbxContent") &&
+        drawing.DescendantsSkippingExtLst(WordXml.A, "graphicData").Any(data => data.Elements()
+            .Any(child => child.NamespaceUri == NativeWordShapeNamespace && child.LocalName == "wsp"));
+
+    private static bool IsNativeRunningInlineShapeFallback(OfficeXmlNode picture) =>
+        picture.Ancestor(WordXml.Mc, "Fallback").Parent is { Exists: true } alternate &&
+        alternate.Is(WordXml.Mc, "AlternateContent") && IsNativeRunningInlineShapeAlternate(alternate);
+
+    private static bool IsNativeRunningInlineShapeAlternate(OfficeXmlNode alternate) =>
+        alternate.Elements(WordXml.Mc, "Choice").Any() &&
+        alternate.Elements(WordXml.Mc, "Choice").All(choice => choice.HasDescendant(WordXml.W, "drawing") &&
+            choice.Descendants(WordXml.W, "drawing").All(IsNativeRunningInlineShapeDrawing));
+
     // Only a shape whose anchor resolves to a page position floats; any other keeps the established projection.
     private static bool CanPlaceNativeRunningFloatingShape(OfficeXmlNode drawing, WordParagraph paragraph, WordSection section,
         WordPdfExportOptions? options) =>
@@ -239,7 +268,8 @@ public static partial class WordPdfConverterExtensions {
         TryReadNativeShapeExclusion(drawing, layout, out PdfCore.PdfImageTextExclusion? exclusion) && exclusion == null &&
         TryResolveNativeAnchoredImageGeometry(paragraph._document, drawing, layout, section, GetNativePageSize(section, options),
             // The section margins alone: header expansion asks this admission again.
-            GetNativeMargins(section, options, (0D, 0D)), layout.WidthPoints, layout.HeightPoints, out _);
+            GetNativeMargins(section, options, (0D, 0D)),
+            layout.WidthPoints, layout.HeightPoints, out _);
 
     private static bool IsNativeRunningFloatingShapeFallback(OfficeXmlNode picture) =>
         picture.Ancestor(WordXml.Mc, "Fallback").Parent is { Exists: true } alternate &&
@@ -262,6 +292,7 @@ public static partial class WordPdfConverterExtensions {
         alternate.HasDescendant(WordXml.W, "txbxContent") &&
         alternate.Elements(WordXml.Mc, "Choice").All(choice => choice.Descendants(WordXml.W, "drawing").All(IsNativePlacedRunningTextBoxDrawing));
 
+    /// <summary>Marks a position between paragraphs, such as a bookmark or tracked range end, and draws nothing.</summary>
     // Word's page-number galleries wrap the footer paragraph in a block content
     // control. Its paragraphs flow like direct story paragraphs.
     private static bool IsNativeParagraphOnlyRunningBlock(OfficeXmlNode block) =>
@@ -353,6 +384,8 @@ public static partial class WordPdfConverterExtensions {
         bool includeGeneratedPageNumber = true, bool geometryOnly = false) {
         defaults = defaults with { RunningStoryHasDisallowedTextBoxPeers = HasNativeRunningStoryPeerConstraint(story, defaults) };
         IReadOnlyList<WordElement> elements = story == null ? Array.Empty<WordElement>() : CollapseNativeParagraphElements(story.Elements);
+        if (story != null && !isFooter && AddsNativePageBackgroundParagraph(section._document, options))
+            elements = elements.Append(WordConverterNodes.ParagraphView(section._document, CreateNativeDetachedBodyElement(section._document, "p"))).ToArray();
         RecordNativeRunningStoryJoinDiagnostics(elements, listMarkers, defaults, fontMap, options);
         // Running callbacks are evaluated while the PDF is written, after the
         // operation report is captured. Discover approximation diagnostics now.
@@ -443,6 +476,10 @@ public static partial class WordPdfConverterExtensions {
         };
     }
 
+    /// <summary>Word for Mac anchors a page background in a paragraph of its own, in the default style, at the end of every header.</summary>
+    private static bool AddsNativePageBackgroundParagraph(WordDocument document, WordPdfExportOptions? options) =>
+        !UsesNativeWindowsEdition(options) && document.BodyNode().Parent.WChild("background").Exists;
+
     /// <summary>Reports the lines of a header or footer paragraph that its page callbacks will draw without their arrow heads.</summary>
     private static void RecordNativeRunningLineEnds(WordParagraph paragraph, IReadOnlyList<WordParagraph> runs, WordSection section,
         WordPdfExportOptions? options) {
@@ -470,9 +507,8 @@ public static partial class WordPdfConverterExtensions {
             runningStory: true, anchorSection: section);
         foreach (OfficeXmlNode line in projection.ReportedLineEnds) WarnNativeLineEnds(line, options);
 
-        // A table cell draws only shapes in the line of text that have both a width and a height.
-        bool IsDrawn(WordShape shape) => CreateNativeShape(shape) != null && (!inCell ||
-            !GetNativeInlineShapeKey(shape).IsNone && GetNativeShapeDimensions(shape) is { Width: > 0D, Height: > 0D });
+        // A table cell draws only shapes in the line of text.
+        bool IsDrawn(WordShape shape) => CreateNativeShape(shape) != null && (!inCell || !GetNativeInlineShapeKey(shape).IsNone);
     }
 
     private static void RecordNativeRunningStoryJoinDiagnostics(IReadOnlyList<WordElement> elements,
@@ -535,13 +571,26 @@ public static partial class WordPdfConverterExtensions {
 
     private static List<WordParagraph> GetNativeRunningContentRuns(WordParagraph paragraph, PdfCore.PdfRunningContentContext? context) {
         if (context == null || paragraph.Node().IsNone) return GetNativeRuns(paragraph);
+        List<WordParagraph> content = CollectNativeRunningContentRuns(paragraph, context);
+        // The page draws the watermark behind everything; its paragraph keeps only its own content.
+        for (int index = content.Count - 1; index >= 0; index--) {
+            WordParagraph run = content[index];
+            List<OfficeXmlNode> children = run.EffectiveRunContentNodes().Where(child => !child.IsW("rPr")).ToList();
+            if (children.RemoveAll(IsNativeHeaderWatermarkPicture) == 0) continue;
+            if (children.Count == 0) content.RemoveAt(index);
+            else content[index] = CreateNativeRunContentView(run, children);
+        }
+        return content;
+    }
+
+    private static List<WordParagraph> CollectNativeRunningContentRuns(WordParagraph paragraph, PdfCore.PdfRunningContentContext context) {
         var serialized = new List<(OfficeXmlNode Run, string Text, bool IsField, OfficeXmlNode SourceChild, PdfCore.PdfPageNumberStyle? FieldStyle)>();
         if (!TryBuildNativeHeaderFooterParagraphText(paragraph, out _, out _, serialized)) return GetNativeRuns(paragraph);
         var runs = new List<WordParagraph>(serialized.Count);
         foreach (var item in serialized) {
             OfficeXmlNode sourceParagraph = item.Run.Ancestor(WordXml.W, "p");
             WordParagraph source = paragraph._document.RunView(sourceParagraph.Exists ? sourceParagraph : paragraph.Node(),
-                item.Run, item.Run.Ancestor(WordXml.W, "hyperlink"));
+                ApplyNativeTrackedChangeMarkup(item.Run), item.Run.Ancestor(WordXml.W, "hyperlink"));
             if (item.IsField) {
                 string text = FormatNativeRunningPageTokens(item.Text, context, item.FieldStyle);
                 OfficeXmlNode textNode = WordConverterNodes.CreateDetachedPreservedText(text, source.Node());

@@ -349,48 +349,6 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         return new OperationArtifact(gallery, summary, report);
     }
 
-    private static OperationArtifact Optimize(
-        ValidatedRequest request,
-        List<OfficeDiagnostic> diagnostics,
-        CancellationToken cancellationToken) {
-        byte[] input = ReadInput(request.InputPath, request.Limits, cancellationToken);
-        PdfHealthSnapshot before = CreateHealthSnapshot(input, request.PdfLoadOptions, cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        PdfOptimizationOptions options = PdfOptimizationOptions.Create(ToOptimizationProfile(request.OutputProfile));
-        options.MaxOutputBytes = request.Limits.MaxOutputBytes;
-        PdfOptimizationActionResult optimization = PdfDocument.Load(input, request.PdfLoadOptions)
-            .Optimization.Apply(options, cancellationToken: cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        if (!optimization.PreservationReport.IsPreserved) {
-            throw new InvalidOperationException("Lossless optimization preservation verification failed; no artifact will be published.");
-        }
-        byte[] output = optimization.Bytes;
-        PdfHealthSnapshot after = CreateHealthSnapshot(output, request.OutputPdfLoadOptions, cancellationToken);
-        var metrics = new Dictionary<string, string>(StringComparer.Ordinal) {
-            ["originalBytes"] = optimization.OriginalLengthBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            ["candidateBytes"] = optimization.CandidateLengthBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            ["returnedBytes"] = optimization.OptimizedLengthBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            ["savedBytes"] = optimization.SavedBytes.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            ["actions"] = optimization.ActionCount.ToString(System.Globalization.CultureInfo.InvariantCulture),
-            ["returnedOriginal"] = optimization.ReturnedOriginal.ToString()
-        };
-        diagnostics.Add(WorkflowDiagnostics.Create(
-            "LosslessOptimization",
-            optimization.ReturnedOriginal
-                ? "The optimized candidate was not smaller, so the original bytes were retained."
-                : $"Applied {optimization.ActionCount:N0} deterministic lossless optimization actions.",
-            stage: "optimize",
-            details: metrics));
-        var report = new PdfHealthReport(
-            OfficeWorkflowOperation.Optimize,
-            before,
-            after,
-            optimization.ReturnedOriginal ? "The original was already the smaller lossless artifact." : $"Lossless optimization saved {optimization.SavedBytes:N0} bytes.",
-            optimization.PreservationReport.IsPreserved,
-            metrics);
-        return new OperationArtifact(output, report.Summary, report);
-    }
-
     private static OperationArtifact Repair(
         ValidatedRequest request,
         List<OfficeDiagnostic> diagnostics,
@@ -899,5 +857,6 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         OfficePageSelector? ComparisonExpectedPages = null,
         OfficePageSelector? ComparisonActualPages = null,
         OfficeConversionOptions? UnifiedConversionOptions = null,
-        PdfAExportOptions? PdfAConversion = null);
+        PdfAExportOptions? PdfAConversion = null,
+        PdfOptimizationOptions? PdfOptimization = null);
 }

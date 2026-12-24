@@ -436,7 +436,8 @@ public static partial class HtmlComputedStyleEngine {
                 options.CssMediaHeight,
                 options.MediaFeatures,
                 HtmlRenderingFontDefaults.ForRendering(options, document.CompatMode == "BackCompat"),
-                options.ContainerInlineSizes),
+                options.ContainerInlineSizes,
+                includesLegacyMarkup: !options.OmitLegacyMarkupHints),
             true,
             false,
             limits,
@@ -645,6 +646,7 @@ public static partial class HtmlComputedStyleEngine {
         }
 
         ApplySvgTextAndPaintPresentationAttributes(element, parent?.Properties, properties, budget);
+        if (environment.IncludesLegacyMarkup) ApplyLegacyMarkupHints(element, parentProperties, properties, budget);
 
         foreach (StyleRule rule in matchedRules) {
             foreach (var declaration in rule.Declarations) {

@@ -30,6 +30,22 @@ public sealed partial class HtmlRenderingTests {
         Assert.True(after.LayoutY >= inner.LayoutY + 10D + depth);
     }
 
+    // Without reuse the work doubles at every level, so the same limit holds inside columns only when sizes are kept.
+    [Theory]
+    [InlineData("")]
+    [InlineData("<h2 style='column-span:all;margin:0'>Heading</h2>")]
+    public void DeeplyNestedFlexboxesInColumns_LayOutWithinTheDefaultOperationLimit(string spanner) {
+        const int depth = 25;
+        string html = "<style>body{margin:0;font:10px/10px Arial}</style><div style='columns:2;column-gap:0'>" + spanner
+            + string.Concat(Enumerable.Repeat("<div style='display:flex;padding:1px'>", depth)) + "<span>inner</span>"
+            + string.Concat(Enumerable.Repeat("</div>", depth)) + "</div>";
+
+        HtmlRenderDocument rendered = RenderFlex(html, 400D);
+
+        HtmlRenderText inner = Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>(), text => text.Text == "inner");
+        Assert.Equal(depth, inner.X, 3);
+    }
+
     /// <summary>Nested measurements are reused between equal styles, so no computed value may be left out of the comparison.</summary>
     [Fact]
     public void BoxStyleComparison_NoticesEveryComputedValue() {

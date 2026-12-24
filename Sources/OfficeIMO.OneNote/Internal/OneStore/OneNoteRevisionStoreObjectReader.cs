@@ -32,11 +32,13 @@ internal static class OneNoteRevisionStoreObjectReader {
         private int _globalIdEntryCount;
         private int _nextRoleAssociationOrder;
         private long _totalAssetBytes;
+        private readonly OneNoteReferencedBytes _objectBytes;
 
         public ReaderState(Stream stream, ulong declaredFileLength, OneNoteLoadOptions options) {
             _stream = stream;
             _declaredFileLength = declaredFileLength;
             _options = options;
+            _objectBytes = new OneNoteReferencedBytes(declaredFileLength);
             _propertySetScope = new OneNotePropertySetDecodeScope(options);
             Result.PropertySetScope = _propertySetScope;
         }
@@ -334,6 +336,7 @@ internal static class OneNoteRevisionStoreObjectReader {
                 IsRevision = isRevision
             };
             if (!revision?.IsEncrypted ?? true) {
+                _objectBytes.Add(node.ChunkLength, node.ChunkOffset);
                 byte[] objectData = ReadReferencedBytes(node, "object property set");
                 OneNotePropertySetReader.Validate(objectData, globalIds, _options, node.ChunkOffset);
                 frame.PropertySetDecoder ??= new OneNotePropertySetDecoder(globalIds, _propertySetScope);

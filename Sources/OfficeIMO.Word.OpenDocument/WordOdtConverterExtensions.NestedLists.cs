@@ -77,9 +77,18 @@ public static partial class WordOdtConverterExtensions {
                 WordNumberFormat.LowerRoman => OdtNumberFormat.LowerRoman,
                 _ => null
             };
-            string pattern = paragraph.CounterPattern ?? string.Empty;
+            OdtLabelSpacing spacing = paragraph.CounterSeparator switch {
+                WordListLevelSuffix.Space => OdtLabelSpacing.Space,
+                WordListLevelSuffix.Nothing => OdtLabelSpacing.Nothing,
+                _ => OdtLabelSpacing.Tab
+            };
+            // Word shows no label for an empty pattern, and the default one when the level has none.
+            if (paragraph.CounterPattern is { Length: 0 }) {
+                list.HiddenNumbering(spacing);
+                return;
+            }
             string marker = "%" + (level + 1).ToString(System.Globalization.CultureInfo.InvariantCulture);
-            if (pattern.Length == 0) pattern = marker + ".";
+            string pattern = paragraph.CounterPattern ?? marker + ".";
             var token = SingleCounter(pattern, level);
             if (format == null || token == null) {
                 _report.Add("list-numbering", OdfConversionMappingStatus.Approximated, 1,
@@ -87,11 +96,7 @@ public static partial class WordOdtConverterExtensions {
                 return;
             }
             list.Numbering(format.Value, pattern.Substring(0, token.Index), pattern.Substring(token.Index + token.Length),
-                paragraph.CounterSeparator switch {
-                    WordListLevelSuffix.Space => OdtLabelSpacing.Space,
-                    WordListLevelSuffix.Nothing => OdtLabelSpacing.Nothing,
-                    _ => OdtLabelSpacing.Tab
-                });
+                spacing);
         }
 
         private sealed class OpenList {

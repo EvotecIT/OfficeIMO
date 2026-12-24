@@ -268,7 +268,7 @@ Explicit page breaks and new-page section boundaries finish pending note continu
 
 Page notes require single-column body flow and statically authored references. `DeferredTable` batches and replayable `Deferred` callbacks cannot introduce note references; use ordinary tables or static `Flow` content for those references. Deferred content without note references can share pages with notes when it follows the same body-layout constraints.
 
-Multi-column or row composition, page canvases, references in running stories, floating or non-flow tables, rotated reference cells, repeating table-header references, recursive notes and unsupported note-flow constraints fail explicitly. An active note continuation cannot cross a change in usable page width. A reference and first note fragment that cannot fit in a fresh page body fail with a fitting error; `MaxGeneratedPages` also bounds continuation output.
+Multi-column or row composition, references in running stories, floating or non-flow tables, rotated reference cells, repeating table-header references, recursive notes and unsupported note-flow constraints fail explicitly. An active note continuation keeps the line breaks of the page it started on, so it cannot continue on a page with a smaller usable width. A reference and first note fragment that cannot fit in a fresh page body fail with a fitting error; `MaxGeneratedPages` also bounds continuation output.
 
 Note tables do not support floating placement, captions, rotated cells, recursive references, form fields or viewports. Vertically merged cells do not support inline images, cell data bars or icons, fixed row heights, or rows that prohibit page breaks. Separator and continuation-notice callbacks cannot contain tables.
 
@@ -1730,7 +1730,46 @@ Annotation creation and updates accept gray, RGB, or CMYK interior colors, opaci
 
 ### Optimize file size
 
-Lossless optimization through `document.Optimization.Apply(...)` keeps XMP packets uncompressed and unchanged, preserves embedded XML and its associated-file relationships, and retains output intents and ICC profiles. It preserves an absent Info dictionary for PDF/A-4. `MaximumCompression` uses object and cross-reference streams and rejects PDF/A-1; choose `Balanced`, `Archival` or `Web` for that profile. Filtered XMP inputs are rejected before writing output. Optimize before signing: a signed input is refused because a full rewrite would invalidate its signatures. The compliance fixture gate validates representative PDF/A-2b, PDF/A-3b with PDF/UA-1 invoices, PDF/A-4 and PDF/UA-2 before and after each optimizer profile; conformance claims still require validation of the exact output artifact.
+Optimization through `document.Optimization.Apply(...)` is lossless by default. It keeps XMP packets uncompressed and unchanged, preserves embedded XML and its associated-file relationships, and retains output intents and ICC profiles. It preserves an absent Info dictionary for PDF/A-4. `MaximumCompression` uses object and cross-reference streams and rejects PDF/A-1; choose `Balanced`, `Archival` or `Web` for that profile. Filtered XMP inputs are rejected before writing output. Optimize before signing: a signed input is refused because a full rewrite would invalidate its signatures. The compliance fixture gate validates representative PDF/A-2b, PDF/A-3b with PDF/UA-1 invoices, PDF/A-4 and PDF/UA-2 before and after each optimizer profile; conformance claims still require validation of the exact output artifact.
+
+#### Compress photos and scans
+
+Set an image quality to compress photos and scans, which loses detail and cannot be undone:
+
+```csharp
+using PdfDocument document = PdfDocument.Load("scan.pdf");
+document.Optimization.Apply(new PdfOptimizationOptions { ImageQuality = PdfImageQuality.Medium });
+document.Save("scan-small.pdf");
+```
+
+| Quality | Resolution kept | JPEG quality |
+| --- | --- | --- |
+| `Original` (default) | unchanged | unchanged |
+| `High` | 220 DPI | 85 |
+| `Medium` | 150 DPI | 72 |
+| `Low` | 110 DPI | 50 |
+
+An image within 10% of that resolution keeps its pixels, because blurring it would save little.
+
+Set `TargetSizeBytes` to fit an upload limit. The lossless result is used when it already fits, unless `ImageQuality` asks for less; otherwise images lose only as much quality as needed, down to 75 DPI. When even that is too large, the smallest result is returned and `TargetSizeReached` is false:
+
+```csharp
+PdfOptimizationActionResult result = document.Optimization.Apply(new PdfOptimizationOptions { TargetSizeBytes = 1_000_000 });
+Console.WriteLine($"{result.OptimizedLengthBytes} bytes, {result.ImageDpi} DPI, fits: {result.TargetSizeReached}");
+```
+
+`Optimization.Estimate(...)` takes the same options and reports the size without changing the document. Up to six images of each kind are compressed for it. When that covers the whole document, `IsExact` is true and the size is the one `Apply` returns; otherwise the result carries an expected size and a range drawn from the sampled images, which images unlike the sample can still exceed. `PdfOptimizationOptions.Progress` reports each compressed image, and the cancellation token stops between images.
+
+Resolution is measured where an image is printed largest, so an image shared by several pages stays sharp on all of them. An image is replaced only when it gets smaller. Text and vector graphics never change, and these images are treated with more care:
+
+- One-bit scans and stencils are stored losslessly with Group 4 when that is smaller. Existing CCITT and JBIG2 images stay as they are.
+- Palette images, and losslessly stored drawings and screenshots with few colours, stay as they are.
+- Soft masks only lose resolution, never quality.
+- CMYK images keep their ink values. They only lose resolution, because there is no CMYK JPEG encoder, so they shrink less than RGB images.
+- Images in Lab and DeviceN colour spaces, with a colour-key mask, or blended with their mask in advance stay as they are.
+- Images in annotations, patterns, Type 3 fonts and mask groups keep their resolution, because their printed size is not measured. They can still be stored as JPEG. Images written inside page content are not changed.
+
+ICC profiles, tags, alternate text and PDF/A metadata are preserved. `result.Actions` and `result.SkippedActions` give the reason each examined image changed or stayed; when the lossless result is used, images are not examined. Signed files are refused, as for lossless optimization.
 
 ### Verified repair artifacts
 
@@ -2126,7 +2165,15 @@ Configured removed and retained markers and external validators check the final 
 
 Save `PdfRedactionSharingResult.ToBytes()` and serialize its `Summary` when sharing content-free evidence; `HiddenData.Report` lists what was removed. For redaction without hidden-data removal, use `redacted.Evidence.CreateShareableSummary()`. These summaries include hexadecimal SHA-256 fingerprints and counts, but omit matched text, search criteria, reasons, paths, and detailed diagnostics. The detailed evidence remains suitable for local review and can contain sensitive document content.
 
-Each `PdfRedactionArea` carries two independent policies. `TextOnly` removes selected text while preserving intersecting images and paths; `TextAndUnderlay` also removes supported intersecting underlay content and fails closed when that cannot be done safely. The appearance can remain exact, merge nearby reviewed marks, round widths to a configured quantum, or cover the effective page line. Verification evaluates residue against the selected content scope rather than treating a deliberately preserved underlay as a failure.
+An area also removes what the page keeps about its content without showing it. The page thumbnail and private editor data (`/PieceInfo`) go; a rewritten image loses its `/Alternates`, metadata and OPI data; comments leave the page's content streams; and patterns, soft masks and Type 3 fonts that no longer paint anything are emptied. A form field under the area is removed with its value, or keeps its name without the value when another widget still shows it, and XFA data is dropped. Vector paths inside a Form XObject are removed from the covered placement only.
+
+An area knows what it covers, not where else the same words are. The plan adds a `redaction-plan-text-copies` warning when the covered text also appears in properties, XMP, bookmarks, comments, tags, attachments or unused forms; search for the text to remove or refuse those copies. A search also reads attached ZIP archives, Office documents and PDF files. It refuses the output while an attachment holds the text or cannot be read; `CleanupScope = PdfRedactionCleanupScope.Attachments` removes the attachments.
+
+`Redactions.Apply(areas)` returns no evidence, so it checks the rewritten file itself and throws when content remains in an area, unless `AllowImagePlacementOverlays`, `VisualOverlay` or `RemoveIntersectingPaths = false` asked to keep it.
+
+Two things stay visible after any redaction. The gap left in a line has the width of the removed text, so a short list of candidate names can sometimes be told apart by width, and `QuantizedWidth` or `FullLine` widen the mark but not that gap. Text written with a space between its letters is only found by a search that includes those spaces.
+
+Each `PdfRedactionArea` carries two independent policies. `TextOnly` removes selected text while preserving intersecting images and paths, except below invisible text such as OCR over a scan, where the image shows the same words and is redacted too; `TextAndUnderlay` also removes supported intersecting underlay content and fails closed when that cannot be done safely. The appearance can remain exact, merge nearby reviewed marks, round widths to a configured quantum, or cover the effective page line. Verification evaluates residue against the selected content scope rather than treating a deliberately preserved underlay as a failure.
 
 Review surfaces can also author standard PDF `/Redact` annotations and plan them later. Quadrilateral geometry is written as `/QuadPoints` and round-trips as exact destructive geometry:
 

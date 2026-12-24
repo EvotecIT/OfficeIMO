@@ -381,9 +381,10 @@ public sealed class WordPdfBarTabTests {
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void SaveAsPdf_RunningMixedGroupBarReportMatchesItsActualOwnerLine(bool anchored) {
+    [InlineData("line")]
+    [InlineData("beside")]
+    [InlineData("behind")]
+    public void SaveAsPdf_RunningMixedGroupBarReportMatchesItsActualOwnerLine(string placement) {
         using WordDocument document = CreateDocument();
         WordHeader story = document.PageSetup.Header;
         WordParagraph outer = story.AddParagraph("PREFIX");
@@ -394,38 +395,42 @@ public sealed class WordPdfBarTabTests {
             new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(0D), OfficeLength.Points(0D), OfficeLength.Points(16D), OfficeLength.Points(8D)) { FillColor = OfficeColor.Parse("00FF00") },
             new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(16D), OfficeLength.Points(0D), OfficeLength.Points(16D), OfficeLength.Points(8D)) { FillColor = OfficeColor.Parse("00FF00") }
         }, OfficeLength.Points(180D), OfficeLength.Points(30D));
-        if (anchored) {
-            middle.Edit(p => {
-                var anchor = p.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.Anchor>()
-                    .Single(candidate => candidate.Descendants<DocumentFormat.OpenXml.Drawing.GraphicData>()
-                        .Any(data => data.Uri?.Value == "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup"));
-                anchor.BehindDoc = true;
-                anchor.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Wordprocessing.WrapSquare>();
-                anchor.AddChild(new DocumentFormat.OpenXml.Drawing.Wordprocessing.WrapNone(), true);
-            });
-        }
+        middle.Edit(p => {
+            var anchor = p.Descendants<DocumentFormat.OpenXml.Drawing.Wordprocessing.Anchor>()
+                .Single(candidate => candidate.Descendants<DocumentFormat.OpenXml.Drawing.GraphicData>()
+                    .Any(data => data.Uri?.Value == "http://schemas.microsoft.com/office/word/2010/wordprocessingGroup"));
+            if (placement == "line") {
+                // A group measured from its line has no fixed place, so it flows.
+                anchor.VerticalPosition!.RelativeFrom = DocumentFormat.OpenXml.Drawing.Wordprocessing.VerticalRelativePositionValues.Line;
+                return;
+            }
+            if (placement == "beside") return;
+            anchor.BehindDoc = true;
+            anchor.RemoveAllChildren<DocumentFormat.OpenXml.Drawing.Wordprocessing.WrapSquare>();
+            anchor.AddChild(new DocumentFormat.OpenXml.Drawing.Wordprocessing.WrapNone(), true);
+        });
         SetTabs(middle, Tab(W.TabStopValues.Bar));
         // Required field flow admits the group before ordinary running-story
-        // drawing exclusions. The group itself is either anchored or flowed.
+        // drawing exclusions. A group that floats leaves its paragraph a line; one that flows does not.
         story.AddParagraph().AddField(WordFieldType.SectionPages);
         document.AddParagraph("BODY");
         string sourceXml = story.Xml().OuterXml;
         Assert.Empty(document.ValidateDocument());
 
+        bool floats = placement != "line";
         PdfDocumentConversionResult result = document.ConvertToPdfWithEvidence(Options());
         // Capture the report before deferred running content is painted.
         PdfConversionWarning warning = Assert.Single(result.Warnings,
             item => item.Code.StartsWith("native-paragraph-bar-tab-", StringComparison.Ordinal));
         using var pdf = PdfPigDocument.Open(result.ToBytes());
-        Assert.Equal(anchored ? 1 : 0, BarBounds(pdf).Length);
+        Assert.Equal(floats ? 1 : 0, BarBounds(pdf).Length);
         Assert.Contains(pdf.GetPage(1).Paths,
             path => path.IsFilled && path.FillColor.ToRGBValues() == (0D, 1D, 0D));
         string text = string.Concat(pdf.GetPages().SelectMany(page => page.Letters).Select(letter => letter.Value));
         Assert.Contains("PREFIX", text, StringComparison.Ordinal);
         Assert.Contains("INNER", text, StringComparison.Ordinal);
-        Assert.Equal(anchored ? "native-paragraph-bar-tab-approximated" : "native-paragraph-bar-tab-omitted", warning.Code);
-        Assert.Equal(anchored ? OfficeIMO.OfficeConversionLossKind.Approximation : OfficeIMO.OfficeConversionLossKind.Omission,
-            warning.LossKind);
+        Assert.Equal(floats ? "native-paragraph-bar-tab-approximated" : "native-paragraph-bar-tab-omitted", warning.Code);
+        Assert.Equal(floats ? OfficeIMO.OfficeConversionLossKind.Approximation : OfficeIMO.OfficeConversionLossKind.Omission, warning.LossKind);
         Assert.ThrowsAny<OfficeConversionException>(() => result.ThrowIfLoss());
         Assert.ThrowsAny<OfficeConversionException>(() => result.Report.ThrowIfLoss());
         Assert.Equal(sourceXml, story.Xml().OuterXml);

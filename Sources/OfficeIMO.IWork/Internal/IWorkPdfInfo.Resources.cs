@@ -107,7 +107,11 @@ internal static partial class IWorkPdfInfo {
 
             int referenceOffset = offset;
             if (!TryReadReference(bytes, ref referenceOffset, end,
-                    out long objectNumber, out long generation)) continue;
+                    out long objectNumber, out long generation)) {
+                // The rest of this number cannot start another reference.
+                while (offset + 1 < end && bytes[offset + 1] >= (byte)'0' && bytes[offset + 1] <= (byte)'9') offset++;
+                continue;
+            }
             if (objectNumber <= 0 || !IsCompleteResourceObject(bytes, objectNumber,
                     generation, inUseOffsets, orderedObjectOffsets, limit, state)) {
                 state.Spans[(start, end)] = false;

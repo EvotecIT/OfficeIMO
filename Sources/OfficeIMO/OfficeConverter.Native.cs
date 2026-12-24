@@ -19,6 +19,8 @@ public static partial class OfficeConverter {
         OfficeConversionOptions options, CancellationToken token, bool analyzeOnly = false) {
         if (options.Theme != null && FormatForExtension(Path.GetExtension(options.SourceName)) != OfficeDocumentFormat.Word)
             throw new NotSupportedException("A common Theme is supported by native Word conversions. Native Excel and PowerPoint conversions preserve their source styling.");
+        if (options.Culture != null)
+            throw new ArgumentException("Conversion between file formats of the same Office application keeps typed values, so it takes no culture.", nameof(OfficeOutputOptions.Culture));
         var timer = Stopwatch.StartNew();
         string directory = OfficeIMO.Core.Internal.OfficeTemporaryDirectory.Create("officeimo-native-conversion-");
         try {

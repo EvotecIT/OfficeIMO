@@ -72,8 +72,7 @@ namespace OfficeIMO.Word {
             if (string.IsNullOrEmpty(parentId)) return;
             foreach (var story in WordFieldInventory.EnumerateStories(document)) {
                 OfficeXmlNode start = default, end = default, reference = default;
-                foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(story.Root)) {
-                    if (node.NamespaceId != W || node.WAttr("id") != parentId) continue;
+                foreach (OfficeXmlNode node in FindMarkers(story.Root, parentId!)) {
                     if (node.LocalName == "commentRangeStart" && start.IsNone) start = node;
                     else if (node.LocalName == "commentRangeEnd" && end.IsNone) end = node;
                     else if (node.LocalName == "commentReference" && reference.IsNone) reference = node;
@@ -191,16 +190,25 @@ namespace OfficeIMO.Word {
             string? id = Id;
             if (string.IsNullOrEmpty(id)) return;
             foreach (var story in WordFieldInventory.EnumerateStories(_document)) {
-                var references = WordFieldInventory.EnumerateFieldContent(story.Root).Where(node =>
-                    node.NamespaceId == W && node.LocalName is "commentRangeStart" or "commentRangeEnd" or "commentReference" &&
-                    node.WAttr("id") == id).ToList();
-                foreach (OfficeXmlNode marker in references) {
+                foreach (OfficeXmlNode marker in FindMarkers(story.Root, id!)) {
                     OfficeXmlNode parent = marker.Parent;
                     marker.Remove();
                     if (marker.Is(W, "commentReference") && parent.Is(W, "r") &&
                         !parent.Elements().Any(child => !child.Is(W, "rPr"))) parent.Remove();
                 }
             }
+        }
+
+        /// <summary>The comment's markers in the content Word reads. The order counts only when a marker is repeated.</summary>
+        private static List<OfficeXmlNode> FindMarkers(OfficeXmlNode story, string id) {
+            if (story.Tree is not { } tree) return new List<OfficeXmlNode>();
+            List<OfficeXmlNode> markers = WordElementIndex.MarkersOfComment(tree, id);
+            bool plain = markers.Count < 2 || markers.Select(marker => marker.LocalName).Distinct().Count() == markers.Count;
+            foreach (OfficeXmlNode marker in markers) {
+                for (OfficeXmlNode parent = marker.Parent; plain && parent.Exists; parent = parent.Parent) plain = parent.NamespaceId == W;
+            }
+            // Markup outside the main vocabulary, such as a compatibility branch, decides which markers count.
+            return plain ? markers : WordFieldInventory.EnumerateFieldContent(story).Where(markers.Contains).ToList();
         }
 
         private int PositionInComments(OfficeXmlNode comments) {
@@ -214,6 +222,8 @@ namespace OfficeIMO.Word {
         }
 
         private OfficeXmlNode FindCommentEx() {
+            if (_commentEx.Exists && GetCommentParagraphId(CommentNode) is { } known && _commentEx.Attr(WordXml.W15, "paraId") == known &&
+                _commentEx.Parent == GetCommentRoot(_document, extended: true, create: false)) return _commentEx;
             int position = PositionInComments(GetCommentRoot(_document, extended: false, create: false));
             if (position < 0) return _commentEx;
             OfficeXmlNode[] extensions = ReadExtensions(_document);
@@ -224,11 +234,10 @@ namespace OfficeIMO.Word {
         private OfficeXmlNode EnsureCommentEx() {
             OfficeXmlNode comments = GetCommentRoot(_document, extended: false, create: false);
             if (comments.IsNone) throw new InvalidOperationException("Comments part is missing.");
-            if (PositionInComments(comments) < 0) throw new InvalidOperationException("Comment is no longer present in the document.");
+            if (CommentNode.Parent != comments) throw new InvalidOperationException("Comment is no longer present in the document.");
 
             OfficeXmlNode extensions = GetCommentRoot(_document, extended: true, create: true);
-            WordCommentIdentityPlan identities = WordCommentIdentityPlan.Prepare(comments, extensions);
-            identities.Apply(extensions);
+            WordCommentIdentityState identities = WordCommentIdentityState.Get(_document, comments, extensions);
 
             OfficeXmlNode extension = FindCommentEx();
             if (!extension.IsNone) return extension;
@@ -238,6 +247,7 @@ namespace OfficeIMO.Word {
             extension = AppendCommentExtension(extensions);
             SetMetadata(extension, "paraId", id);
             _commentEx = extension;
+            identities.Added(CommentNode);
             return extension;
         }
     }

@@ -18,6 +18,8 @@ internal sealed class PdfWorkflowArguments {
     internal Dictionary<string, string> ProviderOptions { get; } = new(StringComparer.Ordinal);
     internal PdfWorkflowSettings Settings { get; private set; } = new();
     internal PdfAWorkflowSettings PdfA { get; private set; } = new();
+    internal OfficeIMO.Pdf.PdfOptimizationOptions? Optimization { get; private set; }
+    internal bool Estimate { get; private set; }
 
     internal static PdfWorkflowArguments Parse(string[] args) {
         var result = new PdfWorkflowArguments();
@@ -25,7 +27,8 @@ internal sealed class PdfWorkflowArguments {
         result.Operation = args[0].ToLowerInvariant();
         if (result.Operation is not ("extract" or "split" or "decrypt" or "flatten" or "ocr" or "optimize" or "sanitize" or "convert-to-pdfa" or "extract-assets" or "providers"))
             throw new AgentUsageException("Unknown PDF workflow '" + args[0] + "'.");
-        string? pages = null, password = null, profile = null, attachments = null, fontSubstitution = null, outputIntent = null, outputCondition = null;
+        string? pages = null, password = null, profile = null, attachments = null, fontSubstitution = null, outputIntent = null, outputCondition = null, imageQuality = null;
+        long? targetSize = null;
         var fonts = new List<string>();
         bool force = false, acknowledge = false;
         int maxPages = result.Operation == "extract-assets" ? new OfficeIMO.Pdf.PdfAssetExtractionOptions().MaxPages : 100;
@@ -54,6 +57,9 @@ internal sealed class PdfWorkflowArguments {
                 case "--output-intent": Only(result.Operation, option, "convert-to-pdfa"); outputIntent = Value(args, ref index, option); break;
                 case "--output-condition-identifier": Only(result.Operation, option, "convert-to-pdfa"); outputCondition = Value(args, ref index, option); break;
                 case "--acknowledge-raster-output": Only(result.Operation, option, "flatten"); acknowledge = true; break;
+                case "--image-quality": Only(result.Operation, option, "optimize"); imageQuality = Value(args, ref index, option); break;
+                case "--target-size": Only(result.Operation, option, "optimize"); targetSize = PdfOptimizationSettings.ParseSize(Value(args, ref index, option), option); break;
+                case "--estimate": Only(result.Operation, option, "optimize"); result.Estimate = true; break;
                 case "--ocr-provider": Only(result.Operation, option, "ocr"); result.Provider = Value(args, ref index, option); break;
                 case "--ocr-language": Only(result.Operation, option, "ocr"); result.Language = Value(args, ref index, option); break;
                 case "--ocr-min-confidence": Only(result.Operation, option, "ocr"); result.Confidence = Number(Value(args, ref index, option), option); break;
@@ -83,9 +89,14 @@ internal sealed class PdfWorkflowArguments {
             Fonts = fonts, OutputIntent = outputIntent, OutputConditionIdentifier = outputCondition
         };
         result.PdfA.Validate();
+        if (result.Operation == "optimize") result.Optimization = PdfOptimizationSettings.Create(imageQuality, targetSize);
         if (result.Operation == "providers") {
             if (args.Skip(1).Where((_, index) => index % 2 == 0).Any(token => token != "--ocr-provider-assembly"))
                 throw new AgentUsageException("providers accepts only --ocr-provider-assembly options.");
+            return result;
+        }
+        if (result.Estimate) {
+            if (result.Input is null || result.Output is not null) throw new AgentUsageException("--estimate requires one input and writes no output.");
             return result;
         }
         if (result.Input is null || result.Output is null) throw new AgentUsageException(result.Operation is "extract-assets" or "split"

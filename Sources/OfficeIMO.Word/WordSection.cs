@@ -465,28 +465,22 @@ namespace OfficeIMO.Word {
         public IReadOnlyList<WordStructuredDocumentTag> StructuredDocumentTags => GetStructuredControls();
 
         /// <summary>Gets all checkbox content controls within the section.</summary>
-        public IReadOnlyList<WordCheckBox> CheckBoxes => GetContentControlParagraphs()
-            .Select(paragraph => paragraph.CheckBox).OfType<WordCheckBox>().ToList();
+        public IReadOnlyList<WordCheckBox> CheckBoxes => GetInlineControls(paragraph => paragraph.CheckBox);
 
         /// <summary>Gets all date picker content controls within the section.</summary>
-        public IReadOnlyList<WordDatePicker> DatePickers => GetContentControlParagraphs()
-            .Select(paragraph => paragraph.DatePicker).OfType<WordDatePicker>().ToList();
+        public IReadOnlyList<WordDatePicker> DatePickers => GetInlineControls(paragraph => paragraph.DatePicker);
 
         /// <summary>Gets all dropdown list content controls within the section.</summary>
-        public IReadOnlyList<WordDropDownList> DropDownLists => GetContentControlParagraphs()
-            .Select(paragraph => paragraph.DropDownList).OfType<WordDropDownList>().ToList();
+        public IReadOnlyList<WordDropDownList> DropDownLists => GetInlineControls(paragraph => paragraph.DropDownList);
 
         /// <summary>Gets all combo box content controls within the section.</summary>
-        public IReadOnlyList<WordComboBox> ComboBoxes => GetContentControlParagraphs()
-            .Select(paragraph => paragraph.ComboBox).OfType<WordComboBox>().ToList();
+        public IReadOnlyList<WordComboBox> ComboBoxes => GetInlineControls(paragraph => paragraph.ComboBox);
 
         /// <summary>Gets all picture content controls within the section.</summary>
-        public IReadOnlyList<WordPictureControl> PictureControls => GetContentControlParagraphs()
-            .Select(paragraph => paragraph.PictureControl).OfType<WordPictureControl>().ToList();
+        public IReadOnlyList<WordPictureControl> PictureControls => GetInlineControls(paragraph => paragraph.PictureControl);
 
         /// <summary>Gets all repeating section content controls within the section.</summary>
-        public IReadOnlyList<WordRepeatingSection> RepeatingSections => GetContentControlParagraphs()
-            .Select(paragraph => paragraph.RepeatingSection).OfType<WordRepeatingSection>().ToList();
+        public IReadOnlyList<WordRepeatingSection> RepeatingSections => GetInlineControls(paragraph => paragraph.RepeatingSection);
 
         private WordFooters _footers = new WordFooters();
         private WordHeaders _headers = new WordHeaders();

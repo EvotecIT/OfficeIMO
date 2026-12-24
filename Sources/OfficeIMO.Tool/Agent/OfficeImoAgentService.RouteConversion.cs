@@ -34,17 +34,19 @@ internal sealed partial class OfficeImoAgentService {
 
     // Structured-data routes run in OfficeConverter, as they do for the convert command.
     private async Task<AgentConvertResult> ConvertDataAsync(string input, string destination, string format, string routeId,
-        bool overwrite, long maxInputBytes, long maxOutputBytes, CancellationToken token) {
+        bool overwrite, long maxInputBytes, long maxOutputBytes, System.Globalization.CultureInfo? culture, CancellationToken token) {
         if (!overwrite && File.Exists(destination))
             throw new AgentUsageException("Output file already exists. Choose a new path or explicitly enable overwrite.");
         OfficeConversionReport report;
         try {
             report = await OfficeConverter.ConvertAsync(input, destination, new OfficeConversionOptions {
-                RouteId = routeId, MaxInputBytes = maxInputBytes, MaxOutputBytes = maxOutputBytes,
+                RouteId = routeId, Culture = culture, MaxInputBytes = maxInputBytes, MaxOutputBytes = maxOutputBytes,
                 LossPolicy = OfficeLossPolicy.Report,
                 FileConflict = overwrite ? OfficeFileConflictPolicy.Replace : OfficeFileConflictPolicy.Fail,
                 PublicationGuard = new AgentConversionPublicationGuard(_pathPolicy, input)
             }, token).ConfigureAwait(false);
+        } catch (ArgumentException error) when (error.ParamName == nameof(OfficeOutputOptions.Culture)) {
+            throw new AgentUsageException(error.Message, error);
         } catch (Exception error) when (error is OfficeConversionException or InvalidDataException or IOException) {
             throw new AgentUsageException("The data could not be converted: " + AgentJson.Limit(error.Message, 480), error);
         }
@@ -67,7 +69,8 @@ internal sealed partial class OfficeImoAgentService {
     private async Task<AgentConvertResult> ConvertRouteAsync(string path, string outputPath, string format, bool overwrite,
         long maxInputBytes, long maxOutputBytes, OfficeConversionProfile outputProfile, CancellationToken token,
         PdfEpubLayout? epubLayout = null, bool ocr = false, string? ocrLanguage = null, string? ocrPages = null,
-        EpubReaderProfile? epubProfile = null, bool epubGrayscale = false, OfficeIMO.Project.ProjectFileFormat? generation = null, string? projectCurrencyCode = null) {
+        EpubReaderProfile? epubProfile = null, bool epubGrayscale = false, OfficeIMO.Project.ProjectFileFormat? generation = null, string? projectCurrencyCode = null,
+        System.Globalization.CultureInfo? culture = null) {
         string input = _pathPolicy.ResolveInput(path);
         if (Directory.Exists(input)) throw new AgentUsageException("Document conversion requires one local file; directory packages are limited to iWork sources.");
         string destination = _pathPolicy.ResolveOutput(outputPath);
@@ -80,7 +83,7 @@ internal sealed partial class OfficeImoAgentService {
         OfficeWorkflowRoute? found = extension.Length == 0 ? null : OfficeWorkflowCatalog.Find(extension, target, runner.ConversionRoutes);
         if (found == null && extension.Length > 0 && ConvertRoutes.FindData(extension, target) is { } data) {
             RequireDefaultOutputProfile(outputProfile);
-            return await ConvertDataAsync(input, destination, format, data.Id, overwrite, maxInputBytes, maxOutputBytes, token).ConfigureAwait(false);
+            return await ConvertDataAsync(input, destination, format, data.Id, overwrite, maxInputBytes, maxOutputBytes, culture, token).ConfigureAwait(false);
         }
         OfficeWorkflowRoute route = found
             ?? throw new AgentUsageException("No conversion route converts '" + extension + "' to '" + target
@@ -98,7 +101,8 @@ internal sealed partial class OfficeImoAgentService {
         var request = new OfficeWorkflowRequest {
             InputPath = input, OutputPath = destination, Operation = OfficeWorkflowOperation.Convert,
             ConversionRouteId = route.Id, OutputProfile = outputProfile,
-            ConversionOptions = epub != null || epubProfile.HasValue || epubGrayscale || generation.HasValue || projectCurrencyCode != null ? new OfficeConversionOptions {
+            ConversionOptions = epub != null || epubProfile.HasValue || epubGrayscale || generation.HasValue || projectCurrencyCode != null || culture != null ? new OfficeConversionOptions {
+                Culture = culture,
                 EpubSave = epubProfile.HasValue || epubGrayscale
                     ? new EpubSaveOptions { ReaderProfile = epubProfile ?? EpubReaderProfile.Standard, GrayscaleImages = epubGrayscale } : null,
                 RouteOptions = epub != null || generation.HasValue || projectCurrencyCode != null ? new OfficeWorkflowRouteOptions { PdfEpub = epub, ProjectFormat = generation, ProjectCurrencyCode = projectCurrencyCode } : null

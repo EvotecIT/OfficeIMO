@@ -38,6 +38,7 @@ internal static partial class PdfWriter {
             global::OfficeIMO.OfficeColor? leadingDecorationColor = null,
             double leadingDecorationFontSize = 0,
             double leadingDecorationTextRise = 0,
+            OfficeIMO.OfficeTextDecorationStyle leadingStrikethroughStyle = OfficeIMO.OfficeTextDecorationStyle.None,
             bool leadingIsTab = false,
             PdfTabAlignment leadingTabAlignment = PdfTabAlignment.Left,
             double horizontalTextScaling = 100D,
@@ -70,6 +71,7 @@ internal static partial class PdfWriter {
             LeadingDecorationColor = leadingDecorationColor;
             LeadingDecorationFontSize = leadingDecorationFontSize;
             LeadingDecorationTextRise = leadingDecorationTextRise;
+            LeadingStrikethroughStyle = leadingStrikethroughStyle;
             LeadingSpaceIsExpandable = leadingSpaceIsExpandable;
             LeadingSpaceCount = Math.Max(0, leadingSpaceCount);
             LeadingSpaceRemainder = leadingSpaceRemainder;
@@ -236,6 +238,7 @@ internal static partial class PdfWriter {
         public global::OfficeIMO.OfficeColor? LeadingDecorationColor { get; }
         public double LeadingDecorationFontSize { get; }
         public double LeadingDecorationTextRise { get; }
+        public OfficeIMO.OfficeTextDecorationStyle LeadingStrikethroughStyle { get; }
 
         public bool LeadingSpaceIsExpandable { get; }
 
@@ -300,7 +303,7 @@ internal static partial class PdfWriter {
                 Font, FontSize, Baseline, MeasuredWidth, advance > 0D, advance, false, leader,
                 EndsWithHardBreak, EndsWithTextSeparator, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle,
                 DecorationColor, FeatureSettings, TextDirection, stop, LeadingUnderlineStyle, LeadingDecorationColor,
-                LeadingDecorationFontSize, LeadingDecorationTextRise, true, alignment, HorizontalTextScaling,
+                LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingStrikethroughStyle, true, alignment, HorizontalTextScaling,
                 CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance)
                 .CopyLayoutMetadataFrom(this);
         public PdfNamedFontFace? NamedFont { get; }
@@ -327,7 +330,7 @@ internal static partial class PdfWriter {
         public bool IsLineBoxStrut { get; private set; }
 
         public RichSeg WithEndsWithHardBreak() =>
-            new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents, Font, FontSize, Baseline, MeasuredWidth, LeadingSpace, LeadingAdvance, LeadingSpaceIsExpandable, LeadingTabLeader, true, true, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);
+            new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents, Font, FontSize, Baseline, MeasuredWidth, LeadingSpace, LeadingAdvance, LeadingSpaceIsExpandable, LeadingTabLeader, true, true, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingStrikethroughStyle, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);
 
         /// <summary>The run a line-ending word space came from, when it is formatted unlike this segment.</summary>
         internal RichSeg? TextSeparatorStyle {
@@ -349,13 +352,13 @@ internal static partial class PdfWriter {
             separator.FontMetricScale == FontMetricScale && separator.FeatureSettings.Equals(FeatureSettings);
 
         public RichSeg WithEndsWithTextSeparator() =>
-            new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents, Font, FontSize, Baseline, MeasuredWidth, LeadingSpace, LeadingAdvance, LeadingSpaceIsExpandable, LeadingTabLeader, EndsWithHardBreak, true, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);
+            new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents, Font, FontSize, Baseline, MeasuredWidth, LeadingSpace, LeadingAdvance, LeadingSpaceIsExpandable, LeadingTabLeader, EndsWithHardBreak, true, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingStrikethroughStyle, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);
 
         public RichSeg WithoutLink() =>
-            new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, null, null, null, Font, FontSize, Baseline, MeasuredWidth, LeadingSpace, LeadingAdvance, LeadingSpaceIsExpandable, LeadingTabLeader, EndsWithHardBreak, EndsWithTextSeparator, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);
+            new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, null, null, null, Font, FontSize, Baseline, MeasuredWidth, LeadingSpace, LeadingAdvance, LeadingSpaceIsExpandable, LeadingTabLeader, EndsWithHardBreak, EndsWithTextSeparator, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingStrikethroughStyle, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);
 
         public RichSeg WithLeadingAdvance(double advance) =>
-            new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents, Font, FontSize, Baseline, MeasuredWidth, advance > 0, advance, LeadingSpaceIsExpandable, LeadingTabLeader, EndsWithHardBreak, EndsWithTextSeparator, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);
+            new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents, Font, FontSize, Baseline, MeasuredWidth, advance > 0, advance, LeadingSpaceIsExpandable, LeadingTabLeader, EndsWithHardBreak, EndsWithTextSeparator, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingStrikethroughStyle, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);
 
         internal RichSeg WithBidiPaintSlice(string text, bool first, bool last, PdfCreateOptions options) {
             double width = MeasureRichText(text, Font, NamedFont, FontSize, Baseline, options, FeatureSettings,
@@ -366,7 +369,7 @@ internal static partial class PdfWriter {
                 endsWithTextSeparator: last && EndsWithTextSeparator, namedFont: NamedFont, underlineStyle: UnderlineStyle,
                 strikethroughStyle: StrikethroughStyle, decorationColor: DecorationColor, featureSettings: FeatureSettings,
                 textDirection: TextDirection, leadingUnderlineStyle: LeadingUnderlineStyle, leadingDecorationColor: LeadingDecorationColor,
-                leadingDecorationFontSize: LeadingDecorationFontSize, leadingDecorationTextRise: LeadingDecorationTextRise,
+                leadingDecorationFontSize: LeadingDecorationFontSize, leadingDecorationTextRise: LeadingDecorationTextRise, leadingStrikethroughStyle: LeadingStrikethroughStyle,
                 horizontalTextScaling: HorizontalTextScaling, characterSpacing: CharacterSpacing, fontMetricScale: FontMetricScale,
                 leadingSpaceCount: first ? LeadingSpaceCount : 0, leadingSpaceRemainder: first ? LeadingSpaceRemainder : 0D,
                 leadingSpaceUnitAdvance: first ? LeadingSpaceUnitAdvance : 0D)
@@ -384,7 +387,7 @@ internal static partial class PdfWriter {
 
         /// <summary>Captures one line's distribution without changing authored runs or reusable wrapped lines.</summary>
         public RichSeg WithJustification(double extraAdvance, double leadingAdvance, PdfTextShowCommand? command) {
-            RichSeg copy = new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents, Font, FontSize, Baseline, MeasuredWidth + extraAdvance, LeadingSpace, leadingAdvance, LeadingSpaceIsExpandable, LeadingTabLeader, EndsWithHardBreak, EndsWithTextSeparator, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);
+            RichSeg copy = new RichSeg(Text, Bold, Italic, Underline, Strike, Color, BackgroundColor, Uri, DestinationName, Contents, Font, FontSize, Baseline, MeasuredWidth + extraAdvance, LeadingSpace, leadingAdvance, LeadingSpaceIsExpandable, LeadingTabLeader, EndsWithHardBreak, EndsWithTextSeparator, InlineElement, NamedFont, UnderlineStyle, StrikethroughStyle, DecorationColor, FeatureSettings, TextDirection, LeadingTabStop, LeadingUnderlineStyle, LeadingDecorationColor, LeadingDecorationFontSize, LeadingDecorationTextRise, LeadingStrikethroughStyle, LeadingIsTab, LeadingTabAlignment, HorizontalTextScaling, CharacterSpacing, FontMetricScale, LeadingSpaceCount, LeadingSpaceRemainder, LeadingSpaceUnitAdvance).CopyLayoutMetadataFrom(this);
             copy.KerningCommand = command ?? KerningCommand;
             copy.JustificationAdvance += extraAdvance;
             return copy;

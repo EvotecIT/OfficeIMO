@@ -24,7 +24,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // shared baseline, including every participating parent strut.
         double decorationBaseline = baseline;
         bool hasAtomic = line.Segments.Any(segment => segment.Run.AtomicBlock != null);
-        if (qualifiedLine && !emptyAtomicBaseline && hasAtomic) {
+        if (qualifiedLine && !emptyAtomicBaseline && hasAtomic && !line.SharesAtomicBaseline) {
             decorationBaseline = ResolveEmptyAtomicStrutBaseline(paragraphStyle);
             foreach (HtmlRenderBoxStyle strut in line.Segments.SelectMany(segment => segment.Run.InlineStrutStyles)
                 .Concat(line.EmptyInlineStrutStyles)) {

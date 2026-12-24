@@ -66130,7 +66130,7 @@ cells. This keeps existing-document editing simple without forcing callers back 
       </command:returnValue>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Word.WordHyperLink</maml:name>
+          <maml:name>OfficeIMO.Word.WordHyperlink</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -74441,6 +74441,11 @@ to -OutputPath.</maml:para>
             <command:parameterValue required="false" variableLength="false">RarLegacy</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Brotli</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Shrink</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Reduce</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Implode</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Ppmd</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Xpress</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>ArchiveCompression</maml:name>
@@ -74537,6 +74542,11 @@ file. It takes precedence over the one in -Options.</maml:para>
             <command:parameterValue required="false" variableLength="false">RarLegacy</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Brotli</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Shrink</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Reduce</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Implode</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Ppmd</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Xpress</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>ArchiveCompression</maml:name>
@@ -74693,6 +74703,11 @@ file. It takes precedence over the one in -Options.</maml:para>
           <command:parameterValue required="false" variableLength="false">RarLegacy</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Brotli</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Shrink</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Reduce</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Implode</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Ppmd</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Xpress</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>ArchiveCompression</maml:name>
@@ -77000,6 +77015,11 @@ nesting accepted (the engine default is 256).</maml:para>
             <command:parameterValue required="false" variableLength="false">RarLegacy</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Brotli</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Shrink</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Reduce</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Implode</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Ppmd</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Xpress</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>ArchiveCompression</maml:name>
@@ -77145,6 +77165,11 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
             <command:parameterValue required="false" variableLength="false">RarLegacy</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
             <command:parameterValue required="false" variableLength="false">Brotli</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Shrink</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Reduce</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Implode</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Ppmd</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Xpress</command:parameterValue>
           </command:parameterValueGroup>
           <dev:type>
             <maml:name>ArchiveCompression</maml:name>
@@ -77338,6 +77363,11 @@ same dictionary. It can't be combined with -PartSize.</maml:para>
           <command:parameterValue required="false" variableLength="false">RarLegacy</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Unknown</command:parameterValue>
           <command:parameterValue required="false" variableLength="false">Brotli</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Shrink</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Reduce</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Implode</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Ppmd</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Xpress</command:parameterValue>
         </command:parameterValueGroup>
         <dev:type>
           <maml:name>ArchiveCompression</maml:name>
@@ -83330,8 +83360,9 @@ The result's Files collection lists the files that were published.</maml:para>
           <maml:name>Entry</maml:name>
           <maml:description>
             <maml:para>One or more portable relative file paths. Use forward slashes even on Windows, for example reports/monthly.csv.
-Matching is exact and case-sensitive. Names with no match are skipped. The extractor validates every discovered member
-path before applying this filter, including unselected members. When Options also selects files, both filters must match.
+Matching is exact and case-sensitive. Names with no match are skipped. The extractor checks every discovered member
+path before applying this filter, including unselected members. Unsafe paths, such as absolute ones or ones with .., always
+fail. Clashing and unsupported names of unselected members are ignored when UnsupportedMembers in Options is Skip or Rename. When Options also selects files, both filters must match.
 Extraction fails when a selected member has an unsupported type. To skip TAR symbolic links with valid member names,
 list the regular files explicitly.</maml:para>
           </maml:description>
@@ -83347,7 +83378,8 @@ list the regular files explicitly.</maml:para>
           <maml:description>
             <maml:para>Finite extraction limits, an optional password, opt-in passive prefix limits, and FileConflict: Fail (the default)
 requires an absent or empty folder; Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The result's
-SkippedFiles lists the files kept.</maml:para>
+SkippedFiles lists the files kept. UnsupportedMembers decides about repeated names, names the platform does not allow and
+device records: Fail (the default), Skip or Rename. The result's AdjustedMembers lists them.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">ArchiveExtractionOptions</command:parameterValue>
           <dev:type>
@@ -83421,8 +83453,9 @@ SkippedFiles lists the files kept.</maml:para>
           <maml:name>Entry</maml:name>
           <maml:description>
             <maml:para>One or more portable relative file paths. Use forward slashes even on Windows, for example reports/monthly.csv.
-Matching is exact and case-sensitive. Names with no match are skipped. The extractor validates every discovered member
-path before applying this filter, including unselected members. When Options also selects files, both filters must match.
+Matching is exact and case-sensitive. Names with no match are skipped. The extractor checks every discovered member
+path before applying this filter, including unselected members. Unsafe paths, such as absolute ones or ones with .., always
+fail. Clashing and unsupported names of unselected members are ignored when UnsupportedMembers in Options is Skip or Rename. When Options also selects files, both filters must match.
 Extraction fails when a selected member has an unsupported type. To skip TAR symbolic links with valid member names,
 list the regular files explicitly.</maml:para>
           </maml:description>
@@ -83450,7 +83483,8 @@ list the regular files explicitly.</maml:para>
           <maml:description>
             <maml:para>Finite extraction limits, an optional password, opt-in passive prefix limits, and FileConflict: Fail (the default)
 requires an absent or empty folder; Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The result's
-SkippedFiles lists the files kept.</maml:para>
+SkippedFiles lists the files kept. UnsupportedMembers decides about repeated names, names the platform does not allow and
+device records: Fail (the default), Skip or Rename. The result's AdjustedMembers lists them.</maml:para>
           </maml:description>
           <command:parameterValue required="false" variableLength="false">ArchiveExtractionOptions</command:parameterValue>
           <dev:type>
@@ -83512,8 +83546,9 @@ SkippedFiles lists the files kept.</maml:para>
         <maml:name>Entry</maml:name>
         <maml:description>
           <maml:para>One or more portable relative file paths. Use forward slashes even on Windows, for example reports/monthly.csv.
-Matching is exact and case-sensitive. Names with no match are skipped. The extractor validates every discovered member
-path before applying this filter, including unselected members. When Options also selects files, both filters must match.
+Matching is exact and case-sensitive. Names with no match are skipped. The extractor checks every discovered member
+path before applying this filter, including unselected members. Unsafe paths, such as absolute ones or ones with .., always
+fail. Clashing and unsupported names of unselected members are ignored when UnsupportedMembers in Options is Skip or Rename. When Options also selects files, both filters must match.
 Extraction fails when a selected member has an unsupported type. To skip TAR symbolic links with valid member names,
 list the regular files explicitly.</maml:para>
         </maml:description>
@@ -83541,7 +83576,8 @@ list the regular files explicitly.</maml:para>
         <maml:description>
           <maml:para>Finite extraction limits, an optional password, opt-in passive prefix limits, and FileConflict: Fail (the default)
 requires an absent or empty folder; Skip, Overwrite and OverwriteIfNewer merge into it, deciding per file. The result's
-SkippedFiles lists the files kept.</maml:para>
+SkippedFiles lists the files kept. UnsupportedMembers decides about repeated names, names the platform does not allow and
+device records: Fail (the default), Skip or Rename. The result's AdjustedMembers lists them.</maml:para>
         </maml:description>
         <command:parameterValue required="false" variableLength="false">ArchiveExtractionOptions</command:parameterValue>
         <dev:type>
@@ -83605,6 +83641,13 @@ SkippedFiles lists the files kept.</maml:para>
       <command:example>
         <maml:title>Merge an archive into an existing folder, keeping newer local files.</maml:title>
         <dev:code>Expand-OfficeArchive -Path ./update.tar.gz -OutputDirectory ./site -Options @{ FileConflict = 'OverwriteIfNewer' }</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Extract an archive whose names clash on this platform and list what was renamed.</maml:title>
+        <dev:code>(Expand-OfficeArchive -Path ./linux.tar.gz -OutputDirectory ./unpacked -Options @{ UnsupportedMembers = 'Rename' }).AdjustedMembers</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>
@@ -121978,7 +122021,7 @@ root table is returned.</maml:para>
     <command:returnValues>
       <command:returnValue>
         <dev:type>
-          <maml:name>OfficeIMO.Word.WordHyperLink</maml:name>
+          <maml:name>OfficeIMO.Word.WordHyperlink</maml:name>
         </dev:type>
       </command:returnValue>
     </command:returnValues>
@@ -172815,6 +172858,23 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WordEdition</maml:name>
+          <maml:description>
+            <maml:para>Whose PDF pages to follow where Word for Windows and Word for Mac differ: Automatic (default) follows Word for Mac on macOS and Word for Windows elsewhere.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">WordPdfWordEdition</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Automatic</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WordForWindows</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WordForMac</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>WordPdfWordEdition</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
@@ -173083,6 +173143,23 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>WordEdition</maml:name>
+        <maml:description>
+          <maml:para>Whose PDF pages to follow where Word for Windows and Word for Mac differ: Automatic (default) follows Word for Mac on macOS and Word for Windows elsewhere.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">WordPdfWordEdition</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Automatic</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WordForWindows</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WordForMac</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>WordPdfWordEdition</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
@@ -183110,6 +183187,24 @@ message gives the line, column and offending source line.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ImageQuality</maml:name>
+          <maml:description>
+            <maml:para>Best quality kept for photos and scans. Original, the default, loses nothing; High, Medium and Low lower the resolution and store images as JPEG.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PdfImageQuality</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Original</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">High</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Medium</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Low</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>PdfImageQuality</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>KeepDuplicateStream</maml:name>
           <maml:description>
             <maml:para>Keep identical streams instead of storing them once.</maml:para>
@@ -183230,6 +183325,18 @@ message gives the line, column and offending source line.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TargetSize</maml:name>
+          <maml:description>
+            <maml:para>Largest acceptable output in bytes, such as 1MB. Images lose only as much quality as needed; a warning tells when the size cannot be reached.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>WhatIf</maml:name>
           <maml:description>
             <maml:para>Shows what would happen if the command runs.</maml:para>
@@ -183274,6 +183381,24 @@ message gives the line, column and offending source line.</maml:para>
           <command:parameterValue required="false" variableLength="false">SwitchParameter</command:parameterValue>
           <dev:type>
             <maml:name>SwitchParameter</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ImageQuality</maml:name>
+          <maml:description>
+            <maml:para>Best quality kept for photos and scans. Original, the default, loses nothing; High, Medium and Low lower the resolution and store images as JPEG.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PdfImageQuality</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Original</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">High</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Medium</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Low</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>PdfImageQuality</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -183394,6 +183519,18 @@ message gives the line, column and offending source line.</maml:para>
           <command:parameterValue required="true" variableLength="false">String[]</command:parameterValue>
           <dev:type>
             <maml:name>String[]</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TargetSize</maml:name>
+          <maml:description>
+            <maml:para>Largest acceptable output in bytes, such as 1MB. Images lose only as much quality as needed; a warning tells when the size cannot be reached.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -183714,6 +183851,24 @@ message gives the line, column and offending source line.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ImageQuality</maml:name>
+          <maml:description>
+            <maml:para>Best quality kept for photos and scans. Original, the default, loses nothing; High, Medium and Low lower the resolution and store images as JPEG.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PdfImageQuality</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Original</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">High</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Medium</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Low</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>PdfImageQuality</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>KeepDuplicateStream</maml:name>
           <maml:description>
             <maml:para>Keep identical streams instead of storing them once.</maml:para>
@@ -183829,6 +183984,18 @@ message gives the line, column and offending source line.</maml:para>
           <command:parameterValue required="false" variableLength="false">SecureString</command:parameterValue>
           <dev:type>
             <maml:name>SecureString</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TargetSize</maml:name>
+          <maml:description>
+            <maml:para>Largest acceptable output in bytes, such as 1MB. Images lose only as much quality as needed; a warning tells when the size cannot be reached.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -184016,6 +184183,24 @@ message gives the line, column and offending source line.</maml:para>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
         <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>ImageQuality</maml:name>
+          <maml:description>
+            <maml:para>Best quality kept for photos and scans. Original, the default, loses nothing; High, Medium and Low lower the resolution and store images as JPEG.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">PdfImageQuality</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Original</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">High</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Medium</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">Low</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>PdfImageQuality</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
           <maml:name>KeepDuplicateStream</maml:name>
           <maml:description>
             <maml:para>Keep identical streams instead of storing them once.</maml:para>
@@ -184131,6 +184316,18 @@ message gives the line, column and offending source line.</maml:para>
           <command:parameterValue required="false" variableLength="false">SecureString</command:parameterValue>
           <dev:type>
             <maml:name>SecureString</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>TargetSize</maml:name>
+          <maml:description>
+            <maml:para>Largest acceptable output in bytes, such as 1MB. Images lose only as much quality as needed; a warning tells when the size cannot be reached.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+          <dev:type>
+            <maml:name>Int64</maml:name>
             <maml:uri />
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
@@ -184330,6 +184527,24 @@ message gives the line, column and offending source line.</maml:para>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
       <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>ImageQuality</maml:name>
+        <maml:description>
+          <maml:para>Best quality kept for photos and scans. Original, the default, loses nothing; High, Medium and Low lower the resolution and store images as JPEG.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">PdfImageQuality</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Original</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">High</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Medium</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">Low</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>PdfImageQuality</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
         <maml:name>KeepDuplicateStream</maml:name>
         <maml:description>
           <maml:para>Keep identical streams instead of storing them once.</maml:para>
@@ -184485,6 +184700,18 @@ message gives the line, column and offending source line.</maml:para>
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>
       </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>TargetSize</maml:name>
+        <maml:description>
+          <maml:para>Largest acceptable output in bytes, such as 1MB. Images lose only as much quality as needed; a warning tells when the size cannot be reached.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">Int64</command:parameterValue>
+        <dev:type>
+          <maml:name>Int64</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
     </command:parameters>
     <command:inputTypes>
       <command:inputType>
@@ -184509,6 +184736,13 @@ message gives the line, column and offending source line.</maml:para>
       <command:example>
         <maml:title>Write a smaller copy of a report.</maml:title>
         <dev:code>Optimize-OfficePdf -Path .\Reports\Annual-Report.pdf -OutputPath .\Reports\Annual-Report-Small.pdf</dev:code>
+        <dev:remarks>
+          <maml:para></maml:para>
+        </dev:remarks>
+      </command:example>
+      <command:example>
+        <maml:title>Fit a scanned contract into an upload limit.</maml:title>
+        <dev:code>Optimize-OfficePdf -Path .\Contracts\Scan.pdf -OutputPath .\Contracts\Scan-Small.pdf -TargetSize 1MB</dev:code>
         <dev:remarks>
           <maml:para></maml:para>
         </dev:remarks>

@@ -738,6 +738,14 @@ namespace OfficeIMO.Excel {
             public override void Flush() {
             }
 
+            /// <summary>Fills an empty memory stream in one allocation of the finished size and rewinds it.</summary>
+            internal void PublishTo(MemoryStream destination) {
+                destination.Capacity = _length;
+                _position = 0;
+                CopyTo(destination);
+                destination.Position = 0;
+            }
+
             internal byte[] ToArray() {
                 byte[] bytes = new byte[_length];
                 for (int copied = 0; copied < _length;) {
@@ -757,6 +765,14 @@ namespace OfficeIMO.Excel {
                 base.Dispose(disposing);
             }
         }
+
+        /// <summary>
+        /// Pooled staging for a new memory stream, which would otherwise copy its content into ever larger arrays while a
+        /// package is written; null for every other stream, including one whose capacity the caller already chose.
+        /// </summary>
+        private static LimitedMemoryStream? StageUnsizedMemory(Stream destination) =>
+            destination is MemoryStream { Capacity: 0, Position: 0 } && destination.GetType() == typeof(MemoryStream)
+                ? new LimitedMemoryStream(64 * 1024, limit: null) : null;
 
         private static string ModifiedTimeText() => DateTime.UtcNow.ToString("yyyy-MM-dd'T'HH:mm:ss.fffffff'Z'", CultureInfo.InvariantCulture);
 

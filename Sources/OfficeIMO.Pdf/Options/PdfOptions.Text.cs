@@ -19,6 +19,9 @@ public enum PdfTextShapingMode {
 public sealed partial class PdfCreateOptions {
     private string? _textShapingLanguageOverride;
 
+    /// <summary>Gives a font the line height its horizontal header states, as macOS layout does, instead of its Windows metrics.</summary>
+    internal bool UseHorizontalHeaderLineMetrics { get; set; }
+
     /// <summary>Retains an adapter's shaping language independently from PDF language metadata.</summary>
     internal string? TextShapingLanguageOverride {
         get => _textShapingLanguageOverride;
@@ -32,6 +35,18 @@ public sealed partial class PdfCreateOptions {
 
     /// <summary>Uses original font advances for imported document layout; PDF painting retains encoded widths.</summary>
     internal bool UseFontUnitTextLayout { get; set; }
+
+    /// <summary>
+    /// Whether imported text may end a line between ideographs or kana. Without it, preserved text breaks inside a
+    /// word only after a hyphen or dash, and an unspaced East Asian stretch moves to the next line as one word.
+    /// </summary>
+    internal bool BreaksBetweenIdeographs { get; set; }
+
+    /// <summary>
+    /// The grid painted glyphs, font sizes and text rules snap to, or null to paint them where layout puts them.
+    /// Line breaks and later positions always follow the unrounded layout.
+    /// </summary>
+    internal PdfTextPlacement? TextPlacement { get; set; }
 
     /// <summary>
     /// Draws text that no configured font or fallback covers as a covered compatibility form or a visible

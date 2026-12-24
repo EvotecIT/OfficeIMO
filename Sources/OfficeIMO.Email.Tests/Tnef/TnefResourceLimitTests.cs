@@ -233,4 +233,17 @@ public sealed class TnefResourceLimitTests {
         }
         return stream.ToArray();
     }
+
+    [Fact]
+    public void RejectsMultipleValuesThatOccupyNoBytes() {
+        using var properties = new MemoryStream();
+        using (var writer = new BinaryWriter(properties, Encoding.UTF8, leaveOpen: true)) {
+            writer.Write(1u);
+            writer.Write(0x30011001u); // Multiple values of the null type
+            writer.Write(100_000u);
+        }
+        byte[] bytes = CreateTnef((TnefAttributeLevel.Message, TnefConstants.MessageProperties, properties.ToArray()));
+
+        Assert.Throws<OfficeInvalidFileException>(() => EmailDocument.Load(bytes));
+    }
 }

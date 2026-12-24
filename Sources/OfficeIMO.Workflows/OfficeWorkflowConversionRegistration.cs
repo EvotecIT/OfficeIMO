@@ -64,6 +64,9 @@ internal sealed class OfficeWorkflowConversionRegistration {
     private readonly Func<IOfficeConversionRouteOptions, bool>? _acceptsSettings;
     internal Func<string, OfficeOperationLimits, IOfficeConversionRouteOptions?, OfficeWorkflowStreamInput>? DirectoryPackageInput { get; }
 
+    /// <summary>Adds the request's shared culture to a settings snapshot, or to the adapter's defaults when the request has no settings.</summary>
+    internal Func<IOfficeConversionRouteOptions?, System.Globalization.CultureInfo, IOfficeConversionRouteOptions>? WithCulture { get; set; }
+
     /// <summary>Registers a canonical route with an explicit adapter-owned settings contract.</summary>
     internal static OfficeWorkflowConversionRegistration Create<TSettings>(string routeId,
         OfficeWorkflowConfiguredConverter<TSettings> converter) where TSettings : class, IOfficeConversionRouteOptions =>

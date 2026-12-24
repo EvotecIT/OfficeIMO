@@ -74,7 +74,9 @@ public sealed partial class PdfDocumentRedactions {
     }
 
     /// <summary>Permanently removes intersecting content and annotations from the supplied areas.</summary>
-    /// <remarks>Text-show operations are rewritten at glyph granularity when the encoded mapping is safe; otherwise the complete PDF text object is removed.</remarks>
+    /// <remarks>Text-show operations are rewritten at glyph granularity when the encoded mapping is safe; otherwise the complete PDF text object is removed.
+    /// The rewritten PDF is checked before it replaces this document; the call throws when content remains in an area, unless the options asked to keep it.
+    /// Copies of the text elsewhere, such as the title or a bookmark, stay: plan the areas to be warned about them, or search for the text.</remarks>
     public void Apply(IEnumerable<PdfRedactionArea> areas, PdfRedactionApplyOptions? applyOptions = null, PdfTextLayoutOptions? layoutOptions = null, System.Threading.CancellationToken cancellationToken = default) {
         applyOptions = PdfOperationCancellation.Bind(applyOptions, createWhenNull: true, cancellationToken);
         _document.Adopt(_document.ApplyRedactions(areas, applyOptions, layoutOptions, null));

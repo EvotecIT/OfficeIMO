@@ -1,0 +1,121 @@
+using OfficeIMO.Drawing;
+using OfficeIMO.Pdf;
+using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
+using Xunit;
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+
+namespace OfficeIMO.Tests;
+
+// Content that stands where two layout rules meet.
+public sealed partial class WordPdfWordLayoutTests {
+    // The section break starts the page the bookmark after the page break belongs to.
+    [Fact]
+    public void SaveAsPdf_BookmarkBehindTheLastPageBreakOfASectionPointsToTheNextSection() {
+        byte[] bytes = RenderBytes(
+            "<w:p><w:pPr><w:sectPr><w:pgSz w:w=\"12240\" w:h=\"15840\"/></w:sectPr></w:pPr><w:r><w:t>FIRST</w:t></w:r>" +
+            "<w:r><w:br w:type=\"page\"/></w:r><w:bookmarkStart w:id=\"1\" w:name=\"Target\"/><w:bookmarkEnd w:id=\"1\"/></w:p>" +
+            Paragraph("NEXT", 240) + "<w:p><w:hyperlink w:anchor=\"Target\"><w:r><w:t>LINK</w:t></w:r></w:hyperlink></w:p>");
+        using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
+        Assert.Equal(2, pdf.NumberOfPages);
+        Assert.Equal(2, Assert.Single(PdfDocument.Load(bytes).Inspect().NamedDestinations, target => target.Name == "Target").PageNumber);
+    }
+
+    // Word for Windows hangs the balloon from the end of the comment's text only.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void SaveAsPdf_BalloonOfACommentOverTwoPagesIsDrawnOnce(bool cell) {
+        using WordDocument document = WordDocument.Create();
+        WordParagraph holder = cell ? document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0] : document.AddParagraph();
+        holder.AddText(string.Join(" ", Enumerable.Repeat("reviewed", 900))).AddComment("Check", "Anna Smith", "AS");
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { WordEdition = WordPdfWordEdition.WordForWindows })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.True(pdf.NumberOfPages > 1);
+        int[] pages = pdf.GetPages().Where(page => page.GetWords().Any(word => word.Text == "[AS1]:")).Select(page => page.Number).ToArray();
+        Assert.Equal(new[] { pdf.NumberOfPages }, pages);
+    }
+
+    [Fact]
+    public void SaveAsPdf_FloatingTextBoxAloneInACellIsDrawnOnce() {
+        const string cell = "<w:tc><w:tcPr><w:tcW w:w=\"8000\" w:type=\"dxa\"/></w:tcPr><w:p><w:r>";
+        using PdfPigDocument pdf = Render("<w:tbl><w:tblPr><w:tblW w:w=\"8000\" w:type=\"dxa\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"8000\"/></w:tblGrid><w:tr>" +
+            cell + AnchoredShape(5, 0, 40D, "FFFF00", Paragraph("BOXED", 240), "t") + "</w:r></w:p></w:tc></w:tr></w:tbl>" + Paragraph("AFTER", 240));
+        Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "BOXED");
+    }
+
+    // A group wider than the text is not squeezed into the line.
+    [Theory]
+    [InlineData(100D)]
+    [InlineData(560D)]
+    public void SaveAsPdf_InlineTextStaysBesideAGroup(double width) {
+        string shape = $"<wps:wsp><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"{Emus(width)}\" cy=\"{Emus(BoxHeight)}\"/></a:xfrm>" +
+            "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"00FF00\"/></a:solidFill></wps:spPr><wps:bodyPr/></wps:wsp>";
+        string group = Inline(0D, "<a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:wgp xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm>" +
+            $"<a:off x=\"0\" y=\"0\"/><a:ext cx=\"{Emus(width)}\" cy=\"{Emus(BoxHeight)}\"/><a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"{Emus(width)}\" cy=\"{Emus(BoxHeight)}\"/></a:xfrm></wpg:grpSpPr>" +
+            shape + "</wpg:wgp></a:graphicData></a:graphic>", width);
+        using PdfPigDocument pdf = Render("<w:p><w:r><w:t>TEXT</w:t></w:r><w:r>" + group + "</w:r></w:p>");
+        var painted = pdf.GetPage(1).Paths.Select(path => path.GetBoundingRectangle()).Where(box => box.HasValue).Max(box => box!.Value.Width);
+        Assert.Equal(width, painted, 0);
+        Assert.Single(pdf.GetPage(1).GetWords(), word => word.Text == "TEXT");
+    }
+
+    // The room an effect takes around a picture adds to the leading its line has, and does not replace it.
+    [Fact]
+    public void SaveAsPdf_PictureWithEffectsKeepsTheLeadingOfItsLine() {
+        double Advance(double extent, int line) {
+            using PdfPigDocument pdf = Render(Paragraph("TOP", 240) + Table(200D, Row(Cell(200D, Paragraph(null, line, "<w:rPr><w:sz w:val=\"60\"/></w:rPr>" + InlinePicture(extent))))) + Paragraph("END", 240));
+            return Baseline(pdf, "TOP") - Baseline(pdf, "END");
+        }
+
+        Assert.Equal(Advance(0D, 480) - Advance(0D, 240), Advance(6D, 480) - Advance(6D, 240), 0.1D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_HiddenCellMarkKeepsTheFloatingPictureOfItsParagraph() {
+        const double height = 60D;
+        double Text(string wrap, out int pictures) {
+            string picture = Paragraph(null, 240, AnchoredPicture(40D, height, 0D, 0D, wrap, 0, "column"));
+            using PdfPigDocument pdf = Render(Table(200D, Row(Cell(200D, picture, "<w:hideMark/>"))) + Paragraph("END", 240));
+            pictures = pdf.GetPage(1).GetImages().Count();
+            return Baseline(pdf, "END");
+        }
+
+        double over = Text("<wp:wrapNone/>", out int first), beside = Text("<wp:wrapSquare wrapText=\"bothSides\"/>", out int second);
+        Assert.Equal((1, 1), (first, second));
+        // Only the wrapping picture makes the row hold it.
+        Assert.Equal(height, over - beside, 0.5D);
+    }
+
+    [Theory]
+    [InlineData("", true, true)]
+    [InlineData(" fill=\"none\"", false, true)]
+    [InlineData(" stroke=\"0\"", true, false)]
+    public void SaveAsPdf_CustomPathLeavesOutThePaintItTurnsOff(string flags, bool filled, bool stroked) {
+        string shape = AnchoredShape(7, 0, 50D, "00FF00", null, "t")
+            .Replace("<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom>", "<a:custGeom><a:avLst/><a:pathLst><a:path w=\"100\" h=\"100\"" + flags + ">" +
+                "<a:moveTo><a:pt x=\"0\" y=\"0\"/></a:moveTo><a:lnTo><a:pt x=\"100\" y=\"0\"/></a:lnTo><a:lnTo><a:pt x=\"50\" y=\"100\"/></a:lnTo><a:close/></a:path></a:pathLst></a:custGeom>")
+            .Replace("<a:ln w=\"12700\"><a:noFill/></a:ln>", "<a:ln w=\"12700\"><a:solidFill><a:srgbClr val=\"FF0000\"/></a:solidFill></a:ln>");
+        using PdfPigDocument pdf = Render("<w:p><w:r><w:t>TEXT</w:t></w:r><w:r>" + shape + "</w:r></w:p>");
+        var paths = pdf.GetPage(1).Paths;
+        Assert.Equal(filled, paths.Any(path => path.IsFilled));
+        Assert.Equal(stroked, paths.Any(path => path.IsStroked));
+    }
+
+    // The picture of a floating group and one in the line belong to the same paragraph.
+    [Fact]
+    public void SaveAsPdf_CellPicturesInAndOutsideAGroupShareTheImageLimit() {
+        string plain = AnchoredPicture(40D, 40D, 0D, 0D, "<wp:wrapNone/>", 0, "column");
+        int from = plain.IndexOf("<pic:pic>", StringComparison.Ordinal), to = plain.IndexOf("</pic:pic>", StringComparison.Ordinal) + "</pic:pic>".Length;
+        string size = $"cx=\"{Emus(40D)}\" cy=\"{Emus(40D)}\"";
+        string group = (plain.Substring(0, from) + "<wpg:wgp xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\"><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm>" +
+            $"<a:off x=\"0\" y=\"0\"/><a:ext {size}/><a:chOff x=\"0\" y=\"0\"/><a:chExt {size}/></a:xfrm></wpg:grpSpPr>" + plain.Substring(from, to - from) + "</wpg:wgp>" + plain.Substring(to))
+            .Replace("<a:graphicData uri=\"http://schemas.openxmlformats.org/drawingml/2006/picture\">", "<a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\">");
+        using WordDocument document = Load(Table(200D, Row(Cell(200D, Paragraph(null, 240, group + InlinePicture(0D))))) + Paragraph("END", 240));
+
+        Assert.Throws<OfficeLimitExceededException>(() => document.ToPdf(new WordPdfExportOptions { MaxImagesPerParagraph = 1 }));
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { MaxImagesPerParagraph = 2 })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.Equal(2, pdf.GetPage(1).GetImages().Count());
+    }
+}

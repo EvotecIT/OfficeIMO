@@ -11,6 +11,7 @@ public static partial class OfficeWorkflow {
             if (Id == "xlsx-html") {
                 using ExcelDocument document = await ExcelDocument.LoadAsync(input, OfficeConverter.ExcelInputOptions(options), token).ConfigureAwait(false);
                 ExcelHtmlExportOptions conversion = settings.ExcelHtml ?? new();
+                conversion.Culture ??= options.Culture;
                 if (options.LossPolicy == OfficeLossPolicy.Fail) conversion.LossPolicy = OfficeLossPolicy.Fail;
                 return await RetainSourceAsync(document.CreateLoadReport(options.SourceName!, TimeSpan.Zero),
                     () => options.TargetPath is { } destination

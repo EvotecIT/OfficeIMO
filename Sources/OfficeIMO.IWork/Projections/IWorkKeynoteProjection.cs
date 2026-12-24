@@ -193,7 +193,7 @@ internal static partial class IWorkKeynoteReader {
 
     internal static IWorkKeynoteProjection Read(IWorkDocument source) {
         var references = new IWorkSourceReferenceIssueCollector(source);
-        var diagnostics = new List<IWorkDiagnostic>();
+        var diagnostics = new IWorkDiagnosticList();
         var incompleteTextStorages = new HashSet<ulong>();
         var incompleteLayoutOwners = new HashSet<ulong>();
         var slides = new List<IWorkKeynoteSlide>();
@@ -336,8 +336,7 @@ internal static partial class IWorkKeynoteReader {
                 || nodeMessage.HasUnexpectedWireKind(4, IWorkWireKind.Varint)
                 || skippedValue > 1) {
                 supportsEditableReconstruction = false;
-                if (!diagnostics.Any(diagnostic =>
-                        diagnostic.Code == "IWORK_KEYNOTE_SKIPPED_SLIDE_UNSUPPORTED")) {
+                if (!diagnostics.HasCode("IWORK_KEYNOTE_SKIPPED_SLIDE_UNSUPPORTED")) {
                     diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                         "IWORK_KEYNOTE_SKIPPED_SLIDE_UNSUPPORTED",
                         "A Keynote slide-tree node declares an invalid skipped-slide flag; editable reconstruction is incomplete.",
@@ -372,9 +371,9 @@ internal static partial class IWorkKeynoteReader {
     }
 
     private static void MarkDrawableIncomplete(IWorkArchiveRecord drawable,
-        List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
+        IWorkDiagnosticList diagnostics, ref bool supportsEditableReconstruction) {
         supportsEditableReconstruction = false;
-        if (diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED")) return;
+        if (diagnostics.HasCode("IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED")) return;
         diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_KEYNOTE_DRAWABLE_UNSUPPORTED",
             "A Keynote drawable contains malformed geometry; editable reconstruction is incomplete.",
@@ -382,9 +381,9 @@ internal static partial class IWorkKeynoteReader {
     }
 
     private static void MarkTextMetadataIncomplete(IWorkArchiveRecord record,
-        List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
+        IWorkDiagnosticList diagnostics, ref bool supportsEditableReconstruction) {
         supportsEditableReconstruction = false;
-        if (diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_KEYNOTE_TEXT_UNSUPPORTED")) return;
+        if (diagnostics.HasCode("IWORK_KEYNOTE_TEXT_UNSUPPORTED")) return;
         diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_KEYNOTE_TEXT_UNSUPPORTED",
             "Keynote text metadata contains invalid Unicode content; editable reconstruction is incomplete.",
@@ -419,7 +418,7 @@ internal static partial class IWorkKeynoteReader {
     }
 
     private static void MarkNotesIncomplete(IWorkArchiveRecord slide,
-        List<IWorkDiagnostic> diagnostics,
+        IWorkDiagnosticList diagnostics,
         ref bool supportsEditableReconstruction) {
         supportsEditableReconstruction = false;
         diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
@@ -429,9 +428,9 @@ internal static partial class IWorkKeynoteReader {
     }
 
     private static void MarkDuplicateSlide(IWorkArchiveRecord show,
-        List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
+        IWorkDiagnosticList diagnostics, ref bool supportsEditableReconstruction) {
         supportsEditableReconstruction = false;
-        if (diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_KEYNOTE_DUPLICATE_SLIDE")) return;
+        if (diagnostics.HasCode("IWORK_KEYNOTE_DUPLICATE_SLIDE")) return;
         diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_KEYNOTE_DUPLICATE_SLIDE",
             "The Keynote slide tree repeats a node or slide; editable reconstruction is incomplete.",
@@ -439,7 +438,7 @@ internal static partial class IWorkKeynoteReader {
     }
 
     private static void MarkTextIncomplete(IWorkArchiveRecord storage,
-        List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction,
+        IWorkDiagnosticList diagnostics, ref bool supportsEditableReconstruction,
         HashSet<ulong> incompleteTextStorages,
         IWorkTextContent? content = null) {
         supportsEditableReconstruction = false;

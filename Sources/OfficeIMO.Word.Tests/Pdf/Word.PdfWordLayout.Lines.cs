@@ -107,6 +107,18 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(below, Baseline(with, "ANCHOR") - first, 0.1D);
     }
 
+    // Word stores a distance slightly below zero as an unsigned number. It moves no text.
+    [Fact]
+    public void SaveAsPdf_LineWithADistanceBelowZeroLeavesTheTextAlone() {
+        string line = AnchoredShape("line", 200D, 0D).Replace("<wp:wrapNone/>", "<wp:wrapTopAndBottom/>")
+            .Replace("<wp:positionV relativeFrom=\"page\"><wp:posOffset>" + Emus(150D), "<wp:positionV relativeFrom=\"paragraph\"><wp:posOffset>" + Emus(5D));
+        using PdfPigDocument with = Render(Paragraph("ANCHOR", 240, line.Replace("distT=\"0\" distB=\"0\"", "distT=\"4294967294\" distB=\"4294967294\"")) + Paragraph("NEXT", 240));
+        using PdfPigDocument without = Render(Paragraph("ANCHOR", 240) + Paragraph("NEXT", 240));
+        Assert.Equal(1, with.NumberOfPages);
+        Assert.Equal(Baseline(without, "ANCHOR"), Baseline(with, "ANCHOR"), 0.1D);
+        Assert.Equal(Baseline(without, "NEXT"), Baseline(with, "NEXT"), 0.1D);
+    }
+
     // A line without a color of its own takes the one that its style gives it; its own color wins.
     [Theory]
     [InlineData("", "accent2")]
@@ -190,8 +202,8 @@ public sealed partial class WordPdfWordLayoutTests {
     [InlineData("header group")]
     [InlineData("header table cell")]
     [InlineData("header in the run of a text box")]
-    [InlineData("header table cell without a height", 0)]
-    public void SaveAsPdf_LineWithArrowHeadsIsReportedOnce(string place, int reports = 1) {
+    [InlineData("header table cell without a height")]
+    public void SaveAsPdf_LineWithArrowHeadsIsReportedOnce(string place) {
         const string heads = "<a:tailEnd type=\"triangle\"/>";
         string anchored = AnchoredShape("straightConnector1", 200D, 0D, lineEnds: heads);
         string inline = InText(AnchoredShape("straightConnector1", 100D, 20D, lineEnds: heads));
@@ -215,9 +227,9 @@ public sealed partial class WordPdfWordLayoutTests {
         // Two pages draw the header and the footer twice.
         using WordDocument document = Load(body + Paragraph("NEXT", 240).Replace("<w:pPr>", "<w:pPr><w:pageBreakBefore/>"), header, place == "footer" ? withLine : null);
         var conversion = document.ConvertToPdfWithEvidence();
-        Assert.Equal(reports, conversion.Report.Warnings.Count(warning => warning.Code == "native-line-end-approximated"));
+        Assert.Single(conversion.Report.Warnings, warning => warning.Code == "native-line-end-approximated");
         conversion.ToBytes();
-        Assert.Equal(reports, conversion.Report.Warnings.Count(warning => warning.Code == "native-line-end-approximated"));
+        Assert.Single(conversion.Report.Warnings, warning => warning.Code == "native-line-end-approximated");
     }
 
     /// <summary>The same drawing in the line of text.</summary>

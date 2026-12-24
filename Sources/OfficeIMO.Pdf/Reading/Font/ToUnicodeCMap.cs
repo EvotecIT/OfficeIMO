@@ -521,6 +521,9 @@ internal sealed class ToUnicodeCMap {
     /// <summary>Byte length of the longest source code.</summary>
     internal int MaxCodeBytes => _maxKeyBytes;
 
+    /// <summary>True when no code is shorter or longer than two bytes.</summary>
+    internal bool HasOnlyTwoByteCodes => _oneByteMap is null && _longMap is null;
+
     /// <summary>Counts raw fallback bytes without materializing a second decoded text buffer.</summary>
     internal int CountUnmappedCodeBytes(byte[] bytes, Action? cancellationCheck) {
         int unmapped = 0;

@@ -307,7 +307,9 @@ internal sealed partial class HtmlRenderStyleResolver {
             : string.Empty;
         OfficeColor color = defaultLink && !HasAuthoredValue(computed, "color")
             ? OfficeColor.FromRgb(0, 0, 238)
-            : computed.IsImplicitlyInheritedValue("color") && parent != null
+            : tag == "mark" && !pseudoElement && !HasAuthoredValue(computed, "color")
+            ? OfficeColor.Black
+            : computed.IsInheritedValue("color") && parent != null
             ? parent.Color
             : ResolveColor(element, computed.GetValue("color"), parent?.Color ?? OfficeColor.Black, pseudoElement, "color");
         ResolveWhiteSpace(computed, parent, out string whiteSpaceCollapse, out string textWrapMode, out string textWrapStyle);
@@ -441,10 +443,18 @@ internal sealed partial class HtmlRenderStyleResolver {
         style.ContainerUnitHeight = _activeContainerHeight;
 
         HtmlComputedStyle physicalComputed = PhysicalizeLogicalProperties(computed, writingMode, direction);
-        if (!pseudoElement) ApplyDefaultMargins(tag, fontSize, style);
+        if (!pseudoElement) {
+            ApplyDefaultMargins(tag, fontSize, style);
+            // A list inside another list continues it, so it adds no space of its own.
+            if (tag is "ul" or "ol" && IsNestedList(element)) style.MarginBottom = 0D;
+            ApplyQuirksMargins(element, tag, fontSize, style);
+        }
         if (!pseudoElement) ApplyTableDefaults(element, physicalComputed, parent, style);
+        if (!pseudoElement && !style.BorderBox && !HasAuthoredValue(physicalComputed, "box-sizing")
+            && UsesBorderBoxByDefault(element, tag)) style.BorderBox = true;
         ApplyBoxValues(physicalComputed, containingWidth, fontSize, style);
         if (!pseudoElement && tag == "table" && !HasAuthoredValue(physicalComputed, "margin-bottom") && IsInsideTableCell(element)) style.MarginBottom = 0D;
+        if (!pseudoElement && tag == "fieldset") ApplyFieldsetDefaults(physicalComputed, fontSize, style);
         if (!pseudoElement && tag == "table"
             && string.Equals(element.GetAttribute("align")?.Trim(), "center", StringComparison.OrdinalIgnoreCase)) {
             // Legacy table alignment is a presentational hint. Authored CSS margins win.
@@ -453,6 +463,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         }
         ApplyDimensions(element, physicalComputed, containingWidth, fontSize, parent, style, !pseudoElement);
         ApplyReplacedElementValues(computed, fontSize, style);
+        if (!pseudoElement) ApplyDefaultBackground(element, tag, computed, style);
         if (declarationFacts.HasPaintState || _options.MaxTextShadowLayers <= 0)
             ApplyPaint(element, computed, style, pseudoElement);
         if (!pseudoElement && tag == "hr") ApplyRuleDefaults(element, physicalComputed, style);
@@ -496,6 +507,12 @@ internal sealed partial class HtmlRenderStyleResolver {
             style.BorderSpacingX = parent.BorderSpacingX;
             style.BorderSpacingY = parent.BorderSpacingY;
             style.UnsupportedBorderSpacing = parent.UnsupportedBorderSpacing;
+        }
+        if (!pseudoElement && tag == "table" && !HasAuthoredValue(computed, "border-spacing")
+            && HtmlLegacyAttributes.TryPixels(element.GetAttribute("cellspacing"), out double cellSpacing)) {
+            // The attribute gives way to author CSS for this table, but not to spacing inherited from around it.
+            style.BorderSpacingX = style.BorderSpacingY = cellSpacing;
+            style.UnsupportedBorderSpacing = string.Empty;
         }
         ApplyBreaks(computed, style);
         ApplyPdfSemanticTag(computed.GetValue("-officeimo-pdf-tag-type"), style);
@@ -1214,6 +1231,13 @@ internal sealed partial class HtmlRenderStyleResolver {
         } else if (tag == "li" && style.Display == "list-item" && style.ListStyleType != "none") {
             // The gap separates bulleted or numbered entries. A list used as plain layout keeps its items together.
             style.MarginBottom = fontSize * 0.25D;
+        } else if (tag == "hr") {
+            style.MarginTop = fontSize * 0.5D;
+            style.MarginBottom = fontSize * 0.5D;
+        } else if (tag == "dd") {
+            // Without its indent a description reads as another term.
+            if (string.Equals(style.Direction, "rtl", StringComparison.OrdinalIgnoreCase)) style.MarginRight = fontSize * 2.5D;
+            else style.MarginLeft = fontSize * 2.5D;
         }
 
         if (tag == "blockquote") {
@@ -1300,7 +1324,7 @@ internal sealed partial class HtmlRenderStyleResolver {
     private void ApplyPaint(IElement element, HtmlComputedStyle computed, HtmlRenderBoxStyle style, bool pseudoElement) {
         string backgroundShorthand = computed.GetValue("background");
         if (TryResolveBackgroundColor(computed, style.Color, out OfficeColor? backgroundColor)) {
-            style.BackgroundColor = backgroundColor;
+            style.BackgroundColor = backgroundColor ?? style.BackgroundColor;
         } else if (computed.GetValue("background-color").Length > 0) {
             ReportUnsupportedColor(element, pseudoElement, "background-color", computed.GetValue("background-color"));
         }

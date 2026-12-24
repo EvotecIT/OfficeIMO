@@ -83,7 +83,8 @@ public partial class WordDocument {
             return directOutline >= 0 && directOutline <= 8 ? (ThemeTextRole)(directOutline + 1) : null;
         string? styleId = paragraphProperties.WChild("pStyle").WVal();
         OfficeXmlNode[] chain = WordRunFormatting.GetStyleChain(styles, styleId, "paragraph").ToArray();
-        if (chain.Length == 0) {
+        // A style the document does not define takes the default paragraph style, but a built-in one keeps its role.
+        if (chain.Length == 0 || styleId != null && chain[0].WAttr("styleId") != styleId) {
             if (styleId == "Title") return ThemeTextRole.Title;
             if (styleId == "Subtitle") return ThemeTextRole.Subtitle;
             if (styleId == "OfficeIMOCodeBlock") return ThemeTextRole.Code;

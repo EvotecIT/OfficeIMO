@@ -3,15 +3,54 @@ namespace OfficeIMO.Excel {
     /// UTF-8 range materialization helpers for <see cref="ExcelSheetReader"/>.
     /// </summary>
     internal sealed partial class ExcelSheetReader {
-        private static bool ShouldAttemptUtf8Range(int firstRow, int lastRow) {
-            return firstRow > 1 || lastRow - firstRow + 1 > BufferedRangeStreamRowLimit;
+        // Worksheet bytes per requested cell: little enough to read whole, plausibly just the range, and
+        // clearly more than the range.
+        private const int SmallWorksheetBytesPerCell = 64;
+        private const int WholeWorksheetBytesPerCell = 256;
+        private const int WindowBytesPerCell = 512;
+
+        // The indexed source reads the whole worksheet, so a range that ends earlier keeps the reader that can stop there.
+        private bool TryCreateUtf8SourceToWorksheetEnd(
+            int firstRow,
+            int firstColumn,
+            int lastRow,
+            int width,
+            CancellationToken ct,
+            out ExcelUtf8RangeRowSource? source,
+            bool knownToReachEnd = false,
+            bool reportDamagedCells = false) {
+            source = null;
+            reportDamagedCells |= lastRow - firstRow >= BufferedRangeStreamRowLimit;
+            if (width <= 0 || (!knownToReachEnd && !RangeCoversWorksheetEnd(firstRow, lastRow, width, reportDamagedCells))) return false;
+            try {
+                return ExcelUtf8RangeRowSource.TryCreate(this, firstRow, lastRow, firstColumn, width, ct, out source);
+            } catch (Exception exception) when (exception is NotSupportedException
+                || (exception is InvalidDataException or System.Xml.XmlException && !reportDamagedCells && !ExcelReadLimitFailure.Is(exception))) {
+                // Indexing checks the whole worksheet, also outside the requested cells. The ordinary reader
+                // takes the cells that a short range can still use.
+                return false;
+            }
         }
 
-        private bool RangeReachesDeclaredWorksheetEnd(int lastRow) {
-            return CanStreamWorksheetPart()
-                && TryGetWorksheetDimensionReferenceFromXml(out string dimensionReference)
-                && ExcelA1.TryParseRange(dimensionReference, out _, out _, out int dimensionLastRow, out _)
-                && lastRow >= dimensionLastRow;
+        private bool RangeCoversWorksheetEnd(int firstRow, int lastRow, int width, bool requireDeclaredEnd) {
+            if (!CanStreamWorksheetPart()) return false;
+
+            // For a short range the worksheet size often settles this without opening the part to look for its
+            // declared end. Reads that report damaged cells need that end, so they never look below the range.
+            long bytesPerCell = _partBufferReader != null && _partBufferReader.TryGetLength(_worksheetPartName, out long length)
+                ? length / ((long)(lastRow - firstRow + 1) * width)
+                : long.MaxValue;
+            if (!requireDeclaredEnd) {
+                if (bytesPerCell <= SmallWorksheetBytesPerCell) return true;
+                // A window that starts lower has to pass the rows above it either way.
+                if (firstRow == 1 && bytesPerCell > WindowBytesPerCell && bytesPerCell != long.MaxValue) return false;
+            }
+            if (TryGetWorksheetDimensionReferenceFromXml(out string dimensionReference)
+                && ExcelA1.TryParseRange(dimensionReference, out _, out _, out int dimensionLastRow, out _)) {
+                return lastRow >= dimensionLastRow;
+            }
+
+            return !requireDeclaredEnd && bytesPerCell <= WholeWorksheetBytesPerCell;
         }
 
         private bool TryFillRangeUtf8Fast(
@@ -23,11 +62,8 @@ namespace OfficeIMO.Excel {
             CancellationToken ct,
             bool requireAllWorksheetCellsWithinRange = false) {
             int width = lastColumn - firstColumn + 1;
-            if (width <= 0) {
-                return false;
-            }
-
-            if (!ExcelUtf8RangeRowSource.TryCreate(this, firstRow, lastRow, firstColumn, width, ct, out var source)) {
+            if (!TryCreateUtf8SourceToWorksheetEnd(firstRow, firstColumn, lastRow, width, ct, out var source,
+                    knownToReachEnd: requireAllWorksheetCellsWithinRange, reportDamagedCells: requireAllWorksheetCellsWithinRange)) {
                 return false;
             }
 

@@ -22,12 +22,12 @@ namespace OfficeIMO.Word.Pdf {
             GetNativeInlineEffectExtent(image.DrawingNode().Child(WordXml.Wp, "inline"), "b");
 
         /// <summary>
-        /// The room above and below an inline picture: its effect extent. A picture lower than its line stands at the
-        /// bottom of that line.
+        /// The room above and below an inline picture: its effect extent. The top extent belongs to the picture's own
+        /// frame; a picture lower than its line stands at the bottom of that line.
         /// </summary>
         private static (double Above, double Below) GetNativeInlineImageRoom(WordImage image, double height, NativeInlineObjectLine line) {
             double top = GetNativeInlineEffectExtent(image.DrawingNode().Child(WordXml.Wp, "inline"), "t"), bottom = GetNativeInlineImageBottomExtent(image);
-            return (Math.Max(top, line.Height - height - bottom), bottom);
+            return (Math.Max(0D, line.Height - height - top - bottom), bottom);
         }
 
         /// <summary>One side of an inline drawing's effect extent in points, or zero without a usable one.</summary>
@@ -35,6 +35,26 @@ namespace OfficeIMO.Word.Pdf {
             if (inline.IsNone) return 0D;
             long? extent = inline.Child(WordXml.Wp, "effectExtent").Int64Attr(side);
             return extent is > 0L and <= 12_700L * 1_584L ? extent.Value / 12_700D : 0D;
+        }
+
+        // The other extents widen the picture's advance and move its top down, by at most the size of a large page.
+        // Turned nearer to upright than to level, the picture lies in its line with its width and height exchanged.
+        private static PdfCore.PdfInlineImage WithNativeInlineImageMargin(WordImage image, PdfCore.PdfInlineImage inline) {
+            OfficeXmlNode extent = image.DrawingNode().Child(WordXml.Wp, "inline").Child(WordXml.Wp, "effectExtent");
+            double Side(string name) => extent.Int64Attr(name) is long value and > 0L and <= 12_700L * 1_584L ? value / 12_700D : 0D;
+            double angle = Math.Abs((image.Rotation ?? 0D) % 180D);
+            double turn = angle is >= 45D and < 135D ? (inline.Width.ToPoints() - inline.Height.ToPoints()) / 2D : 0D;
+            return inline.WithFrameMargin(Side("l") - turn, Side("t") + turn, Side("r") - turn, turn);
+        }
+
+        /// <summary>
+        /// Gives inline pictures the font, colour, underline, strike and review markup of the run that holds them.
+        /// </summary>
+        private static List<PdfCore.PdfTextRun> StyleNativeInlinePictures(IEnumerable<PdfCore.PdfTextRun> pictures, WordParagraph run,
+            NativeTableStyleDefaults tableStyleDefaults, NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap) {
+            PdfCore.PdfTextRun style = CreateNativeCellTextRun(string.Empty, run, tableStyleDefaults, nativeDefaults, nativeFontMap);
+            return pictures.Select(picture => picture.InlineElement is PdfCore.PdfInlineImage image
+                ? PdfCore.PdfTextRun.Inline(image, style).WithLayoutAnchor(style.LayoutAnchor) : picture).ToList();
         }
 
         private static bool TryCreateNativeCellInlineImage(WordImage image, out PdfCore.PdfTextRun? run, WordPdfExportOptions? options = null,
@@ -46,14 +66,15 @@ namespace OfficeIMO.Word.Pdf {
             double width = image.Width?.ToPoints() ?? 144D;
             double height = image.Height?.ToPoints() ?? 144D;
             (double above, double below) = GetNativeInlineImageRoom(image, height, line);
-            run = PdfCore.PdfTextRun.Inline(new PdfCore.PdfInlineImage(prepared, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height),
+            var inline = new PdfCore.PdfInlineImage(prepared, global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height),
                 CreateNativeImageStyle(image, options, "inline image"), baselineOffset: global::OfficeIMO.OfficeLength.Points(below),
                 linkUri: linkUri) {
                 ClipToParagraphFragment = clipToParagraphFragment,
                 AllowFrameOverflow = allowFrameOverflow,
                 SpaceAbove = above,
                 LeadingBelow = line.Leading
-            });
+            };
+            run = PdfCore.PdfTextRun.Inline(allowFrameOverflow ? WithNativeInlineImageMargin(image, inline) : inline);
             return true;
         }
     }

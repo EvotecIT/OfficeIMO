@@ -27,7 +27,7 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
-            OfficeXmlNode bookmarkStart = FindBookmarkStart(document, bookmarkName!);
+            OfficeXmlNode bookmarkStart = state.Positions.FindBookmark(bookmarkName!);
             if (bookmarkStart.IsNone) {
                 message = $"Bookmark {bookmarkName} was not found.";
                 return false;
@@ -73,14 +73,14 @@ namespace OfficeIMO.Word {
         }
 
         private static bool TryEvaluatePageRef(
-            WordDocument document,
             WordFieldInventory.ParsedFieldInstruction parsed,
-            WordLayoutPagination? layout,
+            FieldEvaluationState state,
             out string? value,
             out WordFieldUpdateStatus status,
             out string message,
             out bool fromLayout) {
             fromLayout = false;
+            WordLayoutPagination? layout = state.Layout;
             value = null;
             status = WordFieldUpdateStatus.Skipped;
 
@@ -96,7 +96,7 @@ namespace OfficeIMO.Word {
                 return false;
             }
 
-            OfficeXmlNode bookmarkStart = FindBookmarkStart(document, bookmarkName!);
+            OfficeXmlNode bookmarkStart = state.Positions.FindBookmark(bookmarkName!);
             if (bookmarkStart.IsNone) {
                 message = $"Bookmark {bookmarkName} was not found.";
                 return false;
@@ -120,7 +120,7 @@ namespace OfficeIMO.Word {
             }
 
             fromLayout = page != null;
-            page ??= EstimatePageForBodyField(document, bookmarkStart);
+            page ??= state.Positions.FindPage(bookmarkStart);
             if (page == null) {
                 message = $"Bookmark {bookmarkName} could not be matched to a body paragraph.";
                 return false;
@@ -340,38 +340,18 @@ namespace OfficeIMO.Word {
             return new string(chars);
         }
 
-        private static OfficeXmlNode FindBookmarkStart(WordDocument document, string bookmarkName) {
-            const int W = OfficeXmlNamespaces.WordprocessingML;
-            foreach (var story in WordFieldInventory.EnumerateStories(document)) {
-                foreach (OfficeXmlNode node in WordFieldInventory.EnumerateFieldContent(story.Root)) {
-                    if (node.Is(W, "bookmarkStart") &&
-                        string.Equals(node.Attribute(W, "name"), bookmarkName, StringComparison.OrdinalIgnoreCase))
-                        return node;
-                }
-            }
-            return default;
-        }
-
         private static string GetBookmarkRangeText(OfficeXmlNode bookmarkStart) {
             const int W = OfficeXmlNamespaces.WordprocessingML;
             string? bookmarkId = bookmarkStart.Attribute(W, "id");
             if (string.IsNullOrWhiteSpace(bookmarkId)) return string.Empty;
 
-            OfficeXmlNode root = bookmarkStart;
-            while (root.Parent.Exists) root = root.Parent;
             var text = new List<string>();
-            bool inRange = false;
             OfficeXmlNode lastParagraph = default;
             OfficeXmlNode lastCell = default;
 
-            foreach (OfficeXmlNode element in WordFieldInventory.EnumerateFieldContent(root)) {
-                if (element == bookmarkStart) {
-                    inRange = true;
-                    continue;
-                }
-
+            foreach (OfficeXmlNode element in WordFieldInventory.EnumerateFieldContentAfter(bookmarkStart)) {
                 if (element.Is(W, "bookmarkEnd") && element.Attribute(W, "id") == bookmarkId) break;
-                if (!inRange || !element.Is(W, "t")) continue;
+                if (!element.Is(W, "t")) continue;
 
                 OfficeXmlNode paragraph = element.AncestorOrSelf(W, "p");
                 OfficeXmlNode cell = element.AncestorOrSelf(W, "tc");

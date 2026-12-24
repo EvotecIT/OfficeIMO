@@ -101,11 +101,19 @@ public sealed partial class PdfCreateOptions {
     internal bool IncludeLayoutPageNumberLabels { get; set; }
     /// <summary>Imported document policy keeping the last layout when anchored pictures still move after the last pass, even if running content or a table of contents would change again.</summary>
     internal bool KeepLastUnstableAnchoredPictureLayout { get; set; }
+    /// <summary>Imported Word 2010 and earlier layout: the line spacing below the last text line above the footnotes may run into them.</summary>
+    internal bool LineSpaceMayRunIntoFootnotes { get; set; }
     /// <summary>
     /// Imported WordPerfect justification: a compressible justified line may run past its frame by this many ems of the
     /// paragraph font size, squeezed back in, instead of each ordinary space giving up a quarter of its width.
     /// </summary>
     internal double WordJustificationOverflowEms { get; set; }
+
+    /// <summary>
+    /// Lets the last line of a justified paragraph compress its spaces to take the paragraph's final word, in a layout
+    /// where the lines before it only stretch theirs.
+    /// </summary>
+    internal bool CompressLastJustifiedLine { get; set; }
     internal PdfPageNumberStyle? LayoutPageNumberStyle { get; set; }
     internal bool LayoutPageNumberStyleUnsupported { get; set; }
     internal const string UnsupportedLayoutPageNumberPrefix = "__officeimo_unsupported_number_style__";
@@ -967,7 +975,7 @@ public sealed partial class PdfCreateOptions {
         }
 
         try {
-            fontProgram = PdfFontProgramCache.GetTrueType(embeddedFont.DataSnapshot, embeddedFont.FontName);
+            fontProgram = PdfFontProgramCache.GetTrueType(embeddedFont.DataSnapshot, embeddedFont.FontName).WithTextPlacement(TextPlacement);
         } catch (System.Exception exception) when (PdfFontDiagnostics.IsFontProgramException(exception)) {
             ReportEmbeddedFontProgramFailure(font, embeddedFont, exception);
             (_embeddedFontProgramFailures ??= new System.Collections.Generic.HashSet<PdfStandardFont>()).Add(font);
@@ -999,7 +1007,7 @@ public sealed partial class PdfCreateOptions {
         }
 
         try {
-            fontProgram = PdfFontProgramCache.GetTrueType(embeddedFont.DataSnapshot, embeddedFont.FontName);
+            fontProgram = PdfFontProgramCache.GetTrueType(embeddedFont.DataSnapshot, embeddedFont.FontName).WithTextPlacement(TextPlacement);
         } catch (System.Exception exception) when (PdfFontDiagnostics.IsFontProgramException(exception)) {
             ReportEmbeddedFontProgramFailure(font, embeddedFont, exception);
             throw;
@@ -1030,7 +1038,7 @@ public sealed partial class PdfCreateOptions {
         }
 
         try {
-            fontProgram = PdfFontProgramCache.GetOpenTypeCff(embeddedFont.DataSnapshot, embeddedFont.FontName);
+            fontProgram = PdfFontProgramCache.GetOpenTypeCff(embeddedFont.DataSnapshot, embeddedFont.FontName).WithTextPlacement(TextPlacement);
         } catch (System.Exception exception) when (PdfFontDiagnostics.IsFontProgramException(exception)) {
             ReportEmbeddedFontProgramFailure(font, embeddedFont, exception);
             (_embeddedFontProgramFailures ??= new System.Collections.Generic.HashSet<PdfStandardFont>()).Add(font);
@@ -1057,7 +1065,7 @@ public sealed partial class PdfCreateOptions {
         }
 
         try {
-            fontProgram = PdfFontProgramCache.GetOpenTypeCff(embeddedFont.DataSnapshot, embeddedFont.FontName);
+            fontProgram = PdfFontProgramCache.GetOpenTypeCff(embeddedFont.DataSnapshot, embeddedFont.FontName).WithTextPlacement(TextPlacement);
         } catch (System.Exception exception) when (PdfFontDiagnostics.IsFontProgramException(exception)) {
             ReportEmbeddedFontProgramFailure(font, embeddedFont, exception);
             throw;

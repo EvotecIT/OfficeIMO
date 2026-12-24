@@ -49,6 +49,22 @@ The chaining methods are shortcuts for model methods such as `AddHeading`, `AddP
 
 The [Markdown guide](https://github.com/EvotecIT/OfficeIMO/blob/master/Docs/officeimo.markdown-guide.md) shows each of these with examples.
 
+## Cleaning Markdown text
+
+`MarkdownInputNormalizer` repairs common formatting mistakes, such as those in chat and model output, and returns the text without reformatting the rest. Code stays as it was written. A new options object has every repair turned off; turn on the ones you need or start from a preset:
+
+```csharp
+var repairs = new MarkdownInputNormalizationOptions()
+    .ApplyPreset(MarkdownInputNormalizationPreset.DocsLoose);
+
+string cleaned = MarkdownInputNormalizer.Normalize(markdown, repairs);
+
+// While a response is still arriving, apply only the repairs that won't change as more text comes in.
+string preview = MarkdownInputNormalizer.Normalize(partialMarkdown, repairs, isPartial: true);
+```
+
+When you parse the Markdown anyway, set the same options on `MarkdownLoadOptions.InputNormalization` instead.
+
 ## Converting to other formats
 
 | Target | Package |

@@ -30,7 +30,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             HtmlRenderStyleResolver.DescribeSource(element),
             inheritedPaintOffsetX,
             inheritedPaintOffsetY,
-            element);
+            element,
+            atomicBaseline: ResolveInlineBoxBaseline(atomic, inlineStyle));
         run.HasEmptyInlineBlockBaseline = atomic.KnownNoInFlowLineBoxes
             && !IsVerticalWritingMode(inlineStyle.WritingMode)
             && inlineStyle.MarginTop == 0D && inlineStyle.MarginBottom == 0D

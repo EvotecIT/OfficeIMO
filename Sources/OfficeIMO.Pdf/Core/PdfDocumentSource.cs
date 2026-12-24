@@ -56,7 +56,13 @@ internal sealed class PdfDocumentSource : IDisposable {
 
     internal bool IsSeekable => _seekable is not null;
     internal int Length => _seekable?.Length ?? _bytes.Length;
-    internal int? SeekablePageCount => _seekableReader?.Pages.Count;
+    /// <summary>
+    /// Borrowed and seekable input is hashed for the pipeline report when something first asks for that report,
+    /// while the caller still keeps the input unchanged.
+    /// </summary>
+    internal bool DefersArtifact => _borrowed || IsSeekable;
+    /// <summary>The page count of the canonical parse, or null while the source has no successful parse.</summary>
+    internal int? ParsedPageCount => _readCache.TryGet(out PdfReadDocument document) ? document.Pages.Count : null;
 
     /// <summary>Immutable read settings captured when the source is opened.</summary>
     internal PdfLoadOptions Options {
@@ -425,15 +431,7 @@ internal sealed class PdfDocumentSource : IDisposable {
     /// Invalid input still produces size and on-demand hash evidence and caches the parse failure.
     /// </summary>
     internal PdfArtifactInfo CaptureArtifact(CancellationToken cancellationToken = default) {
-        cancellationToken.ThrowIfCancellationRequested();
-        int? pageCount = null;
-        try {
-            pageCount = Read(cancellationToken: cancellationToken).Pages.Count;
-        } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
-            throw;
-        } catch {
-            // Artifact identity remains useful even when the canonical parse fails.
-        }
+        int? pageCount = PrimeRead(cancellationToken);
 
         // Pipeline evidence can outlive the document and the caller's input lease.
         if (_seekable is not null) {
@@ -444,6 +442,19 @@ internal sealed class PdfDocumentSource : IDisposable {
         return _borrowed
             ? PdfArtifactInfo.CaptureKnownPageCount(_bytes, pageCount, cancellationToken)
             : PdfArtifactInfo.CaptureOwnedKnownPageCount(_bytes, pageCount);
+    }
+
+    /// <summary>Parses the source into its cache and returns the page count, or null when it cannot be read.</summary>
+    internal int? PrimeRead(CancellationToken cancellationToken) {
+        cancellationToken.ThrowIfCancellationRequested();
+        try {
+            return Read(cancellationToken: cancellationToken).Pages.Count;
+        } catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
+            throw;
+        } catch {
+            // Artifact identity remains useful even when the canonical parse fails, and the failure is kept.
+            return null;
+        }
     }
 
     private static PdfDocumentSource FromBoundedStream(Stream stream, PdfLoadOptions options) =>

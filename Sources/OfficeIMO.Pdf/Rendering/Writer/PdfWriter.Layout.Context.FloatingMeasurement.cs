@@ -35,16 +35,16 @@ internal static partial class PdfWriter {
             double flowY = y;
             double left = PositionTableX(position, tableWidth, table, style) + style.HorizontalOffset.ToPoints();
             y = PositionTableY(position, height);
-            // Measure a header or footer float where painting puts it: moved up onto the page.
-            if (isRunningContent) y = Math.Max(y, Math.Min(height, currentOpts.PageHeight.ToPoints()));
+            // Measure a header or footer float, or a frame, where painting puts it: moved up onto the page.
+            if (isRunningContent || KeepsFloatOnPage(position)) y = Math.Max(y, Math.Min(height, currentOpts.PageHeight.ToPoints()));
             AvoidFloatingTable(position, left, tableWidth, height);
             bottom = y - height;
             var outside = GetFloatingTableOutsideEdges(position, table, style);
             var distance = GetFloatingTableTextDistances(position);
-            if (position.WrapsText) floatingTables.Add((currentPage, left - outside.Left - distance.Left,
+            if (position.WrapsText) AddFloatingTableRegion(position, left - outside.Left - distance.Left,
                 left + tableWidth + outside.Right + distance.Right, y + position.DistanceTop.ToPoints(),
-                bottom - position.DistanceBottom.ToPoints(), position.AllowOverlap));
-            y = flowY;
+                bottom - position.DistanceBottom.ToPoints(), flowY);
+            y = ResolveFlowAfterFloat(position, flowY);
             return true;
         }
 
