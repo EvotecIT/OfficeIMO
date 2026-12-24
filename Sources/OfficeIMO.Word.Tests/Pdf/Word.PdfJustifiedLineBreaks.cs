@@ -67,6 +67,14 @@ public partial class Word {
         Assert.Equal(firstLine, string.Join(" ", FirstLineWords(pdf).Select(word => word.Text)));
     }
 
+    [Fact]
+    public void SaveAsPdf_TextThatSetsItsColumnWidthStaysOnOneLine() {
+        string[] texts = { "abcd-efgh ij abcd-ez", "abcd-efgh ij abcd-efgh ij abcz", "abcd-efgh ij abcd-efgh ij abcd-efgh ijz" };
+        using PdfPigDocument pdf = RenderTextFlow(string.Concat(texts.Select(text =>
+            $"<w:tbl><w:tblPr/><w:tblGrid><w:gridCol/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>{text}</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>")), MonospacedDefaults);
+        Assert.Equal(texts.Length, pdf.GetPage(1).Letters.Where(letter => letter.Value.Trim().Length > 0).Select(letter => Math.Round(letter.StartBaseLine.Y)).Distinct().Count());
+    }
+
     private static string JustifiedParagraph(string runs, int right) => $"<w:p><w:pPr><w:ind w:right=\"{right}\"/><w:jc w:val=\"both\"/></w:pPr>" +
         string.Concat(runs.Split('|').Select(run => $"<w:r><w:t xml:space=\"preserve\">{run}</w:t></w:r>")) + "</w:p>";
 
