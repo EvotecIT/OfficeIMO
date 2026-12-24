@@ -69,6 +69,8 @@ The sync script:
 
 `-ExportedArtifactsRoot` selects an API bundle and requires an explicit `-PSWriteOfficeRoot`. Documentation still comes from that verified source checkout. `Test-DocumentationContracts.ps1` includes catalog integrity checks, including stale catalogs with unchanged command totals and equivalent Windows/Linux text checkouts.
 
+Between releases the committed PowerShell reference is older than the module in the checkout, and only the website build refreshes it. `Test-DocumentationContracts.ps1`, `Sync-ReferenceNavigation.ps1` and `Build-CapabilityOverview.ps1` then print a warning that lists the added and removed commands, and read commands and help from the module sources. `Sync-ReferenceNavigation.ps1` checks `reference_navigation.json` in that state and leaves the generated pages unchanged; run the sync script first to rebuild them locally.
+
 ## CI / GitHub Pages
 
 Website automation lives in:

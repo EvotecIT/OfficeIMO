@@ -3,6 +3,17 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+# Git ignores these files because earlier pipeline steps write them, so a plain checkout has to produce them first.
+$producers = [ordered]@{
+    'static/data/aot-compatibility.json' = '../Build/Test-AotProjectCoverage.ps1 -JsonOutputPath ./static/data/aot-compatibility.json'
+    'content/docs/capabilities/packages/index.md' = './scripts/Build-CapabilityCatalog.ps1'
+    'data/api_links.json' = './scripts/Build-ApiCrossLinks.ps1'
+}
+$missing = @($producers.Keys | Where-Object { -not (Test-Path -LiteralPath (Join-Path $SiteRoot $_) -PathType Leaf) })
+if ($missing.Count -gt 0) {
+    throw "The website build generates $($missing -join ', '), and this checkout does not have $(if ($missing.Count -eq 1) { 'it' } else { 'them' }) yet. " +
+        "In the Website folder run ./scripts/Build-DocumentationCatalog.ps1, then $(@($missing | ForEach-Object { $producers[$_] }) -join ', then '), and run this check again."
+}
 $null = & (Join-Path $PSScriptRoot 'Test-PSWriteOfficeCatalog.ps1') -SiteRoot $SiteRoot
 $failures = [System.Collections.Generic.List[string]]::new()
 
@@ -204,7 +215,7 @@ if ($showcaseManifest.schema -ne 'officeimo.showcase-evidence' -or $showcaseMani
 $manifestPaths = @($showcaseManifest.artifacts | ForEach-Object { [string] $_.path })
 . (Join-Path $PSScriptRoot 'ShowcaseEvidence.Helpers.ps1')
 . (Join-Path $PSScriptRoot 'ShowcaseEvidence.Provenance.ps1')
-$showcaseModuleVersion = [string](Import-PowerShellDataFile -LiteralPath (Join-Path $SiteRoot 'data/apidocs/powershell/PSWriteOffice.psd1')).ModuleVersion
+$showcaseModuleVersion = [string](Import-PowerShellDataFile -LiteralPath (Join-Path (Split-Path -Parent $SiteRoot) 'PowerShell/PSWriteOffice/PSWriteOffice.psd1')).ModuleVersion
 $generationEvidence = @(Complete-ShowcaseGenerationEvidence -RepositoryRoot (Split-Path -Parent $SiteRoot) -Catalog $showcase -Artifacts @($showcaseManifest.artifacts) -Previous @($showcaseManifest.generations) -Generated @{} -ModuleVersion $showcaseModuleVersion)
 foreach ($generation in $generationEvidence) {
     if ($generation.state -cne 'generated' -or $generation.previewReview.state -cne 'reviewed') {
