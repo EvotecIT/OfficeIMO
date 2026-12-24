@@ -78,20 +78,23 @@ internal static partial class PdfRedactionPlanner {
             .Where(page => search.SearchedPages.Count == 0 || search.SearchedPages.Contains(page))
             .Distinct().ToArray();
         var embeddedBreakSpans = new Dictionary<int, PdfTextSpan[]>();
+        var letterSpacedPages = new List<int>();
         if (search.LiteralText.Count > 0) {
             for (int pageNumber = 1; pageNumber <= readDocument.Pages.Count; pageNumber++) {
                 if (search.SearchedPages.Count > 0 && !search.SearchedPages.Contains(pageNumber)) continue;
-                PdfTextSpan[] withBreaks = readDocument.Pages[pageNumber - 1].GetTextSpans()
+                IReadOnlyList<PdfTextSpan> pageSpans = readDocument.Pages[pageNumber - 1].GetTextSpans(search.CancellationToken);
+                if (PdfTextEditor.HasLetterSpacedWords(pageSpans)) letterSpacedPages.Add(pageNumber);
+                PdfTextSpan[] withBreaks = pageSpans
                     .Where(static span => span.EmbeddedLineBreakCounts?.Any(static count => count > 0) == true).ToArray();
                 if (withBreaks.Length > 0) embeddedBreakSpans[pageNumber] = withBreaks;
             }
         }
-        int[] nativePages = tablePages.Concat(embeddedBreakSpans.Keys).Distinct().ToArray();
+        int[] nativePages = tablePages.Concat(embeddedBreakSpans.Keys).Concat(letterSpacedPages).Distinct().ToArray();
         if (nativePages.Length > 0 && search.LiteralText.Count > 0) {
             var nativeOptions = new PdfTextSearchOptions { MatchCase = search.MatchCase, IncludeTextRenderingMode3 = true, PageSelector = OfficePageSelector.From(nativePages) };
             foreach (string literal in search.LiteralText) {
                 search.CancellationToken.ThrowIfCancellationRequested();
-                foreach ((PdfTextMatch hit, PdfTextSpan[][] hitLines) in PdfTextEditor.FindMatchedLines(pdf, literal, nativeOptions, readOptions, workBudget, search.CancellationToken)) {
+                foreach ((PdfTextMatch hit, PdfTextSpan[][] hitLines, bool isLetterSpaced) in PdfTextEditor.FindMatchedLines(pdf, literal, nativeOptions, readOptions, workBudget, search.CancellationToken)) {
                     PdfReadPage page = readDocument.Pages[hit.PageNumber - 1];
                     PdfSelectionQuad visual = hit.VisualBounds;
                     PdfVisualBounds whole = page.TransformVisualBoundsToUser(visual.Left, visual.Top, visual.Right, visual.Bottom);
@@ -100,7 +103,7 @@ internal static partial class PdfRedactionPlanner {
                             Intersects(GetTextBlockBounds(block, logical.Pages[hit.PageNumber - 1]), whole));
                     bool embeddedBreakHit = embeddedBreakSpans.TryGetValue(hit.PageNumber, out PdfTextSpan[]? sourceSpans) &&
                         sourceSpans.Any(span => Intersects(PdfTextSpanGeometry.GetRedactionBounds(span), whole));
-                    if (!tableHit && !embeddedBreakHit) continue;
+                    if (!tableHit && !embeddedBreakHit && !isLetterSpaced) continue;
                     for (int lineIndex = 0; lineIndex < hit.VisualLineBounds.Count; lineIndex++) {
                         PdfSelectionQuad line = hit.VisualLineBounds[lineIndex];
                         PdfVisualBounds bounds = page.TransformVisualBoundsToUser(line.Left, line.Top, line.Right, line.Bottom);
