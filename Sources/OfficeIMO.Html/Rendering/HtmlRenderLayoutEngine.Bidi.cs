@@ -244,9 +244,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             // Text after a line break starts afresh, unless a direction control opened before the break is still open.
             end = start + 1;
             var openControls = new Stack<bool>();
-            if (hasControls) TrackBidiControls(lines[start], openControls);
+            int openIsolates = 0;
+            if (hasControls) TrackBidiControls(lines[start], openControls, ref openIsolates);
             while (end < lines.Count && (openControls.Count > 0 || !endsInForcedBreak(end - 1))) {
-                if (hasControls) TrackBidiControls(lines[end], openControls);
+                if (hasControls) TrackBidiControls(lines[end], openControls, ref openIsolates);
                 end++;
             }
             bool whole = start == 0 && end == lines.Count;
@@ -267,7 +268,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     /// <summary>Follows the direction controls a line opens and closes; an entry is true for an isolate.</summary>
-    private static void TrackBidiControls(IReadOnlyList<InlineSegment> line, Stack<bool> open) {
+    private static void TrackBidiControls(IReadOnlyList<InlineSegment> line, Stack<bool> open, ref int openIsolates) {
         foreach (InlineSegment segment in line) {
             foreach (char character in segment.Text) {
                 switch (character) {
@@ -276,14 +277,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         break;
                     case '\u2066' or '\u2067' or '\u2068':
                         open.Push(true);
+                        openIsolates++;
                         break;
                     // It closes an embedding, but never the isolate around it.
                     case '\u202C' when open.Count > 0 && !open.Peek():
                         open.Pop();
                         break;
                     // It closes the isolate with every embedding still open inside.
-                    case '\u2069' when open.Contains(true):
+                    case '\u2069' when openIsolates > 0:
                         while (!open.Pop()) { }
+                        openIsolates--;
                         break;
                 }
             }
