@@ -8,8 +8,28 @@ public class Markdown_Input_Normalizer_Tests {
     public void Normalize_DefaultOptions_LeavesInputUnchanged() {
         var markdown = "**Status\nHEALTHY** and `a\nb`";
 
-        var normalized = MarkdownInputNormalizer.Normalize(markdown);
+        var normalized = MarkdownInputNormalizer.Normalize(markdown, new MarkdownInputNormalizationOptions());
         Assert.Equal(markdown, normalized);
+    }
+
+    [Theory]
+    [InlineData("Run `a:****b**** 1)x`")]
+    [InlineData("Run ``a ` ****b****``")]
+    [InlineData("Run `first\n1)second ****b****` now")]
+    [InlineData("```\na\u200Bb ****c****\n1)x\n```")]
+    public void Normalize_LeavesCodeAlone(string markdown) {
+        var options = new MarkdownInputNormalizationOptions().ApplyPreset(MarkdownInputNormalizationPreset.IntelligenceXTranscript);
+
+        Assert.Equal(markdown, MarkdownInputNormalizer.Normalize(markdown, options));
+    }
+
+    [Theory]
+    [InlineData("A stray ` tick and ****bold****", "A stray ` tick and **bold**")]
+    [InlineData("A stray ` tick\n\nand ****bold**** with ` another", "A stray ` tick\n\nand **bold** with ` another")]
+    public void Normalize_StillRepairsTextAfterABacktickThatOpensNoCode(string markdown, string expected) {
+        var options = new MarkdownInputNormalizationOptions { NormalizeLooseStrongDelimiters = true };
+
+        Assert.Equal(expected, MarkdownInputNormalizer.Normalize(markdown, options));
     }
 
     [Fact]

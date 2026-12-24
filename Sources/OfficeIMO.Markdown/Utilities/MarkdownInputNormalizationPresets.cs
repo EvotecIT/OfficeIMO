@@ -97,6 +97,7 @@ internal static class MarkdownInputNormalizationPresets {
         options.NormalizeNestedStrongDelimiters = false;
         options.NormalizeDanglingTrailingStrongListClosers = false;
         options.NormalizeMetricValueStrongRuns = false;
+        options.SeparateOrderedListItems = false;
     }
 
     private static void ApplyIntelligenceXTranscript(MarkdownInputNormalizationOptions options) {

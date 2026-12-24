@@ -3,12 +3,11 @@ using System.Text;
 
 namespace OfficeIMO.Markdown;
 
-internal static partial class MarkdownInputNormalizer {
+public static partial class MarkdownInputNormalizer {
     private static string ApplyRegexOutsideFencedCodeBlocks(
         string input,
         Regex regex,
-        MatchEvaluator evaluator,
-        bool preserveInlineCodeSpans = false) {
+        MatchEvaluator evaluator) {
         if (string.IsNullOrEmpty(input)) {
             return input ?? string.Empty;
         }
@@ -41,7 +40,7 @@ internal static partial class MarkdownInputNormalizer {
 
             if (MarkdownFence.TryReadContainerAwareFenceRun(line, out _, out var runMarker, out var runLength, out var runSuffix)) {
                 if (!inFence) {
-                    FlushOutsideSegment(output, outsideSegment, regex, evaluator, preserveInlineCodeSpans);
+                    FlushOutsideSegment(output, outsideSegment, regex, evaluator);
                     inFence = true;
                     fenceMarker = runMarker;
                     fenceRunLength = runLength;
@@ -65,7 +64,7 @@ internal static partial class MarkdownInputNormalizer {
             }
         }
 
-        FlushOutsideSegment(output, outsideSegment, regex, evaluator, preserveInlineCodeSpans);
+        FlushOutsideSegment(output, outsideSegment, regex, evaluator);
         return output.ToString();
     }
 
@@ -77,16 +76,13 @@ internal static partial class MarkdownInputNormalizer {
         StringBuilder output,
         StringBuilder outsideSegment,
         Regex regex,
-        MatchEvaluator evaluator,
-        bool preserveInlineCodeSpans) {
+        MatchEvaluator evaluator) {
         if (outsideSegment.Length == 0) {
             return;
         }
 
         var segment = outsideSegment.ToString();
-        output.Append(preserveInlineCodeSpans
-            ? ReplaceOutsideInlineCodeSpans(segment, regex, evaluator)
-            : regex.Replace(segment, evaluator));
+        output.Append(regex.Replace(segment, evaluator));
         outsideSegment.Clear();
     }
 
@@ -100,34 +96,5 @@ internal static partial class MarkdownInputNormalizer {
 
         output.Append(transformer(outsideSegment.ToString()));
         outsideSegment.Clear();
-    }
-
-    private static string ReplaceOutsideInlineCodeSpans(string value, Regex regex, MatchEvaluator evaluator) {
-        if (string.IsNullOrEmpty(value) || value.IndexOf('`') < 0) {
-            return regex.Replace(value ?? string.Empty, evaluator);
-        }
-
-        var matches = InlineCodeSpanRegex.Matches(value);
-        if (matches.Count == 0) {
-            return regex.Replace(value, evaluator);
-        }
-
-        var output = new StringBuilder(value.Length);
-        var cursor = 0;
-        for (var i = 0; i < matches.Count; i++) {
-            var code = matches[i];
-            if (code.Index > cursor) {
-                output.Append(regex.Replace(value.Substring(cursor, code.Index - cursor), evaluator));
-            }
-
-            output.Append(code.Value);
-            cursor = code.Index + code.Length;
-        }
-
-        if (cursor < value.Length) {
-            output.Append(regex.Replace(value.Substring(cursor), evaluator));
-        }
-
-        return output.ToString();
     }
 }

@@ -3,14 +3,18 @@ using System.Text;
 
 namespace OfficeIMO.Markdown;
 
-internal static partial class MarkdownInputNormalizer {
+public static partial class MarkdownInputNormalizer {
     private static string FlattenNestedStrongSpansOutsideFencedCodeBlocks(string value) {
         return MarkdownFence.ApplyTransformOutsideFencedCodeBlocks(
             value,
-            static segment => MarkdownInlineCode.ApplyTransformPreservingInlineCodeSpans(segment, FlattenNestedStrongSpansPreservingInlineCode));
+            static segment => {
+                // Bold markers after a code span that never closes may belong to the code.
+                var code = new MarkdownInlineCodeProtector(segment, protectUnclosed: true);
+                return code.Restore(FlattenNestedStrongSpans(code.Text));
+            });
     }
 
-    private static string FlattenNestedStrongSpansPreservingInlineCode(string input) {
+    private static string FlattenNestedStrongSpans(string input) {
         var current = input ?? string.Empty;
         for (var iteration = 0; iteration < StrongFlattenMaxIterations; iteration++) {
             var flattened = NestedStrongSpanRegex.Replace(

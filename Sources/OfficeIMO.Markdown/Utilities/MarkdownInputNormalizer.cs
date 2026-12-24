@@ -4,9 +4,19 @@ using System.Text;
 namespace OfficeIMO.Markdown;
 
 /// <summary>
-/// Stateless markdown input normalizer intended for chat/model outputs before strict parsing.
+/// Repairs common formatting mistakes in Markdown text and returns the text, without parsing and rewriting the document.
 /// </summary>
-internal static partial class MarkdownInputNormalizer {
+/// <remarks>
+/// Use it when the cleaned text itself is stored, compared or streamed. When the Markdown is parsed or converted anyway,
+/// set the same options on <see cref="MarkdownLoadOptions.InputNormalization"/> instead.
+/// </remarks>
+/// <example>
+/// <code>
+/// var options = new MarkdownInputNormalizationOptions().ApplyPreset(MarkdownInputNormalizationPreset.DocsLoose);
+/// string cleaned = MarkdownInputNormalizer.Normalize(markdown, options);
+/// </code>
+/// </example>
+public static partial class MarkdownInputNormalizer {
     private const int StrongFlattenMaxIterations = 32;
     private const int LabeledOuterStrongPrefixMaxChars = 120;
 
@@ -241,21 +251,50 @@ internal static partial class MarkdownInputNormalizer {
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     /// <summary>
-    /// Normalizes markdown text based on <paramref name="options"/>.
+    /// Applies the enabled repairs to Markdown text.
     /// </summary>
-    /// <param name="markdown">Input markdown.</param>
-    /// <param name="options">Normalization options.</param>
-    /// <returns>Normalized markdown.</returns>
-    public static string Normalize(string? markdown, MarkdownInputNormalizationOptions? options = null) {
+    /// <remarks>
+    /// Text in fenced code blocks and inline code is left alone, except by the repairs that exist for code:
+    /// <see cref="MarkdownInputNormalizationOptions.NormalizeInlineCodeSpanLineBreaks"/>,
+    /// <see cref="MarkdownInputNormalizationOptions.NormalizeEscapedInlineCodeSpans"/> and
+    /// <see cref="MarkdownInputNormalizationOptions.NormalizeCompactFenceBodyBoundaries"/>.
+    /// </remarks>
+    /// <param name="markdown">Markdown text, or null for empty text.</param>
+    /// <param name="options">Repairs to apply. A new instance has every repair turned off.</param>
+    /// <param name="isPartial">
+    /// Set to <see langword="true"/> while the text is still arriving, for example from a chat response. Ordinary text then only
+    /// gets the enabled repairs for line starts and bold markers, so the visible text doesn't jump as more arrives, and code that
+    /// isn't closed yet is left alone.
+    /// </param>
+    /// <returns>The repaired text.</returns>
+    public static string Normalize(string? markdown, MarkdownInputNormalizationOptions options, bool isPartial = false) {
+        ArgumentNullException.ThrowIfNull(options);
+
         var value = markdown ?? string.Empty;
         if (value.Length == 0) {
             return value;
         }
 
-        options ??= new MarkdownInputNormalizationOptions();
+        if (options.NormalizeCompactFenceBodyBoundaries && !isPartial) {
+            value = NormalizeCompactFenceBodyBoundaries(value);
+        }
 
+        var code = new MarkdownInlineCodeProtector(value, protectUnclosed: isPartial);
+        value = code.Restore(isPartial
+            ? ApplyTransformOutsideFencedCodeBlocks(code.Text, segment => NormalizePartialProse(segment, options))
+            : NormalizeProse(code.Text, options));
+        if (!isPartial) {
+            value = NormalizeInlineCode(value, options);
+        }
+
+        return options.SeparateOrderedListItems
+            ? MarkdownOrderedLists.SeparateAdjacentOrderedListItems(value)
+            : value;
+    }
+
+    private static string NormalizeProse(string value, MarkdownInputNormalizationOptions options) {
         if (options.NormalizeZeroWidthSpacingArtifacts) {
-            value = ZeroWidthWhitespaceRegex.Replace(value, string.Empty);
+            value = ApplyRegexOutsideFencedCodeBlocks(value, ZeroWidthWhitespaceRegex, static _ => string.Empty);
         }
 
         if (options.NormalizeBrokenTwoLineStrongLeadIns) {
@@ -328,7 +367,7 @@ internal static partial class MarkdownInputNormalizer {
         }
 
         if (options.NormalizeSentenceCollapsedBullets) {
-            value = ApplyRegexOutsideFencedCodeBlocks(value, SentenceCollapsedBulletRegex, static _ => "\n", preserveInlineCodeSpans: true);
+            value = ApplyRegexOutsideFencedCodeBlocks(value, SentenceCollapsedBulletRegex, static _ => "\n");
         }
 
         if (options.NormalizeCollapsedMetricChains) {
@@ -395,8 +434,7 @@ internal static partial class MarkdownInputNormalizer {
             value = ApplyRegexOutsideFencedCodeBlocks(
                 value,
                 TightArrowStrongBoundaryRegex,
-                static _ => "-> ",
-                preserveInlineCodeSpans: true);
+                static _ => "-> ");
         }
 
         if (options.NormalizeBrokenStrongArrowLabels) {
@@ -411,8 +449,7 @@ internal static partial class MarkdownInputNormalizer {
                     }
 
                     return "**" + left + "** -> **" + label + ":**";
-                },
-                preserveInlineCodeSpans: true);
+                });
         }
 
         if (options.NormalizeCompactHeadingBoundaries) {
@@ -420,8 +457,7 @@ internal static partial class MarkdownInputNormalizer {
             value = ApplyRegexOutsideFencedCodeBlocks(
                 value,
                 CompactHeadingBoundaryRegex,
-                static match => "\n" + match.Groups["marker"].Value + " ",
-                preserveInlineCodeSpans: true);
+                static match => "\n" + match.Groups["marker"].Value + " ");
         }
 
         if (options.NormalizeStandaloneHashHeadingSeparators) {
@@ -432,28 +468,21 @@ internal static partial class MarkdownInputNormalizer {
             value = ApplyRegexOutsideFencedCodeBlocks(
                 value,
                 HeadingListBoundaryRegex,
-                static match => match.Groups["heading"].Value.TrimEnd() + "\n" + match.Groups["marker"].Value + " ",
-                preserveInlineCodeSpans: true);
+                static match => match.Groups["heading"].Value.TrimEnd() + "\n" + match.Groups["marker"].Value + " ");
         }
 
         if (options.NormalizeCompactStrongLabelListBoundaries) {
             value = ApplyRegexOutsideFencedCodeBlocks(
                 value,
                 CompactStrongLabelListBoundaryRegex,
-                static match => "\n" + match.Groups["marker"].Value + " ",
-                preserveInlineCodeSpans: true);
+                static match => "\n" + match.Groups["marker"].Value + " ");
         }
 
         if (options.NormalizeColonListBoundaries) {
             value = ApplyRegexOutsideFencedCodeBlocks(
                 value,
                 ColonListBoundaryRegex,
-                static match => ":\n" + match.Groups["marker"].Value + " ",
-                preserveInlineCodeSpans: true);
-        }
-
-        if (options.NormalizeCompactFenceBodyBoundaries) {
-            value = NormalizeCompactFenceBodyBoundaries(value);
+                static match => ":\n" + match.Groups["marker"].Value + " ");
         }
 
         if (options.NormalizeOrderedListMarkerSpacing) {
@@ -472,8 +501,7 @@ internal static partial class MarkdownInputNormalizer {
             value = ApplyRegexOutsideFencedCodeBlocks(
                 value,
                 TightParentheticalSpacingRegex,
-                static _ => " (",
-                preserveInlineCodeSpans: true);
+                static _ => " (");
         }
 
         if (options.NormalizeOrderedListStrongDetailClosures) {
@@ -515,6 +543,10 @@ internal static partial class MarkdownInputNormalizer {
             });
         }
 
+        return value;
+    }
+
+    private static string NormalizeInlineCode(string value, MarkdownInputNormalizationOptions options) {
         if (options.NormalizeInlineCodeSpanLineBreaks) {
             value = ApplyRegexOutsideFencedCodeBlocks(value, InlineCodeSpanRegex, static match => {
                 var body = match.Groups[1].Value;

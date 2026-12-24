@@ -1,0 +1,161 @@
+using System.Globalization;
+using System.Text;
+
+namespace OfficeIMO.Markdown;
+
+/// <summary>
+/// Replaces the content of inline code outside fenced blocks with tokens, so text repairs can't change it, and puts it
+/// back afterwards. Tokens keep their backticks, because some repairs treat text with code in it differently.
+/// </summary>
+internal sealed class MarkdownInlineCodeProtector {
+    private const char FirstPrivateUse = '\uE000';
+    private const char LastPrivateUse = '\uF8FF';
+
+    private readonly List<string> _code = new();
+    private readonly char _token;
+
+    /// <param name="markdown">Markdown text.</param>
+    /// <param name="protectUnclosed">Whether a code span that never closes is protected up to the end of its line.</param>
+    public MarkdownInlineCodeProtector(string markdown, bool protectUnclosed) {
+        if (markdown.IndexOf('`') < 0) {
+            Text = markdown;
+            return;
+        }
+
+        // A character the text doesn't use, so a token can't be confused with the text around it.
+        _token = FirstPrivateUse;
+        while (_token < LastPrivateUse && markdown.IndexOf(_token) >= 0) {
+            _token++;
+        }
+
+        Text = _token == LastPrivateUse
+            ? markdown
+            : MarkdownFence.ApplyTransformOutsideFencedCodeBlocks(markdown, segment => Protect(segment, protectUnclosed));
+    }
+
+    /// <summary>The text with every code span replaced by a token.</summary>
+    public string Text { get; }
+
+    public string Restore(string text) {
+        if (_code.Count == 0) {
+            return text;
+        }
+
+        var output = new StringBuilder(text.Length);
+        var position = 0;
+        while (position < text.Length) {
+            var start = text.IndexOf(_token, position);
+            var end = start < 0 ? -1 : text.IndexOf(_token, start + 1);
+            if (end < 0) {
+                break;
+            }
+
+            // The token stands for the code including its backticks.
+            output.Append(text, position, start - 1 - position);
+            output.Append(_code[int.Parse(text.Substring(start + 1, end - start - 1), NumberStyles.None, CultureInfo.InvariantCulture)]);
+            position = end + 2;
+        }
+
+        return output.Append(text, position, text.Length - position).ToString();
+    }
+
+    private string Protect(string text, bool protectUnclosed) {
+        if (text.IndexOf('`') < 0) {
+            return text;
+        }
+
+        var output = new StringBuilder(text.Length);
+        var runs = new List<(int Start, int Length)>();
+        var paragraphStart = 0;
+        while (paragraphStart < text.Length) {
+            var paragraphEnd = FindParagraphEnd(text, paragraphStart, runs);
+            ProtectParagraph(text, paragraphStart, paragraphEnd, runs, protectUnclosed, output);
+            paragraphStart = paragraphEnd;
+        }
+
+        return output.ToString();
+    }
+
+    // A code span can't continue past a blank line, so each paragraph is matched on its own.
+    private static int FindParagraphEnd(string text, int start, List<(int Start, int Length)> runs) {
+        runs.Clear();
+        var lineIsBlank = false;
+        var position = start;
+        while (position < text.Length) {
+            var c = text[position];
+            if (c == '`') {
+                var runStart = position;
+                while (position < text.Length && text[position] == '`') {
+                    position++;
+                }
+
+                runs.Add((runStart, position - runStart));
+                lineIsBlank = false;
+                continue;
+            }
+
+            position++;
+            if (c == '\n' || (c == '\r' && (position >= text.Length || text[position] != '\n'))) {
+                if (lineIsBlank) {
+                    return position;
+                }
+
+                lineIsBlank = true;
+            } else if (!char.IsWhiteSpace(c)) {
+                lineIsBlank = false;
+            }
+        }
+
+        return position;
+    }
+
+    private void ProtectParagraph(
+        string text,
+        int start,
+        int end,
+        List<(int Start, int Length)> runs,
+        bool protectUnclosed,
+        StringBuilder output) {
+        // For each run, the next run of the same length: the only one that can close it.
+        var closing = new int[runs.Count];
+        var latestByLength = new Dictionary<int, int>();
+        for (var i = runs.Count - 1; i >= 0; i--) {
+            closing[i] = latestByLength.TryGetValue(runs[i].Length, out var next) ? next : -1;
+            latestByLength[runs[i].Length] = i;
+        }
+
+        var position = start;
+        for (var i = 0; i < runs.Count; i++) {
+            var run = runs[i];
+            if (run.Start < position || IsEscaped(text, position, run.Start)) {
+                continue;
+            }
+
+            int codeEnd;
+            if (closing[i] >= 0) {
+                codeEnd = runs[closing[i]].Start + runs[closing[i]].Length;
+            } else if (protectUnclosed) {
+                codeEnd = text.IndexOfAny(new[] { '\r', '\n' }, run.Start, end - run.Start);
+                codeEnd = codeEnd < 0 ? end : codeEnd;
+            } else {
+                continue;
+            }
+
+            output.Append(text, position, run.Start - position);
+            output.Append('`').Append(_token).Append(_code.Count.ToString(CultureInfo.InvariantCulture)).Append(_token).Append('`');
+            _code.Add(text.Substring(run.Start, codeEnd - run.Start));
+            position = codeEnd;
+        }
+
+        output.Append(text, position, end - position);
+    }
+
+    private static bool IsEscaped(string text, int from, int position) {
+        var backslashes = 0;
+        while (position - backslashes - 1 >= from && text[position - backslashes - 1] == '\\') {
+            backslashes++;
+        }
+
+        return backslashes % 2 == 1;
+    }
+}
