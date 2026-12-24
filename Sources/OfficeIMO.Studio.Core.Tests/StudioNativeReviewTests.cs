@@ -240,6 +240,24 @@ public sealed class StudioNativeReviewTests : IDisposable {
         Assert.DoesNotContain("Alex", await PageTextAsync(document, 1));
     }
 
+    [Theory]
+    [InlineData("Alex", true)]
+    [InlineData("Account", false)]
+    public async Task Drawn_redaction_reports_when_the_removed_text_is_also_in_the_properties(string text, bool copied) {
+        string path = CreateTextPdf("copies.pdf", "Account 4111 1111 belongs to Alex");
+        PdfDocument titled = PdfDocument.Load(path);
+        titled.UpdateProperties(new PdfDocumentProperties { Title = "Letter to Alex" });
+        titled.Save(path);
+        using StudioNativeDocument document = await StudioNativeDocument.OpenAsync(path, null, default);
+
+        StudioNativeRectangle bounds = Assert.Single((await document.RedactAsync(new(Find: new(text)), default)).Marks!).Bounds!;
+        StudioNativeRedactionVerification verification = (await document.RedactAsync(new(Apply: new(
+            [new(1, bounds with { X = bounds.X - 2, Y = bounds.Y - 2, Width = bounds.Width + 4, Height = bounds.Height + 4 })], Revision: (await document.GetInfoAsync(default)).Revision)), default)).Verification!;
+
+        Assert.True(verification.Verified);
+        Assert.Equal(copied, verification.TextCopies);
+    }
+
     [Fact]
     public async Task Redaction_finds_text_removes_it_verifiably_and_undoes_as_one_change() {
         using StudioNativeDocument document = await StudioNativeDocument.OpenAsync(CreateTextPdf("redact.pdf", "Account 4111 1111 belongs to Alex", "Nothing here"), null, default);

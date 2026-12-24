@@ -247,6 +247,10 @@ namespace OfficeIMO.Excel {
                 int nextColumn = 1;
                 int previousColumn = 0;
                 int cellsUntilCancellationCheck = 0;
+#if NET8_0_OR_GREATER
+                bool dateStylesEnabled = TreatDatesForIndex;
+                Utf8ExplicitCellTagCacheEntry[]? tagCache = GetExplicitCellTagCache();
+#endif
                 while (position < _length) {
                     SkipWhitespaceInsideRow(ref position);
                     if (position <= _length - 6
@@ -261,18 +265,46 @@ namespace OfficeIMO.Excel {
                         cellsUntilCancellationCheck = 256;
                     }
 
+#if NET8_0_OR_GREATER
+                    int tagStart = position;
+#endif
                     // Compact tags also accept r, s and t in any order, as several producers
                     // write them; anything richer keeps the general row parser.
-                    if (!TryReadCompactCellStartTag(
-                            ref position,
-                            ref nextColumn,
-                            out Utf8Tag tag,
-                            out int columnIndex,
-                            out Utf8CellKind kind,
-                            out int styleIndex)
-                        || columnIndex <= previousColumn) {
-                        return false;
+                    int columnIndex = 0;
+                    Utf8CellKind kind = Utf8CellKind.Number;
+                    int styleIndex = -1;
+                    bool isEmpty = false;
+                    byte encodedKind = 0;
+                    bool repeatedTag = false;
+#if NET8_0_OR_GREATER
+                    if (tagCache != null && (uint)(nextColumn - _firstColumn) < (uint)_fieldCount) {
+                        ref Utf8ExplicitCellTagCacheEntry cached = ref tagCache[nextColumn - _firstColumn];
+                        if (cached.DateStylesEnabled == dateStylesEnabled && TryReadCachedCellStartTag(ref position, in cached)) {
+                            repeatedTag = true;
+                            columnIndex = nextColumn++;
+                            kind = cached.Kind;
+                            styleIndex = cached.StyleIndex;
+                            isEmpty = cached.IsEmpty;
+                            encodedKind = cached.EncodedKind;
+                        }
                     }
+#endif
+                    if (!repeatedTag) {
+                        if (!TryReadCompactCellStartTag(
+                                ref position,
+                                ref nextColumn,
+                                out Utf8Tag tag,
+                                out columnIndex,
+                                out kind,
+                                out styleIndex)
+                            || columnIndex <= previousColumn) {
+                            return false;
+                        }
+                        isEmpty = tag.IsEmpty;
+                    }
+#if NET8_0_OR_GREATER
+                    int tagEnd = position;
+#endif
 
                     if (previousColumn == 0
                         && (_minimumCellColumn == int.MaxValue || columnIndex < _minimumCellColumn)) {
@@ -289,7 +321,7 @@ namespace OfficeIMO.Excel {
                     bool hasCachedValue = false;
                     int valueStart = -1;
                     int valueLength = -1;
-                    if (!tag.IsEmpty) {
+                    if (!isEmpty) {
                         int contentPosition = position;
                         if (!TryIndexCompactValueCell(
                                 ref position,
@@ -322,20 +354,32 @@ namespace OfficeIMO.Excel {
                         }
                     }
 
-                    int sharedStringIndex = ValidateIndexedCell(
-                        rowIndex,
-                        columnIndex,
-                        kind,
-                        styleIndex,
-                        sharedFormulaFollower,
-                        hasCachedValue,
-                        valueStart,
-                        valueLength);
-                    if (sharedStringIndex >= 0) {
-                        _valueStarts![cellIndex] = sharedStringIndex;
-                        _valueLengths![cellIndex] = SharedStringIndexValueLength;
+                    // A cached tag already proved its style; shared-string indexes belong to each value.
+                    if (!repeatedTag || kind == Utf8CellKind.SharedString || sharedFormulaFollower) {
+                        int sharedStringIndex = ValidateIndexedCell(
+                            rowIndex,
+                            columnIndex,
+                            kind,
+                            styleIndex,
+                            sharedFormulaFollower,
+                            hasCachedValue,
+                            valueStart,
+                            valueLength);
+                        if (sharedStringIndex >= 0) {
+                            _valueStarts![cellIndex] = sharedStringIndex;
+                            _valueLengths![cellIndex] = SharedStringIndexValueLength;
+                        }
                     }
-                    _cellKinds![cellIndex] = EncodeCellKind(kind, styleIndex);
+                    if (!repeatedTag) {
+                        encodedKind = EncodeCellKind(kind, styleIndex);
+#if NET8_0_OR_GREATER
+                        if (tagCache != null) {
+                            CacheExplicitCellTag(ref tagCache[ordinal], tagStart, tagEnd, kind, styleIndex,
+                                isEmpty, encodedKind, dateStylesEnabled);
+                        }
+#endif
+                    }
+                    _cellKinds![cellIndex] = encodedKind;
                 }
 
                 return false;
@@ -485,16 +529,13 @@ namespace OfficeIMO.Excel {
                 valueStart = -1;
                 valueLength = -1;
                 int cursor = position;
-                if (MatchesUtf8(cursor, "</c>"u8)) {
-                    position = cursor + 4;
-                    return true;
-                }
-                if (kind == Utf8CellKind.InlineString) {
-                    return TryIndexCanonicalInlineStringCell(
+                if (kind == Utf8CellKind.InlineString || !MatchesUtf8(cursor, "<v>"u8)) {
+                    if (MatchesUtf8(cursor, "</c>"u8)) {
+                        position = cursor + 4;
+                        return true;
+                    }
+                    return kind == Utf8CellKind.InlineString && TryIndexCanonicalInlineStringCell(
                         ref position, cellIndex, out valueStart, out valueLength);
-                }
-                if (!MatchesUtf8(cursor, "<v>"u8)) {
-                    return false;
                 }
 
                 int contentStart = cursor + 3;

@@ -12,7 +12,7 @@ namespace OfficeIMO.Word {
         private static readonly Regex FormatSwitchPattern = new(@"(\\\*) *([A-Za-z-_]+ *)");
         private static readonly Regex NumericPictureSwitchPattern = new(@"(\\#)(?:\s*(""[^""]*""|[^\s\\]+))?");
         private static readonly Regex SwitchPattern = new(@"(\\[A-Za-z@](?:\s*(?:""[^""]*""|[^\s\\]+))?)");
-        private static readonly Regex InstructionPattern = new(" +([A-Za-z0-9_.-]+|\"[^\"]+\")");
+        private static readonly Regex InstructionPattern = new(@" +([\w.-]+|""[^""]+"")");
         private static readonly Regex FieldTypePattern = new("^[^ ]+");
 
         private WordFieldType? _wordFieldType;

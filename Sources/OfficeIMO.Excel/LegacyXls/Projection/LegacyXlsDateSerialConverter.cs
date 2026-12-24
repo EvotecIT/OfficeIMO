@@ -12,15 +12,16 @@ namespace OfficeIMO.Excel.LegacyXls.Projection {
             || TryConvert(serial, uses1904DateSystem, out _, calendarStyle);
 
         internal static bool TryConvert(double serial, bool uses1904DateSystem, out DateTime value, bool calendarStyle = true) {
-            // A whole-day serial in the common range is the OLE Automation epoch plus that many days,
+            // A serial in the common range is the OLE Automation epoch plus its whole days and its rounded time,
             // which is exactly what the full conversion returns for it in either date system and style.
             if (serial >= AlwaysConvertibleMinimum && serial < AlwaysConvertibleLimit) {
                 long wholeDays = (long)serial;
-                if (wholeDays == serial) {
-                    if (calendarStyle && uses1904DateSystem) wholeDays += (long)ExcelDateSystemConverter.Date1904OffsetDays;
-                    value = new DateTime(OleAutomationEpochTicks + wholeDays * TimeSpan.TicksPerDay);
-                    return true;
-                }
+                double fraction = serial - wholeDays;
+                long time = fraction == 0d ? 0L
+                    : ExcelDateSystemConverter.RoundFractionToMilliseconds(fraction) * TimeSpan.TicksPerMillisecond;
+                if (calendarStyle && uses1904DateSystem) wholeDays += (long)ExcelDateSystemConverter.Date1904OffsetDays;
+                value = new DateTime(OleAutomationEpochTicks + wholeDays * TimeSpan.TicksPerDay + time);
+                return true;
             }
             return TryConvertExactly(serial, uses1904DateSystem, out value, calendarStyle);
         }

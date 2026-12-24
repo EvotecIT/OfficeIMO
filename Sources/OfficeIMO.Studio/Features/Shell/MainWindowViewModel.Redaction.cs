@@ -207,7 +207,8 @@ public sealed partial class MainWindowViewModel {
             plan.Matches.Count(match => match.Kind == PdfRedactionMatchKind.Annotation),
             plan.Matches.Count(match => match.Kind == PdfRedactionMatchKind.VectorPath),
             plan.Matches.Count(match => match.Kind == PdfRedactionMatchKind.FormField));
-        if (plan.Findings.Count > 0) PendingRedactionSummary += " " + string.Join(" ", plan.Findings.Select(finding => finding.Message));
+        if (plan.Findings.Count > 0) PendingRedactionSummary += " " + string.Join(" ", plan.Findings.Select(
+            finding => finding.Code == PdfWorkspace.RedactedTextCopiesCode ? UiText("Redaction.TextCopies") : finding.Message));
         OnPropertyChanged(nameof(CanApplyReviewedRedactions));
     }
 }
