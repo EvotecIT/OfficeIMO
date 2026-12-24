@@ -369,9 +369,13 @@ public class PdfRedactionHiddenCopyTests {
         PdfRedactionArea word = Assert.Single(document.Redactions.Search(new PdfRedactionSearchOptions { TextSelection = PdfRedactionTextSelection.MatchedGlyphs }.AddLiteral("Contoso")).Areas);
 
         PdfRedactionPlan copied = document.Redactions.Plan(new[] { new PdfRedactionArea(1, word.X - 4, word.Y, word.Width + 8, word.Height) });
+        PdfRedactionPlan shaped = document.Redactions.Plan(new[] { PdfRedactionRegion.Polygon(1, new[] {
+            new PdfRedactionPoint(word.X, word.Y), new PdfRedactionPoint(word.X + word.Width, word.Y),
+            new PdfRedactionPoint(word.X + word.Width, word.Y + word.Height), new PdfRedactionPoint(word.X, word.Y + word.Height) }) });
         PdfRedactionPlan alone = document.Redactions.Plan(new[] { new PdfRedactionArea(1, 70, word.Y, 40, word.Height) });
 
         Assert.Contains(copied.Findings, static finding => finding.Code == "redaction-plan-text-copies");
+        Assert.Contains(shaped.Findings, static finding => finding.Code == "redaction-plan-text-copies");
         Assert.DoesNotContain(alone.Findings, static finding => finding.Code == "redaction-plan-text-copies");
     }
 
