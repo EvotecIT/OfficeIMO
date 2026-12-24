@@ -34,9 +34,9 @@ internal sealed class WordTemplateLayout : IDisposable {
         page.StyleId("Quiet");
         page.AddTabStop(OfficeLength.Centimeters(16), WordTabAlignment.Right);
         Fill(page, footer + "\tPage ");
-        page.AddField(WordFieldType.Page);
+        AddField(page, WordFieldType.Page, "1");
         page.AddText(" of ");
-        page.AddField(WordFieldType.NumPages);
+        AddField(page, WordFieldType.NumPages, "1");
     }
 
     internal WordDocument Document { get; }
@@ -159,9 +159,16 @@ internal sealed class WordTemplateLayout : IDisposable {
             if (open > position) paragraph.AddText(text[position..open]);
             string name = text[(open + 1)..close];
             // Shows the field by its name, as Word does, so the blank template says what belongs where.
-            paragraph.AddField(WordFieldType.MergeField, parameters: ["\"" + name + "\""]).Text = "«" + name + "»";
+            AddField(paragraph, WordFieldType.MergeField, "«" + name + "»", "\"" + name + "\"");
             position = close + 1;
         }
+    }
+
+    private static void AddField(WordParagraph paragraph, WordFieldType type, string text, params string[] parameters) {
+        WordField field = paragraph.AddField(type, parameters: [.. parameters]);
+        field.Text = text;
+        // Word asks whether to update fields each time it opens a file with a field marked for update.
+        field.UpdateField = false;
     }
 
     private WordStyle Style(string id, double size, OfficeColor? color, bool bold = false, double before = 0, double after = 0) {

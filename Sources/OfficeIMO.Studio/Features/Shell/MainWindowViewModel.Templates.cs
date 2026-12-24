@@ -21,10 +21,10 @@ public sealed partial class MainWindowViewModel {
         if (destination is null) return;
         string name = _services.Storage.Describe(destination).Name;
         bool saved = await RunStandaloneAsync(async token => {
-            byte[] bytes = await Task.Run(() => item.Template.Create(token), token).ConfigureAwait(true);
             string? expected;
             try { expected = await _services.Storage.FingerprintAsync(destination, token).ConfigureAwait(true); }
             catch (FileNotFoundException) { expected = null; }
+            byte[] bytes = await Task.Run(() => item.Template.Create(token), token).ConfigureAwait(true);
             if (_services.Storage.UsesProviderPublication(destination))
                 await _services.Storage.PublishAsync(destination, bytes, expected, Authorize, token).ConfigureAwait(true);
             else
