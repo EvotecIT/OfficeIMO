@@ -103,11 +103,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
             allowZeroWidth: style.ExplicitWidth == 0D || style.MaxWidth == 0D);
         double contentWidth = Math.Max(1D, boxWidth - style.HorizontalInsets);
         bool ownsFloatContext = surroundingFloats == null || EstablishesIndependentFloatContext(style);
+        double marginOverlap = 0D;
+        if (!ownsFloatContext && _marginOverlaps.TryGetValue(element, out marginOverlap) && inheritedFloats != null)
+            inheritedFloats = inheritedFloats.Select(item => item.Shift(0D, marginOverlap)).ToArray();
+        int firstLocalFloat = surroundingFloats?.CapturePlacementState().Placements ?? 0;
+        InlineFloatContext ContentFloatsBelowMargins(double overlap) => surroundingFloats!.At(contentWidth,
+            style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft, style.MarginTop + style.BorderTopWidth + style.PaddingTop - overlap);
         InlineFloatContext contentFloats = ownsFloatContext
             ? new InlineFloatContext(contentWidth,
                 count => ChargeLayoutOperations(count, "inline float placement scans"), inheritedFloats)
-            : surroundingFloats!.At(contentWidth, style.MarginLeft + style.BorderLeftWidth + style.PaddingLeft,
-                style.MarginTop + style.BorderTopWidth + style.PaddingTop);
+            : ContentFloatsBelowMargins(marginOverlap);
         double positionedContainingWidth = Math.Max(1D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth);
         bool hasLocallyPositionedPseudo =
             TryGetLocallyPositionedGeneratedContentZIndex(element, HtmlPseudoElementKind.Before, positionedContainingWidth, style, out _)
@@ -176,6 +181,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
 
         double collapsedChildTopMargin = 0D;
+        double childMarginOverlap = 0D;
         HtmlCollapsedMargin collapsedTopGroup = new HtmlCollapsedMargin(style.MarginTop);
         HtmlCollapsedMargin collapsedBottomGroup = new HtmlCollapsedMargin(style.MarginBottom);
         // Floats at the start of a box take no room, so the margin of the first paragraph after them still leaves the box.
@@ -188,6 +194,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             collapsedChildTopMargin = childMargin;
             style = style.Clone();
             collapsedTopGroup = collapsedTopGroup.Combine(first.CollapsibleMarginTopGroup);
+            childMarginOverlap = style.MarginTop + childMargin - collapsedTopGroup.Value;
             style.MarginTop = collapsedTopGroup.Value;
             children[firstFlowChild] = first
                 .AdjustLeadingFlowSpace(childMargin)
@@ -195,9 +202,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     bottomGroup: first.CollapsibleMarginBottomGroup);
             if (first.OwnerElement != null) RemoveNormalFlowTopMargin(first.OwnerElement);
         }
+        if (!ownsFloatContext && Math.Abs(childMarginOverlap - marginOverlap) > 0.0001D) {
+            _marginOverlaps[element] = childMarginOverlap;
+            surroundingFloats!.ShiftPlacements(firstLocalFloat, marginOverlap - childMarginOverlap);
+        }
         if (emittedFloats != null && childContentFloats != null) {
             foreach (HtmlFloatExclusion exclusion in childContentFloats) {
-                emittedFloats.Add(exclusion.Shift(0D, -collapsedChildTopMargin));
+                emittedFloats.Add(exclusion.Shift(0D, -childMarginOverlap));
             }
         }
         if (!usesVerticalBlockFormatting && children.Count > 0 && CanCollapseParentMargin(style, top: false) && children[children.Count - 1].HasCollapsibleMargins) {

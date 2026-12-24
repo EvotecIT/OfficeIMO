@@ -31,6 +31,11 @@ public sealed partial class HtmlRenderingTests {
         + "<div><div id='b' style='float:left;width:90px;height:10px'></div><p style='margin:20px 0'>text</p></div>", "a:0,70 b:90,70")]
     // The margin of the first paragraph leaves its box, and the picture before it moves along.
     [InlineData("<div id='box'><div id='a' style='float:left;width:90px;height:10px'></div><p style='margin:20px 0'>text</p></div>", "a:0,20 box:0,20")]
+    // The margins of the box and its paragraph collapse into one, so the next float finds the first one where it is painted.
+    [InlineData("<div style='margin-top:25px'><div id='a' style='float:left;width:90px;height:33px'></div><p style='margin:20px 0'>text</p></div>"
+        + "<div id='b' style='float:left;width:90px;height:10px'></div>", "a:0,25 b:90,55")]
+    [InlineData("<div style='margin-top:25px'><div id='a' style='float:left;width:90px;height:25px'></div><p style='margin:20px 0'>text</p></div>"
+        + "<div id='b' style='float:left;width:90px;height:10px'></div>", "a:0,25 b:0,55")]
     // A cleared section stands right below the float, without adding the margin of its paragraph again.
     [InlineData("<style>section{clear:both}p{margin:20px 0}</style><section><div id='a' style='float:left;width:90px;height:40px'></div><p>text</p></section>"
         + "<section id='box'><div id='b' style='float:left;width:90px;height:40px'></div><p>text</p></section>", "a:0,20 box:0,60 b:0,60")]
@@ -46,6 +51,20 @@ public sealed partial class HtmlRenderingTests {
                 candidate => candidate.Source.EndsWith("#" + parts[0], StringComparison.Ordinal) && candidate.Shape.FillColor.HasValue);
             Assert.Equal(item, parts[0] + ":" + Math.Round(shape.X) + "," + Math.Round(shape.Y));
         }
+    }
+
+    /// <summary>Each level can move its float once it knows the paragraph's margin; repeating the levels below every time would reach the operation limit.</summary>
+    [Theory]
+    [InlineData("<div>{f}{0}</div>")]
+    [InlineData("<div style='margin-top:7px'>{f}{0}<p>b</p></div>")]
+    [InlineData("<p>a</p>{f}<div>{f}{0}</div>")]
+    public void HtmlFloat_DeeplyNestedLeadingFloatsStayWithinTheOperationLimit(string level) {
+        string html = "<p>text</p>";
+        for (int depth = 0; depth < 20; depth++) html = level.Replace("{0}", html).Replace("{f}", "<i style='float:left;width:5px;height:5px'></i>");
+
+        HtmlRenderDocument rendered = RenderFloatPages("<div style='float:left;width:5px;height:300px'></div>" + html, 600D, 800D);
+
+        Assert.Contains("text", rendered.Text);
     }
 
     [Theory]

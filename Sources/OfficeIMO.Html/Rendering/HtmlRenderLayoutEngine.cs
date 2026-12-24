@@ -117,6 +117,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool _pagedFloatDeferredInRelayout;
     // A long float started on the page in the last relayout, so its breaks are already settled.
     private bool _pagedFloatStartedInRelayout;
+    // Margins that only a finished layout of the child reveals. A repeated layout starts with them, so nested boxes
+    // don't discover the same margin again at every level, which would double the work each time.
+    private readonly Dictionary<IElement, (IElement Child, double Width, double Margin)> _leadingFloatMargins = new();
+    private readonly Dictionary<IElement, double> _nestedMarginAdjustments = new();
+    // The part of a box's top margin and its first paragraph's that overlaps when both collapse into one.
+    private readonly Dictionary<IElement, double> _marginOverlaps = new();
 
     internal HtmlRenderLayoutEngine(IHtmlDocument document, HtmlComputedStyleSet computedStyles, HtmlRenderOptions options, HtmlDiagnosticReport diagnostics, HtmlResourceSession? resources = null, HtmlCssPageRuleSet? pageRules = null, OfficeFontFaceCollection? fonts = null, HtmlConversionLimits? limits = null, int logicalTextOrderStart = 0, int semanticNodeIdStart = 0, HtmlRenderOperationBudget? operationBudget = null, CancellationToken cancellationToken = default, HtmlRenderFontFaceUsage? fontUsage = null) {
         _fontUsage = fontUsage;
