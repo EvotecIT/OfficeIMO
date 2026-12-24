@@ -409,4 +409,24 @@ public sealed class ReaderWordTextProjectionTests {
         }
         return stream.ToArray();
     }
+
+    [Theory]
+    [InlineData(ReaderProjection.Full)]
+    [InlineData(ReaderProjection.TextAndMetadata)]
+    [InlineData(ReaderProjection.Text)]
+    public void ChunksKeepFieldResultsAndTrackedInsertions(ReaderProjection projection) {
+        using WordDocument document = WordDocument.Create();
+        document.Properties.Title = "Quarterly";
+        document.AddParagraph("Title: ").AddField(WordFieldType.Title);
+        WordParagraph inserted = document.AddParagraph("Agreed ");
+        document.TrackChanges = true;
+        inserted.AddText("later");
+        OfficeDocumentReader reader = new OfficeDocumentReaderBuilder().AddWordHandler().Build();
+
+        OfficeDocumentReadResult result = reader.ReadDocument(document.ToBytes(), "report.docx", new ReaderOptions { Projection = projection });
+
+        string text = string.Join("\n", result.Chunks.Select(chunk => chunk.Text));
+        Assert.Contains("Title: Quarterly", text);
+        Assert.Contains("Agreed later", text);
+    }
 }

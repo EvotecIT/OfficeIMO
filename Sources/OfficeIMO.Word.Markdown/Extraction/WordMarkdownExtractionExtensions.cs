@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Text;
+using OfficeIMO.OpenXml.Internal;
 
 namespace OfficeIMO.Word.Markdown;
 
@@ -59,12 +60,13 @@ public static class WordMarkdownExtractionExtensions {
                 elements = combined;
             }
 
+            var convertedParagraphs = new HashSet<OfficeXmlNode>();
             for (int i = 0; i < elements.Count; i++) {
                 cancellationToken.ThrowIfCancellationRequested();
 
                 string? blockMarkdown;
                 using (conversionState.Enter()) {
-                    blockMarkdown = ConvertBlock(elements, i, markdownOptions, converter, headingStack);
+                    blockMarkdown = ConvertBlock(elements, i, markdownOptions, converter, headingStack, convertedParagraphs);
                 }
 
                 if (string.IsNullOrWhiteSpace(blockMarkdown)) continue;
@@ -137,14 +139,15 @@ public static class WordMarkdownExtractionExtensions {
         if (markdownOptions.LossPolicy == OfficeLossPolicy.Fail) report.ThrowIfLoss();
     }
 
-    // Converts one section element, or returns null for a run wrapper that its paragraph's first
-    // run already converted.
+    // Converts one section element, or returns null for a run wrapper of a paragraph that an earlier
+    // wrapper already converted.
     private static string? ConvertBlock(
         IReadOnlyList<WordElement> elements,
         int i,
         WordMarkdownExportOptions markdownOptions,
         WordToMarkdownConverter converter,
-        List<(int Level, string Text)> headingStack) {
+        List<(int Level, string Text)> headingStack,
+        HashSet<OfficeXmlNode> convertedParagraphs) {
         var el = elements[i];
         if (el is WordParagraph p) {
             bool hasRuns = false;
@@ -164,7 +167,7 @@ public static class WordMarkdownExtractionExtensions {
                 if (p2.IsCheckBox) { paraHasCheckbox = true; paraCheckboxChecked = p2.CheckBox?.IsChecked == true; }
                 j++;
             }
-            if (hasRuns && !p.IsFirstRun) return null;
+            if (hasRuns && !convertedParagraphs.Add(p.Node())) return null;
 
             // Track heading path for better chunk metadata (best-effort).
             int? headingLevel = p.Style.HasValue

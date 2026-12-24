@@ -1,3 +1,5 @@
+using OfficeIMO.OpenXml.Internal;
+
 namespace OfficeIMO.Word.Markdown {
     internal partial class WordToMarkdownConverter {
         internal string ConvertTable(WordTable table, WordMarkdownExportOptions options) {
@@ -31,6 +33,7 @@ namespace OfficeIMO.Word.Markdown {
         internal string GetCellText(WordTableCell cell, WordMarkdownExportOptions options) {
             var sb = new StringBuilder();
             bool first = true;
+            var convertedParagraphs = new HashSet<OfficeXmlNode>();
             foreach (var p in cell.Paragraphs) {
                 bool hasRuns = false;
                 try {
@@ -40,9 +43,9 @@ namespace OfficeIMO.Word.Markdown {
                     hasRuns = false;
                 }
                 // Render only once per underlying OpenXml paragraph:
-                // - If there are runs, render the first-run wrapper only
+                // - If there are runs, render the first wrapper only
                 // - If there are no runs, render this paragraph once
-                if (hasRuns && !p.IsFirstRun) continue;
+                if (hasRuns && !convertedParagraphs.Add(p.Node())) continue;
 
                 var text = RenderRuns(p, options);
                 // Guard against accidental newlines inside a cell which would break Markdown tables

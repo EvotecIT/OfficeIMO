@@ -356,6 +356,7 @@ namespace OfficeIMO.Word.Markdown {
 
             var listStack = new List<PendingListFrame>();
             var markerlessAncestorLevels = new List<int>();
+            var convertedParagraphs = new HashSet<OfficeXmlNode>();
 
             for (int i = 0; i < projectedElements.Count; i++) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -385,10 +386,10 @@ namespace OfficeIMO.Word.Markdown {
                         hasRuns = false;
                     }
 
-                    // A paragraph with runs is represented once per run. Only its first run needs
+                    // A paragraph with runs is represented once per run. Only the first of them needs
                     // conversion; skipping the remaining wrappers before grouping avoids repeatedly
                     // rescanning an attacker-controlled run group.
-                    if (hasRuns && !paragraph.IsFirstRun) {
+                    if (hasRuns && !convertedParagraphs.Add(paragraph.Node())) {
                         continue;
                     }
 
@@ -1866,6 +1867,7 @@ namespace OfficeIMO.Word.Markdown {
                 }
 
                 var blocks = new List<IMarkdownBlock>();
+                var convertedParagraphs = new HashSet<OfficeXmlNode>();
                 foreach (var paragraph in paragraphs ?? Enumerable.Empty<WordParagraph>()) {
                     bool hasRuns = false;
                     try {
@@ -1875,7 +1877,7 @@ namespace OfficeIMO.Word.Markdown {
                         hasRuns = false;
                     }
 
-                    if (hasRuns && !paragraph.IsFirstRun) {
+                    if (hasRuns && !convertedParagraphs.Add(paragraph.Node())) {
                         continue;
                     }
 

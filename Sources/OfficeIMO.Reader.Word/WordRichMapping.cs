@@ -155,7 +155,7 @@ internal static class WordRichMapping {
         int noteIndex = 0;
         foreach (WordSectionInfo section in snapshot.Sections) {
             foreach (WordParagraphInfo paragraph in EnumerateWordParagraphs(section)) {
-                foreach (WordRunInfo run in paragraph.Runs) {
+                foreach (WordRunInfo run in paragraph.RunsWithFieldResults) {
                     if (run.Footnote != null) {
                         ProjectWordNote("footnote", run.Footnote.ReferenceId, run.Footnote.Paragraphs, sourcePath, blocks, links, emitted, ref sourceBlockIndex, ref noteIndex, ref linkIndex);
                     }
@@ -306,8 +306,9 @@ internal static class WordRichMapping {
         ReaderLocation ownerLocation,
         List<OfficeDocumentLink> links,
         ref int linkIndex) {
-        for (int runIndex = 0; runIndex < paragraph.Runs.Count; runIndex++) {
-            WordRunInfo run = paragraph.Runs[runIndex];
+        int runIndex = -1;
+        foreach (WordRunInfo run in paragraph.RunsWithFieldResults) {
+            runIndex++;
             if (!run.IsHyperlink || (string.IsNullOrWhiteSpace(run.HyperlinkUri) && string.IsNullOrWhiteSpace(run.HyperlinkAnchor))) continue;
             links.Add(new OfficeDocumentLink {
                 Id = "word-link-" + linkIndex.ToString("D4", CultureInfo.InvariantCulture),
