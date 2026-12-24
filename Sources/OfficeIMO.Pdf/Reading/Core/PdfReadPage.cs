@@ -1440,8 +1440,11 @@ public sealed partial class PdfReadPage {
                     continue;
                 }
                 PdfDictionary? formResources = ResolveFormResources(formStream, resources);
-                if (onCompletedDrawingScope is null && inheritedActualTextState is null && !actualTextForms.ContainsKey(invocation.SourceOperatorIndex) &&
-                    IsRepeatedFormWithout(FormContents.Text, formStream, formResources, pageContentBudget)) continue;
+                if (inheritedActualTextState is null && !actualTextForms.ContainsKey(invocation.SourceOperatorIndex) &&
+                    IsRepeatedFormWithout(FormContents.Text, formStream, formResources, pageContentBudget)) {
+                    if (pageContentBudget.DrawsEveryForm) pageContentBudget.DecodeForm(formStream, contentNestingDepth);
+                    continue;
+                }
                 PdfFontResourceSet formFontResources = _fontResourceCache.GetOrCreate(formResources, _objects,
                     staysInDocument: spans is PdfTextSpan.PlainBuffer);
                 var formDecoders = MergeDecoders(decoders, formFontResources.Decoders);
@@ -1728,7 +1731,7 @@ public sealed partial class PdfReadPage {
                 if (IsRepeatedFormWithout(FormContents.Images, formStream, formResources, pageContentBudget)) continue;
                 Matrix2D formTransform = ApplyFormMatrix(invocationTransform, formDict);
                 cancellationCheck?.Invoke();
-                PdfContentSource formContent = WrapFormForReading(PdfEncoding.Latin1GetString(pageContentBudget.DecodeForm(formStream, contentNestingDepth)), formDict);
+                PdfContentSource formContent = pageContentBudget.ReadForm(formStream, contentNestingDepth);
                 cancellationCheck?.Invoke();
                 CollectImagePlacementsAndForms(
                     formContent,
@@ -1765,6 +1768,7 @@ public sealed partial class PdfReadPage {
                     inheritedMarkedContentId: effectiveMarkedContentId,
                     inheritedMarkedContentStreamObjectNumber: effectiveMarkedContentStreamObjectNumber,
                     inheritedArtifactContent: effectiveArtifactContent,
+                    invokedResourceNames: consumeWork is null ? pageContentBudget.GetFormResourceNames(formStream, formResources, formContent) : null,
                     maximumPlacements: maximumPlacements, placementLimitName: placementLimitName,
                     consumeWork: consumeWork,
                     cancellationCheck: cancellationCheck);
@@ -2145,7 +2149,7 @@ public sealed partial class PdfReadPage {
         string prefix = FormatTransformPrefix(transform);
         const string Suffix = " Q";
         contentOffset = prefix.Length;
-        PdfContentSource source = PdfContentSource.FromWrappedBytes(prefix, content.Bytes!, content.Length, Suffix).WithWrapperDepth(1);
+        PdfContentSource source = PdfContentSource.FromWrappedBytes(prefix, content.Bytes!, content.Length, Suffix).WithWrapperDepth(content.WrapperDepth + 1);
         return content.OperationReplay is { } replay && IsFinite(transform.A) && IsFinite(transform.B) &&
             IsFinite(transform.C) && IsFinite(transform.D) && IsFinite(transform.E) && IsFinite(transform.F)
             ? source.WithOperationReplay(replay, prefix)
@@ -2168,6 +2172,17 @@ public sealed partial class PdfReadPage {
     private PdfContentSource WrapFormForReading(string content, PdfDictionary? formDict) {
         string? prefix = FormatBoundingBoxClipPrefix(formDict);
         return prefix is null ? content : ((PdfContentSource)(prefix + content + " Q")).WithWrapperDepth(1);
+    }
+
+    private PdfContentSource WrapFormBytes(byte[] content, PdfDictionary formDict) {
+        string? prefix = FormatBoundingBoxClipPrefix(formDict);
+        if (prefix is null) return PdfContentSource.FromBytes(content);
+        const string Suffix = " Q";
+        var wrapped = new byte[checked(prefix.Length + content.Length + Suffix.Length)];
+        int offset = WriteLatin1(prefix, wrapped, 0);
+        Buffer.BlockCopy(content, 0, wrapped, offset, content.Length);
+        WriteLatin1(Suffix, wrapped, offset + content.Length);
+        return PdfContentSource.FromBytes(wrapped).WithWrapperDepth(1);
     }
 
     private string? FormatBoundingBoxClipPrefix(PdfDictionary? formDict) {
@@ -2211,11 +2226,11 @@ public sealed partial class PdfReadPage {
         if (clipPrefix is not null) offset = WriteLatin1(Suffix, wrapped, offset);
         WriteLatin1(Suffix, wrapped, offset);
         return PdfContentSource.FromBytes(wrapped).WithWrapperDepth(clipPrefix is null ? 1 : 2);
+    }
 
-        static int WriteLatin1(string value, byte[] destination, int start) {
-            for (int index = 0; index < value.Length; index++) destination[start + index] = (byte)value[index];
-            return start + value.Length;
-        }
+    private static int WriteLatin1(string value, byte[] destination, int start) {
+        for (int index = 0; index < value.Length; index++) destination[start + index] = (byte)value[index];
+        return start + value.Length;
     }
 
     private Matrix2D ApplyFormMatrix(Matrix2D invocationTransform, PdfDictionary? formDict) {

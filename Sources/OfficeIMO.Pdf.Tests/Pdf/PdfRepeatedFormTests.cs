@@ -209,6 +209,40 @@ public sealed class PdfRepeatedFormTests {
         Assert.Contains(preflight.ReadBlockers, blocker => blocker.Kind == expected);
     }
 
+    [Fact]
+    public void ARepeatedFormIsDrawnLikeSeparateCopiesOfIt() {
+        const string states = "/ExtGState << /Multiply << /BM /Multiply /ca .5 >> /Normal << /BM /Normal /ca 1 >> >>";
+        const string font = "/Font << /F1 << /Type /Font /Subtype /Type1 /BaseFont /Helvetica >> >>";
+        string[] symbols = {
+            Form("0 0 9 9 re f"),
+            Form("/Multiply gs 0 0 9 9 re f", "/Resources << " + states + " >>"),
+            Form("BT /F1 9 Tf (Ab) Tj ET", "/Resources << " + font + " >>"),
+            Form("0 0 9 9 re f 4 4 9 9 re f", "/Group << /S /Transparency /I true >>"),
+            Form("q 1 0 0 1 3 3 cm /Next Do Q 0 0 2 2 re f", "/Resources << /XObject << /Next 6 0 R >> >>"),
+            Form("1 0 0 1 5 5 cm q Q"),
+        };
+        // Each symbol is drawn in every place, and the places change the blend mode, the clip and the color between draws.
+        string[] places = {
+            "1 0 0 1 10 10 cm", "1 0 0 rg 2 0 0 2 40 10 cm", "1 0 0 1 900 10 cm", "/Multiply gs 1 0 0 1 80 10 cm",
+            "0 0 1 rg 1 0 0 1 -5 100 cm", "120 10 5 5 re W n 1 0 0 1 120 10 cm", ".7 .7 -.7 .7 150 60 cm"
+        };
+        var content = new StringBuilder();
+        int draws = 0;
+        foreach (string place in places) {
+            for (int symbol = 0; symbol < symbols.Length; symbol++) content.Append("q ").Append(place).Append(" /D").Append(draws++).Append(" Do Q ");
+            content.Append(draws % 4 == 0 ? "/Multiply gs " : "/Normal gs ");
+        }
+
+        string Draw(bool copies) {
+            IEnumerable<string> names = Enumerable.Range(0, draws).Select(draw => "/D" + draw + " " + (5 + (copies ? draw : draw % symbols.Length)) + " 0 R");
+            IEnumerable<string> objects = Enumerable.Range(0, copies ? draws : symbols.Length).Select(draw => symbols[draw % symbols.Length]);
+            PdfReadDocument document = PdfReadDocument.Open(Build(content.ToString(), "/XObject << " + string.Join(" ", names) + " >> " + states, objects));
+            return OfficeIMO.Drawing.OfficeDrawingSvgExporter.ToSvg(document.Pages[0].ToDrawing());
+        }
+
+        Assert.Equal(Draw(copies: true), Draw(copies: false));
+    }
+
     private static byte[] PrintLayerPdf(string content, string resources, string[] objects) {
         string layer = "[" + (objects.Length + 4) + " 0 R]";
         return PdfProductionPreflightTests.RawPrintLayerPdf(content, resources,

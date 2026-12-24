@@ -1536,8 +1536,14 @@ public sealed partial class PdfReadPage {
                         continue;
                     }
                 }
-                string decodedFormContent = PdfEncoding.Latin1GetString(pageContentBudget.DecodeForm(formStream, contentNestingDepth));
-                PdfContentSource formContent = WrapFormForReading(decodedFormContent, formDictionary);
+                // A draw is charged before it can be skipped, so repeats multiplied through other forms still reach the content limit.
+                PdfContentSource formContent = pageContentBudget.ReadForm(formStream, contentNestingDepth);
+                if (!requireSupportedType3Content && graphicsStateVisitor == null && unrenderedPatternVisitor == null &&
+                    IsRepeatedFormWithoutVisiblePaint(formStream, formResources, formTransform, pageWidth, pageHeight, pageContentBudget)) continue;
+                // Only a transparency group is looked at as text.
+                string decodedFormContent = formDictionary.Items.ContainsKey("Group") && pageContentBudget.TryGetDecoded(formStream, out byte[] decodedForm)
+                    ? PdfEncoding.Latin1GetString(decodedForm)
+                    : string.Empty;
                 PdfFontResourceSet formFonts = CreateInheritedFormFontResources(fontResources, formResources,
                     invocation.TextState, out PdfTextStateSnapshot formTextState, pageContentBudget.CancellationToken);
                 if (!requireSupportedType3Content && type3GroupVisitor != null &&
@@ -1637,6 +1643,7 @@ public sealed partial class PdfReadPage {
                     initialFillColorSelection: invocation.FillColorSelection,
                     initialStrokeColorSelection: invocation.StrokeColorSelection,
                     scaleStrokeWidthWithTransform: scaleStrokeWidthWithTransform,
+                    invokedResourceNames: pageContentBudget.GetFormResourceNames(formStream, formResources, formContent),
                     initialTextState: formTextState, inheritedFontResources: formFonts);
             } catch (OfficeLimitExceededException exception) when (PdfReadLimit.IsCallStackExhaustion(exception) && pageContentBudget.SkipsFormsBeyondStack) {
                 // A form nested deeper than this thread's stack allows is skipped; the rest of the page is kept.
@@ -2841,7 +2848,7 @@ public sealed partial class PdfReadPage {
         return fallback;
     }
 
-    private sealed class PdfPageInvokedResourceNames {
+    internal sealed class PdfPageInvokedResourceNames {
         private HashSet<string>? _paintedDefaults;
         private HashSet<string>? _hiddenXObjects;
         internal void RecordPaintedDefault(string name) => (_paintedDefaults ??= new(StringComparer.Ordinal)).Add(name);
