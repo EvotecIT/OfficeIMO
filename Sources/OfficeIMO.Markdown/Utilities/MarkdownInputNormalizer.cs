@@ -25,7 +25,7 @@ public static partial class MarkdownInputNormalizer {
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex ZeroWidthBeforeFenceRegex = new Regex(
-        @"(?m)^(?<indent> {0,3})[\u200B\u2060\uFEFF]+(?= {0,3}(?:`{3}|~{3}))",
+        @"(?m)^(?<indent>(?: {0,3}>[ \t]?)* {0,3})[\u200B\u2060\uFEFF]+(?= {0,3}(?:`{3}|~{3}))",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex EmojiWordJoinRegex = new Regex(

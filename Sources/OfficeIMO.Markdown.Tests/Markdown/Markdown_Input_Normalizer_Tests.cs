@@ -43,6 +43,7 @@ public class Markdown_Input_Normalizer_Tests {
     [Theory]
     [InlineData("\uFEFF~~~text\n****a****\n~~~", "~~~text\n****a****\n~~~")]
     [InlineData("  \uFEFF~~~text\n****a****\n  ~~~", "  ~~~text\n****a****\n  ~~~")]
+    [InlineData("> \uFEFF~~~text\n> ****a****\n> ~~~", "> ~~~text\n> ****a****\n> ~~~")]
     [InlineData("\uFEFF```json{\"a\":1}\n```", "```json\n{\"a\":1}\n```")]
     public void Normalize_FindsFenceAfterByteOrderMark(string markdown, string expected) {
         var options = new MarkdownInputNormalizationOptions {
@@ -56,6 +57,10 @@ public class Markdown_Input_Normalizer_Tests {
 
     [Theory]
     [InlineData("# `Title\n****body****\n`", "# `Title\n**body**\n`")]
+    [InlineData("`Title\n===\n****body****\n`", "`Title\n===\n**body**\n`")]
+    [InlineData("Before `a\n> ****bold****\nend`", "Before `a\n> **bold**\nend`")]
+    [InlineData("> Before `a\n> ****code****`", "> Before `a\n> ****code****`")]
+    [InlineData("Before `a\n01. ****bold****\nend`", "Before `a\n01. **bold**\nend`")]
     [InlineData("- `one\n- ****two****\n- three`", "- `one\n- **two**\n- three`")]
     [InlineData("Before `a\n- ****bold****\nend`", "Before `a\n- **bold**\nend`")]
     [InlineData("Before `a\n2. ****code****`", "Before `a\n2. ****code****`")]

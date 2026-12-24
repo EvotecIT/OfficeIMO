@@ -83,10 +83,11 @@ internal sealed class MarkdownInlineCodeProtector {
         return output.ToString();
     }
 
-    // A code span can't continue past a blank line, a heading or into the next list item, so each of these is matched on its own.
+    // A code span can't continue past a blank line, a heading, a rule or into a quote or the next list item, so each of these is matched on its own.
     private static int FindParagraphEnd(string text, int start, List<(int Start, int Length)> runs) {
         runs.Clear();
         var isHeading = IsHeading(text, start);
+        var isQuote = IsQuote(text, start);
         var isListItem = IsListItem(text, start);
         var lineIsBlank = true;
         var position = start;
@@ -105,7 +106,7 @@ internal sealed class MarkdownInlineCodeProtector {
 
             position++;
             if (c == '\n' || (c == '\r' && (position >= text.Length || text[position] != '\n'))) {
-                if (lineIsBlank || isHeading || IsHeading(text, position) || (isListItem ? IsListItem(text, position) : IsListItemAfterText(text, position))) {
+                if (lineIsBlank || isHeading || IsHeading(text, position) || (!isQuote && IsQuote(text, position)) || (isListItem ? IsListItem(text, position) : IsListItemAfterText(text, position))) {
                     return position;
                 }
 
@@ -125,6 +126,10 @@ internal sealed class MarkdownInlineCodeProtector {
         }
 
         var isIndentedAsText = position - lineStart <= 3;
+        if (isIndentedAsText && IsUnderline(text, position)) {
+            return true;
+        }
+
         var markers = 0;
         while (position < text.Length && text[position] == '#') {
             position++;
@@ -132,6 +137,31 @@ internal sealed class MarkdownInlineCodeProtector {
         }
 
         return isIndentedAsText && markers is > 0 and <= 6 && (position == text.Length || char.IsWhiteSpace(text[position]));
+    }
+
+    // The line that makes the text above it a heading, or a rule. Either one ends the paragraph.
+    private static bool IsUnderline(string text, int position) {
+        var start = position;
+        if (position == text.Length || text[position] is not ('=' or '-' or '*' or '_')) {
+            return false;
+        }
+
+        while (position < text.Length && text[position] == text[start]) {
+            position++;
+        }
+
+        var length = position - start;
+        position = SkipSpaces(text, position);
+        return (length >= 3 || text[start] is '=' or '-') && (position == text.Length || text[position] is '\r' or '\n');
+    }
+
+    private static bool IsQuote(string text, int lineStart) {
+        var position = lineStart;
+        while (position < text.Length && text[position] == ' ') {
+            position++;
+        }
+
+        return position - lineStart <= 3 && position < text.Length && text[position] == '>';
     }
 
     private static bool IsListItem(string text, int lineStart) {
@@ -158,6 +188,10 @@ internal sealed class MarkdownInlineCodeProtector {
         }
 
         if (text[position] is >= '0' and <= '9') {
+            while (text[position] == '0') {
+                position++;
+            }
+
             if (text[position] != '1' || text[position + 1] is >= '0' and <= '9') {
                 return false;
             }
