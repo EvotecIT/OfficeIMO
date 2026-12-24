@@ -1,5 +1,6 @@
 {
   "kind": "fixed",
   "packages": ["OfficeIMO.Email"],
-  "description": "Calendar files written by Zimbra keep their time zone rules. Zimbra dates every rule 1 January 1971, and such rules were rejected with a warning, so recurring items lost their zone and times in a zone unknown to the system lost their offset."
+  "description": "Calendar files written by Zimbra keep their time zone rules. Zimbra dates every rule 1 January 1971, and such rules were rejected with a warning, so recurring items lost their zone and times in a zone unknown to the system lost their offset.",
+  "pr": 4789
 }
