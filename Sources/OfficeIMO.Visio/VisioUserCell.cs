@@ -76,6 +76,21 @@ namespace OfficeIMO.Visio {
 
         internal int? RowIndex { get; set; }
 
+        // The cells the loaded row had. The others are its master's until they are assigned.
+        internal bool HasValueCell { private get; set; }
+        internal bool HasPromptCell { private get; set; }
+        private bool _inherits;
+        internal bool InheritsValue => _inherits && !HasValueCell && !ValueAssigned;
+        internal bool InheritsPrompt => _inherits && !HasPromptCell && !PromptAssigned;
+
+        internal void InheritFrom(VisioUserCell source) {
+            _inherits = true;
+            if (!HasValueCell) (_value, _unit) = (source._value, source._unit);
+            if (!HasPromptCell) _prompt = source._prompt;
+        }
+
+        internal void KeepInheritedCells() => _inherits = false;
+
         internal IList<XAttribute> PreservedRowAttributes { get; } = new List<XAttribute>();
 
         internal IList<XAttribute> PreservedValueAttributes { get; } = new List<XAttribute>();

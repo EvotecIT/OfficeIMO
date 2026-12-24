@@ -140,6 +140,9 @@ namespace OfficeIMO.Visio {
 
         internal int? RowIndex { get; set; }
 
+        /// <summary>The value of each cell the loaded row left to its master.</summary>
+        internal IReadOnlyDictionary<string, string>? InheritedCells { get; set; }
+
         internal void ClearValueFormula() {
             ValueFormula = null;
             if (!PreservedKnownCells.TryGetValue("Value", out XElement? cell)) return;

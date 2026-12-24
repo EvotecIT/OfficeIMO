@@ -146,7 +146,15 @@ namespace OfficeIMO.Visio {
         // A shape keeps its look when it leaves its master, and so do the shapes inside it.
         private static void KeepLineAndFillFrom(VisioShape shape, VisioMaster master) {
             shape.KeepResolvedLineAndFill();
+            shape.KeepInheritedRowCells();
             foreach (VisioShape child in shape.Children) if (ReferenceEquals(child.Master, master)) KeepLineAndFillFrom(child, master);
+        }
+
+        // The rows keep the values they took from the master, too.
+        private void KeepInheritedRowCells() {
+            foreach (VisioShapeDataRow row in ShapeDataList) row.InheritedCells = null;
+            foreach (VisioUserCell cell in UserCellList) cell.KeepInheritedCells();
+            foreach (VisioHyperlink link in HyperlinkList) link.KeepInheritedCells();
         }
 
         // Counts replaced masters. A connection row loaded before the last one is not written back, even after its point

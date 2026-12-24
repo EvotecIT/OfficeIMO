@@ -27,12 +27,20 @@ namespace OfficeIMO.Visio {
         private double _dirY;
 
         // Coordinates and directions set through the model, by cell name. A loaded row can leave a cell to its master,
-        // which the model reads as zero, so a zero set on purpose cannot be told from the value alone.
+        // so the value alone does not tell whether it was set on purpose.
         private HashSet<string>? _editedCells;
 
         internal bool IsCellEdited(string name) => _editedCells?.Contains(name) == true;
 
         private void MarkEdited(string name) => (_editedCells ??= new HashSet<string>(StringComparer.Ordinal)).Add(name);
+
+        /// <summary>Takes the values a loaded row leaves to its master; null keeps the row's own.</summary>
+        internal void Inherit(double? x, double? y, double? dirX, double? dirY) {
+            XInches = x ?? XInches;
+            YInches = y ?? YInches;
+            _dirX = dirX ?? _dirX;
+            _dirY = dirY ?? _dirY;
+        }
 
         internal int? SectionIndex { get; set; }
 
