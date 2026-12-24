@@ -237,7 +237,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         });
         IReadOnlyList<HtmlRenderBreakRange> safeBreakRanges = CollectSafeParallelBreakRanges(
             itemPaintLayers.Select(layer => (layer.Block, layer.Y)), outerHeight,
-            sourceRanges: EnumerateUnfragmentedAllocationBreakRanges(itemPaintLayers, outerHeight));
+            sourceRanges: EnumerateUnfragmentedAllocationBreakRanges(itemPaintLayers, outerHeight)
+                .Concat(AddedContainerHeight(contentY, contentHeight, naturalContentHeight, items.Select(item =>
+                    (item.Block!, contentY + rows.Positions[item.Row] + item.OffsetY, item.Item.Style.AutoHeightLayoutStretch)))));
         // Unprojected grid items do not lend repeat reservations to this shared
         // cursor. Keep those table arrangements on their discrete fallback.
         safeBreakRanges = HtmlRenderBreakRange.Exclude(safeBreakRanges, itemPaintLayers

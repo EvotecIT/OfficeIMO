@@ -217,7 +217,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyList<HtmlRenderBreakRange> safeBreakRanges = lines.Count == 1 && style.FlexDirection == "column"
             ? CollectSafeParallelBreakRanges(itemPaintLayers.Select(layer => (layer.Block, layer.Y)), outerHeight,
                 sourceRanges: EnumerateUnfragmentedAllocationBreakRanges(itemPaintLayers, outerHeight,
-                    includeContainerTail: itemPaintLayers.Any(layer => layer.Block.UnfragmentedHeight.HasValue)))
+                    includeContainerTail: itemPaintLayers.Any(layer => layer.Block.UnfragmentedHeight.HasValue))
+                    .Concat(AddedContainerHeight(contentY, contentHeight, naturalContentHeight, lines[0].Items.Select(item =>
+                        (item.Block!, contentY + item.MainOffset, item.Block!.Height > item.Basis + 0.0001D)))))
             : Array.Empty<HtmlRenderBreakRange>();
         safeBreakRanges = ConstrainParallelPaintBreakRanges(safeBreakRanges, visuals);
         block = new HtmlRenderFlowBlock(

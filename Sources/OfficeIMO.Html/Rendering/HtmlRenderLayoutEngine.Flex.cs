@@ -306,7 +306,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
         }
         IReadOnlyList<HtmlRenderBreakRange> safeBreakRanges = CollectSafeParallelBreakRanges(
-            itemPaintLayers.Select(layer => (layer.Block, layer.Y)), pagedPaintExtent);
+            itemPaintLayers.Select(layer => (layer.Block, layer.Y)), pagedPaintExtent,
+            itemPaintLayers.SelectMany(layer => layer.Block.SafeBreakRanges.Select(range => range.Translate(layer.Y)))
+                .Concat(AddedContainerHeight(contentY, crossSize, naturalCrossSize, lines.SelectMany(line => line.Items.Select(item =>
+                    (item.Block!, contentY + line.CrossOffset + item.CrossOffset, item.Style.AutoHeightLayoutStretch))))));
         // Only the selected item can lend repeated groups to the shared cursor.
         // Preserve the discrete fallback for other repeated-table arrangements.
         safeBreakRanges = HtmlRenderBreakRange.Exclude(safeBreakRanges, itemPaintLayers
