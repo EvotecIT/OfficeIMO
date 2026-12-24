@@ -26,17 +26,69 @@ internal sealed partial class HtmlRenderLayoutEngine {
             string firstLetter = run.Text.Substring(start, end - start);
             string suffix = run.Text.Substring(end);
             var replacement = new List<HtmlInlineRun>(3);
-            if (prefix.Length > 0) replacement.Add(run.CloneText(prefix, prefix, run.Style));
+            HtmlInlineRun? prefixRun = prefix.Length > 0 ? run.CloneText(prefix, prefix, run.Style) : null;
+            if (prefixRun != null) replacement.Add(prefixRun);
             if (!TryResolveFirstLetterStyle(formattingContainer, width, run.Style, out HtmlRenderBoxStyle letterStyle)) return;
             if (run.IsTextTransformContextOnly && letterStyle.Font.Size > 0D) {
                 ReportUnsupportedComplexTextShaping(firstLetter, run.OwnerElement ?? formattingContainer, letterStyle, run.Source);
             }
-            replacement.Add(run.CloneText(firstLetter, firstLetter, letterStyle, isFirstLetter: true));
+            if (IsFloatedFirstLetter(letterStyle)) {
+                // Text before the letter keeps its place ahead of it in reading order.
+                AssignLogicalTextOrders(prefixRun == null ? runs.Take(runIndex) : runs.Take(runIndex).Append(prefixRun));
+                replacement.Add(CreateFirstLetterFloat(formattingContainer, run, firstLetter, letterStyle, parentStyle, width,
+                    runIndex + replacement.Count));
+            } else {
+                replacement.Add(run.CloneText(firstLetter, firstLetter, letterStyle, isFirstLetter: true));
+            }
             if (suffix.Length > 0) replacement.Add(run.CloneText(suffix, suffix, run.Style));
             runs.RemoveAt(runIndex);
             runs.InsertRange(runIndex, replacement);
             return;
         }
+    }
+
+    private static bool IsFloatedFirstLetter(HtmlRenderBoxStyle letterStyle) =>
+        letterStyle.FloatSide is "left" or "right" && letterStyle.Font.Size > 0D;
+
+    /// <summary>Tells whether a block's first letter leaves the line as a float that later lines wrap around.</summary>
+    private bool HasFloatedFirstLetter(IElement element, HtmlRenderBoxStyle style) =>
+        HtmlRenderStyleResolver.IsBlockElement(element, style)
+        && _computedStyles.TryGetPseudoStyle(element, HtmlPseudoElementKind.FirstLetter, out HtmlComputedStyle computed)
+        && IsFloatValue(computed.GetValue("float"));
+
+    /// <summary>Tells whether an element contributes floats to the flow around it, from its content or its own first letter.</summary>
+    private bool ContainsFloats(IElement element, double width, HtmlRenderBoxStyle style, int depth) =>
+        ContainsFloatingDescendant(element, width, style, depth)
+        || MayHaveFloatingElements() && HasFloatedFirstLetter(element, style);
+
+    /// <summary>Lays the letter out as its own shrink-to-fit box and returns the float that carries it.</summary>
+    private HtmlInlineRun CreateFirstLetterFloat(
+        IElement formattingContainer,
+        HtmlInlineRun run,
+        string firstLetter,
+        HtmlRenderBoxStyle letterStyle,
+        HtmlRenderBoxStyle parentStyle,
+        double width,
+        int fragmentOrder) {
+        string source = DescribePseudoSource(formattingContainer, HtmlPseudoElementKind.FirstLetter);
+        // The outer box owns background, borders and spacing, so its text leaves its inline ancestors.
+        HtmlInlineRun letter = run.CloneText(firstLetter, firstLetter, letterStyle, detachInlineAncestors: true);
+        if (ShouldAssignNavigationNode(parentStyle)) {
+            letter.AssignSemanticNode(parentStyle.SemanticRole, GetSemanticNodeId(formattingContainer),
+                semanticFragmentOrder: fragmentOrder);
+        }
+        HtmlRenderFlowBlock box = CreateInlineRunBox(formattingContainer, letterStyle, new List<HtmlInlineRun> { letter }, source, width);
+        // The float still paints inside the inline element its letter came from, with that element's opacity, order and offset.
+        return new HtmlInlineRun(box, letterStyle, run.LinkUri, source, letterStyle.FloatSide, letterStyle.ClearSide,
+            run.OwnerElement ?? formattingContainer, run.PaintOffsetX, run.PaintOffsetY) { IsFirstLetter = true };
+    }
+
+    /// <summary>Resolves the space a floated first letter takes beside the text when its block is sized from its content.</summary>
+    private double ResolveFirstLetterFloatWidth(string firstLetter, HtmlRenderBoxStyle letterStyle, double containingWidth) {
+        List<HtmlInlineRun> runs = ApplyScopedFontFallbacks(new List<HtmlInlineRun> {
+            new HtmlInlineRun(firstLetter, letterStyle, null, "intrinsic-text")
+        });
+        return letterStyle.MarginLeft + ResolveInlineRunBoxWidth(runs, letterStyle, containingWidth) + letterStyle.MarginRight;
     }
 
     private bool TryFindFirstLetterBounds(string text, bool preserveWhitespace, out int start, out int end,

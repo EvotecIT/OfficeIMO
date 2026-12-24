@@ -253,7 +253,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     childStyle = ResolveNormalFlowHorizontalAutoMargins(element, childStyle, width);
                     bool carriesContinuation = ContainsElementOrSelf(element, continuationTarget);
                     List<HtmlFloatExclusion>? childFloats = activeFloats != null
-                        && ContainsFloatingDescendant(element, width, childStyle, depth + 1)
+                        && ContainsFloats(element, width, childStyle, depth + 1)
                             ? new List<HtmlFloatExclusion>()
                             : null;
                     var floatPlacementState = floatContext.CapturePlacementState();
