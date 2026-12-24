@@ -112,6 +112,8 @@ internal static class WordReaderAdapter {
     }
 
     internal static OfficeDocumentReadResult Project(WordDocument document, string sourceName, ReaderOptions readerOptions, ReaderWordOptions options, CancellationToken cancellationToken, IReadOnlyList<string>? sourceWarnings = null, string capabilityId = OfficeDocumentReaderBuilderWordExtensions.HandlerId) {
+        using WordDocument? filled = document.CreateSnapshotWithPropertyFields();
+        if (filled != null) document = filled;
         bool lean = readerOptions.Projection == ReaderProjection.TextAndMetadata;
         // Text and metadata need only text, structure, links and notes, not formatting, images or statistics.
         WordDocumentInfo snapshot = NativeReaderAdmission.Load(() => document.InspectForReader(lean, cancellationToken));

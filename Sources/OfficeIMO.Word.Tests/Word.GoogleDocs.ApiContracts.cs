@@ -19,6 +19,23 @@ public partial class Word {
         Assert.DoesNotContain("CreateGoogleDocsBatch", names);
     }
 
+    /// <summary>The request and the checkpoint of an unsaved document match those of its saved file.</summary>
+    [Fact]
+    public void GoogleDocsRequestShowsPropertyFieldsBeforeTheFirstSave() {
+        using var document = WordDocument.Create();
+        document.Properties.Title = "Quarterly";
+        document.AddParagraph("Title: ").AddField(WordFieldType.Title, advanced: true);
+
+        string text = string.Concat(document.BuildGoogleDocsBatch().Requests.OfType<GoogleDocsInsertParagraphRequest>()
+            .SelectMany(request => request.Paragraph.Runs).Select(run => run.Text));
+        GoogleDocsSyncCheckpoint checkpoint = GoogleDocsDiffPlanner.CreateCheckpoint(document);
+
+        Assert.Equal("Title: Quarterly", text);
+        Assert.Equal("[Document Title]", Assert.Single(document.Fields).Text);
+        using var saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
+        Assert.Equal(GoogleDocsDiffPlanner.CreateCheckpoint(saved).ContentHashes, checkpoint.ContentHashes);
+    }
+
     [Fact]
     public void GoogleDocsTextStylesKeepValidFormattingWhenRunColorIsUnparseable() {
         string path = Path.Combine(_directoryWithFiles, "GoogleDocsInvalidRunColor.docx");

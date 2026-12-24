@@ -23,6 +23,8 @@ namespace OfficeIMO.Word.Markdown {
         public MarkdownDocument ConvertToDocument(WordDocument document, WordMarkdownExportOptions options, CancellationToken cancellationToken = default) {
             ArgumentNullException.ThrowIfNull(document);
             options ??= new WordMarkdownExportOptions();
+            using WordDocument? filled = document.CreateSnapshotWithPropertyFields();
+            if (filled != null) document = filled;
 
             var markdown = MarkdownDocument.Create();
             Dictionary<string, string>? previousAnchors = _headingAnchorSlugs;

@@ -136,6 +136,8 @@ namespace OfficeIMO.Word.GoogleDocs {
         }
 
         private static IReadOnlyDictionary<string, string> BuildHashes(WordDocument document) {
+            using WordDocument? filled = document.CreateSnapshotWithPropertyFields();
+            if (filled != null) document = filled;
             WordDocumentInfo snapshot = document.Inspect();
             var result = new Dictionary<string, string>(StringComparer.Ordinal) {
                 ["document/properties"] = Hash($"{snapshot.Title}|{snapshot.Author}|{snapshot.Subject}|{snapshot.Keywords}"),
