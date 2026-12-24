@@ -154,43 +154,6 @@ namespace OfficeIMO.Word.Pdf {
 
         private enum NativeBorderEdge { Top, Right, Bottom, Left }
 
-        private static string? GetNativeConditionalCellBorderValue(WordTable table, TableLayout layout,
-            NativeTableStyleDefaults defaults, int headerRowCount, int columnCount,
-            (int Row, int Column) key, int columnSpan, NativeBorderEdge edge) {
-            string? conditional = null;
-            int footerStartRow = table.ConditionalFormattingLastRow == true && layout.Rows.Count > headerRowCount
-                ? layout.Rows.Count - 1 : layout.Rows.Count;
-            UpdateNativeConditionalBorderValue(ref conditional,
-                GetNativeHorizontalBandStyle(table, defaults, key.Row, headerRowCount, footerStartRow).CellBorders, edge);
-            UpdateNativeConditionalBorderValue(ref conditional,
-                GetNativeVerticalBandStyle(table, defaults, key.Row, key.Column, headerRowCount, footerStartRow).CellBorders, edge);
-            if (table.ConditionalFormattingFirstRow == true && key.Row == 0) {
-                UpdateNativeConditionalBorderValue(ref conditional, defaults.FirstRowStyle.CellBorders, edge);
-            }
-            if (table.ConditionalFormattingLastRow == true && layout.Rows.Count > headerRowCount && key.Row == layout.Rows.Count - 1) {
-                UpdateNativeConditionalBorderValue(ref conditional, defaults.LastRowStyle.CellBorders, edge);
-            }
-            if (table.ConditionalFormattingFirstColumn == true && key.Column == 0) {
-                UpdateNativeConditionalBorderValue(ref conditional, defaults.FirstColumnStyle.CellBorders, edge);
-            }
-            if (table.ConditionalFormattingLastColumn == true && key.Column + columnSpan >= columnCount) {
-                UpdateNativeConditionalBorderValue(ref conditional, defaults.LastColumnStyle.CellBorders, edge);
-            }
-            return conditional;
-        }
-
-        private static void UpdateNativeConditionalBorderValue(ref string? value, OfficeXmlNode borders, NativeBorderEdge edge) {
-            OfficeXmlNode border = edge switch {
-                NativeBorderEdge.Top => borders.WChild("top"),
-                NativeBorderEdge.Right => FirstNativeBorderSide(borders, "right", "end"),
-                NativeBorderEdge.Bottom => borders.WChild("bottom"),
-                _ => FirstNativeBorderSide(borders, "left", "start")
-            };
-            if (HasNativeConditionalBorderOverride(border)) {
-                value = border.WVal();
-            }
-        }
-
         private static void HideNativeNeighborBorder(
             Dictionary<(int Row, int Column), (int Row, int Column)> occupied,
             Dictionary<(int Row, int Column), (int Rows, int Columns)> spans,

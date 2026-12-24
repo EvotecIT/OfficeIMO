@@ -352,19 +352,19 @@ namespace OfficeIMO.Word.Pdf {
                 GetNativeHorizontalBandStyle(table, tableStyleDefaults, rowIndex, headerRowCount, footerStartRowIndex));
             result = ApplyNativeTableConditionalStyleDefaults(result,
                 GetNativeVerticalBandStyle(table, tableStyleDefaults, rowIndex, logicalColumnIndex, headerRowCount, footerStartRowIndex));
-            if (table.ConditionalFormattingFirstRow == true && rowIndex == 0) {
-                result = ApplyNativeTableConditionalStyleDefaults(result, tableStyleDefaults.FirstRowStyle);
-            }
-            if (table.ConditionalFormattingLastRow == true && rowIndex >= footerStartRowIndex) {
-                result = ApplyNativeTableConditionalStyleDefaults(result, tableStyleDefaults.LastRowStyle);
-            }
-
             if (table.ConditionalFormattingFirstColumn == true && logicalColumnIndex == 0) {
                 result = ApplyNativeTableConditionalStyleDefaults(result, tableStyleDefaults.FirstColumnStyle);
             }
 
             if (table.ConditionalFormattingLastColumn == true && columnCount > 0 && logicalColumnIndex + columnSpan >= columnCount) {
                 result = ApplyNativeTableConditionalStyleDefaults(result, tableStyleDefaults.LastColumnStyle);
+            }
+
+            if (table.ConditionalFormattingFirstRow == true && rowIndex == 0) {
+                result = ApplyNativeTableConditionalStyleDefaults(result, tableStyleDefaults.FirstRowStyle);
+            }
+            if (table.ConditionalFormattingLastRow == true && rowIndex >= footerStartRowIndex) {
+                result = ApplyNativeTableConditionalStyleDefaults(result, tableStyleDefaults.LastRowStyle);
             }
 
             return result;
