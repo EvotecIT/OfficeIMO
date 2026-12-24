@@ -26,7 +26,7 @@ public class ExcelCsvExtensionsTests {
                 Culture = culture == null ? null : CultureInfo.GetCultureInfo(culture), CsvSave = new CsvSaveOptions { Delimiter = ';' }
             });
             Assert.StartsWith(number + ";" + date, Encoding.UTF8.GetString(output.ToArray()).TrimStart('\uFEFF'));
-            Assert.Equal(new[] { "1234.5", "03/05/2026 00:00:00" }, sheet.ReadRows().First().Keys);
+            Assert.Equal(new[] { "1234.5", "03/05/2026 00:00:00" }, sheet.ToDataTable().Columns.Cast<System.Data.DataColumn>().Select(column => column.ColumnName));
         } finally {
             CultureInfo.CurrentCulture = machine;
         }

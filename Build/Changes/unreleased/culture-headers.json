@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Excel",
+    "OfficeIMO.Excel.Csv",
+    "PSWriteOffice"
+  ],
+  "description": "Column names taken from number or date cells no longer depend on the language of the computer. `ExcelDocumentReader`, `RowsAs` and `ToDataTable` format them with `ExcelReaderOptions.Culture`, and CSV exports with the culture of the export; without one, `1234.5` stays `1234.5` everywhere. A date header read on a US English computer changes from `3/5/2026 12:00:00 AM` to `03/05/2026 00:00:00`. In PowerShell, `Convert-OfficeDocument -Options @{ Culture = 'de-DE' }` now works for a folder that also holds files whose conversion formats no values."
+}

@@ -1,5 +1,6 @@
 using System.Text;
 using OfficeIMO.Drawing;
+using OfficeIMO.Excel.OpenDocument;
 using OfficeIMO.OpenDocument.Odp.Pdf;
 using OfficeIMO.OpenDocument.Ods.Pdf;
 using OfficeIMO.OpenDocument.Odt.Pdf;
@@ -80,7 +81,7 @@ public sealed class OpenDocumentPdfConversionContracts {
     [Fact]
     public void OdsValuesFollowTheCultureInPdfAndImages() {
         OdsDocument source = OdsDocument.Create();
-        source.AddSheet("Values").Cell(0, 0).Value(1.5);
+        source.AddSheet("Values").Cell(0, 0).Number(1.5);
         var german = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
 
         Assert.Contains("1.5", Text(null));

@@ -2,6 +2,7 @@ using System.Management.Automation;
 using System.Management.Automation.Runspaces;
 using OfficeIMO;
 using OfficeIMO.Markdown;
+using OfficeIMO.Excel;
 using OfficeIMO.Pdf;
 using OfficeIMO.Word;
 using PSWriteOffice.Cmdlets.Conversion;
@@ -317,7 +318,7 @@ public sealed class ConvertDocumentRuntimeWorkflowTests : IDisposable {
     [InlineData("@{ Culture = 'pl-PL' }, @{ xlsx = @{ Culture = 'en-US' } }", "1.5")]
     public void CultureInOptionTablesReachesTheFilesThatFormatValues(string options, string expected) {
         string folder = Directory.CreateDirectory(Path.Combine(_root, "culture")).FullName, destination = Path.Combine(_root, "converted");
-        using (var workbook = OfficeIMO.Excel.ExcelDocument.Create()) {
+        using (var workbook = ExcelDocument.Create()) {
             workbook.AddSheet("Values").Cell(1, 1).Value(1.5);
             workbook.Save(Path.Combine(folder, "values.xlsx"));
         }
