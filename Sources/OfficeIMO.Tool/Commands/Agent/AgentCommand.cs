@@ -123,7 +123,7 @@ Output is one compact JSON object. Inspect or search first, then fetch selected 
             return (int)OfficeImoToolExitCode.UnsupportedInput;
         } catch (Exception exception) {
             await standardError.WriteLineAsync(
-                "Agent operation failed: " + exception.GetType().Name + ": " + exception.Message)
+                "Agent operation failed: " + (OfficeIMO.Workflows.WorkflowFailureText.Permission(exception) ?? exception.GetType().Name + ": " + exception.Message))
                 .ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.OperationFailed;
         }

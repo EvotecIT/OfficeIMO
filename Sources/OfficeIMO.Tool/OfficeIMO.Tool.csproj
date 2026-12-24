@@ -82,7 +82,6 @@
   </ItemGroup>
 
   <ItemGroup>
-    <Compile Include="..\OfficeIMO.Workflows\WorkflowDiagnosticJsonConverter.cs" Link="Commands\Workflow\WorkflowDiagnosticJsonConverter.cs" />
     <Compile Include="..\OfficeIMO.SharedSource\Query\*.cs" Link="SharedSource\Query\%(Filename)%(Extension)" />
     <InternalsVisibleTo Include="OfficeIMO.Tool.Tests" />
   </ItemGroup>

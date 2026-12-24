@@ -84,7 +84,7 @@ The dependency-bounded tool does not configure OCR or hosted providers.
             return (int)OfficeImoToolExitCode.UnsupportedInput;
         } catch (Exception exception) {
             await standardError.WriteLineAsync(
-                "Document read failed: " + exception.GetType().Name + ": " + exception.Message).ConfigureAwait(false);
+                "Document read failed: " + (OfficeIMO.Workflows.WorkflowFailureText.Permission(exception) ?? exception.GetType().Name + ": " + exception.Message)).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.OperationFailed;
         }
     }

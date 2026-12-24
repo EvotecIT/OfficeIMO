@@ -90,7 +90,7 @@ internal static class RouteConvertCommand {
             await standardError.WriteLineAsync("Access failed: " + exception.Message).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.OutputFailed;
         } catch (Exception exception) {
-            await standardError.WriteLineAsync("Conversion failed: " + exception.GetType().Name + ": " + exception.Message).ConfigureAwait(false);
+            await standardError.WriteLineAsync("Conversion failed: " + (OfficeIMO.Workflows.WorkflowFailureText.Permission(exception) ?? exception.GetType().Name + ": " + exception.Message)).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.OperationFailed;
         }
     }

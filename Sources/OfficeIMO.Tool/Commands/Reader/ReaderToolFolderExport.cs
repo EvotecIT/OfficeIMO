@@ -78,7 +78,7 @@ internal static class ReaderToolFolderExport {
                 work.Item.Status = "read-error";
                 work.Item.ErrorCode = error is OfficeLimitExceededException { Owner: OfficeLimitOwners.Reader or OfficeLimitOwners.ReaderAdmission }
                     ? "resource-limit" : reader.ClassifyReadError(error, work.SourcePath, readOptions);
-                work.Item.Message = error.Message;
+                work.Item.Message = OfficeIMO.Workflows.WorkflowFailureText.Permission(error) ?? error.Message;
                 return;
             }
 
