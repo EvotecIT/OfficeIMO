@@ -67,12 +67,14 @@ public partial class Word {
     }
 
     [Theory]
-    [InlineData(14, 10)]
-    [InlineData(15, 9)]
-    public void SaveAsPdf_LineSpaceBelowTheLastLineRunsIntoTheFootnotesInWord2010Layout(int compatibilityMode, int linesOnFirstPage) {
-        // Six-line spacing leaves 57 pt below each line's text. The tenth line's text ends 634 pt down the page, above the note,
+    [InlineData(14, 10, "w:line=\"1440\" w:lineRule=\"auto\"")]
+    [InlineData(15, 9, "w:line=\"1440\" w:lineRule=\"auto\"")]
+    [InlineData(14, 10, "w:after=\"1150\"")]
+    [InlineData(15, 9, "w:after=\"1150\"")]
+    public void SaveAsPdf_SpaceBelowTheLastLineRunsIntoTheFootnotesInWord2010Layout(int compatibilityMode, int linesOnFirstPage, string spacing) {
+        // The spacing leaves 57 pt below each line's text. The tenth line's text ends 634 pt down the page, above the note,
         // while its spacing would end 690 pt down, below the note's start.
-        const string wide = "<w:pPr><w:spacing w:line=\"1440\" w:lineRule=\"auto\"/></w:pPr>";
+        string wide = $"<w:pPr><w:spacing {spacing}/></w:pPr>";
         using PdfPigDocument pdf = RenderTextFlow(
             $"<w:p>{wide}<w:r><w:t>Line</w:t></w:r><w:r><w:footnoteReference w:id=\"1\"/></w:r></w:p>" + string.Concat(Enumerable.Repeat($"<w:p>{wide}<w:r><w:t>Line</w:t></w:r></w:p>", 12)),
             string.Format(TextFlowDefaults, string.Empty),
