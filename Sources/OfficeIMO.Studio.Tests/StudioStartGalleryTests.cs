@@ -60,6 +60,43 @@ public sealed class StudioStartGalleryTests {
     }
 
     [Fact]
+    public async Task ATemplateIsSavedWhereTheUserChoosesAndThenOpened() {
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-template-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        string path = Path.Combine(root, "October.docx");
+        try {
+            using var session = TestAppBuilder.StartSession();
+            await session.Dispatch(async () => {
+                var opened = new List<Uri>();
+                string? choice = null;
+                using var model = new MainWindowViewModel(_ => Task.FromResult<string?>(null), openUri: uri => { opened.Add(uri); return Task.CompletedTask; });
+                model.FileDialogs = new SaveDialogs(() => choice);
+                StudioTemplateViewModel invoice = model.Templates[0];
+                await model.UseTemplateCommand.ExecuteAsync(invoice);
+                Assert.Empty(Directory.GetFiles(root));
+
+                choice = path;
+                await model.UseTemplateCommand.ExecuteAsync(invoice);
+                Assert.Null(model.ErrorMessage);
+                Assert.Contains("October.docx", model.OperationStatus);
+                Assert.True(model.HasVisibleOperationStatus);
+                Assert.Equal(new Uri(path), Assert.Single(opened));
+                using OfficeIMO.Word.WordDocument document = OfficeIMO.Word.WordDocument.Load(path);
+                Assert.NotEmpty(document.Fields);
+                return true;
+            }, CancellationToken.None);
+        } finally {
+            Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private sealed class SaveDialogs(Func<string?> choose) : OfficeIMO.Studio.Infrastructure.IStudioFileDialogs {
+        public Task<string?> PickOpenFileAsync(string title, OfficeIMO.Studio.Infrastructure.StudioFileType type, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+        public Task<string?> PickSaveFileAsync(string title, string suggestedName, OfficeIMO.Studio.Infrastructure.StudioFileType type, CancellationToken cancellationToken) => Task.FromResult(choose());
+        public Task<string?> PickFolderAsync(string title, CancellationToken cancellationToken) => Task.FromResult<string?>(null);
+    }
+
+    [Fact]
     public async Task DocumentToolAsksForAPdfAndRunsOnTheOpenedDocument() {
         string root = Path.Combine(Path.GetTempPath(), "officeimo-start-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(root);
@@ -110,10 +147,10 @@ public sealed class StudioStartGalleryTests {
     }
 
     [Theory]
-    [InlineData(1280, 2600, false)]
-    [InlineData(1280, 2600, true)]
-    [InlineData(520, 2400, false)]
-    [InlineData(520, 2400, true)]
+    [InlineData(1280, 3000, false)]
+    [InlineData(1280, 3000, true)]
+    [InlineData(520, 4200, false)]
+    [InlineData(520, 4200, true)]
     public async Task ColdStartShowsTheStartScreenAndATileOpensItsWorkbench(int width, int height, bool dark) {
         using var app = TestAppBuilder.StartSession();
         await app.Dispatch(() => {
@@ -136,7 +173,7 @@ public sealed class StudioStartGalleryTests {
                 Layout(window, width, height);
                 var home = window.GetVisualDescendants().OfType<HomeView>().Single(view => view.IsEffectivelyVisible);
                 Button[] tiles = home.GetVisualDescendants().OfType<Button>().Where(button => button.Classes.Contains("galleryTile")).ToArray();
-                Assert.Equal(window.ViewModel.Commands.Start.Groups.Sum(group => group.Tiles.Count), tiles.Length);
+                Assert.Equal(window.ViewModel.Commands.Start.Groups.Sum(group => group.Tiles.Count) + window.ViewModel.Templates.Count, tiles.Length);
                 Assert.All(tiles, tile => {
                     Assert.True(tile.IsEffectivelyEnabled);
                     Assert.False(string.IsNullOrWhiteSpace(Avalonia.Automation.AutomationProperties.GetName(tile)));

@@ -3756,4 +3756,29 @@ Option 2</value>
   <data name="OcrSetup.ChosenMissing" xml:space="preserve">
     <value>The chosen copy of Tesseract was not found. Choose another one, or use automatic discovery.</value>
   </data>
+  <data name="Templates.Title" xml:space="preserve"><value>Start from a template</value></data>
+  <data name="Templates.Description" xml:space="preserve"><value>Save a new Word, Excel or PowerPoint document and fill it in. The text in the templates is in English.</value></data>
+  <data name="Templates.Save" xml:space="preserve"><value>Save the new document</value></data>
+  <data name="Templates.Saved" xml:space="preserve"><value>Saved {0}. Replace the marked fields with your own text.</value></data>
+  <data name="Templates.InUse" xml:space="preserve"><value>That file is open in Studio. Choose another name.</value></data>
+  <data name="Templates.Invoice.Title" xml:space="preserve"><value>Invoice</value></data>
+  <data name="Templates.Invoice.Description" xml:space="preserve"><value>Items, tax, total and payment details</value></data>
+  <data name="Templates.Quote.Title" xml:space="preserve"><value>Quote</value></data>
+  <data name="Templates.Quote.Description" xml:space="preserve"><value>Priced items, terms and a place to sign</value></data>
+  <data name="Templates.Letter.Title" xml:space="preserve"><value>Letter</value></data>
+  <data name="Templates.Letter.Description" xml:space="preserve"><value>A business letter with your contact details</value></data>
+  <data name="Templates.Cv.Title" xml:space="preserve"><value>CV</value></data>
+  <data name="Templates.Cv.Description" xml:space="preserve"><value>Profile, experience, education and skills</value></data>
+  <data name="Templates.Minutes.Title" xml:space="preserve"><value>Meeting minutes</value></data>
+  <data name="Templates.Minutes.Description" xml:space="preserve"><value>Topics, decisions and who does what by when</value></data>
+  <data name="Templates.ProjectReport.Title" xml:space="preserve"><value>Project report</value></data>
+  <data name="Templates.ProjectReport.Description" xml:space="preserve"><value>Status, milestones, risks and decisions needed</value></data>
+  <data name="Templates.Timesheet.Title" xml:space="preserve"><value>Timesheet</value></data>
+  <data name="Templates.Timesheet.Description" xml:space="preserve"><value>Hours for each project, added up against a target</value></data>
+  <data name="Templates.Budget.Title" xml:space="preserve"><value>Budget</value></data>
+  <data name="Templates.Budget.Description" xml:space="preserve"><value>Planned and actual amounts, and what is left</value></data>
+  <data name="Templates.ExpenseClaim.Title" xml:space="preserve"><value>Expense claim</value></data>
+  <data name="Templates.ExpenseClaim.Description" xml:space="preserve"><value>Receipts, money paid in advance and what to repay</value></data>
+  <data name="Templates.SlideDeck.Title" xml:space="preserve"><value>Slide deck</value></data>
+  <data name="Templates.SlideDeck.Description" xml:space="preserve"><value>Five slides: title, points, options, numbers and next steps</value></data>
 </root>

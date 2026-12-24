@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4743,
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Bullet lists on designed slides use a round bullet. PowerPoint for Mac left out the small square used before when it saved the deck as PDF."
+}

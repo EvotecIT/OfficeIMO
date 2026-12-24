@@ -28,6 +28,20 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void ComposedSlidesFollowAChangedTheme() {
+            using PowerPointDocument presentation = PowerPointDocument.Create();
+            presentation.Compose(new PowerPointDeckPlan()
+                .Add(new PowerPointContentPlanSlide("Opening", []))
+                .Add(new PowerPointContentPlanSlide("Options", [
+                    new PowerPointLayoutCard("One", "First text"), new PowerPointLayoutCard("Two", "Second text")
+                ])), PowerPointCompositionOptions.FromDesign(PowerPointDesignBrief.FromBrand(OfficeColor.Parse("1F4E5F"), "theme", "report").CreateDesign()));
+
+            Assert.Equal(OfficeColor.Accent1, presentation.Slides[0].BackgroundColor);
+            PowerPointTextBox body = presentation.Slides[1].TextBoxes.Single(box => box.Text.Contains("First text"));
+            Assert.Equal(OfficeColor.TextMuted, body.Paragraphs.SelectMany(paragraph => paragraph.Runs).Last().Color);
+        }
+
+        [Fact]
         public void CanSetThemeColorsAndFonts() {
             string filePath = Path.Combine(Path.GetTempPath(), Guid.NewGuid() + ".pptx");
             try {
