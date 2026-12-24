@@ -10,6 +10,7 @@ namespace PSWriteOffice.Cmdlets.Pdf;
 
 /// <summary>Writes a smaller or sanitized copy of a PDF.</summary>
 /// <example><summary>Write a smaller copy of a report.</summary><code>Optimize-OfficePdf -Path .\Reports\Annual-Report.pdf -OutputPath .\Reports\Annual-Report-Small.pdf</code></example>
+/// <example><summary>Fit a scanned contract into an upload limit.</summary><code>Optimize-OfficePdf -Path .\Contracts\Scan.pdf -OutputPath .\Contracts\Scan-Small.pdf -TargetSize 1MB</code></example>
 /// <example>
 ///   <summary>Shrink an archive folder.</summary>
 ///   <code>$null = New-Item -Path .\Archive\Optimized -ItemType Directory -Force
@@ -40,6 +41,19 @@ public sealed class OptimizeOfficePdfCommand : OfficeCmdlet {
     [Parameter(ParameterSetName = "LiteralPath", Mandatory = true)]
     [Parameter(ParameterSetName = "LiteralPathSanitize", Mandatory = true)]
     public string? OutputPath { get; set; }
+    /// <summary>Best quality kept for photos and scans. Original, the default, loses nothing; High, Medium and Low lower the resolution and store images as JPEG.</summary>
+    [Parameter(ParameterSetName = "Path")]
+    [Parameter(ParameterSetName = "PathDirectory")]
+    [Parameter(ParameterSetName = "LiteralPath")]
+    [Parameter(ParameterSetName = "LiteralPathDirectory")]
+    public PdfImageQuality ImageQuality { get; set; }
+    /// <summary>Largest acceptable output in bytes, such as 1MB. Images lose only as much quality as needed; a warning tells when the size cannot be reached.</summary>
+    [Parameter(ParameterSetName = "Path")]
+    [Parameter(ParameterSetName = "PathDirectory")]
+    [Parameter(ParameterSetName = "LiteralPath")]
+    [Parameter(ParameterSetName = "LiteralPathDirectory")]
+    [ValidateRange(1L, long.MaxValue)]
+    public long? TargetSize { get; set; }
     /// <summary>Leave uncompressed streams uncompressed.</summary>
     [Parameter(ParameterSetName = "Path")]
     [Parameter(ParameterSetName = "PathDirectory")]
@@ -168,12 +182,16 @@ public sealed class OptimizeOfficePdfCommand : OfficeCmdlet {
                 WriteObject(PassThru ? (object)result : new FileInfo(pair.Output));
             } else {
                 var result = document.Optimization.Apply(new PdfOptimizationOptions {
+                    ImageQuality = ImageQuality,
+                    TargetSizeBytes = TargetSize,
                     CompressUnfilteredStreams = !NoCompressStream,
                     RemoveUnreferencedObjects = !KeepUnreferencedObject,
                     DeduplicateIdenticalStreams = !KeepDuplicateStream,
                     KeepOriginalWhenNotSmaller = !AllowLarger,
                     MinStreamCompressionBytes = MinimumStreamCompressionSize ?? 128
                 });
+                if (result.TargetSizeReached == false)
+                    WriteWarning($"{pair.Output}: the smallest readable result has {result.OptimizedLengthBytes} bytes, more than the {TargetSize} bytes requested.");
                 PdfCommandUtilities.EnsureDirectory(pair.Output);
                 document.Save(pair.Output, new PdfSaveOptions { FileConflict = NoClobber
                     ? OfficeFileConflictPolicy.Fail : OfficeFileConflictPolicy.Replace });

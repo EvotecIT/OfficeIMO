@@ -54,7 +54,6 @@ namespace OfficeIMO.Excel {
             if (decided != OfficeIMO.Excel.ExcelExecutionMode.Parallel
                 && _opt.CellValueConverter == null
                 && _opt.TypeConverter == null
-                && RangeReachesDeclaredWorksheetEnd(r2)
                 && TryReadObjectsFromUtf8Materialized<T>(a1Range, r1, c1, r2, c2, cols, ct, out var utf8Rows)) {
                 ReportActual(OfficeIMO.Excel.ExcelExecutionMode.Sequential);
                 return utf8Rows;

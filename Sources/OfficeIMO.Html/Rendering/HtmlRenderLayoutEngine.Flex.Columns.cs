@@ -251,7 +251,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                         layer.Block.RunningStringAssignments.Select(assignment => assignment.Translate(layer.Y))))
                     .Concat(positionedRunningStringAssignments),
                 outerHeight),
-            safeBreakRanges: safeBreakRanges);
+            safeBreakRanges: safeBreakRanges) {
+            // Each item of a column stands on its own line, so only the first one counts.
+            FirstItemBaseline = ResolveFirstItemBaseline(lines.OrderBy(line => line.CrossOffset).Take(1).SelectMany(line => line.Items.OrderBy(item => item.MainOffset).Take(1).Select(item =>
+                (item, item.Block!, contentY + item.MainOffset))), style)
+        };
         return true;
     }
 

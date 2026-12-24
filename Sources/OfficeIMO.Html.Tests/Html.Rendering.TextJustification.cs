@@ -61,7 +61,7 @@ public sealed partial class HtmlRenderingTests {
     [Theory]
     [MemberData(nameof(JustifiedParagraphCases))]
     public void HtmlRenderer_JustifiesWrappedLinesAndAlignsTheLastLine(string html, string lastLine) {
-        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render(html, new HtmlRenderOptions {
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render("<!DOCTYPE html>" + html, new HtmlRenderOptions {
             Mode = HtmlRenderMode.Continuous,
             ViewportWidth = 400D,
             Margins = HtmlRenderMargins.All(0D)

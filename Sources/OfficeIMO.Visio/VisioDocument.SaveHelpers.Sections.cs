@@ -31,6 +31,7 @@ namespace OfficeIMO.Visio {
                 }
 
                 foreach (string cellName in VisioHyperlink.CellOrder) {
+                    if (hyperlink.IsInherited(cellName)) continue;
                     WriteHyperlinkCell(writer, ns, hyperlink, cellName);
                 }
 
@@ -67,19 +68,21 @@ namespace OfficeIMO.Visio {
                     WriteAttribute(writer, attribute);
                 }
 
-                writer.WriteStartElement("Cell", ns);
-                writer.WriteAttributeString("N", "Value");
-                writer.WriteAttributeString("V", userCell.Value ?? string.Empty);
-                if (!string.IsNullOrEmpty(userCell.Unit)) writer.WriteAttributeString("U", userCell.Unit);
-                if (!string.IsNullOrEmpty(userCell.Formula)) writer.WriteAttributeString("F", userCell.Formula);
-                foreach (XAttribute attribute in userCell.PreservedValueAttributes) {
-                    WriteAttribute(writer, attribute);
+                if (!userCell.InheritsValue) {
+                    writer.WriteStartElement("Cell", ns);
+                    writer.WriteAttributeString("N", "Value");
+                    writer.WriteAttributeString("V", userCell.Value ?? string.Empty);
+                    if (!string.IsNullOrEmpty(userCell.Unit)) writer.WriteAttributeString("U", userCell.Unit);
+                    if (!string.IsNullOrEmpty(userCell.Formula)) writer.WriteAttributeString("F", userCell.Formula);
+                    foreach (XAttribute attribute in userCell.PreservedValueAttributes) {
+                        WriteAttribute(writer, attribute);
+                    }
+                    writer.WriteEndElement();
                 }
-                writer.WriteEndElement();
 
-                if (userCell.Prompt != null ||
+                if (!userCell.InheritsPrompt && (userCell.Prompt != null || userCell.ClearsPrompt ||
                     !string.IsNullOrEmpty(userCell.PromptFormula) ||
-                    userCell.PreservedPromptAttributes.Count > 0) {
+                    userCell.PreservedPromptAttributes.Count > 0)) {
                     writer.WriteStartElement("Cell", ns);
                     writer.WriteAttributeString("N", "Prompt");
                     writer.WriteAttributeString("V", userCell.Prompt ?? string.Empty);
@@ -271,7 +274,9 @@ namespace OfficeIMO.Visio {
             string? value = GetShapeDataCellValue(row, data, cellName, template);
             string? formula = GetShapeDataCellFormula(row, data, cellName, template);
             string? unit = cellName == "Value" ? row.ValueUnit ?? template?.Attribute("U")?.Value : template?.Attribute("U")?.Value;
-            if (value == null && formula == null && template == null) {
+            // A cell cleared on purpose hides the master's with an empty one.
+            if (value == null && formula == null && template == null && row.InheritedCells?.ContainsKey(cellName) == true) value = string.Empty;
+            if (template == null && (value == null && formula == null || IsInherited(row, data, cellName, value))) {
                 return;
             }
 

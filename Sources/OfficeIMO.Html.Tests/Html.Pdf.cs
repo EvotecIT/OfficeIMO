@@ -833,9 +833,9 @@ public sealed class HtmlPdfTests {
         PdfCore.PdfFormField field = Assert.Single(PdfCore.PdfInspector.Inspect((HtmlConversionDocument.Parse(html).ToPdf()).ToBytes()).FormFields);
 
         Assert.Equal("Large", field.Value);
-        Assert.Equal(10.5D, field.Widgets[0].Width, 3);
-        Assert.Equal(19.5D, field.Widgets[1].Width, 3);
-        Assert.Equal(15D, field.Widgets[1].Height, 3);
+        Assert.Equal(9D, field.Widgets[0].Width, 3);
+        Assert.Equal(18D, field.Widgets[1].Width, 3);
+        Assert.Equal(13.5D, field.Widgets[1].Height, 3);
     }
 
     [Fact]
@@ -1006,7 +1006,7 @@ public sealed class HtmlPdfTests {
 
     [Fact]
     public void HtmlToPdf_PartiallyClippedControlUsesStaticAppearance() {
-        const string html = "<div style='width:80px;height:24px;overflow:hidden'><input name='clipped' value='Clipped value' style='width:120px;height:20px'></div>";
+        const string html = "<div style='width:80px;height:24px;overflow:hidden'><input name='clipped' value='Clipped value' style='width:120px;height:30px'></div>";
 
         byte[] pdf = (HtmlConversionDocument.Parse(html).ToPdf()).ToBytes(new global::OfficeIMO.Pdf.PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
 

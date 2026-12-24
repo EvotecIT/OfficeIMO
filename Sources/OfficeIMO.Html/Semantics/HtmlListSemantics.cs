@@ -16,6 +16,20 @@ internal static class HtmlListSemantics {
         return new HtmlSemanticList(HtmlSemanticListKind.Unordered, null, false);
     }
 
+    /// <summary>
+    /// Marker style of an item without list-style-type: numbers in ordered lists, and a disc, circle or
+    /// square in unordered lists depending on how many lists surround the item's own list.
+    /// </summary>
+    internal static string ResolveDefaultMarkerStyle(IElement item) {
+        IElement? list = item.ParentElement;
+        if (list != null && Is(list, "ol")) return "decimal";
+        int outerLists = 0;
+        for (IElement? ancestor = list?.ParentElement; ancestor != null && outerLists < 2; ancestor = ancestor.ParentElement) {
+            if (Is(ancestor, "ul") || Is(ancestor, "ol")) outerLists++;
+        }
+        return outerLists == 0 ? "disc" : outerLists == 1 ? "circle" : "square";
+    }
+
     internal static IReadOnlyList<HtmlListItemProjection> BuildItems(IElement list, HtmlSemanticList semantics) {
         var result = new List<HtmlListItemProjection>();
         int current = semantics.Start ?? 1;

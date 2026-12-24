@@ -241,6 +241,8 @@ namespace OfficeIMO.Excel {
             long outputLimit = (options ?? DefaultSaveOptions).MaxOutputBytes;
             if (!forceStaging) {
                 bool empty = destination.CanSeek && destination.Length == 0 && destination.Position == 0;
+                LimitedMemoryStream? staging = boundOutput || maximumBytes != null ? StageUnsizedMemory(destination) : null;
+                Action? publish = staging == null ? null : () => staging.PublishTo((MemoryStream)destination);
                 if (destination is MemoryStream && maximumBytes is long memoryLimit) {
                     if (!empty) {
                         return OfficeTemporaryFile.Create(
@@ -252,12 +254,13 @@ namespace OfficeIMO.Excel {
 
                     if (!boundOutput || memoryLimit <= outputLimit) {
                         return new ExcelBoundedSeekableStream(
-                            destination,
+                            staging ?? destination,
                             memoryLimit,
-                            leaveOpen: true,
+                            leaveOpen: staging == null,
                             limitExceededExceptionFactory: static limit =>
                                 CreatePackageMaterializationLimitException($"The Excel package exceeds the {limit}-byte in-memory save limit."),
-                            restoreEmptyStreamOnFailure: true);
+                            restoreEmptyStreamOnFailure: true,
+                            publish: publish);
                     }
                 }
 
@@ -267,11 +270,12 @@ namespace OfficeIMO.Excel {
                 // A path save checks its temporary file before publishing it, so only a caller's own stream is bounded while writing.
                 if (boundOutput && destination.CanSeek) {
                     return new ExcelBoundedSeekableStream(
-                        destination,
+                        staging ?? destination,
                         outputLimit,
-                        leaveOpen: true,
+                        leaveOpen: staging == null,
                         limitExceededExceptionFactory: static limit => new OfficeLimitExceededException(OfficeLimitOwners.Output, nameof(ExcelSaveOptions.MaxOutputBytes), limit, null, $"The Excel workbook exceeds MaxOutputBytes ({limit})."),
-                        restoreEmptyStreamOnFailure: empty);
+                        restoreEmptyStreamOnFailure: empty,
+                        publish: publish);
                 }
 
                 return null;

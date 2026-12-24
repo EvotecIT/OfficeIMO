@@ -245,6 +245,15 @@ public sealed class MarkdownInputNormalizationOptions {
     public bool NormalizeMetricValueStrongRuns { get; set; } = false;
 
     /// <summary>
+    /// When true, puts a blank line between ordered list items on neighbouring lines, so each item stays separate
+    /// in viewers that would otherwise join them.
+    /// Default: false.
+    /// </summary>
+    public bool SeparateOrderedListItems { get; set; } = false;
+
+    internal MarkdownInputNormalizationOptions Clone() => (MarkdownInputNormalizationOptions)MemberwiseClone();
+
+    /// <summary>
     /// Enables the named preset on the current options instance.
     /// Existing values are overwritten by the preset defaults.
     /// </summary>

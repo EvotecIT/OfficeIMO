@@ -386,6 +386,7 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
         target.ResponsiveImageCandidateLimit = ResponsiveImageCandidateLimit;
         target.ResponsiveImageSizesCharacterLimit = ResponsiveImageSizesCharacterLimit;
         target.EnableEditableLayoutRegions = EnableEditableLayoutRegions;
+        target.OmitLegacyMarkupHints = OmitLegacyMarkupHints;
         target.ImageNormalizationBudget = ImageNormalizationBudget;
         target.CssMediaContextOverride = CssMediaContextOverride;
         target.CssMediaWidthOverride = CssMediaWidthOverride;
@@ -466,6 +467,9 @@ public partial class HtmlRenderOptions : OfficeImageExportOptions {
 
     // Only the shared projector may opt the renderer into interpreting its private DOM marker.
     internal bool EnableEditableLayoutRegions { get; set; }
+
+    // Editable conversions read obsolete markup attributes themselves.
+    internal bool OmitLegacyMarkupHints { get; set; }
 
     // Native adapters share their operation admission budget with pre-projection image transformations.
     internal HtmlImportBudget? ImageNormalizationBudget { get; set; }

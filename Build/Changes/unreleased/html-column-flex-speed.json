@@ -1,0 +1,6 @@
+{
+  "kind": "performance",
+  "pr": 4730,
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf"],
+  "description": "Deeply nested flexboxes, grids and tables inside multi-column content now lay out once. The work used to double with every level, so 12 levels took over 4 seconds and 25 levels exceeded the operation limit."
+}

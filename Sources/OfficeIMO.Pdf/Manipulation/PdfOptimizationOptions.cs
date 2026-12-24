@@ -22,7 +22,10 @@ public enum PdfOptimizationXrefFormat {
     XrefStream
 }
 
-/// <summary>Options for lossless PDF optimization actions.</summary>
+/// <summary>
+/// Options for making a PDF smaller. Optimization is lossless unless <see cref="ImageQuality"/> or <see cref="TargetSizeBytes"/>
+/// allows images to lose detail.
+/// </summary>
 [PowerForge.Fluent.Fluent]
 public sealed class PdfOptimizationOptions : IPdfOperationCancellation {
     // Operation cancellation; public methods take it as a parameter and bind it to a per-call copy.
@@ -34,6 +37,27 @@ public sealed class PdfOptimizationOptions : IPdfOperationCancellation {
 
     /// <summary>Named profile used to create this option set.</summary>
     public PdfOptimizationProfile Profile { get; set; } = PdfOptimizationProfile.Balanced;
+
+    /// <summary>
+    /// Best quality kept for images. <see cref="PdfImageQuality.Original"/> keeps every pixel and is the default; the other levels
+    /// reduce resolution and store images as JPEG, which cannot be undone. Text, vector graphics, one-bit images, palette images and
+    /// drawings with few colours are never reduced, and an image is replaced only when that makes it smaller.
+    /// </summary>
+    public PdfImageQuality ImageQuality { get; set; } = PdfImageQuality.Original;
+
+    /// <summary>
+    /// Largest acceptable output in bytes. When the lossless result is too big, images are reduced only as far as needed to fit,
+    /// starting from <see cref="ImageQuality"/>. When even the smallest readable quality does not fit, the smallest result is returned
+    /// and <see cref="PdfOptimizationActionResult.TargetSizeReached"/> is false.
+    /// </summary>
+    public long? TargetSizeBytes { get; set; }
+
+    /// <summary>
+    /// Receives a report after each image is compressed. Reaching a target size can compress an image more than once, so the count has no
+    /// known total.
+    /// </summary>
+    public IProgress<OfficeProgress>? Progress { get; set; }
+
     /// <summary>Compress unfiltered stream objects with FlateDecode when the compressed form is smaller.</summary>
     public bool CompressUnfilteredStreams { get; set; } = true;
 
@@ -110,6 +134,9 @@ public sealed class PdfOptimizationOptions : IPdfOperationCancellation {
             MaxTotalDecodedImageBytes = MaxTotalDecodedImageBytes,
             MaxOutputBytes = MaxOutputBytes,
             Profile = Profile,
+            ImageQuality = ImageQuality,
+            TargetSizeBytes = TargetSizeBytes,
+            Progress = Progress,
             KeepOriginalWhenNotSmaller = KeepOriginalWhenNotSmaller,
             MinStreamCompressionBytes = MinStreamCompressionBytes
         };

@@ -234,9 +234,13 @@ public sealed partial class PdfDocument {
         return PdfDiagnostics.BuildOptimizationReport(Diagnostics(options));
     }
 
-    /// <summary>Applies dependency-free lossless optimization and returns the candidate with action and preservation reports.</summary>
+    /// <summary>Applies dependency-free optimization and returns the candidate with action and preservation reports.</summary>
     internal PdfOptimizationActionResult Optimize(PdfOptimizationOptions? options = null) =>
         PdfOptimizer.Optimize(GetBytesForOperation(options?.CancellationToken ?? default), options, ReadOptions);
+
+    /// <summary>Estimates the optimized size without changing the document.</summary>
+    internal PdfOptimizationEstimate EstimateOptimization(PdfOptimizationOptions options) =>
+        PdfOptimizer.Estimate(GetBytesForOperation(options.CancellationToken), options, ReadOptions);
 
     /// <summary>Applies a named deterministic lossless optimization profile.</summary>
     internal PdfOptimizationActionResult Optimize(PdfOptimizationProfile profile) =>
@@ -346,9 +350,10 @@ public sealed partial class PdfDocument {
         if (widgetMatches.Length == 0) return Array.Empty<PdfRedactionMatch>();
 
         IReadOnlyList<PdfFormField> sourceFields = PdfReadDocument.Open(source, sourceReadOptions, cancellationToken).FormFields;
+        // A field another widget still shows stays without its value, so only one that kept a value is in doubt.
         var outputFieldNames = new HashSet<string>(
             PdfReadDocument.Open(output, outputReadOptions, cancellationToken).FormFields
-                .Where(static field => !string.IsNullOrEmpty(field.Name))
+                .Where(static field => !string.IsNullOrEmpty(field.Name) && (field.HasValues || field.HasDefaultValues || field.HasRichValue))
                 .Select(static field => field.Name!),
             StringComparer.Ordinal);
         var inconclusive = new List<PdfRedactionMatch>();

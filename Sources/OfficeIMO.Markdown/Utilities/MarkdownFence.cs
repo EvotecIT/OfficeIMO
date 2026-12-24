@@ -151,8 +151,9 @@ internal static class MarkdownFence {
     /// </summary>
     /// <param name="input">Markdown text to transform.</param>
     /// <param name="transformer">Transform to apply outside fenced code blocks.</param>
+    /// <param name="fenceOpening">Receives the opening line of each fenced code block, after the text before it was transformed.</param>
     /// <returns>Transformed markdown with fenced content preserved verbatim.</returns>
-    public static string ApplyTransformOutsideFencedCodeBlocks(string? input, Func<string, string> transformer) {
+    public static string ApplyTransformOutsideFencedCodeBlocks(string? input, Func<string, string> transformer, Action<string>? fenceOpening = null) {
         ArgumentNullException.ThrowIfNull(transformer);
 
         if (string.IsNullOrEmpty(input)) {
@@ -189,6 +190,7 @@ internal static class MarkdownFence {
             if (TryReadContainerAwareFenceRun(line, out _, out var runMarker, out var runLength, out var runSuffix)) {
                 if (!inFence) {
                     FlushTransformedOutsideSegment(output, outsideSegment, transformer);
+                    fenceOpening?.Invoke(line);
                     inFence = true;
                     fenceMarker = runMarker;
                     fenceRunLength = runLength;
