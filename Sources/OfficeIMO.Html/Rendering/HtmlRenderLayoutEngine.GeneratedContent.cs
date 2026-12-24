@@ -338,6 +338,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             HtmlPseudoElementKind.After => "::after",
             HtmlPseudoElementKind.Marker => "::marker",
             HtmlPseudoElementKind.FootnoteCall => "::footnote-call",
+            HtmlPseudoElementKind.FirstLetter => "::first-letter",
             _ => "::footnote-marker"
         });
 

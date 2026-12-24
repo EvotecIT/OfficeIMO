@@ -40,16 +40,22 @@ internal sealed partial class HtmlRenderLayoutEngine {
     /// <summary>Rejects a used-style walk only when the immutable element snapshot proves floats absent.</summary>
     private bool MayHaveFloatingElements() {
         if (_mayHaveFloatingElements.HasValue) return _mayHaveFloatingElements.Value;
-        foreach (HtmlComputedStyle style in _computedStyles.Elements.Values) {
+        foreach (KeyValuePair<IElement, HtmlComputedStyle> item in _computedStyles.Elements) {
             CheckCancellation();
-            string value = style.GetValue("float").Trim();
-            if (value.Length != 0 && !value.Equals("none", StringComparison.OrdinalIgnoreCase)) {
+            if (IsFloatValue(item.Value.GetValue("float"))
+                || _computedStyles.TryGetPseudoStyle(item.Key, HtmlPseudoElementKind.FirstLetter, out HtmlComputedStyle letter)
+                    && IsFloatValue(letter.GetValue("float"))) {
                 _mayHaveFloatingElements = true;
                 return true;
             }
         }
         _mayHaveFloatingElements = false;
         return false;
+    }
+
+    private static bool IsFloatValue(string value) {
+        value = value.Trim();
+        return value.Length != 0 && !value.Equals("none", StringComparison.OrdinalIgnoreCase);
     }
 
     private bool ContainsFloatingDescendant(IElement element, double containingWidth, HtmlRenderBoxStyle parentStyle, int depth) {
@@ -60,7 +66,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             if (ShouldSkipElement(child)) continue;
             HtmlRenderBoxStyle style = _styleResolver.Resolve(child, containingWidth, parentStyle);
             if (style.Display == "none" || ShouldExtractOutOfFlow(style)) continue;
-            if (style.FloatSide != "none" || ContainsFloatingDescendant(child, containingWidth, style, depth + 1)) {
+            if (style.FloatSide != "none" || HasFloatedFirstLetter(child, style)
+                || ContainsFloatingDescendant(child, containingWidth, style, depth + 1)) {
                 _containsInFlowFloatCache[element] = true;
                 return true;
             }
@@ -130,7 +137,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     noWrapRangeStartedAfterContent = false;
                 }
                 HtmlRenderFlowBlock floatingBlock = run.FloatingBlock;
+                // A first letter stays with its own first line: the page break moves both, never the letter alone.
                 if (run.ClearSide == "none"
+                    && !run.IsFirstLetter
                     && pageBoundary.HasValue
                     && pageBoundary.Value.ShouldDefer(y, floatingBlock.Height)) {
                     InlineFloatPlacement deferred = context.Place(run, pageBoundary.Value.RemainingHeight);

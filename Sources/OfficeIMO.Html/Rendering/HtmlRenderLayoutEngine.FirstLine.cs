@@ -42,6 +42,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             if (!firstLine || run.AtomicBlock != null || run.Text.Length == 0) {
                 styledRuns.Add(run);
+                // A floated first letter takes its width from the first line.
+                if (run.IsFirstLetter && run.FloatingBlock != null) width = Math.Max(0.01D, width - run.FloatingBlock.Width);
                 if (firstLine && run.AtomicBlock != null) {
                     if (hasContent && previewLine.PreviewAdvance(run, run.AtomicBlock.Width) > width) firstLine = false;
                     else {

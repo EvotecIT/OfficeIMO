@@ -699,6 +699,12 @@ remaining zero-size text stays suppressed. Font and color properties not overrid
 by the pseudo-element retain the selected descendant's values. Intrinsic min/max
 sizing measures the same restored content used by the shared scene and PDF output.
 
+A `::first-letter` with `float:left` or `float:right` becomes a drop cap: the letter gets
+its own shrink-to-fit box with its margins, borders, padding and background, and the
+first lines start at the top of the paragraph and wrap beside it. At a page break the
+letter stays with its first lines, so the start of the paragraph moves to the next page
+instead of the letter alone.
+
 Supported inline SVG font and paint presentation attributes participate in the CSS cascade before layout. A label's `font-family`, `font-size` and `font-weight` attributes can override inherited HTML fonts, while author CSS and inline declarations retain their cascade priority. Relative font weights resolve once before inheritance, and nested text adds a baseline shift only when that element declares one.
 
 An authored `<details>` disclosure without `open` renders its first `<summary>` and hides its remaining content. Hidden disclosure content does not size table columns, flex/grid tracks or shrink-to-fit boxes, consume image resources, advance generated counters or footnote numbering, or contribute PDF bookmarks. Adding `open` includes the body; a closed outer disclosure also hides nested disclosures. For a complete report export, prepare script-free HTML with the intended disclosures explicitly open and all required sections and dataset rows materialized. The static renderer does not execute `beforeprint` handlers.

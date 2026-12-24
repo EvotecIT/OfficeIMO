@@ -145,7 +145,7 @@ internal sealed class HtmlInlineRun {
     // Suppressed text participates in casing and first-letter selection before paint.
     internal bool IsTextTransformContextOnly { get; set; }
     internal string? LeaderPattern { get; }
-    internal bool IsFirstLetter { get; private set; }
+    internal bool IsFirstLetter { get; set; }
     internal OfficePreparedTextShaping? PreparedShaping { get; set; }
     internal HtmlRenderBoxStyle? PreparedShapingStyle { get; set; }
     // This source slice belongs to a complete word whose provider result could
@@ -189,7 +189,8 @@ internal sealed class HtmlInlineRun {
         InlineSemanticGroupKey = structureElementKey;
     }
 
-    internal HtmlInlineRun CloneText(string text, string logicalText, HtmlRenderBoxStyle style, bool isFirstLetter = false) {
+    internal HtmlInlineRun CloneText(string text, string logicalText, HtmlRenderBoxStyle style, bool isFirstLetter = false,
+        bool detachOwner = false) {
         var clone = new HtmlInlineRun(
             text,
             style,
@@ -197,7 +198,7 @@ internal sealed class HtmlInlineRun {
             Source,
             PaintOffsetX,
             PaintOffsetY,
-            OwnerElement,
+            detachOwner ? null : OwnerElement,
             PositionedMarkerElement,
             logicalText,
             TextTransformPending,
