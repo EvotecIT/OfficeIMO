@@ -41,6 +41,11 @@ internal static partial class MimeWriter {
         }
         WriteThreadingHeader(output, document, "References", document.MessageMetadata.InternetReferences);
         WriteThreadingHeader(output, document, "In-Reply-To", document.MessageMetadata.InReplyToId);
+        if (!document.Headers.Any(header => header.Name.Equals("Accept-Language", StringComparison.OrdinalIgnoreCase) ||
+            header.Name.Equals("X-Accept-Language", StringComparison.OrdinalIgnoreCase))) {
+            WriteThreadingHeader(output, document, "Accept-Language",
+                document.Mapi.GetValueOrDefault(MapiKnownProperties.PidName.AcceptLanguage));
+        }
         HashSet<string> conversationHeaders = WriteConversationHeaders(output, document);
         EmailHeader[] projectedMetadataHeaders = MimeMessageMetadataProjection.CreateHeaders(document,
             preserveRawReceiptAddressList: options.RequirePortableMailboxAddresses).ToArray();

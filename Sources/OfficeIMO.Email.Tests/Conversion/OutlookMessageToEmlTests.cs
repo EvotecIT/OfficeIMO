@@ -91,6 +91,35 @@ public sealed class OutlookMessageToEmlTests {
             new MapiProperty(0x66AB, MapiPropertyType.Null, null) { RawData = new byte[8] }))));
     }
 
+    [Theory]
+    [InlineData(true, "PidTagReadReceiptRequested")]
+    [InlineData(false, "PidTagOriginatorDeliveryReportRequested")]
+    public void Receipt_requests_convert_only_with_an_address_to_answer_to(bool read, string name) {
+        EmailDocument source = Load(document => {
+            document.From = document.Sender = null;
+            document.MessageMetadata.ReadReceiptRequested = read;
+            document.MessageMetadata.DeliveryReceiptRequested = !read;
+        });
+
+        AssertBlocked(source, name);
+        source.From = new EmailAddress("sender@example.test");
+        Assert.NotEmpty(ToEml(source));
+    }
+
+    [Fact]
+    public void The_accepted_language_survives_a_round_trip_through_eml() {
+        MapiPropertyKey<string> language = MapiKnownProperties.PidName.AcceptLanguage;
+        EmailDocument source = Load(document => {
+            Assert.DoesNotContain(document.Headers, header => header.Name.EndsWith("Accept-Language", StringComparison.OrdinalIgnoreCase));
+            document.Mapi.Set(language, "fr-FR");
+        });
+
+        EmailDocument eml = EmailDocument.Load(new MemoryStream(ToEml(source)));
+        EmailDocument msg = EmailDocument.Load(new MemoryStream(eml.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.OutlookMsg })));
+
+        Assert.Equal("fr-FR", msg.Mapi.GetValueOrDefault(language));
+    }
+
     [Fact]
     public void Bcc_text_without_a_recipient_is_lost_even_when_the_header_is_included() {
         EmailDocument source = Load(document => document.AddMapiProperty(new MapiProperty(0x0E02, MapiPropertyType.Unicode, "Hidden")));

@@ -76,6 +76,14 @@ internal static class EmlSourceMetadata {
             if (!options.IncludeBccHeader && document.Recipients.Any(recipient => recipient.Kind == EmailRecipientKind.Bcc)) {
                 lost.Add(MapiKnownProperties.PidTag.DisplayBcc.CanonicalName);
             }
+            // A receipt request needs an address to answer to: its own destination, the sender or the From address.
+            EmailHeader[] receipts = MimeMessageMetadataProjection.CreateReceiptHeaders(document, preserveRawAddressList: false).ToArray();
+            if (document.MessageMetadata.ReadReceiptRequested && !receipts.Any(header => header.Name == "Disposition-Notification-To")) {
+                lost.Add(MapiKnownProperties.PidTag.ReadReceiptRequested.CanonicalName);
+            }
+            if (document.MessageMetadata.DeliveryReceiptRequested && !receipts.Any(header => header.Name == "Return-Receipt-To")) {
+                lost.Add(MapiKnownProperties.PidTag.OriginatorDeliveryReportRequested.CanonicalName);
+            }
             if (document.MessageMetadata.OriginalSensitivity is not (null or 0)) {
                 lost.Add(MapiKnownProperties.PidTag.OriginalSensitivity.CanonicalName);
             }
@@ -137,9 +145,9 @@ internal static class EmlSourceMetadata {
 
     private static bool IsNamedPropertyKept(EmailDocument document, MapiNamedProperty name, object? value) {
         if (name.Name is string text) {
-            // An internet header is lost only when the retained headers no longer have it.
+            // The language is written as a header. Others are lost only when the retained headers no longer have them.
             if (name.PropertySet == MapiPropertySets.InternetHeaders) {
-                return text.Equals("acceptlanguage", StringComparison.OrdinalIgnoreCase) ||
+                return text.Equals("acceptlanguage", StringComparison.OrdinalIgnoreCase) && value is string ||
                     document.Headers.Any(header => header.Name.Equals(text, StringComparison.OrdinalIgnoreCase));
             }
             return name.PropertySet == MapiPropertySets.PublicStrings && text.Equals("Keywords", StringComparison.OrdinalIgnoreCase) ||
