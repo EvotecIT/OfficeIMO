@@ -15,7 +15,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         bool includeGeneratedBefore = true,
         bool includeGeneratedAfter = true,
         bool ordinaryColumnBreaks = true) {
-        bool hasFloats = ContainsFloatingDescendant(element, width, style, depth);
+        bool hasFloats = ContainsFloats(element, width, style, depth);
         bool fallback = !ordinaryColumnBreaks || hasFloats;
         _columnContentDepth++;
         if (fallback) _columnBreakFallbackDepth++;

@@ -258,7 +258,7 @@ internal static class WordReaderAdapter {
         if (paragraph.AuthoredHeadingLevel is int level) prefix = new string('#', Math.Min(level, 6)) + " ";
         else if (paragraph.IsListItem) prefix = paragraph.IsOrderedList == true ? "1. " : "- ";
 
-        foreach (WordRunInfo run in paragraph.Runs) {
+        foreach (WordRunInfo run in paragraph.RunsWithFieldResults) {
             int firstRunFragmentIndex = fragments.Count;
             string runText = run.Text ?? string.Empty;
             int maximumLinkDestinationLength = Math.Min(2048, Math.Max(0, limit / 4));

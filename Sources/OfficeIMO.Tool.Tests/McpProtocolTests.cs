@@ -163,11 +163,14 @@ public sealed class McpProtocolTests {
         var tools = await client.ListToolsAsync(cancellationToken: timeout.Token);
         Assert.Equal(
             new[] {
+                "officeimo_add_pdf_page_numbers",
+                "officeimo_add_pdf_watermark",
                 "officeimo_assemble_pdf",
                 "officeimo_check_accessibility",
                 "officeimo_compare_pdf",
                 "officeimo_convert",
                 "officeimo_convert_pdf_to_pdfa",
+                "officeimo_crop_pdf",
                 "officeimo_decrypt_pdf",
                 "officeimo_edit_access",
                 "officeimo_export_access",
@@ -188,8 +191,11 @@ public sealed class McpProtocolTests {
                 "officeimo_ocr_pdf",
                 "officeimo_optimize_pdf",
                 "officeimo_plan_pdf_print",
+                "officeimo_plan_pdf_repair",
+                "officeimo_protect_pdf",
                 "officeimo_redline_pdf",
                 "officeimo_remove_hidden_data",
+                "officeimo_repair_pdf",
                 "officeimo_sanitize_pdf",
                 "officeimo_search",
                 "officeimo_search_email",

@@ -300,6 +300,22 @@ namespace OfficeIMO.Word {
         public IReadOnlyList<WordRunInfo> Runs => _runs ?? (IReadOnlyList<WordRunInfo>)Array.Empty<WordRunInfo>();
         /// <summary>Simple fields and their positions among the paragraph's ordinary runs.</summary>
         public IReadOnlyList<WordInlineFieldInfo> InlineFields => _fields ?? (IReadOnlyList<WordInlineFieldInfo>)Array.Empty<WordInlineFieldInfo>();
+        /// <summary>
+        /// The paragraph's runs with the result of each simple field in its place. <see cref="Runs"/> alone leaves field
+        /// results out, so a consumer that has no field of its own to write reads these.
+        /// </summary>
+        internal IEnumerable<WordRunInfo> RunsWithFieldResults => _fields == null ? Runs : ReadRunsWithFieldResults(_fields);
+
+        private IEnumerable<WordRunInfo> ReadRunsWithFieldResults(List<WordInlineFieldInfo> fields) {
+            int field = 0;
+            for (int index = 0; index <= Runs.Count; index++) {
+                for (; field < fields.Count && fields[field].RunIndex == index; field++) {
+                    foreach (WordRunInfo run in fields[field].ResultRuns) yield return run;
+                }
+                if (index < Runs.Count) yield return Runs[index];
+            }
+        }
+
         /// <summary>Gets explicit paragraph tab stops.</summary>
         public IReadOnlyList<WordTabStopInfo> TabStops => _tabStops ?? (IReadOnlyList<WordTabStopInfo>)Array.Empty<WordTabStopInfo>();
 
@@ -358,6 +374,9 @@ namespace OfficeIMO.Word {
     /// <summary>A simple Word field in a paragraph's inline order.</summary>
     public sealed class WordInlineFieldInfo {
         internal WordInlineFieldInfo() { }
+
+        /// <summary>The displayed result as runs; empty for a field inside another field's instruction.</summary>
+        internal IReadOnlyList<WordRunInfo> ResultRuns { get; set; } = Array.Empty<WordRunInfo>();
 
         /// <summary>Number of ordinary runs before this field.</summary>
         public int RunIndex { get; internal set; }

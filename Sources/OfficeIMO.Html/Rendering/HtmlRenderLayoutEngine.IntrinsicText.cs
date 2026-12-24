@@ -210,7 +210,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 normalized.Add(run);
                 // Inline edges contribute width, but do not make leading
                 // collapsible whitespace into content on the formatted line.
-                if (!run.IsInlineInset) hasLineContent = true;
+                // Text beside a float still opens its own line.
+                if (!run.IsInlineInset && !run.IsFloat) hasLineContent = true;
                 hasAnyContent = true;
                 continue;
             }
@@ -561,6 +562,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         internal bool TextTransformPending { get; }
         internal bool IsReplaced { get; }
         internal bool IsInlineInset { get; }
+        internal bool IsFloat { get; set; }
         internal bool IsInlineInsetEnd { get; }
         internal double ReplacedWidth { get; }
         internal double ReplacedMinWidth { get; }

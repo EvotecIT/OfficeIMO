@@ -9,6 +9,12 @@ internal sealed class JsonPathQuery {
     public JsonPathQuery(bool relative, List<JsonPathSegment> segments) {
         Relative = relative;
         Segments = segments;
+        IsSingular = true;
+        foreach (JsonPathSegment segment in segments) IsSingular &= segment.Single is not null;
+        int fixedStart = segments.Count;
+        while (fixedStart > 0 && segments[fixedStart - 1].Single is { Kind: JsonPathSelectorKind.Name } or { Kind: JsonPathSelectorKind.Index, Index: >= 0 }) fixedStart--;
+        FixedEnd = fixedStart == segments.Count ? Array.Empty<JsonPathSelector>() : new JsonPathSelector[segments.Count - fixedStart];
+        for (int i = 0; i < FixedEnd.Length; i++) FixedEnd[i] = segments[fixedStart + i].Single!;
     }
 
     /// <summary>Whether the query starts at the item a filter tests (<c>@</c>) instead of the document (<c>$</c>).</summary>
@@ -18,18 +24,24 @@ internal sealed class JsonPathQuery {
     public bool HasBlanksInBrackets { get; set; }
 
     /// <summary>Whether the query can select one value at most: only single names and indexes, and no recursive descent.</summary>
-    public bool IsSingular => Segments.All(segment => !segment.Descendant && segment.Selectors.Count == 1
-        && segment.Selectors[0].Kind is JsonPathSelectorKind.Name or JsonPathSelectorKind.Index);
+    public bool IsSingular { get; }
+
+    /// <summary>The names and indexes the query ends with, which are the same in the location of every match.</summary>
+    public JsonPathSelector[] FixedEnd { get; }
 }
 
 internal sealed class JsonPathSegment {
     public JsonPathSegment(bool descendant, List<JsonPathSelector> selectors) {
         Descendant = descendant;
         Selectors = selectors;
+        Single = !descendant && selectors.Count == 1 && selectors[0].Kind is JsonPathSelectorKind.Name or JsonPathSelectorKind.Index ? selectors[0] : null;
     }
 
     public bool Descendant { get; }
     public List<JsonPathSelector> Selectors { get; }
+
+    /// <summary>The selector of a segment that is one name or index, otherwise null.</summary>
+    public JsonPathSelector? Single { get; }
 }
 
 internal enum JsonPathSelectorKind : byte { Name, Wildcard, Index, Slice, Filter }

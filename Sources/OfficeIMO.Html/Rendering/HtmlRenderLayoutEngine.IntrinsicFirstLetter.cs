@@ -60,7 +60,15 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             if (TryResolveFirstLetterStyle(firstLetterOwner, firstLetterWidth, run.Style, out HtmlRenderBoxStyle letterStyle)) {
                 if (start > 0) prepared.Add(new IntrinsicTextRun(text.Substring(0, start), textStyle, textTransformPending: false));
-                prepared.Add(new IntrinsicTextRun(text.Substring(start, end - start), letterStyle, textTransformPending: false));
+                string firstLetter = text.Substring(start, end - start);
+                if (IsFloatedFirstLetter(letterStyle)) {
+                    IntrinsicTextRun letter = IntrinsicTextRun.Replaced(
+                        ResolveFirstLetterFloatWidth(firstLetter, letterStyle, firstLetterWidth), letterStyle);
+                    letter.IsFloat = true;
+                    prepared.Add(letter);
+                } else {
+                    prepared.Add(new IntrinsicTextRun(firstLetter, letterStyle, textTransformPending: false));
+                }
                 if (end < text.Length) prepared.Add(new IntrinsicTextRun(text.Substring(end), textStyle, textTransformPending: false));
             } else {
                 prepared.Add(new IntrinsicTextRun(text, textStyle, textTransformPending: false));

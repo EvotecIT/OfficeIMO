@@ -5021,7 +5021,7 @@
     {
       "id": "pdf",
       "title": "PDF",
-      "summary": "Export PDF assets, extract pages, split, decrypt, flatten, optimize, sanitize, run OCR, convert to PDF/A and redact PDFs.",
+      "summary": "Export PDF assets, extract pages, split, decrypt, flatten, optimize, sanitize, number, watermark, crop, protect, repair, run OCR, convert to PDF/A and redact PDFs.",
       "docsUrl": "/docs/cli/pdf/",
       "aliases": [],
       "shortcutFor": null,
@@ -5319,6 +5319,199 @@
           ]
         },
         {
+          "name": "page-numbers",
+          "names": [
+            "page-numbers"
+          ],
+          "summary": "Write page numbers on a copy.",
+          "usage": [
+            "officeimo pdf page-numbers <input.pdf> --output <copy.pdf> [--text <pattern>] [--start <number>] [--position top-left|top-center|top-right|bottom-left|bottom-center|bottom-right] [--font-size 6..36] [--pages <selection>] [--force]"
+          ],
+          "options": [
+            {
+              "name": "--output",
+              "value": "<copy.pdf>"
+            },
+            {
+              "name": "--text",
+              "value": "<pattern>"
+            },
+            {
+              "name": "--start",
+              "value": "<number>"
+            },
+            {
+              "name": "--position",
+              "value": "top-left|top-center|top-right|bottom-left|bottom-center|bottom-right"
+            },
+            {
+              "name": "--font-size",
+              "value": "6..36"
+            },
+            {
+              "name": "--pages",
+              "value": "<selection>"
+            },
+            {
+              "name": "--force",
+              "value": null
+            }
+          ]
+        },
+        {
+          "name": "watermark",
+          "names": [
+            "watermark"
+          ],
+          "summary": "Write words across the pages of a copy.",
+          "usage": [
+            "officeimo pdf watermark <input.pdf> --output <copy.pdf> --text <words> [--size 10..100] [--opacity 1..100] [--direction diagonal|level] [--color gray|red|blue] [--behind-content] [--pages <selection>] [--force]"
+          ],
+          "options": [
+            {
+              "name": "--output",
+              "value": "<copy.pdf>"
+            },
+            {
+              "name": "--text",
+              "value": "<words>"
+            },
+            {
+              "name": "--size",
+              "value": "10..100"
+            },
+            {
+              "name": "--opacity",
+              "value": "1..100"
+            },
+            {
+              "name": "--direction",
+              "value": "diagonal|level"
+            },
+            {
+              "name": "--color",
+              "value": "gray|red|blue"
+            },
+            {
+              "name": "--behind-content",
+              "value": null
+            },
+            {
+              "name": "--pages",
+              "value": "<selection>"
+            },
+            {
+              "name": "--force",
+              "value": null
+            }
+          ]
+        },
+        {
+          "name": "crop",
+          "names": [
+            "crop"
+          ],
+          "summary": "Crop the pages of a copy. Cropped content is hidden, not removed.",
+          "usage": [
+            "officeimo pdf crop <input.pdf> --output <copy.pdf> [--margin <points>] [--margin-left <points>] [--margin-top <points>] [--margin-right <points>] [--margin-bottom <points>] [--pages <selection>] [--force]"
+          ],
+          "options": [
+            {
+              "name": "--output",
+              "value": "<copy.pdf>"
+            },
+            {
+              "name": "--margin",
+              "value": "<points>"
+            },
+            {
+              "name": "--margin-left",
+              "value": "<points>"
+            },
+            {
+              "name": "--margin-top",
+              "value": "<points>"
+            },
+            {
+              "name": "--margin-right",
+              "value": "<points>"
+            },
+            {
+              "name": "--margin-bottom",
+              "value": "<points>"
+            },
+            {
+              "name": "--pages",
+              "value": "<selection>"
+            },
+            {
+              "name": "--force",
+              "value": null
+            }
+          ]
+        },
+        {
+          "name": "protect",
+          "names": [
+            "protect"
+          ],
+          "summary": "Write a copy with a password or restrictions, read from environment variables.",
+          "usage": [
+            "officeimo pdf protect <input.pdf> --output <copy.pdf> [--open-password-env <name>] [--permissions-password-env <name>] [--deny printing,copying,changes] [--password-env <name>] [--force]"
+          ],
+          "options": [
+            {
+              "name": "--output",
+              "value": "<copy.pdf>"
+            },
+            {
+              "name": "--open-password-env",
+              "value": "<name>"
+            },
+            {
+              "name": "--permissions-password-env",
+              "value": "<name>"
+            },
+            {
+              "name": "--deny",
+              "value": "printing,copying,changes"
+            },
+            {
+              "name": "--password-env",
+              "value": "<name>"
+            },
+            {
+              "name": "--force",
+              "value": null
+            }
+          ]
+        },
+        {
+          "name": "repair",
+          "names": [
+            "repair"
+          ],
+          "summary": "Write a repaired copy of a damaged PDF, or report with --plan what a repair would do.",
+          "usage": [
+            "officeimo pdf repair <input.pdf> --output <copy.pdf> [--force]",
+            "officeimo pdf repair <input.pdf> --plan"
+          ],
+          "options": [
+            {
+              "name": "--output",
+              "value": "<copy.pdf>"
+            },
+            {
+              "name": "--force",
+              "value": null
+            },
+            {
+              "name": "--plan",
+              "value": null
+            }
+          ]
+        },
+        {
           "name": "providers",
           "names": [
             "providers"
@@ -5518,6 +5711,31 @@
           "name": "--password-env",
           "value": "<name>",
           "description": "Name of the environment variable that holds the owner password."
+        },
+        {
+          "name": "--text",
+          "value": "<pattern>",
+          "description": "Words of a watermark, or the wording of page numbers with {n} and {total}."
+        },
+        {
+          "name": "--margin",
+          "value": "<points>",
+          "description": "Points to crop from every page edge; --margin-left, --margin-top, --margin-right and --margin-bottom set one."
+        },
+        {
+          "name": "--open-password-env",
+          "value": "<name>",
+          "description": "Name of the environment variable that holds the password to open a protected copy."
+        },
+        {
+          "name": "--permissions-password-env",
+          "value": "<name>",
+          "description": "Name of the environment variable that holds the password guarding the restrictions."
+        },
+        {
+          "name": "--deny",
+          "value": "printing,copying,changes",
+          "description": "What a protected copy doesn't allow: printing, copying, changes. Screen readers keep access."
         },
         {
           "name": "--preserve-image-format",

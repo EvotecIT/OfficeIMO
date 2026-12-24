@@ -30,6 +30,35 @@ namespace OfficeIMO.Tests {
             Assert.DoesNotContain("**", markdown, StringComparison.Ordinal);
         }
 
+        /// <summary>A paragraph is converted once, whatever its first content is.</summary>
+        [Fact]
+        public void WordToMarkdown_KeepsParagraphsThatStartWithAFieldControlOrInsertion() {
+            using var document = WordDocument.Create();
+            document.Properties.Title = "Quarterly";
+            document.AddParagraph().AddField(WordFieldType.Title);
+            WordParagraph fieldFirst = document.AddParagraph();
+            fieldFirst.AddField(WordFieldType.Title, advanced: true);
+            fieldFirst.AddText(" report");
+            document.AddParagraph().AddStructuredDocumentTag("Controlled");
+            document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0].AddField(WordFieldType.Title, advanced: true);
+            WordParagraph inserted = document.AddParagraph();
+            document.TrackChanges = true;
+            inserted.AddText("Added");
+            document.TrackChanges = false;
+            inserted.AddText(" text");
+            document.UpdateFields();
+
+            string markdown = document.ToMarkdown().ToMarkdown();
+            string chunks = string.Join("\n\n", document.ExtractMarkdownChunks().Select(chunk => chunk.Markdown));
+
+            foreach (string output in new[] { markdown, chunks }) {
+                string[] lines = output.Split('\n').Select(line => line.Trim()).Where(line => line.Length > 0).ToArray();
+                Assert.Equal(new[] { "Quarterly", "Quarterly report", "Controlled" }, lines.Take(3));
+                Assert.Contains(lines, line => line.StartsWith("| Quarterly", StringComparison.Ordinal));
+                Assert.Single(lines, line => line == "Added text");
+            }
+        }
+
         // null: the same runs without a control; true: a plain text control; false: a rich text control.
         private static string TextControlMarkdown(bool? plainText, bool inTableCell) {
             using var document = WordDocument.Create();

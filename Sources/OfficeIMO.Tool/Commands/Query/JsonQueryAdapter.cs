@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 using OfficeIMO.Json;
 using OfficeIMO.Query;
 
@@ -55,9 +54,7 @@ internal sealed class JsonQueryAdapter : IQueryAdapter<JsonData> {
     public string AppendKey(string path, string key) {
         if (key.Length == 0 || key[0] == '$' || key == "*" || key.Any(static character =>
             character is '.' or '[' or ']' or '"' or '\\' || char.IsWhiteSpace(character) || char.IsControl(character))) {
-            var quoted = new StringBuilder(path).Append('[');
-            JsonData.WriteString(quoted, key, int.MaxValue);
-            return quoted.Append(']').ToString();
+            return path + "[" + JsonData.CreateString(key) + "]";
         }
         return path.Length == 0 ? key : path + "." + key;
     }

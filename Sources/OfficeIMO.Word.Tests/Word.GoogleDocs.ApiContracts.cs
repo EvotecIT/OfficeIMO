@@ -44,4 +44,28 @@ public partial class Word {
             if (File.Exists(path)) File.Delete(path);
         }
     }
+
+    [Fact]
+    public void GoogleDocsBatchKeepsFieldResultsAndTrackedInsertionsInParagraphsAndTableCells() {
+        using WordDocument document = WordDocument.Create();
+        document.Properties.Title = "Quarterly";
+        document.AddParagraph("Title: ").AddField(WordFieldType.Title);
+        WordParagraph cell = document.AddTable(1, 1).Rows[0].Cells[0].Paragraphs[0];
+        cell.Text = "Cell: ";
+        cell.AddField(WordFieldType.Title);
+        WordParagraph inserted = document.AddParagraph("Agreed ");
+        document.TrackChanges = true;
+        inserted.AddText("later");
+        document.UpdateFields();
+
+        GoogleDocsRequest[] requests = document.BuildGoogleDocsBatch().Requests.ToArray();
+
+        string[] paragraphs = requests.OfType<GoogleDocsInsertParagraphRequest>().Select(request => RunText(request.Paragraph)).ToArray();
+        Assert.Contains("Title: Quarterly", paragraphs);
+        Assert.Contains("Agreed later", paragraphs);
+        GoogleDocsTable table = Assert.Single(requests.OfType<GoogleDocsInsertTableRequest>()).Table;
+        Assert.Equal("Cell: Quarterly", RunText(table.Rows[0].Cells[0].Paragraphs[0]));
+
+        static string RunText(GoogleDocsParagraph paragraph) => string.Concat(paragraph.Runs.Select(run => run.Text));
+    }
 }

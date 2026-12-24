@@ -13,18 +13,29 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var runs = new List<HtmlInlineRun>();
         AddGeneratedInlineFragments(content, element, style, link, source, containingWidth, 0D, 0D, runs,
             insideGeneratedBox: true, semanticSourceOrder: semanticSourceOrder);
-        runs = ApplyScopedFontFallbacks(runs);
+        return CreateInlineRunBox(element, style, runs, source, containingWidth);
+    }
+
+    /// <summary>Resolves the border-box width of a pseudo-element box, shrinking an automatic width to its content.</summary>
+    private double ResolveInlineRunBoxWidth(IReadOnlyList<HtmlInlineRun> runs, HtmlRenderBoxStyle style, double containingWidth) {
         double availableWidth = Math.Max(1D, containingWidth - style.MarginLeft - style.MarginRight);
-        double boxWidth;
-        if (style.ExplicitWidth.HasValue) {
-            boxWidth = ResolveBoxWidth(availableWidth, style);
-        } else {
-            double contentWidth = MeasureGeneratedShrinkToFitWidth(runs, style, Math.Max(1D, availableWidth - style.HorizontalInsets));
-            // Reuse the normal width constraints after resolving auto to its shrink-to-fit width.
-            HtmlRenderBoxStyle sized = style.Clone();
-            SetPositionedExplicitWidth(sized, contentWidth + style.HorizontalInsets + style.MarginLeft + style.MarginRight);
-            boxWidth = ResolveBoxWidth(availableWidth, sized);
-        }
+        if (style.ExplicitWidth.HasValue) return ResolveBoxWidth(availableWidth, style);
+        double contentWidth = MeasureGeneratedShrinkToFitWidth(runs, style, Math.Max(1D, availableWidth - style.HorizontalInsets));
+        // Reuse the normal width constraints after resolving auto to its shrink-to-fit width.
+        HtmlRenderBoxStyle sized = style.Clone();
+        SetPositionedExplicitWidth(sized, contentWidth + style.HorizontalInsets + style.MarginLeft + style.MarginRight);
+        return ResolveBoxWidth(availableWidth, sized);
+    }
+
+    /// <summary>Lays out a pseudo-element's runs in one box with its own background, borders, spacing and overflow.</summary>
+    private HtmlRenderFlowBlock CreateInlineRunBox(
+        IElement element,
+        HtmlRenderBoxStyle style,
+        List<HtmlInlineRun> runs,
+        string source,
+        double containingWidth) {
+        runs = ApplyScopedFontFallbacks(runs);
+        double boxWidth = ResolveInlineRunBoxWidth(runs, style, containingWidth);
 
         HtmlInlineLayout inline = LayoutGeneratedBoxContent(runs, Math.Max(1D, boxWidth - style.HorizontalInsets), style, element, out double itemOffset);
         double boxHeight = ResolveBoxHeight(inline.Height, boxWidth, style);
