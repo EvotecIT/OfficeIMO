@@ -169,7 +169,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void ListItemMarkers_FollowTheItemDisplayAndDoNotAddLines() {
         double AfterList(string type) => Assert.Single(RenderFlex(
-            "<ul style='display:flex;margin:0;font:20px/20px Arial;list-style:" + type + "'><li>i</li></ul><p style='margin:0'>after</p>", 300D)
+            "<ul style='display:flex;margin:0;font:20px/20px Arial;list-style:" + type + "'><li style='margin:0'>i</li></ul><p style='margin:0'>after</p>", 300D)
             .Pages[0].Visuals.OfType<HtmlRenderText>(), text => text.Text == "after").LayoutY;
         Assert.Equal(AfterList("none"), AfterList("disc"), 2);
 
