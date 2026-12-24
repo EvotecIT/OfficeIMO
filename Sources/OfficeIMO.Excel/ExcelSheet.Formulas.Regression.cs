@@ -40,13 +40,13 @@ namespace OfficeIMO.Excel {
             if (args.Count > 4) return false;
             bool logarithmic = function is "LOGEST" or "GROWTH";
             bool predicts = function is "TREND" or "GROWTH";
-            if (!TryEvaluateArrayValue(args[0], depth + 1, out FormulaArrayValue knownY, preserveScalarValue: true)) return false;
+            if (!TryEvaluateRegressionInput(args[0], depth + 1, out FormulaArrayValue knownY)) return false;
             FormulaArrayValue? knownX = null;
             if (args.Count > 1 && !string.IsNullOrWhiteSpace(args[1])
-                && !TryEvaluateArrayValue(args[1], depth + 1, out knownX, preserveScalarValue: true)) return false;
+                && !TryEvaluateRegressionInput(args[1], depth + 1, out knownX)) return false;
             FormulaArrayValue? newX = null;
             if (predicts && args.Count > 2 && !string.IsNullOrWhiteSpace(args[2])
-                && !TryEvaluateArrayValue(args[2], depth + 1, out newX, preserveScalarValue: true)) return false;
+                && !TryEvaluateRegressionInput(args[2], depth + 1, out newX)) return false;
             int optionIndex = predicts ? 3 : 2;
             bool hasConstant = true, statistics = false;
             if (!TryReadRegressionOption(args, optionIndex, true, out hasConstant, out FormulaArgumentValue optionError)) return false;
@@ -65,6 +65,17 @@ namespace OfficeIMO.Excel {
                 return true;
             }
             return TryPredictRegression(fit, x, newX, rowOriented, logarithmic, out array);
+        }
+
+        /// <summary>
+        /// Evaluates known or new values. An array constant makes an ordinary formula calculate every element of the
+        /// ranges beside it, so x^{1,2} fits a polynomial without an array formula.
+        /// </summary>
+        private bool TryEvaluateRegressionInput(string expression, int depth, out FormulaArrayValue input) {
+            if (t_formulaArrayMode != FormulaArrayMode.Ordinary || !YieldsArray(expression))
+                return TryEvaluateArrayValue(expression, depth, out input, preserveScalarValue: true);
+            using var everyElement = new FormulaArrayModeScope(FormulaArrayMode.ArrayArgument);
+            return TryEvaluateArrayValue(expression, depth, out input, preserveScalarValue: true);
         }
 
         private bool TryReadRegressionOption(IReadOnlyList<string> args, int index, bool fallback, out bool value, out FormulaArgumentValue error) {
@@ -169,7 +180,9 @@ namespace OfficeIMO.Excel {
             // Gram-Schmidt with pivoting on the largest remaining column.
             var order = new List<int>(k);
             var q = new List<double[]>(k);
-            var r = new double[k, k];
+            // The rank never exceeds the observations, however many variables a computed input adds.
+            int maximumRank = Math.Min(k, n - (hasConstant ? 1 : 0));
+            var r = new double[maximumRank, maximumRank];
             var remaining = new List<int>();
             for (int variable = 0; variable < k; variable++) remaining.Add(variable);
             while (remaining.Count > 0) {
@@ -179,7 +192,7 @@ namespace OfficeIMO.Excel {
                     double norm = VectorNorm(columns[variable]);
                     if (norm > bestNorm) { bestNorm = norm; best = variable; }
                 }
-                if (best < 0 || bestNorm <= 1e-12 * Math.Max(norms[best], 1e-300) || order.Count >= n - (hasConstant ? 1 : 0)) break;
+                if (best < 0 || bestNorm <= 1e-12 * Math.Max(norms[best], 1e-300) || order.Count >= maximumRank) break;
                 remaining.Remove(best);
                 double[] basis = new double[n];
                 for (int row = 0; row < n; row++) basis[row] = columns[best][row] / bestNorm;

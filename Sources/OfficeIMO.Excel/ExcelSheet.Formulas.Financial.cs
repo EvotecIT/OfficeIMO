@@ -30,7 +30,7 @@ namespace OfficeIMO.Excel {
             }
         }
 
-        private static bool TryEvaluatePmt(IReadOnlyList<double> numbers, out double result) {
+        private bool TryEvaluatePmt(IReadOnlyList<double> numbers, out double result) {
             result = 0;
             if (numbers.Count < 3 || numbers.Count > 5) {
                 return false;
@@ -40,9 +40,10 @@ namespace OfficeIMO.Excel {
             double periods = numbers[1];
             double presentValue = numbers[2];
             double futureValue = numbers.Count >= 4 ? numbers[3] : 0d;
-            if (!TryGetPaymentType(numbers, 4, out int type) || Math.Abs(periods) < double.Epsilon) {
+            if (!TryGetPaymentType(numbers, 4, out int type)) {
                 return false;
             }
+            if (periods == 0d) return FailFormula("#NUM!");
 
             if (Math.Abs(rate) < double.Epsilon) {
                 result = -(presentValue + futureValue) / periods;
@@ -112,7 +113,7 @@ namespace OfficeIMO.Excel {
             return IsFinite(result);
         }
 
-        private static bool TryEvaluateNper(IReadOnlyList<double> numbers, out double result) {
+        private bool TryEvaluateNper(IReadOnlyList<double> numbers, out double result) {
             result = 0;
             if (numbers.Count < 3 || numbers.Count > 5) {
                 return false;
@@ -143,9 +144,8 @@ namespace OfficeIMO.Excel {
             }
 
             double ratio = numerator / denominator;
-            if (ratio <= 0d) {
-                return false;
-            }
+            // Payments that never settle the amount have no number of periods.
+            if (ratio <= 0d) return FailFormula("#NUM!");
 
             double difference = -(futureValue + presentValue) * rate / denominator;
             result = (Math.Abs(difference) < 0.0001 ? FinancialLog1p(difference) : Math.Log(ratio)) / FinancialLog1p(rate);
@@ -154,7 +154,7 @@ namespace OfficeIMO.Excel {
 
         private bool TryEvaluateNpv(IReadOnlyList<string> tokens, out double result) {
             result = 0;
-            if (tokens.Count < 2 || !TryEvaluateFormulaOrNumeric(tokens[0], out double rate) || 1d + rate == 0d) {
+            if (tokens.Count < 2 || tokens.Contains(string.Empty) || !TryEvaluateFormulaOrNumeric(tokens[0], out double rate) || 1d + rate == 0d) {
                 return false;
             }
 
@@ -204,6 +204,13 @@ namespace OfficeIMO.Excel {
             return !double.IsNaN(value) && !double.IsInfinity(value);
         }
 
+        /// <summary>Raises a number as Excel does: zero to the power of zero has no value, and to a negative power it divides by zero.</summary>
+        private static FormulaArgumentValue RaiseFormulaNumber(double number, double power) {
+            if (number == 0d && power <= 0d) return FormulaArgumentValue.Error(power == 0d ? "#NUM!" : "#DIV/0!");
+            double result = Math.Pow(number, power);
+            return IsFinite(result) ? FormulaArgumentValue.FromNumber(result) : FormulaArgumentValue.Error("#NUM!");
+        }
+
         private static bool TryEvaluateMRound(double number, double multiple, out double result) {
             result = 0;
             if (!IsFinite(number) || !IsFinite(multiple)) {
@@ -213,10 +220,6 @@ namespace OfficeIMO.Excel {
             if (Math.Abs(multiple) < double.Epsilon) {
                 result = 0;
                 return true;
-            }
-
-            if (Math.Sign(number) != 0 && Math.Sign(multiple) != 0 && Math.Sign(number) != Math.Sign(multiple)) {
-                return false;
             }
 
             result = Math.Round(number / multiple, 0, MidpointRounding.AwayFromZero) * multiple;
