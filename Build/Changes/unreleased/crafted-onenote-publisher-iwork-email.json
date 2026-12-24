@@ -1,0 +1,12 @@
+{
+  "kind": "fixed",
+  "pr": 4728,
+  "packages": [
+    "OfficeIMO.Core",
+    "OfficeIMO.Email",
+    "OfficeIMO.OneNote",
+    "OfficeIMO.Publisher",
+    "OfficeIMO.IWork"
+  ],
+  "description": "Small damaged or crafted `.one`, `.pub`, `.pages`, `.numbers`, `.key`, `.msg`, `.eml` and TNEF files no longer exhaust memory, overflow the stack or keep a process busy for minutes. Content that a file refers to many times is decoded once or counted against a limit, and compound files whose streams claim the same sectors are rejected. Large iWork tables also load faster."
+}
