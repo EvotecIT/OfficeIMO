@@ -11,6 +11,10 @@ namespace OfficeIMO.Mobi;
 internal static partial class MobiReader {
     internal const long MaxInputBytes = MobiDocument.MaxInputBytes;
     internal const int MaximumBodyDepth = 64;
+    /// <summary>Depth at which a parse stops, above what the finished body may use.</summary>
+    internal const int MaximumParsedDepth = 256;
+
+    private static InvalidDataException NestingLimit() => new("Mobipocket HTML exceeds its nesting or node count limit.");
     private const string Component = "OfficeIMO.Mobi";
 
     /// <summary>Reads and projects a book in one step, for reader adapters.</summary>

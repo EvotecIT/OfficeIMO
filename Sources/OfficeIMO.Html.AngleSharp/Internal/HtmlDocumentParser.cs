@@ -30,12 +30,17 @@ internal static class HtmlDocumentParser {
 
     /// <summary>
     /// Parses an HTML fragment or document into an AngleSharp document with cooperative cancellation.
+    /// A maximum depth stops the parse with the parser's limit failure once the tree is nested deeper.
     /// </summary>
-    public static IHtmlDocument ParseDocument(string html, CancellationToken cancellationToken) {
+    public static IHtmlDocument ParseDocument(string html, CancellationToken cancellationToken, int? maximumDepth = null) {
         ArgumentNullException.ThrowIfNull(html);
         cancellationToken.ThrowIfCancellationRequested();
         var parserOptions = new HtmlParserOptions { IsKeepingSourceReferences = true };
         MathMlSourceCapture? sourceCapture = MathMlSourceCapture.Configure(ref parserOptions, html, cancellationToken);
+        if (maximumDepth is int maximum) {
+            HtmlParseDepthGuard.Configure(ref parserOptions, maximum,
+                depth => Dom.HtmlParseLimit.Exceeded(nameof(Dom.HtmlParseOptions.MaxDepth), depth, maximum));
+        }
         HtmlParser parser = CreateParser(parserOptions);
         string normalized = NormalizeSvgHrefAttributeOrder(html, cancellationToken);
         cancellationToken.ThrowIfCancellationRequested();

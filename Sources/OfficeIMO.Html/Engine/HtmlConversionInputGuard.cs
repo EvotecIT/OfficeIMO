@@ -17,6 +17,19 @@ internal static partial class HtmlConversionInputGuard {
             limits.MaxInputCharacters.Value);
     }
 
+    /// <summary>Parses HTML, stopping at the depth limit instead of building the whole tree first.</summary>
+    internal static IHtmlDocument ParseDocument(string html, HtmlConversionLimits limits, CancellationToken cancellationToken) {
+        try {
+            return HtmlDocumentParser.ParseDocument(html, cancellationToken, limits.MaxHtmlDepth);
+        } catch (HtmlLimitExceededException exception) when (exception.LimitName == nameof(Dom.HtmlParseOptions.MaxDepth)) {
+            throw DepthExceeded(exception.Actual, limits, exception);
+        }
+    }
+
+    internal static OfficeLimitExceededException DepthExceeded(long? actual, HtmlConversionLimits limits, Exception innerException) =>
+        HtmlDomLimit.Exceeded(HtmlConversionDiagnosticCodes.HtmlDepthLimitExceeded, HtmlDomLimitTracker.DepthMessage,
+            nameof(HtmlConversionLimits.MaxHtmlDepth), actual, limits.MaxHtmlDepth, innerException);
+
     internal static int ValidateDocument(IDocument document, HtmlConversionLimits limits, CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         HtmlDomLimitTracker? tracker = HtmlDomLimitTracker.Create(limits.MaxHtmlNodes, limits.MaxHtmlDepth);
@@ -49,7 +62,7 @@ internal static partial class HtmlConversionInputGuard {
                         string? source = element.GetLowerCaseNamedAttribute("srcdoc");
                         if (!string.IsNullOrWhiteSpace(source)) {
                             ValidateSource(source!, limits);
-                            IHtmlDocument nested = HtmlDocumentParser.ParseDocument(source!, cancellationToken);
+                            IHtmlDocument nested = ParseDocument(source!, limits, cancellationToken);
                             pending.Push(nested.ChildNodes, depth, srcDocDepth + 1);
                         }
                     }

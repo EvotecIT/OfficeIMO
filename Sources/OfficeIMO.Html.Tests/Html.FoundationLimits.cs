@@ -204,4 +204,16 @@ public sealed class HtmlFoundationLimitTests {
         public HtmlDocumentFragment ParseFragment(string source, HtmlElement contextElement, HtmlParseOptions options, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
     }
+
+    [Fact]
+    public void DeepNestingIsRefusedBeforeTheWholeDocumentIsParsed() {
+        string nested = string.Concat(Enumerable.Repeat("<div>", 300));
+        var options = Options(nodes: 1000, depth: 256);
+
+        // A finished tree would report its node count, and malformed XML after the nesting its syntax error.
+        Assert.Equal("MaxHtmlDepth", Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.Parse(
+            string.Concat(Enumerable.Repeat("<p>x</p>", 1000)) + nested, options)).LimitName);
+        Assert.Equal("MaxHtmlDepth", Assert.Throws<OfficeLimitExceededException>(() => HtmlConversionDocument.ParseXhtml(
+            "<html xmlns='http://www.w3.org/1999/xhtml'><body>" + nested + "<", options)).LimitName);
+    }
 }
