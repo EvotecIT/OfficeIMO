@@ -96,25 +96,37 @@ public sealed class PdfEditCommandTests : IDisposable {
     }
 
     [Theory]
-    [InlineData("page-numbers", true)]
-    [InlineData("watermark", true)]
-    [InlineData("crop", true)]
-    [InlineData("protect", false)] // Only the owner may change the protection.
-    [InlineData("repair", false)] // Nothing is damaged.
-    public async Task ACopyThatDeniesCopyingStillTakesTheChangesItAllows(string command, bool allowed) {
+    [InlineData("page-numbers", 0, null)]
+    [InlineData("watermark", 0, null)]
+    [InlineData("crop", 0, null)]
+    [InlineData("protect", 4, "needs its owner password")]
+    [InlineData("repair", 5, "no damage that can be repaired")]
+    public async Task ACopyThatDeniesCopyingStillTakesTheChangesItAllows(string command, int exit, string? refusal) {
         string locked = Path("locked.pdf"), output = Path("edited.pdf"), open = Variable("reader-secret"), owner = Variable("owner-secret");
         await Succeeds("protect", Source(2), "--output", locked, "--open-password-env", open, "--permissions-password-env", owner, "--deny", "copying");
         string[] settings = command switch {
-            "watermark" => ["--text", "DRAFT"], "crop" => ["--margin", "10"], "protect" => ["--open-password-env", owner], _ => []
+            "watermark" => ["--text", "DRAFT"], "crop" => ["--margin", "10"], "protect" => ["--open-password-env", owner], "page-numbers" => ["--text", "{n}/{total}"], _ => []
         };
 
         var result = await Run([command, locked, "--output", output, "--password-env", open, .. settings]);
 
-        Assert.True(result.Exit == 0 == allowed, result.Output + result.Error);
-        Assert.Equal(allowed, File.Exists(output));
-        if (!allowed) return;
+        Assert.True(result.Exit == exit, result.Output + result.Error);
+        Assert.Equal(refusal is null, File.Exists(output));
+        if (refusal is not null) {
+            Assert.Contains(refusal, result.Error);
+            return;
+        }
         PdfDocumentSecurityInfo security = PdfDocument.Load(output, new PdfLoadOptions { Password = "reader-secret" }).InspectForViewing().Security;
         Assert.False(security.AllowedStandardPermissions!.Value.HasFlag(PdfStandardPermissions.CopyContents));
+        // The owner may read the content, which shows that the change was made.
+        PdfDocument before = PdfDocument.Load(locked, new PdfLoadOptions { Password = "owner-secret" });
+        PdfDocument after = PdfDocument.Load(output, new PdfLoadOptions { Password = "owner-secret" });
+        if (command == "crop") Assert.Equal(before.GetPageLayouts()[0].VisualWidth - 20D, after.GetPageLayouts()[0].VisualWidth, 3);
+        else {
+            string added = command == "watermark" ? "DRAFT" : "2/2";
+            Assert.DoesNotContain(added, before.ExtractText());
+            Assert.Contains(added, after.ExtractText());
+        }
     }
 
     [Fact]

@@ -14,11 +14,16 @@ internal static class PdfPageText {
     /// <summary>Height of a line for each point of its size.</summary>
     private const double LineHeight = 1.6D;
 
-    /// <summary>Families that join Devanagari letters, which the broad Unicode fonts leave apart.</summary>
-    private const string JoiningFamilies = "Nirmala UI, Kohinoor Devanagari, Noto Sans Devanagari";
+    /// <summary>Families that join Indic letters, which the broad Unicode fonts leave apart.</summary>
+    private const string JoiningFamilies = "Nirmala UI, Kohinoor Devanagari, Noto Sans Devanagari, Noto Sans Bengali, Noto Sans Gujarati, Noto Sans Gurmukhi, "
+        + "Noto Sans Kannada, Noto Sans Malayalam, Noto Sans Oriya, Noto Sans Sinhala, Noto Sans Tamil, Noto Sans Telugu";
 
-    /// <summary>Common scripts that the document font lists have no family for on every system: Thai, Hebrew, Khmer and Burmese.</summary>
-    private const string OtherScripts = "Leelawadee UI, Noto Sans Thai, Noto Sans Hebrew, Khmer MN, Myanmar MN";
+    /// <summary>
+    /// Families for the other scripts in everyday use that the document font lists miss on some system. Linux installs one
+    /// Noto family for each script; Windows and macOS have families of their own.
+    /// </summary>
+    private const string OtherScripts = "Noto Sans, Segoe UI, Leelawadee UI, Myanmar Text, Ebrima, Microsoft Himalaya, Khmer MN, Myanmar MN, Malayalam MN, Kefa, "
+        + "Noto Sans Armenian, Noto Sans Ethiopic, Noto Sans Georgian, Noto Sans Hebrew, Noto Sans Khmer, Noto Sans Lao, Noto Sans Myanmar, Noto Sans Thai, Noto Serif Tibetan";
 
     /// <summary>Returns the size used, which is below the chosen one when the wording is long.</summary>
     internal static double AddPageNumbers(PdfDocument document, PdfPageNumberOptions options, OfficePageSelector? pages, CancellationToken cancellationToken = default) {
