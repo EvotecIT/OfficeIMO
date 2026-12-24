@@ -41,6 +41,7 @@ internal static partial class MimeWriter {
         }
         WriteThreadingHeader(output, document, "References", document.MessageMetadata.InternetReferences);
         WriteThreadingHeader(output, document, "In-Reply-To", document.MessageMetadata.InReplyToId);
+        HashSet<string> conversationHeaders = WriteConversationHeaders(output, document);
         EmailHeader[] projectedMetadataHeaders = MimeMessageMetadataProjection.CreateHeaders(document,
             preserveRawReceiptAddressList: options.RequirePortableMailboxAddresses).ToArray();
         foreach (EmailHeader header in projectedMetadataHeaders) {
@@ -49,7 +50,8 @@ internal static partial class MimeWriter {
         var projectedMetadataNames = new HashSet<string>(
             projectedMetadataHeaders.Select(header => header.Name), StringComparer.OrdinalIgnoreCase);
         foreach (EmailHeader header in document.Headers) {
-            if (projectedMetadataNames.Contains(header.Name) || EmailTransportIntegrity.ShouldOmit(header.Name, options)) continue;
+            if (projectedMetadataNames.Contains(header.Name) || conversationHeaders.Contains(header.Name) ||
+                EmailTransportIntegrity.ShouldOmit(header.Name, options)) continue;
             if (options.RequirePortableMailboxAddresses && MimeMessageMetadataProjection.IsReceiptHeader(header.Name)) {
                 WriteProjectedMetadataHeader(output, header, options);
             } else if (!ManagedHeaders.Contains(header.Name)) {
@@ -204,6 +206,27 @@ internal static partial class MimeWriter {
     }
 
     private static bool IsPortableAddress(EmailAddress address) => EmailSmtpAddress.NormalizeValue(address.Address) != null;
+
+    // Outlook sends its conversation in these headers. A message that has none keeps its retained ones.
+    private static HashSet<string> WriteConversationHeaders(Stream output, EmailDocument document) {
+        var written = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        string? topic = document.MessageMetadata.ConversationTopic;
+        if (!string.IsNullOrWhiteSpace(topic) &&
+            (document.MessageMetadata.ConversationIndex != null || topic != document.MessageMetadata.NormalizedSubject)) {
+            WriteLine(output, "Thread-Topic: " + EncodeHeaderText(topic!));
+            written.Add("Thread-Topic");
+        }
+        if (document.MessageMetadata.ConversationIndex is { Length: > 0 } index) {
+            string encoded = System.Convert.ToBase64String(index);
+            // Long conversations exceed the line limit. Folding whitespace is not part of the base64 value.
+            for (int offset = 0; offset < encoded.Length; offset += 64) {
+                WriteLine(output, string.Concat(offset == 0 ? "Thread-Index: " : " ",
+                    encoded.Substring(offset, Math.Min(64, encoded.Length - offset))));
+            }
+            written.Add("Thread-Index");
+        }
+        return written;
+    }
 
     private static void WriteThreadingHeader(Stream output, EmailDocument document, string name, string? fallbackValue) {
         EmailHeader? retained = document.Headers.FirstOrDefault(header =>

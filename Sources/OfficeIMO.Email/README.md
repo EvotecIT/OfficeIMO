@@ -256,6 +256,11 @@ if (report.CanWrite) {
 }
 ```
 
+Ordinary Outlook messages convert to EML under the default policy. The conversation is written as `Thread-Topic` and
+`Thread-Index`, and store bookkeeping such as entry identifiers, sizes and code pages is left out. Follow-up flags,
+reactions, custom properties, hidden Bcc recipients and other values EML can't hold block the conversion, and the
+diagnostic names them.
+
 Use `OfficeLossPolicy.Report` only when the application has made an explicit decision to accept a documented
 loss. With that policy, opaque MAPI/TNEF metadata that has no portable EML equivalent is reported as a warning and
 the common message remains writable. Every artifact writer returns the same `EmailSaveReport`. `SourceSelection` says whether

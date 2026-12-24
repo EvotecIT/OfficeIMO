@@ -75,12 +75,7 @@ internal sealed partial class PstStoreReader {
                     available -= ((long)(document.Body.Html?.Length ?? 0) + (document.Body.Rtf?.Length ?? 0)) * sizeof(char);
                 }
                 int maximumCharacters = (int)Math.Min(int.MaxValue, Math.Max(0, available) / sizeof(char));
-                string text = maximumCharacters == 0 ? string.Empty
-                    : PstHtmlBodyText.Extract(document.Body.Html, maximumCharacters, _cancellationToken);
-                if (text.Length == 0 && maximumCharacters != 0) {
-                    text = EmailStoreSearchText.RtfToText(document.Body.Rtf, maximumCharacters,
-                        _cancellationToken, preserveParagraphs: true);
-                }
+                string text = PstHtmlBodyText.FromRichBody(document.Body, maximumCharacters, _cancellationToken);
                 if (text.Length != 0) document.Body.Text = text;
             }
             decodedObjectBudget?.AddProjectedBodies(document);
