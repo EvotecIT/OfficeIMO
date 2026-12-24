@@ -217,6 +217,7 @@ public static class PdfBatesNumberer {
 
             var assignmentByPage = assignments.ToDictionary(static assignment => assignment.PageNumber);
             PdfGeneratedOutputGrowth generatedGrowth = default;
+            PdfFileVersion? writtenVersion = null;
             byte[] output = assignments.Count == 0
                 ? source
                 : PdfStamper.StampCanvas(
@@ -227,12 +228,13 @@ public static class PdfBatesNumberer {
                         CancellationToken = cancellationToken,
                         TargetPages = OfficePageSelector.Parse(string.Join(",", selectedPages.Select(static page => page.ToString(CultureInfo.InvariantCulture))))
                     },
-                    input.ReadOptions);
+                    input.ReadOptions,
+                    version => writtenVersion = version);
             PdfLoadOptions outputReadOptions = PdfLoadOptions.ForGeneratedOutput(input.ReadOptions, source, output, generatedGrowth);
             PdfRewritePreservationReport preservation = PdfRewritePreservation.Assess(
                 source,
                 output,
-                new PdfRewritePreservationOptions { WriterFileVersion = PdfFileVersion.Pdf14 },
+                new PdfRewritePreservationOptions { WriterFileVersion = writtenVersion },
                 originalReadOptions: input.ReadOptions,
                 rewrittenReadOptions: outputReadOptions, cancellationToken: cancellationToken);
             preservation.ThrowIfFailed();

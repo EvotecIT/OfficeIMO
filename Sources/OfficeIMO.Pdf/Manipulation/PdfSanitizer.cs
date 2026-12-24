@@ -62,6 +62,7 @@ internal static partial class PdfSanitizer {
         int maximumActionDepth = readLimits.MaxObjectNestingDepth;
         int maximumActionNodes = readLimits.MaxIndirectObjects;
         byte[] sanitized;
+        PdfFileVersion writtenVersion = default;
         PdfStructureTreePruning? pruning = null;
         try {
             sanitized = PdfDocumentObjectGraphRewriter.Rewrite(
@@ -76,6 +77,7 @@ internal static partial class PdfSanitizer {
                         : null;
                 },
                 maximumOutputBytes: policy.MaxOutputBytes,
+                captureFileVersion: version => writtenVersion = version,
                 cancellationToken: cancellationToken);
         } catch (OfficeLimitExceededException exception) when (OfficeIMO.Core.Internal.OfficeOutputLimit.Is(exception)) {
             throw OfficeIMO.Core.Internal.OfficeOutputLimit.Create(
@@ -99,7 +101,7 @@ internal static partial class PdfSanitizer {
 
         PdfDocumentInfo originalInfo = PdfInspector.Inspect(pdf, sourceDocument, cancellationToken);
         var preservationOptions = new PdfRewritePreservationOptions {
-            WriterFileVersion = PdfFileVersion.Pdf14,
+            WriterFileVersion = writtenVersion,
             OriginalReadOptions = readOptions,
             RewrittenReadOptions = rewrittenReadOptions,
             PreserveMetadata = !policy.ShouldRemoveUserMetadata,

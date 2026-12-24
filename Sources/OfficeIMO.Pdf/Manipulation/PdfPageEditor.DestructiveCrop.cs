@@ -37,6 +37,7 @@ internal static partial class PdfPageEditor {
         var renderByPage = renders.ToDictionary(static render => render.PageNumber);
         var selectedSet = new HashSet<int>(selected);
 
+        PdfFileVersion writtenVersion = default;
         byte[] output = PdfDocumentObjectGraphRewriter.Rewrite(translated, translatedReadOptions, null, (objects, security) => {
             int nextObjectNumber = objects.Keys.Max() + 1;
             for (int pageIndex = 0; pageIndex < translatedDocument.Pages.Count; pageIndex++) {
@@ -61,7 +62,7 @@ internal static partial class PdfPageEditor {
                 page.Items.Remove("Annots"); page.Items.Remove("StructParents"); page.Items.Remove("Thumb");
             }
             return security.InfoObjectNumber.HasValue && objects.ContainsKey(security.InfoObjectNumber.Value) ? security.InfoObjectNumber : null;
-        }, cancellationToken: cancellationToken);
+        }, captureFileVersion: version => writtenVersion = version, cancellationToken: cancellationToken);
 
         PdfLoadOptions outputReadOptions = PdfLoadOptions.ForGeneratedOutput(translatedReadOptions, translated, output);
         PdfReadDocument verified = PdfReadDocument.Open(output, outputReadOptions, cancellationToken);
@@ -70,7 +71,7 @@ internal static partial class PdfPageEditor {
             if (!string.IsNullOrWhiteSpace(verified.Pages[pageNumber - 1].ExtractText(cancellationToken))) throw new InvalidOperationException("Destructive crop validation found extractable text on a replaced page.");
             if (verified.Pages[pageNumber - 1].GetAnnotations().Count != 0) throw new InvalidOperationException("Destructive crop validation found a live annotation on a replaced page.");
         }
-        var preservationOptions = new PdfRewritePreservationOptions { WriterFileVersion = PdfFileVersion.Pdf14, PreservePageGeometry = false, PreserveAnnotations = false, PreserveLinkAnnotations = false, PreserveRevisionStructure = false };
+        var preservationOptions = new PdfRewritePreservationOptions { WriterFileVersion = writtenVersion, PreservePageGeometry = false, PreserveAnnotations = false, PreserveLinkAnnotations = false, PreserveRevisionStructure = false };
         PdfRewritePreservationReport preservation = PdfRewritePreservation.AssertPreserved(pdf, output, preservationOptions, readOptions, outputReadOptions, cancellationToken);
         return new PdfDestructiveCropResult(output, pageTreePlan, contentPlan, preservation, renders);
     }

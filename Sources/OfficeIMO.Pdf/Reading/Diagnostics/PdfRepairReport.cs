@@ -33,8 +33,12 @@ public sealed class PdfRepairReport {
         "broken-page-tree-root" or "missing-page-tree-kids" or "invalid-page-tree-kid" or "incorrect-page-tree-count" or
         "unreadable-indirect-object" or "missing-end-object");
 
-    /// <summary>Page-tree entries whose page, or branch of pages, is not in the file.</summary>
-    internal int MissingPageTreeEntries => Diagnostics.Count(static diagnostic => diagnostic.Code == "invalid-page-tree-kid");
+    /// <summary>
+    /// Page-tree entries whose page, or branch of pages, is not in the file. A root without /Kids counts as one when
+    /// fewer pages were found than it declares. A wrong /Count alone does not mean that pages were lost.
+    /// </summary>
+    internal int MissingPageTreeEntries => Diagnostics.Count(static diagnostic =>
+        diagnostic.Code == "invalid-page-tree-kid" || diagnostic.Code == "missing-page-tree-kids" && !diagnostic.WasRecovered);
 
     internal bool HasUnreadableObjects => Diagnostics.Any(static diagnostic => diagnostic.Code == "unreadable-indirect-object");
 

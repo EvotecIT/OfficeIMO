@@ -35,6 +35,49 @@ public class PdfDamagedDocumentTests {
     }
 
     [Theory]
+    [InlineData("attachment")]
+    [InlineData("script")]
+    [InlineData("sanitize")]
+    [InlineData("crop")]
+    [InlineData("annotation")]
+    [InlineData("bates")]
+    [InlineData("optimize")]
+    public void AnOldPdfWithATabOrderCanBeEdited(string edit) {
+        byte[] old = Build(1, "1.3", page: " /Tabs /S");
+
+        PdfRewritePreservationReport? report = edit switch {
+            "attachment" => PdfAttachmentEditor.Add(old, new PdfEmbeddedFile("note.txt", new byte[] { 1 })).PreservationReport,
+            "script" => PdfJavaScriptEditor.AddOrReplace(old, "Startup", "app.alert('x');").PreservationReport,
+            "sanitize" => PdfSanitizer.Sanitize(old).PreservationReport,
+            "crop" => PdfPageEditor.DestructiveCropPages(old, 10, 10, 200, 150, null, null, 1).PreservationReport,
+            "annotation" => PdfAnnotationEditor.AddAnnotation(old, new PdfAnnotationCreateOptions { Contents = "note" }).RewritePreservationReport,
+            "bates" => Assert.Single(PdfBatesNumberer.Apply(new[] { new PdfBatesDocument(old) }).Documents).Preservation,
+            _ => PdfOptimizer.Optimize(old, new PdfOptimizationOptions { KeepOriginalWhenNotSmaller = false }).PreservationReport
+        };
+
+        Assert.True(report!.IsPreserved, string.Join(" ", report.Issues.Select(issue => issue.Feature)));
+    }
+
+    [Theory]
+    [InlineData("<< /Type /Pages /Parent 2 0 R /Count 2 >>", "missing")] // Its /Kids is gone.
+    [InlineData("<< /Type /Pages /Parent 2 0 R /Count 2 /Kids 99 0 R >>", "missing")]
+    [InlineData("<< /Type /Pages /Parent 2 0 R >>", "warning")] // Nothing says whether it had pages.
+    [InlineData("<< /Type /Pages /Parent 2 0 R /Count 0 /Kids [] >>", "sound")]
+    [InlineData(null, "warning")] // Every page is there, only the count is wrong.
+    public void ComparisonsRefuseABranchThatLostItsPagesButNotAWrongCount(string? branch, string expected) {
+        byte[] whole = Build(2), changed = Build(2, branch: branch, count: branch is null ? 5 : 2);
+        PdfDocument left = PdfDocument.Load(whole), right = PdfDocument.Load(changed);
+
+        if (expected == "missing") {
+            Assert.Contains("missing from it", Assert.Throws<OfficeInvalidFileException>(() => left.Proof.CompareVisual(right)).Message, StringComparison.Ordinal);
+            Assert.Throws<OfficeInvalidFileException>(() => PdfTextRedline.Compare(left, right));
+            return;
+        }
+        Assert.Equal(expected == "warning" ? 1 : 0, left.Proof.CompareVisual(right).InputWarnings.Count);
+        Assert.False(PdfTextRedline.Compare(left, right).HasChanges);
+    }
+
+    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void ComparisonsRefuseACutOffPdfThatLostPagesAndNameIt(bool first) {
@@ -68,10 +111,11 @@ public class PdfDamagedDocumentTests {
         Assert.Empty(PdfDocument.Load(whole).Proof.CompareVisual(PdfDocument.Load(whole)).InputWarnings);
     }
 
-    private static byte[] Build(int pages, string version = "1.7", string? catalogVersion = null, string page = "", int? startXref = null) {
+    private static byte[] Build(int pages, string version = "1.7", string? catalogVersion = null, string page = "", int? startXref = null, string? branch = null, int? count = null) {
         var objects = new List<string> {
             "<< /Type /Catalog /Pages 2 0 R" + (catalogVersion is null ? "" : " /Version /" + catalogVersion) + " >>",
-            "<< /Type /Pages /Kids [" + string.Join(" ", Enumerable.Range(0, pages).Select(index => 4 + index * 2 + " 0 R")) + "] /Count " + pages + " >>",
+            "<< /Type /Pages /Kids [" + string.Join(" ", Enumerable.Range(0, pages).Select(index => 4 + index * 2 + " 0 R")) +
+                (branch is null ? "" : " " + (4 + pages * 2) + " 0 R") + "] /Count " + (count ?? pages) + " >>",
             "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>"
         };
         for (int index = 0; index < pages; index++) {
@@ -79,6 +123,7 @@ public class PdfDamagedDocumentTests {
             objects.Add("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 300 200] /Contents " + (5 + index * 2) + " 0 R /Resources << /Font << /F1 3 0 R >> >>" + page + " >>");
             objects.Add("<< /Length " + content.Length + " >>\nstream\n" + content + "\nendstream");
         }
+        if (branch is not null) objects.Add(branch);
         string text = "%PDF-" + version + "\n", table = "xref\n0 " + (objects.Count + 1) + "\n0000000000 65535 f \n";
         for (int index = 0; index < objects.Count; index++) {
             table += text.Length.ToString("D10") + " 00000 n \n";

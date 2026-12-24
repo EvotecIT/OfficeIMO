@@ -25,6 +25,7 @@ internal static class PdfJavaScriptEditor {
             source.Security,
             session.Commands,
             source.ReadOptions.Limits);
+        PdfFileVersion writtenVersion = default;
         byte[] output = PdfDocumentObjectGraphRewriter.Rewrite(
             pdf,
             readOptions,
@@ -34,7 +35,8 @@ internal static class PdfJavaScriptEditor {
                 return security.InfoObjectNumber.HasValue && objects.ContainsKey(security.InfoObjectNumber.Value)
                     ? security.InfoObjectNumber
                     : null;
-            });
+            },
+            captureFileVersion: version => writtenVersion = version);
 
         PdfLoadOptions rewrittenReadOptions = PdfLoadOptions.WithMinimumInputBytes(source.ReadOptions, output.LongLength);
         PdfReadDocument savedDocument = PdfReadDocument.Open(output, rewrittenReadOptions);
@@ -49,7 +51,7 @@ internal static class PdfJavaScriptEditor {
                 savedDocument.ReadOptions.Limits));
         ValidateOtherCatalogActions(source.CatalogActions, savedDocument.CatalogActions);
         var preservationOptions = new PdfRewritePreservationOptions {
-            WriterFileVersion = PdfFileVersion.Pdf14,
+            WriterFileVersion = writtenVersion,
             OriginalReadOptions = source.ReadOptions,
             RewrittenReadOptions = rewrittenReadOptions,
             PreserveCatalogActions = false,

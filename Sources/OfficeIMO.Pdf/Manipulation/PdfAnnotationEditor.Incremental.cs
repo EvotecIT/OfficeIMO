@@ -215,7 +215,7 @@ internal static partial class PdfAnnotationEditor {
         cancellationToken.ThrowIfCancellationRequested();
         rewrittenReadOptions ??= PdfLoadOptions.ForGeneratedOutput(readOptions, source, rewritten, generatedGrowth);
         var preservationOptions = new PdfRewritePreservationOptions {
-            WriterFileVersion = PdfFileVersion.Pdf14,
+            WriterFileVersion = PdfPageExtractor.GetSourceFileVersion(source),
             OriginalReadOptions = readOptions,
             RewrittenReadOptions = rewrittenReadOptions,
             PreserveAnnotations = !annotationsChanged,

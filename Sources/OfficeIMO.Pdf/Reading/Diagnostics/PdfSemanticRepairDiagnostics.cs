@@ -44,7 +44,7 @@ internal static class PdfSemanticRepairDiagnostics {
         }
 
         if (ResolveArray(objects, root.Items.TryGetValue("Kids", out PdfObject? kidsObject) ? kidsObject : null) is not PdfArray kids) {
-            AddDefect(options, diagnostics, "missing-page-tree-kids", "The page-tree root has no readable /Kids array; lenient loading retained pages recovered through parent-chain discovery.", FindObjectNumber(objects, root, cancellationToken), recovered: pages.Count > 0);
+            AddDefect(options, diagnostics, "missing-page-tree-kids", "The page-tree root has no readable /Kids array; lenient loading retained pages recovered through parent-chain discovery.", FindObjectNumber(objects, root, cancellationToken), recovered: pages.Count > 0 && declared <= pages.Count);
             return;
         }
 
@@ -76,7 +76,16 @@ internal static class PdfSemanticRepairDiagnostics {
                 }
             }
 
-            if (ResolveArray(objects, kid.Items.TryGetValue("Kids", out PdfObject? nestedKidsObject) ? nestedKidsObject : null) is PdfArray nestedKids) RepairPageNode(objects, kid, nestedKids, options, diagnostics, visited, depth + 1, cancellationToken);
+            if (ResolveArray(objects, kid.Items.TryGetValue("Kids", out PdfObject? nestedKidsObject) ? nestedKidsObject : null) is PdfArray nestedKids) {
+                RepairPageNode(objects, kid, nestedKids, options, diagnostics, visited, depth + 1, cancellationToken);
+            } else if (kid.Get<PdfName>("Type")?.Name == "Pages") {
+                // An empty branch loses nothing. Without a /Count it stays unknown whether pages are gone.
+                double? promised = (kid.Items.TryGetValue("Count", out PdfObject? count) ? PdfObjectLookup.Resolve(objects, count) as PdfNumber : null)?.Value;
+                if (promised <= 0) continue;
+                if (promised is null) AddDefect(options, diagnostics, "missing-page-tree-kids", "A page-tree branch has no readable /Kids array or /Count; lenient loading removed the branch.", FindObjectNumber(objects, kid, cancellationToken), recovered: true);
+                else AddDefect(options, diagnostics, "invalid-page-tree-kid", "A page-tree branch declares pages but has no readable /Kids array; lenient loading removed the branch.", FindObjectNumber(objects, kid, cancellationToken), recovered: true);
+                kids.Items.RemoveAt(index);
+            }
         }
     }
 
