@@ -14,9 +14,9 @@ internal static partial class PdfWriter {
             var headingFont = GetHeadingFont(currentOpts, headingStyle);
             global::OfficeIMO.OfficeColor? headingColor = hb.Color ?? headingStyle?.Color;
             System.Collections.Generic.IReadOnlyList<PdfTextRun> headingRuns = CreateHeadingTextRuns(hb, headingStyle, headingColor);
-            // Paragraph indents narrow the heading's text frame, so an indented heading lines up with its body.
-            double headingIndentLeft = Math.Max(0D, headingStyle?.LeftIndent ?? 0D);
-            double headingIndentRight = Math.Max(0D, headingStyle?.RightIndent ?? 0D);
+            // Paragraph indents narrow (or, when negative, widen) the heading's text frame, so an indented heading lines up with its body.
+            double headingIndentLeft = headingStyle?.LeftIndent ?? 0D;
+            double headingIndentRight = headingStyle?.RightIndent ?? 0D;
             if (headingIndentLeft + headingIndentRight > width - 36D) {
                 headingIndentLeft = 0D;
                 headingIndentRight = 0D;

@@ -1376,8 +1376,8 @@ namespace OfficeIMO.Word.Pdf {
                 ApplySpacingBeforeAtTop = false
             };
             // A heading's paragraph indent narrows its text frame, so it lines up with indented body text.
-            style.LeftIndent = Math.Max(0D, paragraphStyle.IndentStart.ToPoints() + Math.Min(paragraphStyle.FirstLineIndent.ToPoints(), 0D));
-            style.RightIndent = Math.Max(0D, paragraphStyle.IndentEnd.ToPoints());
+            style.LeftIndent = paragraphStyle.IndentStart.ToPoints() + Math.Min(paragraphStyle.FirstLineIndent.ToPoints(), 0D);
+            style.RightIndent = paragraphStyle.IndentEnd.ToPoints();
             style.DefaultTabStopWidth = paragraphStyle.DefaultTabStopWidth?.ToPoints();
             foreach (PdfCore.PdfTabStop stop in ResolveNativeParagraphTabStops(paragraph, style.LeftIndent, 0D, style.RightIndent))
                 style.AddTabStop(stop);
