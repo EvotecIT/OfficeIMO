@@ -1,3 +1,5 @@
+using OfficeIMO.Core.Internal;
+
 namespace OfficeIMO.Archives;
 
 public sealed partial class ArchiveReader {
@@ -27,7 +29,7 @@ public sealed partial class ArchiveReader {
             length += read;
         }
         // A valid TAR header selects the forward path, as it does in Open, even when the first name looks like codec magic.
-        if (TarArchiveContent.IsHeader(prefix, length)) {
+        if (OfficeTarFormat.IsHeader(prefix, length)) {
             ArchiveLimits limits = CreateLimits(options);
             return EnumerateTar(new ArchiveForwardStream(source, prefix, length, options.MaxInputBytes, limits.Operation), limits, token);
         }

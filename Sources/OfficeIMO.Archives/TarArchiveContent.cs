@@ -66,33 +66,13 @@ internal sealed class TarArchiveEntry {
     }
 }
 
-/// <summary>One pax record kept as stored. The key maps each byte to one character, so any key survives a round trip.</summary>
-internal readonly struct TarPaxRecord {
-    internal TarPaxRecord(string key, byte[] value) { Key = key; Value = value; }
-    internal string Key { get; }
-    internal byte[] Value { get; }
-}
-
 /// <summary>Parses POSIX ustar, pax (x/g), GNU (L/K/S, base-256 numbers) and v7 headers from a seekable TAR stream.</summary>
 internal static class TarArchiveContent {
-    private const int Block = 512;
+    private const int Block = OfficeTarFormat.Block;
     private static readonly UTF8Encoding StrictUtf8 = new(false, true);
 
-    internal static bool IsHeader(byte[] block, int length) {
-        if (length < Block) return false;
-        if (!TryParseOctal(block, 148, 8, out long stored)) return false;
-        if (!ChecksumMatches(block, stored)) return false;
-        bool ustar = block[257] == 'u' && block[258] == 's' && block[259] == 't' && block[260] == 'a' && block[261] == 'r';
-        return ustar || block[0] != 0;
-    }
-
-    internal static bool IsZeroBlock(byte[] block, int offset = 0) {
-        for (int index = 0; index < Block; index++) if (block[offset + index] != 0) return false;
-        return true;
-    }
-
     internal static bool MayBeEmptyArchive(Stream source, byte[] head, int length) =>
-        length >= 1024 && source.Length % Block == 0 && IsZeroBlock(head) && IsZeroBlock(head, Block);
+        length >= 1024 && source.Length % Block == 0 && OfficeTarFormat.IsZeroBlock(head) && OfficeTarFormat.IsZeroBlock(head, Block);
 
     // A zero prefix is ambiguous until all remaining blocks have been checked.
     internal static bool IsEmptyArchive(Stream source, byte[] head, int length, CancellationToken token) {
@@ -175,6 +155,9 @@ internal static class TarArchiveContent {
                 _done = true;
                 // Every check concerns the header block that starts at the current position, or the records it introduces.
                 throw ArchiveCorruption.At(_position, error.Message, error.InnerException);
+            } catch (InvalidDataException error) {
+                _done = true;
+                throw ArchiveCorruption.At(_position, error.Message, error);
             }
         }
 
@@ -199,21 +182,20 @@ internal static class TarArchiveContent {
                 if (length - position < Block) throw ArchiveCorruption.Create("The TAR archive ends inside a header block.");
                 ReadExactly(_source, position, _block, token);
                 byte[] block = _block;
-                if (IsZeroBlock(block)) {
+                if (OfficeTarFormat.IsZeroBlock(block)) {
                     if (pending) throw ArchiveCorruption.Create("An extended TAR header is followed by the end-of-archive marker.");
                     // One zero block followed by EOF or a second zero block ends the archive; anything else is corrupt.
                     if (AtEnd(position + Block)) return null;
                     if (length - position < 2 * Block) throw ArchiveCorruption.Create("The TAR end-of-archive marker is truncated.");
                     var next = new byte[Block];
                     ReadExactly(_source, position + Block, next, token);
-                    if (!IsZeroBlock(next)) throw ArchiveCorruption.Create("A TAR header block is empty.");
+                    if (!OfficeTarFormat.IsZeroBlock(next)) throw ArchiveCorruption.Create("A TAR header block is empty.");
                     return null;
                 }
-                if (!TryParseOctal(block, 148, 8, out long checksum) || !ChecksumMatches(block, checksum))
+                if (!OfficeTarFormat.HasValidChecksum(block))
                     throw ArchiveCorruption.Create("A TAR header checksum does not match.");
                 char type = (char)block[156];
-                bool posix = block[257] == 'u' && block[258] == 's' && block[259] == 't' && block[260] == 'a' && block[261] == 'r' && block[262] == 0;
-                long size = ParseNumber(block, 124, 12, "size");
+                long size = OfficeTarFormat.ParseNumber(block, 124, 12, "size");
                 if (size < 0) throw ArchiveCorruption.Create("A TAR member declares a negative size.");
                 long dataOffset = position + Block;
                 if (size > long.MaxValue - Block) throw ArchiveCorruption.Create("A TAR member size is too large.");
@@ -243,7 +225,7 @@ internal static class TarArchiveContent {
                 }
                 Dictionary<string, string>? effective = _local == null && _global.Count == 0 ? null : Merge(_global, _local);
                 // A deleted size has no replacement boundary, so the header size stays in force.
-                if (effective != null && effective.TryGetValue("size", out string? paxSize) && paxSize.Length != 0) size = ParseDecimal(paxSize, "size");
+                if (effective != null && effective.TryGetValue("size", out string? paxSize) && paxSize.Length != 0) size = OfficeTarFormat.ParseDecimal(paxSize, "size");
                 string? paxPath = null;
                 if (effective != null && effective.TryGetValue("path", out string? deletedOrPath)) {
                     if (deletedOrPath.Length == 0) throw ArchiveCorruption.Create("A pax header deletes the TAR member name.");
@@ -264,10 +246,10 @@ internal static class TarArchiveContent {
                     sparse = TarSparseMap.Read(sparsePax, _source, dataOffset, size, _limits, ref _metadata, token);
                 }
                 long logicalSize = sparse?.Length ?? size;
-                string name = sparse?.Name ?? paxPath ?? _longName ?? HeaderName(block, posix, _limits.TarLegacyCodePage);
+                string name = sparse?.Name ?? paxPath ?? _longName ?? HeaderName(block, _limits.TarLegacyCodePage);
                 string? link = type is not ('1' or '2') ? null
                     : effective != null && effective.TryGetValue("linkpath", out string? paxLink) ? paxLink
-                    : _longLink ?? DecodeName(block, 157, FieldLength(block, 157, 100), "link name", _limits.TarLegacyCodePage);
+                    : _longLink ?? DecodeName(block, 157, OfficeTarFormat.FieldLength(block, 157, 100), "link name", _limits.TarLegacyCodePage);
                 ArchiveEntryKind kind;
                 switch (type) {
                     case '0': case '\0': case '7': case 'S':
@@ -279,9 +261,9 @@ internal static class TarArchiveContent {
                     default: throw new NotSupportedException("Unsupported TAR member type '" + type + "'.");
                 }
                 DateTimeOffset? time = effective != null && effective.TryGetValue("mtime", out string? paxTime)
-                    ? paxTime.Length == 0 ? null : ParseTime(paxTime)
-                    : ToTime(ParseNumber(block, 136, 12, "mtime"));
-                int mode = (int)(ParseNumber(block, 100, 8, "mode") & 0xfff);
+                    ? paxTime.Length == 0 ? null : OfficeTarFormat.ParseTime(paxTime)
+                    : OfficeTarFormat.ToTime(OfficeTarFormat.ParseNumber(block, 136, 12, "mtime"));
+                int mode = (int)(OfficeTarFormat.ParseNumber(block, 100, 8, "mode") & 0xfff);
                 if (_count >= _limits.Entries) throw ArchiveLimits.Exceeded(nameof(ArchiveExtractionOptions.MaxEntryCount), _limits.Entries);
                 _limits.Operation.AdmitEntries(1);
                 if (_checkEntrySize && kind == ArchiveEntryKind.File) _limits.CheckEntry(logicalSize);
@@ -312,7 +294,7 @@ internal static class TarArchiveContent {
 
         private ArchiveOwner? ParseOwner(byte[] block, Dictionary<string, string>? pax) {
             // Only ustar and GNU headers have name fields; older ones may hold anything there.
-            bool named = block[257] == 'u' && block[258] == 's' && block[259] == 't' && block[260] == 'a' && block[261] == 'r';
+            bool named = OfficeTarFormat.HasUstarMagic(block);
             string? user = Name("uname", 265), group = Name("gname", 297);
             ulong? userId = Id("uid", 108), groupId = Id("gid", 116);
             if (user == null && group == null && userId == null && groupId == null) return null;
@@ -322,7 +304,7 @@ internal static class TarArchiveContent {
 
             string? Name(string key, int offset) {
                 if (pax != null && pax.TryGetValue(key, out string? value)) return value.Length == 0 ? null : value;
-                int length = named ? FieldLength(block, offset, 32) : 0;
+                int length = named ? OfficeTarFormat.FieldLength(block, offset, 32) : 0;
                 return length == 0 ? null : DecodeOwner(block, offset, length);
             }
 
@@ -330,11 +312,11 @@ internal static class TarArchiveContent {
                 if (pax != null && pax.TryGetValue(key, out string? value))
                     return ulong.TryParse(value, NumberStyles.None, CultureInfo.InvariantCulture, out ulong id) ? id : null;
                 if ((block[offset] & 0x80) != 0) {
-                    try { return ParseNumber(block, offset, 8, key) is >= 0 and var number ? (ulong)number : null; }
-                    catch (OfficeInvalidFileException) { return null; }
+                    try { return OfficeTarFormat.ParseNumber(block, offset, 8, key) is >= 0 and var number ? (ulong)number : null; }
+                    catch (InvalidDataException) { return null; }
                 }
                 for (int index = offset; index < offset + 8; index++)
-                    if (block[index] is not (0 or (byte)' ')) return TryParseOctal(block, offset, 8, out long octal) ? (ulong)octal : null;
+                    if (block[index] is not (0 or (byte)' ')) return OfficeTarFormat.TryParseOctal(block, offset, 8, out long octal) ? (ulong)octal : null;
                 return null;
             }
         }
@@ -383,26 +365,8 @@ internal static class TarArchiveContent {
         var records = new Dictionary<string, string>(StringComparer.Ordinal);
         while (offset < data.Length) {
             token.ThrowIfCancellationRequested();
-            if (data[offset] == 0) {
-                for (int index = offset; index < data.Length; index++)
-                    if (data[index] != 0) throw ArchiveCorruption.Create("A pax header has data after its records.");
-                break;
-            }
-            int space = Array.IndexOf(data, (byte)' ', offset);
-            if (space <= offset || space - offset > 19) throw ArchiveCorruption.Create("A pax record length is malformed.");
-            long recordLength = 0;
-            for (int index = offset; index < space; index++) {
-                if (data[index] < '0' || data[index] > '9') throw ArchiveCorruption.Create("A pax record length is malformed.");
-                recordLength = recordLength * 10 + (data[index] - '0');
-            }
-            if (recordLength < space - offset + 3 || recordLength > data.Length - offset || data[offset + recordLength - 1] != '\n')
-                throw ArchiveCorruption.Create("A pax record is malformed.");
-            int end = offset + (int)recordLength - 1;
-            int equals = Array.IndexOf(data, (byte)'=', space + 1, end - space - 1);
-            if (equals <= space + 1) throw ArchiveCorruption.Create("A pax record has no key.");
-            string key = StoredKey(data, space + 1, equals - space - 1);
-            int start = equals + 1, count = end - start, record = offset;
-            offset = end + 1;
+            int record = offset;
+            if (!OfficeTarFormat.NextPaxRecord(data, ref offset, out string key, out int start, out int count)) break;
             string value;
             switch (key) {
                 case "path":
@@ -443,26 +407,9 @@ internal static class TarArchiveContent {
         foreach (var pair in records) target[pair.Key] = pair.Value;
     }
 
-    private static string HeaderName(byte[] block, bool posix, int? codePage) {
-        int length = FieldLength(block, 0, 100);
-        if (!posix || block[345] == 0) return DecodeName(block, 0, length, "name", codePage);
-        int prefix = FieldLength(block, 345, 155);
-        var path = new byte[prefix + 1 + length];
-        Buffer.BlockCopy(block, 345, path, 0, prefix);
-        path[prefix] = (byte)'/';
-        Buffer.BlockCopy(block, 0, path, prefix + 1, length);
-        return DecodeName(path, 0, path.Length, "name", codePage);
-    }
-
-    private static int FieldLength(byte[] block, int offset, int length) {
-        int end = Array.IndexOf(block, (byte)0, offset, length);
-        return end < 0 ? length : end - offset;
-    }
-
-    private static string StoredKey(byte[] bytes, int offset, int count) {
-        var characters = new char[count];
-        for (int index = 0; index < count; index++) characters[index] = (char)bytes[offset + index];
-        return new string(characters);
+    private static string HeaderName(byte[] block, int? codePage) {
+        OfficeTarFormat.ReadName(block, out byte[] name, out int length);
+        return DecodeName(name, 0, length, "name", codePage);
     }
 
     /// <summary>Decodes a member name or link target: UTF-8 when the bytes are valid UTF-8, otherwise the caller's code page.
@@ -491,89 +438,6 @@ internal static class TarArchiveContent {
         try { return StrictUtf8.GetString(bytes, offset, count); }
         catch (DecoderFallbackException error) { throw ArchiveCorruption.Create("The TAR " + field + " is not valid UTF-8.", error); }
     }
-
-    private static bool ChecksumMatches(byte[] block, long stored) {
-        // The checksum field itself counts as spaces. Old producers summed signed bytes.
-        long sum = SumBytes(block) + 8 * ' ', high = 0;
-        for (int index = 148; index < 156; index++) sum -= block[index];
-        if (stored == sum) return true;
-        for (int index = 0; index < Block; index++) if (block[index] >= 0x80 && (index < 148 || index >= 156)) high++;
-        return stored == sum - 256 * high;
-    }
-
-    private static long SumBytes(byte[] block) {
-#if NET8_0_OR_GREATER
-        if (Vector128.IsHardwareAccelerated) {
-            // 64 additions of at most 255 to each of the eight counters stay below 65,536.
-            Vector128<ushort> sums = Vector128<ushort>.Zero;
-            for (int offset = 0; offset < Block; offset += Vector128<byte>.Count) {
-                Vector128<byte> bytes = Vector128.Create(block, offset);
-                sums += Vector128.WidenLower(bytes) + Vector128.WidenUpper(bytes);
-            }
-            return Vector128.Sum(Vector128.WidenLower(sums) + Vector128.WidenUpper(sums));
-        }
-#endif
-        long sum = 0;
-        for (int index = 0; index < Block; index++) sum += block[index];
-        return sum;
-    }
-
-    internal static long ParseNumber(byte[] block, int offset, int length, string field) {
-        if ((block[offset] & 0x80) != 0) {
-            // GNU base-256: big-endian two's complement with the marker bit in the first byte.
-            bool negative = (block[offset] & 0x40) != 0;
-            long value = negative ? -1 : 0;
-            for (int index = 0; index < length; index++) {
-                byte part = index == 0 ? (byte)(negative ? block[offset] | 0x80 : block[offset] & 0x7f) : block[offset + index];
-                if (index < length - 8 && part != (negative ? 0xff : 0))
-                    throw ArchiveCorruption.Create("The TAR " + field + " field overflows.");
-                value = value << 8 | part;
-            }
-            if (!negative && value < 0) throw ArchiveCorruption.Create("The TAR " + field + " field overflows.");
-            return value;
-        }
-        if (!TryParseOctal(block, offset, length, out long result)) throw ArchiveCorruption.Create("The TAR " + field + " field is not octal.");
-        return result;
-    }
-
-    private static bool TryParseOctal(byte[] block, int offset, int length, out long value) {
-        value = 0;
-        int index = offset, end = offset + length;
-        while (index < end && (block[index] == ' ' || block[index] == 0)) index++;
-        for (; index < end && block[index] >= '0' && block[index] <= '7'; index++) {
-            if (value > long.MaxValue >> 3) return false;
-            value = value << 3 | (long)(block[index] - '0');
-        }
-        for (; index < end; index++) if (block[index] != ' ' && block[index] != 0) return false;
-        return true;
-    }
-
-    internal static long ParseDecimal(string text, string field) {
-        if (text.Length == 0 || text.Length > 19 || text.Any(character => character < '0' || character > '9')
-            || !long.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out long value))
-            throw ArchiveCorruption.Create("The pax " + field + " value is not a nonnegative decimal number.");
-        return value;
-    }
-
-    private static DateTimeOffset? ParseTime(string text) {
-        int dot = text.IndexOf('.');
-        string whole = dot < 0 ? text : text.Substring(0, dot);
-        bool negative = whole.StartsWith("-", StringComparison.Ordinal);
-        string digits = negative ? whole.Substring(1) : whole;
-        string fraction = dot < 0 ? string.Empty : text.Substring(dot + 1);
-        if (digits.Length == 0 || digits.Length > 18 || digits.Any(character => character < '0' || character > '9')
-            || fraction.Any(character => character < '0' || character > '9'))
-            throw ArchiveCorruption.Create("The pax mtime value is malformed.");
-        long seconds = long.Parse(digits, NumberStyles.None, CultureInfo.InvariantCulture);
-        DateTimeOffset? time = ToTime(negative ? -seconds : seconds);
-        if (time == null || fraction.Length == 0) return time;
-        long ticks = long.Parse((fraction + "0000000").Substring(0, 7), NumberStyles.None, CultureInfo.InvariantCulture);
-        try { return negative ? time.Value.AddTicks(-ticks) : time.Value.AddTicks(ticks); }
-        catch (ArgumentOutOfRangeException) { return null; }
-    }
-
-    private static DateTimeOffset? ToTime(long seconds) =>
-        seconds < -62135596800L || seconds > 253402300799L ? null : DateTimeOffset.FromUnixTimeSeconds(seconds);
 
     internal static void ReadExactly(Stream source, long offset, byte[] buffer, CancellationToken token = default) {
         source.Position = offset;
