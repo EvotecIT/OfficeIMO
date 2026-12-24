@@ -40,6 +40,18 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.True(Below(page, "B8") > 317D);
     }
 
+    // The rows a merged cell spans keep their own height, and the last of them takes what the cell needs beyond them.
+    [Fact]
+    public void SaveAsPdf_MergedCellGrowsTheLastRowItSpans() {
+        string tall = string.Concat(Enumerable.Range(1, 5).Select(line => Exact("M" + line, 20D)));
+        const string start = "<w:vMerge w:val=\"restart\"/>", next = "<w:vMerge/>";
+        using PdfPigDocument pdf = Render(Table(400D, Row(Cell(200D, tall, start) + Cell(200D, Exact("R1", 20D))) +
+            Row(Cell(200D, Exact("", 20D), next) + Cell(200D, Exact("R2", 20D))) +
+            Row(Cell(200D, Exact("", 20D), next) + Cell(200D, Exact("R3", 20D)))) + Exact("END", 20D));
+        Page page = pdf.GetPage(1);
+        Assert.Equal(new[] { 20D, 40D, 100D }, new[] { "R2", "R3", "END" }.Select(text => Math.Round(Below(page, text) - Below(page, "R1"))));
+    }
+
     // A style can move its paragraphs into the margins.
     [Fact]
     public void SaveAsPdf_StyleWithNegativeIndentsReachesIntoTheMargins() {
