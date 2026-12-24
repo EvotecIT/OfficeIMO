@@ -47,10 +47,41 @@ public sealed class OutlookMessageToEmlTests {
         source.MapiPropertyList.RemoveAll(property => property.Name == null && property.PropertyId == id);
         source.AddMapiProperty(new MapiProperty((ushort)id, value is string ? MapiPropertyType.Unicode : MapiPropertyType.Integer32, value));
 
-        OfficeConversionException blocked = Assert.Throws<OfficeConversionException>(() => ToEml(source));
+        AssertBlocked(source, name);
+    }
 
-        Assert.Contains(blocked.Report.Diagnostics, diagnostic =>
-            diagnostic.Code == EmailArtifactDiagnosticCodes.SourceMetadataNotRepresentedInEml && diagnostic.Message.Contains(name));
+    [Fact]
+    public void Values_changed_after_loading_block_the_default_conversion_when_eml_drops_them() {
+        AssertBlocked(Load(document => document.MessageClass = "IPM.Note.Custom"), "PidTagMessageClass");
+        AssertBlocked(Load(document => document.AddRecipient(
+            new EmailRecipient(EmailRecipientKind.Bcc, new EmailAddress("hidden@example.test")))), "PidTagDisplayBcc");
+        AssertBlocked(Load(document => document.AddAttachment(
+            new EmailAttachment { FileName = "a.bin", Content = [1], IsHidden = true })), "PidTagAttachmentHidden");
+    }
+
+    [Fact]
+    public void Bcc_text_without_a_recipient_is_lost_even_when_the_header_is_included() {
+        EmailDocument source = Load(document => document.AddMapiProperty(new MapiProperty(0x0E02, MapiPropertyType.Unicode, "Hidden")));
+        var options = new EmailSaveOptions { Format = EmailFileFormat.Eml, IncludeBccHeader = true };
+
+        Assert.Throws<OfficeConversionException>(() => source.ToBytes(options));
+        source.AddRecipient(new EmailRecipient(EmailRecipientKind.Bcc, new EmailAddress("hidden@example.test")));
+        Assert.Contains("hidden@example.test", Encoding.UTF8.GetString(source.ToBytes(options)));
+    }
+
+    [Theory]
+    [InlineData("Original")]
+    [InlineData("=?utf-8?B?UGxhbnM=?=")]
+    public void The_conversation_topic_survives_a_new_subject(string topic) {
+        EmailDocument source = Load(document => {
+            document.MessageMetadata.ConversationTopic = document.MessageMetadata.NormalizedSubject = topic;
+            document.MessageMetadata.ConversationIndex = null;
+            document.Subject = "Renamed";
+        });
+
+        EmailDocument written = EmailDocument.Load(new MemoryStream(ToEml(source)));
+
+        Assert.Equal(topic, Assert.Single(written.Headers, header => header.Name == "Thread-Topic").Value);
     }
 
     [Fact]
@@ -64,6 +95,18 @@ public sealed class OutlookMessageToEmlTests {
         Assert.All(Encoding.UTF8.GetString(eml).Split('\n'), line => Assert.True(line.Length <= 998));
         string written = Assert.Single(EmailDocument.Load(new MemoryStream(eml)).Headers, header => header.Name == "Thread-Index").Value;
         Assert.Equal(index, Convert.FromBase64String(written));
+    }
+
+    private static EmailDocument Load(Action<EmailDocument> change) {
+        EmailDocument document = EmailDocument.Load(NativePath("rtf.msg"));
+        change(document);
+        return document;
+    }
+
+    private static void AssertBlocked(EmailDocument source, string name) {
+        OfficeConversionException blocked = Assert.Throws<OfficeConversionException>(() => ToEml(source));
+        Assert.Contains(blocked.Report.Diagnostics, diagnostic =>
+            diagnostic.Code == EmailArtifactDiagnosticCodes.SourceMetadataNotRepresentedInEml && diagnostic.Message.Contains(name));
     }
 
     private static byte[] ToEml(EmailDocument document) => document.ToBytes(new EmailSaveOptions { Format = EmailFileFormat.Eml });

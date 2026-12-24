@@ -211,9 +211,8 @@ internal static partial class MimeWriter {
     private static HashSet<string> WriteConversationHeaders(Stream output, EmailDocument document) {
         var written = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         string? topic = document.MessageMetadata.ConversationTopic;
-        if (!string.IsNullOrWhiteSpace(topic) &&
-            (document.MessageMetadata.ConversationIndex != null || topic != document.MessageMetadata.NormalizedSubject)) {
-            WriteLine(output, "Thread-Topic: " + EncodeHeaderText(topic!));
+        if (!string.IsNullOrWhiteSpace(topic)) {
+            WriteLine(output, "Thread-Topic: " + EncodeHeaderText(topic!, MimeTextCodec.ContainsEncodedWord(topic!)));
             written.Add("Thread-Topic");
         }
         if (document.MessageMetadata.ConversationIndex is { Length: > 0 } index) {

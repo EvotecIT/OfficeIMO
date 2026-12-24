@@ -29,7 +29,8 @@ internal static class EmlSourceMetadata {
     private static readonly HashSet<ushort> AttachmentContent = new HashSet<ushort> {
         // Name, data, extension, method, rendering, media type, content ID, location and inline flag.
         0x3001, 0x3701, 0x3703, 0x3704, 0x3705, 0x3707, 0x3709, 0x370B, 0x370E, 0x3712, 0x3713, 0x3714,
-        // Exception times, which matter only with nonzero exception flags, and the hidden flag of inline images.
+        // Exception times, which matter only with nonzero exception flags, and the hidden flag, which is checked
+        // through the typed attachment.
         0x7FFA, 0x7FFB, 0x7FFC, 0x7FFE
     };
 
@@ -59,10 +60,19 @@ internal static class EmlSourceMetadata {
             foreach (MapiProperty property in attachment.MapiProperties) {
                 if (!IsAttachmentPropertyKept(property)) Add(property);
             }
+            // Hiding is implied for inline content. Any other hidden attachment becomes an ordinary visible one.
+            if (attachment.IsHidden && !attachment.IsInline) lost.Add(MapiKnownProperties.PidTag.AttachmentHidden.CanonicalName);
             if (attachment.TnefAttributes.Count > 0) lost.Add("TNEF attachment attributes");
             if (attachment.StructuredStorageStreams.Count > 0) lost.Add("structured attachment storage");
         }
         if (document.TnefAttributes.Count > 0) lost.Add("TNEF message attributes");
+        if (document.MapiProperties.Count > 0) {
+            // The typed values can change after loading, and Bcc recipients exist without the display property.
+            if (!IsMessageClassKept(document, document.MessageClass)) lost.Add(MapiKnownProperties.PidTag.MessageClass.CanonicalName);
+            if (!options.IncludeBccHeader && document.Recipients.Any(recipient => recipient.Kind == EmailRecipientKind.Bcc)) {
+                lost.Add(MapiKnownProperties.PidTag.DisplayBcc.CanonicalName);
+            }
+        }
         EmailMessageMetadata metadata = document.MessageMetadata;
         // Replied, forwarded and custom icons are state. The others follow from the read and draft flags.
         if (metadata.IconIndex is int icon && icon is not (-1 or 0x100 or 0x101 or 0x102 or 0x103)) {
@@ -84,13 +94,20 @@ internal static class EmlSourceMetadata {
         if (property.Name is MapiNamedProperty name) return IsNamedPropertyKept(document, name, property.Value);
         ushort id = property.PropertyId;
         if (id == MapiKnownProperties.PidTag.MessageClass.GetStandardPropertyId()) {
-            // Calendar, contact and task classes are described by the part that replaces them.
-            return document.OutlookItemKind != OutlookItemKind.Message ||
-                string.Equals(property.Value as string, "IPM.Note", StringComparison.OrdinalIgnoreCase);
+            return IsMessageClassKept(document, property.Value as string);
         }
-        if (id == MapiKnownProperties.PidTag.DisplayBcc.GetStandardPropertyId()) return options.IncludeBccHeader;
+        if (id == MapiKnownProperties.PidTag.DisplayBcc.GetStandardPropertyId()) {
+            // The Bcc header is written from the recipients or the retained header, never from this property.
+            return options.IncludeBccHeader && (document.Recipients.Any(recipient => recipient.Kind == EmailRecipientKind.Bcc) ||
+                document.Headers.Any(header => header.Name.Equals("Bcc", StringComparison.OrdinalIgnoreCase)));
+        }
         return MessageContent.Contains(id) || StoredCopy.Contains(id) || LostWhenSet.Contains(id) && IsUnset(property.Value);
     }
+
+    // Calendar, contact and task classes are described by the part that replaces them.
+    private static bool IsMessageClassKept(EmailDocument document, string? messageClass) =>
+        string.IsNullOrEmpty(messageClass) || document.OutlookItemKind != OutlookItemKind.Message ||
+        string.Equals(messageClass, "IPM.Note", StringComparison.OrdinalIgnoreCase);
 
     private static bool IsAttachmentPropertyKept(MapiProperty property) {
         if (IsEmpty(property.Value)) return true;

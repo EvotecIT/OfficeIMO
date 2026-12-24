@@ -1,7 +1,8 @@
 {
   "kind": "fixed",
+  "pr": 4752,
   "packages": [
     "OfficeIMO.Email"
   ],
-  "description": "Ordinary Outlook messages convert to EML under the default loss policy, and the conversation is written as `Thread-Topic` and `Thread-Index` headers. Values EML can't hold, such as follow-up flags, reactions, custom properties and hidden Bcc recipients, still block the conversion, and the diagnostic now names them. HTML-only messages convert to PST under the default settings instead of failing verification."
+  "description": "Ordinary Outlook messages convert to EML under the default loss policy, and the conversation is written as `Thread-Topic` and `Thread-Index` headers. Values EML can't hold, such as follow-up flags, reactions, custom properties, hidden attachments and hidden Bcc recipients, still block the conversion, and the diagnostic now names them. HTML-only messages convert to PST under the default settings instead of failing verification."
 }
