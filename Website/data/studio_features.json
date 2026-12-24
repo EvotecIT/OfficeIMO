@@ -681,8 +681,8 @@
           "detail": "Page text, form fields and comments read aloud",
           "support": { "windows": "partial", "linux": "partial", "mac": "partial", "ipad": "partial", "iphone": "partial" },
           "notes": {
-            "windows": "Controls carry automation names; Narrator and NVDA task runs are on the roadmap.",
-            "linux": "Controls carry automation names; Orca task runs are on the roadmap.",
+            "windows": "Screen readers get control names and the page text, also in files that deny copying but allow accessibility. Narrator and NVDA haven't been tested yet; those runs are on the roadmap.",
+            "linux": "Screen readers get control names and the page text, also in files that deny copying but allow accessibility. Orca hasn't been tested yet; those runs are on the roadmap.",
             "mac": "VoiceOver reads the pages around the one in view: their text in reading order, form fields, which it fills, and comments. Other markup isn't described yet.",
             "ipad": "VoiceOver reads the pages around the one in view: their text in reading order, form fields, which it fills, and comments. Other markup isn't described yet.",
             "iphone": "VoiceOver reads the pages around the one in view: their text in reading order, form fields, which it fills, and comments. Other markup isn't described yet."

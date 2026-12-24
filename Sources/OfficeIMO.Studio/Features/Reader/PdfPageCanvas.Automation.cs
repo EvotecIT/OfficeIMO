@@ -19,7 +19,7 @@ internal sealed class PdfPageCanvasAutomationPeer : ControlAutomationPeer {
         if (scene?.Interactions is null) return Array.Empty<AutomationPeer>();
         IStudioLocalizer localizer = StudioLocalization.Current;
         var children = new List<AutomationPeer>();
-        string pageText = string.Concat(scene.Interactions.TextRegions.Select(static region => region.Text));
+        string? pageText = scene.AccessibleText;
         if (!string.IsNullOrWhiteSpace(pageText)) {
             children.Add(new PdfPageInteractionAutomationPeer(
                 _owner,
