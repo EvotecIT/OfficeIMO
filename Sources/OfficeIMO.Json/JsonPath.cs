@@ -45,10 +45,7 @@ public sealed class JsonPath {
     /// <exception cref="InvalidOperationException">The query needs more than 10,000,000 steps on this document.</exception>
     public IReadOnlyList<JsonPathMatch> Select(JsonData data, CancellationToken cancellationToken = default) {
         if (data is null) throw new ArgumentNullException(nameof(data));
-        List<JsonPathNode> nodes = new JsonPathEvaluation(data, cancellationToken).Run(_query, new JsonPathNode(data, null));
-        var matches = new JsonPathMatch[nodes.Count];
-        for (int i = 0; i < matches.Length; i++) matches[i] = new JsonPathMatch(nodes[i]);
-        return Array.AsReadOnly(matches);
+        return new JsonPathEvaluation(data, cancellationToken).Run(_query).AsReadOnly();
     }
 
     /// <summary>Gets the query as it was written.</summary>
@@ -57,29 +54,34 @@ public sealed class JsonPath {
 
 /// <summary>A value a <see cref="JsonPath"/> query selected.</summary>
 public sealed class JsonPathMatch {
-    private readonly JsonPathNode _node;
+    // The location up to the names and indexes the query ends with. It is put together only when someone reads it.
+    private readonly JsonPointerPath? _start;
+    private readonly JsonPathSelector[] _end;
 
-    internal JsonPathMatch(JsonPathNode node) => _node = node;
-
-    /// <summary>Gets the selected value.</summary>
-    public JsonData Value => _node.Value;
-
-    /// <summary>Gets the normalized path (RFC 9535) that addresses only this value, such as <c>$['store']['book'][0]</c>.</summary>
-    public string Path => JsonPathLocation.Format(_node.Location);
-
-    /// <summary>Gets the JSON Pointer (RFC 6901) of the value, such as <c>/store/book/0</c>.</summary>
-    public string Pointer => JsonPointerPath.Format(_node.Location);
-}
-
-/// <summary>A value and where it is; the location is written out only when someone reads it.</summary>
-internal readonly struct JsonPathNode {
-    public JsonPathNode(JsonData value, JsonPointerPath? location) {
+    internal JsonPathMatch(JsonData value, JsonPointerPath? start, JsonPathSelector[] end) {
         Value = value;
-        Location = location;
+        _start = start;
+        _end = end;
     }
 
+    private JsonPointerPath? Location {
+        get {
+            JsonPointerPath? location = _start;
+            foreach (JsonPathSelector selector in _end) {
+                location = selector.Name is { } name ? JsonPointerPath.Child(location, name) : JsonPointerPath.Child(location, (int)selector.Index);
+            }
+            return location;
+        }
+    }
+
+    /// <summary>Gets the selected value.</summary>
     public JsonData Value { get; }
-    public JsonPointerPath? Location { get; }
+
+    /// <summary>Gets the normalized path (RFC 9535) that addresses only this value, such as <c>$['store']['book'][0]</c>.</summary>
+    public string Path => JsonPathLocation.Format(Location);
+
+    /// <summary>Gets the JSON Pointer (RFC 6901) of the value, such as <c>/store/book/0</c>.</summary>
+    public string Pointer => JsonPointerPath.Format(Location);
 }
 
 /// <summary>Writes normalized paths (RFC 9535 section 2.7).</summary>

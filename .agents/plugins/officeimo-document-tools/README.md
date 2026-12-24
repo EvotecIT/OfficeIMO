@@ -101,6 +101,12 @@ File-writing operations create output in authorized folders. OCR providers are s
 | `officeimo_flatten_pdf` | Write an acknowledged raster copy of the rendered pages |
 | `officeimo_optimize_pdf` | Write a smaller copy |
 | `officeimo_sanitize_pdf` | Write a copy without scripts, actions and other active content |
+| `officeimo_add_pdf_page_numbers` | Write page numbers on a copy |
+| `officeimo_add_pdf_watermark` | Write words across the pages of a copy |
+| `officeimo_crop_pdf` | Crop the pages of a copy; cropped content is hidden, not removed |
+| `officeimo_protect_pdf` | Write an encrypted copy with passwords the host admitted |
+| `officeimo_repair_pdf` | Write a repaired copy of a damaged PDF |
+| `officeimo_plan_pdf_repair` | Report whether a repair is needed and possible, without writing a file |
 | `officeimo_convert_pdf_to_pdfa` | Convert to PDF/A in a separate file, reporting its changes or violations with exact counts |
 | `officeimo_split_pdf` | Split consecutive pages into a separate validated folder |
 | `officeimo_assemble_pdf` | Assemble ordered explicit PDF and raster-image files |

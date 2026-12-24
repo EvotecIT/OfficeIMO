@@ -387,7 +387,7 @@ jobs:
         run: |
           $ErrorActionPreference = 'Stop'
           $PSNativeCommandUseErrorActionPreference = $true
-          dotnet test Sources/OfficeIMO.AI.Tests/OfficeIMO.AI.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --logger 'trx;LogFileName=document-ai.trx' --results-directory TestResults/DocumentAI
+          dotnet test Sources/OfficeIMO.AI.Tests/OfficeIMO.AI.Tests.csproj --configuration ${{ env.BUILD_CONFIGURATION }} --framework net10.0 --logger 'trx;LogFileName=document-ai.trx' --results-directory TestResults/DocumentAI --blame-hang --blame-hang-timeout 2m --blame-hang-dump-type none
       - name: Upload test results
         if: ${{ !cancelled() && (failure() || github.event_name == 'workflow_dispatch') }}
         uses: actions/upload-artifact@v7

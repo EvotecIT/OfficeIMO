@@ -207,6 +207,13 @@ int32_t officeimo_document_fill_form_json(officeimo_document document, const cha
                                           char **error);
 
 /*
+ * Builds a blank Office document from a template and returns its bytes. id is "Invoice", "Quote", "Letter", "Cv", "Minutes"
+ * or "ProjectReport" for a Word document, "Timesheet", "Budget" or "ExpenseClaim" for an Excel workbook, or "SlideDeck" for
+ * a PowerPoint presentation. Release *output with officeimo_free.
+ */
+int32_t officeimo_template_create(const char *id, officeimo_cancellation cancellation, uint8_t **output, size_t *size, char **error);
+
+/*
  * The document formats that convert and what each converts to, as JSON:
  * { "abiVersion", "sources": [ { "extension", "name", "targets": [ { "route", "name", "extension" } ] } ] }, one source per
  * file extension, ".docx" and so on, with the most useful target first.

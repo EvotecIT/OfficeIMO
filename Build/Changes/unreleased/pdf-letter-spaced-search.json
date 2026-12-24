@@ -4,5 +4,5 @@
   "packages": [
     "OfficeIMO.Pdf"
   ],
-  "description": "Text search in PDFs finds words drawn with gaps between their letters, such as `S E C R E T`, when you search for the plain word. Redaction by search text removes them as well; before, it missed them and left them in the file. `ReplaceAll` now replaces them too. When a regular expression or entity search would match only the joined word, the redaction plan warns about that page."
+  "description": "Text search in PDFs finds words drawn with gaps between their letters, such as `S E C R E T`, when you search for the plain word. Redaction by search text removes them as well; before, it missed them and left them in the file. `ReplaceAll` now replaces them too."
 }

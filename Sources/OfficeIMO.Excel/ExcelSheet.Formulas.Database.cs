@@ -111,7 +111,8 @@ namespace OfficeIMO.Excel {
             if (function == "DCOUNT") return FormulaArgumentValue.FromNumber(countingRows ? matchedRows : numbers.Count);
             if (function == "DCOUNTA") return FormulaArgumentValue.FromNumber(countingRows ? matchedRows : populated);
             if (function == "DGET") {
-                if (matchedRows > 1) return FormulaArgumentValue.Error("#NUM!");
+                // A matching record with an empty field gives no value.
+                if (populated > 1) return FormulaArgumentValue.Error("#NUM!");
                 return populated == 0 ? FormulaArgumentValue.Error("#VALUE!") : selected.AsScalarValue();
             }
             if (firstError.IsError) return firstError;

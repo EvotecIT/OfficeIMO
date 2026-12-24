@@ -3122,3 +3122,6 @@ OfficeIMO.Pdf.PdfOptimizationOptions.TargetSizeBytes.set -> void
 static OfficeIMO.Pdf.PdfOptimizationOptionsFluent.ImageQuality(this OfficeIMO.Pdf.PdfOptimizationOptions! pdfOptimizationOptions, OfficeIMO.Pdf.PdfImageQuality value) -> OfficeIMO.Pdf.PdfOptimizationOptions!
 static OfficeIMO.Pdf.PdfOptimizationOptionsFluent.Progress(this OfficeIMO.Pdf.PdfOptimizationOptions! pdfOptimizationOptions, System.IProgress<OfficeIMO.OfficeProgress!>? value) -> OfficeIMO.Pdf.PdfOptimizationOptions!
 static OfficeIMO.Pdf.PdfOptimizationOptionsFluent.TargetSizeBytes(this OfficeIMO.Pdf.PdfOptimizationOptions! pdfOptimizationOptions, long? value) -> OfficeIMO.Pdf.PdfOptimizationOptions!
+OfficeIMO.Pdf.PdfWatermarkOptions.PageShare.get -> double?
+OfficeIMO.Pdf.PdfWatermarkOptions.PageShare.set -> void
+static OfficeIMO.Pdf.PdfWatermarkOptionsFluent.PageShare(this OfficeIMO.Pdf.PdfWatermarkOptions! pdfWatermarkOptions, double? value) -> OfficeIMO.Pdf.PdfWatermarkOptions!

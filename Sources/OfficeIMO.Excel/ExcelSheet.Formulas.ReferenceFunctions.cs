@@ -151,7 +151,7 @@ namespace OfficeIMO.Excel {
             try {
                 IReadOnlyList<string> tokens = SplitFormulaArguments(args, preserveEmpty: true);
                 if (tokens.Count < 1 || tokens.Count > 2 || string.IsNullOrWhiteSpace(tokens[0])) return false;
-                if (!TryResolveFormulaValueArgument(tokens[0], out FormulaArgumentValue reference)) return false;
+                if (!TryResolveSingleValueArgument(tokens[0], out FormulaArgumentValue reference)) return false;
                 bool a1 = true;
                 if (tokens.Count == 2 && !string.IsNullOrWhiteSpace(tokens[1])) {
                     if (!TryResolveFormulaValueArgument(tokens[1], out FormulaArgumentValue style)) return false;

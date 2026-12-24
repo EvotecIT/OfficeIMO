@@ -43,6 +43,34 @@ public sealed class PdfWatermarkWorkflowTests {
     }
 
     [Theory]
+    [InlineData(false, 0D)]
+    [InlineData(false, -45D)]
+    [InlineData(true, -45D)]
+    [InlineData(true, 90D)]
+    public void PageShareSizesTheWatermarkToTheSmallestTargetPage(bool image, double rotation) {
+        byte[] source = PdfDocument.Create(document => {
+            foreach ((double width, double height) in new[] { (600D, 800D), (200D, 300D), (90D, 40D) }) document.Page(page => page
+                .Size(global::OfficeIMO.OfficeLength.Points(width), global::OfficeIMO.OfficeLength.Points(height))
+                .Margin(global::OfficeIMO.OfficeLength.Points(5)).Content(content => content.Paragraph("A")));
+        }).ToBytes();
+        var settings = new PdfWatermarkOptions {
+            Text = "DRAFT", PageShare = 0.9D, Rotation = rotation, TargetPages = global::OfficeIMO.OfficePageSelector.Parse("1-2"),
+            ImageBytes = image ? PdfPngTestImages.CreateRgbPng(240, 20, 20) : null
+        };
+
+        byte[] stamped = PdfDocument.Load(source).Edited(copy => copy.Stamp.Watermark(settings)).ToBytes();
+
+        var regions = PdfPageInteractionMap.Create(stamped, 2).Regions.Where(item => item.WatermarkId == settings.Id).ToArray();
+        double left = regions.Min(item => item.Quad.Left), right = regions.Max(item => item.Quad.Right);
+        double top = regions.Min(item => item.Quad.Top), bottom = regions.Max(item => item.Quad.Bottom);
+        Assert.True(left >= 0D && right <= 200D && top >= 0D && bottom <= 300D, $"{left}-{right} x {top}-{bottom}");
+        Assert.True(right - left > 90D, $"The watermark is only {right - left} points wide.");
+        // The PDF keeps the size, so revising the watermark doesn't resize it.
+        Assert.Null(Assert.Single(PdfDocument.Load(stamped).Stamp.ReadWatermarks()).PageShare);
+        Assert.Throws<ArgumentOutOfRangeException>(() => PdfDocument.Load(source).Stamp.Watermark(new PdfWatermarkOptions { PageShare = 1.1D }));
+    }
+
+    [Theory]
     [InlineData("tif")]
     [InlineData("jpg")]
     public void FromImageUsesTheDisplayedOrientation(string format) {

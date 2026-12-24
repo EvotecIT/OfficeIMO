@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4743,
+  "packages": [
+    "OfficeIMO.PowerPoint"
+  ],
+  "description": "Decks made with `Compose` store title and section backgrounds, softer text and card fills as theme colours, so these change with the theme in PowerPoint."
+}

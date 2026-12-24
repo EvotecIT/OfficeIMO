@@ -100,8 +100,19 @@ namespace OfficeIMO.Excel {
                 else if (!char.IsLetterOrDigit(character) && character is not ('$' or '_' or '.' or '\\')) return false;
                 previous = character;
             }
-            return depth == 0 && (intersection || union || range && (calls || qualifiedEnd));
+            return depth == 0 && (intersection || union || range && (calls || qualifiedEnd || HasNamedEndpoint(token)));
         }
+
+        /// <summary>Whether a name is one end of a range, as in Start:B9. Letters on both sides are columns.</summary>
+        private static bool HasNamedEndpoint(string token) {
+            string[] ends = token.Split(':');
+            // First:Last!A1 names sheets.
+            if (ends.Length != 2 || ends[1].IndexOf('!') >= 0 && ends[0].IndexOf('!') < 0) return false;
+            return ends.Any(IsNamedEndpoint) && !ends.All(end => end.Length <= 4 && end.TrimStart('$').All(char.IsLetter));
+        }
+
+        private static bool IsNamedEndpoint(string end) =>
+            IsFormulaDefinedNameToken(end.Trim()) && !ExcelA1.TryParseCellReferenceFast(end.Trim(), out _, out _);
 
         private bool TryResolveFormulaAreas(string expression, ExcelSheet scope, int depth, List<FormulaArea> areas,
             ref int budget, out FormulaArgumentValue error) {
@@ -172,9 +183,19 @@ namespace OfficeIMO.Excel {
                 if (!error.IsError && source.Count != 1) error = FormulaArgumentValue.Error("#VALUE!");
                 return error.IsError;
             }
-            if (call && function!.UpperName is "IF" or "CHOOSE")
+            if (call && GetArrayFunctionName(function!.Name) == "XLOOKUP") {
+                IReadOnlyList<string> arguments = SplitFormulaArguments(function.Arguments, preserveEmpty: true);
+                if (arguments.Count < 3
+                    || !scope.TryResolveFormulaRangeReference(arguments[2], out ExcelSheet owner, out int r1, out int c1, out int r2, out int c2)
+                    || !scope.TryCreateReferenceSource(owner, r1, c1, r2, c2, out FormulaLookupSource results)
+                    || !scope.TrySelectXLookupSource(arguments, out FormulaLookupSource found, returnSource: results)
+                    || !found.IsReference) return false;
+                areas.Add(found.Area);
+                return true;
+            }
+            if (call && GetArrayFunctionName(function!.Name) is "IF" or "CHOOSE" or "IFS" or "SWITCH")
                 return scope.TrySelectBranch(function!, out string branch) && TryResolveFormulaAreas(branch, scope, depth + 1, areas, ref budget, out error);
-            if (call && GetArrayFunctionName(function!.Name) is "INDIRECT" or "INDEX" or "IFS" or "SWITCH" or "XLOOKUP") return false;
+            if (call && GetArrayFunctionName(function!.Name) is "INDIRECT" or "INDEX") return false;
             if (TryParseFormulaErrorLiteral(token, out string code)) error = FormulaArgumentValue.Error(code);
             else if (ExcelReference.TryParse(token, out _)) error = FormulaArgumentValue.Error("#REF!");
             else if (scope.TryResolveFormulaArgument(token, out FormulaArgumentValue value) && !value.IsUnresolvedFormula)

@@ -45,6 +45,8 @@ public sealed class McpOutputSchemaTests {
             string locked = File("locked.pdf");
             const string PasswordVariable = "OFFICEIMO_SCHEMA_TEST_PDF_PASSWORD";
             Environment.SetEnvironmentVariable(PasswordVariable, "synthetic-owner");
+            string damaged = File("damaged.pdf");
+            await System.IO.File.WriteAllBytesAsync(damaged, PdfEditCommandTests.DamagedPdf());
             await System.IO.File.WriteAllBytesAsync(locked, PdfDocument.Load(System.IO.File.ReadAllBytes(pdf)).Security
                 .Encrypt(new("synthetic-reader") { OwnerPassword = "synthetic-owner" }).Pdf);
             var service = new OfficeImoAgentService(new AgentPathPolicy([root, AppContext.BaseDirectory]),
@@ -76,6 +78,12 @@ public sealed class McpOutputSchemaTests {
                 ("officeimo_decrypt_pdf", await tools.DecryptPdfAsync(locked, File("decrypted.pdf"), PasswordVariable)),
                 ("officeimo_optimize_pdf", await tools.OptimizePdfAsync(pdf, File("optimized.pdf"))),
                 ("officeimo_sanitize_pdf", await tools.SanitizePdfAsync(pdf, File("sanitized.pdf"))),
+                ("officeimo_add_pdf_page_numbers", await tools.AddPdfPageNumbersAsync(pdf, File("numbered.pdf"))),
+                ("officeimo_add_pdf_watermark", await tools.AddPdfWatermarkAsync(pdf, File("marked.pdf"), "DRAFT")),
+                ("officeimo_crop_pdf", await tools.CropPdfAsync(pdf, File("cropped.pdf"), margin: 5)),
+                ("officeimo_protect_pdf", await tools.ProtectPdfAsync(pdf, File("protected.pdf"), PasswordVariable)),
+                ("officeimo_repair_pdf", await tools.RepairPdfAsync(damaged, File("repaired.pdf"))),
+                ("officeimo_plan_pdf_repair", await tools.PlanPdfRepairAsync(damaged)),
                 ("officeimo_flatten_pdf", await tools.FlattenPdfAsync(pdf, File("flattened.pdf"), acknowledgeRasterOutput: true, pages: "1", dpi: 72)),
                 ("officeimo_export_images", await tools.ExportImagesAsync(pdf, File("images"), pages: "1", scale: 0.5)),
                 ("officeimo_assemble_pdf", await tools.AssemblePdfAsync([pdf, scan], File("assembled.pdf"))),

@@ -77,6 +77,12 @@ officeimo pdf optimize report.pdf --output optimized.pdf
 officeimo pdf optimize scan.pdf --output upload.pdf --target-size 1MB
 officeimo pdf optimize scan.pdf --estimate --image-quality medium
 officeimo pdf sanitize report.pdf --output sanitized.pdf
+officeimo pdf page-numbers report.pdf --output numbered.pdf --text "Page {n} of {total}" --pages 'all,!1'
+officeimo pdf watermark report.pdf --output draft.pdf --text DRAFT --color red
+officeimo pdf crop report.pdf --output cropped.pdf --margin 36
+officeimo pdf protect report.pdf --output protected.pdf --open-password-env PDF_OPEN_PASSWORD --permissions-password-env PDF_OWNER_PASSWORD --deny printing,copying
+officeimo pdf repair damaged.pdf --plan
+officeimo pdf repair damaged.pdf --output repaired.pdf
 officeimo pdf convert-to-pdfa report.pdf --output report-archive.pdf --profile 3b --attachments refuse
 officeimo pdf providers --ocr-provider-assembly ./providers/OfficeIMO.Ocr.Tesseract.dll
 officeimo pdf ocr scan.pdf --output searchable.pdf --ocr-provider tesseract-cli --ocr-provider-assembly ./providers/OfficeIMO.Ocr.Tesseract.dll --ocr-language eng
@@ -105,6 +111,21 @@ error lists every change, or every violation when the source cannot be converted
 one per line with its location and object number. The JSON result's `pdfA` report
 keeps exact change and violation counts; its entries are trimmed to the output
 budget, and `truncated` is `true` when any were left out. A refused conversion writes nothing and exits with `4`.
+
+Page numbers and watermarks stay on one line and inside the page: long text gets
+smaller, down to 6 points, or is refused. Numbering counts from the first page of
+the document, also when `--pages` leaves some out. Text the standard fonts can't
+write uses an installed font, which is embedded. Crop margins are points from the
+page edges as displayed; the cropped content stays in the file, so use `redact` to
+remove something for good.
+
+`protect` writes an AES-256 encrypted copy. `--deny` takes `printing`, `copying`
+and `changes` and needs a permissions password of its own; without
+`--open-password-env`, anybody can open the copy. Screen readers keep access to the text, also when
+copying is denied. Page numbers, watermarks,
+cropping, protection and repair refuse a signed PDF, because the change would break its signature.
+`repair` refuses a PDF that isn't damaged; `repair --plan` reports whether a repair
+is needed and possible without writing a file.
 
 Flattening copies rendered appearances. Native text, forms, links, signatures,
 and attachments are omitted, so `--acknowledge-raster-output` is required.
@@ -779,6 +800,12 @@ The server exposes:
 - `officeimo_flatten_pdf` — a raster copy of the rendered pages
 - `officeimo_optimize_pdf` — a smaller copy, with an optional image quality, target size or estimate
 - `officeimo_sanitize_pdf` — a copy without scripts, actions and other active content
+- `officeimo_add_pdf_page_numbers` — a copy with page numbers
+- `officeimo_add_pdf_watermark` — a copy with words across its pages
+- `officeimo_crop_pdf` — a copy with cropped pages; cropped content is hidden, not removed
+- `officeimo_protect_pdf` — an encrypted copy with passwords from environment variables the host admitted
+- `officeimo_repair_pdf` — a repaired copy of a damaged PDF
+- `officeimo_plan_pdf_repair` — whether a repair is needed and possible, without writing a file
 - `officeimo_convert_pdf_to_pdfa` — PDF/A copy with its changes, or the violations when the source cannot be converted; exact counts with entries bounded by the output budget
 - `officeimo_split_pdf` — validated consecutive parts in an explicit destination folder
 - `officeimo_assemble_pdf` — ordered explicit PDF and raster-image files

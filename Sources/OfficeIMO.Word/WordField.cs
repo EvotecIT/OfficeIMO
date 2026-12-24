@@ -301,9 +301,13 @@ namespace OfficeIMO.Word {
             return false;
         }
 
-        private void SetFlag(string attribute, bool value) {
+        /// <summary>The element that carries the field's <c>w:dirty</c> attribute: the simple field, or the first field character.</summary>
+        internal OfficeXmlNode UpdateMarker => _simpleField.Exists ? _simpleField : _runs[0].Child(W, "fldChar");
+
+        private void SetFlag(string attribute, bool value) => SetFlag(attribute, value ? "true" : "false");
+
+        private void SetFlag(string attribute, string token) {
             ResolveNodes()?.MarkChanged();
-            string token = value ? "true" : "false";
             if (_simpleField.Exists) {
                 _simpleField.SetAttribute(W, attribute, token);
                 return;
@@ -430,7 +434,7 @@ namespace OfficeIMO.Word {
             WordPackageModel? model = ResolveNodes();
             OfficeXmlNode simple = _simpleField;
             if (!simple.Exists) return _runs;
-            List<OfficeXmlNode> runs = ExpandSimpleField(simple, otherContent);
+            List<OfficeXmlNode> runs = ExpandSimpleField(_document, simple, otherContent);
             _simpleField = default;
             _runs.Clear();
             _runs.AddRange(runs);
@@ -438,7 +442,7 @@ namespace OfficeIMO.Word {
             return _runs;
         }
 
-        private static List<OfficeXmlNode> ExpandSimpleField(OfficeXmlNode simple, List<OfficeXmlNode>? otherContent) {
+        private static List<OfficeXmlNode> ExpandSimpleField(WordDocument document, OfficeXmlNode simple, List<OfficeXmlNode>? otherContent) {
             List<OfficeXmlNode> results = simple.Children().ToList();
             OfficeXmlNode properties = WordRevisionRecorder.LiveRuns(simple).Select(run => run.Child(W, "rPr")).FirstOrDefault(child => child.Exists);
             var runs = new List<OfficeXmlNode>();
@@ -447,6 +451,7 @@ namespace OfficeIMO.Word {
             foreach (string flag in new[] { "fldLock", "dirty" }) {
                 if (simple.Attribute(W, flag) is { } value) beginMarker.SetAttribute(W, flag, value);
             }
+            document.MovePropertyField(simple, beginMarker);
             runs.Add(begin);
             OfficeXmlNode instruction = NewRun();
             OfficeXmlNode instructionText = instruction.Append(instruction.CreateElement(W, "instrText"));
@@ -473,12 +478,12 @@ namespace OfficeIMO.Word {
 
             foreach (OfficeXmlNode result in results) {
                 if (result.Is(W, "fldSimple")) {
-                    runs.AddRange(ExpandSimpleField(result, otherContent));
+                    runs.AddRange(ExpandSimpleField(document, result, otherContent));
                 } else if (result.Is(W, "r")) {
                     runs.Add(result);
                 } else if (result.NamespaceId == W) {
                     foreach (OfficeXmlNode nested in result.Descendants(W, "fldSimple").ToList()) {
-                        if (nested.Parent.Exists) ExpandSimpleField(nested, otherContent);
+                        if (nested.Parent.Exists) ExpandSimpleField(document, nested, otherContent);
                     }
                     runs.AddRange(WordRevisionRecorder.LiveRuns(result));
                     if (otherContent != null) CollectOtherContent(result, otherContent);

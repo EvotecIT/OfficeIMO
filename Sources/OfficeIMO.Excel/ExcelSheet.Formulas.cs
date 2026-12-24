@@ -603,8 +603,8 @@ namespace OfficeIMO.Excel {
                         result = matrix.First;
                         return true;
                     }
-                    // TRANSPOSE gives a value only in a cell authored as an array.
-                    if (function != "TRANSPOSE" && ExcelFormulaCapabilities.IsArrayFunction(function)) {
+                    // TRANSPOSE turns a range only in a cell authored as an array.
+                    if ((function != "TRANSPOSE" || t_formulaArrayMode == FormulaArrayMode.Ordinary && !ReadsRange(args)) && ExcelFormulaCapabilities.IsArrayFunction(function)) {
                         // A cell that does not spill shows the first element.
                         if (!TryEvaluateArrayValue(formula, 0, out FormulaArrayValue array)) return false;
                         result = array.First;
@@ -912,6 +912,8 @@ namespace OfficeIMO.Excel {
                     foreach (FormulaArgumentValue value in values) {
                         if (value.IsUnresolvedFormula) return false;
                     }
+                    // COUNT leaves out a reference that is an error like any other.
+                    if (_formulaReferenceError.IsError && function == "COUNT") _formulaReferenceError = default;
                     if (_formulaReferenceError.IsError) { error = _formulaReferenceError; return false; }
                     // A range where one value belongs gives the cell beside the formula, not the error of another cell.
                     if (t_formulaArrayMode == FormulaArrayMode.Ordinary && IsElementwiseArgument(function, 0)

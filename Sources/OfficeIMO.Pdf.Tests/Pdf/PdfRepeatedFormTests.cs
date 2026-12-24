@@ -130,6 +130,85 @@ public sealed class PdfRepeatedFormTests {
         Assert.False(ReportsHiddenPrintContent(PdfDocument.Load(PrintLayerPdf(draws, names, forms), options)));
     }
 
+    [Fact]
+    public void ManyTinyFormsDrawnFromInsideOtherFormsReachTheContentLimit() {
+        // Six forms of about 60 bytes that each draw the next one ten times make a million draws, far below the limit in bytes.
+        static PdfDocument Tree(int levels) {
+            string draws = string.Join(" ", Enumerable.Repeat("/Next Do", 10));
+            string[] forms = Enumerable.Range(0, levels).Select(level => level == levels - 1
+                ? Form("0 0 5 5 re f")
+                : Form(draws, "/Resources << /XObject << /Next " + (level + 6) + " 0 R >> >>")).ToArray();
+            return PdfDocument.Load(Build(draws, "/XObject << /Next 5 0 R >>", forms));
+        }
+
+        Assert.Equal(1000, Tree(3).Render.Drawing(1).Elements.Count);
+        OfficeLimitExceededException exceeded = Assert.Throws<OfficeLimitExceededException>(() => Tree(6).Render.Drawing(1));
+        Assert.Equal(nameof(PdfReadLimits.MaxPageContentBytes), exceeded.LimitName);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void DrawsFromRepeatedMasksAndAnnotationsReachTheContentLimit(bool useMask) {
+        // One stream with 500 draws, used again and again. The bytes add up to far less than the limit.
+        static PdfDocument Page(bool useMask, int uses) {
+            const string empty = "/Resources << /XObject << /Empty 6 0 R >> >>";
+            string draws = string.Concat(Enumerable.Repeat("/Empty Do ", 500));
+            // Each use of the mask has its own position, so it is drawn again.
+            string content = useMask
+                ? string.Concat(Enumerable.Range(0, uses).Select(static index => "q 1 0 0 1 " + index + " 0 cm /Mask gs 0 0 5 5 re f Q "))
+                : "0 0 5 5 re f";
+            string resources = useMask ? "/ExtGState << /Mask << /SMask << /S /Luminosity /G 5 0 R >> >> >>" : string.Empty;
+            string annotations = useMask ? string.Empty : "/Annots [" + string.Concat(Enumerable.Repeat("7 0 R ", uses)) + "]";
+            byte[] pdf = Build(content, resources, new[] {
+                Form(draws, useMask ? "/Group << /S /Transparency /CS /DeviceGray >> " + empty : empty),
+                Form("n"),
+                "<< /Type /Annot /Subtype /Stamp /F 4 /Rect [0 0 200 200] /AP << /N 5 0 R >> >>"
+            }, annotations);
+            return PdfDocument.Load(pdf, new PdfLoadOptions { Limits = new PdfReadLimits { MaxPageContentBytes = 8 * 1024 * 1024 } });
+        }
+
+        Assert.NotEmpty(Page(useMask, 4).Render.Drawing(1).Elements);
+        OfficeLimitExceededException exceeded = Assert.Throws<OfficeLimitExceededException>(() => Page(useMask, 40).Render.Drawing(1));
+        Assert.Equal(nameof(PdfReadLimits.MaxPageContentBytes), exceeded.LimitName);
+    }
+
+    [Fact]
+    public void SavedStatesOfAPatternDoNotCountAgainstThePageSizeCheck() {
+        static string Saves(int count) => string.Concat(Enumerable.Repeat("q ", count));
+        static string Restores(int count) => string.Concat(Enumerable.Repeat("Q ", count));
+        string cell = Saves(600) + string.Concat(Enumerable.Repeat("/Empty Do ", 4200)) + Restores(600) + "0 0 5 5 re f";
+        PdfDocument document = PdfDocument.Load(Build(
+            Saves(450) + Restores(450) + "/Pattern cs /Cell scn 0 0 100 100 re f",
+            "/Pattern << /Cell 5 0 R >>",
+            new[] {
+                "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 " +
+                "/Resources << /XObject << /Empty 6 0 R >> >> /Length " + cell.Length + " >>\nstream\n" + cell + "\nendstream",
+                Form("n")
+            }));
+
+        Assert.NotEmpty(document.Render.Drawing(1).Elements);
+    }
+
+    [Theory]
+    [InlineData(5, PdfReadBlockerKind.UnsupportedContentStreamFilter)]
+    [InlineData(1001, PdfReadBlockerKind.ContentStreamDecodeFailure)]
+    public void PreflightNeverPassesAPageWhoseFormsCouldNotAllBeInspected(int repeats, PdfReadBlockerKind expected) {
+        // /A takes /X from whoever draws it: the page's /X draws /A again, and there /X is the form with the unknown filter.
+        string names = string.Concat(Enumerable.Range(0, repeats).Select(static index => "/A" + index + " 5 0 R "));
+        string draws = string.Concat(Enumerable.Range(0, repeats).Select(static index => "/A" + index + " Do "));
+        byte[] pdf = Build(draws + "/X Do", "/XObject << " + names + "/X 6 0 R >>", new[] {
+            Form("/X Do"),
+            Form("/A Do", "/Resources << /XObject << /A 5 0 R /X 7 0 R >> >>"),
+            Form("n", "/Filter /UnknownDecode")
+        });
+
+        PdfDocumentPreflight preflight = PdfInspector.Preflight(pdf);
+
+        Assert.False(preflight.CanRead);
+        Assert.Contains(preflight.ReadBlockers, blocker => blocker.Kind == expected);
+    }
+
     private static byte[] PrintLayerPdf(string content, string resources, string[] objects) {
         string layer = "[" + (objects.Length + 4) + " 0 R]";
         return PdfProductionPreflightTests.RawPrintLayerPdf(content, resources,
@@ -153,11 +232,11 @@ public sealed class PdfRepeatedFormTests {
     private static string Form(string content, string entries = "") =>
         "<< /Type /XObject /Subtype /Form /BBox [0 0 200 200] " + entries + " /Length " + content.Length + " >>\nstream\n" + content + "\nendstream";
 
-    private static byte[] Build(string content, string resources, IEnumerable<string> objects) {
+    private static byte[] Build(string content, string resources, IEnumerable<string> objects, string pageEntries = "") {
         var bodies = new List<string> {
             "<< /Type /Catalog /Pages 2 0 R >>",
             "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
-            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << " + resources + " >> >>",
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 200] /Contents 4 0 R /Resources << " + resources + " >> " + pageEntries + " >>",
             "<< /Length " + content.Length + " >>\nstream\n" + content + "\nendstream"
         };
         bodies.AddRange(objects);

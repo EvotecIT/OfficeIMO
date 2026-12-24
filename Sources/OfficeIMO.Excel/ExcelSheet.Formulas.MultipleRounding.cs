@@ -7,6 +7,9 @@ namespace OfficeIMO.Excel {
         private static double RoundAtMultiple(double value, double significance, bool ceiling) {
             bool awayFromZero = (ceiling == (significance > 0)) == (value > 0);
             double factor = Math.Abs(significance);
+            // A value that is a multiple in double precision stays, as 2 does for 2/15, whose fifteen digits fall short.
+            double multiples = value / factor;
+            if (multiples != 0 && multiples == Math.Floor(multiples) && multiples * factor == value) return value;
             if (Math.Abs(value) < (double)decimal.MaxValue && factor < (double)decimal.MaxValue) {
                 try {
                     decimal number = OfficeDecimalConversion.FromDouble(value), multiple = OfficeDecimalConversion.FromDouble(factor);

@@ -481,6 +481,12 @@
           }
         },
         {
+          "id": "document-templates",
+          "title": "Document templates",
+          "detail": "Save a blank invoice, quote, letter, CV, meeting minutes, project report, timesheet, budget, expense claim or slide deck, then fill it in with Word, Excel or PowerPoint. The template text is in English",
+          "support": { "windows": "available", "linux": "available", "mac": "available", "ipad": "available", "iphone": "available" }
+        },
+        {
           "id": "project-schedules",
           "title": "Project schedules",
           "detail": "Open MPP, MPT, MPX or Project XML, filter tasks and review stored dates and diagnostics",

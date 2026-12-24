@@ -17,7 +17,7 @@ namespace OfficeIMO.Excel {
                 case "LEFT": case "RIGHT": case "MID": case "LEN": case "TRIM": case "CLEAN": case "UPPER": case "LOWER": case "PROPER":
                 case "SUBSTITUTE": case "REPLACE": case "FIND": case "SEARCH": case "EXACT": case "REPT": case "TEXT": case "VALUE":
                 case "CHAR": case "CODE": case "UNICHAR": case "UNICODE": case "CONCATENATE": case "NUMBERVALUE":
-                case "FIXED": case "DOLLAR":
+                case "FIXED": case "DOLLAR": case "USDOLLAR":
                 case "DATE": case "TIME": case "YEAR": case "MONTH": case "DAY": case "HOUR": case "MINUTE": case "SECOND":
                 case "WEEKDAY": case "ISOWEEKNUM": case "DAYS": case "DAYS360": case "DATEDIF": case "DATEVALUE": case "TIMEVALUE":
                 case "IFERROR": case "IFNA": case "NOT": case "ISBLANK": case "ISNUMBER": case "ISTEXT": case "ISLOGICAL":

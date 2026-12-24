@@ -104,6 +104,20 @@ internal static class PdfContentStreamInterpreter {
     [ThreadStatic]
     private static int t_activeGraphicsStateDepth;
 
+    /// <summary>
+    /// Runs a pass that reads the page from its start. When it is started while other content is being read, the states
+    /// that content has saved don't count against it.
+    /// </summary>
+    internal static T StartFromPage<T>(Func<T> read) {
+        int activeDepth = t_activeGraphicsStateDepth;
+        t_activeGraphicsStateDepth = 0;
+        try {
+            return read();
+        } finally {
+            t_activeGraphicsStateDepth = activeDepth;
+        }
+    }
+
     // Operators are short Latin-1 tokens; reusing one instance per operator avoids a string per operation.
     private static readonly KnownOperator[] KnownOperators = CreateKnownOperators();
 
