@@ -74,6 +74,8 @@ officeimo pdf split report.pdf --pages-per-document 10 --output-directory report
 officeimo pdf decrypt protected.pdf --password-env PDF_OWNER_PASSWORD --output clear.pdf
 officeimo pdf flatten report.pdf --output raster.pdf --acknowledge-raster-output --dpi 150
 officeimo pdf optimize report.pdf --output optimized.pdf
+officeimo pdf optimize scan.pdf --output upload.pdf --target-size 1MB
+officeimo pdf optimize scan.pdf --estimate --image-quality medium
 officeimo pdf sanitize report.pdf --output sanitized.pdf
 officeimo pdf convert-to-pdfa report.pdf --output report-archive.pdf --profile 3b --attachments refuse
 officeimo pdf providers --ocr-provider-assembly ./providers/OfficeIMO.Ocr.Tesseract.dll
@@ -769,7 +771,7 @@ The server exposes:
 - `officeimo_extract_pdf_pages` — an ordered page selection copied into a separate PDF
 - `officeimo_decrypt_pdf` — an unencrypted copy, opened with the owner password
 - `officeimo_flatten_pdf` — a raster copy of the rendered pages
-- `officeimo_optimize_pdf` — a smaller copy
+- `officeimo_optimize_pdf` — a smaller copy, with an optional image quality, target size or estimate
 - `officeimo_sanitize_pdf` — a copy without scripts, actions and other active content
 - `officeimo_convert_pdf_to_pdfa` — PDF/A copy with its changes, or the violations when the source cannot be converted; exact counts with entries bounded by the output budget
 - `officeimo_split_pdf` — validated consecutive parts in an explicit destination folder

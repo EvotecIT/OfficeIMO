@@ -3,7 +3,7 @@ using System.Security.Cryptography;
 
 namespace OfficeIMO.Pdf;
 
-/// <summary>Applies dependency-free, lossless PDF optimization actions.</summary>
+/// <summary>Applies dependency-free PDF optimization actions, lossless unless the options allow images to be reduced.</summary>
 internal static partial class PdfOptimizer {
     /// <summary>Optimizes a PDF byte array with lossless actions.</summary>
     public static PdfOptimizationActionResult Optimize(byte[] pdf, PdfOptimizationOptions? options = null, System.Threading.CancellationToken cancellationToken = default) {
@@ -15,72 +15,16 @@ internal static partial class PdfOptimizer {
         byte[] pdf,
         PdfOptimizationOptions? options,
         PdfLoadOptions? readOptions) {
-        Guard.NotNull(pdf, nameof(pdf));
-        PdfOptimizationOptions effectiveOptions = (options ?? new PdfOptimizationOptions()).Clone();
+        PreparedRewrite prepared = Prepare(pdf, options, readOptions);
+        PdfOptimizationOptions effectiveOptions = prepared.Options;
         System.Threading.CancellationToken cancellationToken = effectiveOptions.CancellationToken;
-        cancellationToken.ThrowIfCancellationRequested();
-        if (effectiveOptions.MinStreamCompressionBytes < 0) {
-            throw new ArgumentOutOfRangeException(nameof(options), "Minimum stream compression size cannot be negative.");
-        }
-        if (effectiveOptions.MaxDecodedImageBytes <= 0) throw new ArgumentOutOfRangeException(nameof(options), "Maximum decoded image bytes must be positive.");
-        if (effectiveOptions.MaxTotalDecodedImageBytes <= 0) throw new ArgumentOutOfRangeException(nameof(options), "Maximum total decoded image bytes must be positive.");
-        if (effectiveOptions.MaxOutputBytes <= 0L) throw new ArgumentOutOfRangeException(nameof(options), "Maximum output bytes must be positive.");
-        if (effectiveOptions.XrefFormat != PdfOptimizationXrefFormat.ClassicTable && effectiveOptions.XrefFormat != PdfOptimizationXrefFormat.XrefStream) throw new ArgumentOutOfRangeException(nameof(options), "Unsupported optimization xref format.");
-        if (effectiveOptions.UseObjectStreams) effectiveOptions.XrefFormat = PdfOptimizationXrefFormat.XrefStream;
-        if (effectiveOptions.Linearize && (effectiveOptions.UseObjectStreams || effectiveOptions.XrefFormat != PdfOptimizationXrefFormat.ClassicTable)) {
-            throw new NotSupportedException("OfficeIMO.Pdf linearization currently requires classic cross-reference tables without object streams.");
-        }
-
-        PdfDocumentProbe probe = PdfInspector.Probe(pdf, readOptions, cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        if (probe.Security.HasEncryption) {
-            throw new NotSupportedException("Encrypted PDF files are not supported for lossless optimization by OfficeIMO.Pdf yet.");
-        }
-
-        _ = PdfMutationPlanner.RequireFullRewrite(pdf, PdfMutationOperation.Optimize, readOptions, cancellationToken: cancellationToken);
-
         PdfOptimizationReport reportBefore = PdfDiagnostics.AnalyzeOptimization(pdf, readOptions, cancellationToken);
-        var (objects, trailerRaw) = PdfSyntax.ParseObjects(pdf, readOptions, out _, out _, cancellationToken);
-        cancellationToken.ThrowIfCancellationRequested();
-        int catalogObjectNumber = FindCatalogObjectNumber(objects, trailerRaw);
-        if (catalogObjectNumber <= 0) {
-            throw new ArgumentException("PDF does not contain a readable catalog.", nameof(pdf));
-        }
-
-        var actions = new List<PdfOptimizationAction>();
-        var skippedActions = new List<PdfOptimizationSkippedAction>();
-        var optimizedObjects = new Dictionary<int, PdfIndirectObject>(objects);
-        PdfReadDocument source = PdfReadDocument.Open(pdf, readOptions, cancellationToken);
-        ValidateConformanceSettings(source.UncheckedXmpMetadata,
-            source.CatalogDictionary?.Items.ContainsKey("Metadata") == true, effectiveOptions);
-        int? infoObjectNumber = probe.Security.InfoObjectNumber;
-        HashSet<PdfStream> preservedStreams = FindPreservedStreams(objects, cancellationToken);
-        if (effectiveOptions.CompressUnfilteredStreams) {
-            CompressUnfilteredStreams(optimizedObjects, preservedStreams, effectiveOptions, actions, skippedActions);
-        }
-
-        if (effectiveOptions.DeduplicateIdenticalStreams) {
-            DeduplicateIdenticalStreams(optimizedObjects, actions, cancellationToken);
-        }
-
-        if (effectiveOptions.DeduplicateImages) DeduplicateImages(optimizedObjects, effectiveOptions, actions, skippedActions);
-        if (effectiveOptions.DeduplicateFonts) DeduplicateTypedDictionaries(optimizedObjects, "Font", "DeduplicateFont", actions, cancellationToken);
-        if (effectiveOptions.DeduplicateResources) DeduplicateResourceDictionaries(optimizedObjects, actions, cancellationToken);
-
-        if (effectiveOptions.RemoveUnreferencedObjects) {
-            RemoveUnreferencedObjects(optimizedObjects, catalogObjectNumber, infoObjectNumber, actions, cancellationToken);
-        }
-        cancellationToken.ThrowIfCancellationRequested();
-
+        List<PdfOptimizationAction> actions = prepared.Actions;
+        List<PdfOptimizationSkippedAction> skippedActions = prepared.SkippedActions;
         byte[] candidate;
+        PdfImageCompressionStep? images;
         try {
-            candidate = RewriteAllObjects(
-                optimizedObjects,
-                catalogObjectNumber,
-                infoObjectNumber,
-                pdf,
-                BuildSafeTrailerIdEntry(pdf),
-                effectiveOptions);
+            candidate = BuildCandidate(prepared, out images);
         } catch (OfficeLimitExceededException exception) when (OfficeIMO.Core.Internal.OfficeOutputLimit.Is(exception)) {
             if (CanReturnOriginalAfterCandidateOutputLimit(pdf, effectiveOptions)) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -115,7 +59,8 @@ internal static partial class PdfOptimizer {
                     effectiveOptions.UseObjectStreams,
                     effectiveOptions.Linearize,
                     returnedOriginal: true,
-                    readOptions: readOptions);
+                    readOptions: readOptions,
+                    targetSizeReached: FitsTarget(pdf.LongLength, effectiveOptions));
             }
             throw new InvalidOperationException(exception.Message, exception);
         }
@@ -154,7 +99,8 @@ internal static partial class PdfOptimizer {
                 effectiveOptions.UseObjectStreams,
                 effectiveOptions.Linearize,
                 returnedOriginal: true,
-                readOptions: readOptions);
+                readOptions: readOptions,
+                targetSizeReached: FitsTarget(pdf.LongLength, effectiveOptions));
         }
 
         return new PdfOptimizationActionResult(
@@ -172,7 +118,74 @@ internal static partial class PdfOptimizer {
             effectiveOptions.UseObjectStreams,
             effectiveOptions.Linearize,
             returnedOriginal: false,
-            readOptions: readOptions);
+            readOptions: readOptions,
+            targetSizeReached: FitsTarget(candidate.LongLength, effectiveOptions),
+            images: images);
+    }
+
+    /// <summary>Validates the source and applies every lossless object change, which leaves only the images and the file layout to decide.</summary>
+    private static PreparedRewrite Prepare(byte[] pdf, PdfOptimizationOptions? options, PdfLoadOptions? readOptions) {
+        Guard.NotNull(pdf, nameof(pdf));
+        PdfOptimizationOptions effectiveOptions = (options ?? new PdfOptimizationOptions()).Clone();
+        System.Threading.CancellationToken cancellationToken = effectiveOptions.CancellationToken;
+        cancellationToken.ThrowIfCancellationRequested();
+        if (effectiveOptions.MinStreamCompressionBytes < 0) {
+            throw new ArgumentOutOfRangeException(nameof(options), "Minimum stream compression size cannot be negative.");
+        }
+        if (effectiveOptions.MaxDecodedImageBytes <= 0) throw new ArgumentOutOfRangeException(nameof(options), "Maximum decoded image bytes must be positive.");
+        if (effectiveOptions.MaxTotalDecodedImageBytes <= 0) throw new ArgumentOutOfRangeException(nameof(options), "Maximum total decoded image bytes must be positive.");
+        if (effectiveOptions.MaxOutputBytes <= 0L) throw new ArgumentOutOfRangeException(nameof(options), "Maximum output bytes must be positive.");
+        if (effectiveOptions.TargetSizeBytes <= 0L) throw new ArgumentOutOfRangeException(nameof(options), "Target size must be positive.");
+        _ = PdfImageCompressionStep.ForQuality(effectiveOptions.ImageQuality);
+        if (effectiveOptions.XrefFormat != PdfOptimizationXrefFormat.ClassicTable && effectiveOptions.XrefFormat != PdfOptimizationXrefFormat.XrefStream) throw new ArgumentOutOfRangeException(nameof(options), "Unsupported optimization xref format.");
+        if (effectiveOptions.UseObjectStreams) effectiveOptions.XrefFormat = PdfOptimizationXrefFormat.XrefStream;
+        if (effectiveOptions.Linearize && (effectiveOptions.UseObjectStreams || effectiveOptions.XrefFormat != PdfOptimizationXrefFormat.ClassicTable)) {
+            throw new NotSupportedException("OfficeIMO.Pdf linearization currently requires classic cross-reference tables without object streams.");
+        }
+
+        PdfDocumentProbe probe = PdfInspector.Probe(pdf, readOptions, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        if (probe.Security.HasEncryption) {
+            throw new NotSupportedException("Encrypted PDF files are not supported for optimization by OfficeIMO.Pdf yet.");
+        }
+
+        _ = PdfMutationPlanner.RequireFullRewrite(pdf, PdfMutationOperation.Optimize, readOptions, cancellationToken: cancellationToken);
+
+        var (objects, trailerRaw) = PdfSyntax.ParseObjects(pdf, readOptions, out _, out _, cancellationToken);
+        cancellationToken.ThrowIfCancellationRequested();
+        int catalogObjectNumber = FindCatalogObjectNumber(objects, trailerRaw);
+        if (catalogObjectNumber <= 0) {
+            throw new ArgumentException("PDF does not contain a readable catalog.", nameof(pdf));
+        }
+
+        var actions = new List<PdfOptimizationAction>();
+        var skippedActions = new List<PdfOptimizationSkippedAction>();
+        var optimizedObjects = new Dictionary<int, PdfIndirectObject>(objects);
+        PdfReadDocument source = PdfReadDocument.Open(pdf, readOptions, cancellationToken);
+        ValidateConformanceSettings(source.UncheckedXmpMetadata,
+            source.CatalogDictionary?.Items.ContainsKey("Metadata") == true, effectiveOptions);
+        int? infoObjectNumber = probe.Security.InfoObjectNumber;
+        HashSet<PdfStream> preservedStreams = FindPreservedStreams(objects, cancellationToken);
+        if (effectiveOptions.CompressUnfilteredStreams) {
+            CompressUnfilteredStreams(optimizedObjects, preservedStreams, effectiveOptions, actions, skippedActions);
+        }
+
+        var replacedImages = new Dictionary<int, int>();
+        if (effectiveOptions.DeduplicateIdenticalStreams) {
+            DeduplicateIdenticalStreams(optimizedObjects, actions, replacedImages, cancellationToken);
+        }
+
+        if (effectiveOptions.DeduplicateImages) DeduplicateImages(optimizedObjects, effectiveOptions, actions, skippedActions, replacedImages);
+        if (effectiveOptions.DeduplicateFonts) DeduplicateTypedDictionaries(optimizedObjects, "Font", "DeduplicateFont", actions, cancellationToken);
+        if (effectiveOptions.DeduplicateResources) DeduplicateResourceDictionaries(optimizedObjects, actions, cancellationToken);
+
+        if (effectiveOptions.RemoveUnreferencedObjects) {
+            RemoveUnreferencedObjects(optimizedObjects, catalogObjectNumber, infoObjectNumber, actions, cancellationToken);
+        }
+        cancellationToken.ThrowIfCancellationRequested();
+
+        return new PreparedRewrite(pdf, source, optimizedObjects, catalogObjectNumber, infoObjectNumber, BuildSafeTrailerIdEntry(pdf),
+            replacedImages, effectiveOptions, actions, skippedActions);
     }
 
     private static bool CanReturnOriginalAfterCandidateOutputLimit(
@@ -338,6 +351,7 @@ internal static partial class PdfOptimizer {
     private static void DeduplicateIdenticalStreams(
         Dictionary<int, PdfIndirectObject> objects,
         List<PdfOptimizationAction> actions,
+        Dictionary<int, int> replacedObjects,
         System.Threading.CancellationToken cancellationToken) {
         var numberMap = objects.Keys.ToDictionary(static id => id, static id => id);
         var context = new PdfPageExtractor.SerializationContext(numberMap, pagesObjectId: 0, new Dictionary<int, Dictionary<string, PdfObject>>(), objects);
@@ -393,6 +407,7 @@ internal static partial class PdfOptimizer {
 
             long originalLength = EstimateObjectLength(duplicate);
             objects.Remove(replacement.Key);
+            replacedObjects[replacement.Key] = replacement.Value.ObjectNumber;
             actions.Add(new PdfOptimizationAction(
                 "DeduplicateStream",
                 replacement.Key,

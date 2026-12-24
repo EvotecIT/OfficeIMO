@@ -3,7 +3,7 @@
   "tool": {
     "command": "officeimo",
     "package": "OfficeIMO.Tool",
-    "version": "4.0.0"
+    "version": "4.0.1"
   },
   "groups": [
     {
@@ -337,6 +337,7 @@
         "mp1",
         "mp2",
         "mp3",
+        "mpkg",
         "mpp",
         "mpt",
         "mpx",
@@ -363,6 +364,7 @@
         "pdb",
         "pdf",
         "php",
+        "pkg",
         "pl",
         "pm",
         "png",
@@ -394,6 +396,7 @@
         "rar",
         "rb",
         "rmd",
+        "rpm",
         "rs",
         "rtf",
         "sam",
@@ -448,6 +451,7 @@
         "wb3",
         "webarticles",
         "webp",
+        "wim",
         "wk1",
         "wk2",
         "wk3",
@@ -468,7 +472,9 @@
         "ws5",
         "ws6",
         "ws7",
+        "xar",
         "xhtml",
+        "xip",
         "xla",
         "xlam",
         "xlm",
@@ -2137,6 +2143,7 @@
         "mp1",
         "mp2",
         "mp3",
+        "mpkg",
         "mpp",
         "mpt",
         "mpx",
@@ -2161,6 +2168,7 @@
         "pdb",
         "pdf",
         "php",
+        "pkg",
         "pl",
         "pm",
         "png",
@@ -2190,6 +2198,7 @@
         "r",
         "rar",
         "rb",
+        "rpm",
         "rs",
         "rtf",
         "sam",
@@ -2242,6 +2251,7 @@
         "wb2",
         "wb3",
         "webp",
+        "wim",
         "wk1",
         "wk2",
         "wk3",
@@ -2262,7 +2272,9 @@
         "ws5",
         "ws6",
         "ws7",
+        "xar",
         "xhtml",
+        "xip",
         "xla",
         "xlam",
         "xlm",
@@ -2435,6 +2447,7 @@
         "mp1",
         "mp2",
         "mp3",
+        "mpkg",
         "mpp",
         "mpt",
         "mpx",
@@ -2459,6 +2472,7 @@
         "pdb",
         "pdf",
         "php",
+        "pkg",
         "pl",
         "pm",
         "png",
@@ -2488,6 +2502,7 @@
         "r",
         "rar",
         "rb",
+        "rpm",
         "rs",
         "rtf",
         "sam",
@@ -2540,6 +2555,7 @@
         "wb2",
         "wb3",
         "webp",
+        "wim",
         "wk1",
         "wk2",
         "wk3",
@@ -2560,7 +2576,9 @@
         "ws5",
         "ws6",
         "ws7",
+        "xar",
         "xhtml",
+        "xip",
         "xla",
         "xlam",
         "xlm",
@@ -3153,6 +3171,7 @@
         "mp1",
         "mp2",
         "mp3",
+        "mpkg",
         "mpp",
         "mpt",
         "mpx",
@@ -3177,6 +3196,7 @@
         "pdb",
         "pdf",
         "php",
+        "pkg",
         "pl",
         "pm",
         "png",
@@ -3206,6 +3226,7 @@
         "r",
         "rar",
         "rb",
+        "rpm",
         "rs",
         "rtf",
         "sam",
@@ -3258,6 +3279,7 @@
         "wb2",
         "wb3",
         "webp",
+        "wim",
         "wk1",
         "wk2",
         "wk3",
@@ -3278,7 +3300,9 @@
         "ws5",
         "ws6",
         "ws7",
+        "xar",
         "xhtml",
+        "xip",
         "xla",
         "xlam",
         "xlm",
@@ -5190,14 +5214,46 @@
           ]
         },
         {
-          "name": "optimize|sanitize",
+          "name": "optimize",
           "names": [
-            "optimize",
+            "optimize"
+          ],
+          "summary": "Write a smaller copy, optionally with an image quality or a target size, or estimate its size.",
+          "usage": [
+            "officeimo pdf optimize <input.pdf> --output <copy.pdf> [--image-quality original|high|medium|low] [--target-size <bytes|100KB|1MB>] [--force]",
+            "officeimo pdf optimize <input.pdf> --estimate [--image-quality original|high|medium|low] [--target-size <bytes|100KB|1MB>]"
+          ],
+          "options": [
+            {
+              "name": "--output",
+              "value": "<copy.pdf>"
+            },
+            {
+              "name": "--image-quality",
+              "value": "original|high|medium|low"
+            },
+            {
+              "name": "--target-size",
+              "value": "<bytes|100KB|1MB>"
+            },
+            {
+              "name": "--force",
+              "value": null
+            },
+            {
+              "name": "--estimate",
+              "value": null
+            }
+          ]
+        },
+        {
+          "name": "sanitize",
+          "names": [
             "sanitize"
           ],
-          "summary": "Write a smaller copy, or a copy without active content.",
+          "summary": "Write a copy without active content.",
           "usage": [
-            "officeimo pdf optimize|sanitize <input.pdf> --output <copy.pdf> [--force]"
+            "officeimo pdf sanitize <input.pdf> --output <copy.pdf> [--force]"
           ],
           "options": [
             {
@@ -6794,6 +6850,7 @@
         "mp1",
         "mp2",
         "mp3",
+        "mpkg",
         "mpp",
         "mpt",
         "mpx",
@@ -6818,6 +6875,7 @@
         "pdb",
         "pdf",
         "php",
+        "pkg",
         "pl",
         "pm",
         "png",
@@ -6847,6 +6905,7 @@
         "r",
         "rar",
         "rb",
+        "rpm",
         "rs",
         "rtf",
         "sam",
@@ -6899,6 +6958,7 @@
         "wb2",
         "wb3",
         "webp",
+        "wim",
         "wk1",
         "wk2",
         "wk3",
@@ -6919,7 +6979,9 @@
         "ws5",
         "ws6",
         "ws7",
+        "xar",
         "xhtml",
+        "xip",
         "xla",
         "xlam",
         "xlm",
