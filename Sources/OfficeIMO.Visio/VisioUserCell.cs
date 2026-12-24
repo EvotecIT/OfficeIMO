@@ -65,7 +65,7 @@ namespace OfficeIMO.Visio {
         internal void CopyValueAssignmentsFrom(VisioUserCell source) {
             ValueAssigned = source.ValueAssigned; PromptAssigned = source.PromptAssigned;
             HasValueCell = source.HasValueCell; HasPromptCell = source.HasPromptCell;
-            _inherits = source._inherits;
+            _inherits = source._inherits; _inherited = source._inherited;
         }
 
         /// <summary>
@@ -81,13 +81,14 @@ namespace OfficeIMO.Visio {
         // The cells the loaded row had. The others are its master's until they are assigned.
         internal bool HasValueCell { private get; set; }
         internal bool HasPromptCell { private get; set; }
-        internal bool ClearsPrompt => _inherits && PromptAssigned && Prompt == null;
+        internal bool ClearsPrompt => _inherited && PromptAssigned && Prompt == null;
         private bool _inherits;
+        private bool _inherited;
         internal bool InheritsValue => _inherits && !HasValueCell && !ValueAssigned;
         internal bool InheritsPrompt => _inherits && !HasPromptCell && !PromptAssigned;
 
         internal void InheritFrom(VisioUserCell source) {
-            _inherits = true;
+            _inherits = _inherited = true;
             if (!HasValueCell) (_value, _unit) = (source._value, source._unit);
             if (!HasPromptCell) _prompt = source._prompt;
         }

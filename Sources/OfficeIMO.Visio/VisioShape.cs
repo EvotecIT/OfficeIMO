@@ -152,7 +152,7 @@ namespace OfficeIMO.Visio {
 
         // The rows keep the values they took from the master, too.
         private void KeepInheritedRowCells() {
-            foreach (VisioShapeDataRow row in ShapeDataList) row.InheritedCells = null;
+            foreach (VisioShapeDataRow row in ShapeDataList) row.KeepInheritedCells();
             foreach (VisioUserCell cell in UserCellList) cell.KeepInheritedCells();
             foreach (VisioHyperlink link in HyperlinkList) link.KeepInheritedCells();
         }
@@ -327,7 +327,7 @@ namespace OfficeIMO.Visio {
         public VisioShapeDataRow AddShapeData(VisioShapeDataRow row, int? index = null) {
             VisioChildList.Add(_shapeData, row, index, nameof(row));
             // The row may come from a shape with another master, so it keeps its values as its own.
-            row.InheritedCells = null;
+            row.KeepInheritedCells();
             return row;
         }
 

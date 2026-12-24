@@ -113,6 +113,10 @@ namespace OfficeIMO.Visio {
             InheritedCells = source.InheritedCells;
         }
 
+        /// <summary>Makes the master's cells the row's own. The assigned ones stay known, so a cleared cell is still written empty.</summary>
+        internal void KeepInheritedCells() =>
+            InheritedCells = InheritedCells?.Where(cell => _assignedValues.Contains(cell.Key)).ToDictionary(cell => cell.Key, cell => cell.Value, StringComparer.Ordinal);
+
         private void Assign(ref string? field, string? value, string cellName) {
             field = value;
             _assignedValues.Add(cellName);

@@ -67,9 +67,15 @@ public class VisioInheritedSectionRows {
     [Fact]
     public void RowsKeepTheirValuesWhenTheShapeLeavesTheMaster() {
         VisioDocument document = Load(CreateDrawing());
-        document.Pages[0].Shapes.Single(candidate => candidate.Id == "1").Master = null;
+        VisioShape shape = document.Pages[0].Shapes.Single(candidate => candidate.Id == "1");
+        shape.ShapeData[0].Prompt = null;
+        shape.UserCells.Single(cell => cell.Name == "State").Prompt = null;
+        shape.Master = null;
+        // Another master may have the same rows, so a cleared cell is written empty.
+        Assert.Contains("Prompt=", Cells(Saved(document, LocalSections[1])).Split(','));
+        Assert.Contains("Prompt=", Cells(Saved(document, LocalSections[2])).Split(','));
 
-        VisioShape shape = Load(document.ToBytes()).Pages[0].Shapes.Single(candidate => candidate.Id == "1");
+        shape = Load(document.ToBytes()).Pages[0].Shapes.Single(candidate => candidate.Id == "1");
         Assert.Equal((-1d, 0.25), (shape.ConnectionPoints[0].DirX, shape.ConnectionPoints[0].DirY));
         Assert.Equal("Unit cost", shape.ShapeData[0].Label);
         Assert.Equal("Draft", shape.UserCells.Single(cell => cell.Name == "State").Value);
@@ -114,6 +120,7 @@ public class VisioInheritedSectionRows {
         Assert.Equal(expected, shape.ConnectionPoints[0].X.ToInches(), 9);
 
         document.Pages[0].ResizeShape(shape, OfficeLength.Inches(8), OfficeLength.Inches(2));
+        Assert.Equal(resized, shape.ConnectionPoints[0].X.ToInches(), 9);
         Assert.Equal(resized, Load(document.ToBytes()).Pages[0].Shapes.Single(candidate => candidate.Id == "1").ConnectionPoints[0].X.ToInches(), 9);
     }
 

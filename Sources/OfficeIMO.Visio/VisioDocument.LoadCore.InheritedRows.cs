@@ -13,8 +13,8 @@ public partial class VisioDocument {
             VisioConnectionPoint? inherited = source.ConnectionPointList.FirstOrDefault(candidate => candidate.SectionIndex == point.SectionIndex);
             if (point.SourceRow == null || point.SectionIndex == null || inherited?.SourceRow == null) continue;
             HashSet<string> local = CellNames(point.SourceRow);
-            if (!local.Contains("X")) point.InheritX(Coordinate(inherited, "X", inherited.XInches, out bool followsSize), followsSize);
-            if (!local.Contains("Y")) point.InheritY(Coordinate(inherited, "Y", inherited.YInches, out bool followsSize), followsSize);
+            if (!local.Contains("X")) point.InheritX(inherited.XInches, Formula(inherited, "X", inherited.XInches));
+            if (!local.Contains("Y")) point.InheritY(inherited.YInches, Formula(inherited, "Y", inherited.YInches));
             point.InheritDirection(local.Contains("DirX") ? null : inherited.DirX, local.Contains("DirY") ? null : inherited.DirY);
         }
 
@@ -35,20 +35,19 @@ public partial class VisioDocument {
         static HashSet<string> CellNames(XElement row) =>
             new(row.Elements(row.Name.Namespace + "Cell").Attributes("N").Select(attribute => attribute.Value), StringComparer.Ordinal);
 
-        // The master's value holds for the master's size. A formula gives the value for this shape.
-        double Coordinate(VisioConnectionPoint inherited, string name, double masterValue, out bool followsSize) {
+        // The master's value holds for the master's size. A formula gives the value for the size the shape has.
+        Func<double>? Formula(VisioConnectionPoint inherited, string name, double masterValue) {
             string? formula = inherited.SourceRow!.Elements(inherited.SourceRow.Name.Namespace + "Cell")
                 .Where(cell => (string?)cell.Attribute("N") == name).Select(cell => (string?)cell.Attribute("F")).LastOrDefault();
             bool width = formula?.IndexOf("Width", StringComparison.OrdinalIgnoreCase) >= 0;
             bool height = formula?.IndexOf("Height", StringComparison.OrdinalIgnoreCase) >= 0;
-            followsSize = width || height;
-            if (!followsSize) return masterValue;
-            if (VisioShapeGeometry.TryParseCellLiteral(formula, source, out double check) && Math.Abs(check - masterValue) <= 1e-6 &&
-                VisioShapeGeometry.TryParseCellLiteral(formula, shape, out double value)) return value;
+            if (!width && !height) return null;
+            if (VisioShapeGeometry.TryParseCellLiteral(formula, source, out double check) && Math.Abs(check - masterValue) <= 1e-6)
+                return () => VisioShapeGeometry.TryParseCellLiteral(formula, shape, out double value) ? value : masterValue;
             // A formula that can't be evaluated is taken as a share of the one dimension it names.
-            if (width == height) return masterValue;
-            (double size, double masterSize) = width ? (shape.WidthInches, source.WidthInches) : (shape.HeightInches, source.HeightInches);
-            return masterSize > 0 ? masterValue * size / masterSize : masterValue;
+            double masterSize = width ? source.WidthInches : source.HeightInches;
+            if (width == height || masterSize <= 0) return null;
+            return () => masterValue * (width ? shape.WidthInches : shape.HeightInches) / masterSize;
         }
     }
 

@@ -34,22 +34,26 @@ namespace OfficeIMO.Visio {
 
         private void MarkEdited(string name) => (_editedCells ??= new HashSet<string>(StringComparer.Ordinal)).Add(name);
 
-        // Coordinates the loaded row takes from its master as they are, whatever the size of the shape.
-        private bool _inheritsFixedX, _inheritsFixedY;
+        // Coordinates the loaded row takes from the master's formula, which follows the size of the shape.
+        private Func<double>? _inheritedX, _inheritedY;
 
-        internal void InheritX(double value, bool followsSize) { XInches = value; _inheritsFixedX = !followsSize; }
+        /// <summary>Takes the coordinates the loaded row leaves to its master. A formula stays in use when the shape is resized.</summary>
+        internal void InheritX(double value, Func<double>? formula) { XInches = formula?.Invoke() ?? value; _inheritedX = formula; }
 
-        internal void InheritY(double value, bool followsSize) { YInches = value; _inheritsFixedY = !followsSize; }
+        internal void InheritY(double value, Func<double>? formula) { YInches = formula?.Invoke() ?? value; _inheritedY = formula; }
 
         internal void InheritDirection(double? x, double? y) { _dirX = x ?? _dirX; _dirY = y ?? _dirY; }
 
         /// <summary>
-        /// Moves the point with its resized shape. The master's formula gives the same position when the file is opened;
-        /// a fixed one has to be replaced in the shape's row.
+        /// Moves the point with its resized shape. A coordinate left to the master's formula goes where the formula puts
+        /// it, as when the file is opened. Any other takes the scaled value and is stored in the shape's row.
         /// </summary>
-        internal void MoveWithShape(double x, double y) {
-            if (_inheritsFixedX && x != XInches) MarkEdited("X");
-            if (_inheritsFixedY && y != YInches) MarkEdited("Y");
+        internal void MoveWithShape(VisioShape shape, double x, double y) {
+            bool loaded = HasSourceRowFor(shape);
+            if (loaded && _inheritedX != null && !IsCellEdited("X")) x = _inheritedX();
+            else if (x != XInches) MarkEdited("X");
+            if (loaded && _inheritedY != null && !IsCellEdited("Y")) y = _inheritedY();
+            else if (y != YInches) MarkEdited("Y");
             XInches = x;
             YInches = y;
         }
