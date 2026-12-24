@@ -24,6 +24,10 @@ public static partial class MarkdownInputNormalizer {
         @"[\u200B\u2060\uFEFF]",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
+    private static readonly Regex ZeroWidthLineStartRegex = new Regex(
+        @"(?m)^(?:[\u200B\u2060\uFEFF])+",
+        RegexOptions.CultureInvariant | RegexOptions.Compiled);
+
     private static readonly Regex EmojiWordJoinRegex = new Regex(
         @"([✅☑✔❌⚠🔥])(?!\s)(?=[\p{L}\p{N}])",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
@@ -273,6 +277,11 @@ public static partial class MarkdownInputNormalizer {
 
         if (options.NormalizeCompactFenceBodyBoundaries && !isPartial) {
             value = NormalizeCompactFenceBodyBoundaries(value);
+        }
+
+        if (options.NormalizeZeroWidthSpacingArtifacts) {
+            // An invisible character in front of a fence, such as a byte order mark, hides the fence.
+            value = MarkdownFence.ApplyTransformOutsideFencedCodeBlocks(value, static prose => ZeroWidthLineStartRegex.Replace(prose, string.Empty));
         }
 
         var code = new MarkdownInlineCodeProtector(value, protectUnclosed: isPartial);

@@ -22,6 +22,7 @@ public class Markdown_Input_Normalizer_Tests {
     [InlineData("Run \\``x ->**label**`")]
     [InlineData("Run ``x\n` y`` and ``use \\`x\\` here``")]
     [InlineData("Text\n\n    1. a\n    2. b\n")]
+    [InlineData("Run `a\n    # x ->**label**\nb`")]
     public void Normalize_LeavesCodeAlone(string markdown) {
         var options = new MarkdownInputNormalizationOptions()
             .ApplyPreset(MarkdownInputNormalizationPreset.IntelligenceXTranscript)
@@ -37,6 +38,13 @@ public class Markdown_Input_Normalizer_Tests {
         var options = new MarkdownInputNormalizationOptions { NormalizeLooseStrongDelimiters = true };
 
         Assert.Equal(expected, MarkdownInputNormalizer.Normalize(markdown, options));
+    }
+
+    [Fact]
+    public void Normalize_FindsFenceAfterByteOrderMark() {
+        var options = new MarkdownInputNormalizationOptions { NormalizeZeroWidthSpacingArtifacts = true, NormalizeLooseStrongDelimiters = true };
+
+        Assert.Equal("~~~text\n****a****\n~~~", MarkdownInputNormalizer.Normalize("\uFEFF~~~text\n****a****\n~~~", options));
     }
 
     [Theory]

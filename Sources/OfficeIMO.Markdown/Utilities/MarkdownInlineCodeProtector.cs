@@ -120,13 +120,14 @@ internal sealed class MarkdownInlineCodeProtector {
 
     private static bool IsHeading(string text, int lineStart) {
         var position = SkipSpaces(text, lineStart);
+        var isIndentedAsText = position - lineStart <= 3;
         var markers = 0;
         while (position < text.Length && text[position] == '#') {
             position++;
             markers++;
         }
 
-        return markers is > 0 and <= 6 && (position == text.Length || char.IsWhiteSpace(text[position]));
+        return isIndentedAsText && markers is > 0 and <= 6 && (position == text.Length || char.IsWhiteSpace(text[position]));
     }
 
     private static bool IsListItem(string text, int lineStart) {
