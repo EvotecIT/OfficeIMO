@@ -5,7 +5,7 @@ namespace OfficeIMO.Word;
 internal static partial class WordFieldUpdater {
     /// <summary>
     /// The value of <c>w:dirty</c> on a field that is marked only because it still shows a placeholder. A mark the caller
-    /// sets is written as <c>true</c>, so saving can tell them apart, also in a copy of the field.
+    /// sets is written as <c>true</c>, so saving can tell them apart.
     /// </summary>
     internal const string PlaceholderMark = "1";
 
@@ -43,20 +43,22 @@ internal static partial class WordFieldUpdater {
     internal static void FillPropertyPlaceholders(WordDocument document, Dictionary<OfficeXmlNode, string?> fields) {
         FieldEvaluationState? state = null;
         foreach (MutableFieldCandidate candidate in EnumerateFields(document)) {
-            if (candidate.IsLocked) continue;
+            if (candidate.IsLocked || !fields.TryGetValue(candidate.Marker, out string? last)) continue;
             WordFieldInventory.ParsedFieldInstruction parsed = WordFieldInventory.ParseInstruction(candidate.InstructionText);
             if (!ShowsDocumentProperty(parsed.FieldType) || parsed.Diagnostics.Count > 0) continue;
 
             string text = GetResultText(candidate);
             string? mark = candidate.UpdateMark;
             bool placeholder = mark == PlaceholderMark && text == PlaceholderText(parsed.FieldType!.Value);
-            bool filled = mark is null or "false" && fields.TryGetValue(candidate.Marker, out string? last) && last == text;
+            bool filled = mark is null or "false" && last == text;
             if (!placeholder && !filled) continue;
 
             state ??= new FieldEvaluationState(document) { IncludePendingDocumentProperties = true };
             if (!TryEvaluate(document, candidate, parsed, state, DateTime.Now, out string? value, out _, out _, out _)) {
-                if (!filled) continue;
-                if (!IsBlankInWord(document, parsed)) {
+                // A TITLE field and the like can't tell a property that was never set from a cleared one, so a new one waits.
+                bool blank = (filled || parsed.FieldType == WordFieldType.DocProperty) && IsBlankInWord(document, parsed);
+                if (!blank) {
+                    if (!filled) continue;
                     SetResultText(document, candidate, PlaceholderText(parsed.FieldType!.Value));
                     candidate.MarkPlaceholder();
                     fields[candidate.Marker] = null;

@@ -242,21 +242,24 @@ public partial class Word {
         using WordDocument source = WordDocument.Create();
         source.Properties.Title = "First";
         source.AddParagraph().AddField(WordFieldType.Title, advanced: advanced);
+        source.AddParagraph().AddField(WordFieldType.Subject, advanced: advanced);
         using WordDocument document = WordDocument.Load(new MemoryStream(source.ToBytes()));
         WordField own = document.AddParagraph().AddField(WordFieldType.Title, advanced: advanced);
         own.Text = "First";
         own.UpdateField = false;
         document.AddParagraph().AddField(WordFieldType.Title, advanced: advanced);
 
-        AssertSaved("First", "First", "First");
+        AssertSaved("First");
         document.Properties.Title = "Second";
-        AssertSaved("First", "First", "Second");
+        document.Properties.Subject = "Set later";
+        AssertSaved("Second");
         document.Properties.Title = "Third";
-        AssertSaved("First", "First", "Third");
+        AssertSaved("Third");
 
-        void AssertSaved(params string[] texts) {
+        void AssertSaved(string added) {
             using WordDocument saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
-            Assert.Equal(texts.Select(text => (text, false)), saved.InspectFields().Select(field => (field.ResultText, field.IsDirty)));
+            Assert.Equal(new[] { ("First", false), ("[Document Subject]", true), ("First", false), (added, false) },
+                saved.InspectFields().Select(field => (field.ResultText, field.IsDirty)));
         }
     }
 
@@ -291,6 +294,35 @@ public partial class Word {
             using WordDocument saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
             Assert.Equal(fields, saved.InspectFields().Select(field => (field.ResultText, field.IsDirty)));
         }
+    }
+
+    [Fact]
+    public void Save_ShowsAnEmptyDocumentPropertyAsBlankTheFirstTime() {
+        using WordDocument document = WordDocument.Create();
+        document.CustomProperties.Set("Client", new OfficeCustomProperty(""));
+        document.AddParagraph().AddField(WordFieldType.DocProperty, parameters: ["\"Client\""]);
+        document.AddParagraph().AddField(WordFieldType.DocProperty, parameters: ["\"Missing\""]);
+        document.AddParagraph().AddField(WordFieldType.Title);
+        using WordDocument saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
+        Assert.Equal(new[] { ("", false), ("[Document DocProperty]", true), ("[Document Title]", true) },
+            saved.InspectFields().Select(field => (field.ResultText, field.IsDirty)));
+    }
+
+    /// <summary>Recording the removal of a simple field rewrites it as a complex one.</summary>
+    [Fact]
+    public void Save_FollowsAFieldWhoseRemovalWasRejected() {
+        using WordDocument document = WordDocument.Create();
+        document.Properties.Title = "First";
+        document.AddParagraph("Title: ").AddField(WordFieldType.Title);
+        document.ToBytes();
+        document.TrackChanges = true;
+        document.Paragraphs.Single(item => item.Field != null).Remove();
+        document.TrackChanges = false;
+        document.RejectRevisions();
+        document.Properties.Title = "Second";
+        using WordDocument saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
+        WordFieldInfo field = Assert.Single(saved.InspectFields());
+        Assert.Equal((WordFieldRepresentation.Complex, "Second", false), (field.Representation, field.ResultText, field.IsDirty));
     }
 
     [Fact]

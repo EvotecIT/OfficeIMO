@@ -246,6 +246,13 @@ namespace OfficeIMO.Word {
             if (_propertyFields?.ContainsKey(marker) == true) _propertyFields[marker] = text;
         }
 
+        /// <summary>Follows a property field whose update mark another element carries now.</summary>
+        internal void MovePropertyField(OfficeXmlNode from, OfficeXmlNode to) {
+            if (_propertyFields == null || !_propertyFields.TryGetValue(from, out string? text)) return;
+            _propertyFields.Remove(from);
+            _propertyFields[to] = text;
+        }
+
         /// <summary>Takes over the property fields of content that was copied here from another tree.</summary>
         internal void CarryPropertyFields(WordDocument source, OfficeXmlTree from, Dictionary<int, WordMovedNodes.Destination> moved) {
             if (source._propertyFields == null) return;
