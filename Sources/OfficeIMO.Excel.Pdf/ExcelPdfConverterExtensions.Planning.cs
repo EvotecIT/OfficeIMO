@@ -425,7 +425,7 @@ namespace OfficeIMO.Excel.Pdf {
 
                     ISet<string>? exportedCellReferences = CreateExportedCellReferenceSet(exportData.CellReferences, exportedRows);
                     bool limitedToRange = !boundedRead && HasWorksheetPrintArea(workbookSheet, options) || options.MaxRowsPerSheet.HasValue;
-                    bool hasHiddenCells = options.Uses(ExcelPdfWorksheetFeatures.HiddenRowsAndColumns) && HasHiddenRowsOrColumns(workbookSheet, options.CancellationToken);
+                    bool hasHiddenCells = !limitedToRange && options.Uses(ExcelPdfWorksheetFeatures.HiddenRowsAndColumns) && HasHiddenRowsOrColumns(workbookSheet, options.CancellationToken);
                     if ((limitedToRange || hasHiddenCells) && exportedCellReferences != null) omissionCells.UnionWith(exportedCellReferences);
                     else wholeSheetExported = true;
                     var geometry = CreateWorksheetGeometry(metadataSheet, normalizedExportRange, options);

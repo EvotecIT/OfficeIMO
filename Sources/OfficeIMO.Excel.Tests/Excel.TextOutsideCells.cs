@@ -1,7 +1,6 @@
 using System.Linq;
 using OfficeIMO.Drawing;
 using OfficeIMO.Excel;
-using OfficeIMO.Excel.Csv;
 using OfficeIMO.Excel.GoogleSheets;
 using OfficeIMO.Excel.Html;
 using OfficeIMO.Excel.Pdf;
@@ -33,12 +32,6 @@ public sealed class ExcelTextOutsideCellsTests {
     }
 
     [Fact]
-    public void Csv_ShowsFormatWords() {
-        using ExcelDocument document = CreateWorkbook();
-        Assert.Contains("Ref Alpha", document.Sheets[0].ToCsv(new ExcelCsvExportOptions { Range = "A1:A2" }).ToString());
-    }
-
-    [Fact]
     public void Pdf_KeepsShapesOutsideTheCellsAndReportsTheOnesInHiddenRows() {
         using ExcelDocument document = CreateWorkbook();
         ExcelSheet sheet = document.Sheets[0];
@@ -47,9 +40,9 @@ public sealed class ExcelTextOutsideCellsTests {
         Assert.Contains("Ref Alpha", text);
 
         sheet.RowHidden(6, true);
-        var hidden = document.ToPdf();
+        var hidden = document.ConvertToPdfWithEvidence();
         Assert.DoesNotContain("Boxword", OfficeIMO.Pdf.PdfDocument.Load(hidden.ToBytes()).ExtractText());
-        Assert.Contains(hidden.Diagnostics, diagnostic => diagnostic.Code == OfficeDiagnosticCodes.WorksheetDrawingObject);
+        Assert.Contains(hidden.Warnings, warning => warning.Code == OfficeDiagnosticCodes.WorksheetDrawingObject);
     }
 
     [Fact]

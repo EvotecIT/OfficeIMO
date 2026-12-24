@@ -82,8 +82,11 @@ public static partial class ExcelOdsConverterExtensions {
                         formulaTranslationFailures++;
                     }
                 }
-                bool exactValue = SetOdsValue(converted, cell.Value);
-                if (!exactValue) unsupportedStyles++;
+                // The snapshot falls back to the formula text when no result was saved; that text is not the cell's value.
+                bool withoutResult = cell.Formula != null && !cell.HasStoredValue
+                    && (cell.Value is null or "" || cell.Value is string shown && (shown == cell.Formula || shown == cell.StoredFormula));
+                if (withoutResult) formulasWithoutResult++;
+                else if (!SetOdsValue(converted, cell.Value)) unsupportedStyles++;
                 if (cell.Hyperlink != null && !string.IsNullOrWhiteSpace(cell.Hyperlink.Target)) {
                     string? href = null;
                     if (cell.Hyperlink.IsExternal) {
@@ -104,12 +107,11 @@ public static partial class ExcelOdsConverterExtensions {
                     if (!string.IsNullOrWhiteSpace(cell.Hyperlink.Tooltip)) hyperlinkTooltips++;
                 }
                 if (effective.IncludeBasicStyles && cell.Style != null) {
-                    ApplyExcelStyle(target, converted, cell.Style, dataStyles, textStyles, cell.Value as string, ref unsupportedStyles);
+                    ApplyExcelStyle(target, converted, cell.Style, dataStyles, textStyles, withoutResult ? null : cell.Value as string, ref unsupportedStyles);
                     styles++;
                 } else if (cell.Style != null) {
                     skippedStyles++;
                 }
-                if (cell.Formula != null && !cell.HasStoredValue && cell.Value is (null or "")) formulasWithoutResult++;
                 if (cell.Comment != null) {
                     converted.AddAnnotation(cell.Comment.Text, cell.Comment.Author);
                     comments++;
@@ -351,7 +353,7 @@ public static partial class ExcelOdsConverterExtensions {
             "Formula syntax is parsed and translated to OpenFormula; cached values are retained.");
         if (formulaTranslationFailures > 0) report.Add("formulas", OdfConversionMappingStatus.Skipped, formulaTranslationFailures,
             "Formula syntax without a safe OpenFormula representation was omitted; the cached cell value was retained.");
-        AddUnsupported(report, "formula-results", formulasWithoutResult,
+        if (formulasWithoutResult > 0) report.Add("formula-results", OdfConversionMappingStatus.Approximated, formulasWithoutResult,
             "Formulas saved without a result have no value to show until the ODS file is recalculated.");
         if (styles > 0) report.Add("cell-styles", OdfConversionMappingStatus.Approximated, styles,
             "Bold, italic, font, foreground, fill, and common number formats are mapped; other Excel style details are omitted.");
