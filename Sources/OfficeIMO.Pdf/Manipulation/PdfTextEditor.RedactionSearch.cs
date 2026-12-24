@@ -34,10 +34,10 @@ internal static partial class PdfTextEditor {
         PdfReadDocument.Open(pdf, readOptions, cancellationToken).CatalogDictionary?.Items.ContainsKey("OCProperties") == true;
 
     /// <summary>The matched lines of a hit, for callers that select complete lines rather than glyph ranges.</summary>
-    internal static IReadOnlyList<(PdfTextMatch Match, PdfTextSpan[][] Lines)> FindMatchedLines(byte[] pdf, string literal, PdfTextSearchOptions options,
+    internal static IReadOnlyList<(PdfTextMatch Match, PdfTextSpan[][] Lines, bool IsLetterSpaced)> FindMatchedLines(byte[] pdf, string literal, PdfTextSearchOptions options,
         PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget, CancellationToken cancellationToken) =>
         FindHits(pdf, literal, options, readOptions, budget, cancellationToken: cancellationToken)
-            .Select(static hit => (hit.Match, hit.Lines)).ToArray();
+            .Select(static hit => (hit.Match, hit.Lines, hit.IsLetterSpaced)).ToArray();
 
     // Logical blocks don't include hidden layers, so a hidden match selects the whole hidden line that holds it.
     internal static IReadOnlyList<PdfRedactionBlockCandidate> FindHiddenLayerBlockCandidates(
@@ -350,7 +350,10 @@ internal static partial class PdfTextEditor {
                     // A phrase may cross adjacent native text shows (including explicit spaces).
                     // Small kerning gaps inside one TJ operator belong to the same phrase geometry.
                     // Independent text operators still have to touch; wide TJ positioning remains separate.
-                    double joinTolerance = previousSpan?.ContentOrderKey is not null && previousSpan.ContentOrderKey.Equals(span.ContentOrderKey)
+                    // A letter-spaced word is one mark, whichever way its letters were placed.
+                    double joinTolerance = hit.IsLetterSpaced && previousSpan is not null
+                        ? Math.Min(EffectiveFontSize(previousSpan), EffectiveFontSize(span)) * MaximumLetterGap
+                        : previousSpan?.ContentOrderKey is not null && previousSpan.ContentOrderKey.Equals(span.ContentOrderKey)
                         ? Math.Max(0.0000001D, Math.Min(previousSpan.FontSize, span.FontSize) * 0.25D) : 0.0000001D;
                     if (drafts.Count > firstDraft && drafts[drafts.Count - 1].CanJoin(hit.PageNumber, left, bottom, right, top, joinTolerance)) {
                         MatchedGlyphDraft previous = drafts[drafts.Count - 1];
