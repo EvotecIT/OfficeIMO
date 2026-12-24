@@ -17,7 +17,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     // containing paragraph is normal-height. Preserve that qualified route as
     // a whole line rather than changing only its surrounding strut's descent.
     private static bool UsesNormalImageLineMetrics(InlineLine line, HtmlRenderBoxStyle paragraphStyle) =>
-        line.HasReplacedImage && paragraphStyle.Font.Size > 0D
+        line.SharesAtomicBaseline && paragraphStyle.Font.Size > 0D
         && paragraphStyle.LineHeight >= paragraphStyle.Font.Size
         && !line.Segments.Any(segment => InlineLine.ContributesFlowContent(segment.Run)
             && segment.Run.AtomicBlock == null

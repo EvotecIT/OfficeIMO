@@ -597,8 +597,10 @@ public static partial class HtmlComputedStyleEngine {
             double height,
             HtmlRenderMediaFeatures? features = null,
             HtmlRenderingFontDefaults? fontDefaults = null,
-            IReadOnlyDictionary<AngleSharp.Dom.IElement, double>? containerInlineSizes = null) {
+            IReadOnlyDictionary<AngleSharp.Dom.IElement, double>? containerInlineSizes = null,
+            bool includesLegacyMarkup = false) {
             ContainerInlineSizes = containerInlineSizes;
+            IncludesLegacyMarkup = includesLegacyMarkup;
             Context = context;
             Width = width;
             Height = height;
@@ -606,6 +608,8 @@ public static partial class HtmlComputedStyleEngine {
             FontDefaults = fontDefaults;
         }
 
+        // Set for layout and paint; editable conversions project legacy markup themselves.
+        internal bool IncludesLegacyMarkup { get; }
         internal HtmlCssMediaContext Context { get; }
         internal double Width { get; }
         internal double Height { get; }
