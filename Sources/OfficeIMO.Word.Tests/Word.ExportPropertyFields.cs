@@ -52,11 +52,15 @@ public partial class Word {
         using (WordDocument redline = WordDocument.Load(output)) {
             Assert.NotEmpty(redline.InspectReview().Revisions);
             redline.RejectRevisions();
-            Assert.Contains("Quarterly", redline.ToMarkdown().ToMarkdown());
+            string rejected = redline.ToMarkdown().ToMarkdown();
+            Assert.Contains("Quarterly", rejected);
+            Assert.DoesNotContain("Annual", rejected);
         }
         using (WordDocument redline = WordDocument.Load(output)) {
             redline.AcceptRevisions();
-            Assert.Contains("Annual", redline.ToMarkdown().ToMarkdown());
+            string accepted = redline.ToMarkdown().ToMarkdown();
+            Assert.Contains("Annual", accepted);
+            Assert.DoesNotContain("Quarterly", accepted);
         }
         Assert.Equal("[Document Title]", Assert.Single(target.Fields).Text);
         File.Delete(output);
