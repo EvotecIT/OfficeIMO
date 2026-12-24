@@ -178,11 +178,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     }
                     EnsureInlineStackingOwner(segment.Run.OwnerElement, formattingContainer, ownedVisuals);
                     if (segment.Run.Style.PaintVisible) {
-                        bool marksBaseline = segment.Run.AtomicBaseline == null && segment.Run.Style.TableVerticalAlignment == "baseline";
+                        // Controls and images have no text that an enclosing inline-block could take its baseline from.
+                        bool marksBaseline = (segment.Run.AtomicBaseline == null || segment.Run.IsReplacedImage)
+                            && segment.Run.Style.TableVerticalAlignment == "baseline";
                         foreach (HtmlRenderVisual visual in atomic.Visuals) {
                             HtmlRenderVisual translated = visual.Translate(x, atomicY, visuals.Count);
                             if (marksBaseline && !visual.IsOutOfFlowPaint) {
-                                translated.InlineBaselineInset = atomic.Height - (visual.Y - visual.RelativePaintOffsetY) - visual.Height;
+                                translated.InlineBaselineInset = atomicBaseline - (visual.Y - visual.RelativePaintOffsetY) - visual.Height;
                                 marksBaseline = false;
                             }
                             if (Math.Abs(segment.Run.PaintOffsetX) > 0.0001D || Math.Abs(segment.Run.PaintOffsetY) > 0.0001D) {

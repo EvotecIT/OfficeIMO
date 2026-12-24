@@ -49,12 +49,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return baseline.HasValue ? Math.Min(block.Height, Math.Max(0D, baseline.Value)) : null;
 
         void Collect(HtmlRenderVisual visual) {
-            if (visual.IsOutOfFlowPaint) return;
+            // A float has no line in the box, so its text doesn't move the baseline.
+            if (visual.IsOutOfFlowPaint || visual.PaintPhase == HtmlRenderPaintPhase.Float
+                || visual.AtomicSourcePaintPhase == HtmlRenderPaintPhase.Float) return;
             if (visual.InlineBaselineInset is { } inset) {
                 Consider(visual.Y - visual.RelativePaintOffsetY + visual.Height + inset);
             } else if (visual is HtmlRenderText text) {
                 // Positioned text paints its alphabetic baseline one source em below Y.
-                if (text.IsPaintOnly || text.Baseline != OfficeTextBaseline.Normal || text.Text.Trim().Length == 0) return;
+                if (text.IsPaintOnly || text.Baseline != OfficeTextBaseline.Normal || text.Text.Trim(' ', '\t', '\r', '\n', '\f').Length == 0) return;
                 Consider(text.Y - text.RelativePaintOffsetY + text.Font.Size);
             } else if (visual is not HtmlRenderFormField && visual.PaintChildren is { } children) {
                 // Opacity, transforms and clips keep their children in layout coordinates.

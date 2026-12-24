@@ -82,14 +82,31 @@ internal sealed partial class HtmlRenderStyleResolver {
 
     /// <summary>Frames a fieldset that author CSS leaves alone, as every browser does.</summary>
     private static void ApplyFieldsetDefaults(HtmlComputedStyle computed, double fontSize, HtmlRenderBoxStyle style) {
-        if (!style.BorderDeclared && !HasAuthoredValue(computed, "border")) {
-            style.Borders = HtmlRenderBorderEdges.Uniform(1D, "solid", FieldsetBorderColor);
-            style.BorderDeclared = true;
-        }
+        style.Borders = new HtmlRenderBorderEdges(
+            ResolveDefaultBorderSide(computed, "border-top", style.Borders.Top, 1D, FieldsetBorderColor),
+            ResolveDefaultBorderSide(computed, "border-right", style.Borders.Right, 1D, FieldsetBorderColor),
+            ResolveDefaultBorderSide(computed, "border-bottom", style.Borders.Bottom, 1D, FieldsetBorderColor),
+            ResolveDefaultBorderSide(computed, "border-left", style.Borders.Left, 1D, FieldsetBorderColor));
+        style.BorderDeclared = true;
         if (!HasAuthoredValue(computed, "padding-top")) style.PaddingTop = fontSize * 0.35D;
         if (!HasAuthoredValue(computed, "padding-right")) style.PaddingRight = fontSize * 0.75D;
         if (!HasAuthoredValue(computed, "padding-bottom")) style.PaddingBottom = fontSize * 0.625D;
         if (!HasAuthoredValue(computed, "padding-left")) style.PaddingLeft = fontSize * 0.75D;
+    }
+
+    /// <summary>
+    /// Draws one side of a border that the browser adds by itself. An authored line style, or a reset of it,
+    /// replaces the default of its side; an authored width or color alone changes the default line.
+    /// </summary>
+    private static HtmlRenderBorderSide ResolveDefaultBorderSide(HtmlComputedStyle computed, string side,
+        HtmlRenderBorderSide authored, double defaultWidth, OfficeColor defaultColor) {
+        if (HasAuthoredValue(computed, "border") || HasAuthoredValue(computed, side) || IsAuthored("-style")) return authored;
+        double width = IsAuthored("-width") ? authored.Width : defaultWidth;
+        OfficeColor color = IsAuthored("-color") ? authored.Color : defaultColor;
+        return width > 0D ? new HtmlRenderBorderSide(width, "solid", color) : new HtmlRenderBorderSide(0D, "none", color);
+
+        bool IsAuthored(string component) =>
+            HasAuthoredValue(computed, side + component) || HasAuthoredValue(computed, "border" + component);
     }
 
     /// <summary>Reads the cellpadding of the table that owns a cell, which replaces the default cell padding.</summary>

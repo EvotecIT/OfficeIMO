@@ -164,6 +164,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("", "#000000")]
     [InlineData("mark{color:inherit}", "#FFFFFF")]
     [InlineData("mark{color:red}", "#FF0000")]
+    [InlineData("b{color:inherit}", "#000000")]
     public void DefaultHighlight_KeepsItsTextReadableOnADarkPage(string css, string expected) {
         HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><style>body{background:#000;color:#fff}" + css + "</style><mark><b>Word</b></mark>", 400D);
 
@@ -177,5 +178,38 @@ public sealed partial class HtmlRenderingTests {
         HtmlRenderVisual[] visuals = EnumerateRenderVisuals(rendered.Pages[0].Scene).ToArray();
         Assert.Equal(OfficeColor.FromRgb(255, 255, 0), Assert.Single(visuals.OfType<HtmlRenderText>()).Color);
         Assert.DoesNotContain(visuals.OfType<HtmlRenderShape>(), shape => shape.Shape.FillColor == OfficeColor.FromRgb(255, 255, 0));
+    }
+
+    [Theory]
+    [InlineData("Field<span style='float:right;padding-top:40px'>Float</span>")]
+    [InlineData("First<br>Field")]
+    public void InlineBlock_TakesItsBaselineFromItsLastLineOfText(string content) {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><div>Label <span style='display:inline-block'>" + content + "</span></div>", 400D);
+
+        HtmlRenderText[] texts = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>().ToArray();
+        Assert.Equal(Assert.Single(texts, text => text.Text.Trim() == "Label").Y, Assert.Single(texts, text => text.Text == "Field").Y, 3);
+    }
+
+    [Theory]
+    [InlineData("<input value='x'>")]
+    [InlineData("&nbsp;")]
+    public void InlineBlock_TakesItsBaselineFromALastLineWithoutVisibleText(string lastLine) {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><div>Label <span style='display:inline-block'>First<br>" + lastLine + "</span></div>", 400D);
+
+        HtmlRenderText[] texts = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>().ToArray();
+        Assert.True(Assert.Single(texts, text => text.Text.Trim() == "Label").Y > Assert.Single(texts, text => text.Text == "First").Y + 10D);
+    }
+
+    [Theory]
+    [InlineData("border-style:initial", null)]
+    [InlineData("border:0", null)]
+    [InlineData("border-color:red", "#FF0000")]
+    public void FieldsetFrame_KeepsWhatTheStylesheetChanges(string css, string? expected) {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><fieldset style='" + css + "'>Text</fieldset>", 400D);
+
+        OfficeColor[] strokes = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderShape>()
+            .Where(shape => shape.Shape.StrokeColor.HasValue && shape.Shape.StrokeWidth > 0D)
+            .Select(shape => shape.Shape.StrokeColor!.Value).Distinct().ToArray();
+        Assert.Equal(expected == null ? Array.Empty<OfficeColor>() : new[] { OfficeColor.Parse(expected) }, strokes);
     }
 }

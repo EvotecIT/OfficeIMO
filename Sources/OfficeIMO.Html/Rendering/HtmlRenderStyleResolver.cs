@@ -308,7 +308,7 @@ internal sealed partial class HtmlRenderStyleResolver {
             ? OfficeColor.FromRgb(0, 0, 238)
             : tag == "mark" && !pseudoElement && !HasAuthoredValue(computed, "color")
             ? OfficeColor.Black
-            : computed.IsImplicitlyInheritedValue("color") && parent != null
+            : computed.IsInheritedValue("color") && parent != null
             ? parent.Color
             : ResolveColor(element, computed.GetValue("color"), parent?.Color ?? OfficeColor.Black, pseudoElement, "color");
         ResolveWhiteSpace(computed, parent, out string whiteSpaceCollapse, out string textWrapMode, out string textWrapStyle);
