@@ -110,7 +110,7 @@ internal static class EmlSourceMetadata {
         if (property.Name is MapiNamedProperty name) return IsNamedPropertyKept(document, name, property.Value);
         ushort id = property.PropertyId;
         if (id == MapiKnownProperties.PidTag.MessageClass.GetStandardPropertyId()) {
-            return IsMessageClassKept(document, property.Value as string);
+            return property.Value is string messageClass && IsMessageClassKept(document, messageClass);
         }
         if (id == MapiKnownProperties.PidTag.DisplayBcc.GetStandardPropertyId()) {
             // The Bcc header is written from the recipients or the retained header, never from this property.
@@ -131,7 +131,8 @@ internal static class EmlSourceMetadata {
             return name.PropertySet == AttachmentSet && name.Name == "AttachmentWasSavedToCloud" && IsUnset(property.Value);
         }
         ushort id = property.PropertyId;
-        return AttachmentContent.Contains(id) || StoredCopy.Contains(id) || LostWhenSet.Contains(id) && IsUnset(property.Value);
+        return AttachmentContent.Contains(id) && (property.Value != null || property.PropertyType == MapiPropertyType.Object) ||
+            StoredCopy.Contains(id) || LostWhenSet.Contains(id) && IsUnset(property.Value);
     }
 
     private static bool IsNamedPropertyKept(EmailDocument document, MapiNamedProperty name, object? value) {
@@ -151,9 +152,9 @@ internal static class EmlSourceMetadata {
         return name.PropertySet == MapiPropertySets.Task && TaskLostWhenSet.Contains(id) && IsUnset(value);
     }
 
-    // A value that could not be decoded is retained as raw bytes.
+    // A value that could not be decoded is retained as raw bytes. A Null property never has a value.
     private static bool IsEmpty(MapiProperty property) => property.Value switch {
-        null => property.RawData is not { Length: > 0 },
+        null => property.PropertyType == MapiPropertyType.Null || property.RawData is not { Length: > 0 },
         string text => text.Length == 0,
         Array array => array.Length == 0,
         _ => false

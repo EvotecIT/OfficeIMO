@@ -76,6 +76,22 @@ public sealed class OutlookMessageToEmlTests {
     }
 
     [Fact]
+    public void Undecoded_classes_and_media_types_block_the_default_conversion_but_null_properties_do_not() {
+        AssertBlocked(Load(document => {
+            document.MapiPropertyList.RemoveAll(property => property.Name == null && property.PropertyId == 0x001A);
+            document.AddMapiProperty(new MapiProperty(0x001A, MapiPropertyType.Unicode, null) { RawData = [1] });
+        }), "PidTagMessageClass");
+        AssertBlocked(Load(document => {
+            var attachment = new EmailAttachment { FileName = "a.bin", Content = [1] };
+            attachment.MapiPropertyList.Add(new MapiProperty(0x370E, MapiPropertyType.Unicode, null) { RawData = [1] });
+            document.AddAttachment(attachment);
+        }), "PidTagAttachMimeTag");
+
+        Assert.NotEmpty(ToEml(Load(document => document.AddMapiProperty(
+            new MapiProperty(0x66AB, MapiPropertyType.Null, null) { RawData = new byte[8] }))));
+    }
+
+    [Fact]
     public void Bcc_text_without_a_recipient_is_lost_even_when_the_header_is_included() {
         EmailDocument source = Load(document => document.AddMapiProperty(new MapiProperty(0x0E02, MapiPropertyType.Unicode, "Hidden")));
         var options = new EmailSaveOptions { Format = EmailFileFormat.Eml, IncludeBccHeader = true };
