@@ -50,13 +50,41 @@ public partial class Word {
     /// <summary>One run can hold markers of several fields. Only the calculated field loses its mark.</summary>
     [Fact]
     public void UpdateFields_KeepsTheMarkOfAnotherFieldInTheSameRun() {
-        using WordDocument source = WordDocument.Create();
-        source.AddParagraph("FIELDS");
         const string fields =
             "<w:r><w:fldChar w:fldCharType=\"begin\" w:dirty=\"true\"/><w:instrText xml:space=\"preserve\"> USERNAME </w:instrText>" +
             "<w:fldChar w:fldCharType=\"separate\"/><w:fldChar w:fldCharType=\"begin\" w:dirty=\"true\"/>" +
             "<w:instrText xml:space=\"preserve\"> QUOTE \"new\" </w:instrText><w:fldChar w:fldCharType=\"separate\"/></w:r>" +
             "<w:r><w:t>old</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/><w:fldChar w:fldCharType=\"end\"/></w:r>";
+
+        using WordDocument document = LoadWithRuns(fields);
+        document.UpdateFields();
+
+        Assert.Equal(new[] { (WordFieldType.UserName, true), (WordFieldType.Quote, false) },
+            document.InspectFields().Select(field => (field.FieldType!.Value, field.IsDirty)));
+    }
+
+    /// <summary>A result based on an estimated page count is an estimate too.</summary>
+    [Theory]
+    [InlineData("= ", " + 1 ", true)]
+    [InlineData("IF ", " > 0 \"yes\" \"no\" ", true)]
+    [InlineData("= ", " + 1 ", false)]
+    [InlineData("IF ", " > 0 \"yes\" \"no\" ", false)]
+    public void UpdateFields_KeepsTheMarkOfAResultBasedOnAnEstimatedPageCount(string before, string after, bool estimated) {
+        string Marker(string type) => $"<w:r><w:fldChar w:fldCharType=\"{type}\" w:dirty=\"true\"/></w:r>";
+        string Code(string text) => $"<w:r><w:instrText xml:space=\"preserve\">{System.Security.SecurityElement.Escape(text)}</w:instrText></w:r>";
+        string Result(string text) => $"<w:r><w:t>{text}</w:t></w:r>";
+        using WordDocument document = LoadWithRuns(Marker("begin") + Code(before) +
+            Marker("begin") + Code(estimated ? " NUMPAGES " : " QUOTE \"1\" ") + Marker("separate") + Result("7") + Marker("end") +
+            Code(after) + Marker("separate") + Result("old") + Marker("end"));
+
+        Assert.All(document.UpdateFields().Results, result => Assert.Equal(WordFieldUpdateStatus.Updated, result.Status));
+
+        Assert.Equal(new[] { estimated, estimated }, document.InspectFields().Select(field => field.IsDirty));
+    }
+
+    private static WordDocument LoadWithRuns(string runs) {
+        using WordDocument source = WordDocument.Create();
+        source.AddParagraph("FIELDS");
         using var package = new MemoryStream();
         package.Write(source.ToBytes());
         using (var zip = new System.IO.Compression.ZipArchive(package, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
@@ -65,15 +93,10 @@ public partial class Word {
             using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
             entry.Delete();
             using var writer = new StreamWriter(zip.CreateEntry("word/document.xml").Open());
-            writer.Write(System.Text.RegularExpressions.Regex.Replace(xml, "<w:r>(?:(?!<w:r>).)*FIELDS</w:t></w:r>", fields));
+            writer.Write(System.Text.RegularExpressions.Regex.Replace(xml, "<w:r>(?:(?!<w:r>).)*FIELDS</w:t></w:r>", runs.Replace("$", "$$")));
         }
 
-        package.Position = 0;
-        using WordDocument document = WordDocument.Load(package);
-        document.UpdateFields();
-
-        Assert.Equal(new[] { (WordFieldType.UserName, true), (WordFieldType.Quote, false) },
-            document.InspectFields().Select(field => (field.FieldType!.Value, field.IsDirty)));
+        return WordDocument.Load(new MemoryStream(package.ToArray()));
     }
 
     /// <summary>A name with letters outside ASCII is read whole, both for the shown name and when merging.</summary>

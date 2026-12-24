@@ -185,7 +185,7 @@ namespace OfficeIMO.Word {
             WordFieldEvaluationReason dateTimeEvaluationReason) {
             if (WordConditionalField.GetKeyword(candidate.InstructionText) == "IF") {
                 state.ForgetTextCounts();
-                return UpdateIfField(document, candidate);
+                return UpdateIfField(document, candidate, state);
             }
 
             WordFieldInventory.ParsedFieldInstruction parsed = WordFieldInventory.ParseInstruction(candidate.InstructionText);
@@ -214,14 +214,28 @@ namespace OfficeIMO.Word {
             string previous = GetResultText(candidate);
             if (previous.Length != value!.Length || previous.Length == 0 || !previous.All(IsDigit) || !value.All(IsDigit)) state.ForgetTextCounts();
             SetResultText(document, candidate, value!);
-            // Page numbers counted from page breaks alone are estimates, so a field marked for update stays marked.
-            if (usedLayout || parsed.FieldType is not (WordFieldType.Page or WordFieldType.NumPages or WordFieldType.PageRef or WordFieldType.SectionPages)) candidate.ClearUpdateMark();
+            // Page numbers counted from page breaks alone are estimates.
+            bool estimated = !usedLayout && parsed.FieldType is WordFieldType.Page or
+                WordFieldType.NumPages or WordFieldType.PageRef or WordFieldType.SectionPages;
+            ClearUpdateMarkUnlessEstimated(candidate, state, estimated);
             WordFieldEvaluationReason reason = parsed.FieldType is WordFieldType.Date or WordFieldType.Time
                 ? dateTimeEvaluationReason
                 : usedLayout
                 ? WordFieldEvaluationReason.LayoutPagination
                 : WordFieldEvaluationReason.Default;
             return candidate.ToResult(parsed.FieldType, WordFieldUpdateStatus.Updated, value, message, reason);
+        }
+
+        /// <summary>
+        /// Clears the update mark of a calculated field. An estimated result keeps it, and so does the field whose
+        /// instruction contains that result, such as a formula or an IF field.
+        /// </summary>
+        private static void ClearUpdateMarkUnlessEstimated(MutableFieldCandidate candidate, FieldEvaluationState state, bool estimated) {
+            if (!estimated && !state.EstimatedFields.Contains(candidate.Sequence)) {
+                candidate.ClearUpdateMark();
+            } else if (candidate.InstructionParentSequence is { } parent) {
+                state.EstimatedFields.Add(parent);
+            }
         }
 
         private static WordFieldEvaluationReason GetFailedEvaluationReason(
@@ -1391,6 +1405,9 @@ namespace OfficeIMO.Word {
         }
 
         private sealed class FieldEvaluationState {
+            /// <summary>Sequences of the fields whose instruction contains an estimated page number.</summary>
+            internal HashSet<int> EstimatedFields { get; } = new();
+
             private readonly WordDocument _document;
             private FieldPositions? _positions;
 
