@@ -1406,7 +1406,7 @@ internal static partial class PdfWriter {
         for (int lineIndex = 0; lineIndex < lines.Count; lineIndex++) {
             var line = (RichLine)lines[lineIndex];
             runKerning.Apply(line);
-            if (compressWordSpaces) BindWordCompressionPlan(line, admittedLineWidths[lineIndex], fixedCompression);
+            if (compressWordSpaces) BindWordCompressionPlan(line, admittedLineWidths[lineIndex], options, fixedCompression);
             RefreshRichLinePlacementMetrics(line, baseFont, fontSize, options, lineSpacing);
         }
         if (rowComposition != null)
