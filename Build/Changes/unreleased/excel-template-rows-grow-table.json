@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4742,
+  "packages": [
+    "OfficeIMO.Excel"
+  ],
+  "description": "`ApplyTemplateRows` grows an Excel table when the repeated template row is the table's last row, so the new rows get the table's calculated columns and count in its totals."
+}

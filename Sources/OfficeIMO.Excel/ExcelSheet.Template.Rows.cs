@@ -52,6 +52,7 @@ namespace OfficeIMO.Excel {
             }
 
             int replacements = 0;
+            var grownTables = new List<(string Name, string Range)>();
             WriteLockConditional(() => {
                 var bounds = GetTemplateRowBounds(templateRow);
                 if (bounds == null) {
@@ -60,6 +61,7 @@ namespace OfficeIMO.Excel {
 
                 var snapshot = CaptureRow(templateRow, bounds.Value.FirstColumn, bounds.Value.LastColumn, bounds.Value.FirstColumn);
                 if (rowBindings.Count > 1) {
+                    grownTables.AddRange(TablesEndingAtTemplateRow(templateRow, rowBindings.Count - 1));
                     ShiftRowsDown(templateRow + 1, rowBindings.Count - 1);
                 }
 
@@ -75,7 +77,24 @@ namespace OfficeIMO.Excel {
                 ExcelPartRef.SaveWorksheetElement(this);
             });
 
+            foreach ((string name, string range) in grownTables) ResizeTable(name, range);
             return replacements;
+        }
+
+        /// <summary>
+        /// Tables whose last row is the repeated one. Rows are inserted below it, outside the table, so these tables have
+        /// to grow to hold the copies; inserting rows already extends every other table.
+        /// </summary>
+        private IEnumerable<(string Name, string Range)> TablesEndingAtTemplateRow(int templateRow, int addedRows) {
+            foreach (ExcelPartRef part in ExcelPartRef.WorksheetForMetadata(this).PartsOfKind(ExcelPartKind.Table)) {
+                OfficeXmlNode table = part.Root;
+                string? name = table.Attribute("name") ?? table.Attribute("displayName");
+                if (name == null || !ExcelA1.TryParseRange(table.Attribute("ref") ?? string.Empty,
+                        out int firstRow, out int firstColumn, out int lastRow, out int lastColumn)) continue;
+                int headerRows = (int)(table.UInt32Attribute("headerRowCount") ?? 1U);
+                if (lastRow != templateRow || firstRow + headerRows > templateRow || HasActiveTotalsRow(table)) continue;
+                yield return (name, ExcelA1.CellReference(firstRow, firstColumn) + ":" + ExcelA1.CellReference(lastRow + addedRows, lastColumn));
+            }
         }
 
         private int ApplyTemplateOptionalRowsCore(int firstRow, int rowCount, bool include, IReadOnlyDictionary<string, object?>? bindings, ExcelTemplateOptions options) {

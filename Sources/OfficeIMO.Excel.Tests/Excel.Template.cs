@@ -772,6 +772,41 @@ namespace OfficeIMO.Tests {
         }
 
         [Fact]
+        public void Test_ExcelTemplate_RepeatingTheLastRowOfATableGrowsTheTable() {
+            string filePath = Path.Combine(_directoryWithFiles, "ExcelTemplate.RepeatingTableRow.xlsx");
+
+            using (var document = ExcelDocument.Create(filePath)) {
+                var sheet = document.AddSheet("Budget");
+                sheet.Cell(1, 1).Formula("SUM(Budget[Left])");
+                sheet.Cell(3, 1).Value("Planned");
+                sheet.Cell(3, 2).Value("Actual");
+                sheet.Cell(3, 3).Value("Left");
+                sheet.Cell(4, 1).Value("{{Planned:number}}");
+                sheet.Cell(4, 2).Value("{{Actual:number}}");
+                sheet.AddTable("A3:C4", hasHeaderRow: true, name: "Budget", OfficeIMO.Excel.ExcelTableStyle.TableStyleMedium2)
+                    .CalculatedColumn("Left", "Budget[@Planned]-Budget[@Actual]");
+                sheet.Cell(6, 1).Value("Below");
+
+                sheet.ApplyTemplateRows(4, new[] {
+                    new Dictionary<string, object?> { ["Planned"] = 100, ["Actual"] = 60 },
+                    new Dictionary<string, object?> { ["Planned"] = 50, ["Actual"] = 55 },
+                    new Dictionary<string, object?> { ["Planned"] = 20, ["Actual"] = 0 }
+                });
+                document.Calculate();
+                document.Save();
+            }
+
+            using (var document = ExcelDocument.Load(filePath)) {
+                var sheet = document["Budget"];
+                Assert.Equal("A3:C6", sheet.GetTableRange("Budget"));
+                Assert.Equal(55d, sheet.Cell(1, 1).GetValue<double>());
+                Assert.Equal(-5d, sheet.Cell(5, 3).GetValue<double>());
+                Assert.Equal("Below", sheet.Cell(8, 1).GetValue<string>());
+                Assert.Empty(document.ValidateDocument());
+            }
+        }
+
+        [Fact]
         public void Test_ExcelTemplate_RemovingOptionalRowsRebasesNamedRangesAndTables() {
             string filePath = Path.Combine(_directoryWithFiles, "ExcelTemplate.OptionalRowsNamedRangesTables.xlsx");
 
