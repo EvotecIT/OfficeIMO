@@ -4,6 +4,14 @@ namespace OfficeIMO.Mhtml.Tests;
 
 public sealed class ArchiveTests {
     [Fact]
+    public void AnArchiveWithAResourceThatHasNoIdentifierIsReportedAsDamaged() {
+        const string archive = "MIME-Version: 1.0\r\nContent-Type: multipart/related; boundary=\"b\"; type=\"text/html\"\r\n\r\n" +
+            "--b\r\nContent-Type: text/html\r\n\r\n<p>Page</p>\r\n--b\r\nContent-Type: image/gif\r\n\r\nGIF\r\n--b--\r\n";
+
+        Assert.Throws<OfficeInvalidFileException>(() => MhtmlDocument.Load(new MemoryStream(Encoding.ASCII.GetBytes(archive))));
+    }
+
+    [Fact]
     public void SnapshotResolvesEncodedIdAndRelativeLocationAgainstSelectedRoot() {
         const string snapshot = """
             MIME-Version: 1.0

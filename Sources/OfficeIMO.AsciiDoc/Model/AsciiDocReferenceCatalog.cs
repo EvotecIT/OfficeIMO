@@ -44,7 +44,7 @@ public sealed class AsciiDocReferenceCatalog {
         cancellationToken.ThrowIfCancellationRequested();
         var result = new AsciiDocReferenceCatalog();
         var references = new List<(string Target, AsciiDocSourceSpan Span)>();
-        result.Visit(document.Blocks, references, AsciiDocDocumentAttributes.Create(), true, 0, maxNestingDepth, cancellationToken);
+        result.Visit(document.Blocks, references, AsciiDocDocumentAttributes.Create().WithExpansionBudget(), true, 0, maxNestingDepth, cancellationToken);
         result.CheckReferences(references, cancellationToken);
         return result;
     }

@@ -307,6 +307,11 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
     /// <summary>Drops the key lookup index after keys change.</summary>
     internal void ResetIndex() => _keyIndex = null;
 
+    /// <summary>Updates the key lookup index after an entry was inserted at a position.</summary>
+    internal void IndexInserted(int index) {
+        if (index != _count - 1 || _keyIndex?.TryAppend(this) != true) _keyIndex = null;
+    }
+
     /// <summary>Gets the value of the key with the given text, looking through merge keys where they apply (see the remarks).</summary>
     /// <exception cref="ArgumentNullException"><paramref name="key"/> is null.</exception>
     public bool TryGetValue(string key, out YamlNode? value) {
@@ -419,8 +424,8 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
         private static readonly YamlKeyIndex Empty = new YamlKeyIndex(null, null, null, Array.Empty<int>(), hasCollectionKeys: false);
 
         private readonly int[]? _buckets;
-        private readonly int[]? _next;
-        private readonly int[]? _hashes;
+        private int[]? _next;
+        private int[]? _hashes;
 
         private YamlKeyIndex(int[]? buckets, int[]? next, int[]? hashes, int[] merges, bool hasCollectionKeys) {
             _buckets = buckets;
@@ -455,6 +460,26 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
                 found = i;
             }
             return found;
+        }
+
+        /// <summary>
+        /// Adds the entry just appended to the mapping, so filling a mapping does not rebuild the index for each key.
+        /// Returns false when the index has to be built again.
+        /// </summary>
+        public bool TryAppend(YamlMapping mapping) {
+            int added = mapping._count - 1;
+            if (_buckets is null || mapping._count > _buckets.Length || mapping.IsMergeKeyAt(added) || mapping.IsCollectionKeyAt(added)
+                || !mapping.TryGetKeyText(added, out ReadOnlySpan<char> text)) return false;
+            if (added >= _next!.Length) {
+                Array.Resize(ref _next, _buckets.Length);
+                Array.Resize(ref _hashes, _buckets.Length);
+            }
+            int hash = YamlNodeTable.HashText(text);
+            int bucket = hash & (_buckets.Length - 1);
+            _hashes![added] = hash;
+            _next[added] = _buckets[bucket];
+            _buckets[bucket] = added + 1;
+            return true;
         }
 
         public static YamlKeyIndex Build(YamlMapping mapping) {

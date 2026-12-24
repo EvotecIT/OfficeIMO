@@ -190,6 +190,7 @@ internal static partial class PdfWriter {
             }
             bool firstSegment = true;
             bool firstLogicalLine = true;
+            RichFontUse? fontUse = null;
             textFrame = GetParagraphTextFrame(paragraphStyle, currentOpts.MarginLeft.ToPoints(), width);
             void NewParagraphPage(bool preserveEmptyPage = false) {
                 double firstBodyHeight = GetTextLineFitHeight(lines[lineIndex], lineHeights[lineIndex], lineIndex == lines.Count - 1, floatingLineGaps?[lineIndex] ?? 0D);
@@ -391,7 +392,7 @@ internal static partial class PdfWriter {
                 pageDirty = true;
                 var paragraphFont = ChooseNormal(currentOpts.DefaultFont);
                 int? markedContentId = RegisterTextStructureElement(rpb.StructureType);
-                MarkRichFonts(rpb.Runs);
+                MarkRichFonts(rpb.Runs, ref fontUse);
                 ReportRichPaintDiagnostics(PaintDiagnosticCodes.Paragraph, "PdfParagraph", rpb, sliceLines, sliceHeights,
                     FirstTextBaselineFromTop(paragraphFont, size, y), size, leading, textFrame.X, textFrame.Width,
                     new TableCellContentFrame(textFrame.X, currentOpts.PageHeight.ToPoints(), textFrame.Width, currentOpts.PageHeight.ToPoints()), clipsToFrame: false,
@@ -419,7 +420,7 @@ internal static partial class PdfWriter {
                 }
             }
 
-            MarkRichFonts(rpb.Runs);
+            MarkRichFonts(rpb.Runs, ref fontUse);
         }
 
     }

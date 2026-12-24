@@ -44,6 +44,33 @@ public sealed class RtfPdfExportOptions : OfficeOutputOptions {
     internal Dictionary<RtfParagraph, Dictionary<int, PdfCore.PdfTextRun?>> PreparedRunningImages { get; }
         = new Dictionary<RtfParagraph, Dictionary<int, PdfCore.PdfTextRun?>>();
 
+    private Dictionary<RtfSection, IReadOnlyList<RtfHeaderFooter>>? _sectionHeaderFooters;
+
+    /// <summary>
+    /// Returns what <see cref="RtfDocument.GetEffectiveHeaderFooters(RtfSection)"/> does. That walks every section up to
+    /// the requested one, so the conversion resolves all sections once.
+    /// </summary>
+    internal IReadOnlyList<RtfHeaderFooter> GetEffectiveHeaderFooters(RtfDocument document, RtfSection section) {
+        if (_sectionHeaderFooters == null) {
+            var sectionStories = new HashSet<RtfHeaderFooter>(document.Sections.SelectMany(item => item.HeaderFooters));
+            var effective = new SortedDictionary<RtfHeaderFooterKind, RtfHeaderFooter>();
+            foreach (RtfHeaderFooter story in document.HeaderFooters) {
+                if (!sectionStories.Contains(story)) effective[story.Kind] = story;
+            }
+            var resolved = new Dictionary<RtfSection, IReadOnlyList<RtfHeaderFooter>>();
+            IReadOnlyList<RtfHeaderFooter> stories = effective.Values.ToArray();
+            foreach (RtfSection current in document.Sections) {
+                if (current.HeaderFooters.Count > 0) {
+                    foreach (RtfHeaderFooter story in current.HeaderFooters) effective[story.Kind] = story;
+                    stories = effective.Values.ToArray();
+                }
+                resolved[current] = stories;
+            }
+            _sectionHeaderFooters = resolved;
+        }
+        return _sectionHeaderFooters[section];
+    }
+
     /// <summary>
     /// Parts of the RTF document written to the PDF. Defaults to <see cref="RtfPdfContent.Default"/>: everything except
     /// hidden text.

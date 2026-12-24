@@ -39,12 +39,16 @@ internal static partial class ProjectXmlFields {
         if (existing != null) { existing.Value = value; return; }
         Insert(element, new XElement(element.Name.Namespace + name, value), order);
     }
-    internal static void Insert(XElement parent, XElement child, string[] order) {
-        int rank = Array.IndexOf(order, child.Name.LocalName);
+    internal static void Insert(XElement parent, XElement child, string[] order) =>
+        Insert(parent, child.Name.LocalName, new[] { child }, order);
+
+    /// <summary>Inserts elements of one name together, so the place for them is looked up once.</summary>
+    internal static void Insert(XElement parent, string name, XElement[] children, string[] order) {
+        int rank = Array.IndexOf(order, name);
         if (rank >= 0) {
             var after = parent.Elements().FirstOrDefault(e => e.Name.Namespace == parent.Name.Namespace && Array.IndexOf(order, e.Name.LocalName) is int other && other > rank);
-            if (after != null) { after.AddBeforeSelf(child); return; }
+            if (after != null) { after.AddBeforeSelf(children); return; }
         }
-        parent.Add(child);
+        parent.Add(children);
     }
 }

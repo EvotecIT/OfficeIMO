@@ -514,6 +514,7 @@ public sealed partial class RtfDocument {
 
     internal void ReplaceStyles(IEnumerable<RtfStyle> styles) {
         _styles.Clear();
+        _styleIndex = null;
         _styles.AddRange(styles ?? Array.Empty<RtfStyle>());
     }
 

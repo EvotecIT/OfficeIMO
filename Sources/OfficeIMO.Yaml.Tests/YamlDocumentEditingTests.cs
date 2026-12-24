@@ -6,6 +6,22 @@ namespace OfficeIMO.Yaml.Tests;
 // keeping source spellings, layout inference for new nodes, path editing, anchors and the shared-node diagnostic.
 public class YamlDocumentEditingTests {
     [Fact]
+    public void EveryKeyIsFoundWhileALargeMappingGrows() {
+        using var document = YamlDocument.Parse("start: 0\nremoved: x\n");
+        var map = document.Root!.AsMapping();
+        for (int index = 0; index < 500; index++) {
+            map.Add("key" + index, index);
+            Assert.True(map.ContainsKey("key" + index));
+            Assert.False(map.ContainsKey("key" + (index + 1)));
+            if (index == 100) map.Remove("removed");
+        }
+
+        Assert.False(map.ContainsKey("removed"));
+        Assert.Throws<ArgumentException>(() => map.Add("key250", 1));
+        for (int index = 0; index < 500; index++) Assert.Equal(index.ToString(), map["key" + index].ToString()!.Trim());
+    }
+
+    [Fact]
     public void FirstMappingEntryKeepsIdentityAcrossEditsAndLaterAliasReads() {
         const string input = "first: &a original\nsecond: 2\nthird: 3\nlast: *a\n";
         using var document = YamlDocument.Parse(input);

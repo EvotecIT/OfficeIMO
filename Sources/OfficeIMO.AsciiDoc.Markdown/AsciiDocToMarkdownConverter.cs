@@ -134,7 +134,7 @@ internal static class AsciiDocToMarkdownConverter {
         }
 
         var values = new Dictionary<string, object?>(StringComparer.OrdinalIgnoreCase);
-        AsciiDocDocumentAttributes current = AsciiDocDocumentAttributes.Create();
+        AsciiDocDocumentAttributes current = AsciiDocDocumentAttributes.Create().WithExpansionBudget();
         for (int index = 0; index < attributes.Length; index++) {
             AsciiDocAttributeEntry attribute = attributes[index];
             current = current.Apply(attribute, expandReferences: true);

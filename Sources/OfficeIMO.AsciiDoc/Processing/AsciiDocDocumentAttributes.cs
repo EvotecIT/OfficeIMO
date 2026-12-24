@@ -3,11 +3,21 @@ namespace OfficeIMO.AsciiDoc;
 /// <summary>Effective case-insensitive document attribute values.</summary>
 public sealed class AsciiDocDocumentAttributes {
     private readonly AsciiDocAttributeMap _values;
+    private readonly AsciiDocExpansionBudget? _budget;
 
     internal AsciiDocDocumentAttributes(Dictionary<string, string> values)
         : this(new AsciiDocAttributeMap(values)) { }
 
-    private AsciiDocDocumentAttributes(AsciiDocAttributeMap values) => _values = values;
+    internal AsciiDocDocumentAttributes(AsciiDocAttributeMap values, AsciiDocExpansionBudget? budget = null) {
+        _values = values;
+        _budget = budget;
+    }
+
+    /// <summary>Limits the text that references can add, shared by this snapshot and every one derived from it.</summary>
+    internal AsciiDocExpansionBudget? Budget => _budget;
+
+    internal AsciiDocDocumentAttributes WithExpansionBudget() => _budget != null ? this
+        : new AsciiDocDocumentAttributes(_values, new AsciiDocExpansionBudget());
 
     /// <summary>Creates an attribute snapshot from caller-supplied values.</summary>
     public static AsciiDocDocumentAttributes Create(IReadOnlyDictionary<string, string>? values = null) =>
@@ -16,9 +26,9 @@ public sealed class AsciiDocDocumentAttributes {
     /// <summary>Applies an assignment or unset, optionally resolving value references against the preceding snapshot.</summary>
     public AsciiDocDocumentAttributes Apply(AsciiDocAttributeEntry entry, bool expandReferences = false) {
         ArgumentNullException.ThrowIfNull(entry);
-        if (entry.IsUnset) return new AsciiDocDocumentAttributes(_values.Remove(entry.Name));
+        if (entry.IsUnset) return new AsciiDocDocumentAttributes(_values.Remove(entry.Name), _budget);
         string value = expandReferences ? AsciiDocAttributeSubstitutor.Substitute(entry.Value, this).Value : entry.Value;
-        return new AsciiDocDocumentAttributes(_values.Set(entry.Name, value));
+        return new AsciiDocDocumentAttributes(_values.Set(entry.Name, value), _budget);
     }
 
     /// <summary>Number of set attributes.</summary>

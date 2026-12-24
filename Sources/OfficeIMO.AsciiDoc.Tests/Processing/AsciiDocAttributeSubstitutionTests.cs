@@ -2,6 +2,22 @@ namespace OfficeIMO.AsciiDoc.Tests;
 
 public sealed class AsciiDocAttributeSubstitutionTests {
     [Fact]
+    public void ACyclicAttributeInAHeadingKeepsItsReferenceInsteadOfExpandingAgain() {
+        AsciiDocDocument document = AsciiDocDocument.Parse(":a: {a}{a}\n\n== Title {a}\n");
+
+        AsciiDocReferenceCatalog catalog = AsciiDocReferenceCatalog.Create(document);
+
+        Assert.StartsWith("_title", Assert.Single(catalog.Targets).Value.Id);
+    }
+
+    [Fact]
+    public void ShortSourceThatRepeatsALongAttributeStopsAtTheOutputLimit() {
+        string source = ":a: " + new string('x', 100_000) + "\n" + string.Concat(Enumerable.Repeat(":b: {a}\n", 1_000));
+
+        Assert.Equal("MaxOutputLength", Assert.Throws<OfficeLimitExceededException>(() => AsciiDocProcessor.Process(source)).LimitName);
+    }
+
+    [Fact]
     public void DocumentAttributes_RespectSourceOrderSetAndUnset() {
         const string source = ":product: OfficeIMO\n:edition: {product} Pro\n:product!:\n";
         AsciiDocDocumentAttributes attributes = AsciiDocDocument.Parse(source).GetAttributes(

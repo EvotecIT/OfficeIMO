@@ -59,6 +59,18 @@ internal sealed class AsciiDocAttributeSubstitutionResult {
     public IReadOnlyList<AsciiDocEvaluationDiagnostic> Diagnostics { get; }
 }
 
+/// <summary>Limits the text that attribute references add across one document. A short document can repeat a long value.</summary>
+internal sealed class AsciiDocExpansionBudget {
+    private const int MaximumCharacters = 64 * 1024 * 1024;
+    private long _remaining = MaximumCharacters;
+
+    internal void Charge(int characters) {
+        _remaining -= characters;
+        if (_remaining < 0) throw AsciiDocDocument.Limit(nameof(AsciiDocAttributeSubstitutionOptions.MaxOutputLength),
+            MaximumCharacters, "Attribute references expand the document beyond MaxOutputLength.");
+    }
+}
+
 /// <summary>Deterministic, bounded document attribute substitution.</summary>
 internal static class AsciiDocAttributeSubstitutor {
     /// <summary>Substitutes <c>{name}</c> references using explicit attributes.</summary>
@@ -73,7 +85,7 @@ internal static class AsciiDocAttributeSubstitutor {
 
         var diagnostics = new List<AsciiDocEvaluationDiagnostic>();
         var active = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        string output = Expand(value, attributes, options, diagnostics, active, 0, 0);
+        string output = Expand(value, attributes, options, diagnostics, active, null, 0, 0);
         return new AsciiDocAttributeSubstitutionResult(output, diagnostics);
     }
 
@@ -83,6 +95,7 @@ internal static class AsciiDocAttributeSubstitutor {
         AsciiDocAttributeSubstitutionOptions options,
         List<AsciiDocEvaluationDiagnostic> diagnostics,
         HashSet<string> active,
+        HashSet<string>? reported,
         int depth,
         int baseOffset) {
         if (depth > options.MaxDepth) {
@@ -115,18 +128,24 @@ internal static class AsciiDocAttributeSubstitutor {
                 continue;
             }
             if (!attributes.TryGetValue(name, out string replacement)) {
-                HandleUndefined(output, value, index, close, name, options, diagnostics, baseOffset);
+                HandleUndefined(output, value, index, close, name, options, diagnostics, reported, baseOffset);
                 index = close + 1;
                 continue;
             }
             if (!active.Add(name)) {
-                diagnostics.Add(new AsciiDocEvaluationDiagnostic("ADOCEVAL002", OfficeDiagnosticSeverity.Error,
-                    "Cyclic document attribute reference '" + name + "'.", baseOffset + index));
+                if (reported == null || reported.Add(name)) {
+                    diagnostics.Add(new AsciiDocEvaluationDiagnostic("ADOCEVAL002", OfficeDiagnosticSeverity.Error,
+                        "Cyclic document attribute reference '" + name + "'.", baseOffset + index));
+                }
                 output.Append(value, index, close - index + 1);
                 index = close + 1;
                 continue;
             }
-            output.Append(Expand(replacement, attributes, options, diagnostics, active, depth + 1, baseOffset + index));
+            // A stored value can repeat one unresolved name millions of times, so each value reports it once.
+            string expanded = Expand(replacement, attributes, options, diagnostics, active,
+                reported ?? new HashSet<string>(StringComparer.OrdinalIgnoreCase), depth + 1, baseOffset + index);
+            if (depth == 0) attributes.Budget?.Charge(expanded.Length);
+            output.Append(expanded);
             active.Remove(name);
             EnforceLength(output, options);
             index = close + 1;
@@ -143,10 +162,12 @@ internal static class AsciiDocAttributeSubstitutor {
         string name,
         AsciiDocAttributeSubstitutionOptions options,
         List<AsciiDocEvaluationDiagnostic> diagnostics,
+        HashSet<string>? reported,
         int baseOffset) {
         if (options.UndefinedAttributeBehavior != AsciiDocUndefinedAttributeBehavior.Drop) {
             output.Append(input, start, close - start + 1);
         }
+        if (reported != null && !reported.Add(name)) return;
         OfficeDiagnosticSeverity severity = options.UndefinedAttributeBehavior == AsciiDocUndefinedAttributeBehavior.Error
             ? OfficeDiagnosticSeverity.Error
             : OfficeDiagnosticSeverity.Warning;

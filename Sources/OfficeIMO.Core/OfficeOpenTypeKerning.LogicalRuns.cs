@@ -36,8 +36,9 @@ internal sealed partial class OfficeOpenTypeKerning {
         cancellationToken.ThrowIfCancellationRequested();
         positions = new OfficeOpenTypeGlyphPositioning[logicalTokens.Count];
         try {
-            OfficeOpenTypeReader? reader = OfficeOpenTypeReader.TryCreate(_data);
-            OfficeOpenTypeGlyphFilter? filter = OfficeOpenTypeGlyphFilter.TryCreate(_data);
+            // Reading a font's tables costs far more than positioning a short run, so each font is read once.
+            OfficeOpenTypeReader? reader = _positioningReader.Value;
+            OfficeOpenTypeGlyphFilter? filter = _positioningFilter.Value;
             if (reader == null || filter == null) return false;
             if (options?.RightToLeft != null && options.RightToLeft.Count != logicalTokens.Count)
                 throw new ArgumentException("Run directions must match the glyph run.", nameof(options));

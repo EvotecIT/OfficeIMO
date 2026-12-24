@@ -167,7 +167,7 @@ internal static class YamlEdit {
         mapping._entries![index] = new YamlMappingEntry(key, value);
         mapping._count++;
         mapping.Renumber(index);
-        mapping.ResetIndex();
+        mapping.IndexInserted(index);
         Adopt(key, mapping);
         Adopt(value, mapping);
         MoveValueComments(key, value);

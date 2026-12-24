@@ -5,20 +5,23 @@ namespace OfficeIMO.Rtf.Pdf;
 
 internal static partial class RtfPdfConverter {
     private static void RenderTable(RtfDocument document, RtfTable table, PdfCore.PdfDocument pdf, RtfPdfExportOptions options, PdfRenderState state) {
+        RtfTableTraversalGuard.EnsureGridSize(table);
+        // A row whose cells all continue a merge from above has nothing to write and takes no part in the row spans.
+        bool[] writtenRows = table.Rows.Select(row => row.Cells.Any(cell => !ContinuesMerge(cell))).ToArray();
         List<PdfCore.PdfTableCell[]> rows = new List<PdfCore.PdfTableCell[]>();
         for (int rowIndex = 0; rowIndex < table.Rows.Count; rowIndex++) {
             RtfTableRow row = table.Rows[rowIndex];
             List<PdfCore.PdfTableCell> cells = new List<PdfCore.PdfTableCell>();
             for (int cellIndex = 0; cellIndex < row.Cells.Count; cellIndex++) {
                 RtfTableCell cell = row.Cells[cellIndex];
-                if (cell.HorizontalMerge == RtfTableCellMerge.Continue || cell.VerticalMerge == RtfTableCellMerge.Continue) {
+                if (ContinuesMerge(cell)) {
                     continue;
                 }
 
                 List<PdfCore.PdfTableCellParagraph> paragraphs = BuildCellParagraphs(document, cell, options, state, out List<PdfCore.PdfTextRun> runs);
                 List<PdfCore.PdfTableCellImage> images = BuildCellImages(cell, options);
                 int columnSpan = GetHorizontalMergeSpan(row, cellIndex);
-                int rowSpan = GetVerticalMergeSpan(table, rowIndex, cellIndex);
+                int rowSpan = GetVerticalMergeSpan(table, rowIndex, cellIndex, writtenRows);
                 cells.Add(new PdfCore.PdfTableCell(runs, paragraphs, columnSpan: columnSpan, rowSpan: rowSpan, images: images));
             }
 
@@ -31,6 +34,9 @@ internal static partial class RtfPdfConverter {
             pdf.Table(rows, style: RtfPdfMapping.ToPdfTableStyle(document, table, options));
         }
     }
+
+    private static bool ContinuesMerge(RtfTableCell cell) =>
+        cell.HorizontalMerge == RtfTableCellMerge.Continue || cell.VerticalMerge == RtfTableCellMerge.Continue;
 
     private static int GetHorizontalMergeSpan(RtfTableRow row, int cellIndex) {
         if (row.Cells[cellIndex].HorizontalMerge != RtfTableCellMerge.First) {
@@ -49,7 +55,7 @@ internal static partial class RtfPdfConverter {
         return span;
     }
 
-    private static int GetVerticalMergeSpan(RtfTable table, int rowIndex, int cellIndex) {
+    private static int GetVerticalMergeSpan(RtfTable table, int rowIndex, int cellIndex, bool[] writtenRows) {
         if (table.Rows[rowIndex].Cells[cellIndex].VerticalMerge != RtfTableCellMerge.First) {
             return 1;
         }
@@ -62,7 +68,7 @@ internal static partial class RtfPdfConverter {
                 break;
             }
 
-            span++;
+            if (writtenRows[index]) span++;
         }
 
         return span;

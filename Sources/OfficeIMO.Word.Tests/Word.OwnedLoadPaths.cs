@@ -202,6 +202,17 @@ public sealed partial class WordOwnedLoadPaths {
     }
 
     [Fact]
+    public void SavingADocumentWithADamagedPartReportsAnInvalidFile() {
+        byte[] damaged = AddParts(Create("Plain"),
+            packageRelationships: "<Relationship Id=\"rCustom\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/custom-properties\" Target=\"docProps/custom.xml\"/>",
+            contentTypes: "<Override PartName=\"/docProps/custom.xml\" ContentType=\"application/vnd.openxmlformats-officedocument.custom-properties+xml\"/>",
+            parts: new() { ["docProps/custom.xml"] = "<Properties xmlns=\"http://schemas.openxmlformats.org/officeDocument/2006/custom-properties\"><unclosed></Properties>" });
+        using WordDocument document = LoadOwned(damaged, new WordLoadOptions());
+
+        Assert.IsType<XmlException>(Assert.Throws<OfficeInvalidFileException>(() => document.ToBytes()).InnerException);
+    }
+
+    [Fact]
     public void PartsOverTheCharacterLimitAreRejectedWhereTheyAreRead() {
         var limited = new WordLoadOptions { PackageOptions = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = 100_000 } };
         string padding = "<!--" + new string('p', 120_000) + "-->";
@@ -225,7 +236,7 @@ public sealed partial class WordOwnedLoadPaths {
         // Application properties are rewritten when the document saves.
         byte[] application = WithApplicationProperties(source, padding);
         using (WordDocument document = LoadOwned(application, limited)) {
-            Assert.Throws<XmlException>(() => document.ToBytes());
+            Assert.Equal("MaxCharactersInPart", Assert.Throws<OfficeLimitExceededException>(() => document.ToBytes()).LimitName);
         }
 
         string Pad(string xml) {
