@@ -7,8 +7,11 @@ namespace OfficeIMO.Pdf;
 /// <summary>Looks for searched text inside attached archives, Office documents and PDF files, whose own compression hides it.</summary>
 internal static partial class PdfRedactionApplier {
     private const int MaximumEmbeddedPackageDepth = 4;
+    private const int MaximumEarlierVersions = 64;
     private const int MaximumEmbeddedPackageEntries = 10_000;
     private static readonly System.Text.RegularExpressions.Regex MarkupTags = new("<[^<>]*>", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
+
+    private static readonly System.Text.RegularExpressions.Regex ObjectHeader = new("[0-9][ \\t\\r\\n\\f\\0]+[0-9]+[ \\t\\r\\n\\f\\0]+obj\\b", System.Text.RegularExpressions.RegexOptions.CultureInvariant);
 
     // Compound files, gzip, 7z, RAR, xz, bzip2 and Zstandard.
     private static readonly string[] UnreadablePackageSignatures = {
@@ -69,7 +72,10 @@ internal static partial class PdfRedactionApplier {
             // An object the reader had to leave out could hold the text.
             if (document.RepairReport.HasIncompleteObjectCoverage) undecodable?.Invoke();
             // Saving changes to a PDF can append them and leave the version before them in the file.
-            foreach (int end in isEarlierVersion ? Array.Empty<int>() : PdfSyntax.GetHistoricalRevisionEnds(bytes, document, cancellationToken)) {
+            int[] earlierVersions = isEarlierVersion ? Array.Empty<int>() : PdfSyntax.GetHistoricalRevisionEnds(bytes, document, cancellationToken);
+            // Each version is read in full, however little it added.
+            if (earlierVersions.Length > MaximumEarlierVersions) throw new InvalidDataException("The attached PDF was changed too often to inspect.");
+            foreach (int end in earlierVersions) {
                 budget -= end;
                 if (budget < 0) throw new InvalidDataException("The attached PDF is too large to inspect.");
                 var version = new byte[end];
@@ -116,7 +122,7 @@ internal static partial class PdfRedactionApplier {
 
     // A PDF can have other bytes before its header, but a text that only mentions the header is no PDF.
     private static bool IsPdf(byte[] data) => StartsWith(data, "%PDF-") ||
-        PdfSyntax.FindHeaderOffset(data) >= 0 && ContainsOrdinal(PdfEncoding.Latin1GetString(data), " obj");
+        PdfSyntax.FindHeaderOffset(data) >= 0 && ObjectHeader.IsMatch(PdfEncoding.Latin1GetString(data));
 
     private static bool StartsWith(byte[] data, string signature) {
         if (data.Length < signature.Length) return false;

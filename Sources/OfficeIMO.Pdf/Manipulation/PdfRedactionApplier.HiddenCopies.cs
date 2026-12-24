@@ -70,7 +70,14 @@ internal static partial class PdfRedactionApplier {
             string? fieldType = chain.Select(node => TryReadName(objects, node, "FT")).FirstOrDefault(static type => type is not null);
             var members = new List<PdfDictionary> { field };
             CollectFieldMembers(objects, field, members, 0, includeNamed: field.Items.ContainsKey("T"));
-            foreach (PdfDictionary owner in members.Concat(chain.Skip(fieldIndex + 1))) {
+            foreach (string key in FieldValueKeys) {
+                // A group's value belongs to its other fields when this one has its own.
+                PdfDictionary? group = chain.Take(fieldIndex + 1).Any(node => node.Items.ContainsKey(key)) ? null
+                    : chain.Skip(fieldIndex + 1).FirstOrDefault(node => node.Items.ContainsKey(key));
+                group?.Items.Remove(key);
+                if (key == "V") group?.Items.Remove("I");
+            }
+            foreach (PdfDictionary owner in members) {
                 foreach (string key in FieldValueKeys) owner.Items.Remove(key);
                 owner.Items.Remove("I");
             }

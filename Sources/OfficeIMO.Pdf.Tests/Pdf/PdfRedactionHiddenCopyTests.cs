@@ -238,12 +238,42 @@ public class PdfRedactionHiddenCopyTests {
         attached += $"xref\n5 1\n{updated:D10} 00000 n \ntrailer\n<< /Root 1 0 R /Size 6 /Prev {first.Length} >>\nstartxref\n{second}\n%%EOF\n";
         Assert.Contains("Retained", PdfDocument.Load(PdfEncoding.Latin1GetBytes(attached)).ExtractText(), StringComparison.Ordinal);
 
+        Assert.Single(PdfSyntax.GetHistoricalRevisionEnds(PdfEncoding.Latin1GetBytes(attached), PdfReadDocument.Open(PdfEncoding.Latin1GetBytes(attached)), default));
+
         Assert.Throws<InvalidOperationException>(() => ApplySearchWithAttachment(attached));
     }
 
+    [Theory]
+    [InlineData("Every file starts with %PDF-1.7 and a line break.")]
+    [InlineData("The header is %PDF-1.7 and each entry is 5 obj.")]
+    public void TextThatOnlyMentionsThePdfHeaderIsNotRefused(string text) =>
+        Assert.True(ApplySearchWithAttachment(text).IsVerified);
+
     [Fact]
-    public void TextThatOnlyMentionsThePdfHeaderIsNotRefused() =>
-        Assert.True(ApplySearchWithAttachment("Every file starts with %PDF-1.7 and a line break.").IsVerified);
+    public void RemovedFieldWithItsOwnValueLeavesTheValueItsGroupGivesOthers() {
+        PdfDocument document = PdfDocument.Load(Build("/AcroForm << /Fields [6 0 R] >>", "/Annots [7 0 R 8 0 R]", "", "BT ET",
+            "<< /FT /Tx /T (Group) /V (Shared) /Kids [7 0 R 8 0 R] >>",
+            "<< /Type /Annot /Subtype /Widget /T (Account) /V (HIDDENCOPY) /Parent 6 0 R /Rect [70 660 200 680] /P 3 0 R >>",
+            "<< /Type /Annot /Subtype /Widget /T (Notes) /Parent 6 0 R /Rect [70 300 200 320] /P 3 0 R >>"));
+
+        document.Redactions.Apply(new[] { new PdfRedactionArea(1, 60, 650, 250, 40) });
+
+        byte[] output = document.ToBytes();
+        Assert.DoesNotContain("HIDDENCOPY", AllContent(output), StringComparison.Ordinal);
+        Assert.Equal("Shared", Assert.Single(PdfReadDocument.Open(output).FormFields).Value);
+    }
+
+    [Fact]
+    public void PixelsThatLookLikeTheEndOfAnInlineImageStay() {
+        const string pixels = " EI q %pixels\nABCDEF";
+        PdfDocument document = PdfDocument.Load(Build("", "", "", "BT /F1 12 Tf 72 700 Td (HIDDENCOPY) Tj ET q 40 0 0 40 72 400 cm BI /W " + pixels.Length + " /H 1 /BPC 8 /CS /G ID " + pixels + " EI Q % note\n"));
+
+        document.Redactions.Apply(new[] { new PdfRedactionArea(1, 60, 690, 250, 30) });
+
+        string content = AllContent(document.ToBytes());
+        Assert.Contains(pixels, content, StringComparison.Ordinal);
+        Assert.DoesNotContain("% note", content, StringComparison.Ordinal);
+    }
 
     private static PdfRedactionApplyResult ApplySearchWithAttachment(string attached) {
         PdfDocument document = PdfDocument.Load(Build("/Names << /EmbeddedFiles << /Names [(a.bin) 6 0 R] >> >>", "", "", "BT /F1 12 Tf 72 700 Td (HIDDENCOPY) Tj ET",
