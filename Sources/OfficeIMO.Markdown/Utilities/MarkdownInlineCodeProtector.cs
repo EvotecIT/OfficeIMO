@@ -86,11 +86,12 @@ internal sealed class MarkdownInlineCodeProtector {
     // A code span can't continue past a blank line, a heading, a rule or into a quote or the next list item, so each of these is matched on its own.
     private static int FindParagraphEnd(string text, int start, List<(int Start, int Length)> runs) {
         runs.Clear();
-        var isHeading = IsHeading(text, start);
+        // Text in a quote follows the same rules after its markers.
         var isQuote = IsQuote(text, start);
-        var isListItem = IsListItem(text, start);
+        var position = SkipQuoteMarkers(text, start);
+        var isHeading = IsHeading(text, position);
+        var isListItem = IsListItem(text, position);
         var lineIsBlank = true;
-        var position = start;
         while (position < text.Length) {
             var c = text[position];
             if (c == '`') {
@@ -106,10 +107,12 @@ internal sealed class MarkdownInlineCodeProtector {
 
             position++;
             if (c == '\n' || (c == '\r' && (position >= text.Length || text[position] != '\n'))) {
-                if (lineIsBlank || isHeading || IsHeading(text, position) || (!isQuote && IsQuote(text, position)) || (isListItem ? IsListItem(text, position) : IsListItemAfterText(text, position))) {
+                var content = SkipQuoteMarkers(text, position);
+                if (lineIsBlank || isHeading || IsHeading(text, content) || (!isQuote && IsQuote(text, position)) || (isListItem ? IsListItem(text, content) : IsListItemAfterText(text, content))) {
                     return position;
                 }
 
+                position = content;
                 lineIsBlank = true;
             } else if (!char.IsWhiteSpace(c)) {
                 lineIsBlank = false;
@@ -153,6 +156,17 @@ internal sealed class MarkdownInlineCodeProtector {
         var length = position - start;
         position = SkipSpaces(text, position);
         return (length >= 3 || text[start] is '=' or '-') && (position == text.Length || text[position] is '\r' or '\n');
+    }
+
+    private static int SkipQuoteMarkers(string text, int lineStart) {
+        while (IsQuote(text, lineStart)) {
+            lineStart = text.IndexOf('>', lineStart) + 1;
+            if (lineStart < text.Length && text[lineStart] == ' ') {
+                lineStart++;
+            }
+        }
+
+        return lineStart;
     }
 
     private static bool IsQuote(string text, int lineStart) {

@@ -59,6 +59,8 @@ public class Markdown_Input_Normalizer_Tests {
     [InlineData("# `Title\n****body****\n`", "# `Title\n**body**\n`")]
     [InlineData("`Title\n===\n****body****\n`", "`Title\n===\n**body**\n`")]
     [InlineData("Before `a\n> ****bold****\nend`", "Before `a\n> **bold**\nend`")]
+    [InlineData("> `first\n>\n> ****body****\n> `", "> `first\n>\n> **body**\n> `")]
+    [InlineData("> # `Title\n> ****body****\n> `", "> # `Title\n> **body**\n> `")]
     [InlineData("> Before `a\n> ****code****`", "> Before `a\n> ****code****`")]
     [InlineData("Before `a\n01. ****bold****\nend`", "Before `a\n01. **bold**\nend`")]
     [InlineData("- `one\n- ****two****\n- three`", "- `one\n- **two**\n- three`")]
