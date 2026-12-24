@@ -230,8 +230,14 @@ namespace OfficeIMO.Word {
             if (_customProperties != null || model.HasCustomProperties) WordCustomProperties.Write(this);
             if (_documentVariables != null || model.SettingsHave("docVars")) WordDocumentVariables.Write(this);
             _bibliography?.Write(this);
+            if (_writtenPropertyFields != null) WordFieldUpdater.FillPropertyPlaceholders(this, _writtenPropertyFields);
             WordOwnedSave.PrepareForSave(model);
         }
+
+        // Set once a field that shows a document property is added: the text saving wrote for each field instruction.
+        private Dictionary<string, string>? _writtenPropertyFields;
+
+        internal void RememberPropertyField() => _writtenPropertyFields ??= new Dictionary<string, string>(StringComparer.Ordinal);
 
 
     }

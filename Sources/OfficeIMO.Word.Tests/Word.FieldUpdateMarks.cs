@@ -124,6 +124,35 @@ public partial class Word {
         Assert.Equal("Zoé", document.Paragraphs[0].Text);
     }
 
+    /// <summary>Saving fills in the property fields added to the document, also when the property is set after the field.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Save_WritesDocumentPropertiesIntoTheirFields(bool advanced) {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph().AddField(WordFieldType.Title, advanced: advanced);
+        document.Sections[0].PageSetup.Footer.AddParagraph().AddField(WordFieldType.DocProperty, advanced: advanced, parameters: ["\"Client\""]);
+        document.AddParagraph().AddField(WordFieldType.Subject, advanced: advanced);
+        document.AddParagraph().AddField(WordFieldType.Author, advanced: advanced).Text = "Own text";
+        WordField asked = document.AddParagraph().AddField(WordFieldType.Title, advanced: advanced);
+        asked.UpdateField = true;
+        document.Properties.Title = "First";
+        document.Properties.Author = "Someone";
+        document.CustomProperties.Set("Client", new OfficeCustomProperty("Contoso"));
+
+        AssertSaved("First");
+        document.Properties.Title = "Second";
+        AssertSaved("Second");
+
+        void AssertSaved(string title) {
+            using WordDocument saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
+            Assert.Equal(new[] {
+                (title, false), ("[Document Subject]", true), ("Own text", true), ("[Document Title]", true), ("Contoso", false)
+            }, saved.InspectFields().OrderBy(field => field.LocationKind == WordFieldLocationKind.Footer)
+                .Select(field => (field.ResultText, field.IsDirty)));
+        }
+    }
+
     /// <summary>Word reads cover page controls from their stored data, without updating fields.</summary>
     [Fact]
     public void CoverPageProperties_DoNotAskWordToUpdateFields() {

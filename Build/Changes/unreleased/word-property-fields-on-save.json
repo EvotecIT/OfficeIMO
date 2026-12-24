@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4752,
+  "packages": [
+    "OfficeIMO.Word"
+  ],
+  "description": "Saving a Word document fills in the fields added with `AddField` that show a document property or variable: Title, Author, Subject, Keywords, Comments, CreateDate, DocProperty and DocVariable. Word shows their values right away and no longer asks whether to update fields. A property set or changed after its field was added is picked up. A field whose property is not set keeps its update mark, and so does one with `UpdateField` set to true by the caller."
+}

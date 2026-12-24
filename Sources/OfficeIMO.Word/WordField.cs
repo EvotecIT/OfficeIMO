@@ -301,9 +301,10 @@ namespace OfficeIMO.Word {
             return false;
         }
 
-        private void SetFlag(string attribute, bool value) {
+        private void SetFlag(string attribute, bool value) => SetFlag(attribute, value ? "true" : "false");
+
+        private void SetFlag(string attribute, string token) {
             ResolveNodes()?.MarkChanged();
-            string token = value ? "true" : "false";
             if (_simpleField.Exists) {
                 _simpleField.SetAttribute(W, attribute, token);
                 return;

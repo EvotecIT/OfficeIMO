@@ -1269,6 +1269,9 @@ namespace OfficeIMO.Word {
             // The w:fldSimple element, or the field's own w:fldChar elements. One run can hold markers of several fields.
             private readonly List<OfficeXmlNode> _markers;
 
+            /// <summary>The value of the field's <c>w:dirty</c> attribute, or null without one.</summary>
+            internal string? UpdateMark => _markers[0].Attribute(FieldNamespace, "dirty");
+
             /// <summary>The stored result is current, so nothing has to ask Word to calculate it.</summary>
             internal void ClearUpdateMark() {
                 foreach (OfficeXmlNode marker in _markers) {
