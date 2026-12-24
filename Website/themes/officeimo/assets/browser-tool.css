@@ -283,7 +283,7 @@ label.bt-item__body { cursor: pointer; }
 .bt-about h2 { margin: 0; font-family: var(--imo-font-display); font-size: var(--imo-font-size-lg); color: var(--imo-text); }
 .bt-about p { margin: 0; color: var(--imo-text-secondary); font-size: var(--imo-font-size-sm); line-height: 1.55; }
 .bt-about a { font-size: var(--imo-font-size-sm); }
-.bt-limits { margin: 0; padding-left: 1.1em; display: grid; gap: 6px; color: var(--imo-text-secondary); font-size: var(--imo-font-size-sm); line-height: 1.5; }
+.bt-limits { margin: 0; padding-left: 1.1em; list-style: disc; display: grid; gap: 6px; color: var(--imo-text-secondary); font-size: var(--imo-font-size-sm); line-height: 1.5; }
 .bt-more { margin-top: 32px; display: grid; gap: 16px; }
 .bt-more h2, .bt-more h3 { margin: 0; font-family: var(--imo-font-display); color: var(--imo-text); }
 .bt-more h2 { font-size: var(--imo-font-size-xl, 1.35rem); }

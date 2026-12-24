@@ -823,7 +823,32 @@
           "Description": "Convert files right in your tab"
         },
         {
+          "Title": "CLI",
+          "Url": "/cli/",
+          "CssClass": "imo-nav__item--product",
+          "Description": "Scripts, CI jobs and MCP"
+        },
+        {
+          "Title": "Agents",
+          "Url": "/agents/",
+          "CssClass": "imo-nav__item--product",
+          "Description": "MCP server, plugin and skills for AI agents"
+        },
+        {
+          "Title": ".NET",
+          "Url": "/libraries/",
+          "CssClass": "imo-nav__item--product",
+          "Description": "NuGet packages for every format"
+        },
+        {
+          "Title": "PowerShell",
+          "Url": "/powershell/",
+          "CssClass": "imo-nav__item--product",
+          "Description": "PSWriteOffice module"
+        },
+        {
           "Title": "PDF tools",
+          "CssClass": "imo-nav__item--jobs",
           "Url": "/convert/#browser-pdf",
           "Sections": [
             {
@@ -889,7 +914,7 @@
               ]
             },
             {
-              "Title": "Shrink, protect and check",
+              "Title": "Shrink and protect",
               "Items": [
                 {
                   "Title": "Compress PDF",
@@ -926,30 +951,6 @@
               ]
             }
           ]
-        },
-        {
-          "Title": "CLI",
-          "Url": "/cli/",
-          "CssClass": "imo-nav__item--product",
-          "Description": "Scripts, CI jobs and MCP"
-        },
-        {
-          "Title": "Agents",
-          "Url": "/agents/",
-          "CssClass": "imo-nav__item--product",
-          "Description": "MCP server, plugin and skills for AI agents"
-        },
-        {
-          "Title": ".NET",
-          "Url": "/libraries/",
-          "CssClass": "imo-nav__item--product",
-          "Description": "NuGet packages for every format"
-        },
-        {
-          "Title": "PowerShell",
-          "Url": "/powershell/",
-          "CssClass": "imo-nav__item--product",
-          "Description": "PSWriteOffice module"
         },
         {
           "Title": "Docs",
