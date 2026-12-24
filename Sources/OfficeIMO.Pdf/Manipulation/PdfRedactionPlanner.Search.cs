@@ -89,12 +89,13 @@ internal static partial class PdfRedactionPlanner {
                 if (withBreaks.Length > 0) embeddedBreakSpans[pageNumber] = withBreaks;
             }
         }
-        int[] nativePages = tablePages.Concat(embeddedBreakSpans.Keys).Concat(letterSpacedPages).Distinct().ToArray();
+        int[] nativePages = tablePages.Concat(embeddedBreakSpans.Keys).Distinct().ToArray();
         if (nativePages.Length > 0 && search.LiteralText.Count > 0) {
             var nativeOptions = new PdfTextSearchOptions { MatchCase = search.MatchCase, IncludeTextRenderingMode3 = true, PageSelector = OfficePageSelector.From(nativePages) };
             foreach (string literal in search.LiteralText) {
                 search.CancellationToken.ThrowIfCancellationRequested();
                 foreach ((PdfTextMatch hit, PdfTextSpan[][] hitLines, bool isLetterSpaced) in PdfTextEditor.FindMatchedLines(pdf, literal, nativeOptions, readOptions, workBudget, search.CancellationToken)) {
+                    if (isLetterSpaced) continue;
                     PdfReadPage page = readDocument.Pages[hit.PageNumber - 1];
                     PdfSelectionQuad visual = hit.VisualBounds;
                     PdfVisualBounds whole = page.TransformVisualBoundsToUser(visual.Left, visual.Top, visual.Right, visual.Bottom);
@@ -103,7 +104,7 @@ internal static partial class PdfRedactionPlanner {
                             Intersects(GetTextBlockBounds(block, logical.Pages[hit.PageNumber - 1]), whole));
                     bool embeddedBreakHit = embeddedBreakSpans.TryGetValue(hit.PageNumber, out PdfTextSpan[]? sourceSpans) &&
                         sourceSpans.Any(span => Intersects(PdfTextSpanGeometry.GetRedactionBounds(span), whole));
-                    if (!tableHit && !embeddedBreakHit && !isLetterSpaced) continue;
+                    if (!tableHit && !embeddedBreakHit) continue;
                     for (int lineIndex = 0; lineIndex < hit.VisualLineBounds.Count; lineIndex++) {
                         PdfSelectionQuad line = hit.VisualLineBounds[lineIndex];
                         PdfVisualBounds bounds = page.TransformVisualBoundsToUser(line.Left, line.Top, line.Right, line.Bottom);
@@ -111,6 +112,12 @@ internal static partial class PdfRedactionPlanner {
                             "literal:" + literal, hitLines[Math.Min(lineIndex, hitLines.Length - 1)]));
                     }
                 }
+            }
+        }
+        if (letterSpacedPages.Count > 0) {
+            var spacedOptions = new PdfTextSearchOptions { MatchCase = search.MatchCase, IncludeTextRenderingMode3 = true, PageSelector = OfficePageSelector.From(letterSpacedPages.ToArray()) };
+            foreach (string literal in search.LiteralText) {
+                foreach (PdfRedactionBlockCandidate spaced in PdfTextEditor.FindLetterSpacedBlockCandidates(pdf, literal, spacedOptions, readOptions, workBudget, search.CancellationToken)) AddBlock(spaced);
             }
         }
         foreach (PdfRedactionBlockCandidate hidden in PdfTextEditor.FindHiddenLayerBlockCandidates(pdf, search, expressions, readOptions, workBudget)) AddBlock(hidden);
@@ -123,6 +130,7 @@ internal static partial class PdfRedactionPlanner {
                 AddArea(areas, keys, area, search.MaxCandidates, area.ContentScope);
             }
         }
+        selectionFindings = selectionFindings.Concat(PdfTextEditor.FindMissedLetterSpacing(pdf, readDocument, search, expressions, readOptions, workBudget)).ToArray();
         PdfRedactionSearchCriteria? textCriteria = AddAnnotationOnlyAreas(readDocument, search,
             PdfRedactionSearchCriteria.Create(search.LiteralText, expressions, search.MatchCase, search.SearchedPages.Count == 0, search.SearchedPages.ToArray(), search.EntitySearch), areas, keys);
         var requestedFields = new HashSet<string>(search.FormFieldNames, StringComparer.Ordinal);

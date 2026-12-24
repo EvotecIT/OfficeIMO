@@ -8,6 +8,70 @@ internal static partial class PdfTextEditor {
     internal static bool HasLetterSpacedWords(IReadOnlyList<PdfTextSpan> spans) =>
         BuildSearchLines(spans).Any(static line => new TextSearchUnit(line.Spans).HasLetterSpacedWords);
 
+    /// <summary>
+    /// Block candidates for letter-spaced matches. The glyph text keeps repeated spaces, so its letters have measured
+    /// positions. A match without them is marked with everything its source text covers rather than an estimated part.
+    /// </summary>
+    internal static IReadOnlyList<PdfRedactionBlockCandidate> FindLetterSpacedBlockCandidates(byte[] pdf, string literal, PdfTextSearchOptions options,
+        PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget, CancellationToken cancellationToken) {
+        var candidates = new List<PdfRedactionBlockCandidate>();
+        Dictionary<int, TextSearchHit[]> logical = Find(includeUnsafeSpans: false, options);
+        if (logical.Count == 0) return candidates;
+        Dictionary<int, TextSearchHit[]> glyphs = Find(includeUnsafeSpans: true, new PdfTextSearchOptions {
+            MatchCase = options.MatchCase, IncludeTextRenderingMode3 = true, PageSelector = OfficePageSelector.From(logical.Keys.ToArray())
+        });
+        foreach (KeyValuePair<int, TextSearchHit[]> page in logical) {
+            TextSearchHit[] measured = glyphs.TryGetValue(page.Key, out TextSearchHit[]? found) ? found : Array.Empty<TextSearchHit>();
+            foreach (TextSearchHit hit in measured.Length >= page.Value.Length ? measured : measured.Concat(page.Value)) {
+                foreach (PdfTextSpan[] line in hit.Lines) {
+                    TextSourceSegment[] segments = hit.Segments.Where(segment => line.Contains(segment.Span)).ToArray();
+                    PdfTextSpanBounds[] bounds = segments.Select(static segment => {
+                        if (!PdfTextAdvanceProjection.TryGetResolvedBoundaries(segment.Span, out _)) return PdfTextSpanGeometry.GetRedactionBounds(segment.Span);
+                        SpanBounds slice = SliceBounds(segment.Span, segment.Start, segment.Length);
+                        return new PdfTextSpanBounds(slice.X, slice.Y, slice.X + slice.Width, slice.Y + slice.Height);
+                    }).ToArray();
+                    candidates.Add(new PdfRedactionBlockCandidate(page.Key, new PdfTextSpanBounds(bounds.Min(static value => value.Left), bounds.Min(static value => value.Bottom),
+                        bounds.Max(static value => value.Right), bounds.Max(static value => value.Top)), "literal:" + literal, line));
+                }
+            }
+        }
+        return candidates;
+
+        Dictionary<int, TextSearchHit[]> Find(bool includeUnsafeSpans, PdfTextSearchOptions searchOptions) =>
+            FindHits(pdf, literal, searchOptions, readOptions, budget, includeUnsafeSpans: includeUnsafeSpans, cancellationToken: cancellationToken)
+                .Where(static hit => hit.IsLetterSpaced).GroupBy(static hit => hit.PageNumber)
+                .ToDictionary(static group => group.Key, static group => group.ToArray());
+    }
+
+    /// <summary>
+    /// Regular expressions and entity searches read a letter-spaced word as separate letters. This names the pages where
+    /// they would have matched the joined word, so the text isn't left in the file without notice.
+    /// </summary>
+    internal static IEnumerable<PdfDiagnosticFinding> FindMissedLetterSpacing(byte[] pdf, PdfReadDocument document, PdfRedactionSearchOptions search,
+        System.Text.RegularExpressions.Regex[] expressions, PdfLoadOptions? readOptions, PdfRedactionSearchWorkBudget budget) {
+        if (expressions.Length == 0 && search.EntitySearch is null) return Array.Empty<PdfDiagnosticFinding>();
+        int[] pages = Enumerable.Range(1, document.Pages.Count)
+            .Where(page => search.SearchedPages.Count == 0 || search.SearchedPages.Contains(page))
+            .Where(page => HasLetterSpacedWords(document.Pages[page - 1].GetTextSpans(search.CancellationToken))).ToArray();
+        if (pages.Length == 0) return Array.Empty<PdfDiagnosticFinding>();
+        var options = new PdfTextSearchOptions { IncludeTextRenderingMode3 = true, PageSelector = OfficePageSelector.From(pages) };
+        return FindHits(pdf, string.Empty, options, readOptions, budget, unit => unit.FindMissedLetterSpacing(Match).Take(1),
+                cancellationToken: search.CancellationToken)
+            .Select(static hit => hit.PageNumber).Distinct()
+            .Select(static page => new PdfDiagnosticFinding(OfficeDiagnosticSeverity.Warning, "redaction-search-letter-spaced-text",
+                "This page has a letter-spaced word that a regular expression or entity search would match if its letters were joined. " +
+                "It isn't included. Search for the word as literal text, or draw the area by hand.", pageNumber: page)).ToArray();
+
+        IEnumerable<(int Start, int Length)> Match(string text) {
+            foreach (System.Text.RegularExpressions.Regex expression in expressions) {
+                foreach (System.Text.RegularExpressions.Match match in budget.Matches(expression, text)) yield return (match.Index, match.Length);
+            }
+            if (search.EntitySearch is null) yield break;
+            budget.Charge(text.Length);
+            foreach (var match in search.EntitySearch.Find(text, search.CancellationToken)) yield return (match.Start, match.Length);
+        }
+    }
+
     private sealed partial class TextSearchUnit {
         // Two neighbouring single letters are too common in ordinary text and narrow columns to read as a word.
         private const int MinimumSpacedCharacters = 3;
@@ -18,6 +82,27 @@ internal static partial class PdfTextEditor {
 
         internal bool HasLetterSpacedWords => GetLetterSpacing().HasWords;
 
+        /// <summary>Ranges that match only when letter-spaced words are joined, and that hold a character no match in the text as read covers.</summary>
+        internal IEnumerable<TextSearchRange> FindMissedLetterSpacing(Func<string, IEnumerable<(int Start, int Length)>> find) {
+            LetterSpacing spacing = GetLetterSpacing();
+            if (!spacing.HasWords) yield break;
+            var covered = new bool[Text.Length];
+            foreach ((int start, int length) in find(Text)) {
+                for (int index = start; index < start + length; index++) covered[index] = true;
+            }
+            PdfNormalizedSearchText closed = PdfNormalizedSearchText.Create(Text, _lineBreakCounts, removeLineEndHyphens: false, out _, spacing.IgnoredWhitespace);
+            foreach ((int start, int length) in find(closed.Text)) {
+                if (length == 0) continue;
+                int sourceStart = closed.GetSourceStart(start), sourceEnd = closed.GetSourceEnd(start + length - 1);
+                if (!spacing.Accepts(sourceStart, sourceEnd)) continue;
+                for (int index = sourceStart; index < sourceEnd; index++) {
+                    if (covered[index] || char.IsWhiteSpace(Text[index])) continue;
+                    yield return new TextSearchRange(sourceStart, sourceEnd - sourceStart, closed.Text.Substring(start, length), isLetterSpaced: true);
+                    break;
+                }
+            }
+        }
+
         private LetterSpacing GetLetterSpacing() => _letterSpacing ??= FindLetterSpacing();
 
         /// <summary>
@@ -25,7 +110,7 @@ internal static partial class PdfTextEditor {
         /// gap still separates words, and a gap wider than letter spacing, such as one between columns, joins nothing.
         /// </summary>
         private LetterSpacing FindLetterSpacing() {
-            var result = new LetterSpacing(Text.Length);
+            var result = new LetterSpacing(Text);
             if (!MayHaveLetterSpacing()) return result;
             List<SpacedCharacter> characters = ReadCharacters();
             var gaps = new LetterGap[characters.Count];
@@ -150,7 +235,7 @@ internal static partial class PdfTextEditor {
                     (isEvenlyPitched ? Pitch(index) > pitch * 1.5D
                         : gaps[index].Width > letterGap * 1.6D + characters[index].FontSize * 0.05D);
                 if (!endsWord) continue;
-                result.AddWord(Text, characters, start, index);
+                result.AddWord(characters, start, index);
                 start = index + 1;
             }
 
@@ -179,19 +264,26 @@ internal static partial class PdfTextEditor {
         }
 
         private sealed class LetterSpacing {
-            private readonly List<(int Start, int End, int[] Characters, bool IsNumber)> _words = new();
+            private readonly string _text;
+            private readonly List<(int Start, int End)> _words = new();
+            private readonly bool[] _characterStarts;
 
-            internal LetterSpacing(int textLength) => IgnoredWhitespace = new bool[textLength];
+            internal LetterSpacing(string text) {
+                _text = text;
+                _characterStarts = new bool[text.Length];
+                IgnoredWhitespace = new bool[text.Length];
+            }
 
             internal bool[] IgnoredWhitespace { get; }
             internal bool HasWords { get; private set; }
 
-            internal void AddWord(string text, List<SpacedCharacter> characters, int first, int last) {
+            /// <summary>Adds the next word in text order.</summary>
+            internal void AddWord(List<SpacedCharacter> characters, int first, int last) {
                 int start = characters[first].TextStart, end = characters[last].TextEnd;
-                int[] starts = characters.GetRange(first, last - first + 1).Select(static character => character.TextStart).ToArray();
-                _words.Add((start, end, starts, starts.All(index => char.IsDigit(text, index))));
+                _words.Add((start, end));
+                for (int index = first; index <= last; index++) _characterStarts[characters[index].TextStart] = true;
                 for (int index = start; index < end; index++) {
-                    if (!char.IsWhiteSpace(text[index])) continue;
+                    if (!char.IsWhiteSpace(_text[index])) continue;
                     IgnoredWhitespace[index] = true;
                     HasWords = true;
                 }
@@ -203,15 +295,27 @@ internal static partial class PdfTextEditor {
             /// </summary>
             internal bool Accepts(int start, int end) {
                 int matched = 0;
-                bool joinsLetters = false;
-                foreach ((int wordStart, int wordEnd, int[] characters, bool isNumber) in _words) {
-                    if (wordEnd <= start || wordStart >= end) continue;
-                    if (isNumber && characters.Length > 1 && (wordStart < start || wordEnd > end)) return false;
-                    matched += characters.Count(index => index >= start && index < end);
-                    for (int index = Math.Max(start, wordStart); !joinsLetters && index < Math.Min(end, wordEnd); index++)
-                        joinsLetters = IgnoredWhitespace[index];
+                bool joinsLetters = false, hasLetter = false;
+                for (int index = start; index < end; index++) {
+                    if (_characterStarts[index]) matched++;
+                    joinsLetters |= IgnoredWhitespace[index];
+                    hasLetter |= char.IsLetter(_text, index);
                 }
-                return joinsLetters && matched >= MinimumSpacedCharacters;
+                return joinsLetters && matched >= MinimumSpacedCharacters && (hasLetter || !SplitsNumber(start) && !SplitsNumber(end));
+            }
+
+            private bool SplitsNumber(int position) {
+                // Words are in text order, so the last one that starts before the position is the only one that can hold it.
+                int low = 0, high = _words.Count;
+                while (low < high) {
+                    int middle = (low + high) / 2;
+                    if (_words[middle].Start < position) low = middle + 1; else high = middle;
+                }
+                if (low == 0 || _words[low - 1].End <= position) return false;
+                int left = position - 1, right = position;
+                while (char.IsWhiteSpace(_text[left])) left--;
+                while (char.IsWhiteSpace(_text[right])) right++;
+                return char.IsDigit(_text, left) && char.IsDigit(_text, right);
             }
         }
     }

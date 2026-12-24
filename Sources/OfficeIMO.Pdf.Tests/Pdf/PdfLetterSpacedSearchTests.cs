@@ -60,6 +60,8 @@ public sealed class PdfLetterSpacedSearchTests {
     [InlineData("BT /F1 12 Tf 72 700 Td (Let x y z be points) Tj ET\n", "xyz")]
     // Part of a row of separate numbers, such as page links.
     [InlineData("BT /F1 12 Tf 72 700 Td (1 2 3 4 5 6 7 8 9) Tj ET\n", "345")]
+    // The same row with a navigation symbol, which leaves the digits a number of their own.
+    [InlineData("BT /F1 12 Tf 72 700 Td (1 2 3 4 5 6 7 8 9 >) Tj ET\n", "345")]
     // Two single letters.
     [InlineData("BT /F1 12 Tf 72 700 Td (Y N Y Y N) Tj ET\n", "NY")]
     // Letters far enough apart to be columns.
@@ -99,6 +101,42 @@ public sealed class PdfLetterSpacedSearchTests {
         PdfRedactionApplyResult result = document.Redactions.Apply(plan);
         Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
         Assert.Equal("Public summary", result.ToDocument().Read().Text.Trim());
+    }
+
+    [Theory]
+    [InlineData(PdfRedactionTextSelection.LogicalBlocks)]
+    [InlineData(PdfRedactionTextSelection.MatchedGlyphs)]
+    public void RedactionCoversEveryLetterWhenEarlierTextShiftsTheWord(PdfRedactionTextSelection selection) {
+        // The repeated spaces and narrow letters put the word further left than an even share of the run would.
+        PdfDocument document = PdfDocument.Load(BuildPdf("BT /F1 12 Tf 72 700 Td (IIIIIIIIII   S E C R E T) Tj ET\n" + PublicLine));
+
+        PdfRedactionPlan plan = document.Redactions.Search(new PdfRedactionSearchOptions { TextSelection = selection }.AddLiteral("SECRET"));
+
+        PdfRedactionArea area = Assert.Single(plan.Areas);
+        double wordStart = 72 + (10 * 278 + 3 * 278) * 0.012;
+        double wordEnd = wordStart + (667 + 667 + 722 + 722 + 667 + 611 + 5 * 278) * 0.012;
+        Assert.InRange(area.X, wordStart - 1, wordStart + 0.01);
+        Assert.InRange(area.X + area.Width, wordEnd - 0.01, wordEnd + 1);
+        PdfRedactionApplyResult result = document.Redactions.Apply(plan);
+        Assert.True(result.Evidence.IsVerified, result.Evidence.Summary);
+        string text = result.ToDocument().Read().Text;
+        Assert.Contains("IIIIIIIIII", text, StringComparison.Ordinal);
+        Assert.DoesNotContain(text.Replace("Public summary", string.Empty), static character => "SECRT".IndexOf(character) >= 0);
+    }
+
+    [Theory]
+    [InlineData(PdfRedactionTextSelection.LogicalBlocks)]
+    [InlineData(PdfRedactionTextSelection.MatchedGlyphs)]
+    public void RedactionReportsLetterSpacedWordsThatARegularExpressionMisses(PdfRedactionTextSelection selection) {
+        PdfDocument document = PdfDocument.Load(BuildPdf(WrittenSpaces + PublicLine));
+        PdfRedactionPlan Search(string pattern) =>
+            document.Redactions.Search(new PdfRedactionSearchOptions { TextSelection = selection }.AddRegex(pattern));
+
+        PdfDiagnosticFinding finding = Assert.Single(Search("SECRET|Public").Findings, static finding => finding.Code == "redaction-search-letter-spaced-text");
+
+        Assert.Equal(OfficeDiagnosticSeverity.Warning, finding.Severity);
+        Assert.Equal(1, finding.PageNumber);
+        Assert.DoesNotContain(Search("S E C R E T|Public").Findings, found => found.Code == finding.Code);
     }
 
     private static string PlaceLetters(string text, double x, double y, double gap) {
