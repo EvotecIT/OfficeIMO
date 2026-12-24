@@ -359,6 +359,16 @@ public partial class Word {
         Assert.Equal(10D, Heading(200) - Heading(0), 0);
     }
 
+    [Fact]
+    public void SaveAsPdf_DrawsASoftHyphenTypedAsText() {
+        using PdfPigDocument pdf = RenderTextFlow("<w:p><w:r><w:t>Corpo\u00ADMente</w:t></w:r></w:p><w:p><w:r><w:t>Corpo-Mente</w:t></w:r></w:p><w:p><w:r><w:t>Corpo</w:t><w:softHyphen/><w:t>Mente</w:t></w:r></w:p>",
+            string.Format(TextFlowDefaults, string.Empty));
+        double[] ends = pdf.GetPage(1).Letters.GroupBy(letter => Math.Round(letter.StartBaseLine.Y)).Select(line => line.Max(letter => letter.EndBaseLine.X)).ToArray();
+        Assert.Equal(3, ends.Length);
+        Assert.Equal(ends[1], ends[0], 1);
+        Assert.True(ends[2] < ends[1] - 1D);
+    }
+
     private static (double X, double Y) TextFlowWord(PdfPigDocument pdf, string text) {
         var letter = pdf.GetPages().SelectMany(page => page.GetWords()).First(word => word.Text == text).Letters[0];
         return (letter.StartBaseLine.X, letter.StartBaseLine.Y);
