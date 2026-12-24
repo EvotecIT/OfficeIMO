@@ -29,6 +29,7 @@ public sealed class ExcelSingleValueFormulaTests {
     [InlineData("DOLLAR(A1:A3)", "$7.00")]
     [InlineData("DOLLAR(D1)", "$1.00")]
     [InlineData("USDOLLAR(1234.5)", "$1,234.50")]
+    [InlineData("USDOLLAR(1E307,-308)", "$0")]
     [InlineData("ISNONTEXT(C5:C9)", "1")]
     [InlineData("ISNONTEXT(C1:C3)", "0")]
     [InlineData("T(C1:C3)", "apple")]
@@ -110,7 +111,7 @@ public sealed class ExcelSingleValueFormulaTests {
 
     [Theory]
     [InlineData("ISNONTEXT(A1:A3)")] // the cell beside the formula holds a function that was never calculated
-    [InlineData("USDOLLAR(1E307,-308)")]
+    [InlineData("USDOLLAR(1.7976931348623157E308,-299)")] // rounds past the largest number
     public void Formulas_without_a_certain_result_keep_the_stored_one(string formula) {
         using var document = ExcelDocument.Create();
         ExcelSheet sheet = document.AddSheet("Data");

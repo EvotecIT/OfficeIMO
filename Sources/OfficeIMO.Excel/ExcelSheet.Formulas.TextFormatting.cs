@@ -48,9 +48,11 @@ namespace OfficeIMO.Excel {
             }
             decimals = Math.Truncate(decimals);
             if (decimals > 127) { result = FormulaArgumentValue.Error("#VALUE!"); return true; }
-            // Rounding a number this large that far can pass the largest number.
-            if (decimals < -300 && Math.Abs(number) >= 1E299) return false;
-            string text = FormatFixedNumber(Math.Abs(number), (int)Math.Max(decimals, -308), !noCommas, out bool isZero);
+            double amount = Math.Abs(number);
+            if (decimals <= 28) amount = decimals < -308 ? 0 : RoundAtDigits(amount, (int)decimals, MidpointRounding.AwayFromZero);
+            // Rounding up can pass the largest number.
+            if (!IsFinite(amount)) return false;
+            string text = FormatFixedNumber(amount, (int)Math.Max(decimals, 0), !noCommas, out bool isZero);
             bool negative = number < 0 && !isZero;
             if (dollar) text = negative ? "($" + text + ")" : "$" + text;
             else if (negative) text = "-" + text;
@@ -58,9 +60,8 @@ namespace OfficeIMO.Excel {
             return true;
         }
 
-        /// <summary>Formats a non-negative number rounded to <paramref name="decimals"/> places with invariant separators.</summary>
+        /// <summary>Formats a non-negative number, already rounded, with <paramref name="decimals"/> places with invariant separators.</summary>
         private static string FormatFixedNumber(double value, int decimals, bool group, out bool isZero) {
-            if (decimals <= 28) value = decimals < -308 ? 0 : RoundAtDigits(value, Math.Max(decimals, -300), MidpointRounding.AwayFromZero);
             isZero = value == 0;
             // Fifteen significant digits, then zeros: the worksheet's number precision.
             string scientific = value.ToString("E14", CultureInfo.InvariantCulture);
