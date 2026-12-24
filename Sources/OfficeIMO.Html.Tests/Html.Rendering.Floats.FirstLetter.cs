@@ -114,16 +114,18 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
-    [InlineData("word-spacing:60px;width:200px", "A B C D E F")]
-    [InlineData("width:200px", "<span>A</span> one two three")]
-    public void HtmlFloat_FirstLineStyleCoversEveryWordOnThatLine(string paragraph, string content) {
-        // The second case fills the paragraph with the letter's box, so the first line starts below it at full width.
-        string letter = content[0] == '<' ? "padding-right:180px" : string.Empty;
+    [InlineData("word-spacing:60px;width:200px", "", "A B C D E F")]
+    // The letter fills the paragraph, so the first line starts below it at full width.
+    [InlineData("width:200px", "padding-right:180px", "<span>A</span> one two three")]
+    // Each half of the first word fits beside the letter, but the whole word does not and starts below it.
+    [InlineData("width:150px", "padding-right:60px", "Aabcd<span>efgh</span> ij kl")]
+    // The first word breaks after a hyphen beside the letter.
+    [InlineData("width:150px", "padding-right:60px", "Aabc-1abc-1abc-1 de")]
+    public void HtmlFloat_FirstLineStyleCoversExactlyThatLine(string paragraph, string letter, string content) {
         HtmlRenderText[] body = RenderDropCap("p::first-letter{float:left;font-size:48px;line-height:40px;" + letter
             + "}p::first-line{color:#0000cc}p{" + paragraph + "}", "<p>" + content + "</p>").Where(item => item.Font.Size != 48D).ToArray();
         double firstLine = body.Min(item => item.Y);
 
-        Assert.True(body.Count(item => item.Y == firstLine) > 1);
         Assert.All(body, item => Assert.Equal(item.Y == firstLine, item.Color == OfficeColor.FromRgb(0, 0, 0xCC)));
     }
 
@@ -136,5 +138,32 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.Equal(Width("AB"), Width("A B"), 3);
         Assert.Equal(Width("AB"), Width("<span>A</span> B"), 3);
+    }
+
+    [Fact]
+    public void HtmlFloat_FirstLetterBoxIgnoresTheLineHeightOfItsInlineElement() {
+        (HtmlRenderShape box, _) = RenderInlineLetter("line-height:100px");
+        Assert.Equal(60D, box.Height, 3);
+    }
+
+    [Fact]
+    public void HtmlFloat_RelativeOffsetMovesTheFirstLetterWithItsBox() {
+        (HtmlRenderShape box, HtmlRenderText letter) = RenderInlineLetter("color:red");
+        (HtmlRenderShape movedBox, HtmlRenderText movedLetter) = RenderInlineLetter("color:red;position:relative;left:15px;top:10px");
+
+        Assert.Equal(box.X + 15D, movedBox.X, 3);
+        Assert.Equal(box.Y + 10D, movedBox.Y, 3);
+        Assert.Equal(letter.X + 15D, movedLetter.X, 3);
+        Assert.Equal(letter.Y + 10D, movedLetter.Y, 3);
+    }
+
+    private static (HtmlRenderShape Box, HtmlRenderText Letter) RenderInlineLetter(string inlineStyle) {
+        var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 240D, Margins = HtmlRenderMargins.All(0D) };
+        options.Fonts.Add("LetterFace", File.ReadAllBytes(Path.Combine(RepositoryTestPaths.Find(), "Sources", "OfficeIMO.TestAssets", "Fonts", "OfficeIMOBaselineSans-Regular.ttf")));
+        HtmlRenderVisual[] visuals = EnumerateRenderVisuals(HtmlRenderTestDriver.Render(
+            "<!DOCTYPE html><style>body{margin:0;font:16px/20px LetterFace}p{margin:0}p::first-letter{float:left;font-size:48px;line-height:60px;background:#ffcc66}</style>"
+                + "<p><span style='" + inlineStyle + "'>Once</span> upon a time</p>", options).Pages[0].Scene).ToArray();
+        return (Assert.Single(visuals.OfType<HtmlRenderShape>(), item => item.Shape.FillColor == OfficeColor.FromRgb(0xFF, 0xCC, 0x66)),
+            Assert.Single(visuals.OfType<HtmlRenderText>(), item => item.Text == "O"));
     }
 }

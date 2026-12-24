@@ -71,16 +71,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double width,
         int fragmentOrder) {
         string source = DescribePseudoSource(formattingContainer, HtmlPseudoElementKind.FirstLetter);
-        // The outer box owns background, borders and spacing, so its text carries no inline owner.
-        HtmlInlineRun letter = run.CloneText(firstLetter, firstLetter, letterStyle, detachOwner: true);
+        // The outer box owns background, borders and spacing, so its text leaves its inline ancestors.
+        HtmlInlineRun letter = run.CloneText(firstLetter, firstLetter, letterStyle, detachInlineAncestors: true);
         if (ShouldAssignNavigationNode(parentStyle)) {
             letter.AssignSemanticNode(parentStyle.SemanticRole, GetSemanticNodeId(formattingContainer),
                 semanticFragmentOrder: fragmentOrder);
         }
         HtmlRenderFlowBlock box = CreateInlineRunBox(formattingContainer, letterStyle, new List<HtmlInlineRun> { letter }, source, width);
-        // The float still paints inside the inline element its letter came from, with that element's opacity and order.
+        // The float still paints inside the inline element its letter came from, with that element's opacity, order and offset.
         return new HtmlInlineRun(box, letterStyle, run.LinkUri, source, letterStyle.FloatSide, letterStyle.ClearSide,
-            run.OwnerElement ?? formattingContainer) { IsFirstLetter = true };
+            run.OwnerElement ?? formattingContainer, run.PaintOffsetX, run.PaintOffsetY) { IsFirstLetter = true };
     }
 
     /// <summary>Resolves the space a floated first letter takes beside the text when its block is sized from its content.</summary>

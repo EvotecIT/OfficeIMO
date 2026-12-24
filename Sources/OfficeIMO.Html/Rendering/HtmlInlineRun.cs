@@ -89,7 +89,11 @@ internal sealed class HtmlInlineRun {
         string source,
         string floatSide,
         string clearSide,
-        IElement ownerElement) {
+        IElement ownerElement,
+        double paintOffsetX = 0D,
+        double paintOffsetY = 0D) {
+        PaintOffsetX = paintOffsetX;
+        PaintOffsetY = paintOffsetY;
         FloatingBlock = floatingBlock;
         Text = string.Empty;
         LogicalText = string.Empty;
@@ -189,16 +193,17 @@ internal sealed class HtmlInlineRun {
         InlineSemanticGroupKey = structureElementKey;
     }
 
+    // A detached clone starts its own box: ancestors' line struts, edges and relative offsets stay with the outer run.
     internal HtmlInlineRun CloneText(string text, string logicalText, HtmlRenderBoxStyle style, bool isFirstLetter = false,
-        bool detachOwner = false) {
+        bool detachInlineAncestors = false) {
         var clone = new HtmlInlineRun(
             text,
             style,
             LinkUri,
             Source,
-            PaintOffsetX,
-            PaintOffsetY,
-            detachOwner ? null : OwnerElement,
+            detachInlineAncestors ? 0D : PaintOffsetX,
+            detachInlineAncestors ? 0D : PaintOffsetY,
+            detachInlineAncestors ? null : OwnerElement,
             PositionedMarkerElement,
             logicalText,
             TextTransformPending,
@@ -219,8 +224,8 @@ internal sealed class HtmlInlineRun {
             PreparedHyphenation = PreparedHyphenation,
             EndsFirstLine = EndsFirstLine,
             FirstLineHyphen = FirstLineHyphen,
-            InlineEdgeScopes = InlineEdgeScopes,
-            InlineStrutStyles = InlineStrutStyles,
+            InlineEdgeScopes = detachInlineAncestors ? Array.Empty<HtmlInlineEdgeScope>() : InlineEdgeScopes,
+            InlineStrutStyles = detachInlineAncestors ? Array.Empty<HtmlRenderBoxStyle>() : InlineStrutStyles,
             IsInlineStrutMarker = IsInlineStrutMarker,
             IsSuppressedWhitespaceBreak = IsSuppressedWhitespaceBreak,
             InlineClosingAdvance = InlineClosingAdvance,

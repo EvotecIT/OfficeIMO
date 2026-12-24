@@ -92,14 +92,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 double tokenWidth = tokenStyle.PreserveWhitespace && measuredToken.IndexOf('\t') >= 0
                     ? MeasureTabExpandedText(measuredToken, tokenStyle, previewLine.PreviewContentStart(run))
                     : MeasureInlineText(measuredToken, tokenStyle, run);
-                if (widthBelowFirstLetter.HasValue && !hasContent) {
-                    if (!run.Style.PreserveWhitespace && IsWhitespaceToken(token)) {
-                        // A space after the floated letter opens the line, where it collapses.
-                        styledRuns.Add(run.CloneText(token, logicalToken, tokenStyle));
-                        continue;
-                    }
-                    // A first word too wide for the space beside the letter starts below it, on a full line.
-                    if (tokenWidth > width + 0.0001D && !AllowsEmergencyTokenBreak(run.Style)) width = widthBelowFirstLetter.Value;
+                bool followsFirstLetter = widthBelowFirstLetter.HasValue && !hasContent;
+                if (followsFirstLetter && !run.Style.PreserveWhitespace && IsWhitespaceToken(token)) {
+                    // A space after the floated letter opens the line, where it collapses.
+                    styledRuns.Add(run.CloneText(token, logicalToken, tokenStyle));
+                    continue;
                 }
                 double remainingWidth = Math.Max(0D, width - previewLine.PreviewAdvance(run, 0D, false));
                 bool preventWrapping = parentStyle.PreventTextWrapping || run.Style.PreventTextWrapping;
@@ -121,12 +118,22 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     styledRuns.Add(run.CloneText(token, logicalToken, run.Style, run.IsFirstLetter));
                     continue;
                 }
-                if (!preventWrapping
+                int split = -1;
+                HyphenationToken? prepared = null;
+                bool TrySplit() => !preventWrapping
                     && previewAdvance > width
                     && !IsWhitespaceToken(token)
                     && remainingWidth > 0.0001D
                     && TryResolveFirstLineTokenSplit(token, logicalToken, run.Style, tokenStyle, remainingWidth,
-                        wordFitting.GetPrecedingCategory(run, sourceStartOffset), out int split, out HyphenationToken? prepared)) {
+                        wordFitting.GetPrecedingCategory(run, sourceStartOffset), out split, out prepared);
+                bool splits = TrySplit();
+                if (!splits && followsFirstLetter && previewAdvance > width + 0.0001D && !AllowsEmergencyTokenBreak(run.Style)) {
+                    // As in float layout, a first word with no break that fits beside the letter starts below it, on a full line.
+                    remainingWidth += widthBelowFirstLetter!.Value - width;
+                    width = widthBelowFirstLetter.Value;
+                    splits = TrySplit();
+                }
+                if (splits) {
                     string prefix = token.Substring(0, split);
                     string suffix = token.Substring(split);
                     HtmlInlineRun prefixRun = run.CloneText(prefix, logicalToken.Substring(0, split), tokenStyle, run.IsFirstLetter);
