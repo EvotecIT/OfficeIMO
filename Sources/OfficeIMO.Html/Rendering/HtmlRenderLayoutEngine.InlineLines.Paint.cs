@@ -394,19 +394,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (floatPlacements != null && floatPlacements.Count > 0) {
             // A line may end while a floated box still occupies the next line band.
             // That line end is not a safe page break for the float's paint.
-            const double breakTolerance = 0.0001D;
-            static bool CrossesFloat(IReadOnlyList<InlineFloatPlacement> placements, double offset) {
-                foreach (InlineFloatPlacement placement in placements) {
-                    if (offset > placement.Y + breakTolerance && offset < placement.Bottom - breakTolerance) return true;
-                }
-                return false;
-            }
-            for (int index = breakOffsets.Count - 1; index >= 0; index--) {
-                if (CrossesFloat(floatPlacements, breakOffsets[index])) breakOffsets.RemoveAt(index);
-            }
-            for (int index = breakProgress.Count - 1; index >= 0; index--) {
-                if (CrossesFloat(floatPlacements, breakProgress[index].Offset)) breakProgress.RemoveAt(index);
-            }
+            RemoveBreaksAcrossFloats(floatPlacements, breakOffsets, breakProgress);
         }
         if (lineBreakGroups?.Count > 0 && flowY > 0D) {
             // Explicit float groups must not suppress the surrounding paragraph's
@@ -460,6 +448,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
             pagedPaintExtent: hasFloats ? floatPlacements!.Max(placement => placement.Bottom) : height,
             hasInFlowLineBoxes: hasInFlowLineBoxes,
             safeBreakRanges: safeBreakRanges);
+    }
+
+    // The captures live here so a paragraph without floats allocates no closure.
+    private static void RemoveBreaksAcrossFloats(IReadOnlyList<InlineFloatPlacement> placements, List<double> breakOffsets,
+        List<HtmlInlineBreakProgress> breakProgress) {
+        const double breakTolerance = 0.0001D;
+        bool CrossesFloat(double offset) {
+            foreach (InlineFloatPlacement placement in placements) {
+                if (offset > placement.Y + breakTolerance && offset < placement.Bottom - breakTolerance) return true;
+            }
+            return false;
+        }
+        breakOffsets.RemoveAll(CrossesFloat);
+        breakProgress.RemoveAll(progress => CrossesFloat(progress.Offset));
     }
 
     private static void AddDistinctOffset(List<double> ascending, double offset) {

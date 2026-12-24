@@ -110,6 +110,8 @@ internal static partial class HtmlPdfRenderedConverter {
 
         internal void BeginSection(PdfCore.PdfConversionReport conversionReport, CancellationToken cancellationToken) {
             _conversionReport = conversionReport;
+            // Shapes repeat within a layout, so the chapters of a book do not keep each other's drawings.
+            _shapeBlocks.Clear();
             _decodeOptions.CancellationToken = cancellationToken;
             _reportedLosses.Clear();
         }
