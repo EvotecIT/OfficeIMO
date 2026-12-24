@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4735,
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf", "OfficeIMO.Core"],
+  "description": "HTML to PDF and image rendering follows browsers for `align` and `<center>` around tables, styled `<hr>` lines, positioned and flex `::before` and `::after` boxes, and arrows made from borders. Lists without markers lose their extra gap, `<ins>` is underlined, `<details>` shows a drawn triangle, and SVG labels honour `middle`, `central` and `hanging` baselines."
+}
