@@ -3,6 +3,7 @@ using ModelContextProtocol.Protocol;
 using OfficeIMO.Pdf;
 using OfficeIMO.Tool.Agent;
 using OfficeIMO.Tool.Mcp;
+using OfficeIMO.Workflows;
 using Xunit;
 
 namespace OfficeIMO.Tool.Tests;
@@ -42,6 +43,38 @@ public sealed class McpFailureReasonTests {
                 Assert.DoesNotContain("PermissionPolicy", result.StructuredContent?.GetRawText() ?? "", StringComparison.Ordinal);
             });
             Assert.Equal(source, Assert.Single(Directory.GetFiles(root)));
+        } finally { Directory.Delete(root, recursive: true); }
+    }
+
+    [Fact]
+    public async Task CommandsRewordTheAdviceThatLibraryResultsKeep() {
+        string root = Path.Combine(Path.GetTempPath(), "officeimo-cli-reason-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(root);
+        try {
+            string source = Path.Combine(root, "denied.pdf");
+            Create(source);
+            OfficeWorkflowResult shared = await new OfficeWorkflowRunner().RunAsync(new OfficeWorkflowRequest {
+                Operation = OfficeWorkflowOperation.Convert, ConversionRouteId = "pdf-html", InputPath = source, OutputPath = Path.Combine(root, "shared.html")
+            });
+            Assert.Contains("PermissionPolicy", shared.Summary, StringComparison.Ordinal);
+            Assert.Contains(shared.Diagnostics, finding => finding.Message.Contains("PermissionPolicy", StringComparison.Ordinal));
+
+            string[][] commands = [
+                ["convert", source, "--output", Path.Combine(root, "one.html")],
+                ["workflow", "assemble", source, "--output", Path.Combine(root, "joined.pdf")],
+                ["workflow", "batch", source, "--target", "html", "--output-directory", Path.Combine(root, "batch"), "--format", "json"],
+                ["workflow", "batch", source, "--target", "html", "--output-directory", Path.Combine(root, "stream"), "--format", "ndjson"],
+                ["agent", "inspect", source]
+            ];
+            foreach (string[] command in commands) {
+                using var output = new MemoryStream();
+                using var error = new StringWriter();
+                int exit = await OfficeImoToolApp.RunAsync(command, Stream.Null, output, error, CancellationToken.None);
+                string text = System.Text.Encoding.UTF8.GetString(output.ToArray()) + error;
+                Assert.True(exit != 0, string.Join(' ', command) + text);
+                Assert.Contains("This document does not allow", text, StringComparison.Ordinal);
+                Assert.DoesNotContain("PermissionPolicy", text, StringComparison.Ordinal);
+            }
         } finally { Directory.Delete(root, recursive: true); }
     }
 

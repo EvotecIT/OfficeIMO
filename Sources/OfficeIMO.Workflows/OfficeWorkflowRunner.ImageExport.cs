@@ -163,7 +163,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeOutputWorkflowRunner {
         } catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) {
             ReportInputStagingCleanupFailure(ex, diagnostics);
             IReadOnlyDictionary<string, string> details = CreateFailureDetails(ex);
-            string message = WorkflowFailureText.Permission(ex) ?? ex.Message;
+            string message = ex.Message;
             diagnostics.Add(WorkflowDiagnostics.Create(
                 "PageImageExportFailed",
                 message,

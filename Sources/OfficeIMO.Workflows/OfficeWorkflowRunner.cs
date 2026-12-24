@@ -205,7 +205,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
                 conversionEvidence: cancelledConversionEvidence);
         } catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) {
             Exception failure = ex is WorkflowConversionFailureException ? ex.InnerException! : ex;
-            string message = WorkflowFailureText.Permission(failure) ?? ex.Message;
+            string message = ex.Message;
             AddImageCodecDiagnostic(failure, diagnostics, failureStage);
             ReportInputStagingCleanupFailure(failure, diagnostics);
             inputs.Cleanup(diagnostics);

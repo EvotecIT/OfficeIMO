@@ -105,7 +105,7 @@ public sealed partial class OfficeWorkflowRunner {
         } catch (Exception error) when (error is not OutOfMemoryException and not StackOverflowException) {
             var status = error is OperationCanceledException && cancellationToken.IsCancellationRequested
                 ? OfficeWorkflowStatus.Canceled : OfficeWorkflowStatus.Failed;
-            string message = WorkflowFailureText.Permission(error) ?? error.Message;
+            string message = error.Message;
             diagnostics.Add(WorkflowDiagnostics.Create("PdfSplitFailed", message, status == OfficeWorkflowStatus.Canceled
                 ? OfficeDiagnosticSeverity.Information : OfficeDiagnosticSeverity.Error,
                 details: CreateFailureDetails(error)));

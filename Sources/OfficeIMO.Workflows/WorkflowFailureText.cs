@@ -1,9 +1,12 @@
+using System.Text.RegularExpressions;
 using OfficeIMO.Pdf;
 
 namespace OfficeIMO.Workflows;
 
 /// <summary>Explains a failure to people who use a finished application instead of the library.</summary>
 internal static class WorkflowFailureText {
+    private const string CopyNotAllowed = "This document does not allow copying its content. To continue, decrypt a copy with its owner password.";
+    private const string PrintNotAllowed = "This document does not allow printing. To continue, decrypt a copy with its owner password.";
     private const string NotAllowed = "This document does not allow this operation. To continue, decrypt a copy with its owner password.";
 
     /// <summary>
@@ -12,11 +15,23 @@ internal static class WorkflowFailureText {
     /// </summary>
     internal static string? Permission(Exception exception) => exception is not PdfPermissionDeniedException denied ? null
         : denied.Permission switch {
-            PdfStandardPermissions.CopyContents => "This document does not allow copying its content. To continue, decrypt a copy with its owner password.",
-            PdfStandardPermissions.Print => "This document does not allow printing. To continue, decrypt a copy with its owner password.",
+            PdfStandardPermissions.CopyContents => CopyNotAllowed,
+            PdfStandardPermissions.Print => PrintNotAllowed,
             PdfStandardPermissions.HighQualityPrint or PdfStandardPermissions.FillForms => denied.Message,
             _ => NotAllowed
         };
+
+    /// <summary>
+    /// Rewords the library's permission advice inside a workflow summary, a diagnostic or a JSON report, which keep the
+    /// text of a failure but not its exception. Other text is returned unchanged.
+    /// </summary>
+    internal static string Plain(string text) => LibraryAdvice.Replace(text, static match =>
+        match.Value.StartsWith("PDF printing", StringComparison.Ordinal) ? PrintNotAllowed
+        : match.Value.StartsWith("PDF", StringComparison.Ordinal) ? CopyNotAllowed : NotAllowed);
+
+    private static readonly Regex LibraryAdvice = new(
+        "(?:PDF|Visual page import) [^.:\"]*\\. Supply owner authorization or set PermissionPolicy to IgnoreRestrictions after confirming that [^.\"]* authorized\\.",
+        RegexOptions.CultureInvariant);
 
     /// <summary>
     /// The reason a file could not be opened, or null for an unexpected failure. Text that comes from another component,

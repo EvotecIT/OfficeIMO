@@ -73,7 +73,7 @@ internal static class RouteConvertCommand {
             if (exception.Report is OfficeConversionReport report) await WriteDiagnosticsAsync(report, standardError).ConfigureAwait(false);
             IReadOnlyList<OfficeDiagnostic> findings = (exception.Report as OfficeConversionReport)?.Diagnostics ?? [];
             if (!findings.Any(finding => finding.Message == exception.Message))
-                await standardError.WriteLineAsync(exception.Message).ConfigureAwait(false);
+                await standardError.WriteLineAsync(OfficeIMO.Workflows.WorkflowFailureText.Plain(exception.Message)).ConfigureAwait(false);
             if (findings.Any(finding => finding.Code == OfficeDiagnosticCodes.ConversionInputUnsupported)) return (int)OfficeImoToolExitCode.UnsupportedInput;
             if (findings.Any(finding => finding.Code == OfficeDiagnosticCodes.ConversionInputNotFound)) return (int)OfficeImoToolExitCode.InputNotFound;
             if (findings.Any(finding => finding.Code == OfficeDiagnosticCodes.ConversionRequestInvalid)) return (int)OfficeImoToolExitCode.Usage;
@@ -164,7 +164,7 @@ internal static class RouteConvertCommand {
         foreach (OfficeDiagnostic diagnostic in report.Diagnostics) {
             string context = diagnostic.Format is null ? string.Empty : " [" + diagnostic.Format + "]";
             if (diagnostic.Location is not null) context += " [" + diagnostic.Location + "]";
-            await error.WriteLineAsync(diagnostic.Severity + " " + diagnostic.Code + context + ": " + diagnostic.Message).ConfigureAwait(false);
+            await error.WriteLineAsync(diagnostic.Severity + " " + diagnostic.Code + context + ": " + OfficeIMO.Workflows.WorkflowFailureText.Plain(diagnostic.Message)).ConfigureAwait(false);
         }
     }
 

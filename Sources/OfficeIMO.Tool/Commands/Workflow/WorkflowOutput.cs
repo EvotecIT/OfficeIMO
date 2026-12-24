@@ -459,7 +459,7 @@ internal static class WorkflowOutput {
         writer.WriteString("status", status.ToString());
         writer.WriteString("failureKind", failureKind.ToString());
         writer.WriteBoolean("succeeded", status == OfficeWorkflowStatus.Completed);
-        writer.WriteString("summary", summary);
+        writer.WriteString("summary", WorkflowFailureText.Plain(summary));
     }
 
     private static void WriteDiagnostics(Utf8JsonWriter writer, IReadOnlyList<OfficeDiagnostic> diagnostics) {
@@ -468,7 +468,7 @@ internal static class WorkflowOutput {
             writer.WriteStartObject();
             writer.WriteString("severity", diagnostic.Severity.ToString());
             writer.WriteString("code", diagnostic.Code);
-            writer.WriteString("message", diagnostic.Message);
+            writer.WriteString("message", WorkflowFailureText.Plain(diagnostic.Message));
             SortedDictionary<string, string> details = WorkflowDiagnosticJsonConverter.DetailsOf(diagnostic);
             if (details.Count != 0) {
                 writer.WriteStartObject("details");
