@@ -32,6 +32,9 @@ internal static class SlideDeckTemplate {
         using PowerPointDocument deck = PowerPointDocument.Create(path, new PowerPointCreateOptions { Theme = OfficeTheme.Modern });
         deck.SlideSize.Preset(PowerPointSlideSizePreset.Screen16x9);
         deck.Compose(plan, options);
+        // The title slide mixes its softer text colour from the accent colour. A theme colour follows a changed theme.
+        foreach (PowerPointTextBox text in deck.Slides[0].TextBoxes.Where(box => box.Name is "Eyebrow 1" or "Subtitle 1"))
+            text.Color = OfficeColor.Background2;
         deck.Save();
     }
 

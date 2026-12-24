@@ -10399,7 +10399,7 @@
             "body": "Save example.pptx and export it to PDF or images. Every slide stays editable."
           }
         ],
-        "adapt": "Delete a slide you do not need. Change the colours and fonts once in the theme and every slide follows.",
+        "adapt": "Delete a slide you do not need. Change the colours and fonts once in the theme and every slide follows. Only the thin grey lines keep their colour.",
         "related": [
           "powerpoint-board-decision",
           "powerpoint-results-briefing"

@@ -4949,16 +4949,16 @@
     {
       "id": "template-slide-deck-template.pptx",
       "path": "/downloads/showcase/workflows/template-slide-deck/template.pptx",
-      "bytes": 40906,
-      "sha256": "c56a7dad6dfef0fe75ca070e54d3f605b640e2fd237aee68ca7b177b5bc205fe",
+      "bytes": 40878,
+      "sha256": "d9871df280b375f7c7c428360b0a41d134ba675f03883b46c9a01ae7d98ac449",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-slide-deck",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "template-slide-deck-example.pptx",
       "path": "/downloads/showcase/workflows/template-slide-deck/example.pptx",
-      "bytes": 41119,
-      "sha256": "0ce95a87f7d6e317c0fb4a19b722e323a867334f4b3b3072d19c0cb01be8e5c2",
+      "bytes": 41092,
+      "sha256": "38d78d455aac0edd332ef46c73d0802fba2907afd4277f79df694693bd744a75",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-slide-deck",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
@@ -4966,15 +4966,15 @@
       "id": "template-slide-deck-preview.pdf",
       "path": "/downloads/showcase/workflows/template-slide-deck/preview.pdf",
       "bytes": 30940,
-      "sha256": "239721ce90d841b0fc9fe6f08a661404f4ba8e76af00bd9740f3c60b50117c9d",
+      "sha256": "900c1c6df1e8e67ee6fb25b958db60490f41949fcf55610e1c8390ef822a28aa",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-slide-deck",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
     {
       "id": "template-slide-deck-preview.png",
       "path": "/downloads/showcase/workflows/template-slide-deck/preview.png",
-      "bytes": 35838,
-      "sha256": "26505dee0e742c12ffc31d37d26282dafee42cf0cc3c5f39648a2b45e2942126",
+      "bytes": 36574,
+      "sha256": "75dfa7e6c751be23b58cab4ec34b6b23cbbdcd0bd3b252011dd8dfb6fb5f8eac",
       "generator": "dotnet run --project Sources/OfficeIMO.Examples -f net10.0 -- --showcase-workflows --showcase-example template-slide-deck",
       "evidence": "The C# source generates the downloadable file. The runner reopens the editable document, validates Open XML where applicable and exports a PDF. Page previews come from the generated output."
     },
@@ -5013,8 +5013,8 @@
     {
       "id": "template-slide-deck-source",
       "path": "/downloads/showcase/workflows/template-slide-deck/SlideDeckTemplate.cs.txt",
-      "bytes": 4151,
-      "sha256": "7b97fb2ab84c54f9502564d4489176efcde3ecae6c60971797622f9049d06998",
+      "bytes": 4444,
+      "sha256": "77937a75d1e4567aef3877a903991e0df392d4baf155f4d5db99eac58e43dddb",
       "generator": "Copy the generating C# source from the repository",
       "evidence": "Complete C# source for the walkthrough example."
     }
