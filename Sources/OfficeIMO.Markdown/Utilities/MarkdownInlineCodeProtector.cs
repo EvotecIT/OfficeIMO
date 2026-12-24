@@ -91,6 +91,7 @@ internal sealed class MarkdownInlineCodeProtector {
         var position = SkipQuoteMarkers(text, start);
         var isHeading = IsHeading(text, position);
         var isListItem = IsListItem(text, position);
+        var isTableRow = IsTableRow(text, position);
         var lineIsBlank = true;
         while (position < text.Length) {
             var c = text[position];
@@ -108,7 +109,7 @@ internal sealed class MarkdownInlineCodeProtector {
             position++;
             if (c == '\n' || (c == '\r' && (position >= text.Length || text[position] != '\n'))) {
                 var content = SkipQuoteMarkers(text, position);
-                if (lineIsBlank || isHeading || IsHeading(text, content) || (!isQuote && IsQuote(text, position)) || (isListItem ? IsListItem(text, content) : IsListItemAfterText(text, content))) {
+                if (lineIsBlank || isHeading || IsHeading(text, content) || (!isQuote && IsQuote(text, position)) || (isTableRow && IsTableRow(text, content)) || (isListItem ? IsListItem(text, content) : IsListItemAfterText(text, content))) {
                     return position;
                 }
 
@@ -156,6 +157,11 @@ internal sealed class MarkdownInlineCodeProtector {
         var length = position - start;
         position = SkipSpaces(text, position);
         return (length >= 3 || text[start] is '=' or '-') && (position == text.Length || text[position] is '\r' or '\n');
+    }
+
+    private static bool IsTableRow(string text, int lineStart) {
+        var position = SkipSpaces(text, lineStart);
+        return position < text.Length && text[position] == '|';
     }
 
     private static int SkipQuoteMarkers(string text, int lineStart) {
