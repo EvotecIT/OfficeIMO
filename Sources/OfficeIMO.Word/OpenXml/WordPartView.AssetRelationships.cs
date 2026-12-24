@@ -114,7 +114,7 @@ internal sealed partial class WordPartView {
             .Select(path => OfficeOpcPackage.GetPartIdentity(OfficeOpcPartNames.GetRelationshipsPartName(path))),
             OfficeAsciiIgnoreCaseComparer.Instance);
         // Only a target that ends in a candidate's file name can protect one; resolving every other one is wasted.
-        var candidateNames = new HashSet<string>(candidates.Values.Select(FileName), OfficeAsciiIgnoreCaseComparer.Instance);
+        var candidateNames = new HashSet<string>(candidates.Values.Select(part => FileName(OfficeOpcPackage.GetPartIdentity(part))), OfficeAsciiIgnoreCaseComparer.Instance);
         foreach (string path in package.PartNames) {
             if (path.EndsWith(".rels", StringComparison.OrdinalIgnoreCase) &&
                 !candidateRelationships.Contains(OfficeOpcPackage.GetPartIdentity(path))) EnqueueTargets(path, candidateNames);

@@ -1,5 +1,6 @@
 using DocumentFormat.OpenXml.Packaging;
 using OfficeIMO.Drawing;
+using OfficeIMO.TestSupport;
 using OfficeIMO.Word;
 using Xunit;
 
@@ -80,6 +81,42 @@ public partial class Word {
         Assert.Equal(new[] { pictures[2], pictures[3], pictures[4] }, saved.Images.Select(image => image.ToBytes()));
 
         void Add(int index) => document.AddParagraph().AddImage(pictures[index], OfficeLength.Pixels(16), OfficeLength.Pixels(16));
+    }
+
+    /// <summary>A part name may be written with or without percent-encoding; both name the same picture.</summary>
+    [Fact]
+    public void RemovingAnImage_KeepsAPartThatAHeaderNamesWithoutEscapes() {
+        byte[] picture = OfficePngWriter.Encode(new OfficeRasterImage(4, 4, OfficeColor.FromRgb(1, 2, 3)));
+        byte[] package;
+        using (WordDocument document = WordDocument.Create()) {
+            document.AddParagraph().AddImage(picture, OfficeLength.Pixels(16), OfficeLength.Pixels(16));
+            document.Sections[0].PageSetup.Header.AddParagraph().AddImage(picture, OfficeLength.Pixels(16), OfficeLength.Pixels(16));
+            package = document.ToBytes();
+        }
+        string headerRels = PackageEntries.Names(package).Single(name => name.Contains("_rels/header") && PackageEntries.ReadText(package, name).Contains("image"));
+        string target = Target(headerRels), name = target.Substring(target.LastIndexOf('/') + 1);
+        string bodyTarget = Target("word/_rels/document.xml.rels");
+        package = PackageEntries.Rewrite(package, "word/_rels/document.xml.rels", text => text.Replace(bodyTarget, target.Replace(name, "%" + ((int)name[0]).ToString("X2") + name.Substring(1))));
+
+        using WordDocument edited = WordDocument.Load(new MemoryStream(package));
+        edited.Images[0].Remove();
+        using WordDocument saved = WordDocument.Load(new MemoryStream(edited.ToBytes()));
+        Assert.Equal(picture, Assert.Single(saved.Sections[0].PageSetup.Header.Images).ToBytes());
+
+        string Target(string part) => PackageEntries.ReadXml(package, part).Root!.Elements()
+            .Single(link => ((string)link.Attribute("Type")!).EndsWith("/image", StringComparison.Ordinal)).Attribute("Target")!.Value;
+    }
+
+    /// <summary>A count follows the results that fields before it were given.</summary>
+    [Fact]
+    public void UpdateFields_CountsWordsAddedByEarlierFields() {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph("Two words ").AddField(WordFieldType.NumWords);
+        document.AddParagraph().AddField(WordFieldType.Quote, parameters: new List<string> { "\"one two three four five\"" });
+        document.AddParagraph("Total ").AddField(WordFieldType.NumWords);
+        int[] counts = document.UpdateFields().Results.Where(result => result.FieldType == WordFieldType.NumWords)
+            .Select(result => int.Parse(result.ResultText!, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        Assert.True(counts[1] > counts[0], string.Join(",", counts));
     }
 
     /// <summary>A content control is found by the tag it has now.</summary>

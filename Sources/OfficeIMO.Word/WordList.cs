@@ -45,6 +45,7 @@ public sealed partial class WordList : WordElement {
     }
 
     private WordElementFeed _itemStyles;
+    private int _itemsInOnePart;
 
     /// <summary>
     /// <see cref="IsToc"/> for the next item. While no item has a heading style, only styles set since the last call are
@@ -52,6 +53,10 @@ public sealed partial class WordList : WordElement {
     /// </summary>
     private bool HasHeadingItem() {
         if (_listItems.Count == 0 || _listItems[_listItems.Count - 1].ParagraphNode.Tree is not { } tree) return IsToc;
+        // Items in several parts, such as the body and a header, are all checked each time.
+        if (_itemsInOnePart > _listItems.Count) _itemsInOnePart = 0;
+        while (_itemsInOnePart < _listItems.Count && ReferenceEquals(_listItems[_itemsInOnePart].ParagraphNode.Tree, _listItems[0].ParagraphNode.Tree)) _itemsInOnePart++;
+        if (_itemsInOnePart < _listItems.Count) return IsToc;
         string plain = GetListParagraphStyleId();
         int first = _itemStyles.Advance(tree);
         bool changed = first == 0;

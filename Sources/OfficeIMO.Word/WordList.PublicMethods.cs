@@ -216,7 +216,7 @@ namespace OfficeIMO.Word {
             foreach (OfficeXmlNode linked in WordElementIndex.LevelsLinkedToStyles(numbering)) {
                 OfficeXmlNode definition = linked.Ancestor(WList, "abstractNum");
                 if (definition.IsNone ? linked.Ancestor(WList, "num").WInt32("numId") == _numberId
-                    : definition.WInt32("abstractNumId") == _abstractId || !string.IsNullOrEmpty(identity) && definition.ChildVal("nsid") == identity) return true;
+                    : definition.WInt32("abstractNumId") == _abstractId || !string.IsNullOrEmpty(identity) && string.Equals(definition.ChildVal("nsid"), identity, StringComparison.OrdinalIgnoreCase)) return true;
             }
             return false;
         }

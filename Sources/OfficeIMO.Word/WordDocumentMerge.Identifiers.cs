@@ -203,6 +203,13 @@ namespace OfficeIMO.Word {
                     Forget(tree);
                 }
 
+                // A removed bookmark may have held the last possible id.
+                if (_lastBookmarkId == int.MaxValue) {
+                    _lastBookmarkId = _stories.Keys.SelectMany(tree => new OfficeXmlNode(tree, tree.Root).DescendantElements())
+                        .Where(node => node.Is(W, "bookmarkStart") || node.Is(W, "bookmarkEnd"))
+                        .Select(node => ParseId(node.WAttr("id"))).DefaultIfEmpty(-1).Max();
+                }
+
                 void Read(WordPartView part) {
                     if (part.Root.Tree is { } tree && current.Add(tree)) this.Read(tree);
                 }

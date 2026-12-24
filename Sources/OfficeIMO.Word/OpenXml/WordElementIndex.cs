@@ -45,23 +45,21 @@ internal sealed class WordElementIndex {
 
     /// <summary>The elements of <paramref name="tree"/> with the key, in no particular order, without those that were removed.</summary>
     internal List<OfficeXmlNode> Find(OfficeXmlTree tree, string key) {
-        var found = new List<OfficeXmlNode>();
-        lock (_elements) {
-            for (int node = Advance(tree); node < tree.NodeCount; node++) {
-                if (tree.KindOf(node) == OfficeXmlTreeNodeKind.Element) _read(this, new OfficeXmlNode(tree, node));
-            }
-            if (!_elements.TryGetValue(key, out List<OfficeXmlNode>? elements)) return found;
-            foreach (OfficeXmlNode element in elements) {
-                if (IsAttached(element)) found.Add(element);
-            }
-        }
-        return found;
+        lock (_elements) return Candidates(tree, key)?.FindAll(IsAttached) ?? new List<OfficeXmlNode>();
     }
 
-    private int Advance(OfficeXmlTree tree) {
+    /// <summary>Whether <paramref name="tree"/> has an element with the key.</summary>
+    internal bool Contains(OfficeXmlTree tree, string key) {
+        lock (_elements) return Candidates(tree, key)?.Exists(IsAttached) == true;
+    }
+
+    private List<OfficeXmlNode>? Candidates(OfficeXmlTree tree, string key) {
         int first = _feed.Advance(tree);
         if (first == 0) _elements.Clear();
-        return first;
+        for (int node = first; node < tree.NodeCount; node++) {
+            if (tree.KindOf(node) == OfficeXmlTreeNodeKind.Element) _read(this, new OfficeXmlNode(tree, node));
+        }
+        return _elements.TryGetValue(key, out List<OfficeXmlNode>? elements) ? elements : null;
     }
 
     internal static bool IsAttached(OfficeXmlNode element) {
@@ -123,7 +121,7 @@ internal sealed class WordElementIndex {
                 if (owner.AttributeNameAt(element.Node, position).NamespaceId == OfficeXmlNamespaces.Relationships)
                     index.Add(owner.AttributeValueAt(element.Node, position), element);
             }
-        })).Find(tree, id).Count > 0;
+        })).Contains(tree, id);
 }
 
 /// <summary>

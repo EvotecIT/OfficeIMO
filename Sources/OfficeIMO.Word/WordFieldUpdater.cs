@@ -184,6 +184,7 @@ namespace OfficeIMO.Word {
             DateTime updateDateTime,
             WordFieldEvaluationReason dateTimeEvaluationReason) {
             if (WordConditionalField.GetKeyword(candidate.InstructionText) == "IF") {
+                state.ForgetTextCounts();
                 return UpdateIfField(document, candidate);
             }
 
@@ -209,6 +210,8 @@ namespace OfficeIMO.Word {
                 return candidate.ToResult(parsed.FieldType, status, null, message, GetFailedEvaluationReason(candidate, parsed.FieldType, status, message));
             }
 
+            // The count fields give a number for a number, so many of them share one count.
+            if (parsed.FieldType is not (WordFieldType.NumWords or WordFieldType.NumChars)) state.ForgetTextCounts();
             SetResultText(document, candidate, value!);
             WordFieldEvaluationReason reason = parsed.FieldType is WordFieldType.Date or WordFieldType.Time
                 ? dateTimeEvaluationReason
@@ -1372,6 +1375,9 @@ namespace OfficeIMO.Word {
             internal int? Words { get; set; }
 
             internal int? Characters { get; set; }
+
+            // A new field result can change how much text the document has.
+            internal void ForgetTextCounts() => Words = Characters = null;
 
             internal Dictionary<string, int> Sequences { get; } = new(StringComparer.OrdinalIgnoreCase);
 

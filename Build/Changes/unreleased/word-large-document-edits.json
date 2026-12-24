@@ -4,5 +4,5 @@
   "packages": [
     "OfficeIMO.Word"
   ],
-  "description": "Editing large Word documents no longer slows down with every item. `UpdateFields` without layout, appending many documents to one, removing lists, pictures, hyperlinks and comments, replying to comments, adding pictures, lists and notes, `ReplaceAll` with a callback and `GetContentControl` now take time in proportion to the document. In a document with 2,000 page fields, updating them takes about 20 ms instead of 3.5 seconds."
+  "description": "`UpdateFields` without layout, appending many documents to one, removing lists, pictures, hyperlinks and comments, replying to comments, adding pictures, lists and notes, `ReplaceAll` with a callback and `GetContentControl` now take time in proportion to the document. In a document with 2,000 page fields, updating them takes about 20 ms instead of 3.5 seconds."
 }
