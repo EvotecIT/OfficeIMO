@@ -336,7 +336,8 @@
       "limits": [
         "One PDF at a time, up to 25 MB and 500 pages.",
         "It numbers every page, or every page but the first.",
-        "Your own wording can have up to 80 characters. If a line is too long for the page, its text gets smaller."
+        "Your own wording can have up to 80 characters. If a line is too long for the page, its text gets smaller.",
+        "A PDF with a digital signature isn't changed, because writing on its pages would break the signature."
       ],
       "needsUnlock": true,
       "studio": {
