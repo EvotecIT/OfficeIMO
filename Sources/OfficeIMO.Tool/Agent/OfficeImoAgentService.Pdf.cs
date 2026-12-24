@@ -44,7 +44,7 @@ internal sealed partial class OfficeImoAgentService {
         OfficeWorkflowResult result = await new OfficeWorkflowRunner().RunAsync(request, cancellationToken: cancellationToken).ConfigureAwait(false);
         return PdfResult(operation, result.Status, result.FailureKind, result.OutputPath, result.OutputBytes,
             result.OutputPath is null ? [] : [new AgentPdfArtifact { Path = result.OutputPath, SizeBytes = result.OutputBytes }],
-            result.Diagnostics, maxOutputCharacters, optimization: kind == OfficeWorkflowOperation.Optimize ? OptimizationReport(result) : null);
+            result.Diagnostics, maxOutputCharacters, summary: Reason(result.Failure), optimization: kind == OfficeWorkflowOperation.Optimize ? OptimizationReport(result) : null);
     }
 
     /// <summary>Reports the size an optimized copy would have without writing one.</summary>
@@ -106,7 +106,7 @@ internal sealed partial class OfficeImoAgentService {
         };
         return PdfResult("convert-to-pdfa", result.Status, result.FailureKind, result.OutputPath, result.OutputBytes,
             result.OutputPath is null ? [] : [new AgentPdfArtifact { Path = result.OutputPath, SizeBytes = result.OutputBytes }],
-            result.Diagnostics, maxOutputCharacters, pdfA: bounded);
+            result.Diagnostics, maxOutputCharacters, summary: Reason(result.Failure), pdfA: bounded);
     }
 
     private static AgentPdfAReport? PdfAReport(OfficeWorkflowResult result) {
@@ -136,7 +136,7 @@ internal sealed partial class OfficeImoAgentService {
         return PdfResult("split", result.Status, OfficeWorkflowFailureKind.None, result.Succeeded ? destination : null,
             result.Files.Sum(file => file.SizeBytes), result.Files.Select(file => new AgentPdfArtifact {
                 Path = file.Path, SizeBytes = file.SizeBytes, FirstSourcePage = file.FirstSourcePage, PageCount = file.PageCount
-            }).ToArray(), result.Diagnostics, maxOutputCharacters);
+            }).ToArray(), result.Diagnostics, maxOutputCharacters, summary: Reason(result.Failure));
     }
 
     internal async Task<AgentPdfWorkflowResult> SearchablePdfAsync(string path, string outputPath, string providerId,
@@ -227,6 +227,9 @@ internal sealed partial class OfficeImoAgentService {
             throw new AgentUsageException("Increase maxOutputCharacters to include the required output path.");
         return destination;
     }
+
+    // A failure that is not a known refusal can quote the document, so it keeps only its codes.
+    private static string? Reason(Exception? failure) => failure is null ? null : WorkflowFailureText.Describe(failure);
 
     private static AgentPdfWorkflowResult PdfResult(string operation, OfficeWorkflowStatus status,
         OfficeWorkflowFailureKind failureKind, string? outputPath, long bytes, IReadOnlyList<AgentPdfArtifact> artifacts,

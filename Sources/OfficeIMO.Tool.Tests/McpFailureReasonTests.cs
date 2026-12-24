@@ -30,6 +30,10 @@ public sealed class McpFailureReasonTests {
                 string format = name.EndsWith(".pdf", StringComparison.Ordinal) ? "html" : "pdf";
                 results.Add(await tools.ConvertAsync(source, Path.Combine(root, "out." + format), format));
             }
+            if (name.EndsWith(".pdf", StringComparison.Ordinal)) {
+                results.Add(await tools.ExtractPdfPagesAsync(source, Path.Combine(root, "pages.pdf"), "1"));
+                results.Add(await tools.SplitPdfAsync(source, Path.Combine(root, "parts")));
+            }
             Assert.All(results, result => {
                 Assert.True(result.IsError);
                 string text = string.Join(" ", result.Content.OfType<TextContentBlock>().Select(block => block.Text));

@@ -207,6 +207,7 @@ public sealed partial class OfficeWorkflowRunner {
                 diagnostics);
         } catch (Exception ex) when (ex is not OutOfMemoryException and not StackOverflowException) {
             Exception failure = ex is WorkflowConversionFailureException ? ex.InnerException! : ex;
+            string message = WorkflowFailureText.Permission(failure) ?? ex.Message;
             AddImageCodecDiagnostic(failure, diagnostics, failureStage);
             ReportInputStagingCleanupFailure(failure, diagnostics);
             inputs.Cleanup(diagnostics);
@@ -215,7 +216,7 @@ public sealed partial class OfficeWorkflowRunner {
                 AddConversionDiagnostics(conversionFailure.Evidence, diagnostics, conversionFailure.ImportDiagnosticSources);
             diagnostics.Add(WorkflowDiagnostics.Create(
                 "PdfAssemblyFailed",
-                ex.Message,
+                message,
                 OfficeDiagnosticSeverity.Error,
                 GetDiagnosticStage(failureStage),
                 CreateFailureDetails(failure)));
@@ -229,8 +230,8 @@ public sealed partial class OfficeWorkflowRunner {
                 inputBytes,
                 0L,
                 stopwatch.Elapsed,
-                "PDF assembly failed: " + ex.Message,
-                diagnostics);
+                "PDF assembly failed: " + message,
+                diagnostics) { Failure = failure };
         } finally {
             inputs.Cleanup(diagnostics);
             if (stagingPath is not null) TryDelete(stagingPath);

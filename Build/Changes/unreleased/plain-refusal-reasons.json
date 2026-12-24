@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 0,
+  "packages": ["OfficeIMO.Tool", "OfficeIMO.Workflows"],
+  "description": "The `officeimo` command line and its MCP server now say in plain words why they refuse a file: the PDF denies copying, printing or page changes, a password is missing or wrong, the file is damaged, or it is over a size limit. Several MCP tools only reported that an error occurred, and other messages named a setting that only code can change. What is allowed stays the same."
+}
