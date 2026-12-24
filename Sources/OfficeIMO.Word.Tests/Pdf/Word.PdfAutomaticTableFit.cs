@@ -197,6 +197,17 @@ public partial class Word {
         Assert.InRange(72D + FitTextWidth - k.EndBaseLine.X - 5.4D - 10D - 5.4D, -.5D, .5D);
     }
 
+    // A tracked change of the grid keeps the stored widths of a table in the text, but not those of a table in a cell.
+    [Fact]
+    public void SaveAsPdf_NestedAutomaticTableFitsItsCellsDespiteATrackedGridChange() {
+        const string width = "<w:tcW w:w=\"1000\" w:type=\"dxa\"/>";
+        string inner = FitTable(0, new[] { 3000, 1000 }, "<w:tr>" + FitCell("i", width) + FitCell("j", width) + "</w:tr>",
+            "<w:tblGridChange w:id=\"1\"><w:tblGrid><w:gridCol w:w=\"2000\"/><w:gridCol w:w=\"2000\"/></w:tblGrid></w:tblGridChange>");
+        using PdfPigDocument pdf = RenderTextFlow(FitTable(0, new[] { 6000 }, "<w:tr><w:tc><w:tcPr><w:tcW w:w=\"6000\" w:type=\"dxa\"/></w:tcPr>" +
+            inner + "</w:tc></w:tr>"), "");
+        Assert.InRange(FitColumn(pdf, "i", "j"), 49.6D, 50.4D);
+    }
+
     // The rule belongs to the first cell, although the cell below claims to continue a merged one.
     [Fact]
     public void SaveAsPdf_RuleOfACellStaysAboveAMergedPartWithoutAStart() {
@@ -211,13 +222,13 @@ public partial class Word {
     [Fact]
     public void SaveAsPdf_LineWithOnlyFarLoweredTextStartsAtItsBaseline() {
         static string Line(string text) => "<w:p><w:pPr><w:spacing w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr>" + text + "</w:p>";
-        double Height(string properties) {
-            using PdfPigDocument pdf = RenderTextFlow(Line("<w:r><w:t>First</w:t></w:r>") + Line("<w:r>" + properties + "<w:t>x</w:t></w:r>") + Line("<w:r><w:t>Third</w:t></w:r>"), "");
-            return TextFlowWord(pdf, "First").Y - TextFlowWord(pdf, "Third").Y;
+        double Below(string properties) {
+            using PdfPigDocument pdf = RenderTextFlow(Line("<w:r><w:t>First</w:t></w:r>") + Line("<w:r>" + properties + "<w:t>x</w:t></w:r>"), "");
+            return TextFlowWord(pdf, "First").Y - TextFlowWord(pdf, "x").Y;
         }
-        // Both lines are as high as the font without the lowered text. With it, one of them only adds the descent below 40 points.
-        double plain = Height("") / 2D, added = Height("<w:rPr><w:position w:val=\"-80\"/></w:rPr>") - plain - 40D;
-        Assert.InRange(added, 0D, plain / 2D);
+        // Only the descent of the line above is left between it and the baseline that the text hangs 40 points below.
+        double plain = Below(""), lowered = Below("<w:rPr><w:position w:val=\"-80\"/></w:rPr>") - 40D;
+        Assert.InRange(lowered, 0D, plain / 2D);
     }
 
     private static string Words(int count) => string.Join(" ", Enumerable.Repeat("w", count));
