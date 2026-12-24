@@ -16,6 +16,9 @@ if ($missing.Count -gt 0) {
         "In the Website folder run ./scripts/Build-DocumentationCatalog.ps1, then $(@($missing | ForEach-Object { $producers[$_] }) -join ', then '), and run this check again."
 }
 $null = & (Join-Path $PSScriptRoot 'Test-PSWriteOfficeCatalog.ps1') -SiteRoot $SiteRoot
+. (Join-Path $PSScriptRoot 'PSWriteOfficeApiDocs.Checkout.ps1')
+# The module is the configured PSWriteOffice source; when the reference is current, both have the same version.
+$snapshot = Get-PSWriteOfficeSnapshotState -SiteRoot $SiteRoot
 $failures = [System.Collections.Generic.List[string]]::new()
 
 function Add-Failure([string] $Message) { $failures.Add($Message) }
@@ -216,7 +219,7 @@ if ($showcaseManifest.schema -ne 'officeimo.showcase-evidence' -or $showcaseMani
 $manifestPaths = @($showcaseManifest.artifacts | ForEach-Object { [string] $_.path })
 . (Join-Path $PSScriptRoot 'ShowcaseEvidence.Helpers.ps1')
 . (Join-Path $PSScriptRoot 'ShowcaseEvidence.Provenance.ps1')
-$showcaseModuleVersion = [string](Import-PowerShellDataFile -LiteralPath (Join-Path (Split-Path -Parent $SiteRoot) 'PowerShell/PSWriteOffice/PSWriteOffice.psd1')).ModuleVersion
+$showcaseModuleVersion = [string] $snapshot.Module.ModuleVersion
 $generationEvidence = @(Complete-ShowcaseGenerationEvidence -RepositoryRoot (Split-Path -Parent $SiteRoot) -Catalog $showcase -Artifacts @($showcaseManifest.artifacts) -Previous @($showcaseManifest.generations) -Generated @{} -ModuleVersion $showcaseModuleVersion)
 foreach ($generation in $generationEvidence) {
     if ($generation.state -cne 'generated' -or $generation.previewReview.state -cne 'reviewed') {
@@ -611,8 +614,6 @@ if ($powerShellExample.Count -ne 1) {
     $helpNamespaces.AddNamespace('maml', 'http://schemas.microsoft.com/maml/2004/10')
 
     # Between releases the example may use commands and parameters that the committed help does not have yet.
-    . (Join-Path $PSScriptRoot 'PSWriteOfficeApiDocs.Checkout.ps1')
-    $snapshot = Get-PSWriteOfficeSnapshotState -SiteRoot $SiteRoot
     if (-not $snapshot.IsCurrent) {
         $checkoutHelp = Get-PSWriteOfficeCheckoutHelp -ModuleRoot $snapshot.ModuleRoot -Commands $snapshot.Commands
         $commandByName = @{}
