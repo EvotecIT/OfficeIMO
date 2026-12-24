@@ -33,14 +33,16 @@ namespace OfficeIMO.Word {
         private static bool IsLockedToc(MutableFieldCandidate field) => field.IsLocked
             && WordFieldInventory.ParseInstruction(field.InstructionText).FieldType == WordFieldType.TOC;
 
-        private static bool IsInsideTocField(MutableFieldCandidate candidate, IEnumerable<MutableFieldCandidate> tocFields) {
-            foreach (MutableFieldCandidate locked in tocFields) {
-                if (!string.Equals(candidate.PartUri, locked.PartUri, StringComparison.Ordinal)) continue;
-                if (candidate.AnchorElement == locked.AnchorElement) return true;
-                if (locked.SimpleField.Exists && candidate.AnchorElement.IsInside(locked.SimpleField)) return true;
-                if (locked.EndRun.Exists && candidate.NestingLevel > locked.NestingLevel
-                    && IsBefore(locked.AnchorElement, candidate.AnchorElement)
-                    && (candidate.AnchorElement == locked.EndRun || IsBefore(candidate.AnchorElement, locked.EndRun))) return true;
+        private static bool IsInsideTocField(MutableFieldCandidate candidate, IReadOnlyCollection<MutableFieldCandidate> tocFields,
+            IReadOnlyList<MutableFieldCandidate> candidates) {
+            if (tocFields.Count == 0) return false;
+            foreach (MutableFieldCandidate field in ContainingFields(candidate, candidates)) {
+                if (field.EndRun.Exists && tocFields.Any(toc => toc.AnchorElement == field.AnchorElement)) return true;
+            }
+            foreach (MutableFieldCandidate toc in tocFields) {
+                if (!string.Equals(candidate.PartUri, toc.PartUri, StringComparison.Ordinal)) continue;
+                if (candidate.AnchorElement == toc.AnchorElement) return true;
+                if (toc.SimpleField.Exists && candidate.AnchorElement.IsInside(toc.SimpleField)) return true;
             }
             return false;
         }

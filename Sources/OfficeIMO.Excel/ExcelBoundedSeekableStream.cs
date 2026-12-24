@@ -7,6 +7,7 @@ namespace OfficeIMO.Excel {
         private readonly CancellationToken _cancellationToken;
         private readonly Func<long, Exception>? _limitExceededExceptionFactory;
         private readonly bool _restoreEmptyStreamOnFailure;
+        private readonly Action? _publish;
         private bool _completed;
 
         internal ExcelBoundedSeekableStream(
@@ -15,7 +16,8 @@ namespace OfficeIMO.Excel {
             bool leaveOpen = false,
             CancellationToken cancellationToken = default,
             Func<long, Exception>? limitExceededExceptionFactory = null,
-            bool restoreEmptyStreamOnFailure = false) {
+            bool restoreEmptyStreamOnFailure = false,
+            Action? publish = null) {
             _inner = inner ?? throw new ArgumentNullException(nameof(inner));
             if (!inner.CanSeek || !inner.CanWrite) {
                 throw new ArgumentException("The staging stream must be seekable and writable.", nameof(inner));
@@ -26,6 +28,7 @@ namespace OfficeIMO.Excel {
             _cancellationToken = cancellationToken;
             _limitExceededExceptionFactory = limitExceededExceptionFactory;
             _restoreEmptyStreamOnFailure = restoreEmptyStreamOnFailure;
+            _publish = publish;
             if (restoreEmptyStreamOnFailure && (inner.Length != 0 || inner.Position != 0)) {
                 throw new ArgumentException("Rollback to an empty stream requires an empty destination positioned at the beginning.", nameof(inner));
             }
@@ -87,7 +90,11 @@ namespace OfficeIMO.Excel {
             _inner.WriteByte(value);
         }
 
-        internal void Complete() => _completed = true;
+        /// <summary>Accepts the finished output, which a staged inner stream then hands to its destination.</summary>
+        internal void Complete() {
+            _publish?.Invoke();
+            _completed = true;
+        }
 
         protected override void Dispose(bool disposing) {
             if (disposing && _restoreEmptyStreamOnFailure && !_completed) {

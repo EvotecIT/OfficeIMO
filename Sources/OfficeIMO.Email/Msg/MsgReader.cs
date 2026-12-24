@@ -169,8 +169,7 @@ internal static class MsgReader {
         } else if (method == 6 && hasObjectStorage) {
             long total = state.GetStorageLength(compound, objectStorage);
             string storagePrefix = string.Concat(objectStorage, "/");
-            foreach (KeyValuePair<string, byte[]> stream in compound.Streams.Where(item =>
-                item.Key.StartsWith(storagePrefix, StringComparison.OrdinalIgnoreCase))) {
+            foreach (KeyValuePair<string, byte[]> stream in state.GetStreamsInside(compound, objectStorage)) {
                 state.ThrowIfCancellationRequested();
                 string relative = stream.Key.Substring(storagePrefix.Length);
                 if (state.Options.IncludeAttachmentContent) {
@@ -208,8 +207,7 @@ internal static class MsgReader {
         EmailAttachment attachment, MsgParserState state) {
         if (!state.Options.IncludeAttachmentContent) return;
         string storagePrefix = string.Concat(storagePath, "/");
-        foreach (KeyValuePair<string, byte[]> stream in compound.Streams.Where(item =>
-            item.Key.StartsWith(storagePrefix, StringComparison.OrdinalIgnoreCase))) {
+        foreach (KeyValuePair<string, byte[]> stream in state.GetStreamsInside(compound, storagePath)) {
             state.ThrowIfCancellationRequested();
             attachment.StructuredStorageStreams[stream.Key.Substring(storagePrefix.Length)] = stream.Value;
         }

@@ -51,6 +51,8 @@ internal sealed class MsgParserState {
     private Dictionary<string, List<string>>? _childStorages;
     private OfficeCompoundFile? _storageLengthOwner;
     private Dictionary<string, long>? _storageLengths;
+    private OfficeCompoundFile? _streamPathOwner;
+    private string[]? _streamPaths;
 
     /// <summary>
     /// The names of the storages directly inside <paramref name="parentPath"/>, or inside the root when it is empty, in
@@ -74,6 +76,22 @@ internal sealed class MsgParserState {
         }
         if (_storageLengths.TryGetValue(storagePath, out long length)) return length;
         return 0;
+    }
+
+    /// <summary>The streams anywhere inside <paramref name="storagePath"/>, in path order.</summary>
+    internal IEnumerable<KeyValuePair<string, byte[]>> GetStreamsInside(OfficeCompoundFile compound, string storagePath) {
+        if (_streamPaths == null || !ReferenceEquals(_streamPathOwner, compound)) {
+            _streamPaths = compound.Streams.Keys.ToArray();
+            Array.Sort(_streamPaths, StringComparer.OrdinalIgnoreCase);
+            _streamPathOwner = compound;
+        }
+        // Sorted paths keep everything that starts with the prefix together.
+        string prefix = string.Concat(storagePath, "/");
+        int index = Array.BinarySearch(_streamPaths, prefix, StringComparer.OrdinalIgnoreCase);
+        for (index = index < 0 ? ~index : index; index < _streamPaths.Length
+            && _streamPaths[index].StartsWith(prefix, StringComparison.OrdinalIgnoreCase); index++) {
+            yield return new KeyValuePair<string, byte[]>(_streamPaths[index], compound.Streams[_streamPaths[index]]);
+        }
     }
 
     // A damaged file can give a storage an empty name, so the root keeps its own list rather than sharing the empty path.

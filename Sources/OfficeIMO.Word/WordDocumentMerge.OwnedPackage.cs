@@ -16,21 +16,28 @@ internal sealed partial class WordDocumentMerge {
             if (contentType == WordPackageView.HeaderContentType || contentType == WordPackageView.FooterContentType) _ownedImportedStories.Add(target);
         });
 
+    private readonly Dictionary<string, Dictionary<string, WordPackagePartCopier.Link>> _sourceLinks = new(StringComparer.Ordinal);
+    private readonly Dictionary<(string Owner, string Copy), string> _copyRelationships = new();
+
     private string OwnedEnsureRelationship(string relationshipId, string sourcePart, string destinationPart) {
-        WordPackagePartCopier.Link? found = null;
-        foreach (WordPackagePartCopier.Link link in WordPackagePartCopier.Links(SourcePackage, sourcePart)) {
-            if (link.Id == relationshipId) { found = link; break; }
+        if (!_sourceLinks.TryGetValue(sourcePart, out Dictionary<string, WordPackagePartCopier.Link>? links)) {
+            _sourceLinks.Add(sourcePart, links = new Dictionary<string, WordPackagePartCopier.Link>(StringComparer.Ordinal));
+            foreach (WordPackagePartCopier.Link link in WordPackagePartCopier.Links(SourcePackage, sourcePart)) {
+                if (!links.ContainsKey(link.Id)) links.Add(link.Id, link);
+            }
         }
-        if (found is not { } source) return relationshipId;
+        if (!links.TryGetValue(relationshipId, out WordPackagePartCopier.Link source)) return relationshipId;
 
         OfficeOpcEditablePackage destination = DestinationPackage;
         if (source.Part is { } part) {
-            string copy = PartCopier.Copy(part);
-            foreach (WordPackagePartCopier.Link link in WordPackagePartCopier.Links(destination, destinationPart)) {
-                if (link.Part != null && string.Equals(link.Part, copy, StringComparison.OrdinalIgnoreCase)) return link.Id;
+            // Only this merge knows its copies, so it alone relates parts of the destination to them.
+            (string, string) use = (destinationPart, PartCopier.Copy(part));
+            if (!_copyRelationships.TryGetValue(use, out string? id)) {
+                id = destination.AddRelationship(destinationPart, source.Type, WordPackagePartCopier.RelationshipTarget(destinationPart, use.Item2),
+                    id: OfficeOpcEditablePackage.RandomRelationshipId());
+                _copyRelationships.Add(use, id);
             }
-            return destination.AddRelationship(destinationPart, source.Type, WordPackagePartCopier.RelationshipTarget(destinationPart, copy),
-                id: OfficeOpcEditablePackage.RandomRelationshipId());
+            return id;
         }
         if (source.External || source.Type == WordPackageView.HyperlinkRelationshipType) {
             return destination.AddRelationship(destinationPart, source.Type, source.Target, external: source.External, id: OfficeOpcEditablePackage.RandomRelationshipId());
@@ -66,13 +73,13 @@ internal sealed partial class WordDocumentMerge {
     }
 
     /// <summary>Gives the first imported section its own empty header or footer where the destination has one it would inherit.</summary>
-    private void OwnedPreventDestinationHeaderFooterInheritance(OfficeXmlNode destinationBody, OfficeXmlNode firstSourceSection) {
+    private void OwnedPreventDestinationHeaderFooterInheritance(DestinationIdentifiers destinationStories, OfficeXmlNode firstSourceSection) {
         foreach (string type in new[] { "default", "even", "first" }) {
             Ensure("headerReference", "header", "hdr", WordPackageView.HeaderContentType);
             Ensure("footerReference", "footer", "ftr", WordPackageView.FooterContentType);
 
             void Ensure(string referenceName, string name, string rootName, string contentType) {
-                if (!HasReference(WordXmlNodes.Descendants(destinationBody), referenceName, type) ||
+                if (!destinationStories.HasHeaderReference(referenceName, type) ||
                     HasChildReference(firstSourceSection, referenceName, type)) return;
                 OfficeOpcEditablePackage package = DestinationPackage;
                 string part = WordPackagePartCopier.FreePartName(package, "/word/" + name + "1.xml");
@@ -101,12 +108,6 @@ internal sealed partial class WordDocumentMerge {
             return false;
         }
 
-        static bool HasReference(IEnumerable<OfficeXmlNode> nodes, string referenceName, string type) {
-            foreach (OfficeXmlNode node in nodes) {
-                if (node.Is(W, referenceName) && node.Attribute(W, "type") == type) return true;
-            }
-            return false;
-        }
     }
 
     private void OwnedMergeImportedNamespaces() {

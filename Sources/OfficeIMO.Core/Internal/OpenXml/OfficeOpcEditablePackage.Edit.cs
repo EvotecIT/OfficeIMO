@@ -80,6 +80,7 @@ internal sealed partial class OfficeOpcEditablePackage {
             package._contentTypes = null;
             package._overrides = null;
             package._relationshipIds.Clear();
+            package._freePartNumbers.Clear();
             _before.Clear();
         }
     }

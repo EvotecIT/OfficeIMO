@@ -131,7 +131,6 @@ public partial class WordList : WordElement {
         OfficeXmlNode instance = AppendNumberingElement(numbering, "num");
         instance.SetAttribute(WList, "numId", _numberId.ToString(CultureInfo.InvariantCulture));
         AppendNumberingElement(instance, "abstractNumId").SetAttribute(WList, "val", _abstractId.ToString(CultureInfo.InvariantCulture));
-        _document.NumberingIdsUsed(numbering, _abstractId, _numberId);
     }
 
     private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, OfficeXmlNode> ParsedDefinitions =
@@ -181,7 +180,6 @@ public partial class WordList : WordElement {
         instance.SetAttribute(WList, "numId", newNumberId.ToString(CultureInfo.InvariantCulture));
         instance.GetOrPrependChild(WList, "abstractNumId").SetAttribute(WList, "val", newAbstractId.ToString(CultureInfo.InvariantCulture));
         WordParagraph.InsertBeforeTerminalExtension(numbering, instance);
-        _document.NumberingIdsUsed(numbering, newAbstractId, newNumberId);
         if (numbering.Tree != null) _document._ownedModel?.MarkChanged();
 
         WordList clonedList;

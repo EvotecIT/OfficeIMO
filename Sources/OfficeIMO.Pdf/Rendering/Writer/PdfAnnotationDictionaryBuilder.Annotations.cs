@@ -212,6 +212,9 @@ internal static partial class PdfAnnotationDictionaryBuilder {
             if (!CanEncodeFreeTextRichLine(line)) {
                 if (fallbackFonts != null) {
                     List<(PdfFreeTextRichTextRun Run, PdfFreeTextFallbackFonts.Piece Piece)> pieces = LayoutFreeTextFallbackLine(line, fallbackFonts);
+                    foreach ((_, PdfFreeTextFallbackFonts.Piece piece) in pieces) {
+                        if (piece.IsUndrawn) fallbackFonts.ReportUndrawn(piece);
+                    }
                     double fallbackWidth = pieces.Sum(item => item.Piece.Measure(item.Run.FontSize ?? fontSize));
                     AppendFreeTextFallbackLine(content, pieces, innerX + ResolveFreeTextLineX(textAlign, padding, availableWidth, fallbackWidth),
                         Math.Max(0D, baseline), fontSize, resolvedTextColor, resources);

@@ -243,7 +243,7 @@ internal static class OneNotePropertySetReader {
                             throw Error("ONENOTE_PROPERTY_ARRAY_TYPE", "A property-set array does not declare PropertySet element values.");
                         }
                         property.ChildPropertyId = childPropertyId;
-                        var children = new List<OneNotePropertySet>(childCount);
+                        var children = new List<OneNotePropertySet>(Math.Min(childCount, (_data.Length - _position) / 2));
                         for (int child = 0; child < childCount; child++) children.Add(ReadPropertySet(counters, depth + 1));
                         property.ChildPropertySets = children.AsReadOnly();
                         break;

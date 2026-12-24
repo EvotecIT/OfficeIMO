@@ -87,8 +87,7 @@ internal static partial class VisioShapeResizing {
         shape.LocPinXInches = target.LocPinXInches; shape.LocPinYInches = target.LocPinYInches;
         shape.HasExplicitWidth = true; shape.HasExplicitHeight = true;
         for (int i = 0; i < shape.ConnectionPoints.Count; i++) {
-            shape.ConnectionPoints[i].XInches = target.ConnectionPoints[i].XInches;
-            shape.ConnectionPoints[i].YInches = target.ConnectionPoints[i].YInches;
+            shape.ConnectionPoints[i].MoveWithShape(shape, target.ConnectionPoints[i].XInches, target.ConnectionPoints[i].YInches);
         }
         if (shape.TextStyle is VisioTextStyle style && target.TextStyle is VisioTextStyle resized) {
             style.TextPinXInches = resized.TextPinXInches; style.TextPinYInches = resized.TextPinYInches;

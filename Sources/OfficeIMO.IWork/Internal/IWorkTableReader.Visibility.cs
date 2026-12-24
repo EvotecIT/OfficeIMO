@@ -7,7 +7,7 @@ internal static partial class IWorkTableReader {
 
     private static void AssessVisibilityCounts(IWorkDocument source, IWorkArchiveRecord model,
         IWorkWireMessage message, int rows, int columns, IWorkSourceReferenceIssueCollector references,
-        List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
+        IWorkDiagnosticList diagnostics, ref bool supportsEditableReconstruction) {
         bool complete = true;
         // TableModelArchive declares total hidden rows/columns (14/15), filtered rows (40),
         // and user-hidden rows/columns (41/42) independently of the dimension headers.

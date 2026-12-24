@@ -6,6 +6,9 @@ internal static class PdfLinearizationPlanner {
         "Resources", "MediaBox", "CropBox", "Rotate", "BleedBox", "TrimBox", "ArtBox"
     };
 
+    // A viewer needs these catalog entries to open the document, so their objects precede the first page (PDF 1.7, F.3.4).
+    private static readonly string[] DocumentOpenKeys = { "ViewerPreferences", "PageMode", "Threads", "OpenAction", "AcroForm" };
+
     internal static PdfLinearizationPlan Create(Dictionary<int, PdfIndirectObject> objects, int catalogObjectNumber) {
         Guard.NotNull(objects, nameof(objects));
         if (!objects.TryGetValue(catalogObjectNumber, out PdfIndirectObject? catalogObject) ||
@@ -36,6 +39,12 @@ internal static class PdfLinearizationPlanner {
 
         var reachableByPage = new List<List<int>>(pageObjectNumbers.Count);
         var reachableSets = new List<HashSet<int>>(pageObjectNumbers.Count);
+        var documentObjects = new List<int> { catalogObjectNumber };
+        var documentObjectSet = new HashSet<int>();
+        foreach (string key in DocumentOpenKeys) Collect(catalog, key, documentObjectSet, documentObjects);
+        var outlineObjects = new List<int>();
+        var outlineObjectSet = new HashSet<int>(documentObjectSet);
+        Collect(catalog, "Outlines", outlineObjectSet, outlineObjects);
         for (int index = 0; index < pageObjectNumbers.Count; index++) {
             int pageObjectNumber = pageObjectNumbers[index];
             var ordered = new List<int> { pageObjectNumber };
@@ -48,11 +57,13 @@ internal static class PdfLinearizationPlanner {
                 catalogObjectNumber,
                 seen,
                 ordered,
-                skipParentEntry: true);
+                isPage: true);
             reachableByPage.Add(ordered);
             reachableSets.Add(seen);
         }
 
+        foreach (List<int> reachable in reachableByPage) reachable.RemoveAll(documentObjectSet.Contains);
+        foreach (HashSet<int> reachable in reachableSets) reachable.ExceptWith(documentObjectSet);
         var firstPageSet = new HashSet<int>(reachableSets[0]);
         var nonFirstReferenceCounts = new Dictionary<int, int>();
         for (int pageIndex = 1; pageIndex < reachableSets.Count; pageIndex++) {
@@ -67,6 +78,7 @@ internal static class PdfLinearizationPlanner {
 
         var sharedObjectSet = new HashSet<int>(nonFirstReferenceCounts.Where(static entry => entry.Value > 1).Select(static entry => entry.Key));
         var assigned = new HashSet<int>(firstPageSet) { catalogObjectNumber };
+        assigned.UnionWith(documentObjectSet);
         var pageGroups = new List<IReadOnlyList<int>>(pageObjectNumbers.Count) { reachableByPage[0].AsReadOnly() };
         for (int pageIndex = 1; pageIndex < reachableByPage.Count; pageIndex++) {
             int pageObjectNumber = pageObjectNumbers[pageIndex];
@@ -92,6 +104,16 @@ internal static class PdfLinearizationPlanner {
             }
         }
 
+        outlineObjects.RemoveAll(assigned.Contains);
+        assigned.UnionWith(outlineObjects);
+        // A document that opens with its bookmarks shown needs them with the first page (F.3.6).
+        int firstPageOutlineCount = 0;
+        if (catalog.Items.TryGetValue("PageMode", out PdfObject? pageMode) &&
+            PdfObjectLookup.Resolve(objects, pageMode) is PdfName { Name: "UseOutlines" }) {
+            firstPageOutlineCount = outlineObjects.Count;
+            pageGroups[0] = reachableByPage[0].Concat(outlineObjects).ToList().AsReadOnly();
+            outlineObjects.Clear();
+        }
         var remainingObjects = objects.Keys
             .Where(objectNumber => !assigned.Contains(objectNumber) && objectNumber != catalogObjectNumber)
             .OrderBy(static objectNumber => objectNumber)
@@ -103,7 +125,15 @@ internal static class PdfLinearizationPlanner {
             pageGroups.AsReadOnly(),
             reachableSets.AsReadOnly(),
             sharedObjects.AsReadOnly(),
-            remainingObjects.AsReadOnly());
+            remainingObjects.AsReadOnly(),
+            documentObjects.AsReadOnly(),
+            outlineObjects.AsReadOnly(),
+            firstPageOutlineCount);
+
+        void Collect(PdfDictionary source, string key, HashSet<int> seen, List<int> ordered) {
+            if (!source.Items.TryGetValue(key, out PdfObject? value)) return;
+            CollectPageReachableObjects(value, objects, pageObjectSet, pageTreeObjectNumbers, catalogObjectNumber, seen, ordered);
+        }
     }
 
     private static void CollectPages(
@@ -154,7 +184,7 @@ internal static class PdfLinearizationPlanner {
         int catalogObjectNumber,
         HashSet<int> seen,
         List<int> ordered,
-        bool skipParentEntry = false) {
+        bool isPage = false) {
         if (value is PdfReference reference) {
             int objectNumber = reference.ObjectNumber;
             if (objectNumber == catalogObjectNumber || pageTreeObjectNumbers.Contains(objectNumber) || pageObjectNumbers.Contains(objectNumber) ||
@@ -176,7 +206,9 @@ internal static class PdfLinearizationPlanner {
         };
         if (dictionary == null) return;
         foreach (KeyValuePair<string, PdfObject> entry in dictionary.Items) {
-            if (skipParentEntry && string.Equals(entry.Key, "Parent", StringComparison.Ordinal)) continue;
+            if (isPage && entry.Key is ("Parent" or "Thumb")) continue;
+            // Stream lengths are written as direct numbers, so a separate length object is not part of the page.
+            if (value is PdfStream && entry.Key == "Length") continue;
             CollectPageReachableObjects(entry.Value, objects, pageObjectNumbers, pageTreeObjectNumbers, catalogObjectNumber, seen, ordered);
         }
     }
@@ -189,7 +221,13 @@ internal sealed class PdfLinearizationPlan {
         IReadOnlyList<IReadOnlyList<int>> pageGroups,
         IReadOnlyList<HashSet<int>> reachableByPage,
         IReadOnlyList<int> sharedObjects,
-        IReadOnlyList<int> remainingObjects) {
+        IReadOnlyList<int> remainingObjects,
+        IReadOnlyList<int> documentObjects,
+        IReadOnlyList<int> outlineObjects,
+        int firstPageOutlineCount) {
+        FirstPageOutlineCount = firstPageOutlineCount;
+        DocumentObjects = documentObjects;
+        OutlineObjects = outlineObjects;
         CatalogObjectNumber = catalogObjectNumber;
         PageObjectNumbers = pageObjectNumbers;
         PageGroups = pageGroups;
@@ -199,6 +237,12 @@ internal sealed class PdfLinearizationPlan {
     }
 
     internal int CatalogObjectNumber { get; }
+    /// <summary>The catalog, then the other objects a viewer needs to open the document.</summary>
+    internal IReadOnlyList<int> DocumentObjects { get; }
+    /// <summary>The objects only the bookmarks use, kept together so the outline hint table can describe them.</summary>
+    internal IReadOnlyList<int> OutlineObjects { get; }
+    /// <summary>How many objects at the end of the first page's group are bookmarks instead.</summary>
+    internal int FirstPageOutlineCount { get; }
     internal IReadOnlyList<int> PageObjectNumbers { get; }
     internal IReadOnlyList<IReadOnlyList<int>> PageGroups { get; }
     internal IReadOnlyList<HashSet<int>> ReachableByPage { get; }

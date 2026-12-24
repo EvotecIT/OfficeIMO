@@ -50,7 +50,8 @@ namespace OfficeIMO.Visio {
         private string? _promptFormula;
 
         /// <summary>Shape data type.</summary>
-        public VisioShapeDataType? Type { get; set; }
+        public VisioShapeDataType? Type { get => _type; set { _type = value; _assignedValues.Add("Type"); } }
+        private VisioShapeDataType? _type;
 
         /// <summary>Optional type formula.</summary>
         public string? TypeFormula { get => _typeFormula; set => Assign(ref _typeFormula, value, "Type"); }
@@ -71,21 +72,24 @@ namespace OfficeIMO.Visio {
         private string? _sortKeyFormula;
 
         /// <summary>Whether the data row is hidden in the Shape Data window.</summary>
-        public bool? Invisible { get; set; }
+        public bool? Invisible { get => _invisible; set { _invisible = value; _assignedValues.Add("Invisible"); } }
+        private bool? _invisible;
 
         /// <summary>Optional invisible formula.</summary>
         public string? InvisibleFormula { get => _invisibleFormula; set => Assign(ref _invisibleFormula, value, "Invisible"); }
         private string? _invisibleFormula;
 
         /// <summary>Whether Visio asks for this value when the shape is created, copied, or duplicated.</summary>
-        public bool? Verify { get; set; }
+        public bool? Verify { get => _verify; set { _verify = value; _assignedValues.Add("Verify"); } }
+        private bool? _verify;
 
         /// <summary>Optional verify formula.</summary>
         public string? VerifyFormula { get => _verifyFormula; set => Assign(ref _verifyFormula, value, "Verify"); }
         private string? _verifyFormula;
 
         /// <summary>Whether this row is linked to an external data recordset.</summary>
-        public bool? DataLinked { get; set; }
+        public bool? DataLinked { get => _dataLinked; set { _dataLinked = value; _assignedValues.Add("DataLinked"); } }
+        private bool? _dataLinked;
 
         /// <summary>Optional data-linked formula.</summary>
         public string? DataLinkedFormula { get => _dataLinkedFormula; set => Assign(ref _dataLinkedFormula, value, "DataLinked"); }
@@ -106,6 +110,15 @@ namespace OfficeIMO.Visio {
         internal void CopyValueAssignmentsFrom(VisioShapeDataRow source) {
             _assignedValues.Clear();
             _assignedValues.UnionWith(source._assignedValues);
+            InheritedCells = source.InheritedCells;
+        }
+
+        /// <summary>
+        /// Makes the cells the row took from the master its own when <paramref name="data"/> belongs to the shape they were
+        /// inherited for. They stay listed, so one that is cleared is still written empty.
+        /// </summary>
+        internal void KeepInheritedCells(IDictionary<string, string> data) {
+            if (ReferenceEquals(InheritedFor, data)) InheritedFor = null;
         }
 
         private void Assign(ref string? field, string? value, string cellName) {
@@ -139,6 +152,12 @@ namespace OfficeIMO.Visio {
         internal string? MirroredDataValue { get; set; }
 
         internal int? RowIndex { get; set; }
+
+        /// <summary>The value of each cell the loaded row left to its master.</summary>
+        internal IReadOnlyDictionary<string, string>? InheritedCells { get; set; }
+
+        // The data of the shape the cells were inherited for. The same row added to another shape writes them there.
+        internal IDictionary<string, string>? InheritedFor { get; set; }
 
         internal void ClearValueFormula() {
             ValueFormula = null;

@@ -22,7 +22,7 @@ internal sealed partial class WordDocumentMerge {
 
         WordPartView destinationPart = EnsureDestinationStory(relationship);
         OfficeXmlNode notes = destinationPart.Root;
-        long nextId = Math.Max(1L, checked(notes.WElements(name).Select(node => ReadId(node) ?? 0L).DefaultIfEmpty(0L).Max() + 1L));
+        long nextId = Math.Max(1L, checked((WordHighestId.Read(notes, name) ?? 0L) + 1L));
         var sourceNotes = new Dictionary<long, OfficeXmlNode>();
         foreach (OfficeXmlNode source in sourcePart.Root.Children(W, name)) {
             if (ReadId(source) is long id && !sourceNotes.ContainsKey(id)) sourceNotes.Add(id, source);
@@ -67,7 +67,7 @@ internal sealed partial class WordDocumentMerge {
 
         WordPartView destinationPart = EnsureDestinationStory(WordPackageView.CommentsRelationshipType);
         OfficeXmlNode destination = destinationPart.Root;
-        int next = checked(destination.WElements("comment").Select(node => node.WInt32("id") ?? 0).DefaultIfEmpty(0).Max() + 1);
+        int next = checked((int)(WordHighestId.Read(destination, "comment") ?? 0) + 1);
 
         var sourceComments = new Dictionary<string, OfficeXmlNode>(StringComparer.Ordinal);
         foreach (OfficeXmlNode comment in sourcePart.Root.Children(W, "comment")) {

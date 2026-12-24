@@ -151,7 +151,7 @@ internal static partial class OfficeJpegWriter {
         var qY = ScaleQuantTable(StdLumaQuant, quality);
         var qC = ScaleQuantTable(StdChromaQuant, quality);
 
-        var grayscale = IsGrayscale(rgba, width, height, stride, rowOffset, rowStride, cancellationToken);
+        var grayscale = !options.KeepColorComponents && IsGrayscale(rgba, width, height, stride, rowOffset, rowStride, cancellationToken);
         var sampling = grayscale ? OfficeJpegSubsampling.Y444 : options.Subsampling;
 
         BuildComponents(sampling, grayscale, out var components, out var maxH, out var maxV);

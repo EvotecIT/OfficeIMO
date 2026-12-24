@@ -13,7 +13,8 @@ internal static class OneNoteFileNodeListReader {
         OneNoteFileChunkReference firstFragment,
         ulong declaredFileLength,
         IReadOnlyDictionary<uint, int> committedNodeCounts,
-        OneNoteLoadOptions options) {
+        OneNoteLoadOptions options,
+        OneNoteReferencedBytes referencedBytes) {
         var fragments = new List<OneNoteFileNodeListFragment>();
         // Logical nodes are counted here and only copied into their own array when a list spans
         // fragments or ends a fragment with a ChunkTerminatorFND; most lists reuse the fragment's array.
@@ -40,6 +41,7 @@ internal static class OneNoteFileNodeListReader {
                 throw OneNoteInput.Invalid("ONENOTE_FILE_NODE_FRAGMENT_SIZE", "A file-node-list fragment is too large to materialize.", ToOffset(current.Offset));
             }
 
+            referencedBytes.Add(current.Length, current.Offset);
             byte[] data = ReadAt(stream, current.Offset, checked((int)current.Length));
             if (OneNoteBinary.ReadUInt64(data, 0) != HeaderMagic) {
                 throw OneNoteInput.Invalid("ONENOTE_FILE_NODE_HEADER_MAGIC", "The file-node-list fragment header magic is invalid.", ToOffset(current.Offset));

@@ -37,7 +37,7 @@ internal sealed class OneNoteSectionPreservationState {
         var pageSeriesIds = new Dictionary<OneNoteExtendedGuid, OneNoteExtendedGuid>();
         var cachedMetadataIds = new Dictionary<OneNoteExtendedGuid, OneNoteExtendedGuid>();
         OneNoteRevisionStoreObject? sectionRoot = sectionSpace.GetRoot(1);
-        foreach (OneNoteExtendedGuid seriesId in OneNoteSemanticMapper.GetReferences(sectionRoot, OneNoteSchema.ElementChildNodes)) {
+        foreach (OneNoteExtendedGuid seriesId in OneNoteSemanticMapper.GetReferences(sectionRoot, OneNoteSchema.ElementChildNodes).Distinct()) {
             OneNoteRevisionStoreObject? series = sectionSpace.GetObject(seriesId);
             if (series?.Jcid.Value != OneNoteSchema.JcidPageSeriesNode) continue;
             OneNoteExtendedGuid[] pageSpaceIds = OneNoteSemanticMapper

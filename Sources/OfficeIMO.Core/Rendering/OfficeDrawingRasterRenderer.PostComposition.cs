@@ -31,7 +31,8 @@ internal static partial class OfficeDrawingRasterRenderer {
         OfficeDrawing drawing = layer.Drawing;
         var viewport = new OfficeDrawing(width / layer.ScaleX, height / layer.ScaleY) {
             TextShapingProvider = drawing.TextShapingProvider,
-            TextShapingLanguage = drawing.TextShapingLanguage
+            TextShapingLanguage = drawing.TextShapingLanguage,
+            SharesNestedContent = true
         };
         viewport.AddDrawingForClippedRendering(drawing.CreateCompositionSource(), -left / layer.ScaleX, -top / layer.ScaleY, null);
         viewport.SetPostCompositionColorTransform(drawing.PostCompositionColorTransform!);

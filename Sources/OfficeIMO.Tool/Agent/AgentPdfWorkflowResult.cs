@@ -16,7 +16,24 @@ internal sealed class AgentPdfWorkflowResult {
     public IReadOnlyList<AgentPdfDiagnostic> Diagnostics { get; set; } = Array.Empty<AgentPdfDiagnostic>();
     /// <summary>The PDF/A conversion report; present only for PDF/A conversion.</summary>
     public AgentPdfAReport? PdfA { get; set; }
+    /// <summary>File sizes and image quality; present only for optimization.</summary>
+    public AgentPdfOptimizationReport? Optimization { get; set; }
     public bool Truncated { get; set; }
+}
+
+/// <summary>What an optimization saved or, for an estimate, is expected to save. An exact estimate has equal expected, smallest and largest sizes.</summary>
+internal sealed class AgentPdfOptimizationReport {
+    public long OriginalBytes { get; set; }
+    public long OptimizedBytes { get; set; }
+    /// <summary>Highest image resolution kept, or null when no image was reduced.</summary>
+    public int? ImageDpi { get; set; }
+    public int? ImageJpegQuality { get; set; }
+    /// <summary>Whether the requested target size was met, or null when none was requested.</summary>
+    public bool? TargetSizeReached { get; set; }
+    /// <summary>True when the sizes are an estimate and no file was written.</summary>
+    public bool Estimated { get; set; }
+    public long? MinimumBytes { get; set; }
+    public long? MaximumBytes { get; set; }
 }
 
 /// <summary>Every change PDF/A conversion made, or every reason it refused the source. Counts are exact; samples may be trimmed.</summary>

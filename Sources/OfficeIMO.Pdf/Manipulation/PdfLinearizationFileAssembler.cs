@@ -35,26 +35,29 @@ internal static class PdfLinearizationFileAssembler {
         long linearizationOffset = header.LongLength;
         long firstXrefOffset = linearizationOffset + placeholderLinearization.LongLength;
         long catalogOffset = firstXrefOffset + placeholderFirstXref.LongLength;
-        long hintOffset = catalogOffset + serialized.Catalog.LongLength;
+        long hintOffset = catalogOffset + serialized.DocumentObjects.Sum(static item => item.Bytes.LongLength);
 
         // Hint-table offsets at or after /H are stored as if the hint stream were absent;
         // readers add its declared length when resolving them (PDF 1.7, F.3).
         long rawFirstPageOffset = hintOffset;
         PageHintData pageHints = BuildPageHints(plan, numbering, serialized, rawFirstPageOffset);
-        byte[] hintData = PdfObjectBytes.Concat(pageHints.PageOffsetTable, pageHints.SharedObjectTable);
+        byte[] hintData = PdfObjectBytes.Concat(pageHints.PageOffsetTable, pageHints.SharedObjectTable, pageHints.OutlineTable);
         string hintDictionary = "<< /Length " + hintData.Length.ToString(CultureInfo.InvariantCulture) +
-            " /S " + pageHints.PageOffsetTable.Length.ToString(CultureInfo.InvariantCulture) + " >>";
+            " /S " + pageHints.PageOffsetTable.Length.ToString(CultureInfo.InvariantCulture) +
+            (pageHints.OutlineTable.Length == 0 ? string.Empty
+                : " /O " + (pageHints.PageOffsetTable.Length + pageHints.SharedObjectTable.Length).ToString(CultureInfo.InvariantCulture)) + " >>";
         byte[] hintObject = PdfObjectBytes.WrapStreamObject(numbering.HintObjectId, hintDictionary, hintData);
         long hintLength = hintObject.LongLength;
 
         long firstPageOffset = rawFirstPageOffset + hintLength;
         var objectOffsets = new Dictionary<int, long> {
             [numbering.LinearizationObjectId] = linearizationOffset,
-            [numbering.CatalogObjectId] = catalogOffset,
             [numbering.HintObjectId] = hintOffset
         };
 
-        long position = firstPageOffset;
+        long position = catalogOffset;
+        RecordOffsets(serialized.DocumentObjects, objectOffsets, ref position);
+        position = firstPageOffset;
         RecordOffsets(serialized.PageGroups[0], objectOffsets, ref position);
         long firstPageEnd = position;
         for (int pageIndex = 1; pageIndex < serialized.PageGroups.Count; pageIndex++) {
@@ -62,6 +65,7 @@ internal static class PdfLinearizationFileAssembler {
         }
 
         RecordOffsets(serialized.SharedObjects, objectOffsets, ref position);
+        RecordOffsets(serialized.OutlineObjects, objectOffsets, ref position);
         RecordOffsets(serialized.RemainingObjects, objectOffsets, ref position);
         long mainXrefOffset = position;
         byte[] mainXref = BuildMainXref(numbering.FirstGroupStart, objectOffsets, firstXrefOffset, trailerIdEntry);
@@ -102,13 +106,14 @@ internal static class PdfLinearizationFileAssembler {
         Write(boundedOutput, header);
         Write(boundedOutput, linearization);
         Write(boundedOutput, firstXref);
-        Write(boundedOutput, serialized.Catalog);
+        WriteGroup(boundedOutput, serialized.DocumentObjects, options.CancellationToken);
         Write(boundedOutput, hintObject);
         WriteGroup(boundedOutput, serialized.PageGroups[0], options.CancellationToken);
         for (int pageIndex = 1; pageIndex < serialized.PageGroups.Count; pageIndex++) {
             WriteGroup(boundedOutput, serialized.PageGroups[pageIndex], options.CancellationToken);
         }
         WriteGroup(boundedOutput, serialized.SharedObjects, options.CancellationToken);
+        WriteGroup(boundedOutput, serialized.OutlineObjects, options.CancellationToken);
         WriteGroup(boundedOutput, serialized.RemainingObjects, options.CancellationToken);
         options.CancellationToken.ThrowIfCancellationRequested();
         Write(boundedOutput, mainXref);
@@ -124,11 +129,12 @@ internal static class PdfLinearizationFileAssembler {
             foreach (int sourceId in plan.PageGroups[pageIndex]) numberMap[sourceId] = next++;
         }
         foreach (int sourceId in plan.SharedObjects) numberMap[sourceId] = next++;
+        foreach (int sourceId in plan.OutlineObjects) numberMap[sourceId] = next++;
         foreach (int sourceId in plan.RemainingObjects) numberMap[sourceId] = next++;
         int firstGroupStart = next;
         int linearizationObjectId = next++;
-        int catalogObjectId = next++;
-        numberMap[plan.CatalogObjectNumber] = catalogObjectId;
+        foreach (int sourceId in plan.DocumentObjects) numberMap[sourceId] = next++;
+        int catalogObjectId = numberMap[plan.CatalogObjectNumber];
         foreach (int sourceId in plan.PageGroups[0]) numberMap[sourceId] = next++;
         int firstPageObjectId = numberMap[plan.PageObjectNumbers[0]];
         int hintObjectId = next++;
@@ -160,23 +166,18 @@ internal static class PdfLinearizationFileAssembler {
             return bytes;
         }
 
-        var pageGroups = new List<IReadOnlyList<SerializedObject>>(plan.PageGroups.Count);
-        foreach (IReadOnlyList<int> sourceGroup in plan.PageGroups) {
+        IReadOnlyList<SerializedObject> SerializeGroup(IReadOnlyList<int> sourceGroup) {
             var serializedGroup = new List<SerializedObject>(sourceGroup.Count);
             foreach (int sourceId in sourceGroup) {
                 serializedGroup.Add(new SerializedObject(numbering.NumberMap[sourceId], sourceId, SerializeObject(sourceId)));
             }
-            pageGroups.Add(serializedGroup.AsReadOnly());
+            return serializedGroup.AsReadOnly();
         }
 
-        var sharedItems = new List<SerializedObject>(plan.SharedObjects.Count);
-        foreach (int sourceId in plan.SharedObjects) sharedItems.Add(new SerializedObject(numbering.NumberMap[sourceId], sourceId, SerializeObject(sourceId)));
-        var shared = sharedItems.AsReadOnly();
-        var remainingItems = new List<SerializedObject>(plan.RemainingObjects.Count);
-        foreach (int sourceId in plan.RemainingObjects) remainingItems.Add(new SerializedObject(numbering.NumberMap[sourceId], sourceId, SerializeObject(sourceId)));
-        var remaining = remainingItems.AsReadOnly();
-        byte[] catalog = SerializeObject(plan.CatalogObjectNumber);
-        return new SerializedObjects(catalog, pageGroups.AsReadOnly(), shared, remaining);
+        var pageGroups = new List<IReadOnlyList<SerializedObject>>(plan.PageGroups.Count);
+        foreach (IReadOnlyList<int> sourceGroup in plan.PageGroups) pageGroups.Add(SerializeGroup(sourceGroup));
+        return new SerializedObjects(SerializeGroup(plan.DocumentObjects), pageGroups.AsReadOnly(), SerializeGroup(plan.SharedObjects),
+            SerializeGroup(plan.OutlineObjects), SerializeGroup(plan.RemainingObjects));
     }
 
     private static long AddRetainedBytes(long current, long added, long? maximumOutputBytes) {
@@ -231,7 +232,26 @@ internal static class PdfLinearizationFileAssembler {
             checked((uint)serialized.PageGroups[0].Count),
             serialized.SharedObjects.Count > 0 ? checked((uint)serialized.SharedObjects[0].ObjectId) : 0U,
             serialized.SharedObjects.Count > 0 ? checked((uint)rawSharedOffset) : 0U);
-        return new PageHintData(pageOffsetTable, sharedObjectTable);
+        IReadOnlyList<SerializedObject> outlineObjects = serialized.OutlineObjects;
+        long rawOutlineOffset = rawSharedOffset + serialized.SharedObjects.Sum(static item => item.Bytes.LongLength);
+        if (plan.FirstPageOutlineCount > 0) {
+            IReadOnlyList<SerializedObject> firstPage = serialized.PageGroups[0];
+            outlineObjects = firstPage.Skip(firstPage.Count - plan.FirstPageOutlineCount).ToList();
+            rawOutlineOffset = rawFirstPageOffset + pageLengths[0] - outlineObjects.Sum(static item => item.Bytes.LongLength);
+        }
+        byte[] outlineTable = BuildOutlineHintTable(outlineObjects, rawOutlineOffset);
+        return new PageHintData(pageOffsetTable, sharedObjectTable, outlineTable);
+    }
+
+    // The generic hint table: where the bookmark objects start, how many there are and how long they are together.
+    private static byte[] BuildOutlineHintTable(IReadOnlyList<SerializedObject> outlineObjects, long rawOffset) {
+        if (outlineObjects.Count == 0) return Array.Empty<byte>();
+        var writer = new PdfLinearizationBitWriter();
+        writer.Write(checked((uint)outlineObjects[0].ObjectId), 32);
+        writer.Write(checked((uint)rawOffset), 32);
+        writer.Write(checked((uint)outlineObjects.Count), 32);
+        writer.Write(checked((uint)outlineObjects.Sum(static item => item.Bytes.LongLength)), 32);
+        return writer.ToArray();
     }
 
     private static byte[] BuildPageOffsetHintTable(
@@ -427,10 +447,13 @@ internal static class PdfLinearizationFileAssembler {
     }
 
     private sealed class SerializedObjects {
-        internal SerializedObjects(byte[] catalog, IReadOnlyList<IReadOnlyList<SerializedObject>> pageGroups, IReadOnlyList<SerializedObject> sharedObjects, IReadOnlyList<SerializedObject> remainingObjects) {
-            Catalog = catalog; PageGroups = pageGroups; SharedObjects = sharedObjects; RemainingObjects = remainingObjects;
+        internal SerializedObjects(IReadOnlyList<SerializedObject> documentObjects, IReadOnlyList<IReadOnlyList<SerializedObject>> pageGroups,
+            IReadOnlyList<SerializedObject> sharedObjects, IReadOnlyList<SerializedObject> outlineObjects, IReadOnlyList<SerializedObject> remainingObjects) {
+            DocumentObjects = documentObjects; OutlineObjects = outlineObjects; PageGroups = pageGroups; SharedObjects = sharedObjects; RemainingObjects = remainingObjects;
         }
-        internal byte[] Catalog { get; }
+        /// <summary>The catalog, then the other objects a viewer needs to open the document.</summary>
+        internal IReadOnlyList<SerializedObject> DocumentObjects { get; }
+        internal IReadOnlyList<SerializedObject> OutlineObjects { get; }
         internal IReadOnlyList<IReadOnlyList<SerializedObject>> PageGroups { get; }
         internal IReadOnlyList<SerializedObject> SharedObjects { get; }
         internal IReadOnlyList<SerializedObject> RemainingObjects { get; }
@@ -444,8 +467,9 @@ internal static class PdfLinearizationFileAssembler {
     }
 
     private readonly struct PageHintData {
-        internal PageHintData(byte[] pageOffsetTable, byte[] sharedObjectTable) { PageOffsetTable = pageOffsetTable; SharedObjectTable = sharedObjectTable; }
+        internal PageHintData(byte[] pageOffsetTable, byte[] sharedObjectTable, byte[] outlineTable) { PageOffsetTable = pageOffsetTable; SharedObjectTable = sharedObjectTable; OutlineTable = outlineTable; }
         internal byte[] PageOffsetTable { get; }
         internal byte[] SharedObjectTable { get; }
+        internal byte[] OutlineTable { get; }
     }
 }

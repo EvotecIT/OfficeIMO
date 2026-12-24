@@ -139,7 +139,8 @@ internal static partial class PdfRedactionVerification {
         PdfRedactionPlan reviewedPlan,
         PdfRedactionVerificationOptions options,
         PdfLoadOptions? readOptions,
-        IReadOnlyList<PdfRedactionMatch> appliedImageMatches) {
+        IReadOnlyList<PdfRedactionMatch> appliedImageMatches,
+        bool allowWiderRemoval = false) {
         Guard.NotNull(reviewedPlan, nameof(reviewedPlan));
         readOptions = PdfLoadOptions.WithArtifactText(readOptions);
         options.CancellationToken.ThrowIfCancellationRequested();
@@ -159,6 +160,13 @@ internal static partial class PdfRedactionVerification {
                 "The original redaction plan was blocked and cannot provide redaction proof." +
                 (string.IsNullOrWhiteSpace(detail) ? string.Empty : " " + detail)));
         }
+        if (reviewedPlan.Areas.Count > 0 && reviewedPlan.MatchesSource(redactedPdf)) {
+            // The file's own artwork can look like a redaction mark, so residual content alone can't tell.
+            issues.Add(new PdfRedactionVerificationIssue(
+                "RedactionPlanNotApplied",
+                "ReviewedSource",
+                "The verified file is the reviewed source itself. The redaction plan has not been applied to it."));
+        }
         int? reviewedPageCount = reviewedPlan.Preflight.UncheckedDocumentInfo?.PageCount;
         int? rewrittenPageCount = rewrittenPreflight.UncheckedDocumentInfo?.PageCount;
         bool pageIdentityMatches = true;
@@ -172,13 +180,14 @@ internal static partial class PdfRedactionVerification {
                 $"The reviewed PDF had {reviewedPageCount.Value} page(s), but the rewritten PDF has {rewrittenPageCount.Value}. Redaction verification requires the reviewed page set to be preserved."));
         }
 
-        if (pageIdentityMatches &&
+        if (pageIdentityMatches && !allowWiderRemoval &&
             reviewedPlan.PageIdentities.Count > 0 &&
             rewrittenPreflight.CanReadLogicalObjects) {
             IReadOnlyList<string> rewrittenPageIdentities = PdfRedactionPlan.CapturePageIdentities(
                 PdfReadDocument.Open(redactedPdf, readOptions, options.CancellationToken),
                 reviewedPlan.Areas,
-                reviewedPlan.ReviewedTextObjectScopes);
+                reviewedPlan.ReviewedTextObjectScopes,
+                reviewedPlan.ClearedFields);
             if (!reviewedPlan.PageIdentities.SequenceEqual(rewrittenPageIdentities, StringComparer.Ordinal)) {
                 pageIdentityMatches = false;
                 issues.Add(new PdfRedactionVerificationIssue(

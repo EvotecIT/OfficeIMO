@@ -6,6 +6,29 @@ namespace OfficeIMO.Word {
     public partial class WordDocument {
         /// <summary>Text replacements made through ranges, in order; other ranges replay them to stay on their text.</summary>
         internal List<WordRangeEdit> RangeEdits { get; } = new();
+        private readonly Dictionary<OfficeXmlNode, List<int>> _rangeEditsByParagraph = new();
+
+        internal void AddRangeEdit(WordRangeEdit edit) {
+            foreach (OfficeXmlNode paragraph in edit.Paragraphs) {
+                if (!_rangeEditsByParagraph.TryGetValue(paragraph, out List<int>? edits)) _rangeEditsByParagraph.Add(paragraph, edits = new List<int>(1));
+                edits.Add(RangeEdits.Count);
+            }
+            RangeEdits.Add(edit);
+        }
+
+        /// <summary>The first edit from <paramref name="version"/> on that concerns one of the paragraphs, or the number of edits when none does.</summary>
+        internal int NextRangeEdit(OfficeXmlNode first, OfficeXmlNode last, int version) {
+            // Paragraphs that moved to another tree are matched edit by edit.
+            if (version >= RangeEdits.Count || _movedNodes != null || IsDisposed) return version;
+            return Math.Min(Next(first), Next(last));
+
+            int Next(OfficeXmlNode paragraph) {
+                if (!_rangeEditsByParagraph.TryGetValue(paragraph, out List<int>? edits)) return RangeEdits.Count;
+                int position = edits.BinarySearch(version);
+                if (position < 0) position = ~position;
+                return position < edits.Count ? edits[position] : RangeEdits.Count;
+            }
+        }
 
         /// <summary>
         /// Replaces regular-expression matches in the body, body tables, all section headers and footers, and ordinary
