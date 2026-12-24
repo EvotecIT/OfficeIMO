@@ -837,6 +837,12 @@ internal static partial class PdfWriter {
             if (run.InlineElement != null) {
                 oversizedWordContinuation = false;
                 PdfInlineElement inlineElement = run.InlineElement;
+                // A gap after a list label that no line has room for moves the text to the next line, as a tab past the line end does.
+                if (inlineElement is PdfInlineBox { IsTextSpacer: true } && lines[lines.Count - 1].Count > 0 && pendingLeadingAdvance <= 0D &&
+                    lineWidth + inlineElement.Width.ToPoints() > CurrentMaxWidth() + 0.001D && inlineElement.Width.ToPoints() > maxWidthPts + 0.001D) {
+                    StartNewLine();
+                    continue;
+                }
                 // An inline drawing wider than the line is scaled down to it, as a block drawing is to the content width.
                 if (inlineElement is PdfInlineImage drawingImage) inlineElement = drawingImage.FitDrawingToWidth(CurrentMaxWidth());
                 double inlineHeight;

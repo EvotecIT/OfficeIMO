@@ -116,6 +116,9 @@ namespace OfficeIMO.Word {
             return new ListInfoSnapshotScope(active);
         }
 
+        /// <summary>A tracked change of a paragraph's numbering.</summary>
+        internal enum ListRevision { None, Added, Removed }
+
         /// <summary>
         /// Describes list information for a paragraph.
         /// </summary>
@@ -145,7 +148,7 @@ namespace OfficeIMO.Word {
                 : this(level, ordered, markerVisible: true, start, format, text, leftIndentTwips, hangingIndentTwips, markerFontFamily, markerBold, markerItalic, markerColorHex, markerFontSize: null, levelJustification, levelSuffix, pictureBulletId: null) {
             }
 
-            internal ListInfo(int level, bool ordered, bool markerVisible, int start, WordNumberFormat? format, string? text, int? leftIndentTwips, int? hangingIndentTwips, string? markerFontFamily, bool? markerBold, bool? markerItalic, string? markerColorHex, double? markerFontSize, OfficeHorizontalAlignment? levelJustification, WordListLevelSuffix? levelSuffix, int? pictureBulletId, long? markerCharacterScale = null, int? markerCharacterSpacingTwips = null, OfficeXmlNode levelTabStops = default, bool legalNumbering = false, int? firstLineIndentTwips = null, (int Space, int Indent)? legacySpacing = null) {
+            internal ListInfo(int level, bool ordered, bool markerVisible, int start, WordNumberFormat? format, string? text, int? leftIndentTwips, int? hangingIndentTwips, string? markerFontFamily, bool? markerBold, bool? markerItalic, string? markerColorHex, double? markerFontSize, OfficeHorizontalAlignment? levelJustification, WordListLevelSuffix? levelSuffix, int? pictureBulletId, long? markerCharacterScale = null, int? markerCharacterSpacingTwips = null, OfficeXmlNode levelTabStops = default, bool legalNumbering = false, int? firstLineIndentTwips = null, (int Space, int Indent)? legacySpacing = null, ListRevision revision = ListRevision.None) {
                 Level = level;
                 Ordered = ordered;
                 MarkerVisible = markerVisible;
@@ -168,8 +171,23 @@ namespace OfficeIMO.Word {
                 LegalNumbering = legalNumbering;
                 FirstLineIndentTwips = firstLineIndentTwips;
                 LegacySpacing = legacySpacing;
+                Revision = revision;
             }
 
+            /// <summary>
+            /// The label of a paragraph a tracked change put into or took out of its list. A markup view still shows a
+            /// removed number, but the paragraph has its new indents and the number reaches for its own tab stops.
+            /// </summary>
+            internal ListInfo WithRevision(ListRevision revision) {
+                bool removed = revision == ListRevision.Removed;
+                return new ListInfo(Level, Ordered, MarkerVisible, Start, NumberFormat, LevelText, removed ? null : LeftIndentTwips,
+                    removed ? null : HangingIndentTwips, MarkerFontFamily, MarkerBold, MarkerItalic, MarkerColorHex, MarkerFontSize,
+                    Alignment, LevelSuffix, PictureBulletId, MarkerCharacterScale, MarkerCharacterSpacingTwips,
+                    removed ? default : LevelTabStops, LegalNumbering, removed ? null : FirstLineIndentTwips, LegacySpacing, revision);
+            }
+
+            /// <summary>The tracked change of the paragraph's numbering a markup view shows on this label.</summary>
+            internal ListRevision Revision { get; }
             internal bool LegalNumbering { get; }
             internal OfficeXmlNode LevelTabStops { get; }
             /// <summary>First line offset of a level that does not hang its marker, in twentieths of a point, when defined.</summary>

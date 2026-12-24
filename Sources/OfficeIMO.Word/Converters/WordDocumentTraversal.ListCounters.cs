@@ -74,13 +74,26 @@ namespace OfficeIMO.Word {
                 var states = new Dictionary<(bool IsDefinition, int Id), ListCounterState>();
                 foreach (OfficeXmlNode node in story) {
                     cancellationToken.ThrowIfCancellationRequested();
-                    if (!WordListNumberingResolver.TryResolve(node, document, out WordListNumberingResolver.ResolvedNumbering numbering,
-                            catalog, cancellationToken)) continue;
+                    bool listed = WordListNumberingResolver.TryResolve(node, document,
+                        out WordListNumberingResolver.ResolvedNumbering numbering, catalog, cancellationToken);
+                    var revision = ListRevision.None;
+                    if (WordOwnedParagraphs.IncludesDeletedRevisions && node.Child(WordXml.W, "pPr").Child(WordXml.W, "pPrChange").Exists) {
+                        bool wasListed = WordListNumberingResolver.TryResolveBeforeRevision(node, document, catalog,
+                            out WordListNumberingResolver.ResolvedNumbering previous, cancellationToken);
+                        if (listed) revision = wasListed ? ListRevision.None : ListRevision.Added;
+                        else if (wasListed) {
+                            // A markup view still shows the number a tracked change removed, and the list counts it.
+                            revision = ListRevision.Removed;
+                            numbering = previous;
+                            listed = true;
+                        }
+                    }
+                    if (!listed) continue;
                     // Most paragraphs are not in a list, so only list paragraphs get a paragraph object.
                     WordParagraph paragraph = WordParagraph.Wrap(document, node);
                     ListInfo? resolved = GetListInfo(paragraph, numbering, catalog.ListDefinitions);
                     if (!resolved.HasValue) continue;
-                    ListInfo info = resolved.Value;
+                    ListInfo info = revision == ListRevision.None ? resolved.Value : resolved.Value.WithRevision(revision);
                     int level = info.Level;
                     if (level < 0 || level >= MaximumListNestingDepth)
                         throw new System.IO.InvalidDataException($"The Word list level {level} exceeds the {MaximumListNestingDepth}-level traversal limit.");

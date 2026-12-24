@@ -231,18 +231,25 @@ internal static class WordListNumberingResolver {
     /// </summary>
     internal static bool TryResolve(OfficeXmlNode paragraph, WordDocument document, out ResolvedNumbering numbering, StyleCatalog? styleCatalog = null,
         CancellationToken cancellationToken = default) =>
-        TryResolve(paragraph, document, styleCatalog, out numbering, cancellationToken);
+        TryResolve(paragraph.Child(W, "pPr"), document, styleCatalog, out numbering, cancellationToken);
+
+    /// <summary>The list a paragraph belonged to before a tracked change of its paragraph properties.</summary>
+    internal static bool TryResolveBeforeRevision(OfficeXmlNode paragraph, WordDocument document, StyleCatalog styleCatalog,
+        out ResolvedNumbering numbering, CancellationToken cancellationToken) {
+        numbering = default;
+        OfficeXmlNode change = paragraph.Child(W, "pPr").Child(W, "pPrChange");
+        return change.Exists && TryResolve(change.Child(W, "pPr"), document, styleCatalog, out numbering, cancellationToken);
+    }
 
     /// <summary>The list a paragraph belongs to under the styles and lists of <paramref name="styleCatalog"/>.</summary>
     internal static bool TryResolve(OfficeXmlNode paragraph, StyleCatalog styleCatalog, out ResolvedNumbering numbering) =>
-        TryResolve(paragraph, null, styleCatalog, out numbering, default);
+        TryResolve(paragraph.Child(W, "pPr"), null, styleCatalog, out numbering, default);
 
-    private static bool TryResolve(OfficeXmlNode paragraph, WordDocument? document, StyleCatalog? styleCatalog, out ResolvedNumbering numbering,
+    private static bool TryResolve(OfficeXmlNode properties, WordDocument? document, StyleCatalog? styleCatalog, out ResolvedNumbering numbering,
         CancellationToken cancellationToken) {
         cancellationToken.ThrowIfCancellationRequested();
         numbering = default;
 
-        OfficeXmlNode properties = paragraph.Child(W, "pPr");
         OfficeXmlNode direct = properties.Child(W, "numPr");
         int? numberId = direct.Child(W, "numId").WInt32("val");
         int? level = direct.Child(W, "ilvl").WInt32("val");

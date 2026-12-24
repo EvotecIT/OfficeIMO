@@ -24,6 +24,72 @@ public partial class Word {
         Assert.All(rules, rule => Assert.Equal(side, Math.Sign(rule)));
     }
 
+    [Theory]
+    [InlineData("ins", "t", -1, 1)]
+    [InlineData("moveTo", "t", -1, 2)]
+    [InlineData("del", "delText", 1, 1)]
+    [InlineData("moveFrom", "t", 1, 2)]
+    public void SaveAsPdf_MarkupMarksTheNumberOfATrackedParagraph(string mark, string text, int side, int rules) {
+        using PdfPigDocument pdf = RenderTextFlow(
+            $"<w:p><w:pPr>{TrackedNumbering}<w:rPr><w:{mark} {TrackedAuthor}/></w:rPr></w:pPr><w:{mark} {TrackedAuthor}><w:r><w:{text}>Item</w:{text}></w:r></w:{mark}></w:p>",
+            string.Format(TextFlowDefaults, string.Empty), markup: WordPdfMarkupView.Inline);
+        var letters = pdf.GetPage(1).Letters;
+        var number = letters.First(letter => letter.Value == "1");
+        Assert.Equal(letters.First(letter => letter.Value == "I").Color.ToRGBValues(), number.Color.ToRGBValues());
+        Assert.NotEqual((0D, 0D, 0D), number.Color.ToRGBValues());
+        // The rule runs from the number through the tab to the end of the text: below the baseline or through the letters.
+        // Moved text has two.
+        var lines = TrackedRules(pdf).GroupBy(rule => Math.Round(rule.Centroid.Y, 1)).ToList();
+        Assert.Equal(rules, lines.Count);
+        Assert.All(lines, line => {
+            Assert.Equal(number.StartBaseLine.X, line.Min(rule => rule.Left), 0);
+            Assert.Equal(letters.Last().EndBaseLine.X, line.Max(rule => rule.Right), 0);
+            Assert.Equal(side, Math.Sign(line.Key - number.StartBaseLine.Y));
+        });
+    }
+
+    [Fact]
+    public void SaveAsPdf_MarkupKeepsTheNumberAChangeRemoved() {
+        string body = $"<w:p><w:pPr>{TrackedNumbering}</w:pPr><w:r><w:t>One</w:t></w:r></w:p>" +
+            $"<w:p><w:pPr><w:pPrChange {TrackedAuthor}><w:pPr>{TrackedNumbering}</w:pPr></w:pPrChange></w:pPr><w:r><w:t>Two</w:t></w:r></w:p>" +
+            $"<w:p><w:pPr>{TrackedNumbering}</w:pPr><w:r><w:t>Three</w:t></w:r></w:p>";
+        string styles = string.Format(TextFlowDefaults, string.Empty);
+
+        using (PdfPigDocument pdf = RenderTextFlow(body, styles, markup: WordPdfMarkupView.Inline)) {
+            Assert.Equal(new[] { "1.", "One", "2.", "Two", "3.", "Three" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+            // The paragraph has lost its hanging indent, so the number stands at the margin and the text at the next default stop.
+            double margin = TextFlowWord(pdf, "2.").X;
+            Assert.Equal(18D, TextFlowWord(pdf, "1.").X - margin, 1);
+            Assert.Equal(36D, TextFlowWord(pdf, "Two").X - margin, 1);
+            PdfRectangle rule = Assert.Single(TrackedRules(pdf));
+            Assert.InRange(rule.Right, margin + 5D, margin + 15D);
+        }
+        using (PdfPigDocument pdf = RenderTextFlow(body, styles, markup: WordPdfMarkupView.Final))
+            Assert.Equal(new[] { "1.", "One", "Two", "2.", "Three" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
+    [Fact]
+    public void SaveAsPdf_MarkupKeepsAParagraphWhoseNumberWasRemovedInItsBorderGroup() {
+        const string border = "<w:pBdr><w:bottom w:val=\"single\" w:sz=\"8\" w:space=\"4\" w:color=\"000000\"/></w:pBdr>";
+        string Deleted(string text, string change) => $"<w:p><w:pPr>{border}<w:rPr><w:del {TrackedAuthor}/></w:rPr>{change}</w:pPr>" +
+            $"<w:del {TrackedAuthor}><w:r><w:delText>{text}</w:delText></w:r></w:del></w:p>";
+        using PdfPigDocument pdf = RenderTextFlow(
+            Deleted("One", string.Empty) + Deleted("Two", $"<w:pPrChange {TrackedAuthor}><w:pPr>{TrackedNumbering}</w:pPr></w:pPrChange>") + "<w:p/>",
+            string.Format(TextFlowDefaults, string.Empty), markup: WordPdfMarkupView.Inline);
+        // Neighbours with the same border share one rule, below the last of them.
+        PdfRectangle rule = Assert.Single(TrackedRules(pdf), bounds => bounds.Width > 200D);
+        Assert.True(rule.Top < TextFlowWord(pdf, "Two").Y);
+    }
+
+    [Fact]
+    public void SaveAsPdf_MarkupPlacesARemovedNumberInACellNarrowerThanItsTab() {
+        using PdfPigDocument pdf = RenderTextFlow(
+            "<w:tbl><w:tblPr><w:tblW w:w=\"560\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid><w:gridCol w:w=\"560\"/></w:tblGrid><w:tr><w:tc><w:tcPr><w:tcW w:w=\"560\" w:type=\"dxa\"/></w:tcPr>" +
+            $"<w:p><w:pPr><w:pPrChange {TrackedAuthor}><w:pPr>{TrackedNumbering}</w:pPr></w:pPrChange></w:pPr><w:r><w:t>x</w:t></w:r></w:p></w:tc></w:tr></w:tbl><w:p/>",
+            string.Format(TextFlowDefaults, string.Empty), markup: WordPdfMarkupView.Inline);
+        Assert.True(TextFlowWord(pdf, "x").Y < TextFlowWord(pdf, "1.").Y);
+    }
+
     /// <summary>The extents of the underlines and strikes on the first page.</summary>
     private static List<PdfRectangle> TrackedRules(PdfPigDocument pdf) => pdf.GetPage(1).Paths.Where(path => path.IsStroked || path.IsFilled)
         .Select(path => path.GetBoundingRectangle()!.Value).Where(bounds => bounds.Width > 3D && bounds.Height < 2D).ToList();

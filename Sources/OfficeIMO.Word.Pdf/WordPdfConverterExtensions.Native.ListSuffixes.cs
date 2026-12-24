@@ -78,7 +78,11 @@ namespace OfficeIMO.Word.Pdf {
                 ? mappedFont : PdfCore.PdfStandardFont.Helvetica;
             string? family = nativeFontMap?.TryGetNamedFontFamily("Arial", out string? namedFamily) == true
                 ? namedFamily : null;
-            return spacing.ApplyTo(new PdfCore.PdfTextRun(" ",
+            NativeListMarkerRevision? revision = GetNativeListMarkerRevision(paragraph) is { CoversSuffix: true } covering ? covering : null;
+            return spacing.ApplyTo(new PdfCore.PdfTextRun(" ", underline: revision?.Deleted == false,
+                strikethrough: revision?.Deleted == true, color: revision?.Color,
+                underlineStyle: revision?.Deleted == false ? revision.Value.Style : global::OfficeIMO.OfficeTextDecorationStyle.None,
+                strikethroughStyle: revision?.Deleted == true ? revision.Value.Style : global::OfficeIMO.OfficeTextDecorationStyle.None,
                 fontSize: global::OfficeIMO.OfficeLength.Points(fontSize), standardFont: font, fontFamily: family) { ContributesLineBoxDescent = false }, fontSize);
         }
     }
