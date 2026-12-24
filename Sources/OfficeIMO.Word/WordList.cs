@@ -46,6 +46,7 @@ public sealed partial class WordList : WordElement {
 
     private WordElementFeed _itemStyles;
     private int _itemsInOnePart;
+    private (OfficeXmlTree? Tree, int Version) _styleDefinitions;
 
     /// <summary>
     /// <see cref="IsToc"/> for the next item. While no item has a heading style, only styles set since the last call are
@@ -58,6 +59,11 @@ public sealed partial class WordList : WordElement {
         while (_itemsInOnePart < _listItems.Count && ReferenceEquals(_listItems[_itemsInOnePart].ParagraphNode.Tree, _listItems[0].ParagraphNode.Tree)) _itemsInOnePart++;
         if (_itemsInOnePart < _listItems.Count) return IsToc;
         string plain = GetListParagraphStyleId();
+        // A renamed style can turn earlier items into headings.
+        OfficeXmlTree? styles = WordRunFormatting.GetStylesRoot(_document).Tree;
+        (OfficeXmlTree? Tree, int Version) definitions = (styles, styles?.Version ?? 0);
+        if (!definitions.Equals(_styleDefinitions)) _itemStyles = default;
+        _styleDefinitions = definitions;
         int first = _itemStyles.Advance(tree);
         bool changed = first == 0;
         for (int node = first; !changed && node < tree.NodeCount; node++)

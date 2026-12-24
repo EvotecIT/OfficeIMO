@@ -119,6 +119,32 @@ public partial class Word {
         Assert.True(counts[1] > counts[0], string.Join(",", counts));
     }
 
+    /// <summary>A count field that got longer is part of the next count.</summary>
+    [Fact]
+    public void UpdateFields_CountsCharactersAddedByAnEarlierCount() {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph(new string('a', 100)).AddField(WordFieldType.NumChars);
+        document.AddParagraph().AddField(WordFieldType.NumChars);
+        foreach (WordField field in document.Fields) field.Text = "0";
+        int[] counts = document.UpdateFields().Results.Select(result => int.Parse(result.ResultText!, System.Globalization.CultureInfo.InvariantCulture)).ToArray();
+        Assert.Equal(counts[0] + 2, counts[1]);
+    }
+
+    /// <summary>A list follows a style that is renamed to a heading between two items.</summary>
+    [Fact]
+    public void AddItem_FollowsAStyleRenamedToAHeading() {
+        using WordDocument document = WordDocument.Create();
+        WordStyle style = document.Styles.AddParagraphStyle("Custom");
+        WordList list = document.AddList(WordListStyle.Bulleted);
+        list.AddItem("First").SetStyleId(style.StyleId);
+        list.AddItem("Second");
+        Assert.False(list.IsToc);
+        document.Styles.Remove("Heading1");
+        style.Name = "heading 1";
+        Assert.True(list.IsToc);
+        Assert.StartsWith("Heading", list.AddItem("Third").Style.ToString());
+    }
+
     /// <summary>A content control is found by the tag it has now.</summary>
     [Fact]
     public void GetContentControl_FollowsTagEdits() {

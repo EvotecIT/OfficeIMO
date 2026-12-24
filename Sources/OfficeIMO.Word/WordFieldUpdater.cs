@@ -210,8 +210,9 @@ namespace OfficeIMO.Word {
                 return candidate.ToResult(parsed.FieldType, status, null, message, GetFailedEvaluationReason(candidate, parsed.FieldType, status, message));
             }
 
-            // The count fields give a number for a number, so many of them share one count.
-            if (parsed.FieldType is not (WordFieldType.NumWords or WordFieldType.NumChars)) state.ForgetTextCounts();
+            // A number in place of a number of the same length leaves both text counts as they were.
+            string previous = GetResultText(candidate);
+            if (previous.Length != value!.Length || previous.Length == 0 || !previous.All(IsDigit) || !value.All(IsDigit)) state.ForgetTextCounts();
             SetResultText(document, candidate, value!);
             WordFieldEvaluationReason reason = parsed.FieldType is WordFieldType.Date or WordFieldType.Time
                 ? dateTimeEvaluationReason
@@ -999,6 +1000,12 @@ namespace OfficeIMO.Word {
                 ? value.Substring(1, value.Length - 2)
                 : value;
         }
+
+        private static bool IsDigit(char character) => character is >= '0' and <= '9';
+
+        private static string GetResultText(MutableFieldCandidate candidate) => string.Concat((candidate.SimpleField.Exists
+            ? WordFieldInventory.EnumerateFieldContent(candidate.SimpleField).Where(element => element.Is(FieldNamespace, "t"))
+            : GetResultTexts(candidate)).Select(text => text.InnerText));
 
         private static void SetResultText(WordDocument document, MutableFieldCandidate candidate, string value) {
             WordPackageModel? model = document._ownedModel;
