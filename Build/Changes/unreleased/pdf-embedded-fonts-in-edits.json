@@ -3,5 +3,6 @@
   "packages": [
     "OfficeIMO.Pdf"
   ],
+  "pr": 4736,
   "description": "Text watermarks on existing PDFs can use embedded fonts through `PdfWatermarkOptions.RenderingOptions`, so they can hold characters the standard PDF fonts don't have. Answers added to a form with `Forms.AppendRevision` can embed a font the same way, through `PdfIncrementalFormFieldUpdateOptions.AppearanceFontFamily` and `AppearanceFontFallbacks`. `Stamp.Content` now leaves a page as it is when the callback draws nothing on it."
 }
