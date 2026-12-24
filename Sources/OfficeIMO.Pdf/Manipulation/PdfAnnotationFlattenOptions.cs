@@ -8,6 +8,9 @@ public sealed class PdfAnnotationFlattenOptions : IPdfOperationCancellation {
 
     internal System.Threading.CancellationToken CancellationToken { get; set; }
 
+    /// <summary>One-based pages whose undrawn text is reported; null or empty reports every page.</summary>
+    internal IReadOnlyCollection<int>? ReportedPages { get; set; }
+
     object IPdfOperationCancellation.CloneForOperation() => MemberwiseClone();
 
     /// <summary>Optional exact indirect annotation object number.</summary>

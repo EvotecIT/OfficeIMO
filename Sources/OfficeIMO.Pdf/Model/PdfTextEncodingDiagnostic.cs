@@ -14,6 +14,9 @@ public sealed class PdfTextEncodingDiagnostic {
     /// <summary>The font maps the character, but only to color art the writer cannot paint.</summary>
     internal bool IsUnpaintableColorGlyph { get; private init; }
 
+    /// <summary>How many times the inspected text holds the character, for diagnostics that describe it once.</summary>
+    internal int OccurrenceCount { get; init; } = 1;
+
     internal PdfTextEncodingDiagnostic AsUnpaintableColorGlyph() =>
         new(this, Index, PageNumber, TableRowIndex, TableColumnIndex, FieldName, Location, RunIndex) { IsUnpaintableColorGlyph = true };
 

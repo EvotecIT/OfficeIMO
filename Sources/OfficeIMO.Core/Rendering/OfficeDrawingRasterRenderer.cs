@@ -39,7 +39,8 @@ internal static partial class OfficeDrawingRasterRenderer {
         // The drawing moves so the region's corner is the origin; the canvas clips everything outside it.
         var viewport = new OfficeDrawing(width / scale, height / scale) {
             TextShapingProvider = drawing.TextShapingProvider,
-            TextShapingLanguage = drawing.TextShapingLanguage
+            TextShapingLanguage = drawing.TextShapingLanguage,
+            SharesNestedContent = true
         };
         viewport.AddDrawingForClippedRendering(drawing.CreateCompositionSource(), -x / scale, -y / scale, null);
         if (drawing.PostCompositionColorTransform != null)
@@ -91,7 +92,9 @@ internal static partial class OfficeDrawingRasterRenderer {
             textShapingLanguage: options.TextShapingLanguage ?? drawing.TextShapingLanguage,
             diagnosticSink: options.DiagnosticSink,
             diagnosticSource: options.DiagnosticSource,
-            cancellationToken: options.CancellationToken);
+            cancellationToken: options.CancellationToken,
+            // A nested surface draws with the fonts its canvas already took a copy of.
+            shareFonts: fonts != null && options.TransformedTextBudget != null);
         canvas.FontMetricScale = scale;
         canvas.PdfRasterConventions = options.PdfRasterConventions;
         canvas.SetCoordinateScale(scaleX / scale, scaleY / scale);
@@ -198,7 +201,7 @@ internal static partial class OfficeDrawingRasterRenderer {
             }
             var translated = new OfficeDrawing(
                 Math.Max(1D, canvas.Width / scale),
-                Math.Max(1D, canvas.Height / scale));
+                Math.Max(1D, canvas.Height / scale)) { SharesNestedContent = true };
             double contentX = drawingGroup.X + drawingGroup.ContentOffsetX;
             double contentY = drawingGroup.Y + drawingGroup.ContentOffsetY;
             if (drawingGroup.FrameTransform.HasValue && drawingGroup.FrameTransform.Value.HasTransform) {

@@ -67,6 +67,25 @@ public sealed class OfficeDrawingGroup : OfficeDrawingElement {
         ActualTextAnchorY = actualTextAnchorY;
     }
 
+    // For a renderer's working drawing, which only reads the content it shares with the source.
+    private OfficeDrawingGroup(OfficeDrawingGroup source, double offsetX, double offsetY, OfficeImageFrameTransform? frameTransform) {
+        _drawing = source._drawing;
+        X = offsetX + source.X;
+        Y = offsetY + source.Y;
+        ClipPath = source.ClipPath;
+        ContentOffsetX = source.ContentOffsetX;
+        ContentOffsetY = source.ContentOffsetY;
+        FrameTransform = frameTransform;
+        ActualText = source.ActualText;
+        ActualTextAnchorX = offsetX + source.ActualTextAnchorX;
+        ActualTextAnchorY = offsetY + source.ActualTextAnchorY;
+        UnfilteredGeometryBounds = source.UnfilteredGeometryBounds;
+    }
+
+    /// <summary>The same group moved by an offset, for a drawing with <see cref="OfficeDrawing.SharesNestedContent"/>.</summary>
+    internal OfficeDrawingGroup ShareAt(double offsetX, double offsetY, OfficeImageFrameTransform? frameTransform) =>
+        new OfficeDrawingGroup(this, offsetX, offsetY, frameTransform);
+
     /// <summary>Detached nested drawing content.</summary>
     public OfficeDrawing Drawing => _drawing.Clone();
 
