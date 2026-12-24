@@ -50,6 +50,7 @@ internal sealed class RouteConvertArguments {
     internal string? TextEncoding { get; private set; }
     internal int TabSize { get; private set; } = 8;
     private bool HasTextOptions { get; set; }
+    internal CultureInfo? Culture { get; private set; }
     internal long MaxInputBytes { get; private set; } = DefaultMaxInputBytes;
     internal long MaxOutputBytes { get; private set; } = DefaultMaxOutputBytes;
     internal long MaxCharactersInPart { get; private set; } = DefaultMaxCharactersInPart;
@@ -167,6 +168,11 @@ internal sealed class RouteConvertArguments {
                     break;
                 case "--range":
                     parsed.Range = NextValue(args, ref index, token);
+                    break;
+                case "--culture":
+                    if (!ConvertCulture.TryParse(NextValue(args, ref index, token), out CultureInfo? culture, out string cultureError))
+                        throw new RouteConvertUsageException(cultureError);
+                    parsed.Culture = culture;
                     break;
                 case "--max-input-bytes":
                     parsed.MaxInputBytes = ParsePositiveLong(NextValue(args, ref index, token), token);

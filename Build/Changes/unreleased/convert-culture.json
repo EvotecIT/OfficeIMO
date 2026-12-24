@@ -1,0 +1,11 @@
+{
+  "kind": "added",
+  "pr": 4725,
+  "packages": [
+    "OfficeIMO",
+    "OfficeIMO.Workflows",
+    "OfficeIMO.Workflows.IWork",
+    "OfficeIMO.Tool"
+  ],
+  "description": "`officeimo convert --culture <name>` writes numbers, dates and chart labels for a language, for example `officeimo convert budget.xlsx budget.pdf --culture pl-PL`. CSV and TSV data is also read with it; dates written to those files stay in ISO format. `officeimo workflow batch` has the same option, and the `officeimo_convert` MCP tool takes `culture`. In code, set `Culture` on `OfficeConversionOptions`; a culture on the options of one format still takes precedence. A route that formats no values, such as DOCX to PDF, refuses a culture. A batch applies it to the files whose route uses it, and saved batches keep its name."
+}

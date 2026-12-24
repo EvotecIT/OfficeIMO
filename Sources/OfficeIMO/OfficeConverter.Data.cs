@@ -18,6 +18,7 @@ public static partial class OfficeConverter {
             options.CsvWriter = settings.CsvSave.Clone();
             options.Culture ??= settings.CsvSave.Culture;
         }
+        ApplyDataCulture(options, id.Substring(0, dash), id.Substring(dash + 1), settings.Culture);
         if (!options.Formats.Contains(ExcelDataFormats.Provider)) options.Formats.Add(ExcelDataFormats.Provider);
         return DataConversion.Convert(input, DataFormat(id.Substring(0, dash))!.Value, output, DataFormat(id.Substring(dash + 1))!.Value, options, token);
     }

@@ -25,7 +25,7 @@ PDF is the default target. Relative paths resolve from the directory where the c
 | `--concurrency 1..32` | Parallel conversions |
 | `--profile faithful\|lightweight\|printready\|textonly` | Output profile |
 | `--max-files`, `--max-input-bytes`, `--max-output-bytes`, `--max-xml-characters-in-part` | Resource limits |
-| `--require-no-loss`, `--allow-legacy-loss`, `--diagram-layers`, `--text-encoding`, `--tab-size`, `--pages` | Route options, applied only to the routes they concern |
+| `--require-no-loss`, `--allow-legacy-loss`, `--diagram-layers`, `--text-encoding`, `--tab-size`, `--pages`, `--culture` | Route options, applied only to the routes they concern |
 | `--verbose` | Lists each skipped file on standard error instead of only counting them |
 
 A batch fails when nothing was selected, which usually means a wrong folder or target. Pass `--allow-empty` when an empty run is expected. Item failures return exit code `5`; outputs that were already published stay in place.

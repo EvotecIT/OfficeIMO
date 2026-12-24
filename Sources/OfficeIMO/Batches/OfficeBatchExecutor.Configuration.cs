@@ -52,6 +52,7 @@ internal static partial class OfficeBatchExecutor {
         if (!OfficeConverter.IsBuiltinRoute(routeId)) {
             string identity = (registered ?? throw new NotSupportedException("The registered route cannot fingerprint its runtime configuration."))
                 + "\n" + settings.MaxXmlCharactersInPart.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            if (options.Culture != null) identity += "\nCulture=" + JsonSerializer.Serialize(options.Culture, ConfigurationContext.CultureInfo);
             if (options.EpubSave != null) identity += "\nEpubSave=" + OfficeBatchRendererSettings.DescribeEpub(options.EpubSave);
             return Hash(identity);
         }
@@ -135,7 +136,11 @@ internal sealed class CultureFingerprintConverter : JsonConverter<System.Globali
         writer.WriteStartArray();
         writer.WriteStringValue(value.Name);
         writer.WriteStringValue(date.Calendar.GetType().Name);
-        // The formatted samples cover the digit groups and the patterns for signs, percent and currency.
+        // Decides the century of a two-digit year read from CSV.
+        writer.WriteNumberValue(date.Calendar.TwoDigitYearMax);
+        foreach (int[] groups in new[] { number.NumberGroupSizes, number.CurrencyGroupSizes, number.PercentGroupSizes })
+            writer.WriteStringValue(string.Join(",", groups));
+        // The formatted samples cover the separators and the patterns for signs, percent and currency.
         foreach (string format in new[] { "N", "C", "P", "E", "G" }) {
             writer.WriteStringValue(1234567.891.ToString(format, number));
             writer.WriteStringValue((-1234567.891).ToString(format, number));

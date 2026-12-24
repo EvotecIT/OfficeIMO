@@ -354,7 +354,10 @@ public sealed partial class PdfDocumentPages {
         Guard.NotNull(sourcePdf, nameof(sourcePdf));
         Guard.NotNull(sourcePageNumbers, nameof(sourcePageNumbers));
 
-        PdfPageImportOptions effectiveOptions = importOptions ?? new PdfPageImportOptions();
+        PdfPageImportOptions effectiveOptions = importOptions is null
+            ? new PdfPageImportOptions()
+            : (PdfPageImportOptions)((IPdfOperationCancellation)importOptions).CloneForOperation();
+        effectiveOptions.UndrawnText = new List<PdfTextEncodingDiagnostic>();
         CancellationToken cancellationToken = effectiveOptions.CancellationToken;
         cancellationToken.ThrowIfCancellationRequested();
         byte[] targetPdf = _document.GetBytesForOperation(cancellationToken);
@@ -370,6 +373,7 @@ public sealed partial class PdfDocumentPages {
             imported,
             readOptions: targetReadOptions,
             operationName: placement.ToString(),
+            diagnostics: effectiveOptions.UndrawnText.Select(static diagnostic => diagnostic.Message).ToArray(),
             cancellationToken: cancellationToken);
     }
 

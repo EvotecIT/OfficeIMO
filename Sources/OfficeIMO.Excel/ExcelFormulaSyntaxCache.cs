@@ -37,8 +37,8 @@ namespace OfficeIMO.Excel {
             /// <summary>The text as a function call, or null when <see cref="HasCall"/> records that it is none.</summary>
             internal ExcelFormulaFunctionCallSyntax? Call;
             internal bool HasCall;
-            /// <summary>The text as an argument list, without and with its empty arguments.</summary>
-            internal string[]? Arguments, ArgumentsWithEmpty;
+            /// <summary>The text as an argument list; an omitted argument is empty text.</summary>
+            internal string[]? Arguments;
             /// <summary>The compiled scalar expression, or null when <see cref="HasScalar"/> records that the compiler does not accept the text.</summary>
             internal object? Scalar;
             internal bool HasScalar;

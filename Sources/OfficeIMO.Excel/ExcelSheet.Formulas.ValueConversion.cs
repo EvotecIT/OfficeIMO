@@ -45,7 +45,12 @@ namespace OfficeIMO.Excel {
             int last = text.Length - 1;
             bool percent = last >= 0 && text[last] == '%';
             if (percent) text = text.Substring(0, last).TrimEnd();
-            if (!TryParseValueFunctionNumber(text, out number) || !IsFinite(number)) return false;
+            bool negative = !parentheses && text.StartsWith("-$", StringComparison.Ordinal);
+            if (negative) text = text.Substring(1);
+            if (text.StartsWith("$", StringComparison.Ordinal)) text = text.Substring(1).TrimStart();
+            if (TryParseMixedFraction(text, out number)) {
+                if (percent) return false;
+            } else if (!TryParseValueFunctionNumber(text, out number) || !IsFinite(number)) return false;
 
             // Excel rejects scientific notation that underflows its numeric range, while an explicit zero is valid.
             if (number == 0) {
@@ -56,7 +61,21 @@ namespace OfficeIMO.Excel {
                 }
             }
             if (percent) number /= 100;
-            if (parentheses) number = -number;
+            if (parentheses || negative) number = -number;
+            return true;
+        }
+
+        /// <summary>Reads a whole number and a fraction, as in "1 1/2". A fraction alone is a date.</summary>
+        private static bool TryParseMixedFraction(string text, out double number) {
+            number = 0;
+            int space = text.IndexOf(' '), slash = text.IndexOf('/');
+            if (space < 1 || slash < space
+                || !int.TryParse(text.Substring(0, space), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out int whole)
+                || !int.TryParse(text.Substring(space + 1, slash - space - 1), NumberStyles.AllowLeadingWhite, CultureInfo.InvariantCulture, out int numerator)
+                || !int.TryParse(text.Substring(slash + 1), NumberStyles.None, CultureInfo.InvariantCulture, out int denominator)
+                || denominator == 0) return false;
+            double fraction = (double)numerator / denominator;
+            number = text[0] == '-' ? whole - fraction : whole + fraction;
             return true;
         }
 

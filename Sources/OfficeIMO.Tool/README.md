@@ -409,6 +409,10 @@ officeimo convert budget.xlsx budget.json --sheet Summary --range A1:D20
 officeimo convert people.csv people.xlsx
 officeimo convert budget.xlsx budget.csv
 
+# Write numbers, dates and chart labels for a language
+officeimo convert budget.xlsx budget.pdf --culture pl-PL
+officeimo convert people.json people.csv --culture de-DE
+
 # Export saved Jupyter notebook results as a PDF or standalone Markdown
 officeimo convert analysis.ipynb analysis.pdf
 officeimo convert analysis.ipynb analysis.md
@@ -492,6 +496,8 @@ officeimo pdf redact batch --request redaction.batch.json
 The positional destination is optional for supported Office and Draw inputs to PDF conversion. When omitted, the tool writes a sibling `.pdf` file. `--output <path>` remains available for scripts that prefer named options.
 
 When both files are data formats, `convert` runs the structured-data route and reports each loss on standard error; `--require-no-loss` refuses to publish lossy output. `--select`, `--columns`, `--root-name`, `--sheet` and `--range` set the row path, the table columns and their order, the XML root name, and the XLSX worksheet and range.
+
+`--culture <name>` formats the numbers, dates and chart labels a route writes as text, for example `--culture pl-PL`. Without it they keep the route's default format. It applies to PDF output from Excel, PowerPoint, ODS, ODP, Markdown, notebooks, email and Project files; to HTML, Word and PowerPoint reports from Project files; to Markdown, HTML and Word output from notebooks; to iWork documents except Numbers to XLSX; and to CSV and TSV data, whose numbers and dates are also read with it. Dates written to CSV and TSV stay in ISO format, such as `2026-12-31T00:00:00`, so they can be read back exactly. An unknown name, or a route that keeps typed values or copies the source text, such as DOCX to PDF, is refused with exit code 2. `officeimo workflow batch --culture <name>` applies it to the files whose route uses it, and a saved job keeps the name. In the MCP tool `officeimo_convert`, pass `culture`.
 
 Markdown destinations, and JSON destinations for sources without a data route, are semantic Reader projections rather than fixed-layout renderings. They use the same handlers as `officeimo reader read` and support every input format reported by `officeimo reader capabilities`. For the Reader JSON of a data file, use `officeimo read <file> --target json`.
 
