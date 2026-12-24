@@ -6,7 +6,7 @@ internal static partial class IWorkTableReader {
     /// <summary>Checks the selected tile envelope before parsing row payloads; ordinary malformed bytes remain recoverable.</summary>
     private static IWorkWireMessage? ReadTileMessage(IWorkDocument source, IWorkArchiveRecord tile,
         int maximumRows, IWorkSourceReferenceIssueCollector references,
-        List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
+        IWorkDiagnosticList diagnostics, ref bool supportsEditableReconstruction) {
         int declaredRows;
         int totalFields;
         try {
@@ -56,7 +56,7 @@ internal static partial class IWorkTableReader {
     /// <summary>Recovers readable row messages while retaining one-based physical positions across unreadable siblings.</summary>
     private static IReadOnlyList<(IWorkWireMessage Message, int Position)> ReadTileRows(
         IWorkDocument source, IWorkArchiveRecord tile, IWorkWireMessage message,
-        IWorkSourceReferenceIssueCollector references, List<IWorkDiagnostic> diagnostics,
+        IWorkSourceReferenceIssueCollector references, IWorkDiagnosticList diagnostics,
         ref bool supportsEditableReconstruction) {
         var rows = new List<(IWorkWireMessage, int)>();
         bool malformed = false;
@@ -88,7 +88,7 @@ internal static partial class IWorkTableReader {
     /// <summary>Assesses selected modern storage without turning declared counts or unselected bytes into identified cells.</summary>
     private static void AssessRowStorageSelection(IWorkWireMessage row, IWorkArchiveRecord tile,
         int position, bool hasUnselectedPrefix, int selectedOffsetCount, IWorkSourceReferenceIssueCollector references,
-        List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
+        IWorkDiagnosticList diagnostics, ref bool supportsEditableReconstruction) {
         bool unassessed = false;
         // Count physical records, including empty cells that need no destination object.
         // Older supported producers may omit this metadata, so absence is not a failure.
@@ -123,7 +123,7 @@ internal static partial class IWorkTableReader {
             IWorkSourceDeclarationIssueKind.InvalidSelectionMetadata);
 
     private static void MarkTileUnsupported(IWorkArchiveRecord tile, string code, string message,
-        List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
+        IWorkDiagnosticList diagnostics, ref bool supportsEditableReconstruction) {
         supportsEditableReconstruction = false;
         diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning, code, message,
             tile.EntryPath, tile.Identifier));

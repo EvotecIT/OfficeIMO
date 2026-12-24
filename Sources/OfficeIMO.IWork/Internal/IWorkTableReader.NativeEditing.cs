@@ -18,7 +18,7 @@ internal static partial class IWorkTableReader {
         if (owners != 1) throw new NotSupportedException("Shared table tiles cannot be edited independently.");
 
         var references = new IWorkSourceReferenceIssueCollector(source);
-        var diagnostics = new List<IWorkDiagnostic>();
+        var diagnostics = new IWorkDiagnosticList();
         var budget = new IWorkProjectionBudget(source.Options);
         bool complete = true;
         int maximumRows = Math.Min(TileRowStride, table.RowCount - tileIndex * TileRowStride);
@@ -70,7 +70,7 @@ internal static partial class IWorkTableReader {
     /// <summary>Apple retains empty pre-BNC placeholders; a second populated representation is not edited.</summary>
     private static void RequireEmptyLegacyCell(IWorkDocument source, IWorkTable table, IWorkArchiveRecord tile,
         IWorkWireMessage row, int position, int column, IWorkProjectionBudget budget,
-        IWorkSourceReferenceIssueCollector references, List<IWorkDiagnostic> diagnostics) {
+        IWorkSourceReferenceIssueCollector references, IWorkDiagnosticList diagnostics) {
         byte[]? buffer = row.GetBytes(3), offsets = row.GetBytes(4);
         if ((buffer?.Length ?? 0) == 0 && (offsets?.Length ?? 0) == 0) return;
         bool complete = true;

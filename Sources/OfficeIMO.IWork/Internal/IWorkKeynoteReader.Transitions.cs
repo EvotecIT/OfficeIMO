@@ -4,7 +4,7 @@ namespace OfficeIMO.IWork;
 
 internal static partial class IWorkKeynoteReader {
     private static void AssessTransition(IWorkWireMessage slideMessage, IWorkArchiveRecord slide,
-        IWorkSourceReferenceIssueCollector references, List<IWorkDiagnostic> diagnostics,
+        IWorkSourceReferenceIssueCollector references, IWorkDiagnosticList diagnostics,
         ref bool complete) {
         if (!slideMessage.HasField(4)) return;
         string path = "4";

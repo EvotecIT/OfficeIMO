@@ -67,9 +67,18 @@ internal static partial class IWorkTextReader {
 
     // Each repeated field is one level-indexed vector. Removing a rejected entry would
     // assign its readable siblings to different levels, so only valid vectors overlay a parent.
+    // Published list styles declare nine levels. Children of one oversized style would each decode it again.
+    private const int MaximumListLevels = 64;
+    private const int MaximumVarintBytes = 10;
+
+    private static bool HasTooManyLevels(IWorkWireMessage message, int field, bool packed) =>
+        message.FieldCount(field) > MaximumListLevels
+        || packed && message.EnumerateRepeatedBytes(field).Any(bytes => bytes.Length > MaximumListLevels * MaximumVarintBytes);
+
     private static void OverlayList(IWorkWireMessage message, ListStyleData data,
         IWorkProjectionBudget projectionBudget, StylePropertyEvidence evidence, ref bool complete) {
-        bool typesComplete = !message.HasUnexpectedWireKind(11, IWorkWireKind.Varint, IWorkWireKind.Bytes);
+        bool typesComplete = !message.HasUnexpectedWireKind(11, IWorkWireKind.Varint, IWorkWireKind.Bytes)
+            && !HasTooManyLevels(message, 11, packed: true);
         IReadOnlyList<ulong> types = Array.Empty<ulong>();
         if (typesComplete) {
             try {
@@ -86,7 +95,8 @@ internal static partial class IWorkTextReader {
             data.LabelEvidence = evidence;
         }
 
-        bool numbersComplete = !message.HasUnexpectedWireKind(15, IWorkWireKind.Varint, IWorkWireKind.Bytes);
+        bool numbersComplete = !message.HasUnexpectedWireKind(15, IWorkWireKind.Varint, IWorkWireKind.Bytes)
+            && !HasTooManyLevels(message, 15, packed: true);
         IReadOnlyList<ulong> numbers = Array.Empty<ulong>();
         if (numbersComplete) {
             try {
@@ -99,7 +109,8 @@ internal static partial class IWorkTextReader {
         if (!numbersComplete) { evidence.Record(message, 15); complete = false; }
         else if (numbers.Count > 0) data.NumberTypes = numbers;
 
-        bool tieredComplete = !message.HasUnexpectedWireKind(25, IWorkWireKind.Varint, IWorkWireKind.Bytes);
+        bool tieredComplete = !message.HasUnexpectedWireKind(25, IWorkWireKind.Varint, IWorkWireKind.Bytes)
+            && !HasTooManyLevels(message, 25, packed: true);
         IReadOnlyList<ulong> tiered = Array.Empty<ulong>();
         if (tieredComplete) {
             try {
@@ -112,9 +123,10 @@ internal static partial class IWorkTextReader {
         if (!tieredComplete) { evidence.Record(message, 25); complete = false; }
         else if (tiered.Count > 0) data.TieredNumbers = tiered;
 
-        bool labelsComplete = !message.HasUnexpectedWireKind(16, IWorkWireKind.Bytes);
+        bool labelsComplete = !message.HasUnexpectedWireKind(16, IWorkWireKind.Bytes)
+            && !HasTooManyLevels(message, 16, packed: false);
         var labels = new List<string>();
-        foreach (byte[] bytes in message.EnumerateRepeatedBytes(16)) {
+        if (labelsComplete) foreach (byte[] bytes in message.EnumerateRepeatedBytes(16)) {
             if (TryDecodeUtf8(bytes, projectionBudget, out string label)) labels.Add(label);
             else labelsComplete = false;
         }
@@ -138,8 +150,9 @@ internal static partial class IWorkTextReader {
             data.FontFamily = null;
         }
 
-        IReadOnlyList<float> indents = message.GetRepeatedFloat(13);
-        if (message.HasUnexpectedWireKind(13, IWorkWireKind.Fixed32) || indents.Any(indent => !IsFinite(indent))) {
+        bool indentsComplete = !HasTooManyLevels(message, 13, packed: false);
+        IReadOnlyList<float> indents = indentsComplete ? message.GetRepeatedFloat(13) : Array.Empty<float>();
+        if (!indentsComplete || message.HasUnexpectedWireKind(13, IWorkWireKind.Fixed32) || indents.Any(indent => !IsFinite(indent))) {
             evidence.Record(message, 13); complete = false;
         } else if (indents.Count > 0) data.LeftIndents = indents;
         OverlayListLayout(message, data, projectionBudget, evidence, ref complete);

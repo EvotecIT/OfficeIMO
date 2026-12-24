@@ -5,7 +5,7 @@ namespace OfficeIMO.IWork;
 internal static partial class IWorkNumbersReader {
     private static void BindCharts(IWorkDocument source, List<IWorkNumbersSheet> sheets,
         List<(int Sheet, int Position, IWorkArchiveRecord Record)> candidates, IWorkProjectionBudget budget,
-        IWorkSourceReferenceIssueCollector references, List<IWorkDiagnostic> diagnostics, List<IWorkObjectIdentity> omitted,
+        IWorkSourceReferenceIssueCollector references, IWorkDiagnosticList diagnostics, List<IWorkObjectIdentity> omitted,
         ref bool complete) {
         if (candidates.Count == 0) return;
         var uniqueTables = sheets.SelectMany(sheet => sheet.Tables)

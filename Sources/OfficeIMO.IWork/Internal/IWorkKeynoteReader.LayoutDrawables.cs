@@ -8,7 +8,7 @@ internal static partial class IWorkKeynoteReader {
     private static IReadOnlyList<IWorkArchiveRecord> ReadLayoutDrawables(IWorkDocument source,
         IWorkArchiveRecord slide, IWorkWireMessage slideMessage, IWorkArchiveRecord layout,
         IWorkProjectionBudget budget, IWorkSourceReferenceIssueCollector references,
-        List<IWorkDiagnostic> diagnostics, IWorkOmittedSourceUnits omittedUnits,
+        IWorkDiagnosticList diagnostics, IWorkOmittedSourceUnits omittedUnits,
         out HashSet<ulong> layoutObjectIds, HashSet<ulong> incompleteLayoutOwners, ref bool complete) {
         var ownedIds = new HashSet<ulong>();
         layoutObjectIds = ownedIds;
@@ -118,7 +118,7 @@ internal static partial class IWorkKeynoteReader {
         && (record.MessageType != TextShapeArchive || IsPlainLayoutTextBox(index, record, drawable));
 
     private static void MarkLayoutIncomplete(IWorkArchiveRecord owner, string message,
-        List<IWorkDiagnostic> diagnostics, HashSet<ulong> incompleteLayoutOwners, ref bool complete) {
+        IWorkDiagnosticList diagnostics, HashSet<ulong> incompleteLayoutOwners, ref bool complete) {
         complete = false;
         if (!incompleteLayoutOwners.Add(owner.Identifier)) return;
         diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,

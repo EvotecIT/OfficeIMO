@@ -3,8 +3,9 @@ namespace OfficeIMO.IWork.Internal;
 internal static partial class IWorkTextReader {
     private static void OverlayListLayout(IWorkWireMessage message, ListStyleData data,
         IWorkProjectionBudget budget, StylePropertyEvidence evidence, ref bool complete) {
-        IReadOnlyList<float> textIndents = message.GetRepeatedFloat(12);
-        if (message.HasUnexpectedWireKind(12, IWorkWireKind.Fixed32)
+        bool textIndentsComplete = !HasTooManyLevels(message, 12, packed: false);
+        IReadOnlyList<float> textIndents = textIndentsComplete ? message.GetRepeatedFloat(12) : Array.Empty<float>();
+        if (!textIndentsComplete || message.HasUnexpectedWireKind(12, IWorkWireKind.Fixed32)
             || textIndents.Any(value => !IsFinite(value) || value < 0)) {
             evidence.Record(message, 12); complete = false;
         } else if (textIndents.Count > 0) {
@@ -12,6 +13,10 @@ internal static partial class IWorkTextReader {
             data.TextIndents = textIndents;
         }
         if (!message.HasField(14)) return;
+        if (HasTooManyLevels(message, 14, packed: false)) {
+            evidence.Record(message, 14); complete = false;
+            return;
+        }
         IReadOnlyList<IWorkWireMessage> geometries = IWorkObjectIndex.TryGetMessages(message, 14, out bool malformed);
         budget.AddTextItems(geometries.Count);
         var scales = new List<float>(geometries.Count);
