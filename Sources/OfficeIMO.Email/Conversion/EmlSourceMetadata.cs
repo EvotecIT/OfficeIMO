@@ -9,7 +9,7 @@ internal static class EmlSourceMetadata {
     private const int MaximumNames = 5;
     private static readonly Guid AttachmentSet = new Guid("96357F7F-59E1-47D0-99A7-46515C183B54");
 
-    // Written to the message as headers, bodies or parts. Unresolved addresses are reported by the envelope analysis.
+    // Written to the message as headers, bodies or parts, unless IsContentWritten finds a value that is not. Unresolved addresses are reported by the envelope analysis.
     private static readonly HashSet<ushort> MessageContent = new HashSet<ushort> {
         0x0017, 0x0023, 0x0026, 0x0029, 0x0036, 0x0037, 0x0039, 0x003D, 0x0042, 0x0050, 0x0064, 0x0065, 0x0070, 0x0071,
         0x007D, 0x0C1A, 0x0C1E, 0x0C1F, 0x0E03, 0x0E04, 0x0E1B, 0x0E1D, 0x0E1F, 0x1000, 0x1009, 0x1013, 0x1016, 0x1035,
@@ -125,7 +125,28 @@ internal static class EmlSourceMetadata {
             return options.IncludeBccHeader && (document.Recipients.Any(recipient => recipient.Kind == EmailRecipientKind.Bcc) ||
                 document.Headers.Any(header => header.Name.Equals("Bcc", StringComparison.OrdinalIgnoreCase)));
         }
-        return MessageContent.Contains(id) && property.Value != null || StoredCopy.Contains(id) || LostWhenSet.Contains(id) && IsUnset(property.Value);
+        return MessageContent.Contains(id) && property.Value != null && IsContentWritten(document, id, property.Value) ||
+            StoredCopy.Contains(id) || LostWhenSet.Contains(id) && IsUnset(property.Value);
+    }
+
+    // The message is written from the typed document, so a value that loading could not turn into one is lost.
+    private static bool IsContentWritten(EmailDocument document, ushort id, object value) {
+        if (Is(MapiKnownProperties.PidTag.DisplayTo)) return HasRecipient(EmailRecipientKind.To, "To");
+        if (Is(MapiKnownProperties.PidTag.DisplayCc)) return HasRecipient(EmailRecipientKind.Cc, "Cc");
+        if (Is(MapiKnownProperties.PidTag.ReplyRecipientNames)) return HasRecipient(EmailRecipientKind.ReplyTo, "Reply-To");
+        if (Is(MapiKnownProperties.PidTag.Importance)) return value is int importance && Enum.IsDefined(typeof(EmailMessageImportance), importance);
+        if (Is(MapiKnownProperties.PidTag.Priority)) return value is int priority && Enum.IsDefined(typeof(EmailMessagePriority), priority);
+        if (Is(MapiKnownProperties.PidTag.Sensitivity)) return value is >= 0 and <= 3;
+        if (Is(MapiKnownProperties.PidTag.TransportMessageHeaders)) {
+            return document.Headers.Count > 0 || value is string text && (string.IsNullOrWhiteSpace(text) || text.IndexOf(':') >= 0);
+        }
+        // Rich text that decompresses but is not in the body was removed by the caller.
+        return !Is(MapiKnownProperties.PidTag.RtfCompressed) || document.Body.Rtf != null || value is byte[] compressed &&
+            MapiCompressedRtfCodec.TryDecompress(compressed, long.MaxValue, new List<EmailDiagnostic>(), "rtf", CancellationToken.None, out _);
+
+        bool Is(MapiPropertyKey key) => id == key.GetStandardPropertyId();
+        bool HasRecipient(EmailRecipientKind kind, string header) => document.Recipients.Any(recipient => recipient.Kind == kind) ||
+            document.Headers.Any(item => item.Name.Equals(header, StringComparison.OrdinalIgnoreCase));
     }
 
     // Calendar, contact and task classes are described by the part that replaces them.

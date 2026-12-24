@@ -120,6 +120,30 @@ public sealed class OutlookMessageToEmlTests {
         Assert.Equal("fr-FR", msg.Mapi.GetValueOrDefault(language));
     }
 
+    [Theory]
+    [InlineData(0x0E04, "Recipient", "PidTagDisplayTo")]
+    [InlineData(0x0E03, "Recipient", "PidTagDisplayCc")]
+    [InlineData(0x0050, "Recipient", "PidTagReplyRecipientNames")]
+    [InlineData(0x007D, "no header here", "PidTagTransportMessageHeaders")]
+    [InlineData(0x0017, 9, "PidTagImportance")]
+    [InlineData(0x0026, 9, "PidTagPriority")]
+    [InlineData(0x0036, 9, "PidTagSensitivity")]
+    [InlineData(0x1009, new byte[] { 1, 2, 3 }, "PidTagRtfCompressed")]
+    public void Content_that_never_reached_the_document_blocks_the_default_conversion(int id, object value, string name) {
+        EmailDocument source = EmailDocument.Load(NativePath("rtf.msg"));
+        source.MapiPropertyList.RemoveAll(property => property.Name == null && property.PropertyId == id);
+        source.RecipientList.Clear();
+        source.HeaderList.Clear();
+        source.Body.Rtf = null;
+        source.MapiPropertyList.RemoveAll(property => property.Name == null && property.PropertyId is 0x0E02 or 0x0E03 or 0x0E04 or 0x0050);
+        Assert.NotEmpty(ToEml(source));
+
+        source.AddMapiProperty(new MapiProperty((ushort)id, value is string ? MapiPropertyType.Unicode :
+            value is int ? MapiPropertyType.Integer32 : MapiPropertyType.Binary, value));
+
+        AssertBlocked(source, name);
+    }
+
     [Fact]
     public void Bcc_text_without_a_recipient_is_lost_even_when_the_header_is_included() {
         EmailDocument source = Load(document => document.AddMapiProperty(new MapiProperty(0x0E02, MapiPropertyType.Unicode, "Hidden")));
