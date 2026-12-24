@@ -1,0 +1,8 @@
+{
+  "kind": "fixed",
+  "pr": 4746,
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Small PDF files whose nested forms multiply into millions of draws are read at once instead of being refused after a long wait. A page that is too large to draw is refused immediately and no longer uses gigabytes of memory first."
+}

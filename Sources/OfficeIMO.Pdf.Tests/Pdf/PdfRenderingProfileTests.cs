@@ -1568,6 +1568,16 @@ public sealed class PdfRenderingProfileTests {
     }
 
     [Fact]
+    public void LatinLigatureDoesNotMoveTextToALaterFont() {
+        PdfTextFallbackPlan plan = new PdfEmbeddedFontFallbackSet(new[] {
+            new PdfEmbeddedFontFallbackCandidate("Letters", ManagedTextShapingTestAssets.CreateFont('f', 'i')),
+            new PdfEmbeddedFontFallbackCandidate("Ligature", ManagedTextShapingTestAssets.CreateFont('f', 'i', 0xFB01))
+        }).PlanText("fi", shapingMode: PdfTextShapingMode.LatinLigatures);
+
+        Assert.Equal("Letters", Assert.Single(plan.Segments).FontName);
+    }
+
+    [Fact]
     public void FallbackPlannerKeepsCombiningGraphemeWithinOneFont() {
         var baseRange = new OfficeFontUnicodeRangeSet(new[] {
             new OfficeFontUnicodeRange('a', 'a')

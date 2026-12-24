@@ -212,6 +212,16 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
     public bool TryGetGlyphId(int unicodeScalar, out int glyphId) =>
         _cmap.TryGetValue(unicodeScalar, out glyphId);
 
+    /// <summary>Finds an fi or fl style presentation form. Fixed-pitch faces keep the letters, because the form fills one cell instead of two or three.</summary>
+    internal bool TryGetLigatureGlyphId(int ligatureScalar, out int glyphId) {
+        if (TryGetGlyphId('f', out int narrow) && TryGetGlyphId('m', out int wide) && GetGlyphWidth1000(narrow) == GetGlyphWidth1000(wide)) {
+            glyphId = 0;
+            return false;
+        }
+
+        return TryGetGlyphId(ligatureScalar, out glyphId);
+    }
+
     public int GetGlyphWidth1000(int glyphId) {
         if (glyphId < 0 || glyphId >= _advanceWidths1000.Length) {
             return _advanceWidths1000.Length == 0 ? 500 : _advanceWidths1000[_advanceWidths1000.Length - 1];
@@ -279,7 +289,7 @@ internal sealed partial class PdfOpenTypeCffFontProgram {
             int levelIndex = scalarIndex++;
             if (options.ShapingMode == PdfTextShapingMode.LatinLigatures &&
                 OfficeTextLigatures.TryGetLatinPresentationForm(text, scalarStart, out int ligatureScalar, out int ligatureLength) &&
-                TryGetGlyphId(ligatureScalar, out int ligatureGlyphId) &&
+                TryGetLigatureGlyphId(ligatureScalar, out int ligatureGlyphId) &&
                 ligatureGlyphId > 0) {
                 string unicodeText = text.Substring(scalarStart, ligatureLength);
                 if (options.RecordGlyphUsage) {

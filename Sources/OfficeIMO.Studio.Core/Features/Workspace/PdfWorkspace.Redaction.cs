@@ -5,6 +5,9 @@ using OfficeIMO.Studio.Features.Editor;
 namespace OfficeIMO.Studio.Features.Workspace;
 
 internal sealed partial class PdfWorkspace {
+    /// <summary>The engine's finding that covered text also appears in document data no area reaches.</summary>
+    internal const string RedactedTextCopiesCode = "redaction-plan-text-copies";
+
     internal async Task SaveVerifiedRedactionCopyAsync(string destination, PdfRedactionShareableSummary summary,
         CancellationToken cancellationToken) {
         await _operationGate.WaitAsync(cancellationToken).ConfigureAwait(false);

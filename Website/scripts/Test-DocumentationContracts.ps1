@@ -3,7 +3,22 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+$SiteRoot = (Resolve-Path -LiteralPath $SiteRoot).Path
+# Git ignores these files because earlier pipeline steps write them, so a plain checkout has to produce them first.
+$producers = [ordered]@{
+    'static/data/aot-compatibility.json' = '../Build/Test-AotProjectCoverage.ps1 -JsonOutputPath ./static/data/aot-compatibility.json'
+    'content/docs/capabilities/packages/index.md' = './scripts/Build-CapabilityCatalog.ps1'
+    'data/api_links.json' = './scripts/Build-ApiCrossLinks.ps1'
+}
+$missing = @($producers.Keys | Where-Object { -not (Test-Path -LiteralPath (Join-Path $SiteRoot $_) -PathType Leaf) })
+if ($missing.Count -gt 0) {
+    throw "The website build generates $($missing -join ', '), and this checkout does not have $(if ($missing.Count -eq 1) { 'it' } else { 'them' }) yet. " +
+        "In the Website folder run ./scripts/Build-DocumentationCatalog.ps1, then $(@($missing | ForEach-Object { $producers[$_] }) -join ', then '), and run this check again."
+}
 $null = & (Join-Path $PSScriptRoot 'Test-PSWriteOfficeCatalog.ps1') -SiteRoot $SiteRoot
+. (Join-Path $PSScriptRoot 'PSWriteOfficeApiDocs.Checkout.ps1')
+# The module is the configured PSWriteOffice source; when the reference is current, both have the same version.
+$snapshot = Get-PSWriteOfficeSnapshotState -SiteRoot $SiteRoot
 $failures = [System.Collections.Generic.List[string]]::new()
 
 function Add-Failure([string] $Message) { $failures.Add($Message) }
@@ -204,7 +219,7 @@ if ($showcaseManifest.schema -ne 'officeimo.showcase-evidence' -or $showcaseMani
 $manifestPaths = @($showcaseManifest.artifacts | ForEach-Object { [string] $_.path })
 . (Join-Path $PSScriptRoot 'ShowcaseEvidence.Helpers.ps1')
 . (Join-Path $PSScriptRoot 'ShowcaseEvidence.Provenance.ps1')
-$showcaseModuleVersion = [string](Import-PowerShellDataFile -LiteralPath (Join-Path $SiteRoot 'data/apidocs/powershell/PSWriteOffice.psd1')).ModuleVersion
+$showcaseModuleVersion = [string] $snapshot.Module.ModuleVersion
 $generationEvidence = @(Complete-ShowcaseGenerationEvidence -RepositoryRoot (Split-Path -Parent $SiteRoot) -Catalog $showcase -Artifacts @($showcaseManifest.artifacts) -Previous @($showcaseManifest.generations) -Generated @{} -ModuleVersion $showcaseModuleVersion)
 foreach ($generation in $generationEvidence) {
     if ($generation.state -cne 'generated' -or $generation.previewReview.state -cne 'reviewed') {
@@ -598,6 +613,15 @@ if ($powerShellExample.Count -ne 1) {
     $helpNamespaces.AddNamespace('command', 'http://schemas.microsoft.com/maml/dev/command/2004/10')
     $helpNamespaces.AddNamespace('maml', 'http://schemas.microsoft.com/maml/2004/10')
 
+    # Between releases the example may use commands and parameters that the committed help does not have yet.
+    if (-not $snapshot.IsCurrent) {
+        $checkoutHelp = Get-PSWriteOfficeCheckoutHelp -ModuleRoot $snapshot.ModuleRoot -Commands $snapshot.Commands
+        $commandByName = @{}
+        foreach ($name in $checkoutHelp.Keys) {
+            $commandByName[$name] = $name
+            foreach ($alias in $checkoutHelp[$name].Aliases) { $commandByName[$alias] = $name }
+        }
+    }
     $commandAsts = @($exampleAst.FindAll({ param($node) $node -is [System.Management.Automation.Language.CommandAst] }, $true))
     foreach ($commandAst in $commandAsts) {
         $invokedName = $commandAst.GetCommandName()
@@ -607,6 +631,14 @@ if ($powerShellExample.Count -ne 1) {
         }
 
         $canonicalName = $commandByName[$invokedName]
+        if (-not $snapshot.IsCurrent) {
+            foreach ($parameterAst in @($commandAst.CommandElements | Where-Object { $_ -is [System.Management.Automation.Language.CommandParameterAst] })) {
+                if (-not $checkoutHelp[$canonicalName].Parameters.Contains($parameterAst.ParameterName)) {
+                    Add-Failure "The home PowerShell example uses unknown parameter '-$($parameterAst.ParameterName)' on '$invokedName'."
+                }
+            }
+            continue
+        }
         $helpCommand = $help.SelectSingleNode("//command:command[command:details/command:name='$canonicalName']", $helpNamespaces)
         if ($null -eq $helpCommand) {
             Add-Failure "The home PowerShell example command '$invokedName' has no generated help entry for '$canonicalName'."

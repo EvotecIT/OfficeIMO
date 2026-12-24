@@ -90,7 +90,7 @@ internal static partial class PdfTextEditor {
                             .ToArray();
                     var match = new PdfTextMatch(pageNumber, range.MatchedText, matchBounds.X - originX, matchBounds.Y - originY, matchBounds.Width, matchBounds.Height, detected.FontSize, detected.SuggestedFont, detected.SourceFont, detected.Color, detected.RotationDegrees, visualBounds, usesTextRenderingMode3, visualLineBounds);
                     PdfTextSpan[][] hitLines = touchedLines.Select(lineIndex => flowLines[lineIndex]).ToArray();
-                    pageHits.Add((flow[touchedLines[0]], range.Start, new TextSearchHit(pageNumber, segments, hitLines, match)));
+                    pageHits.Add((flow[touchedLines[0]], range.Start, new TextSearchHit(pageNumber, segments, hitLines, match, range.IsLetterSpaced)));
                 }
             }
             TextSearchHit[] ordered = pageHits
@@ -393,7 +393,7 @@ internal static partial class PdfTextEditor {
     private static bool IsIndependentFlowGap(double gap, PdfTextSpan previous, PdfTextSpan current) =>
         gap >= Math.Max(24D, Math.Max(EffectiveFontSize(previous), EffectiveFontSize(current)) * 1.5D);
 
-    private sealed class TextSearchUnit {
+    private sealed partial class TextSearchUnit {
         private readonly TextCharacterSource?[] _sources;
         private readonly int[] _lineBreakCounts;
         private readonly Dictionary<PdfTextSpan, int> _lineIndexes = new Dictionary<PdfTextSpan, int>();
@@ -451,7 +451,8 @@ internal static partial class PdfTextEditor {
         /// <summary>
         /// Finds non-overlapping occurrences of a whitespace-normalized query. Whitespace runs, including line breaks between
         /// chained lines, match one query space. A letter-hyphen-line-break-letter junction matches both the joined word
-        /// ("hyphenation") and the hyphenated compound without the break ("well-known").
+        /// ("hyphenation") and the hyphenated compound without the break ("well-known"). Letter-spaced words match as written
+        /// and as the joined word.
         /// </summary>
         internal IEnumerable<TextSearchRange> FindRanges(IReadOnlyList<string> queries, StringComparison comparison, bool wholeWords) {
             PdfNormalizedSearchText joined = PdfNormalizedSearchText.Create(Text, _lineBreakCounts, removeLineEndHyphens: false, out bool hasHyphenJunction);
@@ -460,6 +461,13 @@ internal static partial class PdfTextEditor {
             if (hasHyphenJunction) {
                 PdfNormalizedSearchText dehyphenated = PdfNormalizedSearchText.Create(Text, _lineBreakCounts, removeLineEndHyphens: true, out _);
                 foreach (string query in queries) sources.Add(EnumerateRanges(dehyphenated, query, comparison, wholeWords).GetEnumerator());
+            }
+            LetterSpacing spacing = GetLetterSpacing();
+            if (spacing.HasWords) {
+                foreach (bool removeHyphens in hasHyphenJunction ? new[] { false, true } : new[] { false }) {
+                    PdfNormalizedSearchText closed = PdfNormalizedSearchText.Create(Text, _lineBreakCounts, removeHyphens, out _, spacing.IgnoredWhitespace);
+                    foreach (string query in queries) sources.Add(EnumerateRanges(closed, query, comparison, wholeWords, spacing).GetEnumerator());
+                }
             }
             try {
                 for (int index = sources.Count - 1; index >= 0; index--) {
@@ -490,18 +498,23 @@ internal static partial class PdfTextEditor {
             }
         }
 
-        private IEnumerable<TextSearchRange> EnumerateRanges(PdfNormalizedSearchText normalized, string query, StringComparison comparison, bool wholeWords) {
+        private IEnumerable<TextSearchRange> EnumerateRanges(PdfNormalizedSearchText normalized, string query, StringComparison comparison, bool wholeWords,
+            LetterSpacing? spacing = null) {
             string value = normalized.Text;
             int start = 0;
             while (start <= value.Length - query.Length) {
                 int found = value.IndexOf(query, start, comparison);
                 if (found < 0) break;
-                start = found + Math.Max(1, query.Length);
+                int next = found + Math.Max(1, query.Length);
+                // A refused candidate must not hide one that overlaps it.
+                start = spacing is null ? next : found + 1;
                 if (wholeWords && !HasWordBoundaries(value, found, query.Length)) continue;
                 int sourceStart = normalized.GetSourceStart(found);
                 int sourceEnd = normalized.GetSourceEnd(found + query.Length - 1);
+                if (spacing?.Accepts(sourceStart, sourceEnd) == false) continue;
                 if (HasUnmappedBoundary(sourceStart, sourceEnd - sourceStart)) continue;
-                yield return new TextSearchRange(sourceStart, sourceEnd - sourceStart, value.Substring(found, query.Length));
+                start = next;
+                yield return new TextSearchRange(sourceStart, sourceEnd - sourceStart, value.Substring(found, query.Length), spacing != null);
             }
         }
 
@@ -566,19 +579,26 @@ internal static partial class PdfTextEditor {
         value >= 0x1E800 && value <= 0x1EEFF;
 
     private readonly struct TextSearchRange {
-        internal TextSearchRange(int start, int length, string matchedText) { Start = start; Length = length; MatchedText = matchedText; }
+        internal TextSearchRange(int start, int length, string matchedText, bool isLetterSpaced = false) {
+            Start = start; Length = length; MatchedText = matchedText; IsLetterSpaced = isLetterSpaced;
+        }
         internal int Start { get; }
         internal int Length { get; }
         internal string MatchedText { get; }
+        internal bool IsLetterSpaced { get; }
     }
 
     private sealed class TextSearchHit {
-        internal TextSearchHit(int pageNumber, IReadOnlyList<TextSourceSegment> segments, PdfTextSpan[][] lines, PdfTextMatch match) { PageNumber = pageNumber; Segments = segments.ToArray(); Lines = lines; Match = match; }
+        internal TextSearchHit(int pageNumber, IReadOnlyList<TextSourceSegment> segments, PdfTextSpan[][] lines, PdfTextMatch match, bool isLetterSpaced) {
+            PageNumber = pageNumber; Segments = segments.ToArray(); Lines = lines; Match = match; IsLetterSpaced = isLetterSpaced;
+        }
         internal int PageNumber { get; }
         internal TextSourceSegment[] Segments { get; }
         /// <summary>Source lines touched by the occurrence, in reading order; more than one when the occurrence wraps.</summary>
         internal PdfTextSpan[][] Lines { get; }
         internal PdfTextMatch Match { get; }
+        /// <summary>The match joins the letters of a spaced-out word.</summary>
+        internal bool IsLetterSpaced { get; }
     }
 
     private readonly struct TextCharacterSource {

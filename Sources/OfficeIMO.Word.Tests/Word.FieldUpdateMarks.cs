@@ -1,0 +1,135 @@
+using OfficeIMO.Word;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+public partial class Word {
+    /// <summary>
+    /// Word asks a question each time it opens a file with a field marked for update, so only fields that would otherwise
+    /// keep a placeholder are marked.
+    /// </summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void AddField_MarksOnlyFieldsWordDoesNotRefreshItself(bool advanced) {
+        using WordDocument document = WordDocument.Create();
+        WordParagraph footer = document.Sections[0].PageSetup.Footer.AddParagraph("Page ");
+        footer.AddField(WordFieldType.Page, advanced: advanced);
+        footer.AddField(WordFieldType.NumPages, advanced: advanced);
+        footer.AddField(WordFieldType.Title, advanced: advanced);
+        document.Sections[0].PageSetup.Header.AddPageNumber(new WordPageNumberOptions { IncludeTotalPages = true });
+        document.AddParagraph().AddField(WordFieldType.Date, advanced: advanced);
+        document.AddParagraph().AddField(WordFieldType.MergeField, advanced: advanced, parameters: ["\"First name\""]);
+        document.AddParagraph().AddField(WordFieldType.Page, advanced: advanced);
+
+        using WordDocument saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
+        IReadOnlyList<WordFieldInfo> fields = saved.InspectFields();
+        Assert.Equal(8, fields.Count);
+        Assert.Equal(new WordFieldType?[] { WordFieldType.Page, WordFieldType.Title },
+            fields.Where(field => field.IsDirty).Select(field => field.FieldType).OrderBy(type => type));
+        Assert.Equal("«First name»", saved.Fields.Single(field => field.FieldType == WordFieldType.MergeField).Text);
+    }
+
+    /// <summary>A calculated result needs no update in Word. A page count from page breaks alone is an estimate and still does.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void UpdateFields_ClearsTheMarkOfCalculatedResults(bool advanced) {
+        using WordDocument document = WordDocument.Create();
+        document.Properties.Title = "Report";
+        document.AddParagraph().AddField(WordFieldType.Title, advanced: advanced);
+        document.AddParagraph().AddField(WordFieldType.NumPages, advanced: advanced);
+        document.AddParagraph().AddField(WordFieldType.UserName, advanced: advanced);
+
+        document.UpdateFields();
+
+        using WordDocument saved = WordDocument.Load(new MemoryStream(document.ToBytes()));
+        Assert.Equal(new[] { false, true, true }, saved.InspectFields().Select(field => field.IsDirty));
+    }
+
+    /// <summary>One run can hold markers of several fields. Only the calculated field loses its mark.</summary>
+    [Fact]
+    public void UpdateFields_KeepsTheMarkOfAnotherFieldInTheSameRun() {
+        const string fields =
+            "<w:r><w:fldChar w:fldCharType=\"begin\" w:dirty=\"true\"/><w:instrText xml:space=\"preserve\"> USERNAME </w:instrText>" +
+            "<w:fldChar w:fldCharType=\"separate\"/><w:fldChar w:fldCharType=\"begin\" w:dirty=\"true\"/>" +
+            "<w:instrText xml:space=\"preserve\"> QUOTE \"new\" </w:instrText><w:fldChar w:fldCharType=\"separate\"/></w:r>" +
+            "<w:r><w:t>old</w:t></w:r><w:r><w:fldChar w:fldCharType=\"end\"/><w:fldChar w:fldCharType=\"end\"/></w:r>";
+
+        using WordDocument document = LoadWithRuns(fields);
+        document.UpdateFields();
+
+        Assert.Equal(new[] { (WordFieldType.UserName, true), (WordFieldType.Quote, false) },
+            document.InspectFields().Select(field => (field.FieldType!.Value, field.IsDirty)));
+    }
+
+    /// <summary>A result based on an estimated page count is an estimate too.</summary>
+    [Theory]
+    [InlineData("= ", " + 1 ", true)]
+    [InlineData("IF ", " > 0 \"yes\" \"no\" ", true)]
+    [InlineData("= ", " + 1 ", false)]
+    [InlineData("IF ", " > 0 \"yes\" \"no\" ", false)]
+    public void UpdateFields_KeepsTheMarkOfAResultBasedOnAnEstimatedPageCount(string before, string after, bool estimated) {
+        string Marker(string type) => $"<w:r><w:fldChar w:fldCharType=\"{type}\" w:dirty=\"true\"/></w:r>";
+        string Code(string text) => $"<w:r><w:instrText xml:space=\"preserve\">{System.Security.SecurityElement.Escape(text)}</w:instrText></w:r>";
+        string Result(string text) => $"<w:r><w:t>{text}</w:t></w:r>";
+        using WordDocument document = LoadWithRuns(Marker("begin") + Code(before) +
+            Marker("begin") + Code(estimated ? " NUMPAGES " : " QUOTE \"1\" ") + Marker("separate") + Result("7") + Marker("end") +
+            Code(after) + Marker("separate") + Result("old") + Marker("end"));
+
+        Assert.All(document.UpdateFields().Results, result => Assert.Equal(WordFieldUpdateStatus.Updated, result.Status));
+
+        Assert.Equal(new[] { estimated, estimated }, document.InspectFields().Select(field => field.IsDirty));
+    }
+
+    private static WordDocument LoadWithRuns(string runs) {
+        using WordDocument source = WordDocument.Create();
+        source.AddParagraph("FIELDS");
+        using var package = new MemoryStream();
+        byte[] bytes = source.ToBytes();
+        package.Write(bytes, 0, bytes.Length);
+        using (var zip = new System.IO.Compression.ZipArchive(package, System.IO.Compression.ZipArchiveMode.Update, leaveOpen: true)) {
+            var entry = zip.GetEntry("word/document.xml")!;
+            string xml;
+            using (var reader = new StreamReader(entry.Open())) xml = reader.ReadToEnd();
+            entry.Delete();
+            using var writer = new StreamWriter(zip.CreateEntry("word/document.xml").Open());
+            writer.Write(System.Text.RegularExpressions.Regex.Replace(xml, "<w:r>(?:(?!<w:r>).)*FIELDS</w:t></w:r>", runs.Replace("$", "$$")));
+        }
+
+        return WordDocument.Load(new MemoryStream(package.ToArray()));
+    }
+
+    [Theory]
+    [InlineData("A/B", null, "«A/B»")]
+    [InlineData("Amount", "\\# \"0.00\"", "«Amount»")]
+    [InlineData("\"First name\"", "\\b \"Dear \"", "«First name»")]
+    [InlineData(null, null, "[Document MergeField]")]
+    public void MergeField_ShowsItsWholeName(string? name, string? format, string expected) {
+        using WordDocument document = WordDocument.Create();
+        WordField field = document.AddParagraph().AddField(WordFieldType.MergeField, parameters: new[] { name, format }.OfType<string>().ToList());
+        Assert.Equal(expected, field.Text);
+        Assert.Equal(name == null, field.UpdateField);
+    }
+
+    /// <summary>A name with letters outside ASCII is read whole, both for the shown name and when merging.</summary>
+    [Fact]
+    public void MergeField_ReadsAnUnquotedNameWithAccents() {
+        using WordDocument document = WordDocument.Create();
+        WordField field = document.AddParagraph().AddField(WordFieldType.MergeField, parameters: ["Prénom"]);
+        Assert.Equal("«Prénom»", field.Text);
+        Assert.False(field.UpdateField);
+
+        WordMailMerge.Execute(document, new Dictionary<string, string> { ["Prénom"] = "Zoé" });
+        Assert.Equal("Zoé", document.Paragraphs[0].Text);
+    }
+
+    /// <summary>Word reads cover page controls from their stored data, without updating fields.</summary>
+    [Fact]
+    public void CoverPageProperties_DoNotAskWordToUpdateFields() {
+        using WordDocument document = WordDocument.Create();
+        document.AddCoverPage(WordCoverPageTemplate.IonDark);
+        document.CoverPageProperties.CompanyAddress = "1 Example Street";
+        Assert.False(document.Settings.UpdateFieldsOnOpen);
+    }
+}

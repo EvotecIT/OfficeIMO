@@ -16,7 +16,12 @@ internal static class PdfToolCatalog {
         new("optimize", PdfToolKind.Optimize, "Publish", "Optimize PDF", "Optimize", "Apply deterministic lossless compression, deduplication, or Fast Web View without rasterizing pages.", PdfToolInputMode.Single, "Optimize PDF", RequiresOptimizationProfile: true),
         new("protect", PdfToolKind.Protect, "Secure", "Protect PDF", "Protect", "Encrypt a PDF with AES-256 Standard security and return preservation evidence.", PdfToolInputMode.Single, "Protect PDF", RequiresUserPassword: true, RequiresOwnerPassword: true),
         new("unlock", PdfToolKind.Unlock, "Secure", "Unlock PDF", "Unlock", "Remove Standard password security with the owner password and return a separate unprotected artifact.", PdfToolInputMode.Single, "Unlock PDF", RequiresOwnerPassword: true),
-        new("redact", PdfToolKind.Redact, "Secure", "Redact text", "Redact", "Permanently remove literal text matches and verify that the marker is absent from rewritten content and streams.", PdfToolInputMode.Single, "Redact and verify", RequiresRedactionText: true, RequiresDestructiveConfirmation: true)
+        new("redact", PdfToolKind.Redact, "Secure", "Redact text", "Redact", "Permanently remove literal text matches and verify that the marker is absent from rewritten content and streams.", PdfToolInputMode.Single, "Redact and verify", RequiresRedactionText: true, RequiresDestructiveConfirmation: true),
+        new("images-to-pdf", PdfToolKind.ImagesToPdf, "Create", "Images to PDF", "Images", "Put photos and scans into one PDF, one image per page, in the order you choose.", PdfToolInputMode.Multiple, "Create PDF", AcceptsImages: true),
+        new("page-numbers", PdfToolKind.PageNumbers, "Edit", "Add page numbers", "Numbers", "Add page numbers to a copy of the PDF.", PdfToolInputMode.Single, "Add page numbers"),
+        new("watermark", PdfToolKind.Watermark, "Edit", "Add a watermark", "Watermark", "Put words or a picture across the pages of a copy.", PdfToolInputMode.Single, "Add watermark"),
+        new("sign", PdfToolKind.Sign, "Edit", "Sign a PDF", "Sign", "Place a drawn, typed or uploaded signature picture on a copy. It is not a certificate signature.", PdfToolInputMode.Single, "Sign PDF"),
+        new("fill-form", PdfToolKind.FillForm, "Edit", "Fill in a PDF form", "Fill form", "Fill in the form fields of a copy.", PdfToolInputMode.Single, "Fill in form")
     ];
 
     internal static PdfToolDefinition Default => All[0];

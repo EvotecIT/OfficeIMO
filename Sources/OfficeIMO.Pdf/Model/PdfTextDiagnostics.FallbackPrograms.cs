@@ -64,7 +64,13 @@ internal static partial class PdfTextDiagnostics {
                 }
             }
 
-            return TryGetGlyphIdIgnoringUnicodeRanges(ligatureScalar, out glyphId);
+            EmbeddedFontFallbackProgram program = _candidate != null
+                ? FallbackProgramCache.GetValue(_candidate, CreateFallbackProgram).Program
+                : this;
+            if (program._trueTypeFont != null) return program._trueTypeFont.TryGetLigatureGlyphId(ligatureScalar, out glyphId);
+            if (program._cffFont != null) return program._cffFont.TryGetLigatureGlyphId(ligatureScalar, out glyphId);
+            glyphId = 0;
+            return false;
         }
 
         public bool TryGetGlyphIdIgnoringUnicodeRanges(int unicodeScalar, out int glyphId) {

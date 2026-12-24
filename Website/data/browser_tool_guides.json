@@ -1,0 +1,403 @@
+{
+  "schemaVersion": 1,
+  "tools": {
+    "word-to-pdf": {
+      "limits": [
+        "One document at a time, up to 25 MB.",
+        "DOCX, DOCM, DOTX and DOTM only. Older DOC files need the .NET library or PowerShell.",
+        "Files with an open password can't be read here.",
+        "SmartArt, fields and exact Word page breaks can come out differently."
+      ],
+      "studio": {
+        "feature": "to-pdf",
+        "text": "Convert Word documents to PDF, one at a time or many at once."
+      },
+      "csharp": "using OfficeIMO.Word;\nusing OfficeIMO.Word.Pdf;\n\nusing var document = WordDocument.Load(\"report.docx\");\ndocument.SaveAsPdf(\"report.pdf\");",
+      "powershell": "Convert-OfficeDocument -Path ./report.docx -OutputPath ./report.pdf"
+    },
+    "excel-to-pdf": {
+      "limits": [
+        "One workbook at a time, up to 25 MB.",
+        "A workbook with a sheet over 50,000 cells is cut to a preview of up to 250 rows per sheet. The result says when that happens.",
+        "Files with an open password can't be read here.",
+        "Wide sheets are split across pages the way the print settings say."
+      ],
+      "studio": {
+        "feature": "to-pdf",
+        "text": "Convert Excel workbooks to PDF, one at a time or many at once."
+      },
+      "csharp": "using OfficeIMO.Excel;\nusing OfficeIMO.Excel.Pdf;\n\nusing var workbook = ExcelDocument.Load(\"report.xlsx\");\nworkbook.SaveAsPdf(\"report.pdf\");",
+      "powershell": "Convert-OfficeDocument -Path ./report.xlsx -OutputPath ./report.pdf"
+    },
+    "powerpoint-to-pdf": {
+      "limits": [
+        "One presentation at a time, up to 25 MB.",
+        "PPTX and its macro, template and show variants. Older PPT files need the .NET library or PowerShell.",
+        "Files with an open password can't be read here.",
+        "Animations, transitions and video have no place in a PDF."
+      ],
+      "studio": {
+        "feature": "to-pdf",
+        "text": "Convert presentations to PDF, one at a time or many at once."
+      },
+      "csharp": "using OfficeIMO.PowerPoint;\nusing OfficeIMO.PowerPoint.Pdf;\n\nusing var presentation = PowerPointDocument.Load(\"briefing.pptx\");\npresentation.SaveAsPdf(\"briefing.pdf\");",
+      "powershell": "Convert-OfficeDocument -Path ./briefing.pptx -OutputPath ./briefing.pdf"
+    },
+    "publisher-to-pdf": {
+      "limits": [
+        "One publication at a time, up to 25 MB. At most 128 pages.",
+        "Publisher 2002 and later files.",
+        "Some effects are approximated. The report lists them."
+      ],
+      "studio": {
+        "feature": "to-pdf",
+        "text": "Convert Publisher files to PDF, one at a time or many at once."
+      },
+      "csharp": "using OfficeIMO.Publisher;\nusing OfficeIMO.Publisher.Pdf;\n\nvar publication = PublisherDocument.Load(\"brochure.pub\");\npublication.SaveAsPdf(\"brochure.pdf\");",
+      "powershell": "Convert-OfficeDocument -Path ./brochure.pub -OutputPath ./brochure.pdf"
+    },
+    "jupyter-to-pdf": {
+      "limits": [
+        "One notebook at a time, up to 25 MB.",
+        "Code isn't run. The PDF shows the outputs saved in the notebook.",
+        "Outputs without a printable form use a fallback, listed in the report."
+      ],
+      "studio": {
+        "feature": "conversion-workbench",
+        "text": "Convert whole folders of notebooks and review what each one changed."
+      },
+      "csharp": "using OfficeIMO.Jupyter;\nusing OfficeIMO.Jupyter.Pdf;\n\nusing var notebook = JupyterDocument.Load(\"analysis.ipynb\");\nnotebook.SaveAsPdf(\"analysis.pdf\");",
+      "powershell": "Convert-OfficeDocument -Path ./analysis.ipynb -OutputPath ./analysis.pdf"
+    },
+    "html-to-pdf": {
+      "limits": [
+        "Up to 500,000 characters of HTML.",
+        "Scripts don't run, and linked pages, pictures and styles aren't fetched from the internet.",
+        "This converts a file or pasted code, not a web address."
+      ],
+      "studio": {
+        "feature": "to-pdf",
+        "text": "Convert HTML files to PDF, one at a time or many at once."
+      },
+      "csharp": "using OfficeIMO.Html;\nusing OfficeIMO.Html.Pdf;\n\nstring html = File.ReadAllText(\"invoice.html\");\nHtmlConversionDocument.Parse(html).SaveAsPdf(\"invoice.pdf\");",
+      "powershell": "Convert-OfficeDocument -Path ./invoice.html -OutputPath ./invoice.pdf"
+    },
+    "markdown-to-html": {
+      "limits": [
+        "Up to 500,000 characters of Markdown.",
+        "Raw HTML in the Markdown is removed or simplified for safety."
+      ],
+      "package": "OfficeIMO.Markdown",
+      "csharp": "using OfficeIMO.Markdown;\n\nusing var document = MarkdownDocument.Load(\"readme.md\");\nFile.WriteAllText(\"readme.html\", document.ToHtml());",
+      "powershell": "Convert-OfficeDocument -Path ./readme.md -OutputPath ./readme.html"
+    },
+    "html-to-markdown": {
+      "limits": [
+        "Up to 500,000 characters of HTML.",
+        "Page layout, styling, scripts and forms are dropped, because Markdown has no equivalent."
+      ],
+      "csharp": "using OfficeIMO.Html;\nusing OfficeIMO.Markdown.Html;\n\nstring html = File.ReadAllText(\"article.html\");\nusing var document = HtmlConversionDocument.Parse(html).ToMarkdown();\nFile.WriteAllText(\"article.md\", document.ToMarkdown());",
+      "powershell": "Convert-OfficeDocument -Path ./article.html -OutputPath ./article.md"
+    },
+    "markdown-to-word": {
+      "limits": [
+        "Up to 500,000 characters of Markdown.",
+        "Pictures that live on your disk or on the web aren't loaded.",
+        "The document uses a clean default style, not your own template."
+      ],
+      "studio": {
+        "feature": "conversion-workbench",
+        "text": "Turn many Markdown files into Word documents in one go."
+      },
+      "csharp": "using OfficeIMO.Markdown;\nusing OfficeIMO.Word.Markdown;\n\nusing var markdown = MarkdownDocument.Load(\"notes.md\");\nusing var document = markdown.ToWord();\ndocument.Save(\"notes.docx\");",
+      "powershell": "Convert-OfficeDocument -Path ./notes.md -OutputPath ./notes.docx"
+    },
+    "pdf-to-word": {
+      "limits": [
+        "One PDF at a time, up to 25 MB and 500 pages.",
+        "Scanned pages have no text to edit. They need text recognition first, which this tool doesn't do.",
+        "Columns, fonts and complex graphics can move, so check the result against the PDF."
+      ],
+      "needsUnlock": true,
+      "studio": {
+        "feature": "from-pdf",
+        "text": "Convert PDFs to Word, and make scans searchable first."
+      },
+      "csharp": "using OfficeIMO.Pdf;\nusing OfficeIMO.Pdf.Word;\n\nusing var pdf = PdfDocument.Load(\"report.pdf\");\nusing var document = pdf.ToWord();\ndocument.Save(\"report.docx\");",
+      "powershell": "Convert-OfficeDocument -Path ./report.pdf -OutputPath ./report.docx"
+    },
+    "pdf-to-excel": {
+      "limits": [
+        "One PDF at a time, up to 25 MB and 500 pages.",
+        "Only tables are copied. Other text and pictures are left out.",
+        "Tables on scanned pages can't be found without text recognition."
+      ],
+      "needsUnlock": true,
+      "studio": {
+        "feature": "from-pdf",
+        "text": "Convert PDF tables to Excel, and make scans searchable first."
+      },
+      "csharp": "using OfficeIMO.Pdf;\nusing OfficeIMO.Pdf.Excel;\n\nusing var pdf = PdfDocument.Load(\"statement.pdf\");\nusing var workbook = pdf.ToExcel();\nworkbook.Save(\"statement.xlsx\");",
+      "powershell": "Convert-OfficeDocument -Path ./statement.pdf -OutputPath ./statement.xlsx"
+    },
+    "pdf-to-powerpoint": {
+      "limits": [
+        "One PDF at a time, up to 25 MB and 500 pages.",
+        "Editable slides are rebuilt from the page. The original theme, notes and animations aren't in a PDF.",
+        "Page pictures look exact but can't be edited."
+      ],
+      "needsUnlock": true,
+      "studio": {
+        "feature": "from-pdf",
+        "text": "Convert PDFs to PowerPoint and to other formats."
+      },
+      "csharp": "using OfficeIMO.Pdf;\nusing OfficeIMO.Pdf.PowerPoint;\n\nusing var pdf = PdfDocument.Load(\"briefing.pdf\");\nusing var presentation = pdf.ToPowerPoint();\npresentation.Save(\"briefing.pptx\");",
+      "powershell": "Convert-OfficeDocument -Path ./briefing.pdf -OutputPath ./briefing.pptx"
+    },
+    "pdf-to-html": {
+      "limits": [
+        "One PDF at a time, up to 25 MB and 500 pages.",
+        "The page is laid out for reading, not for editing.",
+        "Text on scanned pages stays a picture."
+      ],
+      "needsUnlock": true,
+      "studio": {
+        "feature": "from-pdf",
+        "text": "Convert PDFs to HTML and to other formats."
+      },
+      "csharp": "using OfficeIMO.Html.Pdf;\nusing OfficeIMO.Pdf;\n\nusing var pdf = PdfDocument.Load(\"policy.pdf\");\nFile.WriteAllText(\"policy.html\", pdf.ToHtml());",
+      "powershell": "Convert-OfficeDocument -Path ./policy.pdf -OutputPath ./policy.html"
+    },
+    "pdf-to-images": {
+      "limits": [
+        "One PDF at a time, up to 25 MB and 500 pages.",
+        "PNG only, at 144 DPI. Every page is exported.",
+        "The images can take up to 48 MB together."
+      ],
+      "needsUnlock": true,
+      "studio": {
+        "feature": "from-pdf",
+        "text": "Save pages as images and choose the pages, format and resolution."
+      },
+      "csharp": "using OfficeIMO.Pdf;\n\nusing var pdf = PdfDocument.Load(\"report.pdf\");\npdf.SaveAsImages(\"pages\");",
+      "powershell": "ConvertTo-OfficeDocumentImage -Path ./report.pdf -Dpi 200 |\n    ForEach-Object { $_.Save(\"./$($_.Name).png\") }"
+    },
+    "inspect-project": {
+      "limits": [
+        "One schedule at a time, up to 16 MB.",
+        "Dates are shown as stored. The schedule isn't recalculated.",
+        "Renaming a task and saving MPP work only for the files the tool says it supports."
+      ],
+      "studio": {
+        "feature": "project-schedules",
+        "text": "Open a schedule, filter its tasks and review dates and diagnostics."
+      },
+      "csharp": "using OfficeIMO.Project;\n\nusing var project = ProjectDocument.Load(\"delivery.mpp\");\nforeach (var task in project.Tasks) {\n    Console.WriteLine($\"{task.Uid} {task.Name}: {task.Start:d} - {task.Finish:d}\");\n}",
+      "powershell": "$project = Open-OfficeProject -Path ./delivery.mpp -ReadOnly\nGet-OfficeProjectTask -Document $project |\n    Select-Object Uid, Name, Start, Finish\nClose-OfficeProject -Document $project"
+    },
+    "inspect-pdf": {
+      "limits": [
+        "One PDF at a time, up to 25 MB and 500 pages.",
+        "It reports that signatures exist. It doesn't check who signed or whether they are valid.",
+        "A PDF with an open password shows only its basic details."
+      ],
+      "studio": {
+        "feature": "validate",
+        "text": "Check signatures and PDF/A, PDF/UA and PDF/X conformance."
+      },
+      "csharp": "using OfficeIMO.Pdf;\n\nusing var pdf = PdfDocument.Load(\"document.pdf\");\nPdfDocumentPreflight report = pdf.Analyze().Preflight;\nConsole.WriteLine($\"Pages: {report.DocumentInfo?.PageCount}\");\nConsole.WriteLine($\"Can be rewritten: {report.CanRewrite}\");",
+      "powershell": "Get-OfficePdfDiagnostic -Path ./document.pdf -Type Preflight"
+    },
+    "compare-pdfs": {
+      "limits": [
+        "Two PDFs, up to 25 MB each.",
+        "The first 25 pages are compared. Longer files need Studio or the library.",
+        "Pages are compared as pictures, so a tiny shift counts as a change."
+      ],
+      "needsUnlock": true,
+      "studio": {
+        "feature": "compare",
+        "text": "Compare two documents side by side with a list of differences."
+      },
+      "csharp": "using OfficeIMO.Pdf;\n\nusing var before = PdfDocument.Load(\"contract-v1.pdf\");\nusing var after = PdfDocument.Load(\"contract-v2.pdf\");\nvar report = before.Proof.CompareVisual(after);\nFile.WriteAllText(\"changes.html\", report.ToHtmlGallery(\"Contract changes\"));",
+      "powershell": "Compare-OfficeDocument -ReferencePath ./contract-v1.pdf -DifferencePath ./contract-v2.pdf -Visual"
+    },
+    "merge-pdfs": {
+      "limits": [
+        "2 to 10 PDFs, up to 25 MB each and 75 MB together.",
+        "PDFs only. Convert Word, Excel or PowerPoint files first.",
+        "Bookmarks and form fields from separate files can clash.",
+        "The result is a new file. A digital signature in the original doesn't carry over to it."
+      ],
+      "needsUnlock": true,
+      "studio": {
+        "feature": "combine",
+        "text": "Combine PDFs, Office files and images into one PDF."
+      },
+      "csharp": "using OfficeIMO.Pdf;\n\nusing var report = PdfDocument.Load(\"cover.pdf\");\nusing var appendix = PdfDocument.Load(\"appendix.pdf\");\nreport.Append(appendix);\nreport.Save(\"combined.pdf\");",
+      "powershell": "Merge-OfficeDocument -Path ./cover.pdf, ./appendix.pdf -OutputPath ./combined.pdf"
+    },
+    "split-pdf": {
+      "limits": [
+        "One PDF at a time, up to 25 MB and 500 pages.",
+        "Every part has the same number of pages. It can't split at bookmarks.",
+        "Up to 100 parts and 64 MB in total, saved as one ZIP."
+      ],
+      "needsUnlock": true,
+      "studio": {
+        "feature": "split",
+        "text": "Split every few pages or at each bookmark."
+      },
+      "csharp": "using OfficeIMO;\nusing OfficeIMO.Pdf;\n\nusing var book = PdfDocument.Load(\"book.pdf\");\nint pages = book.Inspect().PageCount;\nfor (int first = 1; first <= pages; first += 10) {\n    int last = Math.Min(first + 9, pages);\n    book.Pages.Extract(OfficePageSelector.Parse($\"{first}-{last}\")).Save($\"book-{first}-{last}.pdf\");\n}",
+      "powershell": "Split-OfficeDocument -Path ./book.pdf -OutputDirectory ./parts -PageCount 10"
+    },
+    "extract-pdf-assets": {
+      "limits": [
+        "One PDF at a time, up to 25 MB and 500 pages.",
+        "The extracted files can take up to 64 MB before they are zipped.",
+        "Fonts in a PDF are usually cut down to the characters it uses."
+      ],
+      "needsUnlock": true,
+      "csharp": "using OfficeIMO.Pdf;\n\nusing var pdf = PdfDocument.Load(\"brochure.pdf\");\npdf.ExtractAssets(\"brochure-assets\");",
+      "powershell": "Export-OfficePdfImage -Path ./brochure.pdf -OutputDirectory ./images",
+      "powershellNote": "The PowerShell command saves the images. Fonts, ICC profiles and page SVGs come from the .NET library."
+    },
+    "extract-pages": {
+      "limits": [
+        "One PDF at a time, up to 25 MB and 500 pages.",
+        "The pages you pick are saved into one PDF. Use Split PDF for separate files.",
+        "The result is a new file. A digital signature in the original doesn't carry over to it."
+      ],
+      "needsUnlock": true,
+      "studio": {
+        "feature": "extract-pages",
+        "text": "Pick pages in the open document and save them as a new PDF."
+      },
+      "csharp": "using OfficeIMO;\nusing OfficeIMO.Pdf;\n\nusing var pdf = PdfDocument.Load(\"report.pdf\");\npdf.Pages.Extract(OfficePageSelector.Parse(\"1-3,last\")).Save(\"summary.pdf\");",
+      "powershell": "Copy-OfficePdfPage -Path ./report.pdf -Page '1-3,last' -OutputPath ./summary.pdf"
+    },
+    "delete-pages": {
+      "limits": [
+        "One PDF at a time, up to 25 MB and 500 pages.",
+        "At least one page has to stay.",
+        "The result is a new file. A digital signature in the original doesn't carry over to it."
+      ],
+      "needsUnlock": true,
+      "studio": {
+        "feature": "page-edits",
+        "text": "Delete, rotate, reorder and duplicate pages, with undo."
+      },
+      "csharp": "using OfficeIMO;\nusing OfficeIMO.Pdf;\n\nusing var pdf = PdfDocument.Load(\"report.pdf\");\npdf.Pages.Remove(OfficePageSelector.Parse(\"2,4-6\"));\npdf.Save(\"report-short.pdf\");",
+      "powershell": "Remove-OfficePdfPage -Path ./report.pdf -Page '2,4-6' -OutputPath ./report-short.pdf"
+    },
+    "reorder-pages": {
+      "limits": [
+        "One PDF at a time, up to 25 MB and 500 pages.",
+        "Every page is kept exactly once. It can't repeat or leave out a page.",
+        "The result is a new file. A digital signature in the original doesn't carry over to it."
+      ],
+      "needsUnlock": true,
+      "studio": {
+        "feature": "page-edits",
+        "text": "Drag pages into a new order, with undo."
+      },
+      "csharp": "using OfficeIMO;\nusing OfficeIMO.Pdf;\n\nusing var pdf = PdfDocument.Load(\"scan.pdf\");\npdf.Pages.Reorder(OfficePageSelector.Parse(\"3,1,2,4-6\"));\npdf.Save(\"scan-ordered.pdf\");",
+      "powershell": "Move-OfficePdfPage -Path ./scan.pdf -Page 3 -Position 1 -OutputPath ./scan-ordered.pdf"
+    },
+    "rotate-pages": {
+      "limits": [
+        "One PDF at a time, up to 25 MB and 500 pages.",
+        "Pages turn by 90, 180 or 270 degrees. A slightly tilted scan stays tilted.",
+        "The result is a new file. A digital signature in the original doesn't carry over to it."
+      ],
+      "needsUnlock": true,
+      "studio": {
+        "feature": "page-edits",
+        "text": "Rotate, reorder, duplicate and delete pages, with undo."
+      },
+      "csharp": "using OfficeIMO;\nusing OfficeIMO.Pdf;\n\nusing var pdf = PdfDocument.Load(\"scan.pdf\");\npdf.Pages.Rotate(90, OfficePageSelector.Parse(\"2,4\"));\npdf.Save(\"scan-rotated.pdf\");",
+      "powershell": "Set-OfficePdfPage -Path ./scan.pdf -Page '2,4' -Rotation 90 -OutputPath ./scan-rotated.pdf"
+    },
+    "compress-pdf": {
+      "limits": [
+        "One PDF at a time, up to 25 MB and 500 pages.",
+        "Compression is lossless, so scans and photo-heavy PDFs may shrink only a little.",
+        "If the result wouldn't be smaller, you get the original back.",
+        "The result is a new file. A digital signature in the original doesn't carry over to it."
+      ],
+      "needsUnlock": true,
+      "studio": {
+        "feature": "document-health",
+        "text": "Inspect, optimize and repair PDFs, always into a copy."
+      },
+      "csharp": "using OfficeIMO.Pdf;\n\nusing var pdf = PdfDocument.Load(\"report.pdf\");\nvar result = pdf.Optimization.Apply(PdfOptimizationProfile.Balanced);\nFile.WriteAllBytes(\"report-small.pdf\", result.Bytes);\nConsole.WriteLine($\"Saved {result.SavedBytes} bytes\");",
+      "powershell": "Optimize-OfficePdf -Path ./report.pdf -OutputPath ./report-small.pdf"
+    },
+    "protect-pdf": {
+      "limits": [
+        "One PDF at a time, up to 25 MB and 500 pages.",
+        "A lost password can't be recovered.",
+        "A password controls who can open the file. It doesn't prove who made it."
+      ],
+      "needsUnlock": true,
+      "studio": {
+        "feature": "protect",
+        "text": "Add a password and choose what readers may do with a copy."
+      },
+      "csharp": "using OfficeIMO.Pdf;\n\nusing var pdf = PdfDocument.Load(\"statement.pdf\");\nvar encryption = new PdfStandardEncryptionOptions(\"open-password\") {\n    OwnerPassword = \"owner-password\",\n    Algorithm = PdfStandardEncryptionAlgorithm.Aes256\n};\nFile.WriteAllBytes(\"statement-locked.pdf\", pdf.Security.Encrypt(encryption).Pdf);",
+      "powershell": "$password = Read-Host 'Password' -AsSecureString\nProtect-OfficeDocument -Path ./statement.pdf -Encrypt -Password $password -OutputPath ./statement-locked.pdf"
+    },
+    "unlock-pdf": {
+      "limits": [
+        "One PDF at a time, up to 25 MB and 500 pages.",
+        "You need the password that controls permissions, also called the owner password. It can't guess or break one.",
+        "PDFs locked to a certificate aren't supported."
+      ],
+      "studio": {
+        "feature": "protect",
+        "text": "Remove a password from a copy."
+      },
+      "csharp": "using OfficeIMO.Pdf;\n\nconst string password = \"owner-password\";\nusing var pdf = PdfDocument.Load(\"statement-locked.pdf\", new PdfLoadOptions { Password = password });\nFile.WriteAllBytes(\"statement.pdf\", pdf.Security.Decrypt(password).Pdf);",
+      "powershell": "$password = Read-Host 'Password' -AsSecureString\nUnprotect-OfficeDocument -Path ./statement-locked.pdf -Password $password -OutputPath ./statement.pdf"
+    },
+    "redact-pdf": {
+      "limits": [
+        "One PDF at a time, up to 25 MB and 500 pages.",
+        "It finds text only. Words inside pictures and scanned pages stay, so check those yourself.",
+        "One phrase at a time, upper and lower case treated the same."
+      ],
+      "needsUnlock": true,
+      "studio": {
+        "feature": "redact",
+        "text": "Mark text or areas, review them, then remove them for good."
+      },
+      "csharp": "using OfficeIMO.Pdf;\n\nusing var pdf = PdfDocument.Load(\"case-file.pdf\");\nvar search = new PdfRedactionSearchOptions { MatchCase = false };\nsearch.AddLiteral(\"Account 1234\");\npdf.Redactions.Apply(pdf.Redactions.Search(search)).ThrowIfUnverified();\npdf.Save(\"case-file-redacted.pdf\");",
+      "powershell": "Remove-OfficePdfContent -Path ./case-file.pdf -Text 'Account 1234' -OutputPath ./case-file-redacted.pdf"
+    },
+    "clean-before-sharing": {
+      "limits": [
+        "One file at a time, up to 25 MB: DOCX, XLSX, PPTX, PDF, PNG, JPEG or WebP.",
+        "Signed files are checked but not changed.",
+        "It can't prove whether a file was made by AI."
+      ],
+      "studio": {
+        "feature": "provenance-workbench",
+        "text": "Check a file's Content Credentials and hidden characters, and save a copy without them."
+      },
+      "csharp": "using OfficeIMO;\n\nvar report = OfficeDocument.RemoveHiddenData(\"contract.docx\", \"contract-shared.docx\");\nforeach (var finding in report.Findings) {\n    Console.WriteLine($\"{finding.Outcome} {finding.Kind}: {finding.Description}\");\n}",
+      "powershell": "Remove-OfficeHiddenData -Path ./contract.docx -OutputPath ./contract-shared.docx"
+    },
+    "hidden-characters": {
+      "limits": [
+        "A text file up to 1 MB, or up to 1,048,576 pasted characters.",
+        "Up to 512 findings are listed.",
+        "Some invisible characters belong there, such as joiners inside emoji. Nothing is selected for you."
+      ],
+      "studio": {
+        "feature": "provenance-workbench",
+        "text": "Check a file for hidden Unicode characters and save a copy without them."
+      },
+      "csharp": "using OfficeIMO.Provenance;\n\nvar review = OfficeTextIntegrityReview.Inspect(File.ReadAllBytes(\"notes.txt\"));\nforeach (var finding in review.Report.Findings) {\n    Console.WriteLine($\"{finding.UnicodeNotation} at {finding.TextOffset}: {finding.Kind}\");\n}"
+    }
+  }
+}

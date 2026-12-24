@@ -327,6 +327,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // they override text-indent. Blocks and atomic boxes measure their own
         // first formatted line; flex/grid containers contribute their items above.
         if (startsParagraph) result.Add(IntrinsicTextRun.ParagraphStart(parentStyle, parent, availableSize));
+        if (sourceNodes == null && parent.LocalName == "li" && parentStyle.ListStylePosition == "inside"
+            && ResolveListMarker(parent, parentStyle, availableSize) is { } marker) {
+            result.Add(marker.Image == null ? new IntrinsicTextRun(marker.Content, marker.Style)
+                : IntrinsicTextRun.Replaced(marker.Image.Width, marker.Style));
+        }
         if (sourceNodes == null) AppendGeneratedIntrinsicText(parent, HtmlPseudoElementKind.Before, parentStyle, availableSize, result);
         foreach (INode node in sourceNodes ?? parent.ChildNodes) {
             CheckCancellation();
@@ -465,7 +470,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         var inlineRuns = new List<HtmlInlineRun>();
         AddGeneratedInlineRun(element, kind, availableSize, null, parentStyle, null, 0D, 0D, inlineRuns);
         foreach (HtmlInlineRun run in inlineRuns) {
-            if (run.AtomicBlock != null) {
+            if (run.InlineEdgeBoundary is { } edge) {
+                generated.Add(IntrinsicTextRun.InlineInset(edge.Opening ? edge.Scope.Start : edge.Scope.End, run.Style, closing: !edge.Opening));
+            } else if (run.AtomicBlock != null) {
                 generated.Add(IntrinsicTextRun.Replaced(run.AtomicBlock.Width, run.Style));
             } else if (run.Text == "\u2028") {
                 // A pre-line break in generated content breaks the line, as it does in line layout.

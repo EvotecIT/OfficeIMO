@@ -27,10 +27,11 @@ internal static partial class OfficeWebpCodec {
 
         /// <summary>
         /// Balanced effort for the alpha of a lossy image. It has one channel, so colour transforms, caches and separate
-        /// codes per tile gain nothing, and a greedy parse keeps its cost small beside that of the colours.
+        /// codes per tile gain little for their time. The cost-based parse matters: soft edges match far away for a few
+        /// pixels, and those distances would take more bits than all the rest.
         /// </summary>
         internal static Vp8lEncoderSettings ForAlphaPlane() => new Vp8lEncoderSettings {
-            MatchAttempts = 64, Layouts = new[] { Vp8lLayout.Untransformed }, TrialPixels = 1 << 15, TrialAttempts = 1
+            MatchAttempts = 8, ParsePasses = 2, Layouts = new[] { Vp8lLayout.Untransformed }, TrialPixels = 1 << 15, TrialAttempts = 1
         };
 
         internal static Vp8lEncoderSettings For(OfficeImageEncodingEffort effort) => effort switch {

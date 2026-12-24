@@ -200,5 +200,21 @@ namespace OfficeIMO.Tests {
             Assert.NotNull(properties);
             Assert.True(properties!.Date1904?.Value);
         }
+
+        [Theory]
+        [InlineData(ExcelDateSystem.NineteenHundred)]
+        [InlineData(ExcelDateSystem.NineteenFour)]
+        public void Date_cells_convert_times_like_the_public_converter(ExcelDateSystem dateSystem) {
+            var random = new Random(1904);
+            for (int sample = 0; sample < 20_000; sample++) {
+                double serial = sample % 4 == 0
+                    ? random.Next(60, 2_900_000) + (random.Next(0, 86_400_000) + 0.5) / 86_400_000d
+                    : 60 + random.NextDouble() * 2_900_000;
+                Assert.True(ExcelDateSystemConverter.TryFromSerial(serial, dateSystem, calendarStyle: true, out DateTime actual));
+                Assert.Equal(ExcelDateSystemConverter.FromSerial(serial, dateSystem), actual);
+                Assert.True(ExcelDateSystemConverter.TryFromSerial(serial, dateSystem, calendarStyle: false, out DateTime elapsed));
+                Assert.Equal(ExcelDateSystemConverter.FromElapsedSerial(serial), elapsed);
+            }
+        }
     }
 }

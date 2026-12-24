@@ -297,13 +297,11 @@ public sealed class PdfDocumentForms {
         PdfStaticFormRecognizer.Analyze(_document, options, ocrText, cancellationToken);
 
     private static PdfIncrementalFormFieldUpdateOptions CreateIncrementalOptions(PdfFormFillerOptions? formOptions) {
-        if (formOptions?.HasAppearanceFontFamily == true || formOptions?.HasAppearanceFontFallbacks == true) {
-            throw new NotSupportedException("Append-only form updates cannot yet embed custom appearance fonts. Use the default appearance policy or a PDF that permits full rewrite.");
-        }
-
         return new PdfIncrementalFormFieldUpdateOptions {
             KeepNeedAppearances = formOptions?.KeepNeedAppearances ?? false,
             GenerateAppearanceStreams = true,
+            AppearanceFontFamily = formOptions?.AppearanceFontFamily,
+            AppearanceFontFallbacks = formOptions?.AppearanceFontFallbacks,
             CancellationToken = formOptions?.CancellationToken ?? default
         };
     }

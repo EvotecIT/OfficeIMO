@@ -15,7 +15,7 @@ namespace OfficeIMO.Web.Converter.Tests;
 /// </summary>
 public sealed class BrowserToolCatalogTests {
     private static readonly string WebsiteRoot = FindWebsiteRoot();
-    private static readonly JsonElement Catalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(WebsiteRoot, "data", "browser_tools.json"))).RootElement;
+    private static readonly JsonElement Catalog = ReadData("browser_tools.json");
     private static IEnumerable<JsonElement> Tools => Catalog.GetProperty("tools").EnumerateArray();
 
     [Fact]
@@ -101,6 +101,33 @@ public sealed class BrowserToolCatalogTests {
                         case ("pdf", "rotation"):
                             Assert.Contains(value, new[] { "90", "180", "270" });
                             break;
+                        case ("pdf", "paper"):
+                            Assert.Contains(value, new[] { "a4", "letter", "image" });
+                            break;
+                        case ("pdf", "margin"):
+                            Assert.Contains(value, new[] { "none", "small", "large" });
+                            break;
+                        case ("pdf", "position"):
+                            Assert.Matches("^(top|bottom)-(left|center|right)$", value);
+                            break;
+                        case ("pdf", "format"):
+                            Assert.Contains(value, new[] { "number", "number-of", "page", "page-of" });
+                            break;
+                        case ("pdf", "kind"):
+                            Assert.Contains(value, new[] { "text", "picture" });
+                            break;
+                        case ("pdf", "color"):
+                            Assert.Contains(value, new[] { "gray", "red", "blue" });
+                            break;
+                        case ("pdf", "size"):
+                            Assert.Contains(value, new[] { "small", "medium", "large" });
+                            break;
+                        case ("pdf", "direction"):
+                            Assert.Contains(value, new[] { "diagonal", "straight" });
+                            break;
+                        case ("pdf", "layer"):
+                            Assert.Contains(value, new[] { "over", "behind" });
+                            break;
                         default:
                             Assert.Fail($"{tool.GetProperty("id").GetString()} has an unchecked choice option '{id}'. Add it to this test.");
                             break;
@@ -152,6 +179,22 @@ public sealed class BrowserToolCatalogTests {
     }
 
     [Fact]
+    public void ToolGuidesNameRealToolsAndStudioFeatures() {
+        JsonElement guides = ReadData("browser_tool_guides.json").GetProperty("tools");
+        string[] ids = Tools.Select(static tool => tool.GetProperty("id").GetString()!).ToArray();
+        string[] features = ReadData("studio_features.json").GetProperty("groups").EnumerateArray()
+            .SelectMany(static group => group.GetProperty("features").EnumerateArray())
+            .Select(static feature => feature.GetProperty("id").GetString()!)
+            .ToArray();
+        foreach (JsonProperty guide in guides.EnumerateObject()) {
+            Assert.Contains(guide.Name, ids);
+            Assert.NotEmpty(guide.Value.GetProperty("limits").EnumerateArray());
+            Assert.False(string.IsNullOrWhiteSpace(guide.Value.GetProperty("csharp").GetString()), guide.Name);
+            if (guide.Value.TryGetProperty("studio", out JsonElement studio)) Assert.Contains(studio.GetProperty("feature").GetString(), features);
+        }
+    }
+
+    [Fact]
     public void SamplesExistInTheEngineFolderOrAreLinkedForPublication() {
         string project = Path.Combine(WebsiteRoot, "Apps", "OfficeIMO.Web.Converter");
         string wwwroot = Path.Combine(project, "wwwroot");
@@ -171,6 +214,9 @@ public sealed class BrowserToolCatalogTests {
             }
         }
     }
+
+    private static JsonElement ReadData(string fileName) =>
+        JsonDocument.Parse(File.ReadAllText(Path.Combine(WebsiteRoot, "data", fileName))).RootElement;
 
     private static JsonElement Engine(JsonElement tool) => tool.GetProperty("engine");
 

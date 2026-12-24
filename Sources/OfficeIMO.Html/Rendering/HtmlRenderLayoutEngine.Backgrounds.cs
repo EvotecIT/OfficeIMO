@@ -15,6 +15,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IElement source,
         bool paintBorders = true) {
         RecordContainerWidth(source, style, width);
+        int boxStart = visuals.Count;
         // A propagated body background leaves no rectangle to measure. Retain
         // the final box here for every layout that paints the body.
         if (_options.Mode == HtmlRenderMode.Continuous && ReferenceEquals(source, _surfaceRootElement)
@@ -29,7 +30,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             visuals.Add(new HtmlRenderLayoutBox(x, y, width, height, visuals.Count,
                 HtmlRenderStyleResolver.DescribeSource(source)));
         }
-        if (!style.PaintVisible) return;
+        if (!style.PaintVisible) {
+            MarkClippedBoxPaint(visuals, boxStart, style, source);
+            return;
+        }
         int backgroundStart = visuals.Count;
         string sourceDescription = HtmlRenderStyleResolver.DescribeSource(source);
         HtmlResolvedBorderRadii radii = ResolveBoxRadii(style, width, height, source, sourceDescription);
@@ -42,6 +46,12 @@ internal sealed partial class HtmlRenderLayoutEngine {
             else AddBorderPaint(visuals, style, x, y, width, height, radii, source, sourceDescription);
         }
         foreach (HtmlRenderVisual visual in visuals.Skip(backgroundStart)) visual.PaintPhase = HtmlRenderPaintPhase.BlockBackground;
+        MarkClippedBoxPaint(visuals, boxStart, style, source);
+    }
+
+    private static void MarkClippedBoxPaint(ICollection<HtmlRenderVisual> visuals, int start, HtmlRenderBoxStyle style, IElement source) {
+        if (style.OverflowX == "visible" && style.OverflowY == "visible") return;
+        foreach (HtmlRenderVisual visual in visuals.Skip(start)) visual.BoxPaintOwner = source;
     }
 
     internal Dictionary<IElement, double> MeasuredContainerWidths { get; } = new();
@@ -99,7 +109,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
         if (!style.PaintVisible) return;
         string sourceDescription = HtmlRenderStyleResolver.DescribeSource(source);
         HtmlResolvedBorderRadii radii = ResolveBoxRadii(style, width, height, source, sourceDescription);
+        int start = visuals.Count;
         AddOutlinePaint(visuals, style, x, y, width, height, radii, source, sourceDescription);
+        MarkClippedBoxPaint(visuals, start, style, source);
     }
 
     private void AddBoxBackground(

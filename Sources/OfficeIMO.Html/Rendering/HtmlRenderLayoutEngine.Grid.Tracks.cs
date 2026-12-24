@@ -245,23 +245,57 @@ internal sealed partial class HtmlRenderLayoutEngine {
         IReadOnlyDictionary<string, int> rowLineNames,
         int depth) {
         List<GridIntrinsicContribution> contributions = CollectGridIntrinsicContributions(items, availableSize, gap, columnLineNames, rowLineNames, depth);
-        List<double> sizes = ResolveGridIntrinsicTrackBases(tracks, contributions, availableSize, gap, includeFractionTracks: false, depth: depth);
+        var measurements = new Dictionary<FlexItem, (double Minimum, double Maximum)>();
+        List<double> sizes = ResolveGridIntrinsicTrackBases(tracks, contributions, availableSize, gap, includeFractionTracks: false, depth: depth, measurements: measurements, fractionsTakeSpanningItems: true);
         double trackSpace = Math.Max(0D, availableSize - gap * CountGridBaseGaps(tracks));
-        double used = sizes.Sum();
-        double remaining = Math.Max(0D, trackSpace - used);
+        GrowGridAutoTracks(tracks, contributions, sizes, availableSize, trackSpace, gap, depth, measurements);
         double fractionTotal = tracks.Where(track => !track.IsCollapsed && track.Kind == GridTrackKind.Fraction).Sum(track => track.Value);
         if (fractionTotal > 0D) {
             DistributeGridFractions(tracks, sizes, trackSpace);
             ReportFractionalMinimumFallbacks(tracks, contributions, sizes, gap, availableSize);
-        } else {
-            int autoCount = tracks.Count(track => !track.IsCollapsed && track.Kind == GridTrackKind.Auto);
-            if (autoCount > 0) {
-                double addition = remaining / autoCount;
-                for (int index = 0; index < tracks.Count; index++) if (!tracks[index].IsCollapsed && tracks[index].Kind == GridTrackKind.Auto) sizes[index] += addition;
-            }
         }
 
         return sizes;
+    }
+
+    /// <summary>
+    /// Grows automatic columns equally from their min-content size up to their max-content size. Fractional columns
+    /// share what is left, so this step leaves them room for their own min-content.
+    /// </summary>
+    private void GrowGridAutoTracks(
+        IReadOnlyList<GridTrack> tracks,
+        IReadOnlyList<GridIntrinsicContribution> contributions,
+        List<double> sizes,
+        double availableSize,
+        double trackSpace,
+        double gap,
+        int depth,
+        Dictionary<FlexItem, (double Minimum, double Maximum)> measurements) {
+        if (!tracks.Any(track => !track.IsCollapsed && track.Kind is GridTrackKind.Auto or GridTrackKind.Intrinsic)) return;
+        double free = trackSpace - sizes.Sum();
+        if (tracks.Any(track => !track.IsCollapsed && track.Kind == GridTrackKind.Fraction)) {
+            List<double> minimums = ResolveGridIntrinsicTrackBases(tracks, contributions, availableSize, gap,
+                includeFractionTracks: true, depth: depth, minimumContribution: true, measurements: measurements, startingSizes: sizes, fractionsTakeSpanningItems: true);
+            for (int index = 0; index < tracks.Count; index++) {
+                if (tracks[index].Kind != GridTrackKind.Fraction || tracks[index].HasExplicitMinimum || minimums[index] <= sizes[index]) continue;
+                free -= minimums[index] - sizes[index];
+                sizes[index] = minimums[index];
+            }
+        }
+        if (free <= 0.0001D) return;
+        List<double> limits = ResolveGridIntrinsicTrackBases(tracks, contributions, availableSize, gap,
+            includeFractionTracks: false, depth: depth, autoTracksUseMaxContent: true, measurements: measurements, fractionsTakeSpanningItems: true);
+        var growing = Enumerable.Range(0, tracks.Count).Where(index => !tracks[index].IsCollapsed
+            && tracks[index].Kind == GridTrackKind.Auto && limits[index] > sizes[index] + 0.0001D).ToList();
+        while (free > 0.0001D && growing.Count > 0) {
+            double share = free / growing.Count;
+            foreach (int index in growing) {
+                double growth = Math.Min(share, limits[index] - sizes[index]);
+                sizes[index] += growth;
+                free -= growth;
+            }
+            growing.RemoveAll(index => limits[index] <= sizes[index] + 0.0001D);
+        }
     }
 
     private static void DistributeGridFractions(IReadOnlyList<GridTrack> tracks, IList<double> sizes, double trackSpace) {
