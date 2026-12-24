@@ -2977,7 +2977,7 @@
     <value>Rimuovi anche metadati utente, file incorporati, azioni non sicure, commenti e annotazioni. Ricontrolla il PDF finale prima di accettarlo.</value>
   </data>
   <data name="Redaction.TextCopies" xml:space="preserve">
-    <value>Il testo coperto compare anche altrove in questo documento, ad esempio in proprietà, segnalibri, commenti, campi modulo o allegati. "Sanifica dopo l'oscuramento" rimuove proprietà, commenti e allegati; controlla il resto prima di condividere il file.</value>
+    <value>Il testo coperto compare anche altrove in questo documento, ad esempio in proprietà, segnalibri, commenti, campi modulo o allegati. "Sanifica dopo l'oscuramento" rimuove commenti, allegati e proprietà tranne il titolo; controlla il titolo e il resto prima di condividere il file.</value>
   </data>
   <data name="Redaction.SaveCopy" xml:space="preserve">
     <value>Salva copia PDF verificata</value>

@@ -2977,7 +2977,7 @@
     <value>Remova também metadados do usuário, arquivos incorporados, ações inseguras, comentários e marcações. Verifique novamente o PDF final antes de aceitá-lo.</value>
   </data>
   <data name="Redaction.TextCopies" xml:space="preserve">
-    <value>O texto coberto também aparece em outras partes deste documento, como propriedades, marcadores, comentários, campos de formulário ou anexos. "Sanitizar após ocultação" remove as propriedades, os comentários e os anexos; verifique o restante antes de compartilhar o arquivo.</value>
+    <value>O texto coberto também aparece em outras partes deste documento, como propriedades, marcadores, comentários, campos de formulário ou anexos. "Sanitizar após ocultação" remove os comentários, os anexos e as propriedades, exceto o título; verifique o título e o restante antes de compartilhar o arquivo.</value>
   </data>
   <data name="Redaction.SaveCopy" xml:space="preserve">
     <value>Salvar cópia PDF verificada</value>

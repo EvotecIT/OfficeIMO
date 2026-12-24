@@ -2977,7 +2977,7 @@
     <value>Entfernt zusätzlich Benutzermetadaten, eingebettete Dateien, unsichere Aktionen, Kommentare und Markierungen. Prüfen Sie die fertige PDF erneut, bevor Sie sie annehmen.</value>
   </data>
   <data name="Redaction.TextCopies" xml:space="preserve">
-    <value>Der abgedeckte Text kommt auch an anderen Stellen dieses Dokuments vor, etwa in Eigenschaften, Lesezeichen, Kommentaren, Formularfeldern oder Anhängen. „Nach der Schwärzung bereinigen“ entfernt Eigenschaften, Kommentare und Anhänge; prüfen Sie den Rest, bevor Sie die Datei weitergeben.</value>
+    <value>Der abgedeckte Text kommt auch an anderen Stellen dieses Dokuments vor, etwa in Eigenschaften, Lesezeichen, Kommentaren, Formularfeldern oder Anhängen. „Nach der Schwärzung bereinigen“ entfernt Kommentare, Anhänge und Eigenschaften außer dem Titel; prüfen Sie den Titel und den Rest, bevor Sie die Datei weitergeben.</value>
   </data>
   <data name="Redaction.SaveCopy" xml:space="preserve">
     <value>Überprüfte PDF-Kopie speichern</value>

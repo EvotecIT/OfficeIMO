@@ -36,24 +36,39 @@ internal static partial class PdfRedactionPlanner {
         return Math.Abs(gap) > Math.Max(1D, next.FontSize) * 0.2D;
     }
 
+    /// <summary>The characters of a run whose middle lies in the area, so a rectangle that grazes a neighbour does not add it.</summary>
+    private static string GetMarkedText(PdfRedactionArea area, PdfTextSpan span) {
+        if (!span.TryGetGlyphs(out IReadOnlyList<PdfTextGlyph> glyphs) || !PdfTextAdvanceProjection.TryGetResolvedBoundaries(span, out double[] boundaries)) return span.Text;
+        var marked = new StringBuilder();
+        foreach (PdfTextGlyph glyph in glyphs) {
+            PdfTextSpanBounds bounds = PdfTextSpanGeometry.GetRedactionGlyphBounds(span, boundaries[glyph.TextStart], glyph.PaintedAdvance);
+            if (area.IntersectsRectangle((bounds.Left + bounds.Right) / 2D, (bounds.Bottom + bounds.Top) / 2D, 0D, 0D)) marked.Append(glyph.Text);
+        }
+        return marked.ToString();
+    }
+
     /// <summary>An area removes what it covers. It can't know that the same words are also a title or a bookmark, so the plan says so.</summary>
     private static void AddTextCopyFinding(PdfReadDocument document, PdfRedactionArea[] areas, List<PdfRedactionMatch> matches, List<PdfDiagnosticFinding> findings, CancellationToken cancellationToken) {
         var words = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (IGrouping<int, PdfRedactionArea> page in areas.Where(static area => area.SearchCriteria is null && area.PageNumber > 0).GroupBy(static area => area.PageNumber)) {
             if (page.Key > document.Pages.Count) continue;
             cancellationToken.ThrowIfCancellationRequested();
-            IReadOnlyList<PdfTextSpan> glyphs = document.Pages[page.Key - 1].GetGlyphTextSpans(includeHiddenOptionalContent: true, cancellationToken: cancellationToken);
+            IReadOnlyList<PdfTextSpan> spans = document.Pages[page.Key - 1].GetGlyphTextSpans(includeHiddenOptionalContent: true, cancellationToken: cancellationToken);
             foreach (PdfRedactionArea area in page) {
-                var covered = new StringBuilder();
+                // A run can be a whole line, of which the area may mark one word.
+                var runs = new StringBuilder();
+                var marked = new StringBuilder();
                 PdfTextSpan? previous = null;
-                foreach (PdfTextSpan glyph in glyphs) {
-                    if (!area.TargetsSpan(PdfTextSpanGeometry.GetRedactionBounds(glyph))) continue;
-                    if (previous is not null && Math.Abs(previous.Y - glyph.Y) > Math.Max(1D, glyph.FontSize) * 0.5D) covered.Append('\n');
-                    else if (previous is not null && IsWordGap(previous, glyph)) covered.Append(' ');
-                    covered.Append(glyph.Text);
-                    previous = glyph;
+                foreach (PdfTextSpan span in spans) {
+                    if (!area.TargetsSpan(PdfTextSpanGeometry.GetRedactionBounds(span))) continue;
+                    string separator = previous is null ? string.Empty
+                        : Math.Abs(previous.Y - span.Y) > Math.Max(1D, span.FontSize) * 0.5D ? "\n"
+                        : IsWordGap(previous, span) ? " " : string.Empty;
+                    runs.Append(separator).Append(span.Text);
+                    marked.Append(separator).Append(GetMarkedText(area, span));
+                    previous = span;
                 }
-                foreach (string line in covered.ToString().Split('\n')) {
+                foreach (string line in marked.Append('\n').Append(runs).ToString().Split('\n')) {
                     string text = line.Trim();
                     if (text.Length >= MinimumCopyLength && words.Count < MaximumCopySearches) words.Add(text);
                 }

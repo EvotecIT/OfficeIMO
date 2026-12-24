@@ -58,7 +58,7 @@ public sealed class RedactionReviewTests {
         await model.ReviewRedactionsCommand.ExecuteAsync(null);
 
         Assert.True(model.CanApplyReviewedRedactions, model.PendingRedactionSummary);
-        Assert.Contains("Sanitize after redaction", model.PendingRedactionSummary, StringComparison.Ordinal);
+        Assert.Contains(model.PaneLocalizer.Get("Redaction.TextCopies"), model.PendingRedactionSummary, StringComparison.Ordinal);
     }
 
     [Fact]

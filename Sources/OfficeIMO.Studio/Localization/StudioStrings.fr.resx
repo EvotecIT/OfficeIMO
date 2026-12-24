@@ -2977,7 +2977,7 @@
     <value>Supprimer aussi les métadonnées utilisateur, fichiers intégrés, actions dangereuses, commentaires et annotations. Revérifiez le PDF final avant de l'accepter.</value>
   </data>
   <data name="Redaction.TextCopies" xml:space="preserve">
-    <value>Le texte couvert figure aussi ailleurs dans ce document, par exemple dans ses propriétés, signets, commentaires, champs de formulaire ou pièces jointes. « Assainir après le caviardage » supprime les propriétés, les commentaires et les pièces jointes ; vérifiez le reste avant de partager le fichier.</value>
+    <value>Le texte couvert figure aussi ailleurs dans ce document, par exemple dans ses propriétés, signets, commentaires, champs de formulaire ou pièces jointes. « Assainir après le caviardage » supprime les commentaires, les pièces jointes et les propriétés, sauf le titre ; vérifiez le titre et le reste avant de partager le fichier.</value>
   </data>
   <data name="Redaction.SaveCopy" xml:space="preserve">
     <value>Enregistrer une copie PDF vérifiée</value>

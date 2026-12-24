@@ -1790,7 +1790,7 @@
   <data name="Redaction.ReviewImpact" xml:space="preserve"><value>Review selected marks</value></data>
   <data name="Redaction.Sanitize" xml:space="preserve"><value>Sanitize after redaction</value></data>
   <data name="Redaction.SanitizeScope" xml:space="preserve"><value>Also remove user metadata, embedded files, unsafe actions, comments and markup. Recheck the final PDF before accepting it.</value></data>
-  <data name="Redaction.TextCopies" xml:space="preserve"><value>The covered text also appears elsewhere in this document, such as in its properties, bookmarks, comments, form fields or attachments. Sanitize after redaction removes the properties, comments and attachments; check the rest before you share the file.</value></data>
+  <data name="Redaction.TextCopies" xml:space="preserve"><value>The covered text also appears elsewhere in this document, such as in its properties, bookmarks, comments, form fields or attachments. Sanitize after redaction removes the comments, attachments and properties except the title; check the title and the rest before you share the file.</value></data>
   <data name="Redaction.SaveCopy" xml:space="preserve"><value>Save verified PDF copy</value></data>
   <data name="Redaction.ExportReport" xml:space="preserve"><value>Export redaction evidence</value></data>
   <data name="Redaction.EvidencePrivacy" xml:space="preserve"><value>Save the verified copy before exporting its report. The report contains fingerprints and counts; it excludes document text, search terms and reasons.</value></data>
