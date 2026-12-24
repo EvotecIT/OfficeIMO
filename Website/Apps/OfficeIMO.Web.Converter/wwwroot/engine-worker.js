@@ -58,8 +58,9 @@ function prefetchWanted() {
     const logical = asset.virtualPath || asset.name;
     if (!wanted.has(logical) || loaded.has(logical) || prefetched.has(asset.name)) continue;
     const response = fetchAsset(new URL("./_framework/" + asset.name, import.meta.url).href, asset.integrity || asset.hash);
-    response.catch(() => {}); // the loader that picks it up reports the failure
     prefetched.set(asset.name, response);
+    // The loader reports a failure it picked up. One it never reached is dropped, so a later request downloads the file again.
+    response.catch(() => { if (prefetched.get(asset.name) === response) prefetched.delete(asset.name); });
   }
 }
 
