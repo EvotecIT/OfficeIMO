@@ -1,0 +1,6 @@
+{
+  "kind": "fixed",
+  "pr": 4730,
+  "packages": ["OfficeIMO.Html", "OfficeIMO.Html.Pdf", "OfficeIMO.Core"],
+  "description": "HTML to PDF and image rendering is closer to browsers for ordinary pages. Text beside form fields, buttons, badges and other inline boxes shares their baseline, SVG text honours `dx` and `dy` in `em`, `ex` and absolute units, nested lists change their bullet, and `bgcolor`, `cellpadding`, `valign`, `<font>`, `<mark>`, `<q>` and `<fieldset>` are drawn. Pages without a doctype now follow the browser's quirks mode: the first and last default margins in the body and table cells are dropped, and tables don't inherit font size, weight or alignment. Start the page with `<!DOCTYPE html>` to keep standards rendering."
+}

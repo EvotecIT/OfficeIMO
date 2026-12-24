@@ -440,9 +440,17 @@ internal sealed partial class HtmlRenderStyleResolver {
         style.ContainerUnitHeight = _activeContainerHeight;
 
         HtmlComputedStyle physicalComputed = PhysicalizeLogicalProperties(computed, writingMode, direction);
-        if (!pseudoElement) ApplyDefaultMargins(tag, fontSize, style);
+        if (!pseudoElement) {
+            ApplyDefaultMargins(tag, fontSize, style);
+            // A list inside another list continues it, so it adds no space of its own.
+            if (tag is "ul" or "ol" && IsNestedList(element)) style.MarginBottom = 0D;
+            ApplyQuirksMargins(element, tag, fontSize, style);
+        }
         if (!pseudoElement) ApplyTableDefaults(element, physicalComputed, parent, style);
+        if (!pseudoElement && !style.BorderBox && !HasAuthoredValue(physicalComputed, "box-sizing")
+            && UsesBorderBoxByDefault(element, tag)) style.BorderBox = true;
         ApplyBoxValues(physicalComputed, containingWidth, fontSize, style);
+        if (!pseudoElement && tag == "fieldset") ApplyFieldsetDefaults(physicalComputed, fontSize, style);
         if (!pseudoElement && tag == "table"
             && string.Equals(element.GetAttribute("align")?.Trim(), "center", StringComparison.OrdinalIgnoreCase)) {
             // Legacy table alignment is a presentational hint. Authored CSS margins win.
@@ -453,6 +461,7 @@ internal sealed partial class HtmlRenderStyleResolver {
         ApplyReplacedElementValues(computed, fontSize, style);
         if (declarationFacts.HasPaintState || _options.MaxTextShadowLayers <= 0)
             ApplyPaint(element, computed, style, pseudoElement);
+        if (!pseudoElement) ApplyDefaultBackground(element, tag, computed, style);
         ApplyInheritedTextShadows(computed, style, parent);
         if (style.OutlineColorInvert) {
             OfficeColor backdrop = style.BackgroundColor ?? parent?.BackgroundColor ?? OfficeColor.White;
@@ -1210,6 +1219,13 @@ internal sealed partial class HtmlRenderStyleResolver {
             style.MarginBottom = fontSize * 0.67D;
         } else if (tag == "li") {
             style.MarginBottom = fontSize * 0.25D;
+        } else if (tag == "hr") {
+            style.MarginTop = fontSize * 0.5D;
+            style.MarginBottom = fontSize * 0.5D;
+        } else if (tag == "dd") {
+            // Without its indent a description reads as another term.
+            if (string.Equals(style.Direction, "rtl", StringComparison.OrdinalIgnoreCase)) style.MarginRight = fontSize * 2.5D;
+            else style.MarginLeft = fontSize * 2.5D;
         }
 
         if (tag == "blockquote") {

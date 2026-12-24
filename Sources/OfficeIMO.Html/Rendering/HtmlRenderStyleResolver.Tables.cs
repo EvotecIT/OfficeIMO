@@ -49,14 +49,25 @@ internal sealed partial class HtmlRenderStyleResolver {
             if (tag == "thead" || tag == "tbody" || tag == "tfoot") style.TableVerticalAlignment = "middle";
             else if (tag == "tr" || IsTableCellElement(element)) style.TableVerticalAlignment = parent?.TableVerticalAlignment ?? "middle";
         }
+        if (!HasAuthoredValue(computed, "vertical-align")) {
+            // valign on a cell wins over its row's, which wins over its row group's.
+            if (ResolveLegacyVerticalAlignment(element) is string legacyAlignment) style.TableVerticalAlignment = legacyAlignment;
+            else if (IsTableCellElement(element) && ResolveInheritedLegacyVerticalAlignment(element) is string rowAlignment)
+                style.TableVerticalAlignment = rowAlignment;
+        }
+        if (tag == "table" && !HasAuthoredValue(computed, "border-spacing")
+            && HtmlLegacyAttributes.TryPixels(element.GetAttribute("cellspacing"), out double spacing)) {
+            style.BorderSpacingX = style.BorderSpacingY = spacing;
+        }
         if (!IsTableCellElement(element)) return;
 
         // Apply defaults before the authored box values. Zero, initial, inherit,
         // and logical declarations must not be mistaken for a missing value.
-        if (!HasAuthoredValue(computed, "padding-top")) style.PaddingTop = 2D;
-        if (!HasAuthoredValue(computed, "padding-right")) style.PaddingRight = 2D;
-        if (!HasAuthoredValue(computed, "padding-bottom")) style.PaddingBottom = 2D;
-        if (!HasAuthoredValue(computed, "padding-left")) style.PaddingLeft = 2D;
+        double padding = ResolveDefaultCellPadding(element);
+        if (!HasAuthoredValue(computed, "padding-top")) style.PaddingTop = padding;
+        if (!HasAuthoredValue(computed, "padding-right")) style.PaddingRight = padding;
+        if (!HasAuthoredValue(computed, "padding-bottom")) style.PaddingBottom = padding;
+        if (!HasAuthoredValue(computed, "padding-left")) style.PaddingLeft = padding;
     }
 
     private static bool IsTableCellElement(IElement element) =>

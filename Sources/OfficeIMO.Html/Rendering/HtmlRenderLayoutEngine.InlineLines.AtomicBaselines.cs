@@ -1,0 +1,62 @@
+using OfficeIMO.Drawing;
+using AngleSharp.Dom;
+
+namespace OfficeIMO.Html;
+
+internal sealed partial class HtmlRenderLayoutEngine {
+    // Form widgets center the text's nominal ascent and descent in the control, which puts the
+    // alphabetic baseline two fifths of the font size below the control's middle.
+    private const double ControlTextBaselineRatio = 0.4D;
+    // Browsers lower progress and meter bars by this share of the font size.
+    private const double GaugeBaselineRatio = 0.2D;
+
+    /// <summary>
+    /// Distance from the top of a laid-out form control to the baseline it shares with the text beside it.
+    /// Null keeps the bottom edge, which is where browsers put check boxes, radio buttons, text areas,
+    /// list boxes, sliders and color wells.
+    /// </summary>
+    private double? ResolveFormControlBaseline(IElement element, HtmlRenderBoxStyle authoredStyle, HtmlRenderFlowBlock control) {
+        string tag = element.LocalName;
+        if (tag is "progress" or "meter") return Math.Max(0D, control.Height - authoredStyle.Font.Size * GaugeBaselineRatio);
+        if (tag == "button") return ResolveTextBaseline(control, last: false);
+        if (tag == "select") {
+            if (element.HasAttribute("multiple") || HtmlFormControlSemantics.GetSelectDisplaySize(element) > 1) return null;
+        } else if (tag != "input" || NormalizeInputType(element) is "checkbox" or "radio" or "range" or "color" or "image") {
+            return null;
+        }
+        double boxHeight = control.Height - authoredStyle.MarginTop - authoredStyle.MarginBottom;
+        return Math.Max(0D, authoredStyle.MarginTop + boxHeight / 2D + authoredStyle.Font.Size * ControlTextBaselineRatio);
+    }
+
+    /// <summary>
+    /// Baseline of the last line of an inline-block, or of the first line of an inline table, flexbox or grid.
+    /// An inline-block that clips its content sits on its bottom margin edge, as does one without any line.
+    /// Null when no baseline was found, for example around a transformed or purely graphical child.
+    /// </summary>
+    private static double? ResolveInlineBoxBaseline(HtmlRenderFlowBlock atomic, HtmlRenderBoxStyle style) {
+        if (IsVerticalWritingMode(style.WritingMode)) return null;
+        bool inlineBlock = style.Display == "inline-block";
+        if (inlineBlock && (style.OverflowX != "visible" || style.OverflowY != "visible")) return atomic.Height;
+        // Boxes without lines and vertical margins are placed by the empty inline-block rules instead.
+        if (inlineBlock && atomic.KnownNoInFlowLineBoxes)
+            return style.MarginTop == 0D && style.MarginBottom == 0D ? null : atomic.Height;
+        return ResolveTextBaseline(atomic, last: inlineBlock);
+    }
+
+    private static double? ResolveTextBaseline(HtmlRenderFlowBlock block, bool last) {
+        double? baseline = null;
+        foreach (HtmlRenderVisual visual in block.Visuals) Collect(visual);
+        return baseline.HasValue ? Math.Min(block.Height, Math.Max(0D, baseline.Value)) : null;
+
+        void Collect(HtmlRenderVisual visual) {
+            if (visual is HtmlRenderText text) {
+                // Positioned text paints its alphabetic baseline one source em below Y.
+                if (text.Baseline != OfficeTextBaseline.Normal || text.Text.Trim().Length == 0) return;
+                double candidate = text.Y + text.Font.Size;
+                if (!baseline.HasValue || (last ? candidate > baseline.Value : candidate < baseline.Value)) baseline = candidate;
+            } else if (visual is HtmlRenderSemanticGroup or HtmlRenderLogicalTextGroup && visual.PaintChildren is { } children) {
+                foreach (HtmlRenderVisual child in children) Collect(child);
+            }
+        }
+    }
+}

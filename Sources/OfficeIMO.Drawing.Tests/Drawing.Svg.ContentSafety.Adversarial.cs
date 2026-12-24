@@ -830,7 +830,7 @@ public sealed class SvgContentSafetyAdversarialTests {
 
     [Fact]
     public void RelativeTextPositioningLengthsFailClosed() {
-        byte[] svg = Svg("<text x='100em' y='35'>relative position payload</text>");
+        byte[] svg = Svg("<text x='100vw' y='35'>relative position payload</text>");
 
         Assert.Throws<InvalidDataException>(() => OfficeSvgDrawingReader.InspectContentSafety(svg));
     }

@@ -426,7 +426,7 @@ public static partial class HtmlComputedStyleEngine {
         HtmlConversionLimits? limits = null) =>
         ComputeStyleSet(document, MediaEnvironment.CreateDefault(HtmlCssMediaContext.Screen), true, false, limits);
 
-    internal static HtmlComputedStyleSet ComputeForRendering(IHtmlDocument document, HtmlRenderOptions options, HtmlConversionLimits limits) =>
+    internal static HtmlComputedStyleSet ComputeForRendering(IHtmlDocument document, HtmlRenderOptions options, HtmlConversionLimits limits, bool legacyMarkupHints = true) =>
         ComputeStyleSet(
             document,
             new MediaEnvironment(
@@ -435,7 +435,8 @@ public static partial class HtmlComputedStyleEngine {
                 options.CssMediaHeight,
                 options.MediaFeatures,
                 HtmlRenderingFontDefaults.ForRendering(options, document.CompatMode == "BackCompat"),
-                options.ContainerInlineSizes),
+                options.ContainerInlineSizes,
+                includesLegacyMarkup: legacyMarkupHints),
             true,
             false,
             limits,
@@ -644,6 +645,7 @@ public static partial class HtmlComputedStyleEngine {
         }
 
         ApplySvgTextAndPaintPresentationAttributes(element, parent?.Properties, properties, budget);
+        if (environment.IncludesLegacyMarkup) ApplyLegacyMarkupHints(element, parentProperties, properties, budget);
 
         foreach (StyleRule rule in matchedRules) {
             foreach (var declaration in rule.Declarations) {

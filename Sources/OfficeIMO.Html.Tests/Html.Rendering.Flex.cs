@@ -1692,7 +1692,7 @@ public sealed partial class HtmlRenderingTests {
     [Fact]
     public void HtmlNestedFlexAutoBasisIncludesBlockLinkPaddingAndInlineIcon() {
         const string html = """
-            <style>.icon::before { content: '◆'; }</style>
+            <!DOCTYPE html><style>.icon::before { content: '◆'; }</style>
             <div id="nav" style="display:flex;align-items:center;width:500px;padding:8px;background:#222">
               <div style="width:40px;height:40px;flex:none">Logo</div>
               <div id="links" style="display:flex;margin-left:auto;gap:8px;background:#eeeeee">

@@ -1,0 +1,121 @@
+using OfficeIMO.Drawing;
+using OfficeIMO.Html;
+using OfficeIMO.TestAssets;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+public sealed partial class HtmlRenderingTests {
+    [Theory]
+    [InlineData("<input value='Field'>")]
+    [InlineData("<input value='Field' style='padding:12px;font-size:22px'>")]
+    [InlineData("<select><option>Field</option></select>")]
+    [InlineData("<input type='submit' value='Field'>")]
+    [InlineData("<button>Field</button>")]
+    [InlineData("<span style='display:inline-block;padding:9px;background:#eee'>Field</span>")]
+    [InlineData("<span style='display:inline-block;padding:9px;font-size:9px'>First<br>Field</span>")]
+    [InlineData("<span style='display:inline-flex;padding:9px'><span>Field</span></span>")]
+    public void TextInsideAControlOrInlineBox_SharesTheBaselineOfTheTextBesideIt(string box) {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><style>body{margin:0;font:16px/20px Arial}</style><div>Label "
+            + box + " after</div><div id='next' style='background:red'>next</div>", 400D);
+
+        HtmlRenderVisual[] visuals = EnumerateRenderVisuals(rendered.Pages[0].Scene).ToArray();
+        double Baseline(string value) {
+            HtmlRenderText text = Assert.Single(visuals.OfType<HtmlRenderText>(), item => item.Text.Trim() == value);
+            return text.Y + text.Font.Size;
+        }
+
+        // A fillable field centres its own value, with the baseline 0.4em below the middle of the box.
+        HtmlRenderFormField? field = visuals.OfType<HtmlRenderFormField>().SingleOrDefault(item => item.Value == "Field");
+        double fieldBaseline = field == null ? Baseline("Field") : field.Y + field.Height / 2D + field.Font.Size * 0.4D;
+        Assert.InRange(fieldBaseline - Baseline("Label"), -1D, 1D);
+        Assert.Equal(Baseline("Label"), Baseline("after"), 3);
+        double nextTop = FindFlexShape(rendered, "div#next").Y;
+        double pageHeight = rendered.Pages[0].Height;
+        Assert.All(visuals.Where(visual => visual is (HtmlRenderShape or HtmlRenderFormField) && visual.Source != "div#next" && visual.Height < pageHeight),
+            visual => Assert.InRange(visual.Y + visual.Height, 0D, nextTop + 0.01D));
+    }
+
+    [Theory]
+    [InlineData("{0}")]
+    [InlineData("'{0}'")]
+    [InlineData("'{0}',sans-serif")]
+    [InlineData("Missing, '{0}'")]
+    public void EmptyInlineBlock_StandsOnTheBaselineHoweverTheFontIsNamed(string families) {
+        string family = ManagedTextShapingTestAssets.FamilyName;
+        var options = new HtmlRenderOptions { Mode = HtmlRenderMode.Continuous, ViewportWidth = 400D, SystemFontFallback = false };
+        options.Fonts.Add(family, ManagedTextShapingTestAssets.CreateFontWithScalarAdvances(
+            Enumerable.Range(32, 95).ToDictionary(scalar => scalar, _ => (ushort)500)));
+
+        HtmlRenderDocument rendered = HtmlRenderTestDriver.Render("<!DOCTYPE html><div style=\"font-size:16px;font-family:"
+            + families.Replace("{0}", family) + "\"><span id='dot' style='display:inline-block;width:8px;height:8px;background:green'></span> Online</div>", options);
+
+        HtmlRenderText text = Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>());
+        HtmlRenderShape dot = FindFlexShape(rendered, "span#dot");
+        Assert.Equal(text.Y + text.Font.Size, dot.Y + dot.Height, 3);
+    }
+
+    [Theory]
+    [InlineData("<p>Text</p>", 0D, 16D)]
+    [InlineData("<h1 style='font-size:20px;margin-top:7px'>Text</h1>", 7D, 7D)]
+    [InlineData("<div><p>Text</p></div>", 16D, 16D)]
+    [InlineData("<table cellspacing='0' cellpadding='0'><tr><td><p>Text</p></td></tr></table>", 0D, 16D)]
+    [InlineData("<iframe srcdoc='&lt;style&gt;body{margin:0;line-height:20px}&lt;/style&gt;&lt;p&gt;Text&lt;/p&gt;' style='border:0'></iframe>", 16D, 16D)]
+    public void PageWithoutADoctype_DropsOnlyTheDefaultMarginsThatQuirksModeDrops(string content, double quirksTop, double standardTop) {
+        const string style = "<style>body{margin:0;padding-top:1px;line-height:20px}td{line-height:20px}</style>";
+
+        Assert.Equal(quirksTop + 1D, TextTop(style + content), 1);
+        Assert.Equal(standardTop + 1D, TextTop("<!DOCTYPE html>" + style + content), 1);
+
+        // The line box starts where the text's 20px line does, whatever the font's own ascent is.
+        static double TextTop(string html) {
+            HtmlRenderText text = Assert.Single(EnumerateRenderVisuals(RenderFlex(html, 400D).Pages[0].Scene)
+                .OfType<HtmlRenderText>(), item => item.Text == "Text");
+            HtmlRenderText plain = Assert.Single(EnumerateRenderVisuals(RenderFlex("<!DOCTYPE html><div style='line-height:20px;font-size:"
+                + text.Font.Size + "px;" + (text.Font.IsBold ? "font-weight:bold" : "") + "'>Text</div>", 400D).Pages[0].Scene).OfType<HtmlRenderText>());
+            return text.Y - plain.Y;
+        }
+    }
+
+    [Fact]
+    public void PageWithoutADoctype_DoesNotPassTextFormattingIntoTables() {
+        const string html = "<div style='font-size:30px;font-weight:bold;text-align:right'><table width='300'><tr><td>Cell</td></tr></table></div>";
+
+        HtmlRenderText Cell(string source) => Assert.Single(EnumerateRenderVisuals(RenderFlex(source, 400D).Pages[0].Scene).OfType<HtmlRenderText>());
+        HtmlRenderText quirks = Cell(html), standard = Cell("<!DOCTYPE html>" + html);
+
+        Assert.Equal((16D, false, OfficeAlignment.Left), (quirks.Font.Size, quirks.Font.IsBold, quirks.Alignment));
+        Assert.Equal((30D, true), (standard.Font.Size, standard.Font.IsBold));
+    }
+
+    [Fact]
+    public void PresentationalAttributes_FormatTheTableUnlessTheStylesheetDoes() {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><style>body{margin:0;font:16px/20px Arial}#css{background:#0000ff}</style>"
+            + "<table cellspacing='0' cellpadding='10'><tr><td id='attr' bgcolor='#ff0000'><font color='#00aa00'>One</font></td>"
+            + "<td id='css' bgcolor='#ff0000'>Two</td></tr></table>", 400D);
+
+        Assert.Equal(OfficeColor.FromRgb(255, 0, 0), FindFlexShape(rendered, "td#attr").Shape.FillColor);
+        Assert.Equal(OfficeColor.FromRgb(0, 0, 255), FindFlexShape(rendered, "td#css").Shape.FillColor);
+        Assert.Equal(40D, FindFlexShape(rendered, "td#attr").Height, 1);
+        HtmlRenderText one = Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>(), text => text.Text == "One");
+        Assert.Equal((10D, OfficeColor.FromRgb(0, 170, 0)), (one.X, one.Color));
+    }
+
+    [Fact]
+    public void NestedUnorderedLists_ChangeTheirDefaultBullet() {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><ul><li>a<ul><li>b<ol><li>c<ul><li>d</li></ul></li></ol></li></ul></li></ul>", 400D);
+
+        string[] markers = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>()
+            .Select(text => text.Text.Trim()).Where(text => text.Length > 0 && !"abcd".Contains(text, StringComparison.Ordinal)).ToArray();
+        Assert.Equal(new[] { "•", "◦", "1.", "▪" }, markers);
+    }
+
+    [Fact]
+    public void InlineQuotation_IsQuotedAndAMarkIsHighlighted() {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><p><q>said</q> <mark>noted</mark></p>", 400D);
+
+        Assert.Contains("“said”", string.Concat(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>().Select(text => text.Text)),
+            StringComparison.Ordinal);
+        Assert.Equal(OfficeColor.FromRgb(255, 255, 0), FindFlexShape(rendered, "mark").Shape.FillColor);
+    }
+}

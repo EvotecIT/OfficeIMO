@@ -165,6 +165,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             ResolvePositionPaintOffset(style, width, containingHeight, HtmlRenderStyleResolver.DescribeSource(element), out double controlOffsetX, out double controlOffsetY);
             double outerWidth = ResolveFormControlOuterWidth(element, style, width);
             HtmlRenderFlowBlock control = LayoutFormControl(element, outerWidth, style);
+            double? controlBaseline = ResolveFormControlBaseline(element, style, control);
             control = ApplyElementPaintEffects(control, style, outerWidth, element, out _);
             var controlRun = new HtmlInlineRun(
                 control,
@@ -174,7 +175,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 inheritedPaintOffsetX + controlOffsetX,
                 inheritedPaintOffsetY + controlOffsetY,
                 element,
-                isReplacedImage: true);
+                isReplacedImage: true,
+                atomicBaseline: controlBaseline);
             int controlNodeId = GetSemanticNodeId(element);
             if (ShouldAssignNavigationNode(style)) {
                 controlRun.AssignSemanticNode(style.SemanticRole, controlNodeId, ResolveBookmarkAnchorText(element, style));
@@ -203,7 +205,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
             AssignLogicalTextOrders(runs);
             HtmlRenderFlowBlock table = LayoutElement(element, width, style, inheritedStyle, depth + 1);
             runs.Add(new HtmlInlineRun(table, style, link, HtmlRenderStyleResolver.DescribeSource(element),
-                inheritedPaintOffsetX, inheritedPaintOffsetY, element));
+                inheritedPaintOffsetX, inheritedPaintOffsetY, element,
+                atomicBaseline: ResolveInlineBoxBaseline(table, style)));
             return;
         }
         if (!IsReplacedImageElementTag(tag) && tag != "math" && style.Display == "inline-block") {

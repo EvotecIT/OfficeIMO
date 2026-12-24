@@ -210,7 +210,7 @@ internal static partial class HtmlEditableLayoutProjector {
             adapterDocument, options.AdditionalStylesheets.ToList());
         options.AdditionalStylesheets.Clear();
         HtmlComputedStyleSet computedStyles = HtmlComputedStyleEngine.ComputeForRendering(
-            adapterDocument, options, effectiveLimits);
+            adapterDocument, options, effectiveLimits, legacyMarkupHints: false);
         IReadOnlyDictionary<IElement, HtmlComputedStyle> styles = computedStyles.Elements;
         IReadOnlyList<IElement> elementsInDocumentOrder = adapterDocument.QuerySelectorAll("*").ToList();
         IReadOnlyDictionary<IElement, int> documentOrder = elementsInDocumentOrder
