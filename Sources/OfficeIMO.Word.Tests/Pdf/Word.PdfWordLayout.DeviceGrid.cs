@@ -44,6 +44,20 @@ public sealed partial class WordPdfWordLayoutTests {
         }
     }
 
+    // Ten point Arial lines are 95.8 steps high. The third line's text would end a step below its rounded line, so Word paints it a step higher.
+    [Fact]
+    public void SingleSpacedTextStaysInsideItsRoundedLine() {
+        string body = string.Concat("ABCDE".Select(letter =>
+            "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"240\" w:lineRule=\"auto\"/></w:pPr><w:r><w:rPr><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\"/><w:sz w:val=\"20\"/></w:rPr><w:t>" + letter + "</w:t></w:r></w:p>"));
+        using var document = Load(body);
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
+            IncludePageNumbers = false, WordEdition = WordPdfWordEdition.WordForWindows, UseExactPlacement = false
+        }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+
+        double[] baselines = "ABCDE".Select(letter => Baseline(pdf, letter.ToString())).ToArray();
+        Assert.Equal(new[] { 96D, 95D, 96D, 96D }, baselines.Skip(1).Zip(baselines, (next, line) => Math.Round((line - next) / 0.12D)));
+    }
+
     [Theory]
     [InlineData("", 0)]
     [InlineData("<w:u w:val=\"single\"/>", 1)]
