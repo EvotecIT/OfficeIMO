@@ -209,14 +209,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
             : null;
         HtmlRenderFlowBlock block = CreateGeneratedInlineBox(element, style, content, link, source,
             Math.Max(1D, containingWidth - (left ?? 0D) - (right ?? 0D)), GetGeneratedSemanticSourceOrder(element, kind));
-        // Auto insets on both sides keep the static position, the start of the parent's content box or of its flex row.
-        bool startsAtRight = string.Equals(parentStyle.Direction, "rtl", StringComparison.OrdinalIgnoreCase)
-            && !(parentStyle.Display is "flex" or "inline-flex" && parentStyle.FlexDirection.StartsWith("row", StringComparison.Ordinal)
-                && IsPlacedAtAxisEnd(parentStyle.JustifyContent, parentStyle.FlexDirection == "row-reverse"));
-        double x = left ?? (right.HasValue ? containingWidth - right.Value - block.Width
-            : startsAtRight ? containingWidth - parentStyle.PaddingRight - block.Width
-            : parentStyle.PaddingLeft);
-        double y = top ?? (bottom.HasValue ? containingHeight - bottom.Value - block.Height : parentStyle.PaddingTop);
+        // Auto insets on both sides keep the static position: the start of the parent's content box, or where a flex or grid parent aligns it.
+        bool rightToLeft = string.Equals(parentStyle.Direction, "rtl", StringComparison.OrdinalIgnoreCase);
+        PositionedPoint staticPoint = parentStyle.Display switch {
+            "flex" or "inline-flex" => ResolveFlexStaticPoint(style, block, containingWidth, containingHeight, parentStyle,
+                HtmlRenderStyleResolver.DescribeSource(element), rightToLeft),
+            "grid" or "inline-grid" => ResolveGridStaticPoint(style, block, containingWidth, containingHeight, parentStyle, rightToLeft: rightToLeft),
+            _ => new PositionedPoint(rightToLeft ? containingWidth - parentStyle.PaddingRight - block.Width : parentStyle.PaddingLeft, parentStyle.PaddingTop)
+        };
+        double x = left ?? (right.HasValue ? containingWidth - right.Value - block.Width : staticPoint.X);
+        double y = top ?? (bottom.HasValue ? containingHeight - bottom.Value - block.Height : staticPoint.Y);
         x += ResolvePositionedAutoMarginOffset(left, right, containingWidth, block.Width, style.MarginLeftAuto, style.MarginRightAuto);
         y += ResolvePositionedAutoMarginOffset(top, bottom, containingHeight, block.Height, style.MarginTopAuto, style.MarginBottomAuto);
         foreach (HtmlRenderVisual visual in block.Visuals) {

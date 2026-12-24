@@ -185,15 +185,20 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
-    [InlineData("block", "row", 180D)]
-    [InlineData("flex", "row", 180D)]
-    [InlineData("flex", "row-reverse", 0D)]
-    public void PositionedGeneratedBox_StartsWhereARightToLeftHostStarts(string display, string direction, double expected) {
-        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><style>body{margin:0}#host{position:relative;direction:rtl;width:200px;height:30px;display:" + display
-            + ";flex-direction:" + direction + "}#host::before{content:'';position:absolute;width:20px;height:10px;background:#ff0000}</style><div id='host'></div>", 400D);
+    [InlineData("direction:rtl", 180D, 0D)]
+    [InlineData("direction:rtl;display:flex", 180D, 0D)]
+    [InlineData("direction:rtl;display:flex;flex-direction:row-reverse", 0D, 0D)]
+    [InlineData("display:flex;justify-content:center;align-items:center", 90D, 10D)]
+    [InlineData("direction:rtl;display:flex;flex-direction:column;justify-content:center;align-items:flex-end", 0D, 10D)]
+    [InlineData("display:grid;justify-items:center;align-items:end", 90D, 20D)]
+    public void PositionedGeneratedBox_StandsWhereItsHostAlignsIt(string host, double x, double y) {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><style>body{margin:0}#host{position:relative;width:200px;height:30px;" + host
+            + "}#host::before{content:'';position:absolute;width:20px;height:10px;background:#ff0000}</style><div id='host'></div>", 400D);
 
-        Assert.Equal(expected, Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderShape>(),
-            shape => shape.Shape.FillColor == OfficeColor.FromRgb(255, 0, 0)).X, 1);
+        HtmlRenderShape box = Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderShape>(),
+            shape => shape.Shape.FillColor == OfficeColor.FromRgb(255, 0, 0));
+        Assert.Equal(x, box.X, 1);
+        Assert.Equal(y, box.Y, 1);
     }
 
     [Fact]
