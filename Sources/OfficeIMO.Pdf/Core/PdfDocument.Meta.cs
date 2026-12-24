@@ -548,11 +548,12 @@ public sealed partial class PdfDocument : IOfficeDocument {
         PdfLoadOptions? readOptions = null,
         [System.Runtime.CompilerServices.CallerMemberName] string operationName = "",
         PdfReadDocument? validatedReadDocument = null,
+        IReadOnlyList<string>? diagnostics = null,
         CancellationToken cancellationToken = default) {
         Guard.NotNull(inputBytes, nameof(inputBytes));
         cancellationToken.ThrowIfCancellationRequested();
         PdfArtifactInfo input = GetPipelineReport(cancellationToken).Output ?? PdfArtifactInfo.CaptureOwned(inputBytes, ReadOptions, out _, cancellationToken);
-        return WithBytes(inputBytes, input, pdf, readOptions, operationName, validatedReadDocument, cancellationToken);
+        return WithBytes(inputBytes, input, pdf, readOptions, operationName, validatedReadDocument, diagnostics, cancellationToken);
     }
 
     /// <summary>Adopts an optional readback already validated against the output bytes and read settings.</summary>
@@ -563,6 +564,7 @@ public sealed partial class PdfDocument : IOfficeDocument {
         PdfLoadOptions? readOptions = null,
         [System.Runtime.CompilerServices.CallerMemberName] string operationName = "",
         PdfReadDocument? validatedReadDocument = null,
+        IReadOnlyList<string>? diagnostics = null,
         CancellationToken cancellationToken = default) {
         Guard.NotNull(inputBytes, nameof(inputBytes));
         Guard.NotNull(input, nameof(input));
@@ -577,7 +579,7 @@ public sealed partial class PdfDocument : IOfficeDocument {
         PdfDocumentSource source = readDocument is null
             ? PdfDocumentSource.FromOwnedBytes(pdf, effectiveReadOptions)
             : PdfDocumentSource.FromOwnedBytes(pdf, effectiveReadOptions, readDocument);
-        return WithBytes(inputBytes, input, pdf, output, source, operationName);
+        return WithBytes(inputBytes, input, pdf, output, source, operationName, diagnostics);
     }
 
     /// <summary>

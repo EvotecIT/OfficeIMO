@@ -150,7 +150,7 @@ internal static partial class PdfPageImporter {
         options.CancellationToken.ThrowIfCancellationRequested();
         _ = PdfDocumentSource.FromOwnedBytes(sourcePdf, sourceReadOptions);
         return options.FlattenVisualAnnotations
-            ? PdfAnnotationFlattener.FlattenVisualAnnotations(sourcePdf, new PdfAnnotationFlattenOptions { CancellationToken = options.CancellationToken }, readOptions: sourceReadOptions)
+            ? PdfAnnotationFlattener.FlattenVisualAnnotations(sourcePdf, new PdfAnnotationFlattenOptions { CancellationToken = options.CancellationToken }, readOptions: sourceReadOptions, out _, out _, out _, options.UndrawnText)
             : sourcePdf;
     }
 }

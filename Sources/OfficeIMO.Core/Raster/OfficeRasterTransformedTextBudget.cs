@@ -7,10 +7,16 @@ internal sealed class OfficeRasterTransformedTextBudget {
     internal long Pixels;
     internal long IntermediatePixels;
     internal int KnockoutDepth;
+    private Dictionary<(OfficeDrawing Content, OfficeDrawingSoftMask? Mask, OfficeFontFaceCollection? Fonts, IOfficeTextShapingProvider? Provider, string? Language,
+        double Scale, double ScaleX, double ScaleY), OfficeDrawingRasterRenderer.EffectTextLayerPlan>? _effectTextPlans;
     private long _effectTextPlanningVisits;
     private long _maximumRasterPixels = long.MaxValue;
     private long? _remainingPaintPixels;
     private long _remainingPaintCrossings;
+
+    internal Dictionary<(OfficeDrawing Content, OfficeDrawingSoftMask? Mask, OfficeFontFaceCollection? Fonts, IOfficeTextShapingProvider? Provider, string? Language,
+        double Scale, double ScaleX, double ScaleY), OfficeDrawingRasterRenderer.EffectTextLayerPlan> EffectTextPlans =>
+        _effectTextPlans ??= new();
 
     internal void ChargeEffectTextPlanningVisit() {
         if (_effectTextPlanningVisits >= MaximumEffectTextPlanningVisits)

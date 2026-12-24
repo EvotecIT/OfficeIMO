@@ -173,6 +173,7 @@ internal static partial class PdfPageImporter {
         return new PdfPageImportOptions {
             CancellationToken = options.CancellationToken,
             FlattenVisualAnnotations = options.FlattenVisualAnnotations,
+            UndrawnText = options.UndrawnText,
             SourceReadOptions = PdfLoadOptions.Resolve(options.SourceReadOptions)
         };
     }

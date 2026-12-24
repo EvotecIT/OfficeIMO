@@ -24,12 +24,18 @@ public sealed partial class OfficeDrawing {
         return coverage;
     }
 
-    /// <summary>Detached drawing on the same canvas with <paramref name="count"/> of the elements, from <paramref name="start"/>.</summary>
+    /// <summary>
+    /// Set on a renderer's own working drawing: adding another drawing refers to its nested groups instead of copying
+    /// them, so nested content keeps its identity. Nothing may edit the nested content of such a drawing.
+    /// </summary>
+    internal bool SharesNestedContent { get; init; }
+
+    /// <summary>Drawing on the same canvas with <paramref name="count"/> of the elements, from <paramref name="start"/>, for rendering only.</summary>
     internal OfficeDrawing CreateElementRange(int start, int count) {
         var range = new OfficeDrawing(Width, Height) {
-            _fonts = CloneFonts(), TextShapingProvider = TextShapingProvider, TextShapingLanguage = TextShapingLanguage
+            SharesNestedContent = true, _fonts = CloneFonts(), TextShapingProvider = TextShapingProvider, TextShapingLanguage = TextShapingLanguage
         };
-        for (int index = start; index < start + count; index++) range._elements.Add(_elements[index].CloneElement());
+        for (int index = start; index < start + count; index++) range._elements.Add(_elements[index]);
         return range;
     }
 

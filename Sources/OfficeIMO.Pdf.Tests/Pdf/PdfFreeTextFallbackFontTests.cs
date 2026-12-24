@@ -42,6 +42,39 @@ public sealed class PdfFreeTextFallbackFontTests {
     }
 
     [Fact]
+    public void AFlattenedRichTextFieldKeepsLinesTheStandardFontsCannotShow() {
+        if (!HasGreekAndCyrillicFont()) return;
+        PdfDocument document = PdfDocument.Load(BuildRichTextFieldPdf("<body><p>plain</p><p>" + Drawable + " &#x378;</p></body>"));
+        var report = new PdfConversionReport();
+
+        document.Forms.Flatten(new PdfFormFillerOptions().ReportDiagnosticsTo(report));
+
+        string text = PdfReadDocument.Open(document.ToBytes()).ExtractText();
+        Assert.Contains("plain", text, StringComparison.Ordinal);
+        Assert.Contains(Drawable, text, StringComparison.Ordinal);
+        Assert.Contains(Undrawable, Assert.Single(report.Warnings).Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void FlatteningDuringOtherOperationsReportsWhatNoFontShows() {
+        byte[] source = BuildFreeTextPdf("plain \u0378");
+
+        PdfDocument flattened = PdfDocument.Load(source);
+        flattened.FlattenVisualAnnotations();
+        PdfDocument imported = PdfDocument.Load(BuildFreeTextPdf("target"));
+        imported.Pages.Append(source, OfficePageSelector.From(1), new PdfPageImportOptions { FlattenVisualAnnotations = true });
+        PdfMergeReport? merge = null;
+        PdfDocument.Load(source).Append(PdfDocument.Load(source),
+            new PdfMergeOptions { FlattenVisualAnnotations = true, OnReport = value => merge = value });
+
+        Assert.Contains(Undrawable, Assert.Single(flattened.Pipeline.Steps.Last().Diagnostics), StringComparison.Ordinal);
+        Assert.Contains(Undrawable, Assert.Single(imported.Pipeline.Steps.Last().Diagnostics), StringComparison.Ordinal);
+        PdfMergeDecision decision = Assert.Single(merge!.Decisions, item => item.Structure == "SourceAnnotations");
+        Assert.Contains(Undrawable, decision.Action, StringComparison.Ordinal);
+        Assert.Equal(2, decision.DroppedCount);
+    }
+
+    [Fact]
     public void StyledRightToLeftTextIsOrderedAcrossTheWholeLine() {
         if (!HasFont("\u05D0\u05D1")) return;
         byte[] source = BuildFreeTextPdf("a\u05D0\u05D1", "<body><p>a&#x5D0;<b>&#x5D1;</b></p></body>");
@@ -86,6 +119,15 @@ public sealed class PdfFreeTextFallbackFontTests {
             for (int x = 0; x < image.Width; x++)
                 if (image.GetPixel(x, y) is { A: > 0, R: < 128 }) count++;
         return count;
+    }
+
+    private static byte[] BuildRichTextFieldPdf(string richValue) {
+        string hex = string.Concat(Encoding.BigEndianUnicode.GetBytes(richValue).Select(static value => value.ToString("X2")));
+        return Encoding.ASCII.GetBytes("%PDF-1.7\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R /AcroForm << /Fields [4 0 R] /DA (/Helv 12 Tf 0 g) >> >>\nendobj\n" +
+            "2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n" +
+            "3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 200 100] /Annots [4 0 R] >>\nendobj\n" +
+            "4 0 obj\n<< /Type /Annot /Subtype /Widget /FT /Tx /Ff 33558528 /T (Note) /F 4 /P 3 0 R /Rect [10 10 190 90] /V (plain) /RV <FEFF" +
+            hex + "> >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n");
     }
 
     private static byte[] BuildFreeTextPdf(string contents, string? richContents = null) {
