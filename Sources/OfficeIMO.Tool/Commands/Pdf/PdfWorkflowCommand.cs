@@ -25,15 +25,32 @@ Usage:
              [--attachments remove|refuse] [--font <family>[:bold|italic|bold-italic]=<font.ttf>]...
              [--font-substitution installed-fonts|none]
              [--output-intent <profile.icc> --output-condition-identifier <id>] [--password-env <name>] [--force]
+  officeimo pdf page-numbers <input.pdf> --output <copy.pdf> [--text "Page {n} of {total}"] [--start <number>]
+             [--position top-left|top-center|top-right|bottom-left|bottom-center|bottom-right] [--font-size 6..36]
+             [--pages <selection>] [--force]
+  officeimo pdf watermark <input.pdf> --output <copy.pdf> --text <words> [--size 10..100] [--opacity 1..100]
+             [--direction diagonal|level] [--color gray|red|blue] [--behind-content] [--pages <selection>] [--force]
+  officeimo pdf crop <input.pdf> --output <copy.pdf> [--margin <points>] [--margin-left <points>] [--margin-top <points>]
+             [--margin-right <points>] [--margin-bottom <points>] [--pages <selection>] [--force]
+  officeimo pdf protect <input.pdf> --output <copy.pdf> [--open-password-env <name>]
+             [--permissions-password-env <name>] [--deny printing,copying,changes] [--password-env <name>] [--force]
+  officeimo pdf repair <input.pdf> --output <copy.pdf> [--force]
+  officeimo pdf repair <input.pdf> --plan
   officeimo pdf providers [--ocr-provider-assembly <provider.dll>]
   officeimo pdf redact <command> [options]
   officeimo pdf redline <old.pdf> <new.pdf> --output <annotated.pdf> [--changes <changes.json>] [--report <report.html>] [--algorithm myers|patience|histogram] [--ignore-case] [--password-env <name>] [--comparison-password-env <name>] [--force]
 
 Page selections preserve order and repeats and accept 1-3,last, odd, even, all, and ! exclusions.
-Passwords are read only from --password-env, never from command-line values or result JSON.
+Passwords are read only from the environment variables that the -env options name, never from command-line values or result JSON.
 All writes require a separate explicit output. Use a new folder for asset extraction.
 Other workflows refuse existing outputs unless --force is supplied.
 Flattening renders page appearances only: native text, forms, links, signatures, and attachments are omitted.
+Page numbers and watermarks stay on one line: long text gets smaller, down to 6 points, or is refused.
+Numbering counts from the first page of the document, also when --pages leaves some out.
+Crop margins are distances from the page edges as displayed. Cropped content is hidden, not removed; use redact to remove it.
+Page numbers, watermark, crop, protect and repair refuse a signed PDF, because the change would break its signature.
+Restrictions (--deny) need --permissions-password-env. Without --open-password-env, anybody can open the copy.
+repair --plan reports whether a repair is needed and possible, without writing a file.
 OCR adds searchable text to the source pages; recognition confidence is provider evidence, not a correctness guarantee.
 PDF/A conversion writes a PDF/A copy, or refuses (exit 4) and writes nothing. Standard error lists every change or
 violation; the JSON pdfA report keeps exact counts and is trimmed to the output budget (truncated=true).
@@ -56,7 +73,7 @@ JSON results contain bounded artifact metadata and diagnostic codes, never docum
             var catalog = ocrCatalog ?? new OcrEngineCatalog();
             PdfOcrProviderLoader.LoadExplicitAssemblies(catalog, parsed.ProviderAssemblies);
             var service = new OfficeImoAgentService(new AgentPathPolicy(), pdfOcrCatalog: catalog, pdfOcrProviderOptions: parsed.ProviderOptions,
-                pdfPasswordEnvironmentVariables: parsed.Settings.PasswordEnvironmentVariable is { } variable ? [variable] : []);
+                pdfPasswordEnvironmentVariables: parsed.PasswordVariables);
             if (parsed.Operation == "providers") {
                 await output.WriteLineAsync(AgentJson.Serialize(service.PdfOcrProviders().ToArray())).ConfigureAwait(false); return 0;
             }
@@ -68,12 +85,19 @@ JSON results contain bounded artifact metadata and diagnostic codes, never docum
                 "convert-to-pdfa" => await service.ConvertToPdfAAsync(parsed.Input!, parsed.Output!, parsed.PdfA, parsed.Settings,
                     maxOutputCharacters: 64000, completeReport: report => completeReport = report, cancellationToken: cancellationToken).ConfigureAwait(false),
                 "ocr" => await service.SearchablePdfAsync(parsed.Input!, parsed.Output!, parsed.Provider!, parsed.Settings, parsed.Language, parsed.Confidence, cancellationToken: cancellationToken).ConfigureAwait(false),
+                "page-numbers" => await service.AddPdfPageNumbersAsync(parsed.Input!, parsed.Output!, parsed.PageNumbers, parsed.Settings, cancellationToken: cancellationToken).ConfigureAwait(false),
+                "watermark" => await service.AddPdfWatermarkAsync(parsed.Input!, parsed.Output!, parsed.Watermark, parsed.Settings, cancellationToken: cancellationToken).ConfigureAwait(false),
+                "crop" => await service.CropPdfAsync(parsed.Input!, parsed.Output!, parsed.Crop, parsed.Settings, cancellationToken: cancellationToken).ConfigureAwait(false),
+                "protect" => await service.ProtectPdfAsync(parsed.Input!, parsed.Output!, parsed.Protection, parsed.Settings, cancellationToken: cancellationToken).ConfigureAwait(false),
+                "repair" when parsed.PlanOnly => await service.PlanPdfRepairAsync(parsed.Input!, parsed.Settings, cancellationToken: cancellationToken).ConfigureAwait(false),
+                "repair" => await service.RepairPdfAsync(parsed.Input!, parsed.Output!, parsed.Settings, cancellationToken: cancellationToken).ConfigureAwait(false),
                 _ => await service.PdfAsync(parsed.Input!, parsed.Output!, parsed.Operation, parsed.Settings, cancellationToken: cancellationToken).ConfigureAwait(false)
             };
             await output.WriteLineAsync(AgentJson.Serialize(result)).ConfigureAwait(false);
             // Standard error lists the complete report; the JSON report is bounded with exact counts.
             if (completeReport is { } report) await WritePdfAReportAsync(report, error).ConfigureAwait(false);
             if (result.Succeeded) return 0;
+            if (result.Summary is { } reason) await error.WriteLineAsync(reason).ConfigureAwait(false);
             await error.WriteLineAsync("PDF " + parsed.Operation + " " + result.Status.ToLowerInvariant() + "; " + string.Join(", ", result.Diagnostics.Select(item => item.Code))).ConfigureAwait(false);
             return WorkflowCommand.MapStatus(Enum.Parse<OfficeWorkflowStatus>(result.Status), Enum.Parse<OfficeWorkflowFailureKind>(result.FailureKind));
         } catch (AgentUsageException exception) {

@@ -1,6 +1,6 @@
 ---
 title: "PDF Workflows from the CLI"
-description: "Export assets, extract pages, split, decrypt, flatten, optimize, sanitize, OCR, assemble, compare, print and redact PDFs with the officeimo command line."
+description: "Export assets, extract pages, split, number, watermark, crop, protect, repair, decrypt, flatten, optimize, sanitize, OCR, assemble, compare, print and redact PDFs with the officeimo command line."
 layout: docs
 ---
 
@@ -40,6 +40,25 @@ These commands print one JSON result on standard output with the status, artifac
 
 Defaults allow 100 selected pages or split parts, 256 MiB of input, 512 MiB of output and 25 million pixels per rasterized page. Change them with `--max-pages`, `--max-input-bytes`, `--max-output-bytes` and `--max-pixels-per-page` within the ranges printed by `officeimo pdf --help`.
 
+## Page numbers, watermarks and cropping
+
+```shell
+officeimo pdf page-numbers report.pdf --output numbered.pdf --text "Page {n} of {total}" --pages 'all,!1'
+officeimo pdf watermark report.pdf --output draft.pdf --text DRAFT --color red
+officeimo pdf crop report.pdf --output cropped.pdf --margin 36 --margin-top 72
+```
+
+Page numbers and watermarks stay on one line and inside the page: long text gets smaller, down to 6 points, or is refused. Numbering counts from the first page of the document, also when `--pages` leaves some out. Crop margins are points from the page edges as displayed. The cropped content is hidden and stays in the file; use `officeimo pdf redact` to remove something for good.
+
+## Repair
+
+```shell
+officeimo pdf repair damaged.pdf --plan
+officeimo pdf repair damaged.pdf --output repaired.pdf
+```
+
+Page numbers, watermarks, cropping, protection and repair refuse a signed PDF, because the change would break its signature. `repair --plan` reports whether a repair is needed and possible without writing a file.
+
 ## Protected PDFs
 
 Passwords are read from environment variables, never from command-line values:
@@ -47,12 +66,16 @@ Passwords are read from environment variables, never from command-line values:
 ```shell
 export PDF_OWNER_PASSWORD='...'
 officeimo pdf decrypt protected.pdf --password-env PDF_OWNER_PASSWORD --output clear.pdf
+officeimo pdf protect report.pdf --output protected.pdf --open-password-env PDF_OPEN_PASSWORD
+officeimo pdf protect report.pdf --output restricted.pdf --permissions-password-env PDF_OWNER_PASSWORD --deny printing,copying
 ```
 
 ```powershell
 $env:PDF_OWNER_PASSWORD = '...'
 officeimo pdf decrypt protected.pdf --password-env PDF_OWNER_PASSWORD --output clear.pdf
 ```
+
+`protect` writes an AES-256 encrypted copy. `--deny` takes `printing`, `copying` and `changes`; without `--open-password-env`, anybody can open the copy, and the permissions password guards the restrictions.
 
 Decryption needs the owner password. Other operations on protected documents keep the PDF engine's permission and signature rules.
 

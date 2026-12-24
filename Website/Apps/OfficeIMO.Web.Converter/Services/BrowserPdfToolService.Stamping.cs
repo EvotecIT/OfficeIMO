@@ -1,16 +1,11 @@
 using System.Globalization;
 using OfficeIMO.Pdf;
 using OfficeIMO.Web.Converter.Models;
+using OfficeIMO.Workflows;
 
 namespace OfficeIMO.Web.Converter.Services;
 
 internal sealed partial class BrowserPdfToolService {
-    /// <summary>Distance of page numbers from the page edge, in points.</summary>
-    private const double PageNumberMargin = 28D;
-
-    /// <summary>Smallest text these tools write, in points.</summary>
-    private const double SmallestText = 6D;
-
     private static PdfToolExecution ImagesToPdf(PdfToolRequest request, PdfImagePageSettings settings) {
         var options = new ImagePdfExportOptions {
             FixedPageSize = settings.Paper switch {
@@ -64,26 +59,9 @@ internal sealed partial class BrowserPdfToolService {
         using PdfDocument document = OpenForStamping(file);
         int pages = document.Inspect().PageCount;
         if (settings.SkipFirstPage && pages == 1) throw new ArgumentException("This PDF has one page, so skipping the first page leaves nothing to number.", nameof(settings));
-        string total = (settings.Start + pages - 1).ToString(CultureInfo.InvariantCulture);
-        PdfCreateOptions fonts = StampFonts();
-        // Every page gets the size that fits the longest wording, so numbers on equally wide pages look the same.
-        double perPoint = LineWidthPerPoint(settings.Pattern.Replace("{total}", total, StringComparison.Ordinal).Replace("{n}", total, StringComparison.Ordinal), null, fonts);
-        double smallest = settings.FontSize;
-        document.Stamp.Content((canvas, page) => {
-            if (settings.SkipFirstPage && page.PageNumber == 1) return;
-            string text = settings.Pattern
-                .Replace("{total}", total, StringComparison.Ordinal)
-                .Replace("{n}", (settings.Start + page.PageNumber - 1).ToString(CultureInfo.InvariantCulture), StringComparison.Ordinal);
-            double width = page.Width.ToPoints(), pageHeight = page.Height.ToPoints();
-            double margin = Math.Min(PageNumberMargin, Math.Min(width, pageHeight) / 10D);
-            double size = Math.Min(settings.FontSize, (width - 2D * margin) * 0.98D / perPoint);
-            if (size < SmallestText) throw new ArgumentException("The wording is too long to fit on one line of the page. Use a shorter one.", nameof(settings));
-            smallest = Math.Min(smallest, size);
-            double height = size * 1.6D;
-            canvas.Text(text, OfficeLength.Points(margin), OfficeLength.Points(top ? margin : pageHeight - margin - height),
-                OfficeLength.Points(width - 2D * margin), OfficeLength.Points(height),
-                fontSize: OfficeLength.Points(size), alignment: alignment);
-        }, new PdfCanvasStampOptions { RenderingOptions = fonts });
+        double smallest = PdfPageText.AddPageNumbers(document, new PdfPageNumberOptions {
+            Text = settings.Pattern, StartNumber = settings.Start, AtTop = top, Alignment = alignment, FontSize = settings.FontSize, RenderingOptions = StampFonts()
+        }, settings.SkipFirstPage ? OfficePageSelector.Parse("all,!1") : null);
         int numbered = settings.SkipFirstPage ? pages - 1 : pages;
         return new PdfToolExecution(
             PdfArtifact(document.ToBytes(), OutputName(file, "numbered")),
@@ -108,51 +86,39 @@ internal sealed partial class BrowserPdfToolService {
         PdfDocumentInfo info = document.Inspect();
         OfficePageSelector pages = OfficePageSelector.Parse(settings.PageSelection);
         int[] targets = pages.Resolve(info.PageCount).Distinct().ToArray();
-        // One watermark serves all chosen pages, so it has to fit the smallest of them.
-        PdfPageInteractionMap[] sizes = targets.Select(number => info.Pages[number - 1])
-            .DistinctBy(static page => (page.Width, page.Height, page.RotationDegrees))
-            .Select(page => document.GetEditingInteractions(page.PageNumber)).ToArray();
-        double pageWidth = sizes.Min(static page => page.Width), pageHeight = sizes.Min(static page => page.Height);
         bool diagonal = settings.Direction == "diagonal";
-        // Turned by 45 degrees, a box takes up (width + height) / √2 both ways.
-        double longestDiagonal = 0.95D * Math.Min(pageWidth, pageHeight) * Math.Sqrt(2D);
-        double width = pageWidth * share, height = pageHeight * share;
-        PdfCreateOptions fonts = StampFonts();
-        var options = new PdfWatermarkOptions {
-            TargetPages = pages,
-            Opacity = settings.Opacity / 100D,
-            BehindContent = settings.BehindContent,
-            Rotation = diagonal ? -45D : 0D,
-            RenderingOptions = fonts
-        };
         if (settings.Picture is { } picture) {
             if (!OfficeImageReader.TryIdentifyByContent(picture, null, out OfficeImageInfo image) || image.Width <= 0 || image.Height <= 0) {
                 throw new InvalidDataException("The watermark picture can't be read. Use a PNG or JPEG file.");
             }
-            double scale = Math.Min(width / image.Width, height / image.Height);
-            if (diagonal) scale = Math.Min(scale, longestDiagonal / (image.Width + image.Height));
-            options.ImageBytes = picture;
-            options.Width = OfficeLength.Points(image.Width * scale);
-            options.Height = OfficeLength.Points(image.Height * scale);
+            (double pageWidth, double pageHeight) = PdfPageText.SmallestPage(document, pages);
+            double scale = Math.Min(pageWidth * share / image.Width, pageHeight * share / image.Height);
+            if (diagonal) scale = Math.Min(scale, PdfPageText.LongestDiagonal(pageWidth, pageHeight) / (image.Width + image.Height));
+            document.Stamp.Watermark(new PdfWatermarkOptions {
+                TargetPages = pages,
+                Opacity = settings.Opacity / 100D,
+                BehindContent = settings.BehindContent,
+                Rotation = diagonal ? -45D : 0D,
+                ImageBytes = picture,
+                Width = OfficeLength.Points(image.Width * scale),
+                Height = OfficeLength.Points(image.Height * scale)
+            });
         } else {
-            // One line as wide as the chosen share of the page, but never so tall that a short word fills it.
-            if (diagonal) width = Math.Min(width, longestDiagonal);
-            double perPoint = LineWidthPerPoint(settings.Text, options.Font, fonts);
-            double size = Math.Min(width * 0.96D / perPoint, height * 0.25D);
-            if (diagonal) size = Math.Min(size, longestDiagonal / (perPoint + 1D));
-            if (size < SmallestText) throw new ArgumentException("The words are too long for a watermark of this size. Choose a larger size or fewer words.", nameof(settings));
-            options.Text = settings.Text;
-            options.FontSize = OfficeLength.Points(size);
-            options.Width = OfficeLength.Points(width);
-            options.Height = OfficeLength.Points(size * 1.5D);
-            options.Color = settings.Color switch {
-                "gray" => OfficeColor.FromRgb(90, 98, 110),
-                "red" => OfficeColor.FromRgb(200, 30, 30),
-                "blue" => OfficeColor.FromRgb(30, 80, 190),
-                _ => throw new ArgumentException("Choose gray, red or blue.", nameof(settings))
-            };
+            PdfPageText.AddWatermark(document, new PdfTextWatermarkOptions {
+                Text = settings.Text,
+                PageShare = share,
+                Diagonal = diagonal,
+                Opacity = settings.Opacity / 100D,
+                BehindContent = settings.BehindContent,
+                Color = settings.Color switch {
+                    "gray" => OfficeColor.FromRgb(90, 98, 110),
+                    "red" => OfficeColor.FromRgb(200, 30, 30),
+                    "blue" => OfficeColor.FromRgb(30, 80, 190),
+                    _ => throw new ArgumentException("Choose gray, red or blue.", nameof(settings))
+                },
+                RenderingOptions = StampFonts()
+            }, pages);
         }
-        document.Stamp.Watermark(options);
         return new PdfToolExecution(
             PdfArtifact(document.ToBytes(), OutputName(file, "watermarked")),
             targets.Length == info.PageCount ? (info.PageCount == 1 ? "It is on the page." : $"It is on all {info.PageCount} pages.") : $"It is on {targets.Length} of {info.PageCount} pages.",
@@ -207,14 +173,6 @@ internal sealed partial class BrowserPdfToolService {
         throw new NotSupportedException(plan.Preflight.Probe.HasSignatures
             ? "This PDF has a digital signature. Writing on its pages would break the signature, so nothing was changed."
             : "This PDF doesn't allow its pages to be changed. " + plan.Summary);
-    }
-
-    /// <summary>Width of the text on one line for each point of its size.</summary>
-    private static double LineWidthPerPoint(string text, PdfStandardFont? font, PdfCreateOptions fonts) {
-        const double probe = 20D;
-        var style = new PdfCanvasTextBoxStyle { Font = font, FontSize = OfficeLength.Points(probe) };
-        double width = style.MeasureLine(new PdfTextRun(text, standardFont: font, fontSize: OfficeLength.Points(probe)), fonts)?.Advance ?? probe * text.Length * 0.6D;
-        return Math.Max(width, 1D) / probe;
     }
 
     private static PdfCreateOptions StampFonts() {

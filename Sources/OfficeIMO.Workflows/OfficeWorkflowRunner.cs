@@ -260,6 +260,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
             OfficeWorkflowOperation.ConvertToPdfA => ConvertToPdfA(request, diagnostics, cancellationToken),
             OfficeWorkflowOperation.ProtectPdf or OfficeWorkflowOperation.RemovePdfProtection => ChangeProtection(request, cancellationToken),
             OfficeWorkflowOperation.ExtractPages => ExtractPages(request, cancellationToken),
+            OfficeWorkflowOperation.AddPageNumbers or OfficeWorkflowOperation.AddWatermark or OfficeWorkflowOperation.CropPages => EditPages(request, cancellationToken),
             OfficeWorkflowOperation.Convert => Convert(request, diagnostics, cancellationToken),
             OfficeWorkflowOperation.Inspect => Inspect(request, cancellationToken),
             OfficeWorkflowOperation.Compare => Compare(request, cancellationToken),
@@ -728,7 +729,8 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         FileOptions.Asynchronous | FileOptions.SequentialScan);
 
     private static void EnsureVerifiedHealthArtifact(OfficeWorkflowOperation operation, PdfHealthReport? report) {
-        if (operation is OfficeWorkflowOperation.Optimize or OfficeWorkflowOperation.Repair or OfficeWorkflowOperation.Sanitize or OfficeWorkflowOperation.ProtectPdf or OfficeWorkflowOperation.RemovePdfProtection or OfficeWorkflowOperation.SignPdf or OfficeWorkflowOperation.ConvertToPdfA &&
+        if (operation is OfficeWorkflowOperation.Optimize or OfficeWorkflowOperation.Repair or OfficeWorkflowOperation.Sanitize or OfficeWorkflowOperation.ProtectPdf or OfficeWorkflowOperation.RemovePdfProtection or OfficeWorkflowOperation.SignPdf or OfficeWorkflowOperation.ConvertToPdfA or
+                OfficeWorkflowOperation.AddPageNumbers or OfficeWorkflowOperation.AddWatermark or OfficeWorkflowOperation.CropPages &&
             report is not { Verified: true }) {
             throw new InvalidOperationException($"{operation} did not produce verified preservation evidence; no artifact will be published.");
         }
@@ -831,6 +833,9 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         OfficeWorkflowOperation.ProtectPdf => "Creating and verifying a protected PDF copy",
         OfficeWorkflowOperation.RemovePdfProtection => "Creating and verifying an unencrypted PDF copy",
         OfficeWorkflowOperation.ConvertToPdfA => "Converting a separate PDF/A copy",
+        OfficeWorkflowOperation.AddPageNumbers => "Adding page numbers to a separate PDF copy",
+        OfficeWorkflowOperation.AddWatermark => "Adding a watermark to a separate PDF copy",
+        OfficeWorkflowOperation.CropPages => "Cropping the pages of a separate PDF copy",
         OfficeWorkflowOperation.ExtractPages => "Extracting the selected PDF pages",
         OfficeWorkflowOperation.Convert => "Converting with the first-party OfficeIMO format owner",
         OfficeWorkflowOperation.Inspect => "Inspecting PDF structure and capabilities",
@@ -899,5 +904,8 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         OfficePageSelector? ComparisonExpectedPages = null,
         OfficePageSelector? ComparisonActualPages = null,
         OfficeConversionOptions? UnifiedConversionOptions = null,
-        PdfAExportOptions? PdfAConversion = null);
+        PdfAExportOptions? PdfAConversion = null,
+        PdfPageNumberOptions? PageNumbers = null,
+        PdfTextWatermarkOptions? TextWatermark = null,
+        PdfPageAttributeEdit? PageCrop = null);
 }

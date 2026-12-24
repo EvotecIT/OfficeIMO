@@ -136,10 +136,12 @@ internal sealed partial class OfficeImoAgentService {
 
     internal IReadOnlyList<OcrEngineDescriptor> PdfOcrProviders() => _pdfOcrCatalog.Discover();
 
-    private string? PdfPassword(PdfWorkflowSettings settings) {
-        if (settings.PasswordEnvironmentVariable is { } name && !_pdfPasswordEnvironmentVariables.Contains(name))
+    private string? PdfPassword(PdfWorkflowSettings settings) => PdfPassword(settings.PasswordEnvironmentVariable, "passwordEnvironmentVariable");
+
+    private string? PdfPassword(string? name, string option) {
+        if (name is not null && !_pdfPasswordEnvironmentVariables.Contains(name))
             throw new AgentUsageException("The selected PDF password environment variable is not admitted by this host.");
-        return settings.Password();
+        return PdfWorkflowSettings.Password(name, option);
     }
 
     internal AgentPdfOcrProvidersResult PdfOcrProviders(int maxCharacters) {

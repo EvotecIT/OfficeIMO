@@ -34,7 +34,13 @@ public enum OfficeWorkflowOperation {
     /// <summary>Optimize embedded Word media and publish a separate Word or PDF copy.</summary>
     OptimizeWordImages,
     /// <summary>Create a separate PDF/A copy, or report every reason the source cannot be converted without changing its content.</summary>
-    ConvertToPdfA
+    ConvertToPdfA,
+    /// <summary>Write page numbers on a separate PDF copy.</summary>
+    AddPageNumbers,
+    /// <summary>Write words across the pages of a separate PDF copy.</summary>
+    AddWatermark,
+    /// <summary>Crop the pages of a separate PDF copy. Cropped content is hidden, not removed.</summary>
+    CropPages
 }
 
 /// <summary>Terminal state of one workflow request.</summary>
@@ -106,7 +112,10 @@ public sealed class OfficeWorkflowRequest {
     /// <summary>Optional provider directory package for a registered conversion route. Mutually exclusive with InputStream; requires an explicit output.</summary>
     public OfficeWorkflowDirectoryPackageInput? InputDirectoryPackage { get; set; }
 
-    /// <summary>Pages for ExtractPages in output order, including intentional repeats such as <c>5,1-2,5</c>, resolved against the captured input.</summary>
+    /// <summary>
+    /// Pages for ExtractPages in output order, including intentional repeats such as <c>5,1-2,5</c>, resolved against the captured input.
+    /// For AddPageNumbers and AddWatermark, the pages to write on; null means every page.
+    /// </summary>
     public OfficeIMO.OfficePageSelector? PageSelector { get; set; }
 
     /// <summary>Maximum selected pages for ExtractPages, including repeats. Must be 1 through 100,000.</summary>
@@ -171,6 +180,15 @@ public sealed class OfficeWorkflowRequest {
     /// An encrypted source needs its owner password in <see cref="PdfPassword"/>; the PDF/A copy is written without encryption.
     /// </summary>
     public OfficeIMO.Pdf.PdfAExportOptions? PdfAConversion { get; set; }
+
+    /// <summary>Page number settings for AddPageNumbers. Copied before execution.</summary>
+    public PdfPageNumberOptions? PageNumbers { get; set; }
+
+    /// <summary>Watermark settings for AddWatermark. Copied before execution.</summary>
+    public PdfTextWatermarkOptions? TextWatermark { get; set; }
+
+    /// <summary>Margins and pages for CropPages, from <see cref="OfficeIMO.Pdf.PdfPageAttributeEdit.CropMargins"/>.</summary>
+    public OfficeIMO.Pdf.PdfPageAttributeEdit? PageCrop { get; set; }
 
     /// <summary>Current owner password for replacing or removing protection. Falls back to PdfPassword when omitted.</summary>
     public string? PdfOwnerPassword { get; set; }
