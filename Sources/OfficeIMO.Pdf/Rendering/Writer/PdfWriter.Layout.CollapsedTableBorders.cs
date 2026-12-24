@@ -1,11 +1,6 @@
 namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
-    /// <summary>A nil edge suppresses its neighbour's table border even when this cell has no visible border paint.</summary>
-    private static bool HasCellBorderPaintOrConflict(PdfCellBorder? border, CollapsedTableBorders? collapsedBorders) =>
-        HasRenderableCellBorder(border) || collapsedBorders != null && border != null &&
-        (border.TopPriority == PdfCellBorderPriority.Nil || border.BottomPriority == PdfCellBorderPriority.Nil);
-
     /// <summary>Resolves source cell rules only against neighbours painted in the same physical table frame.</summary>
     private sealed class CollapsedTableBorders {
         private sealed class Edge {
@@ -27,7 +22,7 @@ internal static partial class PdfWriter {
         public void Add(bool top, PdfCellBorderPriority priority, bool enabled, PdfCellBorderSide? side,
             double left, double right, double y, Action<StringBuilder, double, double> paint,
             ISet<int>? hidden = null, double[]? widths = null) {
-            if (right <= left || priority != PdfCellBorderPriority.Nil && (!enabled || !IsRenderableCellBorderSide(side))) return;
+            if (right <= left || !enabled || !IsRenderableCellBorderSide(side)) return;
             if (hidden == null || hidden.Count == 0 || widths == null) {
                 edges.Add(new Edge(top, priority, left, right, y, paint));
                 return;
@@ -62,7 +57,6 @@ internal static partial class PdfWriter {
                 start = end;
             }
             foreach (Edge edge in edges) {
-                if (edge.Priority == PdfCellBorderPriority.Nil) continue;
                 double left = edge.Left;
                 foreach (var hidden in edge.Hidden.OrderBy(range => range.Left)) {
                     if (hidden.Left > left) edge.Paint(output, left, hidden.Left);
@@ -74,6 +68,6 @@ internal static partial class PdfWriter {
         }
 
         private static bool Suppresses(Edge winner, Edge other) =>
-            winner.Priority != PdfCellBorderPriority.Table && other.Priority == PdfCellBorderPriority.Table;
+            winner.Priority == PdfCellBorderPriority.Cell && other.Priority == PdfCellBorderPriority.Table;
     }
 }

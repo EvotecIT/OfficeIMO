@@ -11,7 +11,7 @@ namespace OfficeIMO.Word.Pdf {
             (table.ConditionalFormattingNoHorizontalBand != true && (defaults.Band1HorizontalStyle.CellBorders.HasChildren() || defaults.Band2HorizontalStyle.CellBorders.HasChildren())) ||
             (table.ConditionalFormattingNoVerticalBand != true && (defaults.Band1VerticalStyle.CellBorders.HasChildren() || defaults.Band2VerticalStyle.CellBorders.HasChildren()));
 
-        /// <summary>Word cell borders, nil included, take precedence over adjacent borders inherited from the table, but not over one another.</summary>
+        /// <summary>Visible Word cell borders take precedence over adjacent borders inherited from the table, but not over one another.</summary>
         private static void ReconcileNativeCellTableBorders(WordTable table, TableLayout layout,
             NativeTableStyleDefaults defaults, int headerRows, int columns,
             Dictionary<(int Row, int Column), (int Rows, int Columns)> spans,
@@ -26,10 +26,8 @@ namespace OfficeIMO.Word.Pdf {
                 Reconcile(NativeBorderEdge.Left, border.Left, border.LeftBorder);
 
                 void Reconcile(NativeBorderEdge edge, bool enabled, PdfCore.PdfCellBorderSide? side) {
-                    bool visible = enabled && side?.Color != null && side.Width > OfficeLength.Zero &&
-                        HasCellOverride(entry.Key, entry.Value.Columns, edge);
-                    if (!visible && !(IsNativeHiddenCellBorderSide(side) && IsNativeNilBorderSide(table, layout, defaults,
-                        headerRows, columns, entry.Key, entry.Value.Columns, edge, direct))) return;
+                    if (!enabled || side?.Color == null || side.Width <= OfficeLength.Zero ||
+                        !HasCellOverride(entry.Key, entry.Value.Columns, edge)) return;
                     bool horizontal = edge == NativeBorderEdge.Top || edge == NativeBorderEdge.Bottom;
                     int segments = horizontal ? entry.Value.Columns : entry.Value.Rows;
                     NativeBorderEdge opposing = edge switch {
@@ -52,26 +50,11 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
-            PdfCore.PdfCellBorderPriority GetPriority((int Row, int Column) key, int span, NativeBorderEdge edge) {
-                WordBorderStyle? value = null;
-                if (direct.TryGetValue(key, out WordTableCellBorder? source))
-                    value = edge == NativeBorderEdge.Top ? source.TopStyle : source.BottomStyle;
-                if (value.HasValue) return value == WordBorderStyle.Nil ? PdfCore.PdfCellBorderPriority.Nil : PdfCore.PdfCellBorderPriority.Cell;
-                var conditional = GetNativeConditionalCellBorderValue(table, layout, defaults, headerRows, columns, key, span, edge);
-                return conditional == "nil" ? PdfCore.PdfCellBorderPriority.Nil
-                    : conditional != null ? PdfCore.PdfCellBorderPriority.Cell : PdfCore.PdfCellBorderPriority.Table;
-            }
+            PdfCore.PdfCellBorderPriority GetPriority((int Row, int Column) key, int span, NativeBorderEdge edge) =>
+                HasCellOverride(key, span, edge) ? PdfCore.PdfCellBorderPriority.Cell : PdfCore.PdfCellBorderPriority.Table;
 
             bool HasCellOverride((int Row, int Column) key, int span, NativeBorderEdge edge) {
-                if (direct.TryGetValue(key, out WordTableCellBorder? source)) {
-                    WordBorderStyle? value = edge switch {
-                        NativeBorderEdge.Top => source.TopStyle,
-                        NativeBorderEdge.Right => source.RightStyle,
-                        NativeBorderEdge.Bottom => source.BottomStyle,
-                        _ => source.LeftStyle
-                    };
-                    if (value.HasValue) return true;
-                }
+                if (direct.TryGetValue(key, out WordTableCellBorder? source) && HasNativeDirectCellBorder(source, edge)) return true;
                 return GetNativeConditionalCellBorderValue(table, layout, defaults, headerRows, columns, key, span, edge) != null;
             }
         }

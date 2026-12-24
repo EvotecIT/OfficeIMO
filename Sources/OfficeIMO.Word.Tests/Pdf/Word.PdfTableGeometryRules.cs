@@ -176,6 +176,23 @@ public partial class Word {
         Assert.Equal(72D, TextFlowWord(pdf, "Second").X, 0);
     }
 
+    // A cell's own none removes its side like nil once it carries a size, space or colour; bare, it counts as not set.
+    [Theory]
+    [InlineData("w:val=\"nil\"", false)]
+    [InlineData("w:val=\"none\"", true)]
+    [InlineData("w:val=\"none\" w:sz=\"0\" w:space=\"0\" w:color=\"auto\"", true)]
+    [InlineData("w:val=\"none\" w:sz=\"4\"", false)]
+    [InlineData("w:val=\"none\" w:space=\"4\"", false)]
+    [InlineData("w:val=\"none\" w:sz=\"0\" w:color=\"000000\"", false)]
+    public void SaveAsPdf_CellBorderOfNoneHidesTheTableBorderOnlyWithItsOwnValues(string border, bool visible) {
+        string sides = "<w:tcBorders>" + string.Concat(new[] { "top", "left", "bottom", "right" }.Select(side => "<w:" + side + " " + border + "/>")) + "</w:tcBorders>";
+        string grid = "<w:tblBorders>" + string.Concat(new[] { "top", "left", "bottom", "right" }.Select(side => "<w:" + side + " w:val=\"single\" w:sz=\"8\"/>")) + "</w:tblBorders>";
+        using WordDocument document = LoadReviewMarkupDocument(GeometryTable(grid, new[] { 3000 },
+            "<w:tr>" + GeometryCell(3000, sides, GeometryLine("Cell")) + "</w:tr>"));
+        string operators = PdfOperatorSearchText.From(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+        Assert.Equal(visible, operators.Contains(" RG", StringComparison.Ordinal));
+    }
+
     private static string GeometryTable(string properties, int[] columns, string rows) =>
         "<w:tbl><w:tblPr>" + properties + "<w:tblW w:w=\"" + columns.Sum() + "\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid>" +
         string.Concat(columns.Select(width => "<w:gridCol w:w=\"" + width + "\"/>")) + "</w:tblGrid>" + rows + "</w:tbl><w:p/>";

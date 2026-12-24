@@ -183,12 +183,14 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static bool HasNativeConditionalBorderOverride(OfficeXmlNode border) =>
-            HasNativeBorder(border.WVal()) ||
-            border.WVal() == "nil" ||
-            border.WVal() == "none";
+            HasNativeBorder(border.WVal()) || border.WVal() == "nil" || border.WVal() == "none" &&
+            !IsNativeUnsetCellBorder(HasNativeBorderNumber(border, "sz"), HasNativeBorderNumber(border, "space"),
+                border.WAttr("color") is { Length: > 0 } color && color != "auto");
+
+        private static bool HasNativeBorderNumber(OfficeXmlNode border, string attribute) => border.WAttr(attribute) is { Length: > 0 } value && value != "0";
 
         private static PdfCore.PdfCellBorderSide? CreateNativeConditionalBorderSide(OfficeXmlNode border) {
-            if (border.WVal() == "nil" || border.WVal() == "none") {
+            if (!HasNativeBorder(border.WVal())) {
                 return new PdfCore.PdfCellBorderSide { Color = null, Width = global::OfficeIMO.OfficeLength.Points(0D) };
             }
 

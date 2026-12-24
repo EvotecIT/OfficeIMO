@@ -1,6 +1,6 @@
 namespace OfficeIMO.Pdf;
 
-internal enum PdfCellBorderPriority { Table, Cell, Nil }
+internal enum PdfCellBorderPriority { Table, Cell }
 
 /// <summary>
 /// Describes an override border for a single table cell.
