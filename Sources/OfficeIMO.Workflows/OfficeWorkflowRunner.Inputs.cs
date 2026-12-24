@@ -131,6 +131,10 @@ public sealed partial class OfficeWorkflowRunner {
             throw new ArgumentException("Adapter conversion settings require a registered conversion route.", nameof(request));
         IOfficeConversionRouteOptions? registeredSettings = registration?.SnapshotSettings(request.RouteOptions);
         OfficeConversionOptions? unifiedOptions = request.ConversionOptions?.Clone();
+        if (unifiedOptions?.Culture is { } culture) {
+            OfficeConverter.ValidateCultureRoute(culture, route!.Id, request.OutputProfile);
+            if (registration?.WithCulture is { } withCulture) registeredSettings = withCulture(registeredSettings, culture);
+        }
         OfficeWorkflowRenderingOptions? conversionOptions = unifiedOptions == null ? null
             : OfficeWorkflowRenderingOptions.Capture(unifiedOptions).ForRoute(route!).Snapshot(route!);
         bool wordImages = request.Operation is OfficeWorkflowOperation.AnalyzeWordImages or OfficeWorkflowOperation.OptimizeWordImages;

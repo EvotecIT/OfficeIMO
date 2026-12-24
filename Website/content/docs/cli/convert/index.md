@@ -120,12 +120,14 @@ Delimited input becomes one worksheet with typed columns; CSV output takes the f
 |---|---|---|
 | `--require-no-loss` | Routes that report fidelity loss, such as data routes and Draw, Publisher and DjVu to PDF | Rejects the conversion before publishing when OfficeIMO reports source or output loss. Not available for DOC, DOCX, TXT, XLSX or PPTX to PDF. |
 | `--allow-legacy-loss` | DOC input | DOC conversion blocks known legacy import loss by default; this flag accepts the reported reductions. |
+| `--culture <name>` | Routes that write numbers, dates or chart labels as text, and CSV or TSV data | Uses the formats of a language, such as `pl-PL` or `de-DE`. CSV and TSV numbers and dates are also read with it, and dates are written to them in ISO format. Other routes, such as DOCX to PDF, stop with exit code `2`. |
 | `--text-encoding <name>`, `--tab-size 1..32` | TXT to PDF | Text input detects a Unicode BOM and otherwise uses strict UTF-8; these set the encoding and tab width explicitly. |
 | `--diagram-layers screen\|print` | ODG and FODG to PDF | Chooses visible layers. Print-visible layers are the default; source page sizes, including blank pages, are kept. |
 | `--text-only` | Email to PDF | Writes the Reader text projection instead of the styled message with header block, body, inline images and attachment list. |
 
 ```shell
 officeimo convert report.txt report.pdf --text-encoding utf-8 --tab-size 4
+officeimo convert budget.xlsx budget.pdf --culture pl-PL
 officeimo convert diagram.fodg diagram.pdf --diagram-layers screen
 officeimo convert scan.djv scan.pdf --require-no-loss
 officeimo convert message.msg archive.pdf --text-only

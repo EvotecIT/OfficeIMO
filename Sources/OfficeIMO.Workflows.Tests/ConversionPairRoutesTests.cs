@@ -211,6 +211,25 @@ public sealed class ConversionPairRoutesTests {
     }
 
     [Fact]
+    public async Task WorkbookHtmlUsesTheSharedCultureUnlessItsOwnOptionsNameOne() {
+        using var workbook = ExcelDocument.Create();
+        workbook.AddSheet("Data").Cell(1, 1).Value(1234.5);
+        var options = new OfficeConversionOptions {
+            RouteId = "xlsx-html", SourceName = "source.xlsx", TargetName = "output.html", Culture = System.Globalization.CultureInfo.GetCultureInfo("de-DE")
+        };
+        Assert.Contains(">1234,5<", await Html(), StringComparison.Ordinal);
+        options.RouteOptions = new OfficeWorkflowRouteOptions { ExcelHtml = new() { Culture = System.Globalization.CultureInfo.InvariantCulture } };
+        Assert.Contains(">1234.5<", await Html(), StringComparison.Ordinal);
+
+        async Task<string> Html() {
+            using var source = new MemoryStream(workbook.ToBytes());
+            using var output = new MemoryStream();
+            await OfficeConverter.ConvertAsync(source, OfficeDocumentFormat.Excel, output, OfficeDocumentFormat.Html, options);
+            return System.Text.Encoding.UTF8.GetString(output.ToArray());
+        }
+    }
+
+    [Fact]
     public void RouteSnapshotsPreserveLossThresholdsWithoutSharingMutableLoadLimits() {
         var original = new OfficeWorkflowRouteOptions {
             WordOdt = new WordOdtExportOptions { LossPolicy = OfficeLossPolicy.Fail },

@@ -47,7 +47,7 @@ public sealed partial class OfficeWorkflowRunner {
         bool strict = request.UnifiedConversionOptions?.LossPolicy == OfficeLossPolicy.Fail;
         var target = ProjectTarget(request.Route.Id, request.UnifiedConversionOptions);
         if (request.Route.Id is "project-pdf" or "project-html" or "project-docx" or "project-pptx")
-            return ExportStoredReport(project, request.Route.Id, strict, maximum, token);
+            return ExportStoredReport(project, request.Route.Id, strict, maximum, request.UnifiedConversionOptions?.Culture, token);
         if (request.Route.Id == "project-xlsx") {
             var tables = project.ExportTables(cancellationToken: token);
             var report = new OfficeConversionReport("Project", "Excel", diagnostics: project.ReadDiagnostics.Concat(tables.Report.Diagnostics));
@@ -73,7 +73,7 @@ public sealed partial class OfficeWorkflowRunner {
     }
 
     private static (byte[], OfficeWorkflowConversionEvidence) ExportStoredReport(ProjectDocument project, string route,
-        bool strict, long maximum, CancellationToken token) {
+        bool strict, long maximum, System.Globalization.CultureInfo? culture, CancellationToken token) {
         var view = project.CreateView(new ProjectViewOptions {
             Columns = new[] { ProjectViewColumn.Uid, ProjectViewColumn.Name, ProjectViewColumn.Start, ProjectViewColumn.Finish },
             MaxPages = 200
@@ -86,10 +86,10 @@ public sealed partial class OfficeWorkflowRunner {
         return SerializeEditableConversion(report, output => {
             if (strict) report.ThrowIfLoss();
             switch (route) {
-                case "project-pdf": view.SaveAsPdf(output, cancellationToken: token); break;
-                case "project-html": view.SaveAsHtml(output, cancellationToken: token); break;
-                case "project-docx": view.SaveAsWord(output, cancellationToken: token); break;
-                case "project-pptx": view.SaveAsPowerPoint(output, cancellationToken: token); break;
+                case "project-pdf": view.SaveAsPdf(output, new ProjectPdfExportOptions { Culture = culture }, token); break;
+                case "project-html": view.SaveAsHtml(output, new ProjectHtmlExportOptions { Culture = culture }, token); break;
+                case "project-docx": view.SaveAsWord(output, new ProjectWordExportOptions { Culture = culture }, token); break;
+                case "project-pptx": view.SaveAsPowerPoint(output, new ProjectPowerPointExportOptions { Culture = culture }, token); break;
                 default:
                     throw new InvalidOperationException("Unknown Project report format.");
             }

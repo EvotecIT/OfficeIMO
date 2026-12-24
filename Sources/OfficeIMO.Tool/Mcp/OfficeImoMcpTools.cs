@@ -170,9 +170,10 @@ internal sealed partial class OfficeImoMcpTools {
         [Description("Profile for EPUB output: Standard, Kobo, SendToKindle, EInkCompact or EInkLarge. Kobo requires a .kepub.epub output path. SendToKindle returns offline findings.")] EpubReaderProfile? epubProfile = null,
         [Description("Convert supported raster pixels to grayscale with an e-ink EPUB profile.")] bool epubGrayscale = false,
         [Description("Project XML to MPP only. Choose mpp14 (default), mpp12, mpp9 or mpp8. Rejects fidelity loss.")] string? projectFormat = null,
-        [Description("Three-letter currency code for Project XML export from a schedule without a currency code, including MPX.")] string? projectCurrencyCode = null) =>
+        [Description("Three-letter currency code for Project XML export from a schedule without a currency code, including MPX.")] string? projectCurrencyCode = null,
+        [Description("Culture such as pl-PL or de-DE for the numbers, dates and chart labels written as text. CSV and TSV data is also read with it. Routes that keep typed values or copy the source text refuse it.")] string? culture = null) =>
         await ExecuteAsync(
-            () => _service.ConvertAsync(path, outputPath, format, overwrite, cancellationToken, iworkOptions, maxInputBytes, maxOutputBytes, outputProfile, epubLayout, ocr, ocrLanguage, ocrPages, epubProfile, epubGrayscale, projectFormat, projectCurrencyCode),
+            () => _service.ConvertAsync(path, outputPath, format, overwrite, cancellationToken, iworkOptions, maxInputBytes, maxOutputBytes, outputProfile, epubLayout, ocr, ocrLanguage, ocrPages, epubProfile, epubGrayscale, projectFormat, projectCurrencyCode, culture),
             result => result.Workflow is { Succeeded: false } failed ? failed.Summary : "Wrote " + result.Format + " to " + result.OutputPath + ".",
             result => result.Workflow is { Succeeded: false }).ConfigureAwait(false);
 

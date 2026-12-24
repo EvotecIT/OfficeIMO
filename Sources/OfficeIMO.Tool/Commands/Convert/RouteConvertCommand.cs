@@ -50,6 +50,9 @@ internal static class RouteConvertCommand {
             await WriteDiagnosticsAsync(report, standardError).ConfigureAwait(false);
             await WriteUtf8Async(standardOutput, report.OutputPath + Environment.NewLine, CancellationToken.None).ConfigureAwait(false);
             return (int)OfficeImoToolExitCode.Success;
+        } catch (ArgumentException exception) when (exception.ParamName == nameof(OfficeOutputOptions.Culture)) {
+            await standardError.WriteLineAsync(exception.Message).ConfigureAwait(false);
+            return (int)OfficeImoToolExitCode.Usage;
         } catch (RouteConvertUsageException exception) {
             await standardError.WriteLineAsync(exception.Message).ConfigureAwait(false);
             await standardError.WriteLineAsync(ConvertCommand.Usage).ConfigureAwait(false);
@@ -99,6 +102,7 @@ internal static class RouteConvertCommand {
         var openSettings = new OfficeOpenXmlPackageOptions { MaxCharactersInPart = arguments.MaxCharactersInPart };
         return new OfficeConversionOptions {
             RouteId = arguments.RouteId,
+            Culture = arguments.Culture,
             EpubSave = arguments.EpubProfile.HasValue || arguments.EpubGrayscale
                 ? new EpubSaveOptions { ReaderProfile = arguments.EpubProfile ?? EpubReaderProfile.Standard, GrayscaleImages = arguments.EpubGrayscale } : null,
             OutputProfile = arguments.TextOnly ? OfficeConversionProfile.TextOnly : OfficeConversionProfile.Faithful,

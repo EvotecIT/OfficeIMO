@@ -41,6 +41,8 @@ public static partial class OfficeConverter {
         ValidateDestinationSaveFormats(settings);
         string id = SelectRoute(settings).Id;
         ValidateThemeRoute(settings, id);
+        ValidateCultureRoute(settings.Culture, id, settings.OutputProfile);
+        ApplyCulture(settings, id);
         if (settings.OutputProfile != OfficeConversionProfile.Faithful && id is not ("doc-pdf" or "docx-pdf" or "xls-pdf" or "xlsb-pdf" or "xlsx-pdf" or "ppt-pdf" or "pptx-pdf")
             && !(id is "email-pdf" or "epub-pdf" && settings.OutputProfile == OfficeConversionProfile.TextOnly))
             throw new ArgumentException("The selected route supports only the Faithful output profile.", nameof(settings));

@@ -15,16 +15,17 @@ Usage:
                     [--text-encoding <name>] [--tab-size 1..32] [--allow-legacy-loss]
                     [--diagram-layers screen|print] [--diagram-max-pages <count>] [--require-no-loss] [--text-only]
                     [--project-format mpp14|mpp12|mpp9|mpp8] [--project-currency CODE]
+                    [--culture <name>]
                     [--epub-layout auto|reflowable|fixed-layout]
                     [--ocr] [--ocr-language <language>] [--ocr-pages <ranges>]
                     [--ocr-provider-assembly <file>]
                     [--epub-profile standard|kobo|send-to-kindle|eink-compact|eink-large] [--epub-grayscale]
   officeimo convert <data-input> <data-output> [--select <path>] [--columns <path,...>]
-                    [--root-name <name>] [--sheet <name>] [--range <A1:B2>] [--require-no-loss] [--force]
+                    [--root-name <name>] [--sheet <name>] [--range <A1:B2>] [--culture <name>] [--require-no-loss] [--force]
   officeimo convert <input.pages|input.numbers|input.key> [output.docx|output.xlsx|output.pptx|output.pdf]
                     [--iwork-mode auto|editable|visual] [--allow-partial]
                     [--allow-incomplete-preview] [--normalize-worksheet-names]
-                    [--keynote-pdf-layout notes|slides]
+                    [--keynote-pdf-layout notes|slides] [--culture <name>]
                     [--max-input-bytes <bytes>] [--max-output-bytes <bytes>] [--force]
   officeimo convert <input> <output.md|output.markdown|output.json>
                     [--assets <directory>] [--max-input-bytes <bytes>] [--force]
@@ -34,6 +35,8 @@ conversion catalog; the default output is a sibling PDF. Existing output is refu
 --text-encoding and --tab-size apply to TXT-to-PDF; --allow-legacy-loss accepts reported loss when
 reading DOC input. --require-no-loss rejects source and output fidelity losses before publishing; it is
 not available for DOC, DOCX, TXT, XLSX or PPTX to PDF.
+--culture formats numbers, dates and chart labels for a language such as pl-PL. With CSV or TSV data it
+also reads their numbers and dates. Routes that keep typed values or copy the source text refuse it.
 Email PDF renders the message with its headers, styled body, inline images and attachment list.
 MSG to EML reports omitted Outlook-specific metadata. Use --require-no-loss to refuse that omission.
 Other reported fidelity losses block MSG to EML and TNEF (winmail.dat) to MSG.
@@ -142,6 +145,7 @@ internal sealed class ConvertRoute {
         bool hasAppleOnlyOption = false;
         bool hasOutputLimit = false;
         bool hasDataOption = false;
+        bool hasCulture = false;
 
         for (int index = 0; index < args.Length; index++) {
             string token = args[index];
@@ -165,6 +169,12 @@ internal sealed class ConvertRoute {
                 case "--max-output-bytes":
                     _ = NextValue(args, ref index, token);
                     hasOutputLimit = true;
+                    break;
+                case "--culture":
+                    if (hasCulture) throw new ConvertUsageException("Specify --culture only once.");
+                    if (!ConvertCulture.TryParse(NextValue(args, ref index, token), out _, out string cultureError))
+                        throw new ConvertUsageException(cultureError);
+                    hasCulture = true;
                     break;
                 case "--iwork-mode":
                 case "--keynote-pdf-layout":
@@ -246,6 +256,7 @@ internal sealed class ConvertRoute {
             return new ConvertRoute { Format = format };
         }
 
+        if (hasCulture) throw new ConvertUsageException("--culture does not apply to Reader Markdown or JSON output.");
         if (hasPdfOnlyOption || hasOutputLimit || hasDataOption) {
             throw new ConvertUsageException(
                 "Conversion route options and --max-output-bytes do not apply to Reader Markdown or JSON output.");

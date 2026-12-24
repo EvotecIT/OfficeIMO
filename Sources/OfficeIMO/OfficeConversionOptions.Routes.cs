@@ -4,7 +4,8 @@ public sealed partial class OfficeConversionOptions {
     /// <summary>
     /// Returns a copy that keeps only the settings the route uses: format settings for other sources and targets, and
     /// <see cref="RouteOptions"/> for built-in routes, are cleared, as a conversion through the route clears them. A host
-    /// can ask which settings a route reads, or check a route's settings before it converts.
+    /// can ask which settings a route reads, or check a route's settings before it converts. A shared
+    /// <see cref="OfficeOutputOptions.Culture"/> is cleared for a route that formats no values, so a mixed batch can set one.
     /// </summary>
     /// <param name="routeId">An executable route identifier from <see cref="OfficeConverter.Routes"/>.</param>
     /// <exception cref="ArgumentException">The route is not executable, or a setting such as a theme or EPUB reader profile does not apply to it.</exception>
@@ -21,6 +22,7 @@ public sealed partial class OfficeConversionOptions {
             copy.EpubSave = null;
         }
         copy.RouteId = id;
+        if (!OfficeConverter.UsesCulture(id, copy.OutputProfile)) copy.Culture = null;
         if (OfficeConverter.FormatForExtension(route.TargetExtension) != OfficeDocumentFormat.Csv) copy.CsvSave = null;
         if (id is not ("doc-pdf" or "docx-pdf")) copy.WordPdf = null;
         if (id is not ("xlsx-pdf" or "xls-pdf" or "xlsb-pdf")) copy.ExcelPdf = null;
