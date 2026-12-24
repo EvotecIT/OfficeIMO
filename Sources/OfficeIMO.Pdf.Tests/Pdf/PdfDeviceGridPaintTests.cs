@@ -23,6 +23,17 @@ namespace OfficeIMO.Tests.Pdf {
             Assert.Contains("/F1 10 Tf", output.ToString().Substring(gridText));
         }
 
+        // Sections of one document can have pages of different widths, and each measures its advances against its own.
+        [Fact]
+        public void WholeAdvancesAreMeasuredAgainstTheWidthOfTheirOwnPage() {
+            var options = new PdfCreateOptions { TextPlacement = new PdfTextPlacement(72D / 600D, WholeAdvances: true), PageWidth = OfficeLength.Points(600D) };
+            PdfCreateOptions landscape = options.Clone();
+            landscape.PageWidth = OfficeLength.Points(800D);
+
+            Assert.Equal(1D + 1D / 12000D, options.TextPlacement!.AdvanceScale, 12);
+            Assert.Equal(1D + 1D / 16000D, landscape.TextPlacement!.AdvanceScale, 12);
+        }
+
         // Word's PDF export of digits in 12 point Arial. Each advances by 56 steps of 1/600 inch where the font has 55.6, and the
         // difference is taken up one step at a time; the 19th digit would pass 1024 steps and starts a new measure.
         [Fact]

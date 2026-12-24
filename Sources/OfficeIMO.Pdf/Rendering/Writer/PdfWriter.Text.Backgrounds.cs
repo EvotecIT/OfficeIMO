@@ -31,7 +31,9 @@ internal static partial class PdfWriter {
             }
             var (margin, above, below) = GetRichTextBackgroundBox(Line, segment, options);
             if (!pad) margin = 0D;
-            return (x - margin, baseline - below, width + 2D * margin, above + below);
+            double boxLeft = x - margin, bottom = baseline - below, boxWidth = width + 2D * margin, height = above + below;
+            PaintGrid.For(options)?.Align(ref boxLeft, ref bottom, ref boxWidth, ref height);
+            return (boxLeft, bottom, boxWidth, height);
         }
     }
 

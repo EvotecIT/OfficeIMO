@@ -183,7 +183,9 @@ namespace OfficeIMO.Word {
                 return new ListInfo(Level, Ordered, MarkerVisible, Start, NumberFormat, LevelText, removed ? null : LeftIndentTwips,
                     removed ? null : HangingIndentTwips, MarkerFontFamily, MarkerBold, MarkerItalic, MarkerColorHex, MarkerFontSize,
                     Alignment, LevelSuffix, PictureBulletId, MarkerCharacterScale, MarkerCharacterSpacingTwips,
-                    removed ? default : LevelTabStops, LegalNumbering, removed ? null : FirstLineIndentTwips, LegacySpacing, revision);
+                    removed ? default : LevelTabStops, LegalNumbering, removed ? null : FirstLineIndentTwips, LegacySpacing, revision) {
+                    ParagraphJustification = removed ? null : ParagraphJustification
+                };
             }
 
             /// <summary>The tracked change of the paragraph's numbering a markup view shows on this label.</summary>

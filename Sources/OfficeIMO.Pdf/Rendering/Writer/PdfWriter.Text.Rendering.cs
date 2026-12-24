@@ -310,10 +310,8 @@ internal static partial class PdfWriter {
 
         if (backgrounds != null) {
             AppendArtifactBegin(sb, markedContentId.HasValue);
-            PaintGrid? grid = PaintGrid.For(opts);
             foreach (var bg in backgrounds) {
                 var (x, y, width, height, color) = bg;
-                grid?.Align(ref x, ref y, ref width, ref height);
                 new ContentStreamBuilder(sb)
                     .SaveState()
                     .FillColor(color)

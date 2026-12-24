@@ -753,9 +753,6 @@ namespace OfficeIMO.Word.Pdf {
                 return true;
             }
 
-            private NativeComment? FindBalloon(string id) =>
-                _comments.TryGetValue(id, out NativeComment? comment) ? comment : _deletedCells.TryGetValue(id, out NativeComment? cell) ? cell : null;
-
             private bool DrawBalloons(PdfCore.PdfPageCanvas canvas, PdfCore.PdfPageOverlayContext page, double scale, double left, double top) {
                 // Each comment's balloon starts level with the line its connector leaves, on the page that line is on.
                 var places = new Dictionary<string, CommentPlace>(StringComparer.Ordinal);
@@ -781,7 +778,7 @@ namespace OfficeIMO.Word.Pdf {
                 double paneBottom = top + scale * page.PageHeight;
                 double balloonLeft = paneLeft + scale * _layout.BalloonInset;
                 double balloonWidth = scale * _layout.BalloonWidth;
-                                // Balloons that together are taller than the pane are drawn with smaller text until they fit, so they never overlap.
+                // Balloons that together are taller than the pane are drawn with smaller text until they fit, so they never overlap.
                 double paneHeight = paneBottom - paneTop;
                 double fit = 1D;
                 List<(NativeComment Comment, CommentPlace Place, double Top, double Height, PdfCore.PdfCanvasTextBoxStyle Style, List<PdfCore.PdfTextRun> Runs)> placed;

@@ -218,7 +218,7 @@ public sealed partial class PdfCreateOptions {
             int coveredLength = 0;
             int selectableLength = CountRequiredFallbackTextLength(requiredText!);
             // Several East Asian fonts have check boxes and dingbats too. Those come from a symbol font, as they do in Word.
-            bool pictographs = symbols && multilingual && requiredText!.Any(character => character is >= '\u2600' and <= '\u27BF');
+            bool pictographs = UseFontUnitTextLayout && symbols && multilingual && requiredText!.Any(character => character is >= '\u2600' and <= '\u27BF');
             foreach ((string familyNames, OfficeFontUnicodeRangeSet? ranges) in new[] {
                          (document ? DefaultDocumentFontFamilyFallback : string.Empty, null),
                          (pictographs ? DefaultDocumentSymbolAndEmojiFontFamilyFallback : string.Empty, PictographRanges),

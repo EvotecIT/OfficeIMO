@@ -955,7 +955,7 @@ public sealed partial class PdfCreateOptions {
         Guard.StandardFont(font, nameof(font), "PDF embedded font lookup must target one of the supported standard PDF fonts.");
         ResolvePendingDefaultFontFamilies(font);
         if (_embeddedFontPrograms != null && _embeddedFontPrograms.TryGetValue(font, out PdfTrueTypeFontProgram? cachedProgram)) {
-            fontProgram = cachedProgram;
+            fontProgram = cachedProgram.WithTextPlacement(TextPlacement);
             return true;
         }
 
@@ -1002,7 +1002,7 @@ public sealed partial class PdfCreateOptions {
         }
 
         if (_embeddedFontPrograms != null && _embeddedFontPrograms.TryGetValue(font, out PdfTrueTypeFontProgram? cachedProgram)) {
-            fontProgram = cachedProgram;
+            fontProgram = cachedProgram.WithTextPlacement(TextPlacement);
             return true;
         }
 
@@ -1023,7 +1023,7 @@ public sealed partial class PdfCreateOptions {
         Guard.StandardFont(font, nameof(font), "PDF embedded font lookup must target one of the supported standard PDF fonts.");
         ResolvePendingDefaultFontFamilies(font);
         if (_embeddedOpenTypeCffFontPrograms != null && _embeddedOpenTypeCffFontPrograms.TryGetValue(font, out PdfOpenTypeCffFontProgram? cachedProgram)) {
-            fontProgram = cachedProgram;
+            fontProgram = cachedProgram.WithTextPlacement(TextPlacement);
             return true;
         }
 
@@ -1060,7 +1060,7 @@ public sealed partial class PdfCreateOptions {
         }
 
         if (_embeddedOpenTypeCffFontPrograms != null && _embeddedOpenTypeCffFontPrograms.TryGetValue(font, out PdfOpenTypeCffFontProgram? cachedProgram)) {
-            fontProgram = cachedProgram;
+            fontProgram = cachedProgram.WithTextPlacement(TextPlacement);
             return true;
         }
 

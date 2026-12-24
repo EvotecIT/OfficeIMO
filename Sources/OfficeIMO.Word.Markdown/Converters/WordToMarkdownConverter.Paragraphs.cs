@@ -29,11 +29,11 @@ namespace OfficeIMO.Word.Markdown {
             bool isHeading = headingLevel.HasValue && headingLevel.Value > 0;
             if (isHeading) {
                 sb.Append(new string('#', headingLevel!.Value)).Append(' ');
-                sb.Append(GetHeadingNumber(paragraph));
+                sb.Append(GetWrittenLabel(paragraph));
             }
 
             var listInfo = isHeading ? null : WordDocumentTraversal.GetListInfo(paragraph);
-            if (listInfo != null && listInfo.Value.MarkerVisible) {
+            if (listInfo != null && IsListItem(listInfo.Value)) {
                 int level = ValidateListLevel(listInfo.Value.Level, options.MaxListNestingDepth);
                 sb.Append(new string(' ', checked(level * 2)));
                 sb.Append(listInfo.Value.Ordered ? "1. " : "- ");
@@ -46,6 +46,8 @@ namespace OfficeIMO.Word.Markdown {
                     } catch { /* best-effort */ }
                 }
                 if (hasCheckbox) sb.Append(done ? "[x] " : "[ ] ");
+            } else if (listInfo != null) {
+                sb.Append(GetWrittenLabel(paragraph));
             }
 
             sb.Append(RenderRuns(paragraph, options));

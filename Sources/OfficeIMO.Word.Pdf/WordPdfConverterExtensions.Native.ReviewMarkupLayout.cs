@@ -17,9 +17,9 @@ namespace OfficeIMO.Word.Pdf {
         // Set this runtime switch to true to place text and lines exactly where the layout puts them, without Word's rounding.
         internal const string ExactPlacementSwitch = "OfficeIMO.Word.Pdf.UseExactPlacement";
 
-        private static PdfCore.PdfTextPlacement? ResolveNativeTextPlacement(WordPdfExportOptions? options, double pageWidth) =>
+        private static PdfCore.PdfTextPlacement? ResolveNativeTextPlacement(WordPdfExportOptions? options) =>
             options?.UseExactPlacement ?? (AppContext.TryGetSwitch(ExactPlacementSwitch, out bool exact) && exact) ? null
-                : UsesNativeWindowsEdition(options) ? NativeWindowsTextPlacement with { PageWidth = pageWidth } : NativeMacTextPlacement;
+                : UsesNativeWindowsEdition(options) ? NativeWindowsTextPlacement : NativeMacTextPlacement;
 
         private static bool UsesNativeWindowsEdition(WordPdfExportOptions? options) =>
             NativeMarkupPaneLayout.For(options?.WordEdition ?? WordPdfWordEdition.Automatic).IsWindows;

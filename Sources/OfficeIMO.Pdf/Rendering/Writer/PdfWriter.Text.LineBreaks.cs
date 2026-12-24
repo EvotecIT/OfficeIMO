@@ -133,7 +133,7 @@ internal static partial class PdfWriter {
         addedHyphen = false;
         if (available <= 0D) return false;
         SortedDictionary<int, bool> candidates = GetLineEndBreakPositions(token, precedingText, dashBreaksOnly,
-            options?.BreaksBetweenIdeographs == true, rules ?? PdfTextLineBreakRules.Default, cancellationToken);
+            options?.BreaksBetweenIdeographs == true, rules ?? GetDefaultLineBreakRules(options), cancellationToken);
         foreach (int position in GetValidHyphenationBreakpoints(token, options, hyphenation, wordStart)) {
             if (!candidates.ContainsKey(position)) candidates[position] = true;
         }
@@ -172,15 +172,22 @@ internal static partial class PdfWriter {
             return candidates;
         }
         foreach (int position in OfficeTextLineBreaks.GetBreakPositions(token, allowCjkBreaks: true, cancellationToken)) {
-            if (!dashBreaksOnly || ideographicBreaks && position > 0 && position <= token.Length &&
-                (IsEastAsianText(token[position - 1]) || position < token.Length && IsEastAsianText(token[position]))) candidates[position] = false;
+            if (!dashBreaksOnly || position > 0 && position <= token.Length && (rules.UsesContext && rules.Dashes.Contains(token[position - 1]) ||
+                ideographicBreaks && (IsEastAsianText(token[position - 1]) || position < token.Length && IsEastAsianText(token[position])))) candidates[position] = false;
         }
         if (dashBreaksOnly) {
             for (int index = 1; index < token.Length; index++)
-                if (rules.BreaksBetween(token[index - 1], token[index])) candidates[index] = false;
+                if (rules.UsesContext
+                        // The Unicode rules keep 2023-2024 together; joiners and combining marks after the hyphen are not digits.
+                        ? index > 1 && IsHyphenCharacter(token[index - 1]) && token[index - 1] != '\u2011' &&
+                            char.IsLetterOrDigit(token[index - 2]) && char.IsDigit(token[index])
+                        : rules.BreaksBetween(token[index - 1], token[index])) candidates[index] = false;
         }
         return candidates;
     }
+
+    private static PdfTextLineBreakRules GetDefaultLineBreakRules(PdfCreateOptions? options) =>
+        options?.UseFontUnitTextLayout == true ? PdfTextLineBreakRules.Default : PdfTextLineBreakRules.Unicode;
 
     // CJK symbols, kana, ideographs, compatibility and full-width forms, and the surrogates of supplementary ideographs.
     // Hangul separates words with spaces, so its words stay whole.
@@ -206,7 +213,7 @@ internal static partial class PdfWriter {
         int found = 0;
         double foundWidth = 0D;
         foreach (int position in GetLineEndBreakPositions(word, precedingText, dashBreaksOnly: true, options?.BreaksBetweenIdeographs == true,
-                     rules ?? parts.Select(part => part.LineBreakRules).FirstOrDefault(part => part != null) ?? PdfTextLineBreakRules.Default, cancellationToken).Keys) {
+                     rules ?? parts.Select(part => part.LineBreakRules).FirstOrDefault(part => part != null) ?? GetDefaultLineBreakRules(options), cancellationToken).Keys) {
             if (position <= 0 || position >= word.Length) continue;
             double width = position < token.Length ? measureToken(word.Substring(0, position)) : tokenWidth;
             int start = token.Length;
@@ -235,9 +242,9 @@ internal static partial class PdfWriter {
         bool ideographicBreaks = options?.BreaksBetweenIdeographs == true;
         char last = precedingText[precedingText.Length - 1];
         // Only the text around the boundary decides, so a long run is not scanned again.
-        rules ??= PdfTextLineBreakRules.Default;
-        if (rules.BreaksBetween(last, token[0])) return true;
-        if (!(ideographicBreaks && (IsEastAsianText(last) || IsEastAsianText(token[0])))) return false;
+        rules ??= GetDefaultLineBreakRules(options);
+        if (!rules.UsesContext && rules.BreaksBetween(last, token[0])) return true;
+        if (!rules.UsesContext && !(ideographicBreaks && (IsEastAsianText(last) || IsEastAsianText(token[0])))) return false;
         string following = token.Length > 64 ? token.Substring(0, 64) : token;
         return GetLineEndBreakPositions(precedingText + following, "", dashBreaksOnly: true, ideographicBreaks, rules, cancellationToken).ContainsKey(precedingText.Length);
     }

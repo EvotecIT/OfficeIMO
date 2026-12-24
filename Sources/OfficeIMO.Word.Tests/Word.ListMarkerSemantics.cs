@@ -546,6 +546,21 @@ public sealed partial class WordListMarkerSemanticsTests {
         Assert.Equal(0, WordDocumentTraversal.GetListInfo(item)!.Value.Level);
     }
 
+    // A level without a number can still have a literal label. Markdown has no such list, so the label is written as text.
+    [Fact]
+    public void MarkdownWritesALiteralLabelBeforeItsParagraph() {
+        using WordDocument document = WordDocument.Create();
+        WordList list = document.AddCustomList();
+        list.Numbering.AddLevel(new WordListLevel(WordListLevelKind.None));
+        list.AddItem("Read this first");
+        WordPartXml.EditNumbering(document, numbering => {
+            foreach (Level level in numbering.Descendants<Level>().Where(level => level.LevelIndex?.Value == 0))
+                level.LevelText = new LevelText { Val = "Note:" };
+        });
+
+        Assert.Equal("Note: Read this first", document.ToMarkdown().ToMarkdown().Trim());
+    }
+
     [Fact]
     public void MixedAndUnmarkedLevelsFollowEachEffectiveNumberFormat() {
         using WordDocument document = WordDocument.Create();

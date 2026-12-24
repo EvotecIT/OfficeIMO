@@ -42,8 +42,8 @@ namespace OfficeIMO.Word.Markdown {
             _exportedImageFileNames.Clear();
             var listIndices = WordDocumentTraversal.BuildListIndices(document);
             var listMarkers = WordDocumentTraversal.BuildResolvedListMarkers(document);
-            UseHeadingNumbers(document, listMarkers);
-            _headingAnchorSlugs = BuildHeadingAnchorSlugs(document, _headingNumbers!);
+            UseWrittenLabels(document, listMarkers);
+            _headingAnchorSlugs = BuildHeadingAnchorSlugs(document, _writtenLabels!);
             int sectionIndex = 0;
             foreach (var section in WordDocumentTraversal.EnumerateSections(document)) {
                 cancellationToken.ThrowIfCancellationRequested();
@@ -179,7 +179,7 @@ namespace OfficeIMO.Word.Markdown {
                 paragraphBlocks = extendedBlocks;
             }
 
-            if (!listInfo.MarkerVisible) {
+            if (!IsListItem(listInfo)) {
                 // Markdown has no markerless list syntax. Keep nested content under its
                 // visible parent instead of inventing a bullet or detaching the subtree.
                 int parentDepth = Math.Min(listInfo.Level, listStack.Count);
@@ -400,7 +400,7 @@ namespace OfficeIMO.Word.Markdown {
                     if (listInfo != null && !IsHeading(paragraph)) {
                         markerlessAncestorLevels.RemoveAll(level => level >= listInfo.Value.Level);
                         int renderLevel = listInfo.Value.Level;
-                        if (!listInfo.Value.MarkerVisible) {
+                        if (!IsListItem(listInfo.Value)) {
                             markerlessAncestorLevels.Add(listInfo.Value.Level);
                         } else if (markerlessAncestorLevels.Count > 0) {
                             renderLevel = Math.Max(0, renderLevel - markerlessAncestorLevels.Count);
@@ -923,8 +923,8 @@ namespace OfficeIMO.Word.Markdown {
                 ? WordHeadingStyleMapper.GetLevelForHeadingStyle(paragraph.Style.Value)
                 : 0;
 
-            if (headingLevel > 0 && GetHeadingNumber(paragraph) is string number) {
-                inlines.ReplaceItems(new IMarkdownInline[] { new MarkdownTextRun(number) }.Concat(inlines.Nodes).ToArray());
+            if (GetWrittenLabel(paragraph) is string label) {
+                inlines.ReplaceItems(new IMarkdownInline[] { new MarkdownTextRun(label) }.Concat(inlines.Nodes).ToArray());
             }
 
             IMarkdownBlock block = headingLevel > 0

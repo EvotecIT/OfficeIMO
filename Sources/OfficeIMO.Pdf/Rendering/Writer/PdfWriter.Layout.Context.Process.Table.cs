@@ -764,9 +764,13 @@ internal static partial class PdfWriter {
 
             // The row as it splits when every cell breaks on its own, or null when the cells keep one boundary.
             PreparedFlowTableRows? PreviewOwnCellBreaks(int rowIndex, double available) {
+                if (!TryGetAlignedTableRowCells(tb, style, preparedRows, spanFlow, cols, colPixel, colGapPx, rowIndex, 0, available,
+                        MaximumContinuationHeight(), activeColumnFlow?.Options.BalanceTableRowLines == true,
+                        out TableCellTextLayout[]? aligned, out int lineCount)) return null;
                 PreparedFlowTableRows rows = preparedRows.WithIndependentHeights();
-                return TryAlignTableRowCellBreaks(tb, style, rows, spanFlow, cols, colPixel, colGapPx, rowIndex, 0, available,
-                    MaximumContinuationHeight(), activeColumnFlow?.Options.BalanceTableRowLines == true) ? rows : null;
+                rows.Lines[rowIndex] = aligned!;
+                rows.LineCounts[rowIndex] = lineCount;
+                return rows;
             }
 
             double MeasureTableRowSegmentHeight(int rowIndex, int startLine, int lineCount, bool suppressCellObjects) =>

@@ -14,7 +14,7 @@ internal static partial class PdfWriter {
             if (paintingFootnotes || spacingAfter <= 0D || closing >= spacingAfter) return closing;
             // Where the space below a line may run into the notes, the paragraph's own space does too, except under a
             // reference whose note is still to be placed.
-            return currentOpts.LineSpaceMayRunIntoFootnotes ? (HasUnscheduledFootnote(lines[lines.Count - 1]) ? spacingAfter : closing)
+            return currentOpts.LineSpaceMayRunIntoFootnotes ? (lines.Count > 0 && HasUnscheduledFootnote(lines[lines.Count - 1]) ? spacingAfter : closing)
                 : HasPageFootnotes || HasUnscheduledFootnote(lines.Skip(start).SelectMany(line => line))
                 ? spacingAfter : closing;
         }

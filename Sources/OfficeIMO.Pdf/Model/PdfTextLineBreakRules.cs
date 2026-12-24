@@ -5,10 +5,19 @@ internal sealed class PdfTextLineBreakRules {
     /// <summary>Hyphens, dashes and zero-width spaces end a line whatever stands around them, as in Microsoft Word.</summary>
     internal static readonly PdfTextLineBreakRules Default = new("-\u2010\u2012\u2013\u2014", string.Empty);
 
+    /// <summary>
+    /// Hyphens and dashes end a line where the Unicode rules allow it, and hyphens also between a letter or digit and a
+    /// digit. Text that does not follow Microsoft Word's line layout uses these.
+    /// </summary>
+    internal static readonly PdfTextLineBreakRules Unicode = new("-\u2010\u2013\u2014", string.Empty) { UsesContext = true };
+
     internal PdfTextLineBreakRules(string dashes, string notAtLineStart) {
         Dashes = dashes;
         NotAtLineStart = notAtLineStart;
     }
+
+    /// <summary>Whether the Unicode line-break rules decide which of the dashes end a line.</summary>
+    internal bool UsesContext { get; private set; }
 
     /// <summary>The dashes a line can end with.</summary>
     internal string Dashes { get; }

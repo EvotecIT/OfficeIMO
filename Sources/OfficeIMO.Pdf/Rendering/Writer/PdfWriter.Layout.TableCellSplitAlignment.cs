@@ -17,6 +17,20 @@ internal static partial class PdfWriter {
         private static bool TryAlignTableRowCellBreaks(TableBlock table, PdfTableStyle style,
             PreparedFlowTableRows rows, TableSpanFlow spanFlow, int columns, double[] columnWidths, double columnGap,
             int rowIndex, int startLine, double available, double fullFrameHeight, bool keepSharedBoundary) {
+            if (!TryGetAlignedTableRowCells(table, style, rows, spanFlow, columns, columnWidths, columnGap, rowIndex, startLine,
+                    available, fullFrameHeight, keepSharedBoundary, out TableCellTextLayout[]? aligned, out int lineCount)) return false;
+            // Prepared rows share wrapped content with fragment previews, so the row gets a new array.
+            rows.Lines[rowIndex] = aligned!;
+            rows.LineCounts[rowIndex] = lineCount;
+            return true;
+        }
+
+        private static bool TryGetAlignedTableRowCells(TableBlock table, PdfTableStyle style,
+            PreparedFlowTableRows rows, TableSpanFlow spanFlow, int columns, double[] columnWidths, double columnGap,
+            int rowIndex, int startLine, double available, double fullFrameHeight, bool keepSharedBoundary,
+            out TableCellTextLayout[]? aligned, out int maxLines) {
+            aligned = null;
+            maxLines = 0;
             if (keepSharedBoundary || IsTableRowCoveredByMergedCell(table, spanFlow, rowIndex, columns)) return false;
             List<TableCellLayout> cells = GetTableCellLayouts(table, rowIndex, columns);
             if (spanFlow.CoversRow(rowIndex)) cells = cells.Where(cell => !spanFlow.Contains(rowIndex, cell.Column)).ToList();
@@ -59,7 +73,6 @@ internal static partial class PdfWriter {
             }
             if (!continues) return false;
 
-            TableCellTextLayout[]? aligned = null;
             for (int index = 0; index < cells.Count; index++) {
                 TableCellTextLayout layout = layouts[cells[index].Column];
                 if (ends[index] >= boundary || ends[index] >= layout.Lines.Count) continue;
@@ -67,18 +80,15 @@ internal static partial class PdfWriter {
                 aligned[cells[index].Column] = InsertTableCellPlaceholderLines(layout, ends[index], boundary - ends[index]);
             }
             if (aligned == null) return false;
-            // Prepared rows share wrapped content with fragment previews, so the row gets a new array.
-            rows.Lines[rowIndex] = aligned;
-            int maxLines = 1;
+            maxLines = 1;
             foreach (TableCellLayout cell in cells) maxLines = Math.Max(maxLines, aligned[cell.Column].LineCount);
-            rows.LineCounts[rowIndex] = maxLines;
             return true;
         }
 
         // Every row that a merged cell without its own cursor spans, from its first row to its last,
         // keeps the shared boundary; other rows split cell by cell.
         private static bool IsTableRowCoveredByMergedCell(TableBlock table, TableSpanFlow spanFlow, int rowIndex, int columns) {
-            for (int row = 0; row <= rowIndex; row++) {
+            for (int row = Math.Max(0, rowIndex - GetTableMaxRowSpan(table, columns) + 1); row <= rowIndex; row++) {
                 foreach (TableCellLayout cell in GetTableCellLayouts(table, row, columns))
                     if (cell.RowSpan > 1 && row + cell.RowSpan > rowIndex && !spanFlow.Contains(row, cell.Column)) return true;
             }
