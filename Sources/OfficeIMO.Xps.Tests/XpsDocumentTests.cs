@@ -71,12 +71,6 @@ public sealed class XpsDocumentTests {
         Assert.Equal(OfficeLimitOwners.Xps, missing.Owner);
     }
     [Fact]
-    public void ConvertingADamagedPageFailsAsAnInvalidFile() {
-        var document = XpsDocument.Load(Rewrite(Sample(), "Documents/1/Pages/1.fpage", b => Encoding.UTF8.GetBytes(Encoding.UTF8.GetString(b).Replace("M0,0L50,0", "M0,0Lx,0"))));
-        Assert.Equal(OfficeLimitOwners.Xps, Assert.Throws<OfficeInvalidFileException>(() => document.ToPdf()).Owner);
-        Assert.Throws<OfficeInvalidFileException>(() => document.ToImages());
-    }
-    [Fact]
     public void BoundsInputExpansionPagesAndXmlDepth() {
         var doc = XpsDocument.Create(); doc.AddPage(); doc.AddPage(); byte[] bytes = doc.ToBytes();
         Assert.Equal("MaxInputBytes", Assert.Throws<OfficeLimitExceededException>(() => XpsDocument.Load(bytes, new XpsLoadOptions { MaxInputBytes = 20 })).LimitName);

@@ -22,7 +22,7 @@ public partial class Word {
         }
         paragraph.Edit(paragraphXml => paragraphXml.Append(nested));
 
-        Assert.Throws<OfficeInvalidFileException>(() => word.ConvertToPdfWithEvidence());
+        Assert.Throws<InvalidDataException>(() => word.ConvertToPdfWithEvidence());
     }
 
     [Fact]

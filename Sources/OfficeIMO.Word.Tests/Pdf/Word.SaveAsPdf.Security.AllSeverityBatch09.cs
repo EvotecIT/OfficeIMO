@@ -137,6 +137,6 @@ public partial class Word {
         }
 
         document.Save();
-        Assert.Throws<OfficeInvalidFileException>(() => document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false }));
+        Assert.Throws<InvalidDataException>(() => document.SaveAsPdf(pdfPath, new WordPdfExportOptions { IncludePageNumbers = false }));
     }
 }
