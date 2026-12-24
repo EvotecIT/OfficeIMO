@@ -140,8 +140,9 @@ public sealed partial class PdfReadLimits {
     public int MaxColorSpaceResourcesPerPage { get; set; } = 4_096;
 
     /// <summary>
-    /// Maximum operators parsed from one page or form content stream. Default: 16,000,000. Each draw of a form counts as
-    /// 16 operators, so the default allows about a million of them; raise it for a map or plan that repeats more symbols.
+    /// Maximum operators parsed from one page or form content stream. Default: 16,000,000;
+    /// <see cref="PdfLoadOptions.UntrustedDefaults"/> uses 1,000,000. Each draw of a form counts as 16 operators, which
+    /// allows about 1,000,000 draws by default and 62,500 for untrusted files. Raise it for a map or plan that repeats more symbols.
     /// </summary>
     public int MaxContentOperations { get; set; } = DefaultMaxContentOperations;
 
