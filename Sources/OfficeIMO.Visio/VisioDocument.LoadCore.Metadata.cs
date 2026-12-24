@@ -103,11 +103,13 @@ namespace OfficeIMO.Visio {
                 foreach (XElement cell in row.Elements(ns + "Cell")) {
                     string? cellName = cell.Attribute("N")?.Value;
                     if (string.Equals(cellName, "Value", StringComparison.OrdinalIgnoreCase)) {
+                        userCell.HasValueCell = true;
                         userCell.Value = cell.Attribute("V")?.Value;
                         userCell.Unit = cell.Attribute("U")?.Value;
                         userCell.Formula = cell.Attribute("F")?.Value;
                         CopyPreservedCellAttributes(cell, userCell.PreservedValueAttributes);
                     } else if (string.Equals(cellName, "Prompt", StringComparison.OrdinalIgnoreCase)) {
+                        userCell.HasPromptCell = true;
                         userCell.Prompt = cell.Attribute("V")?.Value;
                         userCell.PromptFormula = cell.Attribute("F")?.Value;
                         CopyPreservedCellAttributes(cell, userCell.PreservedPromptAttributes, preserveUnit: true);
