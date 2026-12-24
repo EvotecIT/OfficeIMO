@@ -13,9 +13,9 @@ internal static partial class PdfWriter {
         return Math.Min(requestedRadius, limitingDimension / 2D);
     }
 
-    private static void DrawRoundedRowFill(StringBuilder sb, global::OfficeIMO.OfficeColor color, double x, double y, double w, double h, double radius, bool tl, bool tr, bool br, bool bl, bool artifact = false) {
+    private static void DrawRoundedRowFill(StringBuilder sb, global::OfficeIMO.OfficeColor color, double x, double y, double w, double h, double radius, bool tl, bool tr, bool br, bool bl, bool artifact = false, PaintGrid? grid = null) {
         if (radius <= 0D || !(tl || tr || br || bl)) {
-            DrawRowFill(sb, color, x, y, w, h, artifact);
+            DrawRowFill(sb, color, x, y, w, h, artifact, grid: grid);
             return;
         }
 
@@ -28,9 +28,9 @@ internal static partial class PdfWriter {
         AppendArtifactEnd(sb, artifact);
     }
 
-    private static void DrawRoundedRowRect(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, double x, double y, double w, double h, double radius, bool tl, bool tr, bool br, bool bl, bool artifact = false) {
+    private static void DrawRoundedRowRect(StringBuilder sb, global::OfficeIMO.OfficeColor color, double widthStroke, double x, double y, double w, double h, double radius, bool tl, bool tr, bool br, bool bl, bool artifact = false, PaintGrid? grid = null) {
         if (radius <= 0D || !(tl || tr || br || bl)) {
-            DrawRowRect(sb, color, widthStroke, x, y, w, h, artifact);
+            DrawRowRect(sb, color, widthStroke, x, y, w, h, artifact, grid: grid);
             return;
         }
 
@@ -80,9 +80,9 @@ internal static partial class PdfWriter {
         if (bl) content.CubicTo(x, y + r - control, x + r - control, y, x + r, y);
     }
 
-    private static void DrawRoundedCellBorder(StringBuilder sb, PdfCellBorder border, double x, double y, double w, double h, double radius, double outerBorderWidth, bool tl, bool tr, bool br, bool bl, bool artifact = false, TableCellContentFrame? diagonalFrame = null, CollapsedTableBorders? collapsedBorders = null) {
+    private static void DrawRoundedCellBorder(StringBuilder sb, PdfCellBorder border, double x, double y, double w, double h, double radius, double outerBorderWidth, bool tl, bool tr, bool br, bool bl, bool artifact = false, TableCellContentFrame? diagonalFrame = null, CollapsedTableBorders? collapsedBorders = null, PaintGrid? grid = null) {
         if (!(tl || tr || br || bl)) {
-            DrawCellBorder(sb, border, x, y, w, h, artifact, diagonalFrame: diagonalFrame, collapsedBorders: collapsedBorders);
+            DrawCellBorder(sb, border, x, y, w, h, artifact, diagonalFrame: diagonalFrame, collapsedBorders: collapsedBorders, grid: grid);
             return;
         }
 
@@ -102,19 +102,19 @@ internal static partial class PdfWriter {
         }
         if (collapsedBorders == null && IsRenderableCellBorderSide(top)) {
             if (tl || tr) DrawRoundedCellBorderSide(sb, top!, outerBorderWidth, RoundedRectSide.Top, x, y, w, h, radius, tl, tr, br, bl, left, right, artifact);
-            else DrawCellHBorder(sb, top, x, x2, y2, -1D, artifact, left, right);
+            else DrawCellHBorder(sb, top, x, x2, y2, -1D, artifact, left, right, grid: grid);
         }
         if (IsRenderableCellBorderSide(right)) {
             if (tr || br) DrawRoundedCellBorderSide(sb, right!, outerBorderWidth, RoundedRectSide.Right, x, y, w, h, radius, tl, tr, br, bl, top, bottom, artifact);
-            else DrawCellVBorder(sb, right, x2, y2, y, -1D, artifact, top, bottom);
+            else DrawCellVBorder(sb, right, x2, y2, y, -1D, artifact, top, bottom, grid: grid);
         }
         if (collapsedBorders == null && IsRenderableCellBorderSide(bottom)) {
             if (br || bl) DrawRoundedCellBorderSide(sb, bottom!, outerBorderWidth, RoundedRectSide.Bottom, x, y, w, h, radius, tl, tr, br, bl, left, right, artifact);
-            else DrawCellHBorder(sb, bottom, x, x2, y, 1D, artifact, left, right);
+            else DrawCellHBorder(sb, bottom, x, x2, y, 1D, artifact, left, right, grid: grid);
         }
         if (IsRenderableCellBorderSide(left)) {
             if (tl || bl) DrawRoundedCellBorderSide(sb, left!, outerBorderWidth, RoundedRectSide.Left, x, y, w, h, radius, tl, tr, br, bl, top, bottom, artifact);
-            else DrawCellVBorder(sb, left, x, y2, y, 1D, artifact, top, bottom);
+            else DrawCellVBorder(sb, left, x, y2, y, 1D, artifact, top, bottom, grid: grid);
         }
 
         if (border.DiagonalUp || border.DiagonalDown) {
@@ -130,7 +130,7 @@ internal static partial class PdfWriter {
                 bool rounded = isTop ? tl || tr : bl || br;
                 if (!rounded) {
                     DrawCellHBorder(output, side, start, end, edgeY, isTop ? -1D : 1D, artifact,
-                        start == x ? left : null, end == x2 ? right : null);
+                        start == x ? left : null, end == x2 ? right : null, grid: grid);
                     return;
                 }
                 bool partial = start > x || end < x2;

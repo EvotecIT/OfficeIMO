@@ -100,17 +100,17 @@ internal static partial class PdfWriter {
             ConsumeColumnSpace(before, ref cursor, ref remaining, ref consumed);
             if (group.Capture != null && initializedPositionCaptures.Add(group.Capture)) group.Capture.BeginLayoutPass();
             activeGroups.Add(group);
-            BeginColumnGroupFragment(group, columnX, ref cursor, ref remaining, ref consumed);
+            BeginColumnGroupFragment(group, columnX, ref cursor, ref remaining, ref consumed, before);
             return true;
         }
 
-        private void BeginColumnGroupFragment(ColumnGroup group, double columnX, ref double cursor, ref double remaining, ref double consumed) {
+        private void BeginColumnGroupFragment(ColumnGroup group, double columnX, ref double cursor, ref double remaining, ref double consumed, double spaceBefore = 0D) {
             group.FragmentTop = cursor;
             if (group.Semantic != null) flowSemanticScopes.Add(group.Semantic);
             if (group.Style != null) {
                 bool continuation = group.Decoration != null;
                 if (!continuation && group.Style.AnchoredCanvas is { } anchoredCanvas)
-                    RenderParagraphCanvas(anchoredCanvas, cursor);
+                    RenderParagraphCanvas(anchoredCanvas, cursor, spaceBefore);
                 group.Decoration = new ContainerRenderScope(group.Style, columnX + group.XOffset, group.OuterWidth,
                     currentPage!.Options, currentOpts, currentOpts, currentOpts.MarginLeft.ToPoints(), width, group.Container) { IsContinuation = continuation };
                 double next = BeginContainerFragment(group.Decoration, cursor);

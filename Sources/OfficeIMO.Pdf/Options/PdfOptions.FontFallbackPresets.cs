@@ -9,6 +9,10 @@ public sealed partial class PdfCreateOptions {
     /// </summary>
     public const string DefaultDocumentMultilingualFontFamilyFallback = "Arial Unicode MS, Microsoft YaHei, Yu Gothic, PingFang SC, Noto Sans CJK SC, Noto Sans CJK JP, Nirmala UI, Noto Sans Thaana, MV Boli, DejaVu Sans, Droid Sans Fallback, WenQuanYi Zen Hei, IPAGothic, IPA Gothic, Noto Sans Arabic, Noto Naskh Arabic, Arabic Typesetting, Traditional Arabic, Microsoft Uighur, Meiryo, Hiragino Sans GB, Microsoft JhengHei, Noto Sans CJK TC, Malgun Gothic, Apple SD Gothic Neo, Noto Sans CJK KR, MS Gothic, SimSun, Noto Sans JP, Noto Sans SC, Noto Sans TC, Noto Sans KR";
 
+    // Windows draws Arabic text of a missing font with Times New Roman, ahead of the faces other systems install.
+    private static readonly string InstalledMultilingualFontFamilyFallback =
+        DefaultDocumentMultilingualFontFamilyFallback.Replace(", DejaVu Sans,", ", Times New Roman, DejaVu Sans,");
+
     /// <summary>
     /// Default installed symbol and emoji family candidates used by document converters for generated PDF text fallback runs.
     /// </summary>
@@ -214,7 +218,7 @@ public sealed partial class PdfCreateOptions {
             int selectableLength = CountRequiredFallbackTextLength(requiredText!);
             foreach (string familyNames in new[] {
                          document ? DefaultDocumentFontFamilyFallback : string.Empty,
-                         multilingual ? DefaultDocumentMultilingualFontFamilyFallback : string.Empty,
+                         multilingual ? InstalledMultilingualFontFamilyFallback : string.Empty,
                          symbols ? DefaultDocumentSymbolAndEmojiFontFamilyFallback : string.Empty
                      }) {
                 if (coveredLength == selectableLength || candidates.Count == 6) break;
@@ -236,7 +240,7 @@ public sealed partial class PdfCreateOptions {
             candidates,
             registeredFamilies);
         if (multilingual) AddInstalledRunFallbackCandidates(
-            DefaultDocumentMultilingualFontFamilyFallback,
+            InstalledMultilingualFontFamilyFallback,
             perGroup,
             candidates,
             registeredFamilies);
@@ -248,7 +252,7 @@ public sealed partial class PdfCreateOptions {
         if (candidates.Count < 2) {
             foreach (string remaining in new[] {
                          document ? DefaultDocumentFontFamilyFallback : string.Empty,
-                         multilingual ? DefaultDocumentMultilingualFontFamilyFallback : string.Empty,
+                         multilingual ? InstalledMultilingualFontFamilyFallback : string.Empty,
                          symbols ? DefaultDocumentSymbolAndEmojiFontFamilyFallback : string.Empty
                      }) {
                 if (candidates.Count == 2 || string.IsNullOrEmpty(remaining)) {

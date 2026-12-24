@@ -264,8 +264,9 @@ internal static partial class PdfWriter {
                     if (TryAdvanceForRunningContent(ref runningAdmission, minimumLineHeight,
                         preserve => NewParagraphPage(preserve), GetMaximumParagraphContinuationHeight())) continue;
                     if (floatingLineGaps != null && floatingLineGaps[lineIndex] > 0D) {
-                        if (y < frameStart - .001D && !HasFloatingTables && !HasOwnPictureExclusions) {
-                            // Only a header or footer picture is in the way, and the next page keeps its last line for this one.
+                        // The next page offers a fresh start when only a header or footer picture is in the way, and an
+                        // anchoring line takes its own picture there.
+                        if (y < frameStart - .001D && (!HasFloatingTables && !HasOwnPictureExclusions || CurrentPictureExclusions().All(IsOwnStory))) {
                             NewParagraphPage();
                             continue;
                         }
@@ -374,7 +375,7 @@ internal static partial class PdfWriter {
                     y -= segmentSpacingBefore;
                 }
                 bool admittedNewFootnote = HasUnscheduledFootnote(lines.Skip(lineIndex).Take(take).SelectMany(line => line));
-                RequireFootnoteSlice(lines, lineIndex, take, y - heightSum - (lineIndex + take == lines.Count ? GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter) : 0D));
+                RequireFootnoteSlice(lines, lineHeights, lineIndex, take, y - heightSum - (lineIndex + take == lines.Count ? GetFootnoteClosingTextPadding(lines, lineIndex, spacingAfter) : 0D));
 
                 var sliceLines = new System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>>();
                 var sliceHeights = new System.Collections.Generic.List<double>();
@@ -388,7 +389,7 @@ internal static partial class PdfWriter {
                 double firstLineTop = y - (floatingLineGaps?[lineIndex] ?? 0D);
                 RecordFlowPlacement(firstLineTop);
                 if (sliceStartsAtFirstLine && paragraphStyle?.AnchoredCanvas is { } paragraphCanvas)
-                    RenderPictureParagraphCanvas(paragraphCanvas, y, firstLineTop);
+                    RenderPictureParagraphCanvas(paragraphCanvas, y, firstLineTop, segmentSpacingBefore);
                 pageDirty = true;
                 var paragraphFont = ChooseNormal(currentOpts.DefaultFont);
                 int? markedContentId = RegisterTextStructureElement(rpb.StructureType);

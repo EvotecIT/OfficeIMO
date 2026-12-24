@@ -1,0 +1,81 @@
+using OfficeIMO.Word;
+using OfficeIMO.Word.Pdf;
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+using W = DocumentFormat.OpenXml.Wordprocessing;
+using Xunit;
+
+namespace OfficeIMO.Tests;
+
+public partial class Word {
+    private const string RunningGroupNamespaces = "xmlns:w=\"http://schemas.openxmlformats.org/wordprocessingml/2006/main\" xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" " +
+        "xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\" xmlns:wpg=\"http://schemas.microsoft.com/office/word/2010/wordprocessingGroup\" xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"";
+
+    // Text of a header goes on below a shape group that wraps it, and a group shares its paragraph with separate boxes.
+    [Fact]
+    public void SaveAsPdf_HeaderTextClearsAWrappingShapeGroup() {
+        using WordDocument document = WordDocument.Create();
+        document.PageSetup.Header.AddParagraph("HEADING").Edit(p => p.PrependChild(new W.Run(
+            RunningGroupDrawing(72, 36, 468, 60, "<wp:wrapSquare wrapText=\"bothSides\"/>", RunningGroupBar))));
+        document.AddParagraph("BODY");
+
+        var words = RunningGroupWords(document, out double[] bars);
+        Assert.Equal(792D - 36D, Assert.Single(bars), 1);
+        Assert.True(words["HEADING"] < 792D - 96D, $"The text sits beside the group at {words["HEADING"]}.");
+        Assert.True(words["BODY"] < words["HEADING"]);
+    }
+
+    [Fact]
+    public void SaveAsPdf_HeaderShapeGroupIsDrawnBesideASeparateTextBox() {
+        using WordDocument document = WordDocument.Create();
+        document.PageSetup.Header.AddParagraph().Edit(p => p.Append(
+            new W.Run(RunningGroupDrawing(72, 150, 200, 40, "<wp:wrapNone/>", RunningGroupBar)),
+            new W.Run(RunningGroupDrawing(300, 200, 200, 40, "<wp:wrapNone/>", RunningTextBox("SEPARATE"), group: false))));
+        document.AddParagraph("BODY");
+
+        var words = RunningGroupWords(document, out double[] bars);
+        Assert.Equal(792D - 150D, Assert.Single(bars), 1);
+        Assert.InRange(words["SEPARATE"], 792D - 240D, 792D - 200D);
+        // Neither drawing takes room in the header, so the body starts at the top margin.
+        Assert.InRange(words["BODY"], 792D - 72D - 20D, 792D - 72D);
+    }
+
+    // A group placed on the page over the footer's line moves that line out of its way without failing the export.
+    [Fact]
+    public void SaveAsPdf_FooterLineAvoidsAWrappingShapeGroup() {
+        using WordDocument document = WordDocument.Create();
+        document.PageSetup.Footer.AddParagraph("CLOSING").Edit(p => p.PrependChild(new W.Run(
+            RunningGroupDrawing(0, 740, 612, 50, "<wp:wrapSquare wrapText=\"bothSides\"/>", RunningGroupBar))));
+        document.AddParagraph("BODY");
+
+        var words = RunningGroupWords(document, out double[] bars);
+        Assert.Equal(52D, Assert.Single(bars), 1);
+        Assert.True(words["CLOSING"] > 52.5D, $"The footer line runs under the group at {words["CLOSING"]}.");
+    }
+
+    private static Dictionary<string, double> RunningGroupWords(WordDocument document, out double[] bars) {
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false }).ToBytes());
+        var letters = pdf.GetPage(1).Letters;
+        string text = string.Concat(letters.Select(letter => letter.Value));
+        bars = pdf.GetPage(1).Paths.Where(path => path.IsFilled).Select(path => path.GetBoundingRectangle()!.Value.Top).ToArray();
+        return new[] { "SEPARATE", "HEADING", "CLOSING", "BODY" }.Where(text.Contains)
+            .ToDictionary(word => word, word => letters[text.IndexOf(word, StringComparison.Ordinal)].StartBaseLine.Y);
+    }
+
+    private const string RunningGroupBar = "<wps:wsp><wps:cNvPr id=\"9\" name=\"Bar\"/><wps:cNvSpPr/><wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"@W\" cy=\"@H\"/></a:xfrm>" +
+        "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:solidFill><a:srgbClr val=\"0000FF\"/></a:solidFill></wps:spPr><wps:bodyPr/></wps:wsp>";
+
+    private static string RunningTextBox(string text, string body = "<wps:bodyPr lIns=\"0\" tIns=\"0\" rIns=\"0\" bIns=\"0\"/>") =>
+        "<wps:wsp><wps:cNvSpPr txBox=\"1\"/><wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"@W\" cy=\"@H\"/></a:xfrm>" +
+        "<a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom><a:noFill/></wps:spPr><wps:txbx><w:txbxContent><w:p><w:r><w:t>" + text + "</w:t></w:r></w:p></w:txbxContent></wps:txbx>" + body + "</wps:wsp>";
+
+    /// <summary>A drawing anchored to the page, in points.</summary>
+    private static W.Drawing RunningGroupDrawing(int x, int y, int width, int height, string wrap, string content, bool group = true, string? horizontal = null, string? vertical = null) {
+        string cx = (width * 12700L).ToString(System.Globalization.CultureInfo.InvariantCulture), cy = (height * 12700L).ToString(System.Globalization.CultureInfo.InvariantCulture);
+        if (group) content = "<wpg:wgp><wpg:cNvGrpSpPr/><wpg:grpSpPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"@W\" cy=\"@H\"/><a:chOff x=\"0\" y=\"0\"/><a:chExt cx=\"@W\" cy=\"@H\"/></a:xfrm></wpg:grpSpPr>" + content + "</wpg:wgp>";
+        return new W.Drawing(("<w:drawing " + RunningGroupNamespaces + "><wp:anchor distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"" + (251658240 + y) + "\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">" +
+            "<wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"page\">" + (horizontal ?? "<wp:posOffset>" + x * 12700L + "</wp:posOffset>") + "</wp:positionH>" +
+            "<wp:positionV relativeFrom=\"page\">" + (vertical ?? "<wp:posOffset>" + y * 12700L + "</wp:posOffset>") + "</wp:positionV><wp:extent cx=\"@W\" cy=\"@H\"/><wp:effectExtent l=\"0\" t=\"0\" r=\"0\" b=\"0\"/>" + wrap +
+            "<wp:docPr id=\"" + (100 + y) + "\" name=\"Drawing\"/><wp:cNvGraphicFramePr/><a:graphic><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessing" + (group ? "Group" : "Shape") + "\">" + content +
+            "</a:graphicData></a:graphic></wp:anchor></w:drawing>").Replace("@W", cx).Replace("@H", cy));
+    }
+}

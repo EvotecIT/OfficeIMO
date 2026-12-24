@@ -28,17 +28,21 @@ namespace OfficeIMO.Word.Pdf {
             WordDocumentTraversal.ListInfo? info = WordDocumentTraversal.GetListInfo(paragraph);
             if (marker.Length == 0 || info == null || info.Value.LevelSuffix is WordListLevelSuffix.Space or WordListLevelSuffix.Nothing)
                 return width;
-            NativeResolvedTextStyle textStyle = ResolveNativeTextRunStyle(paragraph,
-                nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
+            NativeResolvedTextStyle textStyle = ResolveNativeListMarkerTextStyle(paragraph, default, nativeDefaults, nativeFontMap);
             PdfCore.PdfTextRun markerRun = CreateNativeListMarkerTextRun(marker, paragraph, textStyle, nativeFontMap, includeSuffix: false);
             double markerWidth = nativeFontMap.MeasureText(markerRun)
                 ?? EstimateNativeListMarkerWidth(marker, (markerRun.FontSize?.ToPoints()) ?? nativeDefaults.FontSize,
                     ResolveNativeListMarkerTextSpacing(info.Value, textStyle.ListMarkerTextSpacing));
+            if (info.Value.LegacySpacing is { } legacy) return ResolveNativeLegacyMarkerWidth(legacy, markerWidth);
             double markerStart = paragraphStyle.IndentStart.ToPoints() + paragraphStyle.FirstLineIndent.ToPoints();
             double bodyPosition = ResolveNativeListTabBodyPosition(paragraph, markerStart + markerWidth,
                 paragraphStyle.IndentStart.ToPoints(), nativeDefaults);
             return Math.Max(0D, bodyPosition - markerStart);
         }
+
+        // Word 95's numbering reserves a least width for the marker and never reaches for a tab stop.
+        private static double ResolveNativeLegacyMarkerWidth((int Space, int Indent) legacy, double markerWidth) =>
+            Math.Max(markerWidth + legacy.Space / 20D, legacy.Indent / 20D);
 
         private static bool HasNativeIndependentListTabAdvance(WordParagraph paragraph, string marker,
             NativeDocumentDefaults nativeDefaults, NativeFontMap nativeFontMap) {
@@ -65,8 +69,7 @@ namespace OfficeIMO.Word.Pdf {
             NativeDocumentDefaults nativeDefaults, NativeFontMap? nativeFontMap,
             out double fontSize, out NativeTextSpacing spacing,
             NativeTableRunStyleDefaults tableRunStyleDefaults = default) {
-            NativeResolvedTextStyle style = ResolveNativeTextRunStyle(paragraph,
-                tableRunStyleDefaults: tableRunStyleDefaults, nativeDefaults: nativeDefaults, nativeFontMap: nativeFontMap);
+            NativeResolvedTextStyle style = ResolveNativeListMarkerTextStyle(paragraph, tableRunStyleDefaults, nativeDefaults, nativeFontMap);
             WordDocumentTraversal.ListInfo? info = WordDocumentTraversal.GetListInfo(paragraph);
             fontSize = info?.MarkerFontSize ?? style.FontSize ?? nativeDefaults.FontSize;
             spacing = info.HasValue

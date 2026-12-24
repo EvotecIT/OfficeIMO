@@ -84,15 +84,8 @@ namespace OfficeIMO.Word.Pdf {
         private static (double MarkerOffset, double TextOffset) ResolveNativeHeaderFooterListOffsets(
             WordParagraph paragraph,
             WordDocumentTraversal.ListInfo info) {
-            NativeParagraphStyleDefaults styleDefaults = GetNativeParagraphStyleDefaults(paragraph);
-            bool useParagraphStyleIndent = ShouldApplyNativeListParagraphStyleIndent(paragraph);
-            double textOffset = paragraph.IndentStart?.ToPoints() ??
-                (useParagraphStyleIndent ? styleDefaults.LeftIndent : null) ??
-                ConvertNativeTwipsToPoints(info.LeftIndentTwips ?? ((info.Level + 1) * 720)) ?? 0D;
-            double hangingIndent = paragraph.HangingIndent?.ToPoints() ??
-                (useParagraphStyleIndent ? GetNativeStyleHangingIndent(styleDefaults) : null) ??
-                ConvertNativeTwipsToPoints(info.HangingIndentTwips ?? 360) ?? 0D;
-            double markerOffset = Math.Max(0D, textOffset - Math.Max(0D, hangingIndent));
+            (double textOffset, double firstLineOffset) = ResolveNativeListIndentation(paragraph, GetNativeParagraphStyleDefaults(paragraph), info);
+            double markerOffset = Math.Max(0D, textOffset + Math.Min(0D, firstLineOffset));
             return (
                 Math.Min(MaximumNativeHeaderFooterListOffsetPoints, markerOffset),
                 Math.Min(MaximumNativeHeaderFooterListOffsetPoints, Math.Max(0D, textOffset)));

@@ -27,12 +27,13 @@ namespace OfficeIMO.Word.Pdf {
             return (left, right);
         }
 
-        private static void ApplyNativeAutomaticTableFrameWidth(TableLayout layout, PdfCore.PdfTableStyle style, double? contentWidth) {
+        private static void ApplyNativeAutomaticTableFrameWidth(TableLayout layout, PdfCore.PdfTableStyle style, double? contentWidth, double legacyMargins) {
             if (!style.AutoFitUnspecifiedWidthToContent || style.PreferredWidth.HasValue ||
                 style.AutoFitColumnPreferredWidthPoints == null || !contentWidth.HasValue) return;
             var (left, right) = GetNativeTableOuterBorderInsets(layout, style);
-            double width = contentWidth.Value - style.IndentStart.ToPoints() - left - right -
+            double width = contentWidth.Value + legacyMargins - style.IndentStart.ToPoints() - left - right -
                 (style.BorderFrame == null ? 0D : 2D * style.CellSpacing.ToPoints());
+            if (legacyMargins > 0D) style.AllowWidthBeyondFrame = true;
             if (!style.AutoFitColumns) {
                 // A fixed automatic frame can overflow its container. Its
                 // source preferences and physical cell minima remain usable.
@@ -69,6 +70,10 @@ namespace OfficeIMO.Word.Pdf {
 
         private static void ApplyNativeColumnWidths(WordTable table, TableLayout layout, PdfCore.PdfTableStyle style, double? contentWidth) {
             ApplyNativeAbsoluteNoWrapMinimums(layout, style);
+            if (style.AutoFitColumns && layout.StoredGridWidths != null && style.CellSpacing.ToPoints() <= 0D) {
+                style.StoredColumnWidths = layout.StoredGridWidths.Select(width => (double)width).ToList();
+                style.StoredColumnWidthsAreFinal = layout.StoredWidthsAreFinal;
+            }
             if (style.AutoFitColumns) {
                 style.AutoFitCellPreferredWidthPoints =
                     EnumerateNativeTableCellPositions(layout)
@@ -422,7 +427,7 @@ namespace OfficeIMO.Word.Pdf {
         private static double? GetNativeTableWidthPercent(string? rawWidth) => WordTableWidthNative.Percentage(rawWidth);
 
         private static double? GetNativeTableLeftIndent(OfficeXmlNode indentation) {
-            int? width = indentation.WInt32("w");
+            int? width = ParseNativeWholeTwips(indentation.WAttr("w"));
             if (indentation.WAttr("type") != "dxa" || !width.HasValue) {
                 return null;
             }
@@ -469,14 +474,19 @@ namespace OfficeIMO.Word.Pdf {
                 : defaults.SeparateCellBorders == true;
         }
 
+        /// <summary>Word's side cell margin (10 twips) in a document whose styles do not define Normal Table.</summary>
+        private const double NativeUndefinedTableCellMargin = 0.5D;
+
         private static void ApplyNativeTableDefaultCellMargins(WordTable table, PdfCore.PdfTableStyle style, bool preserveConfiguredFallbackPadding, NativeTableStyleDefaults tableStyleDefaults) {
             if (!preserveConfiguredFallbackPadding) {
                 // Standard Word cell margins apply to each missing side. A
                 // partial table declaration must not lose the horizontal inset.
                 style.CellPaddingTop ??= global::OfficeIMO.OfficeLength.Points(0D);
                 style.CellPaddingBottom ??= global::OfficeIMO.OfficeLength.Points(0D);
-                style.CellPaddingLeft ??= global::OfficeIMO.OfficeLength.Points(5.4D);
-                style.CellPaddingRight ??= global::OfficeIMO.OfficeLength.Points(5.4D);
+                double horizontal = GetNativeStyleLookupCache(table.Document)?.DefinesNormalTable == false
+                    ? NativeUndefinedTableCellMargin : 5.4D;
+                style.CellPaddingLeft ??= global::OfficeIMO.OfficeLength.Points(horizontal);
+                style.CellPaddingRight ??= global::OfficeIMO.OfficeLength.Points(horizontal);
             }
             if (tableStyleDefaults.CellPadding != null) {
                 ApplyNativeResolvedTableCellPadding(style, tableStyleDefaults.CellPadding);
@@ -518,8 +528,14 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>A short twips measurement (a <c>w:left</c>/<c>w:right</c> cell margin width) as points.</summary>
         private static double? ParseNativeShortTwips(string? value) =>
-            short.TryParse(value?.Trim(), NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out short twips)
+            ParseNativeWholeTwips(value) is int twips && twips >= short.MinValue && twips <= short.MaxValue
                 ? ConvertNativeTwipsToPoints(twips) : null;
+
+        /// <summary>A twips measurement. Word reads the whole part of the decimals that some producers write, such as <c>-108.0</c>.</summary>
+        private static int? ParseNativeWholeTwips(string? value) =>
+            decimal.TryParse(value, NumberStyles.Integer | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal twips) &&
+            twips >= int.MinValue && twips <= int.MaxValue
+                ? (int)decimal.Truncate(twips) : null;
 
         private static void ApplyNativeResolvedTableCellPadding(PdfCore.PdfTableStyle style, PdfCore.PdfCellPadding padding) {
             if (padding.Top.HasValue) {
@@ -557,11 +573,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static double? ConvertNativeTwipsToPoints(string? value) {
-            if (!int.TryParse(value, NumberStyles.Integer, CultureInfo.InvariantCulture, out int twips) || twips < 0) {
-                return null;
-            }
-
-            return twips / 20D;
+            return ParseNativeWholeTwips(value) is int twips ? ConvertNativeTwipsToPoints(twips) : null;
         }
 
         private static double? ConvertNativeTwipsToPoints(int twips) {

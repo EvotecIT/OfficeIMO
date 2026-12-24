@@ -146,7 +146,7 @@ public static partial class WordPdfConverterExtensions {
                 if (HasNativeParagraphShapeGroups(new[] { view })) {
                     // Supported anchored groups emit an actual owner line. Inline,
                     // flowed or unsupported groups remain separate flow objects.
-                    if (HasNativeParagraphShapeGroupAnchor(GetNativePageSize(section, options),
+                    if (HasNativeRunningShapeGroupAnchor(GetNativePageSize(section, options),
                         paragraph, new[] { view }, options)) return true;
                     continue;
                 }
@@ -188,6 +188,8 @@ public static partial class WordPdfConverterExtensions {
             positions.Add(element, positions.Count);
         }
         var ordered = new List<(int Position, WordParagraph Run)>();
+        // Content made for the export has no position of its own and follows the content before it.
+        int previous = 0;
         foreach (WordParagraph run in runs) {
             cancellationToken.ThrowIfCancellationRequested();
             foreach (OfficeXmlNode child in run.EffectiveRunContentNodes()) {
@@ -196,7 +198,8 @@ public static partial class WordPdfConverterExtensions {
                 if (child.Ancestors().Prepend(child).Any(element =>
                     equations.Any(equation => equation.Equation.IsBackingNode(element)))) continue;
                 int position = positions.TryGetValue(child, out int childPosition) ? childPosition
-                    : !run.RunNode().IsNone && positions.TryGetValue(run.RunNode(), out int runPosition) ? runPosition : int.MaxValue;
+                    : !run.RunNode().IsNone && positions.TryGetValue(run.RunNode(), out int runPosition) ? runPosition : previous;
+                previous = position;
                 ordered.Add((position, CreateNativeRunContentView(run, new[] { child })));
             }
         }

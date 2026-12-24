@@ -300,7 +300,7 @@ internal sealed partial class ContentStreamBuilder {
         _sb.Append(" Tf\n");
         if (T._inText) {
             T._fontResource = resourceName;
-            T._fontSize = size;
+            T._fontSize = T._paintedFontSize = size;
             T._fontPrecise = preserveLogicalPrecision;
             OwnWrite();
         }
@@ -478,6 +478,7 @@ internal sealed partial class ContentStreamBuilder {
             return this;
         }
 
+        UseSelectedFontSize();
         bool marked = !suppressActualText && command.ActualText != null;
         if (marked) {
             _sb.Append("/Span << /ActualText ")

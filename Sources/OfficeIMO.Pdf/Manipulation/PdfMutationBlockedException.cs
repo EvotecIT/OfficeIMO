@@ -14,7 +14,7 @@ public sealed class PdfMutationBlockedException : NotSupportedException {
     internal static PdfMutationBlockedException FailedProof(PdfMutationPlan plan, PdfMutationProof proof, string? diagnostic = null) => new(new PdfMutationPlan(
         plan.Operation, plan.ExecutionPreference, PdfMutationExecutionMode.Blocked,
         plan.Preflight, plan.AppendOnlyReport, fullRewriteAvailable: false, appendOnlyAvailable: false,
-        plan.AffectedStructures, plan.CapabilityRecords, plan.PermissionChecks, plan.RequiredProofs,
+        plan.AffectedStructures, () => plan.CapabilityRecords, plan.PermissionChecks, plan.RequiredProofs,
         new[] { "FullRewrite.ProofFailed." + proof }, plan.Warnings,
         new[] { diagnostic ?? "The required PDF " + proof + " proof could not be established." }));
 
@@ -25,7 +25,7 @@ public sealed class PdfMutationBlockedException : NotSupportedException {
     internal static PdfMutationBlockedException PolicyConflict(PdfMutationPlan plan, string blockerCode, string diagnostic, Exception? innerException = null) => new(new PdfMutationPlan(
         plan.Operation, plan.ExecutionPreference, PdfMutationExecutionMode.Blocked,
         plan.Preflight, plan.AppendOnlyReport, fullRewriteAvailable: false, appendOnlyAvailable: false,
-        plan.AffectedStructures, plan.CapabilityRecords, plan.PermissionChecks, plan.RequiredProofs,
+        plan.AffectedStructures, () => plan.CapabilityRecords, plan.PermissionChecks, plan.RequiredProofs,
         new[] { blockerCode }, plan.Warnings, new[] { diagnostic }), innerException);
 
     private static string BuildMessage(PdfMutationPlan plan) {

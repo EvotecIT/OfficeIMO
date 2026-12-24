@@ -23,6 +23,8 @@ OfficeIMO.Word.Pdf.WordPdfExportOptions.Margins.get -> OfficeIMO.OfficeInsets?
 OfficeIMO.Word.Pdf.WordPdfExportOptions.Margins.set -> void
 OfficeIMO.Word.Pdf.WordPdfExportOptions.Markup.get -> OfficeIMO.Word.Pdf.WordPdfMarkupView
 OfficeIMO.Word.Pdf.WordPdfExportOptions.Markup.set -> void
+OfficeIMO.Word.Pdf.WordPdfExportOptions.WordEdition.get -> OfficeIMO.Word.Pdf.WordPdfWordEdition
+OfficeIMO.Word.Pdf.WordPdfExportOptions.WordEdition.set -> void
 OfficeIMO.Word.Pdf.WordPdfExportOptions.MaxImagesPerParagraph.get -> int
 OfficeIMO.Word.Pdf.WordPdfExportOptions.MaxImagesPerParagraph.set -> void
 OfficeIMO.Word.Pdf.WordPdfExportOptions.MaxParagraphs.get -> int
@@ -37,6 +39,10 @@ OfficeIMO.Word.Pdf.WordPdfExportOptions.PdfOptions.get -> OfficeIMO.Pdf.PdfCreat
 OfficeIMO.Word.Pdf.WordPdfExportOptions.PdfOptions.set -> void
 OfficeIMO.Word.Pdf.WordPdfExportOptions.WordPdfExportOptions() -> void
 OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent
+OfficeIMO.Word.Pdf.WordPdfWordEdition
+OfficeIMO.Word.Pdf.WordPdfWordEdition.Automatic = 0 -> OfficeIMO.Word.Pdf.WordPdfWordEdition
+OfficeIMO.Word.Pdf.WordPdfWordEdition.WordForMac = 2 -> OfficeIMO.Word.Pdf.WordPdfWordEdition
+OfficeIMO.Word.Pdf.WordPdfWordEdition.WordForWindows = 1 -> OfficeIMO.Word.Pdf.WordPdfWordEdition
 OfficeIMO.Word.Pdf.WordPdfMarkupView
 OfficeIMO.Word.Pdf.WordPdfMarkupView.AllMarkup = 0 -> OfficeIMO.Word.Pdf.WordPdfMarkupView
 OfficeIMO.Word.Pdf.WordPdfMarkupView.Final = 2 -> OfficeIMO.Word.Pdf.WordPdfMarkupView
@@ -78,6 +84,7 @@ static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.IncludePageNumbers(this Off
 static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.LossPolicy(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.OfficeLossPolicy value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
 static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.Margins(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.OfficeInsets? value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
 static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.Markup(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.Word.Pdf.WordPdfMarkupView value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
+static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.WordEdition(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, OfficeIMO.Word.Pdf.WordPdfWordEdition value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
 static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.MaxImagesPerParagraph(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, int value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
 static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.MaxOutputBytes(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, long value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!
 static OfficeIMO.Word.Pdf.WordPdfExportOptionsFluent.MaxParagraphs(this OfficeIMO.Word.Pdf.WordPdfExportOptions! wordPdfExportOptions, int value) -> OfficeIMO.Word.Pdf.WordPdfExportOptions!

@@ -23,20 +23,23 @@ internal static partial class PdfWriter {
             }
         }
 
-        /// <summary>Advances past an empty line. A numbered one stands whole in its column, so its number does not run into the next line's.</summary>
+        /// <summary>Advances past the line of an empty paragraph. Like a line of text it stands whole on one page, so one that does not fit starts the next.</summary>
         private void ConsumeEmptyLine(SpacerBlock line) {
             ClearEmptyLineOfExclusions(line.Height, currentOpts.MarginLeft.ToPoints(), width);
             bool numbered = NumbersLines && !line.SuppressLineNumber && currentPageBaseOptions.LineNumbering != null;
-            // A line that was moved below the frame starts on the next page, which can have pictures of its own at the top.
-            bool movesOn = y - FootnoteBodyBottom <= 0.001D || numbered && line.Height > y - FootnoteBodyBottom + 0.001D && line.Height <= yStart - FootnoteBodyBottom;
-            if (movesOn && !line.ClipsAtFrameEnd && y < yStart - 0.001D) {
+            if (ShouldAdvanceForBlockHeight(line.FitHeight)) {
+                // The next page can have pictures of its own at the top.
                 NewPage();
                 ClearEmptyLineOfExclusions(line.Height, currentOpts.MarginLeft.ToPoints(), width);
             }
-            ConsumeSpacer(line.ClipsAtFrameEnd ? Math.Min(line.Height, Math.Max(0D, y - FootnoteBodyBottom)) : line.Height);
+            double available = y - FootnoteBodyBottom;
+            ConsumeSpacer(line.FitHeight <= available + .001D ? Math.Min(line.Height, available) : line.Height);
             // An empty line has no glyphs to stand on; its number takes the usual share of the line below the baseline.
             if (numbered) NumberLine(y + line.Height * .22D);
         }
+
+        /// <summary>The narrowest room beside a floating object that Word still uses for a line.</summary>
+        private const double MinimumWrappedLineWidth = 72D;
 
         private void NumberLine(double baseline) {
             if (!NumbersLines || currentPageBaseOptions.LineNumbering is not { } numbering) return;

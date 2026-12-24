@@ -3,20 +3,13 @@ using PdfCore = OfficeIMO.Pdf;
 namespace OfficeIMO.Word.Pdf;
 
 public static partial class WordPdfConverterExtensions {
-    // The PDF owner currently qualifies one single-column body without canvas or
-    // non-flow table peers. Select the existing Word fallback before attaching any
-    // definitions, including when an unsupported peer is in a different section.
-    private static string? GetNativePageFootnoteBodyProfileGap(IReadOnlyList<WordSection> sections,
-        WordPdfExportOptions? options) {
-        foreach (WordSection section in sections) {
-            if ((section.ColumnCount ?? 1) > 1)
-                return "The document body contains a multi-column section, outside the current page-note body profile.";
-            string? gap = GetNativePageFootnoteElementProfileGap(section.Elements, options, 0, 0);
-            if (gap != null) return gap;
-        }
-        return null;
-    }
+    // The PDF owner currently qualifies one single-column body. Select the existing Word fallback before attaching
+    // any definitions, including when an unsupported section comes later.
+    private static string? GetNativePageFootnoteBodyProfileGap(IReadOnlyList<WordSection> sections) =>
+        sections.Any(section => (section.ColumnCount ?? 1) > 1)
+            ? "The document body contains a multi-column section, outside the current page-note body profile." : null;
 
+    // Endnotes continue over pages of ordinary flow only, without canvas or non-flow table peers.
     private static string? GetNativePageFootnoteElementProfileGap(IEnumerable<WordElement> source,
         WordPdfExportOptions? options, int structuredDepth, int tableDepth) {
         foreach (WordElement element in CollapseNativeParagraphElements(source)) {
@@ -51,31 +44,29 @@ public static partial class WordPdfConverterExtensions {
                 if (CanRenderNativeParagraphFrame(paragraph) &&
                     ResolveNativeParagraphFrame(paragraph).WAttr("wrap") != "notBeside")
                     return "The document body contains a floating paragraph frame, outside the current page-note body profile.";
+                // Anchored drawings paint with their paragraph and leave the note area alone. Text boxes that keep the
+                // bounded flow are built from panels and rows, which page notes do not follow.
                 List<WordParagraph> runs = GetNativeRuns(paragraph, includeInlineContentControls: true)
                     .Where(run => !IsNativeHiddenTextRun(run, paragraph)).ToList();
-                if (GetNativeVisibleTextBoxes(paragraph, runs).Count > 0 || HasNativeParagraphShapeGroups(runs) ||
-                    runs.SelectMany(run => run.EffectiveRunContentNodes()).Any(drawing => drawing.IsW("drawing") && drawing.Child(WordXml.Wp, "anchor").Exists))
-                    return "The document body contains anchored graphics, shape groups or text boxes, outside the current page-note body profile.";
+                if (GetNativeVisibleTextBoxes(paragraph, runs).Count > 0 && !CanPlaceNativeBodyTextBoxes(paragraph._document, options))
+                    return "The document body contains text boxes that stay in its flow, outside the current page-note body profile.";
             }
         }
         return null;
     }
 
-    // A note can continue through every later section. Compare the source with
-    // both extremes, since equal adjacent widths can still drift beyond tolerance.
-    private static bool[] GetNativeStableFootnoteWidths(IReadOnlyList<WordSection> sections,
-        WordPdfExportOptions? options) {
-        var stable = new bool[sections.Count];
-        double minimum = double.PositiveInfinity;
-        double maximum = double.NegativeInfinity;
+    // A note keeps its line breaks when it continues, so it needs pages at least as wide. A section that starts a
+    // page finishes the notes before it; only the continuous sections that follow can receive their remainder.
+    private static bool[] FindNativeSectionsContinuingNarrower(IReadOnlyList<WordSection> sections, WordPdfExportOptions? options) {
+        var result = new bool[sections.Count];
+        double narrowestFollowing = double.PositiveInfinity;
         for (int index = sections.Count - 1; index >= 0; index--) {
-            options?.CancellationToken.ThrowIfCancellationRequested();
             double width = GetNativeFootnoteSectionWidth(sections[index], options);
-            minimum = Math.Min(minimum, width);
-            maximum = Math.Max(maximum, width);
-            stable[index] = NativeDoubleEquals(width, minimum) && NativeDoubleEquals(width, maximum);
+            result[index] = narrowestFollowing < width && !NativeDoubleEquals(narrowestFollowing, width);
+            narrowestFollowing = sections[index].BreakType == WordSectionBreakType.Continuous
+                ? Math.Min(narrowestFollowing, width) : double.PositiveInfinity;
         }
-        return stable;
+        return result;
     }
 
     private static double GetNativeFootnoteSectionWidth(WordSection section, WordPdfExportOptions? options) {

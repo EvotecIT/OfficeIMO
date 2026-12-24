@@ -139,7 +139,7 @@ internal static partial class PdfWriter {
                     () => { NewBlockFrame(); RemeasureContainerStart(); AdmitKeptContainerFrame(); });
             }
             y -= spacingBefore;
-            if (style.AnchoredCanvas is { } anchoredCanvas) RenderParagraphCanvas(anchoredCanvas, y);
+            if (style.AnchoredCanvas is { } anchoredCanvas) RenderParagraphCanvas(anchoredCanvas, y, spacingBefore);
             if (style.TopPadding > 0) RecordFlowPlacement(y);
             else ResolveFloatingBookmarks(y);
             PdfCreateOptions parentOptions = currentOpts;

@@ -25,6 +25,7 @@ internal static partial class WordRunFormatting {
         internal readonly Dictionary<(RunPaintKey Run, string? TableHighlight), string?> RunHighlights = new();
         internal readonly Dictionary<RunPaintKey, string?> RunShadings = new();
         internal readonly Dictionary<OfficeXmlNode, string?> ParagraphStyleIds = new();
+        internal readonly Dictionary<OfficeXmlNode, bool> TablesHoldingTables = new();
     }
 
     // The paragraph supplies the table context, paragraph style and document defaults.
@@ -62,6 +63,19 @@ internal static partial class WordRunFormatting {
         }
     }
 
+    /// <summary>Whether another table lies anywhere inside this one. The answer reads the whole table, so a conversion reads it once.</summary>
+    internal static bool HoldsTable(OfficeXmlNode table) {
+        RunPaintConversion? conversion = RunPaintConversions.Value;
+        if (conversion == null) return table.ModelDescendants("tbl").Any();
+        lock (conversion.TablesHoldingTables) {
+            if (!conversion.TablesHoldingTables.TryGetValue(table, out bool holds)) {
+                holds = table.ModelDescendants("tbl").Any();
+                conversion.TablesHoldingTables.Add(table, holds);
+            }
+            return holds;
+        }
+    }
+
     internal static IEnumerable<OfficeXmlNode> GetStyleChain(OfficeXmlNode styles, string? styleId, string expectedType) {
         RunPaintConversion? conversion = RunPaintConversions.Value;
         if (conversion == null) return ReadStyleChain(styles, styleId, expectedType);
@@ -77,7 +91,9 @@ internal static partial class WordRunFormatting {
 
     private static IEnumerable<OfficeXmlNode> ReadStyleChain(OfficeXmlNode styles, string? styleId, string expectedType) {
         IEnumerable<OfficeXmlNode> definitions = styles.SelectedChildren().Where(node => node.Is(WordXml.W, "style"));
-        if (string.IsNullOrWhiteSpace(styleId)) {
+        // A paragraph that names a missing style, or a style of another type, takes the default paragraph style.
+        if (string.IsNullOrWhiteSpace(styleId) || expectedType == "paragraph" && !definitions.Any(node =>
+                node.WAttr("styleId") == styleId && (node.WAttr("type") ?? expectedType) == expectedType)) {
             styleId = definitions.FirstOrDefault(style => style.WAttr("type") == expectedType &&
                 OfficeXmlViewValues.ParseOnOff(style.WAttr("default")) == true).WAttr("styleId");
         }

@@ -1,0 +1,9 @@
+{
+  "kind": "changed",
+  "pr": 4703,
+  "packages": [
+    "OfficeIMO.Word.Pdf"
+  ],
+  "breaking": ["word/word-pdf-text-and-line-positions"],
+  "description": "Word to PDF places text, underlines, borders and shading on the same device grid as Word's own PDF export, so pages match Word's far more closely. `WordPdfExportOptions.WordEdition` chooses between Word for Windows and Word for Mac; the default follows Word for Mac on macOS and Word for Windows elsewhere. Painted font sizes are whole grid steps, so 11 point text is written as 11.04, and links without the Hyperlink character style are no longer underlined."
+}

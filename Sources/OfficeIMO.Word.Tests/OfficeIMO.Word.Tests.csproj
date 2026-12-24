@@ -26,6 +26,7 @@
     <PackageReference Include="OpenMcdf" Version="3.1.4" />
     <PackageReference Include="PdfPig" Version="0.1.14" />
     <Compile Include="..\TestSupport\Pdf\PdfPigInitialization.cs" Link="Shared\PdfPigInitialization.cs" />
+    <Compile Include="..\TestSupport\Pdf\WordPdfExactPlacement.cs" Link="Shared\WordPdfExactPlacement.cs" />
     <Compile Include="..\TestSupport\Pdf\ModuleInitializerPolyfill.cs" Link="Shared\ModuleInitializerPolyfill.cs" />
     <PackageReference Include="SemanticComparison" Version="4.1.0" />
     <PackageReference Include="xunit" Version="2.9.3" />

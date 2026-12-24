@@ -341,7 +341,8 @@ internal static class PdfMutationPlanner {
             Add(reservationBlockers, "SignatureReservation.Invalid");
             blockers = reservationBlockers.AsReadOnly();
         }
-        IReadOnlyList<PdfMutationCapabilityRecord> capabilityRecords = BuildCapabilityRecords(
+        // An edit plans every input and reads only the decision, so the records are built when a caller asks for them.
+        Func<IReadOnlyList<PdfMutationCapabilityRecord>> capabilityRecords = () => BuildCapabilityRecords(
             operation,
             structures,
             fullRewriteImplemented,

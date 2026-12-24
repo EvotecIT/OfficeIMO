@@ -149,28 +149,33 @@ namespace OfficeIMO.Word {
 
         internal static bool IsWatermarkBlock(OfficeXmlNode block) => block.Is(WordXml.W, "sdt") && !FindPicture(block).IsNone;
         private static OfficeXmlNode FindPicture(OfficeXmlNode block) =>
-            block.Is(WordXml.W, "p") ? FindParagraphTextWatermarkPicture(block) :
+            block.Is(WordXml.W, "p") ? FindParagraphWatermarkPicture(block) :
             block.WChild("sdtContent").WChild("p").WChild("r").WChild("pict");
 
         /// <summary>
-        /// A text watermark Word wrote straight into a header paragraph, without the building-block
+        /// A watermark Word wrote straight into a header paragraph, without the building-block
         /// content control around it; or <see langword="null"/>. Rendering uses it; the
         /// <see cref="WordHeaderFooter.Watermarks"/> collection keeps listing building blocks only.
         /// </summary>
         internal static WordWatermark? FromParagraph(WordDocument document, OfficeXmlNode paragraph) =>
-            paragraph.Is(WordXml.W, "p") && FindParagraphTextWatermarkPicture(paragraph).Exists
+            paragraph.Is(WordXml.W, "p") && FindParagraphWatermarkPicture(paragraph).Exists
                 ? new WordWatermark(document, paragraph) : null;
 
-        private static OfficeXmlNode FindParagraphTextWatermarkPicture(OfficeXmlNode paragraph) {
-            foreach (OfficeXmlNode run in paragraph.WElements("r")) {
-                foreach (OfficeXmlNode picture in run.WElements("pict")) {
-                    OfficeXmlNode shape = WordFieldInventory.EnumerateFieldContent(picture)
-                        .FirstOrDefault(node => node.Is(WordXml.V, "shape"));
-                    if (shape.Child(WordXml.V, "textpath").Exists &&
-                        (shape.Attribute("id") ?? string.Empty).IndexOf("WaterMark", StringComparison.OrdinalIgnoreCase) >= 0) return picture;
-                }
+        private static OfficeXmlNode FindParagraphWatermarkPicture(OfficeXmlNode paragraph) {
+            // A tracked insertion holds the runs of a watermark added while changes were recorded.
+            foreach (OfficeXmlNode run in paragraph.WElements("r").Concat(paragraph.WElements("ins").SelectMany(change => change.WElements("r")))) {
+                foreach (OfficeXmlNode picture in run.WElements("pict"))
+                    if (IsWatermarkPicture(picture)) return picture;
             }
             return default;
+        }
+
+        /// <summary>Word names the shape of every text and picture watermark it writes.</summary>
+        internal static bool IsWatermarkPicture(OfficeXmlNode picture) {
+            OfficeXmlNode shape = WordFieldInventory.EnumerateFieldContent(picture)
+                .FirstOrDefault(node => node.Is(WordXml.V, "shape"));
+            return (shape.Child(WordXml.V, "textpath").Exists || shape.Child(WordXml.V, "imagedata").Exists) &&
+                (shape.Attribute("id") ?? string.Empty).IndexOf("WaterMark", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private string? ImageId => Shape.Child(WordXml.V, "imagedata").Attribute(WordXml.R, "id");

@@ -124,7 +124,7 @@ internal static partial class PdfWriter {
     // that fits the space left on the line. Word-style text breaks inside a word only after a hyphen or dash.
     private static bool TrySplitTokenAtLineEnd(string token, double available, PdfCreateOptions? options, bool dashBreaksOnly,
         Func<string, double> measure, out string head, out double headWidth, out int consumed, out bool addedHyphen,
-        PdfTextHyphenation? hyphenation = null, string wordStart = "",
+        PdfTextHyphenation? hyphenation = null, string wordStart = "", string precedingText = "",
         System.Threading.CancellationToken cancellationToken = default) {
         cancellationToken.ThrowIfCancellationRequested();
         head = string.Empty;
@@ -132,20 +132,8 @@ internal static partial class PdfWriter {
         consumed = 0;
         addedHyphen = false;
         if (available <= 0D) return false;
-        var candidates = new SortedDictionary<int, bool>();
-        foreach (int position in OfficeTextLineBreaks.GetBreakPositions(token, allowCjkBreaks: true, cancellationToken)) {
-            if (!dashBreaksOnly || position > 0 && position <= token.Length && IsLineEndDash(token[position - 1])) candidates[position] = false;
-        }
-        if (dashBreaksOnly) {
-            // Word also breaks after a hyphen between a letter or digit and a following digit (2023-|2024,
-            // 059-608-|123), where the Unicode rules keep the number together. Joiners and combining marks
-            // after the hyphen are not digits, so they keep their no-break rules.
-            for (int index = 1; index < token.Length - 1; index++) {
-                if (IsHyphenCharacter(token[index]) && token[index] != '\u2011' && char.IsLetterOrDigit(token[index - 1]) &&
-                    char.IsDigit(token[index + 1]))
-                    candidates[index + 1] = false;
-            }
-        }
+        SortedDictionary<int, bool> candidates = GetLineEndBreakPositions(token, precedingText, dashBreaksOnly,
+            options?.BreaksBetweenIdeographs == true, cancellationToken);
         foreach (int position in GetValidHyphenationBreakpoints(token, options, hyphenation, wordStart)) {
             if (!candidates.ContainsKey(position)) candidates[position] = true;
         }
@@ -171,6 +159,77 @@ internal static partial class PdfWriter {
             addedHyphen = candidate.Value;
         }
         return consumed > 0;
+    }
+
+    // Positions in the token; the text before it in the same word decides whether a hyphen that starts the token ends a line.
+    private static SortedDictionary<int, bool> GetLineEndBreakPositions(string token, string precedingText, bool dashBreaksOnly,
+        bool ideographicBreaks, System.Threading.CancellationToken cancellationToken) {
+        var candidates = new SortedDictionary<int, bool>();
+        if (dashBreaksOnly && precedingText.Length > 0) {
+            foreach (int position in GetLineEndBreakPositions(precedingText + token, "", dashBreaksOnly, ideographicBreaks, cancellationToken).Keys)
+                if (position > precedingText.Length) candidates[position - precedingText.Length] = false;
+            return candidates;
+        }
+        foreach (int position in OfficeTextLineBreaks.GetBreakPositions(token, allowCjkBreaks: true, cancellationToken)) {
+            if (!dashBreaksOnly || position > 0 && position <= token.Length && (IsLineEndDash(token[position - 1]) ||
+                ideographicBreaks && (IsEastAsianText(token[position - 1]) || position < token.Length && IsEastAsianText(token[position])))) candidates[position] = false;
+        }
+        if (dashBreaksOnly) {
+            // Word also breaks after a hyphen between a letter or digit and a following digit (2023-|2024,
+            // 059-608-|123), where the Unicode rules keep the number together. Joiners and combining marks
+            // after the hyphen are not digits, so they keep their no-break rules.
+            for (int index = 1; index < token.Length - 1; index++) {
+                if (IsHyphenCharacter(token[index]) && token[index] != '\u2011' && char.IsLetterOrDigit(token[index - 1]) &&
+                    char.IsDigit(token[index + 1]))
+                    candidates[index + 1] = false;
+            }
+        }
+        return candidates;
+    }
+
+    // CJK symbols, kana, ideographs, compatibility and full-width forms, and the surrogates of supplementary ideographs.
+    // Hangul separates words with spaces, so its words stay whole.
+    private static bool IsEastAsianText(char value) =>
+        value >= '\u2E80' && value <= '\uA4CF' ||
+        value >= '\uD840' && value <= '\uD8BF' || value >= '\uF900' && value <= '\uFAFF' ||
+        value >= '\uFE30' && value <= '\uFE6F' || value >= '\uFF00' && value <= '\uFFEF';
+
+    // The last position in a word made of several runs where Word may end the line after a hyphen or dash that still
+    // fits: a position in the token, or beyond its length when the break is in one of the following runs. 0 without one.
+    private static int FindDashBreakAcrossRuns(string token, double tokenWidth, IReadOnlyList<RichSeg>? parts, double available,
+        string precedingText, Func<string, double> measureToken, PdfCreateOptions? options, System.Threading.CancellationToken cancellationToken) {
+        if (parts == null || available <= 0D) return 0;
+        string word = token + string.Concat(parts.Select(part => part.Text));
+        // A word this long has no line of its own; its pieces are placed one by one.
+        if (word.Length > 4096) return 0;
+        int found = 0;
+        foreach (int position in GetLineEndBreakPositions(word, precedingText, dashBreaksOnly: true, options?.BreaksBetweenIdeographs == true, cancellationToken).Keys) {
+            if (position <= 0 || position >= word.Length) continue;
+            double width = position < token.Length ? measureToken(word.Substring(0, position)) : tokenWidth;
+            int start = token.Length;
+            for (int index = 0; index < parts.Count && start < position && width <= available; index++) {
+                RichSeg part = parts[index];
+                string fragment = position - start >= part.Text.Length ? part.Text : part.Text.Substring(0, position - start);
+                width += MeasureRichText(fragment, part.Font, part.NamedFont, part.FontSize, part.Baseline, options,
+                    part.FeatureSettings, part.HorizontalTextScaling, part.CharacterSpacing, part.TextDirection);
+                start += part.Text.Length;
+            }
+            if (width > available) break;
+            found = position;
+        }
+        return found;
+    }
+
+    // The end of the line's last word that belongs to earlier runs, when the next token continues it.
+    private static string GetUnfinishedWord(List<RichSeg> line) {
+        string word = string.Empty;
+        for (int index = line.Count - 1; index >= 0 && word.Length < 64; index--) {
+            RichSeg segment = line[index];
+            if (segment.InlineElement != null || segment.EndsWithTextSeparator || segment.EndsWithHardBreak) break;
+            word = segment.Text + word;
+            if (segment.LeadingSpace) break;
+        }
+        return word;
     }
 
     private static bool IsHyphenatedIdentifier(string token) {

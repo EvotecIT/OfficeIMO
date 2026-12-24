@@ -114,6 +114,7 @@ public sealed partial class PdfTextRun {
         internal double HorizontalTextScaling = 100D;
         internal double BaselineShift;
         internal PdfTextHyphenation? Hyphenation;
+        internal PdfFloatClearance FloatClearance;
         internal double HorizontalOffset;
         internal global::OfficeIMO.OfficeLength CharacterSpacing;
 

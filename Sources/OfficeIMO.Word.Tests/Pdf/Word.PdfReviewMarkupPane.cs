@@ -6,6 +6,7 @@ using OfficeIMO.Pdf;
 using OfficeIMO.Word;
 using OfficeIMO.Word.OpenXml;
 using OfficeIMO.Word.Pdf;
+using W = DocumentFormat.OpenXml.Wordprocessing;
 using Xunit;
 using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
 
@@ -16,7 +17,7 @@ public partial class Word {
     public void SaveAsPdf_DrawsCommentsInAMarkupPaneBesideTheScaledPage() {
         using WordDocument document = LoadCommentThreadDocument();
 
-        using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions(), out OfficeConversionReport report);
+        using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions { WordEdition = WordPdfWordEdition.WordForWindows }, out OfficeConversionReport report);
         Assert.DoesNotContain(report.Diagnostics, item => item.Code == "comments-omitted");
         using PdfPigDocument read = PdfPigDocument.Open(pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var page = read.GetPage(1);
@@ -27,10 +28,35 @@ public partial class Word {
         Assert.InRange(body.BoundingBox.Left, 50D, 60D);
         string paneText = string.Join(" ", words.Where(word => word.BoundingBox.Left > page.Width * 0.6).Select(word => word.Text));
         Assert.Contains("Commented [AS1]: Lead paragraph. Check the figure.", paneText, StringComparison.Ordinal);
-        Assert.True(paneText.Contains("Commented [BJ1R2]: Fixed."), paneText);
+        Assert.True(paneText.Contains("Commented [BJ2R1]: Fixed."), paneText);
         double parentTop = words.First(word => word.Text == "[AS1]:").BoundingBox.Top;
-        double replyTop = words.First(word => word.Text == "[BJ1R2]:").BoundingBox.Top;
+        double replyTop = words.First(word => word.Text == "[BJ2R1]:").BoundingBox.Top;
         Assert.True(replyTop < parentTop, "The reply balloon sits below its comment.");
+    }
+
+    [Theory]
+    [InlineData("secret", true, false)]
+    [InlineData(" ", false, false)]
+    [InlineData(" ", false, true)]
+    public void SaveAsPdf_KeepsTheBalloonOfACommentThatEndsInARunWithoutInk(string text, bool hidden, bool alone) {
+        using WordDocument document = WordDocument.Create();
+        WordParagraph paragraph = document.AddParagraph("Reviewed");
+        paragraph.AddComment("Check the figure.", "Anna Smith", "AS");
+        paragraph.Edit(p => {
+            var run = new W.Run(new W.Text(text) { Space = DocumentFormat.OpenXml.SpaceProcessingModeValues.Preserve });
+            if (hidden) run.RunProperties = new W.RunProperties(new W.Vanish());
+            W.CommentRangeEnd end = p.GetFirstChild<W.CommentRangeEnd>()!;
+            end.InsertBeforeSelf(run);
+            if (!alone) return;
+            W.CommentRangeStart start = p.GetFirstChild<W.CommentRangeStart>()!;
+            start.Remove();
+            run.InsertBeforeSelf(start);
+        });
+
+        using PdfPigDocument read = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { WordEdition = WordPdfWordEdition.WordForWindows })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+
+        Assert.Contains(read.GetPage(1).GetWords(), word => word.Text == "[AS1]:");
     }
 
     [Theory]
@@ -69,8 +95,10 @@ public partial class Word {
         Assert.DoesNotContain(bars, bar => bar.Bottom < Middle("Four") && bar.Top > Middle("Four"));
     }
 
-    [Fact]
-    public void SaveAsPdf_NumbersRepliesToRepliesInTheirThread() {
+    [Theory]
+    [InlineData(WordPdfWordEdition.WordForMac, "[BJ1R2]:", "[CK1R3]:")]
+    [InlineData(WordPdfWordEdition.WordForWindows, "[BJ2R1]:", "[CK3R1]:")]
+    public void SaveAsPdf_NumbersRepliesToRepliesInTheirThread(WordPdfWordEdition edition, string reply, string nested) {
         using WordDocument document = WordDocument.Create();
         document.AddParagraph("Reviewed text with a comment.")
             .AddComment("Check the figure.", "Anna Smith", "AS")
@@ -78,11 +106,11 @@ public partial class Word {
             .AddReply("The second.", "Carol King", "CK");
         document.AddParagraph("Another reviewed line.").AddComment("Rephrase.", "Anna Smith", "AS");
 
-        using PdfPigDocument read = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions()).ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        using PdfPigDocument read = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { WordEdition = edition }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var labels = read.GetPage(1).GetWords().Where(word => word.Text.StartsWith("[", StringComparison.Ordinal) && word.Text.EndsWith("]:", StringComparison.Ordinal))
             .OrderByDescending(word => word.BoundingBox.Top).Select(word => word.Text).ToList();
 
-        Assert.Equal(new[] { "[AS1]:", "[BJ1R2]:", "[CK1R3]:", "[AS4]:" }, labels);
+        Assert.Equal(new[] { "[AS1]:", reply, nested, "[AS4]:" }, labels);
     }
 
     [Fact]
@@ -133,7 +161,7 @@ public partial class Word {
     }
 
     [Fact]
-    public void SaveAsPdf_LeavesOutTheBalloonOfACommentThatEnclosesATable() {
+    public void SaveAsPdf_LeavesOutTheBalloonOfACommentThatEnclosesATableAsWordForMacDoes() {
         const string body =
             "<w:p><w:commentRangeStart w:id=\"1\"/><w:r><w:t>Reviewed</w:t></w:r></w:p>" +
             "<w:tbl><w:tblGrid><w:gridCol w:w=\"4000\"/></w:tblGrid><w:tr><w:tc><w:p><w:r><w:t>Cell</w:t></w:r></w:p></w:tc></w:tr></w:tbl>" +
@@ -142,17 +170,23 @@ public partial class Word {
             "<w:p><w:r><w:t>Spans the table.</w:t></w:r></w:p></w:comment></w:comments>";
         using WordDocument document = LoadReviewMarkupDocument(body, comments);
 
-        using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions { Markup = WordPdfMarkupView.AllMarkup }, out OfficeConversionReport report);
+        using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions { Markup = WordPdfMarkupView.AllMarkup, WordEdition = WordPdfWordEdition.WordForMac }, out OfficeConversionReport report);
         using PdfPigDocument read = PdfPigDocument.Open(pdf.ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
         var words = read.GetPage(1).GetWords().ToList();
 
-        // Word draws no balloon for it, so the page keeps its full size and no pane opens.
+        // Word for Mac draws no balloon for it, so the page keeps its full size and no pane opens.
         Assert.InRange(Assert.Single(words, word => word.Text == "Reviewed").BoundingBox.Left, 71D, 73D);
         Assert.DoesNotContain(words, word => word.Text.StartsWith("[AS", StringComparison.Ordinal));
         // All Markup is already selected, so the diagnostic names the table rather than suggesting that view.
         var omitted = Assert.Single(report.Diagnostics, item => item.Code == "comments-omitted");
         Assert.Contains("cross a table boundary", omitted.Message, StringComparison.Ordinal);
         Assert.DoesNotContain("AllMarkup", omitted.Message, StringComparison.Ordinal);
+
+        // Word for Windows gives it a balloon like any other comment.
+        using PdfDocument windows = document.ToPdf(new WordPdfExportOptions { WordEdition = WordPdfWordEdition.WordForWindows }, out OfficeConversionReport windowsReport);
+        Assert.DoesNotContain(windowsReport.Diagnostics, item => item.Code == "comments-omitted");
+        using PdfPigDocument windowsRead = PdfPigDocument.Open(windows.ToBytes(new PdfSaveOptions { LossPolicy = OfficeIMO.OfficeLossPolicy.Report }));
+        Assert.Contains(windowsRead.GetPage(1).GetWords(), word => word.Text == "[AS1]:");
     }
 
     [Theory]
@@ -165,7 +199,7 @@ public partial class Word {
         WordComment parent = reviewed.AddComment("Spans the table.", "Anna Smith", "AS");
         document.AddTable(1, 1);
         WordParagraph after = document.AddParagraph("After");
-        // The comment's range and mark now end after the table, so Word draws no balloon for it.
+        // The comment's range and mark now end after the table, so Word for Mac draws no balloon for it.
         OfficeXmlNode end = reviewed.ParagraphNode.Child(WordXml.W, "commentRangeEnd");
         OfficeXmlNode reference = end.NextSibling;
         end.Remove();
@@ -188,7 +222,7 @@ public partial class Word {
         referenceRun.Append(referenceRun.CreateElement(WordXml.W, "commentReference")).SetAttribute(WordXml.W, "id", reply.Id);
         document.PageSetup.Header.AddParagraph("Header text").AddComment("Left out.", "Anna Smith", "AS");
 
-        using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions { Markup = view }, out OfficeConversionReport report);
+        using PdfDocument pdf = document.ToPdf(new WordPdfExportOptions { Markup = view, WordEdition = WordPdfWordEdition.WordForMac }, out OfficeConversionReport report);
 
         // Only the parent crosses the table, in every view: All Markup draws the reply, so it is not counted with it.
         var omitted = Assert.Single(report.Diagnostics, item => item.Code == "comments-omitted");

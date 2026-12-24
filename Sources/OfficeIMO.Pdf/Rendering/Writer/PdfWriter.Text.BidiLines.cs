@@ -239,7 +239,8 @@ internal static partial class PdfWriter {
             var word = segments[i];
             if (word.Text.Length == 0 || word.IsLineBoxStrut || word.ReplacementText != null || word.PreservesPaintedGlyphs ||
                 word.FormField != null || word.LayoutAnchor != null || word.LeadingIsTab || word.LeadingTabLeader != PdfTabLeaderStyle.None ||
-                word.LeadingUnderlineStyle != OfficeTextDecorationStyle.None || word.LeadingSpace != (i != 0) ||
+                word.LeadingUnderlineStyle != OfficeTextDecorationStyle.None ||
+                word.LeadingStrikethroughStyle != OfficeTextDecorationStyle.None || word.LeadingSpace != (i != 0) ||
                 i > 0 && (word.LeadingSpaceCount != 1 || layout.VisualX[i] >= layout.VisualX[i - 1])) return null;
             foreach (char letter in word.Text) {
                 if (OfficeUnicodeTextData.GetBidiClass(letter) is not (OfficeBidiClass.R or OfficeBidiClass.AL) ||

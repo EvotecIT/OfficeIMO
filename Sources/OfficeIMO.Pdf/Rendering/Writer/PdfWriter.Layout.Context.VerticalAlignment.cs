@@ -77,7 +77,6 @@ internal static partial class PdfWriter {
             if (HasPageFootnotes && pageAlignment != OfficeSectionVerticalAlignment.Justified) return;
             double bodyBottom = currentPage!.Options.MarginBottom.ToPoints() + pageFootnoteHeight;
             double markHeight = Math.Max(0D, Math.Min(pageBreakMark.Height, contentBottom - bodyBottom));
-            if (pageBreakMark.IsParagraph) contentBottom -= markHeight;
             // The gap before a paragraph that moved to the next page is not between two paragraphs of this one.
             if (pageGapCount > 0 && contentBottom >= lastGapY - .001D) {
                 if (pageGapCount <= pageGapLimit) {
@@ -86,7 +85,7 @@ internal static partial class PdfWriter {
                 }
                 pageGapCount--;
             }
-            if (!pageBreakMark.IsParagraph) contentBottom -= markHeight;
+            contentBottom -= markHeight;
             foreach (var table in floatingTables)
                 if (ReferenceEquals(table.Page, currentPage)) contentBottom = Math.Min(contentBottom, table.Bottom);
             double used = yStart - contentBottom - pageGapSpacingUsed;

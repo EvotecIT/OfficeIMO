@@ -187,7 +187,7 @@ public sealed partial class PdfReadPage {
 
     private PdfFontResourceSet CreateInheritedFormFontResources(PdfFontResourceSet parent, PdfDictionary? resources,
         PdfTextStateSnapshot inherited, out PdfTextStateSnapshot state, System.Threading.CancellationToken cancellationToken) {
-        PdfFontResourceSet local = _fontResourceCache.GetOrCreate(resources, _objects, forDrawing: true, cancellationToken);
+        PdfFontResourceSet local = _fontResourceCache.GetOrCreate(resources, _objects, forDrawing: true, cancellationToken: cancellationToken);
         var decoders = MergeDecoders(parent.Decoders, local.Decoders);
         var widths = MergeWidthProviders(parent.WidthProviders, local.WidthProviders);
         var fonts = MergeFonts(parent.Fonts, local.Fonts);
