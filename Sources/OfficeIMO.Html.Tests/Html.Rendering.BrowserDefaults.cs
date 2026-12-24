@@ -193,11 +193,12 @@ public sealed partial class HtmlRenderingTests {
     [Theory]
     [InlineData("<input value='x'>")]
     [InlineData("&nbsp;")]
+    [InlineData("<span style='display:inline-block;overflow:hidden;padding-bottom:20px'>Clipped</span>")]
     public void InlineBlock_TakesItsBaselineFromALastLineWithoutVisibleText(string lastLine) {
         HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><div>Label <span style='display:inline-block'>First<br>" + lastLine + "</span></div>", 400D);
 
         HtmlRenderText[] texts = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>().ToArray();
-        Assert.True(Assert.Single(texts, text => text.Text.Trim() == "Label").Y > Assert.Single(texts, text => text.Text == "First").Y + 10D);
+        Assert.True(Assert.Single(texts, text => text.Text.Trim() == "Label").Y > Assert.Single(texts, text => text.Text == "First").Y + (lastLine.Contains("Clipped", StringComparison.Ordinal) ? 30D : 10D));
     }
 
     [Theory]
