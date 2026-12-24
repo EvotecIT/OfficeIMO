@@ -105,7 +105,7 @@ internal sealed class MarkdownInlineCodeProtector {
 
             position++;
             if (c == '\n' || (c == '\r' && (position >= text.Length || text[position] != '\n'))) {
-                if (lineIsBlank || isHeading || IsHeading(text, position) || (isListItem && IsListItem(text, position))) {
+                if (lineIsBlank || isHeading || IsHeading(text, position) || (isListItem ? IsListItem(text, position) : IsListItemAfterText(text, position))) {
                     return position;
                 }
 
@@ -144,6 +144,29 @@ internal sealed class MarkdownInlineCodeProtector {
         return position + 1 < text.Length
             && (position > digits ? text[position] is '.' or ')' : text[position] is '-' or '*' or '+')
             && text[position + 1] is ' ' or '\t';
+    }
+
+    // Below a line of text only a bullet or the number one starts a list, and only when the item has content.
+    private static bool IsListItemAfterText(string text, int lineStart) {
+        var position = lineStart;
+        while (position < text.Length && text[position] == ' ') {
+            position++;
+        }
+
+        if (position - lineStart > 3 || !IsListItem(text, position)) {
+            return false;
+        }
+
+        if (text[position] is >= '0' and <= '9') {
+            if (text[position] != '1' || text[position + 1] is >= '0' and <= '9') {
+                return false;
+            }
+
+            position++;
+        }
+
+        position = SkipSpaces(text, position + 1);
+        return position < text.Length && text[position] is not ('\r' or '\n');
     }
 
     private static int SkipSpaces(string text, int position) {

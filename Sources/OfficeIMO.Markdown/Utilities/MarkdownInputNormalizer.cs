@@ -25,7 +25,7 @@ public static partial class MarkdownInputNormalizer {
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex ZeroWidthBeforeFenceRegex = new Regex(
-        @"(?m)^(?:[\u200B\u2060\uFEFF])+(?= {0,3}(?:`{3}|~{3}))",
+        @"(?m)^(?<indent> {0,3})[\u200B\u2060\uFEFF]+(?= {0,3}(?:`{3}|~{3}))",
         RegexOptions.CultureInvariant | RegexOptions.Compiled);
 
     private static readonly Regex EmojiWordJoinRegex = new Regex(
@@ -275,13 +275,13 @@ public static partial class MarkdownInputNormalizer {
             return value;
         }
 
-        if (options.NormalizeCompactFenceBodyBoundaries && !isPartial) {
-            value = NormalizeCompactFenceBodyBoundaries(value);
+        if (options.NormalizeZeroWidthSpacingArtifacts) {
+            // An invisible character in front of a fence, such as a byte order mark, hides the fence from every step below.
+            value = MarkdownFence.ApplyTransformOutsideFencedCodeBlocks(value, static prose => ZeroWidthBeforeFenceRegex.Replace(prose, "${indent}"));
         }
 
-        if (options.NormalizeZeroWidthSpacingArtifacts) {
-            // An invisible character in front of a fence, such as a byte order mark, hides the fence.
-            value = MarkdownFence.ApplyTransformOutsideFencedCodeBlocks(value, static prose => ZeroWidthBeforeFenceRegex.Replace(prose, string.Empty));
+        if (options.NormalizeCompactFenceBodyBoundaries && !isPartial) {
+            value = NormalizeCompactFenceBodyBoundaries(value);
         }
 
         var code = new MarkdownInlineCodeProtector(value, protectUnclosed: isPartial);
@@ -289,7 +289,7 @@ public static partial class MarkdownInputNormalizer {
         value = MarkdownFence.ApplyTransformOutsideFencedCodeBlocks(code.Text, prose => {
             prose = isPartial ? NormalizePartialProse(prose, options) : NormalizeProse(prose, options);
             return options.SeparateOrderedListItems ? MarkdownOrderedLists.SeparateAdjacentOrderedListItems(prose, ref insideList) : prose;
-        });
+        }, fenceLine => insideList = MarkdownOrderedLists.IsInsideList(fenceLine, insideList));
 
         return code.Restore(value, joinLines: options.NormalizeInlineCodeSpanLineBreaks && !isPartial);
     }

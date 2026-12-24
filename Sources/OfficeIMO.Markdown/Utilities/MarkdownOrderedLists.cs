@@ -25,7 +25,7 @@ internal static class MarkdownOrderedLists {
             var line = markdown.Substring(lineStart, lineEnd - lineStart);
             var isIndented = line.StartsWith("    ", StringComparison.Ordinal) || line.StartsWith("\t", StringComparison.Ordinal);
             if (!isIndented && !string.IsNullOrWhiteSpace(line)) {
-                insideList = IsOrderedListLine(line) || IsBulletListLine(line) || (insideList && line[0] == ' ');
+                insideList = IsInsideList(line, insideList);
             }
 
             // Four spaces outside a list make code, not a nested item.
@@ -48,25 +48,34 @@ internal static class MarkdownOrderedLists {
         return output == null ? markdown : output.Append(markdown, copied, markdown.Length - copied).ToString();
     }
 
+    /// <summary>Returns whether a list is open after a line that is not blank.</summary>
+    public static bool IsInsideList(string line, bool insideList) =>
+        !IsThematicBreak(line) && (IsOrderedListLine(line) || IsBulletListLine(line) || (insideList && line[0] is ' ' or '\t'));
+
     private static readonly char[] LineEndings = { '\r', '\n' };
 
     private static bool IsBulletListLine(string line) {
         var text = line.Trim();
-        if (text[0] is not ('-' or '*' or '+') || (text.Length > 1 && !char.IsWhiteSpace(text[1]))) {
+        return text[0] is '-' or '*' or '+' && (text.Length == 1 || char.IsWhiteSpace(text[1]));
+    }
+
+    // Three or more markers and nothing else, such as "* * *", draw a line.
+    private static bool IsThematicBreak(string line) {
+        var text = line.Trim();
+        if (text[0] is not ('-' or '*' or '_')) {
             return false;
         }
 
-        // Three or more markers and nothing else, such as "* * *", draw a line.
         var markers = 0;
         foreach (var c in text) {
             if (c == text[0]) {
                 markers++;
             } else if (!char.IsWhiteSpace(c)) {
-                return true;
+                return false;
             }
         }
 
-        return markers < 3;
+        return markers >= 3;
     }
 
     private static bool IsOrderedListLine(string? line) {

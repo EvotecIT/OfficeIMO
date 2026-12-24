@@ -18,7 +18,7 @@ public class Markdown_Input_Normalizer_Tests {
     [InlineData("Run `first\n1)second ****b****` now")]
     [InlineData("```\na\u200Bb ****c****\n1)x\n```")]
     [InlineData("```\n- **CPU:** healthy\n#\n## Title\n```")]
-    [InlineData("Run `x\n1. first\n2. second\nend`")]
+    [InlineData("Run `x\n2. first\n3. second\nend`")]
     [InlineData("Run \\``x ->**label**`")]
     [InlineData("Run ``x\n` y`` and ``use \\`x\\` here``")]
     [InlineData("Text\n\n    1. a\n    2. b\n")]
@@ -40,16 +40,25 @@ public class Markdown_Input_Normalizer_Tests {
         Assert.Equal(expected, MarkdownInputNormalizer.Normalize(markdown, options));
     }
 
-    [Fact]
-    public void Normalize_FindsFenceAfterByteOrderMark() {
-        var options = new MarkdownInputNormalizationOptions { NormalizeZeroWidthSpacingArtifacts = true, NormalizeLooseStrongDelimiters = true };
+    [Theory]
+    [InlineData("\uFEFF~~~text\n****a****\n~~~", "~~~text\n****a****\n~~~")]
+    [InlineData("  \uFEFF~~~text\n****a****\n  ~~~", "  ~~~text\n****a****\n  ~~~")]
+    [InlineData("\uFEFF```json{\"a\":1}\n```", "```json\n{\"a\":1}\n```")]
+    public void Normalize_FindsFenceAfterByteOrderMark(string markdown, string expected) {
+        var options = new MarkdownInputNormalizationOptions {
+            NormalizeZeroWidthSpacingArtifacts = true,
+            NormalizeLooseStrongDelimiters = true,
+            NormalizeCompactFenceBodyBoundaries = true
+        };
 
-        Assert.Equal("~~~text\n****a****\n~~~", MarkdownInputNormalizer.Normalize("\uFEFF~~~text\n****a****\n~~~", options));
+        Assert.Equal(expected, MarkdownInputNormalizer.Normalize(markdown, options));
     }
 
     [Theory]
     [InlineData("# `Title\n****body****\n`", "# `Title\n**body**\n`")]
     [InlineData("- `one\n- ****two****\n- three`", "- `one\n- **two**\n- three`")]
+    [InlineData("Before `a\n- ****bold****\nend`", "Before `a\n- **bold**\nend`")]
+    [InlineData("Before `a\n2. ****code****`", "Before `a\n2. ****code****`")]
     public void Normalize_BacktickDoesNotPairAcrossBlocks(string markdown, string expected) {
         var options = new MarkdownInputNormalizationOptions { NormalizeLooseStrongDelimiters = true };
 
