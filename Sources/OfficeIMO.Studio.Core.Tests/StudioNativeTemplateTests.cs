@@ -36,7 +36,7 @@ public sealed class StudioNativeTemplateTests {
                     // Every field shows its own name, so a person can tell what to type over it.
                     Assert.NotEmpty(document.Fields);
                     // A field marked for update makes Word ask a question each time the file is opened.
-                    Assert.DoesNotContain(document.Fields, field => field.UpdateField);
+                    Assert.DoesNotContain(document.InspectFields(), field => field.IsDirty);
                     Assert.All(document.Fields.Where(field => field.FieldType == WordFieldType.MergeField),
                         field => Assert.Equal("«" + field.FieldInstructions[0].Trim('"') + "»", field.Text));
                 }
