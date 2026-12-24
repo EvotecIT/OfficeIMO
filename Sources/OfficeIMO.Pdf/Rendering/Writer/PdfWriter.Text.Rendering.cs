@@ -261,7 +261,9 @@ internal static partial class PdfWriter {
                 continue;
             }
 
-            double lineY = AdjustRichLineBaseline(startY - backgroundYOffset - (lineTopGaps != null ? lineTopGaps[li] : 0D), lines[li], opts, fontSize, baselineFont);
+            double authoredBaseline = startY - backgroundYOffset - (lineTopGaps != null ? lineTopGaps[li] : 0D);
+            double lineY = AdjustRichLineBaseline(authoredBaseline, lines[li], opts, fontSize, baselineFont);
+            RunBackgroundBand band = GetRunBackgroundBand(authoredBaseline, lines[li], li < lineHeights.Count ? lineHeights[li] : defaultLeading, opts, fontSize, baselineFont);
             double lineWidthUsed = ResolveRichLineWidth(widthUsed, firstLineWidthOverride, lineWidths, li);
             double lineXOrigin = ResolveRichLineXOrigin(xOrigin, firstLineXOverride, lineXOffsets, li);
             OfficeAlignment lineAlign = ResolveRichLineAlignment(ResolveParagraphAlignment(block), lineAlignments, li);
@@ -287,30 +289,15 @@ internal static partial class PdfWriter {
                 if (backgroundBidi != null) {
                     // Word and gap occupy separate visual positions; highlight each.
                     if (s.BackgroundColor.HasValue && (!captureInlineForms || s.FormField == null) && leadingAdvance > 0D) {
-                        double gapFontSize = EffectiveRichFontSize(s.FontSize, s.Baseline);
-                        double gapBaseline = lineY + TextRiseForBaseline(s.FontSize, s.Baseline) + s.LineAlignmentRise;
-                        double gapAscent = GetAscenderForOptions(s.Font, s.NamedFont, gapFontSize, opts);
-                        double gapDescent = GetDescenderForOptions(s.Font, s.NamedFont, gapFontSize, opts);
-                        double gapPad = GetRichTextBackgroundPadding(gapFontSize).Vertical;
-                        AddBackground(ref backgrounds, lineXOrigin + dx + backgroundBidi.GapX[si], gapBaseline - gapDescent - gapPad,
-                            leadingAdvance, gapAscent + gapDescent + gapPad * 2D, s.BackgroundColor.Value);
+                        var gapBox = band.GetBox(s, lineXOrigin + dx + backgroundBidi.GapX[si], leadingAdvance, lineY, opts, pad: false);
+                        AddBackground(ref backgrounds, gapBox.X, gapBox.Y, gapBox.Width, gapBox.Height, s.BackgroundColor.Value);
                     }
                     xCursor = dx + backgroundBidi.VisualX[si];
                     leadingAdvance = 0D;
                 }
                 if (s.BackgroundColor.HasValue && (!captureInlineForms || s.FormField == null) && (wSeg > 0 || leadingAdvance > 0)) {
-                    double runFontSize = EffectiveRichFontSize(s.FontSize, s.Baseline);
-                    double textRise = TextRiseForBaseline(s.FontSize, s.Baseline) + s.LineAlignmentRise;
-                    double asc = GetAscenderForOptions(s.Font, s.NamedFont, runFontSize, opts);
-                    double desc = GetDescenderForOptions(s.Font, s.NamedFont, runFontSize, opts);
-                    var (padX, padY) = GetRichTextBackgroundPadding(runFontSize);
-                    double baselineY = lineY + textRise;
-                    AddBackground(ref backgrounds,
-                        lineXOrigin + xCursor - leadingAdvance - padX,
-                        baselineY - desc - padY,
-                        wSeg + leadingAdvance + (padX * 2D),
-                        asc + desc + (padY * 2D),
-                        s.BackgroundColor.Value);
+                    var box = band.GetBox(s, lineXOrigin + xCursor - leadingAdvance, wSeg + leadingAdvance, lineY, opts);
+                    AddBackground(ref backgrounds, box.X, box.Y, box.Width, box.Height, s.BackgroundColor.Value);
                 }
 
                 xCursor += wSeg;

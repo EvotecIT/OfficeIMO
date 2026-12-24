@@ -58,6 +58,28 @@ public sealed partial class WordPdfWordLayoutTests {
         Assert.Equal(new[] { 96D, 95D, 96D, 96D }, baselines.Skip(1).Zip(baselines, (next, line) => Math.Round((line - next) / 0.12D)));
     }
 
+    // Word fills the whole height of the line's text for every highlighted run, from the run's first glyph to its last, and leaves out the extra line spacing.
+    [Theory]
+    [InlineData("<w:highlight w:val=\"yellow\"/>")]
+    [InlineData("<w:shd w:val=\"clear\" w:color=\"auto\" w:fill=\"FFFF00\"/>")]
+    public void HighlightsFillTheTextBoxOfTheirLine(string highlight) {
+        const string Run = "<w:r><w:rPr><w:rFonts w:ascii=\"Arial\" w:hAnsi=\"Arial\"/>{0}<w:sz w:val=\"{1}\"/></w:rPr><w:t>{2}</w:t></w:r>";
+        using var document = Load("<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"480\" w:lineRule=\"auto\"/></w:pPr>" +
+            string.Format(Run, null, 48, "LARGE") + string.Format(Run, highlight, 20, "small") + "</w:p>");
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions {
+            IncludePageNumbers = false, WordEdition = WordPdfWordEdition.WordForWindows, UseExactPlacement = false
+        }).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+
+        var page = pdf.GetPage(1);
+        var box = Assert.Single(page.Paths, path => path.IsFilled).Single().GetBoundingRectangle()!.Value;
+        var letters = page.Letters.Where(letter => letter.PointSize < 11D).ToArray();
+        // A 24 point Arial line is 27.6 points high.
+        Assert.Equal(page.Height - 36D, box.Top, 1);
+        Assert.Equal(27.6D, box.Height, 1);
+        Assert.Equal(letters[0].StartBaseLine.X, box.Left, 1);
+        Assert.Equal(letters[letters.Length - 1].EndBaseLine.X, box.Right, 0);
+    }
+
     [Theory]
     [InlineData("", 0)]
     [InlineData("<w:u w:val=\"single\"/>", 1)]
