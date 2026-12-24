@@ -59,6 +59,24 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Fact]
+    public void TableRowOpacity_FadesTheRowBackgroundTogetherWithItsCells() {
+        OfficeRasterImage raster = RasterizeDetails("<table style='border-spacing:0'><tr style='opacity:.5;background:black'>"
+            + "<td style='width:40px;height:40px;background:black'></td></tr></table>");
+
+        Assert.InRange((int)raster.GetPixel(20, 20).R, 126, 130);
+    }
+
+    [Fact]
+    public void GeneratedInlineImage_StandsInsideTheEdgesOfItsBox() {
+        HtmlRenderDocument rendered = RenderFlex("<style>p{margin:0;font:10px Arial}p::before{padding:0 8px;background:#00f;content:url(\"data:image/svg+xml,"
+            + "%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='10'%3E%3Crect width='10' height='10' fill='red'/%3E%3C/svg%3E\")}</style><p>Text</p>", 300D);
+
+        HtmlRenderVisual[] visuals = EnumerateRenderVisuals(rendered.Pages[0].Scene).ToArray();
+        Assert.Equal(26D, Assert.Single(visuals.OfType<HtmlRenderText>(), text => text.Text == "Text").X, 1);
+        Assert.Equal(26D, Assert.Single(visuals.OfType<HtmlRenderShape>(), shape => shape.Shape.FillColor == OfficeColor.FromRgb(0, 0, 255)).Width, 1);
+    }
+
+    [Fact]
     public void RepeatingGradient_PaintsDozensOfCyclesWithDefaultLimits() {
         OfficeRasterImage raster = RasterizeDetails(
             "<div style='width:400px;height:20px;background:repeating-linear-gradient(90deg,black 0 4px,white 4px 8px)'></div>");

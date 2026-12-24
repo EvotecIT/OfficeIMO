@@ -17,6 +17,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         };
     }
 
+    /// <summary>Puts the part of a translucent row's or group's background that lies behind a cell below the paint of that cell.</summary>
+    private static void InsertFadedTableBackground(List<HtmlRenderVisual> cellVisuals, List<HtmlRenderVisual>? background,
+        double x, double y, double width, double height) {
+        if (background == null || background.Count == 0) return;
+        cellVisuals.Insert(0, new HtmlRenderClipGroup(x, y, Math.Max(0.01D, width), Math.Max(0.01D, height), true, true, background, 0));
+    }
+
     /// <summary>
     /// Paints this table's group and row layers below all of its cells, including cells spanning
     /// later rows. Cell-bearing semantic rows and nested formatting/effect contexts stay intact.
