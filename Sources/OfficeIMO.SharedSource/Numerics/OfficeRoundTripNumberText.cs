@@ -4,7 +4,12 @@ using System.Numerics;
 using System.Text;
 #endif
 
+#if OFFICEIMO_JSON
+// Its own namespace, so projects that see the internals of both OfficeIMO.Core and OfficeIMO.Json have no duplicate.
+namespace OfficeIMO.Json.Internal;
+#else
 namespace OfficeIMO;
+#endif
 
 /// <summary>
 /// The shortest text that parses back to a <see cref="double"/> or <see cref="float"/>, identical on every framework.

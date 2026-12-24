@@ -7,7 +7,7 @@ points each finding back at the line and column of the source file.
 
 ## Shape
 
-One format-neutral validator in `OfficeIMO.Core`, namespace `OfficeIMO.Json`, and a thin adapter per format.
+One format-neutral validator in the `OfficeIMO.Json` package, which references no other package, and a thin adapter per format.
 
 | Type | Job |
 |---|---|
@@ -43,21 +43,39 @@ offset, so `time` and `date-time` reject them rather than assume a timezone.
 of their shortest round-trip text. Only infinities and NaN are inexact, and a finite number never equals one. Number
 text with an exponent beyond nine significant digits is rejected. Leading exponent zeros are ignored.
 
+A `JsonData` is one object of a fixed small size plus its text or list. Whole numbers of up to 18 digits and decimals of
+up to 15 digits are stored in the object itself; longer numbers keep their digits as text. `JsonData.Parse` gives equal
+property names one shared string, so a long list of similar objects does not repeat them.
+
 ## Dialects and keywords
 
-Draft 2020-12 is the default; `$schema` naming draft 7 or 6, or `JsonSchemaOptions.Draft`, selects draft 7 rules
-(`definitions`, array `items` with `additionalItems`, `dependencies`, `$ref` overriding its siblings, `$id` fragments as
-anchors). Draft 2020-12 also reads `dependencies` when `dependentRequired` and `dependentSchemas` are absent.
+Draft 2020-12 is the default; `$schema` or `JsonSchemaOptions.Draft` selects another.
+
+| Dialect | Differs from draft 2020-12 in |
+|---|---|
+| Draft 2019-09 | `$recursiveRef` and `$recursiveAnchor` instead of `$dynamicRef` and `$dynamicAnchor`; array `items` with `additionalItems` instead of `prefixItems`; items that match `contains` still count as unevaluated |
+| Draft 7, also read for draft 6 | Array `items` with `additionalItems`; `dependencies`; `$ref` overrides its siblings; `$id` fragments are anchors; no `unevaluated*`, `minContains`, `maxContains`, `dependentRequired` or `dependentSchemas` |
+| Draft 4 | As draft 7, with `id` instead of `$id`; boolean `exclusiveMinimum` and `exclusiveMaximum`; plain RFC 1034 host names; no `const`, `contains`, `propertyNames` or `if` |
+
+Drafts 2020-12 and 2019-09 also read `dependencies` when `dependentRequired` and `dependentSchemas` are absent. Draft 4's
+`integer` compares by value as later drafts do, so `1.0` is an integer.
+
+A dialect belongs to a schema resource. An embedded schema with its own identifier and `$schema`, or a schema the
+`ReferenceResolver` returns with a `$schema`, is read with that dialect. Without one, an embedded resource takes the
+dialect around it and a referenced document takes the root's. `JsonSchemaOptions.Draft` replaces only the root's `$schema`.
+
+A `$schema` that is not a published meta-schema, such as draft 3 or a custom one, does not fail: the schema is read with
+the draft its URI mentions (`draft-04`, `draft/2019-09/`), or else as if it had no `$schema`. Every validation that
+reaches such a schema lists it in `UncheckedFormats` as `$schema: <uri>`.
 
 Supported: `type`, `enum`, `const`, the numeric and string keywords, `pattern`, `format`, `prefixItems`, `items`,
 `contains` with `minContains`/`maxContains`, `uniqueItems`, `unevaluatedItems`, `properties`, `patternProperties`,
 `additionalProperties`, `propertyNames`, `required`, `minProperties`/`maxProperties`, `dependentRequired`,
 `dependentSchemas`, `unevaluatedProperties`, `allOf`, `anyOf`, `oneOf`, `not`, `if`/`then`/`else`, `$ref`,
-`$dynamicRef`, `$defs`, `$id`, `$anchor` and `$dynamicAnchor`. Annotations for the `unevaluated*` keywords are collected
+`$dynamicRef`, `$recursiveRef`, `$defs`, `$id`, `$anchor`, `$dynamicAnchor` and `$recursiveAnchor`. Annotations for the `unevaluated*` keywords are collected
 per instance location and dropped with failing subschemas, as the specification requires.
 
-Not supported: custom meta-schemas and `$vocabulary` (every keyword is always active), switching dialect inside a
-referenced resource, and assertion of `contentEncoding`/`contentMediaType` (annotations, as draft 2019-09 and later
+Not supported: custom meta-schemas and `$vocabulary` (every keyword is always active), and assertion of `contentEncoding`/`contentMediaType` (annotations, as draft 2019-09 and later
 require).
 
 ## References
@@ -77,6 +95,8 @@ because a broken reference cannot count as a mismatch that turns into a pass.
 `ValidateFormats` (on by default) asserts `date-time`, `date`, `time`, `duration`, `email`, `idn-email`, `hostname`,
 `idn-hostname`, `ipv4`, `ipv6`, `uri`, `uri-reference`, `iri`, `iri-reference`, `uri-template`, `uuid`, `regex`,
 `json-pointer` and `relative-json-pointer`. Other format values are annotations, listed in `UncheckedFormats`.
+`JsonSchemaOptions.FormatChecker` adds formats or replaces built-in ones: it receives the format name and the text, and
+returns null for a format it leaves to the validator.
 Host names check A-labels by decoding Punycode; IDNA2008 code point validity, contextual rules, the Bidi rule and the
 UTS 46 mapping are approximated from Unicode categories and script ranges rather than the full IDNA tables.
 
@@ -116,15 +136,17 @@ later one that reaches it throw the same way. Validation findings otherwise neve
 
 ## Qualification
 
-`Sources/OfficeIMO.Yaml.Tests/JsonSchema/JsonSchemaTestSuiteTests` runs the official
+`Sources/OfficeIMO.Json.Tests/JsonSchemaTestSuiteTests` runs the official
 [JSON-Schema-Test-Suite](https://github.com/json-schema-org/JSON-Schema-Test-Suite) (MIT), vendored at a pinned commit in
-`Sources/OfficeIMO.TestAssets/Json/JSON-Schema-Test-Suite` by `Update-JsonSchemaTestSuite.ps1`, for draft 7 and draft 2020-12
+`Sources/OfficeIMO.TestAssets/Json/JSON-Schema-Test-Suite` by `Update-JsonSchemaTestSuite.ps1`, for drafts 4, 7, 2019-09 and 2020-12
 with the suite's compatibility rules; format-assertion cases run with `ValidateFormats` on and format-annotation cases
 with it off. Known failures are listed with a reason, and a listed case that starts passing fails the run.
 
 | Dialect | Required | Optional |
 |---|---|---|
-| Draft 2020-12 | 2081 / 2082 | 204 / 206 |
-| Draft 7 | 1667 / 1667 | 146 / 152 |
+| Draft 2020-12 | 2081 / 2082 | 206 / 206 |
+| Draft 2019-09 | 2054 / 2055 | 187 / 187 |
+| Draft 7 | 1667 / 1667 | 148 / 152 |
+| Draft 4 | 923 / 923 | 106 / 107 |
 
 `JsonDataParseTests` runs `JsonData.Parse` against JSONTestSuite's accept and reject cases.

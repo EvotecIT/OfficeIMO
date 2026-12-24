@@ -30,6 +30,7 @@
 
   <ItemGroup>
 
+    <ProjectReference Include="..\OfficeIMO.Json\OfficeIMO.Json.csproj" />
     <ProjectReference Include="..\OfficeIMO.Markup.PowerPoint\OfficeIMO.Markup.PowerPoint.csproj" />
     <ProjectReference Include="..\OfficeIMO.AsciiDoc.Markdown\OfficeIMO.AsciiDoc.Markdown.csproj" />
     <ProjectReference Include="..\OfficeIMO.Latex.Markdown\OfficeIMO.Latex.Markdown.csproj" />

@@ -1,6 +1,6 @@
 # OfficeIMO.Yaml
 
-OfficeIMO's own YAML 1.2 engine. It has no runtime dependencies beyond `OfficeIMO.Core` and targets .NET Standard 2.0, .NET Framework 4.7.2 and .NET 10.
+OfficeIMO's own YAML 1.2 engine. It has no runtime dependencies beyond `OfficeIMO.Core` and `OfficeIMO.Json` and targets .NET Standard 2.0, .NET Framework 4.7.2 and .NET 10.
 
 The package provides `YamlDocument`, a lossless document model you can edit, `YamlReader`, a forward-only pull reader, `YamlWriter`, a forward-only emitter, and `YamlSerializer`, which converts objects with generated or reflection metadata.
 
@@ -170,7 +170,7 @@ deployment.Save();
 
 ## Validating with JSON Schema
 
-`Validate` checks the first document against a JSON Schema (draft 2020-12 or draft 7). `ValidateAll` checks each document independently and returns one result per document in source order. Each finding includes the JSON Pointer, a message and the line and column in the input stream. Schema findings also identify the failing keyword's path in the schema.
+`Validate` checks the first document against a JSON Schema (draft 2020-12, 2019-09, 7 or 4). `ValidateAll` checks each document independently and returns one result per document in source order. Each finding includes the JSON Pointer, a message and the line and column in the input stream. Schema findings also identify the failing keyword's path in the schema.
 
 ```csharp
 using OfficeIMO.Json;

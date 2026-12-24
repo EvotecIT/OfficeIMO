@@ -7,6 +7,8 @@
       "Sources\\OfficeIMO.Core\\OfficeIMO.Core.csproj",
       "Sources\\OfficeIMO.Entities.Tests\\OfficeIMO.Entities.Tests.csproj",
       "Sources\\OfficeIMO.Csv\\OfficeIMO.Csv.csproj",
+      "Sources\\OfficeIMO.Json\\OfficeIMO.Json.csproj",
+      "Sources\\OfficeIMO.Json.Tests\\OfficeIMO.Json.Tests.csproj",
       "Sources\\OfficeIMO.Toml.Configuration.Tests\\OfficeIMO.Toml.Configuration.Tests.csproj",
       "Sources\\OfficeIMO.Toml.Configuration\\OfficeIMO.Toml.Configuration.csproj",
       "Sources\\OfficeIMO.Toml.Tests\\OfficeIMO.Toml.Tests.csproj",

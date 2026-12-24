@@ -141,7 +141,7 @@ internal readonly struct JsonExactNumber {
     }
 
     public double ToDouble() {
-        OfficeIMO.Core.Internal.OfficeRoundTripText.TryParse(ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double value);
+        Internal.OfficeRoundTripNumberText.TryParse(ToString(), NumberStyles.Float, CultureInfo.InvariantCulture, out double value);
         return value;
     }
 

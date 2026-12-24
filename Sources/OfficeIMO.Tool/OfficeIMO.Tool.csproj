@@ -51,6 +51,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\OfficeIMO.Json\OfficeIMO.Json.csproj" />
     <ProjectReference Include="..\OfficeIMO.Core\OfficeIMO.Core.csproj" />
     <ProjectReference Include="..\OfficeIMO.Access\OfficeIMO.Access.csproj" />
     <ProjectReference Include="..\OfficeIMO.Archives\OfficeIMO.Archives.csproj" />

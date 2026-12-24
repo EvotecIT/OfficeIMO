@@ -198,6 +198,7 @@
       "OfficeIMO.Html",
       "OfficeIMO.Html.AngleSharp",
       "OfficeIMO.Html.Core",
+      "OfficeIMO.Json",
       "OfficeIMO.Markdown",
       "OfficeIMO.Markdown.Html",
       "OfficeIMO.Markdown.Pdf",
@@ -330,6 +331,7 @@
       "OfficeIMO.Latex.Tests",
       "OfficeIMO.MarkdownRenderer.Wpf.Tests",
       "OfficeIMO.Markup.Tests",
+      "OfficeIMO.Json.Tests",
       "OfficeIMO.Jupyter.Tests",
       "OfficeIMO.OneNote.Tests",
       "OfficeIMO.Opml.Tests",
@@ -466,6 +468,10 @@
     {
       "name": "Latex-Markdown",
       "project": "Sources/OfficeIMO.Latex.Markdown.Tests/OfficeIMO.Latex.Markdown.Tests.csproj"
+    },
+    {
+      "name": "Json",
+      "project": "Sources/OfficeIMO.Json.Tests/OfficeIMO.Json.Tests.csproj"
     },
     {
       "name": "Markdown",

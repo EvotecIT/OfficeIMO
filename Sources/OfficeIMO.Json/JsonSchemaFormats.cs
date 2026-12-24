@@ -8,14 +8,14 @@ namespace OfficeIMO.Json;
 
 /// <summary>Checks for the <c>format</c> values the validator asserts. Unknown formats return null.</summary>
 internal static class JsonSchemaFormats {
-    public static bool? Check(string format, string value, TimeSpan regexTimeout) => format switch {
+    public static bool? Check(string format, string value, TimeSpan regexTimeout, JsonSchemaDraft draft) => format switch {
         "date-time" => IsDateTime(value),
         "date" => IsDate(value),
         "time" => IsTime(value),
         "duration" => IsDuration(value),
         "email" => IsEmail(value, international: false),
         "idn-email" => IsEmail(value, international: true),
-        "hostname" => JsonSchemaHostnames.IsHostname(value),
+        "hostname" => JsonSchemaHostnames.IsHostname(value, checkALabels: draft != JsonSchemaDraft.Draft4),
         "idn-hostname" => JsonSchemaHostnames.IsIdnHostname(value),
         "ipv4" => IsIPv4(value),
         "ipv6" => IsIPv6(value),

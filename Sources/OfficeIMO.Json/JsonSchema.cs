@@ -5,7 +5,7 @@ using System.Text.RegularExpressions;
 namespace OfficeIMO.Json;
 
 /// <summary>
-/// A JSON Schema (draft 2020-12 or draft 7) that validates <see cref="JsonData"/> values, such as the contents of a
+/// A JSON Schema (draft 2020-12, 2019-09, 7 or 4) that validates <see cref="JsonData"/> values, such as the contents of a
 /// YAML, TOML or JSON configuration file. Findings carry the JSON Pointer of the value, the schema path of the failing
 /// keyword, and the value's line and column in the source.
 /// </summary>
@@ -18,9 +18,11 @@ namespace OfficeIMO.Json;
 /// <c>patternProperties</c>, <c>additionalProperties</c>, <c>propertyNames</c>, <c>required</c>,
 /// <c>minProperties</c>, <c>maxProperties</c>, <c>dependentRequired</c>, <c>dependentSchemas</c>,
 /// <c>unevaluatedProperties</c>; <c>allOf</c>, <c>anyOf</c>, <c>oneOf</c>, <c>not</c>, <c>if</c>/<c>then</c>/<c>else</c>;
-/// <c>$ref</c>, <c>$dynamicRef</c>, <c>$defs</c>, <c>$id</c>, <c>$anchor</c> and <c>$dynamicAnchor</c>. Draft 7 schemas
-/// also read <c>definitions</c>, array <c>items</c> with <c>additionalItems</c>, and <c>dependencies</c>. Other
-/// keywords, including <c>$vocabulary</c> and the content keywords, are annotations only.
+/// <c>$ref</c>, <c>$dynamicRef</c>, <c>$defs</c>, <c>$id</c>, <c>$anchor</c> and <c>$dynamicAnchor</c>. Older
+/// drafts also read <c>definitions</c>, array <c>items</c> with <c>additionalItems</c>, and <c>dependencies</c>; draft
+/// 2019-09 reads <c>$recursiveRef</c> and <c>$recursiveAnchor</c>, and draft 4 reads <c>id</c> and boolean
+/// <c>exclusiveMinimum</c> and <c>exclusiveMaximum</c>. A <c>$schema</c> in an embedded or referenced schema resource
+/// selects the dialect of that resource. Other keywords, including <c>$vocabulary</c> and the content keywords, are annotations only.
 /// </para>
 /// <para>
 /// References resolve within the loaded document; anything else goes to <see cref="JsonSchemaOptions.ReferenceResolver"/>,
@@ -47,12 +49,19 @@ public sealed partial class JsonSchema {
         _options = options;
         _discoveryCancellation = cancellationToken;
         Root = schema;
-        Draft = options.Draft ?? DetectDraft(schema);
+        JsonSchemaDraft draft = JsonSchemaDraft.Draft202012;
+        string? unknownDialect = null;
+        ReadDialect(schema, ref draft, ref unknownDialect);
+        if (options.Draft is JsonSchemaDraft chosen) {
+            draft = chosen;
+            unknownDialect = null;
+        }
+        Draft = draft;
         string baseUri = options.BaseUri ?? string.Empty;
         if (JsonSchemaUri.HasScheme(baseUri) && !Uri.TryCreate(baseUri, UriKind.Absolute, out _)) {
             throw new JsonSchemaException("JsonSchemaOptions.BaseUri '" + baseUri + "' is not a valid absolute URI.");
         }
-        var resource = new JsonSchemaResource(JsonSchemaUri.ResourcePart(baseUri), schema);
+        var resource = new JsonSchemaResource(JsonSchemaUri.ResourcePart(baseUri), schema, draft, unknownDialect);
         _resources[resource.Uri] = resource;
         Discover(schema, resource, 0);
         _discoveryCancellation = default;
@@ -60,7 +69,7 @@ public sealed partial class JsonSchema {
         _root = Compile(schema, resource);
     }
 
-    /// <summary>Gets the dialect the schema is read with.</summary>
+    /// <summary>Gets the dialect the root schema is read with; embedded and referenced schemas can name another.</summary>
     public JsonSchemaDraft Draft { get; }
 
     /// <summary>Gets the schema as loaded.</summary>
@@ -111,15 +120,30 @@ public sealed partial class JsonSchema {
         return Evaluate(_root, instance, null, null, false, null, null, 0, context) && !context.Aborted;
     }
 
-    private static JsonSchemaDraft DetectDraft(JsonData schema) {
-        if (schema.Kind != JsonDataKind.Object || !schema.TryGetProperty("$schema", out JsonData uri) || uri.Kind != JsonDataKind.String) return JsonSchemaDraft.Draft202012;
+    /// <summary>
+    /// Reads the dialect <c>$schema</c> names. Without one both values stay; for a URI that is not a published
+    /// meta-schema the draft its text mentions, or else the given draft, stands in and the URI is returned as unknown.
+    /// </summary>
+    private static void ReadDialect(JsonData schema, ref JsonSchemaDraft draft, ref string? unknownDialect) {
+        if (schema.Kind != JsonDataKind.Object || !schema.TryGetProperty("$schema", out JsonData uri) || uri.Kind != JsonDataKind.String) return;
         string text = uri.GetString();
-        return text.IndexOf("draft-07", StringComparison.Ordinal) >= 0 || text.IndexOf("draft-06", StringComparison.Ordinal) >= 0
-            ? JsonSchemaDraft.Draft7
-            : JsonSchemaDraft.Draft202012;
+        bool Mentions(string name) => text.IndexOf(name, StringComparison.Ordinal) >= 0;
+        JsonSchemaDraft? named = Mentions("draft/2020-12/") ? JsonSchemaDraft.Draft202012
+            : Mentions("draft/2019-09/") ? JsonSchemaDraft.Draft201909
+            : Mentions("draft-07") || Mentions("draft-06") ? JsonSchemaDraft.Draft7
+            : Mentions("draft-04") ? JsonSchemaDraft.Draft4
+            : null;
+        draft = named ?? draft;
+        unknownDialect = IsPublishedDialect(text) ? null : text;
     }
 
-    private bool IsDraft7 => Draft == JsonSchemaDraft.Draft7;
+    /// <summary>Returns whether a URI is a published meta-schema, written with http or https and with or without the empty fragment.</summary>
+    private static bool IsPublishedDialect(string uri) {
+        string name = uri.EndsWith("#", StringComparison.Ordinal) ? uri.Substring(0, uri.Length - 1) : uri;
+        if (name.StartsWith("https://", StringComparison.Ordinal)) name = "http://" + name.Substring(8);
+        return name is "http://json-schema.org/draft/2020-12/schema" or "http://json-schema.org/draft/2019-09/schema"
+            or "http://json-schema.org/draft-07/schema" or "http://json-schema.org/draft-06/schema" or "http://json-schema.org/draft-04/schema";
+    }
 
     #region Discovery
 
@@ -131,28 +155,39 @@ public sealed partial class JsonSchema {
         // leaving deeper resources unregistered.
         if (depth > JsonData.MaxNesting) throw new JsonSchemaException("The schema nests deeper than " + JsonData.MaxNesting.ToString(CultureInfo.InvariantCulture) + " levels.");
         if (!_discovered.Add(new SchemaInResource(data, resource))) return;
-        bool hasRef = data.TryGetProperty("$ref", out _);
-        if (data.TryGetProperty("$id", out JsonData id) && id.Kind == JsonDataKind.String && !(IsDraft7 && hasRef)) {
+        // $schema counts only at the root of a resource, but it also decides which keyword makes this schema one.
+        JsonSchemaDraft draft = resource.Draft;
+        string? unknownDialect = resource.UnknownDialect;
+        if (!ReferenceEquals(data, resource.Root)) ReadDialect(data, ref draft, ref unknownDialect);
+        bool legacy = draft is JsonSchemaDraft.Draft4 or JsonSchemaDraft.Draft7;
+        if (data.TryGetProperty(draft == JsonSchemaDraft.Draft4 ? "id" : "$id", out JsonData id) && id.Kind == JsonDataKind.String
+            && !(legacy && data.TryGetProperty("$ref", out _))) {
             string text = id.GetString();
             string resolved = JsonSchemaUri.Resolve(resource.Uri, text);
             string resourceUri = JsonSchemaUri.ResourcePart(resolved);
-            bool sameResource = text.Length > 0 && text[0] == '#';
-            if (IsDraft7 && sameResource) {
-                string anchor = JsonSchemaUri.Fragment(resolved);
-                if (anchor.Length > 0 && anchor[0] != '/') resource.Anchors[anchor] = data;
-            } else if (!sameResource && !JsonSchemaUri.HasFragment(resolved)) {
-                JsonSchemaResource named = Register(resourceUri, data);
+            string fragment = JsonSchemaUri.Fragment(resolved);
+            bool sameResource = (text.Length > 0 && text[0] == '#') || (fragment.Length > 0 && resourceUri == resource.Uri);
+            // Drafts 4 to 7 allow a base URI and an anchor in one identifier; later drafts allow no fragment in $id.
+            if (!sameResource && (legacy || fragment.Length == 0)) {
+                // Several schemas can name anchors in one other resource; they share its base URI.
+                JsonSchemaResource named = fragment.Length > 0 && !ReferenceEquals(data, resource.Root) && _resources.TryGetValue(resourceUri, out JsonSchemaResource? known) && known is not null
+                    ? known : Register(resourceUri, data, draft, unknownDialect);
                 // A document whose $id differs from the URI it was loaded under stays reachable under both.
                 if (ReferenceEquals(data, resource.Root) && !ReferenceEquals(named, resource)) _resources[resource.Uri] = named;
                 resource = named;
             }
+            if (legacy && fragment.Length > 0 && fragment[0] != '/') resource.Anchors[fragment] = data;
         }
-        if (!IsDraft7) {
-            if (data.TryGetProperty("$anchor", out JsonData anchorName) && anchorName.Kind == JsonDataKind.String) resource.Anchors[anchorName.GetString()] = data;
+        if (!resource.IsLegacy && data.TryGetProperty("$anchor", out JsonData anchorName) && anchorName.Kind == JsonDataKind.String) {
+            resource.Anchors[anchorName.GetString()] = data;
+        }
+        if (resource.Draft == JsonSchemaDraft.Draft202012) {
             if (data.TryGetProperty("$dynamicAnchor", out JsonData dynamicName) && dynamicName.Kind == JsonDataKind.String) {
                 resource.Anchors[dynamicName.GetString()] = data;
-                (resource.DynamicAnchors ??= new Dictionary<string, JsonData>(StringComparer.Ordinal))[dynamicName.GetString()] = data;
+                resource.AddDynamicAnchor(dynamicName.GetString(), data);
             }
+        } else if (resource.Draft == JsonSchemaDraft.Draft201909 && ReferenceEquals(data, resource.Root) && IsTrue(data, "$recursiveAnchor")) {
+            resource.AddDynamicAnchor(string.Empty, data);
         }
         if (_resourceOf.TryGetValue(data, out JsonSchemaResource? earlier) && !ReferenceEquals(earlier, resource)) _shared.Add(data);
         else _resourceOf[data] = resource;
@@ -195,9 +230,9 @@ public sealed partial class JsonSchema {
         }
     }
 
-    private JsonSchemaResource Register(string uri, JsonData root) {
+    private JsonSchemaResource Register(string uri, JsonData root, JsonSchemaDraft draft, string? unknownDialect) {
         if (_resources.TryGetValue(uri, out JsonSchemaResource? existing) && existing is not null && ReferenceEquals(existing.Root, root)) return existing;
-        var resource = new JsonSchemaResource(uri, root);
+        var resource = new JsonSchemaResource(uri, root, draft, unknownDialect);
         _resources[uri] = resource;
         return resource;
     }
@@ -238,10 +273,10 @@ public sealed partial class JsonSchema {
             return node;
         }
         if (data.Kind != JsonDataKind.Object) throw Invalid(data, "A schema must be an object or a boolean, not " + JsonData.Describe(data.Kind));
-        bool draft7 = IsDraft7;
+        bool legacy = resource.IsLegacy, draft4 = resource.Draft == JsonSchemaDraft.Draft4, draft202012 = resource.Draft == JsonSchemaDraft.Draft202012;
         if (data.TryGetProperty("$ref", out JsonData reference)) {
             node.Ref = ReadString(reference, "$ref");
-            if (draft7) {
+            if (legacy) {
                 node.RefOnly = true;
                 return node;
             }
@@ -255,15 +290,30 @@ public sealed partial class JsonSchema {
                     if (value.Kind != JsonDataKind.Array) throw Invalid(value, "'enum' must be an array");
                     node.Enum = value.Items.ToArray();
                     break;
-                case "const": node.Const = value; break;
+                case "const":
+                    if (!draft4) node.Const = value;
+                    break;
                 case "multipleOf":
                     node.MultipleOf = ReadNumber(value, keyword);
                     if (node.MultipleOf.HasExact ? node.MultipleOf.Exact.Sign <= 0 : !(node.MultipleOf.DoubleValue > 0)) throw Invalid(value, "'multipleOf' must be greater than 0");
                     break;
-                case "maximum": node.Maximum = ReadNumber(value, keyword); break;
-                case "minimum": node.Minimum = ReadNumber(value, keyword); break;
-                case "exclusiveMaximum": node.ExclusiveMaximum = ReadNumber(value, keyword); break;
-                case "exclusiveMinimum": node.ExclusiveMinimum = ReadNumber(value, keyword); break;
+                case "maximum":
+                    if (draft4 && IsTrue(data, "exclusiveMaximum")) node.ExclusiveMaximum = ReadNumber(value, keyword);
+                    else node.Maximum = ReadNumber(value, keyword);
+                    break;
+                case "minimum":
+                    if (draft4 && IsTrue(data, "exclusiveMinimum")) node.ExclusiveMinimum = ReadNumber(value, keyword);
+                    else node.Minimum = ReadNumber(value, keyword);
+                    break;
+                case "exclusiveMaximum":
+                    // In draft 4 it changes what 'maximum' means, and says nothing alone.
+                    if (draft4) ReadBoolean(value, keyword);
+                    else node.ExclusiveMaximum = ReadNumber(value, keyword);
+                    break;
+                case "exclusiveMinimum":
+                    if (draft4) ReadBoolean(value, keyword);
+                    else node.ExclusiveMinimum = ReadNumber(value, keyword);
+                    break;
                 case "maxLength": node.MaxLength = ReadCount(value, keyword); break;
                 case "minLength": node.MinLength = ReadCount(value, keyword); break;
                 case "pattern":
@@ -278,7 +328,7 @@ public sealed partial class JsonSchema {
                 case "minProperties": node.MinProperties = ReadCount(value, keyword); break;
                 case "required": node.Required = ReadStrings(value, keyword); break;
                 case "items":
-                    if (draft7 && value.Kind == JsonDataKind.Array) {
+                    if (!draft202012 && value.Kind == JsonDataKind.Array) {
                         node.PrefixItems = CompileArray(value, resource, keyword);
                         node.PrefixItemsKeyword = "items";
                         if (data.TryGetProperty("additionalItems", out JsonData additional)) {
@@ -292,17 +342,19 @@ public sealed partial class JsonSchema {
                     }
                     break;
                 case "prefixItems":
-                    if (!draft7) node.PrefixItems = CompileArray(value, resource, keyword);
+                    if (draft202012) node.PrefixItems = CompileArray(value, resource, keyword);
                     break;
-                case "contains": node.Contains = Compile(value, resource); break;
+                case "contains":
+                    if (!draft4) node.Contains = Compile(value, resource);
+                    break;
                 case "maxContains":
-                    if (!draft7) node.MaxContains = ReadCount(value, keyword);
+                    if (!legacy) node.MaxContains = ReadCount(value, keyword);
                     break;
                 case "minContains":
-                    if (!draft7) node.MinContains = ReadCount(value, keyword);
+                    if (!legacy) node.MinContains = ReadCount(value, keyword);
                     break;
                 case "unevaluatedItems":
-                    if (!draft7) node.UnevaluatedItems = Compile(value, resource);
+                    if (!legacy) node.UnevaluatedItems = Compile(value, resource);
                     break;
                 case "properties": node.Properties = CompileMap(value, resource, keyword); break;
                 case "patternProperties": {
@@ -316,29 +368,43 @@ public sealed partial class JsonSchema {
                     break;
                 }
                 case "additionalProperties": node.AdditionalProperties = Compile(value, resource); break;
-                case "propertyNames": node.PropertyNames = Compile(value, resource); break;
+                case "propertyNames":
+                    if (!draft4) node.PropertyNames = Compile(value, resource);
+                    break;
                 case "unevaluatedProperties":
-                    if (!draft7) node.UnevaluatedProperties = Compile(value, resource);
+                    if (!legacy) node.UnevaluatedProperties = Compile(value, resource);
                     break;
                 case "dependentRequired":
-                    if (!draft7) node.DependentRequired = ReadDependentRequired(value, keyword);
+                    if (!legacy) node.DependentRequired = ReadDependentRequired(value, keyword);
                     break;
                 case "dependentSchemas":
-                    if (!draft7) node.DependentSchemas = CompileMap(value, resource, keyword);
+                    if (!legacy) node.DependentSchemas = CompileMap(value, resource, keyword);
                     break;
                 case "dependencies":
-                    // Draft 2020-12 split it into dependentRequired and dependentSchemas; read it there too when they are absent.
-                    if (draft7 || (!data.TryGetProperty("dependentRequired", out _) && !data.TryGetProperty("dependentSchemas", out _))) ReadDependencies(node, value, resource);
+                    // Draft 2019-09 split it into dependentRequired and dependentSchemas; read it there too when they are absent.
+                    if (legacy || (!data.TryGetProperty("dependentRequired", out _) && !data.TryGetProperty("dependentSchemas", out _))) ReadDependencies(node, value, resource);
                     break;
                 case "allOf": node.AllOf = CompileArray(value, resource, keyword); break;
                 case "anyOf": node.AnyOf = CompileArray(value, resource, keyword); break;
                 case "oneOf": node.OneOf = CompileArray(value, resource, keyword); break;
                 case "not": node.Not = Compile(value, resource); break;
-                case "if": node.If = Compile(value, resource); break;
-                case "then": node.Then = Compile(value, resource); break;
-                case "else": node.Else = Compile(value, resource); break;
+                case "if":
+                    if (!draft4) node.If = Compile(value, resource);
+                    break;
+                case "then":
+                    if (!draft4) node.Then = Compile(value, resource);
+                    break;
+                case "else":
+                    if (!draft4) node.Else = Compile(value, resource);
+                    break;
                 case "$dynamicRef":
-                    if (!draft7) node.DynamicRef = ReadString(value, keyword);
+                    if (draft202012) node.DynamicRef = ReadString(value, keyword);
+                    break;
+                case "$recursiveRef":
+                    if (resource.Draft == JsonSchemaDraft.Draft201909) {
+                        node.DynamicRef = ReadString(value, keyword);
+                        node.DynamicRefKeyword = keyword;
+                    }
                     break;
                 case "$defs":
                 case "definitions":
@@ -427,6 +493,9 @@ public sealed partial class JsonSchema {
     private static bool ReadBoolean(JsonData value, string keyword) =>
         value.Kind == JsonDataKind.Boolean ? value.GetBoolean() : throw Invalid(value, "'" + keyword + "' must be a boolean");
 
+    private static bool IsTrue(JsonData schema, string keyword) =>
+        schema.TryGetProperty(keyword, out JsonData value) && value.Kind == JsonDataKind.Boolean && value.GetBoolean();
+
     private static string ReadString(JsonData value, string keyword) =>
         value.Kind == JsonDataKind.String ? value.GetString() : throw Invalid(value, "'" + keyword + "' must be a string");
 
@@ -461,7 +530,7 @@ public sealed partial class JsonSchema {
 
     #region References
 
-    /// <summary>Resolves <c>$ref</c> or <c>$dynamicRef</c> against the schema's resource; returns null with a message when it cannot.</summary>
+    /// <summary>Resolves <c>$ref</c>, <c>$dynamicRef</c> or <c>$recursiveRef</c> against the schema's resource; returns null with a message when it cannot.</summary>
     private JsonSchemaNode? ResolveReference(JsonSchemaNode node, string reference, out string? error) {
         lock (_sync) {
             string target = JsonSchemaUri.Resolve(node.Resource.Uri, reference);
@@ -513,7 +582,10 @@ public sealed partial class JsonSchema {
             _resources[uri] = null;
             return null;
         }
-        resource = new JsonSchemaResource(uri, data);
+        JsonSchemaDraft draft = Draft;
+        string? unknownDialect = null;
+        ReadDialect(data, ref draft, ref unknownDialect);
+        resource = new JsonSchemaResource(uri, data, draft, unknownDialect);
         _resources[uri] = resource;
         Discover(data, resource, 0);
         return _resources[uri];

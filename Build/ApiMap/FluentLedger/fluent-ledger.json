@@ -177,6 +177,7 @@
     "OfficeIMO.Reporting.Rdl",
     "OfficeIMO.Reporting.Rtf",
     "OfficeIMO.Reporting.Word",
+    "OfficeIMO.Json",
     "OfficeIMO.Toml",
     "OfficeIMO.Toml.Configuration",
     "OfficeIMO.Yaml",
