@@ -864,7 +864,7 @@ public sealed partial class OfficeWorkflowRunner : IOfficeWorkflowRunner {
         OfficeConversionOptions? UnifiedConversionOptions = null,
         PdfAExportOptions? PdfAConversion = null,
         PdfPageNumberOptions? PageNumbers = null,
-        PdfTextWatermarkOptions? TextWatermark = null,
+        PdfWatermarkOptions? Watermark = null,
         PdfPageAttributeEdit? PageCrop = null,
         PdfOptimizationOptions? PdfOptimization = null);
 }

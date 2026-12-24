@@ -9,6 +9,65 @@ using Xunit;
 namespace OfficeIMO.Excel.Tests;
 
 public class ExcelCsvExtensionsTests {
+    [Theory]
+    [InlineData(null, "1234.5", "03/05/2026 00:00:00")]
+    [InlineData("de-DE", "1234,5", "05.03.2026 00:00:00")]
+    public void NumberAndDateHeadersFollowTheExportCultureAndNotTheMachine(string? culture, string number, string date) {
+        CultureInfo machine = CultureInfo.CurrentCulture;
+        try {
+            CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fi-FI");
+            using ExcelDocument document = ExcelDocument.Create();
+            ExcelSheet sheet = document.AddSheet("Values");
+            sheet.Cell(1, 1).Value(1234.5);
+            sheet.Cell(1, 2).Value(new DateTime(2026, 3, 5));
+            sheet.Cell(2, 1).Value(2.5);
+            using var output = new MemoryStream();
+            sheet.SaveAsCsv(output, new ExcelCsvExportOptions {
+                Culture = culture == null ? null : CultureInfo.GetCultureInfo(culture), CsvSave = new CsvSaveOptions { Delimiter = ';' }
+            });
+            Assert.StartsWith(number + ";" + date, Encoding.UTF8.GetString(output.ToArray()).TrimStart('\uFEFF'));
+            Assert.Equal(new[] { "1234.5", "03/05/2026 00:00:00" }, sheet.ToDataTable().Columns.Cast<System.Data.DataColumn>().Select(column => column.ColumnName));
+        } finally {
+            CultureInfo.CurrentCulture = machine;
+        }
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(1)]
+    [InlineData(3)]
+    public void ColumnFormatPlansFindNumberAndDateHeadersByTheirCultureNames(int? headerRow) {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Values");
+        int row = headerRow ?? 1;
+        if (row > 1) sheet.Cell(1, 1).Value("Title");
+        sheet.Cell(row, 1).Value(1234.5);
+        sheet.Cell(row, 2).Value(new DateTime(2026, 3, 5));
+        sheet.Cell(row, 3).Value("Amount");
+        for (int column = 1; column <= 3; column++) sheet.Cell(row + 1, column).Value(2.5);
+
+        ExcelColumnFormatPlan plan = new ExcelColumnFormatPlan().AddFormat("1234,5", "0.00").AddFormat("05.03.2026 00:00:00", "0.00").AddFormat("Amount", "0.00");
+        IReadOnlyList<ExcelColumnFormatResult> results = sheet.ApplyColumnFormatPlan(plan, headerRow: headerRow,
+            options: new ExcelReaderOptions { Culture = CultureInfo.GetCultureInfo("de-DE") });
+
+        Assert.Equal(new int?[] { 1, 2, 3 }, results.Select(result => result.ColumnIndex));
+    }
+
+    [Fact]
+    public void ColumnFormatPlansAlsoFindHeadersByTheirStoredTextAndReportRowsOutsideTheSheet() {
+        using ExcelDocument document = ExcelDocument.Create();
+        ExcelSheet sheet = document.AddSheet("Values");
+        sheet.Cell(1, 1).Value("Title");
+        sheet.Cell(3, 1).Value(true);
+        sheet.Cell(3, 2).Value(false);
+        sheet.Cell(3, 3).Value(new DateTime(2026, 3, 5));
+        sheet.Cell(4, 1).Value(2.5);
+
+        ExcelColumnFormatPlan plan = new ExcelColumnFormatPlan().AddFormat("1", "0.00").AddFormat("True", "0.00").AddFormat("0", "0.00").AddFormat("46086", "0.00");
+        Assert.Equal(new int?[] { 1, 1, 2, 3 }, sheet.ApplyColumnFormatPlan(plan, headerRow: 3).Select(result => result.ColumnIndex));
+        Assert.All(sheet.ApplyColumnFormatPlan(plan, headerRow: 1_048_577), result => Assert.False(result.Applied));
+    }
+
     [Fact]
     public void TsvFilesConvertToWorkbooksWithQuotesAsData() {
         string directory = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString("N"));

@@ -59,7 +59,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
             if (!HideTypographyControls(request, font, reader, tokens)) return null;
             if (!OfficeOpenTypeMarkPositioning.TryGetAttachments(request.FontDataForShaping, tokens,
                 request.Language, request.FeatureSettings, request.CancellationToken, out OfficeOpenTypeMarkAttachment[] attachments,
-                positionIndicInLookupOrder: combinedPositioning)) return null;
+                positionIndicInLookupOrder: combinedPositioning, cached.Reader, cached.GlyphFilter)) return null;
             if (variable) {
                 List<int> nominalVisual = ResolveTypographyVisualOrder(request, tokens, attachments, starts, levels, out int[] nominalClusters);
                 return CompleteNominalTypography(request, font, tokens, attachments, nominalClusters, nominalVisual,
@@ -324,6 +324,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
             Reader = OfficeOpenTypeReader.TryCreate(request.FontDataForShaping);
             Font = LoadShapingFont(request);
             Substitution = OfficeOpenTypeSubstitution.TryCreate(request.FontDataForShaping);
+            GlyphFilter = OfficeOpenTypeGlyphFilter.TryCreate(request.FontDataForShaping);
             HasCursiveFeature = Reader != null && OfficeOpenTypeLayoutFeatures.HasFeature(Reader, "GPOS", "curs");
             HasDistancesFeature = Reader != null && OfficeOpenTypeLayoutFeatures.HasFeature(Reader, "GPOS", "dist");
             HasInvariantLayout = Reader != null && !Reader.TryGetTable("GPOS", out _, out _) && !HasFeatureVariations(Reader, "GSUB");
@@ -340,6 +341,7 @@ public sealed partial class OfficeManagedTextShapingProvider {
         /// <summary>Whether glyph selection and placement are the same at every variation instance.</summary>
         internal bool HasInvariantLayout { get; }
         internal OfficeOpenTypeReader? Reader { get; }
+        internal OfficeOpenTypeGlyphFilter? GlyphFilter { get; }
         internal bool HasCursiveFeature { get; }
         internal bool HasDistancesFeature { get; }
         internal IOfficeFontProgram? Font { get; }

@@ -68,6 +68,8 @@ internal readonly struct OfficeOpenTypeGlyphPositioning {
 /// <summary>Shared bounded legacy kern and GPOS pair-adjustment reader.</summary>
 internal sealed partial class OfficeOpenTypeKerning {
     private readonly byte[] _data;
+    private readonly Lazy<OfficeOpenTypeReader?> _positioningReader;
+    private readonly Lazy<OfficeOpenTypeGlyphFilter?> _positioningFilter;
     private readonly int _kern;
     private readonly int _gpos;
     private readonly bool _includeExtendedGpos;
@@ -82,6 +84,8 @@ internal sealed partial class OfficeOpenTypeKerning {
         Func<int, int, int>? variationDelta = null,
         bool requireVariationDelta = false) {
         _data = data ?? throw new ArgumentNullException(nameof(data));
+        _positioningReader = new Lazy<OfficeOpenTypeReader?>(() => OfficeOpenTypeReader.TryCreate(data));
+        _positioningFilter = new Lazy<OfficeOpenTypeGlyphFilter?>(() => OfficeOpenTypeGlyphFilter.TryCreate(data));
         _kern = kern;
         _gpos = gpos;
         _includeExtendedGpos = includeExtendedGpos;

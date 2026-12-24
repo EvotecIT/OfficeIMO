@@ -5,6 +5,15 @@ namespace OfficeIMO.Data.Parquet;
 internal static class Wire {
     internal static readonly Encoding Utf8 = new UTF8Encoding(false, true);
 
+    /// <summary>Decodes text from a file, reporting bytes that are not UTF-8 like any other damage.</summary>
+    internal static string Text(byte[] bytes) {
+        try {
+            return Utf8.GetString(bytes);
+        } catch (DecoderFallbackException exception) {
+            throw new InvalidDataException("Invalid Parquet data. A text value is not valid UTF-8.", exception);
+        }
+    }
+
     internal static InvalidDataException Invalid(string detail) => new InvalidDataException("Invalid Parquet data. " + detail);
 
     internal static int Count(ulong number, int limit) =>

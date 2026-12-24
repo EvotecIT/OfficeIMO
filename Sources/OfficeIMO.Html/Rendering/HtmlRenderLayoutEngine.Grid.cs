@@ -265,7 +265,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
                     .Concat(positionedRunningStringAssignments),
                 outerHeight),
             forcedBreaks: ResolveGridColumnBreaks(items, rows, contentY),
-            safeBreakRanges: safeBreakRanges);
+            safeBreakRanges: safeBreakRanges) {
+            FirstItemBaseline = ResolveFirstItemBaseline(items.GroupBy(item => item.Row).OrderBy(row => row.Key).Take(1)
+                .SelectMany(row => row.OrderBy(item => item.Column).Select(item =>
+                    (item.Item, item.Block!, contentY + rows.Positions[item.Row] + item.OffsetY))), style)
+        };
         if (parallelTables) _parallelTableRegions[element] = block;
         return true;
     }

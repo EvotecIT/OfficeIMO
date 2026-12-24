@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Diagnostics;
 using System.Text;
 using System.Xml.Linq;
@@ -1499,6 +1500,22 @@ public class DrawingSvgReaderTests {
         string exported = OfficeDrawingSvgExporter.ToSvg(drawing!);
         Assert.Contains(">A</text>", exported, StringComparison.Ordinal);
         Assert.Contains(">B</text>", exported, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("dy='0.5em'", 10D, 30D)]
+    [InlineData("dy='1ex'", 10D, 30D)]
+    [InlineData("dx='1.5em' dy='-.5em'", 40D, 10D)]
+    [InlineData("dx='3pt'", 14D, 20D)]
+    public void SvgReaderResolvesTextOffsetsAgainstTheFontSize(string offsets, double expectedX, double expectedY) {
+        string svg = "<svg xmlns='http://www.w3.org/2000/svg' width='200' height='100' viewBox='0 0 200 100'>"
+            + "<g font-size='20'><text x='10' y='20' " + offsets + ">Axis</text></g></svg>";
+
+        Assert.True(OfficeSvgDrawingReader.TryRead(Encoding.UTF8.GetBytes(svg), null, out OfficeDrawing? drawing, out int unsupported));
+        Assert.Equal(0, unsupported);
+        XElement text = Assert.Single(XDocument.Parse(OfficeDrawingSvgExporter.ToSvg(drawing!)).Descendants(), element => element.Name.LocalName == "text");
+        Assert.Equal(expectedX, double.Parse(text.Attribute("x")!.Value, CultureInfo.InvariantCulture), 3);
+        Assert.Equal(expectedY, double.Parse(text.Attribute("y")!.Value, CultureInfo.InvariantCulture), 3);
     }
 
     [Fact]

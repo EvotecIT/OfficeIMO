@@ -271,6 +271,22 @@ _Figure 2. Revenue chart_
     }
 
     [Fact]
+    public void ToPdfDocument_MarkdownChartFence_FormatsAxisLabelsWithTheCulture() {
+        const string markdown = """
+```chart
+{ "type": "bar", "data": { "labels": ["A", "B"], "datasets": [{ "label": "Share", "data": [0.25, 0.5] }] } }
+```
+""";
+        var options = CreateVisualOptions();
+        options.Culture = System.Globalization.CultureInfo.GetCultureInfo("de-DE");
+        string text = PdfCore.PdfReadDocument.Open(OfficeIMO.Markdown.MarkdownDocument.Parse(markdown, MarkdownPdfSemanticBlocks.CreateReaderOptions())
+            .ConvertToPdfWithEvidence(options).ToBytes()).ExtractText();
+
+        Assert.Matches(@"\d,\d", text);
+        Assert.DoesNotMatch(@"\d\.\d", text);
+    }
+
+    [Fact]
     public void ToPdfDocument_MarkdownChartFence_PreflightsUnicodeDecodedFromJsonEscapes() {
         const string renderedLabel = "Zażółć";
         PdfCore.PdfEmbeddedFontFallbackSet? fallbackSet = new PdfCore.PdfCreateOptions()

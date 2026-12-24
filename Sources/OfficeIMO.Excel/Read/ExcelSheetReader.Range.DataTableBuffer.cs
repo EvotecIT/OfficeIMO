@@ -68,7 +68,7 @@ namespace OfficeIMO.Excel {
                     }
                 }
 
-                var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => headerValues[c]?.ToString(), _opt.NormalizeHeaders);
+                var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => ExcelCellValueText.FormatHeader(headerValues[c], _opt.Culture), _opt.NormalizeHeaders);
                 for (int c = 0; c < cols; c++) {
                     dt.Columns.Add(headers[c], columnTypes?[c] ?? typeof(object));
                 }
@@ -177,7 +177,7 @@ namespace OfficeIMO.Excel {
                 }
 
                 if (headersInFirstRow && rows > 0) {
-                    var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => headerValues?[c]?.ToString(), _opt.NormalizeHeaders);
+                    var headers = ExcelHeaderNameHelper.BuildUniqueHeaders(cols, c => ExcelCellValueText.FormatHeader(headerValues?[c], _opt.Culture), _opt.NormalizeHeaders);
                     for (int c = 0; c < cols; c++) {
                         dt.Columns.Add(headers[c], columnTypes[c]);
                     }

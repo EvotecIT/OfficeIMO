@@ -138,13 +138,13 @@ internal sealed class ColumnRows {
     /// the chunk's budget when it is first decoded; callers charge text they keep from other chunks.
     /// </summary>
     internal string Text(int index) {
-        if (Values is not DictionaryValues dictionary) return Wire.Utf8.GetString(Values.Bytes(index));
+        if (Values is not DictionaryValues dictionary) return Wire.Text(Values.Bytes(index));
         int entry = dictionary.Indices[index];
         _dictionaryText ??= new string?[dictionary.Dictionary.Count];
         if (_dictionaryText[entry] is string kept) return kept;
         byte[] bytes = dictionary.Dictionary.Bytes(entry);
         _budget.Charge(2L * bytes.Length);
-        return _dictionaryText[entry] = Wire.Utf8.GetString(bytes);
+        return _dictionaryText[entry] = Wire.Text(bytes);
     }
 }
 

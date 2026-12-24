@@ -22,7 +22,7 @@ internal sealed class PdfPageNumberSettings {
             _ => throw new AgentUsageException("position must be top-left, top-center, top-right, bottom-left, bottom-center or bottom-right.")
         };
         return new PdfPageNumberOptions {
-            Text = Text, StartNumber = Start, AtTop = top, Alignment = alignment, FontSize = FontSize, RenderingOptions = PdfEditText.Fonts(Text)
+            Text = Text, StartNumber = Start, AtTop = top, Alignment = alignment, FontSize = FontSize
         };
     }
 }
@@ -36,15 +36,15 @@ internal sealed class PdfWatermarkSettings {
     internal string Color { get; init; } = "gray";
     internal bool BehindContent { get; init; }
 
-    internal PdfTextWatermarkOptions ToOptions() {
+    internal PdfWatermarkOptions ToOptions(OfficePageSelector? pages) {
         if (string.IsNullOrWhiteSpace(Text) || Text.Length > PdfEditText.MaximumLength) throw new AgentUsageException("A watermark needs 1 through 200 characters of text.");
         if (!double.IsFinite(Size) || Size is < 10 or > 100) throw new AgentUsageException("size must be from 10 through 100 percent of the page.");
         if (!double.IsFinite(Opacity) || Opacity is < 1 or > 100) throw new AgentUsageException("opacity must be from 1 through 100 percent.");
-        return new PdfTextWatermarkOptions {
-            Text = Text, PageShare = Size / 100D, Opacity = Opacity / 100D, BehindContent = BehindContent,
-            Diagonal = Direction.ToLowerInvariant() switch {
-                "diagonal" => true,
-                "level" => false,
+        return new PdfWatermarkOptions {
+            Text = Text, TargetPages = pages, PageShare = Size / 100D, Opacity = Opacity / 100D, BehindContent = BehindContent,
+            Rotation = Direction.ToLowerInvariant() switch {
+                "diagonal" => -45D,
+                "level" => 0D,
                 _ => throw new AgentUsageException("direction must be diagonal or level.")
             },
             Color = Color.ToLowerInvariant() switch {
@@ -52,8 +52,7 @@ internal sealed class PdfWatermarkSettings {
                 "red" => OfficeColor.FromRgb(200, 30, 30),
                 "blue" => OfficeColor.FromRgb(30, 80, 190),
                 _ => throw new AgentUsageException("color must be gray, red or blue.")
-            },
-            RenderingOptions = PdfEditText.Fonts(Text)
+            }
         };
     }
 }
@@ -115,9 +114,4 @@ internal sealed class PdfProtectionSettings {
 
 internal static class PdfEditText {
     internal const int MaximumLength = 200;
-
-    /// <summary>The standard fonts write Western European text only; other text needs an installed font to embed.</summary>
-    internal static PdfCreateOptions? Fonts(string text) => text.All(char.IsAscii) ? null
-        : new PdfCreateOptions().UseEmbeddedFontFallbacksFromSystem(
-            PdfCreateOptions.DefaultDocumentFontFamilyFallback + ", " + PdfCreateOptions.DefaultDocumentMultilingualFontFamilyFallback);
 }

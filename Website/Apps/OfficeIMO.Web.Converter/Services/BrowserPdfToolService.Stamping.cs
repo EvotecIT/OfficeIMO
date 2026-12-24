@@ -86,39 +86,28 @@ internal sealed partial class BrowserPdfToolService {
         PdfDocumentInfo info = document.Inspect();
         OfficePageSelector pages = OfficePageSelector.Parse(settings.PageSelection);
         int[] targets = pages.Resolve(info.PageCount).Distinct().ToArray();
-        bool diagonal = settings.Direction == "diagonal";
-        if (settings.Picture is { } picture) {
-            if (!OfficeImageReader.TryIdentifyByContent(picture, null, out OfficeImageInfo image) || image.Width <= 0 || image.Height <= 0) {
-                throw new InvalidDataException("The watermark picture can't be read. Use a PNG or JPEG file.");
-            }
-            (double pageWidth, double pageHeight) = PdfPageText.SmallestPage(document, pages);
-            double scale = Math.Min(pageWidth * share / image.Width, pageHeight * share / image.Height);
-            if (diagonal) scale = Math.Min(scale, PdfPageText.LongestDiagonal(pageWidth, pageHeight) / (image.Width + image.Height));
-            document.Stamp.Watermark(new PdfWatermarkOptions {
-                TargetPages = pages,
-                Opacity = settings.Opacity / 100D,
-                BehindContent = settings.BehindContent,
-                Rotation = diagonal ? -45D : 0D,
-                ImageBytes = picture,
-                Width = OfficeLength.Points(image.Width * scale),
-                Height = OfficeLength.Points(image.Height * scale)
-            });
-        } else {
-            PdfPageText.AddWatermark(document, new PdfTextWatermarkOptions {
-                Text = settings.Text,
-                PageShare = share,
-                Diagonal = diagonal,
-                Opacity = settings.Opacity / 100D,
-                BehindContent = settings.BehindContent,
-                Color = settings.Color switch {
-                    "gray" => OfficeColor.FromRgb(90, 98, 110),
-                    "red" => OfficeColor.FromRgb(200, 30, 30),
-                    "blue" => OfficeColor.FromRgb(30, 80, 190),
-                    _ => throw new ArgumentException("Choose gray, red or blue.", nameof(settings))
-                },
-                RenderingOptions = StampFonts()
-            }, pages);
+        if (settings.Picture is { } picture && (!OfficeImageReader.TryIdentifyByContent(picture, null, out OfficeImageInfo image) || image.Width <= 0 || image.Height <= 0)) {
+            throw new InvalidDataException("The watermark picture can't be read. Use a PNG or JPEG file.");
         }
+        var watermark = new PdfWatermarkOptions {
+            TargetPages = pages,
+            PageShare = share,
+            Opacity = settings.Opacity / 100D,
+            BehindContent = settings.BehindContent,
+            Rotation = settings.Direction == "diagonal" ? -45D : 0D,
+            ImageBytes = settings.Picture,
+            RenderingOptions = StampFonts()
+        };
+        if (settings.Picture is null) {
+            watermark.Text = settings.Text;
+            watermark.Color = settings.Color switch {
+                "gray" => OfficeColor.FromRgb(90, 98, 110),
+                "red" => OfficeColor.FromRgb(200, 30, 30),
+                "blue" => OfficeColor.FromRgb(30, 80, 190),
+                _ => throw new ArgumentException("Choose gray, red or blue.", nameof(settings))
+            };
+        }
+        document.Stamp.Watermark(watermark);
         return new PdfToolExecution(
             PdfArtifact(document.ToBytes(), OutputName(file, "watermarked")),
             targets.Length == info.PageCount ? (info.PageCount == 1 ? "It is on the page." : $"It is on all {info.PageCount} pages.") : $"It is on {targets.Length} of {info.PageCount} pages.",

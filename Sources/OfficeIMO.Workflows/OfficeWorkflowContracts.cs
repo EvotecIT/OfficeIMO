@@ -37,7 +37,7 @@ public enum OfficeWorkflowOperation {
     ConvertToPdfA,
     /// <summary>Write page numbers on a separate PDF copy.</summary>
     AddPageNumbers,
-    /// <summary>Write words across the pages of a separate PDF copy.</summary>
+    /// <summary>Write words or draw a picture across the pages of a separate PDF copy.</summary>
     AddWatermark,
     /// <summary>Crop the pages of a separate PDF copy. Cropped content is hidden, not removed.</summary>
     CropPages
@@ -114,7 +114,7 @@ public sealed class OfficeWorkflowRequest {
 
     /// <summary>
     /// Pages for ExtractPages in output order, including intentional repeats such as <c>5,1-2,5</c>, resolved against the captured input.
-    /// For AddPageNumbers and AddWatermark, the pages to write on; null means every page.
+    /// For AddPageNumbers, the pages to write on; null means every page.
     /// </summary>
     public OfficeIMO.OfficePageSelector? PageSelector { get; set; }
 
@@ -184,8 +184,8 @@ public sealed class OfficeWorkflowRequest {
     /// <summary>Page number settings for AddPageNumbers. Copied before execution.</summary>
     public PdfPageNumberOptions? PageNumbers { get; set; }
 
-    /// <summary>Watermark settings for AddWatermark. Copied before execution.</summary>
-    public PdfTextWatermarkOptions? TextWatermark { get; set; }
+    /// <summary>Watermark and its target pages for AddWatermark. Copied before execution. Set <see cref="OfficeIMO.Pdf.PdfWatermarkOptions.PageShare"/> to size it to the page.</summary>
+    public OfficeIMO.Pdf.PdfWatermarkOptions? Watermark { get; set; }
 
     /// <summary>Margins and pages for CropPages, from <see cref="OfficeIMO.Pdf.PdfPageAttributeEdit.CropMargins"/>.</summary>
     public OfficeIMO.Pdf.PdfPageAttributeEdit? PageCrop { get; set; }

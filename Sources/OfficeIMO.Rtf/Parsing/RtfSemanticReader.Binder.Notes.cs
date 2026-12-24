@@ -73,17 +73,31 @@ internal static partial class RtfSemanticReader {
             AttachNoteToCurrentInline(note);
         }
 
-        private void AttachNoteToCurrentInline(RtfNote note) {
-            for (int index = _currentParagraph.Inlines.Count - 1; index >= 0; index--) {
-                IRtfInline inline = _currentParagraph.Inlines[index];
-                if (inline is RtfGeneratedText generatedText && generatedText.Note == null) {
-                    generatedText.Note = note;
-                    return;
-                }
+        /// <summary>The inlines of a paragraph that can still take a note, so many notes in one paragraph do not search it again each time.</summary>
+        private sealed class NoteAnchors {
+            internal Stack<IRtfInline> Free { get; } = new Stack<IRtfInline>();
+            internal int Searched { get; set; }
+        }
 
-                if (inline is RtfRun run && run.Note == null) {
-                    run.Note = note;
-                    return;
+        private readonly Dictionary<RtfParagraph, NoteAnchors> _noteAnchors = new Dictionary<RtfParagraph, NoteAnchors>();
+
+        private void AttachNoteToCurrentInline(RtfNote note) {
+            if (!_noteAnchors.TryGetValue(_currentParagraph, out NoteAnchors? anchors)) {
+                _noteAnchors.Add(_currentParagraph, anchors = new NoteAnchors());
+            }
+            IReadOnlyList<IRtfInline> inlines = _currentParagraph.Inlines;
+            for (; anchors.Searched < inlines.Count; anchors.Searched++) {
+                if (inlines[anchors.Searched] is RtfRun or RtfGeneratedText) anchors.Free.Push(inlines[anchors.Searched]);
+            }
+
+            while (anchors.Free.Count > 0) {
+                switch (anchors.Free.Pop()) {
+                    case RtfGeneratedText { Note: null } generatedText:
+                        generatedText.Note = note;
+                        return;
+                    case RtfRun { Note: null } run:
+                        run.Note = note;
+                        return;
                 }
             }
 

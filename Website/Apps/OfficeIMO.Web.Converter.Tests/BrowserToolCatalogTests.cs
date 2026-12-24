@@ -15,7 +15,7 @@ namespace OfficeIMO.Web.Converter.Tests;
 /// </summary>
 public sealed class BrowserToolCatalogTests {
     private static readonly string WebsiteRoot = FindWebsiteRoot();
-    private static readonly JsonElement Catalog = JsonDocument.Parse(File.ReadAllText(Path.Combine(WebsiteRoot, "data", "browser_tools.json"))).RootElement;
+    private static readonly JsonElement Catalog = ReadData("browser_tools.json");
     private static IEnumerable<JsonElement> Tools => Catalog.GetProperty("tools").EnumerateArray();
 
     [Fact]
@@ -179,6 +179,22 @@ public sealed class BrowserToolCatalogTests {
     }
 
     [Fact]
+    public void ToolGuidesNameRealToolsAndStudioFeatures() {
+        JsonElement guides = ReadData("browser_tool_guides.json").GetProperty("tools");
+        string[] ids = Tools.Select(static tool => tool.GetProperty("id").GetString()!).ToArray();
+        string[] features = ReadData("studio_features.json").GetProperty("groups").EnumerateArray()
+            .SelectMany(static group => group.GetProperty("features").EnumerateArray())
+            .Select(static feature => feature.GetProperty("id").GetString()!)
+            .ToArray();
+        foreach (JsonProperty guide in guides.EnumerateObject()) {
+            Assert.Contains(guide.Name, ids);
+            Assert.NotEmpty(guide.Value.GetProperty("limits").EnumerateArray());
+            Assert.False(string.IsNullOrWhiteSpace(guide.Value.GetProperty("csharp").GetString()), guide.Name);
+            if (guide.Value.TryGetProperty("studio", out JsonElement studio)) Assert.Contains(studio.GetProperty("feature").GetString(), features);
+        }
+    }
+
+    [Fact]
     public void SamplesExistInTheEngineFolderOrAreLinkedForPublication() {
         string project = Path.Combine(WebsiteRoot, "Apps", "OfficeIMO.Web.Converter");
         string wwwroot = Path.Combine(project, "wwwroot");
@@ -198,6 +214,9 @@ public sealed class BrowserToolCatalogTests {
             }
         }
     }
+
+    private static JsonElement ReadData(string fileName) =>
+        JsonDocument.Parse(File.ReadAllText(Path.Combine(WebsiteRoot, "data", fileName))).RootElement;
 
     private static JsonElement Engine(JsonElement tool) => tool.GetProperty("engine");
 

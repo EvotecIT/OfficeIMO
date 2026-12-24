@@ -23,9 +23,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
         GridOuterWidths
     }
 
-    // Column fragments and constrained page projection change planner state while they lay out.
-    private bool CanReuseNestedMeasurements => _columnContentDepth == 0 && _columnBreakFallbackDepth == 0
-        && _columnSourceSelection == null && _columnSourceFlowContext == null && _constrainedSourceProjection == null;
+    // Constrained page projection consumes its source while it lays out, so it always measures again.
+    // Multi-column content does not: a column source is split only between blocks that are outside every flexbox,
+    // grid and table, and the surrounding columns decide only where a finished box may break, not its size.
+    private bool CanReuseNestedMeasurements => _constrainedSourceProjection == null;
+
+    // Nested columns still get their own measurements, because the depth selects their break rules and diagnostics.
+    private int ColumnMeasurementContext => (_columnContentDepth * 2 + (_columnBreakFallbackDepth > 0 ? 1 : 0)) << 8;
 
     private FormattingContainerScope EnterFormattingContainer() => new(this);
 
@@ -38,7 +42,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         sizeOnly = false;
         if (item.Element == null || !CanReuseNestedMeasurements) return LayoutFlexItem(item, containingWidth, parentStyle, depth, retainsPageBoundaries: retainsPageBoundaries);
         int context = (retainsPageBoundaries && _suppressedPageBoundaryDepth == 0 ? 1 : 0)
-            | (_tablePageSourceDepth == _specializedPageSourceDepth ? 2 : 0);
+            | (_tablePageSourceDepth == _specializedPageSourceDepth ? 2 : 0)
+            | ColumnMeasurementContext;
         if (TryGetNestedMeasurement(NestedMeasurementKind.ItemLayout, item.Element, containingWidth, item.Style, parentStyle,
             depth, context, out NestedMeasurement? known)) {
             CheckCancellation();
@@ -64,6 +69,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         HtmlRenderBoxStyle style, int depth, int context, TState state, Func<TState, (double Minimum, double Maximum)> resolve) {
         if (element?.FirstElementChild == null || !CanReuseNestedMeasurements) return resolve(state);
         using var container = EnterFormattingContainer();
+        context |= ColumnMeasurementContext;
         if (TryGetNestedMeasurement(kind, element, availableWidth, style, null, depth, context, out NestedMeasurement? known)) {
             CheckCancellation();
             ChargeLayoutOperation("repeated intrinsic measurement");

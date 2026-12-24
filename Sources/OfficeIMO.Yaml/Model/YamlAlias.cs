@@ -27,6 +27,7 @@ public sealed class YamlAlias : YamlNode {
         if (anchored is YamlAlias) throw new ArgumentException("An alias refers to an anchored node, not to another alias.", nameof(anchored));
         _name = anchored.Anchor ?? throw new ArgumentException("The node has no anchor; set one with SetAnchor first.", nameof(anchored));
         _target = anchored;
+        anchored._state |= YamlNodeState.AliasCreated;
     }
 
     /// <summary>Gets the anchor name the alias refers to, without <c>*</c>. It follows renames of the anchor.</summary>

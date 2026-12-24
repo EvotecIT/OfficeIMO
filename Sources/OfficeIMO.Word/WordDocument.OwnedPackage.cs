@@ -178,7 +178,10 @@ namespace OfficeIMO.Word {
         /// The package bytes a save writes, with the main content type that <paramref name="filePath"/>'s extension names
         /// when it differs, and without macros when that type can't hold them.
         /// </summary>
-        private byte[] CreateOwnedBytes(string? filePath, WordSaveOptions? options, string operation) {
+        private byte[] CreateOwnedBytes(string? filePath, WordSaveOptions? options, string operation) =>
+            OfficeInvalidFile.Save(OfficeLimitOwners.Word, () => CreateOwnedBytesCore(filePath, options, operation));
+
+        private byte[] CreateOwnedBytesCore(string? filePath, WordSaveOptions? options, string operation) {
             _simpleBodyText = null;
             SettleFormattingRevisions();
             WordPackageModel model = Model;

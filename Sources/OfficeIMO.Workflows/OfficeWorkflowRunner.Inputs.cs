@@ -156,7 +156,7 @@ public sealed partial class OfficeWorkflowRunner {
             if (request.OutputProfile != OfficeConversionProfile.Faithful)
                 throw new ArgumentException("Page extraction supports only the Faithful output profile.", nameof(request));
         } else if (request.PageSelector is not null && !IsPageEdit(request.Operation)) {
-            throw new ArgumentException("A page selector is valid only for page extraction, page numbers and watermarks.", nameof(request));
+            throw new ArgumentException("A page selector is valid only for page extraction and page numbers.", nameof(request));
         }
 
         var encryption = request.OutputEncryption?.Clone();
@@ -241,7 +241,7 @@ public sealed partial class OfficeWorkflowRunner {
             inputStream, request.ComparisonStream, request.OutputStream, encryption, request.PdfOwnerPassword ?? request.PdfPassword,
             request.OutputSigner, signatureOptions, request.OutputSignatureValidator, conversionOptions, scanCleanup, registration, registeredSettings, wordImageOptimization, providerPackage,
             request.PageSelector, request.MaxExtractedPages, request.ComparisonExpectedPages, request.ComparisonActualPages, unifiedOptions,
-            pdfAConversion, request.PageNumbers?.Snapshot(), request.TextWatermark?.Snapshot(), request.PageCrop,
+            pdfAConversion, request.PageNumbers?.Snapshot(), request.Watermark?.Clone(), request.PageCrop,
             request.PdfOptimization?.Clone());
     }
 

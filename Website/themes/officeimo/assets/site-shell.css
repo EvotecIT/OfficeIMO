@@ -618,7 +618,7 @@ body.imo-body::after {
 [data-theme="dark"] .imo-footer__social a[data-kind="discord"] { color: #8f98ff; }
 .imo-footer__social a[data-kind="sponsor"] { color: #db61a2; }
 
-@media (max-width: 1280px) {
+@media (max-width: 1439px) {
   .imo-menu--community .imo-menu__label,
   .imo-menu--community .imo-menu__chevron { display: none; }
   .imo-menu--community > .imo-menu__button { width: 36px; padding: 0; justify-content: center; }
@@ -817,8 +817,9 @@ body.imo-body::after {
 .imo-terminal--hero pre { padding: 18px 20px 22px; }
 
 /* ---------- Header navigation tiers ----------
- * 1024px and wider: the full menu.
- * 800-1023px: product links stay visible; Docs, Resources and Download move into More.
+ * 1280px and wider: the full menu, with tighter spacing below 1600px.
+ * 1024-1279px: product links and PDF tools stay visible; Docs, Resources and Download move into More.
+ * 800-1023px: only product links stay visible; PDF tools moves into More as well.
  * Below 800px: a hamburger opens a panel with product cards and the remaining links.
  */
 .imo-hamburger { display: none; }
@@ -827,7 +828,13 @@ body.imo-body::after {
 @media (min-width: 800px) {
   .imo-header .imo-dropdown::before { content: ""; position: absolute; inset: -12px 0 auto; height: 12px; }
 }
-@media (min-width: 800px) and (max-width: 1023px) {
+@media (min-width: 1280px) and (max-width: 1599px) {
+  .imo-header__inner { gap: 12px; padding-inline: 16px; }
+  .imo-header .imo-nav__link { gap: 6px; padding-inline: 8px; font-size: 13px; }
+  .imo-header .imo-nav__item:has(> a[href="/docs/"]) { margin-left: 4px; padding-left: 4px; }
+  .imo-header .imo-header-search kbd { display: none; }
+}
+@media (min-width: 800px) and (max-width: 1279px) {
   .imo-header__inner { gap: 12px; padding-inline: 16px; }
   .imo-header__logo { flex: 0 0 auto; }
   .imo-header .imo-nav { display: flex; flex: 1 1 auto; justify-content: center; gap: 0; }
@@ -836,6 +843,14 @@ body.imo-body::after {
   .imo-header .imo-nav__link { min-height: 40px; padding: 0 9px; font-size: 14px; }
   .imo-header .imo-dropdown--more { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 12px; width: min(620px, calc(100vw - 32px)); }
   .imo-header .imo-dropdown--more .imo-dropdown__link { min-height: 36px; padding: 6px 10px; }
+}
+@media (min-width: 800px) and (max-width: 899px) {
+  .imo-header .imo-nav__link { gap: 6px; padding-inline: 6px; font-size: 13px; }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .imo-header .imo-nav .imo-nav__item.imo-nav__item--jobs { display: block; }
+  .imo-header .imo-dropdown--more .imo-dropdown__group--own-menu { display: none; }
+  .imo-header .imo-header-search kbd { display: none; }
 }
 @media (max-width: 799px) {
   .imo-header__inner { justify-content: flex-start; gap: 8px; padding-inline: 16px; }
@@ -865,7 +880,10 @@ body.imo-body::after {
   }
   .imo-header .imo-nav.is-open > .imo-nav__item:has(> a[href="/docs/"]) { margin-top: 8px; }
   .imo-header .imo-dropdown { position: static; width: 100%; max-height: none; transform: none; padding: 4px 0 8px; border: 0; box-shadow: none; background: none; }
+  .imo-header .imo-nav__item.is-open > .imo-dropdown { transform: none; }
   .imo-header .imo-dropdown--mega { grid-template-columns: minmax(0, 1fr); }
+  .imo-header .imo-nav__item--jobs .imo-dropdown__group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .imo-header .imo-nav__item--jobs .imo-dropdown__title { grid-column: 1 / -1; }
   .imo-menu__panel { position: fixed; top: calc(var(--imo-header-height) + 8px); right: 12px; }
 }
 @media (max-width: 380px) {

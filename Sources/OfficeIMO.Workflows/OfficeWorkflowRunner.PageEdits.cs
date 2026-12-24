@@ -10,14 +10,15 @@ public sealed partial class OfficeWorkflowRunner {
     private static void ValidatePageEdit(OfficeWorkflowRequest request) {
         if ((request.Operation == OfficeWorkflowOperation.AddPageNumbers) != (request.PageNumbers is not null))
             throw new ArgumentException("AddPageNumbers requires page number settings; other operations cannot accept them.", nameof(request));
-        if ((request.Operation == OfficeWorkflowOperation.AddWatermark) != (request.TextWatermark is not null))
+        if ((request.Operation == OfficeWorkflowOperation.AddWatermark) != (request.Watermark is not null))
             throw new ArgumentException("AddWatermark requires watermark settings; other operations cannot accept them.", nameof(request));
         if ((request.Operation == OfficeWorkflowOperation.CropPages) != (request.PageCrop is not null))
             throw new ArgumentException("CropPages requires crop margins; other operations cannot accept them.", nameof(request));
+        if (request.PageSelector is not null && request.Operation is (OfficeWorkflowOperation.AddWatermark or OfficeWorkflowOperation.CropPages))
+            throw new ArgumentException("Choose the pages in the watermark or crop settings.", nameof(request));
         if (request.PageCrop is { } crop) {
             if (crop.Operation != PdfPageAttributeEdit.Kind.CropMargins)
                 throw new ArgumentException("Create the crop with PdfPageAttributeEdit.CropMargins.", nameof(request));
-            if (request.PageSelector is not null) throw new ArgumentException("Choose the pages to crop in PdfPageAttributeEdit.CropMargins.", nameof(request));
         }
         if (IsPageEdit(request.Operation) && request.OutputProfile != OfficeConversionProfile.Faithful)
             throw new ArgumentException("Page edits support only the Faithful output profile.", nameof(request));
@@ -44,7 +45,7 @@ public sealed partial class OfficeWorkflowRunner {
                     ? $" The text is {size.ToString("0.#", CultureInfo.InvariantCulture)} points high, so that it fits on one line." : string.Empty);
                 break;
             case OfficeWorkflowOperation.AddWatermark:
-                PdfPageText.AddWatermark(document, request.TextWatermark!, request.PageSelector, token);
+                PdfPageText.AddWatermark(document, request.Watermark!, token);
                 summary = "Watermark added.";
                 break;
             default:

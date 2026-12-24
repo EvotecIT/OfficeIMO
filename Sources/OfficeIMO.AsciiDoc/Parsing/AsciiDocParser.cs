@@ -535,29 +535,27 @@ internal static class AsciiDocParser {
 
     private static void BindListContinuations(IReadOnlyList<AsciiDocBlock> blocks) {
         var attached = new HashSet<AsciiDocBlock>();
+        // The list item that a continuation at the current position would extend. Carrying it
+        // forward keeps long runs of continuations and metadata linear.
+        AsciiDocListItem? item = null;
         for (int index = 0; index < blocks.Count; index++) {
-            if (blocks[index] is not AsciiDocListContinuation continuation) continue;
-            AsciiDocListItem? item = FindContinuationItem(blocks, index, attached);
+            AsciiDocBlock block = blocks[index];
+            if (block is AsciiDocListBlock list) {
+                item = list.Items.Count == 0 ? null : list.Items[list.Items.Count - 1];
+                continue;
+            }
+            if (block is not AsciiDocListContinuation continuation) {
+                if (block is not IAsciiDocBlockMetadata && !attached.Contains(block)) item = null;
+                continue;
+            }
+            if (item == null) continue;
             AsciiDocBlock? target = FindContinuationTarget(blocks, index + 1);
-            if (item == null || target == null) continue;
+            if (target == null) continue;
             continuation.TargetItem = item;
             continuation.AttachedBlock = target;
             item.AddAttachedBlock(target);
             attached.Add(target);
         }
-    }
-
-    private static AsciiDocListItem? FindContinuationItem(
-        IReadOnlyList<AsciiDocBlock> blocks,
-        int continuationIndex,
-        HashSet<AsciiDocBlock> attached) {
-        for (int index = continuationIndex - 1; index >= 0; index--) {
-            AsciiDocBlock candidate = blocks[index];
-            if (candidate is AsciiDocListBlock list) return list.Items.Count == 0 ? null : list.Items[list.Items.Count - 1];
-            if (candidate is IAsciiDocBlockMetadata || candidate is AsciiDocListContinuation || attached.Contains(candidate)) continue;
-            return null;
-        }
-        return null;
     }
 
     private static AsciiDocBlock? FindContinuationTarget(IReadOnlyList<AsciiDocBlock> blocks, int startIndex) {

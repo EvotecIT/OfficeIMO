@@ -13,10 +13,8 @@ internal sealed partial class OfficeImoAgentService {
 
     internal Task<AgentPdfWorkflowResult> AddPdfWatermarkAsync(string path, string outputPath, PdfWatermarkSettings watermark,
         PdfWorkflowSettings settings, int maxOutputCharacters = 4000, CancellationToken cancellationToken = default) =>
-        EditPdfAsync("watermark", OfficeWorkflowOperation.AddWatermark, path, outputPath, settings, maxOutputCharacters, request => {
-            request.TextWatermark = watermark.ToOptions();
-            request.PageSelector = settings.Selector();
-        }, cancellationToken);
+        EditPdfAsync("watermark", OfficeWorkflowOperation.AddWatermark, path, outputPath, settings, maxOutputCharacters,
+            request => request.Watermark = watermark.ToOptions(settings.Selector()), cancellationToken);
 
     internal Task<AgentPdfWorkflowResult> CropPdfAsync(string path, string outputPath, PdfCropSettings crop,
         PdfWorkflowSettings settings, int maxOutputCharacters = 4000, CancellationToken cancellationToken = default) =>

@@ -137,7 +137,7 @@ internal static partial class HtmlRenderSystemFontLoader {
             string style = computed.GetValue("list-style-type").Trim();
             if (!style.Equals("none", StringComparison.OrdinalIgnoreCase)) {
                 bool ordered = element.ParentElement?.LocalName == "ol";
-                if (style.Length == 0) style = ordered ? "decimal" : "disc";
+                if (style.Length == 0) style = HtmlListSemantics.ResolveDefaultMarkerStyle(element);
                 int ordinal = HtmlListSemantics.TryResolveOrdinal(element, out int resolved) ? resolved : 1;
                 cancellationToken.ThrowIfCancellationRequested();
                 string marker = counterStyles.Value.FormatListMarker(ordinal, style, ordered, out _);

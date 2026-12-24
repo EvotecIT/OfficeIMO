@@ -92,10 +92,16 @@ internal sealed partial class HtmlRenderLayoutEngine {
     }
 
     private static bool HasSameEmptyAtomicStrutFace(HtmlRenderBoxStyle style, HtmlRenderBoxStyle paragraphStyle) =>
-        string.Equals(style.Font.FamilyName, paragraphStyle.Font.FamilyName, StringComparison.OrdinalIgnoreCase)
+        UsesFamilyFrom(style.Font.FamilyName, paragraphStyle.Font.FamilyName)
         && Math.Abs(style.Font.Size - paragraphStyle.Font.Size) < 0.000001D
         && style.FontDescriptor.Equals(paragraphStyle.FontDescriptor)
         && style.BaselineScale == 1D && style.BaselineOffset == 0D;
+
+    // Text runs name the one family that was selected for them, while the paragraph keeps its authored list and quotes.
+    private static bool UsesFamilyFrom(string? selected, string? list) =>
+        string.Equals(selected, list, StringComparison.OrdinalIgnoreCase)
+        || selected != null && list != null
+            && list.Split(',').Any(name => string.Equals(name.Trim().Trim('"', '\''), selected, StringComparison.OrdinalIgnoreCase));
 
     private double ResolveEmptyAtomicStrutBaseline(HtmlRenderBoxStyle style) {
         HtmlTextFaceMetrics? face = ResolveTextFaceMetrics(string.Empty, style);

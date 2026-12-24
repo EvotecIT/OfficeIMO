@@ -302,7 +302,7 @@ One type, because the routes share one mapping. Each property exists for a named
 
 | Job | Command |
 |---|---|
-| File to file, one or many | `Convert-OfficeDocument -Path *.yaml -To Json -OutputDirectory json`; `-Options @{ Select = 'data.items' }`, `-Sheet`, `-Culture`, `-NoClobber`, `-Resume` as everywhere |
+| File to file, one or many | `Convert-OfficeDocument -Path *.yaml -To Json -OutputDirectory json`; `-Options @{ Select = 'data.items'; Culture = 'pl-PL' }`, `-Sheet`, `-NoClobber`, `-Resume` as everywhere |
 | Text and objects | `ConvertFrom-OfficeYaml`/`ConvertTo-OfficeYaml` (YAML design), `ConvertFrom-OfficeToml`/`ConvertTo-OfficeToml`, following `ConvertFrom-Json`. PowerShell's own `ConvertTo-Json` covers JSON |
 | Tables | `Import-OfficeExcel`/`Import-OfficeCsv` piped into `ConvertTo-OfficeYaml`, and the reverse into `Export-OfficeExcel` |
 

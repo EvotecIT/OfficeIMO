@@ -224,6 +224,8 @@ internal sealed partial class HtmlRenderFlowBlock {
     // Ordinary content can have zero used height while outer margins remain
     // positive. Preserve that fact through margin removal and paint grouping.
     internal bool HasZeroHeightOrdinaryContent { get; set; }
+    /// <summary>First baseline of a flex or grid container, which comes from one of its items instead of its topmost text.</summary>
+    internal double? FirstItemBaseline { get; set; }
 
     /// <summary>Outer block advance before physical column-page projection, when available.</summary>
     internal double? UnfragmentedHeight { get; set; }
@@ -236,6 +238,7 @@ internal sealed partial class HtmlRenderFlowBlock {
         block.AvoidBreakInsideScope = AvoidBreakInsideScope;
         block.RetainsZeroHeightFlowCarrier = RetainsZeroHeightFlowCarrier;
         block.HasZeroHeightOrdinaryContent = HasZeroHeightOrdinaryContent;
+        block.FirstItemBaseline = FirstItemBaseline - (columnOverflowLeadingAdjustment ?? 0D);
         block.PagedSourceEntryGap = PagedSourceEntryGap;
         block.SourceEntryNode = SourceEntryNode;
         block.UnfragmentedHeight = UnfragmentedHeight.HasValue
