@@ -89,6 +89,7 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<p>Text</p>", 0D, 16D)]
     [InlineData("<h1 style='font-size:20px;margin-top:7px'>Text</h1>", 7D, 7D)]
     [InlineData("<div><p>Text</p></div>", 16D, 16D)]
+    [InlineData("&nbsp;<p>Text</p>", 36D, 36D)]
     [InlineData("<table cellspacing='0' cellpadding='0'><tr><td><p>Text</p></td></tr></table>", 0D, 16D)]
     [InlineData("<iframe srcdoc='&lt;style&gt;body{margin:0;line-height:20px}&lt;/style&gt;&lt;p&gt;Text&lt;/p&gt;' style='border:0'></iframe>", 16D, 16D)]
     public void PageWithoutADoctype_DropsOnlyTheDefaultMarginsThatQuirksModeDrops(string content, double quirksTop, double standardTop) {
@@ -199,6 +200,21 @@ public sealed partial class HtmlRenderingTests {
 
         HtmlRenderText[] texts = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>().ToArray();
         Assert.True(Assert.Single(texts, text => text.Text.Trim() == "Label").Y > Assert.Single(texts, text => text.Text == "First").Y + (lastLine.Contains("Clipped", StringComparison.Ordinal) ? 30D : 10D));
+    }
+
+    [Theory]
+    [InlineData("inline-flex;align-items:flex-start", "<b style='font-size:30px'>First</b><b style='font-size:10px'>Other</b>")]
+    [InlineData("inline-grid;grid-auto-flow:column;align-items:start", "<b style='font-size:30px'>First</b><b style='font-size:10px'>Other</b>")]
+    [InlineData("inline-flex;align-items:center;flex-direction:row-reverse", "<b style='font-size:10px'>Other</b><b style='font-size:30px'>First</b>")]
+    public void InlineFlexAndGrid_TakeTheirBaselineFromTheirFirstItem(string display, string items) {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><div>Label <span style='display:" + display + "'>" + items + "</span></div>", 400D);
+
+        double Baseline(string value) {
+            HtmlRenderText text = Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>(), item => item.Text.Trim() == value);
+            return text.Y + text.Font.Size;
+        }
+        Assert.Equal(Baseline("First"), Baseline("Label"), 3);
+        Assert.NotEqual(Baseline("Other"), Baseline("Label"), 3);
     }
 
     [Theory]

@@ -18,7 +18,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private double? ResolveFormControlBaseline(IElement element, HtmlRenderBoxStyle authoredStyle, HtmlRenderFlowBlock control) {
         string tag = element.LocalName;
         if (tag is "progress" or "meter") return Math.Max(0D, control.Height - authoredStyle.Font.Size * GaugeBaselineRatio);
-        if (tag == "button") return ResolveTextBaseline(control, last: false);
+        if (tag == "button") return ResolveFirstBaseline(control);
         if (tag == "select") {
             if (element.HasAttribute("multiple") || HtmlFormControlSemantics.GetSelectDisplaySize(element) > 1) return null;
         } else if (tag != "input" || NormalizeInputType(element) is "checkbox" or "radio" or "range" or "color" or "image") {
@@ -40,7 +40,29 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // Boxes without lines and vertical margins are placed by the empty inline-block rules instead.
         if (inlineBlock && atomic.KnownNoInFlowLineBoxes)
             return style.MarginTop == 0D && style.MarginBottom == 0D ? null : atomic.Height;
-        return ResolveTextBaseline(atomic, last: inlineBlock);
+        return inlineBlock ? ResolveTextBaseline(atomic, last: true) : ResolveFirstBaseline(atomic);
+    }
+
+    private static double? ResolveFirstBaseline(HtmlRenderFlowBlock block) => block.FirstItemBaseline is { } baseline
+        ? Math.Min(block.Height, Math.Max(0D, baseline))
+        : ResolveTextBaseline(block, last: false);
+
+    /// <summary>
+    /// Baseline that a flex or grid container takes from its first item, in the order the items appear on
+    /// the page. The first item that is aligned to the baseline goes before the others, and an item without text counts with its bottom border edge.
+    /// </summary>
+    private double? ResolveFirstItemBaseline(IEnumerable<(FlexItem Item, HtmlRenderFlowBlock Block, double Offset)> firstLine, HtmlRenderBoxStyle containerStyle) {
+        (FlexItem Item, HtmlRenderFlowBlock Block, double Offset)? first = null;
+        foreach (var candidate in firstLine) {
+            bool aligned = ResolveGridAlignment(candidate.Item.Style.AlignSelf, containerStyle.AlignItems) == "baseline";
+            if (first == null || aligned) first = candidate;
+            if (aligned) break;
+        }
+        if (first is not { } item) return null;
+        double? baseline = item.Item.Element is { } element && IsFormControlElement(element.LocalName)
+            ? ResolveFormControlBaseline(element, item.Item.Style, item.Block)
+            : ResolveFirstBaseline(item.Block);
+        return item.Offset + (baseline ?? Math.Max(0D, item.Block.Height - item.Item.Style.MarginBottom));
     }
 
     private static double? ResolveTextBaseline(HtmlRenderFlowBlock block, bool last) {

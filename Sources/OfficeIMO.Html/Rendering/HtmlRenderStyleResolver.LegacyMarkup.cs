@@ -69,8 +69,9 @@ internal sealed partial class HtmlRenderStyleResolver {
         return edges;
     }
 
+    // A non-breaking space is content, unlike the spaces that CSS collapses.
     private static bool IsSubstantial(INode node) =>
-        node.NodeType == NodeType.Element || node.NodeType == NodeType.Text && !string.IsNullOrWhiteSpace(node.TextContent);
+        node.NodeType == NodeType.Element || node.NodeType == NodeType.Text && node.TextContent.Trim(' ', '\t', '\r', '\n', '\f').Length > 0;
 
     /// <summary>Applies the bgcolor attribute and the highlight of a mark element where no authored background exists.</summary>
     private static void ApplyDefaultBackground(IElement element, string tag, HtmlComputedStyle computed, HtmlRenderBoxStyle style) {
