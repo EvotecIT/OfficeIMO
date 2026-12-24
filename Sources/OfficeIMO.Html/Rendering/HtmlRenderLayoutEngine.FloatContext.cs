@@ -113,6 +113,13 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
         }
 
+        /// <summary>Whether a float placed before the given one reaches below a position in this box.</summary>
+        internal bool HasFloatsBelow(double y, int before) {
+            _chargeScannedFloats((long)before + _inheritedFloats.Count);
+            for (int index = 0; index < before; index++) if (_placements[index].Bottom > _originY + y + 0.0001D) return true;
+            return _inheritedFloats.Any(item => item.Bottom > _originY + y + 0.0001D);
+        }
+
         /// <summary>Discards only the effects appended by an abandoned child layout.</summary>
         internal void RestorePlacementState((int Placements, int Exclusions) state) {
             _placements.RemoveRange(state.Placements, _placements.Count - state.Placements);

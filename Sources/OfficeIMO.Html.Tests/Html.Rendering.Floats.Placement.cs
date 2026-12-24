@@ -22,6 +22,9 @@ public sealed partial class HtmlRenderingTests {
     [InlineData("<div><div id='a' style='float:left;width:90px;height:40px'></div>text<br clear='all'></div><div id='next' style='height:10px'></div>", "a:0,0 next:0,40")]
     // The margin of the first paragraph leaves its box, and the picture before it moves along.
     [InlineData("<div id='box'><div id='a' style='float:left;width:90px;height:10px'></div><p style='margin:20px 0'>text</p></div>", "a:0,20 box:0,20")]
+    // A cleared section stands right below the float, without adding the margin of its paragraph again.
+    [InlineData("<style>section{clear:both}p{margin:20px 0}</style><section><div id='a' style='float:left;width:90px;height:40px'></div><p>text</p></section>"
+        + "<section id='box'><div id='b' style='float:left;width:90px;height:40px'></div><p>text</p></section>", "a:0,20 box:0,60 b:0,60")]
     // Markup from before CSS floats.
     [InlineData("<table id='a' align='right' width='100' cellspacing='0' cellpadding='0'><tr><td>x</td></tr></table>text", "a:300,0")]
     public void HtmlFloat_StandsWhereBrowsersPlaceIt(string html, string expected) {
