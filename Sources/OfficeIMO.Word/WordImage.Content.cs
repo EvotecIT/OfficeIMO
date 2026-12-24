@@ -46,9 +46,9 @@ namespace OfficeIMO.Word {
         /// <summary>True when the document holds the picture's data. False for a linked picture, and for one whose part is missing.</summary>
         internal bool HasContent => ResolveImagePart() != null;
 
-        private Exception NoContent() => IsExternal
-            ? new InvalidOperationException("Image is linked externally and cannot be extracted.")
-            : new InvalidDataException("The document refers to an image that it does not contain.");
+        private InvalidOperationException NoContent() => new(IsExternal
+            ? "Image is linked externally and cannot be extracted."
+            : "The document refers to an image that it does not contain.");
 
         private WordPartView? ResolveImagePart() {
             if (IsExternal) return null;

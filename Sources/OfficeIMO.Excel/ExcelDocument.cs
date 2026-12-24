@@ -266,7 +266,7 @@ namespace OfficeIMO.Excel {
                     throw new InvalidDataException($"The workbook sheet relationship '{relationshipId}' does not resolve to a part.");
                 }
                 if (sheetPart.Kind != ExcelPartKind.Worksheet) continue;
-                if (string.IsNullOrEmpty(s.Attribute("name"))) throw new InvalidDataException("The workbook contains a sheet without a name.");
+                if (string.IsNullOrEmpty(s.Attribute("name"))) throw OfficeInvalidFile.Package("The workbook contains a sheet without a name.");
 
                 listExcel.Add(new ExcelSheet(this, workbook, s));
             }

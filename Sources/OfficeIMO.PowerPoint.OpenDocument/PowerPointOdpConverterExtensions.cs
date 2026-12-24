@@ -136,15 +136,11 @@ public static partial class PowerPointOdpConverterExtensions {
                     OdpTable converted = targetSlide.AddTable(ToOdfRect(table), rowCount, columnCount, table.Name);
                     CopyShapeAppearance(table, converted, effective);
                     var merges = new List<(int Row, int Column, int RowSpan, int ColumnSpan)>();
-                    for (int row = 0; row < table.RowCount; row++) {
-                        for (int column = 0; column < table.ColumnCount; column++) {
-                            if (!table.HasCell(row, column)) continue;
-                            PowerPointTableCell cell = table.GetCell(row, column);
-                            if (cell.IsMergedCell) continue;
-                            CopyPowerPointTableCellToOdp(cell, converted.Cell(row, column),
-                                effective, textState);
-                            if (cell.IsMergeAnchor) merges.Add((row, column, cell.Merge.rows, cell.Merge.columns));
-                        }
+                    foreach ((int row, int column, PowerPointTableCell cell) in table.EnumerateStoredCells()) {
+                        if (cell.IsMergedCell) continue;
+                        CopyPowerPointTableCellToOdp(cell, converted.Cell(row, column),
+                            effective, textState);
+                        if (cell.IsMergeAnchor) merges.Add((row, column, cell.Merge.rows, cell.Merge.columns));
                     }
                     foreach (var merge in merges) converted.MergeCells(merge.Row, merge.Column, merge.RowSpan, merge.ColumnSpan);
                     tables++;

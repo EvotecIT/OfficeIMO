@@ -1,3 +1,4 @@
+using OfficeIMO.Core.Internal;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.Excel.OpenXml;
 using OfficeIMO.OpenXml.Internal;
@@ -103,13 +104,13 @@ namespace OfficeIMO.Excel {
                     }
 
                     string sheetName = sheet.Attribute("name") is { Length: > 0 } declaredName ? declaredName
-                        : throw new InvalidDataException("The workbook contains a sheet without a name.");
+                        : throw OfficeInvalidFile.Package("The workbook contains a sheet without a name.");
                     if (selectedSheetName != null && !string.Equals(sheetName, selectedSheetName, StringComparison.OrdinalIgnoreCase)) {
                         continue;
                     }
 
                     OfficeXmlNode worksheet = worksheetPart.Root;
-                    if (worksheet.IsNone) throw new InvalidDataException("A worksheet part is empty.");
+                    if (worksheet.IsNone) throw OfficeInvalidFile.Package("A worksheet part is empty.");
                     ExcelSheet sourceSheet = this[sheetName];
                     IReadOnlyDictionary<string, string> resolvedFormulaTexts = sourceSheet.BuildResolvedFormulaTextMap();
                     var readerSheet = reader.GetSheet(sheetName, worksheetPart);

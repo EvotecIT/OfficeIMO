@@ -33,6 +33,12 @@ public static partial class PowerPointPdfConverterExtensions {
             rowCells[rowIndex].Add(CreatePdfTableCell(anchor.Cell, fallbackFontFamily, fallbackFontSize,
                 style.LineHeight ?? 1.2D, slideNumber, options, tableDefaults));
         }
+        // Empty cells keep the grid of a damaged table whose rows end early.
+        if (table.CountMissingCells() is { } missingCells) {
+            for (int row = 0; row < missingCells.Length; row++) {
+                for (int missing = 0; missing < missingCells[row]; missing++) rowCells[row].Add(new PdfCore.PdfTableCell(string.Empty));
+            }
+        }
         var rows = rowCells.Select(row => row.ToArray()).ToList();
 
         double authoredHeight = height;

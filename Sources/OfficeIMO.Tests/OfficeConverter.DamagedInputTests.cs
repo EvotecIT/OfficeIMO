@@ -3,6 +3,7 @@ using OfficeIMO.Drawing;
 using OfficeIMO.Epub;
 using OfficeIMO.Excel;
 using OfficeIMO.Excel.Csv;
+using OfficeIMO.Excel.OpenDocument;
 using OfficeIMO.OpenDocument;
 using OfficeIMO.Pdf;
 using OfficeIMO.PowerPoint;
@@ -74,6 +75,60 @@ public sealed class OfficeConverterDamagedInputTests {
         using PowerPointDocument damaged = PowerPointDocument.Load(new MemoryStream(input));
         using OdpDocument odp = damaged.ToOdp();
         Assert.NotEmpty(odp.Slides);
+    }
+
+    [Fact]
+    public async Task ShortTableRowKeepsTheColumnsOfTheGrid() {
+        using PowerPointDocument deck = PowerPointDocument.Create();
+        PowerPointTable table = deck.AddSlide().AddTable(1, 3);
+        table.GetCell(0, 0).Text = "First";
+        table.GetCell(0, 1).Text = "Second";
+        byte[] complete = deck.ToBytes();
+        byte[] damaged = Edit(complete, "ppt/slides/slide1.xml", xml => {
+            int start = xml.LastIndexOf("<a:tc>", StringComparison.Ordinal);
+            return xml.Remove(start, xml.LastIndexOf("</a:tc>", StringComparison.Ordinal) + "</a:tc>".Length - start);
+        });
+
+        Assert.Equal(await SecondColumnAsync(complete), await SecondColumnAsync(damaged), 3);
+
+        static async Task<double> SecondColumnAsync(byte[] input) {
+            using PdfDocument pdf = PdfDocument.Load(await ConvertToPdfAsync(input, ".pptx"));
+            return Assert.Single(pdf.Pages[0].GetTextSpans(), span => span.Text.Contains("Second", StringComparison.Ordinal)).X;
+        }
+    }
+
+    [Fact]
+    public void WorkbookSheetWithoutANameIsAnInvalidFile() {
+        byte[] input = Edit(Author(".xlsx"), "xl/workbook.xml", xml => xml.Replace("name=\"Data\"", "name=\"\"", StringComparison.Ordinal));
+
+        Assert.Throws<OfficeInvalidFileException>(() => {
+            using ExcelDocument workbook = ExcelDocument.Load(new MemoryStream(input));
+            using OdsDocument ods = workbook.ToOds();
+        });
+    }
+
+    [Fact]
+    public async Task PictureMissingFromTheDocumentDoesNotStopThePdf() {
+        using WordDocument source = WordDocument.Create();
+        source.AddParagraph("Kept text").AddImage(OfficeRasterImageEncoder.Encode(new OfficeRasterImage(4, 4, OfficeColor.Black), OfficeImageExportFormat.Png),
+            OfficeLength.Points(40), OfficeLength.Points(40));
+        byte[] input = Edit(source.ToBytes(), "word/document.xml", xml =>
+            System.Text.RegularExpressions.Regex.Replace(xml, "r:embed=\"[^\"]*\"", "r:embed=\"missing\""));
+
+        using PdfDocument pdf = PdfDocument.Load(await ConvertToPdfAsync(input, ".docx"));
+
+        Assert.Contains("Kept text", pdf.ExtractText(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void UnreadableGridWidthKeepsItsColumn() {
+        using WordDocument source = WordDocument.Create();
+        source.AddTable(1, 3).GridColumnWidths = new[] { OfficeLength.Points(50), OfficeLength.Points(60), OfficeLength.Points(150) };
+        byte[] input = Edit(source.ToBytes(), "word/document.xml", xml => xml.Replace("w:w=\"1200\"", "w:w=\"bad\"", StringComparison.Ordinal));
+
+        using WordDocument damaged = WordDocument.Load(new MemoryStream(input));
+
+        Assert.Equal(new[] { 50D, 0D, 150D }, damaged.Tables[0].GridColumnWidths.Select(width => width.ToPoints()));
     }
 
     [Fact]

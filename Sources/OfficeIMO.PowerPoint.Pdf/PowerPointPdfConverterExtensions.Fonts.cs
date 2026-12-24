@@ -253,42 +253,38 @@ public static partial class PowerPointPdfConverterExtensions {
     }
 
     private static bool TableUsesPresentationThemeFont(PptCore.PowerPointTable table) {
-        for (int row = 0; row < table.RowCount; row++) {
-            for (int column = 0; column < table.ColumnCount; column++) {
-                if (!table.HasCell(row, column)) continue;
-                PptCore.PowerPointTableCell cell = table.GetCell(row, column);
-                if (cell.IsMergedCell ||
-                    string.IsNullOrWhiteSpace(cell.Text) ||
-                    !string.IsNullOrWhiteSpace(cell.FontFamily)) {
-                    continue;
-                }
+        foreach ((_, _, PptCore.PowerPointTableCell cell) in table.EnumerateStoredCells()) {
+            if (cell.IsMergedCell ||
+                string.IsNullOrWhiteSpace(cell.Text) ||
+                !string.IsNullOrWhiteSpace(cell.FontFamily)) {
+                continue;
+            }
 
-                OfficeXmlNode textBody = cell.Element.Child(DrawingNamespace, "txBody");
-                if (textBody.IsNone) {
-                    return true;
-                }
+            OfficeXmlNode textBody = cell.Element.Child(DrawingNamespace, "txBody");
+            if (textBody.IsNone) {
+                return true;
+            }
 
-                bool hasTextRun = false;
-                foreach (OfficeXmlNode paragraph in textBody.Children(DrawingNamespace, "p")) {
-                    foreach (OfficeXmlNode run in paragraph.Children(DrawingNamespace, "r")) {
-                        if (!string.IsNullOrWhiteSpace(run.InnerText)) {
-                            hasTextRun = true;
-                            if (string.IsNullOrWhiteSpace(ReadRunFontName(run.Child(DrawingNamespace, "rPr")))) {
-                                return true;
-                            }
-                        }
-                    }
-
-                    foreach (OfficeXmlNode field in paragraph.Children(DrawingNamespace, "fld")) {
-                        if (!string.IsNullOrWhiteSpace(field.ChildText(DrawingNamespace, "t") ?? field.InnerText)) {
+            bool hasTextRun = false;
+            foreach (OfficeXmlNode paragraph in textBody.Children(DrawingNamespace, "p")) {
+                foreach (OfficeXmlNode run in paragraph.Children(DrawingNamespace, "r")) {
+                    if (!string.IsNullOrWhiteSpace(run.InnerText)) {
+                        hasTextRun = true;
+                        if (string.IsNullOrWhiteSpace(ReadRunFontName(run.Child(DrawingNamespace, "rPr")))) {
                             return true;
                         }
                     }
                 }
 
-                if (!hasTextRun) {
-                    return true;
+                foreach (OfficeXmlNode field in paragraph.Children(DrawingNamespace, "fld")) {
+                    if (!string.IsNullOrWhiteSpace(field.ChildText(DrawingNamespace, "t") ?? field.InnerText)) {
+                        return true;
+                    }
                 }
+            }
+
+            if (!hasTextRun) {
+                return true;
             }
         }
 

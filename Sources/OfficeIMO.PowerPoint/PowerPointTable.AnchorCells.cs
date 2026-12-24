@@ -26,4 +26,30 @@ public partial class PowerPointTable {
             }
         }
     }
+
+    /// <summary>Enumerates the stored cells inside the grid. A damaged table can have rows with fewer cells than the grid has columns.</summary>
+    internal IEnumerable<(int Row, int Column, PowerPointTableCell Cell)> EnumerateStoredCells() {
+        List<List<OfficeXmlNode>> rows = CellNodes();
+        int columns = ColumnCount;
+        for (int row = 0; row < rows.Count; row++) {
+            int count = Math.Min(columns, rows[row].Count);
+            for (int column = 0; column < count; column++) yield return (row, column, CellFor(rows[row][column]));
+        }
+    }
+
+    /// <summary>Counts the grid positions at the end of each row that no stored cell fills or spans, or returns null when there are none.</summary>
+    internal int[]? CountMissingCells() {
+        List<List<OfficeXmlNode>> rows = CellNodes();
+        int columns = ColumnCount;
+        if (rows.TrueForAll(cells => cells.Count >= columns)) return null;
+        int[] missing = rows.Select(cells => Math.Max(0, columns - cells.Count)).ToArray();
+        foreach ((int row, int column, PowerPointTableCell cell) in EnumerateAnchorCells()) {
+            (int rowSpan, int columnSpan) = cell.Merge;
+            int endColumn = column + Math.Min(columns - column, Math.Max(1, columnSpan));
+            int endRow = row + Math.Min(rows.Count - row, Math.Max(1, rowSpan));
+            for (int spanned = row; spanned < endRow; spanned++)
+                missing[spanned] -= Math.Max(0, endColumn - Math.Max(column, rows[spanned].Count));
+        }
+        return missing;
+    }
 }

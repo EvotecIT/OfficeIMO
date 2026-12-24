@@ -18,9 +18,6 @@ namespace OfficeIMO.PowerPoint {
             return CellFor(cell);
         }
 
-        /// <summary>True when the row stores a cell for the column. A damaged table can have a row with fewer cells than columns.</summary>
-        internal bool HasCell(int row, int column) => NthChild(NthChild(TableNode, "tr", row), "tc", column).Exists;
-
         /// <summary>
         ///     Applies an action to all cells in the table.
         /// </summary>
