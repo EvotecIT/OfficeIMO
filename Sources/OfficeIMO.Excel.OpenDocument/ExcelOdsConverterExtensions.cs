@@ -616,6 +616,8 @@ public static partial class ExcelOdsConverterExtensions {
                     if (layoutOnly) continue;
 
                     long expandedBeforeRow = expandedCells;
+                    int blankStylesBeforeRow = unsupportedInheritedBlankStyles;
+                    int blankTailsBeforeRow = unmaterializedBlankTailRows;
                     foreach (int cellIndex in activeRuns) {
                         OdsCellRun cellRun = cellRuns[cellIndex];
                         long cellColumnEnd = SaturatingAdd(cellRun.StartColumn, cellRun.RepeatCount);
@@ -729,9 +731,12 @@ public static partial class ExcelOdsConverterExtensions {
                                 string commentText = cellRun.Annotations.Count == 1 && !preserveSingleMetadata
                                     ? first.Text
                                     : OdfTextCodec.JoinBounded(cellRun.Annotations.Select(FormatAnnotationForExcel), "\n\n");
-                                if (commentText.Length > 0) sheetComments.Add((excelRow, excelColumn, commentText,
-                                    string.IsNullOrWhiteSpace(first.Creator) ? "OfficeIMO" : first.Creator!));
-                                comments += cellRun.Annotations.Count;
+                                // Excel has no note without text, so an empty one stays with the unconverted source features.
+                                if (commentText.Length > 0) {
+                                    sheetComments.Add((excelRow, excelColumn, commentText,
+                                        string.IsNullOrWhiteSpace(first.Creator) ? "OfficeIMO" : first.Creator!));
+                                    comments += cellRun.Annotations.Count;
+                                }
                                 if (cellRun.Annotations.Count > 1) combinedComments += cellRun.Annotations.Count;
                                 else if (preserveSingleMetadata) metadataTranscriptComments++;
                             }
@@ -758,13 +763,22 @@ public static partial class ExcelOdsConverterExtensions {
                     if (rejectedRuns.Count > 0) {
                         activeRuns.RemoveAll(rejectedRuns.Contains);
                         rejectedRuns.Clear();
-                        if (expandedCells == expandedBeforeRow) {
-                            // No copy fits any more: the remaining rows only carry their height and visibility.
-                            if (!needsIndividualLayout) break;
-                            layoutOnly = true;
-                            lastRowExclusive = Math.Min(lastRowExclusive,
-                                SaturatingAdd(row + 1, effective.MaxRowLayoutRows - materializedRowLayouts));
+                    }
+                    if (expandedCells == expandedBeforeRow) {
+                        // A row that adds no cell is followed only by rows that add none. They repeat its findings
+                        // and carry nothing but their height and visibility.
+                        long remainingRows = lastRowExclusive - row - 1;
+                        unsupportedInheritedBlankStyles = (int)Math.Min(int.MaxValue, unsupportedInheritedBlankStyles +
+                            remainingRows * (unsupportedInheritedBlankStyles - blankStylesBeforeRow));
+                        unmaterializedBlankTailRows = (int)Math.Min(int.MaxValue, unmaterializedBlankTailRows +
+                            remainingRows * (unmaterializedBlankTailRows - blankTailsBeforeRow));
+                        if (!needsIndividualLayout) {
+                            if (rowHeight.HasValue) rowLayouts = (int)Math.Min(int.MaxValue, rowLayouts + remainingRows);
+                            break;
                         }
+                        layoutOnly = true;
+                        long layoutEnd = SaturatingAdd(row + 1, effective.MaxRowLayoutRows - materializedRowLayouts);
+                        if (layoutEnd < lastRowExclusive) { lastRowExclusive = layoutEnd; truncated = true; }
                     }
                 }
                 if (expandedCells >= effective.MaxCells) break;

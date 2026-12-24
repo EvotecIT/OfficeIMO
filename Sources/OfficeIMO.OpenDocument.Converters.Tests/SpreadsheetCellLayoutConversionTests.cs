@@ -310,22 +310,40 @@ public sealed class SpreadsheetCellLayoutConversionTests {
             }));
     }
 
-    [Fact]
-    public void RepeatedRowsRetainInheritedBlankStyleLossCount() {
+    // The long cells use up the text budget for copies after about 2,000 rows.
+    [Theory]
+    [InlineData(5, 128)]
+    [InlineData(32_000, 4_000)]
+    public void RepeatedRowsRetainInheritedBlankStyleLossCount(int characters, int rows) {
         OdsDocument source = OdsDocument.Create();
         OdfStyle style = source.Styles.CreateNamed("BlankLayout", OdfStyleFamily.TableCell);
         style.BackgroundColor = OfficeColor.Parse("#FFCC00");
         OdsSheet sheet = source.AddSheet("Layout");
         sheet.Column(1).DefaultCellStyleName = style.Name;
-        sheet.Cell(0, 0).Text("Value");
+        sheet.Cell(0, 0).Text(new string('x', characters));
         sheet.Cell(0, 1);
         sheet.Element.Elements(OdfNamespaces.Table + "table-row").Single()
-            .SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", "128");
+            .SetAttributeValue(OdfNamespaces.Table + "number-rows-repeated", rows);
 
         OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
         using ExcelDocument target = conversion.Value;
         Assert.Contains(conversion.Report.ForFeature("blank-cell-styles"), mapping =>
-            mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 128);
+            mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == rows);
+    }
+
+    [Fact]
+    public void NoteWithoutTextIsReportedAsNotConverted() {
+        OdsDocument source = OdsDocument.Create();
+        OdsSheet sheet = source.AddSheet("Notes");
+        sheet.Cell(0, 0).Text("Value");
+        sheet.Cell(0, 0).AddAnnotation("", creator: "Alice");
+
+        OdfConversionResult<ExcelDocument> conversion = source.ConvertToExcelWithEvidence();
+        using ExcelDocument target = conversion.Value;
+
+        Assert.Empty(conversion.Report.ForFeature("comments"));
+        Assert.Contains(conversion.Report.ForFeature("source-annotations"), mapping =>
+            mapping.Status == OdfConversionMappingStatus.Unsupported && mapping.Count == 1);
     }
 
     [Fact]
