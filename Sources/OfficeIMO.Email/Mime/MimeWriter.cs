@@ -300,7 +300,9 @@ internal static partial class MimeWriter {
     private static bool HasHeader(EmailDocument document, string name) => document.Headers.Any(header =>
         string.Equals(header.Name, name, StringComparison.OrdinalIgnoreCase));
 
-    private static bool IsAddressHeader(string name) =>
+    internal static bool IsManagedHeader(string name) => ManagedHeaders.Contains(name);
+
+    internal static bool IsAddressHeader(string name) =>
         string.Equals(name, "From", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(name, "Sender", StringComparison.OrdinalIgnoreCase) ||
         string.Equals(name, "To", StringComparison.OrdinalIgnoreCase) ||

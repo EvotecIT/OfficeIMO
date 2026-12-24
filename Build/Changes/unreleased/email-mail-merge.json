@@ -1,0 +1,7 @@
+{
+  "kind": "added",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "Mail merge for email. `EmailMailMerge.Execute` makes one message per record from an EML, MSG, OFT or composed template, with `{{Name}}` fields in the subject, text and HTML bodies, addresses, attachment names and other headers, plus number and date formats, fallbacks, conditional sections, repeated rows and attachments for each record. Values are encoded where they are written and cannot add markup, headers or recipients. A failed record is reported and does not stop the rest."
+}

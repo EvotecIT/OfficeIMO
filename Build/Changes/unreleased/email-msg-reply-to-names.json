@@ -1,0 +1,7 @@
+{
+  "kind": "fixed",
+  "packages": [
+    "OfficeIMO.Email"
+  ],
+  "description": "A Reply-To name that contains a comma, semicolon or address, such as `Lee, Ann`, stays one recipient when a message is saved as MSG and read back."
+}

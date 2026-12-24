@@ -65,6 +65,85 @@ HTML-only messages return a missing-plain-body diagnostic, and a quoted body tha
 `EMAIL_BODY_CONTENT_NOT_DECODED`. Inspect the result before handing a draft to a
 transport such as Mailozaurr.
 
+## Mail merge
+
+`EmailMailMerge.Execute` makes one message per record from a template: a loaded EML, MSG or OFT file, or an
+`EmailDocument` composed in code. It creates messages and sends nothing.
+
+```csharp
+using System.Globalization;
+using OfficeIMO.Email;
+
+EmailDocument template = EmailDocument.Create();
+template.Subject = "Order {{Number}}";
+template.From = new EmailAddress("orders@example.com", "Example Shop");
+template.AddRecipient(EmailRecipientKind.To, new EmailAddress("{{Email}}", "{{Name}}"));
+template.Body.Text = "Hello {{Name|customer}}, the total is {{Total:N2}} EUR.";
+template.Body.Html = """
+    <p>Hello {{Name|customer}},</p>
+    <p>{{#Express}}Your order ships today.{{/Express}}{{^Express}}Your order ships on {{Ships:d MMMM}}.{{/Express}}</p>
+    <table>
+      <tr><td>{{#each Lines}}{{Item}}</td><td>{{Price:N2}}{{/each Lines}}</td></tr>
+    </table>
+    <p>Total: {{Total:N2}} EUR</p>
+    """;
+
+EmailMailMergeRecord order = new EmailMailMergeRecord(new Dictionary<string, object?> {
+    ["Number"] = 1042,
+    ["Name"] = "Zoë & Sons",
+    ["Email"] = "zoe@example.com",
+    ["Express"] = false,
+    ["Ships"] = new DateTime(2026, 3, 5),
+    ["Total"] = 1234.5m,
+    ["Lines"] = new[] {
+        new Dictionary<string, object?> { ["Item"] = "Desk <large>", ["Price"] = 1200m },
+        new Dictionary<string, object?> { ["Item"] = "Lamp", ["Price"] = 34.5m }
+    }
+}).AddAttachment(new byte[] { 1, 2, 3 }, "order-1042.bin");
+
+var options = new EmailMailMergeOptions { Culture = CultureInfo.GetCultureInfo("de-DE") };
+foreach (EmailMailMergeResult result in EmailMailMerge.Execute(template, new[] { order }, options)) {
+    if (result.Document == null) {
+        Console.WriteLine($"Record {result.RecordIndex}: {result.Error!.Message}");
+        continue;
+    }
+    result.Document.Save($"order-{result.RecordIndex}.eml");
+    foreach (string name in result.MissingValueNames) Console.WriteLine($"No value for {name}");
+}
+```
+
+| Template | Result |
+| --- | --- |
+| `{{Name}}`, `{{Customer.City}}` | The value, or a value of a nested dictionary |
+| `{{Total:N2}}`, `{{Ships:d MMMM yyyy}}` | A number or date with a .NET format string and `Culture`, which is invariant by default |
+| `{{Name\|customer}}` | The text after the bar when the value is missing or empty |
+| `{{#Name}}...{{/Name}}` | Kept when the value is true or not empty |
+| `{{^Name}}...{{/Name}}` | Kept when the value is false, empty or missing |
+| `{{#each Lines}}...{{/each Lines}}` | Repeated for each row; `{{this}}` is a row that is a single value |
+
+Fields work in the subject, both bodies, sender and recipient addresses and names, attachment names, and other headers such
+as `List-Unsubscribe`. A section marker alone in a paragraph, table row or text line takes that paragraph, row or line with
+it, a section from one cell to another repeats the row, and markers can also be put in HTML comments. Fields that an editor
+split across inline tags, or escaped in a link, still work. Braces that cannot be read as a field stay in the message and are
+reported.
+
+Values are written as data. They are encoded in HTML, and only an `EmailMailMergeHtml` value is inserted as HTML, so never
+build one from data other people supply. Values in links are encoded, addresses that could run code are refused, and a
+template with fields in scripts, event attributes or `srcdoc` is refused as a whole. Line breaks in header values become
+spaces. A recipient field takes exactly one address, so a value cannot add more; pass a list of addresses to add several on
+purpose, and write `{{Copy|}}` for a recipient that may be left out.
+
+Records are read one at a time and each result is independent of the next, so a long list does not stay in memory. A
+record that cannot be merged, for example because its address is invalid or its attachment file is missing, has an `Error` and
+no message, and the merge continues unless `StopOnError` is set. A missing field stays visible unless `RemoveMissingFields`
+is set, and is reported either way together with record values that the template never uses. `EnsureComplete` turns any of
+these into an exception. `EmailMailMerge.InspectTemplate` lists the names in a template and its problems before you start.
+
+Merged messages get a new date and no Message-ID, so the transport can assign one, and leave out the template's
+delivery headers and signatures. A rich-text body is dropped when the template also has a text or HTML body. Signed,
+encrypted and rich-text-only messages, and Outlook items such as appointments, cannot be templates. When the attachments of a
+loaded template are kept in temporary files, do not dispose it before the merged messages are saved.
+
 ## Create a field-selected share copy
 
 Create an independent EML model with a reviewed plain-text body:
