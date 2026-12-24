@@ -33,6 +33,11 @@ namespace OfficeIMO.Word.Pdf {
             bool? ContextualSpacing,
             string? ShadingFillColorHex,
             NativeParagraphBorders Borders) {
+            /// <summary>The values that give way to a table style although a paragraph style sets them.</summary>
+            public NativeNormalStyleValues NormalStyle { get; init; }
+            /// <summary>The style's own alignment. A table style comes between it and the document default.</summary>
+            public string? StyleAlignment { get; init; }
+            public string? DocumentAlignment { get; init; }
             public bool? SmallCaps { get; init; }
             public bool? BiDi { get; init; }
             /// <summary>The left indent that still applies once numbering from the style chain has set its own.</summary>
@@ -111,7 +116,7 @@ namespace OfficeIMO.Word.Pdf {
             IReadOnlyList<OfficeXmlNode> styleChain = GetNativeParagraphStyleChain(paragraph._document, styleId);
             if (styleChain.Count == 0) {
                 return NativeParagraphStyleDefaults.Empty with {
-                    BiDi = documentBidi, SuppressLineNumbers = suppressLineNumbers, Alignment = documentAlignment,
+                    BiDi = documentBidi, SuppressLineNumbers = suppressLineNumbers, Alignment = documentAlignment, DocumentAlignment = documentAlignment,
                     KeepTogether = documentKeepTogether, KeepWithNext = documentKeepWithNext
                 };
             }
@@ -144,7 +149,8 @@ namespace OfficeIMO.Word.Pdf {
             double? listLeftIndent = null;
             double? listFirstLineIndent = null;
             bool numbered = false;
-            string? alignment = documentAlignment;
+            string? styleAlignment = null;
+            NativeNormalStyleValues normalStyle = default;
             bool? pageBreakBefore = null;
             bool? keepTogether = documentKeepTogether;
             bool? keepWithNext = documentKeepWithNext;
@@ -157,6 +163,7 @@ namespace OfficeIMO.Word.Pdf {
 
             foreach (OfficeXmlNode style in styleChain) {
                 OfficeXmlNode runProperties = style.WChild("rPr");
+                normalStyle = normalStyle.Merge(style, cache?.DefaultParagraphStyleId);
                 complexScript = complexScript.Merge(runProperties);
                 textSpacing = textSpacing.Merge(runProperties);
                 fontSize = GetNativeStyleFontSize(runProperties) ?? fontSize;
@@ -219,7 +226,7 @@ namespace OfficeIMO.Word.Pdf {
                         }
                     }
 
-                    alignment = paragraphProperties.WChild("jc").WVal() ?? alignment;
+                    styleAlignment = paragraphProperties.WChild("jc").WVal() ?? styleAlignment;
                     pageBreakBefore = ReadNativeOnOff(paragraphProperties.WChild("pageBreakBefore")) ?? pageBreakBefore;
                     keepTogether = ReadNativeOnOff(paragraphProperties.WChild("keepLines")) ?? keepTogether;
                     keepWithNext = ReadNativeOnOff(paragraphProperties.WChild("keepNext")) ?? keepWithNext;
@@ -256,14 +263,14 @@ namespace OfficeIMO.Word.Pdf {
                 leftIndent,
                 rightIndent,
                 firstLineIndent,
-                alignment,
+                styleAlignment ?? documentAlignment,
                 pageBreakBefore,
                 keepTogether,
                 keepWithNext,
                 widowControl,
                 contextualSpacing,
                 shadingFillColorHex,
-                borders) { SmallCaps = smallCaps, BiDi = bidi, SuppressAutoHyphens = suppressAutoHyphens, SuppressLineNumbers = suppressLineNumbers, FontFamilies = fontFamilies, ComplexScript = complexScript, TextSpacing = textSpacing, LineSpacing = authoredLineSpacing, ParagraphSpacing = paragraphSpacing, ListLeftIndent = listLeftIndent, ListFirstLineIndent = listFirstLineIndent, Numbered = numbered };
+                borders) { NormalStyle = normalStyle, StyleAlignment = styleAlignment, DocumentAlignment = documentAlignment, SmallCaps = smallCaps, BiDi = bidi, SuppressAutoHyphens = suppressAutoHyphens, SuppressLineNumbers = suppressLineNumbers, FontFamilies = fontFamilies, ComplexScript = complexScript, TextSpacing = textSpacing, LineSpacing = authoredLineSpacing, ParagraphSpacing = paragraphSpacing, ListLeftIndent = listLeftIndent, ListFirstLineIndent = listFirstLineIndent, Numbered = numbered };
             if (cache != null && !string.IsNullOrWhiteSpace(resolvedStyleId)) {
                 cache.ParagraphDefaults[resolvedStyleId!] = result;
             }
