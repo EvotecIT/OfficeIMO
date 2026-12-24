@@ -86,6 +86,33 @@ public partial class Word {
         Assert.InRange(Assert.Single(ChangeBars(tracked.GetPage(1))).Bottom, baseline + 5D, baseline + 30D);
     }
 
+    // The line spacing below an empty line can run past the end of the page, which moves neither the line nor its bar.
+    [Fact]
+    public void SaveAsPdf_ChangeBarOfAnEmptyLineAtThePageEndStartsAtTheTopOfTheLine() {
+        string body = "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"12600\" w:lineRule=\"exact\"/></w:pPr>" + BalloonRun("Filler") + "</w:p>" +
+            "<w:p><w:pPr><w:spacing w:before=\"0\" w:after=\"0\" w:line=\"480\" w:lineRule=\"auto\"/><w:rPr><w:ins w:id=\"5\" " + ReviewMarkupRevision + "/></w:rPr></w:pPr></w:p>" + BalloonParagraph(BalloonRun("Next"));
+        using WordDocument document = LoadReviewMarkupDocument(body);
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+
+        // The first paragraph takes 630 of the 648 points between the margins.
+        Assert.Equal(792D - 72D - 630D, Assert.Single(ChangeBars(pdf.GetPage(1))).Top, 0.05D);
+    }
+
+    [Fact]
+    public void SaveAsPdf_TrackedEmptyParagraphOfATextBoxHasAChangeBar() {
+        const string empty = "<w:p><w:pPr><w:rPr><w:ins w:id=\"5\" " + ReviewMarkupRevision + "/></w:rPr></w:pPr></w:p>";
+        string box = "<w:r><w:drawing><wp:anchor xmlns:wp=\"http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing\" distT=\"0\" distB=\"0\" distL=\"0\" distR=\"0\" simplePos=\"0\" relativeHeight=\"1\" behindDoc=\"0\" locked=\"0\" layoutInCell=\"1\" allowOverlap=\"1\">" +
+            "<wp:simplePos x=\"0\" y=\"0\"/><wp:positionH relativeFrom=\"page\"><wp:posOffset>2540000</wp:posOffset></wp:positionH><wp:positionV relativeFrom=\"page\"><wp:posOffset>2540000</wp:posOffset></wp:positionV>" +
+            "<wp:extent cx=\"2540000\" cy=\"1270000\"/><wp:wrapNone/><wp:docPr id=\"1\" name=\"Box\"/><a:graphic xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><a:graphicData uri=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\">" +
+            "<wps:wsp xmlns:wps=\"http://schemas.microsoft.com/office/word/2010/wordprocessingShape\"><wps:cNvSpPr txBox=\"1\"/><wps:spPr><a:xfrm><a:off x=\"0\" y=\"0\"/><a:ext cx=\"2540000\" cy=\"1270000\"/></a:xfrm><a:prstGeom prst=\"rect\"><a:avLst/></a:prstGeom></wps:spPr>" +
+            "<wps:txbx><w:txbxContent>" + BalloonParagraph(BalloonRun("Above")) + empty + BalloonParagraph(BalloonRun("Below")) + "</w:txbxContent></wps:txbx><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic></wp:anchor></w:drawing></w:r>";
+        using WordDocument document = LoadReviewMarkupDocument(BalloonParagraph(box, BalloonRun("Body")));
+        using PdfPigDocument pdf = OpenReviewMarkupPdf(document, WordPdfMarkupView.Inline);
+
+        PdfRectangle bar = Assert.Single(ChangeBars(pdf.GetPage(1)));
+        Assert.InRange((bar.Top + bar.Bottom) / 2D, BalloonBaseline(pdf, "Below"), BalloonBaseline(pdf, "Above"));
+    }
+
     [Theory]
     [InlineData("mirrorMargins")]
     [InlineData("evenAndOddHeaders")]

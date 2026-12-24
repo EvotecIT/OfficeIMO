@@ -8,7 +8,9 @@ internal static partial class PdfWriter {
             for (int index = annotations.Count - 1; index >= startIndex; index--) {
                 LinkAnnotation annotation = annotations[index];
                 TransformCanvasRectangle(annotation, transform);
-                if (IsEmptyTransformedAnnotation(transform, annotation.X1, annotation.Y1, annotation.X2, annotation.Y2)) annotations.RemoveAt(index);
+                // The anchor of an empty line marks a place and has no width.
+                double right = annotation.LayoutAnchor != null ? annotation.X2 + 1D : annotation.X2;
+                if (IsEmptyTransformedAnnotation(transform, annotation.X1, annotation.Y1, right, annotation.Y2)) annotations.RemoveAt(index);
             }
         }
 
