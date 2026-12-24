@@ -19,16 +19,21 @@ internal sealed class PdfFontResourceCache {
     private readonly object _sync = new();
     private long _estimatedRetainedFontBytes;
 
+    /// <summary>
+    /// Resolves the fonts of a resource dictionary with their decoders and width providers. With
+    /// <paramref name="staysInDocument"/>, no font outlives this read of the document, so embedded programs are left
+    /// in the document's bytes.
+    /// </summary>
     internal PdfFontResourceSet GetOrCreate(
         PdfDictionary? resources,
         Dictionary<int, PdfIndirectObject> objects, bool forDrawing = false,
-        System.Threading.CancellationToken cancellationToken = default) {
+        bool staysInDocument = false, System.Threading.CancellationToken cancellationToken = default) {
         if (resources is null) {
             return Empty;
         }
 
         return ResourceResolver.CreateFontResourceSet(resources, objects,
-            (name, font, graph) => ResolveFont(name, font, graph, forDrawing, cancellationToken));
+            (name, font, graph) => ResolveFont(name, font, graph, forDrawing, staysInDocument, cancellationToken));
     }
 
     /// <summary>Resolves local aliases without constructing unused text decoders or width providers.</summary>
@@ -36,12 +41,13 @@ internal sealed class PdfFontResourceCache {
         PdfDictionary? resources, Dictionary<int, PdfIndirectObject> objects, bool forDrawing = false,
         System.Threading.CancellationToken cancellationToken = default) =>
         ResourceResolver.GetFontsForResources(resources, objects,
-            (name, font, graph) => ResolveFont(name, font, graph, forDrawing, cancellationToken));
+            (name, font, graph) => ResolveFont(name, font, graph, forDrawing, staysInDocument: false, cancellationToken));
 
     private PdfFontResource ResolveFont(string name, PdfDictionary font, Dictionary<int, PdfIndirectObject> graph,
-        bool forDrawing, System.Threading.CancellationToken cancellationToken) {
+        bool forDrawing, bool staysInDocument, System.Threading.CancellationToken cancellationToken) {
         PdfFontResource resource;
         lock (_sync) resource = GetOrCreateFont(name, font, graph);
+        if (!staysInDocument) resource.DetachEmbeddedProgram();
         // Conversion can call back into retention accounting. Never hold the cache lock while
         // taking the shared program lock, including when another alias resolves concurrently.
         return forDrawing ? resource.ForDrawing(cancellationToken) : resource;

@@ -1,0 +1,8 @@
+{
+  "kind": "performance",
+  "pr": 4727,
+  "packages": [
+    "OfficeIMO.Pdf"
+  ],
+  "description": "Text extraction from small and medium PDFs is faster and allocates less memory. In our benchmarks, a small file read in 16 to 33% less time, and a medium one in 21 to 33% less. Merging small files took 3 to 9% less time. Extracted text and merged files are unchanged."
+}

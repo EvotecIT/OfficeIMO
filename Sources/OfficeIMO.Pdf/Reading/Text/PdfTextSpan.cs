@@ -8,7 +8,7 @@ namespace OfficeIMO.Pdf;
 /// </summary>
 public sealed partial class PdfTextSpan {
     /// <summary>Text content of the span.</summary>
-    public string Text { get; }
+    public string Text { get; private set; }
     /// <summary>Immutable evidence describing the mapping used for this native text run.</summary>
     public PdfTextDecodingEvidence DecodingEvidence { get; private set; } = PdfTextDecodingEvidence.Unknown;
     internal void SetDecodingEvidence(PdfTextDecodingEvidence evidence) => DecodingEvidence = evidence;
@@ -27,11 +27,11 @@ public sealed partial class PdfTextSpan {
     /// <summary>Font size in points.</summary>
     public double FontSize { get; private set; }
     /// <summary>X position (points) in page user space.</summary>
-    public double X { get; }
+    public double X { get; private set; }
     /// <summary>Y position (points) in page user space.</summary>
-    public double Y { get; }
+    public double Y { get; private set; }
     /// <summary>Advance width in user space for this span (includes spacing and hscale).</summary>
-    public double Advance { get; }
+    public double Advance { get; private set; }
     // Replacement layout, outline-stroke and logical-drawing evidence, rotation, embedded line breaks and a
     // translation other than the span origin are set on few spans, so they live in a side object that most
     // spans never allocate.
@@ -126,18 +126,18 @@ public sealed partial class PdfTextSpan {
     public int? MarkedContentId => HasFlag(MarkedContentIdFlag) ? _markedContentId : null;
     /// <summary>Form XObject or other content-stream object owning the MCID, or null for page content.</summary>
     public int? ContentStreamObjectNumber => _style.ContentStreamObjectNumber;
-    private readonly int _markedContentId;
+    private int _markedContentId;
     /// <summary>Optional visual clipping path in page top-left coordinates.</summary>
     internal PdfPageClipPath? ClipPath { get; private set; }
     internal string? DrawingFontFamily => _style.DrawingFontFamily;
-    internal double PaintOrder { get; }
-    internal PdfContentOrderKey? ContentOrderKey { get; }
+    internal double PaintOrder { get; private set; }
+    internal PdfContentOrderKey? ContentOrderKey { get; private set; }
     /// <summary>Identifies this span among all spans, for run sets and maps that index spans by number.</summary>
     internal long RunId { get; private set; }
     // Source-run occurrence within a text-show operator, assigned by encoded-glyph reading.
     internal int GlyphSourceRunOrdinal { get; set; }
-    internal PdfContentOrderKey? TextObjectOrderKey { get; }
-    internal int LogicalLineBreaksBefore { get; }
+    internal PdfContentOrderKey? TextObjectOrderKey { get; private set; }
+    internal int LogicalLineBreaksBefore { get; private set; }
     internal bool LogicalLeadingSpace => HasFlag(LogicalLeadingSpaceFlag);
     internal bool LogicalTrailingSpace => HasFlag(LogicalTrailingSpaceFlag);
     internal IReadOnlyList<int>? EmbeddedLineBreakCounts => _rare?.EmbeddedLineBreakCounts;
@@ -184,7 +184,7 @@ public sealed partial class PdfTextSpan {
     internal bool CanRestamp { get => HasFlag(CanRestampFlag); private set => SetFlag(CanRestampFlag, value); }
     internal bool CanScaleAggregateAdvance => HasFlag(CanScaleAggregateAdvanceFlag);
     internal double RestampFontSize => _style.RestampFontSize;
-    internal string RestampText { get; }
+    internal string RestampText { get; private set; }
     // Authored Tf size remains in text space when layout clones expose a page-space FontSize.
     internal double TextSpaceFontSize => _style.TextSpaceFontSize;
     internal Matrix2D? TextToPageTransform {
@@ -512,6 +512,29 @@ public sealed partial class PdfTextSpan {
             else lastReference.SetTarget(style);
             return style;
         }
+
+        internal static TextStyle CreatePlain(string fontResource, PdfFontResource font, double fontSize, OfficeColor color,
+            in Matrix2D transform) => new TextStyle {
+            FontResource = fontResource,
+            BaseFont = font.BaseFont,
+            FontWeight = font.FontWeight,
+            FontDescriptorFlags = font.FontDescriptorFlags,
+            DrawingFontSource = font,
+            Color = color,
+            TextSpaceFontSize = fontSize,
+            RestampFontSize = fontSize,
+            TransformA = transform.A,
+            TransformB = transform.B,
+            TransformC = transform.C,
+            TransformD = transform.D
+        };
+
+        internal static readonly TextStyle Released = new TextStyle();
+
+        internal bool MatchesPlain(string fontResource, PdfFontResource font, double fontSize, OfficeColor color, in Matrix2D transform) =>
+            SameBits(TextSpaceFontSize, fontSize) && SameBits(TransformA, transform.A) && SameBits(TransformB, transform.B) &&
+            SameBits(TransformC, transform.C) && SameBits(TransformD, transform.D) && ReferenceEquals(DrawingFontSource, font) &&
+            Color is OfficeColor known && known.Equals(color) && string.Equals(FontResource, fontResource, StringComparison.Ordinal);
 
         /// <summary>The same text filled in one color, without its rendering mode.</summary>
         internal TextStyle WithFillPaint(OfficeColor color) {

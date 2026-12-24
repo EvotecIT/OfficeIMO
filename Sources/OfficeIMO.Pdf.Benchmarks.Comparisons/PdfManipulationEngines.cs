@@ -7,8 +7,7 @@ namespace OfficeIMO.Pdf.Benchmarks.Comparisons;
 // different depth (PDFsharp's import mode parses every object; others only resolve the page tree).
 internal static partial class PdfManipulationEngines {
     internal static byte[][] SplitWithOfficeImo(byte[] source, int pagesPerDocument) {
-        using var documentStream = new MemoryStream(source, writable: false);
-        using OfficePdfDocument document = OfficePdfDocument.Load(documentStream);
+        using OfficePdfDocument document = OfficePdfDocument.Load(source);
         IReadOnlyList<OfficePdfDocument> outputs = pagesPerDocument == 1
             ? document.Pages.Split()
             : document.Pages.Split(pagesPerDocument);
@@ -27,8 +26,7 @@ internal static partial class PdfManipulationEngines {
         var documents = new List<OfficePdfDocument>(sources.Length);
         try {
             foreach (byte[] source in sources) {
-                using var input = new MemoryStream(source, writable: false);
-                documents.Add(OfficePdfDocument.Load(input));
+                documents.Add(OfficePdfDocument.Load(source));
             }
             documents[0].Append(documents.Skip(1));
             return documents[0].ToBytes();
@@ -38,8 +36,7 @@ internal static partial class PdfManipulationEngines {
     }
 
     internal static byte[] SelectWithOfficeImo(byte[] source, int[] pageNumbers) {
-        using var input = new MemoryStream(source, writable: false);
-        using OfficePdfDocument document = OfficePdfDocument.Load(input);
+        using OfficePdfDocument document = OfficePdfDocument.Load(source);
         using OfficePdfDocument output = document.Pages.Extract(OfficePageSelector.From(pageNumbers));
         return output.ToBytes();
     }

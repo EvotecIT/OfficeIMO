@@ -173,4 +173,9 @@ internal sealed class PdfPaintColorSelectionCache {
         _recent[_next] = selection;
         _next = (_next + 1) % Capacity;
     }
+
+    internal void Clear() {
+        Array.Clear(_recent, 0, Capacity);
+        _next = 0;
+    }
 }

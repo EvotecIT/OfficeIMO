@@ -2,6 +2,9 @@ namespace OfficeIMO.Pdf;
 
 /// <summary>Explains how OfficeIMO.Pdf should execute and prove an existing-document mutation.</summary>
 public sealed class PdfMutationPlan {
+    private readonly Func<IReadOnlyList<PdfMutationCapabilityRecord>> _createCapabilityRecords;
+    private IReadOnlyList<PdfMutationCapabilityRecord>? _capabilityRecords;
+
     internal PdfMutationPlan(
         PdfMutationOperation operation,
         PdfMutationExecutionPreference executionPreference,
@@ -11,7 +14,7 @@ public sealed class PdfMutationPlan {
         bool fullRewriteAvailable,
         bool appendOnlyAvailable,
         IReadOnlyList<PdfMutationStructure> affectedStructures,
-        IReadOnlyList<PdfMutationCapabilityRecord> capabilityRecords,
+        Func<IReadOnlyList<PdfMutationCapabilityRecord>> createCapabilityRecords,
         IReadOnlyList<PdfMutationPermissionCheck> permissionChecks,
         IReadOnlyList<PdfMutationProof> requiredProofs,
         IReadOnlyList<string> blockerCodes,
@@ -25,7 +28,7 @@ public sealed class PdfMutationPlan {
         FullRewriteAvailable = fullRewriteAvailable;
         AppendOnlyAvailable = appendOnlyAvailable;
         AffectedStructures = affectedStructures;
-        CapabilityRecords = capabilityRecords;
+        _createCapabilityRecords = createCapabilityRecords;
         PermissionChecks = permissionChecks;
         RequiredProofs = requiredProofs;
         BlockerCodes = blockerCodes;
@@ -61,7 +64,8 @@ public sealed class PdfMutationPlan {
     public IReadOnlyList<PdfMutationStructure> AffectedStructures { get; }
 
     /// <summary>Input-specific shared capability records that contributed to this decision.</summary>
-    public IReadOnlyList<PdfMutationCapabilityRecord> CapabilityRecords { get; }
+    public IReadOnlyList<PdfMutationCapabilityRecord> CapabilityRecords =>
+        LazyInitializer.EnsureInitialized(ref _capabilityRecords, _createCapabilityRecords)!;
 
     /// <summary>Permission and authorization rules that must be evaluated for this operation.</summary>
     public IReadOnlyList<PdfMutationPermissionCheck> PermissionChecks { get; }
