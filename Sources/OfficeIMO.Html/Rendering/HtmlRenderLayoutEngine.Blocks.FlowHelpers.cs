@@ -116,7 +116,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         double entryGap = TakeConstrainedScheduledEntryGap(sourceEntry);
         double physicalFlowOffset = flowOffset + entryGap;
         InlineFloatContext? physicalFloats = entryGap > 0.0001D ? floatContext?.At(width, 0D, entryGap) : floatContext;
-        HtmlInlineLayout inline = LayoutInlineNodes(nodes, width, style, depth + 1, null, null,
+        HtmlListMarker? marker = blocks.Count == 0 ? TakeLeadingDisclosureMarker(sourceElement, sourceEntry, style, width) : null;
+        HtmlInlineLayout inline = LayoutInlineNodes(nodes, width, style, depth + 1, marker, null,
             pageBoundary: pageBoundary?.Shift(entryGap),
             inheritedFloats: activeFloats?.Count > 0 ? activeFloats.Select(item => item.Shift(0D, -physicalFlowOffset)).ToArray() : null,
             applyTextIndent: blocks.Count == 0, floatContext: physicalFloats);

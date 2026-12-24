@@ -5,6 +5,8 @@ namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
     private readonly HtmlDisclosureState _disclosures = new HtmlDisclosureState();
+    // Summaries whose first line already carries the marker, so that it doesn't get a line of its own.
+    private readonly HashSet<IElement> _leadingDisclosureMarkers = new HashSet<IElement>();
 
     /// <summary>
     /// Closed disclosures expose their first summary element only. This filters
@@ -17,13 +19,14 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private bool IsInsideClosedDisclosure(INode node) => _disclosures.IsInsideClosedContent(node);
 
     /// <summary>Draws the triangle that shows whether a details element is open. It is vector paint, so it needs no font.</summary>
-    private HtmlListMarker? ResolveDisclosureMarker(IElement summary, HtmlRenderBoxStyle style) {
+    private HtmlListMarker? ResolveDisclosureMarker(IElement summary, HtmlRenderBoxStyle style, double containingWidth) {
         IElement? details = summary.ParentElement;
         if (details == null || !string.Equals(details.LocalName, "details", StringComparison.OrdinalIgnoreCase)
             || !ReferenceEquals(summary, details.Children.FirstOrDefault(child => string.Equals(child.LocalName, "summary", StringComparison.OrdinalIgnoreCase)))
             || style.Display != "list-item" && style.DisplayWasSpecified
             || style.ListStyleType == "none" && (_styleResolver.IsPropertyAuthored(summary, "list-style") || _styleResolver.IsPropertyAuthored(summary, "list-style-type"))
             || _generatedContent.Suppresses(summary, HtmlPseudoElementKind.Marker)) return null;
+        if (_styleResolver.TryResolvePseudo(summary, HtmlPseudoElementKind.Marker, containingWidth, style, out HtmlRenderBoxStyle markerStyle)) style = markerStyle;
         if (_generatedContent.TryGetContent(summary, HtmlPseudoElementKind.Marker, out HtmlGeneratedContent authored))
             return authored.Text.Length == 0 ? null : new HtmlListMarker(ApplyTextTransform(authored.Text, style), style, "inside");
         double size = style.Font.Size;
@@ -44,9 +47,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return new HtmlListMarker(string.Empty, style, "inside", block);
     }
 
+    /// <summary>Returns the marker for the inline content that opens a summary with block content after it, such as a title above a subtitle.</summary>
+    private HtmlListMarker? TakeLeadingDisclosureMarker(IElement container, INode firstNode, HtmlRenderBoxStyle style, double width) {
+        if (container.LocalName != "summary" || !IsFirstColumnSourceFragment(container)) return null;
+        for (INode? previous = firstNode.PreviousSibling; previous != null; previous = previous.PreviousSibling) {
+            if (previous is IElement || previous is IText text && !string.IsNullOrWhiteSpace(text.Data)) return null;
+        }
+        HtmlListMarker? marker = ResolveDisclosureMarker(container, style, width);
+        if (marker != null) _leadingDisclosureMarkers.Add(container);
+        return marker;
+    }
+
     /// <summary>A marker followed by block content, such as a heading, stands on a line of its own above it.</summary>
     private HtmlRenderFlowBlock? CreateDisclosureMarkerLine(IElement summary, HtmlRenderBoxStyle style, double contentWidth) {
-        HtmlListMarker? marker = ResolveDisclosureMarker(summary, style);
+        HtmlListMarker? marker = ResolveDisclosureMarker(summary, style, contentWidth);
         if (marker == null) return null;
         HtmlInlineLayout line = LayoutInlineRuns(new List<HtmlInlineRun> { CreateListMarkerRun(marker, summary) }, contentWidth, style, summary);
         return line.Height <= 0D ? null : new HtmlRenderFlowBlock(contentWidth, line.Height, line.Visuals,

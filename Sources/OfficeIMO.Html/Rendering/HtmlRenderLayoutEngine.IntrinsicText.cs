@@ -326,8 +326,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         // they override text-indent. Blocks and atomic boxes measure their own
         // first formatted line; flex/grid containers contribute their items above.
         if (startsParagraph) result.Add(IntrinsicTextRun.ParagraphStart(parentStyle, parent, availableSize));
-        if (sourceNodes == null && parent.LocalName == "summary" && ResolveDisclosureMarker(parent, parentStyle) is { } marker)
-            result.Add(IntrinsicTextRun.Replaced(marker.Image?.Width ?? MeasureInlineText(marker.Content, parentStyle), parentStyle));
+        if (sourceNodes == null && parent.LocalName == "summary" && ResolveDisclosureMarker(parent, parentStyle, availableSize) is { } marker)
+            result.Add(marker.Image == null ? new IntrinsicTextRun(marker.Content, marker.Style) : IntrinsicTextRun.Replaced(marker.Image.Width, marker.Style));
         if (sourceNodes == null) AppendGeneratedIntrinsicText(parent, HtmlPseudoElementKind.Before, parentStyle, availableSize, result);
         foreach (INode node in sourceNodes ?? parent.ChildNodes) {
             CheckCancellation();

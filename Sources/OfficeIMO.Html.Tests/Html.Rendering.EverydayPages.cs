@@ -141,4 +141,28 @@ public sealed partial class HtmlRenderingTests {
 
         Assert.Equal(20D, FindFlexShape(rendered, "li#two").Y, 2);
     }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("text")]
+    public void PositionedGeneratedText_IsPaintedWhenItsHostIsAbsolutelyPositioned(string content) {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><style>#host{position:absolute;top:20px;left:10px;width:90px;height:30px}"
+            + "#host::before{content:'Badge';position:absolute;top:5px;left:7px}</style><div id='host'>" + content + "</div>", 400D);
+
+        HtmlRenderText badge = Assert.Single(EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>(), text => text.Text == "Badge");
+        Assert.Equal(17D, badge.X, 2);
+    }
+
+    [Fact]
+    public void DisclosureMarker_StandsBesideTheTitleAndUsesItsOwnStyle() {
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><style>summary{font:16px/20px Arial}summary::marker{content:'+';color:#ff0000;font-size:12px}</style>"
+            + "<details><summary>Title<div>Subtitle</div></summary></details>", 400D);
+
+        HtmlRenderText[] texts = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>().ToArray();
+        HtmlRenderText marker = Assert.Single(texts, text => text.Text == "+"), title = Assert.Single(texts, text => text.Text == "Title");
+        Assert.Equal(OfficeColor.FromRgb(255, 0, 0), marker.Color);
+        Assert.Equal(12D, marker.Font.Size, 2);
+        Assert.Equal(title.Y + title.Font.Size, marker.Y + marker.Font.Size, 1);
+        Assert.InRange(Assert.Single(texts, text => text.Text == "Subtitle").Y - title.Y, 19D, 24D);
+    }
 }

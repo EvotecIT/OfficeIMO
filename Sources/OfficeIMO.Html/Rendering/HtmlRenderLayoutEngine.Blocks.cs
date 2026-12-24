@@ -149,7 +149,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 inheritedFloats,
                 EstablishesFloatContainingBlock(style) ? null : childContentFloats, contentFloats).ToList()
             : new List<HtmlRenderFlowBlock>();
-        if (tag == "summary" && children.Count > 0 && CreateDisclosureMarkerLine(element, style, childContainingWidth) is { } markerLine)
+        if (tag == "summary" && !_leadingDisclosureMarkers.Remove(element) && children.Count > 0
+            && descendantContinuationTarget == null && IsFirstColumnSourceFragment(element)
+            && CreateDisclosureMarkerLine(element, style, childContainingWidth) is { } markerLine)
             children.Insert(0, markerLine);
         if (usesBlockFormatting && _inlineFloatOverhangs.ContainsKey(element)
             && (children.Count != 1 || children[0].OwnerElement != null)) {
@@ -160,7 +162,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
         if (!usesBlockFormatting || !usesVerticalBlockFormatting && children.Count == 0) {
             HtmlListMarker? marker = tag == "li" && IsFirstColumnSourceFragment(element) ? ResolveListMarker(element, style, contentWidth)
-                : tag == "summary" ? ResolveDisclosureMarker(element, style) : null;
+                : tag == "summary" && IsFirstColumnSourceFragment(element) ? ResolveDisclosureMarker(element, style, contentWidth) : null;
             int skipped = ReferenceEquals(element, continuationTarget) ? continuationLogicalCharacters : 0;
             double extent = IsVerticalWritingMode(style.WritingMode)
                 ? ResolveVerticalInlineExtent(style, parentStyle, contentWidth) : contentWidth;
@@ -488,7 +490,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         foreach (HtmlRenderVisual visual in contentVisuals) {
             overflowContent.Add(visual.Translate(contentX, contentY, overflowContent.Count));
         }
-        if (style.Position != "static" || _localPositionedElements.ContainsKey(element)) {
+        if (style.Position != "static" || hasLocallyPositionedPseudo || _localPositionedElements.ContainsKey(element)) {
             AppendBlockPositionedVisuals(
                 element,
                 Math.Max(1D, boxWidth - style.BorderLeftWidth - style.BorderRightWidth),

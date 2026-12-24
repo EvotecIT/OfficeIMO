@@ -323,6 +323,7 @@ public static partial class HtmlComputedStyleEngine {
         "stroke-miterlimit",
         "text-anchor",
         "dominant-baseline",
+        "alignment-baseline",
         "baseline-shift",
         "transform",
         "transform-origin",

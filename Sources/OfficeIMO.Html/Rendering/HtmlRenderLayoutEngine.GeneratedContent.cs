@@ -83,6 +83,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 ? ResolveSafeLink(element.GetAttribute("href"), element)
                 : null;
             HtmlRenderFlowBlock box = CreateGeneratedInlineBox(element, style, content, link, source, containingWidth, GetGeneratedSemanticSourceOrder(element, kind));
+            ReportUnsupportedGeneratedLayout(style, content, source);
             blocks.Add(ApplyPositioning(box, style, containingWidth, ResolveContainingBlockHeight(parentStyle), source));
             return;
         }
