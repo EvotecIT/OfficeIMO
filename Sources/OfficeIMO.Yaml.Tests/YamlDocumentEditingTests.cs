@@ -25,8 +25,11 @@ public class YamlDocumentEditingTests {
         map.Add(new YamlAlias(root["name"]), new YamlScalar("1"));
 
         root["name"] = "new";
-
         Assert.True(map.ContainsKey("new"));
+
+        root["name"] = "newer";
+        map.Add("extra", 2);
+        Assert.True(map.ContainsKey("newer"));
     }
 
     [Fact]

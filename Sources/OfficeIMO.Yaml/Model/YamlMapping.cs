@@ -143,6 +143,9 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
         return EntryAt(index).Key is YamlScalar key && key.IsMergeKey();
     }
 
+    private bool IsAliasKeyAt(int index) =>
+        TryGetKeyRecord(index, out int record) ? Table.Records[record].Kind == YamlRecordKind.Alias : EntryAt(index).Key is YamlAlias;
+
     private bool IsCollectionKeyAt(int index) {
         if (TryGetKeyRecord(index, out int record)) {
             YamlNodeTable table = Table;
@@ -421,16 +424,18 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
     /// no node objects and no strings.
     /// </summary>
     private sealed class YamlKeyIndex {
-        private static readonly YamlKeyIndex Empty = new YamlKeyIndex(null, null, null, Array.Empty<int>(), hasCollectionKeys: false);
+        private static readonly YamlKeyIndex Empty = new YamlKeyIndex(null, null, null, Array.Empty<int>(), hasCollectionKeys: false, aliasKeys: false);
 
         private readonly int[]? _buckets;
         private int[]? _next;
         private int[]? _hashes;
+        private readonly bool _aliasKeys;
 
-        private YamlKeyIndex(int[]? buckets, int[]? next, int[]? hashes, int[] merges, bool hasCollectionKeys) {
+        private YamlKeyIndex(int[]? buckets, int[]? next, int[]? hashes, int[] merges, bool hasCollectionKeys, bool aliasKeys) {
             _buckets = buckets;
             _next = next;
             _hashes = hashes;
+            _aliasKeys = aliasKeys;
             Merges = merges;
             HasCollectionKeys = hasCollectionKeys;
         }
@@ -468,8 +473,8 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
         /// </summary>
         public bool TryAppend(YamlMapping mapping) {
             int added = mapping._count - 1;
-            // The scalar behind an alias can change later without this mapping hearing of it.
-            if (_buckets is null || mapping._count > _buckets.Length || mapping.EntryAt(added).Key is YamlAlias || mapping.IsMergeKeyAt(added) || mapping.IsCollectionKeyAt(added)
+            // The scalar behind an alias can change without this mapping hearing of it, so its entry in the index may be out of date.
+            if (_buckets is null || _aliasKeys || mapping._count > _buckets.Length || mapping.IsAliasKeyAt(added) || mapping.IsMergeKeyAt(added) || mapping.IsCollectionKeyAt(added)
                 || !mapping.TryGetKeyText(added, out ReadOnlySpan<char> text)) return false;
             if (added >= _next!.Length) {
                 Array.Resize(ref _next, _buckets.Length);
@@ -489,9 +494,11 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
             int count = mapping._count;
             int merges = 0;
             bool collectionKeys = false;
+            bool aliasKeys = false;
             for (int i = 0; i < count; i++) {
                 if (mapping.IsMergeKeyAt(i)) merges++;
                 else if (mapping.IsCollectionKeyAt(i)) collectionKeys = true;
+                else if (mapping.IsAliasKeyAt(i)) aliasKeys = true;
             }
             int[]? buckets = null, next = null, hashes = null;
             if (count > LinearLookupLimit) {
@@ -514,7 +521,7 @@ public sealed class YamlMapping : YamlNode, IReadOnlyList<YamlMappingEntry> {
             for (int i = 0, m = 0; m < merges; i++) {
                 if (mapping.IsMergeKeyAt(i)) mergeEntries[m++] = i;
             }
-            return new YamlKeyIndex(buckets, next, hashes, mergeEntries, collectionKeys);
+            return new YamlKeyIndex(buckets, next, hashes, mergeEntries, collectionKeys, aliasKeys);
         }
     }
 
