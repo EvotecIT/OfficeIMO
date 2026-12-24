@@ -23,6 +23,19 @@ public partial class Word {
         Assert.Equal(asked, operators.Contains(" RG", StringComparison.Ordinal));
     }
 
+    // Google Docs writes whole twips with a decimal part.
+    [Theory]
+    [InlineData("400")]
+    [InlineData("400.0")]
+    public void SaveAsPdf_CellMarginWithADecimalPartKeepsItsWidth(string margin) {
+        double Start(string width) {
+            using PdfPigDocument pdf = RenderTextFlow(GeometryTable("", new[] { 6000 }, "<w:tr>" +
+                GeometryCell(6000, "<w:tcMar><w:left w:w=\"" + width + "\" w:type=\"dxa\"/></w:tcMar>", GeometryLine("Text")) + "</w:tr>"), "");
+            return TextFlowWord(pdf, "Text").X;
+        }
+        Assert.Equal(20D, Start(margin) - Start("0"), 1);
+    }
+
     private static string GeometryTable(string properties, int[] columns, string rows) =>
         "<w:tbl><w:tblPr>" + properties + "<w:tblW w:w=\"" + columns.Sum() + "\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid>" +
         string.Concat(columns.Select(width => "<w:gridCol w:w=\"" + width + "\"/>")) + "</w:tblGrid>" + rows + "</w:tbl><w:p/>";

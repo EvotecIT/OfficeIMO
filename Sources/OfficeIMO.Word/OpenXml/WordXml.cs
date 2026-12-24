@@ -416,6 +416,12 @@ internal static class WordXml {
     /// <summary>An integer, or null when missing or not an integer.</summary>
     internal static int? ParseInt32(string? value) => OfficeXmlViewValues.ParseInt32(value);
 
+    /// <summary>A twips measurement, or null. Word reads the whole part of the decimals that some producers write, such as <c>100.0</c>.</summary>
+    internal static int? ParseWholeTwips(string? value) =>
+        decimal.TryParse(value, NumberStyles.Integer | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal twips) &&
+        twips >= int.MinValue && twips <= int.MaxValue
+            ? (int)decimal.Truncate(twips) : null;
+
     /// <summary>A short integer, or null when missing, not an integer or out of range.</summary>
     internal static short? ParseInt16(string? value) => OfficeXmlViewValues.ParseInt16(value);
 

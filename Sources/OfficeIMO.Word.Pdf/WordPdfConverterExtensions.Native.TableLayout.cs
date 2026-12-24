@@ -427,7 +427,7 @@ namespace OfficeIMO.Word.Pdf {
         private static double? GetNativeTableWidthPercent(string? rawWidth) => WordTableWidthNative.Percentage(rawWidth);
 
         private static double? GetNativeTableLeftIndent(OfficeXmlNode indentation) {
-            int? width = ParseNativeWholeTwips(indentation.WAttr("w"));
+            int? width = WordXml.ParseWholeTwips(indentation.WAttr("w"));
             if (indentation.WAttr("type") != "dxa" || !width.HasValue) {
                 return null;
             }
@@ -528,14 +528,8 @@ namespace OfficeIMO.Word.Pdf {
 
         /// <summary>A short twips measurement (a <c>w:left</c>/<c>w:right</c> cell margin width) as points.</summary>
         private static double? ParseNativeShortTwips(string? value) =>
-            ParseNativeWholeTwips(value) is int twips && twips >= short.MinValue && twips <= short.MaxValue
+            WordXml.ParseWholeTwips(value) is int twips && twips >= short.MinValue && twips <= short.MaxValue
                 ? ConvertNativeTwipsToPoints(twips) : null;
-
-        /// <summary>A twips measurement. Word reads the whole part of the decimals that some producers write, such as <c>-108.0</c>.</summary>
-        private static int? ParseNativeWholeTwips(string? value) =>
-            decimal.TryParse(value, NumberStyles.Integer | NumberStyles.AllowDecimalPoint, CultureInfo.InvariantCulture, out decimal twips) &&
-            twips >= int.MinValue && twips <= int.MaxValue
-                ? (int)decimal.Truncate(twips) : null;
 
         private static void ApplyNativeResolvedTableCellPadding(PdfCore.PdfTableStyle style, PdfCore.PdfCellPadding padding) {
             if (padding.Top.HasValue) {
@@ -573,7 +567,7 @@ namespace OfficeIMO.Word.Pdf {
         }
 
         private static double? ConvertNativeTwipsToPoints(string? value) {
-            return ParseNativeWholeTwips(value) is int twips ? ConvertNativeTwipsToPoints(twips) : null;
+            return WordXml.ParseWholeTwips(value) is int twips ? ConvertNativeTwipsToPoints(twips) : null;
         }
 
         private static double? ConvertNativeTwipsToPoints(int twips) {
