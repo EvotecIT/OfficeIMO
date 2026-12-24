@@ -1,0 +1,248 @@
+using OfficeIMO.Email;
+
+namespace OfficeIMO.Email.Store;
+
+internal sealed partial class ZimbraStoreSessionBackend {
+    private ZimbraArchiveItem? _partsSource;
+    private IReadOnlyList<KeyValuePair<OutlookItemKind, Func<string>>> _parts = Array.Empty<KeyValuePair<OutlookItemKind, Func<string>>>();
+
+    public EmailStoreItem ReadItem(EmailStoreItemReference reference, EmailStoreItemReadOptions options,
+        CancellationToken cancellationToken) {
+        ArgumentNullException.ThrowIfNull(options);
+        cancellationToken.ThrowIfCancellationRequested();
+        Item item = GetItem(reference);
+        ZimbraItemMetadata? metadata = _archive.ReadMetadata(item.Source);
+        EmailDocument document;
+        try {
+            document = item.Kind == OutlookItemKind.Message
+                ? ReadMessage(item, options, cancellationToken)
+                : metadata == null
+                    ? ReadPart(item, cancellationToken)
+                    : item.Kind == OutlookItemKind.Contact
+                        ? ReadContact(item, metadata, options, cancellationToken)
+                        : ReadCalendarItem(item, metadata, options, cancellationToken);
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
+            throw EmailStoreMessageReader.ConvertLimit(exception);
+        }
+        ApplyMetadata(document, item, metadata);
+        EmailStoreItemReadParts loaded = EmailStoreItemReadParts.All;
+        if (!options.Includes(EmailStoreItemReadParts.AttachmentContent)) loaded &= ~EmailStoreItemReadParts.AttachmentContent;
+        if (!options.Includes(EmailStoreItemReadParts.EmbeddedItems)) loaded &= ~EmailStoreItemReadParts.EmbeddedItems;
+        return new EmailStoreItem(item.Id, item.Folder.Id, document, loadedParts: loaded, format: Format);
+    }
+
+    private EmailDocument ReadMessage(Item item, EmailStoreItemReadOptions options, CancellationToken cancellationToken) {
+        using var content = new EmailStoreSegmentStream(_archive.Content, item.Source.ContentOffset, item.Source.ContentLength);
+        using EmailReadResult result = EmailStoreMessageReader.Read(content, _options, cancellationToken,
+            options.Includes(EmailStoreItemReadParts.AttachmentContent), options.MaxDecodedPropertyBytes,
+            options.Includes(EmailStoreItemReadParts.EmbeddedItems), options.PreferStreamingAttachmentContent);
+        _resources.Adopt(result);
+        AddDiagnostics(result.Diagnostics, item.Id);
+        return result.Document;
+    }
+
+    private EmailDocument ReadContact(Item item, ZimbraItemMetadata metadata, EmailStoreItemReadOptions options,
+        CancellationToken cancellationToken) {
+        var document = new EmailDocument { OutlookItemKind = OutlookItemKind.Contact, MessageClass = "IPM.Contact", Contact = new OutlookContact() };
+        ZimbraEncodedValue? encoded = ParseEncoded(metadata, item.Id);
+        if (encoded != null) {
+            ZimbraContactProjection.Apply(document, encoded, FindContact,
+                (code, message) => _diagnostics.Add(new EmailStoreDiagnostic(code, message, OfficeDiagnosticSeverity.Warning, item.Id)));
+        }
+        if (!item.Source.HasContent) return document;
+        // Photos and files of a contact are the parts of a MIME message, described in the same order by the metadata.
+        EmailDocument content = ReadMessage(item, options, cancellationToken);
+        IReadOnlyList<ZimbraEncodedValue> described = encoded?["att"].Items ?? Array.Empty<ZimbraEncodedValue>();
+        for (int index = 0; index < content.Attachments.Count; index++) {
+            EmailAttachment attachment = content.Attachments[index];
+            if (described.Count == content.Attachments.Count) {
+                attachment.FileName ??= described[index]["name"].Text;
+                attachment.IsContactPhoto = described[index]["field"].Text == "image";
+            }
+            document.AttachmentList.Add(attachment);
+        }
+        if (document.Contact != null && document.Attachments.Any(static attachment => attachment.IsContactPhoto)) document.Contact.HasPicture = true;
+        return document;
+    }
+
+    private EmailDocument ReadCalendarItem(Item item, ZimbraItemMetadata metadata, EmailStoreItemReadOptions options,
+        CancellationToken cancellationToken) {
+        bool isTask = item.Kind == OutlookItemKind.Task;
+        EmailDocument? document = null;
+        if (item.Source.HasContent) {
+            // The content is a digest with one message for the series and one for each changed occurrence.
+            // Zimbra names the calendar part, which makes it an attachment, so attachment content is always read.
+            byte[] bytes = _archive.ReadContent(item.Source, _options.MaxMessageBytes);
+            using EmailReadResult result = EmailStoreMessageReader.Read(bytes, _options, cancellationToken,
+                includeAttachmentContent: true, options.MaxDecodedPropertyBytes);
+            _resources.Adopt(result);
+            AddDiagnostics(result.Diagnostics, item.Id);
+            document = SelectInvites(result.Document, item.Id);
+            if (document != null && !options.Includes(EmailStoreItemReadParts.AttachmentContent)) {
+                foreach (EmailAttachment attachment in document.Attachments) {
+                    if (!attachment.IsProjectedSemanticContent) attachment.Content = null;
+                }
+            }
+        }
+        if (document == null) {
+            document = new EmailDocument();
+            ZimbraEncodedValue? encoded = ParseEncoded(metadata, item.Id);
+            string? calendar = encoded == null ? null : ZimbraCalendarProjection.FromMetadata(encoded, isTask);
+            if (calendar == null || !Project(calendar, document, item.Id)) {
+                Report("EMAIL_STORE_ZIMBRA_CALENDAR_UNREADABLE", "A calendar item has no readable event or task data.", item.Id);
+            } else if (item.Source.HasContent) {
+                Report("EMAIL_STORE_ZIMBRA_CALENDAR_CONTENT_UNREADABLE",
+                    "The calendar message could not be read; the item was rebuilt from its description, without attachments.", item.Id);
+            }
+        }
+        if (isTask) document.Task ??= new OutlookTask();
+        else document.Appointment ??= new OutlookAppointment();
+        document.OutlookItemKind = item.Kind;
+        // The item was stored in a message but is not mail.
+        document.Format = EmailFileFormat.Unknown;
+        // The stored invitation keeps its scheduling method, but the item itself is the entry in the calendar.
+        document.MessageClass = isTask ? "IPM.Task" : "IPM.Appointment";
+        return document;
+    }
+
+    private EmailDocument? SelectInvites(EmailDocument content, string itemId) {
+        var invites = new List<KeyValuePair<EmailDocument, EmailAttachment>>();
+        foreach (EmailDocument candidate in content.Attachments.Select(static attachment => attachment.EmbeddedDocument)
+                     .Where(static embedded => embedded != null).Select(static embedded => embedded!).Concat(new[] { content })) {
+            EmailAttachment? calendar = candidate.Attachments.FirstOrDefault(static attachment =>
+                    attachment.IsProjectedSemanticContent && attachment.Content != null) ??
+                candidate.Attachments.FirstOrDefault(static attachment => attachment.Content != null &&
+                    string.Equals(attachment.ContentType, "text/calendar", StringComparison.OrdinalIgnoreCase));
+            if (calendar is { IsProjectedSemanticContent: false } && Project(Encoding.UTF8.GetString(calendar.Content!), candidate, itemId)) {
+                calendar.IsProjectedSemanticContent = calendar.IsMimeBodyPart = true;
+            }
+            if (calendar != null && (candidate.Appointment != null || candidate.Task != null)) {
+                invites.Add(new KeyValuePair<EmailDocument, EmailAttachment>(candidate, calendar));
+            }
+        }
+        if (invites.Count == 0) return null;
+        if (invites.Count == 1) return invites[0].Key;
+        string? combined = ZimbraCalendarProjection.Combine(
+            invites.Select(static invite => Encoding.UTF8.GetString(invite.Value.Content!)).ToArray(), out int master);
+        if (combined == null) return invites[0].Key;
+        EmailDocument document = invites[master].Key;
+        document.Appointment = null;
+        document.Task = null;
+        invites[master].Value.Content = new UTF8Encoding(false).GetBytes(combined);
+        Project(combined, document, itemId);
+        return document;
+    }
+
+    private EmailDocument ReadPart(Item item, CancellationToken cancellationToken) {
+        bool isContact = item.Kind == OutlookItemKind.Contact;
+        string? text = null;
+        try {
+            text = ReadParts(item.Source, isContact, cancellationToken)[item.Part].Value();
+        } catch (InvalidDataException) {
+            // Reported below; the other items of the file stay readable.
+        }
+        var document = new EmailDocument();
+        if (text != null && !isContact) {
+            if (Project(text, document, item.Id)) return document;
+        } else if (text != null) {
+            var diagnostics = new List<EmailDiagnostic>();
+            bool projected = VCardCodec.TryProject(text, document, diagnostics, "vcard");
+            AddDiagnostics(diagnostics, item.Id);
+            if (projected) return document;
+        }
+        Report("EMAIL_STORE_ZIMBRA_CONTENT_INVALID", "A contact or calendar item could not be read.", item.Id);
+        document.OutlookItemKind = item.Kind;
+        return document;
+    }
+
+    /// <summary>Splits a contact or calendar file. The last file stays split, since its items are read one after another.</summary>
+    private IReadOnlyList<KeyValuePair<OutlookItemKind, Func<string>>> ReadParts(ZimbraArchiveItem source, bool isContact, CancellationToken cancellationToken) {
+        if (ReferenceEquals(source, _partsSource)) return _parts;
+        byte[] bytes = _archive.ReadContent(source, _options.MaxMessageBytes);
+        // Control characters are not allowed in these files; one of them must not cost the item or the whole file.
+        for (int index = 0; index < bytes.Length; index++) {
+            if (bytes[index] < 0x20 && bytes[index] is not ((byte)'\t' or (byte)'\r' or (byte)'\n') || bytes[index] == 0x7F) bytes[index] = (byte)' ';
+        }
+        var load = new ContentLineLoadOptions { MaxInputBytes = Math.Max(1, _options.MaxMessageBytes) };
+        IReadOnlyList<KeyValuePair<OutlookItemKind, Func<string>>> parts;
+        try {
+            if (isContact) {
+                parts = VCardDocument.Load(bytes, load, cancellationToken).Cards.Select(static card =>
+                    new KeyValuePair<OutlookItemKind, Func<string>>(OutlookItemKind.Contact, () => {
+                        VCardDocument single = VCardDocument.Create();
+                        single.Cards.Clear();
+                        single.Cards.Add(card);
+                        return single.ToVCard();
+                    })).ToArray();
+            } else {
+                parts = ZimbraCalendarProjection.Split(IcsDocument.Load(bytes, load, cancellationToken));
+            }
+        } catch (OfficeLimitExceededException exception) when (exception.Owner == OfficeLimitOwners.Email) {
+            throw EmailStoreMessageReader.ConvertLimit(exception);
+        }
+        _partsSource = source;
+        return _parts = parts;
+    }
+
+    private bool Project(string calendar, EmailDocument document, string itemId) {
+        var diagnostics = new List<EmailDiagnostic>();
+        bool projected = IcsCalendarCodec.TryProject(calendar, document, diagnostics, "calendar");
+        AddDiagnostics(diagnostics, itemId);
+        return projected;
+    }
+
+    private ZimbraEncodedValue? ParseEncoded(ZimbraItemMetadata metadata, string itemId) {
+        ZimbraEncodedValue? encoded = ZimbraEncodedValue.TryParse(metadata.Encoded, _options.MaxPropertiesPerItem);
+        if (encoded == null) Report("EMAIL_STORE_ZIMBRA_ITEM_METADATA_INVALID", "The type-specific data of an item could not be read.", itemId);
+        return encoded;
+    }
+
+    private ZimbraEncodedValue? FindContact(string reference) {
+        // References from other accounts carry the account identifier in front of the item number.
+        if (!long.TryParse(reference, NumberStyles.Integer, CultureInfo.InvariantCulture, out long id) ||
+            !_contactsById.TryGetValue(id, out ZimbraArchiveItem? source)) return null;
+        return ZimbraEncodedValue.TryParse(_archive.ReadMetadata(source)?.Encoded, _options.MaxPropertiesPerItem);
+    }
+
+    private void ApplyMetadata(EmailDocument document, Item item, ZimbraItemMetadata? metadata) {
+        document.Properties["EmailStore:Format"] = Format.ToString();
+        document.Properties["EmailStore:ItemId"] = item.Id;
+        document.Properties["EmailStore:FolderId"] = item.Folder.Id;
+        bool isMessage = item.Kind == OutlookItemKind.Message;
+        if (metadata == null) {
+            // Without a description the archive member itself carries the received date and the read state.
+            if (!isMessage) return;
+            document.MessageMetadata.IsRead = item.Source.FileIsRead;
+            document.ReceivedDate = item.Source.FileDate ?? document.ReceivedDate;
+            return;
+        }
+        string flags = metadata.Flags;
+        foreach (string tag in metadata.ReadTags(_tagsById)) {
+            if (!string.IsNullOrWhiteSpace(tag) &&
+                !document.MessageMetadata.Categories.Contains(tag.Trim(), StringComparer.OrdinalIgnoreCase)) document.MessageMetadata.Categories.Add(tag);
+        }
+        document.MessageMetadata.ModifiedDate = metadata.ChangeDate ?? document.MessageMetadata.ModifiedDate;
+        document.Properties[MboxStatusFlags.FlaggedProperty] = flags.IndexOf('f') >= 0;
+        if (!isMessage) return;
+        document.ReceivedDate = metadata.Date ?? document.ReceivedDate;
+        document.MessageMetadata.IsRead = metadata.IsRead;
+        document.MessageMetadata.IsDraft = flags.IndexOf('d') >= 0;
+        document.Properties[MboxStatusFlags.AnsweredProperty] = flags.IndexOf('r') >= 0;
+        document.Properties[MboxStatusFlags.ForwardedProperty] = flags.IndexOf('w') >= 0;
+        document.Properties[MboxStatusFlags.DeletedProperty] = flags.IndexOf('x') >= 0;
+        if (flags.IndexOf('!') >= 0) document.MessageMetadata.Importance = EmailMessageImportance.High;
+        else if (flags.IndexOf('?') >= 0) document.MessageMetadata.Importance = EmailMessageImportance.Low;
+    }
+
+    private void Report(string code, string message, string itemId) =>
+        _diagnostics.Add(new EmailStoreDiagnostic(code, message, OfficeDiagnosticSeverity.Warning, itemId));
+
+    private void AddDiagnostics(IEnumerable<EmailDiagnostic> diagnostics, string itemId) {
+        foreach (EmailDiagnostic diagnostic in diagnostics) {
+            _diagnostics.Add(new EmailStoreDiagnostic(diagnostic.Code, diagnostic.Message, diagnostic.Severity,
+                diagnostic.Location == null ? itemId : string.Concat(itemId, "/", diagnostic.Location),
+                diagnostic.Operation, diagnostic.ByteOffset, diagnostic.LimitName, diagnostic.ActualValue, diagnostic.MaximumValue,
+                diagnostic.Disposition, diagnostic.DataLossRisk, diagnostic.SuggestedAction, diagnostic.IsRetryable));
+        }
+    }
+}

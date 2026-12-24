@@ -38,6 +38,12 @@ public sealed class EmailStoreReaderOptions {
     /// </summary>
     public string? SourceName { get; set; }
 
+    /// <summary>
+    /// Convention of an mbox source. Detected for each message by default; set it when messages contain whole mailboxes, or
+    /// quoted "From " lines that detection cannot tell apart.
+    /// </summary>
+    public MboxVariant MboxVariant { get; set; } = MboxVariant.Auto;
+
     /// <summary>Maximum seekable source length.</summary>
     public long MaxInputBytes { get; set; } = 1L * 1024 * 1024 * 1024 * 1024;
     /// <summary>Maximum NDB nodes and blocks visited.</summary>
@@ -92,6 +98,7 @@ public sealed class EmailStoreReaderOptions {
     public int MaxDirectoryEntryCount { get; set; } = 2_000_000;
 
     internal EmailStoreReaderOptions Validated() {
+        if (MboxVariant is < MboxVariant.Auto or > MboxVariant.Mboxcl2) throw new ArgumentOutOfRangeException(nameof(MboxVariant));
         Positive(MaxInputBytes, nameof(MaxInputBytes));
         Positive(MaxNodeCount, nameof(MaxNodeCount));
         Positive(MaxBTreeDepth, nameof(MaxBTreeDepth));

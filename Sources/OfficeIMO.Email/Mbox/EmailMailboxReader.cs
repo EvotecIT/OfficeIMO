@@ -1,6 +1,6 @@
 namespace OfficeIMO.Email;
 
-/// <summary>Reads mboxo and mboxrd mailboxes one message at a time. Use <see cref="EmailMailbox.Load(string, EmailMailboxLoadOptions?, CancellationToken)"/> to load a whole mailbox.</summary>
+/// <summary>Reads mboxo, mboxrd, mboxcl and mboxcl2 mailboxes one message at a time. Use <see cref="EmailMailbox.Load(string, EmailMailboxLoadOptions?, CancellationToken)"/> to load a whole mailbox.</summary>
 public sealed class EmailMailboxReader {
     private readonly EmailMailboxLoadOptions _options;
 
@@ -99,7 +99,7 @@ public sealed class EmailMailboxReader {
         var diagnostics = new List<EmailDiagnostic>();
         var mailbox = new EmailMailbox();
         if (data.Length == 0) return new EmailMailboxReadResult(mailbox, diagnostics.AsReadOnly(), 0);
-        List<Envelope> envelopes = FindEnvelopes(data, _options.MaxMessageCount, cancellationToken);
+        List<Envelope> envelopes = FindEnvelopes(data, _options, cancellationToken);
         if (envelopes.Count == 0 || envelopes[0].LineStart != 0) {
             diagnostics.Add(new EmailDiagnostic("EMAIL_MBOX_ENVELOPE_MISSING",
                 "The mailbox does not begin with an mbox From separator.", OfficeDiagnosticSeverity.Error));
@@ -109,9 +109,11 @@ public sealed class EmailMailboxReader {
         for (int index = 0; index < envelopes.Count; index++) {
             cancellationToken.ThrowIfCancellationRequested();
             Envelope envelope = envelopes[index];
-            int end = index + 1 < envelopes.Count ? envelopes[index + 1].LineStart : data.Length;
+            int end = envelope.BodyEnd >= 0 ? envelope.BodyEnd
+                : index + 1 < envelopes.Count ? envelopes[index + 1].LineStart : data.Length;
             byte[] messageBytes = MsgBinary.Slice(data, envelope.MessageStart, end - envelope.MessageStart);
-            MboxVariant variant = _options.Variant == MboxVariant.Auto ? DetectVariant(messageBytes, cancellationToken) : _options.Variant;
+            MboxVariant variant = MboxFraming.ResolveVariant(_options.Variant, messageBytes,
+                envelope.BodyEnd >= 0 && envelope.HasUnescapedSeparator, cancellationToken);
             messageBytes = UnescapeOwnedMessage(messageBytes, variant, cancellationToken);
             EmailReadResult message = ReadEntryMessage(reader, messageBytes, _options.MessageOptions, cancellationToken);
             var entry = new EmailMailboxEntry(message.Document) {
@@ -120,6 +122,10 @@ public sealed class EmailMailboxReader {
                 RawFromLine = envelope.RawLine
             };
             mailbox.AddMessage(entry);
+            if (envelope.BodyEnd < 0 && MboxFraming.RequiresLength(_options.Variant)) {
+                diagnostics.Add(MboxFraming.CreateLengthDiagnostic(
+                    string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]")));
+            }
             foreach (EmailDiagnostic diagnostic in message.Diagnostics) {
                 diagnostics.Add(new EmailDiagnostic(diagnostic.Code, diagnostic.Message, diagnostic.Severity,
                     string.Concat("message[", index.ToString(CultureInfo.InvariantCulture), "]",
@@ -133,26 +139,47 @@ public sealed class EmailMailboxReader {
         return new EmailMailboxReadResult(mailbox, diagnostics.AsReadOnly(), data.LongLength);
     }
 
-    private static List<Envelope> FindEnvelopes(byte[] data, int maximumMessages,
+    private static List<Envelope> FindEnvelopes(byte[] data, EmailMailboxLoadOptions options,
         CancellationToken cancellationToken) {
+        int maximumMessages = options.MaxMessageCount;
         var result = new List<Envelope>();
+        Envelope? current = null;
+        bool inHeaders = false;
+        bool afterBlankLine = true;
         int lineStart = HasUtf8Bom(data) ? 3 : 0;
         bool firstLine = true;
         while (lineStart < data.Length) {
             cancellationToken.ThrowIfCancellationRequested();
             int lineEnd = lineStart;
             while (lineEnd < data.Length && data[lineEnd] != '\r' && data[lineEnd] != '\n') lineEnd++;
-            if (lineEnd - lineStart >= 5 && StartsWith(data, lineStart, "From ")) {
+            int nextLine = SkipLineEnding(data, lineEnd);
+            bool insideBody = current != null && lineStart < current.BodyEnd;
+            bool fromLine = MboxFraming.IsFromLine(data, lineStart, lineEnd);
+            if (fromLine && (current == null || MboxFraming.StartsNextMessage(data, lineStart, lineEnd, options.Variant,
+                    insideBody, current.BodyEnd >= 0 && !insideBody, afterBlankLine))) {
+                if (insideBody) current!.BodyEnd = -1;
                 string raw = Encoding.ASCII.GetString(data, lineStart, lineEnd - lineStart);
                 ParseEnvelope(raw, out string? sender, out DateTimeOffset? date);
-                result.Add(new Envelope(firstLine && lineStart == 3 ? 0 : lineStart,
-                    SkipLineEnding(data, lineEnd), raw, sender, date));
+                current = new Envelope(firstLine && lineStart == 3 ? 0 : lineStart, nextLine, raw, sender, date);
+                result.Add(current);
+                inHeaders = MboxFraming.UsesLength(options.Variant);
                 if (result.Count > maximumMessages) {
                     throw EmailLimit.Exceeded(nameof(EmailMailboxLoadOptions.MaxMessageCount),
                         result.Count, maximumMessages);
                 }
+            } else if (fromLine) {
+                current!.HasUnescapedSeparator |= insideBody;
+            } else if (inHeaders && lineEnd == lineStart) {
+                inHeaders = false;
+                long length = MboxFraming.ReadLength(data, current!.MessageStart, lineStart);
+                if (length >= 0 && length <= data.Length - nextLine) {
+                    int bodyEnd = nextLine + (int)length;
+                    if (MboxFraming.EndsMessage(data, bodyEnd, data.Length - bodyEnd,
+                            length == 0 || data[bodyEnd - 1] == '\n' || data[bodyEnd - 1] == '\r')) current.BodyEnd = bodyEnd;
+                }
             }
-            lineStart = SkipLineEnding(data, lineEnd);
+            afterBlankLine = lineEnd == lineStart;
+            lineStart = nextLine;
             firstLine = false;
         }
         return result;
@@ -191,6 +218,7 @@ public sealed class EmailMailboxReader {
 
     // The message is a private snapshot. Compact escaped lines in place so unchanged messages need no output buffer.
     internal static byte[] UnescapeOwnedMessage(byte[] message, MboxVariant variant, CancellationToken cancellationToken) {
+        if (variant == MboxVariant.Mboxcl2) return message;
         int lineStart = 0;
         int written = 0;
         while (lineStart < message.Length) {
@@ -300,5 +328,8 @@ public sealed class EmailMailboxReader {
         internal string RawLine { get; }
         internal string? Sender { get; }
         internal DateTimeOffset? Date { get; }
+        /// <summary>End of the body that a usable Content-Length declares, or -1.</summary>
+        internal int BodyEnd { get; set; } = -1;
+        internal bool HasUnescapedSeparator { get; set; }
     }
 }

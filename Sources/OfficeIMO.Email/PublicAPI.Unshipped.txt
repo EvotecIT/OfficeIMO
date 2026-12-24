@@ -1597,6 +1597,8 @@ OfficeIMO.Email.MboxVariant
 OfficeIMO.Email.MboxVariant.Auto = 0 -> OfficeIMO.Email.MboxVariant
 OfficeIMO.Email.MboxVariant.Mboxo = 1 -> OfficeIMO.Email.MboxVariant
 OfficeIMO.Email.MboxVariant.Mboxrd = 2 -> OfficeIMO.Email.MboxVariant
+OfficeIMO.Email.MboxVariant.Mboxcl = 3 -> OfficeIMO.Email.MboxVariant
+OfficeIMO.Email.MboxVariant.Mboxcl2 = 4 -> OfficeIMO.Email.MboxVariant
 OfficeIMO.Email.OutlookAmbiguousTimePolicy
 OfficeIMO.Email.OutlookAmbiguousTimePolicy.EarlierUtc = 0 -> OfficeIMO.Email.OutlookAmbiguousTimePolicy
 OfficeIMO.Email.OutlookAmbiguousTimePolicy.LaterUtc = 1 -> OfficeIMO.Email.OutlookAmbiguousTimePolicy
@@ -2954,6 +2956,7 @@ OfficeIMO.Email.Store.EmailStoreFormat.Olm = 3 -> OfficeIMO.Email.Store.EmailSto
 OfficeIMO.Email.Store.EmailStoreFormat.Ost = 2 -> OfficeIMO.Email.Store.EmailStoreFormat
 OfficeIMO.Email.Store.EmailStoreFormat.Pst = 1 -> OfficeIMO.Email.Store.EmailStoreFormat
 OfficeIMO.Email.Store.EmailStoreFormat.Unknown = 0 -> OfficeIMO.Email.Store.EmailStoreFormat
+OfficeIMO.Email.Store.EmailStoreFormat.ZimbraTgz = 8 -> OfficeIMO.Email.Store.EmailStoreFormat
 OfficeIMO.Email.Store.EmailStoreInspectionReport
 OfficeIMO.Email.Store.EmailStoreInspectionReport.DeclaredAssociatedItemCount.get -> long
 OfficeIMO.Email.Store.EmailStoreInspectionReport.DeclaredItemCount.get -> long
@@ -3089,6 +3092,7 @@ OfficeIMO.Email.Store.EmailStoreMailboxConversionReport.WasTruncated.get -> bool
 OfficeIMO.Email.Store.EmailStoreMailboxFormat
 OfficeIMO.Email.Store.EmailStoreMailboxFormat.Maildir = 1 -> OfficeIMO.Email.Store.EmailStoreMailboxFormat
 OfficeIMO.Email.Store.EmailStoreMailboxFormat.Mbox = 0 -> OfficeIMO.Email.Store.EmailStoreMailboxFormat
+OfficeIMO.Email.Store.EmailStoreMailboxFormat.ZimbraTgz = 2 -> OfficeIMO.Email.Store.EmailStoreMailboxFormat
 OfficeIMO.Email.Store.EmailStoreMailboxMigrationOptions
 OfficeIMO.Email.Store.EmailStoreMailboxMigrationOptions.CheckpointInterval.get -> int
 OfficeIMO.Email.Store.EmailStoreMailboxMigrationOptions.CheckpointInterval.set -> void
@@ -3735,6 +3739,8 @@ OfficeIMO.Email.Store.EmailStoreReaderOptions.MaxTotalAttachmentBytes.get -> lon
 OfficeIMO.Email.Store.EmailStoreReaderOptions.MaxTotalAttachmentBytes.set -> void
 OfficeIMO.Email.Store.EmailStoreReaderOptions.MaxXmlCharactersPerItem.get -> long
 OfficeIMO.Email.Store.EmailStoreReaderOptions.MaxXmlCharactersPerItem.set -> void
+OfficeIMO.Email.Store.EmailStoreReaderOptions.MboxVariant.get -> OfficeIMO.Email.MboxVariant
+OfficeIMO.Email.Store.EmailStoreReaderOptions.MboxVariant.set -> void
 OfficeIMO.Email.Store.EmailStoreReaderOptions.PstPassword.get -> string?
 OfficeIMO.Email.Store.EmailStoreReaderOptions.PstPassword.set -> void
 OfficeIMO.Email.Store.EmailStoreReaderOptions.PstPasswordEncoding.get -> System.Text.Encoding!
@@ -5281,6 +5287,7 @@ static OfficeIMO.Email.Store.EmailStoreReaderOptionsFluent.MaxNodeCount(this Off
 static OfficeIMO.Email.Store.EmailStoreReaderOptionsFluent.MaxPropertiesPerItem(this OfficeIMO.Email.Store.EmailStoreReaderOptions! emailStoreReaderOptions, int value) -> OfficeIMO.Email.Store.EmailStoreReaderOptions!
 static OfficeIMO.Email.Store.EmailStoreReaderOptionsFluent.MaxTotalAttachmentBytes(this OfficeIMO.Email.Store.EmailStoreReaderOptions! emailStoreReaderOptions, long value) -> OfficeIMO.Email.Store.EmailStoreReaderOptions!
 static OfficeIMO.Email.Store.EmailStoreReaderOptionsFluent.MaxXmlCharactersPerItem(this OfficeIMO.Email.Store.EmailStoreReaderOptions! emailStoreReaderOptions, long value) -> OfficeIMO.Email.Store.EmailStoreReaderOptions!
+static OfficeIMO.Email.Store.EmailStoreReaderOptionsFluent.MboxVariant(this OfficeIMO.Email.Store.EmailStoreReaderOptions! emailStoreReaderOptions, OfficeIMO.Email.MboxVariant value) -> OfficeIMO.Email.Store.EmailStoreReaderOptions!
 static OfficeIMO.Email.Store.EmailStoreReaderOptionsFluent.PstPassword(this OfficeIMO.Email.Store.EmailStoreReaderOptions! emailStoreReaderOptions, string? value) -> OfficeIMO.Email.Store.EmailStoreReaderOptions!
 static OfficeIMO.Email.Store.EmailStoreReaderOptionsFluent.PstPasswordEncoding(this OfficeIMO.Email.Store.EmailStoreReaderOptions! emailStoreReaderOptions, System.Text.Encoding! value) -> OfficeIMO.Email.Store.EmailStoreReaderOptions!
 static OfficeIMO.Email.Store.EmailStoreReaderOptionsFluent.RetainAttachmentContent(this OfficeIMO.Email.Store.EmailStoreReaderOptions! emailStoreReaderOptions, bool value = true) -> OfficeIMO.Email.Store.EmailStoreReaderOptions!

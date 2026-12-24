@@ -26,7 +26,7 @@ public sealed class EmailStoreMailboxConversionFolder {
 
     /// <summary>
     /// Absolute destination of this folder after commit: the mbox file for mbox output, the Maildir folder for
-    /// Maildir output.
+    /// Maildir output, the archive followed by the folder's path inside it for Zimbra output.
     /// </summary>
     public string DestinationPath { get; }
 
@@ -69,7 +69,7 @@ public sealed class EmailStoreMailboxConversionReport : OfficeConversionReport {
     /// <summary>Destination layout.</summary>
     public EmailStoreMailboxFormat TargetFormat { get; }
 
-    /// <summary>Absolute destination directory.</summary>
+    /// <summary>Absolute destination directory, or the archive file for Zimbra output.</summary>
     public string DestinationPath { get; }
 
     /// <summary>Whether the staged output was moved to <see cref="DestinationPath"/>.</summary>

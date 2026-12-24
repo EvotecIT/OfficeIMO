@@ -217,7 +217,9 @@ internal static partial class IcsCalendarCodec {
             checked((ushort)observance.Start.Millisecond));
         bool isMicrosoftPlaceholder = allowPlaceholderDates && observance.Start.Year == 1601 &&
             observance.Start.Day == 1 && observance.Start.Month == month;
-        if (!isMicrosoftPlaceholder && transition.GetDateTime(observance.Start.Year)?.Date != observance.Start.Date)
+        // Zimbra dates every observance 1 January 1971 and leaves the real transition to the rule.
+        bool isZimbraPlaceholder = observance.Start.Date == new DateTime(1971, 1, 1);
+        if (!isMicrosoftPlaceholder && !isZimbraPlaceholder && transition.GetDateTime(observance.Start.Year)?.Date != observance.Start.Date)
             return Fail("The VTIMEZONE DTSTART does not match its yearly transition rule.", out error);
         return true;
     }

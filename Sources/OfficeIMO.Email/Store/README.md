@@ -1,6 +1,6 @@
 # OfficeIMO.Email.Store
 
-`OfficeIMO.Email.Store` is the fully managed mailbox-store API area included in the `OfficeIMO.Email` package for PST, OST, OLM, EMLX, Mbox, Apple Mail,
+`OfficeIMO.Email.Store` is the fully managed mailbox-store API area included in the `OfficeIMO.Email` package for PST, OST, OLM, Zimbra TGZ, EMLX, Mbox, Apple Mail,
 and Maildir sources. Read sessions never modify their source. Selected items project into the common
 `OfficeIMO.Email.EmailDocument` model, and applications can create, verify, resume, or merge a separate Unicode PST
 or explicitly mutate an existing Unicode PST through a verified atomic-rewrite transaction without Outlook, native
@@ -196,7 +196,8 @@ using EmailStoreSession session = EmailStoreSession.Open("export.olm");
 | OST | The supported PST-compatible NDB paths plus compressed blocks used by supported OST variants. Server-only or unmaterialized content cannot be recovered from an offline file. |
 | OLM | Bounded Outlook for Mac ZIP/XML archives, folders, messages and typed items, and safe in-archive attachments. |
 | EMLX | One Apple Mail EMLX item, including its RFC 5322/MIME message and supported XML property-list metadata. Partial files report that external Apple Mail content may be absent. Standalone and directory writers produce length-prefixed EML plus optional Apple property-list metadata. |
-| Mbox | Mboxo and mboxrd archives exposed through the common store session, folder, item, query, validation, and export contracts. Opening builds a bounded offset/summary index while retaining at most one decoded message; selected items are decoded on demand. |
+| Zimbra TGZ | Mailbox exports with or without `.meta` item descriptions, as TGZ or TAR: folders, messages, contacts, contact groups, appointments and tasks with flags, tags and dates. The archive is unpacked once into a private temporary file; items are read on demand. Tested with generated archives only. |
+| Mbox | Mboxo, mboxrd, mboxcl and mboxcl2 archives exposed through the common store session, folder, item, query, validation, and export contracts. Opening builds a bounded offset/summary index while retaining at most one decoded message; selected items are decoded on demand. |
 | Mailbox directory | Lazy Apple Mail `.mbox/.../Messages/*.emlx`, Maildir `cur/new`, and EML/MIME directory trees. Reparse points are not followed. |
 
 PST and OST MAPI properties use the same projections as MSG and OFT, so messages, appointments, contacts, tasks, journals, notes, recipients, attachments, and named properties do not acquire a second public model.
