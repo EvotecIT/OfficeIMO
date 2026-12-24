@@ -35,7 +35,7 @@ namespace OfficeIMO.Word {
                     return;
                 }
                 string rawMarker = !info.MarkerVisible ? string.Empty : info.PictureBulletId.HasValue ? "•"
-                    : info.Ordered ? BuildMarker(info.Level, index, counters, formats, info.LevelText, info.LegalNumbering)
+                    : info.Ordered || info.NumberFormat == WordNumberFormat.None ? BuildMarker(info.Level, index, counters, formats, info.LevelText, info.LegalNumbering)
                     : info.LevelText ?? "•";
                 if (rawMarker.Length > MaximumListMarkerLength) throw ListMarkerLengthExceeded();
                 (string marker, bool useTextFont) = OfficeTextListMarkerNormalizer.Normalize(rawMarker, info.MarkerFontFamily);

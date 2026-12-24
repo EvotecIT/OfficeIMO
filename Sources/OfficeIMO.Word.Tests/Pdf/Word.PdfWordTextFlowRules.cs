@@ -336,6 +336,15 @@ public partial class Word {
         Assert.Equal(new[] { "1.", "Item", "2.", "Item", "3.", "Item" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
     }
 
+    [Theory]
+    [InlineData("(a)", new[] { "(a)", "Item" })]
+    [InlineData("%1", new[] { "Item" })]
+    public void SaveAsPdf_LevelWithoutANumberFormatShowsOnlyTheTextOfItsLabel(string label, string[] expected) {
+        using PdfPigDocument pdf = RenderTextFlow($"<w:p><w:pPr><w:numPr><w:ilvl w:val=\"0\"/><w:numId w:val=\"1\"/></w:numPr></w:pPr><w:r><w:t>Item</w:t></w:r></w:p>", string.Format(TextFlowDefaults, string.Empty),
+            $"<w:lvlText w:val=\"{label}\"/><w:pPr><w:ind w:left=\"720\" w:hanging=\"360\"/></w:pPr>", numberFormat: "none");
+        Assert.Equal(expected, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
     private static (double X, double Y) TextFlowWord(PdfPigDocument pdf, string text) {
         var letter = pdf.GetPages().SelectMany(page => page.GetWords()).First(word => word.Text == text).Letters[0];
         return (letter.StartBaseLine.X, letter.StartBaseLine.Y);

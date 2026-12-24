@@ -351,7 +351,7 @@ namespace OfficeIMO.Word {
                 legacySpacing = levelDefinition.LegacySpacing;
             }
 
-            bool markerVisible = pictureBulletId.HasValue || numberFormat != WordNumberFormat.None;
+            bool markerVisible = pictureBulletId.HasValue || numberFormat != WordNumberFormat.None || HasLiteralLabel(levelText, level);
             bool ordered = pictureBulletId.HasValue ? false : numberFormat.HasValue
                 ? numberFormat.Value != WordNumberFormat.Bullet && numberFormat.Value != WordNumberFormat.None
                 : definition?.Style switch {
