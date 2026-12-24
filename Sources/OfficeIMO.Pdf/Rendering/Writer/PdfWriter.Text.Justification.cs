@@ -33,8 +33,7 @@ internal static partial class PdfWriter {
     /// <summary>Plans one physical line's glyph and separator advances for paint and paint diagnostics.</summary>
     private static RichLineJustification PlanRichLineJustification(List<RichSeg> segments,
         OfficeAlignment alignment, PdfParagraphStyle? style, double availableWidth, bool isFinalParagraphLine, PdfCreateOptions options) {
-        if (alignment == OfficeAlignment.Justify &&
-            TryApplyWordCompressionPlan(segments, availableWidth, out RichLineJustification compression))
+        if (TryApplyWordCompressionPlan(segments, availableWidth, out RichLineJustification compression))
             return compression;
         double naturalWidth = MeasureRichLineWidth(segments);
         if (alignment != OfficeAlignment.Justify)

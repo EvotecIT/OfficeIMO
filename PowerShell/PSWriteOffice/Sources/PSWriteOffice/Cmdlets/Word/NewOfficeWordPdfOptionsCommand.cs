@@ -112,6 +112,10 @@ public sealed class NewOfficeWordPdfOptionsCommand : PSCmdlet {
     [Parameter]
     public WordPdfMarkupView? Markup { get; set; }
 
+    /// <summary>Whose PDF pages to follow where Word for Windows and Word for Mac differ: Automatic (default) follows Word for Mac on macOS and Word for Windows elsewhere.</summary>
+    [Parameter]
+    public WordPdfWordEdition? WordEdition { get; set; }
+
     /// <inheritdoc />
     protected override void ProcessRecord() {
         foreach (OfficeLength? margin in new[] { MarginLeft, MarginTop, MarginRight, MarginBottom })
@@ -142,6 +146,7 @@ public sealed class NewOfficeWordPdfOptionsCommand : PSCmdlet {
         if (IsBound(nameof(AllowDocumentFontEmbedding))) options.PdfOptions.ResourcePolicy.AllowDocumentFontEmbedding = AllowDocumentFontEmbedding.IsPresent;
         if (ChartFidelity.HasValue) options.ChartRendering.Fidelity = ChartFidelity.Value;
         if (Markup.HasValue) options.Markup = Markup.Value;
+        if (WordEdition.HasValue) options.WordEdition = WordEdition.Value;
         WriteObject(options);
     }
 

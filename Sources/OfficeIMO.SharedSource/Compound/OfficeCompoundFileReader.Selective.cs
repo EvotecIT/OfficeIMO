@@ -120,6 +120,8 @@ namespace OfficeIMO.Core.Internal {
                     }
                 }
 
+                ValidateSeparateStreams(totalStreamBytes, remainingBytes);
+
                 var fatCache = new Dictionary<uint, byte[]>();
                 uint[] miniFat = miniFatStart == EndOfChain || miniFatSectorCount == 0
                     ? Array.Empty<uint>()

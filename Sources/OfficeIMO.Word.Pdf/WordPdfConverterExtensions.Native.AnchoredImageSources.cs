@@ -41,7 +41,7 @@ public static partial class WordPdfConverterExtensions {
             paint = new PdfCore.PdfCanvasItem[] { new PdfCore.PdfCanvasInFrontOfTextItem(paint, layout.RelativeHeight) };
         item = new PdfCore.PdfCanvasAnchoredImageItem(sourceIdentity, new PdfCore.PdfCanvasBlock(paint),
             width, height, new PdfCore.PdfAnchoredImagePosition(placement.X, placement.Y,
-                placement.MarginX, margins.Left.ToPoints(), placement.ParagraphY), exclusion);
+                placement.MarginX, margins.Left.ToPoints(), placement.ParagraphY, placement.FirstLineY), exclusion);
         return true;
     }
 
@@ -69,10 +69,10 @@ public static partial class WordPdfConverterExtensions {
         if (!TryReadNativeAnchoredImageExclusion(anchor, out exclusion, out unsupportedReason)) return false;
         if (exclusion == null) return true;
         OfficeXmlNode picture = anchor.Child(WordXml.A, "graphic").Child(WordXml.A, "graphicData").Child(WordXml.Pic, "pic");
-        if (picture.IsNone || layout.IsGroup || !drawing.Ancestor(WordXml.W, "tc").IsNone ||
+        if (picture.IsNone || layout.IsGroup || drawing.Ancestor(WordXml.W, "tc").Exists && !FloatsInNativeCell(drawing) ||
             !drawing.Ancestor(WordXml.W, "txbxContent").IsNone ||
             picture.Child(WordXml.Pic, "spPr").Child(WordXml.A, "xfrm").Int32Attr("rot") is > 0 or < 0) {
-            unsupportedReason = "Rotated, grouped, table-cell and text-box picture wrapping is outside the supported picture wrapping.";
+            unsupportedReason = "Rotated, grouped and text-box picture wrapping, and wrapping outside the paragraph of a simple table cell, is outside the supported picture wrapping.";
             return false;
         }
         // A wrap polygon already encloses the picture's effects; rectangular wrapping adds the effect extent.
@@ -202,12 +202,15 @@ public static partial class WordPdfConverterExtensions {
         source.Attributes().Where(attribute => attribute.NamespaceUri == string.Empty && attribute.LocalName == name)
             .Select(attribute => attribute.Value).FirstOrDefault();
 
-    /// <summary>Converts one explicit unsigned EMU distance using the source format's units.</summary>
+    /// <summary>
+    /// Converts one explicit unsigned EMU distance using the source format's units. Word stores a distance slightly below
+    /// zero as a wrapped unsigned number, such as 4294967294 for a straight line. It keeps no text away.
+    /// </summary>
     private static bool TryReadNativeImageWrapDistance(OfficeXmlNode source, string name, out double points) {
         points = 0D;
         if (!uint.TryParse(ReadNativeImageWrapAttribute(source, name), NumberStyles.Integer,
                 CultureInfo.InvariantCulture, out uint emus)) return false;
-        points = emus / 12700D;
+        points = emus > int.MaxValue ? 0D : emus / 12700D;
         return true;
     }
 

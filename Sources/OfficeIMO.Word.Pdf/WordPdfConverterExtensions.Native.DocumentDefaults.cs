@@ -10,7 +10,7 @@ namespace OfficeIMO.Word.Pdf {
             public string? NoteBodyLabel { get; init; }
             /// <summary>The width a display equation may fill, or null where the layout does not know it.</summary>
             public double? EquationWidth { get; init; }
-            public NativeLatinFontFamilies FontFamilies { get; init; }
+            public NativeRunFontFamilies FontFamilies { get; init; }
             public NativeComplexScriptDefaults ComplexScript { get; init; }
             public NativeTextSpacing TextSpacing { get; init; }
             /// <summary>Automatic hyphenation settings, or null when the document does not hyphenate.</summary>
@@ -30,8 +30,25 @@ namespace OfficeIMO.Word.Pdf {
             public static NativeDocumentDefaults WordDefault { get; } = new(null, null, 12D, NativeDefaultParagraphLineHeight, 0D, false, NativeDefaultParagraphSpacingAfter, false, true, null) { OpenTypeFeaturesEnabled = true };
         }
 
-        private const double NativeMissingParagraphDefaultLine = 276D;
+        // Indentation from the document's paragraph defaults, which any style, table style or numbering level replaces.
+        private static (double? Left, double? Right, double? FirstLine) GetNativeDefaultParagraphIndentation(WordDocument document) {
+            OfficeXmlNode indentation = WordStyleCatalog.For(document).DocumentDefaultsNode()
+                .WChild("pPrDefault").WChild("pPr").WChild("ind");
+            if (indentation.IsNone) return default;
+            return (ConvertNativeTwipsToPoints(indentation.WAttr("left") ?? indentation.WAttr("start")),
+                ConvertNativeTwipsToPoints(indentation.WAttr("right") ?? indentation.WAttr("end")),
+                -ConvertNativeTwipsToPoints(indentation.WAttr("hanging")) ?? ConvertNativeTwipsToPoints(indentation.WAttr("firstLine")));
+        }
+
+        // The spacing of Word's own blank document, which a document without paragraph defaults takes.
+        private const double NativeMissingParagraphDefaultLine = 278D;
         private const double NativeMissingParagraphDefaultAfter = 8D;
+
+        // A document without docDefaults takes the font of Word's own blank document. Defaults that name no font leave
+        // the font at Times New Roman, the value Word gives an unset font.
+        private const string NativeMissingDefaultsFont = "Aptos";
+        private const string NativeMissingDefaultsComplexScriptFont = "Arial";
+        private const string NativeUnsetDefaultFont = "Times New Roman";
 
         private static NativeDocumentDefaults GetNativeDocumentDefaults(
             WordDocument? document,
@@ -39,23 +56,30 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode defaults = document == null ? default : WordStyleCatalog.For(document).DocumentDefaultsNode();
             double? defaultTabStopWidth = GetNativeDefaultTabStopWidth(document);
             if (defaults.IsNone) {
+                bool wordDefaults = document != null && document.SourceFormat != WordFileFormat.Doc;
+                string? missingFont = wordDefaults ? NativeMissingDefaultsFont : null;
                 return new NativeDocumentDefaults(
-                    NativeDocumentDefaults.WordDefault.FontFamily,
+                    missingFont,
                     GetNativeDocumentLanguage(document, default),
                     NativeDocumentDefaults.WordDefault.FontSize,
-                    NativeDocumentDefaults.WordDefault.ParagraphLineHeight,
+                    wordDefaults
+                        ? Math.Max(0.01D, ResolveNativeWordSingleLineHeight(nativeFontMap, missingFont) * NativeMissingParagraphDefaultLine / 240D)
+                        : NativeDocumentDefaults.WordDefault.ParagraphLineHeight,
                     NativeDocumentDefaults.WordDefault.ParagraphSpacingBefore,
                     NativeDocumentDefaults.WordDefault.ParagraphSpacingBeforeDeclared,
-                    NativeDocumentDefaults.WordDefault.ParagraphSpacingAfter,
-                    NativeDocumentDefaults.WordDefault.ParagraphSpacingAfterDeclared,
+                    wordDefaults ? NativeMissingParagraphDefaultAfter : NativeDocumentDefaults.WordDefault.ParagraphSpacingAfter,
+                    wordDefaults || NativeDocumentDefaults.WordDefault.ParagraphSpacingAfterDeclared,
                     NativeDocumentDefaults.WordDefault.ParagraphWidowControl,
                     defaultTabStopWidth) {
+                    FontFamilies = new NativeRunFontFamilies(missingFont, missingFont),
+                    LineSpacing = wordDefaults ? new NativeLineSpacing(NativeMissingParagraphDefaultLine, "auto") : default,
                     OpenTypeFeaturesEnabled = AreNativeOpenTypeFeaturesEnabled(document),
                     Hyphenation = NativeHyphenation.Create(document, GetNativeDocumentLanguage(document, default))
                 };
             }
 
-            NativeLatinFontFamilies fontFamilies = GetNativeRunFontFamilies(document, defaults.WChild("rPrDefault").WChild("rPr").WChild("rFonts"));
+            NativeRunFontFamilies fontFamilies = GetNativeRunFontFamilies(document, defaults.WChild("rPrDefault").WChild("rPr").WChild("rFonts"))
+                .Inherit(new NativeRunFontFamilies(NativeUnsetDefaultFont, NativeUnsetDefaultFont));
             string? fontFamily = fontFamilies.Primary;
             string? language = GetNativeDocumentLanguage(document, defaults);
             // Word treats an existing docDefaults with no declared size as 10pt.
@@ -64,7 +88,7 @@ namespace OfficeIMO.Word.Pdf {
             OfficeXmlNode spacing = defaults.WChild("pPrDefault").WChild("pPr").WChild("spacing");
 
             // Without any paragraph defaults, Word 2007 layout uses its own application defaults
-            // (1.15 lines, 8 pt after) rather than single spacing with no gap.
+            // (1.16 lines, 8 pt after) rather than single spacing with no gap.
             bool missingParagraphDefaults = defaults.WChild("pPrDefault").IsNone && document != null && UsesNativeWord2007Layout(document);
             double lineHeight = missingParagraphDefaults
                 ? Math.Max(0.01D, ResolveNativeWordSingleLineHeight(nativeFontMap, fontFamily) * NativeMissingParagraphDefaultLine / 240D)

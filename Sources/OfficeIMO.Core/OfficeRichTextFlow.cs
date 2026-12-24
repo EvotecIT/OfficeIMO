@@ -49,7 +49,8 @@ internal sealed partial class OfficeRichTextFlow {
             OfficeRichTextParagraph source = _paragraphs[_paragraph];
             int length = TextLength(source);
             OfficeRichTextParagraph tail = Slice(source, _offset, length - _offset, complete: true);
-            _accountMeasurement(length - _offset);
+            // Runs without text still have to be visited for every region.
+            _accountMeasurement(length - _offset + EmptyRuns(source));
             OfficeRichTextBlockLayout layout = OfficeDrawingTextLayout.CreateFlowParagraphs(new[] { tail },
                 width, remainingHeight, measure, metrics, allowFirstLineOverflow && visible.Count == 0, cancellationToken);
             int consumed = 0;
@@ -108,6 +109,12 @@ internal sealed partial class OfficeRichTextFlow {
             visible[visible.Count - 1] = trimmed;
         }
         return visible;
+    }
+
+    private static int EmptyRuns(OfficeRichTextParagraph paragraph) {
+        int empty = 0;
+        foreach (OfficeRichTextRun run in paragraph.Runs) if (run.Text.Length == 0) empty++;
+        return empty;
     }
 
     private static int TextLength(OfficeRichTextParagraph paragraph) {

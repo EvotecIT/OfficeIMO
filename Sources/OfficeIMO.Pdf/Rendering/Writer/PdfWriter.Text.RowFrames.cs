@@ -4,6 +4,9 @@ internal static partial class PdfWriter {
     private readonly record struct RichTextInterval(double X, double Width);
     private sealed record RichTextRowFrame(IReadOnlyList<RichTextInterval> Intervals, double Gap, bool StartsPage = false);
 
+    /// <summary>Finds the free intervals of a row from its index, the height above it, its own height, the width its first word needs and the side to clear.</summary>
+    private delegate RichTextRowFrame RichRowLayout(int row, double completedHeight, double height, double minimumWidth, PdfFloatClearance clearance);
+
     /// <summary>A segment range and its available interval on one physical text row.</summary>
     private sealed record RichLineFragment(int Start, int Count, double Origin, double Width);
 
@@ -12,22 +15,27 @@ internal static partial class PdfWriter {
     /// consume source text or advance a baseline; only completing a physical row advances height.
     /// </summary>
     private sealed class RichRowComposition {
-        private readonly Func<int, double, double, double, RichTextRowFrame> resolve;
+        private readonly RichRowLayout resolve;
         private readonly List<(int Row, double Origin, double Width, double Gap)> placements = new();
         private RichTextRowFrame? frame;
         private int interval;
         private int row;
         // Later fragments retain the clearance chosen when earlier fragments were empty.
         private double rowMinimumWidth;
+        private PdfFloatClearance clearance;
 
-        internal RichRowComposition(Func<int, double, double, double, RichTextRowFrame> resolve) => this.resolve = resolve;
+        internal RichRowComposition(RichRowLayout resolve) => this.resolve = resolve;
         internal int RowIndex => row;
+
+        /// <summary>The next row starts below the floating objects on the given side.</summary>
+        internal void StartRowBelowFloats(PdfFloatClearance side) => nextClearance = side;
+        private PdfFloatClearance nextClearance;
 
         internal (double Width, double Origin, double Gap) Resolve(int fragment, double completedHeight,
             double height, double minimumWidth, bool empty, out bool invalidated) {
             invalidated = false;
             double requiredWidth = Math.Max(rowMinimumWidth, minimumWidth);
-            RichTextRowFrame candidate = resolve(row, completedHeight, height, requiredWidth);
+            RichTextRowFrame candidate = resolve(row, completedHeight, height, requiredWidth, clearance);
             if (candidate.Intervals.Count == 0) throw new InvalidOperationException("A text row must have an available interval after clearance.");
             if (frame != null && (candidate.StartsPage && !frame.StartsPage && (!empty || interval > 0) ||
                 interval > 0 && !SamePreviousIntervals(frame, candidate, interval))) {
@@ -72,6 +80,8 @@ internal static partial class PdfWriter {
             interval = 0;
             frame = null;
             rowMinimumWidth = 0D;
+            clearance = nextClearance;
+            nextClearance = PdfFloatClearance.None;
             return false;
         }
 

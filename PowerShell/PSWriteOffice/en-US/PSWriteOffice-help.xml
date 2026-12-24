@@ -172858,6 +172858,23 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
           </dev:type>
           <dev:defaultValue>None</dev:defaultValue>
         </command:parameter>
+        <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+          <maml:name>WordEdition</maml:name>
+          <maml:description>
+            <maml:para>Whose PDF pages to follow where Word for Windows and Word for Mac differ: Automatic (default) follows Word for Mac on macOS and Word for Windows elsewhere.</maml:para>
+          </maml:description>
+          <command:parameterValue required="false" variableLength="false">WordPdfWordEdition</command:parameterValue>
+          <command:parameterValueGroup>
+            <command:parameterValue required="false" variableLength="false">Automatic</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WordForWindows</command:parameterValue>
+            <command:parameterValue required="false" variableLength="false">WordForMac</command:parameterValue>
+          </command:parameterValueGroup>
+          <dev:type>
+            <maml:name>WordPdfWordEdition</maml:name>
+            <maml:uri />
+          </dev:type>
+          <dev:defaultValue>None</dev:defaultValue>
+        </command:parameter>
       </command:syntaxItem>
     </command:syntax>
     <command:parameters>
@@ -173126,6 +173143,23 @@ Setting a key below a missing table adds the table's [header] section.</maml:par
         <command:parameterValue required="false" variableLength="false">String</command:parameterValue>
         <dev:type>
           <maml:name>String</maml:name>
+          <maml:uri />
+        </dev:type>
+        <dev:defaultValue>None</dev:defaultValue>
+      </command:parameter>
+      <command:parameter required="false" variableLength="false" globbing="false" pipelineInput="False" position="named" aliases="none">
+        <maml:name>WordEdition</maml:name>
+        <maml:description>
+          <maml:para>Whose PDF pages to follow where Word for Windows and Word for Mac differ: Automatic (default) follows Word for Mac on macOS and Word for Windows elsewhere.</maml:para>
+        </maml:description>
+        <command:parameterValue required="false" variableLength="false">WordPdfWordEdition</command:parameterValue>
+        <command:parameterValueGroup>
+          <command:parameterValue required="false" variableLength="false">Automatic</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WordForWindows</command:parameterValue>
+          <command:parameterValue required="false" variableLength="false">WordForMac</command:parameterValue>
+        </command:parameterValueGroup>
+        <dev:type>
+          <maml:name>WordPdfWordEdition</maml:name>
           <maml:uri />
         </dev:type>
         <dev:defaultValue>None</dev:defaultValue>

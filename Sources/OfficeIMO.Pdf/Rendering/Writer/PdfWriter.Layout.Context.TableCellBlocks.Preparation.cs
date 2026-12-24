@@ -48,13 +48,16 @@ internal static partial class PdfWriter {
             if (!HasContainedCellBlocks(table)) return result;
             if (style.Position != null || !style.ConsumesVerticalFlow || style.Caption != null || style.ShrinkTextToFit)
                 throw new NotSupportedException("Ordered table cell content requires inline table flow without captions or table text shrinking.");
-            if (table.Cells.SelectMany(row => row).Any(cell => cell.RowSpan > 1))
-                throw new NotSupportedException("Ordered table cell content does not yet support spanning physical rows.");
             if (PdfFootnoteTraversal.References(table).Any())
                 throw new NotSupportedException("Page-associated references inside ordered table cell content require a supported reference-admission profile.");
+            int spannedRows = 0;
             for (int row = 0; row < table.Rows.Count; row++) {
                 var cells = GetTableCellLayouts(table, row, widths.Length);
+                foreach (TableCellLayout cell in cells) spannedRows = Math.Max(spannedRows, cell.RowSpan > 1 ? row + cell.RowSpan : 0);
                 if (!cells.Any(cell => cell.Blocks.Count > 0)) continue;
+                // Other rows keep the ordinary row layout, where a merged cell can cross pages.
+                if (row < spannedRows)
+                    throw new NotSupportedException("Ordered table cell content does not yet support spanning physical rows.");
                 if (GetTableRowFixedHeight(style, row).HasValue)
                     throw new NotSupportedException("Ordered table cell content requires flexible row height.");
                 var flows = new List<PreparedCellFlow>();

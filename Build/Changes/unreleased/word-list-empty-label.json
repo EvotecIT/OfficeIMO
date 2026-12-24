@@ -1,0 +1,9 @@
+{
+  "kind": "fixed",
+  "pr": 4703,
+  "packages": [
+    "OfficeIMO.Word",
+    "OfficeIMO.Word.OpenDocument"
+  ],
+  "description": "A Word list level with an empty label pattern has an empty `ListMarker`, as Word shows no label for it, instead of the number and a period. The OpenDocument export keeps the label hidden too."
+}

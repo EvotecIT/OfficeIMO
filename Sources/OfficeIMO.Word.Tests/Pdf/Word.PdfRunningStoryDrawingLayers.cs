@@ -143,7 +143,7 @@ public sealed class PdfRunningStoryDrawingLayersTests {
                 new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(0), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") },
                 new WordShapeGroupItem(OfficePresetShapeType.Rectangle, OfficeLength.Points(100), OfficeLength.Points(0), OfficeLength.Points(100), OfficeLength.Points(70)) { FillColor = OfficeColor.Parse("FF0000") }
             }, OfficeLength.Points(60), OfficeLength.Points(30));
-            anchor.Edit(xml => xml.Descendants<DW.Anchor>().Single().HorizontalPosition!.RelativeFrom = DW.HorizontalRelativePositionValues.Margin);
+            anchor.Edit(xml => xml.Descendants<DW.Anchor>().Single().HorizontalPosition!.RelativeFrom = DW.HorizontalRelativePositionValues.InsideMargin);
         }
         HideGroup(anchor, hiddenBy);
 

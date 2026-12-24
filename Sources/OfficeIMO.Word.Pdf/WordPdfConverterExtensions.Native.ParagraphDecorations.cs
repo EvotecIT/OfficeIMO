@@ -33,7 +33,24 @@ namespace OfficeIMO.Word.Pdf {
 
             bool hasParagraphBorder = HasNativeParagraphBorder(borders);
             if (!background.HasValue && border == null && !hasParagraphBorder) {
-                return null;
+                double openTop = GetNativeUndrawnBorderSpace(paragraph, borders.Top, next: false);
+                double openBottom = GetNativeUndrawnBorderSpace(paragraph, borders.Bottom, next: true);
+                if (openTop <= 0D && openBottom <= 0D) return null;
+                return new PdfCore.PdfPanelStyle {
+                    BorderWidth = OfficeLength.Zero,
+                    Padding = OfficeInsets.Uniform(OfficeLength.Zero),
+                    PaddingTopOverride = openTop,
+                    PaddingBottomOverride = openBottom,
+                    LeftInset = OfficeLength.Points(paragraphStyle.IndentStart.ToPoints() + Math.Min(paragraphStyle.FirstLineIndent.ToPoints(), 0D)),
+                    RightInset = OfficeLength.Points(paragraphStyle.IndentEnd.ToPoints()),
+                    FitInsetsToFrame = true,
+                    AllowTrailingPaddingOverflow = true,
+                    SpacingBefore = paragraphStyle.SpacingBefore ?? OfficeLength.Zero,
+                    SpacingAfter = OfficeLength.Points((paragraphStyle.SpacingAfter?.ToPoints()) ?? 6D),
+                    ClipSpacingAfterAtFrameEnd = true,
+                    KeepWithNext = paragraphStyle.KeepWithNext,
+                    Alignment = ResolveNativeParagraphAlign(paragraph, allowJustify: false)
+                };
             }
 
             bool backgroundOnly = background.HasValue && border == null && !hasParagraphBorder;
@@ -85,6 +102,21 @@ namespace OfficeIMO.Word.Pdf {
             return style;
         }
 
+        /// <summary>
+        /// The space of a top or bottom border whose style is "none". Word draws no line but keeps its distance from the
+        /// text, once for neighbouring paragraphs with the same border. A "nil" border has neither.
+        /// </summary>
+        private static double GetNativeUndrawnBorderSpace(WordParagraph paragraph, NativeParagraphBorderSide side, bool next) {
+            if (side.Style != "none" || side.Space is not > 0U) return 0D;
+            OfficeXmlNode neighbor = next ? paragraph.Node().NextSibling : paragraph.Node().PreviousSibling;
+            if (neighbor.IsW("p")) {
+                NativeParagraphBorders other = GetNativeEffectiveParagraphBorders(paragraph._document.ParagraphView(neighbor));
+                NativeParagraphBorderSide same = next ? other.Bottom : other.Top;
+                if (same.Style == side.Style && same.Space == side.Space) return 0D;
+            }
+            return Math.Min(side.Space.Value, MaxNativeParagraphBorderSpacingPoints);
+        }
+
         private static bool IsNativeHorizontalRuleParagraph(WordParagraph paragraph, IReadOnlyList<WordParagraph> runs, string content) {
             if (!string.IsNullOrEmpty(content) ||
                 paragraph.Image != null ||
@@ -127,7 +159,7 @@ namespace OfficeIMO.Word.Pdf {
             }
             // A following empty paragraph with the same border closes the group with its own rule.
             if (!HasNativeOnlyBottomParagraphBorder(borders) || HasNativeMatchingBorderNeighbor(paragraph, borders, next: true) ||
-                HasNativeMatchingEmptyRuleAfter(paragraph, borders)) {
+                HasNativeMatchingRuleAfter(paragraph, borders)) {
                 return null;
             }
 
@@ -140,8 +172,45 @@ namespace OfficeIMO.Word.Pdf {
             };
         }
 
-        private static void RenderNativeParagraphBottomBorder(INativePdfFlow flow, PdfCore.PdfHorizontalRuleStyle style) {
-            flow.HR(style: style);
+        // The thin line of a thick and thin border, and the small gap beside it, keep this width at every border size.
+        private const double NativeThinBorderLinePoints = 0.75D;
+
+        /// <summary>
+        /// The widths of a border's lines and of the gaps between them, from the top down. Word names a thick and thin
+        /// border from the bottom up, for a top border as for a bottom one.
+        /// </summary>
+        private static double[] GetNativeBorderStrokes(NativeParagraphBorderSide border) {
+            double width = (border.Size ?? 4U) / 8D;
+            return border.Style switch {
+                "double" => new[] { width, width, width },
+                "thinThickSmallGap" => new[] { width, NativeThinBorderLinePoints, NativeThinBorderLinePoints },
+                "thickThinSmallGap" => new[] { NativeThinBorderLinePoints, NativeThinBorderLinePoints, width },
+                _ => new[] { width }
+            };
+        }
+
+        private static double GetNativeBorderThickness(NativeParagraphBorderSide border) => GetNativeBorderStrokes(border).Sum();
+
+        private static void RenderNativeBorderRule(INativePdfFlow flow, PdfCore.PdfHorizontalRuleStyle style, NativeParagraphBorderSide border) {
+            double[] strokes = GetNativeBorderStrokes(border);
+            if (strokes.Length == 1) {
+                flow.HR(style: style);
+                return;
+            }
+            PdfCore.PdfHorizontalRuleStyle first = style.Clone();
+            first.Thickness = global::OfficeIMO.OfficeLength.Points(strokes[0]);
+            first.SpacingAfter = global::OfficeIMO.OfficeLength.Zero;
+            first.KeepWithNext = true;
+            flow.HR(style: first);
+            PdfCore.PdfHorizontalRuleStyle second = style.Clone();
+            second.LeadingOffset = 0D;
+            second.SpacingBefore = global::OfficeIMO.OfficeLength.Points(strokes[1]);
+            second.Thickness = global::OfficeIMO.OfficeLength.Points(strokes[2]);
+            flow.HR(style: second);
+        }
+
+        private static void RenderNativeParagraphBottomBorder(INativePdfFlow flow, PdfCore.PdfHorizontalRuleStyle style, WordParagraph paragraph) {
+            RenderNativeBorderRule(flow, style, GetNativeEffectiveParagraphBorders(paragraph).Bottom);
             // The rule paints part of the preceding paragraph. Its trailing
             // paragraph spacing still collapses against the next paragraph.
             if (flow is NativeSpacingCollapseFlow collapse) collapse.RestorePendingSpacingAfter(style.SpacingAfter.ToPoints());
@@ -223,7 +292,7 @@ namespace OfficeIMO.Word.Pdf {
 
         private static double ResolveNativeParagraphPanelPadding(NativeParagraphBorderSide border) =>
             HasNativeBorder(border.Style)
-                ? Math.Min(border.Space ?? 0D, MaxNativeParagraphBorderSpacingPoints) + (border.Size ?? 4U) / 8D
+                ? Math.Min(border.Space ?? 0D, MaxNativeParagraphBorderSpacingPoints) + GetNativeBorderThickness(border)
                 : 0D;
 
         private static bool HasNativeOnlyBottomParagraphBorder(NativeParagraphBorders borders) =>

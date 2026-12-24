@@ -26,7 +26,11 @@ namespace OfficeIMO.Word.Pdf {
 
         private static bool TryGetNativeDrawingGradientFill(OfficeXmlNode owner, out OfficeLinearGradient? gradient, IReadOnlyDictionary<string, OfficeColor>? themeColors = null) {
             gradient = null;
-            OfficeXmlNode gradientFill = owner.IsNone ? default : owner.Child(A, "gradFill");
+            return !owner.IsNone && TryReadNativeDrawingGradient(owner.Child(A, "gradFill"), out gradient, themeColors);
+        }
+
+        private static bool TryReadNativeDrawingGradient(OfficeXmlNode gradientFill, out OfficeLinearGradient? gradient, IReadOnlyDictionary<string, OfficeColor>? themeColors) {
+            gradient = null;
             OfficeXmlNode stopList = gradientFill.IsNone ? default : gradientFill.Child(A, "gsLst");
             if (gradientFill.IsNone || stopList.IsNone) {
                 return false;

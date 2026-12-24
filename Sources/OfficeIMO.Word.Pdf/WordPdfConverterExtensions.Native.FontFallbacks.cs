@@ -5,10 +5,10 @@ namespace OfficeIMO.Word.Pdf {
     public static partial class WordPdfConverterExtensions {
         // A declaration overrides one logical slot; the other slot still inherits.
         // Availability is decided by the existing PDF font/resource policy.
-        private readonly record struct NativeLatinFontFamilies(string? Ascii, string? HighAnsi) {
+        private readonly record struct NativeRunFontFamilies(string? Ascii, string? HighAnsi, string? EastAsia = null) {
             public string? Primary => Ascii ?? HighAnsi;
-            public NativeLatinFontFamilies Inherit(NativeLatinFontFamilies inherited) =>
-                new(Ascii ?? inherited.Ascii, HighAnsi ?? inherited.HighAnsi);
+            public NativeRunFontFamilies Inherit(NativeRunFontFamilies inherited) =>
+                new(Ascii ?? inherited.Ascii, HighAnsi ?? inherited.HighAnsi, EastAsia ?? inherited.EastAsia);
 
             public IEnumerable<string> Enumerate() {
                 if (Ascii != null) yield return Ascii;
@@ -16,10 +16,11 @@ namespace OfficeIMO.Word.Pdf {
             }
         }
 
-        private static NativeLatinFontFamilies GetNativeRunFontFamilies(WordDocument? document, OfficeXmlNode fonts) =>
+        private static NativeRunFontFamilies GetNativeRunFontFamilies(WordDocument? document, OfficeXmlNode fonts) =>
             fonts.IsNone ? default : new(
                 FirstNonWhiteSpace(ResolveNativeThemeFontFamily(document, fonts.WAttr("asciiTheme")), ReadNativeFontSlotName(fonts.WAttr("ascii"))),
-                FirstNonWhiteSpace(ResolveNativeThemeFontFamily(document, fonts.WAttr("hAnsiTheme")), ReadNativeFontSlotName(fonts.WAttr("hAnsi"))));
+                FirstNonWhiteSpace(ResolveNativeThemeFontFamily(document, fonts.WAttr("hAnsiTheme")), ReadNativeFontSlotName(fonts.WAttr("hAnsi"))),
+                FirstNonWhiteSpace(ResolveNativeThemeScriptFontFamily(document, fonts.WAttr("eastAsiaTheme"), "ea"), fonts.WAttr("eastAsia")));
 
         // Word substitutes this face for a font name it cannot match.
         private const string NativeUnmatchedFontSubstitute = "Cambria";
@@ -34,7 +35,7 @@ namespace OfficeIMO.Word.Pdf {
             return first == '"' || first == '\'' ? NativeUnmatchedFontSubstitute : value;
         }
 
-        private static IEnumerable<string> EnumerateNativeFontFamilies(string? primary, NativeLatinFontFamilies families) =>
+        private static IEnumerable<string> EnumerateNativeFontFamilies(string? primary, NativeRunFontFamilies families) =>
             families.Primary != null ? families.Enumerate() :
                 (string.IsNullOrWhiteSpace(primary) ? Array.Empty<string>() : new[] { primary! });
 

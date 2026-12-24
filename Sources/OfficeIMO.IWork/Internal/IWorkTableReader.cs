@@ -12,7 +12,7 @@ internal static partial class IWorkTableReader {
 
     internal static IWorkTable? Read(IWorkDocument source, IWorkArchiveRecord tableRecord,
         IWorkProjectionBudget projectionBudget, IWorkSourceReferenceIssueCollector references,
-        List<IWorkDiagnostic> diagnostics,
+        IWorkDiagnosticList diagnostics,
         ref int materializedCellCount,
         ref bool supportsEditableReconstruction, bool deferFormulaAssessment = false) {
         IWorkWireMessage recordMessage;
@@ -129,9 +129,10 @@ internal static partial class IWorkTableReader {
         IWorkArchiveRecord model, IWorkWireMessage message, IWorkGeometry? geometry,
         IWorkProjectionBudget projectionBudget,
         IWorkSourceReferenceIssueCollector references,
-        List<IWorkDiagnostic> diagnostics,
+        IWorkDiagnosticList diagnostics,
         string? altText,
         ref int materializedCellCount, ref bool supportsEditableReconstruction, IWorkObjectIdentity sourceIdentity, bool deferFormulaAssessment) {
+        bool repeatedModel = projectionBudget.AddTableModelUse(model);
         if (HasUnsupportedTableScalarEncoding(message)) {
             supportsEditableReconstruction = false;
             diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
@@ -346,6 +347,7 @@ internal static partial class IWorkTableReader {
             int maximumRowsInTile = remainingRows <= 0
                 ? 0
                 : (int)Math.Min(TileRowStride, remainingRows);
+            if (repeatedModel) projectionBudget.AddRepeatedTableBytes(tile.Payload.Length);
             bool tileStorageComplete = true;
             IWorkWireMessage? tileMessage = ReadTileMessage(source, tile, maximumRowsInTile,
                 references, diagnostics, ref tileStorageComplete);
@@ -390,7 +392,7 @@ internal static partial class IWorkTableReader {
                     references.Declarations.Record(tile, TileRowPath(rowPosition), 1,
                         IWorkSourceDeclarationIssueKind.RejectedMessageSet);
                     supportsEditableReconstruction = false;
-                    if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_TABLE_LEGACY_CELL_STORAGE")) {
+                    if (!diagnostics.HasCode("IWORK_TABLE_LEGACY_CELL_STORAGE")) {
                         diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                             "IWORK_TABLE_LEGACY_CELL_STORAGE",
                             "The source uses pre-BNC iWork table cell storage. Records are preserved, but editable reconstruction is unavailable.",
@@ -404,7 +406,7 @@ internal static partial class IWorkTableReader {
                     cellStorageIsComplete = false;
                     RecordInvalidTileRow(tile, rowPosition, references);
                     supportsEditableReconstruction = false;
-                    if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_TABLE_TILE_ROW_UNSUPPORTED")) {
+                    if (!diagnostics.HasCode("IWORK_TABLE_TILE_ROW_UNSUPPORTED")) {
                         diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                             "IWORK_TABLE_TILE_ROW_UNSUPPORTED",
                             "An iWork table tile contains a missing, repeated, or out-of-range row index; editable reconstruction is incomplete.",
@@ -418,7 +420,7 @@ internal static partial class IWorkTableReader {
                     cellStorageIsComplete = false;
                     RecordInvalidTileRow(tile, rowPosition, references);
                     supportsEditableReconstruction = false;
-                    if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_TABLE_TILE_ROW_UNSUPPORTED")) {
+                    if (!diagnostics.HasCode("IWORK_TABLE_TILE_ROW_UNSUPPORTED")) {
                         diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                             "IWORK_TABLE_TILE_ROW_UNSUPPORTED",
                             "An iWork table tile contains a row outside the declared table bounds; editable reconstruction is incomplete.",
@@ -450,11 +452,11 @@ internal static partial class IWorkTableReader {
                     if (materializedCellCount >= source.Options.MaxMaterializedCells) {
                         throw new OfficeLimitExceededException(OfficeLimitOwners.IWork, "MaxMaterializedCells", source.Options.MaxMaterializedCells, message: $"iWork cell count exceeds the configured source-wide limit of {source.Options.MaxMaterializedCells}.");
                     }
-                    long coordinate = ((long)cell.Row << 32) | (uint)cell.Column;
+                    long coordinate = IWorkCellKey.Create(cell.Row, cell.Column);
                     if (!coordinates.Add(coordinate)) {
                         cellStorageIsComplete = false;
                         supportsEditableReconstruction = false;
-                        if (!diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_TABLE_DUPLICATE_CELL")) {
+                        if (!diagnostics.HasCode("IWORK_TABLE_DUPLICATE_CELL")) {
                             diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
                                 "IWORK_TABLE_DUPLICATE_CELL",
                                 "An iWork table defines more than one value for the same cell; editable reconstruction is incomplete.",
@@ -558,7 +560,7 @@ internal static partial class IWorkTableReader {
 
     }
 
-    private static void MarkTableBordersUnsupported(IWorkArchiveRecord model, List<IWorkDiagnostic> diagnostics,
+    private static void MarkTableBordersUnsupported(IWorkArchiveRecord model, IWorkDiagnosticList diagnostics,
         ref bool supportsEditableReconstruction) {
         supportsEditableReconstruction = false;
         if (diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_TABLE_BORDERS_UNSUPPORTED" && diagnostic.RecordIdentifier == model.Identifier)) return;
@@ -567,7 +569,7 @@ internal static partial class IWorkTableReader {
             model.EntryPath, model.Identifier, global::OfficeIMO.OfficeConversionLossKind.Unassessed));
     }
 
-    private static void MarkTableTextStyleUnsupported(IWorkArchiveRecord model, List<IWorkDiagnostic> diagnostics,
+    private static void MarkTableTextStyleUnsupported(IWorkArchiveRecord model, IWorkDiagnosticList diagnostics,
         ref bool supportsEditableReconstruction) {
         supportsEditableReconstruction = false;
         if (diagnostics.Any(d => d.Code == "IWORK_TABLE_TEXT_STYLE_UNSUPPORTED" && d.RecordIdentifier == model.Identifier)) return;
@@ -577,9 +579,9 @@ internal static partial class IWorkTableReader {
     }
 
     private static void MarkDuplicateTile(IWorkArchiveRecord model,
-        List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
+        IWorkDiagnosticList diagnostics, ref bool supportsEditableReconstruction) {
         supportsEditableReconstruction = false;
-        if (diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_TABLE_DUPLICATE_TILE")) return;
+        if (diagnostics.HasCode("IWORK_TABLE_DUPLICATE_TILE")) return;
         diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_TABLE_DUPLICATE_TILE",
             "An iWork table repeats a logical or physical tile; editable reconstruction is incomplete.",
@@ -587,7 +589,7 @@ internal static partial class IWorkTableReader {
     }
 
     private static void MarkTableStorageUnsupported(IWorkArchiveRecord model,
-        List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
+        IWorkDiagnosticList diagnostics, ref bool supportsEditableReconstruction) {
         supportsEditableReconstruction = false;
         diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_TABLE_STORAGE_UNSUPPORTED",
@@ -596,9 +598,9 @@ internal static partial class IWorkTableReader {
     }
 
     private static void MarkTextMetadataUnsupported(IWorkArchiveRecord record,
-        List<IWorkDiagnostic> diagnostics, ref bool supportsEditableReconstruction) {
+        IWorkDiagnosticList diagnostics, ref bool supportsEditableReconstruction) {
         supportsEditableReconstruction = false;
-        if (diagnostics.Any(diagnostic => diagnostic.Code == "IWORK_NUMBERS_TEXT_UNSUPPORTED")) return;
+        if (diagnostics.HasCode("IWORK_NUMBERS_TEXT_UNSUPPORTED")) return;
         diagnostics.Add(new IWorkDiagnostic(OfficeDiagnosticSeverity.Warning,
             "IWORK_NUMBERS_TEXT_UNSUPPORTED",
             "Numbers text metadata contains invalid Unicode content; editable reconstruction is incomplete.",

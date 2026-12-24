@@ -156,8 +156,13 @@ namespace OfficeIMO.Word.Pdf {
             }
 
             value = GetNativeBuiltInPropertyValue(document, properties);
-            return !string.IsNullOrWhiteSpace(value);
+            // Content that already shows the property's value keeps its own paragraphs and formatting.
+            return !string.IsNullOrWhiteSpace(value) && !HasSameNativeText(value!, string.Concat(
+                sdtBlock.WChild("sdtContent").DescendantElements(WordXml.W, "t").Select(text => text.InnerText)));
         }
+
+        private static bool HasSameNativeText(string left, string right) =>
+            left.Where(character => !char.IsWhiteSpace(character)).SequenceEqual(right.Where(character => !char.IsWhiteSpace(character)));
 
         private static bool IsNativePropertyBoundStructuredBlock(OfficeXmlNode properties) {
             OfficeXmlNode binding = properties.WChild("dataBinding");
@@ -455,6 +460,10 @@ namespace OfficeIMO.Word.Pdf {
             }
             return null;
         }
+
+        /// <summary>A header's watermark picture, which <see cref="ApplyNativeSectionWatermark"/> draws behind the page.</summary>
+        private static bool IsNativeHeaderWatermarkPicture(OfficeXmlNode picture) =>
+            picture.IsW("pict") && WordWatermark.IsWatermarkPicture(picture) && picture.Ancestor(WordXml.W, "hdr").Exists;
 
         // A shape Word doesn't paint, through VML visibility or a hidden run around it, isn't a watermark either.
         private static bool IsNativeRenderableWatermark(WordDocument document, WordWatermark mark) =>

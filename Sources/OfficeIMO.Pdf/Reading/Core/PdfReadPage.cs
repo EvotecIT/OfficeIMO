@@ -130,9 +130,19 @@ public sealed partial class PdfReadPage {
         cancellationToken.ThrowIfCancellationRequested();
         // Plain text does not expose editing evidence; retain the full interpretation and layout. Keeping readable
         // content leaves out runs whose codes have no Unicode mapping and damaged page content streams.
-        var spans = GetTextSpans(_includeArtifactText, cancellationToken, retainEditingEvidence: false,
-            onUnmappableText: keepReadableContent ? static (_, _) => { } : null,
-            skipUndecodableContentStreams: keepReadableContent);
+        _demandTextExtraction?.Invoke();
+        PdfTextSpan.PlainBuffer spans = PdfTextSpan.PlainBuffer.Rent();
+        try {
+            CollectPageTextSpans(spans, _includeArtifactText, includeHiddenOptionalContent: false, preserveGlyphText: false,
+                requireMappedText: false, ignoreActualText: false, keepReadableContent ? static (_, _) => { } : null,
+                retainEditingEvidence: false, skipUndecodableContentStreams: keepReadableContent, cancellationToken);
+            return LayOutPlainText(spans, cancellationToken);
+        } finally {
+            PdfTextSpan.PlainBuffer.Return(spans);
+        }
+    }
+
+    private string LayOutPlainText(List<PdfTextSpan> spans, System.Threading.CancellationToken cancellationToken) {
         var opts = new TextLayoutEngine.Options { ForceSingleColumn = true };
         var lines = TextLayoutEngine.BuildLines(
             spans,
@@ -401,17 +411,26 @@ public sealed partial class PdfReadPage {
         _demandTextExtraction?.Invoke();
         // Spans are collected into a reused buffer and returned as an exact-size copy, so the page's list is not
         // regrown from empty on every read.
-        List<PdfTextSpan> spans = t_pageSpanBuffer ?? new List<PdfTextSpan>();
-        t_pageSpanBuffer = null;
+        List<PdfTextSpan> spans = RentSpanBuffer();
         try {
             CollectPageTextSpans(spans, includeArtifactText, includeHiddenOptionalContent, preserveGlyphText,
                 requireMappedText, ignoreActualText, onUnmappableText, retainEditingEvidence, skipUndecodableContentStreams,
                 cancellationToken);
             return new List<PdfTextSpan>(spans);
         } finally {
-            spans.Clear();
-            if (spans.Capacity <= MaxPooledPageSpanCapacity) t_pageSpanBuffer = spans;
+            ReturnSpanBuffer(spans);
         }
+    }
+
+    private static List<PdfTextSpan> RentSpanBuffer() {
+        List<PdfTextSpan> spans = t_pageSpanBuffer ?? new List<PdfTextSpan>();
+        t_pageSpanBuffer = null;
+        return spans;
+    }
+
+    private static void ReturnSpanBuffer(List<PdfTextSpan> spans) {
+        spans.Clear();
+        if (spans.Capacity <= MaxPooledPageSpanCapacity) t_pageSpanBuffer = spans;
     }
 
     [ThreadStatic] private static List<PdfTextSpan>? t_pageSpanBuffer;
@@ -431,7 +450,8 @@ public sealed partial class PdfReadPage {
         bool skipUndecodableContentStreams,
         System.Threading.CancellationToken cancellationToken) {
         var pageResources = ResolveDictionary(GetInheritedValue("Resources"));
-        PdfFontResourceSet pageFontResources = _fontResourceCache.GetOrCreate(pageResources, _objects, cancellationToken: System.Threading.CancellationToken.None);
+        PdfFontResourceSet pageFontResources = _fontResourceCache.GetOrCreate(pageResources, _objects,
+            cancellationToken: System.Threading.CancellationToken.None, staysInDocument: spans is PdfTextSpan.PlainBuffer);
         Dictionary<string, Func<byte[], int, string>> pageDecoders = pageFontResources.Decoders;
         Dictionary<string, Func<byte[], double>> pageWidthProviders = pageFontResources.WidthProviders;
         Dictionary<string, PdfFontResource> pageFonts = pageFontResources.Fonts;
@@ -1419,7 +1439,8 @@ public sealed partial class PdfReadPage {
                     continue;
                 }
                 var formResources = ResolveDictionary(formDict.Items.TryGetValue("Resources", out var resObj) ? resObj : null) ?? resources;
-                PdfFontResourceSet formFontResources = _fontResourceCache.GetOrCreate(formResources, _objects);
+                PdfFontResourceSet formFontResources = _fontResourceCache.GetOrCreate(formResources, _objects,
+                    staysInDocument: spans is PdfTextSpan.PlainBuffer);
                 var formDecoders = MergeDecoders(decoders, formFontResources.Decoders);
                 var formWidths = MergeWidthProviders(widthProviders, formFontResources.WidthProviders);
                 var formFonts = MergeFonts(fonts, formFontResources.Fonts);

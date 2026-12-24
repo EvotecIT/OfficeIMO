@@ -430,6 +430,7 @@ namespace OfficeIMO.Tests {
 
             // AddTextBox writes neither an outline (a:ln) nor a shape style, so Word paints no border.
             string content = PdfOperatorSearchText.From(File.ReadAllBytes(pdfPath));
+            // The box sets no outline, fill or shape style, so nothing is drawn around its text.
             Assert.DoesNotContain(" re S", content);
         }
     }

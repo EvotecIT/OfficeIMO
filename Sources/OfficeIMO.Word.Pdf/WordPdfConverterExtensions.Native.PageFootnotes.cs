@@ -93,15 +93,13 @@ public static partial class WordPdfConverterExtensions {
 
     private static bool TryPrepareNativePageFootnotes(INativePdfFlow flow, WordSection section,
         IReadOnlyList<WordElement> elements, NativeNoteNumbering notes, WordPdfExportOptions? options,
-        NativeDocumentDefaults defaults, NativeFontMap fonts, string? bodyProfileGap,
-        Lazy<bool[]> continuationWidths, int sectionIndex) {
+        NativeDocumentDefaults defaults, NativeFontMap fonts, string? bodyProfileGap) {
         List<OfficeXmlNode> references = EnumerateNativeNoteParagraphs(elements)
             .SelectMany(paragraph => EnumerateNativeVisibleNoteReferences(paragraph))
             .Where(reference => reference.IsW("footnoteReference") && WordXml.ParseInt64(reference.WAttr("id")) is long)
             .Distinct().ToList();
         if (references.Count == 0) return true;
-        bool stableContinuationWidth = continuationWidths.Value[sectionIndex];
-        bool qualified = bodyProfileGap == null && stableContinuationWidth && (section.ColumnCount ?? 1) == 1;
+        bool qualified = bodyProfileGap == null && (section.ColumnCount ?? 1) == 1;
         var sources = new List<(NativeNoteKey Key, OfficeXmlNode Source)>();
         foreach (OfficeXmlNode reference in references) {
             options?.CancellationToken.ThrowIfCancellationRequested();
@@ -119,9 +117,7 @@ public static partial class WordPdfConverterExtensions {
         }
         if (sources.Count == 0) return true;
         if (!qualified) {
-            notes.ReportPlacementFallback(bodyProfileGap ?? (!stableContinuationWidth
-                ? "A following section has a different usable page width; page-note continuation cannot yet reflow to that width."
-                : null));
+            notes.ReportPlacementFallback(bodyProfileGap);
             foreach (var source in sources) ReportNativeFootnoteFallbackContent(source.Source, options);
             return false;
         }
@@ -240,42 +236,22 @@ public static partial class WordPdfConverterExtensions {
         if (note.Elements().Any(child => !child.IsW("p") && !child.IsW("tbl")) ||
             !WordConverterNodes.IsOrdinaryNote(note) && note.WElements("tbl").Any() ||
             note.WElements("tbl").Any(table => !CanProjectNativeNoteTable(table, section, options, defaults, fonts))) return false;
-        // A field deleted as a unit is no longer active. The revision renderer
-        // can draw its cached text in markup view and omit it in final view.
-        OfficeXmlNode deletion = default;
-        bool separated = false;
-        bool cached = false;
+        // A field shows its stored result, so it has to end inside the note.
+        int fieldDepth = 0;
         foreach (OfficeXmlNode element in note.DescendantElements()) {
             if (element.NamespaceId == WordXml.W) {
                 switch (element.LocalName) {
                     case "fldChar":
-                        OfficeXmlNode container = element.Parent.Parent;
-                        if (!element.Parent.IsW("r") || !container.IsW("del") || !container.Parent.IsW("p")) return false;
-                        switch (element.WAttr("fldCharType")) {
-                            case "begin" when deletion.IsNone:
-                                deletion = container;
-                                separated = cached = false;
-                                break;
-                            case "separate" when deletion == container && !separated:
-                                separated = true;
-                                break;
-                            case "end" when deletion == container && cached:
-                                deletion = default;
-                                break;
-                            default:
-                                return false;
-                        }
-                        break;
-                    case "delText" when deletion.Exists && element.Parent.Parent == deletion:
-                        if (!separated) return false;
-                        cached = true;
+                        string? type = element.WAttr("fldCharType");
+                        if (type == "begin") fieldDepth++;
+                        else if (type == "end" && --fieldDepth < 0) return false;
                         break;
                     case "footnoteReference": case "endnoteReference": case "txbxContent": case "pict":
-                    case "object": case "fldSimple": case "altChunk": case "framePr":
+                    case "object": case "altChunk": case "framePr":
                         return false;
                     case "pageBreakBefore" when element.OnOff() == true:
                         return false;
-                    case "br" when element.WAttr("type") is { } type && type != "textWrapping":
+                    case "br" when element.WAttr("type") is { } breakType && breakType != "textWrapping":
                         return false;
                     case "sdt" when element.IsRunContentControl() && !CanProjectNativePageNoteControl(element):
                         return false;
@@ -288,7 +264,7 @@ public static partial class WordPdfConverterExtensions {
                 }
             } else if (element.Is(WordXml.Wp, "anchor") || element.Is(WordXml.M, "oMath")) return false;
         }
-        if (deletion.Exists) return false;
+        if (fieldDepth != 0) return false;
         foreach (OfficeXmlNode source in note.ModelDescendants("p")) {
             // Match the style actually sent to the PDF owner, including the
             // paragraph's inherited style and explicit false overrides.

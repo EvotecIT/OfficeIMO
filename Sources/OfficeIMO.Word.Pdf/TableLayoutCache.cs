@@ -31,6 +31,26 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
+            if (HasTrackedTableWidth(table)) {
+                // The grid of a changed table holds the column edges from before and after the change together.
+                // Word uses it while it is wider than the table, and otherwise fits the current cell widths again.
+                float[]? finalWidths = AbsoluteTableWidth(table) is double width && gridWidths.Sum() > width + 1D
+                    ? gridWidths : ResolveColumnsFromCells(table, rows, rowStartColumns, columnCount);
+                if (finalWidths?.All(columnWidth => columnWidth > 0F) == true)
+                    return new TableLayout(rows, finalWidths, rowStartColumns, rowTrailingColumns) {
+                        StoredGridWidths = finalWidths, StoredWidthsAreFinal = true
+                    };
+            }
+
+            float[]? storedGridWidths = gridColumnWidths.Count == columnCount && columnCount > 0 && gridWidths.All(width => width > 0F) &&
+                GridRecordsCellWidths(table, rows, rowStartColumns, gridWidths) ? gridWidths : null;
+            // A fixed table has exactly its own width, so the grid says how Word shared it.
+            OfficeXmlNode tableWidth = table.PropertiesNode().WChild("tblW");
+            if (storedGridWidths != null && table.PropertiesNode().WChild("tblLayout").WAttr("type") == "fixed" &&
+                WordTableWidthNative.ResolveType(tableWidth) == "dxa" &&
+                WordTableWidthNative.NumericValue(tableWidth) is int twips && Math.Abs(twips / 20D - gridWidths.Sum()) <= 1D)
+                return new TableLayout(rows, gridWidths, rowStartColumns, rowTrailingColumns) { StoredGridWidths = storedGridWidths };
+
             for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
                 IReadOnlyList<WordTableCell> row = rows[rowIndex];
                 int logicalColumn = rowStartColumns[rowIndex];
@@ -126,18 +146,97 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
 
-            TableLayout layout = new(rows, widths, rowStartColumns, rowTrailingColumns);
-            return layout;
+            return new TableLayout(rows, widths, rowStartColumns, rowTrailingColumns) { StoredGridWidths = storedGridWidths };
+        }
+
+        private static bool HasTrackedTableWidth(WordTable table) {
+            OfficeXmlNode properties = table.PropertiesNode();
+            OfficeXmlNode previousWidth = properties.WChild("tblPrChange").WChild("tblPr").WChild("tblW");
+            if (properties.WChild("tblLayout").WAttr("type") == "fixed" || !previousWidth.Exists) return false;
+            OfficeXmlNode width = properties.WChild("tblW");
+            string? type = WordTableWidthNative.ResolveType(width);
+            return type != WordTableWidthNative.ResolveType(previousWidth) ||
+                type != "auto" && WordTableWidthNative.NumericValue(width) != WordTableWidthNative.NumericValue(previousWidth);
+        }
+
+        private static double? AbsoluteTableWidth(WordTable table) {
+            OfficeXmlNode width = table.PropertiesNode().WChild("tblW");
+            return WordTableWidthNative.ResolveType(width) == "dxa" ? WordTableWidthNative.NumericValue(width) / 20D : null;
+        }
+
+        /// <summary>
+        /// The columns that give every cell its own width, without the stored grid. Returns null when a cell has no
+        /// absolute width or the columns do not add up to the table's width.
+        /// </summary>
+        private static float[]? ResolveColumnsFromCells(WordTable table, List<IReadOnlyList<WordTableCell>> rows, int[] rowStartColumns, int columnCount) {
+            const float emptyColumn = .05F;
+            const double maximumTableWidth = 22D * 72D;
+            if (WordTableWidthNative.ResolveType(table.PropertiesNode().WChild("tblW")) == "pct") return null;
+            var cells = new List<(int Column, int Span, float Width)>();
+            for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
+                int column = rowStartColumns[rowIndex];
+                foreach (WordTableCell cell in rows[rowIndex]) {
+                    if (cell.HorizontalMerge == WordCellMerge.Continue) continue;
+                    if (!(WordTableWidthNative.AbsoluteCellPoints(cell) is double width)) return null;
+                    int span = Math.Max(1, cell.ColumnSpan);
+                    cells.Add((column, span, (float)width));
+                    column += span;
+                }
+            }
+            // Single columns settle first; a merged cell then gives the columns that have no width yet the rest of its own.
+            var widths = new float[columnCount];
+            foreach (var cell in cells.OrderBy(cell => cell.Span)) {
+                if (cell.Span == 1) {
+                    widths[cell.Column] = Math.Max(widths[cell.Column], cell.Width);
+                    continue;
+                }
+                var open = Enumerable.Range(cell.Column, cell.Span).Where(column => widths[column] <= 0F).ToList();
+                float rest = cell.Width - Enumerable.Range(cell.Column, cell.Span).Sum(column => widths[column]);
+                foreach (int column in open) widths[column] = Math.Max(emptyColumn, rest / open.Count);
+            }
+            for (int column = 0; column < columnCount; column++) if (widths[column] <= 0F) widths[column] = emptyColumn;
+            double total = widths.Sum();
+            return total > maximumTableWidth || AbsoluteTableWidth(table) is double tableWidth && Math.Abs(total - tableWidth) > columnCount
+                ? null : widths;
+        }
+
+        /// <summary>
+        /// Whether the stored grid is the layout that Word saved for these cell widths: either the cells ask for the
+        /// grid's widths, or they ask for more than the whole table has and the grid records how Word shared the
+        /// table between them. A program that changes cell widths without laying the table out leaves another grid,
+        /// and Word fits such a table again from its cells.
+        /// </summary>
+        private static bool GridRecordsCellWidths(WordTable table, List<IReadOnlyList<WordTableCell>> rows, int[] rowStartColumns, float[] gridWidths) {
+            const double tolerance = 1D;
+            bool hasTableWidth = WordTableWidthNative.ResolveType(table.PropertiesNode().WChild("tblW")) is "dxa" or "pct";
+            double gridTotal = gridWidths.Sum();
+            var requested = new double[gridWidths.Length];
+            bool agrees = true;
+            for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
+                int column = rowStartColumns[rowIndex];
+                foreach (WordTableCell cell in rows[rowIndex]) {
+                    if (cell.HorizontalMerge == WordCellMerge.Continue) continue;
+                    int span = Math.Max(1, cell.ColumnSpan);
+                    double gridWidth = gridWidths.Skip(column).Take(span).Sum();
+                    OfficeXmlNode cellWidth = cell.PropertiesNode().WChild("tcW");
+                    double? width = hasTableWidth && WordTableWidthNative.ResolveCellType(cellWidth) == "pct"
+                        ? WordTableWidthNative.Percentage(cellWidth.WAttr("w")) * gridTotal
+                        : WordTableWidthNative.AbsoluteCellPoints(cell);
+                    if (!width.HasValue && WordTableWidthNative.PreservesCellGrid(cell)) width = gridWidth;
+                    if (!width.HasValue) return false;
+                    agrees &= Math.Abs(gridWidth - width.Value) <= tolerance * span;
+                    if (span == 1 && column < requested.Length) requested[column] = Math.Max(requested[column], width.Value);
+                    column += span;
+                }
+            }
+            return agrees || requested.Sum() > gridTotal + tolerance;
         }
 
         private static int ResolveColumnCount(WordTable table, List<IReadOnlyList<WordTableCell>> rows, int[] rowStartColumns, int[] rowTrailingColumns) {
             var gridColumnWidths = table.GridColumnWidths;
-            if (gridColumnWidths.Count > 0) {
-                EnsureSupportedColumnCount(gridColumnWidths.Count);
-                return gridColumnWidths.Count;
-            }
-
-            int columnCount = 0;
+            // Word adds the columns its rows use beyond a grid that declares too few.
+            EnsureSupportedColumnCount(gridColumnWidths.Count);
+            int columnCount = gridColumnWidths.Count;
             for (int rowIndex = 0; rowIndex < rows.Count; rowIndex++) {
                 IReadOnlyList<WordTableCell> row = rows[rowIndex];
                 long rowColumns = (long)rowStartColumns[rowIndex] + rowTrailingColumns[rowIndex];

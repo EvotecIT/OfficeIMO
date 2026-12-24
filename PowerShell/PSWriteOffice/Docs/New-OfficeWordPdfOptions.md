@@ -11,7 +11,7 @@ Creates discoverable Word-to-PDF conversion options for Convert-OfficeDocument.
 ## SYNTAX
 ### Default (Default)
 ```powershell
-New-OfficeWordPdfOptions [-PdfOptions <PdfCreateOptions>] [-Font <string>] [-PageSize <OfficePageSize>] [-Orientation <OfficePageOrientation>] [-FallbackPageSize <OfficePageSize>] [-FallbackOrientation <OfficePageOrientation>] [-MarginLeft <OfficeLength>] [-MarginTop <OfficeLength>] [-MarginRight <OfficeLength>] [-MarginBottom <OfficeLength>] [-Title <string>] [-Author <string>] [-Subject <string>] [-Keywords <string>] [-IncludePageNumbers] [-PageNumberFormat <string>] [-DefaultTableBorders] [-AllowSystemFontEmbedding] [-AllowDocumentFontEmbedding] [-ChartFidelity <OfficeChartFidelity>] [-Markup <WordPdfMarkupView>] [<CommonParameters>]
+New-OfficeWordPdfOptions [-PdfOptions <PdfCreateOptions>] [-Font <string>] [-PageSize <OfficePageSize>] [-Orientation <OfficePageOrientation>] [-FallbackPageSize <OfficePageSize>] [-FallbackOrientation <OfficePageOrientation>] [-MarginLeft <OfficeLength>] [-MarginTop <OfficeLength>] [-MarginRight <OfficeLength>] [-MarginBottom <OfficeLength>] [-Title <string>] [-Author <string>] [-Subject <string>] [-Keywords <string>] [-IncludePageNumbers] [-PageNumberFormat <string>] [-DefaultTableBorders] [-AllowSystemFontEmbedding] [-AllowDocumentFontEmbedding] [-ChartFidelity <OfficeChartFidelity>] [-Markup <WordPdfMarkupView>] [-WordEdition <WordPdfWordEdition>] [<CommonParameters>]
 ```
 
 ## DESCRIPTION
@@ -365,6 +365,22 @@ Type: String
 Parameter Sets: Default
 Aliases: None
 Possible values:
+
+Required: False
+Position: named
+Default value: None
+Accept pipeline input: False
+Accept wildcard characters: False
+```
+
+### -WordEdition
+Whose PDF pages to follow where Word for Windows and Word for Mac differ: Automatic (default) follows Word for Mac on macOS and Word for Windows elsewhere.
+
+```yaml
+Type: WordPdfWordEdition
+Parameter Sets: Default
+Aliases: None
+Possible values: Automatic, WordForWindows, WordForMac
 
 Required: False
 Position: named

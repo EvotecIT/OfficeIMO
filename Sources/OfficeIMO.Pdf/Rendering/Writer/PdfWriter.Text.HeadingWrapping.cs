@@ -6,11 +6,12 @@ internal static partial class PdfWriter {
         IEnumerable<PdfTextRun> runs, double maxWidthPts, double fontSize, PdfStandardFont baseFont,
         double lineHeight, double? firstLineWidthPts, double tabStopWidth, PdfCreateOptions? options,
         PdfHeadingStyle? style, OfficeAlignment alignment,
-        Func<int, double, double, double, RichTextRowFrame>? rowLayout = null,
+        RichRowLayout? rowLayout = null,
         System.Threading.CancellationToken cancellationToken = default) {
         var wrapped = WrapRichRunsCoreWithFirstLineOrigin(runs, maxWidthPts, fontSize, baseFont, lineHeight,
-            firstLineWidthPts, null, tabStopWidth, options, style?.TabStops.ToArray(), lineSpacing: style?.LayoutLineSpacing,
-            wordJustificationMode: style?.UseWordJustificationSpacing == true && alignment == OfficeAlignment.Justify ? style.JustificationMode : null,
+            firstLineWidthPts, null, style?.DefaultTabStopWidth ?? tabStopWidth, options, style?.TabStops.ToArray(), lineSpacing: style?.LayoutLineSpacing,
+            wordJustificationMode: style == null ? null : PdfParagraphStyle.WordCompressionMode(
+                style.UseWordJustificationSpacing && style.CompressJustifiedWordSpaces, style.JustificationMode, alignment),
             rowLayout: rowLayout, cancellationToken: cancellationToken);
         for (int lineIndex = 0; lineIndex < wrapped.Lines.Count; lineIndex++) {
             List<RichSeg> line = wrapped.Lines[lineIndex];

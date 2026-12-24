@@ -25,8 +25,7 @@ internal static class KillerPdfEngines {
     };
 
     internal static PdfReadObservation ReadWithOfficeImo(byte[] pdf) {
-        using var input = new MemoryStream(pdf, writable: false);
-        using OfficePdfDocument document = OfficePdfDocument.Load(input);
+        using OfficePdfDocument document = OfficePdfDocument.Load(pdf);
         string text = document.ExtractText();
         return PdfBenchmarkValidation.Observe(document.Pages.Count, text);
     }

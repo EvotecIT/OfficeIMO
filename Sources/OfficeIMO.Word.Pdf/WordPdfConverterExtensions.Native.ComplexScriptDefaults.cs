@@ -17,13 +17,14 @@ namespace OfficeIMO.Word.Pdf {
             NativeCharacterStyleDefaults characterStyle,
             NativeParagraphStyleDefaults paragraphStyle,
             NativeTableRunStyleDefaults tableStyle,
-            NativeDocumentDefaults documentDefaults) {
+            NativeDocumentDefaults documentDefaults,
+            bool enabledByDefault = false) {
             NativeComplexScriptDefaults resolved = documentDefaults.ComplexScript
                 .Merge(tableStyle.ComplexScript)
                 .Merge(paragraphStyle.ComplexScript)
                 .Merge(characterStyle.ComplexScript)
                 .Merge(properties);
-            return resolved.Enabled == true ? resolved.FontSize ?? ordinarySize : ordinarySize;
+            return (resolved.Enabled ?? enabledByDefault) ? resolved.FontSize ?? ordinarySize : ordinarySize;
         }
     }
 }

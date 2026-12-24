@@ -23,7 +23,7 @@ public static partial class WordPdfConverterExtensions {
         if (tableStyle.UseConfiguredTypography && !sourceSize.HasValue) return null;
         double size = sourceSize ?? defaults.FontSize;
         double natural = ResolveNativeWordSingleLineHeight(fontMap,
-            EnumerateNativeLatinFontFamilies(paragraph._document, mark.WChild("rFonts"))
+            EnumerateNativeRunFontFamilies(paragraph._document, mark.WChild("rFonts"))
                 .Concat(EnumerateNativeStyleFontFamilies(characterStyle, style, tableStyle.RunStyle, defaults,
                     fontMap.UsePdfDefaultForDocumentDefaultFont != true)).ToArray());
         double multiplier = ResolveNativeParagraphLineSpacing(paragraph, style, defaults, tableStyle)

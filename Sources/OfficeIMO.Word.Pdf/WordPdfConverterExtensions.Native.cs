@@ -27,13 +27,20 @@ namespace OfficeIMO.Word.Pdf {
 
         private static double ResolveNativeWordSingleLineHeight(
             NativeFontMap? nativeFontMap,
-            params string?[] familyCandidates) {
+            params string?[] familyCandidates) =>
+            ResolveNativeWordSingleLineHeight(nativeFontMap, bold: false, italic: false, familyCandidates);
+
+        private static double ResolveNativeWordSingleLineHeight(
+            NativeFontMap? nativeFontMap,
+            bool bold,
+            bool italic,
+            string?[] familyCandidates) {
             foreach (string? candidate in familyCandidates) {
                 if (string.IsNullOrWhiteSpace(candidate)) {
                     continue;
                 }
 
-                if (nativeFontMap?.TryResolveLineSpacingRatio(candidate, out double resolvedRatio) == true) {
+                if (nativeFontMap?.TryResolveLineSpacingRatio(candidate, bold, italic, out double resolvedRatio) == true) {
                     return resolvedRatio;
                 }
 
@@ -61,7 +68,7 @@ namespace OfficeIMO.Word.Pdf {
             void PageBreak(bool preserveEmptyPage = false, PdfCore.PdfPageBreakMark mark = default);
             void ColumnBreak();
             void Spacer(double height);
-            void EmptyLine(double height, bool suppressLineNumber);
+            void EmptyLine(double height, double fitHeight, bool suppressLineNumber);
             void ParagraphSpacingBefore(double height);
             void ParagraphSpacingAfter(double height);
             void Bookmark(string name);
@@ -104,8 +111,8 @@ namespace OfficeIMO.Word.Pdf {
             public void PageBreak(bool preserveEmptyPage = false, PdfCore.PdfPageBreakMark mark = default) => _pdf.PageBreak(preserveEmptyPage, mark);
             public void ColumnBreak() => _pdf.PageBreak(preserveEmptyPage: true);
             public void Spacer(double height) => _pdf.Spacer(height);
-            public void EmptyLine(double height, bool suppressLineNumber) => _pdf.EmptyLine(height, suppressLineNumber);
-            public void ParagraphSpacingBefore(double height) { if (height > 0D) _pdf.Spacer(height); }
+            public void EmptyLine(double height, double fitHeight, bool suppressLineNumber) => _pdf.EmptyLine(height, suppressLineNumber, fitHeight);
+            public void ParagraphSpacingBefore(double height) { if (height > 0D) _pdf.SpaceBeforeParagraph(height); }
             // Word never carries a paragraph's space after onto the next page.
             public void ParagraphSpacingAfter(double height) { if (height > 0D) _pdf.Spacer(height, clipsAtFrameEnd: true); }
             public void Bookmark(string name) => _pdf.Bookmark(name);
@@ -158,9 +165,9 @@ namespace OfficeIMO.Word.Pdf {
             public void PageBreak(bool preserveEmptyPage = false, PdfCore.PdfPageBreakMark mark = default) => _column.PageBreak(preserveEmptyPage, mark);
             public void ColumnBreak() => _column.ColumnBreak();
             public void Spacer(double height) => _column.Spacer(global::OfficeIMO.OfficeLength.Points(height));
-            public void EmptyLine(double height, bool suppressLineNumber) => _column.EmptyLine(global::OfficeIMO.OfficeLength.Points(height), suppressLineNumber);
-            public void ParagraphSpacingBefore(double height) { if (height > 0D) _column.Spacer(global::OfficeIMO.OfficeLength.Points(height)); }
-            public void ParagraphSpacingAfter(double height) { if (height > 0D) _column.Spacer(global::OfficeIMO.OfficeLength.Points(height)); }
+            public void EmptyLine(double height, double fitHeight, bool suppressLineNumber) => _column.EmptyLine(height, suppressLineNumber, fitHeight);
+            public void ParagraphSpacingBefore(double height) { if (height > 0D) _column.SpaceBeforeParagraph(height); }
+            public void ParagraphSpacingAfter(double height) { if (height > 0D) _column.SpaceAfterParagraph(height); }
             public void Bookmark(string name) => _column.Bookmark(name);
             public void TableOfContents(PdfCore.PdfTableOfContentsOptions options) => _column.TableOfContents(options);
             public void HR(double? thickness = null, global::OfficeIMO.OfficeColor? color = null, double? spacingBefore = null, double? spacingAfter = null, PdfCore.PdfHorizontalRuleStyle? style = null) => _column.HorizontalRule(((double?)(thickness) is double physicalLength4 ? global::OfficeIMO.OfficeLength.Points(physicalLength4) : (global::OfficeIMO.OfficeLength?)null), color, ((double?)(spacingBefore) is double physicalLength5 ? global::OfficeIMO.OfficeLength.Points(physicalLength5) : (global::OfficeIMO.OfficeLength?)null), ((double?)(spacingAfter) is double physicalLength6 ? global::OfficeIMO.OfficeLength.Points(physicalLength6) : (global::OfficeIMO.OfficeLength?)null), style);
@@ -249,10 +256,10 @@ namespace OfficeIMO.Word.Pdf {
                 BookmarkTargets = CreateNativeBookmarkTargets(document, options, nativeDefaults, nativeFontMap, footnoteNumbersById)
             };
             IReadOnlyList<WordSection> sections = document.Sections;
+            bool[]? continuesNarrower = null;
             bool canContinueRunningStories = SupportsNativeContinuousRunningStoryDocument(document, sections);
             string? pageFootnoteBodyProfileGap = null;
             bool pageFootnoteBodyProfileChecked = false;
-            var continuationWidths = new Lazy<bool[]>(() => GetNativeStableFootnoteWidths(sections, options));
             var documentEndnotes = new List<PdfFootnote>();
             double? previousSectionSpacingAfter = null;
             for (int sectionIndex = 0; sectionIndex < sections.Count;) {
@@ -284,9 +291,8 @@ namespace OfficeIMO.Word.Pdf {
                     // would otherwise drop the space before. New-page sections keep it, and so do
                     // continuous sections that cannot share the previous group, whether Word
                     // starts them on a new page (paper size) or continues on the same one.
-                    bool preserveSectionStartSpacing = sectionIndex > 0;
                     double? incomingSectionSpacingAfter = previousSectionSpacingAfter;
-                    if (preserveSectionStartSpacing) collapseFlow.PreserveNextSpacingBefore(incomingSectionSpacingAfter);
+                    collapseFlow.PreserveNextSpacingBefore(incomingSectionSpacingAfter);
                     previousSectionSpacingAfter = null;
                     INativePdfFlow flow = collapseFlow;
 
@@ -301,14 +307,20 @@ namespace OfficeIMO.Word.Pdf {
                             } else pdf.BeginRunningContentSection(currentSectionIndex);
                         }
                         footnoteNumbersById.BeginSection(section);
+                        if (options != null) {
+                            foreach (string bookmark in options.CarriedBookmarks) flow.Bookmark(bookmark);
+                            options.CarriedBookmarks.Clear();
+                        }
                         IReadOnlyList<WordElement> elements = CollapseNativeParagraphElements(section.Elements);
                         List<PdfFootnote> footnotes = CollectNativeFootnotes(elements, footnoteNumbersById, documentEndnotes);
                         if (!pageFootnoteBodyProfileChecked && footnotes.Any(note => !note.IsEndnote)) {
-                            pageFootnoteBodyProfileGap = GetNativePageFootnoteBodyProfileGap(sections, options);
+                            pageFootnoteBodyProfileGap = GetNativePageFootnoteBodyProfileGap(sections);
                             pageFootnoteBodyProfileChecked = true;
                         }
                         if (TryPrepareNativePageFootnotes(flow, section, elements, footnoteNumbersById, options, nativeDefaults, nativeFontMap,
-                            pageFootnoteBodyProfileGap, continuationWidths, currentSectionIndex))
+                            pageFootnoteBodyProfileGap ?? ((continuesNarrower ??= FindNativeSectionsContinuingNarrower(sections, options))[currentSectionIndex]
+                                ? "A following continuous section has a smaller usable page width; page-note continuation cannot yet reflow to that width."
+                                : null)))
                             footnotes.RemoveAll(note => !note.IsEndnote);
                         else if (footnotes.Any(note => !note.IsEndnote))
                             footnoteNumbersById.ReportPlacementFallback();
@@ -339,7 +351,7 @@ namespace OfficeIMO.Word.Pdf {
                                 CanMergeNativeContinuousSection(section, sections[sectionGroupEnd], options, listMarkers, canContinueRunningStories),
                             // A continuous column section below earlier text starts a fresh column
                             // frame, but Word collapses its first paragraph with the text above.
-                            preserveSpacingBefore: currentSectionIndex > sectionIndex || preserveSectionStartSpacing,
+                            preserveSpacingBefore: true,
                             incomingSpacingAfter: currentSectionIndex > sectionIndex ? collapseFlow.PendingSpacingAfter : incomingSectionSpacingAfter,
                             captureOutgoingSpacingAfter: spacingAfter => previousSectionSpacingAfter = spacingAfter)) {
                             // The column body used the carried spacing; a continuous section that

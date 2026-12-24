@@ -9,6 +9,9 @@ internal interface IPdfGlyphTextPinner {
     /// <paramref name="unicodeText"/>. Otherwise the caller must describe the glyph through ActualText.
     /// </summary>
     bool TryResolveCode(int glyphId, string unicodeText, out int code);
+
+    /// <summary>The grid this font's painted glyphs snap to, if any.</summary>
+    PdfTextPlacement? TextPlacement { get; }
 }
 
 /// <summary>
@@ -37,6 +40,8 @@ internal sealed class PdfGlyphTextPins : IPdfGlyphTextPinner {
         _glyphCount = glyphCount;
         _allowAliases = allowAliases;
     }
+
+    public PdfTextPlacement? TextPlacement { get; set; }
 
     public bool TryResolveCode(int glyphId, string unicodeText, out int code) {
         code = glyphId;
@@ -73,6 +78,8 @@ internal sealed class PdfGlyphTextPins : IPdfGlyphTextPinner {
         private readonly PdfGlyphTextPins _font;
 
         internal DirectionalLetters(PdfGlyphTextPins font) => _font = font;
+
+        public PdfTextPlacement? TextPlacement => _font.TextPlacement;
 
         public bool TryResolveCode(int glyphId, string unicodeText, out int code) {
             code = glyphId;

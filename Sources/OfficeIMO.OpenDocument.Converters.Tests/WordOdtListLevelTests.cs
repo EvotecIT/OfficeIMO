@@ -115,19 +115,20 @@ public sealed class WordOdtListLevelTests {
     }
 
     [Fact]
-    public void EmptyWordPatternUsesTheDisplayedCounterAndPeriod() {
+    public void EmptyWordPatternShowsNoLabel() {
         var document = OdtDocument.Create();
         var list = document.AddList(true);
         list.Numbering(OdtNumberFormat.UpperRoman);
         list.AddItem("First");
         using var word = document.ConvertToWordWithEvidence().Value;
         word.Lists.Single().Numbering.Levels.First().LevelText = string.Empty;
-        Assert.Equal("I.", word.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().Single().ListMarker);
+        Assert.Equal(string.Empty, word.Inspect().Sections.Single().Elements.OfType<WordParagraphInfo>().Single().ListMarker);
         var exported = word.ConvertToOdtWithEvidence(new WordOdtExportOptions {
             LossPolicy = OfficeLossPolicy.Fail
         }).Value;
-        Assert.Equal(OdtNumberFormat.UpperRoman, exported.Lists.Single().NumberFormat);
-        Assert.Equal(".", exported.Lists.Single().Suffix);
+        Assert.Equal(string.Empty, (string?)exported.Package.GetXml("content.xml").Descendants(OdfNamespaces.Text + "list-level-style-number")
+            .Last().Attribute(OdfNamespaces.Style + "num-format"));
+        Assert.Equal(string.Empty, exported.Lists.Single().Suffix);
     }
 
     [Theory]

@@ -34,7 +34,7 @@ internal static partial class OneNoteSemanticMapper {
             if (proxyIds.Count == 0 && ReadBoolean(metadata, OneNoteSchema.HasVersionPages) == true) {
                 pageMapping.MarkUnavailable();
             }
-            foreach (OneNoteExtendedGuid proxyId in proxyIds) {
+            foreach (OneNoteExtendedGuid proxyId in proxyIds.Distinct()) {
                 OneNoteRevisionStoreObject? proxy = historySpace.GetObject(proxyId);
                 if (proxy?.Jcid.Value != JcidVersionProxy) {
                     pageMapping.MarkUnavailable();

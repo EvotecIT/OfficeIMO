@@ -241,7 +241,15 @@ internal static class OneNoteNotebookReader {
 
     private static OneNoteSection LoadSection(OneNoteTocEntry entry, string path, ReadState state, OneNoteNotebook notebook) {
         OneNoteSection? section = null;
-        if (state.Options.LoadSectionContent && File.Exists(path)) {
+        if (state.Options.LoadSectionContent && !state.VisitedSections.Add(path)) {
+            notebook.DiagnosticList.Add(new OneNoteDiagnostic {
+                Code = "ONENOTE_TOC_SECTION_REPEATED",
+                Message = "A section is listed more than once in the notebook; its content is kept at the first entry only: " + path,
+                Severity = OfficeDiagnosticSeverity.Warning,
+                SourcePath = path,
+                LossKind = global::OfficeIMO.OfficeConversionLossKind.Omission
+            });
+        } else if (state.Options.LoadSectionContent && File.Exists(path)) {
             try {
                 section = OneNoteSectionReader.Read(path, state.Options);
             } catch (Exception exception) when (state.Options.ContinueOnSectionError && IsRecoverableSectionError(exception)) {
@@ -293,6 +301,7 @@ internal static class OneNoteNotebookReader {
                name.IndexOf('/') < 0 &&
                name.IndexOf('\\') < 0 &&
                name.IndexOf(':') < 0 &&
+               name.IndexOfAny(Path.GetInvalidPathChars()) < 0 &&
                name != "." &&
                name != "..";
     }
@@ -360,6 +369,7 @@ internal static class OneNoteNotebookReader {
         internal OneNoteLoadOptions Options { get; }
         internal string RootDirectory { get; }
         internal HashSet<string> VisitedTocs { get; } = new HashSet<string>(FileSystemPathComparer);
+        internal HashSet<string> VisitedSections { get; } = new HashSet<string>(FileSystemPathComparer);
         internal int EntryCount { get; set; }
     }
 }

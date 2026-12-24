@@ -4,7 +4,7 @@ namespace OfficeIMO.Pdf;
 
 internal static partial class PdfWriter {
     private static TableCellTextLayout CreateTableCellTextLayout(TableCellLayout cell, double innerWidth, PdfStandardFont baseFont, double fontSize, double leading, PdfCreateOptions? options, double runFontSizeScale = 1D, double minimumShrinkFontSize = 0D, bool wrapOversizedNoWrap = false, RichWrapPurpose purpose = RichWrapPurpose.Layout, System.Threading.CancellationToken cancellationToken = default) {
-        if (cell.SuppressEmptyLine) return new TableCellTextLayout(new() { new() }, new() { 0D });
+        if (cell.SuppressEmptyLine) return CreateHiddenMarkCellLayout(cell);
         if (cell.ShrinkTextToFit && fontSize > 0D) {
             minimumShrinkFontSize = minimumShrinkFontSize > 0D ? minimumShrinkFontSize : 6D;
             TableRowTextSizing sizing = ResolveTableCellsTextSizing(new[] { cell }, fontSize,
@@ -103,7 +103,8 @@ internal static partial class PdfWriter {
                 (ScaleTableFontSizeForShrink((paragraph.FontSize?.ToPoints()), runFontSizeScale, minimumShrinkFontSize) is { } points2810874636 ? global::OfficeIMO.OfficeLength.Points(points2810874636) : (global::OfficeIMO.OfficeLength?)null),
                 paragraph.LineSpacing, paragraph.WidowControl, paragraph.KeepTogether, paragraph.KeepWithNext,
                 paragraph.JustificationMode, paragraph.JustifyExplicitLineBreaks, paragraph.JustifyLastLine, paragraph.UseWordJustificationSpacing, paragraph.FitText) {
-                AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight
+                AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight, CompressJustifiedWordSpaces = paragraph.CompressJustifiedWordSpaces,
+                AnchoredCanvas = paragraph.AnchoredCanvas
             });
         }
 
@@ -114,6 +115,30 @@ internal static partial class PdfWriter {
         noWrap ? TableCellNoWrapWidth : innerWidth;
 
     private static TableCellTextLayout CreateTableCellParagraphTextLayout(System.Collections.Generic.IReadOnlyList<PdfTableCellParagraph> paragraphs, double wrapWidth, double cellInnerWidth, PdfStandardFont baseFont, double fontSize, double leading, PdfCreateOptions? options, RichWrapPurpose purpose = RichWrapPurpose.Layout, System.Threading.CancellationToken cancellationToken = default) {
+        LayoutContext.TableCellTextExclusions? exclusions = purpose == RichWrapPurpose.Layout && wrapWidth <= cellInnerWidth &&
+            paragraphs.Any(paragraph => paragraph.AnchoredCanvas != null) ? new() : null;
+        TableCellTextLayout Compose() => ComposeTableCellParagraphs(paragraphs, wrapWidth, cellInnerWidth, baseFont, fontSize, leading, options, purpose, exclusions, cancellationToken);
+        TableCellTextLayout layout = Compose();
+        // A drawing can rise over the paragraphs before its own, which then go around it and move it in turn.
+        while (exclusions is { IsSettled: false } && exclusions.NextPass() is { } next) {
+            exclusions = next;
+            layout = Compose();
+        }
+        return layout;
+    }
+
+    /// <summary>The hidden mark of an empty cell takes no line, but the drawings its paragraph anchors keep their room.</summary>
+    private static TableCellTextLayout CreateHiddenMarkCellLayout(TableCellLayout cell) {
+        PdfTableCellParagraph? paragraph = cell.Paragraphs.FirstOrDefault(item => item.AnchoredCanvas != null);
+        if (paragraph == null) return new TableCellTextLayout(new() { new() }, new() { 0D });
+        var drawings = new LayoutContext.TableCellTextExclusions();
+        drawings.Add(paragraph, 0, paragraph.SpacingBefore.ToPoints());
+        double topSpacing = paragraph.SpacingBefore.ToPoints();
+        return new TableCellTextLayout(new() { new() }, new() { Math.Max(0D, drawings.Depth - topSpacing) },
+            topSpacing: topSpacing, paragraphRanges: new() { new TableCellParagraphRange(paragraph, 0, 1) });
+    }
+
+    private static TableCellTextLayout ComposeTableCellParagraphs(System.Collections.Generic.IReadOnlyList<PdfTableCellParagraph> paragraphs, double wrapWidth, double cellInnerWidth, PdfStandardFont baseFont, double fontSize, double leading, PdfCreateOptions? options, RichWrapPurpose purpose, LayoutContext.TableCellTextExclusions? exclusions, System.Threading.CancellationToken cancellationToken) {
         var lines = new System.Collections.Generic.List<System.Collections.Generic.List<RichSeg>>();
         var lineHeights = new System.Collections.Generic.List<double>();
         var lineAlignments = new System.Collections.Generic.List<OfficeAlignment?>();
@@ -136,6 +161,8 @@ internal static partial class PdfWriter {
             System.Collections.Generic.IReadOnlyList<PdfTextRun> paragraphRuns = paragraph.FitText && purpose == RichWrapPurpose.Layout
                 ? FitTableCellParagraphText(paragraph.Runs, alignmentFrame.FirstLineWidth, alignmentFrame.Width, baseFont, paragraphFontSize, options)
                 : paragraph.Runs;
+            double lineDepth = exclusions == null ? 0D : paragraph.SpacingBefore.ToPoints() + topSpacing + lineHeights.Sum();
+            exclusions?.Add(paragraph, paragraphIndex, lineDepth);
             var wrap = WrapRichRunsCoreWithFirstLineOrigin(
                 paragraphRuns,
                 paragraphFrame.Width,
@@ -146,7 +173,7 @@ internal static partial class PdfWriter {
                 paragraphFrame.FirstLineX - paragraphFrame.X,
                 GetParagraphTabStopWidth(paragraphStyle),
                 options,
-                paragraphStyle.TabStops.ToArray(), lineSpacing: paragraphStyle.LayoutLineSpacing, purpose: purpose,
+                paragraphStyle.TabStops.ToArray(), rowLayout: exclusions?.CreateRowLayout(paragraphFrame, lineDepth), lineSpacing: paragraphStyle.LayoutLineSpacing, purpose: purpose,
                 inlineRuleWidth: alignmentFrame.Width, firstLineInlineRuleWidth: alignmentFrame.FirstLineWidth,
                 wordJustificationMode: paragraphStyle.WordCompressionMode(paragraph.Alignment ?? OfficeAlignment.Left),
                 cancellationToken: cancellationToken);
@@ -157,6 +184,11 @@ internal static partial class PdfWriter {
             while (wrap.LineHeights.Count < wrap.Lines.Count) {
                 wrap.LineHeights.Add(paragraphLeading);
             }
+
+            // Rows beside a drawing are painted from the cell's edge, not from the paragraph's.
+            foreach (List<RichSeg> line in wrap.Lines)
+                if (line is RichLine { Fragments: { } fragments } row)
+                    row.Fragments = fragments.Select(fragment => fragment with { Origin = fragment.Origin + alignmentFrame.X }).ToArray();
 
             int firstNewLineIndex = lines.Count;
             if (paragraph.SpacingBefore.ToPoints() > 0D) {
@@ -208,6 +240,8 @@ internal static partial class PdfWriter {
             lineWidths.Add(wrapWidth);
         }
 
+        if (exclusions != null)
+            lineHeights[lineHeights.Count - 1] += Math.Max(0D, exclusions.Depth - topSpacing - lineHeights.Sum());
         return new TableCellTextLayout(lines, lineHeights, lineAlignments, lineXOffsets, lineWidths, topSpacing, lineBoxHeights, paragraphRanges);
     }
 
@@ -232,7 +266,7 @@ internal static partial class PdfWriter {
             JustificationMode = paragraph.JustificationMode,
             JustifyExplicitLineBreaks = paragraph.JustifyExplicitLineBreaks,
             JustifyLastLine = paragraph.JustifyLastLine,
-            AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight,
+            AlignJustifiedRemainderRight = paragraph.AlignJustifiedRemainderRight, CompressJustifiedWordSpaces = paragraph.CompressJustifiedWordSpaces,
             UseWordJustificationSpacing = paragraph.UseWordJustificationSpacing
         };
 

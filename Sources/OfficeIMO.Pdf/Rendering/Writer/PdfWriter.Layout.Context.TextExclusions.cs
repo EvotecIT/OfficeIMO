@@ -78,12 +78,16 @@ internal static partial class PdfWriter {
         /// no room for the first row of a frame, that row stands at the end of the frame over the picture, as in Word.
         /// </summary>
         private RichTextRowFrame ResolveFlowRowFrame(double left, double width, double top, double height, double minimumWidth,
-            IReadOnlyList<TextExclusionBounds> exclusions) {
-            RichTextRowFrame row = ResolveTextRowFrame(left, width, top, height, minimumWidth, exclusions);
+            IReadOnlyList<TextExclusionBounds> exclusions, (double X, double Width)? column = null) {
+            // A row that no word sizes measures the room beside a picture across its column.
+            RichTextRowFrame Resolve(IReadOnlyList<TextExclusionBounds> around) => minimumWidth <= 0D && column is { } bounds
+                ? ResolveColumnRowFrame(left, width, bounds, top, height, around)
+                : ResolveTextRowFrame(left, width, top, height, minimumWidth, around);
+            RichTextRowFrame row = Resolve(exclusions);
             double lastGap = Math.Max(0D, top - height - FootnoteBodyBottom - GetClosingContainerPadding());
             if (row.Gap <= lastGap + .001D || top < GetCurrentFramePageStartY() - .001D) return row;
             TextExclusionBounds[] running = CurrentPictureExclusions().Where(picture => !IsOwnStory(picture)).Select(GetPictureTextExclusion).ToArray();
-            return running.Length == 0 || ResolveTextRowFrame(left, width, top, height, minimumWidth, running).Gap <= lastGap + .001D
+            return running.Length == 0 || Resolve(running).Gap <= lastGap + .001D
                 ? row : new RichTextRowFrame(new[] { new RichTextInterval(left, width) }, lastGap);
         }
 
@@ -159,6 +163,26 @@ internal static partial class PdfWriter {
                 }
                 return fits;
             }
+        }
+
+        /// <summary>
+        /// Moves a row that follows a clearing line break below every floating object beside it, or only those
+        /// nearer the side it clears.
+        /// </summary>
+        private static double ClearTextRowOfFloats(double left, double width, double top, double height,
+            PdfFloatClearance clearance, IReadOnlyList<TextExclusionBounds> exclusions) {
+            for (int attempt = 0; attempt < exclusions.Count; attempt++) {
+                double cleared = top;
+                foreach (TextExclusionBounds region in exclusions) {
+                    if (top - height >= region.Top || top <= region.Bottom || region.Right <= left || region.Left >= left + width) continue;
+                    bool nearerLeft = region.Left - left <= left + width - region.Right;
+                    if (clearance == PdfFloatClearance.Left && !nearerLeft || clearance == PdfFloatClearance.Right && nearerLeft) continue;
+                    cleared = Math.Min(cleared, region.Bottom);
+                }
+                if (cleared == top) break;
+                top = cleared;
+            }
+            return top;
         }
 
         /// <summary>

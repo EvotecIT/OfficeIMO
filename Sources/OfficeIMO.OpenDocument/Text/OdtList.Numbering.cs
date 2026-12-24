@@ -91,6 +91,13 @@ public sealed partial class OdtList {
         return this;
     }
 
+    /// <summary>Counts this list's items without showing a label, which an empty number format stands for.</summary>
+    internal OdtList HiddenNumbering(OdtLabelSpacing spacing) {
+        Numbering(OdtNumberFormat.Decimal, suffix: string.Empty, spacing: spacing);
+        Level!.SetAttributeValue(Style + "num-format", string.Empty);
+        return this;
+    }
+
     /// <summary>Identifier of the preceding list explicitly continued by this list.</summary>
     public string? ContinuedListId => (string?)_element.Attribute(Text + "continue-list");
 

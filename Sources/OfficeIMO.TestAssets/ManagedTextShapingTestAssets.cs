@@ -45,9 +45,21 @@ internal static partial class ManagedTextShapingTestAssets {
     }
 
     internal static byte[] CreateFontWithLineBoxMetrics(short ascender, short descender, short lineGap,
+        ushort windowsDescent, params int[] scalars) =>
+        CreateFontWithLineBoxMetrics(new byte[78], ascender, descender, lineGap, windowsDescent, scalars);
+
+    /// <summary>The same font, whose OS/2 table also declares the Japanese code page.</summary>
+    internal static byte[] CreateEastAsianFontWithLineBoxMetrics(short ascender, short descender, short lineGap,
         ushort windowsDescent, params int[] scalars) {
+        var os2 = new byte[86];
+        WriteUInt16(os2, 0, 1);
+        WriteUInt16(os2, 78, 0x0002);
+        return CreateFontWithLineBoxMetrics(os2, ascender, descender, lineGap, windowsDescent, scalars);
+    }
+
+    private static byte[] CreateFontWithLineBoxMetrics(byte[] os2, short ascender, short descender, short lineGap,
+        ushort windowsDescent, int[] scalars) {
         int[] ordered = new SortedSet<int>(scalars).ToArray();
-        var os2 = new byte[78];
         WriteUInt16(os2, 4, 400);
         WriteUInt16(os2, 74, checked((ushort)Math.Max(0, (int)ascender)));
         WriteUInt16(os2, 76, windowsDescent);

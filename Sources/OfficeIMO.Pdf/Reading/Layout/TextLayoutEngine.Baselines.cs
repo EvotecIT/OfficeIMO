@@ -82,28 +82,69 @@ internal static partial class TextLayoutEngine {
     private static IReadOnlyList<PdfTextSpan> OrderByBaselineThenAlong(IReadOnlyList<PdfTextSpan> spans, PdfTextBaselineCoordinates coordinates) {
         int count = spans.Count;
         if (count == 1) return spans;
+        // Most pages paint in reading order and need neither the keys nor a copy.
+        double previousNormal = coordinates.Normal(spans[0]);
+        double previousAlong = coordinates.Along(spans[0]);
+        int inOrder = 1;
+        for (; inOrder < count; inOrder++) {
+            double normal = coordinates.Normal(spans[inOrder]);
+            double along = coordinates.Along(spans[inOrder]);
+            if (ComparePosition(previousNormal, previousAlong, normal, along) > 0) break;
+            previousNormal = normal;
+            previousAlong = along;
+        }
+        if (inOrder == count) return spans;
+
         var normals = new double[count];
         var alongs = new double[count];
-        bool needsSort = false;
         for (int index = 0; index < count; index++) {
             normals[index] = coordinates.Normal(spans[index]);
             alongs[index] = coordinates.Along(spans[index]);
-            if (!needsSort && index > 0) {
-                needsSort = ComparePosition(normals[index - 1], alongs[index - 1], normals[index], alongs[index]) > 0;
-            }
         }
-        if (!needsSort) return spans;
 
         var order = new int[count];
         for (int index = 0; index < count; index++) order[index] = index;
-        Array.Sort(order, (left, right) => {
-            int comparison = ComparePosition(normals[left], alongs[left], normals[right], alongs[right]);
-            return comparison != 0 ? comparison : left.CompareTo(right);
-        });
+        SortRuns(order, normals, alongs);
         var ordered = new List<PdfTextSpan>(count);
         for (int index = 0; index < count; index++) ordered.Add(spans[order[index]]);
         return ordered;
     }
+
+    // Merges the stretches that are already in order. A page is painted in a few of them (header, body, footer), so
+    // this needs little more than one comparison a span, and equal positions keep their paint order.
+    private static void SortRuns(int[] order, double[] normals, double[] alongs) {
+        int count = order.Length;
+        int[] source = order;
+        var target = new int[count];
+        while (true) {
+            int start = 0;
+            while (start < count) {
+                int middle = EndOfRun(source, start, normals, alongs);
+                if (start == 0 && middle == count) {
+                    if (!ReferenceEquals(source, order)) Array.Copy(source, order, count);
+                    return;
+                }
+                int end = middle < count ? EndOfRun(source, middle, normals, alongs) : count;
+                int left = start, right = middle;
+                for (int index = start; index < end; index++) {
+                    target[index] = right >= end || left < middle && Compare(source[left], source[right], normals, alongs) <= 0
+                        ? source[left++]
+                        : source[right++];
+                }
+                start = end;
+            }
+            (source, target) = (target, source);
+        }
+    }
+
+    private static int EndOfRun(int[] order, int start, double[] normals, double[] alongs) {
+        int end = start + 1;
+        while (end < order.Length && Compare(order[end - 1], order[end], normals, alongs) <= 0) end++;
+        return end;
+    }
+
+    private static int Compare(int left, int right, double[] normals, double[] alongs) =>
+        ComparePosition(normals[left], alongs[left], normals[right], alongs[right]);
 
     private static int ComparePosition(double leftNormal, double leftAlong, double rightNormal, double rightAlong) {
         int normal = rightNormal.CompareTo(leftNormal);

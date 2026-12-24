@@ -1,0 +1,107 @@
+using OfficeIMO.Drawing;
+using OfficeIMO.Pdf;
+using OfficeIMO.TestAssets;
+using Xunit;
+using PdfPigDocument = UglyToad.PdfPig.PdfDocument;
+
+namespace OfficeIMO.Tests.Pdf {
+    // Text, rules and borders painted on the grid of a fixed-resolution device.
+    public sealed class PdfDeviceGridPaintTests {
+        private static readonly PdfTextPlacement Grid = new(72D / 300D, 0D, WholeAdvances: false);
+
+        [Fact]
+        public void TextThatLeavesTheGridReturnsToTheSelectedFontSize() {
+            var output = new System.Text.StringBuilder();
+            PdfTextShowCommand Run(int rise) => new PdfGlyphRun(new[] { new PdfGlyphInfo(33, "A", 0, 600, 600, 0, rise) },
+                System.Array.Empty<PdfTextEncodingDiagnostic>(), preserveGlyphUnicode: true).ToTextShowCommand().WithPinner(new GridPinner());
+            var content = new ContentStreamBuilder(output).BeginText().Font("F1", 10D).TextMatrix(40, 400);
+            content.ShowText(Run(0), 10D);
+            Assert.EndsWith(" Tj\n", output.ToString());
+            Assert.Contains("/F1 10.08 Tf", output.ToString());
+            int gridText = output.Length;
+            content.ShowText(Run(100), 10D).EndText();
+            Assert.Contains("/F1 10 Tf", output.ToString().Substring(gridText));
+        }
+
+        private sealed class GridPinner : IPdfGlyphTextPinner {
+            public PdfTextPlacement? TextPlacement => Grid;
+
+            public bool TryResolveCode(int glyphId, string unicodeText, out int code) {
+                code = glyphId;
+                return true;
+            }
+        }
+
+        [Fact]
+        public void TableOutlineHasFullCorners() {
+            var style = new PdfTableStyle { HeaderRowCount = 0, BorderColor = OfficeColor.Black, BorderWidth = OfficeLength.Points(6D), RowSeparatorWidth = OfficeLength.Points(0D) };
+            byte[] bytes = PdfDocument.Create(Options(300D, 200D, 20D))
+                .Table(new[] { new[] { "Cell" } }, style: style).ToBytes();
+            using PdfPigDocument pdf = PdfPigDocument.Open(bytes);
+            var sides = pdf.GetPage(1).Paths.Where(path => path.IsFilled).SelectMany(path => path)
+                .Select(part => part.GetBoundingRectangle()!.Value).ToArray();
+            sides = sides.Where(side => Math.Min(side.Width, side.Height) < 7D).ToArray();
+            Assert.Equal(4, sides.Length);
+            double left = sides.Min(side => side.Left), right = sides.Max(side => side.Right);
+            double bottom = sides.Min(side => side.Bottom), top = sides.Max(side => side.Top);
+            foreach ((double x, double y) in new[] { (left, bottom), (left, top), (right, bottom), (right, top) }) {
+                double innerX = x == left ? x + 1D : x - 1D, innerY = y == bottom ? y + 1D : y - 1D;
+                Assert.Contains(sides, side => side.Left < innerX && side.Right > innerX && side.Bottom < innerY && side.Top > innerY);
+            }
+        }
+
+        // A tab belongs to the run it was typed in, so its underline continues that run's and not the one of the text after it.
+        [Fact]
+        public void UnderlinedTabKeepsTheGeometryOfItsOwnRun() {
+            var style = new PdfParagraphStyle();
+            style.AddTabStop(new PdfTabStop(OfficeLength.Points(100D)));
+            byte[] bytes = PdfDocument.Create(Options(340D, 300D, 20D)).Paragraph(p => p.AddRuns(new[] {
+                new PdfTextRun("A\t", underline: true, fontSize: OfficeLength.Points(24D)),
+                new PdfTextRun("B", fontSize: OfficeLength.Points(8D))
+            }), style: style).ToBytes();
+            using var pdf = PdfPigDocument.Open(bytes);
+            var rules = pdf.GetPage(1).Paths.Where(path => path.IsStroked || path.IsFilled)
+                .Select(path => path.GetBoundingRectangle()!.Value).Where(rule => rule.Height < 5D).ToArray();
+            Assert.Equal(20D, rules.Min(rule => rule.Left), 1);
+            Assert.Equal(120D, rules.Max(rule => rule.Right), 1);
+            Assert.Single(rules.Select(rule => Math.Round(rule.Bottom, 2)).Distinct());
+        }
+
+        // The footer's text ends 2 points below its baseline. On a 200.2 point page the grid paints a baseline of 2.05 points at 1.96.
+        [Theory]
+        [InlineData(2.05D, false)]
+        [InlineData(8D, true)]
+        public void FooterBoundsFollowThePaintedBaselineAndUnderline(double baseline, bool underline) {
+            var report = new PdfConversionReport();
+            PdfCreateOptions options = Options(300D, 200.2D, 40D).ReportDiagnosticsTo(report, "OfficeIMO.Tests");
+            options.PageSetup.Footer.Offset = OfficeLength.Points(40D - baseline);
+            // The font asks for its underline a whole em below the baseline.
+            options.EmbedStandardFont(PdfStandardFont.Helvetica, ManagedTextShapingTestAssets.CreateDeepUnderlineFont(), "Deep Underline");
+            PdfTextRun run = PdfTextRun.Create("AAAA", fontSize: OfficeLength.Points(10D));
+            PdfDocument.Create(options).Footer(footer => footer.Text(text => text.Run(underline ? run.Underline() : run)))
+                .Paragraph(paragraph => paragraph.AddText("AAAA")).ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report });
+            Assert.Contains(report.Warnings, warning => warning.Code == "header-footer-page-bounds-clipped" && warning.Source == "Footer");
+        }
+
+        private static PdfCreateOptions Options(double width, double height, double margin) => new() {
+            PageSetup = {
+                Size = new OfficePageSize(OfficeLength.Points(width), OfficeLength.Points(height)),
+                Margins = { Left = OfficeLength.Points(margin), Right = OfficeLength.Points(margin), Top = OfficeLength.Points(margin), Bottom = OfficeLength.Points(margin) }
+            },
+            TextPlacement = Grid, DefaultFont = PdfStandardFont.Helvetica, DefaultFontSize = OfficeLength.Points(10D), CompressContentStreams = false
+        };
+    }
+}
+
+namespace OfficeIMO.TestAssets {
+    internal static partial class ManagedTextShapingTestAssets {
+        internal static byte[] CreateDeepUnderlineFont() {
+            var post = new byte[32];
+            WriteUInt16(post, 0, 3);
+            WriteUInt16(post, 8, unchecked((ushort)-1000));
+            WriteUInt16(post, 10, 50);
+            return CreateFontFromCmap(CreateFormat12Cmap(new[] { (int)'A' }), includeTrailingMetric: true, ascender: 800, descender: -200,
+                additionalTables: new System.Collections.Generic.List<(string Tag, byte[] Data)> { ("post", post) });
+        }
+    }
+}

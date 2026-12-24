@@ -65,14 +65,15 @@ public static partial class WordPdfConverterExtensions {
     /// <summary>
     /// The lines whose leading the pictures and inline text boxes of a paragraph stand on, by source node. The text of a line carries
     /// the line's leading, and so does the break that ends it. Only a line of pictures, plain spaces and tabs has nothing
-    /// to carry it.
+    /// to carry it. Before Word 2013 the paragraph mark stands on that line as well, so its text line already makes room
+    /// for a picture that is lower.
     /// </summary>
     private static Dictionary<OfficeXmlNode, NativeInlineObjectLine> MeasureNativePictureLines(WordParagraph paragraph, IReadOnlyList<WordParagraph> runs,
         NativeDocumentDefaults defaults, NativeFontMap? fontMap, NativeTableStyleDefaults? table = null) {
         var lines = new Dictionary<OfficeXmlNode, NativeInlineObjectLine>();
         var pictures = new List<OfficeXmlNode>();
         NativeInlineObjectLine line = default;
-        bool hasText = false;
+        bool hasText = false, modern = UsesModernNativeWordLayout(paragraph._document);
         foreach (WordParagraph run in runs) {
             if (IsNativeHiddenTextRun(run, paragraph)) continue;
             int count = pictures.Count;
@@ -97,7 +98,7 @@ public static partial class WordPdfConverterExtensions {
 
         void EndLine() {
             if (!hasText)
-                foreach (OfficeXmlNode picture in pictures) lines[picture] = line;
+                foreach (OfficeXmlNode picture in pictures) lines[picture] = modern ? line : line with { Height = 0D };
             pictures.Clear();
             line = default;
             hasText = false;

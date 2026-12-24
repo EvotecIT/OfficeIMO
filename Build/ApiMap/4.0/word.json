@@ -381,6 +381,12 @@
       }
     },
     {
+      "id": "word-pdf-text-and-line-positions",
+      "title": "Word PDF text and line positions",
+      "action": "behavior",
+      "replacement": "Word to PDF now places text, borders and shading on the same device grid as Word's own PDF export, so coordinates and painted font sizes read back from the PDF can differ by a fraction of a point: 11 point text is written as 11.04. Table and paragraph borders are filled rectangles instead of stroked lines. `WordPdfExportOptions.WordEdition` selects Word for Windows or Word for Mac; the default follows Word for Mac on macOS and Word for Windows elsewhere, so set it when files made on different systems must match. Links without the Hyperlink character style are no longer underlined, as in Word; apply that style to keep the underline."
+    },
+    {
       "id": "word-pdf-date-fields",
       "title": "Word PDF date fields",
       "action": "behavior",

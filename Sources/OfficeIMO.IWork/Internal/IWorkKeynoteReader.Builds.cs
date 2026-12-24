@@ -4,7 +4,7 @@ namespace OfficeIMO.IWork;
 
 internal static partial class IWorkKeynoteReader {
     private static void AssessBuildDeclarations(IWorkWireMessage message, IWorkArchiveRecord slide,
-        IWorkSourceReferenceIssueCollector references, List<IWorkDiagnostic> diagnostics,
+        IWorkSourceReferenceIssueCollector references, IWorkDiagnosticList diagnostics,
         ref bool complete) {
         bool declared = false;
         // KN.SlideArchive: builds, inline buildChunkArchives, referenced buildChunks.
