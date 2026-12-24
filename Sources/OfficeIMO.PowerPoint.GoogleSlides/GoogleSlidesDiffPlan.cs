@@ -96,9 +96,12 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
             for (int index = 0; index < presentation.Slides.Count; index++) {
                 PowerPointSlide slide = presentation.Slides[index]; string root = GoogleWorkspaceCheckpointFormat.Format($"slide/{index + 1}");
                 PowerPointSlideBackground background = slide.GetBackground(); result[root] = Hash(GoogleWorkspaceCheckpointFormat.Format($"{slide.Hidden}|{BackgroundFingerprint(background)}"));
-                int alternate = 0;
-                foreach (PowerPointShape shape in slide.ShownTopLevelShapes) {
-                    string key = shape.IsNestedOnSlide ? GoogleWorkspaceCheckpointFormat.Format($"alternate/{alternate++}") : GoogleWorkspaceCheckpointFormat.Format($"element/{shape.DrawingOrder}");
+                // Slides has no alternate content, so a slide with it is keyed by the place each shape has after the export.
+                IReadOnlyList<PowerPointShape> shapes = slide.ShownTopLevelShapes;
+                bool wrapped = shapes.Any(shape => shape.IsNestedOnSlide);
+                for (int position = 0; position < shapes.Count; position++) {
+                    PowerPointShape shape = shapes[position];
+                    string key = GoogleWorkspaceCheckpointFormat.Format($"element/{(wrapped ? position : shape.DrawingOrder)}");
                     string text = shape is PowerPointTextBox box ? ProjectedText(box.Paragraphs, box.TextListStyleElement, box.TextMasterStyleElement)
                         : shape is PowerPointTable table ? string.Join("|", table.Rows.SelectMany((row, rowIndex) => row.Cells.Select((cell, columnIndex) =>
                             ProjectedText(cell.Paragraphs, cell.TextListStyleElement, cell.TextMasterStyleElement,

@@ -29,11 +29,13 @@ internal sealed class PowerPointGraphicText {
         _ => null
     });
 
-    /// <summary>A graphic that cannot be read has no words, as its frame alone never failed an extraction.</summary>
+    /// <summary>A missing or damaged graphic has no words, as its frame alone never failed an extraction; one over a limit
+    /// still fails, like the other parts.</summary>
     internal static PowerPointGraphicText? Read(Func<PowerPointGraphicText?> source) {
         try {
             return source();
-        } catch (Exception exception) when (exception is not OutOfMemoryException and not OperationCanceledException) {
+        } catch (Exception exception) when (exception is not OutOfMemoryException and not OperationCanceledException
+                                              and not OfficeLimitExceededException && !PowerPointSlideReader.IsPartSizeLimit(exception)) {
             return null;
         }
     }

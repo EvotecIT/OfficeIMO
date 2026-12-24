@@ -67,7 +67,7 @@ internal static partial class PowerPointSlideImageRenderer {
 
     private static OfficeFontInfo CreateFont(PowerPointTextBox textBox, PowerPointShapeBoundsMapping mapping, string? defaultFontFamily) {
         PowerPointTextRun? firstRun = textBox.Paragraphs
-            .SelectMany(paragraph => paragraph.InlineNodes)
+            .SelectMany(paragraph => paragraph.ShownInlineNodes)
             .FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run;
         OfficeFontStyle style = OfficeFontStyle.Regular;
         if (firstRun?.Bold == true || textBox.Bold) {
@@ -90,7 +90,7 @@ internal static partial class PowerPointSlideImageRenderer {
         var numberingState = new PowerPointParagraphNumberingState();
         for (int paragraphIndex = 0; paragraphIndex < paragraphs.Count; paragraphIndex++) {
             PowerPointParagraph paragraph = paragraphs[paragraphIndex];
-            IReadOnlyList<PowerPointParagraphInline> inlineNodes = paragraph.InlineNodes;
+            IReadOnlyList<PowerPointParagraphInline> inlineNodes = paragraph.ShownInlineNodes;
             PowerPointTextRun? firstRun = inlineNodes.FirstOrDefault(node => node.Run != null)?.Run;
             string? marker = numberingState.CreateMarker(paragraph);
             bool paragraphHasVisibleText = !string.IsNullOrEmpty(marker) || inlineNodes.Any(node => !string.IsNullOrEmpty(node.Text));

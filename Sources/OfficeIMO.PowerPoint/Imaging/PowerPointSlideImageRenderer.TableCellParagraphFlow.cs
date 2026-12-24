@@ -176,7 +176,7 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static List<OfficeRichTextRun> CreateTableCellParagraphRichTextRuns(PowerPointTableCell cell, PowerPointParagraph paragraph, string? marker, OfficeXmlNode colorScheme, PowerPointShapeBoundsMapping mapping) {
-            IReadOnlyList<PowerPointParagraphInline> inlineNodes = paragraph.InlineNodes;
+            IReadOnlyList<PowerPointParagraphInline> inlineNodes = paragraph.ShownInlineNodes;
             var richRuns = new List<OfficeRichTextRun>(inlineNodes.Count);
             PowerPointTextRun? firstRun = inlineNodes.FirstOrDefault(node => node.Run != null)?.Run;
             if (!string.IsNullOrEmpty(marker)) {
@@ -194,15 +194,15 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static OfficeFontInfo ResolveTableCellParagraphFont(PowerPointTableCell cell, PowerPointParagraph paragraph, PowerPointShapeBoundsMapping mapping) {
-            if (!paragraph.InlineNodes.Any(node => !string.IsNullOrEmpty(node.Text))) {
+            if (!paragraph.ShownInlineNodes.Any(node => !string.IsNullOrEmpty(node.Text))) {
                 PowerPointEffectiveRunStyle effective = ResolveParagraphStyle(paragraph, cell);
                 return new OfficeFontInfo(effective.FontName ?? ResolveThemeFontReference(
                         cell.FontFamily, null, null, cell) ?? "Calibri",
                     mapping.MapFontSize(effective.FontSizePoints ?? cell.FontSize?.ToPoints() ?? 10),
                     ResolveEffectiveFontStyle(effective, cell.Bold, cell.Italic));
             }
-            PowerPointTextRun? firstRun = paragraph.InlineNodes.FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run
-                ?? paragraph.InlineNodes.FirstOrDefault(node => node.Run != null)?.Run;
+            PowerPointTextRun? firstRun = paragraph.ShownInlineNodes.FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run
+                ?? paragraph.ShownInlineNodes.FirstOrDefault(node => node.Run != null)?.Run;
             OfficeFontStyle style = OfficeFontStyle.Regular;
             if (firstRun?.Bold == true || cell.Bold) {
                 style |= OfficeFontStyle.Bold;
@@ -226,8 +226,8 @@ namespace OfficeIMO.PowerPoint {
         }
 
         private static OfficeColor ResolveTableCellParagraphTextColor(PowerPointTableCell cell, PowerPointParagraph paragraph, OfficeXmlNode colorScheme) {
-            PowerPointTextRun? firstRun = paragraph.InlineNodes.FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run
-                ?? paragraph.InlineNodes.FirstOrDefault(node => node.Run != null)?.Run;
+            PowerPointTextRun? firstRun = paragraph.ShownInlineNodes.FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run
+                ?? paragraph.ShownInlineNodes.FirstOrDefault(node => node.Run != null)?.Run;
             return ResolveTableCellTextRunColor(firstRun, cell, colorScheme);
         }
 

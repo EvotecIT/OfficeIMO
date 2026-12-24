@@ -80,7 +80,8 @@ namespace OfficeIMO.PowerPoint.GoogleSlides {
                 }
 
                 int inheritedText = source.EnumerateShapesDeep(source.GetInheritedShapesForExport())
-                    .Count(shape => shape is PowerPointTextBox { Text: var text } && !string.IsNullOrWhiteSpace(text));
+                    .Count(shape => shape is PowerPointTextBox box
+                        && box.Paragraphs.Any(paragraph => paragraph.ShownInlineNodes.Any(node => !string.IsNullOrWhiteSpace(node.Text))));
                 if (inheritedText > 0) {
                     report.Add(OfficeDiagnosticSeverity.Warning, "Layouts", $"Slide {slideIndex + 1} shows {inheritedText} text box(es) of its layout or master, which are not exported.",
                         path: $"slide/{slideIndex + 1}/layout", code: "SLIDES.LAYOUT_TEXT.SKIPPED", action: TranslationAction.Skip, count: inheritedText);

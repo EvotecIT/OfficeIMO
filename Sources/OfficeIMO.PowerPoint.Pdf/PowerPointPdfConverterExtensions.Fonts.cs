@@ -83,7 +83,7 @@ public static partial class PowerPointPdfConverterExtensions {
             if (ContainsPresentationConservativeFallbackShape(
                     slide.GetInheritedShapesForExport(), options, groupDepth: 0) ||
                 ContainsPresentationConservativeFallbackShape(
-                    slide.Shapes, options, groupDepth: 0)) {
+                    slide.ShapesForExport, options, groupDepth: 0)) {
                 return true;
             }
         }
@@ -109,7 +109,7 @@ public static partial class PowerPointPdfConverterExtensions {
                 groupShape.OwnerSlide != null &&
                 options.AllowsGroupDepth(groupDepth) &&
                 ContainsPresentationConservativeFallbackShape(
-                    groupShape.OwnerSlide.GetGroupChildren(groupShape),
+                    groupShape.OwnerSlide.GetGroupChildren(groupShape, shown: true),
                     options,
                     groupDepth + 1)) {
                 return true;
@@ -134,7 +134,7 @@ public static partial class PowerPointPdfConverterExtensions {
                 }
             }
 
-            foreach (PptCore.PowerPointShape shape in slide.Shapes) {
+            foreach (PptCore.PowerPointShape shape in slide.ShapesForExport) {
                 yield return shape.XmlElement.InnerText;
                 foreach (OfficeXmlNode bullet in shape.XmlElement.ContentDescendants(DrawingNamespace, "buChar")) {
                     yield return bullet.Attribute("char");
@@ -167,10 +167,10 @@ public static partial class PowerPointPdfConverterExtensions {
             IReadOnlyList<PptCore.PowerPointShape> inheritedShapes = slide.GetInheritedShapesForExport();
             bool usesThemeFont =
                 ContainsPresentationThemeFontUsage(inheritedShapes, options, groupDepth: 0) ||
-                ContainsPresentationThemeFontUsage(slide.Shapes, options, groupDepth: 0);
+                ContainsPresentationThemeFontUsage(slide.ShapesForExport, options, groupDepth: 0);
 
             RegisterPresentationShapesFonts(inheritedShapes, slideNumber, pageWidth, pageHeight, pdfOptions, registeredFamilies, registeredFontSlots, options, groupDepth: 0);
-            RegisterPresentationShapesFonts(slide.Shapes, slideNumber, pageWidth, pageHeight, pdfOptions, registeredFamilies, registeredFontSlots, options, groupDepth: 0);
+            RegisterPresentationShapesFonts(slide.ShapesForExport, slideNumber, pageWidth, pageHeight, pdfOptions, registeredFamilies, registeredFontSlots, options, groupDepth: 0);
             if (usesThemeFont) {
                 RegisterPresentationFontCandidate(
                     PptCore.PowerPointTextDefaults.ResolveBodyLatinFont(slide),
@@ -212,7 +212,7 @@ public static partial class PowerPointPdfConverterExtensions {
                 groupShape.OwnerSlide != null &&
                 options.AllowsGroupDepth(groupDepth) &&
                 ContainsPresentationThemeFontUsage(
-                    groupShape.OwnerSlide.GetGroupChildren(groupShape),
+                    groupShape.OwnerSlide.GetGroupChildren(groupShape, shown: true),
                     options,
                     groupDepth + 1)) {
                 return true;
@@ -328,7 +328,7 @@ public static partial class PowerPointPdfConverterExtensions {
             smartArt.TryCreateCachedDrawing(out PptCore.PowerPointGroupShape cached, out _)) {
             // Cached SmartArt is rendered as ordinary text shapes. Discover the same
             // families before the PDF measurer is created, including theme defaults.
-            RegisterPresentationShapesFonts(cached.OwnerSlide!.GetGroupChildren(cached), slideNumber,
+            RegisterPresentationShapesFonts(cached.OwnerSlide!.GetGroupChildren(cached, shown: true), slideNumber,
                 pageWidth, pageHeight, pdfOptions, registeredFamilies, registeredFontSlots, options, groupDepth + 1);
             RegisterPresentationFontCandidate(PptCore.PowerPointTextDefaults.ResolveBodyLatinFont(cached.OwnerSlide),
                 pdfOptions, registeredFamilies, registeredFontSlots, options, slideNumber);
@@ -337,7 +337,7 @@ public static partial class PowerPointPdfConverterExtensions {
 
         if (shape is PptCore.PowerPointGroupShape groupShape && groupShape.OwnerSlide != null) {
             if (options.AllowsGroupDepth(groupDepth)) {
-                RegisterPresentationShapesFonts(groupShape.OwnerSlide.GetGroupChildren(groupShape), slideNumber, pageWidth, pageHeight, pdfOptions, registeredFamilies, registeredFontSlots, options, groupDepth + 1);
+                RegisterPresentationShapesFonts(groupShape.OwnerSlide.GetGroupChildren(groupShape, shown: true), slideNumber, pageWidth, pageHeight, pdfOptions, registeredFamilies, registeredFontSlots, options, groupDepth + 1);
             }
         }
     }

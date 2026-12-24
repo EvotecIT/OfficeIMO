@@ -231,22 +231,22 @@ public static partial class PowerPointHtmlConverterExtensions {
     }
 
     // The frame of a shape on the slide in points; a shape in a group stores it in the coordinates of the group.
-    private static (double Left, double Top, double Width, double Height) GetSlidePlacement(PptCore.PowerPointShape shape) {
-        double width = shape.Width.ToPoints(), height = shape.Height.ToPoints();
-        if (!shape.IsNestedOnSlide || !PptCore.PowerPointGroupGeometry.TryGetSlideBounds(shape, out var bounds)) {
-            return (shape.Left.ToPoints(), shape.Top.ToPoints(), width, height);
-        }
-        // The bounds of a rotated shape are larger than its frame, but both have the same center.
-        return (shape.Rotation ?? 0D) == 0D
-            ? (bounds.Left, bounds.Top, bounds.Width, bounds.Height)
-            : (bounds.Left + (bounds.Width - width) / 2D, bounds.Top + (bounds.Height - height) / 2D, width, height);
-    }
+    private static (double Left, double Top, double Width, double Height, double Rotation, bool HorizontalFlip, bool VerticalFlip)
+        GetSlidePlacement(PptCore.PowerPointShape shape) =>
+        shape.IsNestedOnSlide && PptCore.PowerPointGroupGeometry.TryGetSlideFrame(shape, out var frame)
+            ? frame
+            : (shape.Left.ToPoints(), shape.Top.ToPoints(), shape.Width.ToPoints(), shape.Height.ToPoints(),
+                shape.Rotation ?? 0D, shape.HorizontalFlip == true, shape.VerticalFlip == true);
 
-    private static void AppendPlacementAttributes(StringBuilder body, (double Left, double Top, double Width, double Height) placement) {
+    private static void AppendPlacementAttributes(StringBuilder body, (double Left, double Top, double Width, double Height,
+        double Rotation, bool HorizontalFlip, bool VerticalFlip) placement) {
         AppendDataAttribute(body, "data-officeimo-left", placement.Left, omitWhenZero: false);
         AppendDataAttribute(body, "data-officeimo-top", placement.Top, omitWhenZero: false);
         AppendDataAttribute(body, "data-officeimo-width", placement.Width, omitWhenZero: false);
         AppendDataAttribute(body, "data-officeimo-height", placement.Height, omitWhenZero: false);
+        AppendDataAttribute(body, "data-officeimo-rotation", placement.Rotation);
+        AppendDataAttribute(body, "data-officeimo-flip-horizontal", placement.HorizontalFlip);
+        AppendDataAttribute(body, "data-officeimo-flip-vertical", placement.VerticalFlip);
     }
 
     private static void AppendSemanticShapeAttributes(StringBuilder body, PptCore.PowerPointShape shape, string kind) {
@@ -256,9 +256,6 @@ public static partial class PowerPointHtmlConverterExtensions {
             .Append(shape.SlideLayerIndex.ToString(CultureInfo.InvariantCulture))
             .Append('"');
         AppendPlacementAttributes(body, GetSlidePlacement(shape));
-        AppendDataAttribute(body, "data-officeimo-rotation", shape.Rotation ?? 0D);
-        AppendDataAttribute(body, "data-officeimo-flip-horizontal", shape.HorizontalFlip == true);
-        AppendDataAttribute(body, "data-officeimo-flip-vertical", shape.VerticalFlip == true);
         AppendDataAttribute(body, "data-officeimo-hidden", shape.Hidden);
     }
 }

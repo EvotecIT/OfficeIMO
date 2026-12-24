@@ -21,8 +21,8 @@ public static partial class PowerPointPdfConverterExtensions {
 
     /// <summary>
     /// Reports slide content the PDF never draws: review comments, the audio or video behind a media
-    /// poster, and markup-compatibility shapes (equations, ink and newer object kinds) that the shape
-    /// model does not load.
+    /// poster, and ink or newer object kinds the shape model does not load. Equations are drawn as text, which is
+    /// reported as an approximation.
     /// </summary>
     private static void ReportOmittedSlideContent(PptCore.PowerPointDocument presentation, PowerPointPdfExportOptions options) {
         var commentsBySlide = presentation.InspectReviewComments(options.CancellationToken).Comments
@@ -47,12 +47,9 @@ public static partial class PowerPointPdfConverterExtensions {
                     lossKind: OfficeConversionLossKind.Omission);
             }
 
-            (int shapes, int equations) = slide.CountAlternateContentShapes();
-            if (shapes > 0) {
-                string message = shapes.ToString(CultureInfo.InvariantCulture) +
-                    " shape(s) stored as markup-compatibility content are not drawn in the PDF";
-                if (equations > 0) message += ", including " + equations.ToString(CultureInfo.InvariantCulture) + " with equations";
-                AddWarning(options, slideNumber, "unsupported-shape", message + ".", lossKind: OfficeConversionLossKind.Omission);
+            foreach ((string message, OfficeConversionLossKind lossKind) in slide.DescribeExportGaps()) {
+                AddWarning(options, slideNumber, lossKind == OfficeConversionLossKind.Omission ? "unsupported-shape" : "equation-approximation",
+                    message, lossKind: lossKind);
             }
         }
     }

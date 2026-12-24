@@ -149,31 +149,12 @@ public static class PowerPointExtractionExtensions {
             yield break;
         }
 
-        var md = new StringBuilder();
-        md.Append("## Slide ").AppendLine(slideNumber.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        md.AppendLine();
-
-        int tableIndex = 0, chartIndex = 0;
-        foreach (PowerPointShapeContent shape in slide.Shapes) {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            if (shape.Kind == PowerPointShapeContentType.TextBox) {
-                AppendTextBoxMarkdown(md, shape);
-            } else if (extract.IncludeTables && shape.Table != null) {
-                AppendTableMarkdown(md, shape.Table, ref tableIndex);
-            } else if (shape.GraphicText is { } graphic) {
-                AppendGraphicMarkdown(md, graphic, shape.Kind == PowerPointShapeContentType.Chart, ref chartIndex);
-            }
+        string markdown = BuildSlideMarkdown(slide, extract, int.MaxValue, null, cancellationToken);
+        if (markdown.Length > maxChars && slide.Shapes.Any(static shape => shape.GraphicText != null)) {
+            // The names of a large chart must not push the rest of the slide out of the chunk.
+            warnings = new List<string>();
+            markdown = BuildSlideMarkdown(slide, extract, maxChars / 4, warnings, cancellationToken);
         }
-
-        if (slide.Notes != null) {
-            md.AppendLine("### Notes");
-            md.AppendLine();
-            md.AppendLine(slide.Notes);
-            md.AppendLine();
-        }
-
-        var markdown = NormalizeLineEndings(md.ToString()).TrimEnd();
         if (markdown.Length > maxChars) {
             int truncationLength = maxChars;
             if (truncationLength > 0
@@ -183,7 +164,7 @@ public static class PowerPointExtractionExtensions {
             }
             markdown = markdown.Substring(0, truncationLength)
                 + "\n\n<!-- truncated -->";
-            warnings = new List<string> { "Markdown truncated to MaxChars." };
+            (warnings ??= new List<string>()).Add("Markdown truncated to MaxChars.");
         }
 
         var id = BuildStableId("ppt-md", sourcePath, slideNumber);
@@ -196,12 +177,40 @@ public static class PowerPointExtractionExtensions {
             },
             Text = markdown,
             Markdown = markdown,
-            Warnings = warnings
+            Warnings = warnings?.Count > 0 ? warnings : null
         };
     }
 
     private static string NormalizeLineEndings(string value) =>
         value.Replace("\r\n", "\n").Replace('\r', '\n');
+
+    private static string BuildSlideMarkdown(ExtractedSlide slide, PowerPointExtractOptions extract, int graphicLimit,
+        List<string>? warnings, CancellationToken cancellationToken) {
+        var md = new StringBuilder();
+        md.Append("## Slide ").AppendLine(slide.Number.ToString(CultureInfo.InvariantCulture));
+        md.AppendLine();
+
+        int tableIndex = 0, chartIndex = 0;
+        foreach (PowerPointShapeContent shape in slide.Shapes) {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            if (shape.Kind == PowerPointShapeContentType.TextBox) {
+                AppendTextBoxMarkdown(md, shape);
+            } else if (extract.IncludeTables && shape.Table != null) {
+                AppendTableMarkdown(md, shape.Table, ref tableIndex);
+            } else if (shape.GraphicText is { } graphic) {
+                AppendGraphicMarkdown(md, graphic, shape, graphicLimit, warnings, ref chartIndex);
+            }
+        }
+
+        if (slide.Notes != null) {
+            md.AppendLine("### Notes");
+            md.AppendLine();
+            md.AppendLine(slide.Notes);
+            md.AppendLine();
+        }
+        return NormalizeLineEndings(md.ToString()).TrimEnd();
+    }
 
     private static string BuildSlidePlainText(ExtractedSlide slide, PowerPointExtractOptions options, CancellationToken token) {
         var text = new StringBuilder();
@@ -404,9 +413,11 @@ public static class PowerPointExtractionExtensions {
     }
 
     // The words of a chart under a heading of its own, and the nodes of a SmartArt diagram as a list.
-    private static void AppendGraphicMarkdown(StringBuilder markdown, PowerPointGraphicText graphic, bool chart, ref int chartIndex) {
+    // Writes at most about limit characters of the graphic's names; the names left out are counted in the text and a warning.
+    private static void AppendGraphicMarkdown(StringBuilder markdown, PowerPointGraphicText graphic, PowerPointShapeContent shape,
+        int limit, List<string>? warnings, ref int chartIndex) {
         if (!graphic.Lines.Any()) return;
-        if (chart) {
+        if (shape.Kind == PowerPointShapeContentType.Chart) {
             markdown.Append("### Chart ").AppendLine((++chartIndex).ToString(CultureInfo.InvariantCulture));
             markdown.AppendLine();
             if (graphic.Title != null) {
@@ -414,12 +425,26 @@ public static class PowerPointExtractionExtensions {
                 markdown.AppendLine();
             }
         }
+        int omitted = 0;
         foreach ((string label, IReadOnlyList<string> texts) in new[] {
                      ("Axis titles", graphic.AxisTitles), ("Series", graphic.Series), ("Categories", graphic.Categories) }) {
-            if (texts.Count > 0) markdown.Append("- ").Append(label).Append(": ").AppendLine(string.Join("; ", texts));
+            if (texts.Count > 0) markdown.Append("- ").Append(label).Append(": ").AppendLine(string.Join("; ", Fit(texts)));
         }
-        foreach (string node in graphic.Nodes) markdown.Append("- ").AppendLine(node);
+        foreach (string node in Fit(graphic.Nodes)) markdown.Append("- ").AppendLine(node);
         markdown.AppendLine();
+        if (omitted > 0) warnings?.Add($"{shape.Name ?? shape.Kind.ToString()}: {omitted.ToString(CultureInfo.InvariantCulture)} names were left out to fit MaxChars.");
+
+        IEnumerable<string> Fit(IReadOnlyList<string> texts) {
+            for (int index = 0; index < texts.Count; index++) {
+                limit -= texts[index].Length + 2;
+                if (limit < 0) {
+                    omitted += texts.Count - index;
+                    yield return "\u2026 " + (texts.Count - index).ToString(CultureInfo.InvariantCulture) + " more";
+                    yield break;
+                }
+                yield return texts[index];
+            }
+        }
     }
 
     private static void AppendTableMarkdown(StringBuilder markdown, PowerPointTableContent table, ref int tableIndex) {

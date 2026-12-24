@@ -406,7 +406,6 @@ namespace OfficeIMO.PowerPoint {
             var textBodySet = new HashSet<XElement>(textBodies);
 
             List<XElement> nodePoints = xdoc.Descendants(ns.dgm + "pt")
-                .Where(point => point.Attribute("type") == null)
                 .Where(point => {
                     XElement? body = point.Element(ns.dgm + "t")
                         ?? point.Element(ns.dgm + "txBody");
@@ -601,7 +600,7 @@ namespace OfficeIMO.PowerPoint {
 
             List<XElement> textBodies = xdoc
                 .Descendants(dgm + "pt")
-                .Where(point => point.Attribute("type") == null)
+                .Where(point => (string?)point.Attribute("type") is null or "node" or "asst")
                 .Select(point => point.Element(dgm + "t")
                     ?? point.Element(dgm + "txBody"))
                 .Where(body => body?.Elements(a + "p").Any() == true)

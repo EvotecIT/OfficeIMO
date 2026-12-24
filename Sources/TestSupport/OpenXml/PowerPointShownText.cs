@@ -11,7 +11,7 @@ internal static class PowerPointShownText {
     internal static readonly string[] Words = { "InWrappedShape", "InSharedPart(InNumerator)/(InDenominator)", "InGroup" };
 
     /// <summary>The words outputs with charts and SmartArt keep as text.</summary>
-    internal static readonly string[] GraphicWords = { "InChartTitle", "InAxisTitle", "InSeries", "InCategory", "InSmartArt" };
+    internal static readonly string[] GraphicWords = { "InChartTitle", "InAxisTitle", "InSeries", "InCategory", "InSmartArt", "InAssistant" };
 
     /// <summary>A word of the branch PowerPoint does not show.</summary>
     internal const string FallbackWord = "InFallback";
@@ -30,7 +30,7 @@ internal static class PowerPointShownText {
         PowerPointChart chart = slide.AddChart(OfficeChartType.ColumnClustered,
             new OfficeChartData(new[] { "InCategory" }, new[] { new OfficeSeries("InSeries", new[] { 1d }) }));
         chart.Title = "InChartTitle";
-        slide.AddSmartArt(nodeTexts: new[] { "InSmartArt" });
+        slide.AddSmartArt(nodeTexts: new[] { "InSmartArt", "InAssistant" });
 
         using var package = new MemoryStream();
         byte[] saved = presentation.ToBytes();
@@ -41,6 +41,9 @@ internal static class PowerPointShownText {
                 + Shape(90, "<a:r><a:t>InWrappedShape</a:t></a:r><a:br/><a:r><a:t>InSharedPart</a:t></a:r>" + Equation) + "</mc:Choice>"
                 + "<mc:Fallback>" + Shape(90, "<a:r><a:t>" + FallbackWord + "</a:t></a:r>") + "</mc:Fallback></mc:AlternateContent>";
             Edit(archive, "ppt/slides/slide", xml => xml.Replace("</p:spTree>", wrapped + "</p:spTree>"));
+            // One node says that it is a node, and the other is an assistant in an organization chart.
+            Edit(archive, "ppt/graphics/data", xml => new Regex("<dgm:pt (?=(?:(?!</dgm:pt>).)*InSmartArt)(?![^>]*type=)", RegexOptions.Singleline)
+                .Replace(new Regex("<dgm:pt (?=(?:(?!</dgm:pt>).)*InAssistant)(?![^>]*type=)", RegexOptions.Singleline).Replace(xml, "<dgm:pt type=\"asst\" "), "<dgm:pt type=\"node\" "));
             Edit(archive, "ppt/charts/chart", xml => new Regex("<c:catAx>.*?<c:axPos [^>]*/>", RegexOptions.Singleline).Replace(xml, match => match.Value
                 + "<c:title xmlns:a=\"http://schemas.openxmlformats.org/drawingml/2006/main\"><c:tx><c:rich><a:bodyPr/><a:p><a:r><a:t>InAxisTitle</a:t></a:r></a:p></c:rich></c:tx></c:title>", 1));
         }

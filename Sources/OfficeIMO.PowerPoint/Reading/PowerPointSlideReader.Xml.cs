@@ -451,7 +451,7 @@ namespace OfficeIMO.PowerPoint {
         private const string PartSizeLimitKey = "OfficeIMO.PartSizeLimit";
 
         // A part over the character limit is reported as an XmlException, as XmlReader reports MaxCharactersInDocument.
-        private static bool IsPartSizeLimit(Exception exception) => exception is XmlException && exception.Data.Contains(PartSizeLimitKey);
+        internal static bool IsPartSizeLimit(Exception exception) => exception is XmlException && exception.Data.Contains(PartSizeLimitKey);
 
         private static XmlException PartSizeLimit(string partName, long maximumCharacters) {
             var exception = new XmlException($"The part '{partName}' has more than {maximumCharacters} characters, the configured maximum.");

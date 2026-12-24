@@ -1,3 +1,4 @@
+using System.Globalization;
 using OfficeIMO.Core.Internal.OpenXml;
 using OfficeIMO.OpenXml.Internal;
 using OfficeIMO.PowerPoint.OpenXml;
@@ -19,6 +20,40 @@ namespace OfficeIMO.PowerPoint {
             CountAlternateContentShapes().Shapes == 0
                 ? Shapes.OrderBy(shape => shape.DrawingOrder).ToArray()
                 : ShownElements(ShapeTreeNode).Select(element => WrapSlideShape(element, PartRef)).OfType<PowerPointShape>().ToArray();
+
+        /// <summary>The top-level shapes a PDF or image draws; group members come from <c>GetGroupChildren</c> with <c>shown</c>.</summary>
+        internal IReadOnlyList<PowerPointShape> ShapesForExport =>
+            CountAlternateContentShapes().Shapes == 0 ? Shapes : ShownTopLevelShapes;
+
+        /// <summary>What a PDF or image of the slide leaves out or simplifies among the shapes PowerPoint shows.</summary>
+        internal IEnumerable<(string Message, OfficeConversionLossKind LossKind)> DescribeExportGaps() {
+            int omitted = 0, equations = 0;
+            CountExportGaps(ShapeTreeNode, ref omitted, ref equations);
+            if (omitted > 0) {
+                yield return (omitted.ToString(CultureInfo.InvariantCulture)
+                    + " shape(s) of a kind such as ink are not drawn.", OfficeConversionLossKind.Omission);
+            }
+            if (equations > 0) {
+                yield return (equations.ToString(CultureInfo.InvariantCulture)
+                    + " equation(s) are drawn as text on one line.", OfficeConversionLossKind.Approximation);
+            }
+        }
+
+        private void CountExportGaps(OfficeXmlNode container, ref int omitted, ref int equations) {
+            foreach (OfficeXmlNode child in container.Children()) {
+                if (child.Is(OfficeXmlNamespaces.PresentationML, "grpSp")) {
+                    CountExportGaps(child, ref omitted, ref equations);
+                    continue;
+                }
+                if (!child.Is(OfficeXmlNamespaces.MarkupCompatibility, "AlternateContent")) {
+                    equations += child.Descendants(OfficeXmlNamespaces.Math, "oMath").Count;
+                    continue;
+                }
+                OfficeXmlNode branch = PowerPointMarkupCompatibility.SelectBranch(child, OfficeOpenXmlFileFormatVersion.Microsoft365);
+                if (!ShownElements(branch).Any(element => WrapSlideShape(element, PartRef) != null)) omitted++;
+                CountExportGaps(branch, ref omitted, ref equations);
+            }
+        }
 
         /// <summary>How many modern and classic comments the slide has, for exports that leave them out.</summary>
         internal int CommentCount => Comments.Count + ClassicComments.Count;
@@ -58,19 +93,25 @@ namespace OfficeIMO.PowerPoint {
         /// <summary>Whether the shape sits in a group or in alternate content instead of directly on the slide.</summary>
         internal bool IsNestedOnSlide => IsNesting(XmlElement.Parent);
 
-        /// <summary>The drawing order, on the slide, of the shape or of the outermost group or alternate content around it.</summary>
+        /// <summary>The place of the shape in the drawing order of the slide, with every shape of a group counted on its own.</summary>
         internal int SlideLayerIndex {
             get {
-                if (!IsNestedOnSlide) return DrawingOrder;
-                OfficeXmlNode element = XmlElement;
-                while (IsNesting(element.Parent)) element = element.Parent;
                 int order = 0;
-                foreach (OfficeXmlNode sibling in element.Parent.Children()) {
-                    if (sibling.Equals(element)) break;
-                    if (IsDrawingElement(sibling)) order++;
+                for (OfficeXmlNode element = XmlElement; ; element = element.Parent) {
+                    foreach (OfficeXmlNode sibling in element.Parent.Children()) {
+                        if (sibling.Equals(element)) break;
+                        order += CountLayers(sibling);
+                    }
+                    if (!IsNesting(element.Parent)) return order;
                 }
-                return order;
             }
+        }
+
+        private static int CountLayers(OfficeXmlNode element) {
+            if (!IsNesting(element)) return IsDrawingElement(element) ? 1 : 0;
+            int count = 0;
+            foreach (OfficeXmlNode child in element.Children()) count += CountLayers(child);
+            return count;
         }
 
         private static bool IsNesting(OfficeXmlNode parent) =>

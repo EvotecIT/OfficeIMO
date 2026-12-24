@@ -106,7 +106,7 @@ internal static partial class PowerPointSlideImageRenderer {
 
     private static OfficeFontInfo CreateFont(PowerPointTableCell cell, PowerPointShapeBoundsMapping mapping) {
         PowerPointTextRun? firstRun = cell.Paragraphs
-            .SelectMany(paragraph => paragraph.InlineNodes)
+            .SelectMany(paragraph => paragraph.ShownInlineNodes)
             .FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run;
         OfficeFontStyle style = OfficeFontStyle.Regular;
         if (firstRun?.Bold == true || cell.Bold) {
@@ -131,7 +131,7 @@ internal static partial class PowerPointSlideImageRenderer {
         }
 
         foreach (PowerPointParagraph paragraphModel in cell.Paragraphs) {
-            IReadOnlyList<PowerPointParagraphInline> inlineNodes = paragraphModel.InlineNodes;
+            IReadOnlyList<PowerPointParagraphInline> inlineNodes = paragraphModel.ShownInlineNodes;
             bool paragraphHasVisibleText = inlineNodes.Any(node => !string.IsNullOrEmpty(node.Text));
             if (!paragraphHasVisibleText) {
                 continue;
@@ -188,13 +188,13 @@ internal static partial class PowerPointSlideImageRenderer {
 
     private static string ResolvePowerPointDisplayText(PowerPointTableCell cell) {
         IReadOnlyList<PowerPointParagraph> paragraphs = cell.Paragraphs;
-        if (!paragraphs.Any(paragraph => paragraph.InlineNodes.Any(node => node.Run != null &&
+        if (!paragraphs.Any(paragraph => paragraph.ShownInlineNodes.Any(node => node.IsEquation || node.Run != null &&
                 ResolvePowerPointCapitalization(node.Run, paragraph) is OfficeCapitalization.AllCaps or OfficeCapitalization.SmallCaps))) {
             return cell.Text;
         }
 
         return string.Join(Environment.NewLine, paragraphs.Select(paragraph =>
-            string.Concat(paragraph.InlineNodes.Select(node =>
+            string.Concat(paragraph.ShownInlineNodes.Select(node =>
                 node.Run == null ? node.Text : ResolvePowerPointDisplayText(node.Text, node.Run, paragraph)))));
     }
 
@@ -202,7 +202,7 @@ internal static partial class PowerPointSlideImageRenderer {
         PowerPointTable table,
         PowerPointTableCell cell,
         List<OfficeDiagnostic> diagnostics) {
-        bool hasSmallCaps = cell.Paragraphs.Any(paragraph => paragraph.InlineNodes.Any(node => node.Run != null &&
+        bool hasSmallCaps = cell.Paragraphs.Any(paragraph => paragraph.ShownInlineNodes.Any(node => node.Run != null &&
             ResolvePowerPointCapitalization(node.Run, paragraph) == OfficeCapitalization.SmallCaps && !string.IsNullOrEmpty(node.Text)));
         if (!hasSmallCaps) return;
 
@@ -218,7 +218,7 @@ internal static partial class PowerPointSlideImageRenderer {
         PowerPointTable table,
         PowerPointTableCell cell,
         List<OfficeDiagnostic> diagnostics) {
-        if (!cell.Paragraphs.Any(paragraph => paragraph.InlineNodes.Any(node => node.Run != null &&
+        if (!cell.Paragraphs.Any(paragraph => paragraph.ShownInlineNodes.Any(node => node.Run != null &&
                 IsPowerPointBaselineApproximated(ResolvePowerPointBaselinePercent(node.Run, paragraph))))) {
             return;
         }
@@ -236,7 +236,7 @@ internal static partial class PowerPointSlideImageRenderer {
         PowerPointTableCell cell,
         List<OfficeDiagnostic> diagnostics) {
         bool hasWavyDoubleUnderline = cell.Paragraphs
-            .SelectMany(paragraph => paragraph.InlineNodes)
+            .SelectMany(paragraph => paragraph.ShownInlineNodes)
             .Any(node => node.Run?.UnderlineStyle == OfficeTextDecorationStyle.WavyDouble && !string.IsNullOrEmpty(node.Text));
         if (!hasWavyDoubleUnderline) return;
 
@@ -260,7 +260,7 @@ internal static partial class PowerPointSlideImageRenderer {
 
     private static OfficeColor ResolveTableCellTextColor(PowerPointTableCell cell, OfficeXmlNode colorScheme) {
         PowerPointTextRun? run = cell.Paragraphs
-            .SelectMany(paragraph => paragraph.InlineNodes)
+            .SelectMany(paragraph => paragraph.ShownInlineNodes)
             .FirstOrDefault(node => node.Run != null && !string.IsNullOrEmpty(node.Text))?.Run;
         OfficeColor? cellColor = OfficeXmlThemeColors.ResolveColor(RunSolidFill(run), colorScheme,
             colorMap: GetSlideColorMap(TableCellSlide(cell)));

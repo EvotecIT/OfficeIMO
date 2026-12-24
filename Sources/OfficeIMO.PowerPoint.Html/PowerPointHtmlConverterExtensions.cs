@@ -243,7 +243,7 @@ public static partial class PowerPointHtmlConverterExtensions {
         } else if (shape is PptCore.PowerPointMedia media && options.IncludeMedia) {
             AppendMediaPoster(body, media);
         } else if (shape is PptCore.PowerPointSmartArt smartArt && options.IncludeSmartArt) {
-            AppendSmartArt(body, smartArt);
+            AppendSmartArt(body, smartArt, scale: 1D);
         } else if (shape is PptCore.PowerPointImage picture) {
             AppendPictureShape(body, picture);
         } else if (shape is PptCore.PowerPointChart chart) {
@@ -298,9 +298,6 @@ public static partial class PowerPointHtmlConverterExtensions {
                 .Append('"');
             var placement = GetSlidePlacement(picture);
             AppendPlacementAttributes(body, placement);
-            AppendDataAttribute(body, "data-officeimo-rotation", picture.Rotation ?? 0D);
-            AppendDataAttribute(body, "data-officeimo-flip-horizontal", picture.HorizontalFlip == true);
-            AppendDataAttribute(body, "data-officeimo-flip-vertical", picture.VerticalFlip == true);
             AppendDataAttribute(body, "data-officeimo-crop-left", picture.Crop.Left);
             AppendDataAttribute(body, "data-officeimo-crop-top", picture.Crop.Top);
             AppendDataAttribute(body, "data-officeimo-crop-right", picture.Crop.Right);
@@ -379,9 +376,6 @@ public static partial class PowerPointHtmlConverterExtensions {
                 .Append('"');
             var placement = GetSlidePlacement(chart);
             AppendPlacementAttributes(body, placement);
-            AppendDataAttribute(body, "data-officeimo-rotation", chart.Rotation ?? 0D);
-            AppendDataAttribute(body, "data-officeimo-flip-horizontal", chart.HorizontalFlip == true);
-            AppendDataAttribute(body, "data-officeimo-flip-vertical", chart.VerticalFlip == true);
             body.Append("><div class=\"officeimo-feature-meta\">Size: ")
                 .Append(FormatNumber(placement.Width))
                 .Append("pt x ")

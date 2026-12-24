@@ -23,7 +23,7 @@ namespace OfficeIMO.PowerPoint {
         private static void ReportCharacterSpacing(PowerPointTextBox textBox, List<OfficeDiagnostic> diagnostics,
             CancellationToken cancellationToken) {
             var inheritedSpacingByLevel = new Dictionary<int, int?>();
-            if (!textBox.Paragraphs.Any(paragraph => paragraph.InlineNodes.Any(node => {
+            if (!textBox.Paragraphs.Any(paragraph => paragraph.ShownInlineNodes.Any(node => {
                 cancellationToken.ThrowIfCancellationRequested();
                 return node.Run is { } run && !string.IsNullOrEmpty(run.Text)
                     && PowerPointEffectiveRunStyleResolver.ResolveCharacterSpacingPoints(run, paragraph, textBox,

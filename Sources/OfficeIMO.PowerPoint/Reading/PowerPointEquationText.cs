@@ -59,7 +59,7 @@ internal static class PowerPointEquationText {
                 break;
             case "rad":
                 int start = text.Length;
-                AppendChildren(text, node.Child(M, "deg"));
+                if (!IsOn(node, "degHide")) AppendChildren(text, node.Child(M, "deg"));
                 if (text.Length == start) text.Append("sqrt(");
                 else text.Insert(start, "root(").Append(',');
                 AppendChildren(text, node.Child(M, "e"));
@@ -67,7 +67,8 @@ internal static class PowerPointEquationText {
                 break;
             case "nary":
                 text.Append(Property(node, "chr") switch { null or "\u222b" => "int", "\u2211" => "sum", "\u220f" => "prod", string other => other });
-                AppendScripts(text, node);
+                if (!IsOn(node, "subHide")) AppendWrapped(text, "_(", node.Child(M, "sub"));
+                if (!IsOn(node, "supHide")) AppendWrapped(text, "^(", node.Child(M, "sup"));
                 AppendWrapped(text, "(", node.Child(M, "e"));
                 break;
             case "func":
@@ -97,6 +98,9 @@ internal static class PowerPointEquationText {
                 };
                 AppendChildren(text.Append(name == null ? "accent(" + accent + "," : name + "("), node.Child(M, "e"));
                 text.Append(')');
+                break;
+            case "phant":
+                if (Property(node, "show") is null || IsOn(node, "show")) AppendChildren(text, node.Child(M, "e"));
                 break;
             case "bar":
                 AppendChildren(text.Append("bar("), node.Child(M, "e"));
@@ -140,6 +144,9 @@ internal static class PowerPointEquationText {
         OfficeXmlNode property = node.Child(M, node.LocalName + "Pr").Child(M, name);
         return property.IsNone ? null : property.Attribute(M, "val") ?? string.Empty;
     }
+
+    // A switch without a value is on; one the equation leaves out is off.
+    private static bool IsOn(OfficeXmlNode node, string name) => Property(node, name) is not (null or "0" or "off" or "false");
 
     // PowerPoint stores the slanted and bold letters of an equation as mathematical characters, which a search for the
     // plain letters does not find.
