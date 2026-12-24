@@ -49,10 +49,11 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return baseline.HasValue ? Math.Min(block.Height, Math.Max(0D, baseline.Value)) : null;
 
         void Collect(HtmlRenderVisual visual) {
+            if (visual.IsOutOfFlowPaint) return;
             if (visual is HtmlRenderText text) {
                 // Positioned text paints its alphabetic baseline one source em below Y.
                 if (text.Baseline != OfficeTextBaseline.Normal || text.Text.Trim().Length == 0) return;
-                double candidate = text.Y + text.Font.Size;
+                double candidate = text.Y - text.RelativePaintOffsetY + text.Font.Size;
                 if (!baseline.HasValue || (last ? candidate > baseline.Value : candidate < baseline.Value)) baseline = candidate;
             } else if (visual is HtmlRenderSemanticGroup or HtmlRenderLogicalTextGroup && visual.PaintChildren is { } children) {
                 foreach (HtmlRenderVisual child in children) Collect(child);

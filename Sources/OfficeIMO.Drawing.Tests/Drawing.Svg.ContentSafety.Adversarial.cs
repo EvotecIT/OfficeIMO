@@ -828,9 +828,11 @@ public sealed class SvgContentSafetyAdversarialTests {
             item => Assert.Contains("instruction-override", item.InstructionSignals));
     }
 
-    [Fact]
-    public void RelativeTextPositioningLengthsFailClosed() {
-        byte[] svg = Svg("<text x='100vw' y='35'>relative position payload</text>");
+    [Theory]
+    [InlineData("100vw")]
+    [InlineData("21ex")]
+    public void RelativeTextPositioningLengthsFailClosed(string x) {
+        byte[] svg = Svg("<text x='" + x + "' y='35'>relative position payload</text>");
 
         Assert.Throws<InvalidDataException>(() => OfficeSvgDrawingReader.InspectContentSafety(svg));
     }

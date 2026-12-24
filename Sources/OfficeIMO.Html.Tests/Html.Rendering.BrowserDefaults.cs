@@ -37,6 +37,16 @@ public sealed partial class HtmlRenderingTests {
     }
 
     [Theory]
+    [InlineData("<span style='position:relative;top:-10px'>Field</span>")]
+    [InlineData("Field<span style='position:absolute;top:40px'>below</span>")]
+    public void PositionedText_DoesNotMoveTheInlineBoxAroundIt(string content) {
+        double BoxTop(string text) => FindFlexShape(RenderFlex("<!DOCTYPE html><style>body{margin:0;font:16px/20px Arial}</style><div>Label "
+            + "<span id='box' style='display:inline-block;position:relative;padding:9px;background:#eee'>" + text + "</span></div>", 400D), "span#box").Y;
+
+        Assert.Equal(BoxTop("Field"), BoxTop(content), 3);
+    }
+
+    [Theory]
     [InlineData("{0}")]
     [InlineData("'{0}'")]
     [InlineData("'{0}',sans-serif")]
@@ -101,13 +111,24 @@ public sealed partial class HtmlRenderingTests {
         Assert.Equal((10D, OfficeColor.FromRgb(0, 170, 0)), (one.X, one.Color));
     }
 
+    [Theory]
+    [InlineData("", "40", false)]
+    [InlineData("", "40%", true)]
+    [InlineData("<!DOCTYPE html>", "40", true)]
+    public void NowrapCell_WrapsOnlyWhenAQuirksPageGivesItAPixelWidth(string doctype, string width, bool oneLine) {
+        HtmlRenderDocument rendered = RenderFlex(doctype + "<table width='100'><tr><td nowrap width='" + width
+            + "'>several words that need more room</td></tr></table>", 400D);
+
+        Assert.Equal(oneLine, EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>().Select(text => text.Y).Distinct().Count() == 1);
+    }
+
     [Fact]
     public void NestedUnorderedLists_ChangeTheirDefaultBullet() {
-        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><ul><li>a<ul><li>b<ol><li>c<ul><li>d</li></ul></li></ol></li></ul></li></ul>", 400D);
+        HtmlRenderDocument rendered = RenderFlex("<!DOCTYPE html><ul><li>a<ul><li>b<ol><li>c<ul><li>d</li></ul></li></ol></li><li style='list-style-type:initial'>a</li></ul></li></ul>", 400D);
 
         string[] markers = EnumerateRenderVisuals(rendered.Pages[0].Scene).OfType<HtmlRenderText>()
             .Select(text => text.Text.Trim()).Where(text => text.Length > 0 && !"abcd".Contains(text, StringComparison.Ordinal)).ToArray();
-        Assert.Equal(new[] { "•", "◦", "1.", "▪" }, markers);
+        Assert.Equal(new[] { "•", "◦", "1.", "▪", "•" }, markers);
     }
 
     [Fact]

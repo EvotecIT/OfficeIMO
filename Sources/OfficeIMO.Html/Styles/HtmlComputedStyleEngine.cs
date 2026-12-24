@@ -426,7 +426,7 @@ public static partial class HtmlComputedStyleEngine {
         HtmlConversionLimits? limits = null) =>
         ComputeStyleSet(document, MediaEnvironment.CreateDefault(HtmlCssMediaContext.Screen), true, false, limits);
 
-    internal static HtmlComputedStyleSet ComputeForRendering(IHtmlDocument document, HtmlRenderOptions options, HtmlConversionLimits limits, bool legacyMarkupHints = true) =>
+    internal static HtmlComputedStyleSet ComputeForRendering(IHtmlDocument document, HtmlRenderOptions options, HtmlConversionLimits limits) =>
         ComputeStyleSet(
             document,
             new MediaEnvironment(
@@ -436,7 +436,7 @@ public static partial class HtmlComputedStyleEngine {
                 options.MediaFeatures,
                 HtmlRenderingFontDefaults.ForRendering(options, document.CompatMode == "BackCompat"),
                 options.ContainerInlineSizes,
-                includesLegacyMarkup: legacyMarkupHints),
+                includesLegacyMarkup: !options.EnableEditableLayoutRegions),
             true,
             false,
             limits,

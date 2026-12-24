@@ -286,7 +286,8 @@ public static partial class OfficeSvgDrawingReader {
             string[] tokens = value!.Split(new[] { ' ', '\t', '\r', '\n', ',' }, StringSplitOptions.RemoveEmptyEntries);
             if (tokens.Length == 0 || tokens.Length > MaximumTextRuns) return true;
             foreach (string token in tokens) {
-                if (!TryTextPositionLength(token, 1D, 1D, out _, out _)) return true;
+                // The x-height of the viewer's font decides where an ex position lands, so it can't be inspected.
+                if (token.EndsWith("ex", StringComparison.OrdinalIgnoreCase) || !TryTextPositionLength(token, 1D, 1D, out _, out _)) return true;
             }
         }
         string? rotation = element.Attribute("rotate")?.Value;
