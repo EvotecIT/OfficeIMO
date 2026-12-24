@@ -62,10 +62,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
                 if (start > 0) prepared.Add(new IntrinsicTextRun(text.Substring(0, start), textStyle, textTransformPending: false));
                 string firstLetter = text.Substring(start, end - start);
                 if (IsFloatedFirstLetter(letterStyle)) {
-                    IntrinsicTextRun letter = IntrinsicTextRun.Replaced(
-                        ResolveFirstLetterFloatWidth(firstLetter, letterStyle, firstLetterWidth), letterStyle);
-                    letter.IsFloat = true;
-                    prepared.Add(letter);
+                    double letterWidth = ResolveFirstLetterFloatWidth(firstLetter, letterStyle, firstLetterWidth);
+                    prepared.Add(IntrinsicTextRun.Float(letterWidth, letterWidth, letterStyle));
                 } else {
                     prepared.Add(new IntrinsicTextRun(firstLetter, letterStyle, textTransformPending: false));
                 }
