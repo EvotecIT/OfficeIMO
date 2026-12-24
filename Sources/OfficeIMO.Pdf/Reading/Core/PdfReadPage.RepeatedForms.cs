@@ -81,7 +81,7 @@ public sealed partial class PdfReadPage {
         // A form that draws itself, or that takes its resources from different callers, expands to a different size
         // depending on where it is drawn. The drawing passes measure such a page themselves.
         bool dependsOnCaller = false;
-        long total = Count(GetContentStreamContent(budget), ResolveDictionary(GetInheritedValue("Resources")), 0);
+        long total = PdfContentStreamInterpreter.StartFromPage(() => Count(GetContentStreamContent(budget), ResolveDictionary(GetInheritedValue("Resources")), 0));
         if (!dependsOnCaller && total > _limits.MaxPageContentBytes) {
             throw PdfReadLimit.Exceeded(nameof(_limits.MaxPageContentBytes), _limits.MaxPageContentBytes, total);
         }
@@ -164,6 +164,14 @@ public sealed partial class PdfReadPage {
 
         /// <summary>Whether streams that depend on where they are drawn were too many to follow, so nothing found proves nothing.</summary>
         internal bool IsIncomplete => _skips > MaximumFollowedSkips;
+
+        /// <summary>Refuses to report that nothing was found when <see cref="IsIncomplete"/> is set.</summary>
+        internal void EnsureComplete() {
+            if (IsIncomplete) {
+                throw PdfReadLimit.Exceeded("FormsReadUnderOtherResources", MaximumFollowedSkips, _skips,
+                    "The page has too many forms that draw each other with different resources to inspect all of them.");
+            }
+        }
 
         internal bool TryEnter(PdfStream stream, PdfDictionary? resources) {
             if (_active.TryGetValue(stream, out PdfDictionary? activeResources)) {

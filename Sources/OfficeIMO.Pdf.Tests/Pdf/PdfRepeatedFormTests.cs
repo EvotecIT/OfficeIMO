@@ -146,6 +146,42 @@ public sealed class PdfRepeatedFormTests {
         Assert.Equal(nameof(PdfReadLimits.MaxPageContentBytes), exceeded.LimitName);
     }
 
+    [Fact]
+    public void SavedStatesOfAPatternDoNotCountAgainstThePageSizeCheck() {
+        static string Saves(int count) => string.Concat(Enumerable.Repeat("q ", count));
+        static string Restores(int count) => string.Concat(Enumerable.Repeat("Q ", count));
+        string cell = Saves(600) + string.Concat(Enumerable.Repeat("/Empty Do ", 4200)) + Restores(600) + "0 0 5 5 re f";
+        PdfDocument document = PdfDocument.Load(Build(
+            Saves(450) + Restores(450) + "/Pattern cs /Cell scn 0 0 100 100 re f",
+            "/Pattern << /Cell 5 0 R >>",
+            new[] {
+                "<< /Type /Pattern /PatternType 1 /PaintType 1 /TilingType 1 /BBox [0 0 10 10] /XStep 10 /YStep 10 " +
+                "/Resources << /XObject << /Empty 6 0 R >> >> /Length " + cell.Length + " >>\nstream\n" + cell + "\nendstream",
+                Form("n")
+            }));
+
+        Assert.NotEmpty(document.Render.Drawing(1).Elements);
+    }
+
+    [Theory]
+    [InlineData(5, PdfReadBlockerKind.UnsupportedContentStreamFilter)]
+    [InlineData(1001, PdfReadBlockerKind.ContentStreamDecodeFailure)]
+    public void PreflightNeverPassesAPageWhoseFormsCouldNotAllBeInspected(int repeats, PdfReadBlockerKind expected) {
+        // /A takes /X from whoever draws it: the page's /X draws /A again, and there /X is the form with the unknown filter.
+        string names = string.Concat(Enumerable.Range(0, repeats).Select(static index => "/A" + index + " 5 0 R "));
+        string draws = string.Concat(Enumerable.Range(0, repeats).Select(static index => "/A" + index + " Do "));
+        byte[] pdf = Build(draws + "/X Do", "/XObject << " + names + "/X 6 0 R >>", new[] {
+            Form("/X Do"),
+            Form("/A Do", "/Resources << /XObject << /A 5 0 R /X 7 0 R >> >>"),
+            Form("n", "/Filter /UnknownDecode")
+        });
+
+        PdfDocumentPreflight preflight = PdfInspector.Preflight(pdf);
+
+        Assert.False(preflight.CanRead);
+        Assert.Contains(preflight.ReadBlockers, blocker => blocker.Kind == expected);
+    }
+
     private static byte[] PrintLayerPdf(string content, string resources, string[] objects) {
         string layer = "[" + (objects.Length + 4) + " 0 R]";
         return PdfProductionPreflightTests.RawPrintLayerPdf(content, resources,
