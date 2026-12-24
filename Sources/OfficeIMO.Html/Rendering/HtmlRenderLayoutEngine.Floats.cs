@@ -24,9 +24,10 @@ internal sealed partial class HtmlRenderLayoutEngine {
             double measured = IsReplacedImageElement(element)
                 ? style.MarginLeft + ResolveReplacedImageBoxWidth(element, style) + style.MarginRight
                 : ResolveShrinkToFitOuterWidth(element, style, containingWidth, null, null, depth);
-            // An automatic width shrinks to the container, but not below the minimum width.
-            double minimum = style.MinWidth > 0D ? style.MarginLeft + ResolveBoxWidth(1D, style) + style.MarginRight : 0D;
-            outerWidth = style.ExplicitWidth.HasValue ? measured : Math.Min(Math.Max(layoutWidth, minimum), measured);
+            // The painted box is never narrower than its minimum width, padding and borders.
+            double minimum = IsReplacedImageElement(element) ? double.NegativeInfinity
+                : style.MarginLeft + ResolveBoxWidth(1D, style, allowZeroWidth: style.ExplicitWidth == 0D) + style.MarginRight;
+            outerWidth = style.ExplicitWidth.HasValue ? Math.Max(measured, minimum) : Math.Min(Math.Max(layoutWidth, minimum), measured);
             layoutWidth = Math.Min(layoutWidth, Math.Max(1D, measured));
             if (!floatStyle.ExplicitWidth.HasValue) SetPositionedExplicitWidth(floatStyle, outerWidth.Value);
         }

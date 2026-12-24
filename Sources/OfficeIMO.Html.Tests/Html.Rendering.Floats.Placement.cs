@@ -32,6 +32,8 @@ public sealed partial class HtmlRenderingTests {
     // The next float stands beside the full painted width.
     [InlineData("<div style='width:100px'><div id='a' style='float:left;min-width:150px;height:10px'>x</div></div><div id='b' style='float:left;width:90px;height:10px'></div>",
         "a:0,0 b:150,0")]
+    [InlineData("<div id='a' style='float:left;box-sizing:border-box;width:0;height:20px;border:10px solid'></div><div id='b' style='float:left;width:90px;height:10px'></div>",
+        "a:0,0 b:20,0")]
     // A nested float that moves up with its box still waits for the end of the float beside it.
     [InlineData("<p style='margin:0 0 50px'>text</p><div style='float:left;width:300px;height:40px'></div>"
         + "<div><div id='b' style='float:left;width:300px;height:10px'></div><p style='margin:50px 0'>text</p></div>", "b:0,100")]
