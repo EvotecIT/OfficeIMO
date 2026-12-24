@@ -40,7 +40,7 @@ public sealed class StudioPaneFormFocusTests {
                 Assert.Null(right.SelectedPage!.FormAnchorObjectNumber);
                 var rightView = PaneView(window, right);
                 var second = Editor(rightView, 7);
-                Click(window, second);
+                StudioHeadlessInput.Click(window, second);
                 await Flush(window);
                 Capture(window, $"pane-form-second-widget-{width}");
                 Assert.True(second.IsFocused, $"Canonical widget={document.SelectedPage!.FormAnchorObjectNumber}; pane widget={right.SelectedPage!.FormAnchorObjectNumber}");
@@ -65,7 +65,7 @@ public sealed class StudioPaneFormFocusTests {
                 HideInspector(window);
                 var rotated = Editor(PaneView(window, right), 8);
                 rotated.BringIntoView(); await Flush(window);
-                Click(window, rotated); await Flush(window);
+                StudioHeadlessInput.Click(window, rotated); await Flush(window);
                 Capture(window, $"pane-form-rotated-widget-{width}");
                 Assert.True(rotated.IsFocused);
                 Assert.Equal(8, right.SelectedPage!.FormAnchorObjectNumber);
@@ -103,7 +103,7 @@ public sealed class StudioPaneFormFocusTests {
                 var left = panes.Left!; var right = panes.Right!;
                 await Render(window, left, right); HideInspector(window);
                 var editor = Editor(PaneView(window, right), 6);
-                Click(window, editor); await Flush(window);
+                StudioHeadlessInput.Click(window, editor); await Flush(window);
                 Assert.Same(right, panes.ActivePane);
                 // Dispatch the two routed keys before Loaded callbacks run, as queued native keys can.
                 editor.RaiseEvent(new KeyEventArgs { RoutedEvent = InputElement.KeyDownEvent, Key = Key.Tab });
@@ -163,16 +163,16 @@ public sealed class StudioPaneFormFocusTests {
                 }
                 var left = panes.Left!; var right = panes.Right!;
                 await Render(window, left, right); HideInspector(window);
-                Click(window, Editor(PaneView(window, right), 7)); await Flush(window);
+                StudioHeadlessInput.Click(window, Editor(PaneView(window, right), 7)); await Flush(window);
                 var workspace = window.FindControl<DocumentWorkspaceView>("DocumentWorkspace")!;
                 var surface = workspace.FindControl<IndependentDocumentPanesView>("IndependentPanes")!;
                 var button = surface.FindControl<Button>("SwitchPaneButton")!;
-                Click(window, button); await Flush(window);
+                StudioHeadlessInput.Click(window, button); await Flush(window);
                 Capture(window, $"pane-form-switch-button-{width}-{separateDocuments}");
                 Assert.Same(left, panes.ActivePane);
                 if (width == 390) Assert.False(workspace.FindControl<Grid>("InspectorPane")!.IsVisible);
                 Assert.Same(PaneView(window, left).FindControl<ListBox>("PanePages"), window.FocusManager!.GetFocusedElement());
-                Click(window, button); await Flush(window);
+                StudioHeadlessInput.Click(window, button); await Flush(window);
                 Capture(window, $"pane-form-switch-button-return-{width}-{separateDocuments}");
                 Assert.Same(right, panes.ActivePane);
                 Assert.Same(PaneView(window, right).FindControl<ListBox>("PanePages"), window.FocusManager.GetFocusedElement());
@@ -197,7 +197,7 @@ public sealed class StudioPaneFormFocusTests {
                 var right = panes.Right!;
                 await Render(window, panes.Left!, right); HideInspector(window);
                 var view = PaneView(window, right);
-                Click(window, Editor(view, 6)); await Flush(window);
+                StudioHeadlessInput.Click(window, Editor(view, 6)); await Flush(window);
                 var zoom = view.GetVisualDescendants().OfType<Button>()
                     .Single(button => ReferenceEquals(button.Command, right.ZoomOutCommand));
                 Assert.True(zoom.Focus(NavigationMethod.Tab));
@@ -233,20 +233,15 @@ public sealed class StudioPaneFormFocusTests {
         view.GetVisualDescendants().OfType<PdfInlineFormWidgetView>()
             .Single(editor => editor.DataContext is PdfInlineFormWidgetViewModel widget && widget.ObjectNumber == objectNumber)
             .FindControl<TextBox>("InlineFormText")!;
-    private static void Click(Window window, Control control) {
-        control.BringIntoView(); window.UpdateLayout();
-        Point point = control.TranslatePoint(new Point(control.Bounds.Width / 2, control.Bounds.Height / 2), window)!.Value;
-        window.MouseDown(point, MouseButton.Left); window.MouseUp(point, MouseButton.Left);
-    }
     private static void HideInspector(MainWindow window) {
         var view = window.FindControl<DocumentWorkspaceView>("DocumentWorkspace")!;
         var toggle = view.FindControl<ToggleButton>("InspectorToggle")!;
-        if (toggle.IsChecked == true) Click(window, toggle);
+        if (toggle.IsChecked == true) StudioHeadlessInput.Click(window, toggle);
     }
     private static async Task DismissToast(MainWindow window) {
         var toast = window.FindControl<Border>("OperationToast")!;
         if (!toast.IsVisible) return;
-        Click(window, toast.GetVisualDescendants().OfType<Button>().Single(button => Grid.GetColumn(button) == 3));
+        StudioHeadlessInput.Click(window, toast.GetVisualDescendants().OfType<Button>().Single(button => Grid.GetColumn(button) == 3));
         for (int pass = 0; pass < 50 && toast.IsVisible; pass++) {
             await Task.Delay(20); await Flush(window);
         }
