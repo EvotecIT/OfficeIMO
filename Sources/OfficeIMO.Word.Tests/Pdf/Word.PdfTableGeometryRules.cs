@@ -36,6 +36,18 @@ public partial class Word {
         Assert.Equal(20D, Start(margin) - Start("0"), 1);
     }
 
+    // The row holds one line and three quarters: the second line shows as far as the row reaches.
+    [Fact]
+    public void SaveAsPdf_ExactRowShowsTheLineItCutsOff() {
+        using WordDocument document = LoadReviewMarkupDocument(GeometryTable("", new[] { 6000 },
+            "<w:tr><w:trPr><w:trHeight w:val=\"700\" w:hRule=\"exact\"/></w:trPr>" +
+            GeometryCell(6000, "", GeometryLine("First") + GeometryLine("Second")) + "</w:tr>"));
+        // The report names the text that is cut off, as Word cuts it.
+        using PdfPigDocument pdf = PdfPigDocument.Open(document.ToPdf(new WordPdfExportOptions { IncludePageNumbers = false })
+            .ToBytes(new PdfSaveOptions { LossPolicy = OfficeLossPolicy.Report }));
+        Assert.Equal(new[] { "First", "Second" }, pdf.GetPage(1).GetWords().Select(word => word.Text));
+    }
+
     private static string GeometryTable(string properties, int[] columns, string rows) =>
         "<w:tbl><w:tblPr>" + properties + "<w:tblW w:w=\"" + columns.Sum() + "\" w:type=\"dxa\"/><w:tblLayout w:type=\"fixed\"/></w:tblPr><w:tblGrid>" +
         string.Concat(columns.Select(width => "<w:gridCol w:w=\"" + width + "\"/>")) + "</w:tblGrid>" + rows + "</w:tbl><w:p/>";

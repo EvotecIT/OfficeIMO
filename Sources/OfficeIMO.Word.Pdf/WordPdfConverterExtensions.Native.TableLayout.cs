@@ -597,6 +597,7 @@ namespace OfficeIMO.Word.Pdf {
 
             List<double?>? fixedRowHeights = GetNativeTableRowHeights(table, exact: true);
             if (fixedRowHeights != null) {
+                style.PreservePartialFixedRowLines = true;
                 style.FixedRowHeights = (fixedRowHeights) is { } lengths31291 ? System.Linq.Enumerable.ToList(System.Linq.Enumerable.Select(lengths31291, static length => length.HasValue ? (global::OfficeIMO.OfficeLength?)global::OfficeIMO.OfficeLength.Points(length.Value) : null)) : null;
             }
         }
