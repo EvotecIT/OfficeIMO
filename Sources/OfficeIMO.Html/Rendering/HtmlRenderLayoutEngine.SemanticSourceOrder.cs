@@ -3,7 +3,7 @@ using AngleSharp.Dom;
 namespace OfficeIMO.Html;
 
 internal sealed partial class HtmlRenderLayoutEngine {
-    private readonly Dictionary<INode, (int Start, int End)> _semanticSourceOrders = new();
+    private readonly OfficeIMO.Core.Internal.OfficeSegmentedDictionary<INode, (int Start, int End)> _semanticSourceOrders = new();
 
     // Text and generated children share the same source coordinate as element
     // containers. Entry/exit positions put ::after beyond every authored child.
@@ -21,8 +21,9 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
             _semanticSourceOrders[entry.Node] = (order++, 0);
             pending.Push((entry.Node, true));
-            for (INode? child = entry.Node.LastChild; child != null; child = child.PreviousSibling)
-                pending.Push((child, false));
+            // PreviousSibling searches the parent for its own position, so walk the list by index.
+            INodeList children = entry.Node.ChildNodes;
+            for (int index = children.Length - 1; index >= 0; index--) pending.Push((children[index], false));
         }
     }
 

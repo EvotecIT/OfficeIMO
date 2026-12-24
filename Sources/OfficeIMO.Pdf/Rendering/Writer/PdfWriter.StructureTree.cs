@@ -24,7 +24,7 @@ internal static partial class PdfWriter {
         AliasMergedStructureObjectIds(pages);
 
         int? namespaceId = pdf20 ? AddObject(objects, "<< /Type /Namespace /NS (http://iso.org/pdf2/ssn) >>\n") : null;
-        var tableHeaders = BuildTableHeaderAssociations(pages);
+        AssociateTableHeaders(pages);
         var structureChildren = new StructureChildIndex(pages);
         var elementText = new StringBuilder(256);
         // Cells of one column name the same headers. Attributes used again and again get an object of their own.
@@ -62,7 +62,7 @@ internal static partial class PdfWriter {
                     element.ParentElementIndex.Value < page.StructElements.Count
                         ? page.StructElements[element.ParentElementIndex.Value].ObjectId
                         : documentStructElementId;
-                tableHeaders.TryGetValue(element, out var headers);
+                string[]? headers = element.TableHeaderIds;
                 // Each element is written into one reused builder and encoded once into its object bytes.
                 elementText.Clear();
                 if (element.AnnotationObjectId.HasValue) {

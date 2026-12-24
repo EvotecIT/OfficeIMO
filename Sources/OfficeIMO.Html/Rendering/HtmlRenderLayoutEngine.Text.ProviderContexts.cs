@@ -54,6 +54,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
         }
         if (!HasArabicJoiningSource(runs, static run => run.LogicalText)) return prepared;
         IOfficeTextShapingProvider provider = _options.TextShapingProvider ?? OfficeManagedTextShapingProvider.Instance;
+        ChargeInlineWordSourceMapping(runs);
         InlineWordMap map = BuildInlineWordFitting(runs, paragraphStyle, styleSelector);
         var styles = new Dictionary<HtmlInlineRun, HtmlRenderBoxStyle>();
         HtmlRenderBoxStyle Style(HtmlInlineRun run) {

@@ -73,7 +73,7 @@ public sealed partial class PdfCreateOptions {
             private int _count;
             private int _characters;
 
-            internal Generation(int capacity) => Texts = new(Environment.ProcessorCount, capacity);
+            internal Generation(int capacity) => Texts = new(concurrencyLevel: 4, capacity);
 
             internal System.Collections.Concurrent.ConcurrentDictionary<CleanDiagnosedText, bool> Texts { get; }
             internal int Count => Volatile.Read(ref _count);

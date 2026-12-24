@@ -159,7 +159,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private List<HtmlInlineRun> ApplyScopedFontFallbacks(IEnumerable<HtmlInlineRun> sourceRuns) {
         IReadOnlyList<HtmlInlineRun> materialized = sourceRuns as IReadOnlyList<HtmlInlineRun> ?? sourceRuns.ToArray();
-        var resolvedRuns = new List<HtmlInlineRun>();
+        var resolvedRuns = new List<HtmlInlineRun>(materialized.Count);
         foreach (HtmlInlineRun run in PrepareArabicJoiningRuns(materialized)) {
             if (run.Text.Length == 0 || run.AtomicBlock != null || run.FloatingBlock != null || run.PositionedMarkerElement != null) {
                 resolvedRuns.Add(run);

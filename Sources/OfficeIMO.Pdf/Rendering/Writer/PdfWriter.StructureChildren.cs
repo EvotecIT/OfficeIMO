@@ -6,7 +6,6 @@ internal static partial class PdfWriter {
         // These private layout types have reference equality, matching the
         // existing cross-page ParentElement identity contract.
         private readonly Dictionary<LayoutResult.Page, List<PageStructElement>?[]> _local = new();
-        private readonly Dictionary<PageStructElement, List<PageStructElement>> _referenced = new();
 
         internal StructureChildIndex(IReadOnlyList<LayoutResult.Page> pages) {
             foreach (LayoutResult.Page page in pages) {
@@ -16,20 +15,15 @@ internal static partial class PdfWriter {
                     if (child.ParentElementIndex is int index && index >= 0 && index < local.Length) {
                         (local[index] ??= new List<PageStructElement>()).Add(child);
                     }
-                    if (child.ParentElement is PageStructElement parent) {
-                        if (!_referenced.TryGetValue(parent, out List<PageStructElement>? children)) {
-                            children = new List<PageStructElement>();
-                            _referenced.Add(parent, children);
-                        }
-                        children.Add(child);
-                    }
+                    if (child.ParentElement is PageStructElement parent)
+                        (parent.ReferencedChildren ??= new List<PageStructElement>(parent.TreeChildCount)).Add(child);
                 }
             }
         }
 
         internal List<int> GetChildren(LayoutResult.Page page, PageStructElement element, int elementIndex) {
             List<PageStructElement>? local = _local[page][elementIndex];
-            _referenced.TryGetValue(element, out List<PageStructElement>? referenced);
+            List<PageStructElement>? referenced = element.ReferencedChildren;
             var children = new List<PageStructElement>((local?.Count ?? 0) + (referenced?.Count ?? 0));
             if (local != null) children.AddRange(local);
             if (referenced != null) children.AddRange(referenced);

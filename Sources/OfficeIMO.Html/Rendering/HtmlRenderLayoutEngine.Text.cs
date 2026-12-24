@@ -531,46 +531,52 @@ internal sealed partial class HtmlRenderLayoutEngine {
         return null;
     }
 
-    private static IEnumerable<string> Tokenize(string text, bool preserveWhitespace, bool breakSpaces) {
-        if (text.Length == 0) yield break;
+    private static IReadOnlyList<string> Tokenize(string text, bool preserveWhitespace, bool breakSpaces) {
+        if (text.Length == 0) return Array.Empty<string>();
+        List<string>? tokens = null;
         int tokenStart = 0;
         bool? whitespace = null;
         for (int i = 0; i < text.Length; i++) {
             char current = text[i];
             if (current == '\u2028') {
-                if (i > tokenStart) yield return text.Substring(tokenStart, i - tokenStart);
+                if (i > tokenStart) Add(text.Substring(tokenStart, i - tokenStart));
                 whitespace = null;
-                yield return "\u2028";
+                Add("\u2028");
                 tokenStart = i + 1;
                 continue;
             }
 
             if (preserveWhitespace && (current == '\r' || current == '\n')) {
-                if (i > tokenStart) yield return text.Substring(tokenStart, i - tokenStart);
+                if (i > tokenStart) Add(text.Substring(tokenStart, i - tokenStart));
                 if (current == '\r' && i + 1 < text.Length && text[i + 1] == '\n') i++;
                 whitespace = null;
-                yield return "\n";
+                Add("\n");
                 tokenStart = i + 1;
                 continue;
             }
 
             bool currentWhitespace = IsCollapsibleCssWhitespace(current);
             if (breakSpaces && currentWhitespace) {
-                if (i > tokenStart) yield return text.Substring(tokenStart, i - tokenStart);
+                if (i > tokenStart) Add(text.Substring(tokenStart, i - tokenStart));
                 whitespace = null;
-                yield return current.ToString();
+                Add(current.ToString());
                 tokenStart = i + 1;
                 continue;
             }
             if (whitespace.HasValue && whitespace.Value != currentWhitespace) {
-                yield return SliceToken(text, tokenStart, i - tokenStart);
+                Add(SliceToken(text, tokenStart, i - tokenStart));
                 tokenStart = i;
             }
 
             whitespace = currentWhitespace;
         }
 
-        if (tokenStart < text.Length) yield return tokenStart == 0 ? text : SliceToken(text, tokenStart, text.Length - tokenStart);
+        // A table cell or a wrapped word is often one token.
+        if (tokenStart == 0) return new[] { text };
+        if (tokenStart < text.Length) Add(SliceToken(text, tokenStart, text.Length - tokenStart));
+        return tokens!;
+
+        void Add(string token) => (tokens ??= new List<string>()).Add(token);
     }
 
     // Every other token in running text is a single space between words; they share one string.

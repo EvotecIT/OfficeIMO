@@ -6,7 +6,7 @@ public static partial class HtmlComputedStyleEngine {
     // A style computation reads one stable document. Reuse its selector projections
     // within that operation only; a later computation must observe DOM changes.
     internal sealed class AngleSharpSelectorElementCache {
-        private readonly Dictionary<IElement, AngleSharpSelectorElement> _elements = new();
+        private readonly OfficeIMO.Core.Internal.OfficeSegmentedDictionary<IElement, AngleSharpSelectorElement> _elements = new();
         internal AngleSharpSelectorElement Get(IElement element) {
             if (!_elements.TryGetValue(element, out AngleSharpSelectorElement? projection)) {
                 projection = new AngleSharpSelectorElement(element, this);

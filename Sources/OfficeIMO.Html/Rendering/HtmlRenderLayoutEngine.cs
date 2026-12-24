@@ -55,7 +55,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
     private readonly Dictionary<IElement, int> _positionedSourceOrdersByElement = new Dictionary<IElement, int>();
     private readonly Dictionary<IElement, int> _semanticNodeIds = new Dictionary<IElement, int>();
     private readonly Dictionary<IElement, FlattenedSemanticBoundary> _flattenedSemanticBoundaries = new Dictionary<IElement, FlattenedSemanticBoundary>();
-    private readonly Dictionary<IElement, int> _documentOrderByElement;
+    private readonly OfficeIMO.Core.Internal.OfficeSegmentedDictionary<IElement, int> _documentOrderByElement = new();
     private readonly Dictionary<IElement, int> _footnoteNumbers = new Dictionary<IElement, int>();
     private readonly Dictionary<IElement, HtmlFootnoteEntry> _footnoteEntries = new Dictionary<IElement, HtmlFootnoteEntry>();
     private readonly HashSet<string> _namedDestinationIds = new HashSet<string>(StringComparer.Ordinal);
@@ -131,7 +131,6 @@ internal sealed partial class HtmlRenderLayoutEngine {
         InitializeSemanticSourceOrder(document);
         int documentOrder = 0;
         var elements = document.QuerySelectorAll("*");
-        _documentOrderByElement = new Dictionary<IElement, int>(elements.Length);
         foreach (IElement element in elements) {
             _documentOrderByElement[element] = documentOrder++;
             RegisterFragmentTarget(element.Id, element);

@@ -53,7 +53,7 @@ internal sealed partial class HtmlRenderLayoutEngine {
             }
 
             HtmlRenderBoxStyle runFirstLineStyle = CreateFirstLineRunStyle(run, firstLineStyle);
-            IReadOnlyList<string> tokens = Tokenize(run.Text, run.Style.PreserveWhitespace, run.Style.BreakSpaces).ToList();
+            IReadOnlyList<string> tokens = Tokenize(run.Text, run.Style.PreserveWhitespace, run.Style.BreakSpaces);
             int sourceOffset = 0;
             int logicalOffset = 0;
             for (int tokenIndex = 0; tokenIndex < tokens.Count; tokenIndex++) {

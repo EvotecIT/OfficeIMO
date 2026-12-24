@@ -109,80 +109,64 @@ public sealed class HtmlRenderSemanticGroup : HtmlRenderVisual {
         int? logicalOrder = null, string? listStyleType = null,
         HtmlRenderTableRowGroup? tableRowGroup = null)
         : base(HtmlRenderVisualKind.SemanticGroup, x, y, width, height, paintOrder, null, source, layoutY, layoutHeight, allowZeroWidth: true) {
-        Role = role;
-        TableRowGroup = tableRowGroup;
-        AltText = altText;
-        MathMlSource = mathMlSource;
-        StructureElementKey = structureElementKey;
-        LogicalOrder = logicalOrder;
-        ListStyleType = listStyleType;
-        ColumnSpan = columnSpan;
-        RowSpan = rowSpan;
-        HeaderScope = headerScope;
+        _semantics = new Semantics(role, columnSpan, rowSpan, headerScope, structureElementKey, altText, mathMlSource,
+            logicalOrder, listStyleType, tableRowGroup);
         _visuals = OrderVisuals(visuals);
     }
 
-    private HtmlRenderSemanticGroup(
-        HtmlRenderSemanticGroupRole role,
-        double x,
-        double y,
-        double width,
-        double height,
-        PendingVisuals? pending,
-        int paintOrder,
-        string? source,
-        int columnSpan,
-        int rowSpan,
-        HtmlRenderTableHeaderScope? headerScope,
-        double layoutY,
-        string? structureElementKey,
-        double layoutHeight,
-        string? altText,
-        HtmlMathMlSource? mathMlSource,
-        int? logicalOrder, string? listStyleType, HtmlRenderTableRowGroup? tableRowGroup, ReadOnlyCollection<HtmlRenderVisual>? ownVisuals = null)
-        : base(HtmlRenderVisualKind.SemanticGroup, x, y, width, height, paintOrder, null, source, layoutY, layoutHeight, allowZeroWidth: true) {
-        Role = role;
-        TableRowGroup = tableRowGroup;
-        AltText = altText;
-        MathMlSource = mathMlSource;
-        StructureElementKey = structureElementKey;
-        LogicalOrder = logicalOrder;
-        ListStyleType = listStyleType;
-        ColumnSpan = columnSpan;
-        RowSpan = rowSpan;
-        HeaderScope = headerScope;
+    // A copy that keeps the semantics of its source and only changes geometry, order or children.
+    private HtmlRenderSemanticGroup(HtmlRenderSemanticGroup source, double x, double y, double layoutY, int paintOrder,
+        PendingVisuals? pending, ReadOnlyCollection<HtmlRenderVisual>? visuals)
+        : base(HtmlRenderVisualKind.SemanticGroup, x, y, source.Width, source.Height, paintOrder, null, source.Source,
+            layoutY, source.LayoutHeight, allowZeroWidth: true) {
+        _semantics = source._semantics;
         _pending = pending;
-        _visuals = ownVisuals;
+        _visuals = visuals;
     }
 
+    // Placement copies a group several times, so copies share what never changes.
+    private readonly Semantics _semantics;
+
+    private sealed record Semantics(
+        HtmlRenderSemanticGroupRole Role,
+        int ColumnSpan,
+        int RowSpan,
+        HtmlRenderTableHeaderScope? HeaderScope,
+        string? StructureElementKey,
+        string? AltText,
+        HtmlMathMlSource? MathMlSource,
+        int? LogicalOrder,
+        string? ListStyleType,
+        HtmlRenderTableRowGroup? TableRowGroup);
+
     /// <summary>Semantic role of this group.</summary>
-    public HtmlRenderSemanticGroupRole Role { get; }
+    public HtmlRenderSemanticGroupRole Role => _semantics.Role;
 
     /// <summary>Accessible description retained across paint transforms and page fragments.</summary>
-    public string? AltText { get; }
+    public string? AltText => _semantics.AltText;
 
     /// <summary>Computed CSS marker style for a List semantic group.</summary>
-    public string? ListStyleType { get; }
+    public string? ListStyleType => _semantics.ListStyleType;
 
     /// <summary>Recoverable formula source retained across paint transforms and page fragments, or null for other content.</summary>
-    public HtmlMathMlSource? MathMlSource { get; }
+    public HtmlMathMlSource? MathMlSource => _semantics.MathMlSource;
 
-    internal string? StructureElementKey { get; }
+    internal string? StructureElementKey => _semantics.StructureElementKey;
 
     /// <summary>Sibling source order, independent of fragment arrival and CSS paint order.</summary>
-    internal int? LogicalOrder { get; }
+    internal int? LogicalOrder => _semantics.LogicalOrder;
 
     /// <summary>Row group (thead, tbody or tfoot) that owns a table row, or null for other groups.</summary>
-    internal HtmlRenderTableRowGroup? TableRowGroup { get; }
+    internal HtmlRenderTableRowGroup? TableRowGroup => _semantics.TableRowGroup;
 
     /// <summary>Table column span, or one for non-cell groups.</summary>
-    public int ColumnSpan { get; }
+    public int ColumnSpan => _semantics.ColumnSpan;
 
     /// <summary>Table row span, or one for non-cell groups.</summary>
-    public int RowSpan { get; }
+    public int RowSpan => _semantics.RowSpan;
 
     /// <summary>Resolved table-header scope, or null for non-header groups.</summary>
-    public HtmlRenderTableHeaderScope? HeaderScope { get; }
+    public HtmlRenderTableHeaderScope? HeaderScope => _semantics.HeaderScope;
 
     internal static bool IsTextContentRole(HtmlRenderSemanticGroupRole role) =>
         role is HtmlRenderSemanticGroupRole.Paragraph
@@ -216,7 +200,7 @@ public sealed class HtmlRenderSemanticGroup : HtmlRenderVisual {
     /// and numbered by position when read. The caller passes a list it no longer changes.
     /// </summary>
     internal HtmlRenderSemanticGroup WithPendingChildren(IReadOnlyList<HtmlRenderVisual> sourceChildren, HtmlRenderOffset[] offsets) =>
-        new(Role, X, Y, Width, Height, new PendingVisuals(sourceChildren, offsets), PaintOrder, Source, ColumnSpan, RowSpan, HeaderScope, LayoutY, StructureElementKey, LayoutHeight, AltText, MathMlSource, LogicalOrder, ListStyleType, TableRowGroup);
+        new(this, X, Y, LayoutY, PaintOrder, new PendingVisuals(sourceChildren, offsets), visuals: null);
 
     internal override HtmlRenderVisual TranslateCore(double offsetX, double offsetY, int paintOrder) =>
         TranslateThroughCore(new[] { new HtmlRenderOffset(offsetX, offsetY, paintOnly: false) }, paintOrder);
@@ -238,7 +222,7 @@ public sealed class HtmlRenderSemanticGroup : HtmlRenderVisual {
         PendingVisuals pending = Volatile.Read(ref _pending) is { } own
             ? new PendingVisuals(own.Source, HtmlRenderOffset.Append(own.Offsets, offsets))
             : new PendingVisuals(Volatile.Read(ref _visuals)!, offsets);
-        return new HtmlRenderSemanticGroup(Role, x, y, Width, Height, pending, paintOrder, Source, ColumnSpan, RowSpan, HeaderScope, layoutY, StructureElementKey, LayoutHeight, AltText, MathMlSource, LogicalOrder, ListStyleType, TableRowGroup);
+        return new HtmlRenderSemanticGroup(this, x, y, layoutY, paintOrder, pending, visuals: null);
     }
 
     private ReadOnlyCollection<HtmlRenderVisual> MaterializeVisuals() {
@@ -279,14 +263,9 @@ public sealed class HtmlRenderSemanticGroup : HtmlRenderVisual {
                 ordered = false;
                 break;
             }
-            if (ordered) {
-                return new HtmlRenderSemanticGroup(Role, X + offsetX, Y + offsetY, Width, Height, null,
-                    paintOrder, Source, ColumnSpan, RowSpan, HeaderScope, LayoutY, StructureElementKey,
-                    LayoutHeight, AltText, MathMlSource, LogicalOrder, ListStyleType, TableRowGroup, ownVisuals: ownVisuals);
-            }
+            if (ordered) return new HtmlRenderSemanticGroup(this, X, Y, LayoutY, paintOrder, pending: null, ownVisuals);
         }
-        return new HtmlRenderSemanticGroup(Role, X + offsetX, Y + offsetY, Width, Height, visuals,
-            paintOrder, Source, ColumnSpan, RowSpan, HeaderScope, LayoutY, StructureElementKey, LayoutHeight, AltText, MathMlSource, LogicalOrder, ListStyleType, TableRowGroup);
+        return new HtmlRenderSemanticGroup(this, X + offsetX, Y + offsetY, LayoutY, paintOrder, pending: null, OrderVisuals(visuals));
     }
 
     private static ReadOnlyCollection<HtmlRenderVisual> OrderVisuals(IEnumerable<HtmlRenderVisual> visuals) {

@@ -102,109 +102,141 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
         if (paintTopOverflow < 0D || double.IsNaN(paintTopOverflow) || double.IsInfinity(paintTopOverflow)) {
             throw new ArgumentOutOfRangeException(nameof(paintTopOverflow));
         }
-        Text = text ?? throw new ArgumentNullException(nameof(text));
-        IsPaintOnly = paintOnly;
-        UsesOrdinaryLineCarrier = ordinaryLineCarrier;
-        EstimatedFontMetrics = estimatedFontMetrics;
         LinkBounds = linkBounds;
-        Font = font;
-        FontDescriptor = fontDescriptor ?? OfficeFontFaceDescriptor.FromStyle(font.Style);
-        Color = color;
-        Alignment = alignment;
-        LineHeight = lineHeight;
-        SemanticRole = semanticRole;
-        SemanticNodeId = semanticNodeId;
-        SemanticFragmentOrder = semanticFragmentOrder;
-        LogicalTextOrder = logicalTextOrder;
-        TextAdvanceWidth = textAdvanceWidth;
-        TextPaintWidth = textPaintWidth;
-        _bidiVisualOrderResolved = bidiVisualOrderResolved;
-        UnderlineStyle = underlineStyle != OfficeTextDecorationStyle.None
-            ? underlineStyle
-            : font.IsUnderline ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
-        StrikethroughStyle = strikethroughStyle != OfficeTextDecorationStyle.None
-            ? strikethroughStyle
-            : font.IsStrikethrough ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None;
-        DecorationColor = decorationColor ?? color;
-        FeatureSettings = featureSettings ?? OfficeTextFeatureSettings.Default;
-        FontPalette = string.IsNullOrWhiteSpace(fontPalette) ? "normal" : fontPalette!;
-        Baseline = baseline;
-        BaselineLevel = baselineLevel != 0
-            ? baselineLevel
-            : baseline == OfficeTextBaseline.Superscript ? 1
-            : baseline == OfficeTextBaseline.Subscript ? -1 : 0;
-        BaselineScale = baselineScale;
-        BaselineOffset = baselineOffset;
-        PaintTopOverflow = paintTopOverflow;
+        EstimatedFontMetrics = estimatedFontMetrics;
+        _values = new ResolvedValues(
+            text ?? throw new ArgumentNullException(nameof(text)),
+            font,
+            fontDescriptor ?? OfficeFontFaceDescriptor.FromStyle(font.Style),
+            color,
+            alignment,
+            lineHeight,
+            semanticRole,
+            semanticNodeId,
+            semanticFragmentOrder,
+            logicalTextOrder,
+            textAdvanceWidth,
+            textPaintWidth,
+            bidiVisualOrderResolved,
+            underlineStyle != OfficeTextDecorationStyle.None
+                ? underlineStyle
+                : font.IsUnderline ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None,
+            strikethroughStyle != OfficeTextDecorationStyle.None
+                ? strikethroughStyle
+                : font.IsStrikethrough ? OfficeTextDecorationStyle.Single : OfficeTextDecorationStyle.None,
+            decorationColor ?? color,
+            featureSettings ?? OfficeTextFeatureSettings.Default,
+            string.IsNullOrWhiteSpace(fontPalette) ? "normal" : fontPalette!,
+            baseline,
+            baselineLevel != 0
+                ? baselineLevel
+                : baseline == OfficeTextBaseline.Superscript ? 1
+                : baseline == OfficeTextBaseline.Subscript ? -1 : 0,
+            baselineScale,
+            baselineOffset,
+            paintTopOverflow,
+            paintOnly,
+            ordinaryLineCarrier);
     }
 
+    // Placement copies a text visual several times. Copies differ only in position and paint order, so
+    // they share everything the layout resolved for the text.
+    private readonly ResolvedValues _values;
+
+    private sealed record ResolvedValues(
+        string Text,
+        OfficeFontInfo Font,
+        OfficeFontFaceDescriptor FontDescriptor,
+        OfficeColor Color,
+        OfficeAlignment Alignment,
+        double LineHeight,
+        string? SemanticRole,
+        int? SemanticNodeId,
+        int? SemanticFragmentOrder,
+        int? LogicalTextOrder,
+        double? TextAdvanceWidth,
+        double? TextPaintWidth,
+        bool BidiVisualOrderResolved,
+        OfficeTextDecorationStyle UnderlineStyle,
+        OfficeTextDecorationStyle StrikethroughStyle,
+        OfficeColor DecorationColor,
+        OfficeTextFeatureSettings FeatureSettings,
+        string FontPalette,
+        OfficeTextBaseline Baseline,
+        int BaselineLevel,
+        double BaselineScale,
+        double BaselineOffset,
+        double PaintTopOverflow,
+        bool IsPaintOnly,
+        bool UsesOrdinaryLineCarrier);
+
     /// <summary>Text content represented by this visual segment.</summary>
-    public string Text { get; }
+    public string Text => _values.Text;
 
     /// <summary>Resolved font family, size, and compatibility style flags.</summary>
-    public OfficeFontInfo Font { get; }
+    public OfficeFontInfo Font => _values.Font;
 
     /// <summary>Resolved CSS face weight, stretch, and slant requested for this text.</summary>
-    public OfficeFontFaceDescriptor FontDescriptor { get; }
+    public OfficeFontFaceDescriptor FontDescriptor => _values.FontDescriptor;
 
     /// <summary>Resolved text color.</summary>
-    public OfficeColor Color { get; }
+    public OfficeColor Color => _values.Color;
 
     /// <summary>Resolved horizontal text alignment.</summary>
-    public OfficeAlignment Alignment { get; }
+    public OfficeAlignment Alignment => _values.Alignment;
 
     /// <summary>Resolved line height in CSS pixels.</summary>
-    public double LineHeight { get; }
+    public double LineHeight => _values.LineHeight;
 
     // Positioned paint adapters require a positive carrier even when CSS keeps
     // a legal zero line metric. The adapter never uses this to advance HTML flow.
     internal double PaintLineHeight => LineHeight == 0D ? 0.01D : LineHeight;
 
     /// <summary>Optional semantic role such as heading, paragraph, or list item.</summary>
-    public string? SemanticRole { get; }
+    public string? SemanticRole => _values.SemanticRole;
 
     /// <summary>Stable operation-scoped semantic node identifier shared by fragments from the same source element.</summary>
-    public int? SemanticNodeId { get; }
+    public int? SemanticNodeId => _values.SemanticNodeId;
 
-    internal int? SemanticFragmentOrder { get; }
+    internal int? SemanticFragmentOrder => _values.SemanticFragmentOrder;
 
-    internal int? LogicalTextOrder { get; }
+    internal int? LogicalTextOrder => _values.LogicalTextOrder;
 
     /// <summary>Resolved signed glyph advance for positioned inline text, distinct from its non-negative clipping frame.</summary>
-    public double? TextAdvanceWidth { get; }
+    public double? TextAdvanceWidth => _values.TextAdvanceWidth;
 
     /// <summary>Measured glyph-paint width before CSS letter and word spacing are added to the positioned advance.</summary>
-    public double? TextPaintWidth { get; }
+    public double? TextPaintWidth => _values.TextPaintWidth;
 
     /// <summary>Resolved CSS underline pattern.</summary>
-    public OfficeTextDecorationStyle UnderlineStyle { get; }
+    public OfficeTextDecorationStyle UnderlineStyle => _values.UnderlineStyle;
 
     /// <summary>Resolved CSS strikethrough pattern.</summary>
-    public OfficeTextDecorationStyle StrikethroughStyle { get; }
+    public OfficeTextDecorationStyle StrikethroughStyle => _values.StrikethroughStyle;
 
     /// <summary>Resolved CSS color used to paint underlines and strikethroughs.</summary>
-    public OfficeColor DecorationColor { get; }
+    public OfficeColor DecorationColor => _values.DecorationColor;
 
     /// <summary>Resolved OpenType feature selections for this text run.</summary>
-    public OfficeTextFeatureSettings FeatureSettings { get; }
+    public OfficeTextFeatureSettings FeatureSettings => _values.FeatureSettings;
 
     /// <summary>Resolved CSS font-palette value.</summary>
-    public string FontPalette { get; }
+    public string FontPalette => _values.FontPalette;
 
     /// <summary>Resolved CSS script baseline.</summary>
-    public OfficeTextBaseline Baseline { get; }
+    public OfficeTextBaseline Baseline => _values.Baseline;
 
     /// <summary>Resolved cumulative CSS script nesting level.</summary>
-    public int BaselineLevel { get; }
+    public int BaselineLevel => _values.BaselineLevel;
 
     /// <summary>Resolved cumulative CSS script font-size scale.</summary>
-    public double BaselineScale { get; }
+    public double BaselineScale => _values.BaselineScale;
 
     /// <summary>Resolved cumulative CSS baseline displacement in layout units; negative values raise text.</summary>
-    public double BaselineOffset { get; }
+    public double BaselineOffset => _values.BaselineOffset;
 
     // Selected face ascent can extend above the one-em baseline anchor used by positioned text.
-    internal double PaintTopOverflow { get; }
+    internal double PaintTopOverflow => _values.PaintTopOverflow;
 
     // Linked glyph paint and advance exclude paint-frame tolerance and extra line leading.
     internal HtmlRenderRectangle? LinkBounds { get; }
@@ -215,10 +247,10 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
             : null;
 
     /// <summary>Shadow clones paint text but do not contribute to scrollable layout overflow.</summary>
-    internal bool IsPaintOnly { get; }
+    internal bool IsPaintOnly => _values.IsPaintOnly;
 
     /// <summary>Layout admitted selected normal face metrics for this unshifted ordinary text carrier.</summary>
-    internal bool UsesOrdinaryLineCarrier { get; }
+    internal bool UsesOrdinaryLineCarrier => _values.UsesOrdinaryLineCarrier;
 
     internal HtmlRenderText ResolveBaselineForPainting() =>
         Baseline == OfficeTextBaseline.Normal && BaselineScale == 1D && BaselineOffset == 0D
@@ -226,7 +258,7 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
             : new HtmlRenderText(Text, X, Y + BaselineOffset, Width, Height,
                 Font.WithSize(Font.Size * BaselineScale), Color, Alignment, LineHeight, PaintOrder,
                 LinkUri, Source, SemanticRole, LayoutY, SemanticNodeId, TextAdvanceWidth,
-                _bidiVisualOrderResolved, SemanticFragmentOrder, LogicalTextOrder,
+                _values.BidiVisualOrderResolved, SemanticFragmentOrder, LogicalTextOrder,
                 UnderlineStyle, StrikethroughStyle, OfficeTextBaseline.Normal, 0, 1D, 0D,
                 TextPaintWidth, DecorationColor, FeatureSettings, FontPalette, LayoutHeight, FontDescriptor,
                 PaintTopOverflow, IsPaintOnly, LinkBounds, UsesOrdinaryLineCarrier, EstimatedFontMetrics)
@@ -238,14 +270,8 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
 
     private HtmlRenderText(HtmlRenderText source, IReadOnlyList<OfficeTextLine>? wrappedLines,
         OfficePreparedTextShaping? preparedShaping, bool? estimatedFontMetrics = null)
-        : this(source.Text, source.X, source.Y, source.Width, source.Height, source.Font,
-            source.Color, source.Alignment, source.LineHeight, source.PaintOrder, source.LinkUri,
-            source.Source, source.SemanticRole, source.LayoutY, source.SemanticNodeId,
-            source.TextAdvanceWidth, source._bidiVisualOrderResolved, source.SemanticFragmentOrder,
-            source.LogicalTextOrder, source.UnderlineStyle, source.StrikethroughStyle, source.Baseline,
-            source.BaselineLevel, source.BaselineScale, source.BaselineOffset, source.TextPaintWidth,
-            source.DecorationColor, source.FeatureSettings, source.FontPalette, source.LayoutHeight,
-            source.FontDescriptor, source.PaintTopOverflow, source.IsPaintOnly, source.LinkBounds, source.UsesOrdinaryLineCarrier, estimatedFontMetrics ?? source.EstimatedFontMetrics) {
+        : this(source, source.X, source.Y, source.PaintOrder, source.LayoutY, source.LinkBounds) {
+        EstimatedFontMetrics = estimatedFontMetrics ?? source.EstimatedFontMetrics;
         SemanticSourceOrder = source.SemanticSourceOrder;
         WrappedLines = wrappedLines;
         PreparedShaping = preparedShaping;
@@ -316,9 +342,7 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
         }
     }
 
-    private readonly bool _bidiVisualOrderResolved;
-
-    internal bool BidiVisualOrderResolved => PreparedShaping != null || _bidiVisualOrderResolved;
+    internal bool BidiVisualOrderResolved => PreparedShaping != null || _values.BidiVisualOrderResolved;
 
     // RTL paragraph fragments already contain visual glyph order. The legacy
     // per-glyph Arabic path also carries contextual forms that must not be isolated again.
@@ -355,33 +379,9 @@ public sealed class HtmlRenderText : HtmlRenderVisual {
     // A position-only copy keeps every resolved text value, including prepared glyphs and wrapped lines.
     private HtmlRenderText(HtmlRenderText source, double x, double y, int paintOrder, double layoutY, HtmlRenderRectangle? linkBounds)
         : base(HtmlRenderVisualKind.Text, x, y, source.Width, source.Height, paintOrder, source.LinkUri, source.Source, layoutY, source.LayoutHeight) {
-        Text = source.Text;
-        IsPaintOnly = source.IsPaintOnly;
-        UsesOrdinaryLineCarrier = source.UsesOrdinaryLineCarrier;
-        EstimatedFontMetrics = source.EstimatedFontMetrics;
+        _values = source._values;
         LinkBounds = linkBounds;
-        Font = source.Font;
-        FontDescriptor = source.FontDescriptor;
-        Color = source.Color;
-        Alignment = source.Alignment;
-        LineHeight = source.LineHeight;
-        SemanticRole = source.SemanticRole;
-        SemanticNodeId = source.SemanticNodeId;
-        SemanticFragmentOrder = source.SemanticFragmentOrder;
-        LogicalTextOrder = source.LogicalTextOrder;
-        TextAdvanceWidth = source.TextAdvanceWidth;
-        TextPaintWidth = source.TextPaintWidth;
-        _bidiVisualOrderResolved = source._bidiVisualOrderResolved;
-        UnderlineStyle = source.UnderlineStyle;
-        StrikethroughStyle = source.StrikethroughStyle;
-        DecorationColor = source.DecorationColor;
-        FeatureSettings = source.FeatureSettings;
-        FontPalette = source.FontPalette;
-        Baseline = source.Baseline;
-        BaselineLevel = source.BaselineLevel;
-        BaselineScale = source.BaselineScale;
-        BaselineOffset = source.BaselineOffset;
-        PaintTopOverflow = source.PaintTopOverflow;
+        EstimatedFontMetrics = source.EstimatedFontMetrics;
         WrappedLines = source.WrappedLines;
         PreparedShaping = source.PreparedShaping;
     }

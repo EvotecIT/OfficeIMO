@@ -9,12 +9,21 @@ internal static partial class PdfWriter {
             double originX, double originTopY) {
             if (_drawingSourceStructure == null && WritesOpaqueGroupsInline &&
                 TryDrawScaledPlainShapes(drawing, scaleX, scaleY, originX, originTopY)) return;
+            DrawScaledDrawingGroup(drawing, scaleX, scaleY, originX, originTopY);
+        }
+
+        // The captures live here so a table's backgrounds and borders allocate no closure.
+        private void DrawScaledDrawingGroup(OfficeDrawing drawing, double scaleX, double scaleY,
+            double originX, double originTopY) {
             var metrics = new DrawingTextMetricsState(currentOpts, cancellationToken, drawingTextCanvases);
             cancellationToken.ThrowIfCancellationRequested();
             OfficeTransform transform = ToTopLeftPageTransform(OfficeTransform.Scale(scaleX, scaleY), originX, originTopY);
             RenderEffectGroup(transform, 1D,
                 () => DrawDrawingElements(drawing, originX, originTopY, metrics));
         }
+
+        // One builder writes every plain shape of the document; it holds no state between shapes.
+        private ContentStreamBuilder? _plainShapeContent;
 
         /// <summary>
         /// Draws a scaled drawing that holds only filled rectangles and solid horizontal or vertical lines, such as
@@ -27,6 +36,7 @@ internal static partial class PdfWriter {
             }
 
             pageDirty |= drawing.Elements.Count > 0;
+            ContentStreamBuilder content = _plainShapeContent ??= new ContentStreamBuilder(sb);
             // The numbers are the ones a reader gets from the scale matrix and the coordinates written inside it,
             // so edges land on the same device pixels as they do in a drawing that keeps its matrix.
             double offsetX = originX * (1D - scaleX), offsetY = originTopY * (1D - scaleY);
@@ -40,7 +50,7 @@ internal static partial class PdfWriter {
                 double top = originTopY - element.Y;
                 if (shape.Kind == OfficeShapeKind.Rectangle) {
                     if (ToPdfColor(shape.FillColor) is not { } fill) continue;
-                    new ContentStreamBuilder(sb).SaveState().FillColor(fill)
+                    content.Reset(sb).SaveState().FillColor(fill)
                         .Rectangle(PageX(x), PageY(top - shape.Height), ScaledCoordinate(shape.Width, scaleX, 0D),
                             ScaledCoordinate(shape.Height, scaleY, 0D), preciseCoordinates: true)
                         .FillPath().RestoreState();
@@ -50,7 +60,7 @@ internal static partial class PdfWriter {
                 OfficePoint start = shape.Points[0], end = shape.Points[1];
                 double thickness = ScaledCoordinate(shape.StrokeWidth, start.Y == end.Y ? scaleY : scaleX, 0D);
                 ContentStreamBuilder.AppendGraphicsSave(sb);
-                var content = new ContentStreamBuilder(sb)
+                content.Reset(sb)
                     .StrokeColor(ToPdfColor(shape.StrokeColor)!.Value)
                     .LineWidth(thickness, preciseCoordinates: true);
                 ApplyStrokeStyle(content, OfficeStrokeDashStyle.Solid, thickness, shape.StrokeLineCap, shape.StrokeLineJoin);

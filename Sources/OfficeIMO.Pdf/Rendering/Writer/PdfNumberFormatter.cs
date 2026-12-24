@@ -50,6 +50,22 @@ internal static class PdfNumberFormatter {
         return negative ? "-" + expanded : expanded;
     }
 
+    /// <summary>Appends what <see cref="Precise"/> returns, without the string for ordinary coordinates.</summary>
+    internal static StringBuilder AppendPrecise(this StringBuilder output, double value) {
+        if (value != 0D) {
+            double scaled = value * DecimalScales[6];
+            if (scaled > -1E15D && scaled < 1E15D) {
+                long units = (long)Math.Round(scaled);
+                if (units != 0 && units / DecimalScales[6] == value) {
+                    char[] buffer = _formatBuffer ??= new char[24];
+                    int position = WriteScaled(units, 6, buffer);
+                    return output.Append(buffer, position, buffer.Length - position);
+                }
+            }
+        }
+        return output.Append(Precise(value));
+    }
+
     private static readonly double[] DecimalScales = { 1D, 10D, 100D, 1000D, 10000D, 100000D, 1000000D };
 
     /// <summary>

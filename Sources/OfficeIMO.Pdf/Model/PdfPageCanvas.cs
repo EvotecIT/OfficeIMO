@@ -247,6 +247,17 @@ public sealed partial class PdfPageCanvas {
     internal PdfPageCanvas DrawingSnapshot(OfficeDrawing drawing, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfDrawingStyle? style, string? linkUri, string? linkContents) =>
         AddDrawing(drawing, x, y, width, height, style, linkUri, linkContents, rotation: 0D, useDrawingSnapshot: true);
 
+    /// <summary>Places a prepared block that an adapter paints in more than one position.</summary>
+    internal PdfPageCanvas DrawingBlockShared(DrawingBlock block, OfficeLength x, OfficeLength y, OfficeLength width, OfficeLength height) {
+        Guard.NotNull(block, nameof(block));
+        ValidateCanvasCoordinate(x.ToPoints(), nameof(x));
+        ValidateCanvasCoordinate(y.ToPoints(), nameof(y));
+        Guard.Positive(width.ToPoints(), nameof(width));
+        Guard.Positive(height.ToPoints(), nameof(height));
+        _items.Add(new PdfCanvasDrawingItem(block, x.ToPoints(), y.ToPoints(), width.ToPoints(), height.ToPoints(), rotation: 0D));
+        return this;
+    }
+
     private PdfPageCanvas AddDrawing(OfficeDrawing drawing, global::OfficeIMO.OfficeLength x, global::OfficeIMO.OfficeLength y, global::OfficeIMO.OfficeLength width, global::OfficeIMO.OfficeLength height, PdfDrawingStyle? style, string? linkUri, string? linkContents, double rotation, bool useDrawingSnapshot) {
         Guard.NotNull(drawing, nameof(drawing));
         ValidateCanvasCoordinate(x.ToPoints(), nameof(x));
