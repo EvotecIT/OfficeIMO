@@ -197,7 +197,8 @@ internal static partial class PdfWriter {
     // The last position in a word made of several runs where Word may end the line after a hyphen or dash that still
     // fits: a position in the token, or beyond its length when the break is in one of the following runs. 0 without one.
     private static int FindDashBreakAcrossRuns(string token, double tokenWidth, IReadOnlyList<RichSeg>? parts, double available,
-        string precedingText, Func<string, double> measureToken, PdfCreateOptions? options, System.Threading.CancellationToken cancellationToken) {
+        string precedingText, Func<string, double> measureToken, PdfCreateOptions? options, out double foundWidth, System.Threading.CancellationToken cancellationToken) {
+        foundWidth = 0D;
         if (parts == null || available <= 0D) return 0;
         string word = token + string.Concat(parts.Select(part => part.Text));
         // A word this long has no line of its own; its pieces are placed one by one.
@@ -216,6 +217,7 @@ internal static partial class PdfWriter {
             }
             if (width > available) break;
             found = position;
+            foundWidth = width;
         }
         return found;
     }

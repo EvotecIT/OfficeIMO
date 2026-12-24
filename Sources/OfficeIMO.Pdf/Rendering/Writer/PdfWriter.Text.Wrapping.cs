@@ -338,6 +338,35 @@ internal static partial class PdfWriter {
             return next;
         }
 
+        // The spaces of a justified line shrink for the part of a word before its own hyphen as they do for a whole word,
+        // unless widening them at the break before that part is the smaller change.
+        double AuthoredHyphenCompression(string token, RichSeg? probe, double start, bool startsWord, string precedingText, Func<string, double> measure) {
+            if (currentRunHyphenation != null || !WeighsCompressedHyphens() || probe == null || !token.Any(IsLineEndDash)) return 0D;
+            double capacity = CompressionCandidateCapacity(probe, null), room = CurrentMaxWidth() + RichTextWidthTolerance - start;
+            if (!TrySplitTokenAtLineEnd(token, room + capacity, options, true, measure, out _, out double width, out _, out _,
+                    null, string.Empty, precedingText, cancellationToken) || width <= room) return 0D;
+            double? before = TrySplitTokenAtLineEnd(token, room, options, true, measure, out _, out double natural, out _, out _,
+                null, string.Empty, precedingText, cancellationToken) ? start + natural : null;
+            return PrefersCompressedHyphen(capacity, before, start + width, startsWord, precedingText) ? capacity : 0D;
+        }
+
+        bool WeighsCompressedHyphens() => preserveWhitespace && compressWordSpaces && wordJustificationMode == PdfJustificationMode.Words && fixedCompression <= 0D;
+
+        // Whether the line shrinks its spaces for text up to a hyphen, rather than ending at an earlier hyphen of the word or before the word.
+        bool PrefersCompressedHyphen(double capacity, double? earlierHyphen, double compressedWidth, bool startsWord, string precedingText) {
+            // Without a break before this token the line already holds the start of the word and must reach its hyphen.
+            if (earlierHyphen == null && !startsWord && !(precedingText.Length > 0 && IsLineEndDash(precedingText[precedingText.Length - 1]))) return true;
+            double before = earlierHyphen ?? lineWidth;
+            List<RichSeg> line = lines[lines.Count - 1];
+            if (earlierHyphen == null && startsWord) {
+                // The space at the line end does not count when the whole word goes to the next line.
+                int end = line.Count;
+                while (end > 0 && line[end - 1] is { Text.Length: 0, InlineElement: null, LeadingSpace: true, LeadingIsTab: false }) before -= line[--end].LeadingAdvance;
+                line = line.GetRange(0, end);
+            }
+            return !PreferWordExpansionBreak(line, capacity, before, compressedWidth, CurrentMaxWidth());
+        }
+
         // The spaces of a justified line shrink for part of a word as they do for a whole one.
         double HyphenationCompression(RichSeg? probe) => currentRunHyphenation == null || !compressWordSpaces ? 0D
             : LineCompression(probe == null ? MeasureWordCompressionCapacity(lines[lines.Count - 1]) : CompressionCandidateCapacity(probe, null));
@@ -1024,6 +1053,7 @@ internal static partial class PdfWriter {
                 double candidateBoundary = !pendingLeadingSeparator && lines[lines.Count - 1].Count > 0
                     ? runKerning.MeasureBoundary(lines[lines.Count - 1], tokenProbe) : 0D;
                 var trialLine = lines[lines.Count - 1];
+                bool startsWord = pendingLeadingSeparator;
                 double? completeWordCapacity = compressWordSpaces && token.Length > 0
                     ? CompressionCandidateCapacity(tokenProbe!, continuation.Parts) : null;
                 double completeWordNaturalWidth = lineWidth + candidateLeading + wordWidth + candidateBoundary;
@@ -1043,6 +1073,10 @@ internal static partial class PdfWriter {
                     AppendRetainedSpaceFragments(ref pendingLeadingAdvance);
                     ResetPendingLeading();
                 }
+                // The spaces before a word that does not fit are clipped at the line end, which leaves it no more room.
+                bool completeWordOverflows = completeWordCapacity.HasValue && !completeWordFits && startsWord && !pendingLeadingIsTab &&
+                    preserveWhitespace && trialLine.Any(IsLineTextSegment) &&
+                    wordWidth <= maxWidthPts + RichTextWidthTolerance && !token.Any(IsEastAsianText);
                 if (preserveWhitespace && !pendingLeadingIsTab && pendingSpaceFragments.Count > 0 && (token.Length > 0 || hadNewline)) {
                     // Retain the originating runs, including clipped portions of literal
                     // spaces, so a later cell/column continuation can remeasure them.
@@ -1276,19 +1310,30 @@ internal static partial class PdfWriter {
                 }
                 // Formatting boundaries do not introduce a word-break opportunity.
                 // Reserve the rest of a word spanning runs when it fits a fresh line.
-                double wrappingWidth = completeWordFits || !oversizedWordContinuation && wordWidth <= Math.Min(currentMaxWidth, maxWidthPts) + RichTextWidthTolerance ? wordWidth : tokenW;
+                // An imported word that is too long for any line starts on a line of its own too, also when it spans runs.
+                double wrappingWidth = completeWordFits || !oversizedWordContinuation && wordWidth <= Math.Min(currentMaxWidth, maxWidthPts) + RichTextWidthTolerance ||
+                    startsWord && preserveWhitespace && lastLine.Any(IsLineTextSegment) && !token.Any(IsEastAsianText) ? wordWidth : tokenW;
                 double boundaryAdvance = !pendingLeadingSeparator && lastLine.Count > 0
                     ? runKerning.MeasureBoundary(lastLine, tokenProbe) : 0D;
                 // The line can also end at a hyphen or dash in a later run of the word: the text up to it stays on this line.
                 string unfinishedWord = preserveWhitespace && !pendingLeadingSeparator ? GetUnfinishedWord(lastLine) : string.Empty;
-                int acrossRunsBreak = preserveWhitespace && continuation.Width > 0D && token.Length > 0 &&
+                int acrossRunsBreak = 0;
+                if (preserveWhitespace && continuation.Width > 0D && token.Length > 0 &&
                     lastLine.Count > 0 && !pendingLeadingIsTab && !preferEarlierWordBreak && options?.SplitWordsAtLineEnd != false &&
-                    MinimumCandidateWidth(tokenProbe, continuation.Parts, lineWidth + pendingLeadingAdvance + wordWidth + boundaryAdvance) > currentMaxWidth + RichTextWidthTolerance
-                        ? FindDashBreakAcrossRuns(token, tokenW, continuation.Parts, currentMaxWidth + RichTextWidthTolerance - lineWidth - boundaryAdvance -
-                                (pendingLeadingSeparator ? pendingLeadingAdvance : 0D), unfinishedWord,
-                            part => MeasureRichText(part, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing),
-                            options, cancellationToken)
-                        : 0;
+                    MinimumCandidateWidth(tokenProbe, continuation.Parts, lineWidth + pendingLeadingAdvance + wordWidth + boundaryAdvance) > currentMaxWidth + RichTextWidthTolerance) {
+                    double hyphenStart = lineWidth + boundaryAdvance + (pendingLeadingSeparator ? pendingLeadingAdvance : 0D);
+                    int DashBreak(double available, out double width) => FindDashBreakAcrossRuns(token, tokenW, continuation.Parts, available, unfinishedWord,
+                        part => MeasureRichText(part, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing),
+                        options, out width, cancellationToken);
+                    double room = currentMaxWidth + RichTextWidthTolerance - hyphenStart;
+                    acrossRunsBreak = DashBreak(room, out double naturalWidth);
+                    if (WeighsCompressedHyphens()) {
+                        double capacity = CompressionCandidateCapacity(tokenProbe!, continuation.Parts);
+                        int compressed = DashBreak(room + capacity, out double compressedWidth);
+                        if (compressed > acrossRunsBreak && PrefersCompressedHyphen(capacity, acrossRunsBreak > 0 ? hyphenStart + naturalWidth : null,
+                                hyphenStart + compressedWidth, startsWord, unfinishedWord)) acrossRunsBreak = compressed;
+                    }
+                }
                 if (acrossRunsBreak >= token.Length) wrappingWidth = tokenW;
                 needed = lastLine.Count == 0
                     ? (pendingLeadingIsTab || preserveWhitespace ? pendingLeadingAdvance + wrappingWidth : wrappingWidth)
@@ -1296,11 +1341,14 @@ internal static partial class PdfWriter {
                 // A word that overflows the line end wraps at its last fitting Unicode line-break
                 // opportunity (hyphen, solidus, CJK boundary) or opt-in hyphenation point, unless the
                 // options keep a word that fits a fresh line whole.
-                if (MinimumCandidateWidth(tokenProbe, continuation.Parts, lineWidth + needed + boundaryAdvance) > currentMaxWidth + RichTextWidthTolerance && lastLine.Count > 0
+                double splitAdvance = lineWidth + boundaryAdvance + (pendingLeadingSeparator ? pendingLeadingAdvance : 0D);
+                completeWordOverflows &= ReferenceEquals(lastLine, trialLine);
+                if ((completeWordOverflows || MinimumCandidateWidth(tokenProbe, continuation.Parts, lineWidth + needed + boundaryAdvance) > currentMaxWidth + RichTextWidthTolerance) && lastLine.Count > 0
                     && token.Length > 1 && acrossRunsBreak < token.Length && (continuation.Width <= 0D || acrossRunsBreak > 0) && !pendingLeadingIsTab
                     && (options?.SplitWordsAtLineEnd != false || wrappingWidth > maxWidthPts + RichTextWidthTolerance)
-                    && TrySplitTokenAtLineEnd(token, currentMaxWidth + RichTextWidthTolerance + HyphenationCompression(tokenProbe) - lineWidth - boundaryAdvance -
-                            (pendingLeadingSeparator ? pendingLeadingAdvance : 0D), options,
+                    && TrySplitTokenAtLineEnd(token, currentMaxWidth + RichTextWidthTolerance + Math.Max(HyphenationCompression(tokenProbe),
+                            AuthoredHyphenCompression(token, tokenProbe, splitAdvance, startsWord, unfinishedWord,
+                                part => MeasureRichText(part, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing))) - splitAdvance, options,
                         whitespaceMode == PdfTextWhitespaceMode.Preserve,
                         part => MeasureRichText(part, fontForRun, currentRunNamedFont, runFontSize, baseline, options, currentRunFeatureSettings, currentRunHorizontalTextScaling, currentRunCharacterSpacing),
                         out string splitHead, out double splitHeadWidth, out int splitConsumed, out bool splitAddsHyphen, LineEndHyphenation(), wordStart, unfinishedWord, cancellationToken)) {
@@ -1323,7 +1371,7 @@ internal static partial class PdfWriter {
                     needed = tokenW;
                     currentMaxWidth = CurrentMaxWidth();
                 }
-                if ((preferEarlierWordBreak && ReferenceEquals(lastLine, trialLine) ||
+                if (((preferEarlierWordBreak || completeWordOverflows && acrossRunsBreak < token.Length) && ReferenceEquals(lastLine, trialLine) ||
                      MinimumCandidateWidth(tokenProbe, continuation.Parts, lineWidth + needed + boundaryAdvance) > currentMaxWidth + RichTextWidthTolerance) && lastLine.Count > 0
                     && (token.Length > 0 || whitespaceMode != PdfTextWhitespaceMode.Preserve)) {
                     if (pendingLeadingAdvance > 0D) {
@@ -1346,7 +1394,7 @@ internal static partial class PdfWriter {
                     StartNewLine();
                     // The next line can enter a narrower floating frame. A pending word
                     // that fit the previous frame must obtain enough space again.
-                    PrepareLineFrame(RunLineHeight(wordFontSize), wrappingWidth);
+                    PrepareLineFrame(RunLineHeight(wordFontSize), Math.Min(wrappingWidth, maxWidthPts));
                     if (token.Length > 0 && pendingLeadingIsTab) {
                         ResolvePendingLeadingTabForCurrentLine(wordWidth, spaceW, token, fontForRun, runFontSize, baseline, tabField);
                         RevalidateLeadingTabFrame(RunLineHeight(wordFontSize), wordWidth, spaceW, token, fontForRun, runFontSize, baseline, tabField);
