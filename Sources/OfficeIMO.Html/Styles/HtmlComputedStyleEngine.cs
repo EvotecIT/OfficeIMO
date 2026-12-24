@@ -620,8 +620,9 @@ public static partial class HtmlComputedStyleEngine {
                     source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
         }
         string? directionAttribute = element.GetAttribute("dir")?.Trim();
-        if (string.Equals(directionAttribute, "ltr", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(directionAttribute, "rtl", StringComparison.OrdinalIgnoreCase)) {
+        bool hasExplicitDirection = string.Equals(directionAttribute, "ltr", StringComparison.OrdinalIgnoreCase)
+            || string.Equals(directionAttribute, "rtl", StringComparison.OrdinalIgnoreCase);
+        if (hasExplicitDirection) {
             properties["direction"] = new CascadedProperty(directionAttribute!.ToLowerInvariant(), false,
                 Specificity.PresentationalHint, -1, source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
         } else if (string.Equals(directionAttribute, "auto", StringComparison.OrdinalIgnoreCase)
@@ -636,7 +637,7 @@ public static partial class HtmlComputedStyleEngine {
                 source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);
         }
         if (string.Equals(element.TagName, "bdi", StringComparison.OrdinalIgnoreCase)
-            || string.Equals(directionAttribute, "auto", StringComparison.OrdinalIgnoreCase)
+            || (hasExplicitDirection || string.Equals(directionAttribute, "auto", StringComparison.OrdinalIgnoreCase))
                 && !string.Equals(element.TagName, "bdo", StringComparison.OrdinalIgnoreCase)) {
             properties["unicode-bidi"] = new CascadedProperty("isolate", false, Specificity.PresentationalHint, -1,
                 source: OfficeIMO.Html.Css.HtmlCssCascadeSourceKind.PresentationalHint);

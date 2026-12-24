@@ -206,8 +206,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
 
     private IReadOnlyList<IReadOnlyList<InlineSegment>>? ResolveInlineParagraphSegments(
         IReadOnlyList<IReadOnlyList<InlineSegment>> lines,
-        string paragraphDirection) {
-        if (lines.Count == 1 && lines[0].Count < 2) return null;
+        string paragraphDirection,
+        Func<int, bool> endsInForcedBreak) {
         if (lines.SelectMany(static line => line).Any(static segment =>
                 segment.Run.AtomicBlock != null ||
                 segment.Run.IsEmptyInlineBox ||
@@ -216,12 +216,18 @@ internal sealed partial class HtmlRenderLayoutEngine {
             return null;
         }
 
-        string directionalText = string.Concat(lines.SelectMany(static line => line).Select(static segment =>
-            segment.Text.Length == 0 && segment.LogicalText == "\t" ? "\t" : segment.Text));
+        static string DirectionalText(IEnumerable<IReadOnlyList<InlineSegment>> source) => string.Concat(source.SelectMany(static line => line)
+            .Select(static segment => segment.Text.Length == 0 && segment.LogicalText == "\t" ? "\t" : segment.Text));
+        string directionalText = DirectionalText(lines);
         // Ordinary RTL words participate in one paragraph even when inline styles or
         // font fallback split them into separate source runs without bidi controls.
-        if (!OfficeTextElements.ContainsBidiControl(directionalText)
-            && !OfficeTextElements.ContainsRightToLeft(directionalText)) return null;
+        bool hasControls = OfficeTextElements.ContainsBidiControl(directionalText);
+        bool hasDirectionalText = hasControls || OfficeTextElements.ContainsRightToLeft(directionalText);
+        // Punctuation and numbers beside left-to-right words still follow a right-to-left paragraph,
+        // so the full stop of a Latin sentence ends up on its left.
+        bool followsParagraph = !hasDirectionalText && string.Equals(paragraphDirection, "rtl", StringComparison.Ordinal)
+            && directionalText.Any(static character => !char.IsLetter(character) && !char.IsWhiteSpace(character));
+        if (!followsParagraph && (!hasDirectionalText || lines.Count == 1 && lines[0].Count < 2)) return null;
 
         var visibleLines = new List<IReadOnlyList<InlineBidiElement>>(lines.Count);
         foreach (IReadOnlyList<InlineSegment> line in lines) {
@@ -231,12 +237,20 @@ internal sealed partial class HtmlRenderLayoutEngine {
         OfficeTextDirection baseDirection = string.Equals(paragraphDirection, "rtl", StringComparison.Ordinal)
             ? OfficeTextDirection.RightToLeft
             : OfficeTextDirection.LeftToRight;
-        IReadOnlyList<IReadOnlyList<InlineBidiElement>> orderedLines = OfficeBidiTextResolver.ToVisualLineOrder(
-            directionalText,
-            visibleLines,
-            baseDirection,
-            _cancellationToken,
-            static element => element.WithText(OfficeBidiTextResolver.MirrorText(element.Text)));
+        var orderedLines = new List<IReadOnlyList<InlineBidiElement>>(lines.Count);
+        for (int start = 0, end; start < lines.Count; start = end) {
+            // Text after a line break starts afresh. Lines sharing direction controls stay together,
+            // because a control can open before the break and close after it.
+            end = start + 1;
+            while (end < lines.Count && (hasControls || !endsInForcedBreak(end - 1))) end++;
+            bool whole = start == 0 && end == lines.Count;
+            orderedLines.AddRange(OfficeBidiTextResolver.ToVisualLineOrder(
+                whole ? directionalText : DirectionalText(lines.Skip(start).Take(end - start)),
+                whole ? visibleLines : visibleLines.GetRange(start, end - start),
+                baseDirection,
+                _cancellationToken,
+                static element => element.WithText(OfficeBidiTextResolver.MirrorText(element.Text))));
+        }
         if (orderedLines.Count != lines.Count) return null;
 
         var result = new List<IReadOnlyList<InlineSegment>>(lines.Count);

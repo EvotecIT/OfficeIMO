@@ -36,7 +36,8 @@ internal sealed partial class HtmlRenderLayoutEngine {
         for (int index = 0; index < mergedLines.Length; index++) mergedLines[index] = MergeAdjacentInlineSegments(lines[index].Segments);
         IReadOnlyList<IReadOnlyList<InlineSegment>>? resolvedBidiLines = ResolveInlineParagraphSegments(
             mergedLines,
-            paragraphStyle.Direction);
+            paragraphStyle.Direction,
+            index => lines[index].HasForcedBreak);
 
         if (floatPlacements != null) {
             foreach (InlineFloatPlacement placement in floatPlacements) {

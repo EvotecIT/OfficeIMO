@@ -2254,7 +2254,9 @@ public sealed partial class HtmlRenderingTests {
         Assert.All(
             tagged.StructureElements.Where(element => element.StructureType == "H1" || element.StructureType == "H2" || element.StructureType == "P"),
             element => Assert.Contains(element.ObjectNumber, section.ChildElementObjectNumbers));
-        Assert.True(tagged.StructureElements.Count(element => element.StructureType == "Span") >= 5);
+        // The heading words are spans. The paragraph is one reordered line whose text is stored once, in reading order.
+        Assert.True(tagged.StructureElements.Count(element => element.StructureType == "Span") >= 3);
+        Assert.Contains("Semantic paragraph.", PdfCore.PdfReadDocument.Open(pdf).ExtractText(), StringComparison.Ordinal);
         Assert.True(tagged.MarkedContentReferenceCount >= 2);
         PdfCore.PdfBookmarkItem outline = Assert.Single(info.Bookmarks);
         Assert.Equal("Semantic heading", outline.Title);
