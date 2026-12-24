@@ -52,8 +52,8 @@ namespace OfficeIMO.Tests.Pdf {
         // A letter page is written one step larger than it is, in steps of 1/3000 inch.
         [Fact]
         public void WrittenPositionsStretchAcrossThePage() {
-            Assert.Equal(new[] { 72.024D, 540.096D, 612.12D }, new[] { 600D, 4500D, 5100D }.Select(line => Math.Round(WholeSteps.GetX(line, 612D), 3)));
-            Assert.Equal(new[] { 792D, 667.296D, 0D }, new[] { 0D, 1039D, 6599D }.Select(line => Math.Round(WholeSteps.GetY(line, 792D), 3)));
+            Assert.Equal(new[] { 72.024D, 540.1D, 612.12D }, new[] { 600D, 4500D, 5100D }.Select(line => Math.Round(WholeSteps.GetX(line, 612D), 3)));
+            Assert.Equal(new[] { 792D, 667.3D, 0D }, new[] { 0D, 1039D, 6599D }.Select(line => Math.Round(WholeSteps.GetY(line, 792D), 3)));
         }
 
         private static readonly PdfTextPlacement WholeSteps = new(72D / 600D, WholeAdvances: true, 72D / 3000D, 612D);

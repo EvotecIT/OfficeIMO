@@ -33,6 +33,9 @@ internal sealed record PdfTextPlacement(double Unit, bool WholeAdvances, double 
     internal double GetY(double gridLine, double pageHeight) =>
         WrittenUnit > 0D ? GetWritten(Math.Round(pageHeight / Unit) - 1D - gridLine, pageHeight) : pageHeight - gridLine * Unit;
 
-    private double GetWritten(double gridLine, double pageExtent) =>
-        Math.Floor(gridLine * Unit * (1D + (pageExtent > 0D ? Unit / pageExtent : 0D)) / WrittenUnit + 0.5D + 1E-6D) * WrittenUnit;
+    private double GetWritten(double gridLine, double pageExtent) {
+        double position = Math.Floor(gridLine * Unit * (1D + (pageExtent > 0D ? Unit / pageExtent : 0D)) / WrittenUnit + 0.5D + 1E-6D) * WrittenUnit;
+        // The device writes five significant digits.
+        return Math.Round(position, position >= 1000D ? 1 : position >= 100D ? 2 : 3);
+    }
 }
