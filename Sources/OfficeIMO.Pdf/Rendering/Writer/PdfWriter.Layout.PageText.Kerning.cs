@@ -18,7 +18,7 @@ internal static partial class PdfWriter {
                 featureSettings: run.FeatureSettings, textDirection: run.TextDirection,
                 horizontalTextScaling: run.HorizontalTextScaling, characterSpacing: (run.CharacterSpacing.ToPoints()),
                 contributesLineBoxDescent: run.ContributesLineBoxDescent,
-                preservesPaintedGlyphs: run.PreservesPaintedGlyphs, formField: run.FormField, layoutAnchor: run.LayoutAnchor, sourceText: run.SourceText, baselineShift: run.BaselineShift, scriptLineBoxSize: run.ScriptLineBoxSize);
+                preservesPaintedGlyphs: run.PreservesPaintedGlyphs, formField: run.FormField, layoutAnchor: run.LayoutAnchor, sourceText: run.SourceText, baselineShift: run.BaselineShift, scriptLineBox: run.ScriptLineBox);
         }
         new RichRunKerning(options).Apply(segments);
         return segments;

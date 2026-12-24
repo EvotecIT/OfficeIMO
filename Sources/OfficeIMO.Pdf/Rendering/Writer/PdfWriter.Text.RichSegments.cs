@@ -46,7 +46,7 @@ internal static partial class PdfWriter {
             int leadingSpaceCount = 1, double leadingSpaceRemainder = 0, double leadingSpaceUnitAdvance = 0,
             bool contributesLineBoxDescent = true, bool isLineBoxStrut = false,
             bool preservesPaintedGlyphs = false, PdfInlineFormField? formField = null, PdfFootnoteDefinition? footnoteReference = null,
-            bool leadingIsOrdinarySpace = false, double baselineShift = 0D, string? layoutAnchor = null, double scriptLineBoxSize = 0D, string? sourceText = null) {
+            bool leadingIsOrdinarySpace = false, double baselineShift = 0D, string? layoutAnchor = null, PdfScriptLineBox scriptLineBox = default, string? sourceText = null) {
             Text = text;
             Bold = bold;
             Italic = italic;
@@ -101,7 +101,7 @@ internal static partial class PdfWriter {
             SourceText = sourceText;
             FootnoteReference = footnoteReference;
             BaselineShift = baselineShift;
-            ScriptLineBoxSize = scriptLineBoxSize;
+            ScriptLineBox = scriptLineBox;
             LineAlignmentRise = baselineShift;
         }
 
@@ -164,7 +164,7 @@ internal static partial class PdfWriter {
         /// <summary>The source run's own baseline offset, part of <see cref="LineAlignmentRise"/>.</summary>
         public double BaselineShift { get; private set; }
 
-        public double ScriptLineBoxSize { get; private set; }
+        public PdfScriptLineBox ScriptLineBox { get; private set; }
 
         /// <summary>The source run's automatic hyphenation, so text that continues in another frame is still hyphenated.</summary>
         internal PdfTextHyphenation? Hyphenation { get; set; }
@@ -179,7 +179,7 @@ internal static partial class PdfWriter {
             previous.UnderlineStyle == UnderlineStyle && previous.StrikethroughStyle == StrikethroughStyle && previous.DecorationColor == DecorationColor &&
             previous.Color == Color && previous.BackgroundColor == BackgroundColor &&
             previous.Uri == Uri && previous.DestinationName == DestinationName && previous.Contents == Contents && previous.LayoutAnchor == LayoutAnchor &&
-            previous.Baseline == Baseline && previous.BaselineShift == BaselineShift && previous.ScriptLineBoxSize == ScriptLineBoxSize &&
+            previous.Baseline == Baseline && previous.BaselineShift == BaselineShift && previous.ScriptLineBox == ScriptLineBox &&
             previous.HorizontalTextScaling == HorizontalTextScaling && previous.CharacterSpacing == CharacterSpacing &&
             previous.TextDirection == TextDirection && previous.FeatureSettings.Equals(FeatureSettings) &&
             previous.ContributesLineBoxDescent == ContributesLineBoxDescent;
@@ -207,7 +207,7 @@ internal static partial class PdfWriter {
             IsLineBoxStrut = source.IsLineBoxStrut;
             LineAlignmentRise = source.LineAlignmentRise;
             BaselineShift = source.BaselineShift;
-            ScriptLineBoxSize = source.ScriptLineBoxSize;
+            ScriptLineBox = source.ScriptLineBox;
             Hyphenation = source.Hyphenation;
             EndsWithAddedHyphen = source.EndsWithAddedHyphen;
             PreservesPaintedGlyphs = source.PreservesPaintedGlyphs;

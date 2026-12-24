@@ -120,6 +120,26 @@ public partial class Word {
         Assert.Equal(30D + rule, TextFlowWord(pdf, "Upper").Y - TextFlowWord(pdf, "Lower").Y, 1);
     }
 
+    // Raised text makes its line taller above the baseline and lowered text below it. A superscript alone changes nothing.
+    [Theory]
+    [InlineData("<w:position w:val=\"12\"/>", 6D, 0D)]
+    [InlineData("<w:position w:val=\"-12\"/>", 0D, 6D)]
+    [InlineData("<w:position w:val=\"12\"/><w:vertAlign w:val=\"superscript\"/>", 6D, 0D)]
+    [InlineData("<w:vertAlign w:val=\"superscript\"/>", 0D, 0D)]
+    public void SaveAsPdf_RaisedAndLoweredTextMakesItsLineTaller(string properties, double above, double below) {
+        (double Above, double Below) Pitch(string run) {
+            static string Line(string text) => "<w:p><w:pPr><w:spacing w:after=\"0\" w:line=\"480\" w:lineRule=\"auto\"/></w:pPr>" + text + "</w:p>";
+            using PdfPigDocument pdf = RenderTextFlow(Line("<w:r><w:t>First</w:t></w:r>") +
+                Line("<w:r><w:t xml:space=\"preserve\">Second </w:t></w:r><w:r><w:rPr>" + run + "</w:rPr><w:t>x</w:t></w:r>") + Line("<w:r><w:t>Third</w:t></w:r>"), "");
+            double second = TextFlowWord(pdf, "Second").Y;
+            return (TextFlowWord(pdf, "First").Y - second, second - TextFlowWord(pdf, "Third").Y);
+        }
+        var plain = Pitch("");
+        var moved = Pitch(properties);
+        Assert.InRange(moved.Above - plain.Above - above, -.15D, .15D);
+        Assert.InRange(moved.Below - plain.Below - below, -.15D, .15D);
+    }
+
     // The room left holds two lines of 20 points, a whole gap of 20 above them and half a gap below. That is enough for a
     // row with another row after it, while the last row keeps the whole gap below all of its parts.
     [Theory]
