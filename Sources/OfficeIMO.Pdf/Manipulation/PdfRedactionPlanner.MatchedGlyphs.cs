@@ -8,6 +8,7 @@ internal static partial class PdfRedactionPlanner {
         var budget = new PdfRedactionSearchWorkBudget("matched-glyph search planning");
         IReadOnlyList<PdfRedactionArea> textAreas = PdfTextEditor.FindRedactionAreas(pdf, search, expressions, readOptions, budget,
             out IReadOnlyList<PdfDiagnosticFinding> selectionFindings);
+        selectionFindings = selectionFindings.Concat(PdfTextEditor.FindMissedLetterSpacing(pdf, readDocument, search, expressions, readOptions, budget)).ToArray();
         var areas = new List<PdfRedactionArea>();
         var keys = new HashSet<string>(StringComparer.Ordinal);
         foreach (PdfRedactionArea area in textAreas) AddArea(areas, keys, area, search.MaxCandidates, area.ContentScope);
