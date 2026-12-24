@@ -3,6 +3,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
 using Avalonia.Headless;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.Styling;
 using Avalonia.Threading;
 using Avalonia.VisualTree;
@@ -241,7 +242,9 @@ public sealed class StudioPaneFormFocusTests {
     private static async Task DismissToast(MainWindow window) {
         var toast = window.FindControl<Border>("OperationToast")!;
         if (!toast.IsVisible) return;
-        StudioHeadlessInput.Click(window, toast.GetVisualDescendants().OfType<Button>().Single(button => Grid.GetColumn(button) == 3));
+        // The toast also hides on its own timer, so waiting for a pointer target here could outlast it.
+        toast.GetVisualDescendants().OfType<Button>().Single(button => Grid.GetColumn(button) == 3)
+            .RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
         for (int pass = 0; pass < 50 && toast.IsVisible; pass++) {
             await Task.Delay(20); await Flush(window);
         }

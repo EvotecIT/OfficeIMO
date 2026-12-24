@@ -109,7 +109,7 @@ internal static class PdfInterop {
         File.WriteAllText(Path.Combine(evidence, "pdf-interop.json"), JsonSerializer.Serialize(reports, new JsonSerializerOptions { WriteIndented = true }));
     }
 
-    /// <summary>What the page was waiting for when it stopped: an export, reading the file back, or delivering it.</summary>
+    /// <summary>Where the page stopped: reading a file back, delivering it, or working on the step after it.</summary>
     private static async Task<string> ReadStepAsync(HtmlBrowserSession session) {
         try {
             return await session.Page.EvaluateAsync<string>("() => String(globalThis.pdfContractStep)").WaitAsync(TimeSpan.FromSeconds(10));
