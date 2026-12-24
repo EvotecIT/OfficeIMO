@@ -55,6 +55,39 @@ public partial class Markdown {
         }
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ToMarkdown_KeepsTheOtherContentOfARunWithATextBox(bool runBefore) {
+        using WordDocument document = WordDocument.Create();
+        WordParagraph run = document.AddParagraph("Body");
+        if (runBefore) run = run.AddText(" more");
+        run = run.AddFootnote("Note").Paragraph!;
+        run.AddImage(Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "..", "Assets", "OfficeIMO.png")), OfficeLength.Points(50), OfficeLength.Points(50));
+        run.AddBreak();
+        run.AddTextBox("Boxed text");
+
+        string markdown = document.ToMarkdown().ToMarkdown();
+        string chunks = string.Join("\n", document.ExtractMarkdownChunks().Select(chunk => chunk.Markdown));
+
+        foreach (string output in new[] { markdown, chunks }) {
+            Assert.Matches(@"\[\^1\]!\[[^\]]*\]\([^)]*\)[\s\S]*Boxed text", output);
+            Assert.Equal(2, output.Split(new[] { "Boxed text" }, StringSplitOptions.None).Length);
+        }
+    }
+
+    [Fact]
+    public void ToMarkdown_WritesAParagraphBeforeTheBoxItStartsWith() {
+        using WordDocument document = WordDocument.Create();
+        document.AddParagraph(" ").AddTextBox("Boxed text");
+        document.Paragraphs[0].AddText("After the box");
+
+        string markdown = document.ToMarkdown().ToMarkdown();
+        string chunks = string.Join("\n", document.ExtractMarkdownChunks().Select(chunk => chunk.Markdown));
+
+        foreach (string output in new[] { markdown, chunks }) Assert.Matches(@"^\s*After the box\s+Boxed text\s*$", output);
+    }
+
     /// <summary>A heading with an equation or a text box still names the chunks under it.</summary>
     [Theory]
     [InlineData(false)]
@@ -76,7 +109,7 @@ public partial class Markdown {
     [Fact]
     public void ExtractMarkdownChunks_WritesANoteWithSeveralRunsOnce() {
         using WordDocument document = WordDocument.Create();
-        document.AddParagraph("Body").AddFootnote("First").Paragraphs![^1].AddText(" second").Bold = true;
+        document.AddParagraph("Body").AddFootnote("First").Paragraphs!.Last().AddText(" second").Bold = true;
 
         string chunks = string.Join("\n", document.ExtractMarkdownChunks().Select(chunk => chunk.Markdown));
 

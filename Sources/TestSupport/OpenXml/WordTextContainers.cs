@@ -22,7 +22,7 @@ internal static class WordTextContainers {
     internal static readonly string[] HeaderWords = { "InHeader", HeaderTable, "InHeaderControl" };
 
     private static readonly string[] BodyWords = {
-        "InDirectionOverride", "InDirectionEmbedding", "InSmartTag", "InInlineCustomXml", "InFieldStart", "InFieldEnd", "InLinkedField",
+        "InDirectionOverride", "InDirectionEmbedding", "InSmartTag", "InInlineCustomXml", "InFieldStart", "InFieldEnd", "InLinkedField", "InSplitLink",
         "InBlockCustomXml", "InBlockControl", "InCell", NestedTable, "InCellControl", "InMergedCell", "AfterMergedCell", "InListOfFigures", "InIndex", Equation,
         "InFootnote", "InFootnoteTable", "InFootnoteControl", "InCellFootnote", "InEndnote"
     };
@@ -42,6 +42,8 @@ internal static class WordTextContainers {
             + Paragraph("<w:hyperlink w:anchor=\"Target\">" + FieldCharacter("begin") + "<w:r><w:instrText>QUOTE</w:instrText></w:r>"
                 + FieldCharacter("separate") + Run("InLinkedField") + "</w:hyperlink>")
             + Paragraph(FieldCharacter("end"))
+            + Paragraph(FieldCharacter("begin") + "<w:hyperlink w:anchor=\"Target\"><w:r><w:instrText>QUOTE</w:instrText></w:r>"
+                + FieldCharacter("separate") + Run("InSplitLink") + "</w:hyperlink>" + FieldCharacter("end"))
             + "<w:customXml w:uri=\"urn:test\" w:element=\"block\">" + Paragraph(Run("InBlockCustomXml")) + "</w:customXml>"
             + Control("InBlockControl")
             + Table(Paragraph(Run("InCell")) + Table(Paragraph(Run(NestedTable))) + Control("InCellControl"))

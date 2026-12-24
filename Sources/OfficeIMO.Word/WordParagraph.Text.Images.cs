@@ -15,13 +15,14 @@ public partial class WordParagraph {
 
     /// <summary>
     /// The text, pictures and footnote and endnote references of the run in their order. Each item holds one of them. The text
-    /// a custom note mark consists of belongs to its reference and is left out.
+    /// a custom note mark consists of belongs to its reference and is left out. Without <paramref name="textBoxes"/> the
+    /// content of the run's text boxes is left out too.
     /// </summary>
-    internal IReadOnlyList<(string? Text, WordImage? Image, WordNoteMark? Note)> GetOrderedContent() {
-        string text = Text;
+    internal IReadOnlyList<(string? Text, WordImage? Image, WordNoteMark? Note)> GetOrderedContent(bool textBoxes = true) {
+        string text = textBoxes ? Text : TextBesideBoxes();
         var marks = new List<(int Offset, WordImage? Image, WordNoteMark? Note, bool CustomMark)>();
         ObservePositionedContent((offset, image) => marks.Add((offset, image, null, false)),
-            (offset, note, customMark) => marks.Add((offset, null, note, customMark)));
+            (offset, note, customMark) => marks.Add((offset, null, note, customMark)), textBoxes);
         var result = new List<(string? Text, WordImage? Image, WordNoteMark? Note)>();
         int start = 0;
         foreach ((int offset, WordImage? image, WordNoteMark? note, bool customMark) in marks) {
@@ -34,7 +35,13 @@ public partial class WordParagraph {
         return result;
     }
 
-    private void ObservePositionedContent(Action<int, WordImage> observeImage, Action<int, WordNoteMark, bool>? observeNote) {
+    private string TextBesideBoxes() {
+        var builder = new StringBuilder();
+        AppendVisibleText(builder, VisibleRunNode.IsNone ? InlineRunNode : VisibleRunNode, textBoxes: false);
+        return builder.ToString();
+    }
+
+    private void ObservePositionedContent(Action<int, WordImage> observeImage, Action<int, WordNoteMark, bool>? observeNote, bool textBoxes = true) {
         OfficeXmlNode content = VisibleRunNode.IsNone ? InlineRunNode : VisibleRunNode;
         if (content.IsNone) return;
         var images = new Dictionary<OfficeXmlNode, WordImage>();
@@ -61,7 +68,7 @@ public partial class WordParagraph {
                 long.TryParse(element.Attribute(W, "id"), NumberStyles.Integer, CultureInfo.InvariantCulture, out long id))
                 observeNote!(offset, new WordNoteMark(id, element.LocalName == "endnoteReference"),
                     WordXml.ParseBoolean(element.WAttr("customMarkFollows")) == true);
-        });
+        }, textBoxes: textBoxes);
     }
 }
 

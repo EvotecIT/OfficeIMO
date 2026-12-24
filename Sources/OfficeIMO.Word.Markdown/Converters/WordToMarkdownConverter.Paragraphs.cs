@@ -101,19 +101,12 @@ namespace OfficeIMO.Word.Markdown {
                 if (run.IsCheckBox) {
                     continue;
                 }
-                if (_separateTextBoxRuns.Contains(run.RunNode())) {
-                    AppendLines(TextBesideBox(run.RunNode()).Split('\n'));
-                    continue;
-                }
 
-                foreach ((string? text, WordImage? image, WordNoteMark? note) in run.GetOrderedContent()) {
+                foreach ((string? text, WordImage? image, WordNoteMark? note) in OrderedContent(run)) {
                     if (image != null) sb.Append(RenderImage(image, options));
                     if (note is { } reference) sb.Append("[^").Append(NoteLabel(reference.Id, reference.IsEndnote)).Append(']');
                     if (text == null) continue;
-                    AppendLines(textBreaks ? text.Split('\n') : new[] { text });
-                }
-
-                void AppendLines(string[] lines) {
+                    string[] lines = textBreaks ? text.Split('\n') : new[] { text };
                     for (int line = 0; line < lines.Length; line++) {
                         if (line > 0) sb.Append("<br/>");
                         if (lines[line].Length > 0) sb.Append(FormatRunText(run, lines[line], options, preferredCodeFont, implicitCodeFont));

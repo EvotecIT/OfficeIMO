@@ -192,7 +192,7 @@ internal static class WordReaderAdapter {
                         richTableIndex++,
                         headings.Path,
                         readerOptions.MaxTableRows);
-                    string? markdown = lean ? null : RenderTable(readerTable) + (options.IncludeFootnotes ? RenderCellNotes(table) : string.Empty);
+                    string? markdown = lean ? null : RenderTable(readerTable) + (options.IncludeFootnotes ? RenderCellNotes(table, readerTable.Rows.Count) : string.Empty);
                     chunks.Add(new ReaderChunk {
                         Id = chunkIdPrefix + "table:" + tableIndex.ToString("D4", CultureInfo.InvariantCulture),
                         Kind = ReaderInputKind.Word,
@@ -479,10 +479,12 @@ internal static class WordReaderAdapter {
         return result.ToString().TrimEnd();
     }
 
-    // A table row holds one line per cell, so the notes its cells refer to follow the table.
-    private static string RenderCellNotes(WordTableInfo table) {
+    // A table row holds one line per cell, so the notes its cells refer to follow the table. Rows left out have none.
+    private static string RenderCellNotes(WordTableInfo table, int dataRows) {
         var result = new StringBuilder();
-        foreach (WordRunInfo run in WordRichMapping.EnumerateWordParagraphs(new[] { table }).SelectMany(paragraph => paragraph.RunsWithFieldResults)) {
+        IEnumerable<WordBlockInfo> content = table.Rows.Take(dataRows + (table.RepeatHeaderRow ? 1 : 0))
+            .SelectMany(row => row.Cells).SelectMany(cell => cell.Content);
+        foreach (WordRunInfo run in WordRichMapping.EnumerateWordParagraphs(content).SelectMany(paragraph => paragraph.RunsWithFieldResults)) {
             IReadOnlyList<WordParagraphInfo>? note = run.Footnote?.Paragraphs ?? run.Endnote?.Paragraphs;
             if (note == null) continue;
             string text = string.Join(" ", note.Select(static item => item.Text).Where(static item => !string.IsNullOrWhiteSpace(item)));

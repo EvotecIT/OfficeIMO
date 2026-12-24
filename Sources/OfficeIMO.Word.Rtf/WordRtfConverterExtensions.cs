@@ -255,7 +255,9 @@ public static partial class WordRtfConverterExtensions {
         int? revisionAuthorIndex = null) {
         ComplexFieldCapture? activeCapture = complexFields.Count > 0 ? complexFields.Peek() : null;
         if (activeCapture != null && !activeCapture.CapturingResult) {
-            return false;
+            // The link starts inside the field's instruction, but the field's result can start inside the link.
+            return AppendInlineContainerContent(wordParagraph, container, paragraph, ref previousRun, rtfDocument,
+                revisionAuthorIndexes, complexFields, revisionKind, revisionAuthorIndex);
         }
 
         RtfParagraph destination = activeCapture?.Result ?? paragraph;

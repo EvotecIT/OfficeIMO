@@ -67,6 +67,23 @@ public sealed class ReaderWordTextProjectionTests {
     }
 
     [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TableNotesFollowTheRowLimit(bool headerRow) {
+        using WordDocument document = WordDocument.Create();
+        WordTable table = document.AddTable(3, 1);
+        for (int row = 0; row < 3; row++) table.Rows[row].Cells[0].Paragraphs[0].SetText("Row").AddFootnote("Note" + row);
+        table.Rows[0].RepeatHeaderRow = headerRow;
+
+        OfficeDocumentReadResult result = document.ReadDocument(options: new ReaderOptions { MaxTableRows = 1 });
+
+        string markdown = Assert.Single(result.Chunks, chunk => chunk.Tables?.Count > 0).Markdown!;
+        Assert.Contains("Note0", markdown);
+        Assert.Equal(headerRow, markdown.Contains("Note1"));
+        Assert.DoesNotContain("Note2", markdown);
+    }
+
+    [Theory]
     [InlineData(ReaderProjection.Full)]
     [InlineData(ReaderProjection.TextAndMetadata)]
     [InlineData(ReaderProjection.Text)]
