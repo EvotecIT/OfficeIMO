@@ -590,7 +590,7 @@ public static partial class WordPdfConverterExtensions {
         foreach (var item in serialized) {
             OfficeXmlNode sourceParagraph = item.Run.Ancestor(WordXml.W, "p");
             WordParagraph source = paragraph._document.RunView(sourceParagraph.Exists ? sourceParagraph : paragraph.Node(),
-                ApplyNativeTrackedChangeMarkup(item.Run), item.Run.Ancestor(WordXml.W, "hyperlink"));
+                ApplyNativeTrackedChangeMarkup(item.Run, item.Run, item.IsField), item.Run.Ancestor(WordXml.W, "hyperlink"));
             if (item.IsField) {
                 string text = FormatNativeRunningPageTokens(item.Text, context, item.FieldStyle);
                 OfficeXmlNode textNode = WordConverterNodes.CreateDetachedPreservedText(text, source.Node());

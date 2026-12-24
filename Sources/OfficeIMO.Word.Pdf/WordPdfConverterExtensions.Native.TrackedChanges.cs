@@ -60,7 +60,7 @@ namespace OfficeIMO.Word.Pdf {
         /// Applies the markup view's revision formatting to <paramref name="sourceRun"/> when <paramref name="content"/>
         /// sits inside a tracked change, such as an equation inside <c>w:del</c> drawn with its run's formatting.
         /// </summary>
-        private static OfficeXmlNode ApplyNativeTrackedChangeMarkup(OfficeXmlNode sourceRun, OfficeXmlNode content) {
+        private static OfficeXmlNode ApplyNativeTrackedChangeMarkup(OfficeXmlNode sourceRun, OfficeXmlNode content, bool pageNumber = false) {
             if (!ShowsNativeRevisionMarkup) return sourceRun;
             bool deleted = false;
             bool inserted = false;
@@ -84,13 +84,17 @@ namespace OfficeIMO.Word.Pdf {
                 }
             }
             OfficeXmlNode properties = markupRun.GetOrPrependChild(WordXml.W, "rPr");
-            properties.RemoveChildren(WordXml.W, "color");
-            AppendNativeMarkupProperty(properties, "color", GetNativeRevisionColor(revision));
+            // Word fills in a page number again on every page: the new text is struck through where it was deleted, but
+            // takes neither the reviewer's colour nor the underline of an insertion.
+            if (!pageNumber) {
+                properties.RemoveChildren(WordXml.W, "color");
+                AppendNativeMarkupProperty(properties, "color", GetNativeRevisionColor(revision));
+            }
             if (deleted) {
                 properties.RemoveChildren(WordXml.W, "strike");
                 properties.RemoveChildren(WordXml.W, "dstrike");
                 AppendNativeMarkupProperty(properties, "strike", null);
-            } else {
+            } else if (!pageNumber) {
                 properties.RemoveChildren(WordXml.W, "u");
                 AppendNativeMarkupProperty(properties, "u", "single");
             }
